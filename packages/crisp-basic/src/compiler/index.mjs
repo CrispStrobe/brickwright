@@ -3,7 +3,7 @@
 // evaluator or tokenizer, or any third-party BASIC compiler implementation.
 import {prepareSource, SourceError} from '../source.mjs';
 import {compilerPlatform} from './platform.mjs';
-import runtime, {fileIORuntime} from './runtime.mjs';
+import runtime, {fileIORuntime, debugRuntime} from './runtime.mjs';
 import {generateCompactC} from './compact.mjs';
 import {isCompactTarget} from './compact-platforms.mjs';
 
@@ -56,7 +56,6 @@ const functions = new Set([
 ]);
 const fileIOKeywords = new Set(['OPENIN', 'OPENOUT', 'OPENUP', 'BGET', 'BPUT', 'CLOSE', 'EOF', 'EXT', 'PTR']);
 const fileIODiagnostic = 'file I/O is outside the compiled subset; use the interpreter or bundle';
-const fileRecordDiagnostic = 'PRINT# and INPUT# record encoding and file-cache semantics are outside the qualified compiled subset; use the interpreter or bundle';
 const forbidden = new Map([
     ['EVAL', 'EVAL requires run-time parsing'],
     ['SYS', 'OS calls are not portable'],
@@ -136,6 +135,7 @@ const keywords = [
         'QUIT',
         'LET',
         'REM',
+        'TIME$',
         'TIME',
         'TRUE',
         'FALSE',
@@ -411,7 +411,7 @@ const pinFns = {FNdigitalRead: [1, 'cb_pin_read'], FNmillis: [0, 'cb_millis']};
 // Possible types of a successfully returned value. Zero is the recursive
 // bottom (no result established), not a guess that an FN returns a number.
 function expressionTypes(node, functionTypes = null) {
-    if (node.kind === 'string' || node.kind === 'report-string' || (node.kind === 'file-query' && node.op === 'GET$')) return STRING_RESULT;
+    if (node.kind === 'string' || node.kind === 'report-string' || node.kind === 'time-string' || (node.kind === 'file-query' && node.op === 'GET$')) return STRING_RESULT;
     if (['number', 'constant', 'err-code', 'err-line', 'graphics-width', 'file-open', 'file-query'].includes(node.kind)) return NUMBER_RESULT;
     if (node.kind === 'array-query' || node.kind === 'struct-array-query') return NUMBER_RESULT;
     if (node.kind === 'array-reduce')
@@ -503,6 +503,7 @@ class Parser {
         this.hasStructs = false;
         this.maxStructArrayDimensions = 0;
         this.hasFileIO = false;
+        this.timeStringToken = null;
         this.seenLines = new Set();
         this.graphicsToken = null;
         this.context = null;
@@ -631,12 +632,13 @@ class Parser {
                 if (this.take('{')) {
                     if (this.take('}')) {
                         this.expect('=');
-                        fields.push({kind: 'substruct', name: ft.value, fields: null, proto: this.parseStructRef(), t: ft});
+                        fields.push({kind: 'substruct', name: ft.value, fields: null,
+                            proto: this.checkStructLayoutCalls(this.parseStructRef()), t: ft});
                     } else {
                         fields.push({kind: 'substruct', name: ft.value, fields: this.parseStructFields(), proto: null, t: ft});
                     }
                 } else if (this.take('(')) {
-                    const bounds = this.list(')', () => this.expression());
+                    const bounds = this.list(')', () => this.checkStructLayoutCalls(this.expression()));
                     if (!bounds.length) this.error('structure array members require dimension bounds', ft, 'syntax');
                     fields.push({kind: 'array', name: ft.value, varKind: variableKind(ft.value), bounds, t: ft});
                 } else {
@@ -646,6 +648,21 @@ class Parser {
         }
         this.expect('}');
         return fields;
+    }
+    checkStructLayoutCalls(node) {
+        // BBCSDL constructs member metadata while evaluating these expressions.
+        // Even a constant FN can disturb that construction state. Keep this
+        // boundary local to member bounds and nested prototype indices: outer
+        // structure-array bounds and top-level prototype indices remain valid.
+        const visit = value => {
+            if (!value || typeof value !== 'object') return;
+            if (value.kind === 'call')
+                this.error('FN calls inside structure member declarations are outside the compiled subset; compute the bound or prototype index before DIM',
+                    value.t, 'unsupported-structure-layout-call');
+            for (const [key, child] of Object.entries(value)) if (key !== 't') visit(child);
+        };
+        visit(node);
+        return node;
     }
     parseStructRef() {
         const t = this.token;
@@ -804,6 +821,11 @@ class Parser {
         if (t.kind === 'number' || t.kind === 'string') {
             this.i++;
             return {kind: t.kind, value: t.value, t};
+        }
+        if (t.kind === 'keyword' && t.value === 'TIME$') {
+            this.i++;
+            this.timeStringToken ??= t;
+            return {kind: 'time-string', t};
         }
         if (t.kind === 'keyword' && ['TRUE', 'FALSE', 'PI', 'TIME', 'COUNT'].includes(t.value)) {
             this.i++;
@@ -1162,7 +1184,11 @@ class Parser {
         }
         if (this.take('PRINT')) {
             if (this.take('#')) {
-                this.error(this.allowFileIO ? fileRecordDiagnostic : fileIODiagnostic, t, 'unsupported-file-io');
+                if (!this.allowFileIO) this.error(fileIODiagnostic, t, 'unsupported-file-io');
+                this.hasFileIO = true;
+                const ch = this.primary(), items = [];
+                while (this.take(',')) items.push(this.expression());
+                return {kind: 'file-print', ch, items, t};
             }
             const items = [];
             while (!this.endStatement()) {
@@ -1466,7 +1492,11 @@ class Parser {
         }
         if (this.take('INPUT')) {
             if (this.take('#')) {
-                this.error(this.allowFileIO ? fileRecordDiagnostic : fileIODiagnostic, t, 'unsupported-file-io');
+                if (!this.allowFileIO) this.error(fileIODiagnostic, t, 'unsupported-file-io');
+                this.hasFileIO = true;
+                const ch = this.primary(), variables = [];
+                while (this.take(',')) variables.push(this.variable());
+                return {kind: 'file-input', ch, variables, t};
             }
             const lineMode = !!this.take('LINE');
             const items = [];
@@ -1612,7 +1642,8 @@ class Parser {
                     this.blockIfDepth--;
                 }
             }
-            if (!hasThen && this.token.kind === 'eol') this.expect('THEN');
+            if (!hasThen && ['eol', 'eof'].includes(this.token.kind))
+                return {kind: 'if', condition, yes: [], no: [], t};
             if (this.inInlineIf) return {kind: 'inline-if-guard', condition, t};
             const clauses = [[{kind: 'inline-if-guard', condition, t}, ...this.inlineClause(false)]];
             while (this.take('ELSE')) clauses.push(this.inlineClause(true));
@@ -1841,11 +1872,12 @@ function dataStates(parser) {
 }
 
 class Generator {
-    constructor(prepared, parser, target, numericProfile) {
+    constructor(prepared, parser, target, numericProfile, {debug = false} = {}) {
         this.prepared = prepared;
         this.parser = parser;
         this.target = target;
         this.numericProfile = numericProfile;
+        this.debug = debug;
         this.variables = new Map();
         this.arrays = new Map();
         this.structs = new Map();
@@ -1910,7 +1942,7 @@ class Generator {
         const writes = ['assign', 'array-assign', 'array-expression-assign'].includes(node.kind) ? [node.variable]
             : node.kind === 'slice-assign' ? [node.target]
             : node.kind === 'swap' ? [node.left, node.right]
-            : ['local', 'private', 'dim', 'read', 'input'].includes(node.kind) ? node.variables : [];
+            : ['local', 'private', 'dim', 'read', 'input', 'file-input'].includes(node.kind) ? node.variables : [];
         if (writes.some(variable => variable?.name?.endsWith('$'))) return true;
         if (['call', 'procedure'].includes(node.kind) && !seen.has(node.name)) {
             const definition = this.parser.definitions.find(def => def.name === node.name);
@@ -1931,7 +1963,7 @@ class Generator {
         const writes = ['assign', 'array-assign', 'array-expression-assign'].includes(node.kind) ? [node.variable]
             : node.kind === 'slice-assign' ? [node.target]
             : node.kind === 'swap' ? [node.left, node.right]
-            : ['local', 'private', 'read', 'input', 'graphics-mouse'].includes(node.kind) ? node.variables : [];
+            : ['local', 'private', 'read', 'input', 'file-input', 'graphics-mouse'].includes(node.kind) ? node.variables : [];
         if (writes.some(same)) return true;
         if (['call', 'procedure'].includes(node.kind) && !seen.has(node.name)) {
             const definition = this.parser.definitions.find(def => def.name === node.name);
@@ -1987,30 +2019,32 @@ class Generator {
         }
         return slot;
     }
-    emitStructBuild(fields, proto) {
+    emitStructBuild(fields, proto, register = null) {
         if (proto) {
             const pslot = this.structSlotPtr(proto);
             const out = this.fresh('struct');
             this.emit(`cb_struct *${out} = cb_struct_clone_zero(*${pslot});`);
+            if (register) register(out);
             return out;
         }
         const out = this.fresh('struct');
         this.emit(`cb_struct *${out} = cb_struct_new(${fields.length}u);`);
+        if (register) register(out);
         fields.forEach((f, idx) => {
             if (f.kind === 'scalar') {
                 this.emit(`cb_struct_init_scalar(${out}, ${idx}u, ${cstring(f.name)}, ${f.varKind});`);
             } else if (f.kind === 'array') {
                 const bnames = f.bounds.map(x => {
                     const v = this.expression(x), b = this.fresh('bound');
-                    this.emit(`int32_t ${b} = cb_dimension_bound(${v});`);
+                    this.emit(`int32_t ${b} = cb_struct_dimension_bound(${v});`);
                     return b;
                 });
                 const bArr = this.fresh('bounds');
                 this.emit(`int32_t ${bArr}[] = {${bnames.join(', ')}};`);
                 this.emit(`cb_struct_init_array(${out}, ${idx}u, ${cstring(f.name)}, ${f.varKind}, ${bnames.length}u, ${bArr});`);
             } else if (f.kind === 'substruct') {
-                const sub = this.emitStructBuild(f.fields, f.proto);
-                this.emit(`cb_struct_init_sub(${out}, ${idx}u, ${cstring(f.name)}, ${sub});`);
+                this.emitStructBuild(f.fields, f.proto, sub =>
+                    this.emit(`cb_struct_init_sub(${out}, ${idx}u, ${cstring(f.name)}, ${sub}, ${f.proto ? 1 : 0});`));
             }
         });
         return out;
@@ -2116,6 +2150,8 @@ class Generator {
                 return this.temp('cb_integer_value(cb_err_line)');
             case 'report-string':
                 return this.temp('cb_report_string()');
+            case 'time-string':
+                return this.temp('cb_time_string()');
             case 'constant':
                 return this.temp(
                     e.value === 'TIME'
@@ -2398,7 +2434,14 @@ class Generator {
         const result = this.temp(call);
         if (stagedStructCall) this.emit(`cb_pending_top = ${pending}.prev;`);
         for (const owner of owners) this.emit(`cb_free_array(&${owner});`);
-        this.emit(`cb_line = ${this.parser.hasContinuations ? e.endLine : e.t.line};`);
+        const callerLine = this.parser.hasContinuations ? e.endLine : e.t.line;
+        this.emit(`cb_line = ${callerLine};`);
+        if (this.parser.hasErrorTrapping) {
+            // Conversion of a returned value happens at the caller. Match
+            // both source identities, including a continued closing argument.
+            const basicLine = this.prepared.lines.find(line => line.line === callerLine).basicLine;
+            this.emit(`cb_basic_line = ${basicLine};`);
+        }
         return result;
     }
     analyzeFrame(body, def = null) {
@@ -2594,6 +2637,7 @@ class Generator {
                 this.emit(`${array ? 'cb_bind_array' : 'cb_set'}(cb_return_${index}, ${value});`);
         }
         this.emit('cb_restore(&cb_scope);');
+        if (this.debug) this.emit('cb_debug_depth = cb_debug_frame_depth - 1;');
         if (this.frameInfo?.hasGosub) this.emit('cb_gosub_free(&cb_gosubs);');
         if (this.parser.hasErrorTrapping) this.emit('cb_err_exit_call(&cb_cf);');
     }
@@ -2614,6 +2658,8 @@ class Generator {
         this.emit(`cb_line = ${s.t.line};`);
         if (this.parser.hasErrorTrapping && s.t.basicLine !== undefined)
             this.emit(`cb_basic_line = ${s.t.basicLine};`);
+        if (this.debug && s.kind !== 'noop')
+            this.emit(`cb_debug_hook(${s.t.line}UL, ${s.t.basicLine ?? s.t.line}, cb_debug_frame_depth);`);
         switch (s.kind) {
             case 'noop':
                 break;
@@ -2894,25 +2940,37 @@ class Generator {
             case 'dim':
                 for (const v of s.variables) {
                     if (v.kind === 'struct-dim') {
+                        let pending = null, owner = null;
+                        if (this.parser.hasErrorTrapping) {
+                            this.hasStagedStructCalls = true;
+                            pending = this.fresh('struct_pending');
+                            owner = this.fresh('struct_owner');
+                            this.emit(`cb_pending_argument ${owner} = {0};`);
+                            this.emit(`cb_pending_call ${pending} = {cb_pending_top, NULL, &${owner}, 1u};`);
+                            this.emit(`cb_pending_top = &${pending};`);
+                        }
+                        const register = owner ? built =>
+                            this.emit(`${owner}.kind = 3; ${owner}.value.structure = ${built};`) : null;
                         if (v.indices) {
                             const sa = this.structArrayName(v.name);
                             this.emit(`${sa}.declared = 1;`);
                             const dims = v.indices.map(x => {
                                 const value = this.expression(x), bound = this.fresh('bound');
-                                this.emit(`int32_t ${bound} = cb_dimension_bound(${value});`);
+                                this.emit(`int32_t ${bound} = cb_struct_dimension_bound(${value});`);
                                 return bound;
                             });
                             const b = this.fresh('bounds');
                             this.emit(`int32_t ${b}[] = {${dims.join(', ')}};`);
-                            const proto = this.emitStructBuild(v.fields, v.proto);
-                            this.emit(`cb_struct_array_dim(&${sa}, ${dims.length}u, ${b}, ${proto});`);
+                            const proto = this.emitStructBuild(v.fields, v.proto, register);
+                            this.emit(`cb_struct_array_dim(&${sa}, ${dims.length}u, ${b}, ${proto}, ${v.proto ? 1 : 0});`);
                             this.emit(`cb_struct_release(${proto});`);
                         } else {
-                            const built = this.emitStructBuild(v.fields, v.proto);
+                            const built = this.emitStructBuild(v.fields, v.proto, register);
                             const sn = this.structName(v.name);
-                            this.emit(`cb_struct_bind(&${sn}, ${built});`);
+                            this.emit(`cb_struct_dim(&${sn}, ${built}, ${v.proto ? 1 : 0});`);
                             this.emit(`cb_struct_release(${built});`);
                         }
+                        if (pending) this.emit(`${owner}.kind = 0; cb_pending_top = ${pending}.prev;`);
                         continue;
                     }
                     const name = this.name(v),
@@ -3003,6 +3061,24 @@ class Generator {
                 this.emit(`int64_t ${ch} = cb_file_channel(${channel});`);
                 const pos = this.expression(s.pos);
                 this.emit(`cb_file_ptr_set(${ch}, ${pos});`);
+                break;
+            }
+            case 'file-print': {
+                const channel = this.expression(s.ch), ch = this.fresh('file_channel');
+                this.emit(`int64_t ${ch} = cb_file_channel(${channel});`);
+                for (const item of s.items) {
+                    const value = this.expression(item);
+                    this.emit(`cb_file_print_item(${ch}, ${value});`);
+                }
+                break;
+            }
+            case 'file-input': {
+                const channel = this.expression(s.ch), ch = this.fresh('file_channel');
+                this.emit(`int64_t ${ch} = cb_file_channel(${channel});`);
+                for (const variable of s.variables) {
+                    const pointer = this.pointer(variable);
+                    this.emit(`cb_set(${pointer}, cb_file_input_item(${ch}, ${variableKind(variable.name)}));`);
+                }
                 break;
             }
             case 'report':
@@ -3356,6 +3432,7 @@ class Generator {
         this.frameInfo = mainInfo;
         this.emit('static void cb_program(void) {');
         this.indent++;
+        if (this.debug) this.emit('const int cb_debug_frame_depth = 0;');
         if (mainInfo.hasLineJumps) {
             for (const decl of mainInfo.hoisted) this.emit(decl);
             if (mainInfo.hasDynamicJump) this.emit(`int32_t cb_jump_target_${mainInfo.frameId} = 0;`);
@@ -3385,6 +3462,7 @@ class Generator {
                 ])].join(', ')}) {`
             );
             this.indent++;
+            if (this.debug) this.emit('const int cb_debug_frame_depth = ++cb_debug_depth;');
             if (def.params.some(parameter => parameter.returnParameter))
                 this.emit('cb_scope_record *cb_parameter_scope = cb_scope;');
             if (defInfo.hasLineJumps) {
@@ -3518,11 +3596,15 @@ class Generator {
                     p.struct ? 'cb_struct *' : p.structArray ? 'cb_struct_array *' : p.array ? 'cb_array' : 'cb_value', ...(p.returnParameter ? [p.array ? 'cb_array *' : 'cb_var *'] : [])
                 ])].join(', ')});`
         );
+        if (this.debug) {
+            const entries = [...this.variables].map(([name, c]) => `    {${cstring(name)}, &${c}},`);
+            declarations.push('static const cb_debug_entry cb_debug_vars[] = {', ...entries, '    {NULL, NULL}', '};');
+        }
         return [
             ...declarations,
             ...prototypes,
             ...this.lines,
-            'int main(void) { cb_platform_init(); cb_program(); return 0; }',
+            `int main(void) { cb_platform_init(); ${this.debug ? `cb_debug_init(cb_debug_vars, ${this.variables.size}u); ` : ''}cb_program(); return 0; }`,
             ''
         ].join('\n');
     }
@@ -3561,7 +3643,8 @@ export function compileSource(
         target = 'native',
         numericProfile = isCompactTarget(target) ? 'portable-integer' : target === 'native' ? 'native-bbcsdl' : 'binary64',
         allowFileIO = false,
-        allowNativeGraphics = false
+        allowNativeGraphics = false,
+        debug = false
     } = {}
 ) {
     // The standard WASI and Brickwright hosts intentionally have no filesystem
@@ -3572,6 +3655,11 @@ export function compileSource(
     if (typeof allowNativeGraphics !== 'boolean') throw new TypeError('allowNativeGraphics must be a boolean');
     if (allowNativeGraphics && (target !== 'native' || numericProfile === 'portable-integer'))
         throw new TypeError('allowNativeGraphics requires the native target with a C99 numeric profile');
+    if (typeof debug !== 'boolean') throw new TypeError('debug must be a boolean');
+    if (debug && (target !== 'native' || numericProfile === 'portable-integer'))
+        throw new TypeError('debug requires the native target with a C99 numeric profile');
+    if (debug && allowNativeGraphics)
+        throw new TypeError('debug and native graphics require separate pipe hosts and cannot be combined');
     const enableNativeGraphics = allowNativeGraphics;
     if (numericProfile === 'portable-integer') {
         const parsed = parseCompilerSource(source, {filename, allowFileIO: false});
@@ -3587,10 +3675,12 @@ export function compileSource(
     if (target !== 'native' && numericProfile !== 'binary64')
         throw new TypeError('board targets require the binary64 numeric profile');
     const {prepared, parser, main} = parseCompilerSource(source, {filename, allowFileIO: enableFileIO});
+    if (parser.timeStringToken && target !== 'native')
+        parser.error('TIME$ requires a hosted native target with a wall clock', parser.timeStringToken, 'unsupported-syntax');
     if (parser.graphicsToken && !['wasm32-wasi', 'wasm32-brickwright'].includes(target) && !enableNativeGraphics)
         parser.error('interactive graphics require a WASM application or an opted-in native C99 application and a graphics host',
             parser.graphicsToken, 'unsupported-graphics-target');
-    const generator = new Generator(prepared, parser, target, numericProfile),
+    const generator = new Generator(prepared, parser, target, numericProfile, {debug}),
         body = generator.build(main);
     // MinGW can default to UCRT stdio even with -std=c99. The profiles that
     // pass real long doubles must select its matching formatter before headers.
@@ -3604,8 +3694,18 @@ export function compileSource(
         '#error "CrispBASIC long double profiles require MinGW ANSI stdio; do not disable __USE_MINGW_ANSI_STDIO"',
         '#endif', '#endif', ''
     ].join('\n');
-    const prelude = `/* Generated by CrispBASIC's independent C99 compiler.\n * Source: ${filename.replace(/[\r\n*\/]/g, '_')}\n * The generated program does not contain or invoke a BASIC interpreter.\n */\n${mingwStdio}#include <stdint.h>\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <math.h>\n#include <float.h>\n#include <limits.h>\n#include <stddef.h>\n${parser.hasErrorTrapping ? '#include <setjmp.h>\n' : ''}static unsigned long cb_line;\nstatic void cb_fail(const char *message);\n`;
-    const numeric = `\n${parser.graphicsToken ? '#define CB_GRAPHICS_HOST 1\n' : ''}${parser.parameterArrays.size || parser.hasReturnParameters || parser.hasPrivateBindings || parser.hasArrayExpressions ? '#define CB_ARRAY_REFERENCES 1\n' : ''}${parser.hasPrivateBindings ? '#define CB_PRIVATE_BINDINGS 1\n' : ''}${parser.hasReturnArrayParameters ? '#define CB_RETURN_ARRAY_PARAMETERS 1\n' : ''}${parser.hasReturnParameters ? '#define CB_RETURN_PARAMETERS 1\n' : ''}${parser.hasGosub ? '#define CB_HAS_GOSUB 1\n' : ''}${parser.hasErrorTrapping ? '#define CB_HAS_ERROR_TRAPPING 1\n' : ''}${parser.hasStructs ? '#define CB_HAS_STRUCTS 1\n' : ''}${generator.hasStagedStructCalls ? '#define CB_STAGED_STRUCT_CALLS 1\n' : ''}${parser.hasFileIO ? '#define CB_HAS_FILE_IO 1\n' : ''}#define CB_FATAL_ERROR_CODE ${numericProfile === 'binary64' ? 255 : 512}
+    // BASIC error trapping already unwinds its owned scopes explicitly. On
+    // MinGW x64, use the supported plain-C jump mode rather than asking the
+    // Windows CRT to unwind SEH frames supplied by compiler-specific headers.
+    // This must precede every header and must not affect nontrapping programs.
+    const mingwErrorTrapping = target === 'native' && parser.hasErrorTrapping ? [
+        '#if defined(__MINGW32__) && defined(__x86_64__) && !defined(__arm64ec__)',
+        '#ifndef __USE_MINGW_SETJMP_NON_SEH',
+        '#define __USE_MINGW_SETJMP_NON_SEH 1',
+        '#endif', '#endif', ''
+    ].join('\n') : '';
+    const prelude = `/* Generated by CrispBASIC's independent C99 compiler.\n * Source: ${filename.replace(/[\r\n*\/]/g, '_')}\n * The generated program does not contain or invoke a BASIC interpreter.\n */\n${mingwStdio}${mingwErrorTrapping}#include <stdint.h>\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <math.h>\n#include <float.h>\n#include <limits.h>\n#include <stddef.h>\n${parser.hasErrorTrapping ? '#include <setjmp.h>\n' : ''}${parser.timeStringToken ? '#include <time.h>\n' : ''}static unsigned long cb_line;\nstatic void cb_fail(const char *message);\n`;
+    const numeric = `\n${parser.graphicsToken ? '#define CB_GRAPHICS_HOST 1\n' : ''}${parser.parameterArrays.size || parser.hasReturnParameters || parser.hasPrivateBindings || parser.hasArrayExpressions ? '#define CB_ARRAY_REFERENCES 1\n' : ''}${parser.hasPrivateBindings ? '#define CB_PRIVATE_BINDINGS 1\n' : ''}${parser.hasReturnArrayParameters ? '#define CB_RETURN_ARRAY_PARAMETERS 1\n' : ''}${parser.hasReturnParameters ? '#define CB_RETURN_PARAMETERS 1\n' : ''}${parser.hasGosub ? '#define CB_HAS_GOSUB 1\n' : ''}${parser.hasErrorTrapping ? '#define CB_HAS_ERROR_TRAPPING 1\n' : ''}${parser.hasStructs ? '#define CB_HAS_STRUCTS 1\n' : ''}${generator.hasStagedStructCalls ? '#define CB_STAGED_STRUCT_CALLS 1\n' : ''}${parser.hasFileIO ? '#define CB_HAS_FILE_IO 1\n' : ''}${parser.timeStringToken ? '#define CB_HAS_TIME_STRING 1\n' : ''}#define CB_FATAL_ERROR_CODE ${numericProfile === 'binary64' ? 255 : 512}
 ${numericProfile === 'binary64' ? '#define CB_REAL_BINARY64 1' : numericProfile === 'native-bbcsdl' ? '#if defined(__arm__) || defined(__aarch64__) || defined(__EMSCRIPTEN__)\n#define CB_REAL_BINARY64 1\n#endif\n#if defined(__aarch64__)\n#define CB_NATIVE_AARCH64 1\n#elif defined(__arm__)\n#define CB_NATIVE_ARMV7 1\n#endif' : ''}
 #ifdef CB_REAL_BINARY64
 #if FLT_RADIX != 2 || DBL_MANT_DIG != 53 || DBL_MIN_EXP != -1021 || DBL_MAX_EXP != 1024
@@ -3625,6 +3725,7 @@ typedef long double cb_real;
             '\n' +
             runtime.replace(/\blong double\b/g, 'cb_real') +
             (parser.hasFileIO ? '\n' + fileIORuntime.replace(/\blong double\b/g, 'cb_real') : '') +
+            (debug ? '\n' + debugRuntime.replace(/\blong double\b/g, 'cb_real') : '') +
             '\n' +
             body.replace(/\blong double\b/g, 'cb_real'),
         sourceMap: prepared.sourceMap,
@@ -3637,6 +3738,7 @@ typedef long double cb_real;
             interpreterEmbedded: false,
             numericProfile,
             ...(parser.graphicsToken ? {graphicsHostABI: 1, ...(enableNativeGraphics ? {graphicsTransport: 'native-pipe'} : {})} : {}),
+            ...(debug ? {debugProtocol: 1} : {}),
             variables: generator.variables.size,
             arrays: generator.arrays.size,
             procedures: parser.definitions.length

@@ -53,6 +53,26 @@ and reserves 512 bytes for stack; that
 reservation is not proof that an arbitrary recursive or allocation-heavy
 program fits the board.
 
+## Source debugging
+
+`compileSource(source, {target: 'native', debug: true})` adds the version-1
+source debug protocol to C99 output. Use the public
+`@crispstrobe/crispbasic/compiled-native/debug` session host to run the compiled
+executable with physical or BASIC-line breakpoints, step/next/step-out and
+read-only scalar snapshots. The protocol preserves full integer precision by returning
+numeric snapshot values as decimal strings. The option must be a boolean;
+omitted or false `debug` preserves ordinary generated C.
+Physical lines remain the default; `session.setBreakpoints([200],
+{lineKind: 'basic'})` selects a BASIC source number. The CLI equivalent is
+`crispbasic debug program.bas --line-kind basic --break 200`.
+
+The initial host requires POSIX descriptors. Compact/C89, cross-target and
+combined native graphics/debug configurations are explicitly refused.
+Managed native file I/O retains its separate `allowFileIO: true` opt-in and
+can be used with debugging; cooperative termination flushes its pending file
+records. The [debug protocol guide](docs/debug-protocol.md) specifies source
+mapping, call-depth, transport limits, cancellation and remaining capabilities.
+
 ## Supported language
 
 Source uses the same Latin-1 preparation and physical-line mapping as the
@@ -73,7 +93,7 @@ boundaries are retained: `CLSx`, `RND2` and `ENDvalue` are valid variable names;
 | Arrays | `DIM` with inclusive upper bounds and one or more dimensions; numeric, integer, byte and string elements; computed subscripts; runtime dimension and bounds checks. Whole-array scalar fills, comma-separated initializer lists, C99 copies/arithmetic/compound assignments, rank/upper-bound queries, numeric/string `SUM`, string-byte `SUMLEN` and C99 numeric `MOD` norms are supported within the grammar below. Repeating DIM with the same shape retains existing elements. Bounds and indices use checked integer conversion and signed-32 narrowing; each index is checked before evaluating later indices. |
 | Procedures/functions | `DEF PROCname(...)`, `PROCname(...)`, `ENDPROC`, `DEF FNname(...)`, single-line `= expression` results, inline statement bodies, multiline functions, recursion, scalar value and `RETURN` parameters, and named whole-array reference and `RETURN` parameters (`PROC`/`FN` names may also start with a digit or `` ` ``). Zero-argument calls may omit parentheses. |
 | Local scope | Scalar `LOCAL` and `LOCAL array%()` followed by `DIM`. Parameters and locals have BBC BASIC's dynamic scope, with saved bindings restored on return. Parameter bindings are captured before argument side effects. A LOCAL array allocation belongs to the executing `DIM` frame, including when a nested function dimensions an inherited LOCAL name. |
-| Conditionals | Single-line `IF ... [THEN] ... [ELSE ...]` (matching BBCSDL physical-line `ELSE` chaining and empty `:` clauses), block `IF ... THEN` / `ELSE` / `ENDIF`, and `CASE ... OF` with comma-separated `WHEN` values, optional `OTHERWISE`, and `ENDCASE`. `IF`, `WHILE` and `UNTIL` convert numeric conditions via checked integer conversion (`expri()`). |
+| Conditionals | Single-line `IF ... [THEN] ... [ELSE ...]` (matching BBCSDL physical-line `ELSE` chaining and empty `:` clauses), bare `IF expression` at the end of its physical record, block `IF ... THEN` / `ELSE` / `ENDIF`, and `CASE ... OF` with comma-separated `WHEN` values, optional `OTHERWISE`, and `ENDCASE`. `IF`, `WHILE` and `UNTIL` convert numeric conditions via checked integer conversion (`expri()`). |
 | Computed procedure dispatch | `ON index PROCfirst(...),PROCsecond(...) [ELSE statements]` on C99 targets. The signed-32 selector is one-based; only the selected call captures bindings and evaluates arguments. An out-of-range selector takes the physical-line `ELSE`, or raises error 40 (`ON range`) if none immediately follows the call list. |
 | Loops | `FOR ... TO ... STEP ... NEXT`, `WHILE ... ENDWHILE`, `REPEAT ... UNTIL`, and `EXIT FOR [var]`/`WHILE`/`REPEAT`. A `NEXT` list can close matching nested loops. `FOR` captures typed bounds and step on entry, preserves post-test entry behavior, and compares the incremented value before storage conversion. |
 | Output | `PRINT`, `SPC primary` / `SPC(...)`, `TAB(x)` / `TAB(x,y)`, semicolon/comma separators, apostrophe newlines and hexadecimal `~`. Numeric fields, CRLF, Latin-1 and embedded NUL string bytes are preserved. `@%` starts at `&90A` and controls field width, general/exponential/fixed precision, decimal commas and the high-byte `STR$` opt-in. A nested `PRINT` inside a function retains its caller's field width; `LOCAL @%` restores the control on return. |
@@ -82,7 +102,7 @@ boundaries are retained: `CLSx`, `RND2` and `ENDvalue` are valid variable names;
 | Data | Line-initial `DATA`, typed `READ`, bare `RESTORE` and absolute line expressions. String reads preserve unquoted spaces, quoted commas and empty items. Numeric reads evaluate ASCII expressions and variables when read, through generated C and the qualified numeric runtime. Exhaustion, missing lines and numeric errors retain source-line diagnostics. |
 | Strings | `ASC`, `CHR$`, `LEN`, `LEFT$`, `RIGHT$`, `MID$`, `STRING$`, `INSTR`, `STR$`, hexadecimal `STR$~`, and `VAL`. Strings carry an explicit byte length. |
 | Maths | `ABS`, `ACS`, `ASN`, `ATN`, `COS`, `DEG`, `EXP`, `INT`, `LN`, `LOG`, `PI`, `RAD`, `SGN`, `SIN`, `SQR`, `TAN`, and `RND`. Seeded random sequences can be compared deterministically. |
-| Time/termination | Read/write numeric `TIME` in centiseconds, `END`, `QUIT` and explicit `ERROR`. Unhandled runtime errors terminate with a line diagnostic. |
+| Time/termination | Read/write numeric `TIME` in centiseconds; read-only `TIME$` on native C99 targets with the host's local wall clock; `END`, `QUIT` and explicit `ERROR`. Unhandled runtime errors terminate with a line diagnostic. |
 | Interactive graphics (both WASM targets) | `POINT`/`TINT`, `GET`/`GET$`, `INKEY`/`INKEY$`, `MOUSE`, `WAIT`, `SOUND` and `ENVELOPE` through an explicit typed graphics host; exact forms and target boundaries below. |
 | Portable pins | `PROCpinMode`, `PROCdigitalWrite`, `PROCdigitalToggle`, `FNdigitalRead`, `PROCdelay` and `FNmillis`. |
 
@@ -363,9 +383,26 @@ entirely, so it shares the active value instead of reinitializing or replacing
 it. A different PRIVATE statement has separate persistent state. On return,
 body LOCALs restore first, all private results are staged and copied back in
 reverse order, and then the original caller bindings are restored. This also
-applies to early `ENDPROC` and function results, duplicate private names, and
+applies to early `ENDPROC` and function results, duplicate numeric/array private names, and
 PRIVATE declarations that shadow scalar RETURN formals. String and array
 references remain owned throughout these operations.
+
+An error that discards a PRIVATE declaration's control records leaves that
+declaration active. Later calls therefore share its current binding, as a
+recursive call would. A PRIVATE declaration before a retained local handler
+checkpoint still saves its state and restores its caller on normal return.
+See [scoped error trapping](#scoped-error-trapping) for the checkpoint rule.
+
+Entry captures the caller bindings, then stages scalar strings in reverse
+declaration order before installing any persistent values. A repeated
+nonempty caller string, such as `PRIVATE text$,text$`, raises `Incorrect
+arguments` (31) when the earlier occurrence encounters the already-cleared
+binding. Empty and undefined caller strings remain valid duplicates. Numeric
+and whole-array bindings are unchanged during this string-staging phase.
+A trapped entry failure retains the partial cleared-string state and active
+declaration; it does not install cached values or restore abandoned snapshots.
+The [recorded correction](PLAN.md#priority-14-deferred-ack-c89-profile--next-wave-corpus-compatibility)
+preserves both original counterexamples and independent native/WASM evidence.
 
 As in the pinned interpreter, declaring PRIVATE directly in an active FOR,
 WHILE or REPEAT frame produces a source-line runtime error. A nested procedure
@@ -468,6 +505,28 @@ the last subscript varies fastest in multidimensional arrays. Individual
 members use `points{(i%)}.x%` and `points{(i%)}.tag$`. String members retain owned
 storage across copying, local scope and array release.
 
+Repeating a compatible scalar or structure-array `DIM` keeps the existing
+object, member values and reference aliases. Bounds and member expressions
+are evaluated before compatibility is checked. Different field metadata,
+array ranks or bounds, or incompatible prototype identities raise `Bad DIM
+statement` (10) without replacing the previous object. Equal member layouts
+alone do not make separately declared prototypes interchangeable. A scalar
+created from a prototype permits a matching inline redeclaration; a
+prototype-based structure array does not. Nested prototypes retain their own
+format identities. Failed construction releases temporary structures while
+preserving the state exposed to a caught-error handler.
+
+User-defined FN calls during member-layout construction are refused with a
+source-mapped `CompileError` (`unsupported-structure-layout-call`): this covers member-array bounds and nested
+prototype-array index expressions, including calls inside larger expressions.
+The pinned native and WASM interpreters can corrupt their layout state in
+these cases, so the compiler does not substitute its own successful result.
+Ordinary variables and supported builtins remain valid in member bounds.
+FN calls in outer structure-array dimensions and root prototype-array
+selection remain supported and independently compared with both references.
+For an unsupported member-layout call, evaluate the function before `DIM`
+and use its scalar result as the bound or prototype index.
+
 A whole structure-array parameter is written `items{()}` in both a `PROC`/`FN`
 definition and its call. The actual must be a named, dimensioned structure
 array. It shares the resolved array's elements, so writes through the formal
@@ -503,8 +562,10 @@ binding. A subsequent `DIM` can allocate a different shape; returning restores
 the saved binding. Calls evaluate actuals from left to right and bind formals
 in reverse order. A trapped failure during argument evaluation or binding
 releases staged ownership while retaining the side effects and partial
-bindings that BBCSDL exposes. Successfully bound calls restore their saved
-formal bindings on return or scoped error unwinding.
+bindings that BBCSDL exposes. Successfully bound calls restore saved formal
+bindings on normal return. A trapped error discards saves beyond its handler
+checkpoint while retaining the current bindings; see
+[scoped error trapping](#scoped-error-trapping).
 
 `PRIVATE items{()}`, `RETURN items{()}`, whole structure-array expressions and
 an empty subscript used as a member base are explicitly refused. `DIM(item{})`
@@ -597,6 +658,53 @@ pointer-sensitive behavior that this increment does not qualify. Ordinary
 calls without RETURN retain their existing acceptance. Compact C89 continues
 to refuse user PROC/FN definitions.
 
+### Scoped error trapping
+
+C99 programs support `ON ERROR`, `ON ERROR LOCAL`, `ON ERROR OFF`,
+`LOCAL ERROR`, `RESTORE ERROR`, `ERR`, `ERL`, `REPORT` and `REPORT$`.
+The handler receives the BASIC error number, source record and diagnostic.
+Compact C89 targets refuse error trapping explicitly.
+
+Error transfer discards saved LOCAL and parameter bindings beyond the selected
+handler checkpoint; it retains their current values. It does not perform the
+binding restoration of an ordinary procedure or function return. A global
+handler discards all active call scopes. A local handler retains saves made
+before it was established, so a later normal return can still restore those
+older bindings. For example:
+
+```basic
+s$="global"
+PROCp
+PRINT s$
+END
+DEF PROCp
+ON ERROR LOCAL PRINT s$:ENDPROC
+LOCAL s$
+s$="inner"
+ERROR 99,"example"
+ENDPROC
+```
+
+This prints `inner` twice. Moving `LOCAL s$` before `ON ERROR LOCAL` makes the
+final line `global`, while the handler still prints `inner`. Parameter saves
+also precede a handler established inside the called procedure.
+
+`RESTORE ERROR` requires the current handler to be local. An invalid restore
+leaves the handler chain intact and reports `ON ERROR not LOCAL`: untrappable
+error 512 in the native profile, or catchable error 255 in the binary64 profile,
+matching the two pinned interpreters. `LOCAL ERROR` alone does not establish a
+local handler. Valid local restoration can rethrow to an outer handler.
+
+Discarded saves release their old scalar, array and structure ownership without
+freeing the current bindings. PRIVATE control records follow the active-site
+rule described above. These semantics are checked against both pinned native
+and WASM interpreters, including nested calls, partial parameter binding and
+repeated errors. They follow BBC BASIC's documented
+[LOCAL and ON ERROR LOCAL behavior](https://www.bbcbasic.co.uk/bbcwin/manual/bbcwin2.html).
+The interpreter can invalidate stack-backed LOCAL arrays or structures when
+their scope is discarded; post-error access to those abandoned allocations is
+not a qualified compatibility surface. Generated heap ownership remains safe.
+
 ### String slice assignments
 
 In a one-argument assignment, `LEFT$(s$)` replaces at most one less than the
@@ -647,6 +755,29 @@ Trailing-whitespace `THEN` nested inside another block or inline `IF` is
 explicitly refused: a skipped outer branch scans physical records without
 counting that inner clause as a block, which can choose a different `ELSE`.
 The compiler does not substitute ordinary nested-block behavior for that case.
+
+Bare `IF expression` without `THEN` or a body at the end of its physical
+record evaluates the expression once, applies the ordinary checked numeric
+condition conversion, and continues at the following record. This permits
+`IF FNsideEffect` when the function's numeric result is intentionally unused.
+Strings, division by zero and conversion overflow retain their ordinary
+diagnostics; bare `IF` is not an unchecked value discard. Trailing whitespace
+or `REM` leaves the clause empty. A following colon and statement on the same
+record still belongs to that `IF` and is conditional. The compact C89 profile
+supports bare conditions within its existing signed-32 expression subset;
+`PROC`/`FN`, strings and real-number expressions keep their existing refusals.
+
+`TIME$` reads the host's local calendar time as `Day.DD Mon YYYY,HH:MM:SS`
+(24 bytes for a four-digit year), with fixed English weekday and month
+abbreviations and zero-padded numeric fields. It is independent of elapsed
+numeric `TIME`, and assigning `TIME` does not set the calendar clock.
+Reading `TIME$` is supported only by `target: 'native'` with the
+`native-bbcsdl`, `binary64` or `extended` numeric profile. The standard WASM
+hosts and every cross/compact target continue to refuse it with a
+source-mapped `CompileError`; no placeholder clock is supplied. Assignment
+to `TIME$` remains unsupported. Ordinary time reads depend on the host's
+clock and timezone, so deterministic comparisons require an explicitly
+controlled clock.
 
 `DATA` retains BBCSDL's un-tokenized contents: spellings such as `SIN` are
 variable names there, rather than tokens for built-in functions. The compiler
@@ -714,7 +845,8 @@ File I/O is refused by default on every compiler target with the
 `OPENIN`, `OPENOUT`, `OPENUP`, `BGET#`, `BPUT#`, `GET$#`, `PRINT#`, `INPUT#`,
 `CLOSE#`, `PTR#` reads and assignments, `EXT#` and `EOF#`. Console `PRINT` and
 `INPUT` remain supported. The `compileSource` API can explicitly enable managed
-regular-file byte streams with `{target: 'native', allowFileIO: true}` in either
+regular-file byte streams and default binary file records with
+`{target: 'native', allowFileIO: true}` in either
 the `native-bbcsdl` or `binary64` numeric profile. `allowFileIO` must be a boolean;
 strings such as `"false"` are rejected. The compile CLI exposes the same opt-in
 as a bare `--allow-file-io` flag for native C99 builds and C emission:
@@ -755,27 +887,52 @@ and the opened descriptor. Local qualification compares Linux native execution,
 both numeric profiles, file bytes, error recovery, and temporary-allocation
 counts; platform-native hosted checks remain a separate qualification gate.
 
-`PRINT#` and `INPUT#` remain refused with `unsupported-file-io` even after
-opting in: the compiled implementation must not publish a private record
-format as BBC BASIC. BBCSDL stores five-byte numeric records and CR-terminated
-strings; a successful read-back by the same compiled program does not prove
-compatibility. Record support requires exact file bytes, cross-reader and
-cross-writer execution, and file-cache/error-path qualification. Use the
-interpreter or a full native bundle for those record operations.
+With the same native opt-in, `PRINT#` and `INPUT#` use the pinned BBCSDL
+default file format. Records have no type tags or length prefixes: an input
+destination's type determines whether to read five numeric bytes or string
+bytes through the next CR. File encoding is independent of the selected
+compiler arithmetic profile.
 
-This boundary follows an observed compatibility failure in the attempted
-native extension: BBCSDL's default records use five-byte numeric values and
-CR-terminated strings, while the extension wrote LF-delimited decimal text.
-An independent codec corrected completed records and cross-reader tests, but
-fatal-error probes exposed BBCSDL's additional 256-byte file-cache semantics.
-A console-flushing `_Exit` experiment also lost already completed blocks.
-The incomplete implementation, unchanged failing tests and measurements are
-preserved in the [separate file-I/O work-in-progress checkpoint](https://github.com/CrispStrobe/crispbasic/tree/48bb900f9379241d833dd0f4a91d1dcb4f263552).
-They are not passing qualification for this compiler. The interpreter and
-bundler file routes retain their existing behavior.
+- Numeric output first narrows to binary64, then rounds to 32 significant
+  bits with halfway ties away from zero. The record contains four
+  little-endian fraction/sign bytes and an exponent biased by 128. Underflow
+  produces five zero bytes; exponent overflow, including a rounding carry,
+  raises catchable `ERR 20` (`Number too big`) before channel lookup or writing
+  any part of that number.
+- Numeric input accepts the default floating representation and legacy
+  signed 32-bit integer records whose exponent byte is zero. Truncated
+  records use zero for missing bytes without advancing `PTR#` beyond EOF.
+  Conversion to the destination type happens after consuming the record.
+- Strings contain forward bytes followed by CR (`0x0D`). LF, NUL and high
+  bytes are preserved; an embedded CR ends the next string read and leaves
+  the suffix for another read. Unterminated strings end at EOF. String
+  lengths above 65,535 bytes are supported within ordinary allocation limits.
+- Each statement evaluates and converts its channel primary once. Item
+  expressions or destination subscripts then execute in order, before their
+  respective channel lookup. Empty item lists still convert the channel
+  but perform no channel lookup. Commas separate items; malformed or trailing
+  separators are source-mapped compile errors. `INPUT#` string mutations
+  participate in the existing slice and `RETURN`-argument lifetime guards.
+
+Records share the qualified 256-byte byte-stream cache. A caught encoding
+error followed by `END` flushes earlier pending items; an unhandled error
+preserves only completed windows. The historical three overflowing-record
+programs and additional boundary fixtures cover this distinction. Alternate
+64-bit/80-bit numeric file modes selected through `*FLOAT64`/`*FLOAT80` remain
+outside the compiled contract, as do the other OS commands. Default builds,
+both WASM hosts, cross targets and compact C89 continue to refuse file I/O.
+
+The original arithmetic codec and its earlier cache failures are preserved
+in the [historical work-in-progress checkpoint](https://github.com/CrispStrobe/crispbasic/tree/48bb900f9379241d833dd0f4a91d1dcb4f263552).
+The current implementation uses the later managed byte-window runtime and
+cross-reads files with native BBCSDL in both directions. Fixed oracle bytes,
+interoperability, overflow recovery and ASan/UBSan tests cover both generated
+numeric profiles. [Independent pinned-oracle observations](https://github.com/CrispStrobe/crispbasic/blob/1514268f56a7ea6e05084596d856e725fe5e4f5f/validation/file-record-oracle-20261202/README.md)
+record the default format and evaluation order. These local results do not
+replace hosted qualification of the final candidate and integration base.
 
 Other syntax outside the table also receives a source diagnostic. Current
-examples include file operations, unsupported graphics forms,
+examples include file operations without the explicit native opt-in, unsupported graphics forms,
 and interpreter formatting-system variables. `STOP` is refused because its interpreter
 diagnostic behavior differs from plain program termination; use `END` where
 normal termination is intended. `SPC` / `TAB(...)` formatting in `INPUT`
@@ -890,6 +1047,16 @@ statement scopes let AVR GCC reuse temporary stack storage between statements.
 Real wall-clock timing and unseeded randomness are not deterministic test
 outputs. Tests seed `RND` and check `TIME` invariants rather than comparing two
 different runs' elapsed time as though they happened simultaneously.
+The native `TIME$` parity test controls only the wall-clock provider and leaves
+the pinned interpreter and generated program's calendar conversion intact.
+Its 25 fixed UTC/timezone anchors cover every English month and weekday,
+Gregorian leap day, midnight/year changes, both daylight-saving transitions,
+fractional timezone offsets and dates beyond the signed-32 epoch boundary.
+All three native C99 numeric profiles compare exact output under ASan/UBSan;
+foreign-CPU clock providers remain outside this direct native test.
+Separate host core checks compile and execute recorded UTC anchors and bare
+`IF` side-effect/error-report anchors without a sanitizer dependency. Both
+Windows x64 and Windows ARM64 compiler jobs explicitly select these checks.
 
 ## Portable pin behavior
 

@@ -85,7 +85,8 @@ test('PRIVATE retains the binary64 wide-integer storage refusal', () => {
 });
 
 for (const numericProfile of ['native-bbcsdl', 'binary64']) {
-    for (const id of ['recursive-string', 'recursive-array', 'local-array-shadow', 'duplicate-array', 'private-return-string', 'churn']) {
+    for (const id of ['recursive-string', 'recursive-array', 'local-array-shadow', 'duplicate-array', 'private-return-string', 'churn',
+        'duplicate-string-cached-interleaved', 'duplicate-string-caller-catch', 'duplicate-string-churn']) {
         const fixture = privateCases.find(item => item.id === id);
         test(`${numericProfile}: PRIVATE ${id} with address and undefined-behavior checks`, async t => {
             const directory = await workspace(t), input = join(directory, 'private.c'), binary = join(directory, 'private');
@@ -110,46 +111,48 @@ for (const numericProfile of ['native-bbcsdl', 'binary64']) {
 }
 
 for (const numericProfile of ['native-bbcsdl', 'binary64']) {
-    test(`${numericProfile}: repeated PRIVATE churn has a stable live-allocation count`, async t => {
-        const directory = await workspace(t), counts = [];
-        const instrumentation = `
-static long cb_test_live_allocations;
-static void *cb_test_malloc(size_t size) {
-    void *result = malloc(size);
-    if (result) ++cb_test_live_allocations;
-    return result;
-}
-static void cb_test_free(void *pointer) {
-    if (pointer) --cb_test_live_allocations;
-    free(pointer);
-}
-static void cb_test_allocation_report(void) {
-    fprintf(stderr, "allocations=%ld\\n", cb_test_live_allocations);
-}
-#define malloc cb_test_malloc
-#define free cb_test_free
-`;
-        for (const iterations of [20, 400]) {
-            const fixture = privateCases.find(item => item.id === 'churn');
-            const source = fixture.source.replace('TO 400', `TO ${iterations}`);
-            let generated = compileSource(source, {numericProfile}).c;
-            assert.ok(generated.includes('static unsigned long cb_line;'));
-            generated = generated.replace('static unsigned long cb_line;', instrumentation + '\nstatic unsigned long cb_line;')
-                .replace('int main(void) { cb_platform_init();', 'int main(void) { atexit(cb_test_allocation_report); cb_platform_init();');
-            const input = join(directory, `private-${iterations}.c`), binary = join(directory, `private-${iterations}`);
-            await writeFile(input, generated);
-            const compiled = spawnSync(process.env.CRISP_BASIC_C99_CC || 'gcc',
-                ['-std=c99', '-pedantic-errors', '-O2', input, '-lm', '-o', binary], {encoding: 'utf8', timeout: 30000});
-            assert.ifError(compiled.error);
-            assert.equal(compiled.status, 0, compiled.stderr);
-            const actual = spawnSync(binary, [], {encoding: 'utf8', timeout: 5000});
-            assert.ifError(actual.error);
-            assert.equal(actual.status, 0, actual.stderr);
-            const match = /^allocations=(\d+)\n$/.exec(actual.stderr);
-            assert.ok(match, actual.stderr);
-            counts.push(Number(match[1]));
-        }
-        assert.ok(counts[0] > 0, 'persistent globals and private values remain owned');
-        assert.equal(counts[0], counts[1], 'additional calls must not accumulate unreachable allocations');
-    });
+    for (const id of ['churn', 'duplicate-string-churn']) {
+        test(`${numericProfile}: repeated PRIVATE ${id} has a stable live-allocation count`, async t => {
+            const directory = await workspace(t), counts = [];
+            const instrumentation = `
+    static long cb_test_live_allocations;
+    static void *cb_test_malloc(size_t size) {
+        void *result = malloc(size);
+        if (result) ++cb_test_live_allocations;
+        return result;
+    }
+    static void cb_test_free(void *pointer) {
+        if (pointer) --cb_test_live_allocations;
+        free(pointer);
+    }
+    static void cb_test_allocation_report(void) {
+        fprintf(stderr, "allocations=%ld\\n", cb_test_live_allocations);
+    }
+    #define malloc cb_test_malloc
+    #define free cb_test_free
+    `;
+            for (const iterations of [20, 400]) {
+                const fixture = privateCases.find(item => item.id === id);
+                const source = fixture.source.replace('TO 400', `TO ${iterations}`);
+                let generated = compileSource(source, {numericProfile}).c;
+                assert.ok(generated.includes('static unsigned long cb_line;'));
+                generated = generated.replace('static unsigned long cb_line;', instrumentation + '\nstatic unsigned long cb_line;')
+                    .replace('int main(void) { cb_platform_init();', 'int main(void) { atexit(cb_test_allocation_report); cb_platform_init();');
+                const input = join(directory, `private-${iterations}.c`), binary = join(directory, `private-${iterations}`);
+                await writeFile(input, generated);
+                const compiled = spawnSync(process.env.CRISP_BASIC_C99_CC || 'gcc',
+                    ['-std=c99', '-pedantic-errors', '-O2', input, '-lm', '-o', binary], {encoding: 'utf8', timeout: 30000});
+                assert.ifError(compiled.error);
+                assert.equal(compiled.status, 0, compiled.stderr);
+                const actual = spawnSync(binary, [], {encoding: 'utf8', timeout: 5000});
+                assert.ifError(actual.error);
+                assert.equal(actual.status, 0, actual.stderr);
+                const match = /^allocations=(\d+)\n$/.exec(actual.stderr);
+                assert.ok(match, actual.stderr);
+                counts.push(Number(match[1]));
+            }
+            assert.ok(counts[0] > 0, 'persistent globals and private values remain owned');
+            assert.equal(counts[0], counts[1], 'additional calls must not accumulate unreachable allocations');
+        });
+    }
 }

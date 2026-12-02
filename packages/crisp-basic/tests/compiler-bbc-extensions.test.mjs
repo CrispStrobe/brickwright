@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp, rm} from 'node:fs/promises';
+import {mkdtemp, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {execFileSync} from 'node:child_process';
+import {execFileSync, spawnSync} from 'node:child_process';
 import {CompileError, compileSource} from '../src/compiler/index.mjs';
+import {listCompilerTargets} from '../src/compiler-targets.mjs';
 
 function compileAndRun(t, basicSource) {
     const {c} = compileSource(basicSource, {filename: 'ext.bas'});
@@ -153,4 +154,130 @@ END
         [...buf],
         [22, 7, 12, 25, 4, 10, 0, 20, 0, 25, 5, 44, 1, 144, 1, 65, 66, 0]
     );
+});
+
+test('bare IF expr without THEN evaluates side effects on both C99 and compact C89', async t => {
+    const source = [
+        'total% = 0',
+        'FOR i% = 1 TO 4',
+        '  IF FNbump(i%)',
+        'NEXT',
+        'PRINT ;total%',
+        'END',
+        'DEF FNbump(n%)',
+        'total% += n%',
+        '= 0'
+    ].join('\n') + '\n';
+    const dir = await mkdtemp(join(tmpdir(), 'crispbasic-bare-if-'));
+    t.after(() => rm(dir, {recursive: true, force: true}));
+    const exe = join(dir, 'prog');
+    execFileSync('gcc', ['-std=c99', '-x', 'c', '-', '-lm', '-o', exe], {
+        input: compileSource(source, {filename: 'bare-if.bas'}).c
+    });
+    assert.equal(execFileSync(exe, {encoding: 'latin1'}), '10\r\n');
+
+    const compact = compileSource('x%=1\nIF x%\nPRINT ;x%\nEND\n', {
+        target: 'native', numericProfile: 'portable-integer'
+    });
+    const compactExe = join(dir, 'compact');
+    execFileSync(process.env.CRISP_BASIC_C99_CC || 'gcc',
+        ['-std=c89', '-pedantic-errors', '-x', 'c', '-', '-o', compactExe], {input: compact.c});
+    assert.equal(execFileSync(compactExe, {encoding: 'latin1'}), '1\r\n');
+});
+
+test('bare IF remains available on all targets while TIME$ has an explicit native C99 boundary', () => {
+    for (const target of listCompilerTargets()) {
+        const bare = compileSource('x%=1\nIF x%\nPRINT ;x%\nEND\n', {target: target.id});
+        assert.equal(bare.metadata.numericProfile, target.numericProfile, target.id);
+        if (target.id === 'native') continue;
+        assert.throws(() => compileSource('PRINT "before"\nPRINT TIME$\nEND\n', {
+            filename: 'clock-boundary.bas', target: target.id
+        }), error => {
+            assert.ok(error instanceof CompileError, target.id);
+            assert.equal(error.filename, 'clock-boundary.bas', target.id);
+            assert.equal(error.line, 2, target.id);
+            assert.match(error.message, /TIME\$|time-string/, target.id);
+            return true;
+        });
+    }
+    for (const numericProfile of ['native-bbcsdl', 'binary64', 'extended']) {
+        const result = compileSource('PRINT TIME$\nEND\n', {target: 'native', numericProfile});
+        assert.equal(result.metadata.numericProfile, numericProfile);
+    }
+    assert.throws(() => compileSource('PRINT TIME$\nEND\n', {
+        target: 'native', numericProfile: 'portable-integer'
+    }), error => error instanceof CompileError && error.code === 'target-profile');
+    assert.throws(() => compileSource('TIME$="Thu.01 Jan 1970,00:00:00"\nEND\n'),
+        error => error instanceof CompileError);
+});
+
+test('TIME$ formats BBCSDL 24-character wall-clock strings on native and refuses non-native targets', async t => {
+    const source = 't$ = TIME$\nPRINT ;LEN(t$);"|";t$\nEND\n';
+    for (const opts of [
+        {target: 'pico'},
+        {target: 'arduino-uno'},
+        {target: 'native', numericProfile: 'portable-integer'}
+    ]) {
+        assert.throws(() => compileSource(source, opts), err => err instanceof CompileError);
+    }
+    const dir = await mkdtemp(join(tmpdir(), 'crispbasic-time-str-'));
+    t.after(() => rm(dir, {recursive: true, force: true}));
+    const exe = join(dir, 'prog');
+    execFileSync('gcc', ['-std=c99', '-x', 'c', '-', '-lm', '-o', exe], {
+        input: compileSource(source, {filename: 'time-str.bas'}).c
+    });
+    const out = execFileSync(exe, {encoding: 'latin1'});
+    assert.match(out, /^24\|(?:Sun|Mon|Tue|Wed|Thu|Fri|Sat)\.\d{2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4},\d{2}:\d{2}:\d{2}\r\n$/);
+});
+
+test('caught bare string conditions release their owned temporaries under ASan/UBSan', async t => {
+    const source = [
+        'FOR i%=1 TO 1000', 'PROCcheck', 'NEXT', 'PRINT "clean"', 'END',
+        'DEF PROCcheck', 'ON ERROR LOCAL ENDPROC', 'IF STRING$(64,"x")', 'ENDPROC'
+    ].join('\n') + '\n';
+    const directory = await mkdtemp(join(tmpdir(), 'crispbasic-condition-ownership-'));
+    t.after(() => rm(directory, {recursive: true, force: true}));
+    // Count live allocations independently of LeakSanitizer, which is not
+    // available on every host. The last error report is intentionally rooted
+    // in the runtime; all one thousand condition strings must be released.
+    const prefix = '#include <stdlib.h>\nstatic void *tracked_malloc(size_t);\n' +
+        'static void tracked_free(void *);\nstatic void tracked_exit(int);\n' +
+        '#define malloc tracked_malloc\n#define free tracked_free\n#define exit tracked_exit\n';
+    const suffix = `
+#undef malloc
+#undef free
+#undef exit
+static size_t live_allocations;
+static void *tracked_malloc(size_t bytes) {
+    void *result = malloc(bytes);
+    if (result) ++live_allocations;
+    return result;
+}
+static void tracked_free(void *pointer) {
+    if (pointer) --live_allocations;
+    free(pointer);
+}
+static void tracked_exit(int status) {
+    if (!status && live_allocations != 1) {
+        fprintf(stderr, "condition allocations: %zu\\n", live_allocations);
+        exit(87);
+    }
+    exit(status);
+}
+`;
+    for (const numericProfile of ['native-bbcsdl', 'binary64']) {
+        const cPath = join(directory, `${numericProfile}.c`), binary = join(directory, numericProfile);
+        await writeFile(cPath, prefix + compileSource(source, {numericProfile}).c + suffix);
+        const built = spawnSync(process.env.CRISP_BASIC_C99_CC || 'gcc',
+            ['-std=c99', '-pedantic-errors', '-O1', '-g', '-fsanitize=address,undefined',
+                '-fno-sanitize-recover=all', cPath, '-lm', '-o', binary], {encoding: 'utf8', timeout: 30000});
+        assert.ifError(built.error);
+        assert.equal(built.status, 0, built.stderr);
+        const run = spawnSync(binary, [], {encoding: 'utf8', timeout: 5000,
+            env: {...process.env, ASAN_OPTIONS: 'detect_leaks=0'}});
+        assert.ifError(run.error);
+        assert.equal(run.status, 0, run.stderr);
+        assert.equal(run.stdout, 'clean\r\n');
+        assert.equal(run.stderr, '');
+    }
 });

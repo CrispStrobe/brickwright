@@ -105,16 +105,23 @@ test('file I/O stays refused by default with a source-mapped diagnostic and no o
     }
 });
 
-test('CLI file-I/O opt-in does not admit unqualified PRINT# and INPUT# records', async t => {
+test('CLI file records require opt-in and emit without executing source or invoking a compiler', async t => {
     for (const statement of ['PRINT#5,42', 'INPUT#5,value%']) {
-        const dir = await workspace(t, `10 REM byte streams only\n20 ${statement}\n30 END\n`);
-        const result = run(['program.bas', '--allow-file-io', '--emit-c', '--json'], dir);
+        const dir = await workspace(t, `10 REM explicit file access\n20 ${statement}\n30 END\n`);
+        const result = run(['program.bas', '--emit-c', '--json'], dir);
         assert.equal(result.status, 1, result.stderr || result.stdout);
         const receipt = JSON.parse(result.stdout);
         assert.equal(receipt.error.code, 'unsupported-file-io');
         assert.equal(receipt.error.line, 2);
         assert.equal(receipt.error.basicLine, 20);
         assert.deepEqual(await readdir(dir), ['program.bas']);
+        const admitted = run(['program.bas', '--allow-file-io', '--emit-c',
+            '--cc', join(dir, 'missing-compiler'), '--json'], dir);
+        assert.equal(admitted.status, 0, admitted.stderr || admitted.stdout);
+        const emitted = JSON.parse(admitted.stdout);
+        assert.equal(emitted.status, 'emitted');
+        assert.match(await readFile(emitted.c, 'utf8'), /#define CB_HAS_FILE_IO 1/);
+        assert.deepEqual((await readdir(dir)).sort(), ['program.bas', 'program.c']);
     }
 });
 

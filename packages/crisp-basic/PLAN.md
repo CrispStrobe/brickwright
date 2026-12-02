@@ -7,7 +7,70 @@ checkout of this repository without prior session context.
 
 ## Current Status — 2026-12-02
 
-Reconciled against the qualified public supplier commit
+The active follow-up is [PR #63](https://github.com/CrispStrobe/crispbasic/pull/63).
+It preserves current #60 (`59f3079e`), the debugger CLI #61 (`07ef930b`) and
+release-package verifier #62 (`9d8b862b`) as ancestry. Review found reproducible
+CLI exit-status/lifecycle defects, package-inventory false passes and eight
+Windows x64 access violations in #60's earlier caught-error fixtures. Scoped
+repairs and regression tests are included in this follow-up; complete hosted
+qualification against current `main` remains required. The supplier and
+downstream pins described below have not advanced.
+
+A separate continuation, [PR #64](https://github.com/CrispStrobe/crispbasic/pull/64), starts from #63
+head `a14829f56f073ea9e76ab1f2ed212e97365e050c` and implements the next
+Priority 13 slice: BASIC-line breakpoint selection for the native debugger.
+It preserves all contributing source histories and now includes #63's minimal
+ARM64 error-profile repair `5fa18dc08e538102ebafa10df3843505fd25343f`.
+That repair follows an actual hosted failure: invalid `RESTORE ERROR` selected
+catchable WASM behavior from native ARM's binary64 storage macro, causing a
+loop. Selection now follows the existing error-profile constant. The original
+fixture and 1,000 ms budget are unchanged; six cross-storage/profile
+regressions, the 11-test error-core suite and 82 native/WASM error comparisons
+pass locally. Actual native ARM execution and the full hosted gate remain
+required. The session API and CLI keep physical lines as their default; the
+new selector uses the same statement hooks and bounded breakpoint set.
+Current-head hosted qualification remains required for this continuation as
+well as for #63; no earlier job result qualifies the added debugger code.
+
+Independent native/WASM review also exposed an older error-scope defect: the
+compiler restored abandoned LOCAL and parameter bindings, whereas BBCSDL
+retains their current values. #63 now discards the saved ownership at the
+handler checkpoint and preserves PRIVATE's active-site behavior. The exact
+counterexample is retained, with native/WASM differential checks and repeated
+allocation/sanitizer checks. Actual Windows execution remains required to
+qualify the separate MinGW jump-mode repair.
+
+The continuation of #63 repairs its first actual hosted blocker: npm 10.9.9
+ran a `prepare` hook despite `npm pack --ignore-scripts`. The verifier now
+keeps the real npm inventory while making any attempted lifecycle process
+inert. The original mutation regression remains intact, with project-config
+and temporary-path coverage; the existing five-host portable CLI matrix now
+executes these checks on Windows, macOS and Linux. The exact hosted Node
+22.23.5/npm 10.9.9 combination passes all 20 release-verifier tests locally.
+
+The two recorded Priority 14 compiler discrepancies below are also repaired
+in this candidate: repeated structure `DIM` retains compatible objects and
+aliases, and duplicate PRIVATE strings preserve reverse entry staging and
+error 31. Both original counterexamples and their earlier evidence remain
+preserved. These corrections extend #63; its earlier-head successes do not
+qualify the new tree. Complete current-head/current-base hosted execution,
+including the unchanged full-strength sanitizer gate, remains required.
+
+The latest qualified public supplier is
+[`944b88cc20b0e32944dd66f010fce2d395cec4c1`](https://github.com/CrispStrobe/crispbasic/commit/944b88cc20b0e32944dd66f010fce2d395cec4c1).
+[PR #53](https://github.com/CrispStrobe/crispbasic/pull/53) corrects matrix
+dot-product destination storage: destination rank, shape and numeric type may
+differ when its element count matches, and conversion follows each completed
+sum. All **26 required hosted jobs passed** on candidate
+`6c6b2921d5e7175fd5ea1d3d6cf42bb0fb9442fc` against base `8353c95b`.
+The trusted repository bot merged exactly those parents with the tested tree
+`ce9400d9578710b80895956d70e28199deff3509`. Two Ubuntu mirror-index failures
+stopped setup before compilation; targeted retries passed without source,
+workflow, assertion or limit changes. The
+[complete proof and independent final replay](https://github.com/CrispStrobe/crispbasic/blob/0b0259565094326597d8c99f7612d9b635db4324/validation/matrix-destinations-20261202/README.md)
+preserve the failed attempts, successful jobs and actual merge identity.
+
+The previous combined supplier was
 [`8353c95b4faad6765332f9aaf2a93e8ca8860235`](https://github.com/CrispStrobe/crispbasic/commit/8353c95b4faad6765332f9aaf2a93e8ca8860235).
 [PR #49](https://github.com/CrispStrobe/crispbasic/pull/49) merged after **all
 26 required current-head jobs passed** on candidate
@@ -21,8 +84,8 @@ Priorities 2–9 are implemented and passed the recorded gates at this supplier
 revision, including whole structure-array parameters, multi-segment `INPUT`, continued
 `DIM`, the graphics emitter and host queries, native compiled SDL graphics,
 matrix dot products and opt-in native byte-stream file I/O. Windows ARM64 SDL
-and macOS signing/notarization hooks from #31 are also merged. `PRINT#` and
-`INPUT#` remain refused; the standard compiled WASI/Brickwright hosts expose no
+and macOS signing/notarization hooks from #31 are also merged. At that qualified
+supplier, `PRINT#` and `INPUT#` remain refused; the standard compiled WASI/Brickwright hosts expose no
 filesystem ABI, so file I/O remains an explicit `native` opt-in.
 
 [Final qualification and merge receipts](https://github.com/CrispStrobe/crispbasic/tree/b578fdc2513b0a5959622d7169cbc6c41c53b256/validation/combined-qualification-20261202/hosted-final)
@@ -35,20 +98,86 @@ remains undiagnosed; the retry passed without weakening assertions or limits.
 The saved final receipts verify artifact metadata and execution/upload logs;
 they do not claim independent downloads of those final artifact ZIP contents.
 
-The external corpus already has **34 required artifact-build routes and 68
-unchanged-original builds**, including Pico flash and all seven SDK boards.
-The refresh in [bbcbasic #9](https://github.com/CrispStrobe/bbcbasic/pull/9)
-merged as `898943fa52c4c70a57485ee5bd71574dad90acf6`, pinning supplier `8353c95b`,
-after all 14 jobs passed. The strict comparison preserved all 1,620 source
-identities, every previously accepted path/profile and all 156 existing
-execution outcomes. Acceptance rose from 329 to 342 originals per C99 profile;
-684 native/binary64 builds passed. Details and immutable receipts are below.
+The external corpus now pins that same corrected supplier. The combined
+[bbcbasic #10](https://github.com/CrispStrobe/bbcbasic/pull/10) and
+[#11](https://github.com/CrispStrobe/bbcbasic/pull/11) integration merged as
+`b67b50688c08523987fca8b11ecacc2bbcd79d0c` after all **14 required jobs passed**.
+The strict comparison preserved all 1,620 source identities, all accepted
+path/profile pairs and all 156 earlier outcomes, then verified 26 additional
+comparisons: **91 execution originals, 86 fixed anchors and 182 exact outcomes**.
+All 684 native/binary64 builds, 68 artifact builds across 34 targets, and the
+Pico/Uno cold boots passed. Both contributing histories and every original
+program, expected byte and budget are preserved; immutable receipts are below.
 
-| Work still open | Integration point / next action |
+The consumer adoption [Brickwright #2073](https://github.com/CrispStrobe/brickwright/pull/2073)
+merged as `342c7cc16af5b6f6e512388e77e27cbcfaddebbc`, with the exact qualified
+tree `1a04db1464d8c1f9577d832ee5892f78f705636d` and supplier `944b88cc` in both
+pins. It preserves the editor repairs in [#2078](https://github.com/CrispStrobe/brickwright/pull/2078)
+and the browser-server repair in [#2058](https://github.com/CrispStrobe/brickwright/pull/2058);
+both were marked merged through ancestry. Each selected eight-job hosted gate
+passed, including all 15 production browser scenarios and three Code route
+probes. Independent review verified the exact 853-file supplier export,
+compiler locks and shipped assets, preserving current ACK/Cowgol packages and
+all other supplier pins. [The hosted proof](https://github.com/CrispStrobe/brickwright/blob/3711390942807a027d67285b8ae929606b5de10c/docs/qualification/crispbasic-corrected-production-20261202/hosted/README.md)
+and [consumer integration record](ACK-INTEGRATION.md#current-adoption-and-browser-qualification)
+retain the complete scope and results. Neither source integration nor these
+checks establish a deployed-editor release.
+
+Both downstream locks name the qualified implementation merge `944b88cc`.
+The status and README follow-through in #55 changes only Markdown and does
+not require another compiler/runtime qualification or supplier repin.
+
+| Next-wave work | Integration point / next action |
 | --- | --- |
-| Matrix dot-product destination parity | Follow-up execution exposed a valid 1D dot product assigned to a one-element 2D destination (`DIM result(0,0)`) that both BBCSDL references accept but both compiled profiles reject with a matrix type error. Derive and qualify the narrow runtime correction before advancing the final consumer pin. |
-| External corpus execution expansion | Seven of the 13 newly accepted complete originals passed two native/WASM observations and both compiled profiles with identical bytes; add them as fixed anchors in a separate qualified manifest update. Keep the newly exposed vector-product failure, the five-second WASM deadline case, and interactive/graphics originals explicit. |
-| Consumer supplier-pin refresh | [Brickwright #2073](https://github.com/CrispStrobe/brickwright/pull/2073), following merged claim #2072, adopts supplier `8353c95b` with exact 853-file export and matching pins; checkpoint `72cd325c` preserves the existing #2058 browser repair. Source, integration and focused Chromium gates pass locally; production/hosted qualification remains pending. Hold final adoption for the qualified matrix correction, then restage the new supplier and rerun affected gates. |
+| Independent SDL launcher proposal | [#52](https://github.com/CrispStrobe/crispbasic/pull/52), reviewed follow-up head `e0bae415a26419ab31f455ba0363a81955d9cb2c`, blocks signals until both fork branches are ready. Its deterministic regression now runs in the selected Linux/macOS SDL gates with a required compiler; portable source tests skip only an absent compiler. Full current-base hosted qualification remains required. No evidence connects it to the earlier undiagnosed #49 SDL hold-process failure. |
+| Default binary file records | [#57](https://github.com/CrispStrobe/crispbasic/pull/57) reconciles the concurrent proposal with the preserved original arithmetic codec and 56 independent native-oracle fixtures. Native opt-in `PRINT#`/`INPUT#` now cover default five-byte numeric records, legacy integers and CR strings, including binary64 narrowing, error order, lifetime guards and 256-byte error boundaries. Both source histories and original fixtures are retained. The final candidate requires the complete current-base gate before becoming a qualified supplier. |
+| Release and next-wave roadmap | [#56](https://github.com/CrispStrobe/crispbasic/pull/56) records the completed milestone and defines release preparation, record interoperability, debugging and later corpus work. Its review separates supplier, corpus and consumer evidence and preserves compact C89 boundaries. No new release or consumer repin is claimed. |
+| Native source debugger | [#58](https://github.com/CrispStrobe/crispbasic/pull/58) is preserved with reviewed cancellation, process/pipe cleanup, error-depth and exact-snapshot repairs. The initial protocol is POSIX native C99 with physical-line selection and scalar inspection. Its full-strength sanitizer test now belongs to the actual compiler gate. See [the capability contract](docs/debug-protocol.md). |
+| Bare `IF` and native `TIME$` | [#59](https://github.com/CrispStrobe/crispbasic/pull/59) is preserved with native/WASM condition comparisons, string-condition ownership/error regressions, controlled native clock anchors and explicit target refusals. Compact bare conditions execute as checked-integer C89; `TIME$` remains native C99 only. |
+
+[The combined integration #60](https://github.com/CrispStrobe/crispbasic/pull/60)
+preserves these five source histories and their subsequent repairs. Its latest
+clock-oracle and SDL pixel-settling follow-ups are preserved in #63 alongside
+the newer #61/#62 proposals. Continue #63 as the current integration point;
+earlier component successes do not qualify the composed tree.
+The checkpoint branches retain the reviewed source trees, and the separate
+`evidence/next-wave-integration-20261202` branch retains before/after failures,
+oracle provenance and qualification receipts. No release or downstream repin
+is implied by creating or reviewing the candidate.
+
+The reviewed code checkpoint
+`c5bae93af5549c96c738e5f3840a8e498cd19aa4` has exact tree
+`d22caea26dc292fd8f758d63b9903c69479e8947`. Complete local qualification
+passed 382 source tests, 90 workflow contracts, 927 native compiler parity
+tests and 818 WASM compiler parity tests, all without skips. The exact
+870-file consumer export passed its own 382 source tests; the repository
+execution corpus passed 170 compiled executions and 154 exact comparisons
+across 97 programs with zero unexpected failures. The full compiler suite
+recorded 526 passes, 35 explicit platform/toolchain skips and one local
+LeakSanitizer/ptrace failure before debugger startup. The separate 16-test
+address/UB debugger diagnostic disables leak detection only for that local
+diagnostic and is not leak qualification. Full-strength sanitizer execution
+and the complete selected platform qualification remain required.
+
+[The immutable complete local receipts and independent final review](https://github.com/CrispStrobe/crispbasic/blob/fd6ae408f4c6c467c81cdf7070dc3138c647de2b/validation/next-wave-integration-20261202/README.md)
+preserve original failures, oracle/source identities, actual commands and
+publication mappings. All five original PR heads remain in ancestry and all
+14 interpreter build inputs match the qualified supplier. These receipts
+describe that earlier candidate and its documentation follow-through.
+Component PRs #52 and #56–#62 now carry `hold` while #63 receives the complete
+current-head/current-base qualification; their source refs remain intact.
+
+The README refresh from [#51](https://github.com/CrispStrobe/crispbasic/pull/51)
+is preserved in [the documentation follow-through #55](https://github.com/CrispStrobe/crispbasic/pull/55),
+with the Linux/macOS boundary explicit for native compiled SDL graphics.
+The later overlapping matrix proposal [#54](https://github.com/CrispStrobe/crispbasic/pull/54)
+was closed as superseded after review against qualified #53. Its fixture passes
+unchanged on both references and both generated profiles, while its narrower
+runtime would restore restrictions that #53 correctly removed. The source
+branch, exact diffs and useful fixture variants remain preserved in the
+[immutable reconciliation record](https://github.com/CrispStrobe/crispbasic/blob/06872328a9d819c3d9eaea1cac3b5dd0a94d1f93/validation/matrix-destinations-20261202/reconciliation/pr54-and-readme51/README.md).
+A future test-only extraction can retain that history without importing the
+superseded runtime.
 
 The automatic integration policy from #45 is now active on `main`. It requires
 complete successful qualification for the current candidate and integration
@@ -57,6 +186,13 @@ See [.github/README.md](.github/README.md#automatic-integration). Evidence,
 qualification and validation branches preserve receipts; they are not extra
 implementation branches to merge. All 86 observed refs were preserved or
 restored after #49. Recheck remote heads before starting another lane.
+
+The [immutable proof for #53](https://github.com/CrispStrobe/crispbasic/blob/0b0259565094326597d8c99f7612d9b635db4324/validation/matrix-destinations-20261202/README.md)
+records 381 source passes, 441 compiler passes with 35 explicit local skips,
+893 native and 798 WASM compiler-parity passes without skips, and zero
+unexpected repository-corpus failures. All 21 C99 and 13 compact target
+boundaries remain explicit. The final hosted gate passed all 26 jobs; the
+separate evidence branch preserves logs without changing the candidate.
 
 ### Integrated contracts and remaining boundaries
 
@@ -176,66 +312,89 @@ cross-platform artifact validation).
 ### Definition of Done (DoD)
 - [x] External `compiler.lock.json` points to the verified compiler revision
       recorded below.
-- [x] All existing and newly added `expectedText` comparisons pass with 0
+- [x] All 156 comparisons in the initial 78-execution manifest pass with 0
       failures across both native and WASM references.
 - [x] External target-corpus emission (34 targets), multi-route artifact builds,
       and Pico/Uno cold-boot verifications pass in CI without relaxing flash,
       SRAM, or timeout budgets.
+- [x] Qualify and merge the combined #10/#11 manifest at supplier `944b88cc`,
+      preserving every earlier source identity, acceptance pair and exact
+      execution outcome; all 182 comparisons and 14 required jobs pass.
 
 ### Qualified Revision and Follow-up Execution Anchors
 
-The current external checkout is
-[`898943fa52c4c70a57485ee5bd71574dad90acf6`](https://github.com/CrispStrobe/bbcbasic/commit/898943fa52c4c70a57485ee5bd71574dad90acf6),
-pinning qualified CrispBASIC supplier
-[`8353c95b4faad6765332f9aaf2a93e8ca8860235`](https://github.com/CrispStrobe/crispbasic/commit/8353c95b4faad6765332f9aaf2a93e8ca8860235).
-[Qualification run 46816138206](https://github.com/CrispStrobe/bbcbasic/actions/runs/46816138206)
-passed all **14 jobs** on 2026-12-02. Candidate `e4a7862e`, actual tested
-merge `9ddfe504` and final main share tree
-`84b0884ba9289418dd4a25ee802a78aaa704cded`; the expected-head merge preserved
-the previous main and candidate as its two parents.
+The latest qualified external checkout is
+[`b67b50688c08523987fca8b11ecacc2bbcd79d0c`](https://github.com/CrispStrobe/bbcbasic/commit/b67b50688c08523987fca8b11ecacc2bbcd79d0c),
+pinning actual CrispBASIC implementation merge
+[`944b88cc20b0e32944dd66f010fce2d395cec4c1`](https://github.com/CrispStrobe/crispbasic/commit/944b88cc20b0e32944dd66f010fce2d395cec4c1).
+[Qualification run 46829646053](https://github.com/CrispStrobe/bbcbasic/actions/runs/46829646053)
+passed all **14 jobs without retries**. Candidate
+`98b1d5af17d4e0f909de08233761fe37ec127c9e`, tested PR merge
+`27eba947ffc0bdcd803f6b9ab2250b1ef51e5f9c` and actual main have the same tree,
+`644178d622c31424a89729115cbbd75769af3851`. The guarded normal merge retains
+previous main `898943fa` and candidate `98b1d5af` as its parents.
 
-| Qualification | Result |
+| Qualification | Final result |
 | --- | --- |
 | Corpus source identities and format classifications | All 1,620 unchanged, including 1,040 UTF-8 text candidates |
-| Accepted originals per native/binary64/Pico/Uno profile | 329 → 342; no previously accepted path/profile lost |
-| Actual native/binary64 builds | 684 passed, up from 658 |
-| Existing reference/execution comparisons | All 156 output/exit/stderr outcomes preserved |
-| Curated manifest | 78 executions, 73 fixed output anchors, unchanged |
+| Accepted originals per native/binary64/Pico/Uno profile | 342; no earlier acceptance pair lost |
+| Actual native/binary64 builds | All 684 passed |
+| Exact reference/execution comparisons | All 156 earlier outcomes preserved, plus 26 new comparisons: 182 passed |
+| Curated manifest | 91 executions and 86 fixed output anchors |
 | Artifact-build routes | 68 actual builds across all 34 canonical targets |
-| MCU cold boots | Five Pico and four Uno originals, each booted twice |
+| MCU cold boots | Five Pico originals booted twice; four Uno originals booted twice |
+| Downloaded qualification artifacts | All 14 ZIP sizes, SHA-256 digests and CRCs verified |
+| Independent artifact/content review | All 2,782 ZIP members matched; 167 target binary companions and 136 target generated-C files verified |
 
-The [immutable private evidence and replay instructions](https://github.com/CrispStrobe/bbcbasic/blob/df2ed09cc472b8f9506e08e53f4696507750c3f3/qualification/results/compiler-refresh-20261202/README.md)
-retain complete old/new audit receipts, target/MCU receipts, job metadata,
-authenticated artifact identities and an independently reviewed comparator.
-All 14 current artifact ZIPs and the previous audit ZIP passed size/SHA-256
-and CRC checks; 167 binary companions matched their receipt sizes and hashes.
-The compact durable archive retains receipts; full generated binaries remain
-in the identified hosted archives. Detailed sources and derivatives remain
-private.
+The [immutable private final evidence and replay instructions](https://github.com/CrispStrobe/bbcbasic/blob/fbc41695b02667b09dda8e200571454da20a70c5/qualification/results/compiler-math-anchors-20261202/final-run-46829646053/README.md)
+preserve exact old/new audit receipts, manifests, independent observations,
+all target/MCU receipts, authenticated artifact identities and six root-review
+reports. Each audit archive's 1,368 generated-C/executable members were checked
+against its receipt; the strict comparison rejects lost acceptance even when
+the overall count is unchanged. The durable receipt package has 48 members and
+replays without executing archived binaries. Full generated binaries remain in
+the identified hosted archives. Original sources and derivatives remain private.
 
-The 13 additional accepted originals per profile are **build-qualified**;
-this lock refresh added no execution anchors. Follow-up anchors must establish
-finite deterministic behavior on both real references and generated profiles
-without changing originals, previous expected bytes or budgets. Future pin
-refreshes must also compare accepted path/profile sets against the preceding
-qualified audit: ordinary compiler refusals outside the curated execution
-list are census results, not automatic audit failures.
+This integration reconciles two overlapping recent PRs. The seven #10 anchors
+also appear byte-for-byte in #11, which contributes five additional originals.
+The final candidate preserves both exact heads, `ec676340` and `b3ba2fe3`, as
+parents, retains every earlier entry, deduplicates the shared seven and adds
+the corrected vector original. GitHub marked #11 merged through ancestry when
+#10 landed; both implementation source branches remain intact. The result is
+13 unique additions to the original 78-program execution set.
 
-Follow-up probes found a concrete gap beyond the selected 156 comparisons:
-a one-element 2D destination for a 1D dot product succeeds in both independent
-references but fails in both generated profiles with a matrix type error.
-This is a compiler correction prerequisite, not a successful execution anchor.
-Seven other finite text/math originals have matching reference/generated
-outputs and can be added separately. The Pythagorean-triples original reaches
-the unchanged five-second WASM deadline; two interactive unseeded-random games
-and two graphics programs are outside the fixed text-anchor selection.
+The vector original exposed the runtime defect fixed by #53: at supplier
+`8353c95b`, its one-element 2D destination succeeded in both references but
+failed in both generated profiles. The correction admits any numeric
+destination rank or shape with the matching element count and converts only
+completed sums. Two trials in each native/WASM reference and each generated
+profile pass on actual supplier `944b88cc`, matching the original 80-byte
+output under unchanged five-second and one-MiB limits. Source-type,
+operand-rank, inner-dimension and compact C89 boundaries remain explicit.
 
-The prior qualification was external `81a9aa7443e10ab0d8ab162e0675c30ac8197e71`,
+One finite mathematical original reaches the unchanged five-second WASM
+deadline; two interactive unseeded-random games and two graphics programs
+remain outside the fixed text-anchor selection. No original, expected output,
+flash/SRAM limit, timeout or output budget was relaxed.
+
+The preceding [#9 refresh](https://github.com/CrispStrobe/bbcbasic/pull/9)
+merged as `898943fa52c4c70a57485ee5bd71574dad90acf6`, pinned `8353c95b`, and
+passed all 14 jobs in [run 46816138206](https://github.com/CrispStrobe/bbcbasic/actions/runs/46816138206).
+It raised accepted originals from 329 to 342 per profile and host builds from
+658 to 684, preserving the original 78 executions/73 fixed anchors and all
+156 outcomes. Its [immutable initial-refresh receipts](https://github.com/CrispStrobe/bbcbasic/blob/df2ed09cc472b8f9506e08e53f4696507750c3f3/qualification/results/compiler-refresh-20261202/README.md)
+remain the final comparison's authenticated baseline. The seven-anchor
+[interim #10 receipts](https://github.com/CrispStrobe/bbcbasic/blob/9bfdb036d3536a5ef90b22e6e3bb02f3d51d8fd9/qualification/results/compiler-math-anchors-20261202/interim-run-46818410996/README.md)
+and #11's separate qualification remain historical evidence, not substitute
+runs for the final combined candidate.
+
+The older baseline was external `81a9aa7443e10ab0d8ab162e0675c30ac8197e71`,
 supplier `38117d7cfda90e2b782a88719858b7973ed9f134`, and
 [run 46700477170](https://github.com/CrispStrobe/bbcbasic/actions/runs/46700477170).
-That immutable baseline is retained in the comparison above. Filesystem or
-graphics execution still needs its applicable host qualification; corpus
-emission and firmware builds do not supply it.
+Future refreshes must continue comparing exact accepted path/profile sets;
+ordinary compiler refusals outside the curated list are census results rather
+than automatic audit failures. Filesystem, graphics and physical-board
+execution retain their separate host/device qualification requirements.
 
 ---
 
@@ -572,6 +731,10 @@ Support structured/scoped error trapping in C99 generated programs via
      before executing handler statements) and `ON ERROR LOCAL stmt...` (unwinding
      `cb_scope` back to the declaring `PROC`/`FN` frame depth and restoring the
      previous error handler on `ENDPROC` / `= expr` or `RESTORE ERROR`).
+     Discarded scope saves retain their current bindings; only normal returns
+     restore bindings saved before the handler checkpoint. PRIVATE sites whose
+     control records are discarded remain active. See the corrected
+     [scope contract](COMPILER.md#scoped-error-trapping).
    - `ON ERROR OFF` clears the active trap so unhandled errors revert to exit
      code `1` with stderr diagnostic.
    - Fatal/host limit errors (`ERR 0` / code `256` / simulation limits) must
@@ -728,9 +891,198 @@ consumer integration items documented in `PLATFORM-SUPPORT.md`,
 ### Definition of Done (DoD)
 - [x] All 34 registered targets have automated artifact-build coverage in CI,
       with build vs emulator vs hardware evidence reported separately
-      (compiler `8353c95b`, external run `46816138206`).
+      (compiler `944b88cc`, external run `46829646053`).
 - [x] `windows-arm64` SDL bundle passes PE validation and native execution on
       Windows ARM64 CI; PR #31 is merged. Optional macOS signing/notarization
       configuration is implemented, without claiming a public notarized release.
-- [ ] Downstream consumer pin updated with passing integration/browser suites,
-      and `ACK-INTEGRATION.md` checklist items verified and checked off.
+- [x] Downstream consumer pins updated to `944b88cc` through merged #2073,
+      with passing integration/browser suites, both selected hosted gates and
+      the verified `ACK-INTEGRATION.md` boundary checklist. Actual consumer
+      main `342c7cc1` retains the tested tree and preserved repair histories.
+
+---
+
+## Next-Wave Roadmap (v2 — Release Preparation and Follow-up)
+
+The implementation and qualification checklists for Priorities 1–10 above
+are complete within their recorded scopes: supplier `944b88cc`, external
+corpus `b67b5068`, consumer integration `342c7cc1`, and Markdown-only
+follow-through `7039cfc`. The distinct hosted gates and remaining platform,
+distribution and hardware boundaries in Current Status still apply. The
+items below define the next independent work lanes. Every Global Invariant
+(clean-room `BSD-3-Clause` compiler boundary, no silent no-ops, multi-profile
+discipline, lockfile immutability, and full differential qualification)
+continues to apply.
+
+### Priority 11: Qualified Release Cut (`v0.2.0`)
+- **Preparation in #63**: `npm run verify:release` checks the actual npm dry-run
+  inventory against package exports, binary entry points and required legal/docs
+  files. It enforces valid SemVer and an explicit requested changelog version,
+  rejects build/cache/environment files and runs without npm lifecycle hooks.
+  The gate is registered in `npm test`; it does not establish a built, published
+  or signed release. Version bump, hosted asset staging and tag publication
+  remain unchecked below.
+- **Scope**: Bump `package.json` from `0.1.0-dev.8` to `0.2.0` (or the chosen
+  pre-release/release version), finalize `CHANGELOG.md` release date and
+  qualified commit/artifact references, verify `npm pack --dry-run` and all
+  baseline/hosted gates, and publish an annotated Git tag.
+- **DoD**:
+  - [ ] `package.json` version and `CHANGELOG.md` updated and merged on `main`.
+  - [ ] Release dry run stages and verifies the intended assets and checksums
+        without publishing, following [.github/README.md](.github/README.md#cutting-a-release).
+  - [ ] All required hosted qualification gates green on the tagged commit.
+  - [ ] Annotated tag created and verified against published package metadata.
+
+### Priority 12: Structured BBCSDL Binary `PRINT#` / `INPUT#` File Records
+- **Scope**: Extend opt-in `--allow-file-io` (`native` only, strictly refused
+  by default) to support the pinned native BBCSDL default on-disk `PRINT#` and
+  `INPUT#` format: untagged five-byte numeric records and forward string bytes
+  terminated by CR. File encoding is separate from the compiler's arithmetic
+  profile. Alternate 64-bit/80-bit numeric record modes selected through
+  unsupported OS commands such as `*FLOAT64` remain outside this lane. Cross-read files
+  written by native BBCSDL and generated C in both directions.
+- **DoD**:
+  - [ ] Differential byte-for-byte interoperability tests where BBCSDL writes
+        with `PRINT#` and compiled C reads with `INPUT#`, and vice versa, under
+        ASan/UBSan.
+  - [ ] Numeric rounding/range, byte strings, EOF/truncation, destination
+        conversion and argument-evaluation order match the native reference.
+  - [ ] Preserve the current 256-byte stream cache contract across mixed
+        byte/record operations, other open channels, explicit termination and
+        unhandled errors. Re-run the unchanged failing cases preserved in
+        [the historical record-codec checkpoint](https://github.com/CrispStrobe/crispbasic/tree/48bb900f9379241d833dd0f4a91d1dcb4f263552)
+        before claiming that earlier incompatibility resolved.
+  - [ ] Default builds and non-`native` targets continue to refuse `PRINT#` and
+        `INPUT#` with `unsupported-file-io`.
+  - [ ] `COMPILER.md` updated with exact binary record compatibility rules.
+
+### Priority 13: Source-Level Debugging & Stepping Protocol
+- **Scope**: Define an explicit, clean-room source-level debugging/stepping
+  protocol (breakpoints by physical/BASIC line, step-over/step-into, read-only
+  variable inspection, and clean cancellation) across the WASM/native session
+  boundary without perturbing normal non-debug execution performance or
+  determinism.
+- **Implemented initial slice**: the POSIX native C99 protocol in #60 supports
+  physical-line breakpoints, PROC/FN step/next/step-out, exact scalar snapshots
+  and bounded cancellation, including scoped-error depth restoration and
+  cooperative flushing of managed file records. Debugging is an explicit
+  boolean option and has public package entry points. Disabled debugging
+  preserves generated C byte-for-byte; the new tests run in `test:compiler`.
+  The local full-strength LeakSanitizer run encounters the execution host's
+  ptrace incompatibility before debugging starts. Address/UB diagnostics and
+  independent ownership checks are recorded separately; they do not replace
+  the unchanged required hosted sanitizer execution.
+- **CLI follow-up in #63**: `crispbasic debug` adds scripted and interactive
+  commands, exact scalar watches and bounded JSON transcripts. Runtime failures
+  propagate their exit codes, an expired session releases the command prompt,
+  and cancellation cleans up build files and owned processes. The public CLI
+  path and its output-pipe cancellation share the existing session cleanup.
+- **BASIC-line continuation**: `setBreakpoints(lines, {lineKind: 'basic'})`
+  and CLI `--line-kind basic` select BASIC source numbers in `1..65279`.
+  The existing physical-line default and wire command remain unchanged.
+  Both modes replace the same 64-slot set and use the existing hook locations;
+  the events retain both source coordinates. This is native compiler debugging;
+  the WASM/interpreter debugger boundary remains separate.
+- **DoD**:
+  - [x] Document the native protocol, public API and exact capability limits in
+        `ARCHITECTURE.md` and `docs/debug-protocol.md`.
+  - [x] Register native host/compiled regressions for breakpoints, stepping,
+        scalar snapshots, malformed transport and clean cancel/dispose.
+  - [x] Implement native BASIC-line selection in #64 with shared-set replacement,
+        strict source-number bounds, CLI/source-map support and independent
+        execution checks. Physical commands and non-debug runtime exports
+        remain byte-identical to #63; older executables reject the new command.
+  - [ ] Complete the combined current-head/current-base hosted gate, including
+        the unchanged full-strength sanitizer test on supported native hosts.
+  - [ ] Qualify the BASIC-line continuation on the required current-head/base
+        hosted gate, retaining physical-line compatibility and source mapping.
+  - [ ] Add and qualify the separate WASM/interpreter debugger boundary;
+        do not infer those capabilities from the native compiler implementation.
+
+### Priority 14: Deferred ACK C89 Profile & Next-Wave Corpus Compatibility
+- **Recorded continuation error-line follow-up**: independent review of #64
+  preserved a separate preexisting mismatch in a numbered expression split
+  after `DIV`: `20 x%=1 DIV` continued by `70` with a zero divisor reports
+  `ERR=18, ERL=70` in the pinned native interpreter but `ERR=18, ERL=20`
+  in the original #63 compiler, with debugging both disabled and enabled.
+  The new selector preserves that baseline and correctly stops at the handler's
+  BASIC line 80; it does not change arithmetic error-line tracking. Retain the
+  exact source and all observed routes in #64's qualification evidence. A
+  separate compiler correction must qualify error location/order on both
+  interpreter profiles rather than altering the breakpoint hooks.
+- **Windows qualification repair in #63**: the preceding #60 Windows x64 run
+  recorded eight real access violations in caught file-error fixtures. Native
+  MinGW x64 trapping programs now select the supported plain-C jump mode before
+  headers, retaining CrispBASIC's explicit scope/ownership cleanup. New native
+  execution regressions cover both numeric profiles at `-O0`, `-O1` and `-O2`
+  and are required in both Windows compiler jobs. The existing failing anchors
+  are unchanged. The isolated jump-mode change leaves nontrapping and non-native
+  C byte-identical; the separate error-scope correction below changes the shared
+  C99 runtime. The upstream MinGW saved-frame regression is a diagnosis lead; actual
+  Windows execution must confirm this candidate's repair.
+- **Error-scope compatibility correction in #63**: discarded LOCAL and parameter
+  snapshots release saved ownership while retaining the current values, and
+  discarded PRIVATE control records keep their declaration active. The original
+  nested string/array program remains unchanged and is anchored by both
+  interpreters. Same-frame, caller, formal, PRIVATE, rethrow and ordinary-return
+  cases distinguish the error checkpoint from normal scope restoration.
+  Invalid `RESTORE ERROR` is checked before modifying the handler chain, with
+  each interpreter profile's error behavior and the exact discarded-checkpoint
+  regression preserved.
+- **Candidate correction: repeated structure `DIM`**: a separate reduced program
+  with `PRIVATE a{}`, repeated `DIM a{text$}` and `a.text$+="x"` prints `x`,
+  then `xx` in both interpreters; the former compiler printed `x`, then `x`.
+  The candidate now preserves existing contents and aliases on compatible
+  repeated declarations. Changed fields, ranks, bounds and incompatible
+  prototype identities raise error 10 without replacing the live object.
+  Construction temporaries join the existing pending-ownership cleanup before
+  member expressions run. Native/WASM differential suites, all 34 target
+  boundaries and independent ASan/UBSan allocation checks cover the repair. The exact
+  [four-route counterexample](https://github.com/CrispStrobe/crispbasic/blob/452674c309abf0adca61b3596e07d6e3e4b7812a/validation/debug-release-followthrough-20261202/private-struct-repeat-dim.json)
+  is retained. The error-scope structure fixture dimensions once to isolate
+  scope behavior from this separate construction defect.
+- **Structure layout call boundary**: independent review found a preexisting
+  mismatch when a user-defined FN runs during member-layout construction,
+  including member-array bounds and nested prototype-array indexes. Even a
+  constant-returning FN can corrupt the pinned interpreter's metadata; other
+  preserved probes fault in both references. The candidate refuses these calls
+  with a source-mapped diagnostic. Ordinary bounds and builtins remain supported,
+  as do qualified FN calls in outer structure-array dimensions and root
+  prototype selection. Original unsafe programs remain in refusal tests and
+  oracle evidence; no interpreter crash is treated as a successful comparison.
+- **Candidate correction: duplicate PRIVATE string entry binding**: a declaration
+  such as `PRIVATE s$,s$` with a nonempty caller binding can raise `Incorrect
+  arguments` (31) in both references before the body, while pre-correction
+  compiled profiles continue. Empty/undefined caller strings are
+  accepted, so simply rejecting duplicate names would break valid behavior.
+  The candidate stages caller strings in reverse declaration order before
+  installing cached values, preserving partial state and active-site behavior
+  when entry fails. Native and WASM PRIVATE suites each pass 51 comparisons;
+  30 core checks preserve ASan/UBSan and constant live-allocation counts.
+  Independent review adds 30 executions across both references and both
+  compiled profiles, with and without address/UB sanitizers. The
+  [six-route baseline](https://github.com/CrispStrobe/crispbasic/blob/754c38edf618bb18e51674ab2edde5167883368d/validation/debug-release-followthrough-20261202/duplicate-private-baseline.json)
+  contains no error handler and proves this is an existing entry-binding issue.
+  Both that source and the original caught-error observation remain verbatim
+  in the regressions; neither is replaced with a reduced passing fixture.
+- **Scope**:
+  1. If an ACK C89 compiler target profile is adopted downstream, qualify an
+     explicit C89/ACK profile in `src/compiler/` without weakening existing C99
+     or compact C89 guarantees (`ACK-INTEGRATION.md`).
+  2. Expand pure-language corpus acceptance where BBCSDL semantics are exact
+     and portable (for example, safe continued-line `ON` / `IF` subsets or
+     additional portable builtins identified by the external corpus census).
+- **Initial implementation**: #59 and its #60 reconciliation cover bare `IF`
+  evaluation and the native C99 wall-clock string. Shared native/WASM condition
+  fixtures and independently anchored native clock tests accompany the exact
+  target boundary. The portable fixed-anchor tests are selected explicitly in
+  both Windows compiler jobs as well as `test:compiler`. Trapped errors after
+  successful function returns restore the caller's BASIC record; failures
+  inside the function retain the callee's record. The ACK C89 profile and
+  downstream corpus pin remain separate.
+- **DoD**:
+  - [ ] Each added construct passes native + WASM differential parity suites
+        and ASan/UBSan leak checks with zero regressions on existing refusal
+        boundaries.
+  - [ ] External corpus qualification lock refreshed cleanly with zero
+        regressions across all existing anchors and all 34 target routes.
