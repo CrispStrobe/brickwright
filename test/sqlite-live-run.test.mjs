@@ -112,3 +112,34 @@ test('Code Run launches the pinned guest once and uses the existing SQLite sessi
     await run.call(editor);
     assert.deepEqual(calls, ['downloads', 'attach', 'live']);
 });
+
+test('Code Stop cancels a pending SQLite download and prevents a late guest launch', async () => {
+    const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
+        import.meta.url), 'utf8');
+    const body = scopeAfter(source, 'runSqlWorksheet = async () =>');
+    const cancel = scopeAfter(source, 'cancelLibraryBuild ()');
+    const stop = scopeAfter(source, 'stopCodeRun ()');
+    let completeDownload;
+    let downloadSignal;
+    const run = Function('remoteMachineImagesAllowed', 'resolveGuestDownloads', 'readSqliteCode',
+        `return async function () ${body};`)(() => true, (_id, _inputs, {signal}) => {
+        downloadSignal = signal;
+        return new Promise(resolve => { completeDownload = resolve; });
+    }, () => assert.fail('an obsolete download reached the media builder'));
+    const editor = {
+        props: {vm: {runtime: {}}}, state: {lang: 'sql', libraryTarget: 'i80386'},
+        activeCode: () => 'SELECT 42;',
+        setState (change) { Object.assign(this.state, change); },
+        cancelLibraryBuild: Function(`return function () ${cancel};`)(),
+        stopCodeRun: Function(`return function () ${stop};`)(),
+        finishLibraryBuild (build) { assert.notEqual(this._libraryBuild, build); }
+    };
+
+    const pending = run.call(editor);
+    assert.equal(downloadSignal.aborted, false);
+    editor.stopCodeRun();
+    assert.equal(downloadSignal.aborted, true);
+    assert.equal(editor.state.busy, false);
+    completeDownload([]);
+    await pending;
+});

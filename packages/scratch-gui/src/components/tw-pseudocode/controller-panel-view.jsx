@@ -1853,8 +1853,8 @@ class ControllerPanelView extends React.Component {
     render() {
         const panel = this._getPanel();
         const mode = panel.mode;
-        const widgets = panel.getWidgets();
         const {cp1WidgetSlot, cardiacWidgetSlot, aceKimMachine} = this.props;
+        const widgets = panel.getWidgets().filter(widget => cardiacWidgetSlot || !isCardiacFace(widget));
         const logikusLabel = /^de/i.test(this.props.locale || '') ? 'Logikus-Labor' : 'Logikus Lab';
         const cardiacWidget = widgets.find(isCardiacFace);
         const kimParts = (this.props.board?.parts || []).filter(part => part.kind === 'kim-1');

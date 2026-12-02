@@ -119,6 +119,14 @@ question from whether the row agrees with the code.
 | ACK Modula-2 | None / In-app | PC/XT boot floppy | Packaged ACK WASM compiler |
 | ACK BASIC | PC/XT boot floppy | Bootable floppy | Packaged ACK WASM compiler |
 | ACK BASIC | None / In-app | PC/XT boot floppy | Packaged ACK WASM compiler |
+| ACK C | PDP-11 UNIX V7 | Open SIMH · RL02 guest console | Packaged ACK WASM compiler |
+| ACK Pascal | PDP-11 UNIX V7 | Open SIMH · RL02 guest console | Packaged ACK WASM compiler |
+| ACK Modula-2 | PDP-11 UNIX V7 | Open SIMH · RL02 guest console | Packaged ACK WASM compiler |
+| ACK BASIC | PDP-11 UNIX V7 | Open SIMH · RL02 guest console | Packaged ACK WASM compiler |
+| ACK C | Generic 8052 (32 KiB XDATA) | Standard 8052 UART console | Packaged ACK WASM compiler |
+| ACK Pascal | Generic 8052 (32 KiB XDATA) | Standard 8052 UART console | Packaged ACK WASM compiler |
+| ACK Modula-2 | Generic 8052 (32 KiB XDATA) | Standard 8052 UART console | Packaged ACK WASM compiler |
+| ACK BASIC | Generic 8052 (32 KiB XDATA) | Standard 8052 UART console | Packaged ACK WASM compiler |
 | ACK C | STC12C5A60S2 (limited RAM) | 8051 firmware | Packaged ACK WASM compiler |
 | ACK C | None / In-app | STC12C5A60S2 (limited RAM) | Packaged ACK WASM compiler |
 | ACK Pascal | STC12C5A60S2 (limited RAM) | 8051 firmware | Packaged ACK WASM compiler |
@@ -217,6 +225,8 @@ comma-separated list of qualified compiler targets).
 
 | device | group | family | simulator runs | silicon accepts | overrides |
 | --- | --- | --- | --- | --- | --- |
+| generic-8052 | 8052 | Code console profiles | emu8052 [hex] · tier 2c | — |  |
+| pdp11-v7 | PDP-11 | Code console profiles | simh-pdp11 [out] · tier 2c | — |  |
 | stc12c5a60s2 | STC12 (8051) | 8051 | emu8051 [hex] · tier 2a · needs emu8051 (standing) | stc-isp-webserial [hex] |  |
 | stc12c5a16s2 | STC12 (8051) | 8051 | emu8051 [hex] · tier 2a · needs emu8051 (standing) | stc-isp-webserial [hex] |  |
 | stc15f2k60s2 | STC12 (8051) | 8051 | emu8051 [hex] · tier 2a · needs emu8051 (standing) | stc-isp-webserial [hex] |  |
@@ -238,7 +248,7 @@ comma-separated list of qualified compiler targets).
 | z80 | Z80 | z80 | z80 [hex,bin,bas] · tier 2a · needs z80-vectors (standing)<br>cpm-z80 [cpm] · tier 2c | eeprom-programmer-webserial [hex,bin] |  |
 | riscv32 | RISC-V | riscv32 | riscv32 [elf,bin] · tier 2c | — |  |
 | i8086 | 8086 | i8086 | i8086 [com,bin] · tier 2a · needs 8086-vectors (standing), elks-image (absent) | export [com,img] |  |
-| i80386 | 80386 | console, not programmable | i80386 [exe,img] · tier 2c | — |  |
+| i80386 | 80386 | Code console profiles | i80386 [exe,img] · tier 2c | — |  |
 | microbit | MicroPython | microbit | microbit-sim [py] · tier 2a | hex-append-download [py]<br>daplink-webusb [hex] |  |
 | calliopemini | MicroPython | microbit | microbit-sim [py] · tier 2a | hex-append-download [py] |  |
 | arcade | Arcade & SAMD51 | samd51 | arcade [ts] · tier 3 | circuitpython-copy [py] (open)<br>uf2-bootsel-download [uf2] (open: L4) |  |

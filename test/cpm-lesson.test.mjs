@@ -16,7 +16,7 @@ import {
 } from '../overlay/scratch-gui/src/lib/bw-machines/lessons.js';
 import {validateMachineConfig, MACHINE_KINDS} from '../overlay/scratch-gui/src/lib/bw-machines/machine-config.js';
 import {activateConfig} from '../overlay/scratch-gui/src/lib/bw-machines/activate.js';
-import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
+import {runCpmForth, runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
 import {fromMediaManifest} from '../overlay/scratch-gui/src/lib/bw-machines/importers.js';
 import {cpmFileName} from '../overlay/scratch-gui/src/lib/bw-debug/cpm-z80.js';
 
@@ -248,3 +248,29 @@ for (const [url, declaredName] of [
         stepUntil(system, idle, 'the program must return to the command prompt');
     });
 }
+
+test('Code Forth replaces the declared CP/M worksheet and routes its console to Controller', async () => {
+    const config = fromMediaManifest({
+        title: 'zForth', machine: 'z80', program: {kind: 'cpm'},
+        slots: {com: 'FORTH.COM'}, mount: {'PROG.FTH': 'samples/demo.fth'}
+    }, {baseUrl: 'https://example.test/'});
+    const calls = [];
+    let detail;
+    await runCpmForth(config, ': double-it 2 * ;\r\n21 double-it . cr\r', {
+        controllerConsole: true,
+        fetcher: ref => {
+            calls.push(ref.url);
+            return {bytes: Uint8Array.of(0xc9)};
+        },
+        dispatch: media => { detail = media; }
+    });
+    assert.deepEqual(calls, ['https://example.test/FORTH.COM']);
+    assert.equal(detail.cpmLaunch, 'FORTH');
+    assert.equal(detail.machineView, 'controller');
+    assert.equal(new TextDecoder().decode(detail.cpmFiles['PROG.FTH']), ': double-it 2 * ;\n21 double-it . cr\n');
+    assert.equal(config.provenance.cpmMount['PROG.FTH'].url, 'https://example.test/samples/demo.fth');
+
+    assert.throws(() => runCpmForth(config, '21\u001a .'), /ASCII source/);
+    assert.throws(() => runCpmForth(config, '\n' + 'x'.repeat(128)), /line 2 exceeds 127 bytes/);
+    assert.throws(() => runCpmForth(cpmRow().config, '21 .'), /does not declare/);
+});

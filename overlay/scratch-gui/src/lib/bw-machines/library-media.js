@@ -150,7 +150,10 @@ const gwBasicMedia = {id: gwBasicProfile.guestLibrary, title: 'GW-BASIC (FreeDOS
     revision: 'c5175dad632c609d22c03b7031f52bb5d8b41e1d'};
 
 export const libraryMedia = [
-    {id: 'forth-cpm', title: mediaInfo('en', 'forthCpm'), titleKey: 'forthCpm', machine: 'z80', license: 'MIT'},
+    {id: 'forth-cpm', title: mediaInfo('en', 'forthCpm'), titleKey: 'forthCpm', machine: 'z80',
+        license: 'MIT', licenseFile: 'LICENSE.zforth', revision: 'eb67d8db6145cdbd8f25daa26f0e1bef27d37161',
+        cpmForth: {comSha256: '80f30b853e2cd7c886bdf31c2ece93321884e8b5f0994fa16d49a39de897f2a0',
+            sourceSha256: 'd5f950df4416fe736ec34ebfd4bd3739f69c1ea5e2416e12747c38798ed173cd'}},
     {id: 'cpm-software', title: mediaInfo('en', 'sieve'), titleKey: 'sieve', machine: 'z80', license: 'BSD-2-Clause',
         code: {language: 'c', path: 'src/sieve.c', compilerTarget: 'z80-cpm'}},
     {id: 'fe-dos', title: 'fe Lisp (DOS)', machine: 'i8086', license: 'MIT'},
@@ -353,6 +356,15 @@ export async function openLibraryMedia (item, {signal} = {}) {
         }
         launchManifest = {...manifest, title: item.title, license: item.license, program: sample.program,
             slots: {com: {url: item.sample.file, sha256: item.sample.sha256}}};
+    }
+    if (item.cpmForth) {
+        const {comSha256, sourceSha256} = item.cpmForth;
+        if (manifest.program?.kind !== 'cpm' || manifest.slots?.com !== 'FORTH.COM' ||
+            manifest.mount?.['PROG.FTH'] !== 'samples/demo.fth') {
+            throw new Error('CP/M Forth media differs from the reviewed catalog entry.');
+        }
+        launchManifest = {...manifest, slots: {com: {url: 'FORTH.COM', sha256: comSha256}},
+            mount: {'PROG.FTH': {url: 'samples/demo.fth', sha256: sourceSha256}}};
     }
     if (item.flashHash) {
         launchManifest = {...launchManifest, slots: {...launchManifest.slots,

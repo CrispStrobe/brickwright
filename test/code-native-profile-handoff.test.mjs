@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {ackArtifactExportRoutes, ackArtifactFormat, ackAvailableRoutes, ackMachineConfig, ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler, isAckEm} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
+import {PDP11_DEVICE} from '../overlay/scratch-gui/src/lib/bw-lang/ack-pdp11.js';
 import {cowgolTargetForDevice} from '../overlay/scratch-gui/src/lib/bw-lang/cowgol-compile.js';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 
@@ -14,8 +15,11 @@ const methods = [
     'disposeCodeRun () {',
     'async runAckConsole (route, image, signal, current) {',
     'setCodeActionPreference (key, selected) {',
+    'choosePdp11Disk () {',
+    'async loadPdp11Disk (file) {',
     'async runAck (download = false, compilerDevice = this.codeDevice(), platform) {',
     "async runNativeCowgol ({download = false, surface = 'bench', compilerTarget} = {}) {",
+    'async runForthOnCpm () {',
     'async runPicoBasic (source, profile) {',
     'async runGuestBasic (source, profile) {',
     'async compileCrispBasic ({runOnBoard = false, chooseTarget = false} = {}) {'
@@ -31,7 +35,7 @@ function editorFor (device, lang, text, bindings, state = {}) {
     const Editor = codeDocumentEditorClass(source, methods, {
         remoteMachineImagesAllowed: () => true,
         setCircuitView: () => {},
-        ackAvailableRoutes, ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler, isAckEm,
+        ackAvailableRoutes, ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler, isAckEm, PDP11_DEVICE,
         ...bindings
     });
     const editor = new Editor();
@@ -142,6 +146,73 @@ test('Code Stop aborts an ACK Run before an old artifact can launch', async () =
     assert.equal(editor.state.busy, false);
     assert.equal(boots.length, 1);
     assert.deepEqual(boots[0].options.fetcher().bytes, Uint8Array.of(2));
+});
+
+test('Code Stop aborts a pending CP/M Forth fetch and lets a replacement run', async () => {
+    const media = {id: 'forth-cpm'};
+    const loads = [];
+    const boots = [];
+    const editor = editorFor('z80', 'forth', '21 2 * . cr', {
+        libraryMedia: [media],
+        openLibraryMedia: (item, {signal}) => {
+            assert.equal(item, media);
+            const load = {...deferred(), signal};
+            loads.push(load);
+            return load.promise;
+        },
+        runCpmForth: async (config, source, options) => boots.push({config, source, options})
+    });
+    editor.L.forthCpmRunning = 'Starting zForth on CP/M';
+    const abandoned = editor.runForthOnCpm();
+    assert.equal(editor.state.busy, true);
+
+    editor.stopCodeRun();
+    assert.equal(loads[0].signal.aborted, true);
+    assert.equal(editor.state.busy, false);
+    const replacement = editor.runForthOnCpm();
+    loads[0].resolve({id: 'abandoned'});
+    await abandoned;
+    assert.equal(boots.length, 0);
+    assert.equal(editor.state.busy, true);
+
+    const config = {id: 'replacement'};
+    loads[1].resolve(config);
+    await replacement;
+    assert.equal(boots.length, 1);
+    assert.equal(boots[0].config, config);
+    assert.equal(boots[0].source, '21 2 * . cr');
+    assert.equal(boots[0].options.controllerConsole, true);
+    assert.equal(boots[0].options.signal.aborted, false);
+    assert.equal(editor.state.busy, false);
+});
+
+test('Code Stop revokes a CP/M Forth launch that is waiting for attachment', async () => {
+    const ready = deferred();
+    const attach = deferred();
+    const editor = editorFor('z80', 'forth', '42 . cr', {
+        libraryMedia: [{id: 'forth-cpm'}],
+        openLibraryMedia: async () => ({}),
+        runCpmForth: async (_config, _source, options) => {
+            ready.resolve(options);
+            await attach.promise;
+            throw new Error('obsolete attachment failure');
+        }
+    }, {output: 'old output'});
+    editor.L.forthCpmRunning = 'Starting zForth on CP/M';
+    editor.L.forthCpmFailed = message => message;
+    const run = editor.runForthOnCpm();
+    const options = await ready.promise;
+    assert.equal(options.awaitBoot, true);
+    assert.equal(options.isCurrent(), true);
+    assert.equal(editor.state.output, null);
+
+    editor.stopCodeRun();
+    assert.equal(options.signal.aborted, true);
+    assert.equal(options.isCurrent(), false);
+    attach.resolve();
+    await run;
+    assert.equal(editor.state.busy, false);
+    assert.equal(editor.state.status, '');
 });
 
 test('Cowgol revokes the first run after changing the Scratch Stage CP/M profile and back', async () => {
@@ -459,4 +530,89 @@ test('ACK Linux ELF downloads save exact bytes from Scratch Stage and never laun
     await board.runAck(true, 'z80', 'linux386');
     assert.deepEqual(builds, ['linux386', 'linuxmips', 'linuxppc']);
     assert.deepEqual(saves, builds.map(platform => [`ack-${platform}.elf`, artifact]));
+});
+
+test('the generic 8052 Run and Download use the ACK UART profile', async () => {
+    const terminal = {title: null, text: null};
+    const downloads = [];
+    const image = Uint8Array.of(42);
+    const editor = editorFor('generic-8052', 'c', 'int main(void) { return 0; }', {
+        ackArtifactFormat,
+        compileAck: async (_source, route) => {
+            assert.equal(route.device, 'generic-8052');
+            assert.equal(route.platform, 'mcs51');
+            return image;
+        },
+        window: {bwMirrorMachineTerminal: session => {
+            terminal.title = session.title;
+            return session.subscribe(text => { terminal.text = text; });
+        }},
+        runAck8052Worker: async (bytes, {onOutput, signal}) => {
+            assert.equal(bytes, image);
+            assert.equal(signal.aborted, false);
+            onOutput(new TextEncoder().encode('8052 UART 42\n'));
+            return 0;
+        },
+        downloadBlob: async (name, blob) => downloads.push([name, new Uint8Array(await blob.arrayBuffer())])
+    });
+    await editor.runAck(false, 'generic-8052', 'mcs51');
+    assert.match(terminal.title, /Generic 8052/);
+    assert.equal(terminal.text, '8052 UART 42\n');
+    assert.equal(editor.state.output, terminal.text);
+    await editor.runAck(true, 'generic-8052', 'mcs51');
+    assert.deepEqual(downloads, [['ack-mcs51.ihx', image]]);
+    assert.equal(editor.state.busy, false);
+});
+
+test('PDP-11 uses explicit disk loading, discards stale verification, and waits for Run', async () => {
+    const reads = [];
+    const boots = [];
+    let picks = 0;
+    let displayed;
+    const firmware = Uint8Array.of(7, 1);
+    const v7Disk = Uint8Array.of(42);
+    const editor = editorFor('pdp11-v7', 'c', 'int main(void) { return 0; }', {
+        ackArtifactFormat,
+        readPdp11Disk: file => {
+            const job = deferred();
+            reads.push({...job, file});
+            return job.promise;
+        },
+        compileAck: async (_source, route) => {
+            assert.equal(route.platform, 'pdpv7');
+            return firmware;
+        },
+        runAckPdp11: async (disk, image, {signal}) => {
+            boots.push({disk, image, signal});
+            return {stdout: 'UNIX V7 42\n', exitCode: 0};
+        },
+        window: {bwMirrorMachineTerminal: session => session.subscribe(text => { displayed = text; })}
+    });
+    editor.pdp11DiskPicker = {click: () => { picks++; }};
+
+    await editor.runAck(false);
+    assert.equal(picks, 0);
+    assert.match(editor.state.status, /Load unix_v7_rl.dsk/);
+    assert.equal(boots.length, 0);
+    editor.choosePdp11Disk();
+    assert.equal(picks, 1);
+    const first = editor.loadPdp11Disk('original');
+    editor.stopCodeRun();
+    reads[0].resolve(v7Disk);
+    await first;
+    assert.equal(boots.length, 0);
+
+    editor.choosePdp11Disk();
+    assert.equal(picks, 2);
+    const second = editor.loadPdp11Disk('replacement');
+    reads[1].resolve(v7Disk);
+    await second;
+    assert.equal(boots.length, 0);
+    assert.equal(editor.state.pdp11DiskLoaded, true);
+    await editor.runAck(false);
+    assert.equal(boots.length, 1);
+    assert.equal(boots[0].image, firmware);
+    assert.equal(boots[0].disk, v7Disk);
+    assert.equal(displayed, 'UNIX V7 42\n');
+    assert.equal(editor.state.output, displayed);
 });

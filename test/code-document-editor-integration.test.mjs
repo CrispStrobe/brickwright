@@ -1,4 +1,4 @@
-import {codeExampleMachines, resolveCodeExampleTarget} from '../overlay/scratch-gui/src/lib/code-example-library.js';
+import {codeExampleBasicProfile, codeExampleMachines, examplesForCode, resolveCodeExampleTarget} from '../overlay/scratch-gui/src/lib/code-example-library.js';
 // SPDX-License-Identifier: BSD-3-Clause
 // Exercise the actual importer methods and durable document adapters together.
 // Only compiler, VM and browser-storage edges are controlled here; rendered UI,
@@ -141,14 +141,16 @@ test('loading a Code example replaces the old project title with the localized e
     assert.equal(title, 'Table worksheet');
 });
 
-for (const outcome of ['install', 'supersede']) {
+for (const outcome of ['install', 'supersede', 'cancel']) {
     test(`opening the STM32 C example handles a delayed PA5 bench fetch (${outcome})`, async () => {
         const pause = deferred();
         const example = hardwareCodeExamples.find(item => item.id === 'stm32f030-starter-pa5');
+        let circuitSignal;
         const Editor = codeDocumentEditorClass(source, codeEditorMethod(source, 'async chooseCodeExample (example, selectedMachine) {'), {
             pickLocale: () => 'en', confirmAsync: async () => true, setProjectTitle: title => ({title}),
-            fetch: url => {
-                assert.equal(url, `examples/${example.circuitPath}`);
+            fetch: (url, {signal}) => {
+                assert.equal(url, 'static/code-examples/stm32f030-pa5-c.json');
+                circuitSignal = signal;
                 return pause.promise;
             },
             window: {}
@@ -169,11 +171,16 @@ for (const outcome of ['install', 'supersede']) {
         };
         const selection = editor.chooseCodeExample(example, 'stm32f030');
         await turn();
+        assert.equal(circuitSignal.aborted, false);
         if (outcome === 'supersede') editor._codeRunRoute = {};
-        const data = {parts: [{id: 'stm321', kind: 'stm32f030'}], wires: []};
+        if (outcome === 'cancel') {
+            editor.cancelCodeExampleSelection();
+            assert.equal(circuitSignal.aborted, true);
+        }
+        const data = JSON.parse(readFileSync(new URL(`../overlay/scratch-gui/static/code-examples/${example.circuitPath}`, import.meta.url)));
         pause.resolve({ok: true, json: async () => data});
         await selection;
-        if (outcome === 'supersede') {
+        if (outcome !== 'install') {
             assert.deepEqual(applied, []);
             assert.deepEqual(titles, []);
             assert.equal(editor.state.libraryProgram, program);
@@ -688,4 +695,27 @@ test('a guest worksheet keeps the canonical Code document and its own draft', as
         assert.equal(editor.state.buffers[lang], source);
         assert.equal(editor.codeDocumentSnapshot(), original);
     }
+});
+
+test('opening the generic 8052 gallery example selects its UART machine and ACK Run action', async () => {
+    const Editor = codeDocumentEditorClass(source, codeEditorMethod(source, 'async chooseCodeExample (example, selectedMachine) {'), {
+        pickLocale: locale => locale,
+        setProjectTitle: title => ({title}),
+        confirmAsync: async () => true,
+        DEVICE_BY_ID: {},
+        window: {}
+    });
+    const editor = new Editor();
+    editor.props = {locale: 'en', dispatch: () => {}};
+    editor.state = {lang: 'c', buffers: {c: 'return 0;'}, codeExampleLibrary: {
+        codeExampleBasicProfile, codeExampleMachines, resolveCodeExampleTarget
+    }};
+    editor.publishGameControls = () => {};
+    editor.L = {noChips: 'Scratch stage', stError: message => `Error: ${message}`};
+    editor.setState = update => Object.assign(editor.state, typeof update === 'function' ? update(editor.state) : update);
+    const example = examplesForCode.find(item => item.language === 'c' && item.routes?.includes('ack:mcs51'));
+    await editor.chooseCodeExample(example, 'generic-8052');
+    assert.equal(editor.codeDevice(), 'generic-8052');
+    assert.equal(editor.state.codeDocument.code, example.source);
+    assert.equal(editor.state['run:c:generic-8052'], 'bw-ack-run');
 });
