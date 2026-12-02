@@ -13,9 +13,9 @@ source, story and both notices. The distributor's Frotz ZIP is supplied
 locally. All 72 focused and fetch-pinning tests passed. The two existing
 MINIX and Corsham census omissions use the same rows as the shared pin.
 
-Headless rendered Machines runs with the shipping Board pin fetched only
-the FreeDOS and lesson URLs in the automatic case. The restricted case
-used three local files and staged the same floppy. Same-size alterations
-of both ZIPs were refused. DOS Frotz saved the puzzle, and a fresh XT
-restored it from the exported Quetzal save. Media Lab #106 and hosted
-app qualification are pending.
+Rendered Machines checks on the current main base fetched only the FreeDOS
+and lesson URLs in the automatic case. The restricted case used three local
+files. The two disks contained identical file contents and startup commands.
+Both corrupted ZIPs were refused. DOS Frotz saved the puzzle and a fresh XT
+restored it from the exported Quetzal file. The focused Machines tests also
+passed. Media Lab #106 and #107 merged.
