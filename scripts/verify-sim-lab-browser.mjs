@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import {openSpikeArena} from './lib-code-actions.mjs';
 import {physicsAddonInteractions,addonLesson} from './lib/sim-lab-physics-addons-gate.mjs';
 import {resonanceInteractions, resonanceLesson} from './lib/sim-lab-resonance-gate.mjs';
 import {screenshotFontControls} from './lib/sim-lab-font-capture-gate.mjs';
@@ -175,7 +176,7 @@ import {apiInteractions, DEGREES_TOLERANCE} from './lib/sim-lab-api-gate.mjs';
 import {hubsInteractions, HUB_DEGREES_TOLERANCE} from './lib/sim-lab-hubs-gate.mjs';
 import {hubsBtInteractions} from './lib/sim-lab-hubs-bt-gate.mjs';
 import {connectionInteractions} from './lib/sim-lab-connections-gate.mjs';
-import {openRobotLabTab, tool, toolbarInteractions} from './lib/sim-lab-toolbar-gate.mjs';
+import {cameraProbeButtons, openRobotLabTab, tool, toolbarInteractions} from './lib/sim-lab-toolbar-gate.mjs';
 import {scaleInteractions, OPEN_BUDGET_MS, DRAW_CALL_BUDGET, BUILD_OPEN_BUDGET_MS, IDLE_FRAME_BUDGET_MS, POINTER_MOVE_BUDGET_MS,
     DRAG_LINK_BUDGET, UNDO_DRAW_BUDGET, UNDO_SHOT_BUDGET_MS} from './lib/sim-lab-scale-gate.mjs';
 import {brakingBound, judgeWallStop} from './lib/sim-lab-wall-stopper-judge.mjs';
@@ -341,7 +342,7 @@ const openSimLab = async (page, {noWebgl = false, typed = false, program = PROGR
     }
     if (via === 'arena') {
         // The arena (right pane) offers the Robot Lab; it opens in its own tab and the arena stands aside.
-        await page.getByTestId('bw-open-spike-arena').click();
+        await openSpikeArena(page);
         await page.getByTestId('bw-spike-simulator').waitFor({timeout: 60000});
         await page.getByTestId('bw-spike-simulator-open-robot-lab').click();
     } else {
@@ -1391,7 +1392,7 @@ try {
         for (const mode of ['simulate', 'build']) {
             const m = moved[`${mode}Camera`];
             console.log(`PASS camera (${mode}): Top/Front/Side/Home frame the model; the orbit gesture turns ${(m.orbitM * 100).toFixed(1)} cm ` +
-                `about a fixed target, a right drag pans ${(m.panM * 100).toFixed(1)} cm, the wheel zooms ×${m.zoom.toFixed(2)}, arrows orbit, Shift+arrows pan, - zooms out`);
+                `about a fixed target, a ${cameraProbeButtons(mode === 'build').pan} drag pans ${(m.panM * 100).toFixed(1)} cm, the wheel zooms ×${m.zoom.toFixed(2)}, arrows orbit, Shift+arrows pan, - zooms out`);
         }
         console.log(`PASS Build: a drag on a part moves it ${moved.partDrag.movedLdu.toFixed(0)} LDU and leaves the camera; with a part selected the arrows leave the camera`);
         await bar.close();
@@ -1521,7 +1522,7 @@ try {
             `h3 kept 5 px towards h4 (and at the midpoint: ${c.hysteresisKept}), a click seats it ${c.t2.engaged} LDU in with one pair; Tab / Shift+Tab; ` +
             `a brick in the way: red, refused; a gear finds the axle's tip, not pin holes; [ on an axle refused, on a pin 15°; R mid-drag turns a Beam 3 about its pin, one undo; ` +
             `a grouped Beam 3 seats both pins (${c.t9.join(', ')}); a lit hole then a tile; keyboard only ("${c.announce}")`);
-        console.log(`PASS connect camera: a middle drag keeps its point within ${c.orbitDriftPx.toFixed(2)} px, the wheel ${c.wheelDriftPx.toFixed(2)} px, a pinch ` +
+        console.log(`PASS connect camera: Shift+middle drag keeps its point within ${c.orbitDriftPx.toFixed(2)} px, the wheel ${c.wheelDriftPx.toFixed(2)} px, a pinch ` +
             `${c.pinchDriftPx.toFixed(2)} px; Build looks from ${c.buildPolar.toFixed(0)}°, Simulate stops at ${c.simulatePolar.toFixed(0)}°; a double click centres on its point ` +
             `(eased ${c.focusOff.toFixed(2)} LDU off, reduced motion at once ${c.focusReducedOff.toFixed(2)} LDU; tolerance ${c.focusTol.toFixed(2)} = one pixel there); a trackpad scroll orbits; the view cube's top looks down`);
         await connect.close();

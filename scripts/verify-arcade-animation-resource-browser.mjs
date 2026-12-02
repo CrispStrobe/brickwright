@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import {openCodeActions as openCodeMenu, closeCodeActions as closeCodeMenu} from './lib-code-actions.mjs';
+import {openCodeActions as openCodeMenu, closeCodeActions as closeCodeMenu, waitForProjectRead, waitForArcadeImport, waitForBlocksLoaded} from './lib-code-actions.mjs';
 import {pixelControl} from './lib-pixel-controls.mjs';
 /** Visible Pixel publication → persistent resource picker → editable Blocks → playback/export.
  * VM/Blockly access observes only. MakeCode interchange proves behaviour, not rich timeline/UUID retention.
@@ -90,7 +90,7 @@ const apply=async()=>{
         const button=document.querySelector('button[title^="Compile this"]');
         return vm.runtime.getTargetForStage()?.id!==id&&button&&!button.disabled;
     },prior);
-    await page.getByText('Blocks loaded.',{exact:true}).waitFor({state:'visible'});
+    await waitForBlocksLoaded(page);
     await page.waitForFunction(()=>{
         const vm=window.__brickwrightStore.getState().scratchGui.vm;
         return vm.extensionManager.isExtensionLoaded('arcade')&&typeof vm.runtime._primitives.arcade_runImageAnimation==='function';
@@ -270,7 +270,7 @@ try{
     }
     if(!publicationOnly){
         await openCode();await page.getByRole('button',{name:/From blocks/}).first().click();
-        await page.getByText('Read the current project into all languages.',{exact:false}).first().waitFor({state:'visible'});
+        await waitForProjectRead(page);
         const generated=await editor().evaluate(element=>element.cmTile.root.view.state.doc.toString());
         const device=/^DEVICE[^\n]*/m.exec(generated)?.[0]||'DEVICE ARCADE';
         await editor().fill(`${device}\nGLOBAL actor\nGLOBAL frames\nGLOBAL interval\nGLOBAL phase\nGLOBAL freshFirst\nGLOBAL freshSecond\nGLOBAL freshPixel\nGLOBAL sharedPixel\nGLOBAL freshSame\n${generated.replace(/^DEVICE[^\n]*\n?/m,'').trimEnd()}\nSPRITE Game:\nWHEN flag clicked:\n  hide\n  arcade set background color to 1\n  set actor to arcade create image (arcade new image width 3 height 2) template "" kind "Player"\n  arcade set position of actor x 80 y 60\n  arcade set scale of actor to 8 anchor 0\n  set frames to `);
@@ -405,7 +405,7 @@ try{
         assert.equal(await editor().innerText(),priorCode);assert.deepEqual(await resource(),priorResources);
         report.journey.push('malformed companion file import names the error and preserves the loaded VM, Code and published resources');
         await page.getByTestId('bw-open-file').locator('input[type=file]').setInputFiles({name:'animation-export.mkcd',mimeType:'application/octet-stream',buffer:bytes});
-        await page.getByText(/Imported the Arcade game.*animation-export\.mkcd/).first().waitFor({state:'visible'});
+        await waitForArcadeImport(page, /Imported the Arcade game.*animation-export\.mkcd/);
         await closeCodeMenu(page);
         assert.ok((await editor().innerText()).includes(`arcade animation fresh frames resource "${published.id}"`));
         await apply();
@@ -441,7 +441,7 @@ try{
         await page.getByText('Load from your computer',{exact:true}).click();await(await autoChooser).setFiles(autoSaved.file);
         await page.waitForFunction(id=>window.__brickwrightStore.getState().scratchGui.vm.runtime.getTargetForStage()?.id!==id,autoStage);
         await openCode();await page.getByRole('button',{name:/From blocks/}).first().click();
-        await page.getByText('Read the current project into all languages.',{exact:false}).first().waitFor({state:'visible'});
+        await waitForProjectRead(page);
         assert.doesNotMatch(await editor().innerText(),/^SPRITE Arcade artwork/m);
         await apply();await flag().click();await phase(1);await observePlayback('automatic-library-reopen-code-blocks',[4,9,5]);await stop().click();
         report.nativeImport.pixelEdited=true;report.nativeImport.sb3Reopened=true;report.nativeImport.codeBlocksRetained=true;
@@ -453,7 +453,7 @@ try{
             await (await chooser).setFiles(path.join(path.dirname(out),`animation-single-${duration}.sb3`));
             await page.waitForFunction(id=>window.__brickwrightStore.getState().scratchGui.vm.runtime.getTargetForStage()?.id!==id,oldStage);
             await openCode();await page.getByRole('button',{name:/From blocks/}).first().click();
-            await page.getByText('Read the current project into all languages.',{exact:false}).first().waitFor({state:'visible'});
+            await waitForProjectRead(page);
             const baseline=await editor().evaluate(element=>element.cmTile.root.view.state.doc.toString());
             await editor().fill(`DEVICE ARCADE\nGLOBAL nativeActor\nGLOBAL nativeFrames\nGLOBAL nativeInterval\n${baseline.replace(/^DEVICE[^\n]*\n?/m,'').trimEnd()}\nSPRITE NativeEndpoint:\nWHEN flag clicked:\n  hide\n  arcade set background color to 1\n  set nativeActor to arcade create image (arcade new image width 3 height 2) template "" kind "Player"\n  arcade set position of nativeActor x 80 y 60\n  arcade set scale of nativeActor to 8 anchor 0\n  set nativeFrames to arcade animation frames resource "${singleId}"\n  set nativeInterval to arcade animation interval resource "${singleId}"\n  arcade animate sprite nativeActor frames nativeFrames interval nativeInterval loop (1 = 1)\n`);
             await apply();await flag().click();
@@ -513,7 +513,7 @@ try{
         const editedLibrary=await snapshot('library-edited',{bundleVersion:7});
         await loadLibrary(editedLibrary.file);
         await openCode();await page.getByRole('button',{name:/From blocks/}).first().click();
-        await page.getByText('Read the current project into all languages.',{exact:false}).first().waitFor({state:'visible'});
+        await waitForProjectRead(page);
         const libraryCode=await editor().evaluate(element=>element.cmTile.root.view.state.doc.toString());
         assert.ok(!libraryCode.includes(`SPRITE ${libraryName}:`),'resource library has no program declaration');
         await apply();await flag().click();await phase(1);await observePlayback('library-source-edited',[4,5,9]);await stop().click();
@@ -663,7 +663,7 @@ try{
             assert.ok(run.serial.some(row=>String(row.text).trim()==='4'),`${route}: duplicated library bindings run in original PXT`);
         }
         await page.getByTestId('bw-open-file').locator('input[type=file]').setInputFiles(duplicateHex);
-        await page.getByText(/Imported the Arcade game.*animation-duplicate-libraries\.mkcd/).first().waitFor({state:'visible'});
+        await waitForArcadeImport(page, /Imported the Arcade game.*animation-duplicate-libraries\.mkcd/);
         await closeCodeMenu(page);
         await apply();
         assert.deepEqual((await resource()).map(row=>row.id).sort(),[published.id,copyId].sort());
@@ -678,7 +678,7 @@ try{
         await openCode();await openCodeMenu(page);
         await page.getByTestId('bw-open-file').locator('input[type=file]').setInputFiles({name:'wide-animation.hex',mimeType:'application/octet-stream',
             buffer:Buffer.from(makeCodeSourceHex(wideFiles,{target:'arcade',name:'Wide animation'}))});
-        await page.getByText(/Imported the Arcade game.*wide-animation\.hex/).first().waitFor({state:'visible'});
+        await waitForArcadeImport(page, /Imported the Arcade game.*wide-animation\.hex/);
         await apply();
         const wideBefore=(await resource())[0];assert.equal(wideBefore.width,161);assert.equal(wideBefore.height,121);
         assert.deepEqual(wideBefore.frames.map(frame=>frame.pixels),wideFrames.map(frame=>frame.pixels));

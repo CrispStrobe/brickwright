@@ -1,4 +1,14 @@
 {
+    "amb": {
+        "url": "https://mateusz.fr/amb/archiwum/amb-20250827-dos.zip",
+        "size": 10039,
+        "sha256": "b8b8b4e51d19ab4204f4ab419bd2673fc535b9c9bf11ff36895adb519fb220fa"
+    },
+    "tinyasm": {
+        "url": "https://www.ibiblio.org/pub/micro/pc-stuff/freedos/files/repositories/1.4/devel/tinyasm.zip",
+        "size": 180716,
+        "sha256": "7274ad15e3d5d06a4889123640cd947d66bf6cee29138505714ccf099afd4029"
+    },
     "edrdos20260309": {
         "url": "https://github.com/SvarDOS/edrdos/releases/download/v20260309/edrdos_20260309_image.zip",
         "size": 112706,
@@ -23,6 +33,16 @@
         "url": "https://www.ibiblio.org/pub/micro/pc-stuff/freedos/files/distributions/1.4/FD14-FloppyEdition.zip",
         "size": 23624258,
         "sha256": "45b1fa7c52dd996c3bfa5e352ffcd410781b952a6ad629f15a4c9ec4bbaefc5a"
+    },
+    "freedos1200": {
+        "url": "https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/23e7838ab732a5f0a1a2c15ebfe468e1bfe31403/projects/dos-guest-media/freedos-1200.img",
+        "size": 1228800,
+        "sha256": "5feef85e05b161d242f9e816b86d72e16ed24ffe90d5c19cbfc215beb109e7d9"
+    },
+    "uhex": {
+        "url": "https://www.ibiblio.org/pub/micro/pc-stuff/freedos/files/repositories/1.4/edit/uhex.zip",
+        "size": 36915,
+        "sha256": "d72e39957411d43d9a36974137bd325f64e133b8185e6969218f0b762076dca3"
     },
     "sqlite": {
         "url": "https://fd.lod.bz/repos/latest/devel/sqlite.zip",
@@ -68,6 +88,16 @@
         "url": "https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/d45e9f7669735afdebf9cdb1f06ea699d57d9304/projects/dos-guest-media/tools/wde-dos.zip",
         "size": 45521,
         "sha256": "e6fa7c7d2d8d3e064dc8ae18b6bdf7a10c8c010ecf73933d8c4f4b25b9af47a8"
+    },
+    "zmiy": {
+        "url": "https://www.ibiblio.org/pub/micro/pc-stuff/freedos/files/repositories/1.4/games/zmiy.zip",
+        "size": 33086,
+        "sha256": "bcfa0602568678a5180787ac19b064e62d131fc586fe67af9b567dddd0f4c464"
+    },
+    "microweb": {
+        "url": "https://github.com/jhhoward/MicroWeb/releases/download/v2.1/MicroWeb.zip",
+        "size": 158469,
+        "sha256": "fd0b48540b447e3d1399f9af478c5ee504cb6879f2a7e0449d76ba95d5e51459"
     },
     "ldebug": {
         "url": "https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/d45e9f7669735afdebf9cdb1f06ea699d57d9304/projects/dos-guest-media/tools/ldebug-dos.zip",

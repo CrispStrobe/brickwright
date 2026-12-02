@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
+import {waitForArcadeImport, waitForBlocksLoaded} from './lib-code-actions.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {chromium} from 'playwright';
@@ -25,11 +26,11 @@ try{
  await page.waitForFunction(()=>window.__brickwrightStore.getState().scratchGui.vm.runtime.bwDeviceId==='arcade');
  const project=makeCodeProjectFile({'main.ts':CALLBACK_COMPLETION_SOURCE,'pxt.json':JSON.stringify({name:'Callback completion',dependencies:{device:'*','color-coded-tilemap':'*'},files:['main.ts']})},{target:'arcade',name:'Callback completion'});
  await page.getByTestId('bw-open-file').locator('input[type=file]').setInputFiles({name:'callback-completion.mkcd',mimeType:'application/json',buffer:Buffer.from(project)});
- await page.getByText(/Imported the Arcade game.*callback-completion/).first().waitFor({state:'visible'});
+ await waitForArcadeImport(page, /Imported the Arcade game.*callback-completion/);
  const priorStage1=await page.evaluate(()=>window.__brickwrightStore.getState().scratchGui.vm.runtime.getTargetForStage().id);
  await page.getByRole('button',{name:'⇦ To blocks',exact:true}).click();
  await page.waitForFunction(id=>{const stage=window.__brickwrightStore.getState().scratchGui.vm.runtime.getTargetForStage();return Boolean(stage && stage.id!==id);},priorStage1);
- await page.getByText('Blocks loaded.',{exact:true}).waitFor({state:'visible',timeout:30000});
+ await waitForBlocksLoaded(page, {timeout: 30000});
  await page.waitForFunction(()=>window.__brickwrightStore.getState().scratchGui.vm.extensionManager.isExtensionLoaded('arcade'));
  await page.getByRole('tab',{name:'Blocks',exact:true}).click();await editor.waitFor({state:'hidden'});
  await page.getByTitle('Game Console',{exact:true}).click();
@@ -57,10 +58,10 @@ try{
  const motionSource='let actor=sprites.create(img`5 5\n5 5`,SpriteKind.Player)\nactor.setPosition(40,60)\ncontroller.moveSprite(actor,30,0)';
  const motionProject=makeCodeProjectFile({'main.ts':motionSource,'pxt.json':JSON.stringify({name:'Elapsed clock',dependencies:{device:'*'},files:['main.ts']})},{target:'arcade',name:'Elapsed clock'});
  await page.getByTestId('bw-open-file').locator('input[type=file]').setInputFiles({name:'elapsed-clock.mkcd',mimeType:'application/json',buffer:Buffer.from(motionProject)});
- await page.getByText(/Imported the Arcade game.*elapsed-clock/).first().waitFor({state:'visible'});
+ await waitForArcadeImport(page, /Imported the Arcade game.*elapsed-clock/);
  const priorStage2=await page.evaluate(()=>window.__brickwrightStore.getState().scratchGui.vm.runtime.getTargetForStage().id);
  await page.getByRole('button',{name:'⇦ To blocks',exact:true}).click();
- await page.waitForFunction(id=>{const stage=window.__brickwrightStore.getState().scratchGui.vm.runtime.getTargetForStage();return Boolean(stage && stage.id!==id);},priorStage2);await page.getByText('Blocks loaded.',{exact:true}).waitFor({state:'visible'});
+ await page.waitForFunction(id=>{const stage=window.__brickwrightStore.getState().scratchGui.vm.runtime.getTargetForStage();return Boolean(stage && stage.id!==id);},priorStage2);await waitForBlocksLoaded(page);
  await page.getByRole('tab',{name:'Blocks',exact:true}).click();await page.locator('[class*="green-flag_green-flag"]').first().click();
  await page.waitForFunction(()=>{
   const vm=window.__brickwrightStore.getState().scratchGui.vm;

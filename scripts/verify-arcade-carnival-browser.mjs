@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /** Production GUI journey. Observations read the real VM; all actions use UI controls. */
 import assert from 'node:assert/strict';
+import {waitForArcadeImport, waitForBlocksLoaded} from './lib-code-actions.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
@@ -90,7 +91,7 @@ try {
         fullCode: element.cmTile.root.view.state.doc.toString(),
         visibleCode: element.innerText
     }));
-    report.importObservation.statusText = await page.getByText(/Imported the Arcade game.*Carnival browser control/).first().innerText();
+    report.importObservation.statusText = await waitForArcadeImport(page, /Imported the Arcade game.*Carnival browser control/);
     report.importObservation.projectContext = await page.evaluate(() => {
         const gui = window.__brickwrightStore.getState().scratchGui;
         return {phase: 'before To blocks; not an imported Blocks project',
@@ -105,7 +106,7 @@ try {
     await fs.writeFile(path.join(out, 'import-observation.json'), JSON.stringify(report.importObservation, null, 2) + '\n');
     check('import exposes the carnival pseudocode command', report.importObservation.fullCode.includes('arcade carnival countdown'));
     await page.getByRole('button', {name: '⇦ To blocks', exact: true}).click();
-    await page.getByText('Blocks loaded.', {exact: true}).waitFor({state: 'visible', timeout});
+    await waitForBlocksLoaded(page, {timeout});
     await page.getByRole('tab', {name: 'Blocks', exact: true}).click();
     await countdownLabel().waitFor({state: 'visible', timeout});
     check('the carnival command is visible in the Blocks workspace', true);
