@@ -7,7 +7,7 @@ import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {resolve, join} from 'node:path';
 import {createHash} from 'node:crypto';
 import {chromium} from 'playwright';
-import {openCodeActions} from './lib-code-actions.mjs';
+import {openCodeActions, waitForArcadeImport} from './lib-code-actions.mjs';
 import {makeCodeProjectFile, readMakeCodeProjectText} from '../overlay/scratch-gui/src/lib/bw-makecode/project-file.js';
 import {parseTileAssets} from '../overlay/scratch-gui/src/lib/bw-makecode/tile-assets.js';
 
@@ -53,7 +53,7 @@ const importFile = async file => {
     await page.locator('[role="tab"]', {hasText: 'Code'}).first().click();
     await openCodeActions(page);
     await page.getByTestId('bw-open-file').locator('input[type=file]').setInputFiles(file);
-    await page.getByText(/Imported the Arcade game/).first().waitFor({timeout: 60000});
+    await waitForArcadeImport(page, /Imported the Arcade game/, {timeout: 60000});
     await page.getByRole('button', {name: /To blocks|Zu Blöcken/i}).first().click();
     await page.waitForFunction(() => window.__brickwrightStore?.getState().scratchGui.vm.runtime.targets.reduce((count, target) => count +
         (target.isOriginal ? Object.values(target.blocks._blocks).filter(block => block.opcode === 'arcade_setTilemap').length : 0), 0) === 2, null, {timeout: 60000});

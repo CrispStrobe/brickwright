@@ -10,6 +10,8 @@ import {
     requireTimerdemoDelivery
 } from '../scripts/verify-machine-loader-rom-control.mjs';
 
+import {selectRightPaneView} from '../scripts/lib/right-pane-view.mjs';
+
 const fixture = JSON.parse(readFileSync(path.join(REPO, 'test/fixtures/reseat/e4-reseated-8086.json'), 'utf8'));
 const {extract8086Machine} = await importPackageSource('bw-board/i8086-extract.js');
 
@@ -48,10 +50,46 @@ test('the real File menu route and timerdemo dispatch seam remain connected', ()
 
 test('the shared success verdict fails closed and names the missing preset', () => {
     const good = {status: 200, event: {profile: 'timerdemo', name: 'i8086-timer-demo.bin',
-        kind: 'i8086', slotId: 'rom', byteLength: 32768}, panelState: 'empty'};
+        kind: 'i8086', slotId: 'rom', byteLength: 32768, romAt: 0xf8000}, panelState: 'empty'};
     assert.equal(requireTimerdemoDelivery(good), true);
     assert.throws(() => requireTimerdemoDelivery({...good, status: 404, event: null}),
         /timerdemo preset fetch failed: HTTP 404/);
+    assert.throws(() => requireTimerdemoDelivery({...good, event: {...good.event, romAt: 0xf0000}}),
+        /does not reach the 8086 reset vector/);
     assert.throws(() => requireTimerdemoDelivery({...good, panelState: 'none'}),
         /did not reach an empty debugger collector: no collector/);
 });
+
+for (const compact of [false, true]) {
+    test(`the ${compact ? 'compact' : 'wide'} Stage header selects its actual Debugger control`, async () => {
+        const calls = [];
+        const button = {click: async () => calls.push('debugger button')};
+        const picker = {
+            or: alternative => {
+                assert.equal(alternative, button);
+                return {first: () => ({waitFor: async () => calls.push('header ready')})};
+            },
+            isVisible: async () => compact,
+            selectOption: async options => {
+                assert.deepEqual(options, {label: 'Debugger'});
+                calls.push('debugger option');
+            }
+        };
+        const pane = {
+            getByTestId: id => {
+                assert.equal(id, 'bw-right-pane-view');
+                return picker;
+            },
+            getByRole: (role, options) => {
+                assert.equal(role, 'button');
+                assert.deepEqual(options, {name: 'Debugger', exact: true});
+                return button;
+            }
+        };
+        await selectRightPaneView({locator: selector => {
+            assert.equal(selector, '[data-right-pane]');
+            return pane;
+        }}, 'Debugger');
+        assert.deepEqual(calls, ['header ready', compact ? 'debugger option' : 'debugger button']);
+    });
+}

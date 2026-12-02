@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import {openSpikeArena} from './lib-code-actions.mjs';
 import {verifyArenaSandbox, verifyEmptyArena} from './lib/arena-sandbox-checks.mjs';
 import {privateSpikeEvidenceDirectory} from './lib/private-spike-evidence.mjs';
 // SPDX-License-Identifier: BSD-3-Clause
@@ -53,10 +54,9 @@ try {
     await page.evaluate(() => window.dispatchEvent(new CustomEvent('bw-load-pseudocode', {detail: {
         code: 'DEVICE SPIKE\nWHEN flag clicked:\n  set movement motors A B\n  move forward 1 cm\n', source: 'spike-browser-proof'
     }})));
-    await page.getByTestId('bw-open-spike-arena').waitFor({timeout: 60000});
     await page.waitForFunction(() => document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus.includes('Blocks loaded.'),
         null, {timeout: 60000});
-    await page.getByTestId('bw-open-spike-arena').click();
+    await openSpikeArena(page);
     await page.getByTestId('bw-spike-simulator').waitFor();
     assert.equal(await page.getByTestId('bw-spike-backend').count(), 0);
     await page.waitForFunction(() => window.__bwSpikeArena?.bridge);

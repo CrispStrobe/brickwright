@@ -17,11 +17,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import {readFileSync} from 'node:fs';
-import {SOURCE, REPO} from './helpers/bw-integrated.mjs';
+import {REPO} from './helpers/bw-integrated.mjs';
+import {loadCircuitModel} from '../scripts/lib/polarity-oracle.mjs';
 
 const {extract8086Machine} = await importPackageSource('bw-board/i8086-extract.js');
-const CIRCUIT = JSON.parse(readFileSync(
-    path.join(REPO, 'overlay/scratch-gui/examples/i8086-blink/circuit.json'), 'utf8'));
+const {createI8086Adapter} = await importPackageSource('bw-board/i8086-adapter.js');
+const {Circuit} = await loadCircuitModel(REPO);
+const directory = path.join(REPO, 'overlay/scratch-gui/examples/i8086-blink');
+const CIRCUIT = JSON.parse(readFileSync(path.join(directory, 'circuit.json'), 'utf8'));
 
 const romRegion = cfg => (cfg.regions || []).find(r => r.kind === 'rom');
 const ramRegion = cfg => (cfg.regions || []).find(r => r.kind === 'ram');
@@ -49,4 +52,31 @@ test('P7 mutation: unbinding the ROM select (drop rom86.ceb) reddens by name', (
         `the failure did not name the floating ROM select: ${JSON.stringify(cfg.reasons)}`);
     // And the ROM no longer decodes.
     assert.equal(romRegion(cfg), undefined, 'the ROM still decoded with a floating select');
+});
+
+test('the shipped 8086 ROM pulses the seated PB0 LED and leaves PB1–PB7 dark', () => {
+    const circuit = Circuit.fromJSON(structuredClone(CIRCUIT));
+    assert.equal(circuit.netlistError, null);
+    const signalParts = circuit.parts.filter(part => ['i8086', 'i8255', 'led'].includes(part.kind));
+    assert.equal(signalParts.length, 10);
+    for (const part of signalParts) {
+        assert.ok(part.seat, `${part.id} must be seated on the breadboard`);
+    }
+
+    const config = extract8086Machine(CIRCUIT);
+    assert.equal(config.ok, true, config.reasons.join('; '));
+    const rom = readFileSync(path.join(directory, 'rom.bin'));
+    const adapter = createI8086Adapter({config: {clockHz: 4_772_727, ...config}, rom, romAt: 0x100000 - rom.length});
+    circuit.setPower(true);
+    adapter.attachBoard(circuit.board);
+
+    const otherLeds = ['led1', 'led2', 'led3', 'led4', 'led5', 'led6', 'led7'];
+    assert.equal(circuit.board.ledBrightness('led0'), 0, 'PB0 is dark before stepping the CPU');
+    for (const [elapsedNs, lit] of [[100_000_000, true], [500_000_000, false], [500_000_000, true]]) {
+        adapter.advanceNs(elapsedNs);
+        assert.equal(circuit.board.ledBrightness('led0') > 0.1, lit, 'PB0 follows the ROM pulse');
+        for (const id of otherLeds) {
+            assert.equal(circuit.board.ledBrightness(id), 0, `${id} stays dark`);
+        }
+    }
 });

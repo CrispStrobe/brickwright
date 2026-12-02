@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Author camera controls through Code and verify real sprite/tile/HUD drawing offsets.
 import assert from 'node:assert/strict';
+import {waitForProjectRead} from './lib-code-actions.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import {createServer} from 'node:http';
@@ -90,7 +91,7 @@ try{
     // CodeMirror renders only the visible viewport. The large tilemap line can
     // leave callback bodies outside the DOM even though they remain in Code.
     // Terrain physics is measured against the original, so no diagnostic is retained.
-    await page.getByText('Read the current project into all languages. Edit any of them, then “To blocks”.',{exact:true}).waitFor({state:'visible',timeout:30000});
+    await waitForProjectRead(page, {timeout: 30000});
     const decompiled=await editor.evaluate(el=>el.cmTile?.root?.view?.state?.doc?.toString());
     assert.equal(typeof decompiled,'string');
     assert.match(decompiled,/arcade center camera x/);assert.match(decompiled,/arcade camera follow sprite/);assert.match(decompiled,/arcade camera property/);

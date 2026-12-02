@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Author a huge sprite and verify bounded viewport rendering under panning and camera changes through visible Code/Blocks/controller controls.
 import assert from 'node:assert/strict';
+import {waitForProjectRead} from './lib-code-actions.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import {createServer} from 'node:http';
@@ -98,7 +99,7 @@ try{
     const restarted=await expectState({left:-16304,top:-16324,...dimensions,phase:0},histogram(80));
     await page.getByRole('tab',{name:'Code',exact:true}).click();
     await page.getByRole('button',{name:'From blocks ⇨',exact:true}).click();
-    await page.getByText('Read the current project into all languages. Edit any of them, then “To blocks”.',{exact:true}).waitFor({state:'visible',timeout:30000});
+    await waitForProjectRead(page, {timeout: 30000});
     const decompiled=await editor.evaluate(el=>el.cmTile?.root?.view?.state?.doc?.toString());assert.equal(typeof decompiled,'string');
     assert.match(decompiled,/arcade set scale of/);assert.match(decompiled,/16384/);
     assert.match(decompiled,/arcade center camera x/);

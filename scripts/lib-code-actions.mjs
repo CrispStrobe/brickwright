@@ -50,6 +50,17 @@ export async function openCodeActions (page, {timeout = 30000} = {}) {
     return true;
 }
 
+/** Open the SPIKE Arena from the Code actions menu. */
+export async function openSpikeArena (page) {
+    await openCodeActions(page);
+    await page.getByTestId('bw-code-actions-menu').getByTestId('bw-open-spike-arena-menu').click();
+}
+
+export async function openCodeDebugger (page) {
+    await openCodeActions(page);
+    await page.getByTestId('bw-code-actions-menu').getByTestId('bw-open-circuit-debugger-menu').click();
+}
+
 export async function closeCodeActions (page, {timeout = 30000} = {}) {
     const trigger = page.getByTestId('bw-code-actions-trigger');
     if (await trigger.count()) {
@@ -81,6 +92,16 @@ export async function openCodeInfo (page) {
     if (!(await panel.isVisible())) await button.click();
     await panel.waitFor();
     return panel;
+}
+
+/** Read the latest Arcade import notice and close Code help to resume editing. */
+export async function waitForArcadeImport (page, message, options) {
+    const panel = await openCodeInfo(page);
+    const notice = panel.getByTestId('bw-code-status').filter({hasText: message});
+    await notice.waitFor(options);
+    const text = await notice.innerText();
+    await panel.getByRole('button', {name: 'Close Code help', exact: true}).click();
+    return text;
 }
 
 // Busy progress does not replace historical notices. Require the live operation

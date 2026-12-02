@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import {openCodeActions as openCodeMenu} from './lib-code-actions.mjs';
+import {openCodeActions as openCodeMenu, waitForProjectRead} from './lib-code-actions.mjs';
 // Visible authoring and field edits only. VM/Blockly access observes; no injected programs or heap mutations.
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -110,7 +110,7 @@ try {
   };
   await cycle('edited-native-blocks');
   await codeTab();await page.getByRole('button',{name:'From blocks ⇨',exact:true}).click();
-  await page.getByText('Read the current project into all languages. Edit any of them, then “To blocks”.',{exact:true}).waitFor();
+  await waitForProjectRead(page);
   const decompiled=await editor.evaluate(el=>el.cmTile.root.view.state.doc.toString());
   assert.match(decompiled,/number UInt16BE at 0/);assert.match(decompiled,/number \(format\) at 0 to 43981/);
   report.decompiled=decompiled;await apply();await cycle('code-blocks-reconstruction');

@@ -46,6 +46,9 @@ import {existsSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import {isHostedCompilerRequest} from './lib/offline-compiler-policy.mjs';
+import {findCircuitGalleryExample} from './lib/circuit-gallery-example.mjs';
+import {waitForBlocksLoaded} from './lib-code-actions.mjs';
+import {selectRightPaneView} from './lib/right-pane-view.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, '..');
@@ -118,7 +121,7 @@ const main = async () => {
     console.log(`driving ${url}`);
 
     const browser = await chromium.launch();
-    const page = await browser.newPage({viewport: {width: 1600, height: 1100}});
+    const page = await browser.newPage({viewport: {width: 1600, height: 1100}, locale: 'en-US'});
 
     // THE NETWORK IS OFF. Not just the compiler: every request that leaves the
     // app's own origin is aborted before it leaves Chromium, which is the
@@ -176,27 +179,11 @@ const main = async () => {
     // fallthrough path rather than the shipped one. (The sibling 8051 proof
     // types its program deliberately, for the opposite reason: there, what is
     // under test is a compiler.)
-    await page.locator('[role="tab"]', {hasText: /Circuit/i}).first().click();
-    const search = page.locator('input[placeholder*="earch"], input[type="search"]').first();
-    // SWALLOWED-PRECONDITION, triaged 2026-09-02: filtering is a convenience; the row below has
-    // its own 30s visible wait, so a genuine absence fails there.
-    // gate-shapes-allow
-    try {
-        await search.waitFor({state: 'visible', timeout: 30000});
-        await search.fill('blink without delay');
-    } catch { /* the example list may not be searchable in this build */ }
-
-    const row = page.locator('text=/blink without delay/i').first();
-    await row.waitFor({state: 'visible', timeout: 30000});
+    const row = await findCircuitGalleryExample(page, EXAMPLE, 'Blink Without Delay');
     await row.click();
-    // SWALLOWED-PRECONDITION, triaged 2026-09-02: the device chooser is optional; the title wait
-    // below is the hard assertion an unaccepted chooser would fail.
-    // gate-shapes-allow
-    try {
-        const okBtn = page.locator('button:visible', {hasText: /^OK$/}).first();
-        await okBtn.waitFor({timeout: 8000});
-        await okBtn.click();
-    } catch { /* some examples load without the device chooser */ }
+    await page.locator('[data-device-chooser-select]').selectOption('arduino-uno');
+    await page.getByRole('button', {name: 'OK', exact: true}).click();
+    await page.waitForFunction(id => window.__bwActiveExample?.id === id, EXAMPLE, {timeout: 60000});
 
     const title = await waitFor(
         () => page.evaluate(() => {
@@ -235,8 +222,7 @@ const main = async () => {
     }
 
     // ── run it, with the network off ─────────────────────────────────────
-    await page.evaluate(() => window.dispatchEvent(new CustomEvent('bw-settings-change',
-        {detail: {key: 'bw-debug-dock', value: 'right'}})));
+    await selectRightPaneView(page, 'Debugger');
     const debugPanel = page.locator('[data-debug-panel]:visible').first();
     await debugPanel.waitFor({state: 'visible', timeout: 30000});
 
@@ -244,14 +230,9 @@ const main = async () => {
     const phase = () => debugPanel.getAttribute('data-debug-phase')
         .catch(e => `«unreadable: ${e && e.message}»`);
 
-    const ready = await waitFor(panelText, t => /Speed|Tempo/.test(t) && /Run|Start/.test(t), 60000);
-    record('the debug panel is on screen', /Speed|Tempo/.test(ready), `${ready.length} chars`);
-
-    const clickByText = async re => {
-        const button = debugPanel.locator('button', {hasText: re}).first();
-        await button.waitFor({state: 'visible', timeout: 15000});
-        await button.click();
-    };
+    await debugPanel.getByRole('combobox', {name: 'Speed', exact: true}).waitFor({timeout: 60000});
+    const control = name => debugPanel.getByRole('button', {name, exact: true});
+    record('the debug panel is on screen', await control('Run').isVisible());
 
     // Keep every distinct (phase, status line) rather than only the value at
     // the deadline: setStatus() narrates the whole build, and a poll that keeps
@@ -263,7 +244,7 @@ const main = async () => {
         if (trace[trace.length - 1] !== line) trace.push(line);
         return p;
     };
-    await clickByText(/^\s*▶?\s*(Run|Start)\s*$/i);
+    await control('Run').click({timeout: 15000});
     const running = await waitFor(phaseAndMessage, p => p === 'running' || p === 'error', 120000);
     const attached = running === 'running';
     record('D2: the AVR lesson attached with the network off', attached,
@@ -312,7 +293,7 @@ const main = async () => {
     // read the scheduler position, and measure the debugger's own program clock
     // across a resume/pause cycle. Poll the clock; a fixed sleep would turn a
     // slow VPS into a flaky timing assertion.
-    await clickByText(/^\s*⏸?\s*(Pause)\s*$/i);
+    await control('Pause').click({timeout: 15000});
     const firstPause = await waitFor(phase, p => p === 'paused', 20000, 250);
     record('D38: the shipped program pauses', firstPause === 'paused', `phase=${firstPause}`);
     const frames = await debugPanel.evaluate(root => {
@@ -326,18 +307,18 @@ const main = async () => {
         !!frames && frames.kind === 'scheduler' && frames.rows.length > 0,
         frames ? `${frames.kind}: ${frames.rows.join(' | ').slice(0, 140)}` : 'position pane absent');
 
-    await clickByText(/under the hood|unter der haube/i);
+    await debugPanel.getByRole('button', {name: /Under the hood/}).click({timeout: 15000});
     const readClockMs = () => debugPanel.evaluate(root => {
         const match = (root.innerText || '').match(/([\d,.]+)\s*ms\b/i);
         return match ? Number(match[1].replace(/,/g, '')) : null;
     });
     const beforeClock = await waitFor(readClockMs, n => Number.isFinite(n), 10000, 250);
-    await clickByText(/^\s*▶?\s*(Run|Start)\s*$/i);
+    await control('Run').click({timeout: 15000});
     await waitFor(phase, p => p === 'running', 20000, 250);
     const advancedClock = await waitFor(readClockMs,
         n => Number.isFinite(n) && Number.isFinite(beforeClock) && n > beforeClock,
         20000, 100);
-    await clickByText(/^\s*⏸?\s*(Pause)\s*$/i);
+    await control('Pause').click({timeout: 15000});
     const secondPause = await waitFor(phase, p => p === 'paused', 20000, 250);
     record('D38: program time advances across run and pause',
         Number.isFinite(advancedClock) && advancedClock > beforeClock && secondPause === 'paused',
@@ -359,7 +340,7 @@ const main = async () => {
     // Keep the SAME pin signature and change the program itself. That is the
     // stronger stale-image test: teardown cannot be credited to a pin change,
     // while the canonical generated C and its image key must still change.
-    await clickByText(/^\s*⏹?\s*(Stop)\s*$/i);
+    await control('Stop').click({timeout: 15000});
     const stopped = await waitFor(phase, p => p === 'idle', 20000, 250);
     record('the session stopped before the program was edited', stopped === 'idle',
         `phase=${stopped}`);
@@ -381,11 +362,12 @@ WHEN flag clicked:
     wait 0.25 seconds
     turn off led
     wait 0.25 seconds`);
-    await page.getByRole('button', {name: /To blocks|Zu Blöcken/i}).first().click({force: true});
-    await page.locator('[role="tab"]', {hasText: /^Circuit$/i}).first().click().catch(() => {});
+    await page.getByRole('button', {name: /To blocks/}).first().click();
+    await waitForBlocksLoaded(page, {timeout: 60000});
+    await page.getByRole('tab', {name: 'Circuit', exact: true}).click();
 
     const before = hostedCompilerRequests.length;
-    await clickByText(/^\s*▶?\s*(Run|Start)\s*$/i);
+    await control('Run').click({timeout: 15000});
     const afterEdit = await waitFor(phaseAndMessage, p => p === 'error' || p === 'running', 120000);
     record('D2: the edited program did NOT run on the prebuilt image',
         afterEdit === 'error',

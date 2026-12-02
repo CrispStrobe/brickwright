@@ -19,6 +19,7 @@
  *     first mission's reference solution passes the same way.
  * All three are SPIKE, so they share this gate and its one CI shard.
  */
+import {openSpikeArena} from './lib-code-actions.mjs';
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {createRequire} from 'node:module';
@@ -165,7 +166,7 @@ async function arenaPane () {
         if (await pane.locator('[data-testid="bw-spike-arena-pane"]').count()) {
             throw new Error('precondition: the arena pane must not be mounted before the Code tab opens it');
         }
-        await pane.locator('[data-testid="bw-open-spike-arena"]').click();
+        await openSpikeArena(pane);
         await pane.locator('[data-testid="bw-spike-arena-pane"]').waitFor({timeout: 30000});
         console.log('  ok: the Code tab opened the SPIKE arena');
         await pane.waitForFunction(() => document.querySelectorAll('[data-testid="bw-spike-arena-select"] option').length >= 8,
