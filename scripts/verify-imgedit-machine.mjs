@@ -5,10 +5,10 @@ import {chromium} from 'playwright';
 import {imgEditStarterBmp} from '../overlay/scratch-gui/src/lib/bw-machines/imgedit-dos.js';
 import {readDosFloppyFiles} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-xkim-fat.js';
 
-const [url, floppy, archive, mouseDriver] = process.argv.slice(2);
+const [url, floppy = '--hosted', archive, mouseDriver] = process.argv.slice(2);
 const hosted = floppy === '--hosted';
-assert.ok(url && floppy && archive && (hosted || mouseDriver),
-    'Pass the app URL, --hosted, and the ImgEdit ZIP, or pass the app URL and the three local files.');
+assert.ok(url && (hosted || (archive && mouseDriver)),
+    'Pass the app URL for a hosted run or the URL followed by all three local files.');
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 const page = await browser.newPage({viewport: {width: 1550, height: 980}, locale: 'en-US', serviceWorkers: 'block'});
 page.setDefaultTimeout(120000);
@@ -48,7 +48,7 @@ function statusStrip () {
 
 const poll = {timeout: 180000, polling: 350};
 const waitPreview = white =>
-    page.waitForFunction(`(() => { const p = (${preview})(); return p?.cross >= 10 && p.white === ${white}; })()`, null, poll);
+    page.waitForFunction(`(() => { const p = (${preview})(); return p?.cross === 13 && p.white === ${white}; })()`, null, poll);
 const decodeBmp = bytes => page.evaluate(async data => {
     const image = await createImageBitmap(new Blob([Uint8Array.from(data)], {type: 'image/bmp'}));
     try {
@@ -68,21 +68,23 @@ try {
     await openMachines('ImgEdit');
     const row = dialog.locator('[data-machine-media="imgedit-dos"]');
     const run = row.getByRole('button', {name: 'Run', exact: true});
-    assert.ok(await run.isDisabled());
-    await row.getByTestId('bw-mm-freedos-guest-package').setInputFiles(archive);
-    if (hosted) {
+    if (hosted && !archive) {
         assert.ok(await run.isEnabled());
-        const [boot, mouse] = await Promise.all([
+        const [boot, editor, mouse] = await Promise.all([
             page.waitForResponse(/\/freedos-1200[.]img$/),
+            page.waitForResponse(/\/projects\/imgedit-dos\/imgedit[.]zip$/),
             page.waitForResponse(/\/cutemouse[.]zip$/),
             run.click()
         ]);
-        assert.ok(boot.ok() && mouse.ok());
+        assert.ok(boot.ok() && editor.ok() && mouse.ok());
     } else {
-        await row.getByTestId('bw-mm-freedos-guest-media').setInputFiles(floppy);
-        const optional = row.getByTestId('bw-mm-cutemouse-package');
-        if (!await optional.isVisible()) await row.getByTestId('bw-mm-item-info').click();
-        await optional.setInputFiles(mouseDriver);
+        const packageInput = row.getByTestId('bw-mm-freedos-guest-package');
+        if (!await packageInput.isVisible()) await row.getByTestId('bw-mm-item-info').click();
+        await packageInput.setInputFiles(archive);
+        if (!hosted) {
+            await row.getByTestId('bw-mm-freedos-guest-media').setInputFiles(floppy);
+            await row.getByTestId('bw-mm-cutemouse-package').setInputFiles(mouseDriver);
+        }
         await run.click();
     }
     await dialog.waitFor({state: 'hidden'});
