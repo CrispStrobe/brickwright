@@ -54,6 +54,11 @@
         "size": 277435,
         "sha256": "1d7f04687bafe20d9313db56d15c9df870c055dc63548aa91488e13dd741d50e"
     },
+    "imgedit": {
+        "url": "https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/bc9ae6b01598cce3eef4472a316cce98f7262e01/projects/imgedit-dos/imgedit.zip",
+        "size": 192882,
+        "sha256": "5bde6fa30f2922f0b7a31c946839f502f5234815584e376f6b5af0c9c026f9a3"
+    },
     "wde": {
         "url": "https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/d45e9f7669735afdebf9cdb1f06ea699d57d9304/projects/dos-guest-media/tools/wde-dos.zip",
         "size": 45521,
