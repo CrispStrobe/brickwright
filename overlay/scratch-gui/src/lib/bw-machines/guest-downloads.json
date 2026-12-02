@@ -1,4 +1,14 @@
 {
+    "amb": {
+        "url": "https://mateusz.fr/amb/archiwum/amb-20250827-dos.zip",
+        "size": 10039,
+        "sha256": "b8b8b4e51d19ab4204f4ab419bd2673fc535b9c9bf11ff36895adb519fb220fa"
+    },
+    "tinyasm": {
+        "url": "https://www.ibiblio.org/pub/micro/pc-stuff/freedos/files/repositories/1.4/devel/tinyasm.zip",
+        "size": 180716,
+        "sha256": "7274ad15e3d5d06a4889123640cd947d66bf6cee29138505714ccf099afd4029"
+    },
     "edrdos20260309": {
         "url": "https://github.com/SvarDOS/edrdos/releases/download/v20260309/edrdos_20260309_image.zip",
         "size": 112706,
