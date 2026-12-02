@@ -1660,14 +1660,19 @@ class PseudocodeImporter extends React.Component {
         if (this._sqliteDatabase) this.saveBlob(this._sqliteDatabase, 'LAB.DB', 'application/vnd.sqlite3');
     };
 
+    canRunSqlWorksheet () {
+        return this.state.lang === 'sql' && this.codeDevice() === 'i80386' &&
+            !this.state.busy && !this.state.running && Boolean(this.activeCode().trim()) &&
+            (Boolean(this.props.vm?.runtime?.bwSqliteSession) ||
+                this.state.libraryProgram?.language === 'sql' || remoteMachineImagesAllowed());
+    }
+
     runSqlWorksheet = async () => {
+        if (!this.canRunSqlWorksheet()) return;
         const source = this.activeCode();
         const vm = this.props.vm;
         const live = vm?.runtime?.bwSqliteSession;
-        if (this.state.lang !== 'sql' || !source.trim() || this.state.busy || this.state.running) return;
-        const setup = this.state.libraryProgram?.language === 'sql';
-        if (!live && setup) return this.runLibraryProgram();
-        if (!live && (this.selectedSqlProfile() !== 'sqlite-dos' || !remoteMachineImagesAllowed())) return;
+        if (!live && this.state.libraryProgram?.language === 'sql') return this.runLibraryProgram();
         const codeRoute = this._codeRunRoute;
         const controller = new AbortController();
         const {signal} = controller;
@@ -1675,7 +1680,7 @@ class PseudocodeImporter extends React.Component {
         const build = {signal, matchesSource, stopOnCodeStop: true, abort: () => controller.abort()};
         this._libraryBuild = build;
         const isCurrent = () => !this._unmounted && !signal.aborted && this.props.vm === vm &&
-            this._codeRunRoute === codeRoute && matchesSource();
+            this._codeRunRoute === codeRoute && this.codeDevice() === 'i80386' && matchesSource();
         this.setState({busy: true, output: null});
         try {
             if (live) {
@@ -11383,9 +11388,8 @@ ${document.code}` : document.code;
                         </>}
                         {this.state.lang === 'sql' && (
                             <button data-code-action="run" type="button" onClick={this.runActiveSql} style={actionBtn}
-                                disabled={this.state.busy || !this.activeCode().trim() ||
-                                    (this.selectedSqlProfile() === 'sqlite-dos' && this.state.libraryProgram?.language !== 'sql' &&
-                                        !remoteMachineImagesAllowed())}
+                                disabled={this.selectedSqlProfile() === 'sqlite-dos' ? !this.canRunSqlWorksheet() :
+                                    this.state.busy || this.state.running || !this.activeCode().trim()}
                                 data-testid={menu ? 'bw-code-sql-run-menu' : 'bw-code-sql-run'}>
                                 <Icon name="run" />{this.L.runSql}
                             </button>
