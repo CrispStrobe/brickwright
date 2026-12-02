@@ -2,33 +2,54 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {selectCodeLanguage} from './lib-code-actions.mjs';
-import {typeIntoEditor} from './lib/type-into-editor.mjs';
 
 const url = process.argv[2];
 assert.ok(url, 'Pass the URL of the assembled Brickwright frontend');
 const browser = await chromium.launch({headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
-const page = await browser.newPage({viewport: {width: 1650, height: 1050}, locale: 'en-US', serviceWorkers: 'block'});
-page.setDefaultTimeout(35000);
-await page.addInitScript(() => localStorage.setItem('bw-starter-v1-complete', '1'));
-page.on('dialog', dialog => dialog.accept());
-page.on('pageerror', error => console.error('Page error:', error.message));
-try {
-    await page.goto(url, {waitUntil: 'domcontentloaded'});
-    await page.getByRole('tab', {name: 'Code', exact: true}).click();
-    await page.getByTestId('bw-device-select').selectOption('z80');
-    await selectCodeLanguage(page, '🐄 Cowgol');
-    const source = output => `include "cowgol.coh";\ninclude "brickwright.coh";\nbw_print_number(${output} as int32);\n`;
-    await typeIntoEditor(page, source(4242));
-    await page.getByTestId('bw-cowgol-native-run').click();
-    await page.getByText('4242', {exact: true}).first().waitFor();
+const errors = [];
 
-    await typeIntoEditor(page, source(8080));
-    const runOptions = page.getByTestId('bw-code-primary-run-options');
-    const other = await runOptions.locator('option').filter({hasText: 'CP/M (8080)'}).getAttribute('value');
-    await runOptions.selectOption(other);
-    await page.getByRole('button', {name: /CP\/M \(8080\)/}).first().click();
-    await page.getByText('8080', {exact: true}).first().waitFor();
-    console.log('Both Cowgol CP/M options compiled in the browser worker and printed the expected guest output.');
+async function runExample (machine, profileId, lesson, expected) {
+    const page = await browser.newPage({viewport: {width: 1650, height: 1050}, locale: 'en-US', serviceWorkers: 'block'});
+    page.setDefaultTimeout(45000);
+    await page.addInitScript(() => localStorage.setItem('bw-starter-v1-complete', '1'));
+    page.on('dialog', dialog => dialog.accept());
+    page.on('pageerror', error => errors.push(error.message));
+    try {
+        await page.goto(url, {waitUntil: 'domcontentloaded'});
+        await page.getByRole('tab', {name: 'Code', exact: true}).click();
+        const machinePicker = page.getByTestId('bw-device-select');
+        if (machine) await machinePicker.selectOption(machine);
+        await selectCodeLanguage(page, '🐄 Cowgol');
+        const profile = page.getByTestId('bw-cowgol-profile');
+        await profile.selectOption(profileId);
+        await page.getByTestId('bw-code-examples-trigger').click();
+        const examples = page.getByTestId('bw-code-examples-picker');
+        await examples.locator('[data-catalog=ready]').waitFor();
+        assert.equal(await examples.getByTestId('bw-catalog-item').count(), 22);
+        const row = examples.getByRole('button', {name: lesson, exact: true});
+        assert.equal(await row.getAttribute('aria-expanded'), null, 'the selected compiler needs no variant choice');
+        await row.click();
+        assert.equal(await machinePicker.inputValue(), machine);
+        assert.equal(await profile.inputValue(), profileId);
+        await page.getByTestId('bw-code-primary-run-options').locator('..').getByRole('button').click();
+        const output = machine ? page.locator('[data-bw-stage-dock=controller]') : page.getByTestId('bw-code-output');
+        await output.getByText(expected, {exact: true}).first().waitFor();
+        assert.equal(await machinePicker.inputValue(), machine);
+        assert.equal(await profile.inputValue(), profileId);
+        console.log(`${machine || 'Scratch stage'} · ${profileId} ran “${lesson}” and printed ${expected}.`);
+    } finally {
+        await page.close();
+    }
+}
+
+try {
+    for (const [machine, id] of [['', 'bw-cowgol-in-app-z80-cpm'], ['z80', 'bw-cowgol-native-run']]) {
+        await runExample(machine, id, 'Convert Celsius to Fahrenheit', '14');
+    }
+    for (const [machine, id] of [['', 'bw-cowgol-in-app-i8080-cpm'], ['z80', 'cowgol-cpm-8080']]) {
+        await runExample(machine, id, 'Choose a response', 'below limit');
+    }
+    assert.deepEqual(errors, []);
 } finally {
     await browser.close();
 }

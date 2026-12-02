@@ -64,6 +64,20 @@ export const cowgolTargetForDevice = (device, compilerTarget) => {
     return supported.includes(compilerTarget) ? compilerTarget : null;
 };
 
+export const cowgolRunProfileFor = (device, target) => {
+    if (!device) return `bw-cowgol-in-app-${target}`;
+    return target === 'i8080-cpm' && cowgolTargetForDevice(device) === 'z80-cpm' ?
+        'cowgol-cpm-8080' : 'bw-cowgol-native-run';
+};
+
+export const cowgolExampleRunProfile = profile =>
+    ['cowgol-display', 'cowgol-system'].includes(profile) ? 'bw-cowgol-native-run' : profile;
+
+export const cowgolCompilerLabel = target => ({
+    'z80-cpm': 'CP/M (Z80)',
+    'i8080-cpm': 'CP/M (8080)'
+})[target] || COWGOL_MACHINES[target]?.label || target;
+
 const AVR_PROFILES = Object.freeze({
     atmega328p: {mcu: 'atmega328p', board: 'arduino-uno', flashBytes: 0x8000,
         flashLimit: 0x7e00, ramEnd: 0x900, heapBytes: 512, bootloaderReserve: 512},

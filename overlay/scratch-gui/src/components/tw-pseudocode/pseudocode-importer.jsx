@@ -63,7 +63,10 @@ import {runAckEmWorker} from '../../lib/bw-lang/ack-em-console.js';
 import {PDP11_DEVICE, PDP11_LICENSE, downloadPdp11Disk, readPdp11Disk, runAckPdp11} from '../../lib/bw-lang/ack-pdp11.js';
 import {ACK_8052_DEVICE, runAck8052Worker} from '../../lib/bw-lang/ack-8052.js';
 import {runLinux68kWorker} from '../../lib/bw-lang/musashi.js';
-import {cowgolCompilerAvailable, cowgolTargetForDevice, cowgolInAppAvailable, COWGOL_IN_APP_TARGETS} from '../../lib/bw-lang/cowgol-compile.js';
+import {
+    cowgolCompilerAvailable, cowgolTargetForDevice, cowgolInAppAvailable, cowgolRunProfileFor,
+    cowgolExampleRunProfile, cowgolCompilerLabel, COWGOL_IN_APP_TARGETS
+} from '../../lib/bw-lang/cowgol-compile.js';
 import {picoBasicProfileCommands, picoBasicConsoleSpec} from '../../lib/bw-machines/pico-basic-source.js';
 import {feProgramToC} from '../../lib/bw-lang/fe-target-c.js';
 import {forthProgramToC} from '../../lib/bw-lang/forth-target-c.js';
@@ -8168,10 +8171,8 @@ ${pseudo}`;
                     detail.firmware.focusController = true;
                     setCircuitView({fullWidth: false, dock: 'controller'});
                 } else {
-                    try { localStorage.setItem('bw-right-pane-hidden', '0'); } catch { /* private mode */ }
-                    window.dispatchEvent(new CustomEvent('bw-settings-change', {
-                        detail: {key: 'bw-right-pane-hidden', value: '0'}
-                    }));
+                    showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
+                        window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
                 }
                 recordDiagnostic('cowgol', 'starting simulator', {operation, engine: detail.kind, compilerTarget: target});
                 window.__bwPendingMedia = {type: 'asm', detail};
@@ -9852,9 +9853,13 @@ ${document.code}` : document.code;
             }
             recordDiagnostic('examples', 'machine switch confirmed', {operation});
         }
+        const runKey = `run:${example.language}:${exampleMachine || ''}`;
+        let nextRunProfile = example.runProfile;
         if (example.runProfile && this.state.lang === example.language && currentMachine === exampleMachine) {
-            const choice = this.codeActionPreference(`run:${example.language}:${exampleMachine || ''}`);
-            if (choice && choice !== example.runProfile) {
+            const choice = this.codeActionPreference(runKey);
+            const currentProfile = example.language === 'cowgol' ? cowgolExampleRunProfile(choice) : choice;
+            if (currentProfile === example.runProfile) nextRunProfile = choice;
+            if (currentProfile && currentProfile !== example.runProfile) {
                 const prompt = locale === 'de' ? `„${title}“ verwendet ein anderes Ausführungsprofil. Profil wechseln und Beispiel laden?` :
                     `“${title}” uses a different run profile. Switch profiles and load the example?`;
                 if (!await confirmAsync(prompt) || !isCurrent()) return;
@@ -9956,7 +9961,7 @@ ${document.code}` : document.code;
             this.setState({
                 ...editor, codeExampleTitle: title, ...(standalone && {buffers: {...editor.buffers, [profileId]: source}}),
                 authoredSources: {[language]: source}, libraryTarget: machine, libraryProgram,
-                ...(example.runProfile && {[`run:${language}:${machine || ''}`]: example.runProfile}),
+                ...(nextRunProfile && {[runKey]: nextRunProfile}),
                 ...(example.riscvCompiler && {riscvCRoute: example.riscvCompiler, riscvCanRetryServer: false}),
                 basicProfileDevice: language === 'basic' && (exampleProfile || activeProfile) ? machine : null,
                 basicPortableLibrary: false, basicConnectCircuit: Boolean(example.connectCircuit), basicConnectCad: false,
@@ -10008,8 +10013,10 @@ ${document.code}` : document.code;
         const quickProfile = quickBasic?.id;
         const preferredRun = !full && language ? this.codeActionPreference(`run:${language}:${activeMachine || ''}`) : null;
         const committed = this._committedCodeRun;
-        const quickRunProfile = committed?.language === language && committed?.device === (activeMachine || null) &&
-            committed?.choice?.id === preferredRun ? preferredRun : null;
+        const currentRun = committed?.language === language && committed?.device === (activeMachine || null) ?
+            committed.choice?.id : null;
+        const quickRunProfile = full ? null : language === 'cowgol' ? cowgolExampleRunProfile(currentRun) :
+            currentRun === preferredRun ? preferredRun : null;
         const names = {stage: this.L.noChips, 'kosmos-cp1': 'Kosmos CP1', kim1: 'KIM-1', cardiac: 'CARDIAC',
             microtronic: 'Busch Microtronic', rcx: 'LEGO RCX', blocks: 'Blocks'};
         const machineLabel = id => names[id] || DEVICE_CHIP_LABELS[id] || DEVICE_BY_ID[id]?.label || id;
@@ -10028,8 +10035,11 @@ ${document.code}` : document.code;
         })) : [];
         const available = library ? [
             ...asmStarters,
-            ...library.examplesForCode.filter(example => Object.hasOwn(LANG_LABEL, example.language) ||
-                ['blocks', 'cp1', 'cardiac', 'kim1', 'microtronic'].includes(example.language)), ...library.existing,
+            ...library.examplesForCode.filter(example =>
+                (Object.hasOwn(LANG_LABEL, example.language) ||
+                    ['blocks', 'cp1', 'cardiac', 'kim1', 'microtronic'].includes(example.language)) &&
+                (example.language !== 'cowgol' || !example.compilerTarget || cowgolCompilerAvailable(example.compilerTarget))),
+            ...library.existing,
             ...(catalog || []).filter(example => example.files?.program || example.files?.circuit)
         ] : [];
         const machines = library ? [...new Set(available.flatMap(getMachines))]
@@ -10126,6 +10136,7 @@ ${document.code}` : document.code;
                         const describe = variant => [
                             ...getLanguages(variant).map(languageLabel),
                             getProfile(variant) && this.basicProfileLabel(getProfile(variant)),
+                            variant.language === 'cowgol' && variant.compilerTarget && cowgolCompilerLabel(variant.compilerTarget),
                             ...(getMachines(variant).length ? getMachines(variant).map(machineLabel) :
                                 library.codeExampleSurfaces(variant).includes('stage') ? [this.L.noChips] : []),
                             ...library.codeExampleSurfaces(variant).filter(id => id !== 'stage').map(id => surfaceNames[id])
@@ -11356,7 +11367,7 @@ ${document.code}` : document.code;
                             .map(compilerTarget => {
                                 const cpu = compilerTarget === 'z80-cpm' ? 'Z80' : '8080';
                                 return <React.Fragment key={compilerTarget}>
-                                    <button type="button" data-code-action="run" data-testid={`bw-cowgol-in-app-${compilerTarget}`}
+                                    <button type="button" data-code-action="run" data-testid={cowgolRunProfileFor(null, compilerTarget)}
                                         style={actionBtn} disabled={compilerActionDisabled}
                                         onClick={() => this.runNativeCowgol({compilerTarget})}>
                                         ▶ Cowgol · CP/M ({cpu})
@@ -11369,9 +11380,9 @@ ${document.code}` : document.code;
                                 </React.Fragment>;
                             })}
                         {this.state.lang === 'cowgol' && cowgolNative && <React.Fragment>
-                            <button type="button" data-code-action="run" data-testid="bw-cowgol-native-run"
+                            <button type="button" data-code-action="run" data-testid={cowgolRunProfileFor(codeDevice, cowgolTarget)}
                                 style={actionBtn} disabled={compilerActionDisabled} onClick={() => this.runNativeCowgol()}>
-                                ▶ Cowgol
+                                {cowgolTarget.endsWith('-cpm') ? `▶ Cowgol · ${cowgolCompilerLabel(cowgolTarget)}` : '▶ Cowgol'}
                             </button>
                             {cowgolNative && <button type="button" data-code-action="download"
                                 data-testid="bw-cowgol-native-download" style={actionBtn} disabled={compilerActionDisabled}
@@ -11392,7 +11403,7 @@ ${document.code}` : document.code;
                                 {cowgolTarget === 'dos' ? '▶ MS-DOS 2.0' : '▶ CP/M 2.2'}
                             </button>}
                             {cowgolNative && cowgolTarget === 'z80-cpm' && cowgolCompilerAvailable('i8080-cpm') &&
-                                <button type="button" data-code-action="run" data-code-action-id="cowgol-cpm-8080"
+                                <button type="button" data-code-action="run" data-code-action-id={cowgolRunProfileFor(codeDevice, 'i8080-cpm')}
                                     style={actionBtn} disabled={compilerActionDisabled}
                                     onClick={() => this.runNativeCowgol({compilerTarget: 'i8080-cpm'})}>
                                     ▶ CP/M (8080)

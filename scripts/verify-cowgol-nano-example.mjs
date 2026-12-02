@@ -75,6 +75,7 @@ try {
     await gallery.getByTestId('bw-catalog-language-filter').selectOption('cowgol');
     declineSwitch = true;
     await gallery.getByTestId('bw-catalog-item').filter({hasText: 'Choose a response'}).click();
+    await gallery.getByTestId('bw-catalog-variant').filter({hasText: 'CP/M (Z80)'}).click();
     assert.match(switchPrompt, /Scratch stage.*Arduino Nano/);
     assert.equal(await machine.inputValue(), 'arduino-nano');
     await gallery.getByRole('button', {name: 'Close', exact: true}).click();

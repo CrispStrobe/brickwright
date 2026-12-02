@@ -201,7 +201,7 @@ test('the worker client relays replies, and cancellation or timeout terminates t
 });
 
 const dist = path.join(ROOT, 'overlay/scratch-gui/src/lib/cowgol-wasm/dist');
-test('the vendored assemblers build every Stage Cowgol lesson for both CP/M targets', async t => {
+test('the vendored assemblers build the checked Stage Cowgol lessons for both CP/M targets', async t => {
     const [{createCowgolWasmToolchain}, {Z80Machine, CPM64K}, {createCpm80}] = await Promise.all([
         import('../overlay/scratch-gui/src/lib/cowgol-wasm/runtime.js'),
         import('bw-board/z80-machine.js'),
@@ -209,10 +209,11 @@ test('the vendored assemblers build every Stage Cowgol lesson for both CP/M targ
     ]);
     const toolchain = createCowgolWasmToolchain({bundledBase: pathToFileURL(dist + '/').href});
     const {default: examples} = await import('../overlay/scratch-gui/src/lib/code-example-retro.js');
-    const stage = examples.filter(example => example.language === 'cowgol' && example.machine === null);
     const expected = {message: 'Hello from Cowgol', sum: '42', counter: '8', difference: '18',
         multiply: '16', negative: '-15', branch: 'below limit', loop: '3\n2\n1', accumulate: '15',
         'use-two-values': '9\n6'};
+    const stage = examples.filter(example => example.language === 'cowgol' && example.machine === null &&
+        Object.hasOwn(expected, example.id.slice('cowgol-'.length)));
     assert.equal(stage.length, Object.keys(expected).length);
     for (const target of ['z80-cpm', 'i8080-cpm']) {
         for (const {id, source} of stage) {

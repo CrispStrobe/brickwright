@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {compileCowgol, cowgolTargetForDevice} from '../overlay/scratch-gui/src/lib/bw-lang/cowgol-compile.js';
+import {compileCowgol, cowgolAvrDetail, cowgolTargetForDevice}
+    from '../overlay/scratch-gui/src/lib/bw-lang/cowgol-compile.js';
 import {codeExampleMachines, examplesForCode, matchesCodeExampleScope, resolveCodeExampleTarget}
     from '../overlay/scratch-gui/src/lib/code-example-library.js';
 import {createAvr8jsAdapter} from 'bw-board/avr8js-adapter.js';
@@ -27,25 +28,94 @@ test('the example scope and loader resolve the same target', () => {
     assert.equal(resolveCodeExampleTarget(shared, 'arduino-uno', 'arduino-nano'), 'arduino-uno');
 });
 
-test('every offered AVR Cowgol example compiles and writes the expected serial output', {
+const avrOutputs = {
+    ...outputs,
+    temperature: '14', 'elapsed-time': '2\n3\n4', calibration: '40\n-10', histogram: '2\n2\n4', range: '-4\n27\n31',
+    primes: '2\n3\n5\n7\n11\n13\n17\n19', 'insertion-sort': '-2\n3\n3\n5\n12', 'weighted-sum': '40',
+    'reverse-digits': '4026', 'status-flags': '4\nindicator enabled\npower disabled', 'ring-buffer': '24\n19\n30',
+    inventory: '13', 'pulse-d13': '3', 'button-mirror': '0\n1\n1\n0', 'binary-leds': '0\n1\n2\n3\n4\n5\n6\n7'
+};
+
+function runAvrLesson (adapter, lesson) {
+    const pins = new Map();
+    const ledEdges = [];
+    const binary = [];
+    let buttonPressed = false;
+    let timestamp = 0n;
+    let pullupEnabled = false;
+    let output = '';
+    adapter.attachBoard({
+        advanceTo (ns) { timestamp = ns; },
+        readPin (name) { return Number(name === 'D2' && !buttonPressed); },
+        setPin (name, mode, high) {
+            if (name === 'D2' && mode === 'input-pullup') pullupEnabled = true;
+            if (mode !== 'pushpull' || pins.get(name) === high) return;
+            if (name === 'D13' && pins.has(name)) ledEdges.push([timestamp, high]);
+            pins.set(name, high);
+        }
+    });
+    adapter.onSerial(byte => {
+        output += String.fromCharCode(byte);
+        if (lesson === 'binary-leds' && byte === 10) {
+            binary.push(Number(pins.get('D8')) | Number(pins.get('D9')) << 1 | Number(pins.get('D10')) << 2);
+        }
+    });
+
+    switch (lesson) {
+    case 'pulse-d13':
+        adapter.advanceNs(700_000_000);
+        assert.deepEqual(ledEdges.map(([, high]) => high), [true, false, true, false, true, false]);
+        for (let i = 1; i < ledEdges.length; i++) {
+            const duration = ledEdges[i][0] - ledEdges[i - 1][0];
+            assert.ok(duration >= 100_000_000n && duration < 102_000_000n, `D13 interval ${duration} ns`);
+        }
+        break;
+    case 'button-mirror':
+        adapter.advanceNs(200_000_000);
+        buttonPressed = true;
+        adapter.advanceNs(600_000_000);
+        buttonPressed = false;
+        adapter.advanceNs(500_000_000);
+        assert.equal(pullupEnabled, true);
+        assert.deepEqual(ledEdges.map(([, high]) => high), [true, false]);
+        break;
+    case 'binary-leds':
+        adapter.advanceNs(1_300_000_000);
+        assert.deepEqual(binary, [0, 1, 2, 3, 4, 5, 6, 7]);
+        assert.deepEqual(['D8', 'D9', 'D10'].map(pin => pins.get(pin)), [false, false, false]);
+        break;
+    default:
+        adapter.advanceNs(120_000_000);
+        break;
+    }
+
+    return output.replace(/\r/g, '').trim();
+}
+
+test('every hosted AVR Cowgol example compiles, drives GPIO or serial, and exits', {
     skip: !process.env.BW_VERIFY_COWGOL_AVR
 }, async t => {
     for (const machine of ['arduino-uno', 'arduino-nano', 'atmega328p', 'atmega168p']) {
-        await t.test(machine, async () => {
+        await t.test(machine, async machineTest => {
             const rows = examplesForCode.filter(example => matchesCodeExampleScope(example, {machine, language: 'cowgol'}));
-            assert.equal(rows.length, 10);
+            assert.equal(rows.length, Object.keys(avrOutputs).length);
+            const target = cowgolTargetForDevice(machine);
+            const expectedChip = target === 'atmega168p' ? target : 'atmega328p';
             for (const example of rows) {
                 assert.deepEqual(codeExampleMachines(example), [machine]);
-                const target = cowgolTargetForDevice(machine);
-                const artifact = await compileCowgol(example.source, target);
-                const chip = target === 'atmega168p' ? target : 'atmega328p';
-                const hex = new TextDecoder().decode(artifact.bytes);
-                const adapter = createAvr8jsAdapter({chip, program: parseIntelHex(hex, chip === 'atmega168p' ? 0x4000 : 0x8000)});
-                let output = '';
-                adapter.onSerial(byte => { output += String.fromCharCode(byte); });
-                adapter.advanceNs(100_000_000);
-                const suffix = example.id.slice(`cowgol-${machine}-`.length);
-                assert.equal(output.replace(/\r/g, '').trim(), outputs[suffix], example.id);
+                assert.equal(example.compilerTarget, target);
+                await machineTest.test(example.id, async () => {
+                    const artifact = await compileCowgol(example.source, example.compilerTarget, {local: null});
+                    const {firmware} = cowgolAvrDetail(artifact.bytes, {target});
+                    assert.equal(firmware.device, expectedChip);
+                    assert.equal(firmware.fCpu, 16_000_000);
+                    const program = parseIntelHex(firmware.text, expectedChip === 'atmega168p' ? 0x4000 : 0x8000);
+                    const adapter = createAvr8jsAdapter({chip: firmware.device, clockHz: firmware.fCpu, program});
+                    const lesson = example.id.slice(`cowgol-${machine}-`.length);
+                    assert.equal(runAvrLesson(adapter, lesson), avrOutputs[lesson], example.id);
+                    assert.equal(adapter.cpu.data[artifact.memory_layout.halted_addr], 1, example.id);
+                    assert.equal(adapter.cpu.data[artifact.memory_layout.status_addr], 0, example.id);
+                });
             }
         });
     }
@@ -57,7 +127,14 @@ test('the ten Scratch-stage Cowgol lessons run with both packaged CP/M compilers
     const local = createCowgolWasmToolchain({
         bundledBase: new URL('../overlay/scratch-gui/src/lib/cowgol-wasm/dist/', import.meta.url).href
     });
-    const rows = examplesForCode.filter(example => matchesCodeExampleScope(example, {machine: 'stage', language: 'cowgol'}));
+    const stage = examplesForCode.filter(example => matchesCodeExampleScope(example, {machine: 'stage', language: 'cowgol'}));
+    for (const target of ['z80-cpm', 'i8080-cpm']) {
+        const rows = stage.filter(example => example.compilerTarget === target);
+        assert.equal(rows.length, 22);
+        assert.equal(new Set(rows.map(example => example.title.en)).size, rows.length);
+        assert.ok(rows.every(example => example.runProfile === `bw-cowgol-in-app-${target}`));
+    }
+    const rows = stage.filter(example => Object.hasOwn(outputs, example.id.slice('cowgol-'.length)));
     assert.equal(rows.length, 10);
     for (const target of ['z80-cpm', 'i8080-cpm']) {
         await t.test(target, async () => {
