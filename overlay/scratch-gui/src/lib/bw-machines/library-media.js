@@ -14,6 +14,7 @@ import {createRelayRoomMachine, frotzDosZip, relayRoomProject, relayRoomRevision
 import {gwBasicProfile} from '../bw-matrix/code-languages.js';
 import {gwBasicCode} from './gwbasic-dos.js';
 import {mikeosBasicCode} from './mikeos-basic.js';
+import {elksDesmetCode} from './elks-desmet-c.js';
 import {createTinyasmMachine, readTinyasmCode, tinyasmDownloadUrl, tinyasmLicenseUrl} from './tinyasm-dos.js';
 import {ambProjectUrl, ambReaderUrl, createAmbMachine} from './amb-dos.js';
 import {createUhexMachine, uhexDownloadUrl, uhexProjectUrl} from './uhex-dos.js';
@@ -50,8 +51,10 @@ const mediaInfo = makeT({
         minixXt: 'Click the Controller screen. Press Esc at the boot monitor, enter rootdev=fd0, then enter boot. At the date prompt, enter 010196120000. Log in as root. To reopen a saved image, use Boot a local 8086 floppy.',
         animation6502: 'Watch the 6502 copy four frames to video RAM at $2000. The screen updates when the guest publishes a frame.',
         tali65c02: 'Choose ACIA in Controller. Define a word, or write grayscale pixels at $3000. Switch to Screen to see the framebuffer.', forthCpm: 'zForth on CP/M',
+        taliRecoveryWorksheet: 'Recovery worksheet',
         ackPascal: 'Prints the primes first. The DOS service then reports a file-close error.',
         dosForth: 'In Controller, enter : SQUARE DUP * ; and then 7 SQUARE . on separate lines.',
+        elksDesmet: 'Prepare the work floppy with the Media Lab instructions and select it here. Run opens the sample in C. Edits compile on ELKS and results appear in Controller.',
         smallC: 'Build C with the guest compiler, assembler and linker. Edit the sample in C and run it again. Output appears in Controller.',
         ubasic: 'Open the sample in BAS. Edit the program and run it again to see the new output in Controller.'},
     de: {cpmWorkbench: 'Gib bei A> im Controller DIR, TYPE GUIDE.TXT, HELLO oder SIEVE ein. Ein Neustart stellt Laufwerk A wieder her.',
@@ -69,18 +72,23 @@ const mediaInfo = makeT({
         minixXt: 'Klicke auf den Controller-Bildschirm. Drücke im Boot-Menü Esc und gib rootdev=fd0 und danach boot ein. Gib bei der Datumsabfrage 010196120000 ein. Melde dich als root an. Gespeicherte Abbilder lassen sich über die lokale 8086-Diskette öffnen.',
         animation6502: 'Der 6502 kopiert vier Bilder in den Bildspeicher ab $2000. Die Anzeige übernimmt fertige Bilder.',
         tali65c02: 'Wähle im Controller ACIA. Definiere ein Wort oder schreibe Graustufenpixel ab $3000. Wähle Bildschirm für die Bildausgabe.', forthCpm: 'zForth unter CP/M',
+        taliRecoveryWorksheet: 'Übung zur Fehlerbehebung',
         ackPascal: 'Gibt zuerst die Primzahlen aus. Danach meldet der DOS-Dienst einen Fehler beim Schließen der Datei.',
         dosForth: 'Gib im Controller : SQUARE DUP * ; und danach 7 SQUARE . in zwei Zeilen ein.',
+        elksDesmet: 'Erstelle die Arbeitsdiskette nach der Anleitung im Media Lab und wähle sie hier aus. Starten öffnet das Beispiel im C-Tab. ELKS kompiliert Änderungen und zeigt das Ergebnis im Controller.',
         smallC: 'Kompiliere, assembliere und linke C im DOS-Gast. Bearbeite das Beispiel im C-Tab. Die Ausgabe erscheint im Controller.',
         ubasic: 'Öffne das Beispiel in BAS. Bearbeite das Programm und starte es erneut, um die neue Ausgabe im Controller zu sehen.'}
 });
 
 export function localizedMedia (item, locale) {
+    const {supportSource} = item;
     return {...item, title: item.titleKey ? mediaInfo(locale, item.titleKey) : item.title,
-        summary: item.infoKey ? mediaInfo(locale, item.infoKey) : item.summary};
+        summary: item.infoKey ? mediaInfo(locale, item.infoKey) : item.summary,
+        ...(supportSource?.titleKey && {supportSource: {...supportSource, title: mediaInfo(locale, supportSource.titleKey)}})};
 }
 
 // Reviewed manifest references only. Program bytes stay in media-lab.
+const elksDesmetRevision = '590a17a09bc9f6878952d1a3f66e1494914858e7';
 const kim1TinyBasicRevision = 'cceb7b34277a7d189129321f930a70baf2d9f951';
 const MEDIA_REVISION = '081bd4156797cf8b14b9ceef7245ff9e100577e5';
 const mediaDirectory = item => new URL(`https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${item.revision || MEDIA_REVISION}/projects/${item.project || item.id}/`);
@@ -179,6 +187,15 @@ export const libraryMedia = [
     {id: 'ubasic-dos', title: 'uBASIC (DOS)', machine: 'i8086', license: 'BSD-3-Clause',
         infoKey: 'ubasic',
         code: {language: 'basic', path: 'samples/demo.bas', dosSourceName: 'PROG.BAS'}},
+    {id: 'elks-desmet-c', title: 'DeSmet C on ELKS', machine: 'i8086', infoKey: 'elksDesmet',
+        license: 'GPL-2.0 ELKS · GPL-2.0-or-later DeSmet tools', licenseFile: 'README.md',
+        revision: elksDesmetRevision, codeFromFloppy: elksDesmetCode,
+        localFloppy: {
+            name: 'Prepared DeSmet work floppy',
+            url: `https://github.com/CrispStrobe/brickwright-media-lab/blob/${elksDesmetRevision}/projects/elks-desmet-c/README.md`,
+            cylinders: 80, sectors: 18,
+            sha256: 'a63c4bdf81cc5d300cbf4ebb17a3a41fa4d718e013d4fcbd3977ce22555e1264'
+        }},
     {id: 'small-c', title: 'Small-C 2.5 (DOS)', machine: 'i8086', license: 'LicenseRef-Public-Domain',
         licenseFile: 'PUBLIC-DOMAIN.txt', infoKey: 'smallC', revision: '925c5b12902867b3cd6c87b2450a7183c9db8848',
         code: {language: 'c', path: 'samples/demo.c', compilerTarget: 'i8086-smallc'}},
@@ -311,6 +328,8 @@ export const libraryMedia = [
         romHash: '45504aefefd3adc676028013b568332289876da79afc3f682045d6052e41c396'},
     {id: 'tali-forth-65c02', title: 'Tali Forth 2 with framebuffer', machine: 'eater6502',
         license: 'LicenseRef-Public-Domain', licenseFile: 'LICENSE.upstream', infoKey: 'tali65c02',
+        supportSource: {titleKey: 'taliRecoveryWorksheet',
+            url: 'https://github.com/CrispStrobe/brickwright-media-lab/blob/8bb4288034e4ceeb0a7ace60c368d0fc5ac9170c/projects/tali-forth-65c02/samples/recovery.fs'},
         wiredExample: 'eater6502-bench',
         revision: '5e54caab98d7ca6f641d7cc3e21f2ebdab937400',
         romHash: '81c331f6afcd7f7049dbf51e65d839d0a483ef0699697586819bbeff95e74703'},
@@ -493,6 +512,28 @@ export function kim1TinyBasicListing (transcript, locale = 'en') {
     return lines.length ? lines.map(line => line.trim()).join('\n') + '\n' : '';
 }
 
+// The KIM serial receiver keeps the latest 8 KiB. Reserve room for LIST's echo and prompt.
+const tinyBasicListingLimit = 8192 - 64;
+
+export function parseKim1TinyBasicListing (text, locale = 'en') {
+    const listing = new Map();
+    for (const [index, raw] of text.split(/\r\n|\n|\r/).entries()) {
+        const line = raw.trim();
+        if (!line) continue;
+        const match = /^([1-9]\d{0,4}) +([\x20-\x7e]+)$/.exec(line);
+        const number = Number(match?.[1]);
+        if (!match || number > 32767 || line.length > 79 || listing.has(number)) {
+            throw new Error(kim1T(locale, 'tinyBasicOpenLine', {line: index + 1}));
+        }
+        listing.set(number, match[2]);
+    }
+    const lines = [...listing].sort(([a], [b]) => a - b).map(([number, statement]) => `${number} ${statement}`);
+    if (lines.reduce((size, line) => size + line.length + 2, 0) > tinyBasicListingLimit) {
+        throw new Error(kim1T(locale, 'tinyBasicOpenSize'));
+    }
+    return lines;
+}
+
 export async function createLibraryKim1TinyBasic (item, locale = 'en', signal) {
     signal?.throwIfAborted();
     const {file, sha256, size} = item.kim1Basic;
@@ -504,25 +545,59 @@ export async function createLibraryKim1TinyBasic (item, locale = 'en', signal) {
     signal?.throwIfAborted();
     const image = Object.fromEntries(Array.from(bytes, (byte, index) => [0x0200 + index, byte]));
     const program = formatKim1Program({image, expanded: true});
-    return createKim1Tty({
-        locale,
-        setup: control => control('loadProgram', program),
-        boot: '0200 G',
-        bootPrompt: /Tiny BASIC[\s\S]*\r?\n>\s*$/,
-        commandPrompt: /(?:\r?\n|^)(?:[>?]|KIM>)\s*$/,
-        title: item.title,
-        inputLabel: 'BASIC',
-        maxInputLength: 79,
-        textExport: {
-            label: kim1T(locale, 'tinyBasicSave'),
-            notReady: kim1T(locale, 'tinyBasicSaveWait'),
-            command: 'LIST',
-            ready: tinyBasicPrompt,
-            save: transcript => downloadBlob('PROGRAM.BAS',
-                new Blob([kim1TinyBasicListing(transcript, locale)], {type: 'text/plain'}))
-        },
-        help: item.summary
-    });
+    const newSession = async (startup = []) => {
+        const session = await createKim1Tty({
+            locale,
+            setup: control => control('loadProgram', program),
+            boot: '0200 G',
+            bootPrompt: /Tiny BASIC[\s\S]*\r?\n>\s*$/,
+            commandPrompt: /(?:\r?\n|^)(?:[>?]|KIM>)\s*$/,
+            startup,
+            startupPrompt: tinyBasicPrompt,
+            title: item.title,
+            inputLabel: 'BASIC',
+            maxInputLength: 79,
+            textExport: {
+                label: kim1T(locale, 'tinyBasicSave'),
+                notReady: kim1T(locale, 'tinyBasicSaveWait'),
+                command: 'LIST',
+                ready: tinyBasicPrompt,
+                save: transcript => downloadBlob('PROGRAM.BAS',
+                    new Blob([kim1TinyBasicListing(transcript, locale)], {type: 'text/plain'}))
+            },
+            help: `${item.summary} ${kim1T(locale, 'tinyBasicOpenHelp')}`
+        });
+        session.importFileLabel = kim1T(locale, 'tinyBasicOpen');
+        session.openBasic = async (input, abortSignal) => {
+            abortSignal?.throwIfAborted();
+            if (input.size > 2 * tinyBasicListingLimit) throw new Error(kim1T(locale, 'tinyBasicOpenSize'));
+            const lines = parseKim1TinyBasicListing(await input.text(), locale);
+            abortSignal?.throwIfAborted();
+            const check = () => kim1T(locale, 'tinyBasicOpenRejected');
+            const load = lines.map(line => ({
+                line,
+                check: response => /(?:^|\n) *Error \d+/i.test(response) ? check() : null
+            }));
+            load.push({
+                line: 'LIST',
+                check: response => {
+                    const actual = parseKim1TinyBasicListing(kim1TinyBasicListing(response, locale), locale);
+                    return actual.join('\n') === lines.join('\n') ? null : check();
+                }
+            });
+            const candidate = await newSession(load);
+            try {
+                await candidate.prepare(abortSignal);
+                abortSignal?.throwIfAborted();
+                return candidate;
+            } catch (error) {
+                candidate.dispose();
+                throw error;
+            }
+        };
+        return session;
+    };
+    return newSession();
 }
 
 export async function readKim1LibraryTape (item, {signal} = {}) {

@@ -8,12 +8,28 @@ import {readFreedosGuestPackage} from '../overlay/scratch-gui/src/lib/bw-machine
 import {readFileSync} from 'node:fs';
 import {balancedFrom} from './helpers/js-scope.mjs';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
-import {basicProfileCompatible, gwBasicProfile} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
+import {basicProfileCompatible, codeLanguageRoutes, gwBasicProfile} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {fromMediaManifest} from '../overlay/scratch-gui/src/lib/bw-machines/importers.js';
 import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
 import {createAlicePascalMachine} from '../overlay/scratch-gui/src/lib/bw-machines/alice-pascal.js';
-import {libraryLicenseUrl, libraryMedia, loadLibraryFloppy, openLibraryMedia} from '../overlay/scratch-gui/src/lib/bw-machines/library-media.js';
+import {libraryLicenseUrl, libraryMedia, loadLibraryFloppy, localizedMedia, openLibraryMedia}
+    from '../overlay/scratch-gui/src/lib/bw-machines/library-media.js';
 import {localAtBiosMachine} from '../overlay/scratch-gui/src/lib/bw-machines/local-freedos-vga.js';
+
+test('the Tali Forth catalog localizes its pinned recovery worksheet without changing the boot media', () => {
+    const item = libraryMedia.find(entry => entry.id === 'tali-forth-65c02');
+    assert.equal(item.machine, 'eater6502');
+    assert.equal(item.wiredExample, 'eater6502-bench');
+    assert.match(item.romHash, /^[a-f0-9]{64}$/);
+    for (const [locale, title] of [['en', 'Recovery worksheet'], ['de', 'Übung zur Fehlerbehebung']]) {
+        const localized = localizedMedia(item, locale);
+        assert.equal(localized.supportSource.title, title);
+        assert.match(localized.supportSource.url,
+            /^https:\/\/github\.com\/CrispStrobe\/brickwright-media-lab\/blob\/[a-f0-9]{40}\/projects\/tali-forth-65c02\/samples\/recovery\.fs$/);
+        assert.equal(localized.romHash, item.romHash);
+        assert.equal(localized.wiredExample, item.wiredExample);
+    }
+});
 
 test('the night-light browser gate inspects the complete bounded part element', () => {
     const source = readFileSync(new URL('../scripts/verify-machine-library-launch.mjs', import.meta.url), 'utf8');
@@ -599,6 +615,50 @@ test('GrafX2 boots on the 386 with required DOS and mouse packages and an option
     assert.equal(header.getUint32(10, true), 54 + 16 * 4);
     assert.deepEqual([...bmp.subarray(header.getUint32(10, true))].filter(index => index === 1).length, 13);
     await assert.rejects(createGrafx2Machine(new Blob()), /Choose 120m\/x86BOOT.img/);
+});
+
+test('DeSmet C requires the verified local 1.44 MiB work floppy', async t => {
+    const item = libraryMedia.find(entry => entry.id === 'elks-desmet-c');
+    assert.equal(item.machine, 'i8086');
+    assert.match(item.localFloppy.url, /\/blob\/[0-9a-f]{40}\/projects\/elks-desmet-c\/README\.md$/);
+    t.mock.method(globalThis, 'fetch', () => assert.fail('DeSmet work floppies are supplied locally'));
+    await assert.rejects(loadLibraryFloppy(item, null), /1440 KiB/);
+    await assert.rejects(loadLibraryFloppy(item, new Blob([new Uint8Array(1440 * 1024)])), /checksum differs/);
+});
+
+test('opening DeSmet C from Arduboy retargets the document and keeps Run on the mounted guest', async () => {
+    const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
+        import.meta.url), 'utf8');
+    const methods = ['openLibraryCode = event => {', 'runLibraryProgram = async () => {', 'activeCode () {']
+        .map(signature => codeEditorMethod(source, signature)).join('\n');
+    const Editor = codeDocumentEditorClass(source, methods);
+    const editor = new Editor();
+    editor.props = {vm: {runtime: {}}};
+    editor.state = {lang: 'c', buffers: {pseudocode: 'DEVICE arduboy\n'}};
+    editor.setState = update => Object.assign(editor.state, typeof update === 'function' ? update(editor.state) : update);
+    editor.setState(editor.authoredCodeState('c', '#include <Arduboy2.h>\n', 'arduboy'));
+    assert.equal(editor.codeDevice(), 'arduboy');
+    const calls = [];
+    const program = {language: 'c', machine: 'i8086', text: 'int main() { return 0; }\n', rebuild () {},
+        run (text, {isCurrent}) {
+            assert.equal(isCurrent(), true);
+            calls.push(text);
+        }};
+    editor.openLibraryCode({detail: program});
+    assert.equal(editor.codeDocumentSnapshot().target, 'i8086');
+    assert.equal(editor.codeDevice(), 'i8086');
+    assert.equal(editor.activeCode(), program.text);
+
+    const profileExpression = source.match(/const cProfiles = ([^;]+);/)[1];
+    const profiles = new Function('codeDevice', 'profileEnvironment', 'codeLanguageRoutes', `return ${profileExpression}`);
+    const cProfiles = profiles.bind(editor, editor.codeDevice(), {}, codeLanguageRoutes);
+    assert.deepEqual(cProfiles(), []);
+    editor.setState({buffers: {...editor.state.buffers, c: 'int main() { return 7; }\n'}});
+    await editor.runLibraryProgram();
+    assert.deepEqual(calls, ['int main() { return 7; }\n']);
+    assert.equal(editor.state.busy, false);
+    editor.setState({libraryProgram: null});
+    assert.ok(cProfiles().some(profile => profile.id === 'smallerc'));
 });
 
 test('GW-BASIC opens a pinned 720 KiB PC/XT floppy with a Controller display', async t => {
