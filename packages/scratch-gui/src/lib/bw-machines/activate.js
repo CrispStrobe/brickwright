@@ -200,8 +200,13 @@ export async function activateConfig(config, opts = {}) {
     // A Linux kernel's initramfs is the same kind of companion: a `kernel`
     // boot needs its `initrd` before the first instruction runs — and its
     // `snapshot`, when the config has one, to open at the shell prompt.
+    const xv6 = machinePreset === 'xv6-4m';
+    if (xv6 && (cfg.machine !== 'i80386' || bootSlotId !== 'hdd' || !cfg.slots.filesystem || cfg.nativeBlocks)) {
+        throw new Error('xv6 needs the functional 386 profile with a boot disk and a filesystem disk.');
+    }
     const extraSlots = [...new Set(['bios', 'vga-rom', 'initrd', 'snapshot',
         ...(cfg.machine === 'i80386' && machinePreset === 'freedos-vga' ? ['hdd', 'floppy'] : []),
+        ...(xv6 ? ['filesystem'] : []),
         ...(cfg.machine === 'i80386' && bootSlotId === 'floppy' ? ['hdd'] : []),
         ...(spectrumRoms ? [...spectrumRoms, 'tape', 'snapshot'] : [])])].filter(id => id !== bootSlotId && cfg.slots[id]);
     // ALL AT ONCE. The boot image and every companion are fetched in parallel:

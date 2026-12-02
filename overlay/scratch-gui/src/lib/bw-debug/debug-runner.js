@@ -637,6 +637,7 @@ export function selectEsp32S040Circuit (sourceBoard, model, mcuId = null) {
 }
 
 let picoTerminalSequence = 0;
+let xv6TerminalSequence = 0;
 
 export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.vercel.app', targetKind = 'emulator', machineConfig = null, bootMedia = null, labwiredChip = null, labwiredBoardVariant = null, esp32S040McuId = null, esp32s3Console = 'uart0', onChange = () => {} }) {
     let session = null;
@@ -1665,6 +1666,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         disposeTerminal = null;
         delete runner.terminal;
         delete runner.captureFloppy;
+        delete runner.captureXv6Filesystem;
         terminalFrame = null;
         const device = String(built?.device || userFirmware?.device || projectStc(null)?.device || '').toLowerCase();
         const selectedTargetKind = selectDebugTargetKind(device, targetKind);
@@ -2950,6 +2952,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             // paint latency without changing timer/wait semantics.
             ...(targetKind === 'i8086' ? {wallBudgetMs: 8, maxQuantumNs: 1_000_000,
                 ...(bootMedia?.dosFastStart ? {speed: 16} : {})} : {}),
+            ...(bootMedia?.machinePreset === 'xv6-4m' ? {wallBudgetMs: 8, maxQuantumNs: 1_000_000} : {}),
             // createDebugSession reports through onChange ONLY. This bench
             // once passed onHalt/onRun, which the session never calls: a
             // breakpoint hit halted the target and stopped the pump, but no
@@ -3930,6 +3933,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         if (bootMedia?.machinePreset === 'freedos-vga') {
             return attachI80386FreedosVgaProfile();
         }
+        if (bootMedia?.machinePreset === 'xv6-4m') return attachI80386Xv6();
         setStatus('attaching', bootMedia && bootMedia.name
             ? S('boot.free386Named', {name: bootMedia.name})
             : S('boot.free386'));
@@ -4067,6 +4071,68 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             runner.mouseIn = event => result.adapter.mouseIn(event);
         }
         setStatus('ready', readyMsg);
+        return session;
+    }
+
+    async function attachI80386Xv6() {
+        const filesystem = bootMedia.i80386Media?.filesystem;
+        if (bootMedia.slot !== 'hdd' || !(filesystem instanceof Uint8Array) || bootMedia.nativeBlocks) {
+            throw new Error('xv6 needs a boot disk and a filesystem disk in the functional 386 profile.');
+        }
+        setStatus('attaching', S('boot.free386Named', {name: bootMedia.name || 'xv6'}));
+        const getRom = async file => {
+            const response = await fetch(new URL(`static/roms/${file}`, document.baseURI).href,
+                {signal: i8086ExecutionLifetime.signal});
+            if (!response.ok) throw new Error(`Failed to load ${file} (HTTP ${response.status})`);
+            return new Uint8Array(await response.arrayBuffer());
+        };
+        const [{createDebugTarget, createDebugSession}, {createPcInputQueue}, bios, vgaRom] = await Promise.all([
+            import(/* webpackChunkName: "bw-board-i80386" */ 'bw-board'),
+            import('../bw-machines/pc-input-queue.js'),
+            getRom('free-386-bochs-bios.rom'), getRom('free-386-vgabios-lgpl.bin')
+        ]);
+        if (i8086ExecutionLifetime.signal.aborted) throw new Error('80386 attachment was disposed');
+        const result = await createDebugTarget('i80386', {
+            profile: 'xv6-4m', xv6Media: {bootDisk: bootMedia.bytes, filesystem, bios, vgaRom}
+        });
+        i8086ExecutionResult = result;
+        if (i8086ExecutionLifetime.signal.aborted) throw new Error('80386 attachment was disposed');
+
+        const output = createTerminalOutput();
+        terminalOutput = output;
+        serialTerminal = true;
+        serialEsc = 0;
+        wireMachineBench(result, createDebugSession);
+        const uart = result.adapter.machine.chips.uart1;
+        let shellReady = false;
+        const input = createPcInputQueue(runner.sendSerial, () => !shellReady || uart.rxFifo.length > 0);
+        pcSerialInput = input;
+        const send = data => !destroyed && pcSerialInput === input && input.enqueue(data);
+        runner.sendSerial = send;
+        runner.i8086MediaIo = {serial: true};
+        if (typeof result.adapter.captureXv6Filesystem === 'function') {
+            const capture = () => {
+                if (destroyed || runner.captureXv6Filesystem !== capture || i8086ExecutionResult !== result) {
+                    throw new Error('The xv6 machine session has ended.');
+                }
+                if (!shellReady || serialLines.at(-1) !== '$ ' || input.pending || uart.rxFifo.length) {
+                    throw new Error('Wait for the xv6 shell prompt before saving the filesystem.');
+                }
+                // runFor and ATA I/O are synchronous with this ownership check.
+                const {bytes, refused} = result.adapter.captureXv6Filesystem();
+                if (refused) throw new Error(refused.reason);
+                return bytes;
+            };
+            runner.captureXv6Filesystem = capture;
+        }
+        runner.terminal = {kind: 'xv6', id: `xv6-com1-${++xv6TerminalSequence}`, cols: 80, rows: 24,
+            subscribe: sink => output.subscribe(sink), send};
+        terminalFrame = () => {
+            if (!shellReady && serialLines.at(-1) === '$ ' &&
+                serialLines.some(line => line.includes('init: starting sh'))) shellReady = true;
+            output.deliver();
+        };
+        setStatus('ready', S('ready.free386Disk', {name: bootMedia.name || 'xv6'}));
         return session;
     }
 

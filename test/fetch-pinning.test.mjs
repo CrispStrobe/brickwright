@@ -932,6 +932,13 @@ const CENSUS = [
         why: 'The test checks the pinned CP/M Workbench URLs and replies with mock manifest and disk contents.'
     },
     {
+        file: 'test/xv6-machine.test.mjs',
+        kind: 'raw',
+        text: 'raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${item.revision}/projects/xv6-x86/brickwright-media.json',
+        class: 'source-link',
+        why: 'The test checks the pinned xv6 manifest URL and supplies the manifest through a fetch mock.'
+    },
+    {
         file: 'scripts/verify-machine-video-boot.mjs',
         kind: 'raw',
         text: 'raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/*/projects/elks/fd1440-fat.img',
