@@ -37,6 +37,11 @@ before(async () => {
     dynamic.set('/terminal.js', (await transform(await readFile(resolve(gui,
         'components/tw-pseudocode/vdu-terminal.jsx'), 'utf8'),
     {loader: 'jsx', format: 'esm', target: 'es2020'})).code);
+    const toolbar = resolve(gui, 'components/tw-pseudocode');
+    dynamic.set('/test/toolbar/sim-lab-toolbar.js', (await transform(
+        await readFile(resolve(toolbar, 'sim-lab-toolbar.jsx'), 'utf8'),
+        {loader: 'jsx', format: 'esm', target: 'es2020'})).code);
+    dynamic.set('/test/toolbar/sim-lab-popup-trigger.js', await readFile(resolve(toolbar, 'sim-lab-popup-trigger.js')));
     dynamic.set('/adapter.js', "export {createCrispBasicRunner} from '/test-gui/lib/crispbasic-runner.js';");
     // The full webpack build substitutes this endpoint. Keep the fixture local
     // and apply the same compile-time substitution before serving the route.
@@ -61,6 +66,7 @@ before(async () => {
         return host;
     }`);
     dynamic.set('/test/react.js', 'export default window.React;');
+    dynamic.set('/test/react-dom.js', 'export const createPortal = window.ReactDOM.createPortal;');
     dynamic.set('/test/react-dom-client.js', 'export const createRoot = window.ReactDOM.createRoot;');
     dynamic.set('/vendor/react.js', await readFile(resolve(dirname(rootRequire.resolve('react/package.json')), 'umd/react.production.min.js')));
     dynamic.set('/vendor/react-dom.js', await readFile(resolve(dirname(rootRequire.resolve('react-dom/package.json')), 'umd/react-dom.production.min.js')));
@@ -68,7 +74,7 @@ before(async () => {
     const html = `<!doctype html><meta charset="utf-8"><base href="/workbench/">
 <title>Brickwright CrispBASIC integration verification</title>
 <script src="/vendor/react.js"></script><script src="/vendor/react-dom.js"></script>
-<script type="importmap">{"imports":{"react":"/test/react.js","react-dom/client":"/test/react-dom-client.js","bw-board/vdu-decoder.js":"/vendor/vdu-decoder.js","bw-board/":"/vendor/bw-board/"}}</script>
+<script type="importmap">{"imports":{"react":"/test/react.js","react-dom":"/test/react-dom.js","react-dom/client":"/test/react-dom-client.js","bw-board/vdu-decoder.js":"/vendor/vdu-decoder.js","bw-board/":"/vendor/bw-board/"}}</script>
 <main id="editor"></main><script type="module">
 import {mountCrispBasicEditor} from '/editor.js';
 import {createCrispBasicCircuitFixture} from '/test/circuit-fixture.js';
@@ -320,6 +326,7 @@ test('Connect Circuit runs ordinary BASIC against the displayed board and releas
     await page.evaluate(() => installCircuitFixture());
     const checkbox = page.locator('[data-testid="bw-crispbasic-connect-circuit"]');
     assert.equal(await checkbox.isChecked(), false);
+    assert.equal(await checkbox.locator('..').locator('svg').getAttribute('aria-hidden'), 'true');
     await checkbox.check();
     await page.locator('[data-testid="bw-crispbasic-source"]').fill(`PROCpinMode(13,"output")
 PROCdigitalWrite(13,1)
