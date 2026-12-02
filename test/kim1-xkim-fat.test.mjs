@@ -6,7 +6,7 @@ import {prepareElksBasic} from '../overlay/scratch-gui/src/lib/bw-machines/elks-
 import {elksDesmetCode} from '../overlay/scratch-gui/src/lib/bw-machines/elks-desmet-c.js';
 import {gwBasicCode} from '../overlay/scratch-gui/src/lib/bw-machines/gwbasic-dos.js';
 import {pcXtFloppy, readLibraryFloppy} from '../overlay/scratch-gui/src/lib/bw-machines/local-floppy.js';
-import {readDosFloppyFiles, writeDosFloppyFiles, readXkimFatImage, writeXkimFatImage, XKIM_FAT_IMAGE_LIMIT} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-xkim-fat.js';
+import {preserveDosFloppyFileCase, readDosFloppyFiles, writeDosFloppyFiles, readXkimFatImage, writeXkimFatImage, XKIM_FAT_IMAGE_LIMIT} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-xkim-fat.js';
 import {readXkimMedia} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-xkim.js';
 
 const encoder = new TextEncoder();
@@ -329,4 +329,33 @@ test('saved-media validation only applies to an opted-in raw floppy and uses the
     controller.abort();
     await assert.rejects(readLibraryFloppy(new Blob([changed]), program, controller.signal), {name: 'AbortError'});
     assert.equal(seen.length, 2);
+});
+
+test('DOS file extraction can follow a FAT16 directory to a fragmented file', () => {
+    const {bytes, payload, clusterOffset} = makeFat(16);
+    const offset = clusterOffset(8);
+    bytes.set(encoder.encode('NATIVE  EXE'), offset);
+    bytes[offset + 11] = 0x20;
+    const disk = new DataView(bytes.buffer);
+    disk.setUint16(offset + 26, 3, true);
+    disk.setUint32(offset + 28, payload.length, true);
+    assert.deepEqual(readDosFloppyFiles(bytes, ['SUBDIR']), [{name: 'NATIVE.EXE', bytes: payload}]);
+    assert.throws(() => readDosFloppyFiles(bytes, ['SUBDIR', 'MISSING']), /missing directory MISSING/);
+});
+
+test('VFAT entries preserve both compiler temporary names through subsequent writes', () => {
+    const {bytes} = makeFat(12);
+    const initial = writeDosFloppyFiles(bytes, ['CTEMP1', 'CTEMP2'].map(name => ({name, bytes: Uint8Array.of(0x20)})));
+    const amended = preserveDosFloppyFileCase(initial, ['CTEMP1', 'CTEMP2']);
+    const readAlias = (image, name) => {
+        const short = image.findIndex((byte, offset) => offset % 32 === 0 && byte === 0x43 &&
+            image.subarray(offset, offset + 11).every((value, index) => value === name.padEnd(11).charCodeAt(index)));
+        assert.ok(short >= 32);
+        const alias = image.subarray(short - 32, short);
+        assert.equal(alias[11], 0x0f);
+        return new TextDecoder('utf-16le').decode(alias.subarray(1, 11)) + String.fromCharCode(alias[14]);
+    };
+    const next = writeDosFloppyFiles(amended, [{name: 'CTEMP1', bytes: Uint8Array.of(72, 73)}]);
+    for (const name of ['CTEMP1', 'CTEMP2']) assert.equal(readAlias(next, name), name);
+    assert.deepEqual(readDosFloppyFiles(next).find(file => file.name === 'CTEMP1').bytes, Uint8Array.of(72, 73));
 });

@@ -221,3 +221,24 @@ test('uHex desktop uses the matching FreeDOS floppy and pinned publisher ZIP for
         assert.deepEqual(await resolveGuestDownloads(profile, allLocal, {artifacts, invoke: assert.fail}), allLocal);
     }
 });
+
+test('DeSmet C resolves only the two pinned original ELKS publisher images on desktop', async () => {
+    const {elksBootFloppy, elksCompilerDisk} = await import('../overlay/scratch-gui/src/lib/bw-machines/elks-desmet-c.js');
+    assert.equal(canDownloadGuest('elks-desmet-c'), true);
+    assert.equal(canDownloadGuestOnWeb('elks-desmet-c'), false);
+    const stop = new Error('test reached the requested download');
+    const chosen = new Blob(['local']);
+    for (const [artifactId, {url, size, sha256}, overrides] of [
+        ['elks092Floppy', elksBootFloppy, []],
+        ['elks092HardDisk', elksCompilerDisk, [chosen]]
+    ]) {
+        assert.deepEqual(artifacts[artifactId], {url, size, sha256});
+        await assert.rejects(resolveGuestDownloads('elks-desmet-c', overrides, {artifacts, invoke (command, args) {
+            assert.equal(command, 'download_machine_media');
+            assert.deepEqual(args, {artifactId});
+            throw stop;
+        }}), stop);
+    }
+    assert.deepEqual(await resolveGuestDownloads('elks-desmet-c', [chosen, chosen], {invoke: assert.fail}),
+        [chosen, chosen]);
+});
