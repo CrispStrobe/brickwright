@@ -9,6 +9,7 @@ const guestDownloads = {
     'dojs-dos': ['freedos14', 'dojs', 'djgpp205'],
     'tpasm-dos': ['freedos14', 'tpasm', 'djgpp205'],
     'grafx2-dos': ['freedos14', 'grafx2', 'cwsdpmi', 'djgpp205', 'cutemouse'],
+    'imgedit-dos': ['freedos14', 'imgedit', 'cutemouse'],
     'wde-dos': ['freedos14', 'wde'],
     'ldebug-dos': ['freedos14', 'ldebug'],
     'gifsicle-dos': ['freedos14', 'gifsicle', 'cwsdpmi']
@@ -23,6 +24,8 @@ export const guestMediaProject = `https://github.com/CrispStrobe/brickwright-med
 export const dojsMediaProject = `https://github.com/CrispStrobe/brickwright-media-lab/tree/${dojsRevision}/projects/dojs-dos`;
 const toolsBase = `https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${toolsRevision}/projects/dos-guest-media/tools/`;
 export const guestWebMedia = {
+    imgedit: {url: 'https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/bc9ae6b01598cce3eef4472a316cce98f7262e01/projects/imgedit-dos/imgedit.zip',
+        size: 192882, sha256: '5bde6fa30f2922f0b7a31c946839f502f5234815584e376f6b5af0c9c026f9a3'},
     wde: {url: toolsBase + 'wde-dos.zip', size: 45521,
         sha256: 'e6fa7c7d2d8d3e064dc8ae18b6bdf7a10c8c010ecf73933d8c4f4b25b9af47a8'},
     ldebug: {url: toolsBase + 'ldebug-dos.zip', size: 133631,
