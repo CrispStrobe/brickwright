@@ -7,6 +7,11 @@ import {scopeAfter} from './helpers/js-scope.mjs';
 const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/circuit-tab.jsx', import.meta.url), 'utf8');
 const body = scopeAfter(source, 'async loadExamples ()');
 
+test('the checked-in Circuit Gallery uses the same loader as the overlay', () => {
+    const mirror = readFileSync(new URL('../packages/scratch-gui/src/components/tw-pseudocode/circuit-tab.jsx', import.meta.url), 'utf8');
+    assert.equal(scopeAfter(mirror, 'async loadExamples ()'), body);
+});
+
 test('a malformed Circuit Gallery index is reported and the next open retries it', async () => {
     const example = {id: '01-blink'};
     for (const [badIndex, restoredIndex] of [
