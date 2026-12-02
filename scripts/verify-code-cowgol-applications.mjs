@@ -76,6 +76,17 @@ try {
         console.log(`${target} compiled, ran in Controller, downloaded byte-identical Wasm and reopened.`);
     }
 
+    await selectCodeLanguage(page, '🐍 Py');
+    await page.locator('[data-code-language-tab="python"][aria-pressed="true"]').waitFor();
+    await consoleOutput.waitFor({state: 'detached'});
+    await typeIntoEditor(page, 'print("Python draft")');
+    await selectCodeLanguage(page, '🐄 Cowgol');
+    await page.locator('.cm-content').getByText(/bw_canvas_rect/).first().waitFor();
+    await selectCodeLanguage(page, '🐍 Py');
+    await page.locator('.cm-content').getByText(/Python draft/).first().waitFor();
+    await selectCodeLanguage(page, '🐄 Cowgol');
+    await profile.selectOption('bw-cowgol-in-app-wasm32-brickwright');
+
     await typeIntoEditor(page, 'include "cowgol.coh";\nvar missing: int32 := ;');
     await page.getByTestId('bw-cowgol-in-app-wasm32-brickwright').click();
     await page.waitForFunction(() => /main\.cow/.test(document.querySelector('[data-testid=bw-code-editor]')

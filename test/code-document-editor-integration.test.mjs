@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {hardwareCodeExamples} from '../overlay/scratch-gui/src/lib/code-example-hardware.js';
 import SB3Creator from '../overlay/scratch-gui/src/lib/sb3-creator.js';
+import readCowgol from '../overlay/scratch-gui/src/lib/sb3-creator-cowgol-reader.js';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {createCodeDocument, selectCodeDocumentLanguage, addCodeProjection,
     CODE_DOCUMENT_MAX_BYTES, OWNED_CONSOLE_EXECUTION} from '../overlay/scratch-gui/src/lib/code-source-document.js';
@@ -15,7 +16,8 @@ import {createCodeDocument, selectCodeDocumentLanguage, addCodeProjection,
 const source = readFileSync(new URL(
     '../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
 const methods = [
-    'activeCode () {', 'setActiveCode (text, onChange) {', 'async deriveBuffer (src, from, to) {',
+    'activeCode () {', 'setActiveCode (text, onChange) {', 'convertedSource ({pseudocode, warnings = []}) {',
+    'async deriveBuffer (src, from, to) {',
     'async switchTab (to) {', 'openEmptyTab (to) {', 'setGenOpt (patch, {quiet = false} = {}) {',
     'async applyDeviceSelection (deviceId, {preserveHistory = false, keepCircuit = false, preserveWiring = false,\n' +
         '        keepPythonDraft = false} = {}) {',
@@ -45,8 +47,9 @@ function fixture ({lang = 'pseudocode', code = defaultSource, target = 'pico', o
         }
     };
     const Editor = codeDocumentEditorClass(source, methods, {
-        localStorage, BW_AUTOSAVE_KEY: 'bw-code-autosave', DOS_LANG: {},
-        TWO_WAY: new Set(['pseudocode', 'python', 'javascript']),
+        localStorage, BW_AUTOSAVE_KEY: 'bw-code-autosave',
+        DOS_LANG: {cowgol: {load: async () => ({default: readCowgol})}},
+        TWO_WAY: new Set(['pseudocode', 'python', 'javascript', 'cowgol']),
         DEVICE_BY_ID: {pico: {label: 'Pico', core: 'rp2040'}, i8086: {label: '8086', core: 'i8086'},
             'arduino-uno': {label: 'Arduino Uno', core: 'avr8js'}},
         classifyConversionWarnings: warnings => ({changed: warnings, unsupported: []}),
@@ -72,6 +75,7 @@ function fixture ({lang = 'pseudocode', code = defaultSource, target = 'pico', o
             status: '', output: null, conversionReport: null, emptyTabOffer: null},
         L: {stReading: 'Reading blocks', stRegen: 'Regenerating', stCompiling: 'Compiling',
             stConverting: to => `Converting to ${to}`, stCantShow: (to, message) => `${to}: ${message}`,
+            stOpenUnconvertedTab: to => `Opened ${to} without conversion`,
             stError: message => `error: ${message}`, stCOneWay: 'one-way language'},
         leaveCp1 () {}, invalidateArcadeReport () {}, loadCatalog () {}, publishAppliedDevice () {},
         canLiftAsm: () => false,
@@ -492,6 +496,73 @@ test('a retargeted independent Python draft keeps its runtime across editing, ta
     assert.equal(f.editor.state.buffers.pseudocode, primary);
     assert.equal(f.editor.state.buffers['ack-basic'], ack);
     assert.equal(f.libraryCalls, 0, 'draft retargeting and switching must not regenerate primary source');
+});
+
+const nativeCowgol = readFileSync(new URL('./fixtures/cowgol-wasi/embedded-console.cow', import.meta.url), 'utf8');
+
+test('unsupported native Cowgol opens Python on the first click and keeps both editable drafts', async () => {
+    const f = fixture({lang: 'cowgol', code: nativeCowgol, target: null});
+    const {editor} = f;
+    const refusal = await editor.deriveBuffer(nativeCowgol, 'cowgol', 'python');
+    assert.match(refusal.error, /unsupported token/i);
+    editor.state.output = 'Cowgol embedded console';
+    await editor.switchTab('python');
+    await turn();
+    assert.equal(editor.state.lang, 'python');
+    assert.equal(editor.activeCode(), '');
+    assert.equal(editor.state.busy, false);
+    assert.equal(editor.state.output, null);
+    assert.equal(editor.state.emptyTabOffer, null);
+    assert.match(editor.state.status, /Opened Python without conversion/i);
+    assert.equal(editor.state.conversionReport.preserved, false);
+    assert.match(editor.state.conversionReport.direction, /Cowgol → Python/i);
+    assert.equal(editor.state.codeDocument.lang, 'cowgol');
+    assert.equal(editor.state.codeDocument.code, nativeCowgol);
+    assert.equal(editor.state.codeDocument.runtime, 'skulpt');
+    assert.equal(editor.state.codeDocument.projections.python.options.inAppDraft, true);
+
+    const python = '# authored after opening Python\r\nprint(7)\r\n';
+    editor.setActiveCode(python);
+    await editor.switchTab('cowgol');
+    assert.equal(editor.activeCode(), nativeCowgol);
+    await editor.switchTab('python');
+    assert.equal(editor.activeCode(), python);
+    assert.equal(editor.writeAutosave(), true);
+    const {editor: restored} = fixture({storage: f.storage, target: null});
+    restored.setState(restored.codeDocumentState(restored.readAutosave()));
+    assert.equal(restored.activeCode(), python);
+    await restored.switchTab('cowgol');
+    assert.equal(restored.activeCode(), nativeCowgol);
+    assert.equal(f.libraryCalls, 0, 'unsupported source is refused before a generator receives it');
+});
+
+test('a failed Cowgol conversion preserves authored Python instead of reusing a stale generated view', async () => {
+    const {editor} = fixture({lang: 'cowgol', code: nativeCowgol, target: null});
+    const python = '# independent Python draft\nprint("keep me")\n';
+    const document = editor.state.codeDocument;
+    const stale = addCodeProjection(document, {lang: 'python', code: 'print("stale projection")\n',
+        sourceRevision: document.revision, options: {driver: 'stale'}});
+    editor.setState({...editor.codeDocumentState(selectCodeDocumentLanguage(stale, 'cowgol')),
+        authoredSources: {python}});
+    await editor.switchTab('python');
+    await turn();
+    assert.equal(editor.state.lang, 'python');
+    assert.equal(editor.activeCode(), python);
+    assert.equal(editor.state.codeDocument.projections.python.options.inAppDraft, true);
+    assert.equal(editor.state.conversionReport.preserved, false);
+    assert.equal(editor.state.buffers.cowgol, nativeCowgol);
+});
+
+test('a rejected Cowgol derivation still opens the destination and releases the busy guard', async () => {
+    const {editor} = fixture({lang: 'cowgol', code: nativeCowgol, target: null});
+    editor.deriveBuffer = async () => { throw new Error('Reader did not load'); };
+    await editor.switchTab('python');
+    await turn();
+    assert.equal(editor.state.lang, 'python');
+    assert.equal(editor.state.busy, false);
+    assert.equal(editor.activeCode(), '');
+    assert.equal(editor.state.buffers.cowgol, nativeCowgol);
+    assert.equal(editor.state.conversionReport.preserved, false);
 });
 
 test('an older supplier cannot silently replace a requested owned JavaScript view with classic output', async () => {

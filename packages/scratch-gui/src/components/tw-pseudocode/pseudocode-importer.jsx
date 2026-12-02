@@ -371,6 +371,7 @@ const L10N = {
         asyncLabel: 'async', asyncTitle: 'await hardware calls (BLE is async) and make functions async',
         eventsLabel: 'events', eventsTitle: 'turn extension event hats (when button pressed …) into driver callbacks',
         stConverting: to => `Converting to ${to}…`, stCantShow: (to, e) => `Can't show as ${to}: ${e}`,
+        stOpenUnconvertedTab: to => `Opened ${to} as a separate draft. The conversion report has the details.`,
         openEmptyTab: to => `Open an empty ${to} editor`,
         ackLoading: 'Preparing the compiler…',
         stRegen: 'Regenerating…', stCompiling: 'Compiling…', stReading: 'Reading current project…',
@@ -782,6 +783,7 @@ const L10N = {
         asyncLabel: 'async', asyncTitle: 'Hardware-Aufrufe awaiten (BLE ist async) und Funktionen async machen',
         eventsLabel: 'events', eventsTitle: 'Extension-Event-Hats (wenn Knopf gedrückt …) in Treiber-Callbacks umwandeln',
         stConverting: to => `Wird zu ${to} umgewandelt…`, stCantShow: (to, e) => `Kann nicht als ${to} angezeigt werden: ${e}`,
+        stOpenUnconvertedTab: to => `${to} wurde als separater Entwurf geöffnet. Details stehen im Umwandlungsbericht.`,
         openEmptyTab: to => `Leeren ${to}-Editor öffnen`,
         ackLoading: 'Compiler wird vorbereitet…',
         stRegen: 'Wird neu erzeugt…', stCompiling: 'Wird kompiliert…', stReading: 'Aktuelles Projekt wird gelesen…',
@@ -4551,6 +4553,9 @@ class PseudocodeImporter extends React.Component {
                 if (read.ok === false) throw new Error((read.reasons || []).join('\n') || 'BASIC conversion refused.');
             }
             else if (DOS_LANG[from]) read = (await DOS_LANG[from].load()).default(src);
+            if (from === 'cowgol' && read?.ok === false) {
+                throw new Error((read.reasons || []).join('\n') || 'Cowgol conversion refused.');
+            }
             let pseudo = read ? this.convertedSource(read) : src;
             if (to === 'basic' && this.selectedPicoBasicMachine() && !codeTargetFromSource('pseudocode', pseudo) &&
                 !/^\s*(PIN|PART)\s/im.test(pseudo)) {
@@ -4855,10 +4860,10 @@ ${pseudo}`;
         const ownsEditor = state => ownsRequest() && state.lang === from &&
             state.buffers === buffers && this.props.vm === vm;
         this.setState({busy: true, status: this.L.stConverting(to), emptyTabOffer: null});
-        this.deriveBuffer(src, sourceLang, to).then(({code, error, diagnostics, options, basicWarnings = [], basicGenerationFailed = false,
+        const conversion = this.deriveBuffer(src, sourceLang, to).catch(error => ({error: error?.message || String(error)}));
+        conversion.then(({code, error, diagnostics, options, basicWarnings = [], basicGenerationFailed = false,
             basicPortableLibrary = false}) => {
-            // A failed conversion keeps the source tab, and offers an explicit
-            // way into the requested tab with an empty buffer instead of a dead end.
+            // Only the active conversion may update the editor or clear its busy state.
             if (!ownsRequest()) return;
             this.setState(state => {
                 if (!ownsRequest()) return null;
@@ -4866,6 +4871,17 @@ ${pseudo}`;
                 // Only this request's busy state may outlive editor ownership.
                 if (!ownsEditor(state)) return {busy: false};
                 if (error) {
+                    if (sourceLang === 'cowgol') {
+                        const runtime = this.codeRuntimeFor(to, document.target);
+                        const draft = state.authoredSources?.[to] ?? (projection ? '' : state.buffers[to] || '');
+                        const next = addCodeProjection(document, {lang: to, code: draft, sourceRevision: document.revision,
+                            options: {inAppDraft: true}, runtime});
+                        const selected = this.codeDocumentState(selectCodeDocumentLanguage(next, to, {runtime}));
+                        return {...this.withRetainedDrafts(selected, state, to), busy: false, output: null,
+                            status: this.L.stOpenUnconvertedTab(LANG_LABEL[to] || to), emptyTabOffer: null,
+                            conversionReport: diagnostics || {direction: `${LANG_LABEL[sourceLang]} → ${LANG_LABEL[to] || to}`,
+                                preserved: false, changed: [], unsupported: [error]}};
+                    }
                     const consoleTarget = to === 'basic' && this.selectedPicoBasicMachine();
                     const enterBasic = consoleTarget ? this.withRetainedDrafts(this.codeDocumentState(
                         selectCodeDocumentLanguage(document, 'basic')), state, 'basic') : {};
