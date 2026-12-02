@@ -65,6 +65,21 @@ test('result limits, timeout and malformed database refusal work in the producti
         {timeoutMs: 200}), /timed out/);
 });
 
+test('the SQL worksheet refuses an embedded NUL before executing a partial source', async () => {
+    const original = await run('CREATE TABLE t(n); INSERT INTO t VALUES (1);');
+    await assert.rejects(run('UPDATE t SET n=42;\0 SELECT n FROM t;', original.database), /NUL/);
+    const reopened = await run('SELECT n FROM t;', original.database);
+    assert.deepEqual(reopened.tables[0].rows, [['1']]);
+});
+
+test('the SQL worksheet size limit counts UTF-8 bytes', async () => {
+    const source = `-- ${'€'.repeat(21840)}\nSELECT '£';`;
+    const padding = 64 * 1024 - new TextEncoder().encode(source).length;
+    const atLimit = source + ' '.repeat(padding);
+    assert.deepEqual((await run(atLimit)).tables[0].rows, [['£']]);
+    await assert.rejects(run(atLimit + ' '), /64 KiB/);
+});
+
 
 test('the starter worksheet is runnable from empty and can be repeated', async () => {
     const first = await run(sqliteSandboxWorksheet);

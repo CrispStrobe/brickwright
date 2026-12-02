@@ -14,3 +14,7 @@ export in FreeDOS, updated the database, and returned it to the worker. The
 reopened database reported integrity ok and light total 61. The rendered
 browser probe is wired into the existing SQLite machine workflow and awaits
 hosted qualification. Native WebView qualification also remains open.
+
+The worker rejects embedded NUL characters before SQLite can execute a
+partial worksheet. The 64 KiB limit counts UTF-8 bytes. The regression
+tests exercise both limits through the shipped Wasm worker.

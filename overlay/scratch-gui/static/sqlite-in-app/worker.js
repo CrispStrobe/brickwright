@@ -3,7 +3,7 @@
 importScripts('./sql-wasm-browser.js');
 
 const maxDatabaseBytes = 512 * 1024;
-const maxSourceLength = 64 * 1024;
+const maxSourceBytes = 64 * 1024;
 const maxRows = 160;
 const maxTables = 12;
 const maxColumns = 24;
@@ -51,15 +51,21 @@ function validateDatabase(bytes) {
     }
 }
 
+function validateSource(source) {
+    if (typeof source !== 'string' || source.length > maxSourceBytes || !source.trim() ||
+        new TextEncoder().encode(source).length > maxSourceBytes) {
+        throw new Error('Enter nonempty SQL up to 64 KiB.');
+    }
+    if (source.includes('\0')) throw new Error('SQL source cannot contain NUL characters.');
+}
+
 self.onmessage = async ({data}) => {
     let db;
     try {
         const {operation, source, database} = data;
         if (!['import', 'run'].includes(operation)) throw new Error('Unknown SQLite request.');
         if (database != null || operation === 'import') validateDatabase(database);
-        if (operation === 'run' && (typeof source !== 'string' || !source.trim() || source.length > maxSourceLength)) {
-            throw new Error('Enter nonempty SQL up to 64 KiB.');
-        }
+        if (operation === 'run') validateSource(source);
         const sqlite = await initSqlJs({locateFile: name => new URL(name, self.location.href).href});
         db = new sqlite.Database(database || undefined);
         db.run('PRAGMA trusted_schema=OFF');
