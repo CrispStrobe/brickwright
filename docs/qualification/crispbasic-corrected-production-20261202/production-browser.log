@@ -1,0 +1,23 @@
+✔ production CodeMirror generates BBC BASIC from blocks and loads the interpreter only on Run (3132.914144ms)
+✔ production portable source round trip survives reopening and preserves its required runtime (3615.377467ms)
+✔ production portable generation drives the Circuit and To blocks preserves the refused source and project (3142.57673ms)
+✔ production portable toggle drives the retained latch while the clamped net remains low (3188.397845ms)
+✔ production undefined polling refuses and disables Run even after an error-banner newline (1715.218587ms)
+✔ production file import preserves error lines, Latin-1 and recursive input suspension (1836.068278ms)
+✔ production VDU renderer paints the expected pixels on identical repeated runs (1691.577379ms)
+✔ production Stop interrupts a tight interpreter loop and Reset permits a fresh run (3838.091489ms)
+✔ production Circuit import connects the displayed electrical solver and releases it on completion (2581.907816ms)
+✔ production Circuit Stop and circuit-file replacement revoke a waiting run without late output (3093.408758ms)
+✔ production BASIC drives the shipped Scout project and a second run resumes the same CAD world (15017.446239ms)
+✔ production BASIC Stop releases pins and motor ownership without discarding or stepping CAD (14139.352811ms)
+✔ production Connect Circuit refuses an absent supported board and ordinary BASIC stays usable (1614.729012ms)
+✔ production missing runtime reports the build instruction without silently loading another engine (1448.910096ms)
+✔ production Compile BASIC loads the locked C99 compiler and retains authored BASIC (1600.326212ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 61693.362602

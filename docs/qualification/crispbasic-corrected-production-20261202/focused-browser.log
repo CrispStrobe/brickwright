@@ -1,0 +1,28 @@
+(node:5) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<owned-checkout>/overlay/scratch-gui/src/lib/sb3-creator.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to <owned-checkout>/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ browser loads the engine on Run and executes actual generated BBC BASIC below a URL prefix (1402.500934ms)
+✔ Compile BASIC loads the locked compiler on demand and retains the authored document (381.293586ms)
+✔ Compile BASIC exposes a source refusal without replacing the authored listing (342.166673ms)
+✔ real VDU output paints the mounted renderer and survives an identical second run (534.593766ms)
+✔ real BASIC canvas uses origins, relative lines, points, triangles and rectangles (438.539371ms)
+✔ unsupported canvas commands produce visible diagnostics and reset with a new run (444.549001ms)
+✔ the input form resumes recursion and clears its waiting state (417.616627ms)
+✔ key input preserves Latin-1 and End input reaches BASIC error handling (576.203518ms)
+✔ Stop remains responsive during a tight C loop; Reset and the next run release the old worker (2422.808027ms)
+✔ source errors expose the filename and physical line, while Latin-1 stays exact (360.419537ms)
+✔ missing packaged engine produces actionable feedback without a Z80 fallback (285.433343ms)
+✔ unmount while awaiting input terminates the interpreter worker (338.531785ms)
+✔ Connect Circuit runs ordinary BASIC against the displayed board and releases it on completion (374.309833ms)
+✔ Stop interrupts a solver delay without advancing or driving the circuit after cleanup (466.147534ms)
+✔ a missing Circuit board is an explicit refusal and unchecked ordinary BASIC remains usable (400.655219ms)
+✔ replacing the active board cancels its BASIC run without changing the replacement board (324.990097ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9542.311309

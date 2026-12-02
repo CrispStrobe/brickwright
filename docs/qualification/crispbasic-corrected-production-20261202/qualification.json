@@ -1,0 +1,171 @@
+{
+  "format": "crispbasic-corrected-consumer-production-qualification",
+  "version": 1,
+  "testedPublicHead": "365409fbbf48f0a2f3c6fb1d2ed3bae992b7aea6",
+  "testedTree": "1a04db1464d8c1f9577d832ee5892f78f705636d",
+  "canonicalPrMerge": "d6ec6385f98f3cba919414c8530fc7dec5472d52",
+  "canonicalPrMergeTreeMatches": true,
+  "supplierCommit": "944b88cc20b0e32944dd66f010fce2d395cec4c1",
+  "supplierTree": "ce9400d9578710b80895956d70e28199deff3509",
+  "preservedMain": "88094eada1c9e6d91f618781c2d73d5222e3d5b0",
+  "preservedEditorHead": "b39135740134d03eade275c56fae0a8ccde31e80",
+  "preservedHttpRepairHead": "44c4200a238668eef41a46b2a7324b620f7d7698",
+  "sourceBoundary": "The actual browser, production, emitted-asset and source checks in this directory ran freshly at the published head. Earlier compiler/package and integration receipts were produced before publication with identical tested production and test inputs; the exact published tree was independently verified. All pins stayed unchanged through packaging, build and actual browser checks. Earlier 8353 and editor-only results are separate historical evidence. This evidence-only branch does not move the frozen implementation head.",
+  "node": "v24.22.3",
+  "browser": {
+    "url": "https://storage.googleapis.com/chrome-for-testing-public/151.0.7922.34/linux64/chrome-headless-shell-linux64.zip",
+    "version": "151.0.7922.34",
+    "bytes": 120231126,
+    "sha256": "3cfc2bd00d1bafcf8a68dc74c9c92bb7150ddc8d26ade948a776316e1cec4f14",
+    "md5": "792047b3c2625d7d4b0fc7c4fc67d7ad",
+    "zipCrc": "passed"
+  },
+  "runtimeArtifact": {
+    "run": 46819929451,
+    "artifact": 15576811482,
+    "zipBytes": 123171,
+    "zipSha256": "9ca6bb6dc53655c5b9366bbc36500bfbfbde3982987e2d7049f16ff7aa4bed4e",
+    "zipCrc": "passed",
+    "strictPackagerInputAndLicenseChecks": "passed",
+    "claim": "Reused the qualified hosted PR53 interpreter build after exact input validation, not a new local Emscripten build."
+  },
+  "build": {
+    "nodeEnv": "production",
+    "nodeOptions": "--max-old-space-size=2560",
+    "BW_ENABLE_CAD": "1",
+    "BW_ENABLE_FPGA": "1",
+    "BW_SYNTHESIS_ENDPOINT": "https://synth.crispstro.be/api",
+    "webpackMilliseconds": 37287,
+    "minifier": "Same installed production webpack/Terser configuration and compress.passes=2; resource-only parallel=1 override as documented after the earlier local default eight-worker exit 137. Ordinary webpack cache is retained; emitted source digests and complete actual browser behavior are checked. No application, test, wait, timeout or assertion changes.",
+    "emittedFileCount": 13269,
+    "emittedTotalBytes": 363697986,
+    "emittedInventorySha256": "f28f51c68a6ca03b3a5221013657a85912e9e4598e4ee3baab18b8b2aaf9d2ef",
+    "inventoryEncoding": "Sorted relative paths with file size and SHA-256, JSON sort_keys=True, compact separators."
+  },
+  "qualification": {
+    "focusedActualBrowser": {
+      "tests": 16,
+      "passed": 16,
+      "failed": 0,
+      "skipped": 0
+    },
+    "productionActualBrowser": {
+      "tests": 15,
+      "passed": 15,
+      "failed": 0,
+      "skipped": 0,
+      "GITHUB_SHA": "365409fbbf48f0a2f3c6fb1d2ed3bae992b7aea6"
+    },
+    "source": {
+      "tests": 254,
+      "passed": 254,
+      "failed": 0,
+      "skipped": 0
+    },
+    "routeProbes": {
+      "verify-code-editor-routes.mjs": 0,
+      "verify-code-microbit-basic.mjs": 0,
+      "verify-code-board-example-profiles.mjs": 0
+    },
+    "compilerWebpackControls": {
+      "tests": 3,
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0
+    },
+    "emittedAssetExpectedCommitGuard": "365409fbbf48f0a2f3c6fb1d2ed3bae992b7aea6",
+    "emittedRuntimeAssets": 40,
+    "emittedCompilerAssets": 11,
+    "emittedCadSdkFiles": 846,
+    "emittedRobotProjects": 22,
+    "focusedCompilerAndPackager": {
+      "tests": 17,
+      "passed": 17,
+      "failed": 0,
+      "skipped": 0
+    },
+    "integration": {
+      "tests": 480,
+      "passed": 474,
+      "failed": 0,
+      "skipped": 6,
+      "skipScope": "Only optional PicoBB firmware controls; exact supplier identity executed and passed."
+    },
+    "focusedReceiptsAtTestedHead": "docs/qualification/crispbasic-corrected-adoption-20261202/",
+    "independentReadOnlyIdentityReview": "No blocker: 853 exported blobs and modes, 11 compiler entries, 40 runtime assets, the fresh artifact ZIP, other pins, browser/native boundary, strict GCC regression and preserved histories all match this public tree.",
+    "hostedPrRun": "https://github.com/CrispStrobe/brickwright/actions/runs/46828910055",
+    "hostedStatus": "Final hosted qualification remains pending; local completion does not bypass a required check."
+  },
+  "evidence": {
+    "board-example-profiles.log": {
+      "bytes": 111,
+      "sha256": "ee9352e772b0bf8e91f926e13c874b11a8497cb0f5d2438dd9d41419d7ce22e0"
+    },
+    "build.log": {
+      "bytes": 22843,
+      "sha256": "13e0520b0bbb0f292483b3183ab18db1687185dcb23490657a3e85afb2253df6"
+    },
+    "cad-assets.log": {
+      "bytes": 175,
+      "sha256": "2ceee40a3a99bc27861c746c616a2c96a02db6b1672aba42cfcec7ef6a90c58c"
+    },
+    "compiler-assets.log": {
+      "bytes": 77,
+      "sha256": "7e69a3f382cd5c28eeadc6e6f91a091c8f4a1e1eb95f4d9100081266d0103cca"
+    },
+    "editor-routes.log": {
+      "bytes": 176,
+      "sha256": "a61261cc3fe8fedf901e2fd0fd460a19f23271b61ac10316aba6b7d0a2acab40"
+    },
+    "focused-browser.log": {
+      "bytes": 2154,
+      "sha256": "2caa79f602274013a77b6aecf2a2727cbe4b119009f730047545635c3f70bbab"
+    },
+    "microbit-basic.log": {
+      "bytes": 103,
+      "sha256": "9e48b07a1fd41e6e79611105b609fe4202823e9b716f92673dce0fbcaf1d757a"
+    },
+    "prerequisites.log": {
+      "bytes": 1329,
+      "sha256": "c0d7edc5ddfd0e31e7f48677da234492af19f95156f6341d31c80becce00550a"
+    },
+    "production-assets.json": {
+      "bytes": 94789,
+      "sha256": "0254573bf900b8bba93b29bd1aca2ba381f38472c1e9873c6d53f2343634f681"
+    },
+    "production-browser.log": {
+      "bytes": 1778,
+      "sha256": "c53396ff3c606f8d42a3bd1d110c831e22760ca490120426e79ff3edcfabe343"
+    },
+    "production-result.json": {
+      "bytes": 202477,
+      "sha256": "5fdf499b124b9e985709cfc7cc28c601a64def218c10195a1320d55cee05885b"
+    },
+    "runtime-assets.log": {
+      "bytes": 202,
+      "sha256": "46b140ba56ce8fe46377a8be0373affcf3d6a2066d64f5460ce9fb42290fc698"
+    },
+    "source.log": {
+      "bytes": 63227,
+      "sha256": "c1afe121d53be590b25c7b443643077971011a587952d1c6df9ffbcfea202e75"
+    }
+  },
+  "diagnosticPathNormalization": {
+    "focused-browser.log": {
+      "originalSha256": "93d9e3081bd2dd17601569fdfa20e9100cc5a2e29b7462a1a6bc1c2f4c0bc593",
+      "normalization": "Only the absolute local checkout path is replaced with <owned-checkout>; diagnostics, outcomes and timings are unchanged."
+    },
+    "runtime-assets.log": {
+      "originalSha256": "ec5fc6d1458f75a47504549c5e7f8477cc36700232c29ea490e27233d79d0347",
+      "normalization": "Only the absolute local checkout path is replaced with <owned-checkout>; diagnostics, outcomes and timings are unchanged."
+    },
+    "build.log": {
+      "originalSha256": "052d274778152fb4d6097a1eaa53e0d223db29fc58e472d957143e975d6f6d23",
+      "normalization": "Only the absolute local checkout path is replaced with <owned-checkout>; diagnostics, outcomes and timings are unchanged."
+    },
+    "source.log": {
+      "originalSha256": "8185cbe7c44eb2601134beec2e05779589dbd4823c8647084f9f96ec5ed0cdec",
+      "normalization": "Only the absolute local checkout path is replaced with <owned-checkout>; diagnostics, outcomes and timings are unchanged."
+    }
+  }
+}
