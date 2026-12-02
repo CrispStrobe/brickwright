@@ -103,6 +103,7 @@ const DETECTORS = [
     // would sweep clean over a 171 MB download. Detected here so it must be
     // classed, not silent.
     ['arm', /developer\.arm\.com\/[^\s'"`)\\]+/g],
+    ['ifarchive', /www\.ifarchive\.org\/[^\s'"`)\\]+/g],
     ['git', /git\s+(?:clone|ls-remote)\s[^\n]*/g],
     // `uses:` is a GitHub Actions keyword, so it is matched ONLY in workflow
     // files and only at a `uses:` key (job or step). An unanchored `/uses:/` reads
@@ -329,6 +330,7 @@ const assertDetectorLiveness = () => {
             `git clone ${H}git` + 'hub.com/o/r /tmp/r',
             `${H}micropython.` + 'org/resources/firmware/RPI_PICO.uf2',
             `${H}developer.` + 'arm.com/-/media/Files/downloads/gnu/x/binrel/arm-gnu-toolchain.tar.xz',
+            `${H}www.ifarchive.` + 'org/if-archive/interpreter.zip',
             'uses: actions/checkout@' + 'v4'
         ].join('\n');
         const fired = new Set();
@@ -860,6 +862,20 @@ const CENSUS = [
         text: 'raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/bc9ae6b01598cce3eef4472a316cce98f7262e01/projects/imgedit-dos/imgedit.zip',
         class: 'content-hash',
         why: 'Browser and desktop verify the pinned byte count and SHA-256 of the original FreeDOS archive.'
+    })),
+    {
+        file: 'overlay/scratch-gui/src/lib/bw-machines/guest-downloads.json',
+        kind: 'raw',
+        text: 'raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/23e7838ab732a5f0a1a2c15ebfe468e1bfe31403/projects/dos-guest-media/freedos-720.img',
+        class: 'content-hash',
+        why: 'The desktop allowlist pins the same XT boot image as the browser and verifies its size and SHA-256.'
+    },
+    ...['js', 'json'].map(extension => ({
+        file: `overlay/scratch-gui/src/lib/bw-machines/guest-downloads.${extension}`,
+        kind: 'ifarchive',
+        text: 'www.ifarchive.org/if-archive/infocom/interpreters/frotz/frotz255.zip',
+        class: 'content-hash',
+        why: 'Run downloads the original archive directly and checks the exact size and SHA-256 before building a guest disk.'
     })),
     ...['wde', 'ldebug', 'gifsicle'].map(tool => ({
         file: 'overlay/scratch-gui/src/lib/bw-machines/guest-downloads.json',

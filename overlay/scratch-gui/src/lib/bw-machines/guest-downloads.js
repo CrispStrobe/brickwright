@@ -2,6 +2,7 @@
 import {defaultImageFetcher, sha256Hex} from './activate.js';
 
 const guestDownloads = {
+    'relay-room-dos': ['freedos720', 'frotz255'],
     'berkeley-logo-dos': ['freedos14'],
     'alice-pascal': ['freedos14'],
     opengem: ['freedos14'],
@@ -26,6 +27,8 @@ const toolsBase = `https://raw.githubusercontent.com/CrispStrobe/brickwright-med
 export const guestWebMedia = {
     imgedit: {url: 'https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/bc9ae6b01598cce3eef4472a316cce98f7262e01/projects/imgedit-dos/imgedit.zip',
         size: 192882, sha256: '5bde6fa30f2922f0b7a31c946839f502f5234815584e376f6b5af0c9c026f9a3'},
+    frotz255: {url: 'https://www.ifarchive.org/if-archive/infocom/interpreters/frotz/frotz255.zip',
+        size: 75550, sha256: '08f4102752f3e0db26d0b61fc8ff62e18a00f6d37eba46f5bd02bf676165f153'},
     wde: {url: toolsBase + 'wde-dos.zip', size: 45521,
         sha256: 'e6fa7c7d2d8d3e064dc8ae18b6bdf7a10c8c010ecf73933d8c4f4b25b9af47a8'},
     ldebug: {url: toolsBase + 'ldebug-dos.zip', size: 133631,

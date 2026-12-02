@@ -4,6 +4,16 @@
         "size": 112706,
         "sha256": "9476b59dc44c2418257f085211eb2b714b9dd74dc100dad6473952dd69d338fd"
     },
+    "freedos720": {
+        "url": "https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/23e7838ab732a5f0a1a2c15ebfe468e1bfe31403/projects/dos-guest-media/freedos-720.img",
+        "size": 737280,
+        "sha256": "d1b2f735daab1adc838653c3cf4cae442d7be0f86b546da178728f3046f9eb93"
+    },
+    "frotz255": {
+        "url": "https://www.ifarchive.org/if-archive/infocom/interpreters/frotz/frotz255.zip",
+        "size": 75550,
+        "sha256": "08f4102752f3e0db26d0b61fc8ff62e18a00f6d37eba46f5bd02bf676165f153"
+    },
     "freedos14": {
         "url": "https://www.ibiblio.org/pub/micro/pc-stuff/freedos/files/distributions/1.4/FD14-FloppyEdition.zip",
         "size": 23624258,
