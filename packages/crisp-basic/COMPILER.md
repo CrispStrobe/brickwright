@@ -205,9 +205,24 @@ named whole arrays and scalar operands, and compound assignment (`a() += b()`,
 and destination element types may differ. Source arrays must have the same
 total element count as the destination, but may have different ranks or
 bounds. Strings support copies, `+` concatenation and `+=`; copying between
-numeric and string arrays is a runtime type error. Matrix products using `.`
-remain explicitly refused. Compact C89 retains scalar fills and scalar lists;
-whole-array copies, arithmetic and compound assignment require C99.
+numeric and string arrays is a runtime type error. Compact C89 retains scalar
+fills and scalar lists; whole-array copies, arithmetic, dot products and
+compound assignment require C99.
+
+C99 matrix dot products use `out() = left().right()` and may also be the
+right-hand side of a compound assignment. Both operands must be named numeric
+arrays of the same element type, with one or two dimensions and matching
+inner dimensions. A one-dimensional left operand acts as a row vector; a
+one-dimensional right operand acts as a column vector. The destination must
+have the product's total element count, but its rank, bounds and numeric
+element type may differ. Results follow storage order, with the last subscript
+varying fastest, and each completed dot sum is converted to the destination
+type using the usual checked numeric stores. Thus a vector dot product may
+write into `DIM out(0)`, `DIM out(0,0)` or another single-element array.
+Wrong element counts, string arrays, mismatched operand types and operands
+with more than two dimensions are runtime type errors. A dot product must
+start the array expression; chained, nested or later dot products remain
+explicitly refused.
 
 Array operations run from left to right, storing each intermediate result in
 the destination element type. Scalar operands use the normal scalar

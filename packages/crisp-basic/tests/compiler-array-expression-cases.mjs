@@ -108,9 +108,78 @@ export const arrayExpressionErrors = [
     {name: 'continued overflow follows lookahead to the next physical record', source: source(
         'DIM a%(1)', 'PRINT "before"', 'a%()=2147483647+1\\', '\\+2', 'END'), line: 4, code: 20},
     {name: 'matrix dot product refuses mismatched numeric element types', source: source(
-        'DIM a%(1,1),b(1,1),c(1,1)', 'PRINT "before"', 'c()=a%().b()', 'END'), line: 3, code: 6},
+        'DIM a%(1,1),b(1,1),c(1,1)', 'PRINT "before"', 'c()=a%().b()+(FNside)',
+        'END', 'DEF FNside', 'PRINT "bad"', '=1'), line: 3, code: 6},
     {name: 'matrix dot product refuses mismatched inner dimensions', source: source(
-        'DIM a%(1,2),b%(1,1),c%(1,1)', 'PRINT "before"', 'c%()=a%().b%()', 'END'), line: 3, code: 6}
+        'DIM a%(1,2),b%(1,1),c%(1,1)', 'PRINT "before"', 'c%()=a%().b%()', 'END'), line: 3, code: 6},
+    ...['0,1', '1,0', '0,0,1'].map(bounds => ({
+        name: `vector dot product refuses a nonsingleton destination (${bounds}) before later effects`, source: source(
+            `DIM left%(2),right%(2),out%(${bounds})`, 'PRINT "before"',
+            'out%()=left%().right%()+(FNside)', 'END', 'DEF FNside', 'PRINT "bad"', '=1'), line: 3, code: 6})),
+    ...[4, 6].map(bound => ({
+        name: `matrix dot product refuses destination element count ${bound + 1} instead of six`, source: source(
+            `DIM left%(1,1),right%(1,2),out%(${bound})`, 'PRINT "before"',
+            'out%()=left%().right%()+(FNside)', 'END', 'DEF FNside', 'PRINT "bad"', '=1'), line: 3, code: 6})),
+    ...[['0,0,0', '0'], ['0', '0,0,0']].map(([left, right]) => ({
+        name: `matrix dot product refuses rank-three operands (${left}) and (${right})`, source: source(
+            `DIM left%(${left}),right%(${right}),out%(0,0)`, 'PRINT "before"',
+            'out%()=left%().right%()', 'END'), line: 3, code: 6})),
+    {name: 'numeric matrix dot product refuses a string destination', source: source(
+        'DIM left%(2),right%(2),out$(0,0)', 'PRINT "before"',
+        'out$()=left%().right%()', 'END'), line: 3, code: 6},
+    {name: 'matrix dot product refuses string operands and destination', source: source(
+        'DIM left$(2),right$(2),out$(0,0)', 'PRINT "before"',
+        'out$()=left$().right$()', 'END'), line: 3, code: 6},
+    ...['%', '&'].map(suffix => ({
+        name: `matrix dot product checks the ${suffix} destination conversion before later effects`, source: source(
+            `DIM left#(1),right#(1),out${suffix}(0,0)`, 'left#()=2147483648,0:right#()=1,0',
+            'PRINT "before"', `out${suffix}()=left#().right#()+(FNside)`,
+            'END', 'DEF FNside', 'PRINT "bad"', '=1'), line: 4, code: 20,
+        diagnostic: /number too big for integer assignment/}))
+];
+
+// Destination rank and bounds are independent of the product's row/column
+// layout. These original examples have fixed native and WASM byte anchors.
+export const matrixDestinationCases = [
+    {name: 'vector dot product fills singleton destinations of different ranks', source: source(
+        'DIM left%(2),right%(2),flat%(0),matrix%(0,0),cube%(0,0,0)',
+        'left%()=2:right%()=3',
+        'flat%()=left%().right%():matrix%()=left%().right%():cube%()=left%().right%()',
+        'PRINT ;flat%(0);"|";matrix%(0,0);"|";cube%(0,0,0)', 'END'), output: '18|18|18\r\n'},
+    ...['5', '2,1', '1,0,2'].map(bounds => ({
+        name: `matrix dot product fills destination (${bounds}) in storage order`, source: source(
+            `DIM left%(1,1),right%(1,2),out%(${bounds}),flat%(5)`,
+            'left%()=1,2,3,4:right%()=2,3,4,5,6,7', 'out%()=left%().right%()',
+            'flat%()=out%()', 'FOR i%=0 TO 5:PRINT ;flat%(i%);"|";:NEXT:PRINT', 'END'),
+        output: '12|15|18|26|33|40|\r\n'})),
+    {name: 'matrix-vector dot product fills a rank-three destination', source: source(
+        'DIM left%(1,1),right%(1),out%(0,0,1)', 'left%()=1,2,3,4:right%()=2,3',
+        'out%()=left%().right%()', 'PRINT ;out%(0,0,0);"|";out%(0,0,1)', 'END'), output: '8|18\r\n'},
+    {name: 'vector-matrix dot product fills a rank-three destination', source: source(
+        'DIM left%(1),right%(1,2),out%(0,0,2)', 'left%()=1,2:right%()=2,3,4,5,6,7',
+        'out%()=left%().right%()', 'PRINT ;out%(0,0,0);"|";out%(0,0,1);"|";out%(0,0,2)', 'END'), output: '12|15|18\r\n'},
+    {name: 'real vector dot product stages a singleton compound assignment', source: source(
+        'DIM left#(1),right#(1),out#(0,0)', 'left#()=1.5,-2:right#()=2,4:out#()=7',
+        'out#()+=left#().right#()', 'PRINT ;out#(0,0)', 'END'), output: '2\r\n'},
+    {name: 'real matrix dot products convert the final accumulated value to destination storage', source: source(
+        'DIM left#(1),right#(1),out%(0,0),byte&(0,0),real(0,0)',
+        'left#()=2.5,2.5:right#()=2.5,2.5', 'out%()=left#().right#():PRINT ;out%(0,0)',
+        'left#()=.75,.75:right#()=.75,.75', 'out%()=left#().right#():PRINT ;out%(0,0)',
+        'left#()=1.5,128:right#()=2,2', 'byte&()=left#().right#():real()=left#().right#()',
+        'PRINT ;byte&(0,0);"|";real(0,0)', 'END'), output: '12\r\n1\r\n3|259\r\n'},
+    {name: 'integer matrix dot products convert to real and byte destinations', source: source(
+        'DIM left%(1),right%(1),real(0,0),byte&(0,0)',
+        'left%()=2,-3:right%()=4,5', 'real()=left%().right%()',
+        'left%()=200,200:right%()=1,1', 'byte&()=left%().right%()',
+        'PRINT ;real(0,0);"|";byte&(0,0)', 'END'), output: '-7|144\r\n'},
+    {name: 'native int64 dot destinations and sources retain exact accumulation and final conversion', source: source(
+        'DIM left%(1),right%(1),out%%(0,0),wide%%(1),ones%%(1),small%(0,0),real#(1)',
+        'left%()=2147483647,2147483647:right%()=2147483647,2147483647',
+        'out%%()=left%().right%():PRINT ;out%%(0,0)-9223372028264841218',
+        'wide%%()=9007199254740993,-9007199254740992:ones%%()=1,1',
+        'small%()=wide%%().ones%%():PRINT ;small%(0,0)',
+        'real#()=2.5,2.5:out%%()=real#().real#():PRINT ;out%%(0,0)', 'END'),
+        output: '0\r\n1\r\n12\r\n', nativeOnly: true}
 ];
 
 arrayExpressionCases.push(
@@ -125,7 +194,8 @@ arrayExpressionCases.push(
         'a%()=1,2,3,4 : b%()=1,0,0,1 : c%()=10,10,10,10',
         'a%()=a%().a%() : c%()+=a%().b%()',
         'PRINT ;a%(0,0);"|";a%(0,1);"|";a%(1,0);"|";a%(1,1);"|";c%(0,0);"|";c%(1,1)',
-        'END'), output: '7|10|15|22|17|32\r\n'}
+        'END'), output: '7|10|15|22|17|32\r\n'},
+    ...matrixDestinationCases
 );
 
 export function registerArrayExpressions({name, createSession, numericProfile, binary64Arithmetic = numericProfile === 'binary64'}) {
@@ -142,7 +212,10 @@ export function registerArrayExpressions({name, createSession, numericProfile, b
             const result = await execute(await build(await workspace(t), fixture.source, [], numericProfile));
             assert.equal(result.status, fixture.line ? 1 : 0, result.stderr.toString());
             assert.deepEqual(result.stdout, expected, 'Compiled bytes');
-            if (fixture.line) assert.match(result.stderr.toString(), new RegExp(`BASIC line ${fixture.line}:`));
+            if (fixture.line) {
+                assert.match(result.stderr.toString(), new RegExp(`BASIC line ${fixture.line}:`));
+                if (fixture.diagnostic) assert.match(result.stderr.toString(), fixture.diagnostic);
+            }
             else assert.equal(result.stderr.length, 0);
         });
     }

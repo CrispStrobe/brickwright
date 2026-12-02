@@ -7,97 +7,90 @@ checkout of this repository without prior session context.
 
 ## Current Status — 2026-12-02
 
-Reconciled against public `main` at
-[`ae996ea`](https://github.com/CrispStrobe/crispbasic/commit/ae996ea436a5882d36578718f61e5b86c68e9c1c):
-Priorities 2–8 are implemented. The later compiler graphics emitter
-([#34](https://github.com/CrispStrobe/crispbasic/pull/34)), matrix dot product
-([#36](https://github.com/CrispStrobe/crispbasic/pull/36)), and opt-in hosted
-file I/O ([#37](https://github.com/CrispStrobe/crispbasic/pull/37)) are also
-merged. Windows ARM64 SDL/macOS distribution
-([#31](https://github.com/CrispStrobe/crispbasic/pull/31)) and the consumer
-reconciliation ([#38](https://github.com/CrispStrobe/crispbasic/pull/38)) have
-also merged. [#41](https://github.com/CrispStrobe/crispbasic/pull/41) repairs the
-opt-in native byte-stream contract with local differential and repository
-baseline qualification; its hosted gates remain pending. `PRINT#` and `INPUT#`
-remain refused, and the standard compiled WASI/Brickwright hosts expose no
-filesystem ABI. This file-I/O opt-in is therefore limited to `native`.
+Reconciled against the qualified public supplier commit
+[`8353c95b4faad6765332f9aaf2a93e8ca8860235`](https://github.com/CrispStrobe/crispbasic/commit/8353c95b4faad6765332f9aaf2a93e8ca8860235).
+[PR #49](https://github.com/CrispStrobe/crispbasic/pull/49) merged after **all
+26 required current-head jobs passed** on candidate
+`fbb72e4112008d6fdbc405d85a16a6e5254924c2` against base
+`ae996ea436a5882d36578718f61e5b86c68e9c1c`. The candidate and final merge have
+the same tree, `272b4243699799d60e744c80dd93976f13283e1c` (a tree identity,
+not a supplier commit). All ten component PRs (#32, #40–#48) are merged as
+part of that integration. Do not recreate or independently integrate them.
+
+Priorities 2–9 are implemented and passed the recorded gates at this supplier
+revision, including whole structure-array parameters, multi-segment `INPUT`, continued
+`DIM`, the graphics emitter and host queries, native compiled SDL graphics,
+matrix dot products and opt-in native byte-stream file I/O. Windows ARM64 SDL
+and macOS signing/notarization hooks from #31 are also merged. `PRINT#` and
+`INPUT#` remain refused; the standard compiled WASI/Brickwright hosts expose no
+filesystem ABI, so file I/O remains an explicit `native` opt-in.
+
+[Final qualification and merge receipts](https://github.com/CrispStrobe/crispbasic/tree/b578fdc2513b0a5959622d7169cbc6c41c53b256/validation/combined-qualification-20261202/hosted-final)
+record the successful current-head jobs, prior failed attempts, expected-head
+merge and restored source refs. The complete gate includes native compiled
+SDL execution on Linux x64/ARM64 and macOS x64/ARM64, graphics interaction in
+Chromium/Firefox/WebKit, Windows WASM, ARM CPU execution and the native and
+portable compiler jobs. The earlier intermittent SDL hold-process failure
+remains undiagnosed; the retry passed without weakening assertions or limits.
+The saved final receipts verify artifact metadata and execution/upload logs;
+they do not claim independent downloads of those final artifact ZIP contents.
 
 The external corpus already has **34 required artifact-build routes and 68
 unchanged-original builds**, including Pico flash and all seven SDK boards.
-Priority 10.1 is complete at compiler `38117d7`; the exact successful run and
-the boundary for subsequent compiler-pin refreshes are recorded below.
-
-The active integration candidate is
-[#49](https://github.com/CrispStrobe/crispbasic/pull/49), branch
-`work/combined-qualification-20261202`. It preserves the histories of all ten
-open component PRs (#32, #40–#48), including their latest qualification records.
-Continue this combined branch instead of independently merging the component
-PRs or recreating their implementation. All component branches remain available.
+The refresh in [bbcbasic #9](https://github.com/CrispStrobe/bbcbasic/pull/9)
+merged as `898943fa52c4c70a57485ee5bd71574dad90acf6`, pinning supplier `8353c95b`,
+after all 14 jobs passed. The strict comparison preserved all 1,620 source
+identities, every previously accepted path/profile and all 156 existing
+execution outcomes. Acceptance rose from 329 to 342 originals per C99 profile;
+684 native/binary64 builds passed. Details and immutable receipts are below.
 
 | Work still open | Integration point / next action |
 | --- | --- |
-| Combined compiler, native graphics and file-I/O qualification | #49 composes #32/#40/#41/#42/#43/#44/#45/#46/#47/#48, preserves every package test suite, and includes the corrections below. Require all 26 `ci:compiler` acceptance jobs on its final head against current `main`. |
-| Automatic integration gate repair | #45 at `e2f21d0b` is an ancestor of #49. Integrating #49 includes the file-I/O prerequisite and policy together; no separate merge into #45's temporary base is needed. The old policy remains active until the combined candidate merges. |
-| External corpus supplier-pin refresh | After the combined supplier is qualified and integrated, advance the external compiler lock and repeat its existing 14-job gate. Do not recreate the 34-target/68-build matrix. |
-| Consumer supplier-pin refresh | Merged #38 preserves the qualified downstream revisions. Select the newly qualified supplier before restaging and rerunning editor/circuit/CAD/browser integration gates. |
+| Matrix dot-product destination parity | Follow-up execution exposed a valid 1D dot product assigned to a one-element 2D destination (`DIM result(0,0)`) that both BBCSDL references accept but both compiled profiles reject with a matrix type error. Derive and qualify the narrow runtime correction before advancing the final consumer pin. |
+| External corpus execution expansion | Seven of the 13 newly accepted complete originals passed two native/WASM observations and both compiled profiles with identical bytes; add them as fixed anchors in a separate qualified manifest update. Keep the newly exposed vector-product failure, the five-second WASM deadline case, and interactive/graphics originals explicit. |
+| Consumer supplier-pin refresh | [Brickwright #2073](https://github.com/CrispStrobe/brickwright/pull/2073), following merged claim #2072, adopts supplier `8353c95b` with exact 853-file export and matching pins; checkpoint `72cd325c` preserves the existing #2058 browser repair. Source, integration and focused Chromium gates pass locally; production/hosted qualification remains pending. Hold final adoption for the qualified matrix correction, then restage the new supplier and rerun affected gates. |
 
-The language composition preserves #42's structure-array ownership and query
+The automatic integration policy from #45 is now active on `main`. It requires
+complete successful qualification for the current candidate and integration
+base, including every selected matrix job, and preserves review/hold vetoes.
+See [.github/README.md](.github/README.md#automatic-integration). Evidence,
+qualification and validation branches preserve receipts; they are not extra
+implementation branches to merge. All 86 observed refs were preserved or
+restored after #49. Recheck remote heads before starting another lane.
+
+### Integrated contracts and remaining boundaries
+
+The language composition preserves #42's structure-array ownership/query
 repairs, #44's question-state semantics, and #46's continued-DIM adjacency
-boundary. Review found whole structure-array references reaching scalar
-destinations and expressions, causing internal JavaScript errors. The combined
-candidate now rejects those contexts with source-mapped `CompileError`s while
-preserving parameter, `LOCAL` and `DIM` query support. Its regressions cover all
-34 registered targets and a single program combining continued `DIM`, a whole
-structure-array parameter and multi-segment `INPUT`, compared byte-for-byte
-with both native and WASM BBCSDL. `COMPILER.md` now documents these contracts.
+boundary. Unsupported whole structure-array scalar destinations and expressions
+produce source-mapped `CompileError`s. Regressions cover all 34 targets and a
+program combining continued `DIM`, a whole structure-array parameter and
+multi-segment `INPUT`, compared byte-for-byte with native and WASM BBCSDL.
+`COMPILER.md` documents the supported contracts.
 
-The native graphics continuation at `46771532` adds `maxGraphicsBytes`: a
-16 MiB default cumulative request-header/payload budget, configurable up to
-64 MiB. It prevents retained WIDTH argument histories from growing to multiple
-GiB under the request-count limit and rejects an over-budget operation before
-calling the renderer. The existing count, output, timeout and queue limits
-remain independent. Evidence head `fef3ddb9` retains 57 passing focused/real-SDL
-tests and one explicit Windows-only skip.
-
-PR #48 supplies the native transport and pinned real Linux x64 SDL renderer:
+Native graphics retains #48's bounded transport and pinned SDL provider, with
 44 text/readback anchors, independent BASIC-versus-compiled output, binary
 payloads, request/output ordering, cancellation, limits and process cleanup.
-Windows native pipe execution remains explicitly refused; successful injected
-keyboard input and physical display/input/audio devices are not qualified.
-The compiled native SDL route is a local Node runner, not a standalone bundle.
-See `validation/native-sdl-compiled-20261201` for the tested source identities,
-receipts, baseline suites and remaining hosted gates.
-Its `continuation/` record qualifies process-group cleanup and the composed
-file-I/O test repair at `c1a60396`. The separate #41 ARM64 investigation
-reproduces the former sanitizer startup failure with a two-line C program;
-ordinary and UBSan-only guest builds pass, whereas ASan variants fail before
-the first output marker. No sanitizer failure is suppressed: the full
+`maxGraphicsBytes` defaults to 16 MiB and can be configured up to 64 MiB;
+request-count, output, timeout and queue limits remain independent. Both
+`allowNativeGraphics` and `allowFileIO` require actual booleans. The compiled
+native SDL route is a local Node runner, not a standalone bundle. Windows
+native graphics pipes remain refused; injected-key completion and physical
+display/input/audio devices are not qualified.
+
+The #41 ARM64 investigation reproduced sanitizer startup failure with a
+minimal C program. Ordinary and UBSan-only guest builds pass; the full
 ASan/UBSan fixture executes in native host compiler tests, and all guest
-behavioral comparisons continue to execute without skips.
+behavioral comparisons continue without skips. No sanitizer failure was
+suppressed. Historical local identities and receipts remain under
+`validation/host-file-io-contract-20261201`,
+`validation/arm64-file-io-sanitizers-20261201` and
+`validation/native-sdl-compiled-20261201`; final combined hosted identities
+are in the immutable record above.
+
 Developer ID signing/notarization hooks are present, but ad-hoc CI signatures
-do not establish a signed and notarized public distribution.
-
-Recheck remote heads and CI before continuing these lanes. Historical
-evidence/qualification/validation branches preserve receipts and are not
-additional implementation branches to merge.
-
-PR #49 preserves #48's resolution of the #43/#41 compiler-option overlap and
-the duplicate #47/#41 file-I/O CLI flag, and resolves #44's package test-list
-overlap without dropping native file, sanitizer, graphics or prompt tests.
-Both native opt-ins still require actual booleans. `PRINT#`/`INPUT#`, Windows
-native graphics pipes, and unqualified INPUT prompt forms remain refused.
-
-At historical #48 head `666f45a0`, SDL run `46761085238` passed native compiled
-graphics execution on Linux x64/ARM64 and macOS x64/ARM64, and the ARM CPU and
-Windows WASM workflows passed. These results establish those platform routes
-at that revision; they do not qualify #49's new combined tree.
-
-Keep #49 and its component implementation PRs held until complete current-head
-hosted checks and the integration base are reviewed. Missing, skipped,
-cancelled or historical jobs do not qualify the combined candidate. Merge
-using the expected head and verify the resulting tree, then close any
-superseded component PRs that GitHub has not closed automatically. No default
-branch or downstream supplier pin is advanced by local qualification records.
+do not establish a signed and notarized public distribution. Physical-board
+execution remains separate from artifact builds and emulator qualification.
 
 ---
 
@@ -189,22 +182,60 @@ cross-platform artifact validation).
       and Pico/Uno cold-boot verifications pass in CI without relaxing flash,
       SRAM, or timeout budgets.
 
-### Qualified Revision and Next Refresh
+### Qualified Revision and Follow-up Execution Anchors
 
-The current external checkout is `81a9aa7443e10ab0d8ab162e0675c30ac8197e71`,
-pinning CrispBASIC
-[`38117d7cfda90e2b782a88719858b7973ed9f134`](https://github.com/CrispStrobe/crispbasic/commit/38117d7cfda90e2b782a88719858b7973ed9f134).
-[Qualification run 46700477170](https://github.com/CrispStrobe/bbcbasic/actions/runs/46700477170)
-passed all **14 jobs** on 2026-12-01, including the full corpus audit,
-34-target gate, seven SDK jobs, and Pico/Uno firmware qualification.
+The current external checkout is
+[`898943fa52c4c70a57485ee5bd71574dad90acf6`](https://github.com/CrispStrobe/bbcbasic/commit/898943fa52c4c70a57485ee5bd71574dad90acf6),
+pinning qualified CrispBASIC supplier
+[`8353c95b4faad6765332f9aaf2a93e8ca8860235`](https://github.com/CrispStrobe/crispbasic/commit/8353c95b4faad6765332f9aaf2a93e8ca8860235).
+[Qualification run 46816138206](https://github.com/CrispStrobe/bbcbasic/actions/runs/46816138206)
+passed all **14 jobs** on 2026-12-02. Candidate `e4a7862e`, actual tested
+merge `9ddfe504` and final main share tree
+`84b0884ba9289418dd4a25ee802a78aaa704cded`; the expected-head merge preserved
+the previous main and candidate as its two parents.
 
-These completed checkboxes refer to that pinned revision. The subsequently
-merged graphics emitter, matrix dot product and opt-in hosted file I/O are
-outside this run's source identity. A follow-up lock refresh must select a
-qualified public compiler commit and rerun the existing full gate, preserving
-every original source, previous output anchor, resource limit and timeout.
-New filesystem or graphics execution claims need their own applicable host
-qualification; corpus C emission and firmware builds do not supply it.
+| Qualification | Result |
+| --- | --- |
+| Corpus source identities and format classifications | All 1,620 unchanged, including 1,040 UTF-8 text candidates |
+| Accepted originals per native/binary64/Pico/Uno profile | 329 → 342; no previously accepted path/profile lost |
+| Actual native/binary64 builds | 684 passed, up from 658 |
+| Existing reference/execution comparisons | All 156 output/exit/stderr outcomes preserved |
+| Curated manifest | 78 executions, 73 fixed output anchors, unchanged |
+| Artifact-build routes | 68 actual builds across all 34 canonical targets |
+| MCU cold boots | Five Pico and four Uno originals, each booted twice |
+
+The [immutable private evidence and replay instructions](https://github.com/CrispStrobe/bbcbasic/blob/df2ed09cc472b8f9506e08e53f4696507750c3f3/qualification/results/compiler-refresh-20261202/README.md)
+retain complete old/new audit receipts, target/MCU receipts, job metadata,
+authenticated artifact identities and an independently reviewed comparator.
+All 14 current artifact ZIPs and the previous audit ZIP passed size/SHA-256
+and CRC checks; 167 binary companions matched their receipt sizes and hashes.
+The compact durable archive retains receipts; full generated binaries remain
+in the identified hosted archives. Detailed sources and derivatives remain
+private.
+
+The 13 additional accepted originals per profile are **build-qualified**;
+this lock refresh added no execution anchors. Follow-up anchors must establish
+finite deterministic behavior on both real references and generated profiles
+without changing originals, previous expected bytes or budgets. Future pin
+refreshes must also compare accepted path/profile sets against the preceding
+qualified audit: ordinary compiler refusals outside the curated execution
+list are census results, not automatic audit failures.
+
+Follow-up probes found a concrete gap beyond the selected 156 comparisons:
+a one-element 2D destination for a 1D dot product succeeds in both independent
+references but fails in both generated profiles with a matrix type error.
+This is a compiler correction prerequisite, not a successful execution anchor.
+Seven other finite text/math originals have matching reference/generated
+outputs and can be added separately. The Pythagorean-triples original reaches
+the unchanged five-second WASM deadline; two interactive unseeded-random games
+and two graphics programs are outside the fixed text-anchor selection.
+
+The prior qualification was external `81a9aa7443e10ab0d8ab162e0675c30ac8197e71`,
+supplier `38117d7cfda90e2b782a88719858b7973ed9f134`, and
+[run 46700477170](https://github.com/CrispStrobe/bbcbasic/actions/runs/46700477170).
+That immutable baseline is retained in the comparison above. Filesystem or
+graphics execution still needs its applicable host qualification; corpus
+emission and firmware builds do not supply it.
 
 ---
 
@@ -599,15 +630,28 @@ host runner for compiled desktop applications.
       `unsupported-graphics-target`.
 - [x] `docs/compiled-graphics-abi.md`, `GRAPHICS.md`, and `COMPILER.md` updated
       in the existing emitter/host changes.
-- [ ] Integrate PR #32 through the combined #49 candidate after its current-head
-      general WASM and dependent platform checks pass, and verify the resulting
-      main tree.
+- [x] Integrate PR #32 through #49 after its current-head general WASM and
+      dependent platform checks pass, and verify the resulting main tree
+      (`8353c95b`, tree `272b4243`).
 - [x] Implement the native C99 pipe transport and pinned SDL provider; verify
       real Linux x64 rendering, readback and controlled cleanup locally in #48.
-- [ ] Qualify the combined #49 revision through all selected hosted gates,
-      including Linux ARM64 and both macOS native compiled-SDL executions.
+- [x] Qualify combined #49 through all 26 selected hosted jobs, including
+      Linux ARM64 and both macOS native compiled-SDL executions.
 
-### Qualified Browser Revision
+### Qualified Combined Revision
+
+PR #49 candidate `fbb72e4112008d6fdbc405d85a16a6e5254924c2` passed the complete
+26-job gate and merged as `8353c95b4faad6765332f9aaf2a93e8ca8860235`, preserving
+the exact tested tree `272b4243699799d60e744c80dd93976f13283e1c`. The selected
+runs are [CI](https://github.com/CrispStrobe/crispbasic/actions/runs/46792305522),
+[ARM CPU](https://github.com/CrispStrobe/crispbasic/actions/runs/46792305489),
+[SDL](https://github.com/CrispStrobe/crispbasic/actions/runs/46792305599) and
+[Windows WASM](https://github.com/CrispStrobe/crispbasic/actions/runs/46792305537).
+The [final receipts](https://github.com/CrispStrobe/crispbasic/tree/b578fdc2513b0a5959622d7169cbc6c41c53b256/validation/combined-qualification-20261202/hosted-final)
+preserve the successful retries and prior failures. This establishes the
+combined supplier; downstream adoption still requires its own gates.
+
+### Historical Browser Revision
 
 [Full SDL run 46718354853](https://github.com/CrispStrobe/crispbasic/actions/runs/46718354853)
 passed all seven jobs at PR #32 head
@@ -684,7 +728,7 @@ consumer integration items documented in `PLATFORM-SUPPORT.md`,
 ### Definition of Done (DoD)
 - [x] All 34 registered targets have automated artifact-build coverage in CI,
       with build vs emulator vs hardware evidence reported separately
-      (compiler `38117d7`, external run `46700477170`).
+      (compiler `8353c95b`, external run `46816138206`).
 - [x] `windows-arm64` SDL bundle passes PE validation and native execution on
       Windows ARM64 CI; PR #31 is merged. Optional macOS signing/notarization
       configuration is implemented, without claiming a public notarized release.

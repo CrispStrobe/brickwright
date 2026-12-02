@@ -48,11 +48,18 @@ LLVM-MinGW toolchain. Both launcher and runtime must be ARM64 PE executables.
 The host patch preserves Windows ARM64's separate integer and floating-point
 argument registers for native `SYS` calls. The execution gate runs the actual
 host, tests mixed integer/double SDL calls and inline ARM64 assembly, and
-executes each relocated application twice. These are execution requirements;
-the new gate must pass at the candidate revision before it establishes support.
+executes each relocated application twice. The native Windows ARM64 SDL job
+passed in the complete #49 qualification at candidate
+`fbb72e4112008d6fdbc405d85a16a6e5254924c2`, merged as
+`8353c95b4faad6765332f9aaf2a93e8ca8860235` with the same tested tree.
+The [immutable final receipts](https://github.com/CrispStrobe/crispbasic/tree/b578fdc2513b0a5959622d7169cbc6c41c53b256/validation/combined-qualification-20261202/hosted-final)
+also record successful native compiler and portable CLI ARM64 jobs. This
+qualifies those actual Windows ARM64 executions; Windows native compiled
+graphics pipes remain explicitly unsupported.
 The [Windows ARM64 cross-build record](validation/desktop-arm64-signing-20261201/README.md#executed-windows-arm64-cross-build)
 documents a successful full LLVM-MinGW build, ARM64 PE/system-DLL inspection
-and exact package-resource checks; native execution is still required.
+and exact package-resource checks; it is historical cross-build evidence,
+superseded for native execution by the combined qualification above.
 
 SDL web qualification runs Chromium, Firefox and Linux WebKit. Android/iOS
 packaging, credentialed Developer ID/notarization qualification, and actual

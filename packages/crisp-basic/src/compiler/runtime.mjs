@@ -991,7 +991,7 @@ static void cb_array_expression_array(const cb_array *array,cb_var *values,const
 }
 static void cb_array_expression_dot(const cb_array *dst,cb_var *values,const cb_array *lhs,const cb_array *rhs) {
     size_t ra,ca,rb,cb,i,j,k;
-    if(lhs->kind==2||rhs->kind==2||dst->kind==2||lhs->kind!=rhs->kind||dst->kind!=lhs->kind)
+    if(lhs->kind==2||rhs->kind==2||dst->kind==2||lhs->kind!=rhs->kind)
         cb_fail("type mismatch in matrix dot product");
     if((lhs->dimensions!=1&&lhs->dimensions!=2)||(rhs->dimensions!=1&&rhs->dimensions!=2))
         cb_fail("type mismatch in matrix dot product");
@@ -999,11 +999,9 @@ static void cb_array_expression_dot(const cb_array *dst,cb_var *values,const cb_
     ca=lhs->dimensions==2?lhs->bounds[1]:lhs->bounds[0];
     rb=rhs->bounds[0];
     cb=rhs->dimensions==2?rhs->bounds[1]:1;
-    if(ca!=rb)cb_fail("type mismatch in matrix dot product");
-    if(lhs->dimensions==2&&rhs->dimensions==2){if(dst->dimensions!=2||dst->bounds[0]!=ra||dst->bounds[1]!=cb)cb_fail("type mismatch in matrix dot product");}
-    else if(lhs->dimensions==2){if(dst->dimensions!=1||dst->bounds[0]!=ra)cb_fail("type mismatch in matrix dot product");}
-    else if(rhs->dimensions==2){if(dst->dimensions!=1||dst->bounds[0]!=cb)cb_fail("type mismatch in matrix dot product");}
-    else{if(dst->dimensions!=1||dst->bounds[0]!=1)cb_fail("type mismatch in matrix dot product");}
+    /* Destination storage may have a different rank, shape or numeric type.
+     * Its element count must match; cb_set converts each completed sum. */
+    if(ca!=rb||ra>SIZE_MAX/cb||dst->count!=ra*cb)cb_fail("type mismatch in matrix dot product");
     for(i=0;i<ra;i++)for(j=0;j<cb;j++) {
         cb_value acc=cb_integer_value(0);
         for(k=0;k<ca;k++)
