@@ -1,7 +1,7 @@
 # ACK execution in Brickwright
 
-Brickwright ships the [ACK Wasm release](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-436c8c834e51ceb0d6f380ca4a4b8072809e292a)
-for `436c8c834e51ceb0d6f380ca4a4b8072809e292a`. The build receipt identifies the SDK, source tree, and archive hashes.
+Brickwright ships the [ACK Wasm release](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-d7fc748b7f2233b71bf9dded66bce615da789813)
+for `d7fc748b7f2233b71bf9dded66bce615da789813`. The build receipt identifies the SDK, source tree, and archive hashes.
 The package manifest lists supported compilation targets and languages.
 Brickwright exposes Run profiles for combinations verified with the production
 machine loaders and guest emulators.
