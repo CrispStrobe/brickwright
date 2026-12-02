@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {ackActionPrefix, ackInAppRoutes} from './bw-lang/ack.js';
 import {ACK_EM_MODELS} from '../../static/ack-em22/runtime.mjs';
+import {ackClassicConsoleLessons, ackRetroConsoleLessons} from './code-example-ack-frontends.js';
 
 const emPrograms = {
     c: `#include <stdio.h>
@@ -73,11 +74,14 @@ export default [...Object.keys(ACK_EM_MODELS), 'emvm'].flatMap(platform => {
         ...Object.fromEntries(Object.entries(emPrograms).map(([lang, program]) => [lang, program.replaceAll('EM22', label)])),
         occam: `output ! ${[...`${label} 42`].map(character => `'${character}'`).join('; ')}; '*n'\n`
     };
-    return Object.entries(programs).flatMap(([language, source]) => {
+    const lessons = [{id: 'console', title, programs},
+        ...ackClassicConsoleLessons.filter(lesson => lesson.id !== 'rectangle-area'),
+        ...ackRetroConsoleLessons];
+    return lessons.flatMap(lesson => Object.entries(lesson.programs).flatMap(([language, source]) => {
         const route = ackInAppRoutes(language).find(candidate => candidate.platform === platform);
         if (!route) return [];
-        const id = `${language}-ack-in-app-check-${platform}-console`;
-        return [{id, key: `code:${id}`, title, language, kind: 'stage', origin: 'code', source,
+        const id = `${language}-ack-in-app-check-${platform}-${lesson.id}`;
+        return [{id, key: `code:${id}`, title: lesson.title, language, kind: 'stage', origin: 'code', source,
             routes: [`ack:${platform}`], runProfile: `${ackActionPrefix(route, null)}-run`}];
-    });
+    }));
 });

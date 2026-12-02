@@ -269,6 +269,38 @@ const routedExamples = (id, title, language, source, allowedPlatforms) => ackInA
         routes: [`ack:${route.platform}`], runProfile: `${ackActionPrefix(route, machine)}-run`
     })));
 
+export const ackClassicConsoleLessons = consoleLessons.map(([id, programs, en, de]) => {
+    const existingC = sharedCpmLessons.find(example => example.id === `c-${id}`);
+    return {id, title: existingC?.title || {en, de}, programs: existingC ? {...programs, c: existingC.source} : programs};
+});
+
+const printAlgolInt = expression => `PRINT((WHOLE(${expression}, 0), NEWLINE))`;
+const algol68 = (...body) => ['.PR POINT .PR', '.BEGIN', ...body.map(line => `  ${line}`), '.END'].join('\n');
+const algolConsoleLessons = {
+    rectangle: algol68('.LOC .INT w := 6, h := 7;', printAlgolInt('w * h')),
+    'count-up': algol68(`.FOR i .TO 5 .DO ${printAlgolInt('i')} .OD`),
+    'count-down': algol68(`.FOR i .FROM 5 .BY -1 .TO 1 .DO ${printAlgolInt('i')} .OD;`,
+        'PRINT(("Go!", NEWLINE))'),
+    branch: algol68('.LOC .INT score := 7;', '.IF score >= 5 .THEN PRINT(("YES", NEWLINE))',
+        '.ELSE PRINT(("NO", NEWLINE)) .FI'),
+    sum: algol68('.LOC .INT total := 0;', '.FOR i .TO 5 .DO total := total + i .OD;', printAlgolInt('total')),
+    'squares-table': algol68(`.FOR i .TO 5 .DO ${printAlgolInt('i * i')} .OD`),
+    coordinates: algol68('.FOR x .TO 2 .DO', `  .FOR y .TO 3 .DO ${printAlgolInt('10 * x + y')} .OD`, '.OD'),
+    powers: algol68('.LOC .INT number := 1;',
+        `.FOR i .TO 6 .DO ${printAlgolInt('number')}; number := number * 2 .OD`),
+    swap: algol68('.LOC .INT a := 14, b := 25, spare;', 'spare := a; a := b; b := spare;',
+        `${printAlgolInt('a')}; ${printAlgolInt('b')}`),
+    minutes: algol68('.LOC .INT seconds := 754, minutes := 0;',
+        '.WHILE seconds >= 60 .DO seconds := seconds - 60; minutes := minutes + 1 .OD;',
+        `${printAlgolInt('minutes')}; ${printAlgolInt('seconds')}`)
+};
+
+export const ackRetroConsoleLessons = [retroFrontendLessons[1],
+    ...extraRetroLessons.map(([id, en, de, fortranSource, occamSource]) => ({
+        id: `retro-console-${id}`, title: {en, de},
+        programs: {fortran: fortranSource, occam: occamSource, algol68: algolConsoleLessons[id]}
+    }))];
+
 const classicExamples = consoleLessons.flatMap(([id, programs, en, de]) => {
     const existingC = sharedCpmLessons.find(example => example.id === `c-${id}`);
     const title = existingC?.title || {en, de};

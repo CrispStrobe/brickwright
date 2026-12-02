@@ -25,11 +25,11 @@ node --import ./scripts/lib/register-gui-scope.mjs scripts/audit-code-example-co
 Add `--json` for one row per machine, language, and profile, with the
 distinct lesson count and the number still needed. Use the same hosted
 compiler settings as the intended build. With the Cowgol hosted targets
-enabled, 138 of 278 available source-run profiles have at least twelve
+enabled, 206 of 278 available source-run profiles have at least twelve
 static catalog titles. The census includes ASM starters and the static
 Pseudocode catalog. Bundled legacy projects and sources discovered at
 runtime remain outside that count. Consult the built picker before treating
-a zero as a confirmed gap.
+a zero as a confirmed gap. The latest census found 55 zero-title profiles.
 
 1. For each runnable pair, choose an example with a measurable outcome such
    as exact console text, display pixels, a CPU stop state, or pin edges.
@@ -70,6 +70,12 @@ media. The inventory reads metadata. Record live outcomes independently.
 | ACK CP/M and DOS 8086 | C, Pascal, Modula-2, ACK BASIC, Fortran and Occam each have twelve console lessons per ABI. Guest checks assert exact output. |
 | BASIC | Interpreter, legacy console and SDL example sets have at least twelve lessons each. Keep Pico C99 source generation separate from firmware execution evidence. |
 | Cowgol application output | The WASI console and canvas profiles each have twelve lessons. Check WASI output and canvas drawing in the application worker. |
+| C via Blocks | Twelve in-app lessons run through the Code toolbar. The live test checks exact Scratch speech and that compilation stays local. |
+| ACK interpreters and PDP-11 | Twenty-eight profiles have twelve examples each. The new interpreter sources and all 44 new PDP-11 programs executed with exact console output. |
+| ACK C on 8051 | Nine app and machine profile scopes have twelve lessons. Compile and execute with the exact packaged backend and target RAM, UART and SFR contracts. |
+| ASM | Fifteen qualified machine profiles have at least twelve titles. Compile and execute the additions, with a built-app check for the 6502 and 8086 galleries. ZX Spectrum still needs a Spectrum-specific launch path. |
+| Python, MicroPython and JavaScript | All scoped available run profiles have at least twelve titles. Worker checks verify output for Skulpt and JavaScript. |
+| Pseudocode | Twenty-four of 34 audited machine profiles have twelve titles. Arcade-family framebuffer tests and four wired machine profiles now check actual simulated output. |
 | Arduino AVR and RISC-V C | Starters use the shared Code picker. The RISC-V subset and hosted compiler each receive their own sources. |
 
 The Cowgol batch covers all twelve simulated compiler and machine routes:
@@ -87,12 +93,12 @@ routes beyond the live simulator probes. Use the per-profile census above
 to prioritize the next lessons, then qualify them through the app.
 
 The offline Cowgol CP/M pack is pinned to fork revision
-`49974bcf2b52a7917818cc7dc4e35a8bc33a50b6`. All 37 vendored payload files
+`9f59ac802906dfcc0c5120b9aa7e7dc0d17e1365`. All 37 vendored payload files
 match the previous pack byte for byte. The supplier's default package now
 contains only the owned compiler and assembler tools. Native Amiga CP/M images
 still need a Brickwright machine and execution check before they can appear as
 a runnable profile.
-[Supplier CP/M build](https://github.com/CrispStrobe/cowgol/actions/runs/46955144148) ·
+[Supplier CP/M build](https://github.com/CrispStrobe/cowgol/actions/runs/46986920709) ·
 [Amiga CP/M image producer](https://github.com/CrispStrobe/cowgol/pull/48)
 
 The CrispBASIC source and C99 compiler are pinned to fork main

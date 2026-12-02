@@ -6,6 +6,7 @@ import {asmEditorProfiles, asmProfileEnabled} from '../overlay/scratch-gui/src/l
 import {basicProfileCompatible} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {pythonCodeProfiles, pythonCodeProfileAlternatives} from '../overlay/scratch-gui/src/lib/python-code-profiles.js';
 import {isArduboySketch} from '../overlay/scratch-gui/src/lib/bw-debug/arduino-sketch.js';
+import {showDebuggerOnStage} from '../overlay/scratch-gui/src/lib/bw-debug/show-debugger-on-stage.js';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {addCodeProjection} from '../overlay/scratch-gui/src/lib/code-source-document.js';
 
@@ -13,13 +14,13 @@ const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-ps
     import.meta.url), 'utf8');
 const signatures = [
     'chooseEditorMachine (device) {',
-    'async setDevice (deviceId, {freshLanguage = null, pythonProfile = null} = {}) {',
+    'async setDevice (deviceId, {freshLanguage = null, pythonProfile = null, basicEditor = null} = {}) {',
     'async applyDeviceSelection (deviceId, {preserveHistory = false, keepCircuit = false, preserveWiring = false,\n        keepPythonDraft = false} = {}) {',
     'syncCodeRunRoute () {',
     'setCodeActionPreference (key, selected) {',
     'arduboySourceMismatch (source, device) {',
-    "beginCodeCBuild (readSource = () => this.state.buffers.c || '') {",
-    'beginCodeBuild (readSource, {running = false} = {}) {',
+    "beginCodeCBuild (readSource = () => this.state.buffers.c || '', options) {",
+    'beginCodeBuild (readSource, {running = false, allowLanguageSwitch = false} = {}) {',
     'async runCOn8086 () {',
     'selectAsmRunProfile (id) {',
     'async assembleAndRun (chosenMachine) {',
@@ -53,6 +54,7 @@ const launchers = {arduboy: 'runSketchOnAvr', z80: 'runCOnZ80', i8086: 'runCOn80
 function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy', lang = 'c', compile, translate = async () => c, asmFamily = null} = {}) {
     const events = [], builds = [], launches = [], history = [];
     const storage = new Map([['bw-debug-dock', dock]]);
+    const localStorage = {getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value)};
     const window = {
         __bwArduboyPending: {hex: 'old', name: 'Arduboy'},
         __TAURI__: {core: {}},
@@ -80,7 +82,7 @@ function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy', lang = '
         requestCBuild: options => compile?.('i8086', options) ?? finished.i8086,
         requestRiscvCBuild: options => compile?.('riscv32', options) ?? finished.riscv32,
         pickLocale: () => 'en', window,
-        localStorage: {getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value)},
+        localStorage, showDebuggerOnStage: options => showDebuggerOnStage({...options, storage: localStorage}),
         CustomEvent: class { constructor(type, {detail}) { Object.assign(this, {type, detail}); } },
         requestSketchBuild: async ({source, compile}) => {
             await compile(source, 'arduboy', 'hex', 'arduino', {});
@@ -145,7 +147,11 @@ test('retargeting Arduboy C to Z80 preserves source, clears the simulator, and p
 
     f.editor.setState(f.editor.authoredCodeState('c', c, 'z80'));
     await f.editor.runCOnZ80();
-    assert.deepEqual(f.builds, [[c, 'z80', 'bin']]);
+    assert.equal(f.builds.length, 1);
+    const [...request] = f.builds[0];
+    const signal = request.pop();
+    assert.deepEqual(request, [c, 'z80', 'bin', 'c', {}]);
+    assert.ok(signal instanceof AbortSignal && !signal.aborted);
     assert.deepEqual([...f.window.__bwPendingMedia.detail.rom], [0, 1, 2]);
     assert.equal(f.window.__bwPendingMedia.detail.codeRoute, f.vm.runtime.bwCodeRunRoute);
 });
@@ -247,9 +253,10 @@ for (const [device, launcher] of [['i8086', 'runCOn8086'], ['riscv32', 'runCOnRi
         assert.equal(f.window.__bwPendingMedia.detail.codeRoute, f.vm.runtime.bwCodeRunRoute);
         assert.equal(f.events.filter(event => event.type === 'bw-asm-rom-ready').length, 1);
         assert.equal(f.editor.state.busy, false);
+        const dock = f.storage.get('bw-debug-dock');
         f.editor.setCodeActionPreference(`run:c:${device}`, 'bw-ack-in-app-cpm-run');
         assert.equal(f.window.__bwPendingMedia, undefined);
-        assert.equal(f.storage.get('bw-debug-dock'), 'controller');
+        assert.equal(f.storage.get('bw-debug-dock'), dock);
     });
 }
 

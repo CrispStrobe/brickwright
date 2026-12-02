@@ -41,7 +41,7 @@ for (const language of languages) {
         assert.ok(!codeLanguageRoutes(language, null).some(row => row.id === 'ack:mcs51'));
         const matching = examplesForCode.filter(example => example.routes?.includes('ack:mcs51') &&
             matchesCodeExampleScope(example, {machine: ACK_8052_DEVICE, language}));
-        assert.equal(matching.length, 1);
+        assert.equal(matching.length, language === 'c' ? 12 : 1);
         assert.equal(matching[0].runProfile, 'bw-ack-run');
         for (const optimize of [0, 1]) {
             const artifact = await compileAck(matching[0].source, route, {loadCompiler: loadAckCompiler, optimize,

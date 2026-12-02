@@ -10,7 +10,7 @@ try {
     for (const {machine, language, title, source, part, compiler} of [
         {machine: 'stm32f030', language: '🧩 Pseudo', title: 'Automatic night light',
             source: /PIN led1 = PA0 OUTPUT/, part: 'LED_led1'},
-        {machine: 'eater6502', language: '🔧 C', title: 'Blink one VIA LED',
+        {machine: 'eater6502', language: '🔧 C', title: 'Display an XOR checksum',
             source: /LED_DDR/, part: 'led0', compiler: 'bw-run-direct-c'}
     ]) {
         const page = await browser.newPage({viewport: {width: 1600, height: 980}, locale: 'en-US', serviceWorkers: 'block'});
@@ -57,6 +57,12 @@ try {
             await page.waitForFunction(() => typeof window.bwTestExampleTerminalFocus === 'boolean');
             assert.equal(await page.evaluate(() => window.bwTestExampleTerminalFocus), false);
             assert.equal(await page.getByTestId('bw-c-profile').inputValue(), compiler);
+            await page.getByTestId(compiler).click();
+            await page.waitForFunction(() => {
+                const board = window.__circuit?.board;
+                return board?.getLeds().filter(id => board.ledBrightnessNow(id) > 0.02).sort().join() ===
+                    'led0,led3,led5,led7';
+            });
         }
         assert.equal(await designer.isVisible(), true);
         assert.deepEqual(errors, []);
