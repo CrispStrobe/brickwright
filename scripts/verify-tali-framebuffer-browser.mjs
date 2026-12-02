@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
+import {typeIntoEditor} from './lib/type-into-editor.mjs';
 
 const url = process.argv[2];
 assert.ok(url, 'Pass the URL of the assembled Brickwright frontend');
@@ -96,6 +97,23 @@ try {
         'here before-here @ = . cr -1', 'anchor . cr 42']) {
         await output.getByText(receipt, {exact: false}).waitFor();
     }
+    await page.getByTestId('bw-file-menu-trigger').click();
+    await page.getByRole('menuitem', {name: 'Machines…', exact: true}).click();
+    await dialog.getByRole('searchbox', {name: 'Search firmware'}).fill('Tali Forth');
+    await row.getByRole('button', {name: 'Edit worksheet in Code', exact: true}).click();
+    await dialog.waitFor({state: 'hidden'});
+    const editor = page.locator('.cm-content').first();
+    await editor.waitFor({state: 'visible'});
+    const original = await editor.evaluate(el => el.cmTile.root.view.state.doc.toString());
+    assert.match(original, /: anchor 42 ;/);
+    const edited = number => original.replace(': anchor 42 ;', `: anchor ${number} ;`)
+        .replace('expect: 42', `expect: ${number}`);
+    await typeIntoEditor(page, edited(43));
+    await page.getByTestId('bw-code-primary-run').click();
+    await output.getByText('anchor . cr 43', {exact: false}).waitFor();
+    await typeIntoEditor(page, edited(44));
+    await page.getByTitle('Go', {exact: true}).click();
+    await output.getByText('anchor . cr 44', {exact: false}).waitFor();
     assert.deepEqual(errors, []);
     console.log('Tali Forth in Machines accepted definitions and VIA I/O, rendered all 2048 real framebuffer pixels, kept its dictionary across Controller views, and recovered from errors and a dictionary rollback.');
 } catch (error) {

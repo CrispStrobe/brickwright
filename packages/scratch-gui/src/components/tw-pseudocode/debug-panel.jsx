@@ -410,6 +410,7 @@ class DebugPanel extends React.Component {
         const worksheet = kind === 'eater6502' && e.detail?.taliRecovery;
         // The boot runner releases its launch-control reference at attachment.
         const worksheetSignal = worksheet ? launchControl?.signal : null;
+        const worksheetOwner = worksheet ? launchControl?.isCurrent : null;
         const ownsLaunch = () => !launchControl || (!launchControl.cancelled && !launchControl.signal?.aborted &&
             (!launchControl.isCurrent || launchControl.isCurrent()));
         const cancelLaunch = () => {
@@ -650,7 +651,7 @@ class DebugPanel extends React.Component {
         }
         if (worksheet) {
             const isCurrent = () => this._lastMediaDetail === e.detail && this._runnerPromise === owner &&
-                !worksheetSignal?.aborted && ownsLaunch();
+                !worksheetSignal?.aborted && (!worksheetOwner || worksheetOwner()) && ownsLaunch();
             if (!await runTaliRecovery(runner, worksheet, isCurrent)) return discardLaunch();
         }
         return true;

@@ -471,12 +471,16 @@ async function resolveLibraryMedia (item, {signal} = {}) {
     return {config, manifest};
 }
 
-export async function readTaliRecovery (item, signal) {
+export async function readTaliRecoverySource (item, signal) {
     const {file, sha256} = item.taliRecovery;
     const url = new URL(file, mediaDirectory({...item, revision: taliRecoveryRevision})).href;
     const {bytes} = await defaultImageFetcher({url, sha256}, {signal});
     signal?.throwIfAborted();
-    return parseTaliRecovery(new TextDecoder().decode(bytes));
+    return new TextDecoder().decode(bytes);
+}
+
+export async function readTaliRecovery (item, signal) {
+    return parseTaliRecovery(await readTaliRecoverySource(item, signal));
 }
 
 export async function openLibraryMedia (item, options) {

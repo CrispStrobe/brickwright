@@ -20,11 +20,21 @@ export function parseTaliRecovery (source) {
         if (line.length > 79 || /[^\x20-\x7e]/.test(line) || commands.length === 64) {
             throw new Error('Tali Forth recovery supports up to 64 commands of 79 printable characters each.');
         }
-        commands.push({line, expected: expected ?? 'ok', number: index + 1});
+        commands.push({line, expected, number: index + 1});
         expected = null;
     }
     if (!commands.length || expected !== null) throw new Error('The Tali Forth worksheet has an incomplete command.');
     return commands;
+}
+
+export function createTaliWorksheetCode (config, text, title) {
+    return {
+        language: 'forth', machine: 'eater6502', title, text, taliWorksheet: true,
+        rebuild (source, signal) {
+            signal?.throwIfAborted();
+            return {config, taliRecovery: parseTaliRecovery(source)};
+        }
+    };
 }
 
 export async function runTaliRecovery (runner, commands, isCurrent) {
@@ -44,6 +54,7 @@ export async function runTaliRecovery (runner, commands, isCurrent) {
     if (!await waitFor(() => read().includes("Type 'bye' to exit"), 'Tali Forth did not reach its console.')) {
         return false;
     }
+    let compiling = false;
     for (const {line, expected, number} of commands) {
         if (!isCurrent()) return false;
         const before = read().length;
@@ -53,9 +64,17 @@ export async function runTaliRecovery (runner, commands, isCurrent) {
             const echo = lines.findIndex(reply => reply.startsWith(line));
             if (echo < 0) return false;
             lines[echo] = lines[echo].slice(line.length);
-            return lines.slice(echo).some(reply => reply.trim() === expected);
-        }, `Tali Forth worksheet line ${number} did not return ${expected}.`);
+            for (const reply of lines.slice(echo)) {
+                if (expected !== null && reply.trim() !== expected) continue;
+                const prompt = reply.match(/(?:^| {2,})(ok|compiled) *$/)?.[1];
+                if (expected === null && !prompt) continue;
+                compiling = prompt === 'compiled';
+                return true;
+            }
+            return false;
+        }, `Tali Forth worksheet line ${number} did not return ${expected ?? 'a completion prompt'}.`);
         if (!received) return false;
     }
+    if (compiling) throw new Error('The Tali Forth worksheet ends in an unfinished definition.');
     return true;
 }
