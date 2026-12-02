@@ -48,6 +48,25 @@ inventory pass. Execution qualification remains open across the full matrix.
    supported runtime in the current registry. Qualify an actual executable
    route before adding a machine profile or examples for it.
 
+The inventory at `e0d06eadf` covers 960 cells, including 153 executable
+machine and language pairs and 263 executable routes with hosted toolchains,
+remote media, and bundled compilers enabled. It found 54 pairs and 120 routes
+without a candidate source, including routes that require separately acquired
+media. The inventory reads metadata. Record live outcomes independently.
+
+| Updated route | Verification |
+| --- | --- |
+| Calliope Pseudocode | Twelve lessons generate MicroPython. The live picker gate runs the greeting and sum and asserts Controller output. |
+| STM32F030 direct C | Twelve lessons cover GPIO, hardware timers and USART. The fixture gate checks the hosted compiler output against the pinned engine. The live gates exercise PA5 and the Controller terminal. |
+| Z80 C | Six examples per ACK Wasm ROM and SDCC ROM profile. Replay checks exact console output for ACK and LED latch transitions for SDCC. Existing ACK CP/M examples stay under their own profile. |
+| Arduino AVR and RISC-V C | Starters use the shared Code picker. The RISC-V subset and hosted compiler each receive their own sources. |
+
+The next coverage batch should bind Cowgol examples to the exact CP/M Z80
+and 8080 profiles and hosted board routes. Start with one portable program
+per compiler target, verify stdout or GPIO in the selected runtime, and
+publish it in the gallery only after the Code picker and Run checks in
+steps 1–4 pass. Keep per-target variants under a single lesson title.
+
 ---
 
 ## 1. Decisions (made — do not re-litigate in tasks)
