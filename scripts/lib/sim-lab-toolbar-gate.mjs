@@ -10,9 +10,9 @@
 //   2. every Build action is reachable by a click (bar or More) and does what it says,
 //      and the shortcuts do the same from the keyboard (W/E, R, T, Ctrl+D, Delete,
 //      Ctrl+C/V, Ctrl+A, Ctrl+Z/Y, Ctrl+G, H/Shift+H, I, M, K, F, ?, Esc);
-//   3. the camera moves in both modes, with real mouse input only: a left drag on empty
-//      space orbits (the target stays), a right drag pans (the target moves with the
-//      camera), Shift+drag pans in Simulate, the wheel zooms toward the pointer, the
+//   3. the camera moves in both modes with real mouse input. Left drag orbits and
+//      right drag pans in Simulate. In Build, right drag orbits and middle drag pans.
+//      Shift+drag pans in Simulate, the wheel zooms toward the pointer, the
 //      arrows orbit and Shift+arrows pan a focused view, + and - zoom, and the view
 //      buttons (Home, Fit, Top, Front, Side) frame the model from their side;
 //   4. in Build a drag that starts on a part moves the part and leaves the camera, and
@@ -64,6 +64,9 @@ const cameraOf = (page, build) => page.evaluate(b => {
 }, build);
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const EPS = 1e-6;
+const cameraOffset = camera => camera.position.map((position, axis) => position - camera.target[axis]);
+
+export const cameraProbeButtons = build => build ? {orbit: 'right', pan: 'middle'} : {orbit: 'left', pan: 'right'};
 
 /** Every toolbar control now on screen (and in the open menu): test id, name, tooltip, shortcut. */
 const controlsOf = page => page.evaluate(() => [...document.querySelectorAll('[data-testid="bw-sim-lab-toolbar"] button, [data-testid="bw-sim-lab-toolbar"] select, [data-testid="bw-sim-lab-more-menu"] button, [data-testid="bw-sim-lab-more-menu"] select')]
@@ -106,21 +109,31 @@ const dragOn = async (page, canvasId, from, to, {button = 'left', shift = false}
     await frames(page);
 };
 
-/** A spot of the Build view with no part under it (the floor or the sky), as a fraction of the canvas. */
-const emptySpot = page => page.evaluate(() => {
-    const v = window.__bwSimLab.editView;
-    const rect = v.canvas.getBoundingClientRect();
-    const parts = window.__bwSimLab.editor.model.parts.map(p => v.toScreen(v.debugPoint(p.id)));
-    let best = null;
-    for (let fx = 0.1; fx <= 0.9; fx += 0.05) {
-        for (let fy = 0.1; fy <= 0.9; fy += 0.05) {
-            const x = rect.left + fx * rect.width, y = rect.top + fy * rect.height;
-            const gap = Math.min(...parts.map(p => Math.hypot(p[0] - x, p[1] - y)));
-            if (!best || gap > best.gap) best = {f: [fx, fy], gap};
+/** Find a Build canvas point where the real hover input sees empty space. */
+const emptySpot = async (page, canvas) => {
+    const candidates = await page.evaluate(() => {
+        const view = window.__bwSimLab.editView;
+        const rect = view.canvas.getBoundingClientRect();
+        const parts = window.__bwSimLab.editor.model.parts.map(part => view.toScreen(view.debugPoint(part.id)));
+        const points = [];
+        for (let fx = 0.1; fx <= 0.9; fx += 0.05) {
+            for (let fy = 0.1; fy <= 0.9; fy += 0.05) {
+                const x = rect.left + fx * rect.width;
+                const y = rect.top + fy * rect.height;
+                const gap = Math.min(...parts.map(part => Math.hypot(part[0] - x, part[1] - y)));
+                points.push({fx, fy, x, y, gap});
+            }
         }
+        return points.sort((a, b) => b.gap - a.gap).slice(0, 20);
+    });
+    for (const {fx, fy, x, y} of candidates) {
+        await page.mouse.move(x, y);
+        const empty = await canvas.evaluate((element, [clientX, clientY]) =>
+            document.elementFromPoint(clientX, clientY) === element && element.style.cursor === '', [x, y]);
+        if (empty) return [fx, fy];
     }
-    return best.f;
-});
+    assert.fail('Build: could not find a clear canvas point for the orbit gesture');
+};
 
 /**
  * The camera, with real input, in the view on show. In Build the drags start on empty space.
@@ -142,20 +155,19 @@ export const cameraInteractions = async (page, {build}) => {
     await tool(page, 'view-home');
     await frames(page);
     const home = await cameraOf(page, build);
-    const start = build ? await emptySpot(page) : [0.12, 0.2];
-    const end = [Math.min(0.9, start[0] + 0.25), Math.min(0.9, start[1] + 0.12)];
-    // Build uses middle drag for orbit; empty-space left drag selects.
-    await dragOn(page, canvasId, start, end, {button: build ? 'middle' : 'left'});
+    const {orbit, pan} = cameraProbeButtons(build);
+    const start = build ? await emptySpot(page, page.getByTestId(canvasId)) : [0.12, 0.2];
+    const end = [start[0] + (start[0] <= 0.65 ? 0.25 : -0.25), start[1] + (start[1] <= 0.78 ? 0.12 : -0.12)];
+    await dragOn(page, canvasId, start, end, {button: orbit});
     const orbited = await cameraOf(page, build);
     assert.ok(dist(orbited.position, home.position) > 0.01, `${where}: the orbit gesture turns the view`);
     assert.ok(dist(orbited.target, home.target) < EPS, `${where}: orbiting keeps the target`);
     assert.ok(Math.abs(orbited.distance - home.distance) < 1e-4, `${where}: orbiting keeps the distance`);
     out.orbitM = dist(orbited.position, home.position);
-    // Pan: a right drag slides camera and target together.
-    await dragOn(page, canvasId, start, end, {button: 'right'});
+    await dragOn(page, canvasId, start, end, {button: pan});
     const panned = await cameraOf(page, build);
-    assert.ok(dist(panned.target, orbited.target) > 0.005, `${where}: a right drag pans (the target moves)`);
-    assert.ok(Math.abs(panned.distance - orbited.distance) < 1e-4, `${where}: panning keeps the distance`);
+    assert.ok(dist(panned.target, orbited.target) > 0.005, `${where}: a ${pan} drag pans (the target moves)`);
+    assert.ok(dist(cameraOffset(panned), cameraOffset(orbited)) < EPS, `${where}: panning keeps the viewing direction and distance`);
     out.panM = dist(panned.target, orbited.target);
     if (!build) {
         // Simulate: Shift+drag pans too (in Build, Shift+drag draws a selection box).

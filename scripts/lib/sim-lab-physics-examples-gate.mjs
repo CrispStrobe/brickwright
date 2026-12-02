@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import {mkdirSync} from 'node:fs';
 import {resolve} from 'node:path';
+import {collectRobotGalleryModels} from './robot-gallery-scroll.mjs';
 import {MODELS} from '../../overlay/scratch-gui/src/lib/bw-sim/sim-session.js';
 import {MODEL_LESSONS} from '../../overlay/scratch-gui/src/lib/bw-sim/model/example-catalog.js';
 
@@ -14,15 +15,8 @@ export const physicsExamplesInteractions = async (page, {openSimLab, shotsDir, t
     const gallery = page.getByTestId('bw-sim-examples');
     await open.click();
     await gallery.getByRole('combobox', {name: 'Model size', exact: true}).selectOption('large');
-    const expectedLarge=MODELS.map(m=>m.id||m.file).filter(key=>MODEL_LESSONS[key].pieces>50).sort();
-    const foundLarge = [];
-    const next = gallery.getByRole('button', {name: 'Next page', exact: true});
-    for (;;) {
-        foundLarge.push(...await gallery.getByTestId('bw-sim-example-card').evaluateAll(cards =>
-            cards.map(card => card.dataset.model)));
-        if (!await next.count() || await next.isDisabled()) break;
-        await next.click();
-    }
+    const expectedLarge = MODELS.map(model => model.id || model.file).filter(key => MODEL_LESSONS[key].pieces > 50).sort();
+    const foundLarge = await collectRobotGalleryModels(gallery, expectedLarge.length);
     assert.deepEqual(foundLarge.sort(), expectedLarge);
     await gallery.getByRole('combobox', {name: 'Physics topic', exact: true}).selectOption('chains');
     assert.equal(await gallery.getByTestId('bw-sim-example-card').count(), 1);
