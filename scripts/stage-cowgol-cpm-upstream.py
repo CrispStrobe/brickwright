@@ -37,8 +37,11 @@ def stage(archive_path, revision, archive_sha256, output):
     payload = {}
     tools = {}
     with ZipFile(archive_path) as archive:
+        names = archive.namelist()
+        if len(set(names)) != len(names):
+            raise ValueError("Cowgol supplier ZIP contains duplicate entries")
         # GitHub Actions publishes the same package files at the archive root.
-        prefix = "" if "manifest.json" in archive.namelist() else PREFIX
+        prefix = "" if "manifest.json" in names else PREFIX
         manifest = json.loads(archive.read(prefix + "manifest.json"))
         if (manifest["sourceRepository"] != "https://github.com/CrispStrobe/cowgol"
                 or manifest["sourceCommit"] != revision or manifest["sourceDirty"] is not False
@@ -47,6 +50,8 @@ def stage(archive_path, revision, archive_sha256, output):
                 or set(manifest["targets"]) != {"cpmz80", "cpm8080"}):
             raise ValueError("Cowgol supplier package identity or targets differ")
         entries = {item["path"]: item for item in manifest["files"]}
+        if len(entries) != len(manifest["files"]):
+            raise ValueError("Cowgol supplier manifest contains duplicate file records")
 
         def read(name):
             item = entries[name]

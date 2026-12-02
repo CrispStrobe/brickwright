@@ -58,10 +58,13 @@ program fits the board.
 `compileSource(source, {target: 'native', debug: true})` adds the version-1
 source debug protocol to C99 output. Use the public
 `@crispstrobe/crispbasic/compiled-native/debug` session host to run the compiled
-executable with physical-line breakpoints, step/next/step-out and read-only
-scalar snapshots. The protocol preserves full integer precision by returning
+executable with physical or BASIC-line breakpoints, step/next/step-out and
+read-only scalar snapshots. The protocol preserves full integer precision by returning
 numeric snapshot values as decimal strings. The option must be a boolean;
 omitted or false `debug` preserves ordinary generated C.
+Physical lines remain the default; `session.setBreakpoints([200],
+{lineKind: 'basic'})` selects a BASIC source number. The CLI equivalent is
+`crispbasic debug program.bas --line-kind basic --break 200`.
 
 The initial host requires POSIX descriptors. Compact/C89, cross-target and
 combined native graphics/debug configurations are explicitly refused.
@@ -662,6 +665,23 @@ C99 programs support `ON ERROR`, `ON ERROR LOCAL`, `ON ERROR OFF`,
 The handler receives the BASIC error number, source record and diagnostic.
 Compact C89 targets refuse error trapping explicitly.
 
+`ERL` follows the record being evaluated, including continuation lookahead.
+A failure before a continuation retains its earlier BASIC number; an operation
+whose operand parsing has crossed the join reports the later record. Errors
+inside a called function retain the callee's record, while conversion after a
+successful return uses the closing caller record. A numeric `READ` failure
+while evaluating a DATA item reports that DATA record. Successful reads restore
+the READ cursor before the next operation. Physical diagnostics and BASIC
+error-line values use the same source position; debugger statement stops retain
+their existing locations.
+
+Some error identities remain known compatibility gaps: negative `SQR` arguments,
+negative array bounds, excess array initializers, invalid `DIM` query axes and
+builtin-like numeric DATA text can report a different `ERR` or `REPORT$` from
+BBCSDL. Source-position comparisons for those cases qualify `ERL` only. Exact
+counterexamples and the remaining work are tracked in
+[PLAN Priority 14](PLAN.md#priority-14-deferred-ack-c89-profile--next-wave-corpus-compatibility).
+
 Error transfer discards saved LOCAL and parameter bindings beyond the selected
 handler checkpoint; it retains their current values. It does not perform the
 binding restoration of an ordinary procedure or function return. A global
@@ -956,8 +976,10 @@ numbers or operators across a join. Both C99 and compact C89 emission support
 this syntax within their existing language profiles. Runtime error positions
 also follow expression evaluation: a failing variable or built-in keeps its
 original line, while an arithmetic operation whose lookahead has crossed a join
-uses the continuation line. Function calls restore the caller's physical line
-after their arguments.
+uses the continuation line. In trapping C99 programs, `ERL` follows the same
+cursor using the authored BASIC number (or the prepared number for unnumbered
+source). Function calls restore the closing caller record after a successful
+return; failures inside the call retain the callee record.
 
 Continuation support remains deliberately bounded. Control statements and
 definitions (`IF`/`ELSE`, loops, `CASE`, `DEF`, and related forms), `INPUT`,

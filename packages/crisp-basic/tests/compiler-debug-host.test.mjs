@@ -58,6 +58,36 @@ test('debug host handles fragmented events and rejects concurrent control reques
     assert.equal(done.signal, 'SIGKILL');
 });
 
+test('debug host validates breakpoint coordinates and preserves canonical physical wire bytes', posix, async t => {
+    const session = fake(t, `const fs=require('node:fs');fs.writeSync(3,${JSON.stringify(entry)});
+        let pending='';fs.createReadStream(null,{fd:4}).on('data',chunk=>{
+            pending+=chunk.toString();let end;
+            while((end=pending.indexOf('\\n'))>=0){
+                const line=pending.slice(0,end+1);pending=pending.slice(end+1);
+                fs.writeSync(1,line);
+                if(JSON.parse(line).cmd==='continue')process.exit(0);
+            }
+        });`);
+    await session.waitForStop();
+    for (const options of [null, [], 'basic', {lineKind: 'BASIC'}, {lineKind: null}, {kind: 'basic'}])
+        assert.throws(() => session.setBreakpoints([], options), TypeError);
+    assert.throws(() => session.setBreakpoints([65280], {lineKind: 'basic'}), TypeError);
+    assert.throws(() => session.setBreakpoints([0], {lineKind: 'basic'}), TypeError);
+    session.setBreakpoints([5, 2, 5]);
+    session.setBreakpoints([30, 65279], {lineKind: 'basic'});
+    session.setBreakpoints([], {lineKind: 'basic'});
+    session.setBreakpoints([0x7fffffff], {lineKind: 'physical'});
+    session.continue();
+    const done = await session.waitForExit();
+    assert.equal(done.exitCode, 0);
+    assert.equal(done.stdout.toString(),
+        '{"cmd":"setBreakpoints","lines":[5,2]}\n'+
+        '{"cmd":"setBasicBreakpoints","lines":[30,65279]}\n'+
+        '{"cmd":"setBasicBreakpoints","lines":[]}\n'+
+        '{"cmd":"setBreakpoints","lines":[2147483647]}\n'+
+        '{"cmd":"continue"}\n');
+});
+
 test('debug host timeout kills inherited-pipe descendants and reaps completion', {...posix, timeout: 5000}, async t => {
     const session = fake(t, `const {spawn}=require('node:child_process');
         spawn(process.execPath,['-e','setInterval(()=>{},1000)'],{stdio:['ignore',1,2,3,4]}).unref();

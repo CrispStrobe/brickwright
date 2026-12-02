@@ -122,6 +122,32 @@ test('the input queue hands a paste to the UART one FIFO at a time, only once it
     assert.deepEqual(sent.slice(-2), [0x41, 0x42]);
 });
 
+test('a refused UART byte stays ahead of later input until the guest accepts it', () => {
+    let room = 1;
+    const sent = [];
+    const input = createReadyGatedInput({
+        isReady: () => true,
+        canAccept: () => true,
+        send: byte => {
+            if (room === 0) return false;
+            room--;
+            sent.push(byte);
+            return true;
+        }
+    });
+    assert.equal(input.write([0x41, 0x42]), true);
+    assert.deepEqual(sent, [0x41]);
+    assert.equal(input.pending(), 1);
+    assert.equal(input.flush(), 0);
+    assert.equal(input.push(0x43), true);
+    assert.equal(input.pending(), 2);
+
+    room = 2;
+    assert.equal(input.flush(), 2);
+    assert.deepEqual(sent, [0x41, 0x42, 0x43]);
+    assert.equal(input.pending(), 0);
+});
+
 test('an escape sequence typed into an empty FIFO goes over in one piece', () => {
     let fifo = 0;
     const sent = [];
@@ -152,4 +178,20 @@ test('output is batched per frame, and a late subscriber gets the replay', () =>
     const late = [];
     out.subscribe(b => late.push(Buffer.from(b).toString('latin1')));
     assert.deepEqual(late, ['cdefghij'], 'bounded replay of whole recent chunks');
+});
+
+test('one burst can exceed the replay limit without truncating live terminal output', () => {
+    for (const [limit, expected] of [[4, 'efgh'], [0, '']]) {
+        const out = createTerminalOutput({replayLimit: limit});
+        const live = [];
+        out.subscribe(bytes => live.push(Buffer.from(bytes).toString()));
+        for (const byte of Buffer.from('abcdefgh')) out.push(byte);
+        assert.equal(out.deliver(), 8);
+        assert.deepEqual(live, ['abcdefgh']);
+        assert.equal(Buffer.from(out.replayed()).toString(), expected);
+
+        const reopened = [];
+        out.subscribe(bytes => reopened.push(Buffer.from(bytes).toString()));
+        assert.deepEqual(reopened, limit ? [expected] : []);
+    }
 });
