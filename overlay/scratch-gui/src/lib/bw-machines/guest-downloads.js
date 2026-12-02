@@ -6,6 +6,8 @@ const guestDownloads = {
     'sopwith-dos': ['freedos14', 'sopwith'],
     'berkeley-logo-dos': ['freedos14'],
     'alice-pascal': ['freedos14'],
+    'amb-reader': ['freedos720', 'amb'],
+    'tinyasm-dos': ['freedos720', 'tinyasm'],
     opengem: ['freedos14'],
     'sqlite-dos': ['freedos14', 'sqlite', 'cwsdpmi', 'djgpp205'],
     'dojs-dos': ['freedos14', 'dojs', 'djgpp205'],
