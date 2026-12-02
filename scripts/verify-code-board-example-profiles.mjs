@@ -49,6 +49,7 @@ try {
     }
 
     const {page, machine} = await open('z80', '🔧 C');
+    await page.getByTestId('bw-c-profile').selectOption('bw-ack-run');
     await page.getByTestId('bw-code-examples-trigger').click();
     const quick = page.getByTestId('bw-code-examples-picker');
     const example = quick.getByRole('button', {name: 'A first message', exact: true});
