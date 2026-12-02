@@ -4,7 +4,7 @@
 export const COWGOL_WASM_PINS = Object.freeze({
   "bundled": {
     "payload": "bundled",
-    "cowgolCommit": "91be4e4a028616d179f7ac47b755d733f5763c03",
+    "cowgolCommit": "303f8ea80d27953764f274d5ff1ae907d2779431",
     "serviceCommit": "b6eb7a33298c79c550a5ac50fefcd632e0bf7144",
     "compiler": "Emscripten 3.1.64",
     "stageApi": "callMain",

@@ -75,6 +75,14 @@ With the same inventory settings, this batch leaves 44 executable pairs
 and 108 routes without a candidate source. The inventory includes physical
 and externally supplied routes beyond the live simulator probes.
 
+The offline Cowgol CP/M pack is pinned to fork revision
+`303f8ea80d27953764f274d5ff1ae907d2779431`. Its 37 payload files matched the
+previous pack byte for byte. The source change adds native Amiga CP/M image
+production. That output still needs a Brickwright machine and execution
+check before it can appear as a runnable profile.
+[Supplier CP/M qualification](https://github.com/CrispStrobe/cowgol/actions/runs/46917694310) ·
+[Amiga CP/M image producer](https://github.com/CrispStrobe/cowgol/pull/48)
+
 ### Cowgol source-to-Wasm
 
 Cowgol source can now run or download as a WASI console command or a

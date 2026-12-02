@@ -3,10 +3,10 @@
   "format": "brickwright-cowgol-wasm",
   "payload": "bundled",
   "stageApi": "callMain",
-  "cowgolCommit": "91be4e4a028616d179f7ac47b755d733f5763c03",
+  "cowgolCommit": "303f8ea80d27953764f274d5ff1ae907d2779431",
   "serviceCommit": "b6eb7a33298c79c550a5ac50fefcd632e0bf7144",
   "compiler": "Emscripten 3.1.64",
-  "upstreamArchiveSha256": "2b8c73abd2e352cbcc2ea2cc984c87cb144b36d6f2f60c166fb537486ab73405",
+  "upstreamArchiveSha256": "c2bb68516b91a89160778bd8f1f36ea6f505980ba922e1f9ed096b7a2da23e5a",
   "tools": {
     "cowasm-8080": {
       "module": "cowasm-8080.mjs",
