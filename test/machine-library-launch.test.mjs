@@ -623,6 +623,49 @@ test('DeSmet C only opens compatible local 1.44 MiB work floppies', async t => {
     await assert.rejects(loadLibraryFloppy(item, new Blob([new Uint8Array(1440 * 1024)])), /boot sector differs/);
 });
 
+test('a Machines BASIC listing survives the first lazy Code mount with an older autosave', () => {
+    const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
+        import.meta.url), 'utf8');
+    const setup = codeEditorMethod(source, 'componentDidMount () {')
+        .split('        // If a device is already set')[0];
+    const handoff = codeEditorMethod(source, 'openLibraryCode = event => {');
+    const Editor = new Function('window', 'registerEditorMenuActions', 'isDosSourceLanguage', 'LANG_LABEL',
+        `return class {${setup}}
+${handoff};}`)(
+        {addEventListener () {}}, () => () => {}, () => false, {});
+    for (const withHandoff of [true, false]) {
+        const profile = {id: 'mikeos-basic', standalone: true};
+        const program = {language: 'basic', machine: 'i80386', basicProfile: profile, text: 'PRINT 54\nEND\n'};
+        const saved = {lang: 'basic', code: 'PRINT 42\nEND\n'};
+        const pending = [];
+        const editor = Object.assign(new Editor(), {
+            props: {vm: {runtime: {on () {}, ...(withHandoff && {bwLibraryCode: program})}}},
+            state: {revealed: false, buffers: {basic: '', pseudocode: ''}},
+            L: {restored: label => label},
+            setState: update => pending.push(update),
+            readAutosave: () => saved,
+            codeDocumentState: doc => ({lang: doc.lang, buffers: {basic: doc.code}}),
+            restoreStandaloneBasic: () => ({}),
+            _publishControlsFor () {},
+            onLibraryMachineSelected () {},
+            cancelLibraryBuild () {},
+            cancelLibraryProgramRun () {},
+            bindCodeStopRuntime () {},
+            syncCodeRunRoute () {},
+            updateCompactChrome () {},
+            updateMicrotronicPart () {},
+            invalidateArcadeReport () {}
+        });
+        editor.componentDidMount();
+        for (const update of pending) {
+            Object.assign(editor.state, typeof update === 'function' ? update(editor.state) : update);
+        }
+        assert.equal(editor.props.vm.runtime.bwLibraryCode, undefined);
+        assert.equal(editor.state.lang, 'basic');
+        assert.equal(editor.state.buffers[withHandoff ? profile.id : 'basic'], withHandoff ? program.text : saved.code);
+    }
+});
+
 test('opening DeSmet C from Arduboy retargets the document and keeps Run on the mounted guest', async () => {
     const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
         import.meta.url), 'utf8');

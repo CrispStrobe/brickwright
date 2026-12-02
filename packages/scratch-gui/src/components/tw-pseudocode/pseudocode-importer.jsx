@@ -1791,7 +1791,8 @@ class PseudocodeImporter extends React.Component {
         window.addEventListener('bw-code-machine-selected', this.onLibraryMachineSelected);
         window.addEventListener('bw-run-active-code', this.runActiveCode);
         this.onLibraryMachineSelected({detail: this.props.vm?.runtime?.bwLibraryMachineSelection});
-        this.openLibraryCode({detail: this.props.vm?.runtime?.bwLibraryCode});
+        const parkedLibraryCode = this.props.vm?.runtime?.bwLibraryCode;
+        this.openLibraryCode({detail: parkedLibraryCode});
         window.addEventListener('bw-read-blocks-into-code', this.fromBlocks);
         this._unregisterCodeMenu = registerEditorMenuActions('code', () => this.codeMenuActions());
         window.addEventListener('bw-microbit-run-request', this._onMicrobitRunRequest);
@@ -1836,9 +1837,9 @@ class PseudocodeImporter extends React.Component {
             consumedParkedSource = this._onProjectChanged();
         }
         // Bring back whatever was in the editor when the tab was last closed.
-        // Only when EVERY buffer is empty: an example loaded through the
-        // Circuit tab (above) or a restored project must win over the autosave.
-        if (!consumedParkedSource && !Object.values(this.state.buffers).some(b => b && b.trim())) {
+        // A source handed off from Machines or Circuit can still be queued
+        // when this mount reads the buffers. Restore autosave only without a handoff.
+        if (!consumedParkedSource && !Object.values(this.state.buffers).some(b => b && b.trim()) && !parkedLibraryCode) {
             const saved = this.readAutosave();
             if (saved) {
                 this._publishControlsFor(saved.code);
