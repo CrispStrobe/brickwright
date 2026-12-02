@@ -2089,7 +2089,8 @@ class PseudocodeImporter extends React.Component {
         if (hardware && (before.vm !== vm || lang !== 'basic' || before.machine !== machine ||
             this.selectedBasicProfile()?.id !== hardware.profile.id)) this.closePicoBasicHardware();
         if (this._picoSimRequest || this._picoSimStop) this.stopPicoSim();
-        const cProfileChanged = lang === 'c' && (profile !== before.profile || cToolchain !== before.cToolchain);
+        const cProfileChanged = before.lang === 'c' && lang === 'c' &&
+            (profile !== before.profile || cToolchain !== before.cToolchain);
         this.setState(state => {
             const patch = {};
             if (state.output != null || state.basicRawOutput) Object.assign(patch, {output: null, basicRawOutput: ''});
@@ -4743,7 +4744,7 @@ ${pseudo}`;
         let document = this.codeDocumentSnapshot();
         if (document.projections[to]?.options?.inAppDraft) {
             this.setState({...this.codeDocumentState(selectCodeDocumentLanguage(document, to,
-                {runtime: this.codeRuntimeFor(to, null)})), output: null, status: '', emptyTabOffer: null});
+                {runtime: this.codeRuntimeFor(to, document.target)})), output: null, status: '', emptyTabOffer: null});
             return;
         }
         if (!this.selectedPicoBasicMachine() && document.lang === 'pseudocode' && to !== document.lang &&

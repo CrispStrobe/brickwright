@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "implementationCommit": "46771532ea5fd2d43520065c2717de0e9e3a78d2",
+  "implementationTree": "4e9dbbe7892ce746755cc7412cf857c3e0b58dfa",
+  "command": "CRISPBASIC_REQUIRE_NATIVE_SDL=1 node --test --test-reporter=spec tests/compiler-native-graphics-host.test.mjs tests/compiler-native-graphics-options.test.mjs tests/native-sdl-graphics.test.mjs tests/compiled-native-sdl.test.mjs",
+  "results": {
+    "tests": 58,
+    "passed": 57,
+    "skipped": 1,
+    "failures": 0,
+    "skippedReason": "Windows-only pipe transport boundary on Linux"
+  },
+  "regressionBeforeFix": {
+    "tests": 2,
+    "failures": 2,
+    "reason": "Missing expected rejection for repeated WIDTH bytes and zero-argument header totals"
+  },
+  "runtime": {
+    "source": "GitHub Actions artifact 15553085511 from run 46761085238",
+    "archiveSha256": "8d102db166925aa4514e7fc0c726e0e4f0bacfb35ab1219716ee0783b2528f41",
+    "runtimeJsonSha256": "ab75e0cfe5b2c1e785bcef1f0b749b3e843e637c744b2c8f2c70654e3140e1cb",
+    "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+    "freshRuntimeBuild": false
+  },
+  "sourceInputs": {
+    "src/compiled-native-graphics-host.mjs": "b7ef4581c1e36d74d42b39f18d3f7c7a3f2bfb2fa5f1150745f9de1a00134c66",
+    "tests/compiler-native-graphics-host.test.mjs": "ced5868576ca6548be3eb76382a9291f8fd46068498424798844338645b4c789",
+    "tests/compiler-native-graphics-options.test.mjs": "ab4b00f6401d5f0979b76719355d928071a9b4d2b8cf737edba4c1c43a5af941",
+    "tests/native-sdl-graphics.test.mjs": "e6c77d0b7d710403281c85e785b8f4d8e41931ab23f29e8a165a24d1647072de",
+    "tests/compiled-native-sdl.test.mjs": "860b6ba1b8064559d641dbab79df433588137e5ec71bf1bd8e6a740fb9c4c502",
+    "src/native-sdl-graphics.mjs": "1a9753360439495c9af5b57df02c906fdc673bac51d2aba0075c5669433ff34e",
+    "src/run-compiled-native-sdl.mjs": "7b0f9fea000727db381e68707d56d18bfcb5c6b77cde4cf90aea7dfb7c8d43bf",
+    "GRAPHICS.md": "81a52ba9b4cc57f6750f848b07039a484bde1a711c0a2ec37d19cc73b1653c94",
+    "docs/compiled-graphics-abi.md": "bd6c1d947f508a501d7a591c296c811b26e027a3e5a7a931f10ad39674887745"
+  },
+  "scope": {
+    "linuxX64NativeTransport": true,
+    "realNativeSDL": true,
+    "all16TransportOperations": true,
+    "asanUbsan": true,
+    "leakSanitizer": false,
+    "nativeMacOSExecution": false,
+    "nativeARM64Execution": false,
+    "windowsNativeTransport": false,
+    "physicalDevices": false
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "scope": "negative receipt-accounting probe with actual Firefox contexts",
+  "expectedProcessExit": 1,
+  "browserVersion": "153.0",
+  "passedReceipt": false,
+  "sourceInputsUnchanged": true,
+  "probe": "import {firefox as engine} from '/opt/codex/runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';\nexport const firefox = {async launch(options) {\n    const browser = await engine.launch(options);\n    const create = browser.newContext.bind(browser);\n    browser.newContext = async options => {\n        const context = await create(options), close = context.close.bind(context);\n        context.close = async () => { await close(); throw Error('deliberate context cleanup rejection'); };\n        return context;\n    };\n    return browser;\n}};\n",
+  "probeSha256": "e6c39ab0570ec5435ce3f6820f09c5c21543d5637274c5616d50be2877a63df7",
+  "receiptSha256": "32fa39bcbc702bc4ab950dd4a5a5d9b79a05e7b32b592b7cec4bc341f272ace2",
+  "tests": [
+    {
+      "name": "fixed graphics operations preserve signed values and output order on pages and workers",
+      "status": "failed",
+      "cleanupError": "Error: deliberate context cleanup rejection"
+    },
+    {
+      "name": "WIDTH snapshots empty binary and maximum-size strings across repeated real requests",
+      "status": "failed",
+      "cleanupError": "Error: deliberate context cleanup rejection"
+    },
+    {
+      "name": "invalid guest ranges and request budgets refuse browser effects and preserve prior bytes",
+      "status": "failed",
+      "cleanupError": "Error: deliberate context cleanup rejection"
+    },
+    {
+      "name": "worker cancellation ignores late providers and permits fresh graphics sessions",
+      "status": "failed",
+      "cleanupError": "Error: deliberate context cleanup rejection"
+    },
+    {
+      "name": "provider failures and deadlines release real browser workers",
+      "status": "failed",
+      "cleanupError": "Error: deliberate context cleanup rejection"
+    },
+    {
+      "name": "ordinary pages execute direct providers and diagnose unavailable worker isolation",
+      "status": "failed",
+      "cleanupError": "Error: deliberate context cleanup rejection"
+    }
+  ]
+}

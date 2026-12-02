@@ -41,8 +41,14 @@ function fixedHost(answers, expected) {
     return {
         requests,
         request(operation, args) {
-            requests.push([operation, args.slice()]);
+            requests.push([operation, Array.from(args)]);
             assert.deepEqual(requests.at(-1), expected[requests.length - 1]);
+            // Providers own a byte snapshot, never the application's string.
+            // Mutating it must not affect a later request or printed value.
+            if (operation === 16) {
+                assert.ok(args instanceof Uint8Array);
+                args.fill(33);
+            }
             return answers[requests.length - 1].slice();
         }
     };
@@ -63,7 +69,9 @@ function independentRun(built, answers, expected, rejectRequest = false) {
                 // observes C stdio flushes independently of our own host.
                 prefixes.push(Uint8Array.from(readFileSync(stdoutPath)));
                 const view = new DataView(instance.exports.memory.buffer);
-                const args = Array.from({length: argCount}, (_, index) => view.getInt32(argsPointer + 4 * index, true));
+                const args = operation === 16
+                    ? new Uint8Array(instance.exports.memory.buffer, argsPointer, argCount).slice()
+                    : Array.from({length: argCount}, (_, index) => view.getInt32(argsPointer + 4 * index, true));
                 const results = host.request(operation, args);
                 assert.equal(resultCount, results.length);
                 results.forEach((value, index) => view.setInt32(resultsPointer + 4 * index, value, true));
@@ -137,6 +145,88 @@ const surfaceRequests = [
 const surfaceAnswers = [[5], [192], [65], [-1], [-1], [255], [128], [0], ...Array.from({length: 9}, () => [])];
 
 for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
+    test(`${target}: generated cursor and screen queries preserve signed results and packed character bytes`, options, async t => {
+        const source = `PRINT "before";
+PRINT ;POS=-2147483648;":";VPOS=2147483647
+PRINT ;GET(FNarg(-2),FNarg(3))
+PRINT "[";GET$(1,2);"]";"[";GET$(3,4);"]"
+PRINT "[";GET$(5,6);"]";"[";GET$(7,8);"]";"[";GET$(9,10);"]"
+PRINT "[";GET$;"]"
+END
+DEF FNarg(n%)
+PRINT ;n%;"!";
+=n%
+`;
+        const expected = [[13, []], [14, []], [15, [-2, 3]], [15, [1, 2]], [15, [3, 4]],
+            [15, [5, 6]], [15, [7, 8]], [15, [9, 10]], [4, []]];
+        const answers = [[-2147483648], [2147483647], [-1], [65], [0xac82e2], [0], [-1], [0x420041], [0]];
+        const built = await compile(t, source, target);
+        const oracle = independentRun(built, answers, expected);
+        assert.equal(oracle.exitCode, 0);
+        assert.deepEqual(oracle.stdout, latin1('before-1:-1\r\n-2!3!-1\r\n[A][\xe2\x82\xac]\r\n[][][A]\r\n[\0]\r\n'));
+        assert.deepEqual(oracle.stderr, new Uint8Array());
+        assert.deepEqual(oracle.prefixes[0], latin1('before'));
+        assert.deepEqual(oracle.prefixes[2], latin1('before-1:-1\r\n-2!3!'));
+        await compareHosts(built, answers, expected, oracle);
+    });
+
+    test(`${target}: generated WIDTH preserves empty and binary strings across provider mutation`, options, async t => {
+        const source = `a$="A"+CHR$0+CHR$128+CHR$255
+PRINT "before";
+PRINT ;WIDTH(FNtext$);":";WIDTH(a$)=-2147483648;":";WIDTH("")
+PRINT a$
+PRINT ;WIDTH
+END
+DEF FNtext$
+PRINT "text!";
+=a$
+`;
+        const expected = [[16, [65, 0, 128, 255]], [16, [65, 0, 128, 255]], [16, []]];
+        const answers = [[32], [-2147483648], [0]];
+        const built = await compile(t, source, target);
+        const oracle = independentRun(built, answers, expected);
+        assert.equal(oracle.exitCode, 0);
+        assert.deepEqual(oracle.stdout, latin1('beforetext!32:-1:0\r\nA\0\x80\xff\r\n0\r\n'));
+        assert.deepEqual(oracle.stderr, new Uint8Array());
+        assert.deepEqual(oracle.prefixes[0], latin1('beforetext!'));
+        await compareHosts(built, answers, expected, oracle);
+    });
+
+    test(`${target}: generated WIDTH admits all 65536 payload bytes and rejects excess before the provider`, options, async t => {
+        const built = await compile(t, `PRINT ;WIDTH(STRING$(65536,CHR$255))
+PRINT "limit";
+PRINT ;WIDTH(STRING$(65537,"x"))
+END
+`, target);
+        const expected = [[16, Array(65536).fill(255)]], answers = [[524288]];
+        const oracle = independentRun(built, answers, expected);
+        assert.equal(oracle.exitCode, 1);
+        assert.deepEqual(oracle.stdout, latin1('524288\r\nlimit'));
+        assert.deepEqual(oracle.stderr, latin1('BASIC line 3: WIDTH string exceeds 65536-byte graphics host limit\n'));
+        await compareHosts(built, answers, expected, oracle);
+    });
+
+    test(`${target}: generated text-query type failures stop argument evaluation and host effects`, options, async t => {
+        for (const [expression, diagnostic] of [
+            ['GET("bad",FNside)', 'number required'],
+            ['GET$("bad",FNside)', 'number required'],
+            ['WIDTH(42)', 'type mismatch: string required']
+        ]) {
+            const built = await compile(t, `PRINT "before";
+PRINT ;${expression}
+END
+DEF FNside
+PRINT "unexpected";
+=1
+`, target);
+            const oracle = independentRun(built, [], []);
+            assert.equal(oracle.exitCode, 1);
+            assert.deepEqual(oracle.stdout, latin1('before'));
+            assert.deepEqual(oracle.stderr, latin1(`BASIC line 2: ${diagnostic}\n`));
+            await compareHosts(built, [], [], oracle);
+        }
+    });
+
     test(`${target}: real graphics, keyboard, timing and sound requests preserve bytes and ordering`, options, async t => {
         const built = await compile(t, surfaceSource, target);
         assert.deepEqual(built.receipt.abi.imports.filter(item => item.module === 'crispbasic_graphics'),

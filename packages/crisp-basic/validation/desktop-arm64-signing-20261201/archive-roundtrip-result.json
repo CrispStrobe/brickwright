@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "baseCommit": "2729aa223b93573189dcfa38771cd47a29907553",
+  "change": "Verify exported macOS application ZIP signatures, payload bytes and stapled ticket after extraction, before delivering output",
+  "sourceInputs": {
+    ".github/scripts/verify-desktop-sdl.mjs": "5318c6c55da214452ff706b49edd8b6a6199ffe95298f95a7c0352b71ababb9f",
+    ".github/workflows/sdl-macos-distribution.yml": "c8ec3093b00c8c1ef5d881500b08ec10bac972dac797959fa22239e935641b02",
+    "PLATFORM-SUPPORT.md": "e1b6ae32fa6ef33b81c735f94bffdd001097715a48c298e6c4c2513c083cc6bd",
+    "src/bundle-sdl.mjs": "9c546edce04cd17a45cdbdb211675c6671d619c557440f76a7e284f456951cfb",
+    "src/sdl-app-zip.mjs": "a233ed953d2088fc011e5accc6645eebe863ca927f79ff777a91170eb09ccf43",
+    "tests/sdl-desktop.test.mjs": "07c7fd430d1758c124b8931f7a2e8c7d3f58c6d5092e359873678bce29f7ddda"
+  },
+  "checks": [
+    {
+      "command": "node --test tests/sdl-desktop.test.mjs tests/bundle.test.mjs tests/vdu-replay.test.mjs .github/tests/sdl-macos-distribution.test.mjs .github/tests/release-workflow.test.mjs",
+      "counts": {
+        "tests": 49,
+        "pass": 49,
+        "fail": 0,
+        "skipped": 0
+      },
+      "logSha256": "a196c349c33b557b5d2830d98d1d27562941f37056e1a2bc8df312c09f42ff16",
+      "log": "desktop-archive-focused-ccd988.log"
+    },
+    {
+      "command": "npm test",
+      "counts": {
+        "tests": 367,
+        "pass": 367,
+        "fail": 0,
+        "skipped": 0
+      },
+      "logSha256": "f90d21b3754ca49e8bb76fb59efc96f659c21de5c08160e693997b725a1670c5",
+      "log": "desktop-archive-source-ccd988.log"
+    }
+  ],
+  "limits": [
+    "Executed on Linux x86-64; no macOS codesign, ditto or stapler execution is claimed.",
+    "Real ad-hoc archive verification runs in the native macOS CI gates; Developer ID and notarization require the separately configured manual workflow.",
+    "No credentials or Apple submission used; queued exact-head hosted gates still required."
+  ]
+}

@@ -17,6 +17,14 @@ Unix executable permissions.
 The latest completed qualification and its exact commit are recorded in
 [VALIDATION.md](VALIDATION.md).
 
+Compiler parity runs ordinary generated guest ELFs, including the complete
+byte-stream file-I/O fixture and its exact console/file-byte anchors. The same
+file-I/O fixture runs with ASan/UBSan in `npm run test:compiler` on the native
+Linux x64 and ARM64 jobs. Sanitizer execution is a host memory-safety check;
+it is kept separate from QEMU user-mode CPU behavior checks, whose virtual
+address-space handling need not support a guest sanitizer runtime. Neither
+route silently skips the fixture or turns a failing sanitizer into a pass.
+
 [Run 46129143522](https://github.com/CrispStrobe/brickwright/actions/runs/46129143522)
 passed both CPU jobs at `00d05d0377b1000b498e451439a12097a4078ec2`:
 122 source/contract checks and 53 runtime/CLI/corpus checks per CPU, with

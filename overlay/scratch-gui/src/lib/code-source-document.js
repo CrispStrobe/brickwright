@@ -163,11 +163,15 @@ export const editCodeDocument = (document, {lang, code, target, runtime, executi
     const revision = document.revision + 1;
     if (document.projections[lang]?.options.inAppDraft) {
         // An independent editor shares persistence and revision ownership, not
-        // the primary language's source. Rebase unchanged views because editing
-        // this draft does not change the source from which they were generated.
-        return validateCodeDocumentShape({...document, revision, selectedLang: lang,
-            runtime: runtime !== undefined ? runtime : defaultRuntime(lang),
-            projections: Object.fromEntries(Object.entries(document.projections).map(([id, projection]) =>
+        // the primary language's source. Its explicit target still owns the
+        // shared document route; only generated views expire on a target change.
+        const nextTarget = target === undefined ? document.target : normalizeTarget(target);
+        return validateCodeDocumentShape({...document, revision, selectedLang: lang, target: nextTarget,
+            runtime: runtime !== undefined ? runtime :
+                (lang === document.selectedLang ? document.runtime : defaultRuntime(lang)),
+            projections: Object.fromEntries(Object.entries(document.projections)
+                .filter(([, projection]) => nextTarget === document.target || projection.options.inAppDraft)
+                .map(([id, projection]) =>
                 [id, {...projection, sourceRevision: revision, ...(id === lang ?
                     {code, execution: inheritedExecution || execution || null} : {})}]))});
     }

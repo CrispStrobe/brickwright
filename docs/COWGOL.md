@@ -25,10 +25,14 @@ validated artifact only after successful compilation.
 
 ## Refresh the bundled CP/M compiler
 
-The [Cowgol supplier receipt](https://github.com/CrispStrobe/cowgol/blob/d371255e/reports/a03-z80-adoption-20261201/receipts.json)
-records the ZIP checksum and producing source revision. Verify those values
-when preparing the package. The staging script copies the compiler, the
-owned assemblers, the matching runtime and their notices.
+The current compiler comes from Cowgol revision
+`91be4e4a028616d179f7ac47b755d733f5763c03`. Download the
+`cowgol-cpm-wasm-tools` artifact from GitHub Actions. Its ZIP SHA-256 is
+`2b8c73abd2e352cbcc2ea2cc984c87cb144b36d6f2f60c166fb537486ab73405`.
+[Supplier qualification run](https://github.com/CrispStrobe/cowgol/actions/runs/46781843193)
+
+The staging script accepts the original Actions ZIP and the supplier's wrapped
+ZIP layout. It copies the verified compiler, assemblers, runtime, and notices.
 
 ```sh
 python3 scripts/stage-cowgol-cpm-upstream.py cowgol-cpm-wasm-tools.zip SOURCE_REVISION ARCHIVE_SHA256 /tmp/cowgol-cpm-stage

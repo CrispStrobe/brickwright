@@ -3,7 +3,7 @@
 // evaluator or tokenizer, or any third-party BASIC compiler implementation.
 import {prepareSource, SourceError} from '../source.mjs';
 import {compilerPlatform} from './platform.mjs';
-import runtime from './runtime.mjs';
+import runtime, {fileIORuntime} from './runtime.mjs';
 import {generateCompactC} from './compact.mjs';
 import {isCompactTarget} from './compact-platforms.mjs';
 
@@ -56,6 +56,7 @@ const functions = new Set([
 ]);
 const fileIOKeywords = new Set(['OPENIN', 'OPENOUT', 'OPENUP', 'BGET', 'BPUT', 'CLOSE', 'EOF', 'EXT', 'PTR']);
 const fileIODiagnostic = 'file I/O is outside the compiled subset; use the interpreter or bundle';
+const fileRecordDiagnostic = 'PRINT# and INPUT# record encoding and file-cache semantics are outside the qualified compiled subset; use the interpreter or bundle';
 const forbidden = new Map([
     ['EVAL', 'EVAL requires run-time parsing'],
     ['SYS', 'OS calls are not portable'],
@@ -362,7 +363,7 @@ function tokenize(prepared, {dataExpression = false} = {}) {
     const controls = new Set(['IF', 'THEN', 'ELSE', 'ENDIF', 'CASE', 'OF', 'WHEN',
         'OTHERWISE', 'ENDCASE', 'FOR', 'TO', 'STEP', 'NEXT', 'WHILE', 'ENDWHILE',
         'REPEAT', 'UNTIL', 'EXIT', 'DEF', 'ENDPROC', 'RETURN', 'END', 'QUIT',
-        'ERROR', 'LOCAL', 'DATA', 'READ', 'RESTORE', 'DIM', 'INPUT', 'ON', 'GOTO', 'GOSUB']);
+        'ERROR', 'LOCAL', 'DATA', 'READ', 'RESTORE', 'INPUT', 'ON', 'GOTO', 'GOSUB']);
     const flush = () => {
         const marker = group.find(t => t.kind === 'continuation');
         if (marker) {
@@ -370,14 +371,7 @@ function tokenize(prepared, {dataExpression = false} = {}) {
             if (exponent)
                 throw new CompileError('a decimal exponent must be complete before a continuation boundary',
                     exponent, prepared.filename, 'unsupported-continuation');
-            const control = group.find((t, index) => {
-                if (t.kind !== 'keyword' || !controls.has(t.value)) return false;
-                if (t.value !== 'DIM') return true;
-                // DIM at a statement boundary retains the declaration
-                // restriction; its array metadata expression uses nxt().
-                const previous = group.slice(0, index).findLast(t => t.kind !== 'continuation');
-                return !previous || (previous.kind === 'operator' && previous.value === ':');
-            });
+            const control = group.find(t => t.kind === 'keyword' && controls.has(t.value));
             if (control)
                 throw new CompileError(`${control.value} on a continued logical line is outside the compiled continuation subset`,
                     marker, prepared.filename, 'unsupported-continuation');
@@ -390,8 +384,8 @@ function tokenize(prepared, {dataExpression = false} = {}) {
                 if (before?.kind === 'keyword' && before.value === 'LET')
                     throw new CompileError('LET and its assignment target must begin on the same physical line',
                         t, prepared.filename, 'unsupported-continuation');
-                if (before?.kind === 'name' && after?.kind === 'operator' && after.value === '(')
-                    throw new CompileError('a name and its opening parenthesis must be on the same physical line',
+                if (before?.kind === 'name' && after?.kind === 'operator' && ['(', '{'].includes(after.value))
+                    throw new CompileError(`a name and its opening ${after.value === '(' ? 'parenthesis' : 'brace'} must be on the same physical line`,
                         t, prepared.filename, 'unsupported-continuation');
                 if ((before?.kind === 'operator' || (before?.kind === 'keyword' && ['AND', 'DIV', 'EOR', 'MOD', 'OR'].includes(before.value))) &&
                     after?.kind === 'operator' &&
@@ -417,9 +411,9 @@ const pinFns = {FNdigitalRead: [1, 'cb_pin_read'], FNmillis: [0, 'cb_millis']};
 // Possible types of a successfully returned value. Zero is the recursive
 // bottom (no result established), not a guess that an FN returns a number.
 function expressionTypes(node, functionTypes = null) {
-    if (node.kind === 'string' || node.kind === 'report-string') return STRING_RESULT;
-    if (['number', 'constant', 'err-code', 'err-line', 'graphics-width'].includes(node.kind)) return NUMBER_RESULT;
-    if (node.kind === 'array-query') return NUMBER_RESULT;
+    if (node.kind === 'string' || node.kind === 'report-string' || (node.kind === 'file-query' && node.op === 'GET$')) return STRING_RESULT;
+    if (['number', 'constant', 'err-code', 'err-line', 'graphics-width', 'file-open', 'file-query'].includes(node.kind)) return NUMBER_RESULT;
+    if (node.kind === 'array-query' || node.kind === 'struct-array-query') return NUMBER_RESULT;
     if (node.kind === 'array-reduce')
         return node.name === 'SUM' && node.variable.name.endsWith('$') ? STRING_RESULT : NUMBER_RESULT;
     if (['builtin', 'variable', 'struct-member', 'graphics-value'].includes(node.kind))
@@ -486,11 +480,12 @@ const relops = {
 };
 
 class Parser {
-    constructor(prepared, {dataExpression = false, functionTypes = null} = {}) {
+    constructor(prepared, {dataExpression = false, functionTypes = null, allowFileIO = false} = {}) {
         this.tokens = tokenize(prepared, {dataExpression});
         this.hasContinuations = this.tokens.some(t => t.continued);
         this.dataExpression = dataExpression;
         this.functionTypes = functionTypes;
+        this.allowFileIO = allowFileIO;
         this.prepared = prepared;
         this.i = 0;
         this.filename = prepared.filename;
@@ -506,6 +501,8 @@ class Parser {
         this.hasGosub = false;
         this.hasErrorTrapping = false;
         this.hasStructs = false;
+        this.maxStructArrayDimensions = 0;
+        this.hasFileIO = false;
         this.seenLines = new Set();
         this.graphicsToken = null;
         this.context = null;
@@ -579,11 +576,31 @@ class Parser {
         // its optional axis. They are not ordinary expression parentheses.
         if (this.take('(')) {
             const query = this.arrayDimension(t);
-            query.endLine = this.expect(')').line;
+            const end = this.expect(')');
+            query.endLine = end.line;
+            query.endBasicLine = end.basicLine;
             return query;
         }
-        if (this.token.kind === 'name' && this.tokens[this.i + 1]?.value === '{')
+        if (this.token.kind === 'name' && this.tokens[this.i + 1]?.value === '{') {
+            if (this.tokens[this.i + 2]?.value === '(' && this.tokens[this.i + 3]?.value === ')' &&
+                this.tokens[this.i + 4]?.value === '}') {
+                const nameTok = this.token;
+                const close = this.tokens[this.i + 4];
+                this.i += 5;
+                this.hasStructs = true;
+                let axis = null;
+                // As with ordinary arrays, only an immediately adjacent comma
+                // belongs to DIM; a separated comma remains a PRINT/list item.
+                if (this.is(',') && this.token.line === close.line && this.token.column === close.column + 1) {
+                    this.i++;
+                    axis = this.expression();
+                }
+                const end = this.tokens[this.i - 1];
+                return {kind: 'struct-array-query', name: nameTok.value, operand: nameTok, axis,
+                    endLine: end.line, endBasicLine: end.basicLine, close, t};
+            }
             this.error('DIM(struct{}) raw byte-size layout is unsupported', t, 'forbidden-feature');
+        }
         const variable = this.wholeArrayOperand();
         let axis = null;
         // The reference checks the raw character immediately following ().
@@ -645,6 +662,12 @@ class Parser {
         let baseIndices = null;
         if (this.take('{')) {
             if (this.take('(')) {
+                if (this.take(')')) {
+                    this.expect('}');
+                    if (!this.is('.'))
+                        return {kind: 'struct-array-ref', base: nameTok.value, t: nameTok};
+                    this.error('structure array subscript cannot be empty', nameTok, 'syntax');
+                }
                 baseIndices = this.list(')', () => this.expression());
                 if (!baseIndices.length) this.error('structure array subscript cannot be empty', nameTok, 'syntax');
             }
@@ -688,7 +711,7 @@ class Parser {
             const saved = this.i;
             this.i++;
             const node = this.parseStructAccess(t);
-            if (node.kind === 'struct-ref' && (this.is(',') || this.is(')'))) return node;
+            if ((node.kind === 'struct-ref' || node.kind === 'struct-array-ref') && (this.is(',') || this.is(')'))) return node;
             this.i = saved;
         }
         const argument = this.expression();
@@ -750,8 +773,19 @@ class Parser {
         const t = this.token;
         if (this.is('SPC') || this.is('TAB'))
             this.error('SPC and TAB are supported only as PRINT formatting items', t, 'unsupported-print-format');
-        if (t.kind === 'keyword' && fileIOKeywords.has(t.value))
+        if (t.kind === 'keyword' && fileIOKeywords.has(t.value) && !this.allowFileIO)
             this.error(fileIODiagnostic, t, 'unsupported-file-io');
+        if (this.allowFileIO && (this.take('OPENIN') || this.take('OPENOUT') || this.take('OPENUP'))) {
+            this.hasFileIO = true;
+            const mode = t.value === 'OPENIN' ? 0 : t.value === 'OPENOUT' ? 1 : 2;
+            const path = this.primary();
+            return {kind: 'file-open', mode, path, t};
+        }
+        if (this.allowFileIO && (this.take('BGET') || this.take('EOF') || this.take('EXT') || this.take('PTR'))) {
+            this.hasFileIO = true;
+            this.expect('#');
+            return {kind: 'file-query', op: t.value, ch: this.primary(), t};
+        }
         if (t.kind === 'keyword' && forbidden.has(t.value))
             this.error(forbidden.get(t.value), t, 'forbidden-feature');
         if (t.kind === 'operator' && ['!', '?', '$', '|', '[', ']', '@'].includes(t.value))
@@ -803,6 +837,10 @@ class Parser {
                 args: [x, y], endLine: end.line, t};
         }
         if (this.take('GET') || this.take('GET$')) {
+            if (this.allowFileIO && t.value === 'GET$' && this.take('#')) {
+                this.hasFileIO = true;
+                return {kind: 'file-query', op: 'GET$', ch: this.primary(), t};
+            }
             this.graphics(t);
             if (this.is('#'))
                 this.error('compiled GET and GET$ support keyboard and screen queries only; file forms are outside this interface', t,
@@ -851,6 +889,8 @@ class Parser {
                 const node = this.parseStructAccess(t);
                 if (node.kind === 'struct-ref')
                     this.error('structure raw memory addresses are unsupported', t, 'forbidden-feature');
+                if (node.kind === 'struct-array-ref')
+                    this.error('whole structure-array values require a parameter or DIM query', t, 'forbidden-feature');
                 return node;
             }
             const hasArgs = !!this.take('('),
@@ -937,7 +977,7 @@ class Parser {
         }
         return left;
     }
-    variable(allowTime = false, localArray = false, allowStruct = false) {
+    variable(allowTime = false, localArray = false, allowStruct = false, allowStructArray = false) {
         const t = this.token;
         if (allowTime && this.take('TIME')) return {kind: 'time', t};
         if (t.kind !== 'name' || /^(PROC|FN)/.test(t.value)) this.error('expected a static variable name', t);
@@ -946,6 +986,8 @@ class Parser {
             const node = this.parseStructAccess(t);
             if (node.kind === 'struct-ref' && !allowStruct)
                 this.error('structure reference is not valid here', t, 'syntax');
+            if (node.kind === 'struct-array-ref' && !allowStructArray)
+                this.error('whole structure-array reference is not valid here', t, 'syntax');
             return node;
         }
         let indices = null;
@@ -1006,11 +1048,16 @@ class Parser {
         const params = this.take('(') ? this.list(')', () => {
             const returnToken = this.take('RETURN');
             const start = this.i;
-            const parameter = this.variable(false, true, true);
+            const parameter = this.variable(false, true, true, true);
             if (parameter.kind === 'struct-ref') {
                 if (returnToken || parameter.baseIndices || parameter.path.length)
                     this.error('structure parameters must be plain name{}', parameter.t, 'syntax');
                 return {kind: 'variable', name: parameter.base, indices: null, struct: true, t: parameter.t};
+            }
+            if (parameter.kind === 'struct-array-ref') {
+                if (returnToken)
+                    this.error('structure array parameters must be plain name{()}', parameter.t, 'syntax');
+                return {kind: 'variable', name: parameter.base, indices: null, structArray: true, t: parameter.t};
             }
             if (parameter.kind === 'struct-member')
                 this.error('structure members cannot be formal parameters', parameter.t, 'syntax');
@@ -1031,7 +1078,7 @@ class Parser {
             }
             return parameter;
         }) : [];
-        if (new Set(params.map((p) => p.name + (p.array ? '()' : p.struct ? '{}' : ''))).size !== params.length)
+        if (new Set(params.map((p) => p.name + (p.array ? '()' : p.struct ? '{}' : p.structArray ? '{()}' : ''))).size !== params.length)
             this.error('duplicate parameter', name, 'syntax');
         // Executing DEF skips its physical record. Only a function whose
         // complete result is on that record is safe to pass through; a
@@ -1077,10 +1124,32 @@ class Parser {
         const t = this.token;
         if (this.is('SPC') || this.is('TAB'))
             this.error('SPC and TAB are supported only as PRINT formatting items', t, 'unsupported-print-format');
-        if (t.continued && !(t.kind === 'name' || (t.kind === 'keyword' && ['PRINT', 'LET', 'TIME'].includes(t.value))))
-            this.error('continued statements are limited to assignments, PRINT and PROC calls', t, 'unsupported-continuation');
-        if (t.kind === 'keyword' && fileIOKeywords.has(t.value))
+        if (t.continued && !(t.kind === 'name' || (t.kind === 'keyword' && ['PRINT', 'LET', 'TIME', 'DIM'].includes(t.value))))
+            this.error('continued statements are limited to assignments, PRINT, DIM and PROC calls', t, 'unsupported-continuation');
+        if (t.kind === 'keyword' && fileIOKeywords.has(t.value) && !this.allowFileIO)
             this.error(fileIODiagnostic, t, 'unsupported-file-io');
+        if (this.allowFileIO && this.take('CLOSE')) {
+            this.hasFileIO = true;
+            this.expect('#');
+            return {kind: 'file-close', ch: this.primary(), t};
+        }
+        if (this.allowFileIO && this.take('BPUT')) {
+            this.hasFileIO = true;
+            this.expect('#');
+            const ch = this.primary();
+            this.expect(',');
+            const value = this.expression();
+            const noNewline = !!this.take(';');
+            return {kind: 'file-bput', ch, value, noNewline, t};
+        }
+        if (this.allowFileIO && this.take('PTR')) {
+            this.hasFileIO = true;
+            this.expect('#');
+            const ch = this.primary();
+            this.expect('=');
+            const pos = this.expression();
+            return {kind: 'file-ptr-set', ch, pos, t};
+        }
         if (forbidden.has(t.value)) this.error(forbidden.get(t.value), t, 'forbidden-feature');
         if (['[', ']', '!', '?', '$', '|', '*', '@'].includes(t.value))
             this.error(
@@ -1092,7 +1161,9 @@ class Parser {
             return this.definition(t);
         }
         if (this.take('PRINT')) {
-            if (this.take('#')) this.error(fileIODiagnostic, t, 'unsupported-file-io');
+            if (this.take('#')) {
+                this.error(this.allowFileIO ? fileRecordDiagnostic : fileIODiagnostic, t, 'unsupported-file-io');
+            }
             const items = [];
             while (!this.endStatement()) {
                 if (this.take(';')) items.push({kind: 'semicolon'});
@@ -1394,24 +1465,52 @@ class Parser {
             return {kind: 'slice-assign', mode, target, a, b, value, t};
         }
         if (this.take('INPUT')) {
-            if (this.take('#')) this.error(fileIODiagnostic, t, 'unsupported-file-io');
-            const lineMode = !!this.take('LINE');
-            let prompt = null,
-                question = true;
-            if (this.token.kind === 'string') {
-                prompt = this.primary();
-                question = false;
-                if (this.take(',') || this.take(';')) question = true;
+            if (this.take('#')) {
+                this.error(this.allowFileIO ? fileRecordDiagnostic : fileIODiagnostic, t, 'unsupported-file-io');
             }
+            const lineMode = !!this.take('LINE');
+            const items = [];
             const variables = [];
-            do {
+            let question = true;
+            let needVar = true;
+            while (!this.endStatement()) {
                 if (this.is('SPC') || this.is('TAB'))
                     this.error('SPC and TAB are supported only as PRINT formatting items', this.token, 'unsupported-print-format');
-                variables.push(this.variable());
-            } while (this.take(','));
+                if (this.take("'")) {
+                    items.push({kind: 'newline'});
+                    question = false;
+                    if (this.take(',') || this.take(';')) question = true;
+                    continue;
+                }
+                if (this.token.kind === 'string') {
+                    items.push({kind: 'prompt', value: this.primary()});
+                    question = false;
+                    if (this.take(',') || this.take(';')) question = true;
+                    continue;
+                }
+                const v = this.variable();
+                variables.push(v);
+                items.push({kind: 'variable', variable: v, question});
+                needVar = false;
+                if (this.take(',')) {
+                    needVar = true;
+                    continue;
+                }
+                if (this.take(';')) {
+                    // A variable separator preserves the current question
+                    // mode. Only a delimiter immediately after a prompt or
+                    // newline item restores BBCSDL's question mark.
+                    needVar = true;
+                    continue;
+                }
+                if (this.is("'") || this.token.kind === 'string') continue;
+                break;
+            }
+            if (needVar || !variables.length)
+                this.error('expected a variable in INPUT', this.token, 'syntax');
             if (lineMode && variables.some((v) => !v.name.endsWith('$')))
                 this.error('INPUT LINE requires string variables', t, 'type');
-            return {kind: 'input', variables, prompt, question, lineMode, t};
+            return {kind: 'input', variables, items, lineMode, t};
         }
         if (this.take('DIM')) {
             const variables = [];
@@ -1424,6 +1523,7 @@ class Parser {
                     if (this.take('(')) {
                         indices = this.list(')', () => this.expression());
                         if (!indices.length) this.error('structure array DIM requires dimension bounds', nt, 'syntax');
+                        this.maxStructArrayDimensions = Math.max(this.maxStructArrayDimensions, indices.length);
                     }
                     if (this.take('}')) {
                         this.expect('=');
@@ -1459,11 +1559,15 @@ class Parser {
             }
             const variables = [];
             do {
-                const v = this.variable(false, true, true);
+                const v = this.variable(false, true, true, true);
                 if (v.kind === 'struct-ref') {
                     if (v.baseIndices || v.path.length)
                         this.error(`${t.value} structure declarations must use plain name{}`, v.t, 'syntax');
                     variables.push({kind: 'struct-var', name: v.base, indices: null, t: v.t});
+                } else if (v.kind === 'struct-array-ref') {
+                    if (isPrivate)
+                        this.error('PRIVATE structure arrays are outside the compiled subset', v.t, 'syntax');
+                    variables.push({kind: 'struct-array-var', name: v.base, indices: null, t: v.t});
                 } else {
                     if (v.kind === 'struct-member')
                         this.error(`${t.value} cannot bind a structure member`, v.t, 'syntax');
@@ -1870,7 +1974,7 @@ class Generator {
             const arr = this.fresh('sidxs');
             this.emit(`int32_t ${arr}[] = {${idxNames.join(', ')}};`);
             slot = this.fresh('sslot');
-            this.emit(`cb_struct **${slot} = cb_struct_array_at(&${sa}, ${idxNames.length}u, ${arr});`);
+            this.emit(`cb_struct **${slot} = cb_struct_array_at(${sa}.ptr, ${idxNames.length}u, ${arr});`);
         } else {
             const sn = this.structName(ref.base);
             slot = this.fresh('sslot');
@@ -1911,7 +2015,7 @@ class Generator {
         });
         return out;
     }
-    pointer(variable, owners = null) {
+    pointer(variable, owners = null, onOwner = null) {
         if (variable.kind === 'struct-member') {
             const slot = this.structSlotPtr(variable);
             if (variable.indices === null) {
@@ -1941,6 +2045,7 @@ class Generator {
         if (owners) {
             this.emit(`${arr} = cb_copy_array(&${arr});`);
             owners.push(arr);
+            onOwner?.(arr);
         }
         this.emit(`size_t ${index} = 0;`);
         variable.indices.forEach((expression, dimension) => {
@@ -1999,6 +2104,12 @@ class Generator {
                 return this.temp(
                     `cb_string_value((const unsigned char *)${cstring(e.value)}, ${e.value.length})`
                 );
+            case 'file-open':
+                return this.temp(`cb_file_open(${this.expression(e.path)}, ${e.mode})`);
+            case 'file-query': {
+                const fn = {BGET: 'cb_file_bget', EOF: 'cb_file_eof', EXT: 'cb_file_ext', PTR: 'cb_file_ptr_get', 'GET$': 'cb_file_get_line'}[e.op];
+                return this.temp(`${fn}(${this.expression(e.ch)})`);
+            }
             case 'err-code':
                 return this.temp('cb_integer_value(cb_err_code)');
             case 'err-line':
@@ -2045,6 +2156,31 @@ class Generator {
                 this.emit(`cb_platform_graphics_request(16, (const int32_t *)(const void *)(${text}->length ? ${text}->data : (const unsigned char *)""), (int32_t)${text}->length, ${results}, 1);`);
                 this.emit(`cb_release(${value});`);
                 return this.temp(`cb_integer_value(${results}[0])`);
+            }
+            case 'struct-array-query': {
+                const sa = this.structArrayName(e.name), snap = this.fresh('sa_shape');
+                // Resolve the binding before evaluating the axis. Copy only its
+                // shape into automatic storage: axis functions can localize the
+                // array or throw, without leaving a retained array/string tree.
+                this.emit(`cb_line = ${e.operand.line};`);
+                if (this.parser.hasErrorTrapping) this.emit(`cb_basic_line = ${e.operand.basicLine};`);
+                this.emit(`const cb_struct_array *${snap} = cb_struct_array_query_array(&${sa});`);
+                const dimensions = this.fresh('sa_dimensions');
+                this.emit(`size_t ${dimensions} = ${snap}->dimensions;`);
+                if (!e.axis) return this.temp(`cb_integer_value((int64_t)${dimensions})`);
+                const bounds = this.fresh('sa_bounds');
+                // Every structure-array rank is syntactically fixed by a DIM
+                // declaration in this translation unit. A constant-size shape
+                // keeps GOTO into IF/WHILE bodies valid C99; no VLA scope is
+                // crossed, and the frame uses only the source's maximum rank.
+                const capacity = Math.max(1, this.parser.maxStructArrayDimensions);
+                this.emit(`size_t ${bounds}[${capacity}];`);
+                this.emit(`if (${dimensions} > ${capacity}u) cb_fail("invalid structure array query rank");`);
+                this.emit(`memcpy(${bounds}, ${snap}->bounds, ${dimensions} * sizeof(size_t));`);
+                const axis = this.expression(e.axis);
+                this.emit(`cb_line = ${e.endLine};`);
+                if (this.parser.hasErrorTrapping) this.emit(`cb_basic_line = ${e.endBasicLine};`);
+                return this.temp(`cb_struct_array_query_bound(${dimensions}, ${bounds}, ${axis})`);
             }
             case 'array-query': {
                 const array = this.fresh('array'), name = this.name(e.variable);
@@ -2145,13 +2281,28 @@ class Generator {
                     argument.t, 'unsupported-return-string-side-effect');
         }
         const returned = new Map(), owners = [];
-        let scope;
+        const stagedStructCall = this.parser.hasErrorTrapping && def?.params.some(parameter => parameter.structArray);
+        let scope, pending, argumentsOwner;
         if (def) {
             scope = this.fresh('parameters');
             this.emit(`cb_scope_record *${scope} = NULL;`);
+            if (stagedStructCall) {
+                this.hasStagedStructCalls = true;
+                pending = this.fresh('pending_call');
+                argumentsOwner = this.fresh('arguments');
+                // Each actual owns at most one value and one RETURN-element
+                // array snapshot. Stack storage is fixed by the source arity.
+                this.emit(`cb_pending_argument ${argumentsOwner}[${count * 2}] = {{0}};`);
+                this.emit(`cb_pending_call ${pending} = {cb_pending_top, &${scope}, ${argumentsOwner}, ${count * 2}u};`);
+                this.emit(`cb_pending_top = &${pending};`);
+            }
             for (const parameter of def.params) {
                 if (parameter.struct) {
                     this.emit(`cb_capture_struct(&${scope}, &${this.structName(parameter.name)});`);
+                    continue;
+                }
+                if (parameter.structArray) {
+                    this.emit(`cb_capture_struct_array(&${scope}, &${this.structArrayName(parameter.name)});`);
                     continue;
                 }
                 const name = this.name(parameter);
@@ -2162,6 +2313,11 @@ class Generator {
                 this.emit(`${parameter.array ? 'cb_capture_array' : 'cb_capture'}(&${scope}, &${name});`);
             }
         }
+        const stage = (index, kind, member, value) => {
+            if (!stagedStructCall) return;
+            this.emit(`${argumentsOwner}[${index}].value.${member} = ${value};`);
+            this.emit(`${argumentsOwner}[${index}].kind = ${kind};`);
+        };
         const values = e.args.map((argument, index) => {
             const parameter = def?.params[index];
             if (parameter?.struct) {
@@ -2171,10 +2327,23 @@ class Generator {
                 const value = this.fresh('argument');
                 this.emit(`if (!*${slot}) cb_fail("Unknown structure");`);
                 this.emit(`cb_struct *${value} = cb_struct_retain(*${slot});`);
+                stage(index, 3, 'structure', value);
                 return value;
             }
             if (argument.kind === 'struct-ref')
                 this.error('structure arguments require a structure parameter', argument.t, 'type');
+            if (parameter?.structArray) {
+                if (argument.kind !== 'struct-array-ref')
+                    this.error('structure array parameters require a structure array reference argument', argument.t, 'type');
+                const sa = this.structArrayName(argument.base);
+                const value = this.fresh('argument');
+                this.emit(`if (!${sa}.ptr) cb_fail("array not dimensioned");`);
+                this.emit(`cb_struct_array *${value} = cb_struct_array_retain(${sa}.ptr);`);
+                stage(index, 4, 'structures', value);
+                return value;
+            }
+            if (argument.kind === 'struct-array-ref')
+                this.error('structure array arguments require a structure array parameter', argument.t, 'type');
             if (parameter?.array) {
                 if (argument.kind !== 'array-ref')
                     this.error('array parameters require a named whole-array argument', argument.t, 'unsupported-array-argument');
@@ -2189,6 +2358,7 @@ class Generator {
                     this.emit(`cb_array ${value} = cb_return_array_argument(${target});`);
                     returned.set(index, target);
                 } else this.emit(`cb_array ${value} = cb_array_argument(&${this.name(argument)});`);
+                stage(index, 2, 'array', value);
                 if (this.parser.hasContinuations) this.emit(`cb_line = ${argument.endLine};`);
                 if (variableKind(parameter.name) !== variableKind(argument.name))
                     this.emit('cb_fail("type mismatch in array argument");');
@@ -2202,13 +2372,15 @@ class Generator {
                     this.error('RETURN parameters require an unparenthesized scalar variable or array element',
                         argument.t, 'unsupported-return-argument');
                 if (this.parser.hasContinuations) this.emit(`cb_line = ${argument.t.line};`);
-                const pointer = this.pointer(argument, owners), target = this.fresh('return_target');
+                const pointer = this.pointer(argument, owners, owner => stage(count + index, 2, 'array', owner)),
+                    target = this.fresh('return_target');
                 this.emit(`cb_var *${target} = ${pointer};`);
                 if (this.parser.hasContinuations) this.emit(`cb_line = ${argument.callEndLine};`);
                 this.emit(`cb_ensure(${target});`);
                 value = this.temp(`cb_get(${target})`);
                 returned.set(index, target);
             } else value = this.expression(argument);
+            stage(index, 1, 'scalar', value);
             // The reference checks scalar argument types during evaluation,
             // before later array or scalar arguments can have side effects.
             if (parameter) this.emit(`(void)${parameter.name.endsWith('$') ? 'cb_text' : 'cb_number'}(${value});`);
@@ -2219,10 +2391,12 @@ class Generator {
         const call = `${def ? `cb_function_${this.parser.definitions.indexOf(def)}` : builtin[1]}(${(def ? [scope, ...arguments_] : values).join(', ')})`;
         if (e.kind === 'procedure') {
             this.emit(`${call};`);
+            if (stagedStructCall) this.emit(`cb_pending_top = ${pending}.prev;`);
             for (const owner of owners) this.emit(`cb_free_array(&${owner});`);
             return null;
         }
         const result = this.temp(call);
+        if (stagedStructCall) this.emit(`cb_pending_top = ${pending}.prev;`);
         for (const owner of owners) this.emit(`cb_free_array(&${owner});`);
         this.emit(`cb_line = ${this.parser.hasContinuations ? e.endLine : e.t.line};`);
         return result;
@@ -2721,6 +2895,8 @@ class Generator {
                 for (const v of s.variables) {
                     if (v.kind === 'struct-dim') {
                         if (v.indices) {
+                            const sa = this.structArrayName(v.name);
+                            this.emit(`${sa}.declared = 1;`);
                             const dims = v.indices.map(x => {
                                 const value = this.expression(x), bound = this.fresh('bound');
                                 this.emit(`int32_t ${bound} = cb_dimension_bound(${value});`);
@@ -2729,7 +2905,6 @@ class Generator {
                             const b = this.fresh('bounds');
                             this.emit(`int32_t ${b}[] = {${dims.join(', ')}};`);
                             const proto = this.emitStructBuild(v.fields, v.proto);
-                            const sa = this.structArrayName(v.name);
                             this.emit(`cb_struct_array_dim(&${sa}, ${dims.length}u, ${b}, ${proto});`);
                             this.emit(`cb_struct_release(${proto});`);
                         } else {
@@ -2755,6 +2930,10 @@ class Generator {
                 for (const v of s.variables) {
                     if (v.kind === 'struct-var') {
                         this.emit(`cb_local_struct(&cb_scope, &${this.structName(v.name)});`);
+                        continue;
+                    }
+                    if (v.kind === 'struct-array-var') {
+                        this.emit(`cb_local_struct_array(&cb_scope, &${this.structArrayName(v.name)});`);
                         continue;
                     }
                     const n = this.name(v);
@@ -2809,6 +2988,23 @@ class Generator {
             case 'restore-error':
                 this.emit('cb_err_restore();');
                 break;
+            case 'file-close':
+                this.emit(`cb_file_close(${this.expression(s.ch)});`);
+                break;
+            case 'file-bput': {
+                const channel = this.expression(s.ch), ch = this.fresh('file_channel');
+                this.emit(`int64_t ${ch} = cb_file_channel(${channel});`);
+                const val = this.expression(s.value);
+                this.emit(`cb_file_bput(${ch}, ${val}, ${s.noNewline ? 1 : 0});`);
+                break;
+            }
+            case 'file-ptr-set': {
+                const channel = this.expression(s.ch), ch = this.fresh('file_channel');
+                this.emit(`int64_t ${ch} = cb_file_channel(${channel});`);
+                const pos = this.expression(s.pos);
+                this.emit(`cb_file_ptr_set(${ch}, ${pos});`);
+                break;
+            }
             case 'report':
                 this.emit('cb_report_print();');
                 break;
@@ -2920,13 +3116,20 @@ class Generator {
                         s.t,
                         'reentrant-input'
                     );
-                const prompt = s.prompt
-                    ? this.expression(s.prompt)
-                    : 'cb_string_value((const unsigned char *)"",0)';
-                this.emit(`cb_input_begin(${prompt}, ${s.question ? 1 : 0}, ${s.lineMode ? 1 : 0});`);
-                for (const v of s.variables) {
-                    const p = this.pointer(v);
-                    this.emit(`cb_set(${p}, cb_input(${variableKind(v.name)}));`);
+                this.emit(`cb_input_begin(cb_string_value((const unsigned char *)"", 0), 1, ${s.lineMode ? 1 : 0});`);
+                for (const item of s.items) {
+                    if (item.kind === 'newline') {
+                        this.emit('cb_newline();');
+                    } else if (item.kind === 'prompt') {
+                        const pv = this.expression(item.value);
+                        const ps = this.fresh('prompt');
+                        this.emit(`cb_string *${ps} = cb_text(${pv}); cb_bytes(${ps}->data, ${ps}->length); cb_release(${pv});`);
+                    } else {
+                        const v = item.variable;
+                        const p = this.pointer(v);
+                        this.emit(`cb_input_question = ${item.question ? 1 : 0};`);
+                        this.emit(`cb_set(${p}, cb_input(${variableKind(v.name)}));`);
+                    }
                 }
                 this.emit('cb_input_end();');
                 break;
@@ -3116,6 +3319,7 @@ class Generator {
                 break;
             }
             case 'end':
+                if (this.parser.hasFileIO) this.emit('cb_file_finish();');
                 this.emit('exit(0);');
                 break;
             case 'quit': {
@@ -3173,9 +3377,10 @@ class Generator {
             this.definition = def;
             this.frameInfo = defInfo;
             const isFn = def.name.startsWith('FN');
+            const stagedStructCall = this.parser.hasErrorTrapping && def.params.some(parameter => parameter.structArray);
             this.emit(
                 `static ${isFn ? 'cb_value' : 'void'} cb_function_${i}(${['cb_scope_record *cb_scope', ...def.params.flatMap((p, j) => [
-                    `${p.struct ? 'cb_struct *' : p.array ? 'cb_array' : 'cb_value'} cb_arg_${j}`,
+                    `${p.struct ? 'cb_struct *' : p.structArray ? 'cb_struct_array *' : p.array ? 'cb_array' : 'cb_value'} cb_arg_${j}`,
                     ...(p.returnParameter ? [`${p.array ? 'cb_array' : 'cb_var'} *cb_return_${j}`] : [])
                 ])].join(', ')}) {`
             );
@@ -3189,7 +3394,14 @@ class Generator {
             }
             if (this.parser.hasErrorTrapping) {
                 for (const ef of defInfo.errFrames) this.emit(`cb_err_frame ${ef}; memset(&${ef}, 0, sizeof ${ef});`);
-                this.emit(`cb_call_frame cb_cf = {cb_call_top, &cb_scope${this.parser.hasGosub ? `, ${defInfo.hasGosub ? '&cb_gosubs' : 'NULL'}` : ''}}; cb_call_top = &cb_cf;`);
+                this.emit(`cb_call_frame cb_cf = {cb_call_top, ${stagedStructCall ? 'NULL' : '&cb_scope'}${this.parser.hasGosub ? `, ${defInfo.hasGosub ? '&cb_gosubs' : 'NULL'}` : ''}}; cb_call_top = &cb_cf;`);
+            }
+            if (stagedStructCall) {
+                this.hasStagedStructCalls = true;
+                // Failed reverse binding preserves the formals already set.
+                // Pending ownership therefore keeps the original snapshots
+                // until every binding succeeds; it discards without restoring.
+                this.emit('cb_pending_call *cb_parameters = cb_pending_top;');
             }
             // Actual values are staged left-to-right, then transferred in the
             // reference's reverse order. Scalar and array names are distinct.
@@ -3198,11 +3410,21 @@ class Generator {
                 if (p.struct) {
                     const n = this.structName(p.name);
                     this.emit(`cb_struct_bind(&${n}, cb_arg_${j}); cb_struct_release(cb_arg_${j});`);
+                    if (stagedStructCall) this.emit(`cb_parameters->arguments[${j}].kind = 0;`);
+                    continue;
+                }
+                if (p.structArray) {
+                    const n = this.structArrayName(p.name);
+                    this.emit(`cb_struct_array_bind(&${n}, cb_arg_${j}); cb_struct_array_release(cb_arg_${j});`);
+                    if (stagedStructCall) this.emit(`cb_parameters->arguments[${j}].kind = 0;`);
                     continue;
                 }
                 const n = this.name(p);
                 this.emit(`${p.array ? 'cb_bind_array' : 'cb_set'}(&${n}, cb_arg_${j});`);
+                if (stagedStructCall) this.emit(`cb_parameters->arguments[${j}].kind = 0;`);
             }
+            if (stagedStructCall)
+                this.emit('cb_parameters->scope_slot = NULL; cb_cf.scope_slot = &cb_scope;');
             def.params.forEach((parameter, index) => {
                 if (parameter.returnParameter)
                     this.emit(`${parameter.array ? 'cb_preserve_return_array_target' : 'cb_preserve_return_target'}(cb_scope, cb_return_${index});`);
@@ -3279,7 +3501,7 @@ class Generator {
             )
             .concat([...this.arrays].map(([, c]) => `static cb_array ${c} = {0, 0, 0, NULL, NULL};`))
             .concat([...this.structs].map(([, c]) => `static cb_struct_var ${c} = {NULL};`))
-            .concat([...this.structArrays].map(([, c]) => `static cb_struct_array ${c} = {0, 0, NULL, NULL};`));
+            .concat([...this.structArrays].map(([, c]) => `static cb_struct_array_var ${c} = {NULL, 0};`));
         for (const {site, slots} of this.privateSites) {
             declarations.push(`static cb_private_slot ${site}_slots[] = {`,
                 ...slots.map(slot => `    {${slot.array}, &${slot.name}, ` +
@@ -3293,7 +3515,7 @@ class Generator {
         const prototypes = this.parser.definitions.map(
             (d, i) =>
                 `static ${d.name.startsWith('FN') ? 'cb_value' : 'void'} cb_function_${i}(${['cb_scope_record *', ...d.params.flatMap(p => [
-                    p.struct ? 'cb_struct *' : p.array ? 'cb_array' : 'cb_value', ...(p.returnParameter ? [p.array ? 'cb_array *' : 'cb_var *'] : [])
+                    p.struct ? 'cb_struct *' : p.structArray ? 'cb_struct_array *' : p.array ? 'cb_array' : 'cb_value', ...(p.returnParameter ? [p.array ? 'cb_array *' : 'cb_var *'] : [])
                 ])].join(', ')});`
         );
         return [
@@ -3307,12 +3529,13 @@ class Generator {
 }
 
 /** Parse once for CrispBASIC's independent target code generators. */
-export function parseCompilerSource(source, {filename = 'main.bas'} = {}) {
+export function parseCompilerSource(source, {filename = 'main.bas', allowFileIO = false} = {}) {
+    if (typeof allowFileIO !== 'boolean') throw new TypeError('allowFileIO must be a boolean');
     const prepared = prepareSource(source, {filename});
-    const discovery = new Parser(prepared);
+    const discovery = new Parser(prepared, {allowFileIO});
     discovery.sequence();
     const functionTypes = inferFunctionTypes(discovery.definitions);
-    const parser = new Parser(prepared, {functionTypes}),
+    const parser = new Parser(prepared, {functionTypes, allowFileIO}),
         main = parser.sequence();
     if (parser.pendingNext?.length)
         parser.error(
@@ -3336,13 +3559,24 @@ export function compileSource(
     {
         filename = 'main.bas',
         target = 'native',
-        numericProfile = isCompactTarget(target) ? 'portable-integer' : target === 'native' ? 'native-bbcsdl' : 'binary64'
+        numericProfile = isCompactTarget(target) ? 'portable-integer' : target === 'native' ? 'native-bbcsdl' : 'binary64',
+        allowFileIO = false,
+        allowNativeGraphics = false
     } = {}
 ) {
+    // The standard WASI and Brickwright hosts intentionally have no filesystem
+    // ABI. Cross-target emission is not filesystem execution qualification.
+    const hostedFileTarget = target === 'native';
+    if (typeof allowFileIO !== 'boolean') throw new TypeError('allowFileIO must be a boolean');
+    const enableFileIO = allowFileIO && hostedFileTarget && numericProfile !== 'portable-integer';
+    if (typeof allowNativeGraphics !== 'boolean') throw new TypeError('allowNativeGraphics must be a boolean');
+    if (allowNativeGraphics && (target !== 'native' || numericProfile === 'portable-integer'))
+        throw new TypeError('allowNativeGraphics requires the native target with a C99 numeric profile');
+    const enableNativeGraphics = allowNativeGraphics;
     if (numericProfile === 'portable-integer') {
-        const parsed = parseCompilerSource(source, {filename});
+        const parsed = parseCompilerSource(source, {filename, allowFileIO: false});
         if (parsed.parser.graphicsToken)
-            parsed.parser.error('interactive graphics require a wasm32-wasi or wasm32-brickwright application and a graphics host',
+            parsed.parser.error('interactive graphics require a WASM application or an opted-in native C99 application and a graphics host',
                 parsed.parser.graphicsToken, 'unsupported-graphics-target');
         return generateCompactC({...parsed, target, numericProfile});
     }
@@ -3352,9 +3586,9 @@ export function compileSource(
         throw new TypeError(`unknown numeric profile ${numericProfile}`);
     if (target !== 'native' && numericProfile !== 'binary64')
         throw new TypeError('board targets require the binary64 numeric profile');
-    const {prepared, parser, main} = parseCompilerSource(source, {filename});
-    if (parser.graphicsToken && !['wasm32-wasi', 'wasm32-brickwright'].includes(target))
-        parser.error('interactive graphics require a wasm32-wasi or wasm32-brickwright application and a graphics host',
+    const {prepared, parser, main} = parseCompilerSource(source, {filename, allowFileIO: enableFileIO});
+    if (parser.graphicsToken && !['wasm32-wasi', 'wasm32-brickwright'].includes(target) && !enableNativeGraphics)
+        parser.error('interactive graphics require a WASM application or an opted-in native C99 application and a graphics host',
             parser.graphicsToken, 'unsupported-graphics-target');
     const generator = new Generator(prepared, parser, target, numericProfile),
         body = generator.build(main);
@@ -3371,7 +3605,7 @@ export function compileSource(
         '#endif', '#endif', ''
     ].join('\n');
     const prelude = `/* Generated by CrispBASIC's independent C99 compiler.\n * Source: ${filename.replace(/[\r\n*\/]/g, '_')}\n * The generated program does not contain or invoke a BASIC interpreter.\n */\n${mingwStdio}#include <stdint.h>\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <math.h>\n#include <float.h>\n#include <limits.h>\n#include <stddef.h>\n${parser.hasErrorTrapping ? '#include <setjmp.h>\n' : ''}static unsigned long cb_line;\nstatic void cb_fail(const char *message);\n`;
-    const numeric = `\n${parser.graphicsToken ? '#define CB_GRAPHICS_HOST 1\n' : ''}${parser.parameterArrays.size || parser.hasReturnParameters || parser.hasPrivateBindings || parser.hasArrayExpressions ? '#define CB_ARRAY_REFERENCES 1\n' : ''}${parser.hasPrivateBindings ? '#define CB_PRIVATE_BINDINGS 1\n' : ''}${parser.hasReturnArrayParameters ? '#define CB_RETURN_ARRAY_PARAMETERS 1\n' : ''}${parser.hasReturnParameters ? '#define CB_RETURN_PARAMETERS 1\n' : ''}${parser.hasGosub ? '#define CB_HAS_GOSUB 1\n' : ''}${parser.hasErrorTrapping ? '#define CB_HAS_ERROR_TRAPPING 1\n' : ''}${parser.hasStructs ? '#define CB_HAS_STRUCTS 1\n' : ''}#define CB_FATAL_ERROR_CODE ${numericProfile === 'binary64' ? 255 : 512}
+    const numeric = `\n${parser.graphicsToken ? '#define CB_GRAPHICS_HOST 1\n' : ''}${parser.parameterArrays.size || parser.hasReturnParameters || parser.hasPrivateBindings || parser.hasArrayExpressions ? '#define CB_ARRAY_REFERENCES 1\n' : ''}${parser.hasPrivateBindings ? '#define CB_PRIVATE_BINDINGS 1\n' : ''}${parser.hasReturnArrayParameters ? '#define CB_RETURN_ARRAY_PARAMETERS 1\n' : ''}${parser.hasReturnParameters ? '#define CB_RETURN_PARAMETERS 1\n' : ''}${parser.hasGosub ? '#define CB_HAS_GOSUB 1\n' : ''}${parser.hasErrorTrapping ? '#define CB_HAS_ERROR_TRAPPING 1\n' : ''}${parser.hasStructs ? '#define CB_HAS_STRUCTS 1\n' : ''}${generator.hasStagedStructCalls ? '#define CB_STAGED_STRUCT_CALLS 1\n' : ''}${parser.hasFileIO ? '#define CB_HAS_FILE_IO 1\n' : ''}#define CB_FATAL_ERROR_CODE ${numericProfile === 'binary64' ? 255 : 512}
 ${numericProfile === 'binary64' ? '#define CB_REAL_BINARY64 1' : numericProfile === 'native-bbcsdl' ? '#if defined(__arm__) || defined(__aarch64__) || defined(__EMSCRIPTEN__)\n#define CB_REAL_BINARY64 1\n#endif\n#if defined(__aarch64__)\n#define CB_NATIVE_AARCH64 1\n#elif defined(__arm__)\n#define CB_NATIVE_ARMV7 1\n#endif' : ''}
 #ifdef CB_REAL_BINARY64
 #if FLT_RADIX != 2 || DBL_MANT_DIG != 53 || DBL_MIN_EXP != -1021 || DBL_MAX_EXP != 1024
@@ -3390,6 +3624,7 @@ typedef long double cb_real;
             platform +
             '\n' +
             runtime.replace(/\blong double\b/g, 'cb_real') +
+            (parser.hasFileIO ? '\n' + fileIORuntime.replace(/\blong double\b/g, 'cb_real') : '') +
             '\n' +
             body.replace(/\blong double\b/g, 'cb_real'),
         sourceMap: prepared.sourceMap,
@@ -3401,7 +3636,7 @@ typedef long double cb_real;
             independentImplementation: true,
             interpreterEmbedded: false,
             numericProfile,
-            ...(parser.graphicsToken ? {graphicsHostABI: 1} : {}),
+            ...(parser.graphicsToken ? {graphicsHostABI: 1, ...(enableNativeGraphics ? {graphicsTransport: 'native-pipe'} : {})} : {}),
             variables: generator.variables.size,
             arrays: generator.arrays.size,
             procedures: parser.definitions.length

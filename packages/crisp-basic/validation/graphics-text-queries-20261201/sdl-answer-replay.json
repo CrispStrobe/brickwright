@@ -1,0 +1,50 @@
+{
+  "scope": "Generated WASM execution using replayed, source-verified hosted SDL answers; not a new local SDL browser execution",
+  "sourceSha256": "80839e6642d47db032d4fc80aeb3bf67359caf412fabf8267e8244e345713dbb",
+  "referenceHead": "fe78434129cb91c5030cd8eea34dad6c889e982f",
+  "referenceArtifactSha256": "ada388461e3276f0914a70610b23a3371062b6797d0c0ed1b0eb7626ce33b8b6",
+  "referenceOutputSha256": "d8f648f775f2b909c8a59a419b15c2460ed1e7af0e574fde865e989e59011a41",
+  "tests": [
+    {
+      "target": "wasm32-wasi",
+      "route": "direct",
+      "queries": 44,
+      "exitCode": 0,
+      "outputSha256": "d8f648f775f2b909c8a59a419b15c2460ed1e7af0e574fde865e989e59011a41",
+      "cSha256": "cfc537c1d9b4ee35a7893725ff9d933c0a6530ca9cf7c2a0700c97605974f8a6",
+      "wasmSha256": "64feec652390958444084e17c7dabb4f2d1267216f2f0a624f9e5a233cca0ef4",
+      "passed": true
+    },
+    {
+      "target": "wasm32-wasi",
+      "route": "worker",
+      "queries": 44,
+      "exitCode": 0,
+      "outputSha256": "d8f648f775f2b909c8a59a419b15c2460ed1e7af0e574fde865e989e59011a41",
+      "cSha256": "cfc537c1d9b4ee35a7893725ff9d933c0a6530ca9cf7c2a0700c97605974f8a6",
+      "wasmSha256": "64feec652390958444084e17c7dabb4f2d1267216f2f0a624f9e5a233cca0ef4",
+      "passed": true
+    },
+    {
+      "target": "wasm32-brickwright",
+      "route": "direct",
+      "queries": 44,
+      "exitCode": 0,
+      "outputSha256": "d8f648f775f2b909c8a59a419b15c2460ed1e7af0e574fde865e989e59011a41",
+      "cSha256": "f2416219d8a26a3a0df18e02de43fd1d4d6d9c547d7bd982bbafef3ba9c4e033",
+      "wasmSha256": "64feec652390958444084e17c7dabb4f2d1267216f2f0a624f9e5a233cca0ef4",
+      "passed": true
+    },
+    {
+      "target": "wasm32-brickwright",
+      "route": "worker",
+      "queries": 44,
+      "exitCode": 0,
+      "outputSha256": "d8f648f775f2b909c8a59a419b15c2460ed1e7af0e574fde865e989e59011a41",
+      "cSha256": "f2416219d8a26a3a0df18e02de43fd1d4d6d9c547d7bd982bbafef3ba9c4e033",
+      "wasmSha256": "64feec652390958444084e17c7dabb4f2d1267216f2f0a624f9e5a233cca0ef4",
+      "passed": true
+    }
+  ],
+  "passed": true
+}

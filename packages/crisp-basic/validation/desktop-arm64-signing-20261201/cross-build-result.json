@@ -1,0 +1,356 @@
+{
+  "schemaVersion": 1,
+  "scope": "Linux x86_64 to Windows ARM64 cross-build and static package inspection; no Windows execution",
+  "sourceInputs": {
+    "scripts/build-sdl-desktop.mjs": "55282843716e13249f5249a86db7bee4192304c209903badaf0d82c5482c7c30",
+    "scripts/sdl-native-targets.mjs": "dd48aee009195a10c64d7503e192700fb2057cdb006c94ed94ba298b866225f6",
+    "scripts/sdl-desktop-tools.mjs": "367e320038231c4256afe6af52e67dcaec44a7598261dfaf94aa79fd85cfa6d0",
+    "sdl/desktop/CMakeLists.txt": "182f026f6b3444f69f2076a23f171006a8fbe0798a8815dfbf6186420d873594",
+    "sdl/desktop-dependencies.lock.json": "c58742d1e1fcf93ce89eaef1ea51373f3e8fbb7ebf52f5fa0861b2ceb84661b3",
+    "sdl/upstream.lock.json": "4da430ee083d3c22de53e92efc50beed1983ad5421f479e69903630034261d69",
+    "sdl/patch-upstream.mjs": "4a4882a18bcf5a0c8b774ece38afa0236ce7e2dccfbcfd2e670fa8fa5ddf3673",
+    "sdl/source-loader.h": "ac0daf2cfb03c4c73fef05f89f0e73c64be45dfd0fb0773675b2e9775363c773",
+    "sdl/launcher.c": "ab54cee8c620286e480b48a994b197ee4ac12b7c6af6757a46328a01fe149c71",
+    "sdl/launcher-macos.c": "8e79b451a8e5d5be93d96ddb681af56a78faad0ca747baae64c91566258c5af3",
+    "sdl/launcher-windows.c": "25d2858ddb006cd841b3d78c005413170b2d5da84a4442356d244c64c5554b53",
+    "src/sdl-macos-signing.mjs": "5747a1c7ea54f0ae54d2d8388c57d5fab070b34cca36f2e9e597145c5fe28c28",
+    "sdl/macos-runtime-entitlements.plist": "6caa4704790c8f439cb539c3d95623aeb1f0f8e1b2443cb3de6f2aa3cddd8356"
+  },
+  "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+  "compiler": "clang version 23.1.6 (https://github.com/llvm/llvm-project.git 5b10d2d74929eae78912771222c9855af97496f4)",
+  "crossCompiled": true,
+  "nativeExecution": false,
+  "artifacts": [
+    {
+      "path": "bbcsdl.exe",
+      "bytes": 3452416,
+      "sha256": "6f433e63f3b8cb6fe70bf3a8672b1533448827853efd89bd2ebb31c8dc5dc16b",
+      "abi": {
+        "format": "pe32+",
+        "architecture": "arm64",
+        "machine": 43620
+      },
+      "imports": [
+        "SHELL32.dll",
+        "KERNEL32.dll",
+        "USER32.dll",
+        "GDI32.dll",
+        "WINMM.dll",
+        "IMM32.dll",
+        "ole32.dll",
+        "OLEAUT32.dll",
+        "VERSION.dll",
+        "ADVAPI32.dll",
+        "SETUPAPI.dll",
+        "WS2_32.dll",
+        "IPHLPAPI.DLL",
+        "api-ms-win-crt-stdio-l1-1-0.dll",
+        "api-ms-win-crt-runtime-l1-1-0.dll",
+        "api-ms-win-crt-convert-l1-1-0.dll",
+        "api-ms-win-crt-string-l1-1-0.dll",
+        "api-ms-win-crt-filesystem-l1-1-0.dll",
+        "api-ms-win-crt-environment-l1-1-0.dll",
+        "api-ms-win-crt-private-l1-1-0.dll",
+        "api-ms-win-crt-locale-l1-1-0.dll",
+        "api-ms-win-crt-time-l1-1-0.dll",
+        "api-ms-win-crt-math-l1-1-0.dll",
+        "api-ms-win-crt-utility-l1-1-0.dll",
+        "api-ms-win-crt-heap-l1-1-0.dll"
+      ]
+    },
+    {
+      "path": "launcher.exe",
+      "bytes": 70656,
+      "sha256": "3e3632699b8d8c530b6c8ef42e0e75ba0dbf96ef3f9fe0261b65ec1f7859cd08",
+      "abi": {
+        "format": "pe32+",
+        "architecture": "arm64",
+        "machine": 43620
+      },
+      "imports": [
+        "ADVAPI32.dll",
+        "bcrypt.dll",
+        "KERNEL32.dll",
+        "api-ms-win-crt-stdio-l1-1-0.dll",
+        "api-ms-win-crt-string-l1-1-0.dll",
+        "api-ms-win-crt-runtime-l1-1-0.dll",
+        "api-ms-win-crt-locale-l1-1-0.dll",
+        "api-ms-win-crt-heap-l1-1-0.dll",
+        "api-ms-win-crt-private-l1-1-0.dll",
+        "api-ms-win-crt-math-l1-1-0.dll",
+        "api-ms-win-crt-environment-l1-1-0.dll"
+      ]
+    }
+  ],
+  "bundle": {
+    "path": "hello-windows-arm64.exe",
+    "bytes": 4515638,
+    "sha256": "8def5dec3df3edd583e9118356411c70077999429a21d4af779acab298502900",
+    "embeddedFiles": [
+      {
+        "path": "runtime/bbcsdl.exe",
+        "bytes": 3452416,
+        "sha256": "6f433e63f3b8cb6fe70bf3a8672b1533448827853efd89bd2ebb31c8dc5dc16b",
+        "mode": 448
+      },
+      {
+        "path": "runtime/notices/dependencies.json",
+        "bytes": 4070,
+        "sha256": "a3fb006af470dd15f399819eb6f7a7e411d70c509d4d130a730bdec152b97007",
+        "mode": 384
+      },
+      {
+        "path": "runtime/notices/SDL2/LICENSE.txt",
+        "bytes": 884,
+        "sha256": "97f35b302b361680ec1e891e95d2d52097bb95abff361434916d99dc1305f127",
+        "mode": 384
+      },
+      {
+        "path": "runtime/notices/SDL2_ttf/LICENSE.txt",
+        "bytes": 878,
+        "sha256": "7826eca0a0f7e591f38dd844e207a200aac81a59b20d8a30c3af8c6282af13e6",
+        "mode": 384
+      },
+      {
+        "path": "runtime/notices/FreeType/docs/FTL.TXT",
+        "bytes": 6743,
+        "sha256": "08c135755dd589039470f1fdbb400daaabaaa50d0b366d19cebff4d22986baa1",
+        "mode": 384
+      },
+      {
+        "path": "runtime/notices/FreeType/LICENSE.TXT",
+        "bytes": 2074,
+        "sha256": "2e3bbb7d7c5c396368dd0853a790ec29ce5b8647163dde42a0493fb0d6556b2b",
+        "mode": 384
+      },
+      {
+        "path": "runtime/notices/FreeType/src/bdf/README",
+        "bytes": 5972,
+        "sha256": "7984455e7e5a9faba3797c8bf095fbe10cc846316b7320aff8c58402e22b82fe",
+        "mode": 384
+      },
+      {
+        "path": "runtime/notices/FreeType/src/pcf/README",
+        "bytes": 3311,
+        "sha256": "18d9782898d9eac04476e2f744678137b2a889689ed3e923e052fc396a86f86b",
+        "mode": 384
+      },
+      {
+        "path": "runtime/notices/FreeType/src/base/fthash.c",
+        "bytes": 6657,
+        "sha256": "73fca7e875ea7bfc7496dc9eb84abe9f16844ebd7589f0e4eafd9b1d1df137e3",
+        "mode": 384
+      },
+      {
+        "path": "runtime/notices/FreeType/include/freetype/internal/fthash.h",
+        "bytes": 3242,
+        "sha256": "351299f86d56190d44c829deb70256c3343b9da416f0451c6aabd4586b174dbe",
+        "mode": 384
+      },
+      {
+        "path": "runtime/notices/FreeType/src/gzip/zlib.h",
+        "bytes": 97448,
+        "sha256": "611f309346ae31781d4cf8f795f8c79092eee6c8a0c273c8ba81c6beeb0ecf92",
+        "mode": 384
+      },
+      {
+        "path": "runtime/notices/FreeType/src/autofit/ft-hb.c",
+        "bytes": 3310,
+        "sha256": "65c23597427a2954bed2145191d2f129fe26b6f290d371b900628ac0c6b5af37",
+        "mode": 384
+      },
+      {
+        "path": "runtime/notices/FreeType/src/autofit/ft-hb.h",
+        "bytes": 1463,
+        "sha256": "6f21bd19ea7d53accc407a3dbd18648de36940cfabf235e4970f009f7a4def04",
+        "mode": 384
+      },
+      {
+        "path": "runtime/notices/SDL2_net/LICENSE.txt",
+        "bytes": 884,
+        "sha256": "fcb07e07ac6bc8b2fcf047b50431ef4ebe5b619d7ca7c82212018309a9067426",
+        "mode": 384
+      },
+      {
+        "path": "runtime/notices/zlib/LICENSE",
+        "bytes": 1002,
+        "sha256": "845efc77857d485d91fb3e0b884aaa929368c717ae8186b66fe1ed2495753243",
+        "mode": 384
+      },
+      {
+        "path": "runtime/notices/BBCSDL-LICENSE.txt",
+        "bytes": 891,
+        "sha256": "9fc925116006848e6a28fac091b6cfd498e1cad42d36da03901af4fdb9638ce1",
+        "mode": 384
+      },
+      {
+        "path": "runtime/notices/CrispBASIC-LICENSE.txt",
+        "bytes": 1520,
+        "sha256": "ed121de3496066a2ddc8c11b30b48142165ab84bdb066fee351392ecaccf36ad",
+        "mode": 384
+      },
+      {
+        "path": "runtime/notices/upstream/include/SDL2_gfxPrimitives_font.h",
+        "bytes": 55904,
+        "sha256": "563802eb958d1f5292c604388195aac033b10ffcec399f6dedf86b1cfb6690d8",
+        "mode": 384
+      },
+      {
+        "path": "runtime/notices/upstream/include/stb_image.h",
+        "bytes": 279537,
+        "sha256": "014f53d9ea4e5804a94ca38e59c3929c69dd81c25a5678a15abb2770eb05fb6c",
+        "mode": 384
+      },
+      {
+        "path": "runtime/notices/upstream/include/dr_mp3.h",
+        "bytes": 144339,
+        "sha256": "caacf31d77ccf57288531398d64f55409ad530446308bccb7d0fdc2c96782c83",
+        "mode": 384
+      },
+      {
+        "path": "runtime/notices/upstream/include/SDL_stbimage.h",
+        "bytes": 20943,
+        "sha256": "1773e6ba734859b296e4da8f6f0781e5ea29c54491dce73296df5a9caf6f0168",
+        "mode": 384
+      },
+      {
+        "path": "runtime/notices/upstream/src/SDL2_gfxPrimitives.c",
+        "bytes": 139996,
+        "sha256": "d1a82878ad09c7af32b2b3767f23c56e719ac2943d99c8e1513bcbdc5af463e5",
+        "mode": 384
+      },
+      {
+        "path": "runtime/notices/upstream/src/SDL2_rotozoom.c",
+        "bytes": 42710,
+        "sha256": "daf7b8effebd1b47663ea03d20d14c60f2a9f151eed033a749314d5758dab6a7",
+        "mode": 384
+      },
+      {
+        "path": "runtime/notices/upstream/src/flood.c",
+        "bytes": 17583,
+        "sha256": "ad343be3fe530c4802e54923243fdc99fee45d34bbc51f42edfabac0b4e7dc8f",
+        "mode": 384
+      },
+      {
+        "path": "program/main.bas",
+        "bytes": 150,
+        "sha256": "8475d55fbe33af62de82bef1e26e85d74ef387ca10d716410d1ce2a507358d78",
+        "mode": 384
+      }
+    ]
+  },
+  "checks": {
+    "machine": "IMAGE_FILE_MACHINE_ARM64",
+    "dependencyClosure": "system DLLs only; build allowlist passed",
+    "nativeSymbols": [
+      "SDL_CreateRGBSurface",
+      "SDL_FreeSurface",
+      "rotozoomSurface",
+      "TTF_OpenFont",
+      "SDLNet_Init"
+    ],
+    "launcherPreserved": true,
+    "runtimeResourcesPreserved": true
+  },
+  "baseBeforeFix": "ee165064f1774b9852d7f1296bf19c32ecc3df97",
+  "additionalSourceInputs": {
+    "tests/sdl-desktop.test.mjs": "d33b1e8c7b871b7228d91aec4ce21da448ef5a7b5a6b37512c0a433acf5cb069",
+    "src/bundle-sdl.mjs": "1837a14c9903d5e55cbb62d4ad3c6c91075ca143363131e470de8e615b85169c",
+    "PLATFORM-SUPPORT.md": "6f98f165551487935ab355129b570cadc804e02fddcb1912aeba36a66e2c0ac0"
+  },
+  "toolchainProvenance": [
+    {
+      "name": "llvm",
+      "release": "https://github.com/mstorsjo/llvm-mingw/releases/tag/20261117",
+      "asset": "llvm-mingw-20261117-ucrt-ubuntu-22.04-x86_64.tar.xz",
+      "download": "https://github.com/mstorsjo/llvm-mingw/releases/download/20261117/llvm-mingw-20261117-ucrt-ubuntu-22.04-x86_64.tar.xz",
+      "bytes": 84103316,
+      "sha256": "e7a15a49a2ea95e9f3d8a9d0cfabe5052a4b10fb4777cc54de5a8c27b64bb701",
+      "verification": "matches official GitHub release asset digest"
+    },
+    {
+      "name": "cmake",
+      "release": "https://github.com/Kitware/CMake/releases/tag/v3.31.10",
+      "asset": "cmake-3.31.10-linux-x86_64.tar.gz",
+      "download": "https://github.com/Kitware/CMake/releases/download/v3.31.10/cmake-3.31.10-linux-x86_64.tar.gz",
+      "bytes": 55010952,
+      "sha256": "3cb3dd247b6a1de2d0f4b20c6fd4326c9024e894cebc9dc8699758887e566ca7",
+      "verification": "matches official GitHub release asset digest"
+    },
+    {
+      "name": "ninja",
+      "release": "https://github.com/ninja-build/ninja/releases/tag/v1.13.1",
+      "asset": "ninja-linux.zip",
+      "download": "https://github.com/ninja-build/ninja/releases/download/v1.13.1/ninja-linux.zip",
+      "bytes": 134048,
+      "sha256": "0830252db77884957a1a4b87b05a1e2d9b5f658b8367f82999a941884cbe0238",
+      "verification": "matches official GitHub release asset digest"
+    }
+  ],
+  "regression": {
+    "initialBuild": "failed at link: undefined pfont, savesp, vduptr",
+    "fix": "Remove only the three orphan global declarations in the Windows ARM64 data adaptation.",
+    "afterFix": "full runtime and launcher linked; ARM64 PE identity and allowed system DLL closure passed"
+  },
+  "sourceSuiteAfterFix": {
+    "passed": 367,
+    "failed": 0,
+    "skipped": 0
+  },
+  "compilerInputsUnchanged": {
+    "src/compiler/index.mjs": "294b1a99e020afdcdedac80c858f8929caffda7bbdae43ec06918c8590b3bac0",
+    "src/compiler/runtime.mjs": "a4e8d0a0381755b0bc89937849c0c3b23f7cfb84bd949f9dfa242202f4374e92",
+    "src/compiler/compact.mjs": "0941161d451e0e7861b3494399e802697d5683b966e6fe97e8c215acc550c0a0"
+  },
+  "evidence": {
+    "path": "cross-build-evidence.tar.gz",
+    "bytes": 128265,
+    "sha256": "99d4d184bb09c90b3082e708369f98e3c28a2ad59dd858a82b430b060802e178",
+    "entries": {
+      "bbcsdl.exe.pe.txt": {
+        "bytes": 306026,
+        "sha256": "6bc21afd844ccab0bee55c3a281370c1d70d05093288ba160a9bf48f3b8f4260"
+      },
+      "build-before-fix.log": {
+        "bytes": 58038,
+        "sha256": "8d2b901bbc44b3db9e31b5148c7dfc815577aa8a4792bc026f345bddebffea4e"
+      },
+      "build.log": {
+        "bytes": 10009,
+        "sha256": "d3e4bcdcbd82fa982004aef1faac1b4554acc5fecf9e10fd1d47782324335a3e"
+      },
+      "bundle.json": {
+        "bytes": 150302,
+        "sha256": "93566a90d10b97aca83483e89768185042870888a7c04e7fbc11cd85d96987e7"
+      },
+      "cmake-release.json": {
+        "bytes": 37433,
+        "sha256": "30d820d571c26e5dd32426e56070556ce3c96169c51ee505b0b7ed676fb41d44"
+      },
+      "launcher.exe.pe.txt": {
+        "bytes": 6276,
+        "sha256": "fdb45f0a1d8eea24d8d62ee42fbb5956507aa828f0e0dd351d2576c3eeb0322a"
+      },
+      "llvm-release.json": {
+        "bytes": 22482,
+        "sha256": "f64233876e030264a79723c3f55d24052b0e306d8abdc796d7df06277536d504"
+      },
+      "ninja-release.json": {
+        "bytes": 12148,
+        "sha256": "5575c3e60df6650b832c06281740ceae951eaa7917534e94adf0bd1cc9fb47e9"
+      },
+      "runtime.json": {
+        "bytes": 29746,
+        "sha256": "2656ad12da2dda7c3f6a6f5554040b0b9aa9dc72b3de5e052a89cb3a83c7d07c"
+      },
+      "source-tests.log": {
+        "bytes": 35132,
+        "sha256": "e2a99e852e8c7a211c5cd50b751bc0e40f92be35b84b14f842be4ed6bd067c73"
+      },
+      "toolchain-provenance.json": {
+        "bytes": 1627,
+        "sha256": "ac894d389ebe6abb1f9d9465c4650d186ccbd7f2676e178d77f5de282575da6c"
+      }
+    }
+  }
+}
