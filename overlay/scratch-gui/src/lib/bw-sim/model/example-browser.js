@@ -11,8 +11,9 @@ export const EXAMPLE_TOPICS = Object.freeze({
     fluids: {en: 'Air pressure', de: 'Luftdruck'}
 });
 
-// Fold accents and punctuation so classical names survive spelling and dash variants.
-export const normalizeExampleSearch = value => String(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+// Fold accents, German sharp S, and punctuation for alternate spellings.
+export const normalizeExampleSearch = value => String(value).normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ß/g, 'ss').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
 // Curated simulation checks do not change the experimental builder contract.
 export const visibleExampleModels = (models, includeExperimental = false) =>

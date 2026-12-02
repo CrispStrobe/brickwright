@@ -10,6 +10,7 @@ import {buildCompiledC} from './compiler-targets.mjs';
 import {createCompiledDebugSession} from './compiled-debug-session.mjs';
 import {MAX_DEBUG_COMMAND_BYTES, MAX_DEBUG_LINE, validateBreakpoints} from './debug-protocol.mjs';
 import {sourceFromFileBytes} from './file-source.mjs';
+import {SOURCE_LIMITS} from './source.mjs';
 
 const MAX_TRANSCRIPT_BYTES = 8 * 1024 * 1024;
 const MAX_WATCHES = 64;
@@ -26,7 +27,7 @@ function commandError(message) {
     return Object.assign(new Error(message), {code: 'debug-command'});
 }
 
-function parseCommand(raw) {
+function parseCommand(raw, lineKind = 'physical') {
     if (Buffer.byteLength(raw) >= MAX_DEBUG_COMMAND_BYTES)
         throw commandError(`Debug command must be shorter than ${MAX_DEBUG_COMMAND_BYTES} bytes`);
     const [name, ...rest] = raw.trim().split(/\s+/);
@@ -37,10 +38,11 @@ function parseCommand(raw) {
     const optional = ['clear', 'unwatch'].includes(verb);
     if (rest.length < (required ? 1 : 0) || rest.length > (required || optional ? 1 : 0))
         throw commandError(`Invalid arguments for debug command "${name}"`);
+    const maxLine = lineKind === 'basic' ? SOURCE_LIMITS.maxBasicLine : MAX_DEBUG_LINE;
     if (['break', 'clear'].includes(verb) && rest.length &&
         (!/^[0-9]+$/.test(rest[0]) || !Number.isSafeInteger(Number(rest[0])) ||
-            Number(rest[0]) < 1 || Number(rest[0]) > MAX_DEBUG_LINE))
-        throw commandError(`Breakpoint line must be an integer from 1 to ${MAX_DEBUG_LINE}`);
+            Number(rest[0]) < 1 || Number(rest[0]) > maxLine))
+        throw commandError(`${lineKind === 'basic' ? 'BASIC breakpoint' : 'Breakpoint'} line must be an integer from 1 to ${maxLine}`);
     return {verb, rest};
 }
 
@@ -49,7 +51,8 @@ const HELP = `Usage: crispbasic debug program.bas [options]
 Compile a BBC BASIC program with source-level debug hooks (native POSIX C99)
 and run an interactive or scripted debugging session.
 
-  --break LINE        Set an initial physical-line breakpoint (repeatable)
+  --break LINE        Set an initial breakpoint in the selected kind (repeatable)
+  --line-kind KIND    Break/clear use physical (default) or basic line numbers
   --commands LIST     Semicolon-separated debug commands (non-interactive)
   --input FILE        Supply program stdin bytes from a file
   --allow-file-io     Opt in to native managed file I/O
@@ -59,7 +62,7 @@ and run an interactive or scripted debugging session.
   --help              Show this help
 
 Interactive commands:
-  b, break LINE       Add a breakpoint at physical line LINE
+  b, break LINE       Add a breakpoint in the selected line-number kind
   clear [LINE]        Remove one breakpoint or all breakpoints
   c, continue         Resume execution until next breakpoint or exit
   s, step             Step into the next statement
@@ -76,6 +79,8 @@ Interactive commands:
 
 Limits: 64 breakpoints, 64 watches, commands below 2048 UTF-8 bytes,
 and 8 MiB of accumulated stop, snapshot and watch payloads.
+BASIC lines range from 1 to ${SOURCE_LIMITS.maxBasicLine}; unnumbered source uses
+its automatically assigned BASIC numbers. Source listings retain physical rows.
 Malformed scripts fail before compilation. SIGINT/SIGTERM clean up the session.
 `;
 
@@ -119,6 +124,7 @@ export async function runDebugCli(
             allowPositionals: true,
             options: {
                 break: {type: 'string', multiple: true},
+                'line-kind': {type: 'string'},
                 commands: {type: 'string'},
                 input: {type: 'string'},
                 'allow-file-io': {type: 'boolean'},
@@ -140,6 +146,11 @@ export async function runDebugCli(
         if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 3600000)
             throw new Error('--timeout must be an integer from 1 to 3600000');
 
+        const lineKind = values['line-kind'] ?? 'physical';
+        if (!['physical', 'basic'].includes(lineKind))
+            throw new Error('--line-kind must be physical or basic');
+        const breakpointOptions = {lineKind};
+
         const breakpoints = new Set();
         for (const raw of values.break || []) {
             const ln = Number(raw);
@@ -147,12 +158,12 @@ export async function runDebugCli(
                 throw new Error(`--break must be a positive integer line number, got "${raw}"`);
             breakpoints.add(ln);
         }
-        validateBreakpoints([...breakpoints]);
+        validateBreakpoints([...breakpoints], breakpointOptions);
         const scripted = values.commands !== undefined
             ? values.commands.split(';').map(s => s.trim()).filter(Boolean)
             : null;
         // Refuse malformed scripts before compiling or running user code.
-        scripted?.forEach(parseCommand);
+        scripted?.forEach(command => parseCommand(command, lineKind));
 
         process.on('SIGINT', onInterrupt);
         process.on('SIGTERM', onTerminate);
@@ -179,6 +190,14 @@ export async function runDebugCli(
             debug: true,
             allowFileIO: !!values['allow-file-io']
         });
+        // The compiler owns BASIC-to-editor mapping, including numbered blank
+        // separators. Listings always show physical rows, even in BASIC mode.
+        const listingBreakpoints = () => lineKind === 'basic'
+            ? new Set([...breakpoints].map(line => compiled.sourceMap[line]))
+            : breakpoints;
+        const stopMessage = stop => lineKind === 'basic'
+            ? `Stopped (${stop.reason}) at BASIC line ${stop.basicLine} (physical line ${stop.line}, depth ${stop.depth})\n`
+            : `Stopped (${stop.reason}) at line ${stop.line} (depth ${stop.depth})\n`;
 
         dir = await mkdtemp(join(tmpdir(), 'crispbasic-debug-cli-'));
         const cPath = join(dir, 'program.c');
@@ -242,9 +261,9 @@ export async function runDebugCli(
         }
         if (currentStop) {
             record(stops, currentStop);
-            if (breakpoints.size) session.setBreakpoints([...breakpoints]);
+            if (breakpoints.size) session.setBreakpoints([...breakpoints], breakpointOptions);
             if (!json) {
-                writeOut(`Stopped (${currentStop.reason}) at line ${currentStop.line} (depth ${currentStop.depth})\n`);
+                writeOut(stopMessage(currentStop));
             }
         }
         if (currentStop && !scripted) {
@@ -267,7 +286,7 @@ export async function runDebugCli(
                 if (rawCmd === null) break;
                 if (!rawCmd) continue;
                 let verb, rest;
-                try { ({verb, rest} = parseCommand(rawCmd)); }
+                try { ({verb, rest} = parseCommand(rawCmd, lineKind)); }
                 catch (error) {
                     if (scripted) throw error;
                     writeError(`${error.message}\n`);
@@ -282,10 +301,10 @@ export async function runDebugCli(
                         if (!json) writeOut('Usage: break <positive-line-number>\n');
                         continue;
                     }
-                    const selected = validateBreakpoints([...new Set([...breakpoints, ln])]);
-                    session.setBreakpoints(selected);
+                    const selected = validateBreakpoints([...new Set([...breakpoints, ln])], breakpointOptions);
+                    session.setBreakpoints(selected, breakpointOptions);
                     breakpoints.add(ln);
-                    if (!json) writeOut(`Breakpoint set at line ${ln}\n`);
+                    if (!json) writeOut(`Breakpoint set at ${lineKind === 'basic' ? 'BASIC ' : ''}line ${ln}\n`);
                 } else if (verb === 'clear' || verb === 'del') {
                     if (rest[0]) {
                         const ln = Number(rest[0]);
@@ -293,8 +312,8 @@ export async function runDebugCli(
                     } else {
                         breakpoints.clear();
                     }
-                    session.setBreakpoints([...breakpoints]);
-                    if (!json) writeOut('Breakpoints updated\n');
+                    session.setBreakpoints([...breakpoints], breakpointOptions);
+                    if (!json) writeOut(`${lineKind === 'basic' ? 'BASIC breakpoints' : 'Breakpoints'} updated\n`);
                 } else if (verb === 'v' || verb === 'vars' || verb === 'inspect') {
                     const vars = await session.inspect();
                     record(snapshots, {line: currentStop.line, depth: currentStop.depth, variables: vars});
@@ -334,7 +353,7 @@ export async function runDebugCli(
                         writeOut(`${filename}:${currentStop.line} (BASIC line ${currentStop.basicLine}, depth ${currentStop.depth}): ${text}\n`);
                     }
                 } else if (verb === 'l' || verb === 'list') {
-                    if (!json) writeOut(formatListing(sourceLines, currentStop.line, breakpoints));
+                    if (!json) writeOut(formatListing(sourceLines, currentStop.line, listingBreakpoints()));
                 } else if (verb === 's' || verb === 'step' || verb === 'n' || verb === 'next' || verb === 'o' || verb === 'out' || verb === 'stepout') {
                     const action = verb === 's' || verb === 'step'
                         ? () => session.step()
@@ -349,7 +368,7 @@ export async function runDebugCli(
                         continue;
                     }
                     record(stops, currentStop);
-                    if (!json) writeOut(`Stopped (${currentStop.reason}) at line ${currentStop.line} (depth ${currentStop.depth})\n`);
+                    if (!json) writeOut(stopMessage(currentStop));
                     await emitWatches(currentStop);
                 } else if (verb === 'c' || verb === 'continue') {
                     session.continue();
@@ -361,7 +380,7 @@ export async function runDebugCli(
                         continue;
                     }
                     record(stops, currentStop);
-                    if (!json) writeOut(`Stopped (${currentStop.reason}) at line ${currentStop.line} (depth ${currentStop.depth})\n`);
+                    if (!json) writeOut(stopMessage(currentStop));
                     await emitWatches(currentStop);
                 } else if (verb === 'q' || verb === 'quit') {
                     await session.terminate();
@@ -378,6 +397,7 @@ export async function runDebugCli(
             status: exitInfo.terminated ? 'terminated' :
                 (exitInfo.exitCode === 0 && exitInfo.signal === null ? 'completed' : 'error'),
             filename,
+            breakpointLineKind: lineKind,
             stops,
             snapshots,
             watches: watchHistory,

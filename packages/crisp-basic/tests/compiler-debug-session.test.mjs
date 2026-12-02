@@ -19,6 +19,20 @@ test('debug protocol validators and default non-debug invariance', () => {
     assert.throws(() => parseDebugEvent('{"event":"stopped","line":3}'));
     assert.throws(() => encodeDebugCommand('continue', {cmd: 'terminate'}), TypeError);
     assert.throws(() => validateBreakpoints([0x80000000]), TypeError);
+    assert.equal(encodeDebugCommand('setBreakpoints', {lines: [5, 2, 5]}),
+        '{"cmd":"setBreakpoints","lines":[5,2]}\n');
+    assert.equal(encodeDebugCommand('setBasicBreakpoints', {lines: [10, 65279, 10]}),
+        '{"cmd":"setBasicBreakpoints","lines":[10,65279]}\n');
+    assert.deepEqual(validateBreakpoints([65279], {lineKind: 'basic'}), [65279]);
+    assert.deepEqual(validateBreakpoints([0x7fffffff], {lineKind: 'physical'}), [0x7fffffff]);
+    for (const line of [0, -1, 65280, 0x7fffffff, NaN, 1.5, '10']) {
+        assert.throws(() => validateBreakpoints([line], {lineKind: 'basic'}), TypeError);
+        assert.throws(() => encodeDebugCommand('setBasicBreakpoints', {lines: [line]}), TypeError);
+    }
+    for (const options of [null, [], 'basic', {lineKind: 'BASIC'}, {lineKind: null}, {kind: 'basic'}])
+        assert.throws(() => validateBreakpoints([], options), TypeError);
+    assert.throws(() => validateBreakpoints(Array(65).fill(10), {lineKind: 'basic'}), RangeError);
+    assert.throws(() => encodeDebugCommand('setBasicBreakpoints', {lines: [10], lineKind: 'basic'}), TypeError);
 
     const sample = 'x% = 1\nPRINT ;x%\nEND\n';
     assert.equal(compileSource(sample).c, compileSource(sample, {debug: false}).c);
@@ -117,6 +131,23 @@ test('compiled debug session supports breakpoints, step, next, stepOut, inspect,
     await termSession.waitForStop();
     const terminated = await termSession.terminate();
     assert.equal(terminated.exitCode, 0);
+
+    // The same sanitized binary supports BASIC coordinates for automatically
+    // numbered source, and replacing that list restores physical selection.
+    const basicSession = createCompiledDebugSession(exePath);
+    t.after(() => basicSession.dispose());
+    await basicSession.waitForStop();
+    basicSession.setBreakpoints([4], {lineKind: 'basic'});
+    basicSession.continue();
+    assert.equal((await basicSession.waitForStop()).basicLine, 4);
+    basicSession.setBreakpoints([9]);
+    basicSession.continue();
+    assert.equal((await basicSession.waitForStop()).line, 9);
+    basicSession.setBreakpoints([], {lineKind: 'basic'});
+    basicSession.continue();
+    const basicDone = await basicSession.waitForExit();
+    assert.equal(basicDone.exitCode, 0, basicDone.stderr.toString('utf8'));
+    assert.equal(basicDone.stdout.toString('latin1'), 'run:6\r\n');
 });
 
 async function build(t, source, options = {}) {
@@ -132,6 +163,122 @@ function session(t, executable, options) {
     t.after(() => result.dispose());
     return result;
 }
+
+test('continued arithmetic ERL and handler breakpoint coordinates remain independent', posix, async t => {
+    // Exact #64 counterexample: the error cursor reaches BASIC70 on physical4,
+    // while the first subsequent executable hook is the BASIC80 handler.
+    const source = '10 ON ERROR GOTO 80\n20 x%=1 DIV\\\n\n70 \\0\n80 PRINT ;ERR;":";ERL\n90 END\n';
+    for (const numericProfile of ['native-bbcsdl', 'binary64']) {
+        const {executable} = await build(t, source, {numericProfile});
+        assert.equal(execFileSync(executable, {encoding: 'latin1',
+            env: {...process.env, CRISPBASIC_DBG_EVT_FD: '', CRISPBASIC_DBG_CMD_FD: ''}}), '18:70\r\n');
+        const debug = session(t, executable);
+        assert.equal((await debug.waitForStop()).basicLine, 10);
+        debug.setBreakpoints([70, 80], {lineKind: 'basic'});
+        debug.continue();
+        assert.deepEqual(await debug.waitForStop(),
+            {event: 'stopped', reason: 'breakpoint', line: 5, basicLine: 80, depth: 0});
+        debug.setBreakpoints([], {lineKind: 'basic'});
+        debug.continue();
+        const done = await debug.waitForExit();
+        assert.equal(done.exitCode, 0, done.stderr.toString('utf8'));
+        assert.equal(done.stdout.toString('latin1'), '18:70\r\n');
+        assert.equal(done.stderr.length, 0);
+    }
+});
+
+test('BASIC breakpoints select numbered statements and preserve PROC step/next/out depth', posix, async t => {
+    const source = '10 total%=0\n\n20 FOR i%=1 TO 2\n30 PROCadd(i%)\n40 NEXT\n50 PRINT ;total%\n60 END\n\n100 DEF PROCadd(n%)\n110 total%+=n%\n120 ENDPROC\n';
+    for (const numericProfile of ['native-bbcsdl', 'binary64']) {
+        const {executable} = await build(t, source, {numericProfile});
+        const debug = session(t, executable);
+        assert.deepEqual(await debug.waitForStop(),
+            {event: 'stopped', reason: 'entry', line: 1, basicLine: 10, depth: 0});
+        // BASIC 3 is absent even though physical line 3 has an executable FOR.
+        debug.setBreakpoints([3, 30], {lineKind: 'basic'});
+        debug.continue();
+        assert.deepEqual(await debug.waitForStop(),
+            {event: 'stopped', reason: 'breakpoint', line: 4, basicLine: 30, depth: 0});
+        assert.deepEqual(await debug.step(),
+            {event: 'stopped', reason: 'step', line: 10, basicLine: 110, depth: 1});
+        debug.setBreakpoints([50], {lineKind: 'basic'});
+        assert.deepEqual(await debug.stepOut(),
+            {event: 'stopped', reason: 'step', line: 4, basicLine: 30, depth: 0});
+        assert.deepEqual(await debug.next(),
+            {event: 'stopped', reason: 'step', line: 6, basicLine: 50, depth: 0});
+        debug.setBreakpoints([7]);
+        debug.continue();
+        assert.deepEqual(await debug.waitForStop(),
+            {event: 'stopped', reason: 'breakpoint', line: 7, basicLine: 60, depth: 0});
+        debug.setBreakpoints([], {lineKind: 'basic'});
+        debug.continue();
+        const done = await debug.waitForExit();
+        assert.equal(done.exitCode, 0, done.stderr.toString('utf8'));
+        assert.equal(done.stdout.toString('latin1'), '3\r\n');
+    }
+});
+
+test('replacing physical and BASIC breakpoint sets never retains the other coordinate kind', posix, async t => {
+    const source = '10 n%=0\n20 n%+=1\n30 n%+=2\n40 n%+=3\n50 PRINT ;n%\n60 END\n';
+    const {executable} = await build(t, source);
+    const debug = session(t, executable);
+    await debug.waitForStop();
+    debug.setBreakpoints([2]);
+    debug.setBreakpoints([30], {lineKind: 'basic'});
+    debug.continue();
+    assert.equal((await debug.waitForStop()).basicLine, 30);
+    debug.setBreakpoints([40], {lineKind: 'basic'});
+    debug.setBreakpoints([5]);
+    debug.continue();
+    assert.equal((await debug.waitForStop()).line, 5);
+    debug.setBreakpoints([60], {lineKind: 'basic'});
+    debug.setBreakpoints([]);
+    debug.continue();
+    const done = await debug.waitForExit();
+    assert.equal(done.exitCode, 0);
+    assert.equal(done.stdout.toString('latin1'), '6\r\n');
+});
+
+test('BASIC breakpoints follow original continuation token locations and accepted upper bound', posix, async t => {
+    for (const fixture of [
+        {source: '10 x%=1+\\\n\n90 \\2\n100 PRINT ;x%\n65279 END\n',
+            breakpoints: [90, 100], stop: {line: 4, basicLine: 100}, endLine: 5},
+        {source: '10 x%=1+\\\n90 \\2:PRINT ;x%\n65279 END\n',
+            breakpoints: [90], stop: {line: 2, basicLine: 90}, endLine: 3}
+    ]) {
+        const {executable} = await build(t, fixture.source);
+        const debug = session(t, executable);
+        await debug.waitForStop();
+        debug.setBreakpoints(fixture.breakpoints, {lineKind: 'basic'});
+        debug.continue();
+        assert.deepEqual(await debug.waitForStop(),
+            {event: 'stopped', reason: 'breakpoint', ...fixture.stop, depth: 0});
+        assert.equal((await debug.inspect()).find(variable => variable.name === 'x%').value, '3');
+        debug.setBreakpoints([65279], {lineKind: 'basic'});
+        debug.continue();
+        assert.deepEqual(await debug.waitForStop(),
+            {event: 'stopped', reason: 'breakpoint', line: fixture.endLine, basicLine: 65279, depth: 0});
+        debug.continue();
+        const done = await debug.waitForExit();
+        assert.equal(done.exitCode, 0);
+        assert.equal(done.stdout.toString('latin1'), '3\r\n');
+    }
+});
+
+test('BASIC breakpoints use automatically assigned lines and ignore non-statement locations', posix, async t => {
+    const {executable} = await build(t, 'REM comment\nx%=1\n\nx%+=2\nPRINT ;x%\nEND\n');
+    const debug = session(t, executable);
+    assert.equal((await debug.waitForStop()).basicLine, 2);
+    debug.setBreakpoints([1, 3, 4], {lineKind: 'basic'});
+    debug.continue();
+    assert.deepEqual(await debug.waitForStop(),
+        {event: 'stopped', reason: 'breakpoint', line: 4, basicLine: 4, depth: 0});
+    debug.setBreakpoints([99], {lineKind: 'basic'});
+    debug.continue();
+    const done = await debug.waitForExit();
+    assert.equal(done.exitCode, 0);
+    assert.equal(done.stdout.toString('latin1'), '3\r\n');
+});
 
 test('debug step-over and global/local error unwinding retain the actual PROC frame depth', posix, async t => {
     const fixtures = [
@@ -207,7 +354,14 @@ test('cooperative debugger termination flushes the existing managed file cache',
 test('compiled command parser refuses lookalikes, oversized and truncated JSON commands', posix, async t => {
     const {executable} = await build(t, 'PRINT "must not run"\nEND\n');
     for (const command of ['{"wrong":"continue"}\n', '{"cmd":"con\rti\rnue"}\n',
-        '{"cmd":"continue"', 'x'.repeat(2048)+'\n']) {
+        '{"cmd":"continue"', 'x'.repeat(2048)+'\n',
+        '{"cmd":"setBasicBreakpoints","lines":[0]}\n',
+        '{"cmd":"setBasicBreakpoints","lines":[65280]}\n',
+        '{"cmd":"setBasicBreakpoints","lines":[10.5]}\n',
+        '{"cmd":"setBasicBreakpoints","lines":[1e1]}\n',
+        '{"cmd":"setBasicBreakpoints","lines":[10],"kind":"basic"}\n',
+        '{"cmd":"setBasicBreakpoints","lines":[10]',
+        JSON.stringify({cmd: 'setBasicBreakpoints', lines: Array(65).fill(10)})+'\n']) {
         const child = spawn(executable, [], {env: {...process.env, CRISPBASIC_DBG_EVT_FD: '3', CRISPBASIC_DBG_CMD_FD: '4'},
             stdio: ['ignore', 'pipe', 'pipe', 'pipe', 'pipe']});
         for (const stream of child.stdio.filter(Boolean)) stream.on('error', () => {});

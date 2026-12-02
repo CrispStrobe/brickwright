@@ -11,6 +11,12 @@ and [VALIDATION.md](VALIDATION.md) for the exact scope of each gate.
 
 ### Next-wave compiler and host changes
 
+- **BASIC-line debugger breakpoints**: the native session API accepts
+  `setBreakpoints(lines, {lineKind: 'basic'})`, and the CLI accepts
+  `--line-kind basic`. Both select BASIC source numbers while preserving
+  physical-line defaults, statement hook locations, stepping and the shared
+  64-breakpoint limit. Source-number validation uses the compiler's `1..65279`
+  range; stop events continue to report both coordinates.
 - **Debugger CLI**: `crispbasic debug` adds interactive and scripted physical-line
   debugging, exact scalar watches and JSON transcripts. Runtime failures retain
   their exit status, terminal waits end with the child, and cancellation reaps
@@ -57,7 +63,12 @@ The original next-wave proposals are preserved in
 [PR #60](https://github.com/CrispStrobe/crispbasic/pull/60). The later CLI and
 package-check proposals, their repairs and the Windows error-unwind follow-up
 are reconciled in [PR #63](https://github.com/CrispStrobe/crispbasic/pull/63).
-Its current-head and current-base hosted gate governs integration; the earlier qualification
+The BASIC-line debugger continuation is stacked on that candidate in
+[PR #64](https://github.com/CrispStrobe/crispbasic/pull/64) and includes #63's
+follow-up for native ARM `RESTORE ERROR`: binary64 storage no longer selects
+the explicit WASM profile's catchable error semantics. Each current-head and
+current-base hosted gate governs its
+integration; the earlier qualification
 milestone below does not qualify this new combined tree. Release publication
 and downstream supplier adoption remain separate work.
 

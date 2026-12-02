@@ -19,6 +19,8 @@ test('debug CLI --help prints usage and interactive commands', () => {
     assert.equal(result.status, 0, result.stderr);
     assert.match(result.stdout, /Usage: crispbasic debug program\.bas/);
     assert.match(result.stdout, /--commands LIST/);
+    assert.match(result.stdout, /--line-kind KIND/);
+    assert.match(result.stdout, /physical \(default\) or basic/);
 });
 
 test('debug CLI runs scripted breakpoints, stepping, variable inspection, and clean exit as JSON', {skip: isWindows}, async t => {
@@ -47,6 +49,7 @@ test('debug CLI runs scripted breakpoints, stepping, variable inspection, and cl
     assert.equal(result.status, 0, result.stderr || result.stdout);
     const receipt = JSON.parse(result.stdout);
     assert.equal(receipt.status, 'completed');
+    assert.equal(receipt.breakpointLineKind, 'physical');
     assert.equal(receipt.exitCode, 0);
     assert.equal(receipt.stdout, 'dbg:6\r\n');
     assert.equal(receipt.stops[0].line, 1);
@@ -61,6 +64,120 @@ test('debug CLI runs scripted breakpoints, stepping, variable inspection, and cl
     assert.equal(vars['label$'], 'dbg');
     assert.equal(vars['i%'], '1');
 });
+
+test('debug CLI distinguishes BASIC breakpoints from physical rows and keeps the physical default',
+    {skip: isWindows}, async t => {
+        const dir = await mkdtemp(join(tmpdir(), 'crisp-debug-cli-line-kind-'));
+        t.after(() => rm(dir, {recursive: true, force: true}));
+        await writeFile(join(dir, 'numbered.bas'),
+            '10 total%=1\n\n200 total%+=2\n300 PRINT ;total%\n400 END\n');
+        const fixtures = [
+            {args: ['--break', '3'], kind: 'physical', stops: [1, 3]},
+            {args: ['--line-kind', 'physical', '--break', '3'], kind: 'physical', stops: [1, 3]},
+            {args: ['--line-kind', 'basic', '--break', '200'], kind: 'basic', stops: [1, 3]},
+            {args: ['--break', '200'], kind: 'physical', stops: [1]}
+        ];
+        for (const fixture of fixtures) {
+            const result = run(['numbered.bas', ...fixture.args,
+                '--commands', 'continue; vars; clear; continue', '--json'], dir);
+            assert.equal(result.status, 0, result.stderr || result.stdout);
+            const receipt = JSON.parse(result.stdout);
+            assert.equal(receipt.status, 'completed');
+            assert.equal(receipt.breakpointLineKind, fixture.kind);
+            assert.equal(receipt.stdout, '3\r\n');
+            assert.deepEqual(receipt.stops.map(stop => stop.line), fixture.stops);
+            if (fixture.stops.length > 1) {
+                assert.equal(receipt.stops[1].reason, 'breakpoint');
+                assert.equal(receipt.stops[1].basicLine, 200);
+                assert.equal(receipt.snapshots[0].variables.find(v => v.name === 'total%').value, '1');
+            } else assert.deepEqual(receipt.snapshots, []);
+        }
+    });
+
+test('debug CLI adds and clears BASIC breakpoints and maps listing markers through numbered blank lines',
+    {skip: isWindows}, async t => {
+        const dir = await mkdtemp(join(tmpdir(), 'crisp-debug-cli-basic-list-'));
+        t.after(() => rm(dir, {recursive: true, force: true}));
+        await writeFile(join(dir, 'numbered.bas'),
+            '10 total%=1\n\n200 total%+=2\n300 PRINT ;total%\n400 END\n');
+        const result = run(['numbered.bas', '--line-kind', 'basic', '--break', '200',
+            '--commands', 'list;continue;list;break 300;clear 200;list;continue;clear;continue'], dir);
+        assert.equal(result.status, 0, result.stderr || result.stdout);
+        assert.match(result.stdout, /^  \* +3 \| 200 total%\+=2$/m);
+        assert.match(result.stdout, /^->\* +3 \| 200 total%\+=2$/m);
+        assert.match(result.stdout, /^-> +3 \| 200 total%\+=2$/m);
+        assert.match(result.stdout, /^  \* +4 \| 300 PRINT ;total%$/m);
+        assert.match(result.stdout, /Breakpoint set at BASIC line 300/);
+        assert.match(result.stdout, /Stopped \(breakpoint\) at BASIC line 200 \(physical line 3, depth 0\)/);
+        assert.match(result.stdout, /Stopped \(breakpoint\) at BASIC line 300 \(physical line 4, depth 0\)/);
+        assert.equal((result.stdout.match(/Stopped \(breakpoint\)/g) || []).length, 2);
+        assert.match(result.stdout, /BASIC breakpoints updated/);
+        assert.match(result.stdout, /--- Program Output ---\n3\r\n/);
+    });
+
+test('debug CLI BASIC mode accepts auto-numbered source and the highest supported BASIC line',
+    {skip: isWindows}, async t => {
+        const dir = await mkdtemp(join(tmpdir(), 'crisp-debug-cli-basic-range-'));
+        t.after(() => rm(dir, {recursive: true, force: true}));
+        const fixtures = [
+            {source: 'REM auto numbers\n\nx%=4\nPRINT ;x%\nEND\n', basicLine: 4, physicalLine: 4},
+            {source: '1 x%=4\n65279 PRINT ;x%\n', basicLine: 65279, physicalLine: 2}
+        ];
+        for (const fixture of fixtures) {
+            await writeFile(join(dir, 'range.bas'), fixture.source);
+            const result = run(['range.bas', '--line-kind', 'basic', '--break', String(fixture.basicLine),
+                '--commands', 'continue;clear;continue', '--json'], dir);
+            assert.equal(result.status, 0, result.stderr || result.stdout);
+            const receipt = JSON.parse(result.stdout);
+            assert.equal(receipt.breakpointLineKind, 'basic');
+            assert.equal(receipt.stdout, '4\r\n');
+            assert.equal(receipt.stops.length, 2);
+            assert.equal(receipt.stops[1].reason, 'breakpoint');
+            assert.equal(receipt.stops[1].basicLine, fixture.basicLine);
+            assert.equal(receipt.stops[1].line, fixture.physicalLine);
+        }
+    });
+
+test('debug CLI rejects invalid line kinds and BASIC breakpoint ranges before opening the source',
+    {skip: isWindows}, () => {
+        const fixtures = [
+            ['--line-kind', 'Basic'], ['--line-kind', ''],
+            ['--line-kind', 'basic', '--break', '0'],
+            ['--line-kind', 'basic', '--break', '65280'],
+            ['--line-kind', 'basic', '--break', '1e2'],
+            ['--line-kind', 'basic', '--commands', 'break 65280;continue'],
+            ['--line-kind', 'basic', '--commands', 'clear 65280;continue'],
+            ['--line-kind', 'basic', '--commands', 'break 0;continue']
+        ];
+        for (const args of fixtures) {
+            const result = run(['missing-source.bas', ...args, '--json'], process.cwd());
+            assert.equal(result.status, 1, result.stdout || result.stderr);
+            const receipt = JSON.parse(result.stdout);
+            assert.equal(receipt.status, 'error');
+            assert.match(receipt.error.message, /line-kind|break|line number/i);
+            assert.doesNotMatch(receipt.error.message, /ENOENT/);
+            if (args.includes('--commands')) assert.equal(receipt.error.code, 'debug-command');
+        }
+    });
+
+test('debug CLI keeps an interactive BASIC-line session usable after an invalid breakpoint command',
+    {skip: isWindows}, async t => {
+        const dir = await mkdtemp(join(tmpdir(), 'crisp-debug-cli-basic-interactive-'));
+        t.after(() => rm(dir, {recursive: true, force: true}));
+        await writeFile(join(dir, 'numbered.bas'), '10 x%=1\n200 x%+=2\n300 PRINT ;x%\n400 END\n');
+        const result = spawnSync(process.execPath,
+            [cli, 'debug', 'numbered.bas', '--line-kind', 'basic', '--json'], {
+                cwd: dir, encoding: 'utf8', timeout: 30000,
+                input: 'break 65280\nclear 0\nbreak 200\ncontinue\nclear\ncontinue\n'
+            });
+        assert.equal(result.status, 0, result.stderr || result.stdout);
+        assert.match(result.stderr, /BASIC breakpoint line must be an integer from 1 to 65279/);
+        const receipt = JSON.parse(result.stdout);
+        assert.equal(receipt.status, 'completed');
+        assert.equal(receipt.breakpointLineKind, 'basic');
+        assert.equal(receipt.stdout, '3\r\n');
+        assert.deepEqual(receipt.stops.map(stop => stop.basicLine), [10, 200]);
+    });
 
 test('debug CLI supports watch, unwatch, print, and where commands', {skip: isWindows}, async t => {
     const dir = await mkdtemp(join(tmpdir(), 'crisp-debug-cli-watch-'));
