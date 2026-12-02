@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import {openCodeActions as openCodeMenu, closeCodeActions as closeCodeMenu, openCodeInfo} from './lib-code-actions.mjs';
+import {openCodeActions as openCodeMenu, closeCodeActions as closeCodeMenu, openCodeInfo, waitForProjectRead} from './lib-code-actions.mjs';
 import {pixelControl} from './lib-pixel-controls.mjs';
 /** Actual Pixel → Code → Blocks → SB3 journey. VM access observes only. */
 import assert from 'node:assert/strict';
@@ -110,8 +110,7 @@ try {
     report.journey.push('authored layers and two-frame animation with visible Pixel controls');
     await openCode();
     await page.getByRole('button', {name: /From blocks/}).first().click();
-    await page.getByText('Read the current project into all languages.', {exact: false}).first()
-        .waitFor({state: 'visible'});
+    await waitForProjectRead(page);
     const originalCode = await editor().evaluate(element => element.cmTile.root.view.state.doc.toString());
     assert.match(originalCode, /SPRITE /);
     // This second edit occurs after the Code handoff was captured.

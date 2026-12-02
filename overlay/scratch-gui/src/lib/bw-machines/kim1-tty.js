@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {kim1T} from './kim1-l10n.js';
-export async function createKim1Tty ({locale = 'en', setup, boot, bootPrompt, commandPrompt, startup = [], exportFiles, exportImage,
-    captureImage = machine => machine.corshamDisk.exportFiles(), encodeInput = line => line + '\r', maxInputLength = 126, title, inputLabel, help}) {
+export async function createKim1Tty ({locale = 'en', setup, boot, bootPrompt, commandPrompt, startup = [], startupPrompt, exportFiles, exportImage,
+    textExport, captureImage = machine => machine.corshamDisk.exportFiles(), encodeInput = line => line + '\r',
+    maxInputLength = 126, title, inputLabel, help}) {
     const {createKim1Machine, controlKim1Machine, stepKim1Machine} =
         await import(/* webpackChunkName: "bw-kim1-tty" */ 'bw-board/kim1-machine.js');
     const machine = createKim1Machine('; KIM-1 expanded RAM\n0200: EA');
@@ -19,6 +20,8 @@ export async function createKim1Tty ({locale = 'en', setup, boot, bootPrompt, co
     let begin = '';
     let lastActivity = 0;
     let pendingLine = null;
+    let pendingExport = null;
+    let pendingStartup = null;
     let nextStartup = 0;
     let awaitingStartup = false;
     let remaining = 24_000_000;
@@ -39,6 +42,10 @@ export async function createKim1Tty ({locale = 'en', setup, boot, bootPrompt, co
     };
     const atCommandPrompt = transcript => {
         if (transcript === begin) return false;
+        if (pendingExport) return !machine.frontPanel.incoming.length && textExport.ready.test(transcript);
+        if (awaitingStartup && startupPrompt) {
+            return !machine.frontPanel.incoming.length && startupPrompt.test(transcript);
+        }
         if (typeof commandPrompt !== 'function') return commandPrompt.test(transcript);
         const output = transcript.startsWith(begin) ? transcript.slice(begin.length) : transcript;
         return !machine.frontPanel.incoming.length && commandPrompt(output);
@@ -64,9 +71,14 @@ export async function createKim1Tty ({locale = 'en', setup, boot, bootPrompt, co
             } else if (phase === 'boot' && bootPrompt.test(transcript)) {
                 phase = 'ready';
             } else if (phase === 'command' &&
-                (commandPrompt ? atCommandPrompt(transcript) :
+                (commandPrompt || pendingExport || (awaitingStartup && startupPrompt) ? atCommandPrompt(transcript) :
                     !machine.frontPanel.incoming.length && machine.cpu.cycles - lastActivity > 700_000)) {
                 phase = 'ready';
+            }
+            if (phase === 'ready' && pendingExport) {
+                const {resolve} = pendingExport;
+                pendingExport = null;
+                resolve(transcript);
             }
             if (phase === 'ready' && awaitingStartup) {
                 awaitingStartup = false;
@@ -75,6 +87,8 @@ export async function createKim1Tty ({locale = 'en', setup, boot, bootPrompt, co
                 const failure = check(response);
                 if (failure) {
                     nextStartup = startup.length;
+                    pendingStartup?.reject(new Error(failure));
+                    pendingStartup = null;
                     publish(transcript + '\n' + failure + '\n');
                     return;
                 }
@@ -88,20 +102,66 @@ export async function createKim1Tty ({locale = 'en', setup, boot, bootPrompt, co
                 pendingLine = null;
                 beginCommand(line);
             }
-            if (phase !== 'ready') schedule();
+            if (phase === 'ready') {
+                pendingStartup?.resolve();
+                pendingStartup = null;
+            } else schedule();
             publish(transcript);
         } catch (error) {
             phase = 'error';
+            pendingStartup?.reject(error);
+            pendingStartup = null;
+            pendingExport?.reject(error);
+            pendingExport = null;
             publish(shown + '\n' + error.message);
         }
     }
+    async function exportText () {
+        if (closed || phase !== 'ready' || !textExport.ready.test(lastTranscript)) {
+            throw new Error(textExport.notReady);
+        }
+        beginCommand(textExport.command);
+        const transcript = await new Promise((resolve, reject) => {
+            pendingExport = {resolve, reject};
+            schedule();
+        });
+        if (!closed) return textExport.save(transcript);
+    }
+    function dispose () {
+        closed = true;
+        const error = new DOMException('The terminal closed', 'AbortError');
+        pendingStartup?.reject(error);
+        pendingStartup = null;
+        pendingExport?.reject(error);
+        pendingExport = null;
+        clearTimeout(timer);
+        timer = null;
+        listeners.clear();
+    }
+    function start () {
+        if (!closed && timer === null && phase === 'monitor') schedule();
+    }
     return {
         title, inputLabel, help, focusOnOpen: true,
-        exportFiles: exportFiles && (() => exportFiles(machine.corshamDisk.exportFiles())),
+        exportFileName: textExport?.label,
+        exportFiles: textExport ? exportText : exportFiles && (() => exportFiles(machine.corshamDisk.exportFiles())),
         exportImage: exportImage && (() => {
             if (!closed) return exportImage(captureImage(machine, phase === 'ready'), () => !closed);
         }),
-        start () { if (!closed && timer === null && phase === 'monitor') schedule(); },
+        start,
+        async prepare (signal) {
+            signal?.throwIfAborted();
+            if (closed || phase !== 'monitor' || timer !== null) throw new Error(kim1T(locale, 'ttyBudget'));
+            signal?.addEventListener('abort', dispose, {once: true});
+            try {
+                await new Promise((resolve, reject) => {
+                    pendingStartup = {resolve, reject};
+                    start();
+                });
+            } finally {
+                signal?.removeEventListener('abort', dispose);
+            }
+        },
         subscribe (listener) {
             listeners.add(listener);
             listener(shown);
@@ -109,6 +169,7 @@ export async function createKim1Tty ({locale = 'en', setup, boot, bootPrompt, co
         },
         send (line) {
             if (closed || typeof line !== 'string' || line.length > maxInputLength || !/^[\x20-\x7e]*$/.test(line)) return false;
+            if (pendingExport) return false;
             if (!commandPrompt && phase === 'command' && pendingLine === null) {
                 pendingLine = line;
                 return true;
@@ -118,11 +179,6 @@ export async function createKim1Tty ({locale = 'en', setup, boot, bootPrompt, co
             schedule();
             return true;
         },
-        dispose () {
-            closed = true;
-            clearTimeout(timer);
-            timer = null;
-            listeners.clear();
-        }
+        dispose
     };
 }

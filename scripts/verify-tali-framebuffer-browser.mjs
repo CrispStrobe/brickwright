@@ -20,6 +20,9 @@ try {
     await row.getByTestId('bw-mm-item-info').click();
     await row.getByText(/Choose ACIA in Controller/).waitFor();
     assert.match(await row.getByRole('link', {name: 'LicenseRef-Public-Domain'}).getAttribute('href'), /LICENSE\.upstream$/);
+    const worksheet = row.getByRole('link', {name: 'Recovery worksheet', exact: true});
+    assert.match(await worksheet.getAttribute('href'),
+        /^https:\/\/github\.com\/CrispStrobe\/brickwright-media-lab\/blob\/[0-9a-f]{40}\/projects\/tali-forth-65c02\/samples\/recovery\.fs$/);
     await row.getByRole('button', {name: 'Run', exact: true}).click();
     await dialog.waitFor({state: 'hidden'});
 
@@ -69,8 +72,22 @@ try {
     await fullScreen.click();
     await surface.selectOption('terminal');
     await command('7 square . cr', /^7 square \. cr 50 $/);
+    await command('99 +', /^99 \+ Data stack underflow$/);
+    await command('depth . cr', /^depth \. cr 0 $/);
+    await command(': broken 55 no_such_word ;', / >no_such_word< Undefined word or invalid number$/);
+    await command('state @ . cr', /^state @ \. cr 0 $/);
+    await command('s" broken" find-name 0= . cr', /^s" broken" find-name 0= \. cr -1 $/);
+    await command('variable before-here', /^variable before-here  ok$/);
+    await command('here before-here !', /^here before-here !  ok$/);
+    await command('marker lesson-start', /^marker lesson-start  ok$/);
+    await command(': temporary 99 ;', /^: temporary 99 ;  ok$/);
+    await command('temporary . cr', /^temporary \. cr 99 $/);
+    await command('lesson-start', /^lesson-start  ok$/);
+    await command('here before-here @ = . cr', /^here before-here @ = \. cr -1 $/);
+    await command('s" temporary" find-name 0= . cr', /^s" temporary" find-name 0= \. cr -1 $/);
+    await command('7 square . cr', /^7 square \. cr 50 $/);
     assert.deepEqual(errors, []);
-    console.log('Tali Forth in Machines accepted definitions and VIA I/O, rendered all 2048 real framebuffer pixels, and kept its dictionary across Controller views.');
+    console.log('Tali Forth in Machines accepted definitions and VIA I/O, rendered all 2048 real framebuffer pixels, kept its dictionary across Controller views, and recovered from errors and a dictionary rollback.');
 } catch (error) {
     console.error(await page.getByTestId('bw-serial-console').allTextContents());
     console.error(await page.getByTestId('bw-machine-manager').getByRole('alert').allTextContents());

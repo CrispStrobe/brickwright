@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Copyright (c) 2026 Brickwright contributors
 // GUI + real managed guest proof. The injected test host is NOT a Tauri ACL proof.
+import {openSpikeArena} from './lib-code-actions.mjs';
 import {chromium} from 'playwright';
 import {createServer} from 'node:http';
 import {readFile, mkdir, writeFile} from 'node:fs/promises';
@@ -59,7 +60,7 @@ try {
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
     await page.getByTestId('bw-device-select').waitFor({timeout: 60000});
     await page.evaluate(() => window.dispatchEvent(new CustomEvent('bw-load-pseudocode', {detail: {code: 'DEVICE SPIKE\nWHEN flag clicked:\n  wait 1 seconds\n', source: 'arena-proof'}})));
-    await page.getByTestId('bw-open-spike-arena').click();
+    await openSpikeArena(page);
     await page.waitForFunction(() => window.__bwSpikeArena?.bridge);
     await page.getByTestId('bw-spike-arena-sandbox').click();
     assert.equal(await page.getByTestId('bw-spike-firmware-run').count(), 0);

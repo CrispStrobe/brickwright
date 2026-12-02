@@ -10,8 +10,10 @@ export default function MachineTerminal({session, isFullScreen, onToggleFullScre
     const [text, setText] = React.useState('');
     const [line, setLine] = React.useState('');
     const output = React.useRef(null);
+    const fileInput = React.useRef(null);
     const {runExport, exportBusy, exportError} = useMachineExport(session);
     React.useEffect(() => session.raw ? undefined : session.subscribe(setText), [session]);
+    React.useLayoutEffect(() => { setLine(''); }, [session]);
     React.useLayoutEffect(() => {
         if (output.current) output.current.scrollTop = output.current.scrollHeight;
     }, [text]);
@@ -21,9 +23,23 @@ export default function MachineTerminal({session, isFullScreen, onToggleFullScre
                 background: '#0d1117', color: '#d0d7de'}}>
             <MachineScreenHeader locale={locale} title={session.title} help={session.help}
                 isFullScreen={isFullScreen} onToggleFullScreen={onToggleFullScreen}
+                importFileLabel={session.importFileLabel}
+                onImportFile={session.importFile && (() => fileInput.current.click())}
+                exportFileName={session.exportFileName}
                 onExportFiles={session.exportFiles && (() => runExport(session.exportFiles))}
                 exportImageLabel={session.exportImageLabel}
                 onExportImage={session.exportImage && (() => runExport(session.exportImage))} exportBusy={exportBusy} />
+            {session.importFile && (
+                <input hidden ref={fileInput} type="file" accept=".bas,.txt,text/plain"
+                    aria-label={session.importFileLabel} onChange={event => {
+                        const [file] = event.target.files;
+                        event.target.value = '';
+                        if (file) runExport(async (current, signal) => {
+                            await session.importFile(file, signal);
+                            if (current()) setLine('');
+                        });
+                    }} />
+            )}
             {exportError && <div role="alert" style={{padding: '4px 8px'}}>{exportError}</div>}
             {session.raw ? (
                 <div style={{flex: 1, minHeight: 0, overflow: 'auto'}}>
