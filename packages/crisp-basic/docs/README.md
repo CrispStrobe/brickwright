@@ -11,6 +11,8 @@ All standalone shell commands below and in the linked manuals are relative to th
 | Run a program or embed a native/worker session | [Getting started](../README.md#try-it), [CLI](../CLI.md), [native host](../native/README.md), [restricted WASM host](../wasm/README.md) |
 | Render captured graphics or compare architecture support | [Shared SDL graphics](../GRAPHICS.md), [platform support matrix](../PLATFORM-SUPPORT.md) |
 | Write programs that compile independently of BBCSDL | [Compiler language and API](../COMPILER.md) |
+| Step through a compiled native program and inspect scalars | [Native source debug protocol](debug-protocol.md), [debugger architecture](../ARCHITECTURE.md#2-source-debugger) |
+| Verify the source package before a release | [Package inventory and release gates](../.github/README.md#verify-the-source-package-before-a-release) |
 | Package a graphical BASIC application | [Linux SDL bundles](../SDL-BUNDLING.md), [offline HTML bundles](../SDL-WEB.md) |
 | Package a console application | [Headless bundles](../BUNDLING.md) |
 | Cross-build or execute on an emulated Linux CPU | [Host portability](../PORTABILITY.md), [CPU emulation](../CPU-EMULATION.md) |

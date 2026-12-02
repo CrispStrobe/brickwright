@@ -1,0 +1,193 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Owned, bounded POSIX process transport for compiled debug protocol v1.
+import {spawn} from 'node:child_process';
+import {encodeDebugCommand, parseDebugEvent, MAX_DEBUG_COMMAND_BYTES} from './debug-protocol.mjs';
+
+const MAX_BYTES = 64 * 1024 * 1024;
+function integer(value, name, min, max) {
+    if (!Number.isSafeInteger(value) || value < min || value > max)
+        throw new RangeError(`${name} must be an integer from ${min} to ${max}`);
+}
+function cancelled() {
+    return Object.assign(new Error('Compiled debug session was terminated'), {name: 'AbortError'});
+}
+
+/** Paused commands require an observed stop. Only terminate/dispose interrupt a
+ * running program. Completion always includes owned-process cleanup and reaping.
+ * Numeric snapshots are decimal strings, preserving int64 and real precision. */
+export function createCompiledDebugSession(executable, {
+    args = [], cwd, env = {}, input = '', timeoutMs = 15000,
+    maxOutputBytes = 1 << 20, maxEventBytes = 1 << 20
+} = {}) {
+    if (process.platform === 'win32')
+        throw new Error('Compiled debug sessions require a POSIX host; Windows CRT pipe inheritance is not supported');
+    if (typeof executable !== 'string' || !executable || executable.includes('\0'))
+        throw new TypeError('executable must be a nonempty path string without NUL');
+    if (!Array.isArray(args) || args.some(arg => typeof arg !== 'string' || arg.includes('\0')))
+        throw new TypeError('args must be an array of strings without NUL');
+    if (!env || typeof env !== 'object' || Array.isArray(env)) throw new TypeError('env must be an object');
+    integer(timeoutMs, 'timeoutMs', 1, 0x7fffffff);
+    integer(maxOutputBytes, 'maxOutputBytes', 0, MAX_BYTES);
+    integer(maxEventBytes, 'maxEventBytes', 1, MAX_BYTES);
+    if (typeof input !== 'string' && !(input instanceof Uint8Array))
+        throw new TypeError('input must be a Latin-1 string or Uint8Array');
+    if (input.length > 16 * 1024 * 1024) throw new RangeError('input exceeds 16 MiB');
+    if (typeof input === 'string' && /[^\u0000-\u00ff]/u.test(input))
+        throw new TypeError('input contains characters outside Latin-1');
+
+    const child = spawn(executable, args.slice(), {cwd, shell: false, detached: true,
+        env: {...process.env, ...env, CRISPBASIC_DBG_EVT_FD: '3', CRISPBASIC_DBG_CMD_FD: '4'},
+        stdio: ['pipe', 'pipe', 'pipe', 'pipe', 'pipe']});
+    const stdoutChunks = [], stderrChunks = [];
+    let outputBytes = 0, eventBuffer = Buffer.alloc(0), commandWrites = 0;
+    let state = 'starting', failure = null, closed = false, terminated = false;
+    let pendingStop = null, stopWaiter = null, variableWaiter = null, killTimer;
+    let resolveExit, rejectExit;
+    const exitPromise = new Promise((resolve, reject) => { resolveExit = resolve; rejectExit = reject; });
+    // A caller can await the first stop before deciding to await completion.
+    // Observe an early spawn/protocol failure without altering its rejection.
+    exitPromise.catch(() => {});
+
+    function rejectWaiters(error) {
+        stopWaiter?.reject(error); stopWaiter = null;
+        variableWaiter?.reject(error); variableWaiter = null;
+        pendingStop = null;
+    }
+    function killOwnedGroup() {
+        if (!child.pid) return;
+        try { process.kill(-child.pid, 'SIGKILL'); }
+        catch { try { child.kill('SIGKILL'); } catch {} }
+    }
+    function fail(error) {
+        if (failure || closed) return;
+        failure = error instanceof Error ? error : new Error(String(error));
+        state = 'failed';
+        rejectWaiters(failure);
+        child.stdin.destroy(); child.stdio[4].destroy();
+        killOwnedGroup();
+    }
+    const timer = setTimeout(() => fail(new Error(`Compiled debug session timed out after ${timeoutMs} ms`)), timeoutMs);
+    function send(cmd, payload) {
+        if (closed || failure) throw failure || new Error('Debug session already exited');
+        const command = encodeDebugCommand(cmd, payload);
+        if (Buffer.byteLength(command) >= MAX_DEBUG_COMMAND_BYTES || commandWrites >= 64)
+            throw new RangeError('Debug command queue limit exceeded');
+        commandWrites++;
+        child.stdio[4].write(command, error => {
+            commandWrites--;
+            if (error && !terminated && !closed) fail(error);
+        });
+    }
+    function stopped() {
+        if (closed || failure) throw failure || new Error('Debug session already exited');
+        if (state !== 'stopped' || terminated) throw new Error('Debug command requires a stopped session');
+        if (variableWaiter) throw new Error('A debug inspection is already pending');
+    }
+    function waitForStop() {
+        if (failure || terminated || closed)
+            return Promise.reject(failure || (terminated ? cancelled() : new Error('Debug session already exited')));
+        if (pendingStop) {
+            const event = pendingStop; pendingStop = null;
+            return Promise.resolve(event);
+        }
+        if (stopWaiter) return Promise.reject(new Error('A stop waiter is already pending'));
+        if (state === 'stopped') return Promise.reject(new Error('Consume a new stop after resuming execution'));
+        return new Promise((resolve, reject) => { stopWaiter = {resolve, reject}; });
+    }
+    function resume(command) {
+        stopped(); send(command); pendingStop = null; state = 'running';
+    }
+    function acceptEvent(event) {
+        if (terminated || failure) return;
+        if (event.event === 'stopped') {
+            if (!['starting', 'running'].includes(state)) throw new Error('Unexpected duplicate debug stop');
+            if ((state === 'starting') !== (event.reason === 'entry'))
+                throw new Error('Unexpected debug entry event');
+            state = 'stopped';
+            if (stopWaiter) { const waiter = stopWaiter; stopWaiter = null; waiter.resolve(event); }
+            else pendingStop = event;
+        } else {
+            if (state !== 'stopped' || !variableWaiter) throw new Error('Unsolicited debug variable snapshot');
+            const waiter = variableWaiter; variableWaiter = null; waiter.resolve(event.variables);
+        }
+    }
+    function collect(chunk, chunks) {
+        if (failure) return;
+        if (chunk.length > maxOutputBytes - outputBytes) {
+            fail(new Error(`Compiled debug output exceeded ${maxOutputBytes} bytes`)); return;
+        }
+        outputBytes += chunk.length; chunks.push(chunk);
+    }
+    child.stdout.on('data', chunk => collect(chunk, stdoutChunks));
+    child.stderr.on('data', chunk => collect(chunk, stderrChunks));
+    child.stdio[3].on('data', chunk => {
+        if (failure || terminated) return;
+        try {
+            let offset = 0;
+            while (offset < chunk.length) {
+                const newline = chunk.indexOf(10, offset);
+                const end = newline < 0 ? chunk.length : newline;
+                const part = chunk.subarray(offset, end);
+                if (part.length > maxEventBytes - eventBuffer.length)
+                    throw new Error(`Debug event exceeded ${maxEventBytes} bytes`);
+                eventBuffer = Buffer.concat([eventBuffer, part]);
+                if (newline < 0) break;
+                // Runtime events use ASCII with JSON escapes for BASIC bytes.
+                if (eventBuffer.some(byte => byte < 32 || byte > 126)) throw new Error('Non-ASCII debug event');
+                acceptEvent(parseDebugEvent(eventBuffer.toString('ascii')));
+                eventBuffer = Buffer.alloc(0);
+                offset = newline + 1;
+            }
+        } catch (error) { fail(error); }
+    });
+    for (const stream of child.stdio) stream.on('error', error => {
+        if (!terminated && !closed && (stream !== child.stdin || error.code !== 'EPIPE')) fail(error);
+    });
+    child.on('error', fail);
+    // The leader may exit successfully while a helper survives without holding
+    // our pipes, or while keeping 'close' pending through inherited descriptors.
+    // Normal completion owns the same cleanup responsibility as cancellation.
+    child.once('exit', killOwnedGroup);
+    child.stdin.end(Buffer.from(input, typeof input === 'string' ? 'latin1' : undefined));
+    child.once('close', (exitCode, signal) => {
+        if (!failure && !terminated && eventBuffer.length) failure = new Error('Truncated debug event at process exit');
+        closed = true; state = 'closed';
+        clearTimeout(timer); clearTimeout(killTimer);
+        const stdout = Buffer.concat(stdoutChunks), stderr = Buffer.concat(stderrChunks);
+        rejectWaiters(failure || (terminated ? cancelled() : new Error(`Debug session exited (code=${exitCode}, signal=${signal})`)));
+        if (failure) { failure.stdout = stdout; failure.stderr = stderr; rejectExit(failure); }
+        else resolveExit({exitCode, signal, stdout, stderr, terminated});
+    });
+
+    return {
+        waitForStop,
+        setBreakpoints(lines) { stopped(); send('setBreakpoints', {lines}); },
+        step() { resume('step'); return waitForStop(); },
+        next() { resume('next'); return waitForStop(); },
+        stepOut() { resume('stepOut'); return waitForStop(); },
+        continue() { resume('continue'); },
+        inspect() {
+            stopped();
+            const promise = new Promise((resolve, reject) => { variableWaiter = {resolve, reject}; });
+            try { send('inspect'); } catch (error) { variableWaiter.reject(error); variableWaiter = null; }
+            return promise;
+        },
+        terminate() {
+            if (!closed && !terminated && !failure) {
+                terminated = true; rejectWaiters(cancelled());
+                try { send('terminate'); } catch { killOwnedGroup(); }
+                // Cooperate at a statement boundary/pause, then bound cancellation
+                // even for a blocking operation or an empty infinite loop.
+                killTimer = setTimeout(killOwnedGroup, 100);
+            }
+            return exitPromise;
+        },
+        waitForExit() { return exitPromise; },
+        async dispose() {
+            if (!closed) {
+                terminated = true; rejectWaiters(cancelled()); killOwnedGroup();
+                try { await exitPromise; } catch {}
+            }
+        }
+    };
+}

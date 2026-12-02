@@ -245,16 +245,28 @@ or `bw-board`. [PORTABILITY.md](PORTABILITY.md) gives the exact support inventor
 
 ### 2. Source debugger
 
-Use the executor's statement boundary and source-position hooks for breakpoints
-and stepping. The WASM input suspension is proven, but debugger stops still
-need an explicit protocol, source-position hooks and scope/lifetime tests.
-Add local/global variables and call frames only once those semantics have real
-tests. CPU-level inspection belongs to optional target adapters.
+The independent C99 compiler has an explicit `debug: true` native process
+protocol. Generated statement hooks report physical and BASIC source lines,
+stop on selected physical lines, and implement step, next and step-out using
+PROC/FN depth. The depth is restored after scoped error unwinding. Scalar
+snapshots retain BASIC byte strings and represent integer/real values as
+decimal strings, avoiding JavaScript number rounding during inspection.
 
-The common contract should support run, pause, continue, step, breakpoints,
-inspection, cancellation and reset, with capability negotiation. The current
-package implements its working run/input/cancel/reset subset; calling an
-unsupported debugger operation must never silently run.
+The host owns its POSIX process group and uses bounded command/event pipes,
+input and output. It reaps processes on ordinary completion, protocol errors,
+timeouts and cancellation. Cooperative termination flushes managed native file
+buffers; forced cancellation of blocked execution cannot promise a flush.
+Debugging is opt-in: omitted or false `debug` leaves generated C unchanged.
+The public entry points are `@crispstrobe/crispbasic/compiled-native/debug` and
+`@crispstrobe/crispbasic/debug/protocol`; see the exact
+[protocol and capability boundary](docs/debug-protocol.md).
+
+This first slice is POSIX native C99. Windows descriptors, combined native
+graphics/debug transport, WASM or interpreter debugging, array/structure
+inspection, arbitrary pause, reset and variable writes require separate
+adapters and qualification. CPU-level inspection belongs to target adapters.
+The existing interpreter run/input/cancel/reset API does not acquire debugger
+capabilities from the independent compiler protocol.
 
 ### 3. Portable physical-computing library
 
@@ -291,8 +303,8 @@ Generated output is tested against the matching native or WASM BBCSDL
 numeric profile. The board verifier checks UART bytes, pin traces and
 diagnostics on actual firmware in MCU adapters.
 
-Broader embedded profiles, additional devices such as 8051/STM8, and a
-source debugger still require implementation and qualification. Do not
+Broader embedded profiles, additional device adapters, and debugger hosts beyond
+the native process protocol require their own implementation and qualification. Do not
 promise that full BBC BASIC fits a tiny target. Differential testing needs
 fixed anchors and independent implementations; running the same BBCSDL
 core twice is not independent compiler evidence. See [COMPILER.md](COMPILER.md),

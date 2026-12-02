@@ -217,6 +217,112 @@ export const privateCases = [
         "name": "repeated private strings and local string arrays release replaced allocations",
         "source": "FOR i%=1 TO 400\nresult$=FNstep$(i% MOD 7)\nNEXT\nPRINT result$\nEND\nDEF FNstep$(n%)\nPRIVATE s$,a$()\nDIM a$(1)\ns$=STRING$(n%,\"q\"):a$(0)=s$+\"!\":a$(1)=a$(0)+\"?\"\nLOCAL a$()\nDIM a$(1)\na$()=\"local\",\"value\"\n=a$(0)+\":\"+s$\n",
         "output": "local:q\r\n"
+    },
+    {
+        "id": "duplicate-string-baseline",
+        "name": "the original duplicate nonempty PRIVATE string counterexample raises error 31",
+        "source": "s$=\"old\"\nPROCp\nPRINT \"after:\";s$\nEND\nDEF PROCp\nPRIVATE s$,s$\ns$+=\"x\"\nPRINT \"body:\";s$\nENDPROC\n",
+        "output": "",
+        "line": 6,
+        "errorCode": 31
+    },
+    {
+        "id": "duplicate-string-undefined",
+        "name": "duplicate undefined string bindings stay valid and retain cached PRIVATE contents",
+        "source": "PROCp:PROCp\nPRINT \"after:\";s$\nEND\nDEF PROCp\nPRIVATE s$,s$\ns$+=\"x\"\nPRINT \"body:\";s$\nENDPROC\n",
+        "output": "body:x\r\nbody:xx\r\nafter:\r\n"
+    },
+    {
+        "id": "duplicate-string-empty",
+        "name": "duplicate explicitly empty string bindings stay valid on repeated calls",
+        "source": "s$=\"\"\nPROCp:PROCp\nPRINT \"after:\";s$\nEND\nDEF PROCp\nPRIVATE s$,s$\ns$+=\"x\"\nPRINT \"body:\";s$\nENDPROC\n",
+        "output": "body:x\r\nbody:xx\r\nafter:\r\n"
+    },
+    {
+        "id": "duplicate-string-nul",
+        "name": "a nonempty NUL string triggers the duplicate entry error",
+        "source": "s$=CHR$(0)\nPROCp:PROCp\nPRINT \"after:\";s$\nEND\nDEF PROCp\nPRIVATE s$,s$\ns$+=\"x\"\nPRINT \"body:\";s$\nENDPROC\n",
+        "output": "",
+        "line": 6,
+        "errorCode": 31
+    },
+    {
+        "id": "duplicate-string-partial-tail",
+        "name": "reverse entry stops at a duplicate before clearing earlier unrelated strings",
+        "source": "s$=\"old\":t$=\"tail\":x%=7:DIM a$(0):a$(0)=\"array\"\nPROCp:PROCp\nPRINT \"after:\";s$;\":\";t$;\":\";x%;\":\";a$(0)\nEND\nDEF PROCp\nON ERROR LOCAL PRINT \"caught:\";ERR;\":\";REPORT$;\":\";s$;\":\";t$;\":\";x%;\":\";a$(0):ENDPROC\nPRIVATE s$,t$,t$\nPRINT \"body:\";s$;\":\";t$;\":\";x%\ns$+=\"x\":t$+=\"y\":x%+=1\nENDPROC\n",
+        "output": "caught:31:Incorrect arguments:old::7:array\r\nbody:old::7\r\nafter:oldx:y:8:array\r\n"
+    },
+    {
+        "id": "duplicate-string-partial-interleaved",
+        "name": "reverse entry clears intervening strings before the duplicate error",
+        "source": "s$=\"old\":t$=\"tail\":x%=7:DIM a$(0):a$(0)=\"array\"\nPROCp:PROCp\nPRINT \"after:\";s$;\":\";t$;\":\";x%;\":\";a$(0)\nEND\nDEF PROCp\nON ERROR LOCAL PRINT \"caught:\";ERR;\":\";REPORT$;\":\";s$;\":\";t$;\":\";x%;\":\";a$(0):ENDPROC\nPRIVATE s$,t$,s$\nPRINT \"body:\";s$;\":\";t$;\":\";x%\ns$+=\"x\":t$+=\"y\":x%+=1\nENDPROC\n",
+        "output": "caught:31:Incorrect arguments:::7:array\r\nbody:::7\r\nafter:x:y:8:array\r\n"
+    },
+    {
+        "id": "duplicate-string-partial-head",
+        "name": "reverse entry clears the distinct tail before the duplicate head error",
+        "source": "s$=\"old\":t$=\"tail\":x%=7:DIM a$(0):a$(0)=\"array\"\nPROCp:PROCp\nPRINT \"after:\";s$;\":\";t$;\":\";x%;\":\";a$(0)\nEND\nDEF PROCp\nON ERROR LOCAL PRINT \"caught:\";ERR;\":\";REPORT$;\":\";s$;\":\";t$;\":\";x%;\":\";a$(0):ENDPROC\nPRIVATE s$,s$,t$\nPRINT \"body:\";s$;\":\";t$;\":\";x%\ns$+=\"x\":t$+=\"y\":x%+=1\nENDPROC\n",
+        "output": "caught:31:Incorrect arguments:::7:array\r\nbody:::7\r\nafter:x:y:8:array\r\n"
+    },
+    {
+        "id": "duplicate-string-partial-numeric",
+        "name": "entry staging leaves numeric bindings unchanged before a duplicate error",
+        "source": "s$=\"old\":t$=\"tail\":x%=7:DIM a$(0):a$(0)=\"array\"\nPROCp:PROCp\nPRINT \"after:\";s$;\":\";t$;\":\";x%;\":\";a$(0)\nEND\nDEF PROCp\nON ERROR LOCAL PRINT \"caught:\";ERR;\":\";REPORT$;\":\";s$;\":\";t$;\":\";x%;\":\";a$(0):ENDPROC\nPRIVATE s$,x%,s$\nPRINT \"body:\";s$;\":\";t$;\":\";x%\ns$+=\"x\":t$+=\"y\":x%+=1\nENDPROC\n",
+        "output": "caught:31:Incorrect arguments::tail:7:array\r\nbody::tail:7\r\nafter:x:taily:8:array\r\n"
+    },
+    {
+        "id": "duplicate-string-partial-array",
+        "name": "entry staging leaves whole-array bindings unchanged before a duplicate error",
+        "source": "s$=\"old\":t$=\"tail\":x%=7:DIM a$(0):a$(0)=\"array\"\nPROCp:PROCp\nPRINT \"after:\";s$;\":\";t$;\":\";x%;\":\";a$(0)\nEND\nDEF PROCp\nON ERROR LOCAL PRINT \"caught:\";ERR;\":\";REPORT$;\":\";s$;\":\";t$;\":\";x%;\":\";a$(0):ENDPROC\nPRIVATE s$,s$,a$()\nPRINT \"body:\";s$;\":\";t$;\":\";x%\ns$+=\"x\":t$+=\"y\":x%+=1\nENDPROC\n",
+        "output": "caught:31:Incorrect arguments::tail:7:array\r\nbody::tail:7\r\nafter:x:taily:8:array\r\n"
+    },
+    {
+        "id": "duplicate-string-cached-tail",
+        "name": "cached PRIVATE values are installed only after all caller strings stage successfully",
+        "source": "s$=\"\":t$=\"\":x%=7\nPROCp\ns$=\"old\":t$=\"tail\"\nPROCp:PROCp\nPRINT \"after:\";s$;\":\";t$;\":\";x%\nEND\nDEF PROCp\nON ERROR LOCAL PRINT \"caught:\";ERR;\":\";s$;\":\";t$;\":\";x%:ENDPROC\nPRIVATE s$,t$,t$\nPRINT \"body:\";s$;\":\";t$;\":\";x%\ns$+=\"x\":t$+=\"y\":x%+=1\nENDPROC\n",
+        "output": "body:::7\r\ncaught:31:old::8\r\nbody:old::8\r\nafter:oldx:y:9\r\n"
+    },
+    {
+        "id": "duplicate-string-cached-interleaved",
+        "name": "cached strings do not replace partially cleared caller strings on entry failure",
+        "source": "s$=\"\":t$=\"\":x%=7\nPROCp\ns$=\"old\":t$=\"tail\"\nPROCp:PROCp\nPRINT \"after:\";s$;\":\";t$;\":\";x%\nEND\nDEF PROCp\nON ERROR LOCAL PRINT \"caught:\";ERR;\":\";s$;\":\";t$;\":\";x%:ENDPROC\nPRIVATE s$,t$,s$\nPRINT \"body:\";s$;\":\";t$;\":\";x%\ns$+=\"x\":t$+=\"y\":x%+=1\nENDPROC\n",
+        "output": "body:::7\r\ncaught:31:::8\r\nbody:::8\r\nafter:x:y:9\r\n"
+    },
+    {
+        "id": "duplicate-string-recursive",
+        "name": "recursive reentry skips duplicate string staging at an already active site",
+        "source": "s$=\"\"\nPROCp(2):PROCp(1)\nPRINT \"after:\";s$\nEND\nDEF PROCp(n%)\nPRIVATE s$,s$\ns$+=STR$n%\nPRINT ;n%;\":\";s$\nIF n% THEN PROCp(n%-1)\nENDPROC\n",
+        "output": "2:2\r\n1:21\r\n0:210\r\n1:2101\r\n0:21010\r\nafter:\r\n"
+    },
+    {
+        "id": "private-string-shared-values",
+        "name": "distinct private names may hold the same caller string bytes",
+        "source": "s$=\"old\":t$=s$\nPROCp:PROCp\nPRINT \"after:\";s$;\":\";t$\nEND\nDEF PROCp\nPRIVATE s$,t$\ns$+=\"x\":t$+=\"y\"\nPRINT \"body:\";s$;\":\";t$\nENDPROC\n",
+        "output": "body:x:y\r\nbody:xx:yy\r\nafter:old:old\r\n"
+    },
+    {
+        "id": "private-string-separate-sites",
+        "name": "separate string declaration sites preserve independent cached values",
+        "source": "s$=\"old\"\nPROCp:PROCp\nPRINT \"after:\";s$\nEND\nDEF PROCp\nPRIVATE s$\ns$+=\"x\":PRINT \"first:\";s$\nPRIVATE s$\ns$+=\"y\":PRINT \"second:\";s$\nENDPROC\n",
+        "output": "first:x\r\nsecond:y\r\nfirst:xx\r\nsecond:yy\r\nafter:old\r\n"
+    },
+    {
+        "id": "duplicate-string-original-caught",
+        "name": "the original caught-error observation reaches the body only on the second call",
+        "source": "s$=\"old\"\nPROCp:PROCp\nPRINT s$\nEND\nDEF PROCp\nON ERROR LOCAL ENDPROC\nPRIVATE s$,s$\ns$+=\"x\"\nERROR 99,\"fail\"\nENDPROC\n",
+        "output": "x\r\n"
+    },
+    {
+        "id": "duplicate-string-caller-catch",
+        "name": "a caller error handler observes the callee duplicate error and partial string bindings",
+        "source": "s$=\"old\":t$=\"tail\"\nPROCp:PROCp\nPRINT \"after:\";s$;\":\";t$\nEND\nDEF PROCp\nON ERROR LOCAL PRINT \"caught:\";ERR;\":\";ERL;\":\";REPORT$;\":\";s$;\":\";t$:ENDPROC\nPROCq\nENDPROC\nDEF PROCq\nPRIVATE s$,t$,t$\ns$+=\"x\":t$+=\"y\"\nPRINT \"body:\";s$;\":\";t$\nENDPROC\n",
+        "output": "caught:31:10:Incorrect arguments:old:\r\nbody:oldx:y\r\nafter:oldx:y\r\n"
+    },
+    {
+        "id": "duplicate-string-churn",
+        "name": "repeated duplicate string staging releases temporary and replaced allocations",
+        "source": "s$=\"\"\nFOR i%=1 TO 400\nPROCp\nNEXT\nPRINT ;LEN(s$)\nEND\nDEF PROCp\nPRIVATE s$,s$\ns$=STRING$(i% MOD 7,\"q\")\nENDPROC\n",
+        "output": "0\r\n"
     }
 ];
 

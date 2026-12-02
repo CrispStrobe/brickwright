@@ -516,7 +516,13 @@ for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
                 assert.ok(text.includes('1:255\r\n') && text.includes('2:65280\r\n') && text.includes('-1:-1\r\n'));
                 assert.deepEqual(actual.stdout.slice(-2), [0,255]);
                 const expectedPixels = await pixelSnapshot(reference, target + '-reference');
-                const actualPixels = await pixelSnapshot(page, target + '-compiled');
+                let actualPixels = await pixelSnapshot(page, target + '-compiled');
+                // SDL completion can precede the compositor's final glyph.
+                // Each new capture waits for two animation frames. Keep the
+                // exact full-frame assertion and retain the last PNG on failure.
+                for (let attempt = 1; attempt < 5 && actualPixels.sha256 !== expectedPixels.sha256; attempt++) {
+                    actualPixels = await pixelSnapshot(page, target + '-compiled');
+                }
                 assert.deepEqual(actualPixels.greenPixel, [0,255,0,255]);
                 assert.deepEqual(actualPixels, expectedPixels, 'complete rendered canvas RGBA is exact');
                 record.canvas = actualPixels;
