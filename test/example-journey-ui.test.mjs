@@ -33,6 +33,7 @@ import {resolve, dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {scopeAfter} from './helpers/js-scope.mjs';
 import {normalizeDeviceId} from '../overlay/scratch-gui/src/lib/example-bench.js';
+import {pythonCodeProfiles} from '../overlay/scratch-gui/src/lib/python-code-profiles.js';
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const gui = join(repo, 'overlay/scratch-gui/src');
@@ -65,8 +66,8 @@ const catalogRows = (source, {full = false, machine = 'arduino-uno', language = 
     const start = librarySource.indexOf('export const codeExampleBasicProfile =');
     const stop = librarySource.indexOf('export const examplesForCode =');
     assert.ok(start >= 0 && stop > start, 'the actual library target and surface helpers exist');
-    const helpers = new Function('normalizeDeviceId', librarySource.slice(start, stop)
-        .replace(/^export /gm, '') + '\nreturn {codeExampleMachines, codeExampleSurfaces, codeExampleLanguages, codeExampleBasicProfile, matchesCodeExampleScope, groupCodeExamples};')(normalizeDeviceId);
+    const helpers = new Function('normalizeDeviceId', 'pythonCodeProfiles', librarySource.slice(start, stop)
+        .replace(/^export /gm, '') + '\nreturn {codeExampleMachines, codeExampleSurfaces, codeExampleLanguages, codeExampleBasicProfile, matchesCodeExampleScope, groupCodeExamples};')(normalizeDeviceId, pythonCodeProfiles);
     const examplesForCode = [
         {id: 'uno-basic', language: 'basic', devices: ['ARDUINO-UNO'], kind: 'circuit', source: 'PRINT 1'},
         {id: 'pico-basic', language: 'basic', machine: 'pico', kind: 'circuit', source: 'PRINT 2'},
@@ -108,7 +109,7 @@ test('Circuit examples stay general while Code keeps quick examples scoped to th
     const importer = code(read('components/tw-pseudocode/pseudocode-importer.jsx'));
     assertCatalogTargets(importer);
     const picker = scopeAfter(importer, 'renderCatalogControl (full, activeMachine, activeLanguage)');
-    assert.match(picker, /this\.chooseCodeExample\(variant, selectedMachine\)/);
+    assert.match(picker, /this\.chooseCodeExample\([\s\S]*variant, selectedMachine\)/);
     assert.match(picker, /onClick=\{\(\) => this\.openFullCatalog\(\)\}[\s\S]*bw-open-full-example-library/);
     const choose = scopeAfter(importer, 'async chooseCodeExample (example, selectedMachine)');
     assert.match(choose, /this\.loadCatalogExample\(example, exampleMachine, \{useAuthoredTarget: !exampleMachine\}\)/);

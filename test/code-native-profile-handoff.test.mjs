@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
-import {ackArtifactFormat, ackMachineConfig, ackRouteFor} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
+import {ackArtifactExportRoutes, ackArtifactFormat, ackAvailableRoutes, ackMachineConfig, ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler, isAckEm} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
+import {PDP11_DEVICE} from '../overlay/scratch-gui/src/lib/bw-lang/ack-pdp11.js';
 import {cowgolTargetForDevice} from '../overlay/scratch-gui/src/lib/bw-lang/cowgol-compile.js';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 
@@ -10,9 +11,15 @@ const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-ps
     import.meta.url), 'utf8');
 const methods = [
     'syncCodeRunRoute () {',
+    'stopCodeRun () {',
+    'disposeCodeRun () {',
+    'async runAckConsole (route, image, signal, current) {',
     'setCodeActionPreference (key, selected) {',
+    'choosePdp11Disk () {',
+    'async loadPdp11Disk (file) {',
     'async runAck (download = false, compilerDevice = this.codeDevice(), platform) {',
     "async runNativeCowgol ({download = false, surface = 'bench', compilerTarget} = {}) {",
+    'async runForthOnCpm () {',
     'async runPicoBasic (source, profile) {',
     'async runGuestBasic (source, profile) {',
     'async compileCrispBasic ({runOnBoard = false, chooseTarget = false} = {}) {'
@@ -28,12 +35,13 @@ function editorFor (device, lang, text, bindings, state = {}) {
     const Editor = codeDocumentEditorClass(source, methods, {
         remoteMachineImagesAllowed: () => true,
         setCircuitView: () => {},
+        ackAvailableRoutes, ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler, isAckEm, PDP11_DEVICE,
         ...bindings
     });
     const editor = new Editor();
     editor.props = {vm: {runtime: {}}};
     editor.state = {lang, libraryTarget: device, buffers: {[lang]: text}, ...state};
-    editor.L = {basicLoading: 'Loading', basicC99Compiling: 'Compiling BASIC', stError: message => `Error: ${message}`};
+    editor.L = {ackLoading: 'Preparing compiler', stCompiling: 'Compiling', basicLoading: 'Loading', basicC99Compiling: 'Compiling BASIC', stError: message => `Error: ${message}`};
     editor.activeCode = () => editor.state.buffers[editor.state.lang];
     editor.setState = update => {
         Object.assign(editor.state, typeof update === 'function' ? update(editor.state) : update);
@@ -84,6 +92,128 @@ for (const outcome of ['resolves', 'rejects']) {
         assert.equal(editor.state.status, '');
     });
 }
+
+test('an ACK compile reports initialization and current progress, then aborts on a same-route edit', async () => {
+    const job = deferred();
+    const boots = [];
+    let pending;
+    const c = 'int main(void) { return 0; }';
+    const editor = editorFor('z80', 'c', c, {
+        ackArtifactFormat, ackMachineConfig,
+        compileAck: (_text, _route, options) => { pending = options; return job.promise; },
+        runMachineConfig: async config => boots.push(config)
+    }, {output: 'old output'});
+    const run = editor.runAck(false, 'z80', 'cpm');
+    assert.match(editor.state.status, /Preparing compiler/);
+    assert.equal(editor.state.output, null);
+    pending.onProgress({event: 'start', index: 0});
+    assert.match(editor.state.status, /Compiling/);
+    editor.setState({buffers: {c: 'int main(void) { return 1; }'}});
+    assert.equal(pending.signal.aborted, true);
+    assert.equal(editor.state.busy, false);
+    editor.setState({buffers: {c}, status: 'new document'});
+    pending.onProgress({event: 'start', index: 0});
+    job.resolve(Uint8Array.of(1));
+    await run;
+    assert.equal(editor.state.status, 'new document');
+    assert.deepEqual(boots, []);
+});
+
+test('Code Stop aborts an ACK Run before an old artifact can launch', async () => {
+    const builds = [];
+    const boots = [];
+    const editor = editorFor('i8086', 'occam', "output ! 'X'; '*n'", {
+        ackArtifactFormat, ackMachineConfig,
+        compileAck: (_source, route, {signal}) => {
+            const job = deferred();
+            builds.push({...job, platform: route.platform, signal});
+            return job.promise;
+        },
+        runMachineConfig: async (config, options) => boots.push({config, options})
+    });
+    const first = editor.runAck(false, 'i8086', 'msdos86');
+    assert.equal(builds[0].platform, 'msdos86');
+    editor.stopCodeRun();
+    assert.equal(builds[0].signal.aborted, true);
+    assert.equal(editor.state.busy, false);
+    const second = editor.runAck(false, 'i8086', 'msdos86');
+    builds[0].resolve(Uint8Array.of(1));
+    await first;
+    assert.equal(editor.state.busy, true);
+    assert.equal(boots.length, 0);
+    builds[1].resolve(Uint8Array.of(2));
+    await second;
+    assert.equal(editor.state.busy, false);
+    assert.equal(boots.length, 1);
+    assert.deepEqual(boots[0].options.fetcher().bytes, Uint8Array.of(2));
+});
+
+test('Code Stop aborts a pending CP/M Forth fetch and lets a replacement run', async () => {
+    const media = {id: 'forth-cpm'};
+    const loads = [];
+    const boots = [];
+    const editor = editorFor('z80', 'forth', '21 2 * . cr', {
+        libraryMedia: [media],
+        openLibraryMedia: (item, {signal}) => {
+            assert.equal(item, media);
+            const load = {...deferred(), signal};
+            loads.push(load);
+            return load.promise;
+        },
+        runCpmForth: async (config, source, options) => boots.push({config, source, options})
+    });
+    editor.L.forthCpmRunning = 'Starting zForth on CP/M';
+    const abandoned = editor.runForthOnCpm();
+    assert.equal(editor.state.busy, true);
+
+    editor.stopCodeRun();
+    assert.equal(loads[0].signal.aborted, true);
+    assert.equal(editor.state.busy, false);
+    const replacement = editor.runForthOnCpm();
+    loads[0].resolve({id: 'abandoned'});
+    await abandoned;
+    assert.equal(boots.length, 0);
+    assert.equal(editor.state.busy, true);
+
+    const config = {id: 'replacement'};
+    loads[1].resolve(config);
+    await replacement;
+    assert.equal(boots.length, 1);
+    assert.equal(boots[0].config, config);
+    assert.equal(boots[0].source, '21 2 * . cr');
+    assert.equal(boots[0].options.controllerConsole, true);
+    assert.equal(boots[0].options.signal.aborted, false);
+    assert.equal(editor.state.busy, false);
+});
+
+test('Code Stop revokes a CP/M Forth launch that is waiting for attachment', async () => {
+    const ready = deferred();
+    const attach = deferred();
+    const editor = editorFor('z80', 'forth', '42 . cr', {
+        libraryMedia: [{id: 'forth-cpm'}],
+        openLibraryMedia: async () => ({}),
+        runCpmForth: async (_config, _source, options) => {
+            ready.resolve(options);
+            await attach.promise;
+            throw new Error('obsolete attachment failure');
+        }
+    }, {output: 'old output'});
+    editor.L.forthCpmRunning = 'Starting zForth on CP/M';
+    editor.L.forthCpmFailed = message => message;
+    const run = editor.runForthOnCpm();
+    const options = await ready.promise;
+    assert.equal(options.awaitBoot, true);
+    assert.equal(options.isCurrent(), true);
+    assert.equal(editor.state.output, null);
+
+    editor.stopCodeRun();
+    assert.equal(options.signal.aborted, true);
+    assert.equal(options.isCurrent(), false);
+    attach.resolve();
+    await run;
+    assert.equal(editor.state.busy, false);
+    assert.equal(editor.state.status, '');
+});
 
 test('Cowgol revokes the first run after changing the Scratch Stage CP/M profile and back', async () => {
     const editor = editorFor(null, 'cowgol', 'include "cowgol.coh";', {
@@ -255,4 +385,234 @@ test('Compiled CrispBASIC revokes a queued CP/M attachment after changing profil
     await active;
     assert.equal(editor.state.busy, false);
     assert.equal(editor.state.status, '');
+});
+
+test('the ACK EM console owns output and clears its Controller terminal on Stop or profile change', async () => {
+    const runs = [];
+    let terminal;
+    let displayed;
+    const editor = editorFor(null, 'fortran', '      END\n', {
+        ackArtifactFormat,
+        compileAck: async () => Uint8Array.of(42),
+        runAckEmWorker: (platform, image, options) => {
+            const job = deferred();
+            runs.push({...job, platform, image, ...options});
+            return job.promise;
+        },
+        window: {dispatchEvent: () => {}, bwMirrorMachineTerminal: (session, focus) => {
+            assert.equal(focus, true);
+            assert.equal(session.focusOnOpen, true);
+            terminal = session;
+            const unsubscribe = session.subscribe(output => { displayed = output; });
+            return () => {
+                unsubscribe();
+                if (terminal === session) terminal = null;
+            };
+        }}
+    });
+    const output = new TextEncoder();
+    editor.setCodeActionPreference('run:fortran:', 'bw-ack-in-app-em22-run');
+    const first = editor.runAck(false, null, 'em22');
+    await Promise.resolve();
+    assert.equal(runs[0].platform, 'em22');
+    assert.equal(terminal.title, 'EM22 console');
+    runs[0].onOutput(output.encode('partial'));
+    assert.equal(displayed, 'partial');
+    editor.stopCodeRun();
+    assert.equal(runs[0].signal.aborted, true);
+    assert.equal(terminal, null);
+
+    editor.setCodeActionPreference('run:fortran:', 'bw-ack-in-app-em24-run');
+    const second = editor.runAck(false, null, 'em24');
+    await Promise.resolve();
+    assert.equal(terminal.title, 'EM24 console');
+    runs[0].onOutput(output.encode('stale'));
+    runs[0].resolve(0);
+    await first;
+    assert.equal(editor.state.busy, true);
+    assert.equal(displayed, '');
+    const hello = output.encode('Grüße\n');
+    runs[1].onOutput(hello.subarray(0, 3));
+    runs[1].onOutput(hello.subarray(3));
+    runs[1].resolve(0);
+    await second;
+    assert.equal(displayed, 'Grüße\n');
+    assert.equal(editor.state.output, 'Grüße\n');
+    assert.equal(editor.state.busy, false);
+
+    editor.setCodeActionPreference('run:fortran:', 'bw-ack-in-app-em44-run');
+    assert.equal(terminal, null);
+});
+
+test('the Linux 68K ACK profile revokes an old worker and shows its replacement in Controller', async () => {
+    const workers = [];
+    let terminal;
+    let displayed;
+    const editor = editorFor(null, 'algol68', '.BEGIN .END', {
+        ackArtifactFormat,
+        compileAck: async () => Uint8Array.of(42),
+        runLinux68kWorker: (_bytes, {signal}) => {
+            const job = deferred();
+            workers.push({...job, signal});
+            return job.promise;
+        },
+        window: {dispatchEvent: () => {}, bwMirrorMachineTerminal: session => {
+            terminal = session;
+            const unsubscribe = session.subscribe(output => { displayed = output; });
+            return () => {
+                unsubscribe();
+                if (terminal === session) terminal = null;
+            };
+        }}
+    });
+    editor.setCodeActionPreference('run:algol68:', 'bw-ack-in-app-linux68k-run');
+    const old = editor.runAck(false, null, 'linux68k');
+    await Promise.resolve();
+    assert.equal(terminal.title, 'Linux 68K console');
+    editor.stopCodeRun();
+    assert.equal(workers[0].signal.aborted, true);
+    assert.equal(terminal, null);
+
+    const replacement = editor.runAck(false, null, 'linux68k');
+    await Promise.resolve();
+    workers[0].resolve({stdout: 'stale', stderr: '', exitCode: 0});
+    await old;
+    assert.equal(displayed, '');
+    assert.equal(editor.state.busy, true);
+
+    workers[1].resolve({stdout: 'new output\n', stderr: 'guest stderr\n', exitCode: 6});
+    await replacement;
+    assert.equal(displayed, 'new output\nguest stderr\n');
+    assert.equal(editor.state.output, displayed);
+    assert.match(editor.state.status, /Linux 68K console exited with status 6/);
+    assert.equal(editor.state.busy, false);
+    editor.setCodeActionPreference('run:algol68:', 'bw-ack-in-app-em24-run');
+    assert.equal(terminal, null);
+});
+
+test('the compact EMVM Download action saves the linked bytecode without opening Controller', async () => {
+    const downloads = [];
+    const compiled = Uint8Array.of(42);
+    const editor = editorFor(null, 'pascal', 'program Demo; begin end.', {
+        ackArtifactFormat,
+        compileAck: async (_source, route) => {
+            assert.equal(route.platform, 'emvm');
+            return compiled;
+        },
+        window: {bwMirrorMachineTerminal: () => assert.fail('Download has no console')},
+        downloadBlob: async (name, blob) => downloads.push([name, blob.type, new Uint8Array(await blob.arrayBuffer())])
+    });
+    await editor.runAck(true, null, 'emvm');
+    assert.deepEqual(downloads, [['ack-emvm.out', 'application/octet-stream', compiled]]);
+    assert.equal(editor.state.busy, false);
+});
+
+test('ACK Linux ELF downloads save exact bytes from Scratch Stage and never launch a runner', async () => {
+    const builds = [];
+    const saves = [];
+    const artifact = Uint8Array.of(0x7f, 0x45, 0x4c, 0x46);
+    const bindings = {
+        ackArtifactExportRoutes, ackArtifactFormat,
+        compileAck: async (_source, route) => {
+            builds.push(route.platform);
+            return artifact;
+        },
+        downloadBlob: async (name, blob) => saves.push([name, new Uint8Array(await blob.arrayBuffer())])
+    };
+    const editor = editorFor(null, 'fortran', '      END\n', bindings);
+    for (const platform of ['linux386', 'linuxmips', 'linuxppc']) {
+        await editor.runAck(false, null, platform);
+        assert.ok(!editor.state.busy);
+        assert.equal(builds.includes(platform), false);
+        await editor.runAck(true, null, platform);
+    }
+    const board = editorFor('z80', 'fortran', '      END\n', bindings);
+    await board.runAck(true, 'z80', 'linux386');
+    assert.deepEqual(builds, ['linux386', 'linuxmips', 'linuxppc']);
+    assert.deepEqual(saves, builds.map(platform => [`ack-${platform}.elf`, artifact]));
+});
+
+test('the generic 8052 Run and Download use the ACK UART profile', async () => {
+    const terminal = {title: null, text: null};
+    const downloads = [];
+    const image = Uint8Array.of(42);
+    const editor = editorFor('generic-8052', 'c', 'int main(void) { return 0; }', {
+        ackArtifactFormat,
+        compileAck: async (_source, route) => {
+            assert.equal(route.device, 'generic-8052');
+            assert.equal(route.platform, 'mcs51');
+            return image;
+        },
+        window: {bwMirrorMachineTerminal: session => {
+            terminal.title = session.title;
+            return session.subscribe(text => { terminal.text = text; });
+        }},
+        runAck8052Worker: async (bytes, {onOutput, signal}) => {
+            assert.equal(bytes, image);
+            assert.equal(signal.aborted, false);
+            onOutput(new TextEncoder().encode('8052 UART 42\n'));
+            return 0;
+        },
+        downloadBlob: async (name, blob) => downloads.push([name, new Uint8Array(await blob.arrayBuffer())])
+    });
+    await editor.runAck(false, 'generic-8052', 'mcs51');
+    assert.match(terminal.title, /Generic 8052/);
+    assert.equal(terminal.text, '8052 UART 42\n');
+    assert.equal(editor.state.output, terminal.text);
+    await editor.runAck(true, 'generic-8052', 'mcs51');
+    assert.deepEqual(downloads, [['ack-mcs51.ihx', image]]);
+    assert.equal(editor.state.busy, false);
+});
+
+test('PDP-11 uses explicit disk loading, discards stale verification, and waits for Run', async () => {
+    const reads = [];
+    const boots = [];
+    let picks = 0;
+    let displayed;
+    const firmware = Uint8Array.of(7, 1);
+    const v7Disk = Uint8Array.of(42);
+    const editor = editorFor('pdp11-v7', 'c', 'int main(void) { return 0; }', {
+        ackArtifactFormat,
+        readPdp11Disk: file => {
+            const job = deferred();
+            reads.push({...job, file});
+            return job.promise;
+        },
+        compileAck: async (_source, route) => {
+            assert.equal(route.platform, 'pdpv7');
+            return firmware;
+        },
+        runAckPdp11: async (disk, image, {signal}) => {
+            boots.push({disk, image, signal});
+            return {stdout: 'UNIX V7 42\n', exitCode: 0};
+        },
+        window: {bwMirrorMachineTerminal: session => session.subscribe(text => { displayed = text; })}
+    });
+    editor.pdp11DiskPicker = {click: () => { picks++; }};
+
+    await editor.runAck(false);
+    assert.equal(picks, 0);
+    assert.match(editor.state.status, /Load unix_v7_rl.dsk/);
+    assert.equal(boots.length, 0);
+    editor.choosePdp11Disk();
+    assert.equal(picks, 1);
+    const first = editor.loadPdp11Disk('original');
+    editor.stopCodeRun();
+    reads[0].resolve(v7Disk);
+    await first;
+    assert.equal(boots.length, 0);
+
+    editor.choosePdp11Disk();
+    assert.equal(picks, 2);
+    const second = editor.loadPdp11Disk('replacement');
+    reads[1].resolve(v7Disk);
+    await second;
+    assert.equal(boots.length, 0);
+    assert.equal(editor.state.pdp11DiskLoaded, true);
+    await editor.runAck(false);
+    assert.equal(boots.length, 1);
+    assert.equal(boots[0].image, firmware);
+    assert.equal(boots[0].disk, v7Disk);
+    assert.equal(displayed, 'UNIX V7 42\n');
+    assert.equal(editor.state.output, displayed);
 });

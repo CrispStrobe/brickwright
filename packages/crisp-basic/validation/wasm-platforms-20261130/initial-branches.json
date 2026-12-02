@@ -1,0 +1,649 @@
+{
+  "observedAt": "2026-11-30T20:12:17.200834+00:00",
+  "baseCandidate": "9aee1da5a16a90a529a41c0752e44c011ae41474",
+  "main": "73ba4b79b676aa1285d38446b62cadff8c2d8be7",
+  "branches": [
+    {
+      "branch": "audit/bbcsdl-compatibility-20261128",
+      "sha": "b5870fb0e5afaa18d310e25f5d5c0b42882d21a7",
+      "ancestorOfCandidate": true,
+      "uniquePaths": []
+    },
+    {
+      "branch": "audit/compiler-semantics-20261128",
+      "sha": "218ae611d7881d52b4e943485370eeb477cd393b",
+      "ancestorOfCandidate": true,
+      "uniquePaths": []
+    },
+    {
+      "branch": "audit/parser-syntax-20261128",
+      "sha": "434f05dcd1c3b58b727eb3d097ad9290566d6af1",
+      "ancestorOfCandidate": true,
+      "uniquePaths": []
+    },
+    {
+      "branch": "audit/repository-corpus-20261128",
+      "sha": "d83a1e55e55b9dd9e652e544f9260d579bc28248",
+      "ancestorOfCandidate": true,
+      "uniquePaths": []
+    },
+    {
+      "branch": "brickwright-mirror",
+      "sha": "a297da88e0bf7046103ba4c1f0732b83a6fcfbcb",
+      "ancestorOfCandidate": true,
+      "uniquePaths": []
+    },
+    {
+      "branch": "ci/scoped-qualification-20261129",
+      "sha": "4a9fbe633588674231cc4a426f68d11556d37573",
+      "ancestorOfCandidate": true,
+      "uniquePaths": []
+    },
+    {
+      "branch": "codex/ack-language-plan-20261129",
+      "sha": "86abfbbac0aa38324ac2e39bb36c035abbab1d64",
+      "ancestorOfCandidate": true,
+      "uniquePaths": []
+    },
+    {
+      "branch": "evidence/compiler-main-boards-20261128",
+      "sha": "4faf7539acec5d96bc30ba8c4649cb0b58a28f5c",
+      "ancestorOfCandidate": true,
+      "uniquePaths": []
+    },
+    {
+      "branch": "evidence/compiler-target-qualification-20261129-39c727fe",
+      "sha": "843cd8f7840791393c1c7c6afd8008aa814f4d93",
+      "ancestorOfCandidate": true,
+      "uniquePaths": []
+    },
+    {
+      "branch": "evidence/independent-targets-20261129-344c1b4",
+      "sha": "7e300428efef5d153f16c168a5e1f4c97b9a863b",
+      "ancestorOfCandidate": false,
+      "uniquePaths": [
+        "validation/general-ci-20261129/run-46317591909.json",
+        "validation/target-expansion-20261129/README.md"
+      ]
+    },
+    {
+      "branch": "feat/bundle-c99-compiler",
+      "sha": "550f8396fdb652a1a14e3635681244d2d21e59dc",
+      "ancestorOfCandidate": true,
+      "uniquePaths": []
+    },
+    {
+      "branch": "feat/compiler-array-initializers-20261130",
+      "sha": "8ce972a63b125c175e66ca22aa83a2cbced7300a",
+      "ancestorOfCandidate": true,
+      "uniquePaths": []
+    },
+    {
+      "branch": "feat/compiler-array-parameters-20261130",
+      "sha": "a08c3e47e171bf14e8b120f5e9238ab7e2ab27bd",
+      "ancestorOfCandidate": true,
+      "uniquePaths": []
+    },
+    {
+      "branch": "feat/compiler-array-reductions-20261130",
+      "sha": "6fe615c0269d7f1c3ed19d56efa94bbcadbf678f",
+      "ancestorOfCandidate": true,
+      "uniquePaths": []
+    },
+    {
+      "branch": "feat/compiler-continuations-20261130",
+      "sha": "48c8a0e5117b7349697ed3213b51f3cfe17cc398",
+      "ancestorOfCandidate": true,
+      "uniquePaths": []
+    },
+    {
+      "branch": "feat/compiler-return-parameters-20261130",
+      "sha": "2de9f164755f9e283a6bef4bc0dbaef3fdca2905",
+      "ancestorOfCandidate": true,
+      "uniquePaths": []
+    },
+    {
+      "branch": "feat/cowgol-target-parity-20261129",
+      "sha": "4fce04bf55990ac15da949f78adba841b0375fc4",
+      "ancestorOfCandidate": true,
+      "uniquePaths": []
+    },
+    {
+      "branch": "feat/shared-graphics-platforms-20261130",
+      "sha": "05e8d32d55f84fbad58452584644c17b00befb4b",
+      "ancestorOfCandidate": true,
+      "uniquePaths": []
+    },
+    {
+      "branch": "feat/standalone-board-target-pins",
+      "sha": "16351f740afdac21516bb06352169a7aafff1213",
+      "ancestorOfCandidate": true,
+      "uniquePaths": []
+    },
+    {
+      "branch": "fix/byte-swap-slice-20261128",
+      "sha": "2eecf2e3d0597d7d765d23ae17346dc01037ff7f",
+      "ancestorOfCandidate": true,
+      "uniquePaths": []
+    },
+    {
+      "branch": "fix/ci-five-board-fixtures-20261128",
+      "sha": "46d2ce8813b85a3cf68b9680813213e62f452075",
+      "ancestorOfCandidate": true,
+      "uniquePaths": []
+    },
+    {
+      "branch": "fix/cli-text-binary-routing-20261128",
+      "sha": "90203121bb9c120a2ba396a73839d59044db95e0",
+      "ancestorOfCandidate": true,
+      "uniquePaths": []
+    },
+    {
+      "branch": "fix/compiler-format-control-20261128",
+      "sha": "90b568b0aa9078154848ce6292178f0b3eef4ee0",
+      "ancestorOfCandidate": true,
+      "uniquePaths": []
+    },
+    {
+      "branch": "fix/compiler-function-result-types-20261129",
+      "sha": "63bef32214e8061e7cbd7dbfeb371921c753bcb7",
+      "ancestorOfCandidate": true,
+      "uniquePaths": []
+    },
+    {
+      "branch": "fix/compiler-main-parity-20261128",
+      "sha": "0de5d73f3228f319d5ab23d0efbb0ce5cc7fc951",
+      "ancestorOfCandidate": true,
+      "uniquePaths": []
+    },
+    {
+      "branch": "fix/compiler-string-semantics-20261129",
+      "sha": "4470081f2718c574b9d4d6b65568baabd822e59e",
+      "ancestorOfCandidate": true,
+      "uniquePaths": []
+    },
+    {
+      "branch": "fix/compiler-validation-20261128",
+      "sha": "eff597d992898d5d604bb95486c1b10e13d5c4ce",
+      "ancestorOfCandidate": true,
+      "uniquePaths": []
+    },
+    {
+      "branch": "fix/corpus-parity-and-bbc-extensions",
+      "sha": "d7b4daf030eeb981832c8e5e6fa4f2eef1aa0c31",
+      "ancestorOfCandidate": true,
+      "uniquePaths": []
+    },
+    {
+      "branch": "fix/corpus-target-qualification-20261129",
+      "sha": "39c727fef05f12e9497b38795a425fc0e914400a",
+      "ancestorOfCandidate": true,
+      "uniquePaths": []
+    },
+    {
+      "branch": "fix/hardware-wasm-selection-20261129",
+      "sha": "9d9a91b5a16a72de6f117ea69997d0b2c3d0ecb0",
+      "ancestorOfCandidate": true,
+      "uniquePaths": []
+    },
+    {
+      "branch": "fix/refuse-native-file-io-20261128",
+      "sha": "193495250f5a49d16c73eba15a71dde75ec970af",
+      "ancestorOfCandidate": true,
+      "uniquePaths": []
+    },
+    {
+      "branch": "fix/release-integrity-20261129",
+      "sha": "a652223da76de5da4f542fe45f6333c541eb9b45",
+      "ancestorOfCandidate": true,
+      "uniquePaths": []
+    },
+    {
+      "branch": "fix/thorough-audit-remediation",
+      "sha": "89695da25f0cf565ac0ea039772c708641dbcf11",
+      "ancestorOfCandidate": true,
+      "uniquePaths": []
+    },
+    {
+      "branch": "integration/all-worktrees-picobb-20261129",
+      "sha": "5e76e5ee270f289d3b4e18673747c857b7df7f00",
+      "ancestorOfCandidate": true,
+      "uniquePaths": []
+    },
+    {
+      "branch": "integration/brickwright-compiler-20261130",
+      "sha": "5a0019894b58a4c3b9b9195e767033fd116c77b1",
+      "ancestorOfCandidate": true,
+      "uniquePaths": []
+    },
+    {
+      "branch": "integration/crispbasic-20261129",
+      "sha": "ae0c05a32fbe88a1be00ed4a18e48f7107fee481",
+      "ancestorOfCandidate": true,
+      "uniquePaths": []
+    },
+    {
+      "branch": "main",
+      "sha": "73ba4b79b676aa1285d38446b62cadff8c2d8be7",
+      "ancestorOfCandidate": true,
+      "uniquePaths": []
+    },
+    {
+      "branch": "pin/board-ata-revision",
+      "sha": "f0ec0a05cee0921373c14d7aa7228fb1be0930ac",
+      "ancestorOfCandidate": true,
+      "uniquePaths": []
+    },
+    {
+      "branch": "pin/qualified-board-ata-cpm",
+      "sha": "14ed0be4345035d28ebdea5c37419065a224f3f0",
+      "ancestorOfCandidate": true,
+      "uniquePaths": []
+    },
+    {
+      "branch": "qualification/compiler-array-parameters-evidence-20261130",
+      "sha": "fa05f3f2f95d33e6b4c61d9854be41ef6ba5532a",
+      "ancestorOfCandidate": false,
+      "uniquePaths": [
+        "validation/compiler-array-parameters-20261130/README.md",
+        "validation/compiler-array-parameters-20261130/archive-members.json",
+        "validation/compiler-array-parameters-20261130/archive.json",
+        "validation/compiler-array-parameters-20261130/general-summary.json",
+        "validation/compiler-array-parameters-20261130/local-summary.json",
+        "validation/compiler-array-parameters-20261130/package-files.json",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0001",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0002",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0003",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0004",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0005",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0006",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0007",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0008",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0009",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0010",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0011",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0012",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0013",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0014",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0015",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0016",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0017",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0018",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0019",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0020",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0021",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0022",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0023",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0024",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0025",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0026",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0027",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0028",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0029",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0030",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0031",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0032",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0033",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0034",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0035",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0036",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0037",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0038",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0039",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0040",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0041",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0042",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0043",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0044",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0045",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0046",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0047",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0048",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0049",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0050",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0051",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0052",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0053",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0054",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0055",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0056",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0057",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0058",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0059",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0060",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0061",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0062",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0063",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0064",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0065",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0066",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0067",
+        "validation/compiler-array-parameters-20261130/parts/crispbasic-array-parameters-evidence-20261130.tar.xz.part0068",
+        "validation/compiler-array-parameters-20261130/publication-readback.json",
+        "validation/compiler-array-parameters-20261130/reassemble.py",
+        "validation/compiler-array-parameters-20261130/revision-summary.json",
+        "validation/compiler-array-parameters-20261130/revision/head-merge-tree-identities.json",
+        "validation/compiler-array-parameters-20261130/revision/merge-tree-proof.json",
+        "validation/compiler-array-parameters-20261130/revision/source-equivalence.json",
+        "validation/compiler-array-parameters-20261130/revision/source-fingerprints.json",
+        "validation/compiler-array-parameters-20261130/revision/test-only-followup.json",
+        "validation/compiler-array-parameters-20261130/revision/test-only-followup.patch",
+        "validation/compiler-array-parameters-20261130/target-summary.json"
+      ]
+    },
+    {
+      "branch": "qualification/compiler-return-parameters-evidence-20261130",
+      "sha": "cc03baf61a60d30a6771e1c0a1b523e7dac52f0a",
+      "ancestorOfCandidate": true,
+      "uniquePaths": []
+    },
+    {
+      "branch": "switchover",
+      "sha": "9b81f4e188137ca1b3d5f0574f37f43416928c29",
+      "ancestorOfCandidate": true,
+      "uniquePaths": []
+    },
+    {
+      "branch": "test/compiler-extension-boards-20261128",
+      "sha": "299f962f317c75c651e15215fa0a352d18d8f1c4",
+      "ancestorOfCandidate": true,
+      "uniquePaths": []
+    },
+    {
+      "branch": "validation/compiler-array-cpus-20261130",
+      "sha": "fa59e466915ff3e27f5d04b3d9515ba1f7ddbe66",
+      "ancestorOfCandidate": false,
+      "uniquePaths": [
+        "validation/compiler-array-cpus-20261130/README.md",
+        "validation/compiler-array-cpus-20261130/artifact-manifest.json",
+        "validation/compiler-array-cpus-20261130/artifacts/arm64-compiler.zip",
+        "validation/compiler-array-cpus-20261130/artifacts/arm64-runtime.zip",
+        "validation/compiler-array-cpus-20261130/artifacts/armv7-compiler.zip",
+        "validation/compiler-array-cpus-20261130/artifacts/armv7-runtime.zip",
+        "validation/compiler-array-cpus-20261130/artifacts/compact.zip",
+        "validation/compiler-array-cpus-20261130/artifacts/sdl-linux-arm64.zip",
+        "validation/compiler-array-cpus-20261130/artifacts/sdl-linux-armv7.zip",
+        "validation/compiler-array-cpus-20261130/artifacts/sdl-linux-x64.zip",
+        "validation/compiler-array-cpus-20261130/artifacts/sdl-web.zip",
+        "validation/compiler-array-cpus-20261130/metadata.json",
+        "validation/compiler-array-cpus-20261130/receipt-archive.json",
+        "validation/compiler-array-cpus-20261130/receipts.tar.xz",
+        "validation/compiler-array-cpus-20261130/saved-files.json",
+        "validation/compiler-array-cpus-20261130/summarize.py",
+        "validation/compiler-array-cpus-20261130/summary.json",
+        "validation/compiler-array-cpus-20261130/verify.py",
+        "validation/compiler-array-cpus-final-20261130/README.md",
+        "validation/compiler-array-cpus-final-20261130/artifacts/arm64-compiler-changes.tar.xz",
+        "validation/compiler-array-cpus-final-20261130/artifacts/armv7-compiler-changes.tar.xz",
+        "validation/compiler-array-cpus-final-20261130/artifacts/sdl-web-changes.tar.xz",
+        "validation/compiler-array-cpus-final-20261130/input-equivalence.json",
+        "validation/compiler-array-cpus-final-20261130/merge-commit.json",
+        "validation/compiler-array-cpus-final-20261130/metadata.json",
+        "validation/compiler-array-cpus-final-20261130/receipt-archive.json",
+        "validation/compiler-array-cpus-final-20261130/receipts.tar.xz",
+        "validation/compiler-array-cpus-final-20261130/retention-manifest.json",
+        "validation/compiler-array-cpus-final-20261130/saved-files.json",
+        "validation/compiler-array-cpus-final-20261130/summary.json",
+        "validation/compiler-array-cpus-final-20261130/verify.py"
+      ]
+    },
+    {
+      "branch": "validation/compiler-array-firmware-20261130",
+      "sha": "f17f5645c57c8fcabb6987e6d2779f96d55c3cba",
+      "ancestorOfCandidate": false,
+      "uniquePaths": [
+        "validation/compiler-array-firmware-20261130/README.md",
+        "validation/compiler-array-firmware-20261130/archive-members.json",
+        "validation/compiler-array-firmware-20261130/archive.json",
+        "validation/compiler-array-firmware-20261130/artifacts.json",
+        "validation/compiler-array-firmware-20261130/direct-targets-46370144111.tar.xz",
+        "validation/compiler-array-firmware-20261130/final-emission-equivalence.json",
+        "validation/compiler-array-firmware-20261130/final-input-equivalence.json",
+        "validation/compiler-array-firmware-20261130/head-merge-equivalence.json",
+        "validation/compiler-array-firmware-20261130/jobs.json",
+        "validation/compiler-array-firmware-20261130/local-build-provenance.json",
+        "validation/compiler-array-firmware-20261130/local-platformio-packages.txt",
+        "validation/compiler-array-firmware-20261130/local-platformio-python-freeze.txt",
+        "validation/compiler-array-firmware-20261130/local-qualification.json",
+        "validation/compiler-array-firmware-20261130/local-source-identity.json",
+        "validation/compiler-array-firmware-20261130/logs/linux-lx386.log",
+        "validation/compiler-array-firmware-20261130/logs/linux-lx68k.log",
+        "validation/compiler-array-firmware-20261130/logs/linux-lxppc.log",
+        "validation/compiler-array-firmware-20261130/logs/linux-lxthumb2.log",
+        "validation/compiler-array-firmware-20261130/logs/sdk-esp32-c3.log",
+        "validation/compiler-array-firmware-20261130/logs/sdk-esp32-s3.log",
+        "validation/compiler-array-firmware-20261130/logs/sdk-esp32.log",
+        "validation/compiler-array-firmware-20261130/logs/sdk-esp8266.log",
+        "validation/compiler-array-firmware-20261130/logs/sdk-microbit-v2.log",
+        "validation/compiler-array-firmware-20261130/logs/sdk-pybadge.log",
+        "validation/compiler-array-firmware-20261130/logs/sdk-stm32.log",
+        "validation/compiler-array-firmware-20261130/logs/wasm.log",
+        "validation/compiler-array-firmware-20261130/qualification.json",
+        "validation/compiler-array-firmware-20261130/run-46370144111.json",
+        "validation/compiler-array-firmware-20261130/source-snapshot.json",
+        "validation/compiler-array-firmware-20261130/source-snapshot/.github/workflows/direct-targets.yml",
+        "validation/compiler-array-firmware-20261130/source-snapshot/LICENSE",
+        "validation/compiler-array-firmware-20261130/source-snapshot/examples/compiler/targets/numeric.bas",
+        "validation/compiler-array-firmware-20261130/source-snapshot/examples/compiler/targets/portable.bas",
+        "validation/compiler-array-firmware-20261130/source-snapshot/scripts/build-sdk-target.py",
+        "validation/compiler-array-firmware-20261130/source-snapshot/src/compiler/sdk-boards.json",
+        "validation/compiler-array-firmware-20261130/verification-output.json",
+        "validation/compiler-array-firmware-20261130/verify_archive.py",
+        "validation/compiler-array-firmware-20261130/verify_final_emission.mjs",
+        "validation/compiler-array-firmware-20261130/verify_local_artifacts.py",
+        "validation/compiler-array-firmware-20261130/verify_target_artifacts.py"
+      ]
+    },
+    {
+      "branch": "validation/compiler-array-initializers-20261130",
+      "sha": "f7fb8b5d69bbddcf9755477f877bf8a5ea32c7b1",
+      "ancestorOfCandidate": false,
+      "uniquePaths": [
+        "validation/compiler-array-initializers-20261130/README.md",
+        "validation/compiler-array-initializers-20261130/archive-manifest.json",
+        "validation/compiler-array-initializers-20261130/assemble.py",
+        "validation/compiler-array-initializers-20261130/head-merge-equivalence.json",
+        "validation/compiler-array-initializers-20261130/qualification.tar.xz",
+        "validation/compiler-array-initializers-20261130/saved-files.json",
+        "validation/compiler-array-initializers-20261130/source-provenance.json",
+        "validation/compiler-array-initializers-20261130/summary.json",
+        "validation/compiler-array-initializers-20261130/verify.py"
+      ]
+    },
+    {
+      "branch": "validation/compiler-array-reductions-20261130",
+      "sha": "c40860cab987ffd6f0598a8c1f522cc05ccf69e7",
+      "ancestorOfCandidate": false,
+      "uniquePaths": [
+        "validation/compiler-array-reductions-20261130/README.md",
+        "validation/compiler-array-reductions-20261130/archives.json",
+        "validation/compiler-array-reductions-20261130/compact-summary.json",
+        "validation/compiler-array-reductions-20261130/compact.manifest.json",
+        "validation/compiler-array-reductions-20261130/compact.tar.xz",
+        "validation/compiler-array-reductions-20261130/cpu-summary.json",
+        "validation/compiler-array-reductions-20261130/cpu.manifest.json",
+        "validation/compiler-array-reductions-20261130/cpu.tar.xz",
+        "validation/compiler-array-reductions-20261130/direct-summary.json",
+        "validation/compiler-array-reductions-20261130/direct.manifest.json",
+        "validation/compiler-array-reductions-20261130/direct.tar.xz.part000",
+        "validation/compiler-array-reductions-20261130/direct.tar.xz.part001",
+        "validation/compiler-array-reductions-20261130/direct.tar.xz.part002",
+        "validation/compiler-array-reductions-20261130/direct.tar.xz.part003",
+        "validation/compiler-array-reductions-20261130/direct.tar.xz.part004",
+        "validation/compiler-array-reductions-20261130/direct.tar.xz.part005",
+        "validation/compiler-array-reductions-20261130/direct.tar.xz.part006",
+        "validation/compiler-array-reductions-20261130/direct.tar.xz.part007",
+        "validation/compiler-array-reductions-20261130/direct.tar.xz.part008",
+        "validation/compiler-array-reductions-20261130/general-summary.json",
+        "validation/compiler-array-reductions-20261130/general.manifest.json",
+        "validation/compiler-array-reductions-20261130/general.tar.xz.part000",
+        "validation/compiler-array-reductions-20261130/general.tar.xz.part001",
+        "validation/compiler-array-reductions-20261130/integration-main-ref-api.json",
+        "validation/compiler-array-reductions-20261130/integration-pr18-api.json",
+        "validation/compiler-array-reductions-20261130/integration-qualified-to-main.diff",
+        "validation/compiler-array-reductions-20261130/integration-status.json",
+        "validation/compiler-array-reductions-20261130/integration-status.md",
+        "validation/compiler-array-reductions-20261130/local-summary.json",
+        "validation/compiler-array-reductions-20261130/local.manifest.json",
+        "validation/compiler-array-reductions-20261130/local.tar.xz",
+        "validation/compiler-array-reductions-20261130/monitored-workflows-summary.json",
+        "validation/compiler-array-reductions-20261130/monitored-workflows-summary.md",
+        "validation/compiler-array-reductions-20261130/remote-readback.json",
+        "validation/compiler-array-reductions-20261130/sdl-summary.json",
+        "validation/compiler-array-reductions-20261130/sdl.manifest.json",
+        "validation/compiler-array-reductions-20261130/sdl.tar.xz.part000",
+        "validation/compiler-array-reductions-20261130/sdl.tar.xz.part001",
+        "validation/compiler-array-reductions-20261130/sdl.tar.xz.part002",
+        "validation/compiler-array-reductions-20261130/sdl.tar.xz.part003",
+        "validation/compiler-array-reductions-20261130/source.manifest.json",
+        "validation/compiler-array-reductions-20261130/source.tar.xz",
+        "validation/compiler-array-reductions-20261130/stm32-flash-extent.json",
+        "validation/compiler-array-reductions-20261130/tree-equivalence.json",
+        "validation/compiler-array-reductions-20261130/verify-evidence.py"
+      ]
+    },
+    {
+      "branch": "validation/compiler-continuations-20261130",
+      "sha": "72d28ffcc24fdae71ef7147b9d45c46586b959b0",
+      "ancestorOfCandidate": false,
+      "uniquePaths": [
+        "validation/compiler-continuations-20261130/README.md",
+        "validation/compiler-continuations-20261130/arm64-cpu-141650423967.log",
+        "validation/compiler-continuations-20261130/armv7-cpu-141650423550.log",
+        "validation/compiler-continuations-20261130/compact-141650416163.log",
+        "validation/compiler-continuations-20261130/compact-46359247834-final.json",
+        "validation/compiler-continuations-20261130/compact-artifact-manifest.json",
+        "validation/compiler-continuations-20261130/compact-artifact/compact-proof/compact.json",
+        "validation/compiler-continuations-20261130/compact-artifact/compact-proof/tests.tap",
+        "validation/compiler-continuations-20261130/compact-artifact/dos-emulator/manifest.json",
+        "validation/compiler-continuations-20261130/compact-artifact/legacy-emulators/manifest.json",
+        "validation/compiler-continuations-20261130/compact-artifact/toolchains/ack/toolchain-provenance.json",
+        "validation/compiler-continuations-20261130/compact-artifact/toolchains/fcc/toolchain-provenance.json",
+        "validation/compiler-continuations-20261130/compiler-committed.log",
+        "validation/compiler-continuations-20261130/cpu-46359249908-final.json",
+        "validation/compiler-continuations-20261130/general-46359249920-final.json",
+        "validation/compiler-continuations-20261130/head-merge-equivalence.json",
+        "validation/compiler-continuations-20261130/hosted-aggregate.json",
+        "validation/compiler-continuations-20261130/linux-arm64-compiler-manifest.json",
+        "validation/compiler-continuations-20261130/linux-arm64-compiler/compiled-elfs.jsonl",
+        "validation/compiler-continuations-20261130/linux-arm64-compiler/configuration.json",
+        "validation/compiler-continuations-20261130/linux-arm64-compiler/gcc-through-qemu",
+        "validation/compiler-continuations-20261130/linux-arm64-compiler/receipt.json",
+        "validation/compiler-continuations-20261130/linux-arm64-compiler/tests.log",
+        "validation/compiler-continuations-20261130/linux-armv7-compiler-manifest.json",
+        "validation/compiler-continuations-20261130/linux-armv7-compiler/compiled-elfs.jsonl",
+        "validation/compiler-continuations-20261130/linux-armv7-compiler/configuration.json",
+        "validation/compiler-continuations-20261130/linux-armv7-compiler/gcc-through-qemu",
+        "validation/compiler-continuations-20261130/linux-armv7-compiler/receipt.json",
+        "validation/compiler-continuations-20261130/linux-armv7-compiler/tests.log",
+        "validation/compiler-continuations-20261130/local-qualification.json",
+        "validation/compiler-continuations-20261130/native-arm64-141650427465.log",
+        "validation/compiler-continuations-20261130/native-parity-final.log",
+        "validation/compiler-continuations-20261130/native-x64-141650427600.log",
+        "validation/compiler-continuations-20261130/pico-141651578221.log",
+        "validation/compiler-continuations-20261130/pico-compiled-manifest.json",
+        "validation/compiler-continuations-20261130/pico-compiled/pico-console.json",
+        "validation/compiler-continuations-20261130/pico-compiled/pico-decimal.json",
+        "validation/compiler-continuations-20261130/pico-compiled/pico-formatted-data.json",
+        "validation/compiler-continuations-20261130/pico-compiled/pico-input.json",
+        "validation/compiler-continuations-20261130/pico-compiled/pico-overflow.json",
+        "validation/compiler-continuations-20261130/pico-compiled/pico-pins.json",
+        "validation/compiler-continuations-20261130/pico-compiled/pico.json",
+        "validation/compiler-continuations-20261130/portable-arm64-141651578308.log",
+        "validation/compiler-continuations-20261130/portable-macos-141651578337.log",
+        "validation/compiler-continuations-20261130/portable-windows-141651578246.log",
+        "validation/compiler-continuations-20261130/repository-corpus.json",
+        "validation/compiler-continuations-20261130/repository-corpus.log",
+        "validation/compiler-continuations-20261130/sdl-46359249966-final.json",
+        "validation/compiler-continuations-20261130/sdl-arm64-141650424312.log",
+        "validation/compiler-continuations-20261130/sdl-armv7-141650424275.log",
+        "validation/compiler-continuations-20261130/sdl-offline-141650424242.log",
+        "validation/compiler-continuations-20261130/sdl-x64-141650423915.log",
+        "validation/compiler-continuations-20261130/source-committed.log",
+        "validation/compiler-continuations-20261130/uno-141651578248.log",
+        "validation/compiler-continuations-20261130/uno-compiled-manifest.json",
+        "validation/compiler-continuations-20261130/uno-compiled/arduino-uno-console.json",
+        "validation/compiler-continuations-20261130/uno-compiled/arduino-uno-decimal.json",
+        "validation/compiler-continuations-20261130/uno-compiled/arduino-uno-formatted-data.json",
+        "validation/compiler-continuations-20261130/uno-compiled/arduino-uno-input.json",
+        "validation/compiler-continuations-20261130/uno-compiled/arduino-uno-overflow.json",
+        "validation/compiler-continuations-20261130/uno-compiled/arduino-uno-pins.json",
+        "validation/compiler-continuations-20261130/uno-compiled/arduino-uno.json",
+        "validation/compiler-continuations-20261130/wasm-141650427599.log",
+        "validation/compiler-continuations-20261130/wasm-parity-final.log"
+      ]
+    },
+    {
+      "branch": "validation/compiler-sdk-20261130",
+      "sha": "7f4186708b66e73c9477a31fa7418772265fac82",
+      "ancestorOfCandidate": false,
+      "uniquePaths": [
+        "validation/compiler-sdk-20261130/README.md",
+        "validation/compiler-sdk-20261130/archive-members.json",
+        "validation/compiler-sdk-20261130/archive.json",
+        "validation/compiler-sdk-20261130/artifacts.json",
+        "validation/compiler-sdk-20261130/head-merge-equivalence.json",
+        "validation/compiler-sdk-20261130/jobs.json",
+        "validation/compiler-sdk-20261130/logs/esp32-c3.log",
+        "validation/compiler-sdk-20261130/logs/esp32-s3.log",
+        "validation/compiler-sdk-20261130/logs/esp32.log",
+        "validation/compiler-sdk-20261130/logs/esp8266.log",
+        "validation/compiler-sdk-20261130/logs/microbit-v2.log",
+        "validation/compiler-sdk-20261130/logs/pybadge.log",
+        "validation/compiler-sdk-20261130/logs/stm32.log",
+        "validation/compiler-sdk-20261130/qualification.json",
+        "validation/compiler-sdk-20261130/run-46368119226.json",
+        "validation/compiler-sdk-20261130/sdk-firmware-46368119226.tar.xz",
+        "validation/compiler-sdk-20261130/verification-output.json",
+        "validation/compiler-sdk-20261130/verify_sdk_artifacts.py"
+      ]
+    },
+    {
+      "branch": "wip/native-file-records-20261128",
+      "sha": "48bb900f9379241d833dd0f4a91d1dcb4f263552",
+      "ancestorOfCandidate": true,
+      "uniquePaths": []
+    },
+    {
+      "branch": "work/all-platforms-20261130",
+      "sha": "9aee1da5a16a90a529a41c0752e44c011ae41474",
+      "ancestorOfCandidate": true,
+      "uniquePaths": []
+    },
+    {
+      "branch": "work/native-artifact-validation-20261130",
+      "sha": "c290087de220594ed1050e2b5025daacf7da904a",
+      "ancestorOfCandidate": true,
+      "uniquePaths": []
+    },
+    {
+      "branch": "work/platform-ci-20261130",
+      "sha": "c3b6a79a520515d81d9030f4c985c5e8d2ece4e1",
+      "ancestorOfCandidate": true,
+      "uniquePaths": []
+    },
+    {
+      "branch": "work/windows-wasm-tools-20261130",
+      "sha": "c51e7ca43164ae709693b792d26ec033d16fbeaa",
+      "ancestorOfCandidate": true,
+      "uniquePaths": []
+    }
+  ],
+  "openPullRequests": [
+    20,
+    21,
+    23,
+    25
+  ],
+  "combinedPullRequest": 25,
+  "priorCandidatesPreserved": [
+    20,
+    21,
+    23
+  ],
+  "notes": [
+    "Latest .gitattributes repair from PR25 included.",
+    "No master branch exists; main is the intended integration destination.",
+    "Non-ancestor branches retain historical evidence; inspect unique paths rather than importing older code."
+  ]
+}

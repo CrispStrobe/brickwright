@@ -24,19 +24,50 @@ typedef struct cb_string { size_t references, length; unsigned char data[]; } cb
 typedef struct { int string; long double number; cb_string *text; int integer; int64_t whole; } cb_value;
 typedef struct { int kind, defined; cb_value value; } cb_var;
 typedef struct { int kind; size_t dimensions, count; size_t *bounds; cb_var *items; } cb_array;
+#ifdef CB_HAS_STRUCTS
+typedef struct cb_struct cb_struct;
+typedef struct { cb_struct *ptr; } cb_struct_var;
+static void cb_struct_release(cb_struct *s);
+static cb_struct *cb_struct_retain(cb_struct *s);
+static void cb_struct_bind(cb_struct_var *slot, cb_struct *s);
+#endif
 typedef struct cb_scope_record {
     int array; void *address;
-    union { cb_var scalar; cb_array vector; } saved;
+    union { cb_var scalar; cb_array vector;
+#ifdef CB_HAS_STRUCTS
+        cb_struct *structure;
+#endif
+    } saved;
     struct cb_scope_record *next;
 } cb_scope_record;
+#ifdef CB_HAS_STRUCTS
+static void cb_capture_struct(cb_scope_record **scope, cb_struct_var *slot);
+#endif
+#ifdef CB_PRIVATE_BINDINGS
+typedef union { cb_var scalar; cb_array vector;
+#ifdef CB_HAS_STRUCTS
+    cb_struct *structure;
+#endif
+} cb_private_value;
+typedef struct { int array; void *address; cb_private_value value; } cb_private_slot;
+typedef struct { int active; size_t count; cb_private_slot *slots; } cb_private_site;
+#endif
 static const long double cb_pi = 3.141592653589793238462643383279502884L;
 static uint32_t cb_time_offset;
-static unsigned int cb_column, cb_print_width;
+static uint32_t cb_column;
+static unsigned int cb_print_width;
 static unsigned char cb_width;
 /* @% is an ordinary localizable integer binding, with observable formatting
  * effects and the BBC initial value. It must not become an unrelated user var. */
 static cb_var cb_format_control = {1, 1, {0, 2314, NULL, 1, 2314}};
+#ifdef CB_HAS_ERROR_TRAPPING
+static int32_t cb_basic_line;
+static void cb_try_trap_fail(const char *message);
+#endif
 static void cb_fail(const char *message) {
+#ifdef CB_HAS_ERROR_TRAPPING
+    cb_try_trap_fail(message);
+#endif
     fprintf(stderr, "BASIC line %lu: %s\n", cb_line, message);
     exit(1);
 }
@@ -527,6 +558,15 @@ static void cb_bind_array(cb_array *array,cb_array argument) {
     cb_free_array(array);
     *array=argument;
 }
+#ifdef CB_RETURN_ARRAY_PARAMETERS
+static cb_array cb_return_array_argument(cb_array *array) {
+    /* RETURN may create a null caller binding, but cannot export a bare LOCAL
+     * marker. A dimensioned LOCAL allocation is an ordinary owned descriptor. */
+    if(!array->dimensions && array->kind==-1)cb_fail("Bad use of array");
+    if(!array->dimensions && array->kind>=0)array->kind=-2;
+    return cb_copy_array(array);
+}
+#endif
 #endif
 static cb_value cb_array_dimension(const cb_array *array,cb_value value) {
     /* DIM converts through the expression integer before retaining its low
@@ -607,13 +647,123 @@ static void cb_dimension_scoped(cb_scope_record **scope,cb_array *array,int kind
     if(!array->dimensions && array->kind==-1)cb_local_array(scope,array);
     cb_dimension(array,kind,dimensions,bounds);
 }
-static void cb_restore(cb_scope_record **scope) {
-    while(*scope){cb_scope_record *r=*scope;*scope=r->next;
+#ifdef CB_PRIVATE_BINDINGS
+static void cb_private_record(cb_scope_record **scope,cb_private_site *site,int kind) {
+    cb_scope_record *record=cb_allocate(sizeof *record);
+    record->array=kind;record->address=site;record->next=*scope;*scope=record;
+}
+static void cb_private_enter(cb_scope_record **scope,cb_private_site *site) {
+    size_t i;
+    /* A declaration owns one persistent state and one reentry guard. Nested
+     * calls that reach the same declaration keep the currently visible names. */
+    if(site->active)return;
+    site->active=1;
+    cb_private_record(scope,site,3);
+    /* Capture every caller binding before assigning any private value, so
+     * duplicate names retain the same entry state as a staged argument list. */
+    for(i=0;i<site->count;i++) {
+        cb_private_slot *slot=&site->slots[i];
+#ifdef CB_HAS_STRUCTS
+        if(slot->array==2){cb_capture_struct(scope,slot->address);continue;}
+#endif
+        if(slot->array)cb_capture_array(scope,slot->address);
+        else {
+            cb_ensure(slot->address);cb_ensure(&slot->value.scalar);
+            cb_capture(scope,slot->address);
+        }
+    }
+    for(i=site->count;i>0;i--) {
+        cb_private_slot *slot=&site->slots[i-1];
+#ifdef CB_HAS_STRUCTS
+        if(slot->array==2){cb_struct_bind(slot->address,slot->value.structure);continue;}
+#endif
+        if(slot->array)cb_bind_array(slot->address,cb_copy_array(&slot->value.vector));
+        else cb_set(slot->address,cb_get(&slot->value.scalar));
+    }
+    /* This record sits above the saved caller bindings. Later LOCAL records
+     * restore first, then all PRIVATE results are staged before copyback. */
+    cb_private_record(scope,site,2);
+}
+static void cb_private_save(cb_private_site *site) {
+    size_t i;
+    cb_private_value *values;
+    if(site->count>SIZE_MAX/sizeof *values)cb_fail("too many PRIVATE bindings");
+    values=cb_allocate(site->count*sizeof *values);
+    for(i=0;i<site->count;i++) {
+        cb_private_slot *slot=&site->slots[i];
+#ifdef CB_HAS_STRUCTS
+        if(slot->array==2){values[i].structure=cb_struct_retain(((cb_struct_var *)slot->address)->ptr);continue;}
+#endif
+        if(slot->array)values[i].vector=cb_copy_array(slot->address);
+        else values[i].scalar.value=cb_get(slot->address);
+    }
+    for(i=site->count;i>0;i--) {
+        cb_private_slot *slot=&site->slots[i-1];
+#ifdef CB_HAS_STRUCTS
+        if(slot->array==2){cb_struct_release(slot->value.structure);slot->value.structure=values[i-1].structure;continue;}
+#endif
+        if(slot->array)cb_bind_array(&slot->value.vector,values[i-1].vector);
+        else cb_set(&slot->value.scalar,values[i-1].scalar.value);
+    }
+    free(values);
+}
+static int cb_private_restore(cb_scope_record *record) {
+    if(record->array==2){cb_private_save(record->address);return 1;}
+    if(record->array==3){((cb_private_site *)record->address)->active=0;return 1;}
+    return 0;
+}
+#endif
+#if defined(CB_RETURN_PARAMETERS) || defined(CB_HAS_ERROR_TRAPPING)
+static void cb_restore_to(cb_scope_record **scope,cb_scope_record *end) {
+    while(*scope!=end){cb_scope_record *r=*scope;*scope=r->next;
+        if(!r->address){free(r);continue;}
+#ifdef CB_PRIVATE_BINDINGS
+        if(cb_private_restore(r)){free(r);continue;}
+#endif
+#ifdef CB_HAS_STRUCTS
+        if(r->array==4){cb_struct_var *sv=r->address;cb_struct_release(sv->ptr);sv->ptr=r->saved.structure;free(r);continue;}
+#endif
         if(r->array){cb_array *a=r->address;cb_free_array(a);*a=r->saved.vector;}
         else{cb_var *v=r->address;if(v->defined)cb_release(v->value);*v=r->saved.scalar;}
         free(r);
     }
 }
+static void cb_restore(cb_scope_record **scope){cb_restore_to(scope,NULL);}
+#ifdef CB_RETURN_PARAMETERS
+static void cb_preserve_return_target(cb_scope_record *scope,cb_var *target) {
+    /* A formal may also be a caller destination. Its old snapshot must not
+     * overwrite copyback, but later body LOCAL records still restore normally. */
+    for(;scope;scope=scope->next)if(!scope->array&&scope->address==target) {
+        if(scope->saved.scalar.defined)cb_release(scope->saved.scalar.value);
+        scope->address=NULL;
+    }
+}
+#ifdef CB_RETURN_ARRAY_PARAMETERS
+static void cb_preserve_return_array_target(cb_scope_record *scope,cb_array *target) {
+    for(;scope;scope=scope->next)if(scope->array==1&&scope->address==target) {
+        cb_free_array(&scope->saved.vector);
+        scope->address=NULL;
+    }
+}
+#endif
+#endif
+#else
+/* Keep the established restore path unchanged for programs without RETURN
+ * parameters, including firmware with a small remaining flash budget. */
+static void cb_restore(cb_scope_record **scope) {
+    while(*scope){cb_scope_record *r=*scope;*scope=r->next;
+#ifdef CB_PRIVATE_BINDINGS
+        if(cb_private_restore(r)){free(r);continue;}
+#endif
+#ifdef CB_HAS_STRUCTS
+        if(r->array==4){cb_struct_var *sv=r->address;cb_struct_release(sv->ptr);sv->ptr=r->saved.structure;free(r);continue;}
+#endif
+        if(r->array){cb_array *a=r->address;cb_free_array(a);*a=r->saved.vector;}
+        else{cb_var *v=r->address;if(v->defined)cb_release(v->value);*v=r->saved.scalar;}
+        free(r);
+    }
+}
+#endif
 static int cb_compare(cb_value a,cb_value b) {
     if(a.string!=b.string)cb_fail("type mismatch in comparison");
     if(a.string){size_t length=a.text->length<b.text->length?a.text->length:b.text->length;int n=memcmp(a.text->data,b.text->data,length);
@@ -799,6 +949,283 @@ static cb_value cb_array_sum(const cb_array *array,int lengths) {
     for(i=0;i<array->count;i++)result=cb_binary("+",result,cb_get(&array->items[i]));
     return result;
 }
+static cb_value cb_array_norm(const cb_array *array) {
+    cb_value total=cb_integer_value(0);size_t i;long double number;
+    if(array->kind==2)cb_fail("type mismatch: MOD requires a numeric array");
+    for(i=0;i<array->count;i++) {
+        cb_value value=cb_get(&array->items[i]);
+        total=cb_binary("+",total,cb_binary("*",value,cb_copy(value)));
+    }
+    number=sqrtl(cb_number(total));cb_release(total);
+    return cb_number_value(number);
+}
+static cb_var *cb_array_expression_start(const cb_array *array) {
+    size_t i;cb_var *values;
+    if(!array->dimensions)cb_fail("array not dimensioned");
+    values=cb_array_initializers(array,array->count);
+    for(i=0;i<array->count;i++)cb_ensure(&values[i]);
+    return values;
+}
+static void cb_array_expression_modify(cb_var *destination,cb_value value,const char *operation) {
+    if(strcmp(operation,"="))value=cb_binary(operation,cb_get(destination),value);
+    cb_set(destination,value);
+}
+static void cb_array_expression_scalar(const cb_array *array,cb_var *values,cb_value value,const char *operation,int first_only) {
+    size_t i,count=first_only?1:array->count;
+    for(i=0;i<count;i++)cb_array_expression_modify(&values[i],cb_copy(value),operation);
+    cb_release(value);
+}
+static void cb_array_expression_array(const cb_array *array,cb_var *values,const cb_array *rhs,const char *operation) {
+    size_t i;
+    if(array->count!=rhs->count||(array->kind==2)!=(rhs->kind==2))cb_fail("type mismatch in array expression");
+    for(i=0;i<array->count;i++)cb_array_expression_modify(&values[i],cb_get(&rhs->items[i]),operation);
+}
+static void cb_array_expression_dot(const cb_array *dst,cb_var *values,const cb_array *lhs,const cb_array *rhs) {
+    size_t ra,ca,rb,cb,i,j,k;
+    if(lhs->kind==2||rhs->kind==2||dst->kind==2||lhs->kind!=rhs->kind||dst->kind!=lhs->kind)
+        cb_fail("type mismatch in matrix dot product");
+    if((lhs->dimensions!=1&&lhs->dimensions!=2)||(rhs->dimensions!=1&&rhs->dimensions!=2))
+        cb_fail("type mismatch in matrix dot product");
+    ra=lhs->dimensions==2?lhs->bounds[0]:1;
+    ca=lhs->dimensions==2?lhs->bounds[1]:lhs->bounds[0];
+    rb=rhs->bounds[0];
+    cb=rhs->dimensions==2?rhs->bounds[1]:1;
+    if(ca!=rb)cb_fail("type mismatch in matrix dot product");
+    if(lhs->dimensions==2&&rhs->dimensions==2){if(dst->dimensions!=2||dst->bounds[0]!=ra||dst->bounds[1]!=cb)cb_fail("type mismatch in matrix dot product");}
+    else if(lhs->dimensions==2){if(dst->dimensions!=1||dst->bounds[0]!=ra)cb_fail("type mismatch in matrix dot product");}
+    else if(rhs->dimensions==2){if(dst->dimensions!=1||dst->bounds[0]!=cb)cb_fail("type mismatch in matrix dot product");}
+    else{if(dst->dimensions!=1||dst->bounds[0]!=1)cb_fail("type mismatch in matrix dot product");}
+    for(i=0;i<ra;i++)for(j=0;j<cb;j++) {
+        cb_value acc=cb_integer_value(0);
+        for(k=0;k<ca;k++)
+            acc=cb_binary("+",acc,cb_binary("*",cb_get(&lhs->items[i*ca+k]),cb_get(&rhs->items[k*cb+j])));
+        cb_set(&values[i*cb+j],acc);
+    }
+}
+static void cb_array_expression_finish(cb_array *array,cb_var *values,uint64_t supplied,const char *operation) {
+    size_t i,count=supplied<array->count?supplied:array->count;
+    for(i=0;i<count;i++)cb_array_expression_modify(&array->items[i],cb_get(&values[i]),operation);
+    for(i=0;i<array->count;i++)cb_release(values[i].value);
+    free(values);
+}
+#ifdef CB_HAS_GOSUB
+typedef struct { size_t *items; size_t depth, capacity; } cb_gosub_stack;
+static void cb_gosub_push(cb_gosub_stack *stack,size_t id) {
+    if(stack->depth==stack->capacity) {
+        size_t next=stack->capacity?stack->capacity*2:16,*p;
+        if(next>SIZE_MAX/sizeof(size_t))cb_fail("out of memory");
+        p=realloc(stack->items,next*sizeof(size_t));
+        if(!p)cb_fail("out of memory");
+        stack->items=p;stack->capacity=next;
+    }
+    stack->items[stack->depth++]=id;
+}
+static size_t cb_gosub_pop(cb_gosub_stack *stack) {
+    if(!stack->depth)cb_fail("Not in a subroutine");
+    return stack->items[--stack->depth];
+}
+static void cb_gosub_free(cb_gosub_stack *stack) {
+    free(stack->items);stack->items=NULL;stack->depth=stack->capacity=0;
+}
+#endif
+#ifdef CB_HAS_STRUCTS
+typedef struct {
+    const char *name;
+    int kind; /* 0=scalar, 1=array, 2=substruct */
+    cb_var scalar;
+    cb_array array;
+    cb_struct *sub;
+} cb_struct_field;
+struct cb_struct {
+    size_t references;
+    size_t count;
+    cb_struct_field *fields;
+};
+typedef struct {
+    size_t dimensions, count;
+    size_t *bounds;
+    cb_struct **items;
+} cb_struct_array;
+static cb_struct *cb_struct_retain(cb_struct *s) {
+    if (s) ++s->references;
+    return s;
+}
+static void cb_struct_release(cb_struct *s) {
+    size_t i;
+    if (!s || --s->references) return;
+    for (i = 0; i < s->count; i++) {
+        if (s->fields[i].kind == 0) {
+            if (s->fields[i].scalar.defined) cb_release(s->fields[i].scalar.value);
+        } else if (s->fields[i].kind == 1) {
+            cb_free_array(&s->fields[i].array);
+        } else if (s->fields[i].kind == 2) {
+            cb_struct_release(s->fields[i].sub);
+        }
+    }
+    free(s->fields);
+    free(s);
+}
+static void cb_struct_bind(cb_struct_var *slot, cb_struct *s) {
+    cb_struct *retained = cb_struct_retain(s);
+    cb_struct_release(slot->ptr);
+    slot->ptr = retained;
+}
+static void cb_capture_struct(cb_scope_record **scope, cb_struct_var *slot) {
+    cb_scope_record *record = cb_allocate(sizeof *record);
+    record->array = 4; record->address = slot; record->saved.structure = cb_struct_retain(slot->ptr);
+    record->next = *scope; *scope = record;
+}
+static void cb_local_struct(cb_scope_record **scope, cb_struct_var *slot) {
+    cb_scope_record *record = cb_allocate(sizeof *record);
+    record->array = 4; record->address = slot; record->saved.structure = slot->ptr;
+    record->next = *scope; *scope = record;
+    slot->ptr = NULL;
+}
+static cb_struct *cb_struct_new(size_t count) {
+    cb_struct *s = cb_allocate(sizeof *s);
+    s->references = 1;
+    s->count = count;
+    s->fields = count ? cb_allocate(count * sizeof(cb_struct_field)) : NULL;
+    if (count) memset(s->fields, 0, count * sizeof(cb_struct_field));
+    return s;
+}
+static void cb_struct_init_scalar(cb_struct *s, size_t idx, const char *name, int var_kind) {
+    s->fields[idx].name = name;
+    s->fields[idx].kind = 0;
+    s->fields[idx].scalar.kind = var_kind;
+    s->fields[idx].scalar.defined = 1;
+    s->fields[idx].scalar.value = cb_zero(var_kind);
+}
+static void cb_struct_init_array(cb_struct *s, size_t idx, const char *name, int var_kind, size_t dims, const int32_t *bounds) {
+    s->fields[idx].name = name;
+    s->fields[idx].kind = 1;
+    memset(&s->fields[idx].array, 0, sizeof(cb_array));
+    cb_dimension(&s->fields[idx].array, var_kind, dims, bounds);
+}
+static void cb_struct_init_sub(cb_struct *s, size_t idx, const char *name, cb_struct *sub) {
+    s->fields[idx].name = name;
+    s->fields[idx].kind = 2;
+    s->fields[idx].sub = sub;
+}
+static cb_struct *cb_struct_clone_zero(const cb_struct *proto) {
+    size_t i, d;
+    cb_struct *copy;
+    if (!proto) cb_fail("Unknown structure");
+    copy = cb_struct_new(proto->count);
+    for (i = 0; i < proto->count; i++) {
+        const cb_struct_field *f = &proto->fields[i];
+        if (f->kind == 0) {
+            cb_struct_init_scalar(copy, i, f->name, f->scalar.kind);
+        } else if (f->kind == 1) {
+            int32_t *bounds = cb_allocate(f->array.dimensions * sizeof(int32_t));
+            for (d = 0; d < f->array.dimensions; d++) bounds[d] = (int32_t)(f->array.bounds[d] - 1);
+            cb_struct_init_array(copy, i, f->name, f->array.kind, f->array.dimensions, bounds);
+            free(bounds);
+        } else {
+            cb_struct_init_sub(copy, i, f->name, cb_struct_clone_zero(f->sub));
+        }
+    }
+    return copy;
+}
+static int cb_struct_compatible(const cb_struct *a, const cb_struct *b) {
+    size_t i, d;
+    if (!a || !b || a->count != b->count) return 0;
+    for (i = 0; i < a->count; i++) {
+        const cb_struct_field *fa = &a->fields[i], *fb = &b->fields[i];
+        if (fa->kind != fb->kind || strcmp(fa->name, fb->name)) return 0;
+        if (fa->kind == 0 && fa->scalar.kind != fb->scalar.kind) return 0;
+        if (fa->kind == 1) {
+            if (fa->array.kind != fb->array.kind || fa->array.dimensions != fb->array.dimensions) return 0;
+            for (d = 0; d < fa->array.dimensions; d++)
+                if (fa->array.bounds[d] != fb->array.bounds[d]) return 0;
+        }
+        if (fa->kind == 2 && !cb_struct_compatible(fa->sub, fb->sub)) return 0;
+    }
+    return 1;
+}
+static void cb_struct_copy_values(cb_struct *dst, cb_struct *src) {
+    size_t i, j;
+    if (!dst || !src) cb_fail("Unknown structure");
+    if (!cb_struct_compatible(dst, src)) cb_fail("type mismatch in structure copy");
+    if (dst == src) return;
+    for (i = 0; i < dst->count; i++) {
+        cb_struct_field *fd = &dst->fields[i];
+        cb_struct_field *fs = &src->fields[i];
+        if (fd->kind == 0) {
+            cb_set(&fd->scalar, cb_get(&fs->scalar));
+        } else if (fd->kind == 1) {
+            for (j = 0; j < fd->array.count; j++)
+                cb_set(&fd->array.items[j], cb_get(&fs->array.items[j]));
+        } else {
+            cb_struct_copy_values(fd->sub, fs->sub);
+        }
+    }
+}
+static void cb_struct_swap(cb_struct **a, cb_struct **b) {
+    cb_struct *tmp;
+    if (!a || !b || !*a || !*b) cb_fail("Unknown structure");
+    if (!cb_struct_compatible(*a, *b)) cb_fail("type mismatch in structure SWAP");
+    tmp = *a; *a = *b; *b = tmp;
+}
+static cb_struct_field *cb_struct_find(cb_struct *s, const char *name) {
+    size_t i;
+    if (!s) cb_fail("Unknown structure");
+    for (i = 0; i < s->count; i++)
+        if (!strcmp(s->fields[i].name, name)) return &s->fields[i];
+    cb_fail("Unknown structure member");
+    return NULL;
+}
+static cb_var *cb_struct_field_var(cb_struct *s, const char *name) {
+    cb_struct_field *f = cb_struct_find(s, name);
+    if (f->kind != 0) cb_fail("type mismatch: expected scalar structure member");
+    return &f->scalar;
+}
+static cb_array *cb_struct_field_array(cb_struct *s, const char *name) {
+    cb_struct_field *f = cb_struct_find(s, name);
+    if (f->kind != 1) cb_fail("type mismatch: expected array structure member");
+    return &f->array;
+}
+static cb_struct **cb_struct_field_sub(cb_struct *s, const char *name) {
+    cb_struct_field *f = cb_struct_find(s, name);
+    if (f->kind != 2) cb_fail("type mismatch: expected sub-structure member");
+    return &f->sub;
+}
+static void cb_struct_array_free(cb_struct_array *sa) {
+    size_t i;
+    if (sa->items) {
+        for (i = 0; i < sa->count; i++) cb_struct_release(sa->items[i]);
+        free(sa->items);
+    }
+    free(sa->bounds);
+    sa->dimensions = 0; sa->count = 0; sa->bounds = NULL; sa->items = NULL;
+}
+static void cb_struct_array_dim(cb_struct_array *sa, size_t dims, const int32_t *bounds, const cb_struct *proto) {
+    size_t i, count = 1, *sizes;
+    if (!proto) cb_fail("Unknown structure");
+    if (!dims) cb_fail("wrong number of array dimensions");
+    sizes = cb_allocate(dims * sizeof(size_t));
+    for (i = 0; i < dims; i++) {
+        if (bounds[i] < 0) { free(sizes); cb_fail("negative array dimension"); }
+        sizes[i] = (size_t)bounds[i] + 1;
+        if (count > SIZE_MAX / sizes[i]) { free(sizes); cb_fail("out of memory"); }
+        count *= sizes[i];
+    }
+    if (sa->dimensions) cb_struct_array_free(sa);
+    sa->dimensions = dims; sa->count = count; sa->bounds = sizes;
+    sa->items = cb_allocate(count * sizeof(cb_struct *));
+    for (i = 0; i < count; i++) sa->items[i] = cb_struct_clone_zero(proto);
+}
+static cb_struct **cb_struct_array_at(const cb_struct_array *sa, size_t dims, const int32_t *indices) {
+    size_t i, index = 0;
+    if (!sa->dimensions) cb_fail("array not dimensioned");
+    if (dims != sa->dimensions) cb_fail("wrong number of array subscripts");
+    for (i = 0; i < dims; i++) {
+        if (indices[i] < 0 || (uint64_t)indices[i] >= sa->bounds[i]) cb_fail("array subscript out of range");
+        index = index * sa->bounds[i] + (size_t)indices[i];
+    }
+    return &sa->items[index];
+}
+#endif
 /* Raw VDU/graphics output bypasses PRINT's count and logical line width. */
 static void cb_raw(unsigned char ch){cb_platform_putchar(ch);}
 static void cb_put(unsigned char ch) {
@@ -811,6 +1238,15 @@ static void cb_newline(void){cb_put(13);cb_put(10);}
 static void cb_vdu_16(int64_t v){uint16_t word=(uint16_t)v;cb_raw((unsigned char)word);cb_raw((unsigned char)(word>>8));}
 static void cb_plot(unsigned char n,int64_t x,int64_t y){cb_raw(25);cb_raw(n);cb_vdu_16(x);cb_vdu_16(y);}
 static void cb_spaces(unsigned int count){while(count--)cb_put(' ');}
+static void cb_print_spaces(int32_t count){while(count>0){cb_put(' ');--count;}}
+static void cb_print_tab(int32_t column){
+    uint32_t target=(uint32_t)column,padding;
+    if(cb_column>target)cb_newline();
+    /* BBC's column comparison and subtraction are unsigned32; the padding
+       then narrows to signed32. WIDTH may wrap while emitting that count. */
+    padding=target-cb_column;
+    if(padding<=INT32_MAX)cb_print_spaces((int32_t)padding);
+}
 static size_t cb_integer_decimal(char *buffer,int64_t value) {
     char reversed[20];size_t count=0,length=0;
     uint64_t magnitude=value<0?UINT64_C(0)-(uint64_t)value:(uint64_t)value;
@@ -993,11 +1429,12 @@ static int cb_for_next(cb_var *variable,cb_value end,cb_value step){
 static cb_value cb_time_get(void){return cb_integer_value(cb_int32((long double)(uint32_t)(cb_platform_time_cs()+cb_time_offset)));}
 static void cb_time_set(cb_value value){cb_time_offset=(uint32_t)cb_as_int32(value)-cb_platform_time_cs();cb_release(value);}
 static int32_t cb_pin_argument(cb_value value){long double n=cb_number(value);int32_t i;if(n<0||n>INT32_MAX||n!=truncl(n))cb_fail("portable pin arguments must be nonnegative integers");i=(int32_t)n;cb_release(value);return i;}
+static int32_t cb_delay_argument(cb_value value){long double n=cb_number(value);int32_t i;if(n<0||n>INT32_MAX||n!=truncl(n))cb_fail("portable delay arguments must be nonnegative integers");i=(int32_t)n;cb_release(value);return i;}
 static void cb_pin_mode(cb_value pin,cb_value mode){int32_t p=cb_pin_argument(pin),m;cb_string*s=cb_text(mode);if(s->length==5&&!memcmp(s->data,"input",5))m=0;else if(s->length==6&&!memcmp(s->data,"output",6))m=1;else if(s->length==12&&!memcmp(s->data,"input-pullup",12))m=2;else{cb_fail("invalid pin mode");m=0;}cb_release(mode);cb_platform_pin_mode(p,m);}
 static void cb_pin_write(cb_value pin,cb_value value){int32_t p=cb_pin_argument(pin),v=cb_pin_argument(value);cb_platform_write(p,v);}
 static void cb_pin_toggle(cb_value pin){cb_platform_toggle(cb_pin_argument(pin));}
 static cb_value cb_pin_read(cb_value pin){return cb_integer_value(cb_platform_read(cb_pin_argument(pin)));}
-static void cb_delay(cb_value duration){cb_platform_delay(cb_pin_argument(duration));}
+static void cb_delay(cb_value duration){cb_platform_delay(cb_delay_argument(duration));}
 static cb_value cb_millis(void){return cb_integer_value(cb_platform_millis());}
 static unsigned char *cb_input_buffer;
 static size_t cb_input_length,cb_input_position;
@@ -1032,11 +1469,176 @@ static cb_value cb_input(int kind) {
     return value;
 }
 static void cb_input_end(void){free(cb_input_buffer);cb_input_buffer=NULL;cb_input_length=cb_input_position=0;}
+#ifdef CB_HAS_ERROR_TRAPPING
+typedef struct cb_call_frame {
+    struct cb_call_frame *prev;
+    cb_scope_record **scope_slot;
+#ifdef CB_HAS_GOSUB
+    cb_gosub_stack *gosub_slot;
+#endif
+} cb_call_frame;
+typedef struct cb_err_frame {
+    jmp_buf env;
+    struct cb_err_frame *prev;
+    cb_call_frame *owner_call;
+    cb_scope_record **scope_slot;
+    cb_scope_record *saved_scope;
+#ifdef CB_HAS_GOSUB
+    cb_gosub_stack *gosub_slot;
+    size_t saved_gosub_depth;
+#endif
+    int is_local;
+    int active;
+} cb_err_frame;
+static cb_call_frame *cb_call_top = NULL;
+static cb_err_frame *cb_err_top = NULL;
+static int32_t cb_err_code = 0;
+static int32_t cb_err_line = 0;
+static cb_string *cb_err_report = NULL;
+static void cb_err_unlink(cb_err_frame *frame) {
+    cb_err_frame **pp = &cb_err_top;
+    while (*pp) {
+        if (*pp == frame) { *pp = frame->prev; frame->prev = NULL; frame->active = 0; return; }
+        pp = &(*pp)->prev;
+    }
+    frame->active = 0;
+}
+static void cb_err_arm(cb_err_frame *frame, cb_call_frame *owner, cb_scope_record **scope_slot,
+#ifdef CB_HAS_GOSUB
+    cb_gosub_stack *gosub_slot,
+#endif
+    int is_local) {
+    if (frame->active) cb_err_unlink(frame);
+    frame->owner_call = owner;
+    frame->scope_slot = scope_slot;
+    frame->saved_scope = scope_slot ? *scope_slot : NULL;
+#ifdef CB_HAS_GOSUB
+    frame->gosub_slot = gosub_slot;
+    frame->saved_gosub_depth = gosub_slot ? gosub_slot->depth : 0;
+#endif
+    frame->is_local = is_local;
+    frame->active = 1;
+    if (!is_local) {
+        /* Global ON ERROR replaces any active global handler chain. */
+        while (cb_err_top && !cb_err_top->is_local) {
+            cb_err_frame *old = cb_err_top;
+            cb_err_top = old->prev;
+            old->prev = NULL;
+            old->active = 0;
+        }
+    }
+    frame->prev = cb_err_top;
+    cb_err_top = frame;
+}
+static void cb_err_off(void) {
+    while (cb_err_top) {
+        cb_err_frame *old = cb_err_top;
+        cb_err_top = old->prev;
+        old->prev = NULL;
+        old->active = 0;
+    }
+}
+static void cb_err_restore(void) {
+    if (cb_err_top) {
+        cb_err_frame *old = cb_err_top;
+        cb_err_top = old->prev;
+        old->prev = NULL;
+        old->active = 0;
+    }
+}
+static void cb_err_exit_call(cb_call_frame *frame) {
+    while (cb_err_top && cb_err_top->owner_call == frame) {
+        cb_err_frame *old = cb_err_top;
+        cb_err_top = old->prev;
+        old->prev = NULL;
+        old->active = 0;
+    }
+    if (cb_call_top == frame) cb_call_top = frame->prev;
+}
+static void cb_raise_error(int32_t code, const unsigned char *msg, size_t len) {
+    cb_err_frame *target = cb_err_top;
+    if (!target || code <= 0) return;
+    cb_err_code = code;
+    cb_err_line = cb_basic_line;
+    if (msg) {
+        if (cb_err_report) {
+            if (--cb_err_report->references == 0) free(cb_err_report);
+            cb_err_report = NULL;
+        }
+        cb_err_report = malloc(sizeof(cb_string) + len + 1);
+        if (!cb_err_report) { fprintf(stderr, "BASIC line %lu: out of memory\n", cb_line); exit(1); }
+        cb_err_report->references = 1;
+        cb_err_report->length = len;
+        if (len) memcpy(cb_err_report->data, msg, len);
+        cb_err_report->data[len] = 0;
+    }
+    while (cb_call_top && cb_call_top != target->owner_call) {
+        cb_call_frame *cf = cb_call_top;
+        cb_call_top = cf->prev;
+        if (cf->scope_slot) cb_restore(cf->scope_slot);
+#ifdef CB_HAS_GOSUB
+        if (cf->gosub_slot) cb_gosub_free(cf->gosub_slot);
+#endif
+    }
+    if (target->scope_slot) cb_restore_to(target->scope_slot, target->saved_scope);
+#ifdef CB_HAS_GOSUB
+    if (target->gosub_slot && target->gosub_slot->depth > target->saved_gosub_depth)
+        target->gosub_slot->depth = target->saved_gosub_depth;
+#endif
+    longjmp(target->env, 1);
+}
+static void cb_try_trap_fail(const char *message) {
+    int32_t code = 0;
+    const char *text = message;
+    if (!cb_err_top) return;
+    if (!strcmp(message, "out of memory")) return;
+    if (!strcmp(message, "division by zero")) { code = 18; text = "Division by zero"; }
+    else if (!strncmp(message, "type mismatch", 13)) { code = 6; text = "Type mismatch"; }
+    else if (!strncmp(message, "number too big", 14) || !strncmp(message, "integer overflow", 16)) { code = 20; text = "Number too big"; }
+    else if (!strcmp(message, "array subscript out of range") || !strcmp(message, "subscript out of range")) { code = 15; text = "Bad subscript"; }
+    else if (!strcmp(message, "array not dimensioned") || !strncmp(message, "wrong number of array", 21) ||
+             !strncmp(message, "negative array", 14) || !strncmp(message, "array already dimensioned", 25)) { code = 14; text = "Bad use of array"; }
+    else if (!strcmp(message, "out of DATA")) { code = 42; text = "Out of data"; }
+    else if (!strcmp(message, "STEP cannot be zero")) { code = 35; text = "STEP cannot be zero"; }
+    else if (!strcmp(message, "Not in a subroutine")) { code = 38; text = "Not in a subroutine"; }
+    else if (!strcmp(message, "ON range")) { code = 40; text = "ON range"; }
+    else if (!strcmp(message, "No such line") || !strcmp(message, "no such line")) { code = 41; text = "No such line"; }
+    else if (!strcmp(message, "string too long")) { code = 19; text = "String too long"; }
+    else if (!strcmp(message, "unknown logical pin (expected 0..255)") || !strcmp(message, "portable pin arguments must be nonnegative integers")) { code = 201; text = "Simulation invalid-pin: unknown or invalid logical pin"; }
+    else if (!strcmp(message, "invalid pin mode")) { code = 202; text = "Simulation invalid-mode: expected input, output or input-pullup"; }
+    else if (!strcmp(message, "digital level must be 0 or 1")) { code = 203; text = "Simulation invalid-level: expected numeric 0 or 1"; }
+    else if (!strcmp(message, "portable delay arguments must be nonnegative integers")) { code = 204; text = "Simulation invalid-time: expected nonnegative integer milliseconds"; }
+    else if (!strcmp(message, "pin is not configured as an output")) { code = 205; text = "Simulation pin-not-output: pin is not configured as output"; }
+    else if (!strcmp(message, "floating input has no stimulus or pull-up")) { code = 206; text = "Simulation floating-input: pin has no stimulus or pull-up"; }
+    else { code = 255; }
+    cb_raise_error(code, (const unsigned char *)text, strlen(text));
+}
+static cb_value cb_report_string(void) {
+    if (!cb_err_report) return cb_string_value((const unsigned char *)"", 0);
+    return cb_string_value(cb_err_report->data, cb_err_report->length);
+}
+static void cb_report_print(void) {
+    if (cb_err_report) cb_bytes(cb_err_report->data, cb_err_report->length);
+}
+#endif
 static void cb_basic_error(int32_t code,cb_value message){
     cb_string *s=cb_text(message);
     /* BBCSDL uses negative codes and 256 for normal process termination.
      * The message expression is still evaluated and type-checked first. */
     if(code<0||code==256){unsigned int status=code<0?(unsigned int)((-(int64_t)code-1)&255):0;cb_release(message);exit((int)status);}
+#ifdef CB_HAS_ERROR_TRAPPING
+    if(code>0&&cb_err_top){
+        cb_string *rep=malloc(sizeof(cb_string)+s->length+1);
+        if(!rep){fprintf(stderr,"BASIC line %lu: out of memory\n",cb_line);exit(1);}
+        rep->references=1;rep->length=s->length;
+        if(s->length)memcpy(rep->data,s->data,s->length);
+        rep->data[s->length]=0;
+        cb_release(message);
+        if(cb_err_report){if(--cb_err_report->references==0)free(cb_err_report);}
+        cb_err_report=rep;
+        cb_raise_error(code,NULL,0);
+    }
+#endif
     fprintf(stderr,"BASIC line %lu: error %ld: ",cb_line,(long)(code?code:CB_FATAL_ERROR_CODE));fwrite(s->data,1,s->length,stderr);fputc('\n',stderr);exit(1);
 }
 static void cb_quit(cb_value value){

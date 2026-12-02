@@ -1,0 +1,1970 @@
+[
+  {
+    "path": "README.md",
+    "mode": 420,
+    "bytes": 10868,
+    "sha256": "b0db4d48f9b27ba918430ea6d53291b917ee73d3e01a7153a780f44ce14b63dc"
+  },
+  {
+    "path": "applications/board-arduino_mega.bas",
+    "mode": 420,
+    "bytes": 521,
+    "sha256": "125fee53fb2f49e100baed75f6c1403a8fdb63acc4ca161b9bfebff2883430a4"
+  },
+  {
+    "path": "applications/board-arduino_mega.build.json",
+    "mode": 420,
+    "bytes": 2496,
+    "sha256": "91a0078ce34af6bc0442d9245ded2d2872b43ca095bfd9c99eb89614277e5c1e"
+  },
+  {
+    "path": "applications/board-arduino_mega.c",
+    "mode": 420,
+    "bytes": 67694,
+    "sha256": "357c3d35a11fec19c56ff8cec4dd554c482aae9b3f210c8190f26405fad4443a"
+  },
+  {
+    "path": "applications/board-arduino_mega.wasm",
+    "mode": 493,
+    "bytes": 26971,
+    "sha256": "86f1433629bcec801200e7e2e0687f159b2b7e16ac2362b72a433c74d83c98f4"
+  },
+  {
+    "path": "applications/board-arduino_nano.bas",
+    "mode": 420,
+    "bytes": 520,
+    "sha256": "13e02ffdc4dbf1daf1606eb1a0e2030e041cee7160d0488842c0cda090348a74"
+  },
+  {
+    "path": "applications/board-arduino_nano.build.json",
+    "mode": 420,
+    "bytes": 2496,
+    "sha256": "29f53198ab6bef6732772f7022c2e9e1306909515f267630243ee787a2027863"
+  },
+  {
+    "path": "applications/board-arduino_nano.c",
+    "mode": 420,
+    "bytes": 67693,
+    "sha256": "c98793f8b8a0f3a2072a50a90efb3b20f6b5a72e90fdb5203cef8fe8f057b55f"
+  },
+  {
+    "path": "applications/board-arduino_nano.wasm",
+    "mode": 493,
+    "bytes": 26969,
+    "sha256": "3dbdf7ce33b506e6f8cf3c332eb75f42914a576461da08a451761167ef3c4d69"
+  },
+  {
+    "path": "applications/board-arduino_uno.bas",
+    "mode": 420,
+    "bytes": 520,
+    "sha256": "13e02ffdc4dbf1daf1606eb1a0e2030e041cee7160d0488842c0cda090348a74"
+  },
+  {
+    "path": "applications/board-arduino_uno.build.json",
+    "mode": 420,
+    "bytes": 2495,
+    "sha256": "42b24a493500039cd6f9e2b5ae866536dcc08649d368657fc40a99499590f743"
+  },
+  {
+    "path": "applications/board-arduino_uno.c",
+    "mode": 420,
+    "bytes": 67692,
+    "sha256": "a8c3671e9c6e52df93f20bc32796bc281bb6a47b49eb0aebdbd7d9302c37b905"
+  },
+  {
+    "path": "applications/board-arduino_uno.wasm",
+    "mode": 493,
+    "bytes": 26969,
+    "sha256": "3dbdf7ce33b506e6f8cf3c332eb75f42914a576461da08a451761167ef3c4d69"
+  },
+  {
+    "path": "applications/board-attiny85.bas",
+    "mode": 420,
+    "bytes": 520,
+    "sha256": "cdea75cb11675cf91882371517247c77cb1857f65a6c134d6f846f9b4d322f4d"
+  },
+  {
+    "path": "applications/board-attiny85.build.json",
+    "mode": 420,
+    "bytes": 2492,
+    "sha256": "4af1d99bfb9076d1d00c7eb80b81d44af969bb464e094639bb7b1b5b3c1494d0"
+  },
+  {
+    "path": "applications/board-attiny85.c",
+    "mode": 420,
+    "bytes": 67689,
+    "sha256": "33852b166fb6d16582d1594863c7506b623ef7f48058afc320d3d7f2e3cbad39"
+  },
+  {
+    "path": "applications/board-attiny85.wasm",
+    "mode": 493,
+    "bytes": 26969,
+    "sha256": "828d152d120931e602820a0315172b8ca4f9bf4888a2dc9ce536c412e89baf22"
+  },
+  {
+    "path": "applications/board-attiny88.bas",
+    "mode": 420,
+    "bytes": 521,
+    "sha256": "3b315b061e4f14957c1feec520ddc9f0bede3aaeb51ef37e7c711536dbad97ca"
+  },
+  {
+    "path": "applications/board-attiny88.build.json",
+    "mode": 420,
+    "bytes": 2492,
+    "sha256": "3bd48abff0aae9c70f1a2912cc7973da46cf28f4ef2d59309684ad2724fb87c1"
+  },
+  {
+    "path": "applications/board-attiny88.c",
+    "mode": 420,
+    "bytes": 67690,
+    "sha256": "1a3422c89eff0646edbe11fb8ed3bdaf1ead1be3b0dd7efa76dd11a1139421c5"
+  },
+  {
+    "path": "applications/board-attiny88.wasm",
+    "mode": 493,
+    "bytes": 26969,
+    "sha256": "fd1cc577d9b2daa26b2b89d1570fd77bfadd99444c8f8045c7c98fda5f2057fb"
+  },
+  {
+    "path": "applications/board-attiny88_qfn32.bas",
+    "mode": 420,
+    "bytes": 520,
+    "sha256": "195da03cc6a283b82f3a410b4e1f055b235da2e937265dbc308476a6dccc0fea"
+  },
+  {
+    "path": "applications/board-attiny88_qfn32.build.json",
+    "mode": 420,
+    "bytes": 2498,
+    "sha256": "361833f0e80e9454f39b6da736e78bc6e2d7343d8734daa9f8c160f1a9fae23a"
+  },
+  {
+    "path": "applications/board-attiny88_qfn32.c",
+    "mode": 420,
+    "bytes": 67695,
+    "sha256": "efa44831c1395ea2e2d649b27def39676c7e9c56aa3353cfe69c62949ca07b1c"
+  },
+  {
+    "path": "applications/board-attiny88_qfn32.wasm",
+    "mode": 493,
+    "bytes": 26969,
+    "sha256": "4f5749d8c2a65e3e2bda967f6ffd0bba4368520a975e9d91c4d194c77c06a1a6"
+  },
+  {
+    "path": "applications/board-calliopemini.bas",
+    "mode": 420,
+    "bytes": 519,
+    "sha256": "05c01a21a3b0d254e17923f6fcdb08a61cc434bd400cc73c022c3b1be994fc3b"
+  },
+  {
+    "path": "applications/board-calliopemini.build.json",
+    "mode": 420,
+    "bytes": 2496,
+    "sha256": "b670c18d66c9bea021d29914dd30d4ef4620ebf137f2406eb9deae3ca196739e"
+  },
+  {
+    "path": "applications/board-calliopemini.c",
+    "mode": 420,
+    "bytes": 67692,
+    "sha256": "8a3ef3f15bd5454d59a08ffb901d890a7e25e9881b2878d7f056e3be6df1f14e"
+  },
+  {
+    "path": "applications/board-calliopemini.wasm",
+    "mode": 493,
+    "bytes": 26955,
+    "sha256": "26a78331fadcfaae6a9d129d67a478437eb4489d858538d1e21afa9e954e53be"
+  },
+  {
+    "path": "applications/board-circuit_playground_express.bas",
+    "mode": 420,
+    "bytes": 519,
+    "sha256": "1748fc055618508afef7f4fcdd2bad4e8a8390793485ba826dbff7fadb7b8929"
+  },
+  {
+    "path": "applications/board-circuit_playground_express.build.json",
+    "mode": 420,
+    "bytes": 2510,
+    "sha256": "f38e65d0ab5bf24b076e8ef7a282a51d397dea2e9fa2d33d53d74ea5d5350657"
+  },
+  {
+    "path": "applications/board-circuit_playground_express.c",
+    "mode": 420,
+    "bytes": 67706,
+    "sha256": "9018339b49a01f5647a8600b252efd7321f67602246ae34beeff5da44f62bc70"
+  },
+  {
+    "path": "applications/board-circuit_playground_express.wasm",
+    "mode": 493,
+    "bytes": 26955,
+    "sha256": "503a6aac72618779f87f98b9c0d74817fbd6752d1806f0deeafa409140730908"
+  },
+  {
+    "path": "applications/board-eater6502.bas",
+    "mode": 420,
+    "bytes": 520,
+    "sha256": "abce96d714bc33b8a1971cd99bbfdf63558948f68fed739510251b00f945c183"
+  },
+  {
+    "path": "applications/board-eater6502.build.json",
+    "mode": 420,
+    "bytes": 2493,
+    "sha256": "b0617618323e3c02dcd9f70948bb5757dd211ae8238d5a3b8a4ac959282d60be"
+  },
+  {
+    "path": "applications/board-eater6502.c",
+    "mode": 420,
+    "bytes": 67690,
+    "sha256": "ba7ebba3bb9a15db24c1270f038b2439a59ae7af36bf850c089f32b3feac20c3"
+  },
+  {
+    "path": "applications/board-eater6502.wasm",
+    "mode": 493,
+    "bytes": 26955,
+    "sha256": "5c478c18c6145d365c3d22eae85b84bb45725e1264b193429521bf6105d8f780"
+  },
+  {
+    "path": "applications/board-esp32_4848s040.bas",
+    "mode": 420,
+    "bytes": 521,
+    "sha256": "8dd4739edfa991cc33a17df27034a872164c7c66b77ae5a7be9e109e103548af"
+  },
+  {
+    "path": "applications/board-esp32_4848s040.build.json",
+    "mode": 420,
+    "bytes": 2498,
+    "sha256": "7541eed483ecad4247b6c3c1bf591f702a39ad5b74db70e7cc432e565e4fdae6"
+  },
+  {
+    "path": "applications/board-esp32_4848s040.c",
+    "mode": 420,
+    "bytes": 67696,
+    "sha256": "6daec17d2aed9cfb1bcd30fa7ec3c843222f6263b63bc3596bf4a05fc11c0f9f"
+  },
+  {
+    "path": "applications/board-esp32_4848s040.wasm",
+    "mode": 493,
+    "bytes": 26969,
+    "sha256": "d8cde755a179ce24fd0e577e848c6b01182c58336000ec3db849aac1364d9cb2"
+  },
+  {
+    "path": "applications/board-esp8266.bas",
+    "mode": 420,
+    "bytes": 520,
+    "sha256": "351b39ed5506140131fd090792e0ab1885c5e40e79c0db7e78118fb70ae1f366"
+  },
+  {
+    "path": "applications/board-esp8266.build.json",
+    "mode": 420,
+    "bytes": 2491,
+    "sha256": "0687b06cc6fde73dacc3e2e5b07282509485a5b1d33593e66805e715c3405505"
+  },
+  {
+    "path": "applications/board-esp8266.c",
+    "mode": 420,
+    "bytes": 67688,
+    "sha256": "8e10ac2f63227b9be05354cc6947597a544962f729e8cd056bee13e1efd57609"
+  },
+  {
+    "path": "applications/board-esp8266.wasm",
+    "mode": 493,
+    "bytes": 26955,
+    "sha256": "83b27268c362a1454c1f14f9c67a5c6af69e9441b2be0b85be2d2e03a211c464"
+  },
+  {
+    "path": "applications/board-mcu.bas",
+    "mode": 420,
+    "bytes": 519,
+    "sha256": "2e4f4caa086281b294a76a97c2a6f0f312296701e1ff74314cb447b968cb6b85"
+  },
+  {
+    "path": "applications/board-mcu.build.json",
+    "mode": 420,
+    "bytes": 2487,
+    "sha256": "e9b880e52fe8a94b1c36c9790432bec4e0044718c613ac9b19d4ca35b5c4ee9d"
+  },
+  {
+    "path": "applications/board-mcu.c",
+    "mode": 420,
+    "bytes": 67683,
+    "sha256": "aa5d14ad404a7cf97d5de65c361f65bf4b0ca45d7ed37e8cfa5f03eed0e9ab1f"
+  },
+  {
+    "path": "applications/board-mcu.wasm",
+    "mode": 493,
+    "bytes": 26969,
+    "sha256": "a42aa4e2f5b62191400cf1ce5d9902ecdfecbdac95339ba263cf17a9dd4c43e7"
+  },
+  {
+    "path": "applications/board-microbit.bas",
+    "mode": 420,
+    "bytes": 519,
+    "sha256": "7a2700587e86788e3185ab25fbc7b2f1ecd80a5b2e3974a8e8464addbf5d116b"
+  },
+  {
+    "path": "applications/board-microbit.build.json",
+    "mode": 420,
+    "bytes": 2492,
+    "sha256": "5c790585c3f89dbcec03fa5eca05ca76ba39f26f8c7e783688a79a5968ba759b"
+  },
+  {
+    "path": "applications/board-microbit.c",
+    "mode": 420,
+    "bytes": 67688,
+    "sha256": "9b6dab02d6002d07e5666f2b56ce23d16133962dab9ff934e144808d3945a261"
+  },
+  {
+    "path": "applications/board-microbit.wasm",
+    "mode": 493,
+    "bytes": 26955,
+    "sha256": "2cd3a7641307192160368351e6f41c683a97886c2b329afffed9d1464fc12d77"
+  },
+  {
+    "path": "applications/board-microbit_breakout.bas",
+    "mode": 420,
+    "bytes": 520,
+    "sha256": "00a9bedaf384b714af82811fdd554ea80c895ce89bd024a1382247adbc1b9319"
+  },
+  {
+    "path": "applications/board-microbit_breakout.build.json",
+    "mode": 420,
+    "bytes": 2501,
+    "sha256": "f78b5703c483477a49862b18960e7ef83f34fad28a3087e1574229c1003b9721"
+  },
+  {
+    "path": "applications/board-microbit_breakout.c",
+    "mode": 420,
+    "bytes": 67698,
+    "sha256": "8ba5ccd28977b5b2dcc6ddda36b0082d735ff4455a5350b5a672c70e2cc7c69b"
+  },
+  {
+    "path": "applications/board-microbit_breakout.wasm",
+    "mode": 493,
+    "bytes": 26969,
+    "sha256": "0558ef2de53bd21fcbcf44a31d1b6c5796784c99416c90bc55666da7a1ad08bf"
+  },
+  {
+    "path": "applications/board-pi_pico.bas",
+    "mode": 420,
+    "bytes": 520,
+    "sha256": "e048cf4fc6c98c14ea5fb5cae4830d485b77873cb4cc6aa89a1c448a19150645"
+  },
+  {
+    "path": "applications/board-pi_pico.build.json",
+    "mode": 420,
+    "bytes": 2491,
+    "sha256": "f0c79c87a9a9ef7441d3f85e811f87a619a73480bbfb2161c27bd20761431001"
+  },
+  {
+    "path": "applications/board-pi_pico.c",
+    "mode": 420,
+    "bytes": 67688,
+    "sha256": "32516fd6400e6b136ae6f3c7cd5c326e7f58c6b7b0f33eeecd4c249162a1af68"
+  },
+  {
+    "path": "applications/board-pi_pico.wasm",
+    "mode": 493,
+    "bytes": 26969,
+    "sha256": "41523430374fd49b1cadc280d995e85c2ae249ecc4db453ada2824687b3bdbdd"
+  },
+  {
+    "path": "applications/board-pybadge.bas",
+    "mode": 420,
+    "bytes": 520,
+    "sha256": "81b1edb5600546d0401e69bed20842896d46fab91f0da65fd8cd6789c6b5157d"
+  },
+  {
+    "path": "applications/board-pybadge.build.json",
+    "mode": 420,
+    "bytes": 2491,
+    "sha256": "8f92b5c607b73a9eec01e5c395d39006855691c47d2dc40b67aec4db1444314a"
+  },
+  {
+    "path": "applications/board-pybadge.c",
+    "mode": 420,
+    "bytes": 67688,
+    "sha256": "e5ef2fe76ea7ed261f8c0f81541c1cf40e9154eca273cb552313e830f789d17e"
+  },
+  {
+    "path": "applications/board-pybadge.wasm",
+    "mode": 493,
+    "bytes": 26969,
+    "sha256": "31b550ffa460c47118b0e3451dbca3abd8abba18c1126fd6a691509c59eac79f"
+  },
+  {
+    "path": "applications/board-stc15_mcu.bas",
+    "mode": 420,
+    "bytes": 521,
+    "sha256": "bf66278db4aec543e1f7fd5ddfefe840e7d960bb42a74e15e386fc73cee0ff29"
+  },
+  {
+    "path": "applications/board-stc15_mcu.build.json",
+    "mode": 420,
+    "bytes": 2493,
+    "sha256": "7e3367ffc3e3f641e28271c573d7a6b59c122f58672b7554ee56b23252805dff"
+  },
+  {
+    "path": "applications/board-stc15_mcu.c",
+    "mode": 420,
+    "bytes": 67691,
+    "sha256": "7b871d3890908c18034d7bb5a484994568bb957245ee4393d1c983e96dc0c375"
+  },
+  {
+    "path": "applications/board-stc15_mcu.wasm",
+    "mode": 493,
+    "bytes": 26969,
+    "sha256": "b063bd47730d46ea096bbc8234738d2f36bb690e1ceedfdaf95002908f0896cc"
+  },
+  {
+    "path": "applications/board-stm32f030.bas",
+    "mode": 420,
+    "bytes": 520,
+    "sha256": "4ae9fad45f34ecfa141b284529a895f0711c6680727376d18e5e77a3a7225b98"
+  },
+  {
+    "path": "applications/board-stm32f030.build.json",
+    "mode": 420,
+    "bytes": 2493,
+    "sha256": "fac5e3ebb439d1290564a647b038c5d6256cbbee5c7621d0d75641b9ef5e36b0"
+  },
+  {
+    "path": "applications/board-stm32f030.c",
+    "mode": 420,
+    "bytes": 67690,
+    "sha256": "5ad7b371fb6a87fee9c784fa58519b402bd968a414241fda131f4e850cbfcef4"
+  },
+  {
+    "path": "applications/board-stm32f030.wasm",
+    "mode": 493,
+    "bytes": 26955,
+    "sha256": "f3a8a79ab5fbea9bdce732db31106e99aa53e6797883091ceec5895daea4a442"
+  },
+  {
+    "path": "applications/browser-chromium.log",
+    "mode": 420,
+    "bytes": 3175,
+    "sha256": "3bbed59fada47ad5ca5c13f50383c6069ebde9c2df8472e1935ab44418d695b8"
+  },
+  {
+    "path": "applications/browser-environment.json",
+    "mode": 420,
+    "bytes": 1649,
+    "sha256": "9168e593c5de2cd3358a36ab7644353efcb6da0b8440580308ad1825866b7afb"
+  },
+  {
+    "path": "applications/browser-firefox.log",
+    "mode": 420,
+    "bytes": 3179,
+    "sha256": "e3bd5cda41b33530550fc8559cea3d342d32d644b6d3b6b285d130f4abf5b645"
+  },
+  {
+    "path": "applications/browser-results-firefox.json",
+    "mode": 420,
+    "bytes": 357906,
+    "sha256": "94fb2f1d5680e593ccbc374daaf5dbac4da1f9ddcbdbdebbd2ebdec980186523"
+  },
+  {
+    "path": "applications/browser-results-webkit.json",
+    "mode": 420,
+    "bytes": 357907,
+    "sha256": "697f551d83b24449e15a5ac7a4d87ddcbc9e5de8599e9667177a55509c8d7720"
+  },
+  {
+    "path": "applications/browser-results.json",
+    "mode": 420,
+    "bytes": 359431,
+    "sha256": "fde042073c40a72f7310165769d5a30909a8f797d2f50d42b1d1b8de090a0b8a"
+  },
+  {
+    "path": "applications/browser-webkit-library-check.log",
+    "mode": 420,
+    "bytes": 28957,
+    "sha256": "8054dce5b0e4475e4c4a0313ccc7b15ac3b63e92a525972e76e49a41e2be3d19"
+  },
+  {
+    "path": "applications/browser-webkit.log",
+    "mode": 420,
+    "bytes": 3295,
+    "sha256": "a7d318d108ce1e1516051ae170108639439552fe679ed5a64134c2134ddbfa97"
+  },
+  {
+    "path": "applications/manifest.json",
+    "mode": 420,
+    "bytes": 85092,
+    "sha256": "7f7e0cd01f61956974b7d60c1f7347c3a85e59301da2e49044f82052e54465f0"
+  },
+  {
+    "path": "applications/node-results-linux-x64-node22.json",
+    "mode": 420,
+    "bytes": 243264,
+    "sha256": "3fcfa24941d5ad7c7e8efecfd6aed2ffbe8d0409c8a08e0605c30677fe9b4dfc"
+  },
+  {
+    "path": "applications/node-results-linux-x64-node24.json",
+    "mode": 420,
+    "bytes": 243265,
+    "sha256": "4d0072a1e265d14a5901f7f912aa437d838a0fed6d22eb285e73622449f9c8b3"
+  },
+  {
+    "path": "applications/wasm32-brickwright-binary-input.bas",
+    "mode": 420,
+    "bytes": 33,
+    "sha256": "5d2bc3199633ef89d478cb74698bb59a9dca9257f292307b05eeb9255447231e"
+  },
+  {
+    "path": "applications/wasm32-brickwright-binary-input.build.json",
+    "mode": 420,
+    "bytes": 1990,
+    "sha256": "c0fd1238c4858c2797dbfcf5c1959bda93acf5d00941ab3c26c33bd8a89b18d3"
+  },
+  {
+    "path": "applications/wasm32-brickwright-binary-input.c",
+    "mode": 420,
+    "bytes": 62437,
+    "sha256": "e412853c3fb1d6e7931f35575fd2faa196eecd852ca3799cc3337cae31cf0e87"
+  },
+  {
+    "path": "applications/wasm32-brickwright-binary-input.wasm",
+    "mode": 493,
+    "bytes": 25107,
+    "sha256": "2881095c53d0bacebc56210f982a03cf87faaf646210d11f671473dc9882dac5"
+  },
+  {
+    "path": "applications/wasm32-brickwright-binary-vdu.bas",
+    "mode": 420,
+    "bytes": 27,
+    "sha256": "484043b2b69a51cfea70756da21616cff16f85413906f2bb2a5958858022586d"
+  },
+  {
+    "path": "applications/wasm32-brickwright-binary-vdu.build.json",
+    "mode": 420,
+    "bytes": 1872,
+    "sha256": "16ca3d44294928f46644f688bb1dc2a7328dbd2ac21a7a5eb35d366f7dc14e0c"
+  },
+  {
+    "path": "applications/wasm32-brickwright-binary-vdu.c",
+    "mode": 420,
+    "bytes": 62566,
+    "sha256": "2640e1b73744e6471d3d93915e96ec59ce1d606173140238ad37b54084c6bbb8"
+  },
+  {
+    "path": "applications/wasm32-brickwright-binary-vdu.wasm",
+    "mode": 493,
+    "bytes": 7923,
+    "sha256": "e8ba4a9ed448d439894b8b39687a0980208e32f8c845e12413bce64019a154f5"
+  },
+  {
+    "path": "applications/wasm32-brickwright-nonzero-exit.bas",
+    "mode": 420,
+    "bytes": 20,
+    "sha256": "967a77e98423fd615b09d0146168de2d7b60dc5a669c7d4e7127a487bd7d94f7"
+  },
+  {
+    "path": "applications/wasm32-brickwright-nonzero-exit.build.json",
+    "mode": 420,
+    "bytes": 1875,
+    "sha256": "8921715a0acb48a21d369b2e67d966d03325ed7c7f60508502b2c956636c773e"
+  },
+  {
+    "path": "applications/wasm32-brickwright-nonzero-exit.c",
+    "mode": 420,
+    "bytes": 62242,
+    "sha256": "fa4504454df5f230d88a90c99acee97adc2584ae6ea4cb7b29b97b2965f1084e"
+  },
+  {
+    "path": "applications/wasm32-brickwright-nonzero-exit.wasm",
+    "mode": 493,
+    "bytes": 12700,
+    "sha256": "ecf2f60264dfc310e864f56f9e0b553cb7b031a1fa4e0142affbc701166b0f42"
+  },
+  {
+    "path": "applications/wasm32-brickwright-portable.bas",
+    "mode": 420,
+    "bytes": 460,
+    "sha256": "529d1c7b712c1258c12f58d1b3070a15061bcd90e18972de99da0cef6b76b6fc"
+  },
+  {
+    "path": "applications/wasm32-brickwright-portable.build.json",
+    "mode": 420,
+    "bytes": 1871,
+    "sha256": "688b1512011b8f2811fbea9b5a568348582728d426a4e970adedde2081ab1911"
+  },
+  {
+    "path": "applications/wasm32-brickwright-portable.c",
+    "mode": 420,
+    "bytes": 69838,
+    "sha256": "3cafa3b335b3110c5dbad675693744af094d6a2e7215e9310da8e2414b7ed8d7"
+  },
+  {
+    "path": "applications/wasm32-brickwright-portable.wasm",
+    "mode": 493,
+    "bytes": 39868,
+    "sha256": "1f249503a923ffd08417a4ad1d4689bd8d3a0f2cef8a4a188fab0cb3a2b1a2ae"
+  },
+  {
+    "path": "applications/wasm32-brickwright-return-parameters.bas",
+    "mode": 420,
+    "bytes": 279,
+    "sha256": "bcffa06dca02c3f965621a6144baadce3fb8674d3163e061a09cb4045acd4850"
+  },
+  {
+    "path": "applications/wasm32-brickwright-return-parameters.build.json",
+    "mode": 420,
+    "bytes": 1880,
+    "sha256": "459a2b99618cb09200541fb29c0046f7204aca099989c386355f648277c41e67"
+  },
+  {
+    "path": "applications/wasm32-brickwright-return-parameters.c",
+    "mode": 420,
+    "bytes": 68098,
+    "sha256": "97e2658a09d52282b4d1a90b1cf71a07a7c9ae0d0ae6f04518043d53a0b1a8aa"
+  },
+  {
+    "path": "applications/wasm32-brickwright-return-parameters.wasm",
+    "mode": 493,
+    "bytes": 26446,
+    "sha256": "f901f79d71a5019ac7de4b87e77f0cd4b06a761e11bdbfb00ba091f196eac56b"
+  },
+  {
+    "path": "applications/wasm32-wasi-binary-input.bas",
+    "mode": 420,
+    "bytes": 33,
+    "sha256": "5d2bc3199633ef89d478cb74698bb59a9dca9257f292307b05eeb9255447231e"
+  },
+  {
+    "path": "applications/wasm32-wasi-binary-input.build.json",
+    "mode": 420,
+    "bytes": 1976,
+    "sha256": "51c51b5947b5541aa95ade561b4edca53960d55d414dd9fe433a5f402b0c61cb"
+  },
+  {
+    "path": "applications/wasm32-wasi-binary-input.c",
+    "mode": 420,
+    "bytes": 61980,
+    "sha256": "08754f7a120f3e011eb2902bbdee26845fff05763c8852cd937809304acba88a"
+  },
+  {
+    "path": "applications/wasm32-wasi-binary-input.wasm",
+    "mode": 493,
+    "bytes": 25107,
+    "sha256": "2881095c53d0bacebc56210f982a03cf87faaf646210d11f671473dc9882dac5"
+  },
+  {
+    "path": "applications/wasm32-wasi-binary-vdu.bas",
+    "mode": 420,
+    "bytes": 27,
+    "sha256": "484043b2b69a51cfea70756da21616cff16f85413906f2bb2a5958858022586d"
+  },
+  {
+    "path": "applications/wasm32-wasi-binary-vdu.build.json",
+    "mode": 420,
+    "bytes": 1858,
+    "sha256": "7ac51e2c71d6eb32efff1f5093a4edf366b8ec9001e845c3a415141043334456"
+  },
+  {
+    "path": "applications/wasm32-wasi-binary-vdu.c",
+    "mode": 420,
+    "bytes": 62109,
+    "sha256": "947807bd553db18f637f4f855a581ba2d3b8d5a57cb85bd9d892d7cf677a75a5"
+  },
+  {
+    "path": "applications/wasm32-wasi-binary-vdu.wasm",
+    "mode": 493,
+    "bytes": 7923,
+    "sha256": "e8ba4a9ed448d439894b8b39687a0980208e32f8c845e12413bce64019a154f5"
+  },
+  {
+    "path": "applications/wasm32-wasi-nonzero-exit.bas",
+    "mode": 420,
+    "bytes": 20,
+    "sha256": "967a77e98423fd615b09d0146168de2d7b60dc5a669c7d4e7127a487bd7d94f7"
+  },
+  {
+    "path": "applications/wasm32-wasi-nonzero-exit.build.json",
+    "mode": 420,
+    "bytes": 1861,
+    "sha256": "7911f9af4ac3f3ea2eedbd8da9973e7c6d8acd503e77c1a18f1556e6a4f90c33"
+  },
+  {
+    "path": "applications/wasm32-wasi-nonzero-exit.c",
+    "mode": 420,
+    "bytes": 61785,
+    "sha256": "a9efacdfdb86009474be616903bf2d2d23ac7c6f7449f526ec0129524e0ab776"
+  },
+  {
+    "path": "applications/wasm32-wasi-nonzero-exit.wasm",
+    "mode": 493,
+    "bytes": 12700,
+    "sha256": "ecf2f60264dfc310e864f56f9e0b553cb7b031a1fa4e0142affbc701166b0f42"
+  },
+  {
+    "path": "applications/wasm32-wasi-portable.bas",
+    "mode": 420,
+    "bytes": 460,
+    "sha256": "529d1c7b712c1258c12f58d1b3070a15061bcd90e18972de99da0cef6b76b6fc"
+  },
+  {
+    "path": "applications/wasm32-wasi-portable.build.json",
+    "mode": 420,
+    "bytes": 1857,
+    "sha256": "0d12d078811a4fc4a135ca054ede43c923cb6336bfb064d272e252053ccfdbd8"
+  },
+  {
+    "path": "applications/wasm32-wasi-portable.c",
+    "mode": 420,
+    "bytes": 69381,
+    "sha256": "5f0b04c1446acd463c7e9e7139ff3db6a02911e0053b5d842c60b76f6d701aeb"
+  },
+  {
+    "path": "applications/wasm32-wasi-portable.wasm",
+    "mode": 493,
+    "bytes": 39868,
+    "sha256": "1f249503a923ffd08417a4ad1d4689bd8d3a0f2cef8a4a188fab0cb3a2b1a2ae"
+  },
+  {
+    "path": "applications/wasm32-wasi-return-parameters.bas",
+    "mode": 420,
+    "bytes": 279,
+    "sha256": "bcffa06dca02c3f965621a6144baadce3fb8674d3163e061a09cb4045acd4850"
+  },
+  {
+    "path": "applications/wasm32-wasi-return-parameters.build.json",
+    "mode": 420,
+    "bytes": 1866,
+    "sha256": "ca4212e94fdfec8af25ba9b276901301aa895abb62e397d928b32d6e3392987e"
+  },
+  {
+    "path": "applications/wasm32-wasi-return-parameters.c",
+    "mode": 420,
+    "bytes": 67641,
+    "sha256": "9fa867a3ad67f5a9c954d38d2c2fb0cea07a32072fae1945596cb2467c74cd17"
+  },
+  {
+    "path": "applications/wasm32-wasi-return-parameters.wasm",
+    "mode": 493,
+    "bytes": 26446,
+    "sha256": "f901f79d71a5019ac7de4b87e77f0cd4b06a761e11bdbfb00ba091f196eac56b"
+  },
+  {
+    "path": "historical/browser-results-webkit-startup.json",
+    "mode": 420,
+    "bytes": 30561,
+    "sha256": "1ff81cb7cbddf3e4a1b44cc2e21ee60f6e6583a405b45853ad503541b55ec4d7"
+  },
+  {
+    "path": "historical/browser-webkit-startup.log",
+    "mode": 420,
+    "bytes": 28965,
+    "sha256": "aa98a4ed17001a024f64e3fb3a5bb71135d8c444746edea70c49f97f8f234c8a"
+  },
+  {
+    "path": "historical/manifest-before-final-freeze.json",
+    "mode": 420,
+    "bytes": 85092,
+    "sha256": "f64a1879124a95d2ff96bf2772f882cfaa4ebe6520cc6c45f86a95c3464d9249"
+  },
+  {
+    "path": "hosted-acceptance.json",
+    "mode": 420,
+    "bytes": 3956,
+    "sha256": "46f2283436d9ecc50c217c096f61a26131f85b84c04bfeebd9ad24a0bad30370"
+  },
+  {
+    "path": "initial-branches.json",
+    "mode": 420,
+    "bytes": 36912,
+    "sha256": "8a4f6da89c18e8b61ecc1ee50e73ea5af2b7763fa9921df9e98b9efcbdf3d3c2"
+  },
+  {
+    "path": "local-qualification.json",
+    "mode": 420,
+    "bytes": 3955,
+    "sha256": "605c6dc6e875bdea8da3cc56edf95949c3228e0043408fe16107d125e6645f32"
+  },
+  {
+    "path": "logs/applications-final-build-node24.log",
+    "mode": 420,
+    "bytes": 3274,
+    "sha256": "7dfd5eedad2cea2985d5412cea002be10acf14c9cc04de7ed377d1f91c007ffd"
+  },
+  {
+    "path": "logs/applications-final-node22.log",
+    "mode": 420,
+    "bytes": 2142,
+    "sha256": "729b83ccfacc54950f8a4964d3db3f07d4d16912c8dad9027155bb9a45fa79ff"
+  },
+  {
+    "path": "logs/browser-catalog.log",
+    "mode": 420,
+    "bytes": 1135,
+    "sha256": "f0ddeb11cc91b8bec6bdf2f641e5779d5ab1a25271c8e0275bdbf063ab0fa3ed"
+  },
+  {
+    "path": "logs/compiler-suite.log",
+    "mode": 420,
+    "bytes": 28894,
+    "sha256": "3c199eb86b3ee7e91a124e0af9398affd621953e3b3adadb92350de6bf60d8ce"
+  },
+  {
+    "path": "logs/host-contracts-node22.log",
+    "mode": 420,
+    "bytes": 9632,
+    "sha256": "7ad43845f1f92934ef5929c5be92438ff1a2f3500bfab4e0f798563e94d910ff"
+  },
+  {
+    "path": "logs/host-contracts-node24.log",
+    "mode": 420,
+    "bytes": 4184,
+    "sha256": "8807bde0d9398ab69c16791c3551952690b49dd2b9a23141ece6739a16e41083"
+  },
+  {
+    "path": "logs/incomplete-manifest-rejection.log",
+    "mode": 420,
+    "bytes": 2103,
+    "sha256": "3361cde5973fb6cfb8496ebb555d87b79322e910e4767f7cfc4ab2b5e7e6bbca"
+  },
+  {
+    "path": "logs/interpreter-all18.log",
+    "mode": 420,
+    "bytes": 4267,
+    "sha256": "5c5afab2f98121b2a1888557c5bfb502caefd04542cf65cff489c81bd01271d5"
+  },
+  {
+    "path": "logs/source-suite.log",
+    "mode": 420,
+    "bytes": 27980,
+    "sha256": "f62f76069709200b299bd3fe3079dd16f3c4ea9b6c01de610b44eb1afdec7a9b"
+  },
+  {
+    "path": "logs/vendor-export.log",
+    "mode": 420,
+    "bytes": 28186,
+    "sha256": "64b2f424562a1dae614e1c66aff405d27f1dda11af3802a8e5fd1f195a74c3fb"
+  },
+  {
+    "path": "logs/workflow-policy.log",
+    "mode": 420,
+    "bytes": 1688,
+    "sha256": "e04e9b45eb1fdd91cd8d528e3cd0e67c0ed2d4c594a7d8ae58ff277554f2dd3f"
+  },
+  {
+    "path": "provenance/CRISPBASIC-LICENSE.txt",
+    "mode": 420,
+    "bytes": 1520,
+    "sha256": "ed121de3496066a2ddc8c11b30b48142165ab84bdb066fee351392ecaccf36ad"
+  },
+  {
+    "path": "provenance/PROVENANCE-AND-PROBES.md",
+    "mode": 420,
+    "bytes": 5296,
+    "sha256": "52b1f27d2919d6902baf15f163660deacbb89e294fd35c3616799e15bbf67e77"
+  },
+  {
+    "path": "provenance/collect-provenance.py",
+    "mode": 420,
+    "bytes": 12524,
+    "sha256": "053273e34fb71fbb681e5637d41bc81578a755e298efe95c6c23a71981fa5074"
+  },
+  {
+    "path": "provenance/host-probes/artifacts/wasm32-brickwright-binary.c",
+    "mode": 420,
+    "bytes": 62541,
+    "sha256": "0d7e37cc8be6721afe64607fcb3f8ace9a12c8c2579bb8c5bedac7bb4f0c4ff5"
+  },
+  {
+    "path": "provenance/host-probes/artifacts/wasm32-brickwright-binary.wasm",
+    "mode": 420,
+    "bytes": 7923,
+    "sha256": "b16c5af495531e759225bdbce27f852729986ae8d613692368e1b93bb7540e9a"
+  },
+  {
+    "path": "provenance/host-probes/artifacts/wasm32-brickwright-clock.c",
+    "mode": 420,
+    "bytes": 62424,
+    "sha256": "c0aa8f8a7d402b4b8da13fcbb3ba788930ba6f68e016d7254099f1f3cf19aab0"
+  },
+  {
+    "path": "provenance/host-probes/artifacts/wasm32-brickwright-clock.wasm",
+    "mode": 420,
+    "bytes": 20615,
+    "sha256": "148a9f786fc3cd3257e31567537fa047df17adbaf01b69cb71ce57f368590193"
+  },
+  {
+    "path": "provenance/host-probes/artifacts/wasm32-brickwright-error.c",
+    "mode": 420,
+    "bytes": 62775,
+    "sha256": "9da081e482d51d1c2c78662faed92e4981800f58c75f3ac90689433a0127cd65"
+  },
+  {
+    "path": "provenance/host-probes/artifacts/wasm32-brickwright-error.wasm",
+    "mode": 420,
+    "bytes": 21054,
+    "sha256": "2719af9e6b3559ccd171f58a4bba2e4b54304efafd802e8a2285c3696b9b2507"
+  },
+  {
+    "path": "provenance/host-probes/artifacts/wasm32-brickwright-gpio.c",
+    "mode": 420,
+    "bytes": 63313,
+    "sha256": "3b4c58339df7e3f2ca70fd17769b05287db68861e674107541a15a2e5f0b7eb0"
+  },
+  {
+    "path": "provenance/host-probes/artifacts/wasm32-brickwright-gpio.wasm",
+    "mode": 420,
+    "bytes": 21511,
+    "sha256": "f2af041a45ef5dc6a542e964c7befd84aaec11ab8440e99604ec4fe723677d2e"
+  },
+  {
+    "path": "provenance/host-probes/artifacts/wasm32-brickwright-input.c",
+    "mode": 420,
+    "bytes": 62721,
+    "sha256": "b8be2f96b384cff74e83afe8d8b237b431fb267b0b55e38141e96756f21fd251"
+  },
+  {
+    "path": "provenance/host-probes/artifacts/wasm32-brickwright-input.wasm",
+    "mode": 420,
+    "bytes": 24819,
+    "sha256": "e75f4c568ead7120a02b82521fe8405e879f29c7b2f5963bc6b1a2ec315a8d07"
+  },
+  {
+    "path": "provenance/host-probes/artifacts/wasm32-wasi-binary.c",
+    "mode": 420,
+    "bytes": 62091,
+    "sha256": "5282c8e96cb9ac59e966f95e264e82f9f3cc2197c70c05c12a8225a09cbecef4"
+  },
+  {
+    "path": "provenance/host-probes/artifacts/wasm32-wasi-binary.wasm",
+    "mode": 420,
+    "bytes": 7923,
+    "sha256": "b16c5af495531e759225bdbce27f852729986ae8d613692368e1b93bb7540e9a"
+  },
+  {
+    "path": "provenance/host-probes/artifacts/wasm32-wasi-clock.c",
+    "mode": 420,
+    "bytes": 61974,
+    "sha256": "a33edccbc1f121a6d8c96eb770b98011f0b50f450feb17260c7d4b2b4c6dbf4d"
+  },
+  {
+    "path": "provenance/host-probes/artifacts/wasm32-wasi-clock.wasm",
+    "mode": 420,
+    "bytes": 20615,
+    "sha256": "148a9f786fc3cd3257e31567537fa047df17adbaf01b69cb71ce57f368590193"
+  },
+  {
+    "path": "provenance/host-probes/artifacts/wasm32-wasi-error.c",
+    "mode": 420,
+    "bytes": 62325,
+    "sha256": "5483349267e8a42a08e8e3424414e40e8282646ca8053f7693c01e9c627e25e2"
+  },
+  {
+    "path": "provenance/host-probes/artifacts/wasm32-wasi-error.wasm",
+    "mode": 420,
+    "bytes": 21054,
+    "sha256": "2719af9e6b3559ccd171f58a4bba2e4b54304efafd802e8a2285c3696b9b2507"
+  },
+  {
+    "path": "provenance/host-probes/artifacts/wasm32-wasi-gpio.c",
+    "mode": 420,
+    "bytes": 62863,
+    "sha256": "0f4d412475af679f87965a20b4c26ced6b11e4394907640f757079d19260691b"
+  },
+  {
+    "path": "provenance/host-probes/artifacts/wasm32-wasi-gpio.wasm",
+    "mode": 420,
+    "bytes": 12720,
+    "sha256": "4c6b7879387d5f6914d0a725bace8a5601f2bb730bf542a733554d859c9cb46e"
+  },
+  {
+    "path": "provenance/host-probes/artifacts/wasm32-wasi-input.c",
+    "mode": 420,
+    "bytes": 62271,
+    "sha256": "a36bcefe40a3b40d7ffa161d5be4525fbacfcd8b026e1f49aa52dcbbef418a7d"
+  },
+  {
+    "path": "provenance/host-probes/artifacts/wasm32-wasi-input.wasm",
+    "mode": 420,
+    "bytes": 24819,
+    "sha256": "e75f4c568ead7120a02b82521fe8405e879f29c7b2f5963bc6b1a2ec315a8d07"
+  },
+  {
+    "path": "provenance/host-probes/execution/receipt.json",
+    "mode": 420,
+    "bytes": 27808,
+    "sha256": "2fe10729201b21bb5dfd461d6036e5830188325d50f3682b1fcf07a5ef0afc95"
+  },
+  {
+    "path": "provenance/host-probes/execution/wasm32-brickwright-binary.host.stderr",
+    "mode": 420,
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "provenance/host-probes/execution/wasm32-brickwright-binary.host.stdout",
+    "mode": 420,
+    "bytes": 6,
+    "sha256": "897c00d6264580972da65649cd733719168357187f82b53ddfb2a00d976459dd"
+  },
+  {
+    "path": "provenance/host-probes/execution/wasm32-brickwright-binary.oracle.stderr.raw",
+    "mode": 420,
+    "bytes": 48,
+    "sha256": "7a7eb56dd405d6fcb27e6a3a3860946237908be77e6a6d1a03b0d4bdc734c23b"
+  },
+  {
+    "path": "provenance/host-probes/execution/wasm32-brickwright-binary.oracle.stdout",
+    "mode": 420,
+    "bytes": 6,
+    "sha256": "897c00d6264580972da65649cd733719168357187f82b53ddfb2a00d976459dd"
+  },
+  {
+    "path": "provenance/host-probes/execution/wasm32-brickwright-binary.wasm",
+    "mode": 420,
+    "bytes": 7923,
+    "sha256": "b16c5af495531e759225bdbce27f852729986ae8d613692368e1b93bb7540e9a"
+  },
+  {
+    "path": "provenance/host-probes/execution/wasm32-brickwright-clock.host.stderr",
+    "mode": 420,
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "provenance/host-probes/execution/wasm32-brickwright-clock.host.stdout",
+    "mode": 420,
+    "bytes": 4,
+    "sha256": "186a919b8c7cb84aebf4e53c70cd1cc028a93a1d183ee29dd6e10cd18a714577"
+  },
+  {
+    "path": "provenance/host-probes/execution/wasm32-brickwright-clock.oracle.stderr.raw",
+    "mode": 420,
+    "bytes": 48,
+    "sha256": "7a7eb56dd405d6fcb27e6a3a3860946237908be77e6a6d1a03b0d4bdc734c23b"
+  },
+  {
+    "path": "provenance/host-probes/execution/wasm32-brickwright-clock.oracle.stdout",
+    "mode": 420,
+    "bytes": 4,
+    "sha256": "186a919b8c7cb84aebf4e53c70cd1cc028a93a1d183ee29dd6e10cd18a714577"
+  },
+  {
+    "path": "provenance/host-probes/execution/wasm32-brickwright-clock.wasm",
+    "mode": 420,
+    "bytes": 20615,
+    "sha256": "148a9f786fc3cd3257e31567537fa047df17adbaf01b69cb71ce57f368590193"
+  },
+  {
+    "path": "provenance/host-probes/execution/wasm32-brickwright-error.host.stderr",
+    "mode": 420,
+    "bytes": 43,
+    "sha256": "7d3c468d397eef12c7f8002532938cc57c5f80b2af4d9681b38d780fbd4431fe"
+  },
+  {
+    "path": "provenance/host-probes/execution/wasm32-brickwright-error.host.stdout",
+    "mode": 420,
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "provenance/host-probes/execution/wasm32-brickwright-error.oracle.stderr.raw",
+    "mode": 420,
+    "bytes": 91,
+    "sha256": "a14227c2d4eef75223fe3b72f49cc18f39e548e31cd30f7d919ea5bfc75cd4dc"
+  },
+  {
+    "path": "provenance/host-probes/execution/wasm32-brickwright-error.oracle.stdout",
+    "mode": 420,
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "provenance/host-probes/execution/wasm32-brickwright-error.wasm",
+    "mode": 420,
+    "bytes": 21054,
+    "sha256": "2719af9e6b3559ccd171f58a4bba2e4b54304efafd802e8a2285c3696b9b2507"
+  },
+  {
+    "path": "provenance/host-probes/execution/wasm32-brickwright-gpio.host.stderr",
+    "mode": 420,
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "provenance/host-probes/execution/wasm32-brickwright-gpio.host.stdout",
+    "mode": 420,
+    "bytes": 6,
+    "sha256": "d4b83ba9070c5e4e1a7c37835af74bb3c7b2ea2a9807027db16dece1ac4edf3e"
+  },
+  {
+    "path": "provenance/host-probes/execution/wasm32-brickwright-gpio.oracle.stderr.raw",
+    "mode": 420,
+    "bytes": 154,
+    "sha256": "67e74fc48380f2d4dcdde2c4844302412b93ad8fbe0306bd113ebdc6db70e51c"
+  },
+  {
+    "path": "provenance/host-probes/execution/wasm32-brickwright-gpio.oracle.stdout",
+    "mode": 420,
+    "bytes": 6,
+    "sha256": "d4b83ba9070c5e4e1a7c37835af74bb3c7b2ea2a9807027db16dece1ac4edf3e"
+  },
+  {
+    "path": "provenance/host-probes/execution/wasm32-brickwright-gpio.wasm",
+    "mode": 420,
+    "bytes": 21511,
+    "sha256": "f2af041a45ef5dc6a542e964c7befd84aaec11ab8440e99604ec4fe723677d2e"
+  },
+  {
+    "path": "provenance/host-probes/execution/wasm32-brickwright-input.host.stderr",
+    "mode": 420,
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "provenance/host-probes/execution/wasm32-brickwright-input.host.stdout",
+    "mode": 420,
+    "bytes": 20,
+    "sha256": "65ded22c551773818cf66620ba7d7e1aba82fdbb28a71136653dcd3a8fa53dcf"
+  },
+  {
+    "path": "provenance/host-probes/execution/wasm32-brickwright-input.oracle.stderr.raw",
+    "mode": 420,
+    "bytes": 48,
+    "sha256": "7a7eb56dd405d6fcb27e6a3a3860946237908be77e6a6d1a03b0d4bdc734c23b"
+  },
+  {
+    "path": "provenance/host-probes/execution/wasm32-brickwright-input.oracle.stdout",
+    "mode": 420,
+    "bytes": 20,
+    "sha256": "65ded22c551773818cf66620ba7d7e1aba82fdbb28a71136653dcd3a8fa53dcf"
+  },
+  {
+    "path": "provenance/host-probes/execution/wasm32-brickwright-input.wasm",
+    "mode": 420,
+    "bytes": 24819,
+    "sha256": "e75f4c568ead7120a02b82521fe8405e879f29c7b2f5963bc6b1a2ec315a8d07"
+  },
+  {
+    "path": "provenance/host-probes/execution/wasm32-wasi-binary.host.stderr",
+    "mode": 420,
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "provenance/host-probes/execution/wasm32-wasi-binary.host.stdout",
+    "mode": 420,
+    "bytes": 6,
+    "sha256": "897c00d6264580972da65649cd733719168357187f82b53ddfb2a00d976459dd"
+  },
+  {
+    "path": "provenance/host-probes/execution/wasm32-wasi-binary.oracle.stderr.raw",
+    "mode": 420,
+    "bytes": 48,
+    "sha256": "7a7eb56dd405d6fcb27e6a3a3860946237908be77e6a6d1a03b0d4bdc734c23b"
+  },
+  {
+    "path": "provenance/host-probes/execution/wasm32-wasi-binary.oracle.stdout",
+    "mode": 420,
+    "bytes": 6,
+    "sha256": "897c00d6264580972da65649cd733719168357187f82b53ddfb2a00d976459dd"
+  },
+  {
+    "path": "provenance/host-probes/execution/wasm32-wasi-binary.wasm",
+    "mode": 420,
+    "bytes": 7923,
+    "sha256": "b16c5af495531e759225bdbce27f852729986ae8d613692368e1b93bb7540e9a"
+  },
+  {
+    "path": "provenance/host-probes/execution/wasm32-wasi-clock.host.stderr",
+    "mode": 420,
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "provenance/host-probes/execution/wasm32-wasi-clock.host.stdout",
+    "mode": 420,
+    "bytes": 4,
+    "sha256": "186a919b8c7cb84aebf4e53c70cd1cc028a93a1d183ee29dd6e10cd18a714577"
+  },
+  {
+    "path": "provenance/host-probes/execution/wasm32-wasi-clock.oracle.stderr.raw",
+    "mode": 420,
+    "bytes": 48,
+    "sha256": "7a7eb56dd405d6fcb27e6a3a3860946237908be77e6a6d1a03b0d4bdc734c23b"
+  },
+  {
+    "path": "provenance/host-probes/execution/wasm32-wasi-clock.oracle.stdout",
+    "mode": 420,
+    "bytes": 4,
+    "sha256": "186a919b8c7cb84aebf4e53c70cd1cc028a93a1d183ee29dd6e10cd18a714577"
+  },
+  {
+    "path": "provenance/host-probes/execution/wasm32-wasi-clock.wasm",
+    "mode": 420,
+    "bytes": 20615,
+    "sha256": "148a9f786fc3cd3257e31567537fa047df17adbaf01b69cb71ce57f368590193"
+  },
+  {
+    "path": "provenance/host-probes/execution/wasm32-wasi-error.host.stderr",
+    "mode": 420,
+    "bytes": 43,
+    "sha256": "7d3c468d397eef12c7f8002532938cc57c5f80b2af4d9681b38d780fbd4431fe"
+  },
+  {
+    "path": "provenance/host-probes/execution/wasm32-wasi-error.host.stdout",
+    "mode": 420,
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "provenance/host-probes/execution/wasm32-wasi-error.oracle.stderr.raw",
+    "mode": 420,
+    "bytes": 91,
+    "sha256": "a14227c2d4eef75223fe3b72f49cc18f39e548e31cd30f7d919ea5bfc75cd4dc"
+  },
+  {
+    "path": "provenance/host-probes/execution/wasm32-wasi-error.oracle.stdout",
+    "mode": 420,
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "provenance/host-probes/execution/wasm32-wasi-error.wasm",
+    "mode": 420,
+    "bytes": 21054,
+    "sha256": "2719af9e6b3559ccd171f58a4bba2e4b54304efafd802e8a2285c3696b9b2507"
+  },
+  {
+    "path": "provenance/host-probes/execution/wasm32-wasi-gpio.host.stderr",
+    "mode": 420,
+    "bytes": 81,
+    "sha256": "237c5517f7e08983ce62d616b50ec45c5791438a1d808838c3867604d2cca91a"
+  },
+  {
+    "path": "provenance/host-probes/execution/wasm32-wasi-gpio.host.stdout",
+    "mode": 420,
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "provenance/host-probes/execution/wasm32-wasi-gpio.oracle.stderr.raw",
+    "mode": 420,
+    "bytes": 129,
+    "sha256": "79cfff90b13837b8bdf6270177387fbb22717ca7c7b712d2a3a113d3e5cc9f65"
+  },
+  {
+    "path": "provenance/host-probes/execution/wasm32-wasi-gpio.oracle.stdout",
+    "mode": 420,
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "provenance/host-probes/execution/wasm32-wasi-gpio.wasm",
+    "mode": 420,
+    "bytes": 12720,
+    "sha256": "4c6b7879387d5f6914d0a725bace8a5601f2bb730bf542a733554d859c9cb46e"
+  },
+  {
+    "path": "provenance/host-probes/execution/wasm32-wasi-input.host.stderr",
+    "mode": 420,
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "provenance/host-probes/execution/wasm32-wasi-input.host.stdout",
+    "mode": 420,
+    "bytes": 20,
+    "sha256": "65ded22c551773818cf66620ba7d7e1aba82fdbb28a71136653dcd3a8fa53dcf"
+  },
+  {
+    "path": "provenance/host-probes/execution/wasm32-wasi-input.oracle.stderr.raw",
+    "mode": 420,
+    "bytes": 48,
+    "sha256": "7a7eb56dd405d6fcb27e6a3a3860946237908be77e6a6d1a03b0d4bdc734c23b"
+  },
+  {
+    "path": "provenance/host-probes/execution/wasm32-wasi-input.oracle.stdout",
+    "mode": 420,
+    "bytes": 20,
+    "sha256": "65ded22c551773818cf66620ba7d7e1aba82fdbb28a71136653dcd3a8fa53dcf"
+  },
+  {
+    "path": "provenance/host-probes/execution/wasm32-wasi-input.wasm",
+    "mode": 420,
+    "bytes": 24819,
+    "sha256": "e75f4c568ead7120a02b82521fe8405e879f29c7b2f5963bc6b1a2ec315a8d07"
+  },
+  {
+    "path": "provenance/host-probes/reproduce.mjs",
+    "mode": 420,
+    "bytes": 9187,
+    "sha256": "5dcbaa431e2e1c68e91280e588d0d8d87041c6a83db9f242028b206a95113eff"
+  },
+  {
+    "path": "provenance/host-probes/samples.json",
+    "mode": 420,
+    "bytes": 5415,
+    "sha256": "65bda38eade48a78593ebe0b7b12dcd771dfc669b7de0b18a27a8a28a23361f6"
+  },
+  {
+    "path": "provenance/host-probes/sources/binary.bas",
+    "mode": 420,
+    "bytes": 27,
+    "sha256": "157cc0ccc7d4dacf9bac86adcd12d0eefb95460b3b76d856bb67c267f7769c1f"
+  },
+  {
+    "path": "provenance/host-probes/sources/clock.bas",
+    "mode": 420,
+    "bytes": 30,
+    "sha256": "92900c86b5207a6e20fd11b0fa4d5f0ea1f3e78d94d8d6f18f1fb47a3f472d33"
+  },
+  {
+    "path": "provenance/host-probes/sources/error.bas",
+    "mode": 420,
+    "bytes": 26,
+    "sha256": "c9c735157a54ad1240834dd045bb8e754c16051e99495d37484fee87748b2db4"
+  },
+  {
+    "path": "provenance/host-probes/sources/gpio.bas",
+    "mode": 420,
+    "bytes": 126,
+    "sha256": "3a80fe384374284815baf73fb9e20dbd72d90d7182e291af158b55335bcb5f4e"
+  },
+  {
+    "path": "provenance/host-probes/sources/input.bas",
+    "mode": 420,
+    "bytes": 39,
+    "sha256": "b6a144c2835c51dab93506e7246e84e8e24032a00ca71c5d46befea0e07bb139"
+  },
+  {
+    "path": "provenance/provenance-and-probes-members.json",
+    "mode": 420,
+    "bytes": 20719,
+    "sha256": "a2208685a5e4bc0617eab2e48ea0efaa12ac4427cc2bd7cfce0bc9f9b954fc79"
+  },
+  {
+    "path": "provenance/reference-3.1.64/artifact/BBCSDL-licence.txt",
+    "mode": 420,
+    "bytes": 891,
+    "sha256": "9fc925116006848e6a28fac091b6cfd498e1cad42d36da03901af4fdb9638ce1"
+  },
+  {
+    "path": "provenance/reference-3.1.64/artifact/build.json",
+    "mode": 420,
+    "bytes": 6797,
+    "sha256": "e5f5bae2ae0eb6a5166fb30e1394e7ea193619b416fa07778b548e55276ea164"
+  },
+  {
+    "path": "provenance/reference-3.1.64/artifact/crispbasic.mjs",
+    "mode": 420,
+    "bytes": 43977,
+    "sha256": "66bc29cf09a830d0b2731243d3345c4ee10a4030a6c0167ae0581b27cace5f92"
+  },
+  {
+    "path": "provenance/reference-3.1.64/artifact/crispbasic.wasm",
+    "mode": 420,
+    "bytes": 216550,
+    "sha256": "0a6a56cde38da0287d677aaa2f0beddc7c6cd938a5a56b34683b88f6e7e81031"
+  },
+  {
+    "path": "provenance/reference-3.1.64/artifact/licenses/COMPILER-RT-LICENSE.txt",
+    "mode": 420,
+    "bytes": 16708,
+    "sha256": "1a8f1058753f1ba890de984e48f0242a3a5c29a6a8f2ed9fd813f36985387e8d"
+  },
+  {
+    "path": "provenance/reference-3.1.64/artifact/licenses/EMSCRIPTEN-AUTHORS.txt",
+    "mode": 420,
+    "bytes": 28933,
+    "sha256": "56f7df65203d4858dac19cafe3a84a8c49abaff56b67d32d2d463d5fef6e440b"
+  },
+  {
+    "path": "provenance/reference-3.1.64/artifact/licenses/EMSCRIPTEN-LICENSE.txt",
+    "mode": 420,
+    "bytes": 5093,
+    "sha256": "620a78084fc7ca97c0b5dea9abf891f3ffcadfdbf305276f099c9c4e12fc1d86"
+  },
+  {
+    "path": "provenance/reference-3.1.64/artifact/licenses/LIBC-SOURCE-NOTICES.txt",
+    "mode": 420,
+    "bytes": 44123,
+    "sha256": "c3d34474a05af8ffa34329409bee4f082b7d754ebc32cbd33402672ee1a6dc1b"
+  },
+  {
+    "path": "provenance/reference-3.1.64/artifact/licenses/MUSL-COPYRIGHT.txt",
+    "mode": 420,
+    "bytes": 6204,
+    "sha256": "f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af"
+  },
+  {
+    "path": "provenance/reference-3.1.64/build-pipeline-changes.patch",
+    "mode": 420,
+    "bytes": 10596,
+    "sha256": "2fa348e0135a09b70448d31fb8bf6421b1fa7dda16847184ea80fa3a0cce9b19"
+  },
+  {
+    "path": "provenance/reference-3.1.64/current-source/native/patch-upstream.mjs",
+    "mode": 420,
+    "bytes": 4438,
+    "sha256": "93d7bfbbe729c10c2968cee692cd41dddb68d3a328d18a378b6b43332121241f"
+  },
+  {
+    "path": "provenance/reference-3.1.64/current-source/scripts/build-wasm.mjs",
+    "mode": 420,
+    "bytes": 7697,
+    "sha256": "e2980292a7ec8ab6dd09664129cf04a75c78c22c6c32c3ae1c8d4ccbb9e89851"
+  },
+  {
+    "path": "provenance/reference-3.1.64/current-source/src/toolchain-command.mjs",
+    "mode": 420,
+    "bytes": 5501,
+    "sha256": "594eed25c0b3019ed8188441f83e84f9a3f383cc47ce549af35ce360d2780f5c"
+  },
+  {
+    "path": "provenance/reference-3.1.64/current-source/upstream.lock.json",
+    "mode": 420,
+    "bytes": 2407,
+    "sha256": "d43e383babe40a615710a8867ed7524375dc57f1d6b4587f404e9a36d6940f35"
+  },
+  {
+    "path": "provenance/reference-3.1.64/current-source/wasm/build-inputs.mjs",
+    "mode": 420,
+    "bytes": 662,
+    "sha256": "3b84778f44fe62b58268a9d23fa57c65eca281dd46f526e410da4b4a26d5ea2e"
+  },
+  {
+    "path": "provenance/reference-3.1.64/current-source/wasm/crisp-host.h",
+    "mode": 420,
+    "bytes": 2773,
+    "sha256": "ed4a4785f9410e40b01dc8c48a5b1cae75b6741af40ef5019a024087c205f9f7"
+  },
+  {
+    "path": "provenance/reference-3.1.64/current-source/wasm/crispbasic.c",
+    "mode": 420,
+    "bytes": 21640,
+    "sha256": "ba4d86f5dcac77b9b54925651923e62aeebbf82738fc9a167a02e6c05fd96e57"
+  },
+  {
+    "path": "provenance/reference-3.1.64/current-source/wasm/emscripten-host.c",
+    "mode": 420,
+    "bytes": 1980,
+    "sha256": "3ca91c0cd19ee998bf287d0acadbfe3e8f22c6e248ad03d4513c6dd2777edc7d"
+  },
+  {
+    "path": "provenance/reference-3.1.64/current-source/wasm/patch-upstream.mjs",
+    "mode": 420,
+    "bytes": 11645,
+    "sha256": "f8df8ae9b22ed1b98587989b13e5509e44ab93a329c616a963deb41318b0ab9e"
+  },
+  {
+    "path": "provenance/reference-3.1.64/current-source/wasm/toolchain.lock.json",
+    "mode": 420,
+    "bytes": 1411,
+    "sha256": "dd32df49ba277e7f3a27705fa9ae830a28fd7bfb84bdefe8d5f1a0821bf9c2ef"
+  },
+  {
+    "path": "provenance/reference-3.1.64/provenance.json",
+    "mode": 420,
+    "bytes": 9405,
+    "sha256": "35ad6e2edd31c2307d5f9e7aca9830b74a8f6e1cb5c82f214989857e9aec56b7"
+  },
+  {
+    "path": "provenance/reference-3.1.64/recorded-source/scripts/build-wasm.mjs",
+    "mode": 420,
+    "bytes": 7451,
+    "sha256": "220052eacf1010a16e6f5250643cbd05952536c9929c495621199bfe88715ca8"
+  },
+  {
+    "path": "provenance/reference-3.1.64/recorded-source/wasm/build-inputs.mjs",
+    "mode": 420,
+    "bytes": 629,
+    "sha256": "606833467f420a57d7e09cb61a9b614512bc9f686fbfe37e74159b91dd4fe71f"
+  },
+  {
+    "path": "provenance/toolchain-4.0.23/clang-version.txt",
+    "mode": 420,
+    "bytes": 227,
+    "sha256": "6a2f26f92159cbf19ced12555b385e908dd5f64ed697cda6ea758dadb804c49a"
+  },
+  {
+    "path": "provenance/toolchain-4.0.23/emcc-version.txt",
+    "mode": 420,
+    "bytes": 331,
+    "sha256": "fd825913c93ee3c8c81edd509d5f964cec4818d52ee0b86580d3688c71c00568"
+  },
+  {
+    "path": "provenance/toolchain-4.0.23/notices/COMPILER-RT-LICENSE.txt",
+    "mode": 420,
+    "bytes": 16708,
+    "sha256": "1a8f1058753f1ba890de984e48f0242a3a5c29a6a8f2ed9fd813f36985387e8d"
+  },
+  {
+    "path": "provenance/toolchain-4.0.23/notices/EMSCRIPTEN-AUTHORS.txt",
+    "mode": 420,
+    "bytes": 29004,
+    "sha256": "8585fa1b981f576f52806833481323007ccac5c00f31a873215e31c0f42820f0"
+  },
+  {
+    "path": "provenance/toolchain-4.0.23/notices/EMSCRIPTEN-LICENSE.txt",
+    "mode": 420,
+    "bytes": 5093,
+    "sha256": "620a78084fc7ca97c0b5dea9abf891f3ffcadfdbf305276f099c9c4e12fc1d86"
+  },
+  {
+    "path": "provenance/toolchain-4.0.23/notices/MUSL-COPYRIGHT.txt",
+    "mode": 420,
+    "bytes": 6204,
+    "sha256": "f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af"
+  },
+  {
+    "path": "provenance/toolchain-4.0.23/provenance.json",
+    "mode": 420,
+    "bytes": 6163,
+    "sha256": "d34737067d7b741275179dd1a62921886451e7ea9d947956951c3a8f8f893adc"
+  },
+  {
+    "path": "provenance/toolchain-4.0.23/wasm-ld-version.txt",
+    "mode": 420,
+    "bytes": 139,
+    "sha256": "f0396180487e2c08698c27a91295ead43e624d5a3d1c1308eb92dcb34dc58008"
+  },
+  {
+    "path": "source-identity.json",
+    "mode": 420,
+    "bytes": 9112,
+    "sha256": "34f114ba12a2ed9efe7eedd33ffbca50ee04dfb50525b72f2d303df9975f72bd"
+  },
+  {
+    "path": "source/.github/workflows/ci.yml",
+    "mode": 420,
+    "bytes": 25681,
+    "sha256": "64767eb3d542cbf96d24f221c8240aafb19b98b63cebf92e8b8ca5c72a3d83ec"
+  },
+  {
+    "path": "source/.github/workflows/compact-targets.yml",
+    "mode": 420,
+    "bytes": 4458,
+    "sha256": "6ceeded257eb9ce5e2c9266752b57ef0a7af7d4930c442e34e6196530ba88c42"
+  },
+  {
+    "path": "source/.github/workflows/cpu-emulation.yml",
+    "mode": 420,
+    "bytes": 4420,
+    "sha256": "c6b7a275a763f1016d08275fe2af1a286edde7c11fce468cc611c717508dd735"
+  },
+  {
+    "path": "source/.github/workflows/direct-targets.yml",
+    "mode": 420,
+    "bytes": 10875,
+    "sha256": "66304c10c671ad1c092f6efa5200b67519af4c9e7fc181100e43594ab4eb5240"
+  },
+  {
+    "path": "source/.github/workflows/sdl-bundles.yml",
+    "mode": 420,
+    "bytes": 7912,
+    "sha256": "8a1b316f11b3dfbfcd3e76ad02ec3e25d093ae2ba6010d0c92d446aece90add2"
+  },
+  {
+    "path": "source/.github/workflows/windows-wasm.yml",
+    "mode": 420,
+    "bytes": 4263,
+    "sha256": "f9606ef48ee50cf71b12fef2f3a457e29f2302f6ac3ee8f341b01439844088eb"
+  },
+  {
+    "path": "source/COMPILATION-TARGETS.md",
+    "mode": 420,
+    "bytes": 15763,
+    "sha256": "bf8530a825a919e2d94ac49ecf97310abb21f27fd6e64646510a3f7531fc5788"
+  },
+  {
+    "path": "source/COMPILED-WASM.md",
+    "mode": 420,
+    "bytes": 11350,
+    "sha256": "7ba9f99ed99126bf60f71f5a7e257f0fd8dcd029becea960f929eaabab8a1b3d"
+  },
+  {
+    "path": "source/LICENSE",
+    "mode": 420,
+    "bytes": 1520,
+    "sha256": "ed121de3496066a2ddc8c11b30b48142165ab84bdb066fee351392ecaccf36ad"
+  },
+  {
+    "path": "source/PLATFORM-SUPPORT.md",
+    "mode": 420,
+    "bytes": 11245,
+    "sha256": "fd39040e3d33fffa9941fafb625736a7f8fda44a10b832e2d2e22a1e3716b73a"
+  },
+  {
+    "path": "source/README.md",
+    "mode": 420,
+    "bytes": 23252,
+    "sha256": "1736c4ce8716cbe57df91e55a8b78a1642c401739375bbb0b0f3d61a17230566"
+  },
+  {
+    "path": "source/browser.mjs",
+    "mode": 420,
+    "bytes": 928,
+    "sha256": "58d38277a0c18cb9694cd03a3e4b4cc0f1e4279b4ebf6799743db11da41a45be"
+  },
+  {
+    "path": "source/examples/compiler/targets/compact.bas",
+    "mode": 420,
+    "bytes": 193,
+    "sha256": "38e49312034fe25e3a5a004e6cb5a675297f22f534975c5cc902c609af9e2e26"
+  },
+  {
+    "path": "source/index.mjs",
+    "mode": 420,
+    "bytes": 33,
+    "sha256": "991e1c92dec0804eddb5a72c5e1817ac40a49a80dd331aaa402b4062cd6f149e"
+  },
+  {
+    "path": "source/package.json",
+    "mode": 420,
+    "bytes": 6784,
+    "sha256": "e385505567b14236a0a5bb35b10b30e03e75e10e76e27000b94bf25af4c688af"
+  },
+  {
+    "path": "source/scripts/test-compiled-wasm-browser.mjs",
+    "mode": 420,
+    "bytes": 22672,
+    "sha256": "d34cc209dca3f2bbaad8b6c4f5cae34a0182fcd45483b61fc4a2ec3c7df584b4"
+  },
+  {
+    "path": "source/scripts/verify-compiled-wasm.mjs",
+    "mode": 420,
+    "bytes": 12188,
+    "sha256": "416638ca54bb2d6bd675e57d6acb704a436166246b02a77c9f20ddfbadada928"
+  },
+  {
+    "path": "source/src/board-target-catalog.mjs",
+    "mode": 420,
+    "bytes": 34187,
+    "sha256": "6f5c35a02f0108789df9ecf9bbf6f716efea4b9e0f6fd42f948040407fe77f0c"
+  },
+  {
+    "path": "source/src/board-targets.mjs",
+    "mode": 420,
+    "bytes": 7053,
+    "sha256": "c4c1fb7fd5b1bd81296cbd5aa1fed74c0d29966a902d65817d2d3a43394dca7d"
+  },
+  {
+    "path": "source/src/bundle-cli.mjs",
+    "mode": 420,
+    "bytes": 3412,
+    "sha256": "b5aeddd6775ff3936b328a6fdc5ff6d8b14198e006bd9a148e58b67d5b8b1a9f"
+  },
+  {
+    "path": "source/src/bundle-page.mjs",
+    "mode": 420,
+    "bytes": 9023,
+    "sha256": "fd0a68eec8874ec8e1b018cefcb070f1c7e8d0053c0e470d41fc346757c3dd53"
+  },
+  {
+    "path": "source/src/bundle-paths.mjs",
+    "mode": 420,
+    "bytes": 725,
+    "sha256": "0cfc55b1765200d0b9d92e244ef0733ec38fab37f4999c85032a24900cb4b463"
+  },
+  {
+    "path": "source/src/bundle-sdl-web-page.mjs",
+    "mode": 420,
+    "bytes": 11287,
+    "sha256": "19a85c65f650643106118f5ebdec01836321f588e95ed2aab3fc4a9975f214d0"
+  },
+  {
+    "path": "source/src/bundle-sdl-web.mjs",
+    "mode": 420,
+    "bytes": 8431,
+    "sha256": "1c789a4234707313bbae3d004aa9698bf21218cd26a0c630de7a214f23b8c8c5"
+  },
+  {
+    "path": "source/src/bundle-sdl.mjs",
+    "mode": 420,
+    "bytes": 9452,
+    "sha256": "6d2a4ba34fad3396b9890130843314097d313ecea4cb45fa8d9ec295f970d6d9"
+  },
+  {
+    "path": "source/src/bundle.mjs",
+    "mode": 420,
+    "bytes": 11252,
+    "sha256": "22e200fcb6dc5487c46ac250eab93abc90086f54bc651ecae3e282c2c92f1f0b"
+  },
+  {
+    "path": "source/src/capabilities.mjs",
+    "mode": 420,
+    "bytes": 943,
+    "sha256": "a652449a10b489cd6d020b6ac9c7cbd93053c7b709032947723c6b455c9183cc"
+  },
+  {
+    "path": "source/src/cli-simulation.mjs",
+    "mode": 420,
+    "bytes": 2810,
+    "sha256": "46c063c79c3cc9fb69cd4b1f9f9b27d198e3e91ae5fb3144e5f4490288ec0ba1"
+  },
+  {
+    "path": "source/src/compile-cli.mjs",
+    "mode": 420,
+    "bytes": 8325,
+    "sha256": "ae932110b6d104bb70c268e47e809c3a6d6a2f84ea41d845c9e1dd715120292c"
+  },
+  {
+    "path": "source/src/compiled-wasm-session.mjs",
+    "mode": 420,
+    "bytes": 13280,
+    "sha256": "72ac749398490150cb3ff174b9a36cb0c2ebe62e5815f121fe5e3cda0a3ab68c"
+  },
+  {
+    "path": "source/src/compiled-wasm-worker.mjs",
+    "mode": 420,
+    "bytes": 1967,
+    "sha256": "e04b80f38faeea6af6e5b4810e1eb9da9d6e754c91710b811f2608531309951b"
+  },
+  {
+    "path": "source/src/compiled-wasm.mjs",
+    "mode": 420,
+    "bytes": 28313,
+    "sha256": "b82a1aaac6cc7a97378a1ed71e219fe182258131d98d32cebaafa013c6234521"
+  },
+  {
+    "path": "source/src/compiler-compact-targets.mjs",
+    "mode": 420,
+    "bytes": 17323,
+    "sha256": "ec99f5d194386d469199a733a50b0dc803cff800e2f75575cfd1edbf508e1fb0"
+  },
+  {
+    "path": "source/src/compiler-extended-targets.mjs",
+    "mode": 420,
+    "bytes": 15673,
+    "sha256": "3ca3beb1f6959ab2c12b5069a32300791093b690302fbdd7f042a04babf34dbe"
+  },
+  {
+    "path": "source/src/compiler-freestanding-targets.mjs",
+    "mode": 420,
+    "bytes": 14911,
+    "sha256": "8f699d81afb5360ffd6064fa2b46a9da645deb4ada41c32cfcc3970440ec19cd"
+  },
+  {
+    "path": "source/src/compiler-legacy-targets.mjs",
+    "mode": 420,
+    "bytes": 18963,
+    "sha256": "f07372ac4be32f99427777a005361446cd716ba7817672211862e96adb2e7ca5"
+  },
+  {
+    "path": "source/src/compiler-mz.mjs",
+    "mode": 420,
+    "bytes": 4826,
+    "sha256": "db0a24e5484a9ebdc7a3ecffdc5d752de0986fc31c72ff80c46974daf8175ecd"
+  },
+  {
+    "path": "source/src/compiler-native-artifacts.mjs",
+    "mode": 420,
+    "bytes": 7200,
+    "sha256": "3f178c3eff80bc18611a466ba91b0728e5f02f9d4e6669b2b61f76b8a3b941a0"
+  },
+  {
+    "path": "source/src/compiler-sdk-targets.mjs",
+    "mode": 420,
+    "bytes": 2169,
+    "sha256": "b5dfdc3d6354603c309908d3f325306f17fc0badfb1d953977c21b0f84683b56"
+  },
+  {
+    "path": "source/src/compiler-target-catalog.mjs",
+    "mode": 420,
+    "bytes": 5978,
+    "sha256": "0fcb2554da38a1e803d1be886544e8639fc5ba22743d72670b79caebcecd554c"
+  },
+  {
+    "path": "source/src/compiler-targets.mjs",
+    "mode": 420,
+    "bytes": 20012,
+    "sha256": "a29229c9e122d02016fd80c27b0cdc73f65fed6a02b155899c6beec123b866b4"
+  },
+  {
+    "path": "source/src/compiler/compact-platforms.mjs",
+    "mode": 420,
+    "bytes": 11752,
+    "sha256": "ae363f5ed726e6dafe4b03d7455c374a30c8ea6fd0a961e1bb321d5e9e357ab9"
+  },
+  {
+    "path": "source/src/compiler/compact.mjs",
+    "mode": 420,
+    "bytes": 26449,
+    "sha256": "0941161d451e0e7861b3494399e802697d5683b966e6fe97e8c215acc550c0a0"
+  },
+  {
+    "path": "source/src/compiler/extended-platforms.mjs",
+    "mode": 420,
+    "bytes": 7714,
+    "sha256": "ae6c1e40eac5fb3c5cd437a0120913b677c5758cc96412d9a19dda77d4bbb6ed"
+  },
+  {
+    "path": "source/src/compiler/freestanding-platforms.mjs",
+    "mode": 420,
+    "bytes": 3263,
+    "sha256": "8f9708d78bce238327ce3f2d2d510739f49b76c5a750ef4c307380b925a53484"
+  },
+  {
+    "path": "source/src/compiler/index.mjs",
+    "mode": 420,
+    "bytes": 112853,
+    "sha256": "49a7cbc94ef71067934f761e2adcf8c33fc2ff0897bd13c9758aaa19c1ad1323"
+  },
+  {
+    "path": "source/src/compiler/platform.mjs",
+    "mode": 420,
+    "bytes": 12103,
+    "sha256": "f5e13cd2e344826b4820316754492b6b50c60285bf1be9ab97a9598adbc5bf14"
+  },
+  {
+    "path": "source/src/compiler/runtime.mjs",
+    "mode": 420,
+    "bytes": 57788,
+    "sha256": "a4e8d0a0381755b0bc89937849c0c3b23f7cfb84bd949f9dfa242202f4374e92"
+  },
+  {
+    "path": "source/src/compiler/sdk-boards.json",
+    "mode": 420,
+    "bytes": 8125,
+    "sha256": "ed8d7f0e1059b1bf1c8daaeefe1c6e4b57f060bea3f65af1ac6ba4a5452ba40d"
+  },
+  {
+    "path": "source/src/compiler/sdk-platform.mjs",
+    "mode": 420,
+    "bytes": 4306,
+    "sha256": "7a115271d481174e6b73bd0358b3e76a1c14029751292355b7377f576420c1fe"
+  },
+  {
+    "path": "source/src/detokenize.mjs",
+    "mode": 420,
+    "bytes": 7358,
+    "sha256": "e6ddb4c096df9039f361c4893da36b9784496851c792cfa1e2b56aa4c9d808de"
+  },
+  {
+    "path": "source/src/file-source.mjs",
+    "mode": 420,
+    "bytes": 2267,
+    "sha256": "57afeb292687aafb655a5b1ab520e00c5db075daffb0132d509b3ed80771d4b7"
+  },
+  {
+    "path": "source/src/index.mjs",
+    "mode": 420,
+    "bytes": 1023,
+    "sha256": "1034f29bd0b9d02519c4dc825501eb0f52f9724e0e99bf08c6068ae37f586c01"
+  },
+  {
+    "path": "source/src/native-session.mjs",
+    "mode": 420,
+    "bytes": 18389,
+    "sha256": "dcf62af67eb3b26a8fa5c4589efb610ab64c8899d76a01bec171df53e56d439a"
+  },
+  {
+    "path": "source/src/serve-bundle.mjs",
+    "mode": 420,
+    "bytes": 4169,
+    "sha256": "31e4aeb1e9067d5c4466aad432bbcac098b467c4386e64b83d7930e9f4005041"
+  },
+  {
+    "path": "source/src/simulation-host.mjs",
+    "mode": 420,
+    "bytes": 7912,
+    "sha256": "fd797c59a0339ac2c9ed413f9c88845127d7dc0dc3617886c0c299214f374090"
+  },
+  {
+    "path": "source/src/simulation-protocol.mjs",
+    "mode": 420,
+    "bytes": 3106,
+    "sha256": "e6e2c83925be7fa05b0b612af403776bd31b38fa8ec53a58058c463fad7c3929"
+  },
+  {
+    "path": "source/src/source.mjs",
+    "mode": 420,
+    "bytes": 6903,
+    "sha256": "852790802d37e2a9a0c2d7e62deb99e0107e1e76b94f66fc20ffc4d148fc32e0"
+  },
+  {
+    "path": "source/src/toolchain-command.mjs",
+    "mode": 420,
+    "bytes": 5501,
+    "sha256": "594eed25c0b3019ed8188441f83e84f9a3f383cc47ce549af35ce360d2780f5c"
+  },
+  {
+    "path": "source/src/vdu-replay-cli.mjs",
+    "mode": 420,
+    "bytes": 3685,
+    "sha256": "ddbcaec8f048284d49a67c139843573e727d04b7d67f3558bd97b2ff5f899f25"
+  },
+  {
+    "path": "source/src/vdu-replay.mjs",
+    "mode": 420,
+    "bytes": 6187,
+    "sha256": "4a37dcff8d59d0b18e730fcd582a183a775c239a0c6a750bdb6dec46b1816e8c"
+  },
+  {
+    "path": "source/src/wasm-capabilities.mjs",
+    "mode": 420,
+    "bytes": 1337,
+    "sha256": "8fba7f9f6f9fc7411d9fe0d73c792b270274e10166ab68dae39157db96c57da6"
+  },
+  {
+    "path": "source/src/wasm-session.mjs",
+    "mode": 420,
+    "bytes": 23917,
+    "sha256": "891a5f1775827ddb75aca80840c1686034ff58ee52c180553eafe3d491662c3b"
+  },
+  {
+    "path": "source/src/wasm-worker.mjs",
+    "mode": 420,
+    "bytes": 10218,
+    "sha256": "46ad82ccacec126ad17ab196f2a5aa2688031d33e29afb346ebb3dc1cd6f675c"
+  },
+  {
+    "path": "source/tests/board-targets-wasm.test.mjs",
+    "mode": 420,
+    "bytes": 7075,
+    "sha256": "2e8f998d8cbc0fcbe4bdb10f68d191269af65e9c1390e27b8edf37e5bbf9acbb"
+  },
+  {
+    "path": "source/tests/compiled-wasm-adversarial.test.mjs",
+    "mode": 420,
+    "bytes": 12860,
+    "sha256": "d35559234b9f9725262abc6fe25d30c81f3aa7be8158bfbf92ef81db3b19d8d1"
+  },
+  {
+    "path": "source/tests/compiled-wasm-host.test.mjs",
+    "mode": 420,
+    "bytes": 17736,
+    "sha256": "ae6f4becc51c7d96389622a72ccbbc07cc1419878510677ef2dc6e730eddfbdd"
+  },
+  {
+    "path": "source/tests/compiled-wasm-session.test.mjs",
+    "mode": 420,
+    "bytes": 9443,
+    "sha256": "8db05e04c8f347ce25966daa73590ca5308febdc1eda5ec620798426c3de3147"
+  },
+  {
+    "path": "source/tests/compiler-browser-catalog.test.mjs",
+    "mode": 420,
+    "bytes": 6232,
+    "sha256": "be713a6d3d2ccfe8105e7ce4feaa13b58a9b0a5ad26dbc61a4c11dbe31381f7a"
+  },
+  {
+    "path": "source/tests/fixtures/board-profile-cases.mjs",
+    "mode": 420,
+    "bytes": 5310,
+    "sha256": "b3a11e2065501a4572576567c619fbc2f403a5852e086b5e24731d0767dcb65b"
+  },
+  {
+    "path": "source/tests/fixtures/compiled-wasm-session-fixtures.mjs",
+    "mode": 420,
+    "bytes": 3684,
+    "sha256": "deb0c46f668e5267be120c83bcdfa9e2397d5b507b2e82731ae9b9bd18557c2a"
+  },
+  {
+    "path": "source/tests/fixtures/compiler-wasm-runner.mjs",
+    "mode": 420,
+    "bytes": 1500,
+    "sha256": "48ca8edc0e2dc4f8ec2eec0752099ae03a5f361f2fe9e973abdfbc8fd54f97df"
+  },
+  {
+    "path": "verify-evidence.py",
+    "mode": 420,
+    "bytes": 3473,
+    "sha256": "f9fde92924f7e75dff8995805712f2f1fc1e908970807f8062ac339347d17218"
+  }
+]

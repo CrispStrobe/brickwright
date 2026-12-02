@@ -64,6 +64,10 @@ const KNOWN_UNWIRED = {
         + "Evidence: docs/WORKBENCH-OWNER-ROADMAP.md:108. "
         + "The cited record documents the local probe scope or historical run; no hosted/current-browser qualification was observed for this script in this audit. "
         + "Run `node scripts/verify-circuit-shift-registers.mjs <served-editor-url>`.",
+    'verify-code-ack-pdp11.mjs': "manual/local: PDP-11 disk setup, Controller cleanup, four ACK languages, downloads and Stop. "
+        + "Requires a served editor, Chromium and the original user-supplied UNIX V7 RL02 disk. "
+        + "Run `node scripts/verify-code-ack-pdp11.mjs <served-editor-url> <unix_v7_rl.dsk>`. "
+        + "See docs/ACK-EXECUTION-QUALIFICATION.md.",
     'verify-code-arduboy-python.mjs': "manual/local: Arduboy conversion, language/menu behavior and inline Python execution. "
         + "Requires served editor and Chromium (BW_BROWSER_ENGINE=webkit selects WebKit). "
         + "Evidence: docs/WORKBENCH-OWNER-ROADMAP.md:128. "

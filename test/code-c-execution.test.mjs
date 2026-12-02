@@ -156,7 +156,7 @@ test('STM32 C opens the debugger and gives it the exact image that lights the ex
     const [{firmware, kind}] = f.launched;
     const root = fileURLToPath(new URL('../', import.meta.url));
     const {Circuit} = await loadCircuitModel(root);
-    const circuit = Circuit.fromJSON(JSON.parse(readFileSync(new URL(`../overlay/scratch-gui/examples/${example.circuitPath}`, import.meta.url))));
+    const circuit = Circuit.fromJSON(JSON.parse(readFileSync(new URL(`../overlay/scratch-gui/static/code-examples/${example.circuitPath}`, import.meta.url))));
     assert.equal(circuit.netlistError, null);
     assert.equal(circuit.getPart('LED_led1').seat.boardId, 'bb1');
     assert.equal(circuit.getPart('stm321').seat.leadMap.pa5, 'e12');

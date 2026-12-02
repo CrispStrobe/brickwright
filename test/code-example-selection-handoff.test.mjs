@@ -1,0 +1,234 @@
+// SPDX-License-Identifier: BSD-3-Clause
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {test} from 'node:test';
+import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
+
+const read = file => readFileSync(new URL(`../overlay/scratch-gui/src/components/tw-pseudocode/${file}.jsx`,
+    import.meta.url), 'utf8');
+const importer = read('pseudocode-importer');
+const methods = [
+    'async chooseCodeExample (example, selectedMachine) {',
+    'async loadCatalogExample (ex, deviceOverride, {useAuthoredTarget = false} = {}) {',
+    'async applyCodeExampleController (example, request) {',
+    'async loadExample (key, {useAuthoredTarget = false} = {}) {',
+    'async restoreMachineSnapshot (snapshot, vm) {',
+    'syncCodeRunRoute () {',
+    'setCodeActionPreference (key, selected) {'
+].map(signature => codeEditorMethod(importer, signature)).join('\n');
+
+function deferred () {
+    let resolve, reject;
+    const promise = new Promise((ok, fail) => { resolve = ok; reject = fail; });
+    return {promise, resolve, reject};
+}
+
+function fixture (bindings = {}) {
+    const titles = [], events = [], controls = [];
+    const storage = new Map();
+    const window = {dispatchEvent: event => { events.push(event); return true; }};
+    const Editor = codeDocumentEditorClass(importer, methods, {
+        pickLocale: () => 'en', confirmAsync: async () => true,
+        setProjectTitle: title => ({title}), resolveExampleBench: example => ({path: example.files.circuit}),
+        GROUPS: [{items: [['game', 'Game']]}],
+        clearControllerPanel: panel => panel.clear(),
+        window, CustomEvent: class { constructor(type, {detail}) { Object.assign(this, {type, detail}); } },
+        localStorage: {getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value)},
+        ...bindings
+    });
+    const editor = new Editor();
+    editor.props = {vm: {runtime: {}}, dispatch: action => titles.push(action.title), isVisible: false};
+    editor.state = {lang: 'pseudocode', buffers: {pseudocode: 'DEVICE Z80'},
+        codeExampleLibrary: {codeExampleBasicProfile: () => null, codeExampleMachines: () => [],
+            resolveCodeExampleTarget: example => example.machine}};
+    editor.L = {noChips: 'Stage', stError: String};
+    editor.publishGameControls = game => controls.push(game);
+    editor._normDevice = id => id?.toLowerCase();
+    editor.compile = async () => ({isCurrent: () => true});
+    editor.stopCodeRun = () => {};
+    editor.setState = (update, done) => {
+        Object.assign(editor.state, typeof update === 'function' ? update(editor.state) : update);
+        editor.syncCodeRunRoute();
+        done?.();
+    };
+    editor.syncCodeRunRoute();
+    return {editor, titles, events, controls, window};
+}
+
+test('an older machine-change confirmation cannot replace a newer example on the original machine', async () => {
+    const decision = deferred();
+    const {editor, titles} = fixture({confirmAsync: () => decision.promise});
+    const old = editor.chooseCodeExample({id: 'old', title: 'Old', language: 'c', machine: 'i8086',
+        source: 'old C'}, 'i8086');
+    await editor.chooseCodeExample({id: 'new', title: 'New', language: 'pseudocode', machine: 'z80',
+        source: 'DEVICE Z80\nprint "new"'}, 'z80');
+    decision.resolve(true);
+    await old;
+    assert.deepEqual(titles, ['New']);
+    assert.equal(editor.state.codeDocument.code, 'DEVICE Z80\nprint "new"');
+});
+
+test('a same-machine profile switch revokes a pending example profile confirmation', async () => {
+    const decision = deferred();
+    const {editor, titles} = fixture({confirmAsync: () => decision.promise});
+    editor.setCodeActionPreference('run:pseudocode:z80', 'current-profile');
+    const old = editor.chooseCodeExample({id: 'old', title: 'Old', language: 'pseudocode', machine: 'z80',
+        runProfile: 'old-profile', source: 'DEVICE Z80\nprint "old"'}, 'z80');
+    editor.setCodeActionPreference('run:pseudocode:z80', 'new-profile');
+    decision.resolve(true);
+    await old;
+    assert.deepEqual(titles, []);
+    assert.equal(editor.state.buffers.pseudocode, 'DEVICE Z80');
+});
+
+test('a failed catalog download leaves the active machine and trainer alone', async () => {
+    const {editor, titles, controls} = fixture({fetch: async () => ({ok: false, status: 503})});
+    editor.setState({libraryTarget: 'z80', cardiacActive: true});
+    await editor.chooseCodeExample({id: 'same', title: 'Same route', machine: editor.activeCodeMachine(),
+        files: {program: 'missing.bw'}});
+    assert.equal(editor.state.libraryTarget, 'z80');
+    assert.equal(editor.state.cardiacActive, true);
+    assert.deepEqual(titles, []);
+    assert.deepEqual(controls, []);
+    assert.match(editor.state.status, /HTTP 503/);
+});
+
+test('a superseded catalog download cannot set its title, circuit or game controls', async () => {
+    const download = deferred();
+    let signal;
+    const {editor, titles, events, controls} = fixture({fetch: (_url, options) => {
+        signal = options.signal;
+        return download.promise;
+    }});
+    const old = editor.loadCatalogExample({id: 'old', files: {program: 'old.bw', circuit: 'old.json'}}, 'z80');
+    assert.equal(editor.state.busy, true);
+    editor.setState({libraryTarget: 'pico'});
+    assert.equal(signal.aborted, true);
+    assert.equal(editor.state.busy, false);
+    download.resolve({ok: true, text: async () => 'DEVICE Z80'});
+    await old;
+    assert.deepEqual(titles, []);
+    assert.deepEqual(events, []);
+    assert.deepEqual(controls, []);
+});
+
+for (const outcome of ['install', 'switch']) {
+    test(`the catalog controller waits for the matching project compile and respects a late ${outcome}`, async () => {
+        const compilation = deferred(), waiting = deferred(), loaded = deferred(), controller = deferred();
+        const calls = [];
+        const {editor, events} = fixture({fetch: async url => {
+            calls.push(url);
+            if (url.endsWith('controller.json')) { loaded.resolve(); return controller.promise; }
+            return {ok: true, text: async () => 'DEVICE PICO'};
+        }});
+        editor.compile = () => { waiting.resolve(); return compilation.promise; };
+        const ex = {id: 'part', files: {program: 'part.bw', controller: 'controller.json', circuit: 'part.json'}};
+        const run = editor.loadCatalogExample(ex, 'pico');
+        await waiting.promise;
+        assert.deepEqual(calls, ['examples/part.bw']);
+        assert.equal(events.some(event => event.type === 'bw-example-bench'), false);
+        assert.equal(editor.codeDevice(), 'pico', 'the example may intentionally change its own route');
+        const widgets = [];
+        editor.props.vm.runtime.controllerPanel = {clear: () => widgets.push('cleared'),
+            addWidget: name => { widgets.push(name); return {}; }, setMode: mode => widgets.push(mode)};
+        compilation.resolve({isCurrent: () => true});
+        await loaded.promise;
+        const bench = events.find(event => event.type === 'bw-example-bench');
+        assert.equal(bench.detail.isCurrent(), true);
+        if (outcome === 'switch') editor.setState({libraryTarget: 'z80'});
+        controller.resolve({ok: true, json: async () => ({widgets: [{name: 'new face'}], mode: 'play'})});
+        await run;
+        assert.deepEqual(widgets, outcome === 'switch' ? [] : ['cleared', 'new face', 'play']);
+        assert.equal(editor.state.busy, false);
+    });
+}
+
+test('a delayed bundled example does not replace a newer catalog selection', async () => {
+    const bundle = deferred();
+    const {editor, titles, controls} = fixture({fetch: async () => ({ok: true, text: async () => 'DEVICE Z80\nprint "catalog"'})});
+    editor._loadBundledExamples = () => bundle.promise;
+    const old = editor.loadExample('game');
+    await editor.loadCatalogExample({id: 'catalog', files: {program: 'catalog.bw'}}, 'z80');
+    bundle.resolve({game: 'print "game"'});
+    await old;
+    assert.deepEqual(titles, ['catalog']);
+    assert.deepEqual(controls, [null]);
+    assert.match(editor.state.buffers.pseudocode, /catalog/);
+});
+
+test('machine history skips a delayed circuit after the editor moves to another route', async () => {
+    const ready = deferred(), circuit = deferred();
+    const {editor, titles} = fixture();
+    editor.applyMachineCircuit = (_data, options) => { ready.resolve(options); return circuit.promise; };
+    const vm = editor.props.vm;
+    const snapshot = {editor: {lang: 'pseudocode', buffers: {pseudocode: 'DEVICE I8086'}},
+        circuit: {parts: []}, title: 'Old machine', stc: {device: 'i8086'}};
+    const old = editor.restoreMachineSnapshot(snapshot, vm);
+    const {isCurrent} = await ready.promise;
+    editor.setState({libraryTarget: 'pico', status: 'Pico ready'});
+    assert.equal(isCurrent(), false);
+    circuit.resolve();
+    await old;
+    assert.deepEqual(titles, []);
+    assert.equal(editor.state.status, 'Pico ready');
+    assert.equal(vm.runtime.stc, undefined);
+});
+
+test('the Circuit bench handler refuses a delayed replacement from an earlier request', async () => {
+    const source = read('circuit-tab');
+    const methods = source.slice(source.indexOf('        this._benchHandler ='),
+        source.indexOf("        window.addEventListener('bw-example-bench'"));
+    const old = deferred(), patches = [];
+    const install = new Function('fetch', 'normalizeDeviceId', methods);
+    const circuit = {_markReactUpdate () {}, setState: update => {
+        const patch = typeof update === 'function' ? update({}) : update;
+        if (patch) patches.push(patch);
+    }};
+    const data = id => ({ok: true, json: async () => ({parts: [{id}], wires: []})});
+    install.call(circuit, url => url.endsWith('old.json') ? old.promise : data('new'), value => value);
+    const earlier = circuit._benchHandler({detail: {benchPath: 'old.json', device: 'z80'}});
+    await circuit._benchHandler({detail: {benchPath: 'new.json', device: 'pico'}});
+    old.resolve(data('old'));
+    await earlier;
+    assert.deepEqual(patches.map(patch => patch.circuitData.parts[0].id), ['new']);
+});
+
+test('a late Circuit gallery confirmation cannot start loading a superseded project', async () => {
+    const source = read('circuit-tab');
+    const loadExample = codeEditorMethod(source, 'async loadExample (ex, opts) {');
+    const earlier = deferred(), later = deferred();
+    const dialogs = [earlier, later], retrievals = [];
+    const Gallery = new Function('confirmAsync', 'normalizeDeviceId', 'navigator', 'fetch',
+        `return class { ${loadExample} };`)(() => dialogs.shift().promise, value => value,
+        {language: 'en'}, url => retrievals.push(url));
+    const gallery = new Gallery();
+    const old = gallery.loadExample({id: 'old', files: {program: 'old.bw', circuit: 'old.json'}});
+    const next = gallery.loadExample({id: 'new', files: {program: 'new.bw', circuit: 'new.json'}});
+    gallery.state = {loadingExample: 'superseded load'};
+    gallery.setState = patch => Object.assign(gallery.state, patch);
+    later.resolve(false);
+    assert.deepEqual(await next, {ok: false, cancelled: true});
+    earlier.resolve(true);
+    assert.deepEqual(await old, {ok: false, cancelled: true});
+    assert.equal(gallery.state.loadingExample, null);
+    assert.deepEqual(retrievals, []);
+});
+
+test('a wired example is cancelled if Code switches routes before Circuit reads its board', async () => {
+    const loadExample = codeEditorMethod(read('circuit-tab'), 'async loadExample (ex, opts) {');
+    const download = deferred(), waiting = deferred();
+    const Gallery = new Function('confirmAsync', 'normalizeDeviceId', 'navigator', 'fetch',
+        `return class { ${loadExample} };`)(async () => true, value => value, {language: 'en'},
+        () => { waiting.resolve(); return download.promise; });
+    const gallery = new Gallery();
+    const changes = [];
+    gallery.setState = patch => changes.push(patch);
+    let codeRouteCurrent = true;
+    const run = gallery.loadExample({id: 'wired', files: {program: 'wired.bw', circuit: 'wired.json', rom: 'wired.bin'}},
+        {canStart: () => codeRouteCurrent});
+    await waiting.promise;
+    codeRouteCurrent = false;
+    download.resolve({ok: true, json: async () => ({parts: [], wires: []})});
+    assert.deepEqual(await run, {ok: false, cancelled: true});
+    assert.deepEqual(changes, [{loadingExample: 'wired', examplesError: null}, {loadingExample: null}]);
+});

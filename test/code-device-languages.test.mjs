@@ -11,7 +11,7 @@ test('the selected machine exposes its native languages and the separate browser
     for (const device of ['pico', 'z80', 'eater6502', 'i8086', 'riscv32', 'stc12c5a60s2', 'i80386']) {
         const expected = {
             pico: ['pseudocode', 'python', 'c', 'basic', 'asm'],
-            z80: ['pseudocode', 'c', 'basic', 'asm'],
+            z80: ['pseudocode', 'c', 'basic', 'asm', 'forth'],
             eater6502: ['pseudocode', 'c', 'basic', 'asm'],
             i8086: ['pseudocode', 'c', 'basic', 'asm', 'forth', 'tcl', 'fe'],
             riscv32: ['pseudocode', 'c', 'basic', 'asm', 'forth', 'tcl', 'fe'],

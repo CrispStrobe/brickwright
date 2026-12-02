@@ -13,17 +13,17 @@ test('the public bundle API defaults to the SDL pack for each target family', as
     const directory = await temporary(t), runtimePack = join(directory, 'missing-pack');
     await assert.rejects(createBundle('END', {target: 'linux-x64', runtimePack}), /Full SDL runtime pack not found/);
     await assert.rejects(createBundle('END', {target: 'web', runtimePack}), /SDL web runtime/);
-    await assert.rejects(createBundle('PRINT "ok"\nPRINT "😃"', {filename: 'unicode.bas', runtimePack}),
+    await assert.rejects(createBundle('PRINT "ok"\nPRINT "😃"', {filename: 'unicode.bas', target: 'linux-x64', runtimePack}),
         error => error.line === 2 && error.filename === 'unicode.bas' && /Latin-1/.test(error.message));
 });
 
 test('bundle dispatch rejects mismatched profile options before opening runtime files', async () => {
-    await assert.rejects(createBundle('END', {profile: 'unknown'}), /Unsupported bundle profile/);
+    await assert.rejects(createBundle('END', {target: 'linux-x64', profile: 'unknown'}), /Unsupported bundle profile/);
     for (const name of ['runtime', 'modulePath', 'wasmPath']) {
-        await assert.rejects(createBundle('END', {[name]: 'not-opened'}), /profile headless/);
+        await assert.rejects(createBundle('END', {target: 'linux-x64', [name]: 'not-opened'}), /profile headless/);
     }
-    await assert.rejects(createBundle('END', {profile: 'headless', runtimePack: 'not-opened'}), /require the sdl profile/);
-    await assert.rejects(createBundle('END', {profile: 'headless', assets: [{source: 'not-opened', path: 'data'}]}), /require the sdl profile/);
+    await assert.rejects(createBundle('END', {target: 'linux-x64', profile: 'headless', runtimePack: 'not-opened'}), /require the sdl profile/);
+    await assert.rejects(createBundle('END', {target: 'linux-x64', profile: 'headless', assets: [{source: 'not-opened', path: 'data'}]}), /require the sdl profile/);
 });
 
 async function temporary(t) {
@@ -90,7 +90,7 @@ test('bundle checks build receipts, never overwrites sources, and preserves exis
 });
 
 test('source diagnostics retain physical line positions and malformed overlays fail closed', async () => {
-    await assert.rejects(bundle('PRINT "ok"\nPRINT "😃"', {filename: 'unicode.bas'}),
+    await assert.rejects(bundle('PRINT "ok"\nPRINT "😃"', {filename: 'unicode.bas', target: 'linux-x64'}),
         error => error.line === 2 && error.filename === 'unicode.bas' && /Latin-1/.test(error.message));
     assert.throws(() => inspectNativeBundle(Buffer.alloc(10)), /Not a CrispBASIC/);
     const bad = Buffer.alloc(24); bad.writeUInt32LE(0xffffffff, 0);

@@ -5,6 +5,12 @@
   },
   "headers": [
     {
+      "source": "/static/crispbasic-sdl/viewer.html",
+      "headers": [
+        {"key": "Cross-Origin-Embedder-Policy", "value": "require-corp"}
+      ]
+    },
+    {
       "source": "/(.*)\\.([a-f0-9]{8,32})\\.js",
       "headers": [
         {

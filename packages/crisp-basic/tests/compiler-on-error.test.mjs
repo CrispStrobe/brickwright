@@ -1,0 +1,5 @@
+// SPDX-License-Identifier: BSD-3-Clause
+import {createNativeSession} from '../src/native-session.mjs';
+import {nativeOptions} from './native-test-target.mjs';
+import {registerCompilerOnError} from './compiler-on-error-cases.mjs';
+registerCompilerOnError({name: 'native', createSession: () => createNativeSession(nativeOptions())});

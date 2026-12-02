@@ -1,0 +1,3 @@
+PRINT "waiting";
+WAIT 60000
+END

@@ -1,0 +1,3 @@
+# The WASM toolchain lock records SHA-256 of the original notice bytes.
+# Preserve those bytes even with core.autocrlf=true on Windows checkouts.
+wasm/licenses/*.txt -text

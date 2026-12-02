@@ -66,6 +66,28 @@ test('editing Python keeps the selected device after the pseudocode projection d
     assert.deepEqual(edited.projections, {});
 });
 
+test('independent authored dialect drafts survive source edits and fresh restore without retaining stale generated views', () => {
+    const bbc = createCodeDocument({lang: 'basic', code: 'PRINT "BBC"'});
+    const ack = addCodeProjection(bbc, {lang: 'ack-basic', code: '10 PRINT "ACK"', sourceRevision: 1,
+        options: {inAppDraft: true}});
+    const generated = addCodeProjection(ack, {lang: 'python', code: 'print("BBC")', sourceRevision: 1});
+    const mainEdit = editCodeDocument(generated, {lang: 'basic', code: 'PRINT "BBC edit"'});
+    assert.equal(mainEdit.projections.python, undefined);
+    assert.equal(mainEdit.projections['ack-basic'].code, '10 PRINT "ACK"');
+    assert.equal(mainEdit.projections['ack-basic'].sourceRevision, 2);
+    const draftEdit = editCodeDocument(mainEdit, {lang: 'ack-basic', code: '10 PRINT "ACK edit"'});
+    assert.equal(draftEdit.lang, 'basic');
+    assert.equal(draftEdit.code, 'PRINT "BBC edit"');
+    assert.equal(draftEdit.revision, 3);
+    assert.equal(draftEdit.selectedLang, 'ack-basic');
+    assert.equal(addCodeProjection(draftEdit, {lang: 'python', code: 'obsolete', sourceRevision: 2}), draftEdit);
+    const restored = restoreCodeDocumentState(readCodeDocument(JSON.parse(serializeCodeDocument(draftEdit))));
+    assert.equal(restored.lang, 'ack-basic');
+    assert.equal(restored.buffers.basic, 'PRINT "BBC edit"');
+    assert.equal(restored.buffers['ack-basic'], '10 PRINT "ACK edit"');
+    assert.equal(restored.buffers.python, '');
+});
+
 test('explicit no-device state is durable even if older source still contains a DEVICE line', () => {
     const document = createCodeDocument({lang: 'pseudocode', code: source, target: null});
     assert.equal(readCodeDocument(JSON.parse(serializeCodeDocument(document))).target, null);

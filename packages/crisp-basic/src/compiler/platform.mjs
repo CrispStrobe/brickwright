@@ -15,10 +15,25 @@ static void cb_platform_check_level(int32_t level) {
 `;
 
 const native = String.raw`
+#ifdef _WIN32
+/* Keep BASIC's byte streams independent of the Windows text translation.
+ * TIME is elapsed centiseconds; GetTickCount64 is not a wall clock. */
+#ifndef _WIN32_WINNT
+#define _WIN32_WINNT 0x0600
+#endif
+#include <windows.h>
+#include <fcntl.h>
+#include <io.h>
+#else
 #include <sys/time.h>
+#endif
 static unsigned char cb_pin_modes[256], cb_pin_latches[256];
 static uint32_t cb_virtual_ms;
+#ifdef _WIN32
+static ULONGLONG cb_started_ms;
+#else
 static struct timeval cb_started_at;
+#endif
 static FILE *cb_trace_file;
 static unsigned long cb_trace_sequence;
 static void cb_platform_pin(int32_t pin) {
@@ -30,7 +45,15 @@ static void cb_platform_init(void) {
     memset(cb_pin_latches, 0, sizeof cb_pin_latches);
     cb_virtual_ms = 0;
     cb_trace_sequence = 0;
+#ifdef _WIN32
+    if (_setmode(_fileno(stdin), _O_BINARY) == -1 ||
+        _setmode(_fileno(stdout), _O_BINARY) == -1 ||
+        _setmode(_fileno(stderr), _O_BINARY) == -1)
+        cb_fail("cannot select binary standard streams");
+    cb_started_ms = GetTickCount64();
+#else
     if (gettimeofday(&cb_started_at, NULL)) cb_fail("cannot read host clock");
+#endif
     if (trace && *trace) {
         cb_trace_file = fopen(trace, "wb");
         if (!cb_trace_file) cb_fail("cannot open CRISPBASIC_TRACE output");
@@ -45,11 +68,15 @@ static int cb_platform_getchar(void) {
 }
 static uint32_t cb_platform_millis(void) { return cb_virtual_ms; }
 static uint32_t cb_platform_time_cs(void) {
+#ifdef _WIN32
+    return (uint32_t)((GetTickCount64() - cb_started_ms) / 10);
+#else
     struct timeval now;
     int64_t us;
     if (gettimeofday(&now, NULL)) cb_fail("cannot read host clock");
     us = (int64_t)(now.tv_sec - cb_started_at.tv_sec) * 1000000 + now.tv_usec - cb_started_at.tv_usec;
     return (uint32_t)(us > 0 ? us / 10000 : 0);
+#endif
 }
 static void cb_platform_trace_pin(const char *type, int32_t pin, int32_t value) {
     if (!cb_trace_file) return;

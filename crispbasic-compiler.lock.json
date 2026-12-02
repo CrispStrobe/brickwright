@@ -1,19 +1,19 @@
 {
   "schemaVersion": 1,
   "repository": "https://github.com/CrispStrobe/crispbasic.git",
-  "commit": "73ba4b79b676aa1285d38446b62cadff8c2d8be7",
+  "commit": "7385f4664c41188f6f75a7dbfca40a691c21ccfc",
   "files": {
     "src/compiler/index.mjs": {
-      "bytes": 104355,
-      "sha256": "aaefd1cfa0234cb93307dcbd0a9f5b6ad5084af764d2617d0ff3ebf258ea2e38"
+      "bytes": 171797,
+      "sha256": "991b11635da00c9579ba48639c81d374447453119b0ec4bef5411bd805b28e15"
     },
     "src/compiler/runtime.mjs": {
-      "bytes": 56713,
-      "sha256": "72f4d3c33f678e073de1e9ac6dfd091f2267874d90e66253da863205757f3c59"
+      "bytes": 83078,
+      "sha256": "5c31bab8fe5a342e5489799a91d4dd15ff05d4f63b140acf2b3e8187beb6f2ce"
     },
     "src/compiler/platform.mjs": {
-      "bytes": 11386,
-      "sha256": "fc6b28c3c3433d462bb17531cc7930212cc427940617a5d484e0db4a9cbedc2b"
+      "bytes": 12103,
+      "sha256": "f5e13cd2e344826b4820316754492b6b50c60285bf1be9ab97a9598adbc5bf14"
     },
     "src/source.mjs": {
       "bytes": 6903,
@@ -24,16 +24,16 @@
       "sha256": "ed121de3496066a2ddc8c11b30b48142165ab84bdb066fee351392ecaccf36ad"
     },
     "src/compiler/compact.mjs": {
-      "bytes": 26449,
-      "sha256": "0941161d451e0e7861b3494399e802697d5683b966e6fe97e8c215acc550c0a0"
+      "bytes": 32379,
+      "sha256": "27e0ccd7ca9e392f99253af71356493f1fcf66689e9cf9137b4ffdd1d6887b1c"
     },
     "src/compiler/compact-platforms.mjs": {
       "bytes": 11752,
       "sha256": "ae363f5ed726e6dafe4b03d7455c374a30c8ea6fd0a961e1bb321d5e9e357ab9"
     },
     "src/compiler/extended-platforms.mjs": {
-      "bytes": 7714,
-      "sha256": "ae6c1e40eac5fb3c5cd437a0120913b677c5758cc96412d9a19dda77d4bbb6ed"
+      "bytes": 8475,
+      "sha256": "197a8a25b7596660d6c3221ce9b78d986d2ae35758ec17377cc349792b8272ba"
     },
     "src/compiler/freestanding-platforms.mjs": {
       "bytes": 3263,
