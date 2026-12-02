@@ -12,6 +12,42 @@ nowhere written down in a form the GUI and the docs both read. This plan makes
 one table the source of truth, shows it to the user, derives the docs from it,
 and then lists what closes each cell that is still open.
 
+
+## Code examples and execution qualification
+
+The Code Profile registry is `overlay/scratch-gui/src/lib/bw-matrix/code-languages.js`.
+Use `codeProfileLanguages`, `codeProfileMachines`, and `codeLanguageRoutes`
+to enumerate the selections. Use `overlay/scratch-gui/src/lib/code-example-library.js`
+and `matchesCodeExampleScope` to check the catalog. Include bundled Pseudocode
+and ASM starters as well as examples served from the catalog. The static
+catalog census at `d33dc8131` found 143 runnable machine × language pairs,
+72 with zero static examples and 130 with fewer than twelve. Bundled Pseudocode
+and examples fetched at runtime were outside that count. This was an
+inventory pass. Execution qualification remains open across the full matrix.
+
+1. For each runnable pair, choose an example with a measurable outcome such
+   as exact console text, display pixels, a CPU stop state, or pin edges.
+   Record its example ID, machine, language, profile, expected outcome and
+   required toolchain or media. If a pair has no example, author the first
+   one before moving on. Repeat for each runnable profile of that pair.
+2. Run the example through the visible Code toolbar in an assembled app.
+   Assert that the machine, editor language, and profile survive loading.
+   Check the output on its normal destination and that Stop or changing
+   machines releases the previous session. Include a negative check that
+   the quick picker never offers an incompatible example. For a build-only
+   route, record the output format and verify the produced artifact.
+3. Bring each runnable pair to at least twelve distinct lessons. For each
+   added lesson, put the actual source and route metadata in the catalog.
+   Use shared lessons only when their machine-specific variants work with
+   their advertised profiles. Group variants under one user-facing title.
+   Run the compiler and emulator checks for all new examples and record
+   limits when the route requires an external toolchain.
+4. Close a profile only when its receipt names the app commit, the example,
+   the compiler/runtime revision and the observed result. A test skipped
+   due to missing media or a toolchain remains open. STM32 Cowgol has no
+   supported runtime in the current registry. Qualify an actual executable
+   route before adding a machine profile or examples for it.
+
 ---
 
 ## 1. Decisions (made — do not re-litigate in tasks)
