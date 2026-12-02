@@ -10,11 +10,12 @@ const fixtures = [
     ['sqlite-dos', 'sqlite', 'cwsdpmi'],
     ['dojs-dos', 'dojs', 'djgpp205'],
     ['tpasm-dos', 'tpasm', 'djgpp205'],
-    ['grafx2-dos', 'grafx2', 'cwsdpmi']
+    ['grafx2-dos', 'grafx2', 'cwsdpmi'],
+    ['imgedit-dos', 'imgedit', 'cutemouse']
 ];
 
 for (const [profile, program, runtime] of [
-    ...fixtures, ['wde-dos', 'wde'], ['ldebug-dos', 'ldebug'], ['gifsicle-dos', 'gifsicle', 'cwsdpmi']
+    ...fixtures, ['sopwith-dos', 'sopwith'], ['wde-dos', 'wde'], ['ldebug-dos', 'ldebug'], ['gifsicle-dos', 'gifsicle', 'cwsdpmi']
 ]) {
     test(`${profile} resolves missing files by approved ID and respects local overrides`, async () => {
         assert.equal(canDownloadGuest(profile), true);
@@ -114,4 +115,36 @@ test('hosted guest boot picks the correct XT or AT image and verifies the pinned
     assert.deepEqual(fetch.mock.calls.map(call => call.arguments[0]), [
         guestWebMedia.freedos720.url, guestWebMedia.freedos14.url
     ]);
+});
+
+test('Sopwith fetches its pinned original DOS ZIP and accepts local overrides', async t => {
+    assert.equal(canDownloadGuestOnWeb('sopwith-dos'), true);
+    assert.deepEqual(guestWebMedia.sopwith, artifacts.sopwith);
+    const artifact = new URL(artifacts.sopwith.url);
+    assert.equal(artifact.host, 'raw.githubusercontent.com');
+    assert.match(artifact.pathname, /^\/fragglet\/sdl-sopwith\/[0-9a-f]{40}\/original-files\/swauth\.zip$/);
+    const local = new Blob(['local override']);
+    const fetch = t.mock.method(globalThis, 'fetch', async url => {
+        assert.equal(url, artifact.href);
+        return new Response(new Uint8Array(artifacts.sopwith.size));
+    });
+    await assert.rejects(resolveGuestDownloads('sopwith-dos', [local], {web: true}), /sha256 mismatch/);
+    const allLocal = [local, local];
+    assert.deepEqual(await resolveGuestDownloads('sopwith-dos', allLocal, {web: true}), allLocal);
+    assert.equal(fetch.mock.callCount(), 1);
+});
+
+test('ImgEdit can resolve a hosted launch on both platforms and rejects a damaged editor ZIP', async t => {
+    assert.equal(canDownloadGuestOnWeb('imgedit-dos'), true);
+    assert.deepEqual(guestWebMedia.imgedit, artifacts.imgedit);
+    assert.match(new URL(artifacts.imgedit.url).pathname, /[0-9a-f]{40}\/projects\/imgedit-dos\/imgedit\.zip$/);
+    const local = new Blob(['local override']);
+    const fetch = t.mock.method(globalThis, 'fetch', async url => {
+        assert.equal(url, artifacts.imgedit.url);
+        return new Response(new Uint8Array(artifacts.imgedit.size));
+    });
+    await assert.rejects(resolveGuestDownloads('imgedit-dos', [local, null, local], {web: true}), /sha256 mismatch/);
+    const files = [local, local, local];
+    assert.deepEqual(await resolveGuestDownloads('imgedit-dos', files, {web: true}), files);
+    assert.equal(fetch.mock.callCount(), 1);
 });

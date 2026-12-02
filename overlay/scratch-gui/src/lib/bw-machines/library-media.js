@@ -14,7 +14,7 @@ import {createRelayRoomMachine, frotzDosZip, relayRoomProject, relayRoomRevision
 import {gwBasicProfile} from '../bw-matrix/code-languages.js';
 import {gwBasicCode} from './gwbasic-dos.js';
 import {mikeosBasicCode} from './mikeos-basic.js';
-import {elksDesmetCode} from './elks-desmet-c.js';
+import {elksDesmetCode, verifySavedElksDesmet} from './elks-desmet-c.js';
 import {createTinyasmMachine, readTinyasmCode, tinyasmDownloadUrl, tinyasmLicenseUrl} from './tinyasm-dos.js';
 import {ambProjectUrl, ambReaderUrl, createAmbMachine} from './amb-dos.js';
 import {createUhexMachine, uhexDownloadUrl, uhexProjectUrl} from './uhex-dos.js';
@@ -29,7 +29,7 @@ import {kim1T} from './kim1-l10n.js';
 import downloadBlob from '../download-blob.js';
 import {aceKimMedia} from './ace-kim-library.js';
 import {makeT} from '../bw-i18n.js';
-import {activateConfig, defaultImageFetcher} from './activate.js';
+import {activateConfig, defaultImageFetcher, sha256Hex} from './activate.js';
 import {fromMediaManifest} from './importers.js';
 import {validateMachineConfig} from './machine-config.js';
 import {readLibraryFloppy} from './local-floppy.js';
@@ -37,7 +37,7 @@ import {PICOBB_FLASH} from './pico-basic-flash.js';
 
 const mediaInfo = makeT({
     en: {cpmWorkbench: 'At A> in Controller, try DIR, TYPE GUIDE.TXT, HELLO or SIEVE. A fresh launch restores drive A.',
-        edrDos: 'Use the Controller screen to enter VER, DIR or TYPE at the A drive prompt.',
+        edrDos: 'Try VER, DIR or TYPE in Controller. Use Save image to keep your work. To reopen it, select the saved floppy under this info button and click Run.',
         mikeosBasic: 'Edit the sample in BAS, run it, and answer its prompt in Controller.',
         mikeos: 'In Controller, choose Cancel for the command line and try DIR or LINES. Press Esc to leave the graphics demo.',
         pdos86: 'Click the Controller screen for keyboard input. Wait for the PCOMM prompt, then try DIR or TYPE README.TXT. Boot can take about three minutes. Use the 80386 entry for file writes.',
@@ -54,11 +54,11 @@ const mediaInfo = makeT({
         taliRecoveryWorksheet: 'Recovery worksheet',
         ackPascal: 'Prints the primes first. The DOS service then reports a file-close error.',
         dosForth: 'In Controller, enter : SQUARE DUP * ; and then 7 SQUARE . on separate lines.',
-        elksDesmet: 'Prepare the work floppy with the Media Lab instructions and select it here. Run opens the sample in C. Edits compile on ELKS and results appear in Controller.',
+        elksDesmet: 'Select a prepared work floppy or one exported with Save image in Controller. Run opens its C source in Code and compiles it on ELKS.',
         smallC: 'Build C with the guest compiler, assembler and linker. Edit the sample in C and run it again. Output appears in Controller.',
         ubasic: 'Open the sample in BAS. Edit the program and run it again to see the new output in Controller.'},
     de: {cpmWorkbench: 'Gib bei A> im Controller DIR, TYPE GUIDE.TXT, HELLO oder SIEVE ein. Ein Neustart stellt Laufwerk A wieder her.',
-        edrDos: 'Am Prompt von Laufwerk A im Controller VER, DIR oder TYPE eingeben.',
+        edrDos: 'Probiere im Controller VER, DIR oder TYPE. Speichere deine Arbeit mit „Abbild speichern“. Wähle zum Öffnen die gespeicherte Diskette hier aus und klicke auf „Starten“.',
         mikeosBasic: 'Bearbeite das Beispiel im BAS-Tab und beantworte nach dem Start die Eingabe im Controller.',
         mikeos: 'Wähle im Controller Cancel für die Kommandozeile und probiere DIR oder LINES. Esc beendet die Grafikdemo.',
         pdos86: 'Klicke für die Tastatureingabe auf den Controller-Bildschirm. Warte auf die PCOMM-Eingabeaufforderung und probiere DIR oder TYPE README.TXT. Der Start kann etwa drei Minuten dauern. Zum Schreiben von Dateien verwende den 80386-Eintrag.',
@@ -75,7 +75,7 @@ const mediaInfo = makeT({
         taliRecoveryWorksheet: 'Übung zur Fehlerbehebung',
         ackPascal: 'Gibt zuerst die Primzahlen aus. Danach meldet der DOS-Dienst einen Fehler beim Schließen der Datei.',
         dosForth: 'Gib im Controller : SQUARE DUP * ; und danach 7 SQUARE . in zwei Zeilen ein.',
-        elksDesmet: 'Erstelle die Arbeitsdiskette nach der Anleitung im Media Lab und wähle sie hier aus. Starten öffnet das Beispiel im C-Tab. ELKS kompiliert Änderungen und zeigt das Ergebnis im Controller.',
+        elksDesmet: 'Wähle eine vorbereitete Arbeitsdiskette oder ein im Controller gespeichertes Abbild. Starten öffnet den C-Quelltext in Code und kompiliert ihn unter ELKS.',
         smallC: 'Kompiliere, assembliere und linke C im DOS-Gast. Bearbeite das Beispiel im C-Tab. Die Ausgabe erscheint im Controller.',
         ubasic: 'Öffne das Beispiel in BAS. Bearbeite das Programm und starte es erneut, um die neue Ausgabe im Controller zu sehen.'}
 });
@@ -137,13 +137,20 @@ const msdos40XtFloppy = msdos40Floppy('msdos40.img', 40, 9,
     '0321a6ee20cba5e9b1f590a855167c4f972d90a94ede6669c644fdd21a85572a');
 
 const edrDos = {
-    project: 'edr-dos', revision: 'fd2dc10a49d357673c615bc491a5b9ba212d9a7c',
+    project: 'edr-dos', revision: 'ff6e96ef06db1d0f0c6283a8cf78ecbc1ac2b652',
     license: 'DRDOS redistribution grant and GPL-2.0-or-later components', licenseFile: 'README.md',
     infoKey: 'edrDos',
     localFloppy: {
         name: 'Publisher ZIP or edrdos.img', url: 'https://github.com/SvarDOS/edrdos/releases/tag/v20260309',
+        file: 'edrdos_20260309_image.zip', hostedArchive: true,
         nativeArtifact: 'edrdos20260309', cylinders: 80, sectors: 18,
         sha256: '24112f637f9a588795d194e2c3b9aa66116781e6a9601d9ff2c0dc7a715631ce',
+        async verifySaved (bytes) {
+            const bootSectorHash = 'c6d0320adaad9dded557d9d534a4d0a4d9759bdf50f2618cacd646259b7eefa0';
+            if (await sha256Hex(bytes.subarray(0, 512)) !== bootSectorHash) {
+                throw new Error('Choose a saved EDR-DOS 20260309 floppy. The boot sector differs.');
+            }
+        },
         archive: {size: 112706, sha256: '9476b59dc44c2418257f085211eb2b714b9dd74dc100dad6473952dd69d338fd',
             member: 'edrdos.img'}
     }
@@ -191,10 +198,11 @@ export const libraryMedia = [
         license: 'GPL-2.0 ELKS · GPL-2.0-or-later DeSmet tools', licenseFile: 'README.md',
         revision: elksDesmetRevision, codeFromFloppy: elksDesmetCode,
         localFloppy: {
-            name: 'Prepared DeSmet work floppy',
+            name: 'Prepared or saved DeSmet work floppy',
             url: `https://github.com/CrispStrobe/brickwright-media-lab/blob/${elksDesmetRevision}/projects/elks-desmet-c/README.md`,
             cylinders: 80, sectors: 18,
-            sha256: 'a63c4bdf81cc5d300cbf4ebb17a3a41fa4d718e013d4fcbd3977ce22555e1264'
+            sha256: 'a63c4bdf81cc5d300cbf4ebb17a3a41fa4d718e013d4fcbd3977ce22555e1264',
+            verifySaved: verifySavedElksDesmet
         }},
     {id: 'small-c', title: 'Small-C 2.5 (DOS)', machine: 'i8086', license: 'LicenseRef-Public-Domain',
         licenseFile: 'PUBLIC-DOMAIN.txt', infoKey: 'smallC', revision: '925c5b12902867b3cd6c87b2450a7183c9db8848',
@@ -490,9 +498,9 @@ export async function loadLibraryFloppy (item, localFile, signal, nativeDownload
         return readLibraryFloppy(archive, item, signal);
     }
     if (localFile || !item.localFloppy.file) return readLibraryFloppy(localFile, item, signal);
-    const {file, sha256, hostedSha256 = sha256} = item.localFloppy;
+    const {file, sha256, hostedSha256 = sha256, hostedArchive, archive} = item.localFloppy;
     const url = new URL(file, mediaDirectory(item)).href;
-    const {bytes} = await defaultImageFetcher({url, sha256: hostedSha256}, {signal});
+    const {bytes} = await defaultImageFetcher({url, sha256: hostedArchive ? archive.sha256 : hostedSha256}, {signal});
     signal?.throwIfAborted();
     return readLibraryFloppy(new Blob([bytes]), item, signal);
 }

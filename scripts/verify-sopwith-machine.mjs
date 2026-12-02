@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 
 const [url, boot, archive] = process.argv.slice(2);
-assert.ok(url && boot && archive, 'Pass the Brickwright URL, FreeDOS Floppy Edition ZIP or 120m/x86BOOT.img, and swauth.zip.');
+const hosted = !boot && !archive;
+assert.ok(url && (hosted || (boot && archive)), 'Pass the Brickwright URL for direct launch, or the URL followed by the FreeDOS and Sopwith archives.');
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 const page = await browser.newPage({viewport: {width: 1480, height: 1000}, locale: 'en-US', serviceWorkers: 'block'});
 page.setDefaultTimeout(60000);
@@ -52,15 +53,24 @@ try {
     await manager.getByRole('combobox', {name: 'Machine type'}).selectOption('i8086');
     const row = manager.locator('[data-machine-media="sopwith-dos"]');
     const run = row.getByRole('button', {name: 'Run', exact: true});
-    assert.ok(await run.isDisabled());
-    await row.getByTestId('bw-mm-freedos-guest-media').setInputFiles(boot);
-    assert.ok(await run.isDisabled());
-    const game = row.getByTestId('bw-mm-freedos-guest-package');
-    await game.setInputFiles({name: 'wrong.zip', mimeType: 'application/zip', buffer: Buffer.alloc(41262)});
-    await run.click();
-    await manager.getByText(/The Sopwith ZIP checksum differs/).waitFor();
-    await game.setInputFiles(archive);
-    await run.click();
+    if (hosted) {
+        assert.ok(await run.isEnabled());
+        const [floppy, original] = await Promise.all([
+            page.waitForResponse(/\/freedos-1200[.]img$/),
+            page.waitForResponse(/\/original-files\/swauth[.]zip$/),
+            run.click()
+        ]);
+        assert.ok(floppy.ok() && original.ok());
+    } else {
+        const game = row.getByTestId('bw-mm-freedos-guest-package');
+        if (!await game.isVisible()) await row.getByTestId('bw-mm-item-info').click();
+        await row.getByTestId('bw-mm-freedos-guest-media').setInputFiles(boot);
+        await game.setInputFiles({name: 'wrong.zip', mimeType: 'application/zip', buffer: Buffer.alloc(41262)});
+        await run.click();
+        await manager.getByText(/The Sopwith ZIP checksum differs/).waitFor();
+        await game.setInputFiles(archive);
+        await run.click();
+    }
     await manager.waitFor({state: 'hidden'});
     await canvas.waitFor();
     await page.waitForFunction(playerVisible, false, {polling: 200, timeout: 60000});
@@ -87,7 +97,7 @@ try {
         return display?.width === 320 && display.height === 200;
     });
     assert.deepEqual(errors, []);
-    assert.deepEqual(archiveRequests, []);
+    assert.equal(archiveRequests.length, hosted ? 1 : 0);
     console.log('CGA novice flight booted. X made the terrain scroll, comma lifted the plane, and full screen toggled.');
 } catch (error) {
     console.error(errors, await manager.allTextContents());
