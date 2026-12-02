@@ -71,6 +71,10 @@ const KNOWN_UNWIRED = {
     'verify-code-ack-execution.mjs': "manual/local: ACK firmware, console and DOS guest routes. "
         + "Requires a served editor, Chromium and pinned FreeDOS and CWSDPMI media. The PDP-11 disk setup is covered by its dedicated probe. "
         + "Run `node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-code-ack-execution.mjs <url> <media-dir>`.",
+    'verify-logo-cga.mjs': 'manual/local: runs the published Berkeley Logo program on the XT BIOS and checks the edited CGA drawing. '
+        + 'Requires BW_BOARD_DIR and the pinned FreeDOS download.',
+    'verify-sqlite-live.mjs': 'manual/local: boots the pinned SQLite DOS media and checks the live guest update, query and worksheet export. '
+        + 'Requires the four published Media Lab downloads and the installed bw-board package.',
     'verify-cowgol-nano-example.mjs': "manual/local: Cowgol examples, AVR execution and cancellation on Arduino Nano. "
         + "Requires a served editor configured with an AVR Cowgol service because the script checks the Nano POST binding. "
         + "Run `node scripts/verify-cowgol-nano-example.mjs <served-editor-url>`.",
