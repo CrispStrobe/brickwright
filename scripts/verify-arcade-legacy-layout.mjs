@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {resolve, join} from 'node:path';
 import {chromium} from 'playwright';
-import {openCodeActions} from './lib-code-actions.mjs';
+import {openCodeActions, waitForArcadeImport} from './lib-code-actions.mjs';
 import {makeCodeProjectFile, readMakeCodeProjectText} from '../overlay/scratch-gui/src/lib/bw-makecode/project-file.js';
 const url = process.env.PROOF_URL;
 if (!url) throw new Error('Set PROOF_URL to the fresh source build.');
@@ -31,7 +31,7 @@ const importFile = async file => {
     await page.locator('[role="tab"]', {hasText: 'Code'}).first().click();
     await openCodeActions(page);
     await page.getByTestId('bw-open-file').locator('input[type=file]').setInputFiles(file);
-    await page.getByText(/Imported the Arcade game/).first().waitFor({timeout: 60000});
+    await waitForArcadeImport(page, /Imported the Arcade game/, {timeout: 60000});
     await page.getByRole('button', {name: /To blocks|Zu Blöcken/i}).first().click();
     await page.waitForFunction(() => window.__brickwrightStore?.getState().scratchGui.vm.runtime.targets.some(target =>
         target.isOriginal && Object.values(target.blocks._blocks).some(block => block.opcode === 'arcade_setLegacyTilemap')), null, {timeout: 60000});

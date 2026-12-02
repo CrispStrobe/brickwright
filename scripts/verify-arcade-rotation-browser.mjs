@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import {openCodeActions as openCodeMenu, closeCodeActions as closeCodeMenu} from './lib-code-actions.mjs';
+import {openCodeActions as openCodeMenu, closeCodeActions as closeCodeMenu, waitForArcadeImport, waitForBlocksLoaded} from './lib-code-actions.mjs';
 import {pixelControl} from './lib-pixel-controls.mjs';
 // Real Code -> Blocks -> controller -> restart -> export/file reimport journey.
 // VM access below observes state/renderer only; it does not install or steer code.
@@ -112,7 +112,7 @@ try {
                 block.opcode === 'arcade_setSpriteProperty' &&
                 ['rotation', 'rotationDegrees'].includes(block.fields?.PROPERTY?.value))),
         null, {timeout: 30000});
-        await page.getByText('Blocks loaded.', {exact: true}).waitFor({state: 'visible', timeout: 30000});
+        await waitForBlocksLoaded(page, {timeout: 30000});
         await page.waitForFunction(() => {
             const vm = window.__brickwrightStore.getState().scratchGui.vm;
             return vm.extensionManager.isExtensionLoaded('arcade') &&
@@ -262,8 +262,7 @@ try {
     await openCodeMenu(page);
     await page.getByTestId('bw-open-file').locator('input[type=file]').setInputFiles({
         name: 'arcade-rotation-export.mkcd', mimeType: 'application/octet-stream', buffer: bytes});
-    await page.getByText(/Imported the Arcade game.*arcade-rotation-export\.mkcd/).first()
-        .waitFor({state: 'visible', timeout: 30000});
+    await waitForArcadeImport(page, /Imported the Arcade game.*arcade-rotation-export\.mkcd/, {timeout: 30000});
     const reimportedCode = await editor.evaluate(element => element.cmTile.root.view.state.doc.toString());
     assert.match(reimportedCode, /rotationDegrees/);
     assert.doesNotMatch(reimportedCode, /# unsupported/i);
@@ -291,7 +290,7 @@ let discardedReady=true`;
     {target: 'arcade', name: 'Discarded projectiles'});
     await page.getByTestId('bw-open-file').locator('input[type=file]').setInputFiles({
         name: 'discarded-projectiles.mkcd', mimeType: 'application/json', buffer: Buffer.from(project)});
-    await page.getByText(/Imported the Arcade game.*discarded-projectiles/).first().waitFor({state: 'visible'});
+    await waitForArcadeImport(page, /Imported the Arcade game.*discarded-projectiles/);
     assert.doesNotMatch(await editor.evaluate(element => element.cmTile.root.view.state.doc.toString()), /# unsupported/i);
     const oldStage = await page.evaluate(() => window.__brickwrightStore.getState().scratchGui.vm.runtime.getTargetForStage().id);
     await page.getByRole('button', {name: '⇦ To blocks', exact: true}).click();
@@ -299,7 +298,7 @@ let discardedReady=true`;
         const stage = window.__brickwrightStore.getState().scratchGui.vm.runtime.getTargetForStage();
         return stage && stage.id !== id;
     }, oldStage);
-    await page.getByText('Blocks loaded.', {exact: true}).waitFor({state: 'visible'});
+    await waitForBlocksLoaded(page);
     await page.getByRole('tab', {name: 'Blocks', exact: true}).click();
     await flag.click();
     const count = n => page.waitForFunction(expected => window.__brickwrightStore.getState().scratchGui.vm.runtime.targets
@@ -345,13 +344,13 @@ let discardedReady=true`;
     {target: 'arcade', name: 'Destroy kind'});
     await page.getByTestId('bw-open-file').locator('input[type=file]').setInputFiles({
         name: 'destroy-kind.mkcd', mimeType: 'application/json', buffer: Buffer.from(destructionProject)});
-    await page.getByText(/Imported the Arcade game.*destroy-kind/).first().waitFor({state: 'visible'});
+    await waitForArcadeImport(page, /Imported the Arcade game.*destroy-kind/);
     assert.doesNotMatch(await editor.evaluate(element => element.cmTile.root.view.state.doc.toString()), /# unsupported/i);
     const beforeDestructionStage = await page.evaluate(() => window.__brickwrightStore.getState().scratchGui.vm.runtime.getTargetForStage().id);
     await page.getByRole('button', {name: '⇦ To blocks', exact: true}).click();
     await page.waitForFunction(id => window.__brickwrightStore.getState().scratchGui.vm.runtime.getTargetForStage()?.id && window.__brickwrightStore.getState().scratchGui.vm.runtime.getTargetForStage().id !== id,
         beforeDestructionStage);
-    await page.getByText('Blocks loaded.', {exact: true}).waitFor({state: 'visible'});
+    await waitForBlocksLoaded(page);
     await page.getByRole('tab', {name: 'Blocks', exact: true}).click();
     // Select and edit the actual literal carrier through the visible sprite and
     // Pixel controls. VM access below only observes the selected target/assets.
@@ -436,7 +435,7 @@ let discardedReady=true`;
     const beforeAssignedImportStage = await page.evaluate(() => window.__brickwrightStore.getState().scratchGui.vm.runtime.getTargetForStage().id);
     await page.getByTestId('bw-open-file').locator('input[type=file]').setInputFiles({
         name: 'arcade-assigned-image-edit.mkcd', mimeType: 'application/octet-stream', buffer: assignedExportBytes});
-    await page.getByText(/Imported the Arcade game.*arcade-assigned-image-edit/).first().waitFor({state: 'visible'});
+    await waitForArcadeImport(page, /Imported the Arcade game.*arcade-assigned-image-edit/);
     const assignedReimportCode = await editor.evaluate(element => element.cmTile.root.view.state.doc.toString());
     assert.doesNotMatch(assignedReimportCode, /# unsupported/i);
     const assignedReimportBinding = /arcade copy image \(arcade frame image array "([^"]+)" index \(0\) template "([^"]+)" start 0 count 1\)/.exec(assignedReimportCode);
@@ -446,7 +445,7 @@ let discardedReady=true`;
         const stage = window.__brickwrightStore.getState().scratchGui.vm.runtime.getTargetForStage();
         return Boolean(stage && stage.id !== id);
     }, beforeAssignedImportStage);
-    await page.getByText('Blocks loaded.', {exact: true}).waitFor({state: 'visible'});
+    await waitForBlocksLoaded(page);
     await page.getByRole('tab', {name: 'Blocks', exact: true}).click();
     await flag.click();
     await waitAssignedPixels();
@@ -482,7 +481,7 @@ let discardedReady=true`;
             const stage = window.__brickwrightStore.getState().scratchGui.vm.runtime.getTargetForStage();
             return stage && stage.id !== id;
         }, priorStage);
-        await page.getByText('Blocks loaded.', {exact: true}).waitFor({state: 'visible'});
+        await waitForBlocksLoaded(page);
     };
     await applyArtworkCode();
     assert.deepEqual(await snapshotArt(), beforeRepeat, 'repeat conversion preserves exact imported costume bytes');
@@ -498,7 +497,7 @@ let discardedReady=true`;
     const multifileProject = makeCodeProjectFile(MULTIFILE_ARCADE_FILES, {target: 'arcade', name: 'Multi file'});
     await page.getByTestId('bw-open-file').locator('input[type=file]').setInputFiles({
         name: 'multifile.mkcd', mimeType: 'application/json', buffer: Buffer.from(multifileProject)});
-    await page.getByText(/Imported the Arcade game.*multifile/).first().waitFor({state: 'visible'});
+    await waitForArcadeImport(page, /Imported the Arcade game.*multifile/);
     assert.doesNotMatch(await editor.evaluate(element => element.cmTile.root.view.state.doc.toString()), /# unsupported/i);
     await applyArtworkCode();
     await page.getByRole('tab', {name: 'Blocks', exact: true}).click();
@@ -525,7 +524,7 @@ let discardedReady=true`;
     {target: 'arcade', name: 'Typed helper'});
     await page.getByTestId('bw-open-file').locator('input[type=file]').setInputFiles({
         name: 'typed-helper.mkcd', mimeType: 'application/json', buffer: Buffer.from(typedProject)});
-    await page.getByText(/Imported the Arcade game.*typed-helper/).first().waitFor({state: 'visible'});
+    await waitForArcadeImport(page, /Imported the Arcade game.*typed-helper/);
     assert.doesNotMatch(await editor.evaluate(element => element.cmTile.root.view.state.doc.toString()), /# unsupported/i);
     await applyArtworkCode();
     await page.getByRole('tab', {name: 'Blocks', exact: true}).click();
@@ -543,7 +542,7 @@ let discardedReady=true`;
     {target: 'arcade', name: 'Callback helpers'});
     await page.getByTestId('bw-open-file').locator('input[type=file]').setInputFiles({
         name: 'callback-helpers.mkcd', mimeType: 'application/json', buffer: Buffer.from(callbackProject)});
-    await page.getByText(/Imported the Arcade game.*callback-helpers/).first().waitFor({state: 'visible'});
+    await waitForArcadeImport(page, /Imported the Arcade game.*callback-helpers/);
     assert.doesNotMatch(await editor.evaluate(element => element.cmTile.root.view.state.doc.toString()), /# unsupported/i);
     await applyArtworkCode();
     await page.getByRole('tab', {name: 'Blocks', exact: true}).click();
@@ -563,7 +562,7 @@ let discardedReady=true`;
     {target: 'arcade', name: 'Namespace augmentation'});
     await page.getByTestId('bw-open-file').locator('input[type=file]').setInputFiles({
         name: 'namespace-augmentation.mkcd', mimeType: 'application/json', buffer: Buffer.from(namespaceProject)});
-    await page.getByText(/Imported the Arcade game.*namespace-augmentation/).first().waitFor({state: 'visible'});
+    await waitForArcadeImport(page, /Imported the Arcade game.*namespace-augmentation/);
     assert.doesNotMatch(await editor.evaluate(element => element.cmTile.root.view.state.doc.toString()), /# unsupported/i);
     await applyArtworkCode();
     await page.getByRole('tab', {name: 'Blocks', exact: true}).click();
@@ -583,7 +582,7 @@ let discardedReady=true`;
     {target: 'arcade', name: 'Array random'});
     await page.getByTestId('bw-open-file').locator('input[type=file]').setInputFiles({
         name: 'array-random.mkcd', mimeType: 'application/json', buffer: Buffer.from(randomProject)});
-    await page.getByText(/Imported the Arcade game.*array-random/).first().waitFor({state: 'visible'});
+    await waitForArcadeImport(page, /Imported the Arcade game.*array-random/);
     assert.doesNotMatch(await editor.evaluate(element => element.cmTile.root.view.state.doc.toString()), /# unsupported/i);
     await applyArtworkCode();
     await page.getByRole('tab', {name: 'Blocks', exact: true}).click();
@@ -603,7 +602,7 @@ let discardedReady=true`;
     {target: 'arcade', name: 'Multiplayer players'});
     await page.getByTestId('bw-open-file').locator('input[type=file]').setInputFiles({
         name: 'multiplayer-players.mkcd', mimeType: 'application/json', buffer: Buffer.from(multiplayerProject)});
-    await page.getByText(/Imported the Arcade game.*multiplayer-players/).first().waitFor({state: 'visible'});
+    await waitForArcadeImport(page, /Imported the Arcade game.*multiplayer-players/);
     assert.doesNotMatch(await editor.evaluate(element => element.cmTile.root.view.state.doc.toString()), /# unsupported/i);
     await applyArtworkCode();
     await page.getByRole('tab', {name: 'Blocks', exact: true}).click();
@@ -628,7 +627,7 @@ let discardedReady=true`;
     {target: 'arcade', name: 'Multiplayer movement'});
     await page.getByTestId('bw-open-file').locator('input[type=file]').setInputFiles({
         name: 'multiplayer-movement.mkcd', mimeType: 'application/json', buffer: Buffer.from(movementProject)});
-    await page.getByText(/Imported the Arcade game.*multiplayer-movement/).first().waitFor({state: 'visible'});
+    await waitForArcadeImport(page, /Imported the Arcade game.*multiplayer-movement/);
     assert.doesNotMatch(await editor.evaluate(element => element.cmTile.root.view.state.doc.toString()), /# unsupported/i);
     await applyArtworkCode();
     await page.getByRole('tab', {name: 'Blocks', exact: true}).click();
@@ -667,7 +666,7 @@ let discardedReady=true`;
     {target:'arcade',name:'Direct controllers'});
     await page.getByTestId('bw-open-file').locator('input[type=file]').setInputFiles({
         name:'direct-controllers.mkcd',mimeType:'application/json',buffer:Buffer.from(directProject)});
-    await page.getByText(/Imported the Arcade game.*direct-controllers/).first().waitFor({state:'visible'});
+    await waitForArcadeImport(page, /Imported the Arcade game.*direct-controllers/);
     assert.doesNotMatch(await editor.evaluate(element=>element.cmTile.root.view.state.doc.toString()),/# unsupported/i);
     await applyArtworkCode();
     await page.getByRole('tab',{name:'Blocks',exact:true}).click();await flag.click();
@@ -698,7 +697,7 @@ let discardedReady=true`;
     {target:'arcade',name:'Number truncation'});
     await page.getByTestId('bw-open-file').locator('input[type=file]').setInputFiles({
         name:'number-truncation.mkcd',mimeType:'application/json',buffer:Buffer.from(truncationProject)});
-    await page.getByText(/Imported the Arcade game.*number-truncation/).first().waitFor({state:'visible'});
+    await waitForArcadeImport(page, /Imported the Arcade game.*number-truncation/);
     assert.doesNotMatch(await editor.evaluate(element=>element.cmTile.root.view.state.doc.toString()),/# unsupported/i);
     await applyArtworkCode();await page.getByRole('tab',{name:'Blocks',exact:true}).click();await flag.click();
     await waitMultifile({calls:1,sample:-3});
@@ -714,7 +713,7 @@ let discardedReady=true`;
     {target:'arcade',name:'Literal array values'});
     await page.getByTestId('bw-open-file').locator('input[type=file]').setInputFiles({
         name:'literal-array-values.mkcd',mimeType:'application/json',buffer:Buffer.from(arrayProject)});
-    await page.getByText(/Imported the Arcade game.*literal-array-values/).first().waitFor({state:'visible'});
+    await waitForArcadeImport(page, /Imported the Arcade game.*literal-array-values/);
     assert.doesNotMatch(await editor.evaluate(element=>element.cmTile.root.view.state.doc.toString()),/# unsupported/i);
     await applyArtworkCode();await page.getByRole('tab',{name:'Blocks',exact:true}).click();await flag.click();
     await waitMultifile({arraysReady:true,calls:0,order:0,result:''});
@@ -728,7 +727,7 @@ let discardedReady=true`;
     {target:'arcade',name:'Camera shake'});
     await page.getByTestId('bw-open-file').locator('input[type=file]').setInputFiles({
         name:'camera-shake.mkcd',mimeType:'application/json',buffer:Buffer.from(shakeProject)});
-    await page.getByText(/Imported the Arcade game.*camera-shake/).first().waitFor({state:'visible'});
+    await waitForArcadeImport(page, /Imported the Arcade game.*camera-shake/);
     assert.doesNotMatch(await editor.evaluate(element=>element.cmTile.root.view.state.doc.toString()),/# unsupported/i);
     await applyArtworkCode();await page.getByRole('tab',{name:'Blocks',exact:true}).click();await flag.click();
     await waitMultifile({shakeReady:true,shakes:0,cameraX:80,cameraY:60});
@@ -756,7 +755,7 @@ let discardedReady=true`;
     {target:'arcade',name:'Sprite following'});
     await page.getByTestId('bw-open-file').locator('input[type=file]').setInputFiles({
         name:'sprite-following.mkcd',mimeType:'application/json',buffer:Buffer.from(followProject)});
-    await page.getByText(/Imported the Arcade game.*sprite-following/).first().waitFor({state:'visible'});
+    await waitForArcadeImport(page, /Imported the Arcade game.*sprite-following/);
     assert.doesNotMatch(await editor.evaluate(element=>element.cmTile.root.view.state.doc.toString()),/# unsupported/i);
     await applyArtworkCode();await page.getByRole('tab',{name:'Blocks',exact:true}).click();await flag.click();
     await waitMultifile({followReady:true,stopped:false});
@@ -781,7 +780,7 @@ let discardedReady=true`;
     {target:'arcade',name:'Sprite layers'});
     await page.getByTestId('bw-open-file').locator('input[type=file]').setInputFiles({
         name:'sprite-layers.mkcd',mimeType:'application/json',buffer:Buffer.from(layerProject)});
-    await page.getByText(/Imported the Arcade game.*sprite-layers/).first().waitFor({state:'visible'});
+    await waitForArcadeImport(page, /Imported the Arcade game.*sprite-layers/);
     assert.doesNotMatch(await editor.evaluate(element=>element.cmTile.root.view.state.doc.toString()),/# unsupported/i);
     await applyArtworkCode();await page.getByRole('tab',{name:'Blocks',exact:true}).click();await flag.click();
     await waitMultifile({layerReady:true,layerPhase:0});
@@ -804,7 +803,7 @@ let discardedReady=true`;
     {target:'arcade',name:'Numeric sign'});
     await page.getByTestId('bw-open-file').locator('input[type=file]').setInputFiles({
         name:'numeric-sign.mkcd',mimeType:'application/json',buffer:Buffer.from(signProject)});
-    await page.getByText(/Imported the Arcade game.*numeric-sign/).first().waitFor({state:'visible'});
+    await waitForArcadeImport(page, /Imported the Arcade game.*numeric-sign/);
     assert.doesNotMatch(await editor.evaluate(element=>element.cmTile.root.view.state.doc.toString()),/# unsupported/i);
     await applyArtworkCode();await page.getByRole('tab',{name:'Blocks',exact:true}).click();await flag.click();
     await waitMultifile({signReady:true,calls:1,sample:-1});
@@ -818,7 +817,7 @@ let discardedReady=true`;
     {target:'arcade',name:'Image scrolling'});
     await page.getByTestId('bw-open-file').locator('input[type=file]').setInputFiles({
         name:'image-scroll.mkcd',mimeType:'application/json',buffer:Buffer.from(scrollProject)});
-    await page.getByText(/Imported the Arcade game.*image-scroll/).first().waitFor({state:'visible'});
+    await waitForArcadeImport(page, /Imported the Arcade game.*image-scroll/);
     assert.doesNotMatch(await editor.evaluate(element=>element.cmTile.root.view.state.doc.toString()),/# unsupported/i);
     await applyArtworkCode();await page.getByRole('tab',{name:'Blocks',exact:true}).click();await flag.click();
     await waitMultifile({scrollReady:true,scrollPhase:0,initialPixel:2});
@@ -848,7 +847,7 @@ let discardedReady=true`;
     {target:'arcade',name:'Image copying'});
     await page.getByTestId('bw-open-file').locator('input[type=file]').setInputFiles({
         name:'image-copyfrom.mkcd',mimeType:'application/json',buffer:Buffer.from(copyProject)});
-    await page.getByText(/Imported the Arcade game.*image-copyfrom/).first().waitFor({state:'visible'});
+    await waitForArcadeImport(page, /Imported the Arcade game.*image-copyfrom/);
     assert.doesNotMatch(await editor.evaluate(element=>element.cmTile.root.view.state.doc.toString()),/# unsupported/i);
     await applyArtworkCode();await page.getByRole('tab',{name:'Blocks',exact:true}).click();await flag.click();
     await waitMultifile({copyReady:true,copyPhase:0});await waitScrollPixels([2,2,2,2,2,2]);
@@ -880,7 +879,7 @@ let discardedReady=true`;
     {target: 'arcade', name: 'Multiplayer buttons'});
     await page.getByTestId('bw-open-file').locator('input[type=file]').setInputFiles({
         name: 'multiplayer-buttons.mkcd', mimeType: 'application/json', buffer: Buffer.from(buttonsProject)});
-    await page.getByText(/Imported the Arcade game.*multiplayer-buttons/).first().waitFor({state: 'visible'});
+    await waitForArcadeImport(page, /Imported the Arcade game.*multiplayer-buttons/);
     assert.doesNotMatch(await editor.evaluate(element => element.cmTile.root.view.state.doc.toString()), /# unsupported/i);
     await applyArtworkCode();
     await page.getByRole('tab', {name: 'Blocks', exact: true}).click();
@@ -906,7 +905,7 @@ let discardedReady=true`;
     {target: 'arcade', name: 'Multiplayer state'});
     await page.getByTestId('bw-open-file').locator('input[type=file]').setInputFiles({
         name: 'multiplayer-state.mkcd', mimeType: 'application/json', buffer: Buffer.from(stateProject)});
-    await page.getByText(/Imported the Arcade game.*multiplayer-state/).first().waitFor({state: 'visible'});
+    await waitForArcadeImport(page, /Imported the Arcade game.*multiplayer-state/);
     assert.doesNotMatch(await editor.evaluate(element => element.cmTile.root.view.state.doc.toString()), /# unsupported/i);
     await applyArtworkCode();await page.getByRole('tab', {name: 'Blocks', exact: true}).click();
     await flag.click();await waitMultifile({key: 2, otherKey: 3, custom: 7.75, observedScore: 12, sharedScore: 15,
@@ -925,7 +924,7 @@ let discardedReady=true`;
     {target:'arcade',name:'Legacy tilemap'});
     await page.getByTestId('bw-open-file').locator('input[type=file]').setInputFiles({
         name:'legacy-tilemap.mkcd',mimeType:'application/json',buffer:Buffer.from(legacyProject)});
-    await page.getByText(/Imported the Arcade game.*legacy-tilemap/).first().waitFor({state:'visible'});
+    await waitForArcadeImport(page, /Imported the Arcade game.*legacy-tilemap/);
     assert.doesNotMatch(await editor.evaluate(element=>element.cmTile.root.view.state.doc.toString()), /# unsupported/i);
     await applyArtworkCode();await page.getByRole('tab',{name:'Blocks',exact:true}).click();await flag.click();
     await waitMultifile({initialIndex:2,aliasIndex:1,replacementCenter:12,childUndefined:true,restoredWall:true,restoredIndex:2});
@@ -952,7 +951,7 @@ let discardedReady=true`;
     {target:'arcade',name:'Legacy Tile values'});
     await page.getByTestId('bw-open-file').locator('input[type=file]').setInputFiles({
         name:'legacy-tile-values.mkcd',mimeType:'application/json',buffer:Buffer.from(legacyValuesProject)});
-    await page.getByText(/Imported the Arcade game.*legacy-tile-values/).first().waitFor({state:'visible'});
+    await waitForArcadeImport(page, /Imported the Arcade game.*legacy-tile-values/);
     assert.doesNotMatch(await editor.evaluate(element=>element.cmTile.root.view.state.doc.toString()), /# unsupported/i);
     await applyArtworkCode();await page.getByRole('tab',{name:'Blocks',exact:true}).click();await flag.click();
     await waitMultifile({count:4,fourthX:20,fourthY:4,fresh:true,freshElement:true,childPixel:6,
@@ -969,7 +968,7 @@ let discardedReady=true`;
     {target:'arcade',name:'Legacy tile collisions'});
     await page.getByTestId('bw-open-file').locator('input[type=file]').setInputFiles({
         name:'legacy-tile-collisions.mkcd',mimeType:'application/json',buffer:Buffer.from(collisionProject)});
-    await page.getByText(/Imported the Arcade game.*legacy-tile-collisions/).first().waitFor({state:'visible'});
+    await waitForArcadeImport(page, /Imported the Arcade game.*legacy-tile-collisions/);
     assert.doesNotMatch(await editor.evaluate(element=>element.cmTile.root.view.state.doc.toString()),/# unsupported/i);
     await applyArtworkCode();await page.getByRole('tab',{name:'Blocks',exact:true}).click();await flag.click();
     await waitMultifile({count:12,hitDuring:2,hitAfterEdit:2,childHits:1,parentBeforeController:0,returned:true});
@@ -996,11 +995,11 @@ let paletteReady=true`;
     {target: 'arcade', name: 'Template palette'});
     await page.getByTestId('bw-open-file').locator('input[type=file]').setInputFiles({
         name: 'template-palette.mkcd', mimeType: 'application/json', buffer: Buffer.from(templatePaletteProject)});
-    await page.getByText(/Imported the Arcade game.*template-palette/).first().waitFor({state: 'visible'});
+    await waitForArcadeImport(page, /Imported the Arcade game.*template-palette/);
     const oldPaletteStage = await page.evaluate(() => window.__brickwrightStore.getState().scratchGui.vm.runtime.getTargetForStage().id);
     await page.getByRole('button', {name: '⇦ To blocks', exact: true}).click();
     await page.waitForFunction(id => window.__brickwrightStore.getState().scratchGui.vm.runtime.getTargetForStage()?.id && window.__brickwrightStore.getState().scratchGui.vm.runtime.getTargetForStage().id !== id, oldPaletteStage);
-    await page.getByText('Blocks loaded.', {exact: true}).waitFor({state: 'visible'});
+    await waitForBlocksLoaded(page);
     await page.getByRole('tab', {name: 'Blocks', exact: true}).click();
     await flag.click();
     await page.waitForFunction(() => window.__brickwrightStore.getState().scratchGui.vm.runtime.targets
@@ -1030,11 +1029,11 @@ let paletteReady=true`;
     const questionProject = makeCodeProjectFile({'main.ts':questionSource,'pxt.json':JSON.stringify({name:'Boolean question',dependencies:{device:'*'},files:['main.ts']})},
         {target:'arcade',name:'Boolean question'});
     await page.getByTestId('bw-open-file').locator('input[type=file]').setInputFiles({name:'boolean-question.mkcd',mimeType:'application/json',buffer:Buffer.from(questionProject)});
-    await page.getByText(/Imported the Arcade game.*boolean-question/).first().waitFor({state:'visible'});
+    await waitForArcadeImport(page, /Imported the Arcade game.*boolean-question/);
     const oldQuestionStage = await page.evaluate(() => window.__brickwrightStore.getState().scratchGui.vm.runtime.getTargetForStage().id);
     await page.getByRole('button',{name:'⇦ To blocks',exact:true}).click();
     await page.waitForFunction(id => window.__brickwrightStore.getState().scratchGui.vm.runtime.getTargetForStage()?.id && window.__brickwrightStore.getState().scratchGui.vm.runtime.getTargetForStage().id !== id, oldQuestionStage);
-    await page.getByText('Blocks loaded.',{exact:true}).waitFor({state:'visible'});
+    await waitForBlocksLoaded(page);
     await page.getByRole('tab',{name:'Blocks',exact:true}).click();
     for (const [choice,branch] of [['yes',1],['no',2]]) {
         await flag.click();const button = page.getByTestId(`bw-arcade-question-${choice}`);await button.waitFor({state:'visible'});
