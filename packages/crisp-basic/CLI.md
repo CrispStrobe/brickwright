@@ -61,6 +61,20 @@ before output is written. See [COMPILER.md](COMPILER.md) and
 [COMPILING-BOARDS.md](COMPILING-BOARDS.md) for the subset, numeric profiles and
 board toolchain requirements.
 
+## Debug compiled native programs
+
+`crispbasic debug program.bas` builds a temporary native C99 executable and
+opens a source debugger on Linux or macOS. Add repeatable `--break LINE`
+physical-line breakpoints, or use `--commands 'step; vars; continue' --json`
+for an automated transcript. `--input FILE` supplies the BASIC program's
+input; stdin remains the debugger command channel. `--allow-file-io` retains
+the compiler's explicit native filesystem opt-in.
+
+The [debugger guide](docs/debug-protocol.md#command-line-debugger) describes
+commands, exit status, resource limits and cleanup. Breakpoint selection uses
+physical source lines, scalar inspection preserves exact numeric strings, and
+this command does not select the interpreter or WASM runtime.
+
 ## Run and inspect
 
 From the repository root:

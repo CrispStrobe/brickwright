@@ -4,14 +4,15 @@ Status, 2026-12-02: compact C89/ACK compilation is implemented. The downstream
 dialect and source-preservation boundary in
 [Brickwright PR #2039](https://github.com/CrispStrobe/brickwright/pull/2039)
 is merged as `5d500ad1aea27f3d54d6d68293209c22aa50b28d`.
-The downstream `main` snapshot inspected for this reconciliation is
-`ca883d8387b59987feea87904fede9710afdca25`; its CrispBASIC supplier pin and
-compiler lock both select `7385f4664c41188f6f75a7dbfca40a691c21ccfc` following
-[Brickwright #2066](https://github.com/CrispStrobe/brickwright/pull/2066).
-The next qualified supplier is
-`8353c95b4faad6765332f9aaf2a93e8ca8860235`, integrated through upstream #49.
-Merged source, qualification of an exact snapshot, and deployed-editor
-availability remain separate results.
+The downstream supplier adoption is merged through
+[Brickwright #2073](https://github.com/CrispStrobe/brickwright/pull/2073) as
+`342c7cc16af5b6f6e512388e77e27cbcfaddebbc`. Its supplier pin and compiler lock
+both select `944b88cc20b0e32944dd66f010fce2d395cec4c1`, the upstream #53
+implementation merge qualified by all 26 required hosted jobs. The actual
+consumer merge has exactly the final candidate's tested tree,
+`1a04db1464d8c1f9577d832ee5892f78f705636d`, and preserves the editor and HTTP
+repairs from #2078 and #2058. Merged source, qualification of an exact snapshot,
+and deployed-editor availability remain separate results.
 
 The [Brickwright language plan](https://github.com/CrispStrobe/brickwright/blob/main/docs/ACK-LANGUAGE-PLAN.md)
 adds an explicit retro-language route using the existing
@@ -101,36 +102,92 @@ DOS COM wrapper have different startup contracts even if both use ACK C.
 
 ### Current adoption and browser qualification
 
-The inspected downstream `main` already incorporates the bounded supplier and
-compiler adoption from [#2051](https://github.com/CrispStrobe/brickwright/pull/2051)
-and [#2052](https://github.com/CrispStrobe/brickwright/pull/2052), the
+[Brickwright #2073](https://github.com/CrispStrobe/brickwright/pull/2073), following
+merged claim [#2072](https://github.com/CrispStrobe/brickwright/pull/2072), is
+merged as `342c7cc16af5b6f6e512388e77e27cbcfaddebbc`. The normal guarded merge
+retains current integration base `88094eada1c9e6d91f618781c2d73d5222e3d5b0` and
+frozen candidate `365409fbbf48f0a2f3c6fb1d2ed3bae992b7aea6` as its two parents.
+Candidate, tested PR merge `d6ec6385f98f3cba919414c8530fc7dec5472d52`, and actual
+main share tree `1a04db1464d8c1f9577d832ee5892f78f705636d`.
+
+The [actual supplier pin](https://github.com/CrispStrobe/brickwright/blob/342c7cc16af5b6f6e512388e77e27cbcfaddebbc/vendor-pins.json)
+and [compiler lock](https://github.com/CrispStrobe/brickwright/blob/342c7cc16af5b6f6e512388e77e27cbcfaddebbc/crispbasic-compiler.lock.json)
+agree on qualified supplier `944b88cc20b0e32944dd66f010fce2d395cec4c1`.
+Independent review verified all 853 exported supplier blobs and executable
+modes, all 11 compiler-lock entries, 40 staged interpreter assets and 11
+compiler assets. The fresh #53 WASM archive passed size/SHA-256/CRC, build-input
+and license checks before packaging. All other supplier pins and current
+ACK/Cowgol package bytes match the integration base.
+
+| Qualification | Verified result |
+| --- | --- |
+| Source checks | 254 passed, no skips |
+| Focused locked compiler/packager checks | 17 passed, no skips |
+| Full integration suite | 474 passed; six explicit optional PicoBB firmware skips; zero failures |
+| Actual focused Chromium checks | 16 passed, no skips |
+| Actual production browser scenarios | All 15 passed, no skips |
+| Code route probes | Editor routes, micro:bit BASIC and board-example profiles all passed |
+| Emitted production assets | 40 runtime assets, 11 compiler assets, 846 CAD SDK files and 22 robot projects verified |
+| Selected hosted repair qualification | All eight required jobs passed in [run 46824901797](https://github.com/CrispStrobe/brickwright/actions/runs/46824901797) |
+| Selected hosted corrected-adoption qualification | All eight required jobs passed in [run 46828910055](https://github.com/CrispStrobe/brickwright/actions/runs/46828910055) |
+
+The [immutable final local production receipt](https://github.com/CrispStrobe/brickwright/blob/396136aa5d06a3789ed080e985b4378e85d43d77/docs/qualification/crispbasic-corrected-production-20261202/qualification.json)
+binds the actual build, emitted assets and browser report to full public head
+`365409fbbf48f0a2f3c6fb1d2ed3bae992b7aea6`, with the expected-build guard active.
+The same production minification configuration used fewer local workers after
+an earlier resource-limit failure; application code, test assertions and
+budgets were unchanged. The earlier failed attempt remains historical evidence.
+The [independent hosted gate review and complete job logs](https://github.com/CrispStrobe/brickwright/blob/3711390942807a027d67285b8ae929606b5de10c/docs/qualification/crispbasic-corrected-production-20261202/hosted/README.md)
+verify both selected gates and all companion checks. Both hosted production
+jobs built the complete GUI, passed all 15 browser scenarios and completed all
+three route probes. All 34 successful selected PR job logs are retained with
+exact checkout identities. Unselected workflow tiers remain explicit; they do
+not substitute for an executed required job.
+
+The real locked-compiler/production-adapter/GCC regression requires exact
+`18\r\n`, exit zero and empty stderr for a matrix product stored in a singleton
+2D destination. Its previous-pin failure is preserved. The earlier actual
+compiled-execution regression combining continued `DIM`, whole structure-array
+parameters and multi-segment `INPUT` remains intact. These tests exercise the
+shipped compiler package, not only a separately checked-out supplier.
+
+The adoption preserves the bounded editor repair from merged claim
+[#2075](https://github.com/CrispStrobe/brickwright/pull/2075) and implementation
+[#2078](https://github.com/CrispStrobe/brickwright/pull/2078), including exact
+source head `b39135740134d03eade275c56fae0a8ccde31e80`. Editing an independent
+draft now honors explicit retargeting while preserving authored drafts and
+undo state. Editing or switching a retargeted draft retains its selected
+runtime, including explicit null choices and save/restore behavior. BASIC-to-C
+compilation retains its completion status; a genuine C-profile change still
+clears stale compilation feedback. Negative controls reproduce the original errors.
+
+The existing [#2058 HTTP repair](https://github.com/CrispStrobe/brickwright/pull/2058)
+at `44c4200a238668eef41a46b2a7324b620f7d7698` is also an ancestor. GitHub marked
+#2078 and #2058 merged through that preserved history when the combined #2073
+landed. The implementation and evidence branches remain intact. Qualifying and
+merging the complete candidate preserved the already-tested integration tree.
+
+Earlier adoption checkpoints `0b562b15` and `72cd325c` selected supplier
+`8353c95b`. They established 469 integration passes with seven explicit skips,
+254 source passes, 25 HTTP/harness checks and 16 focused browser passes, but
+their production checks exposed the completion-status and independent-draft
+retargeting defects. Those partial results are historical, not the final
+qualification above. The repair's separate combination with current ACK/Cowgol
+packages passed all 15 scenarios and three routes at synthetic merge
+`5634e4ea37ca593f866a62eb60caf4f23dc5d10b`; its
+[combined-main receipts](https://github.com/CrispStrobe/brickwright/tree/293279d90ba1d322ddb0abb584fe48f062b1bf60/docs/qualification/code-draft-retarget-main-20261202)
+retain that exact package identity.
+
+The previous adoption baseline at `88094eada` already incorporated
+[#2051](https://github.com/CrispStrobe/brickwright/pull/2051),
+[#2052](https://github.com/CrispStrobe/brickwright/pull/2052), the
 [SDL Controller profile in #2054](https://github.com/CrispStrobe/brickwright/pull/2054),
 the [rendering/unmount harness repair in #2045](https://github.com/CrispStrobe/brickwright/pull/2045),
 and the matrix-product adoption and aliasing regressions in
-[#2066](https://github.com/CrispStrobe/brickwright/pull/2066).
-Its [supplier pin](https://github.com/CrispStrobe/brickwright/blob/ca883d8387b59987feea87904fede9710afdca25/vendor-pins.json)
-and [compiler lock](https://github.com/CrispStrobe/brickwright/blob/ca883d8387b59987feea87904fede9710afdca25/crispbasic-compiler.lock.json)
-agree on `7385f4664c41188f6f75a7dbfca40a691c21ccfc`. This adoption is already
-on main; the older stacked [#2042](https://github.com/CrispStrobe/brickwright/pull/2042)
-is not a prerequisite for it.
-
-The next adoption is [Brickwright #2073](https://github.com/CrispStrobe/brickwright/pull/2073),
-following merged claim [#2072](https://github.com/CrispStrobe/brickwright/pull/2072).
-Its candidate `0b562b15a7a13a5fefdb67a4b00907fc829fb42c` selects qualified
-supplier `8353c95b` in both pins. Independent review verified all 853 exported
-supplier files and modes, all 11 compiler-lock entries, and the staged 40
-runtime/11 compiler assets. The new actual compiled-execution regression
-combines continued `DIM`, whole structure-array parameters and multi-segment
-`INPUT` through the production compiler adapter. Editor/circuit/CAD/browser
-qualification and integration remain that candidate's own gates; this is not
-a merged consumer or deployment claim. Continuation `72cd325ceb69e3fa6549626d8aab219fd4e0a61b`
-preserves the existing #2058 repair after reproducing the missing validator
-HTTP routes. The adoption checkpoint passed 469 integration checks with seven
-explicit skips. The repaired continuation passed 254 source checks,
-25 HTTP/harness checks and 16 actual Chromium checks locally.
-Production and hosted qualification remain pending. A newly discovered upstream
-matrix dot-product destination error must be corrected and qualified before
-the final consumer supplier pin advances.
+[#2066](https://github.com/CrispStrobe/brickwright/pull/2066), which pinned
+`7385f4664c41188f6f75a7dbfca40a691c21ccfc`. The new combined adoption preserves
+that work. The older stacked [#2042](https://github.com/CrispStrobe/brickwright/pull/2042)
+was not a prerequisite for the already-merged baseline.
 
 Reconciliation of #2042 against that main found that the editor-harness helper
 and runtime-packaging script are already byte-identical. Its remaining test
@@ -140,15 +197,15 @@ Its exact restaging receipts remain useful historical evidence. Preserve that
 branch and the broader draft [#1974](https://github.com/CrispStrobe/brickwright/pull/1974)
 separately instead of treating their complete stacks as missing main adoption.
 
-A different, current-main failure is repaired in draft
-[Brickwright #2058](https://github.com/CrispStrobe/brickwright/pull/2058), saved at
-`44c4200a238668eef41a46b2a7324b620f7d7698`. The production ACK route module
-now imports the EM and EMVM validators from relative static-module URLs. The
+The [#2058 repair](https://github.com/CrispStrobe/brickwright/pull/2058), now
+preserved in the combined adoption, originally addressed a separate harness
+failure at `44c4200a238668eef41a46b2a7324b620f7d7698`. The production ACK route
+module imports the EM and EMVM validators from relative static-module URLs. The
 focused CrispBASIC browser server returned HTTP 404 for both resolved URLs,
 although its 23 Node browser-shell checks passed through filesystem imports.
 The repair serves the two exact, unchanged validator modules and shares the
-HTTP handler with the regression tests. Production editor/runtime behavior
-and both supplier pins are unchanged.
+HTTP handler with the regression tests. That isolated repair changed neither
+production editor/runtime behavior nor either supplier pin.
 
 The corrected gate passed **25 browser-shell and actual HTTP checks**, without
 skips: exact module bytes and MIME, GET/HEAD, package URL prefixes, method and
@@ -161,11 +218,10 @@ records all 20 source fingerprints and the exact implementation identity.
 
 That Firefox probe uses a minimal page. It does not mount React or the full
 production GUI, exercise SDL, or run a generated guest. The full Chromium
-worker/runtime and production workflow remains a separate gate; #2058 is
-still records its original draft qualification. Its claim
-[#2060](https://github.com/CrispStrobe/brickwright/pull/2060) is now merged;
-#2073 preserves the existing #2058 implementation as an ancestor and supplies
-the newer focused-browser qualification above. The separate
+worker/runtime and production qualification is supplied by the separate final
+checks recorded above. The original #2058 receipt retains the narrower Firefox
+scope. Its claim [#2060](https://github.com/CrispStrobe/brickwright/pull/2060) is
+merged, and #2073 preserves the exact #2058 implementation as an ancestor. The separate
 [#2068](https://github.com/CrispStrobe/brickwright/pull/2068) adds Code browser
 execution gates, including the offline compact C89/ACK CP/M route; preserve
 that work when qualifying the new supplier. No deployment is inferred from
@@ -240,9 +296,14 @@ jobs** passed at candidate `fbb72e4112008d6fdbc405d85a16a6e5254924c2`, including
 native/portable compiler hosts, all eight SDL jobs, ARM CPU and Windows WASM.
 The final merge preserves the tested tree `272b4243699799d60e744c80dd93976f13283e1c`.
 The [final hosted and merge receipts](https://github.com/CrispStrobe/crispbasic/tree/b578fdc2513b0a5959622d7169cbc6c41c53b256/validation/combined-qualification-20261202/hosted-final)
-record the successful retries and earlier failures. The consumer can now adopt
-this exact supplier, but must restage and qualify its own editor, circuit, CAD
-and browser integration. Native SDL runner qualification does not add a
+record the successful retries and earlier failures. The later qualified
+[matrix correction in #53](https://github.com/CrispStrobe/crispbasic/pull/53)
+merged as `944b88cc20b0e32944dd66f010fce2d395cec4c1`, tree
+`ce9400d9578710b80895956d70e28199deff3509`, after the same complete 26-job gate.
+Its [independently verified final evidence](https://github.com/CrispStrobe/crispbasic/blob/0b0259565094326597d8c99f7612d9b635db4324/validation/matrix-destinations-20261202/README.md)
+preserves both setup failures and targeted successful retries. This is the
+supplier used by the merged consumer adoption, whose independent editor,
+circuit, CAD and browser qualification is recorded above. Native SDL runner qualification does not add a
 compiled execution route to the consumer's interpreted SDL Controller.
 
 The [earlier combined desktop/graphics record](https://github.com/CrispStrobe/crispbasic/blob/81bd3765cc8b4a667f6c8734a9cd427523e6819c/validation/desktop-graphics-integration-20261201/README.md)

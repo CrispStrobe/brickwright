@@ -661,6 +661,7 @@ static void cb_private_record(cb_scope_record **scope,cb_private_site *site,int 
 }
 static void cb_private_enter(cb_scope_record **scope,cb_private_site *site) {
     size_t i;
+    cb_scope_record *record;
     /* A declaration owns one persistent state and one reentry guard. Nested
      * calls that reach the same declaration keep the currently visible names. */
     if(site->active)return;
@@ -677,6 +678,22 @@ static void cb_private_enter(cb_scope_record **scope,cb_private_site *site) {
         else {
             cb_ensure(slot->address);cb_ensure(&slot->value.scalar);
             cb_capture(scope,slot->address);
+        }
+    }
+    /* Entry first stages caller strings in reverse declaration order, before
+     * installing any cached PRIVATE values. A repeated nonempty string has
+     * already lost its entry binding when its earlier occurrence is reached.
+     * Empty strings remain valid duplicates, as do numeric/array bindings.
+     * Walk the captures just made so a failure preserves the exact partial
+     * string state and lets ordinary error-scope cleanup release the saves. */
+    record=*scope;
+    for(i=site->count;i>0;i--,record=record->next) {
+        cb_private_slot *slot=&site->slots[i-1];
+        if(!slot->array && ((cb_var *)slot->address)->kind==2) {
+            cb_var *variable=slot->address;
+            cb_string *saved=record->saved.scalar.value.text;
+            if(saved->length && saved!=variable->value.text)cb_fail("Incorrect arguments");
+            cb_set(variable,cb_zero(2));
         }
     }
     for(i=site->count;i>0;i--) {
@@ -781,7 +798,13 @@ static int cb_compare(cb_value a,cb_value b) {
     return (a.number>b.number)-(a.number<b.number);
 }
 static int cb_equal(cb_value a,cb_value b){return cb_compare(a,b)==0;}
-static int cb_truth(cb_value value){int yes=cb_as_int64(value)!=0;cb_release(value);return yes;}
+static int cb_truth(cb_value value){
+    int yes;
+    /* A condition owns its value even when conversion raises a trapped
+     * error. Release a string before longjmp and retain BBC's error 6. */
+    if(value.string){cb_release(value);cb_fail("type mismatch: number required");}
+    yes=cb_as_int64(value)!=0;cb_release(value);return yes;
+}
 static cb_value cb_unary(const char *operation,cb_value value) {
     long double n=cb_number(value);
     if(!strcmp(operation,"NOT")){int64_t i=cb_as_int64(value);cb_release(value);return cb_integer_value(~i);}
@@ -1039,17 +1062,20 @@ static void cb_gosub_free(cb_gosub_stack *stack) {
 typedef struct {
     const char *name;
     int kind; /* 0=scalar, 1=array, 2=substruct */
+    int prototype;
     cb_var scalar;
     cb_array array;
     cb_struct *sub;
 } cb_struct_field;
 struct cb_struct {
     size_t references;
+    size_t format_identity;
     size_t count;
     cb_struct_field *fields;
 };
 struct cb_struct_array {
     size_t references;
+    int prototype;
     size_t dimensions, count;
     size_t *bounds;
     cb_struct **items;
@@ -1089,9 +1115,19 @@ static void cb_local_struct(cb_scope_record **scope, cb_struct_var *slot) {
     record->next = *scope; *scope = record;
     slot->ptr = NULL;
 }
+static size_t cb_struct_format_identity;
+static int32_t cb_struct_dimension_bound(cb_value value) {
+    int32_t bound;
+    if (value.string) { cb_release(value); cb_fail("type mismatch: number required"); }
+    bound = cb_as_int32(value); cb_release(value);
+    if (bound < 0) cb_fail("Bad DIM statement");
+    return bound;
+}
 static cb_struct *cb_struct_new(size_t count) {
     cb_struct *s = cb_allocate(sizeof *s);
+    if (cb_struct_format_identity == SIZE_MAX) cb_fail("too many structure formats");
     s->references = 1;
+    s->format_identity = ++cb_struct_format_identity;
     s->count = count;
     s->fields = count ? cb_allocate(count * sizeof(cb_struct_field)) : NULL;
     if (count) memset(s->fields, 0, count * sizeof(cb_struct_field));
@@ -1110,16 +1146,18 @@ static void cb_struct_init_array(cb_struct *s, size_t idx, const char *name, int
     memset(&s->fields[idx].array, 0, sizeof(cb_array));
     cb_dimension(&s->fields[idx].array, var_kind, dims, bounds);
 }
-static void cb_struct_init_sub(cb_struct *s, size_t idx, const char *name, cb_struct *sub) {
+static void cb_struct_init_sub(cb_struct *s, size_t idx, const char *name, cb_struct *sub, int prototype) {
     s->fields[idx].name = name;
     s->fields[idx].kind = 2;
     s->fields[idx].sub = sub;
+    s->fields[idx].prototype = prototype;
 }
 static cb_struct *cb_struct_clone_zero(const cb_struct *proto) {
     size_t i, d;
     cb_struct *copy;
-    if (!proto) cb_fail("Unknown structure");
+    if (!proto) cb_fail("type mismatch: unknown structure prototype");
     copy = cb_struct_new(proto->count);
+    copy->format_identity = proto->format_identity;
     for (i = 0; i < proto->count; i++) {
         const cb_struct_field *f = &proto->fields[i];
         if (f->kind == 0) {
@@ -1130,7 +1168,7 @@ static cb_struct *cb_struct_clone_zero(const cb_struct *proto) {
             cb_struct_init_array(copy, i, f->name, f->array.kind, f->array.dimensions, bounds);
             free(bounds);
         } else {
-            cb_struct_init_sub(copy, i, f->name, cb_struct_clone_zero(f->sub));
+            cb_struct_init_sub(copy, i, f->name, cb_struct_clone_zero(f->sub), f->prototype);
         }
     }
     return copy;
@@ -1150,6 +1188,29 @@ static int cb_struct_compatible(const cb_struct *a, const cb_struct *b) {
         if (fa->kind == 2 && !cb_struct_compatible(fa->sub, fb->sub)) return 0;
     }
     return 1;
+}
+static int cb_struct_dim_compatible(const cb_struct *old, const cb_struct *candidate) {
+    size_t i;
+    if (!cb_struct_compatible(old, candidate)) return 0;
+    for (i = 0; i < old->count; i++) {
+        const cb_struct_field *a = &old->fields[i], *b = &candidate->fields[i];
+        if (b->kind != 2) continue;
+        /* A prototype names a shared format, independently of its values.
+         * Inline nested formats also retain whether their metadata was stored
+         * in the enclosing declaration or borrowed from another prototype. */
+        if (b->prototype) {
+            if (a->sub->format_identity != b->sub->format_identity) return 0;
+        } else if (a->prototype || !cb_struct_dim_compatible(a->sub, b->sub)) return 0;
+    }
+    return 1;
+}
+static void cb_struct_dim(cb_struct_var *slot, cb_struct *candidate, int prototype) {
+    if (slot->ptr) {
+        if (prototype ? slot->ptr->format_identity != candidate->format_identity :
+            !cb_struct_dim_compatible(slot->ptr, candidate)) cb_fail("Bad DIM statement");
+        return;
+    }
+    cb_struct_bind(slot, candidate);
 }
 static void cb_struct_copy_values(cb_struct *dst, cb_struct *src) {
     size_t i, j;
@@ -1231,11 +1292,23 @@ static void cb_local_struct_array(cb_scope_record **scope, cb_struct_array_var *
     record->next = *scope; *scope = record;
     slot->ptr = NULL; slot->declared = 1;
 }
-static void cb_struct_array_dim(cb_struct_array_var *slot, size_t dims, const int32_t *bounds, const cb_struct *proto) {
+static void cb_struct_array_dim(cb_struct_array_var *slot, size_t dims, const int32_t *bounds, const cb_struct *proto, int prototype) {
     size_t i, count = 1, *sizes;
     cb_struct_array *sa;
     if (!proto) cb_fail("Unknown structure");
     if (!dims) cb_fail("wrong number of array dimensions");
+    /* Bounds and every member/prototype expression have already executed.
+     * Repeating a DIM validates the original format and keeps all values and
+     * aliases. Incompatibility must not replace the live descriptor. */
+    if (slot->ptr) {
+        sa = slot->ptr;
+        if (dims != sa->dimensions) cb_fail("Bad DIM statement");
+        for (i = 0; i < dims; i++)
+            if (bounds[i] < 0 || (uint64_t)bounds[i] + 1 != sa->bounds[i]) cb_fail("Bad DIM statement");
+        if (prototype ? sa->items[0]->format_identity != proto->format_identity :
+            sa->prototype || !cb_struct_dim_compatible(sa->items[0], proto)) cb_fail("Bad DIM statement");
+        return;
+    }
     sizes = cb_allocate(dims * sizeof(size_t));
     for (i = 0; i < dims; i++) {
         if (bounds[i] < 0) { free(sizes); cb_fail("negative array dimension"); }
@@ -1244,7 +1317,7 @@ static void cb_struct_array_dim(cb_struct_array_var *slot, size_t dims, const in
         count *= sizes[i];
     }
     sa = cb_allocate(sizeof *sa);
-    sa->references = 1; sa->dimensions = dims; sa->count = count; sa->bounds = sizes;
+    sa->references = 1; sa->prototype = prototype; sa->dimensions = dims; sa->count = count; sa->bounds = sizes;
     sa->items = cb_allocate(count * sizeof(cb_struct *));
     for (i = 0; i < count; i++) sa->items[i] = cb_struct_clone_zero(proto);
     cb_struct_array_release(slot->ptr);
@@ -1475,6 +1548,23 @@ static int cb_for_next(cb_var *variable,cb_value end,cb_value step){
 }
 static cb_value cb_time_get(void){return cb_integer_value(cb_int32((long double)(uint32_t)(cb_platform_time_cs()+cb_time_offset)));}
 static void cb_time_set(cb_value value){cb_time_offset=(uint32_t)cb_as_int32(value)-cb_platform_time_cs();cb_release(value);}
+#ifdef CB_HAS_TIME_STRING
+static cb_value cb_time_string(void) {
+    static const char *const days[7] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
+    static const char *const months[12] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+    time_t now = time(NULL);
+    struct tm *tm = localtime(&now);
+    char buf[32];
+    int n;
+    if (!tm) cb_fail("cannot read host wall clock");
+    n = snprintf(buf, sizeof buf, "%s.%02d %s %04d,%02d:%02d:%02d",
+        days[tm->tm_wday >= 0 && tm->tm_wday < 7 ? tm->tm_wday : 0],
+        tm->tm_mday,
+        months[tm->tm_mon >= 0 && tm->tm_mon < 12 ? tm->tm_mon : 0],
+        tm->tm_year + 1900, tm->tm_hour, tm->tm_min, tm->tm_sec);
+    return cb_string_value((const unsigned char *)buf, n > 0 ? (size_t)n : 0);
+}
+#endif
 static int32_t cb_pin_argument(cb_value value){long double n=cb_number(value);int32_t i;if(n<0||n>INT32_MAX||n!=truncl(n))cb_fail("portable pin arguments must be nonnegative integers");i=(int32_t)n;cb_release(value);return i;}
 static int32_t cb_delay_argument(cb_value value){long double n=cb_number(value);int32_t i;if(n<0||n>INT32_MAX||n!=truncl(n))cb_fail("portable delay arguments must be nonnegative integers");i=(int32_t)n;cb_release(value);return i;}
 static void cb_pin_mode(cb_value pin,cb_value mode){int32_t p=cb_pin_argument(pin),m;cb_string*s=cb_text(mode);if(s->length==5&&!memcmp(s->data,"input",5))m=0;else if(s->length==6&&!memcmp(s->data,"output",6))m=1;else if(s->length==12&&!memcmp(s->data,"input-pullup",12))m=2;else{cb_fail("invalid pin mode");m=0;}cb_release(mode);cb_platform_pin_mode(p,m);}
@@ -1517,6 +1607,30 @@ static cb_value cb_input(int kind) {
 }
 static void cb_input_end(void){free(cb_input_buffer);cb_input_buffer=NULL;cb_input_length=cb_input_position=0;}
 #ifdef CB_HAS_ERROR_TRAPPING
+static void cb_discard_scope_to(cb_scope_record **scope, cb_scope_record *end) {
+    /* An error discards stack saves; it does not perform a normal return.
+     * Keep the current bindings and release only the snapshots being lost.
+     * Generated arrays/structures retain owned heap handles. This does not
+     * qualify access to abandoned BBCSDL LOCAL allocations on its stack. */
+    while (*scope != end) {
+        cb_scope_record *record = *scope;
+        *scope = record->next;
+        if (!record->address) { free(record); continue; }
+#ifdef CB_PRIVATE_BINDINGS
+        /* Discarding PRIVATE's save/exit control records neither saves its
+         * current value nor clears its active flag. BBCSDL keeps that site
+         * reentrant after the stack records needed to exit it are lost. */
+        if (record->array == 2 || record->array == 3) { free(record); continue; }
+#endif
+#ifdef CB_HAS_STRUCTS
+        if (record->array == 4) { cb_struct_release(record->saved.structure); free(record); continue; }
+        if (record->array == 5) { cb_struct_array_release(record->saved.struct_array.ptr); free(record); continue; }
+#endif
+        if (record->array) cb_free_array(&record->saved.vector);
+        else if (record->saved.scalar.defined) cb_release(record->saved.scalar.value);
+        free(record);
+    }
+}
 #ifdef CB_STAGED_STRUCT_CALLS
 typedef struct {
     int kind;
@@ -1541,15 +1655,7 @@ static void cb_pending_discard(cb_pending_call *call) {
     /* Discard saved bindings without restoring them until every parameter has
      * bound. Earlier argument side effects and completed reverse bindings stay
      * visible when a later evaluation or conversion raises an error. */
-    if (call->scope_slot) while (*call->scope_slot) {
-        cb_scope_record *record = *call->scope_slot;
-        *call->scope_slot = record->next;
-        if (record->array == 4) cb_struct_release(record->saved.structure);
-        else if (record->array == 5) cb_struct_array_release(record->saved.struct_array.ptr);
-        else if (record->array) cb_free_array(&record->saved.vector);
-        else if (record->saved.scalar.defined) cb_release(record->saved.scalar.value);
-        free(record);
-    }
+    if (call->scope_slot) cb_discard_scope_to(call->scope_slot, NULL);
 }
 #endif
 typedef struct cb_call_frame {
@@ -1626,14 +1732,6 @@ static void cb_err_off(void) {
         old->active = 0;
     }
 }
-static void cb_err_restore(void) {
-    if (cb_err_top) {
-        cb_err_frame *old = cb_err_top;
-        cb_err_top = old->prev;
-        old->prev = NULL;
-        old->active = 0;
-    }
-}
 static void cb_err_exit_call(cb_call_frame *frame) {
     while (cb_err_top && cb_err_top->owner_call == frame) {
         cb_err_frame *old = cb_err_top;
@@ -1670,17 +1768,38 @@ static void cb_raise_error(int32_t code, const unsigned char *msg, size_t len) {
     while (cb_call_top && cb_call_top != target->owner_call) {
         cb_call_frame *cf = cb_call_top;
         cb_call_top = cf->prev;
-        if (cf->scope_slot) cb_restore(cf->scope_slot);
+        if (cf->scope_slot) cb_discard_scope_to(cf->scope_slot, NULL);
 #ifdef CB_HAS_GOSUB
         if (cf->gosub_slot) cb_gosub_free(cf->gosub_slot);
 #endif
     }
-    if (target->scope_slot) cb_restore_to(target->scope_slot, target->saved_scope);
+    if (target->scope_slot)
+        cb_discard_scope_to(target->scope_slot, target->is_local ? target->saved_scope : NULL);
 #ifdef CB_HAS_GOSUB
     if (target->gosub_slot && target->gosub_slot->depth > target->saved_gosub_depth)
         target->gosub_slot->depth = target->saved_gosub_depth;
 #endif
     longjmp(target->env, 1);
+}
+static void cb_err_restore(void) {
+    cb_err_frame *old = cb_err_top;
+    if (!old || !old->is_local) {
+        /* A global handler cannot restore a previous LOCAL checkpoint: an
+         * earlier error may already have discarded the saved scope it names.
+         * Native BBCSDL makes this fatal; the explicit binary64/WASM profile
+         * reports a catchable 255. Native ARM also stores binary64 reals but
+         * retains the native error contract. Select by semantic profile, not
+         * real storage, and leave the handler chain intact in either case. */
+#if CB_FATAL_ERROR_CODE == 255
+        static const unsigned char message[] = "ON ERROR not LOCAL";
+        cb_raise_error(255, message, sizeof message - 1);
+#endif
+        fprintf(stderr, "BASIC line %lu: error %d: ON ERROR not LOCAL\n", cb_line, CB_FATAL_ERROR_CODE);
+        exit(1);
+    }
+    cb_err_top = old->prev;
+    old->prev = NULL;
+    old->active = 0;
 }
 static void cb_try_trap_fail(const char *message) {
     int32_t code = 0;
@@ -1688,6 +1807,7 @@ static void cb_try_trap_fail(const char *message) {
     if (!cb_err_top) return;
     if (!strcmp(message, "out of memory")) return;
     if (!strcmp(message, "division by zero")) { code = 18; text = "Division by zero"; }
+    else if (!strcmp(message, "Bad DIM statement")) { code = 10; }
     else if (!strncmp(message, "type mismatch", 13)) { code = 6; text = "Type mismatch"; }
     else if (!strncmp(message, "number too big", 14) || !strncmp(message, "integer overflow", 16)) { code = 20; text = "Number too big"; }
     else if (!strcmp(message, "array subscript out of range") || !strcmp(message, "subscript out of range")) { code = 15; text = "Bad subscript"; }
@@ -1700,6 +1820,7 @@ static void cb_try_trap_fail(const char *message) {
     else if (!strcmp(message, "ON range")) { code = 40; text = "ON range"; }
     else if (!strcmp(message, "No such line") || !strcmp(message, "no such line")) { code = 41; text = "No such line"; }
     else if (!strcmp(message, "string too long")) { code = 19; text = "String too long"; }
+    else if (!strcmp(message, "Incorrect arguments")) { code = 31; }
     else if (!strcmp(message, "unknown logical pin (expected 0..255)") || !strcmp(message, "portable pin arguments must be nonnegative integers")) { code = 201; text = "Simulation invalid-pin: unknown or invalid logical pin"; }
     else if (!strcmp(message, "invalid pin mode")) { code = 202; text = "Simulation invalid-mode: expected input, output or input-pullup"; }
     else if (!strcmp(message, "digital level must be 0 or 1")) { code = 203; text = "Simulation invalid-level: expected numeric 0 or 1"; }
@@ -2017,6 +2138,99 @@ static void cb_file_bput(int64_t channel, cb_value value, int no_newline) {
     }
     cb_file_cleanup();
 }
+/* Default BBC file records are untagged: strings end with CR; numbers use
+ * four little-endian fraction/sign bytes and an exponent biased by 128.
+ * This original arithmetic codec continues the preserved 48bb900 experiment,
+ * now using the qualified byte-window transport rather than libc buffering.
+ * Neither C struct layout nor the host's long-double representation is part
+ * of the format. Alternate interpreter modes require unsupported OS commands. */
+static void cb_file_print_item(int64_t channel, cb_value value) {
+    struct cb_file_state *file;
+    size_t i;
+    cb_file_argument = value;
+    cb_file_argument_active = 1;
+    if (value.string) {
+        file = cb_file_handle(channel);
+        for (i = 0; i < value.text->length; ++i)
+            cb_file_write_byte(file, value.text->data[i]);
+        cb_file_write_byte(file, 13);
+    } else {
+        /* BBCSDL narrows the expression to binary64 before rounding the
+         * record's 32 significant bits, with halfway ties away from zero. */
+        double number = (double)(value.integer ? (long double)value.whole : value.number);
+        uint32_t word = 0;
+        int exponent = 0;
+        if (!isfinite(number)) cb_file_error(20, "Number too big");
+        if (number != 0) {
+            int power;
+            double fraction = frexp(fabs(number), &power);
+            uint64_t significant = (uint64_t)floor(fraction * 4294967296.0 + 0.5);
+            if (significant == UINT64_C(4294967296)) {
+                significant >>= 1;
+                ++power;
+            }
+            exponent = power + 127;
+            if (exponent > 255) cb_file_error(20, "Number too big");
+            if (exponent <= 0) exponent = 0;
+            else {
+                word = (uint32_t)(significant - UINT64_C(2147483648));
+                if (number < 0) word |= UINT32_C(0x80000000);
+            }
+        }
+        /* Numeric conversion and overflow precede the first channel lookup,
+         * just as value-expression side effects precede the first write. */
+        file = cb_file_handle(channel);
+        for (i = 0; i < 4; ++i)
+            cb_file_write_byte(file, (unsigned char)(word >> (i * 8)));
+        cb_file_write_byte(file, (unsigned char)exponent);
+    }
+    cb_file_cleanup();
+}
+static cb_value cb_file_input_item(int64_t channel, int kind) {
+    struct cb_file_state *file = cb_file_handle(channel);
+    int byte, at_end;
+    if (kind != 2) {
+        uint32_t word = 0;
+        unsigned int i, exponent;
+        double magnitude;
+        /* EOF reads provide zero without advancing the pointer, including
+         * the missing suffix of a truncated numeric record. */
+        for (i = 0; i < 4; ++i)
+            word |= (uint32_t)cb_file_read_byte(file, &at_end) << (i * 8);
+        exponent = (unsigned int)cb_file_read_byte(file, &at_end);
+        if (!exponent) {
+            /* Legacy integer records store a signed two's-complement word
+             * with exponent zero, rather than discarding that word. */
+            return cb_integer_value(word <= INT32_MAX ? (int64_t)word :
+                (int64_t)word - INT64_C(4294967296));
+        }
+        magnitude = ldexp(1.0 + (double)(word & UINT32_C(0x7fffffff)) /
+            2147483648.0, (int)exponent - 128);
+        return cb_number_value(word & UINT32_C(0x80000000) ? -magnitude : magnitude);
+    } else {
+        size_t capacity = 128, length = 0;
+        unsigned char *bytes = cb_allocate(capacity);
+        cb_value result;
+        cb_file_line_bytes = bytes;
+        for (;;) {
+            byte = cb_file_read_byte(file, &at_end);
+            if (at_end || byte == 13) break;
+            if (length == capacity) {
+                unsigned char *larger;
+                if (capacity > SIZE_MAX / 2) cb_file_unsupported("out of memory");
+                capacity *= 2;
+                larger = realloc(bytes, capacity);
+                if (!larger) cb_file_unsupported("out of memory");
+                bytes = larger;
+                cb_file_line_bytes = bytes;
+            }
+            bytes[length++] = (unsigned char)byte;
+        }
+        result = cb_string_value(bytes, length);
+        cb_file_cleanup();
+        return result;
+    }
+}
 static long cb_file_extent(struct cb_file_state *file) {
     long position = cb_file_position(file), end;
     /* Querying the physical stream publishes earlier completed windows, but
@@ -2060,5 +2274,231 @@ static void cb_file_ptr_set(int64_t channel, cb_value pos_val) {
     file->start = (long)position;
     file->cursor = file->loaded = 0;
     file->active = 0;
+}
+`;
+
+export const debugRuntime = String.raw`
+/* CrispBASIC source-level debug hook runtime (protocol v1, BSD-3-Clause). */
+#ifdef _WIN32
+#error "Compiled debug protocol v1 requires POSIX file descriptors"
+#endif
+#include <unistd.h>
+#include <poll.h>
+#include <errno.h>
+typedef struct { const char *name; cb_var *var; } cb_debug_entry;
+static const cb_debug_entry *cb_dbg_vars = NULL;
+static size_t cb_dbg_var_count = 0;
+static int cb_dbg_evt_fd = -1, cb_dbg_cmd_fd = -1, cb_dbg_active = 0;
+static int cb_dbg_mode = 1; /* 0=continue, 1=step(entry), 2=next, 3=stepOut */
+static int cb_dbg_target_depth = 0;
+static int cb_debug_depth = 0;
+static int cb_dbg_entered = 0;
+static unsigned long cb_dbg_bps[64];
+static size_t cb_dbg_bp_count = 0;
+static void cb_dbg_finish(int status) {
+#ifdef CB_HAS_FILE_IO
+    cb_file_finish();
+#endif
+    exit(status);
+}
+static void cb_dbg_fail(const char *message) {
+    fprintf(stderr, "Compiled debug protocol: %s\n", message);
+    cb_dbg_finish(1);
+}
+static int cb_dbg_parse_fd(const char *name) {
+    const char *raw = getenv(name);
+    char *end = NULL;
+    long fd;
+    if (!raw || !*raw) return -1;
+    errno = 0;
+    fd = strtol(raw, &end, 10);
+    if (errno || !end || *end || fd < 3 || fd > 1024) return -1;
+    return (int)fd;
+}
+static void cb_dbg_write_str(const char *s, size_t len) {
+    size_t off = 0;
+    while (off < len) {
+        ssize_t n = write(cb_dbg_evt_fd, s + off, len - off);
+        if (n < 0 && errno == EINTR) continue;
+        if (n <= 0) { cb_dbg_fail("event pipe closed"); return; }
+        off += (size_t)n;
+    }
+}
+static void cb_dbg_write_cstr(const char *s) { cb_dbg_write_str(s, strlen(s)); }
+static void cb_dbg_write_json_str(const unsigned char *s, size_t len) {
+    size_t i;
+    char esc[8];
+    cb_dbg_write_str("\"", 1);
+    for (i = 0; i < len; i++) {
+        unsigned char c = s[i];
+        if (c == '"' || c == '\\') { esc[0] = '\\'; esc[1] = (char)c; cb_dbg_write_str(esc, 2); }
+        else if (c == '\n') cb_dbg_write_str("\\n", 2);
+        else if (c == '\r') cb_dbg_write_str("\\r", 2);
+        else if (c == '\t') cb_dbg_write_str("\\t", 2);
+        else if (c < 32 || c >= 127) {
+            int n = snprintf(esc, sizeof esc, "\\u%04x", (unsigned int)c);
+            if (n > 0) cb_dbg_write_str(esc, (size_t)n);
+        } else cb_dbg_write_str((const char *)&c, 1);
+    }
+    cb_dbg_write_str("\"", 1);
+}
+static void cb_dbg_emit_vars(void) {
+    size_t i;
+    int first = 1;
+    char numbuf[128];
+    cb_dbg_write_cstr("{\"event\":\"variables\",\"variables\":[");
+    for (i = 0; i < cb_dbg_var_count; i++) {
+        cb_var *v = cb_dbg_vars[i].var;
+        if (!v || !v->defined) continue;
+        if (!first) cb_dbg_write_str(",", 1);
+        first = 0;
+        cb_dbg_write_cstr("{\"name\":");
+        cb_dbg_write_json_str((const unsigned char *)cb_dbg_vars[i].name, strlen(cb_dbg_vars[i].name));
+        if (v->value.string && v->value.text) {
+            cb_dbg_write_cstr(",\"kind\":\"string\",\"value\":");
+            cb_dbg_write_json_str(v->value.text->data, v->value.text->length);
+        } else if (v->value.integer) {
+            int n = snprintf(numbuf, sizeof numbuf, ",\"kind\":\"integer\",\"value\":\"%lld\"", (long long)v->value.whole);
+            if (n <= 0 || (size_t)n >= sizeof numbuf) cb_dbg_fail("integer snapshot overflow");
+            cb_dbg_write_str(numbuf, (size_t)n);
+        } else {
+            int n;
+#ifdef CB_REAL_BINARY64
+            n = snprintf(numbuf, sizeof numbuf, ",\"kind\":\"real\",\"value\":\"%.17g\"", (double)v->value.number);
+#else
+            n = snprintf(numbuf, sizeof numbuf, ",\"kind\":\"real\",\"value\":\"%.*Lg\"", DECIMAL_DIG, v->value.number);
+#endif
+            if (n <= 0 || (size_t)n >= sizeof numbuf) cb_dbg_fail("real snapshot overflow");
+            cb_dbg_write_str(numbuf, (size_t)n);
+        }
+        cb_dbg_write_str("}", 1);
+    }
+    cb_dbg_write_cstr("]}\n");
+}
+static int cb_dbg_read_line(char *buf, size_t cap) {
+    size_t len = 0;
+    while (len + 1 < cap) {
+        char ch;
+        ssize_t n = read(cb_dbg_cmd_fd, &ch, 1);
+        if (n < 0 && errno == EINTR) continue;
+        if (n <= 0) { buf[len] = 0; return n == 0 && len == 0 ? 0 : -1; }
+        if (ch == '\n') { buf[len] = 0; return 1; }
+        if (ch == 0 || (unsigned char)ch > 127) return -1;
+        /* Canonical commands end with LF. Preserve other bytes so a CR inside
+         * a command name cannot be silently removed to produce a valid token. */
+        buf[len++] = ch;
+    }
+    buf[len] = 0;
+    return -1;
+}
+/* Commands use the bounded canonical JSON shape emitted by encodeDebugCommand.
+ * Token matching rejects trailing fields, substring lookalikes and partial EOF. */
+static const char *cb_dbg_space(const char *p) {
+    while (*p == ' ' || *p == '\t') p++;
+    return p;
+}
+static int cb_dbg_token(const char **p, const char *token) {
+    const char *start = cb_dbg_space(*p);
+    size_t n = strlen(token);
+    if (strncmp(start, token, n)) return 0;
+    *p = start + n;
+    return 1;
+}
+static int cb_dbg_command(const char *line) {
+    const char *p = line;
+    static const char *names[] = {"\"setBreakpoints\"", "\"continue\"", "\"step\"", "\"next\"", "\"stepOut\"", "\"inspect\"", "\"terminate\""};
+    unsigned long pending[64];
+    size_t count = 0;
+    int command;
+    if (!cb_dbg_token(&p, "{") || !cb_dbg_token(&p, "\"cmd\"") || !cb_dbg_token(&p, ":")) return 0;
+    for (command = 1; command <= 7; command++) if (cb_dbg_token(&p, names[command - 1])) break;
+    if (command > 7) return 0;
+    if (command == 1) {
+        if (!cb_dbg_token(&p, ",") || !cb_dbg_token(&p, "\"lines\"") ||
+            !cb_dbg_token(&p, ":") || !cb_dbg_token(&p, "[")) return 0;
+        p = cb_dbg_space(p);
+        if (*p != ']') for (;;) {
+            char *end;
+            unsigned long number;
+            p = cb_dbg_space(p);
+            if (*p < '1' || *p > '9' || count == 64) return 0;
+            errno = 0; number = strtoul(p, &end, 10);
+            if (errno || number > 2147483647UL) return 0;
+            pending[count++] = number; p = cb_dbg_space(end);
+            if (*p != ',') break;
+            p++;
+        }
+        if (!cb_dbg_token(&p, "]")) return 0;
+    }
+    if (!cb_dbg_token(&p, "}") || *cb_dbg_space(p)) return 0;
+    if (command == 1) { memcpy(cb_dbg_bps, pending, count * sizeof *pending); cb_dbg_bp_count = count; }
+    return command;
+}
+static int cb_dbg_read_command(void) {
+    char line[2048];
+    int result = cb_dbg_read_line(line, sizeof line), command;
+    if (result == 0) cb_dbg_finish(0);
+    if (result < 0) cb_dbg_fail("invalid, oversized or truncated command");
+    command = cb_dbg_command(line);
+    if (!command) cb_dbg_fail("invalid command");
+    return command;
+}
+static void cb_dbg_poll_cancel(void) {
+    struct pollfd fd = {cb_dbg_cmd_fd, POLLIN, 0};
+    int ready;
+    do { ready = poll(&fd, 1, 0); } while (ready < 0 && errno == EINTR);
+    if (ready < 0) cb_dbg_fail("command poll failed");
+    if (ready > 0) {
+        if (cb_dbg_read_command() == 7) cb_dbg_finish(0);
+        cb_dbg_fail("only terminate is permitted while running");
+    }
+}
+static void cb_debug_init(const cb_debug_entry *vars, size_t count) {
+    cb_dbg_vars = vars;
+    cb_dbg_var_count = count;
+    cb_dbg_evt_fd = cb_dbg_parse_fd("CRISPBASIC_DBG_EVT_FD");
+    cb_dbg_cmd_fd = cb_dbg_parse_fd("CRISPBASIC_DBG_CMD_FD");
+    if (((getenv("CRISPBASIC_DBG_EVT_FD") && *getenv("CRISPBASIC_DBG_EVT_FD")) ||
+         (getenv("CRISPBASIC_DBG_CMD_FD") && *getenv("CRISPBASIC_DBG_CMD_FD"))) &&
+        (cb_dbg_evt_fd < 0 || cb_dbg_cmd_fd < 0 || cb_dbg_evt_fd == cb_dbg_cmd_fd))
+        cb_dbg_fail("invalid pipe descriptor configuration");
+    cb_dbg_active = (cb_dbg_evt_fd >= 0 && cb_dbg_cmd_fd >= 0);
+    cb_dbg_mode = 1;
+    cb_debug_depth = 0;
+    cb_dbg_entered = 0;
+}
+static void cb_debug_hook(unsigned long line, int32_t basic_line, int frame_depth) {
+    int hit_bp = 0;
+    size_t i;
+    const char *reason = NULL;
+    /* Each generated frame owns its stable depth. A caught BASIC error can
+     * longjmp past any number of ordinary return hooks. */
+    cb_debug_depth = frame_depth;
+    if (!cb_dbg_active) return;
+    for (i = 0; i < cb_dbg_bp_count; i++) if (cb_dbg_bps[i] == line) { hit_bp = 1; break; }
+    if (!cb_dbg_entered) { reason = "entry"; cb_dbg_entered = 1; }
+    else if (cb_dbg_mode == 1) reason = "step";
+    else if (cb_dbg_mode == 2 && cb_debug_depth <= cb_dbg_target_depth) reason = "step";
+    else if (cb_dbg_mode == 3 && cb_debug_depth < cb_dbg_target_depth) reason = "step";
+    else if (hit_bp) reason = "breakpoint";
+    if (!reason) { cb_dbg_poll_cancel(); return; }
+    fflush(stdout);
+    {
+        char evt[160];
+        int n = snprintf(evt, sizeof evt, "{\"event\":\"stopped\",\"reason\":\"%s\",\"line\":%lu,\"basicLine\":%ld,\"depth\":%d}\n",
+            reason, line, (long)basic_line, cb_debug_depth);
+        if (n > 0) cb_dbg_write_str(evt, (size_t)n);
+    }
+    for (;;) {
+        switch (cb_dbg_read_command()) {
+            case 1: break;
+            case 2: cb_dbg_mode = 0; return;
+            case 3: cb_dbg_mode = 1; return;
+            case 4: cb_dbg_mode = 2; cb_dbg_target_depth = cb_debug_depth; return;
+            case 5: cb_dbg_mode = 3; cb_dbg_target_depth = cb_debug_depth; return;
+            case 6: cb_dbg_emit_vars(); break;
+            case 7: cb_dbg_finish(0); break;
+        }
+    }
 }
 `;

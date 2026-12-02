@@ -107,7 +107,7 @@ def run_tests(options):
         "CRISP_BASIC_TEST_NATIVE_EXECUTABLE": str(interpreter),
         "CRISP_BASIC_TEST_NATIVE_RUNNER": json.dumps({"executable": configuration["emulator"],
             "args": ["-cpu", configuration["cpu"], "-L", configuration["sysroot"]]})}
-    command = [executable("npm"), "run", "test:compiler:parity"]
+    command = [executable("npm"), "run", "test:compiler:parity:guest"]
     report = {"schemaVersion": 1, "status": "running", "target": options.target,
         "sourceCommit": subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, check=True, capture_output=True, text=True).stdout.strip(),
         "command": command, "configuration": configuration,
@@ -115,7 +115,8 @@ def run_tests(options):
         "interpreter": {"path": str(interpreter), **interpreter_identity},
         "runnerSha256": sha256(__file__),
         "limits": ["Guest CPU emulation; not physical hardware or a full machine.",
-            "The interpreter and independent generated C both execute target-specific guest ELF instructions."]}
+            "The interpreter and independent generated C both execute target-specific guest ELF instructions.",
+            "The controlled TIME$ clock oracle is exercised by direct Linux native parity."]}
     receipt = directory / "receipt.json"
     receipt.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     log_path = directory / "tests.log"

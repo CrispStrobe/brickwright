@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
   "repository": "https://github.com/CrispStrobe/crispbasic.git",
-  "commit": "944b88cc20b0e32944dd66f010fce2d395cec4c1",
+  "commit": "3fb9f583dd0a52ffe9f0ea53e405934f3d78f348",
   "files": {
     "src/compiler/index.mjs": {
-      "bytes": 186509,
-      "sha256": "cc18d6682fcf4f07580b4726c663d13907152ffc1649779ae798efb4dd7a714c"
+      "bytes": 192828,
+      "sha256": "1da593d7f9f6ab75942478ccfb8382a2793960f508e3a9ad8d195b3e71f459aa"
     },
     "src/compiler/runtime.mjs": {
-      "bytes": 100489,
-      "sha256": "67079372fd352b3272589f86930bf796b6d8bd9c8455e7b0732899d733d118ca"
+      "bytes": 120425,
+      "sha256": "d34b85408c83540cd8c5d4d80d6292fffda65bdc682411dcb30c09b17700e7ce"
     },
     "src/compiler/platform.mjs": {
       "bytes": 17169,
