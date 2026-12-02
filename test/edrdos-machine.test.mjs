@@ -79,8 +79,9 @@ test('web Run verifies the hosted EDR-DOS ZIP and honors local input and cancell
     const controller = new AbortController();
     const fetch = t.mock.method(globalThis, 'fetch', async (url, {signal}) => {
         assert.equal(signal, controller.signal);
-        assert.equal(url, `https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${item.revision}/` +
-            'projects/edr-dos/edrdos_20260309_image.zip');
+        const hosted = new URL(url);
+        assert.equal(hosted.origin, 'https://raw.githubusercontent.com');
+        assert.equal(hosted.pathname, `/CrispStrobe/brickwright-media-lab/${item.revision}/projects/edr-dos/edrdos_20260309_image.zip`);
         return new Response(archive);
     });
     const first = await loadLibraryFloppy(item, null, controller.signal);
