@@ -39,8 +39,22 @@ try {
     await terminal.getByRole('button', {name: 'Exit full screen', exact: true}).click();
     await page.getByTitle('Stop', {exact: true}).click();
     await terminal.waitFor({state: 'hidden'});
+    await page.getByTestId('bw-file-menu-trigger').click();
+    await page.getByRole('menuitem', {name: 'Machines…', exact: true}).click();
+    await dialog.getByRole('searchbox', {name: 'Search firmware'}).fill('Tiny BASIC for KIM-1');
+    const [sample] = await Promise.all([
+        page.waitForResponse(/\/kim1-tiny-basic\/total[.]bas$/),
+        row.getByRole('button', {name: 'Run Total example', exact: true}).click()
+    ]);
+    assert.ok(sample.ok());
+    await dialog.waitFor({state: 'hidden'});
+    await output.filter({hasText: /TOTAL42[\r\n]+>\s*$/}).waitFor();
+    await command('10 LET A=7', /10 LET A=7[\r\n]+>\s*$/);
+    await command('RUN', /TOTAL49[\r\n]+>\s*$/);
+    await page.getByTitle('Stop', {exact: true}).click();
+    await terminal.waitFor({state: 'hidden'});
     assert.deepEqual(errors, []);
-    console.log('Tiny BASIC downloaded directly, ran arithmetic, handled numeric INPUT and stopped.');
+    console.log('Tiny BASIC downloaded directly, ran arithmetic, handled numeric INPUT, ran and edited the Total example, and stopped.');
 } finally {
     await browser.close();
 }

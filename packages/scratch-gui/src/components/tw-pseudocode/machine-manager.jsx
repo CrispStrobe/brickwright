@@ -545,6 +545,15 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
             if (mediaLaunch.current === request) mediaLaunch.current = null;
         }
     });
+    const runKim1Basic = async (item, signal, runSample = false) => {
+        const session = await createLibraryKim1TinyBasic(item, locale, signal, {runSample});
+        if (signal.aborted) {
+            session.dispose();
+            return false;
+        }
+        onRunKim1Tty(session);
+        return true;
+    };
     const launchWired = (id, example, loadFirmware) => launchWithMedia(id, async signal => {
         const circuitFirmware = await loadFirmware(signal);
         signal.throwIfAborted();
@@ -945,15 +954,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                                 build.signal.throwIfAborted();
                                                                 return await onOpenExample('kim1-wired-io', false, {kim1Tape});
                                                             }
-                                                            if (item.kim1Basic) {
-                                                                const session = await createLibraryKim1TinyBasic(item, locale, build.signal);
-                                                                if (build.signal.aborted) {
-                                                                    session.dispose();
-                                                                    return false;
-                                                                }
-                                                                onRunKim1Tty(session);
-                                                                return true;
-                                                            }
+                                                            if (item.kim1Basic) return await runKim1Basic(item, build.signal);
                                                             if (item.localFloppy) {
                                                                 const download = nativeFloppy ? {invoke: window.__TAURI__.core.invoke, artifacts: guestArtifacts} : undefined;
                                                                 let media = await loadLibraryFloppy(item, guestMedia[item.id], build.signal, download);
@@ -1008,6 +1009,12 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                     })}>
                                                     {t('run')}
                                                 </button>}
+                                                {item.kim1BasicSample && onRunKim1Tty &&
+                                                    <button type="button" style={btn} disabled={launching !== null}
+                                                        data-testid="bw-mm-kim1-tiny-basic-sample"
+                                                        onClick={() => launchWithMedia(item.id, signal => runKim1Basic(item, signal, true))}>
+                                                        {kim('tinyBasicRunSample')}
+                                                    </button>}
                                                 {group.path !== 'functional' && canOpenExample && item.wiredExample &&
                                                     <button type="button" style={btn} disabled={launching !== null || lessonBusy !== null}
                                                         data-testid="bw-mm-media-wired"

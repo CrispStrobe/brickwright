@@ -36,6 +36,28 @@ test('the BASIC terminal rejects corrupt downloaded bytes and forwards cancellat
     assert.equal(fetch.mock.callCount(), 1);
 });
 
+test('Run Total verifies its separate Media Lab source pin and uses the launch signal', async t => {
+    const controller = new AbortController();
+    const urls = [];
+    const rom = new Uint8Array(item.kim1Basic.size);
+    const romHash = await crypto.subtle.digest('SHA-256', rom);
+    const sha256 = Buffer.from(romHash).toString('hex');
+    t.mock.method(globalThis, 'fetch', async (url, options) => {
+        assert.equal(options.signal, controller.signal);
+        urls.push(new URL(url).pathname);
+        return new Response(url.endsWith('/total.bas') ? '10 PRINT "ALTERED"\n' : rom);
+    });
+    const fixture = {...item, kim1Basic: {...item.kim1Basic, sha256}};
+    await assert.rejects(createLibraryKim1TinyBasic(fixture, 'en', controller.signal, {runSample: true}), /sha256 mismatch/);
+    assert.deepEqual(urls.sort(), [
+        `/${item.revision}/projects/kim1-tiny-basic/tinybasic.bin`,
+        '/d13fff8fac68085d7f313204501ba13e9928212c/projects/kim1-tiny-basic/total.bas'
+    ].sort().map(path => '/CrispStrobe/brickwright-media-lab' + path));
+    controller.abort();
+    await assert.rejects(createLibraryKim1TinyBasic(fixture, 'en', controller.signal, {runSample: true}), {name: 'AbortError'});
+    assert.equal(urls.length, 2);
+});
+
 test('Save BASIC extracts the latest guest LIST and keeps the original source text', () => {
     const earlier = 'KIM> 0200 G\r\nTiny BASIC\r\n> LIST\r\r\n10 END\r\n> ';
     const listing = '10 LET A=7\n20 REM >LIST\n30 PRINT "TOTAL";A*7\n40 END\n';
