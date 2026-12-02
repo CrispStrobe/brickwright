@@ -137,11 +137,12 @@ const msdos40XtFloppy = msdos40Floppy('msdos40.img', 40, 9,
     '0321a6ee20cba5e9b1f590a855167c4f972d90a94ede6669c644fdd21a85572a');
 
 const edrDos = {
-    project: 'edr-dos', revision: 'fd2dc10a49d357673c615bc491a5b9ba212d9a7c',
+    project: 'edr-dos', revision: 'ff6e96ef06db1d0f0c6283a8cf78ecbc1ac2b652',
     license: 'DRDOS redistribution grant and GPL-2.0-or-later components', licenseFile: 'README.md',
     infoKey: 'edrDos',
     localFloppy: {
         name: 'Publisher ZIP or edrdos.img', url: 'https://github.com/SvarDOS/edrdos/releases/tag/v20260309',
+        file: 'edrdos_20260309_image.zip', hostedArchive: true,
         nativeArtifact: 'edrdos20260309', cylinders: 80, sectors: 18,
         sha256: '24112f637f9a588795d194e2c3b9aa66116781e6a9601d9ff2c0dc7a715631ce',
         archive: {size: 112706, sha256: '9476b59dc44c2418257f085211eb2b714b9dd74dc100dad6473952dd69d338fd',
@@ -490,9 +491,9 @@ export async function loadLibraryFloppy (item, localFile, signal, nativeDownload
         return readLibraryFloppy(archive, item, signal);
     }
     if (localFile || !item.localFloppy.file) return readLibraryFloppy(localFile, item, signal);
-    const {file, sha256, hostedSha256 = sha256} = item.localFloppy;
+    const {file, sha256, hostedSha256 = sha256, hostedArchive, archive} = item.localFloppy;
     const url = new URL(file, mediaDirectory(item)).href;
-    const {bytes} = await defaultImageFetcher({url, sha256: hostedSha256}, {signal});
+    const {bytes} = await defaultImageFetcher({url, sha256: hostedArchive ? archive.sha256 : hostedSha256}, {signal});
     signal?.throwIfAborted();
     return readLibraryFloppy(new Blob([bytes]), item, signal);
 }

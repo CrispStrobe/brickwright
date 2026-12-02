@@ -11,12 +11,14 @@ const entries = ['edr-dos-xt', 'edr-dos-at'].map(id => libraryMedia.find(item =>
 const artifacts = JSON.parse(readFileSync(new URL('../overlay/scratch-gui/src/lib/bw-machines/guest-downloads.json', import.meta.url)));
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 
-test('XT and AT share one reviewed publisher ZIP in the native allowlist', () => {
+test('XT and AT share one reviewed publisher ZIP for native and browser launches', () => {
     assert.deepEqual(entries.map(row => row.machine), ['i8086', 'i80386']);
     for (const entry of entries) {
-        const {nativeArtifact, archive, file, cylinders, sectors} = entry.localFloppy;
+        const {nativeArtifact, archive, file, hostedArchive, cylinders, sectors} = entry.localFloppy;
         assert.match(libraryLicenseUrl(entry), /\/projects\/edr-dos\/README\.md$/);
-        assert.equal(file, undefined, 'this archive is supplied by the publisher');
+        assert.equal(file, 'edrdos_20260309_image.zip');
+        assert.equal(hostedArchive, true);
+        assert.match(entry.revision, /^[0-9a-f]{40}$/);
         assert.equal(cylinders * 2 * sectors * 512, 1474560);
         const artifact = artifacts[nativeArtifact];
         assert.equal(artifact.size, archive.size);
@@ -70,4 +72,30 @@ test('EDR-DOS rejects an altered ZIP, archive member or cancelled desktop fetch'
         cancel.abort();
         return archive;
     }}), {name: 'AbortError'});
+});
+
+test('web Run verifies the hosted EDR-DOS ZIP and honors local input and cancellation', async t => {
+    const {item, archive} = await syntheticMedia(entries[0]);
+    const controller = new AbortController();
+    const fetch = t.mock.method(globalThis, 'fetch', async (url, {signal}) => {
+        assert.equal(signal, controller.signal);
+        assert.equal(url, `https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${item.revision}/` +
+            'projects/edr-dos/edrdos_20260309_image.zip');
+        return new Response(archive);
+    });
+    const first = await loadLibraryFloppy(item, null, controller.signal);
+    assert.deepEqual(first.fetcher(first.config.slots.floppy).bytes, disk);
+    assert.equal(fetch.mock.callCount(), 1);
+    await loadLibraryFloppy(item, new Blob([archive]), controller.signal);
+    assert.equal(fetch.mock.callCount(), 1);
+
+    const wrongDisk = {...item, localFloppy: {...item.localFloppy, sha256: '0'.repeat(64)}};
+    await assert.rejects(loadLibraryFloppy(wrongDisk, null, controller.signal), /checksum differs/i);
+    const wrongArchive = {...item, localFloppy: {...item.localFloppy,
+        archive: {...item.localFloppy.archive, sha256: '0'.repeat(64)}}};
+    await assert.rejects(loadLibraryFloppy(wrongArchive, null, controller.signal), /sha256 mismatch/i);
+
+    controller.abort();
+    await assert.rejects(loadLibraryFloppy(item, null, controller.signal), {name: 'AbortError'});
+    assert.equal(fetch.mock.callCount(), 3);
 });
