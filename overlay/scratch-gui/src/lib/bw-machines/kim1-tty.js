@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {kim1T} from './kim1-l10n.js';
 export async function createKim1Tty ({locale = 'en', setup, boot, bootPrompt, commandPrompt, startup = [], exportFiles, exportImage,
-    captureImage = machine => machine.corshamDisk.exportFiles(), encodeInput = line => line + '\r', maxInputLength = 126, title, inputLabel, help}) {
+    textExport, captureImage = machine => machine.corshamDisk.exportFiles(), encodeInput = line => line + '\r',
+    maxInputLength = 126, title, inputLabel, help}) {
     const {createKim1Machine, controlKim1Machine, stepKim1Machine} =
         await import(/* webpackChunkName: "bw-kim1-tty" */ 'bw-board/kim1-machine.js');
     const machine = createKim1Machine('; KIM-1 expanded RAM\n0200: EA');
@@ -19,6 +20,7 @@ export async function createKim1Tty ({locale = 'en', setup, boot, bootPrompt, co
     let begin = '';
     let lastActivity = 0;
     let pendingLine = null;
+    let pendingExport = null;
     let nextStartup = 0;
     let awaitingStartup = false;
     let remaining = 24_000_000;
@@ -68,6 +70,11 @@ export async function createKim1Tty ({locale = 'en', setup, boot, bootPrompt, co
                     !machine.frontPanel.incoming.length && machine.cpu.cycles - lastActivity > 700_000)) {
                 phase = 'ready';
             }
+            if (phase === 'ready' && pendingExport) {
+                const {resolve} = pendingExport;
+                pendingExport = null;
+                resolve(transcript);
+            }
             if (phase === 'ready' && awaitingStartup) {
                 awaitingStartup = false;
                 const {check} = startup[nextStartup - 1];
@@ -92,12 +99,26 @@ export async function createKim1Tty ({locale = 'en', setup, boot, bootPrompt, co
             publish(transcript);
         } catch (error) {
             phase = 'error';
+            pendingExport?.reject(error);
+            pendingExport = null;
             publish(shown + '\n' + error.message);
         }
     }
+    async function exportText () {
+        if (closed || phase !== 'ready' || !textExport.ready.test(lastTranscript)) {
+            throw new Error(textExport.notReady);
+        }
+        beginCommand(textExport.command);
+        const transcript = await new Promise((resolve, reject) => {
+            pendingExport = {resolve, reject};
+            schedule();
+        });
+        if (!closed) return textExport.save(transcript);
+    }
     return {
         title, inputLabel, help, focusOnOpen: true,
-        exportFiles: exportFiles && (() => exportFiles(machine.corshamDisk.exportFiles())),
+        exportFileName: textExport?.label,
+        exportFiles: textExport ? exportText : exportFiles && (() => exportFiles(machine.corshamDisk.exportFiles())),
         exportImage: exportImage && (() => {
             if (!closed) return exportImage(captureImage(machine, phase === 'ready'), () => !closed);
         }),
@@ -120,6 +141,8 @@ export async function createKim1Tty ({locale = 'en', setup, boot, bootPrompt, co
         },
         dispose () {
             closed = true;
+            pendingExport?.reject(new DOMException('The terminal closed', 'AbortError'));
+            pendingExport = null;
             clearTimeout(timer);
             timer = null;
             listeners.clear();

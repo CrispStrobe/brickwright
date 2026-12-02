@@ -63,6 +63,9 @@ export const kim1T = makeT({
         xkimInput: 'xKIM command',
         xkimTerminalHelp: 'C shows the clock in UTC. D lists files. T displays a file. S saves a memory range as Intel HEX and L reloads it. Export files downloads the current session files.',
         xkimSaveHelp: 'Save image makes an updated copy of the mounted disk.',
+        tinyBasicSave: 'Save BASIC',
+        tinyBasicSaveWait: 'Wait for the Tiny BASIC prompt before saving.',
+        tinyBasicListingError: 'The guest did not return a BASIC listing.',
         ttyRejected: 'KIM-1 rejected {verb}.',
         ttyBudget: 'The guest did not reach a prompt within the execution budget.'
     },
@@ -126,6 +129,9 @@ export const kim1T = makeT({
         xkimInput: 'xKIM-Befehl',
         xkimTerminalHelp: 'C zeigt die Uhrzeit in UTC. D listet Dateien auf. T zeigt eine Datei an. S speichert einen Speicherbereich als Intel HEX, L lädt ihn wieder. „Dateien exportieren“ lädt die aktuellen Sitzungsdateien herunter.',
         xkimSaveHelp: '„Abbild speichern“ erstellt eine aktualisierte Kopie des eingebundenen Datenträgers.',
+        tinyBasicSave: 'BASIC speichern',
+        tinyBasicSaveWait: 'Warte vor dem Speichern auf die Tiny-BASIC-Eingabeaufforderung.',
+        tinyBasicListingError: 'Das Gastsystem hat kein BASIC-Listing ausgegeben.',
         ttyRejected: 'KIM-1 hat {verb} abgelehnt.',
         ttyBudget: 'Das Gastsystem hat innerhalb des Ausführungsbudgets keine Eingabeaufforderung erreicht.'
     }

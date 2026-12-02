@@ -23,6 +23,8 @@ import {createZmiyMachine, zmiyDownloadUrl, zmiyProjectUrl} from './zmiy.js';
 import {createSopwithMachine, sopwithDosUrl, sopwithSourceUrl} from './sopwith.js';
 import {createSudoku86Machine, sudoku86DownloadUrl, sudoku86ProjectUrl} from './sudoku86.js';
 import {createKim1Tty} from './kim1-tty.js';
+import {kim1T} from './kim1-l10n.js';
+import downloadBlob from '../download-blob.js';
 import {aceKimMedia} from './ace-kim-library.js';
 import {makeT} from '../bw-i18n.js';
 import {activateConfig, defaultImageFetcher} from './activate.js';
@@ -468,6 +470,18 @@ export async function loadLibraryFloppy (item, localFile, signal, nativeDownload
     return readLibraryFloppy(new Blob([bytes]), item, signal);
 }
 
+// The KIM serial history can wrap while LIST is running. Use the most
+// recent echoed LIST command to find the start of the actual guest listing.
+export function kim1TinyBasicListing (transcript, locale = 'en') {
+    const echo = [...transcript.matchAll(/(?:^|\n)(?:> *)? *LIST\r+\n/g)].at(-1);
+    const lines = echo && transcript.slice(echo.index + echo[0].length)
+        .replace(/(?:^|\r?\n)>\s*$/, '').trim().split(/\r?\n/).filter(Boolean);
+    if (!lines || lines.some(line => !/^ *[1-9]\d{0,4} +[\x20-\x7e]+$/.test(line))) {
+        throw new Error(kim1T(locale, 'tinyBasicListingError'));
+    }
+    return lines.length ? lines.map(line => line.trim()).join('\n') + '\n' : '';
+}
+
 export async function createLibraryKim1TinyBasic (item, locale = 'en', signal) {
     signal?.throwIfAborted();
     const {file, sha256, size} = item.kim1Basic;
@@ -488,6 +502,14 @@ export async function createLibraryKim1TinyBasic (item, locale = 'en', signal) {
         title: item.title,
         inputLabel: 'BASIC',
         maxInputLength: 79,
+        textExport: {
+            label: kim1T(locale, 'tinyBasicSave'),
+            notReady: kim1T(locale, 'tinyBasicSaveWait'),
+            command: 'LIST',
+            ready: /(?:^|\r?\n)>\s*$/,
+            save: transcript => downloadBlob('PROGRAM.BAS',
+                new Blob([kim1TinyBasicListing(transcript, locale)], {type: 'text/plain'}))
+        },
         help: item.summary
     });
 }
