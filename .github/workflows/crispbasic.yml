@@ -43,6 +43,7 @@ on:
       - 'crispbasic-compiler.lock.json'
       - 'scripts/verify-crispbasic-*.mjs'
       - 'scripts/verify-code-editor-routes.mjs'
+      - 'scripts/verify-code-wired-examples.mjs'
       - 'scripts/verify-code-compiled-wasm.mjs'
       - 'overlay/scratch-gui/static/crispbasic-sdl/**'
       - 'overlay/scratch-gui/src/lib/compiled-wasi-display.js'
@@ -118,6 +119,7 @@ on:
       - 'crispbasic-compiler.lock.json'
       - 'scripts/verify-crispbasic-*.mjs'
       - 'scripts/verify-code-editor-routes.mjs'
+      - 'scripts/verify-code-wired-examples.mjs'
       - 'scripts/verify-code-compiled-wasm.mjs'
       - 'overlay/scratch-gui/static/crispbasic-sdl/**'
       - 'overlay/scratch-gui/src/lib/compiled-wasi-display.js'
@@ -452,6 +454,7 @@ jobs:
           node scripts/verify-code-editor-routes.mjs http://127.0.0.1:8619/ 2>&1 | tee artifacts/crispbasic-production/editor-routes.log
           node scripts/verify-code-microbit-basic.mjs http://127.0.0.1:8619/ 2>&1 | tee artifacts/crispbasic-production/microbit-basic.log
           node scripts/verify-code-board-example-profiles.mjs http://127.0.0.1:8619/ 2>&1 | tee artifacts/crispbasic-production/board-example-profiles.log
+          node scripts/verify-code-wired-examples.mjs http://127.0.0.1:8619/ 2>&1 | tee artifacts/crispbasic-production/wired-examples.log
       - name: Restore this run's compiled graphics fixtures
         if: ${{ !cancelled() && steps.build_editor.outcome == 'success' }}
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {calliopePseudocodeExamples} from '../overlay/scratch-gui/src/lib/code-example-calliope-pseudocode.js';
+import {calliopePseudocodeExamples, microbitPseudocodeExamples} from '../overlay/scratch-gui/src/lib/code-example-calliope-pseudocode.js';
 import {examplesForCode, groupCodeExamples, matchesCodeExampleScope}
     from '../overlay/scratch-gui/src/lib/code-example-library.js';
 import SB3Creator from '../overlay/scratch-gui/src/lib/sb3-creator.js';
@@ -35,21 +35,24 @@ test('Calliope starter catalog has twelve distinct Pseudocode examples', () => {
     }
 });
 
-for (const example of calliopePseudocodeExamples) {
-    test(`Calliope MicroPython lowering produces the operations for ${example.title}`, () => {
-        assert.equal(example.machine, 'calliopemini');
+for (const example of [...calliopePseudocodeExamples, ...microbitPseudocodeExamples]) {
+    const {machine, title} = example;
+    test(`${machine} MicroPython lowering produces the operations for ${title}`, () => {
         assert.equal(example.language, 'pseudocode');
         assert.deepEqual(example.routes, ['microbit-pseudocode']);
 
         const creator = new SB3Creator();
         const project = creator.parse(example.source);
-        assert.equal(project.stc.device, 'calliopemini');
+        assert.equal(project.stc.device, machine);
         assert.deepEqual(creator.warnings, []);
         const generated = creator.generateMicroPython(project);
         assert.ok(generated.ok, generated.reasons.join('\n'));
         assert.deepEqual(generated.warnings, []);
         assert.match(generated.py, /^from microbit import \*/m);
-        for (const expected of expectedPython[example.id.replace('calliopemini-pseudocode-', '')]) {
+        const id = example.id.replace(`${machine}-pseudocode-`, '');
+        const outputs = expectedPython[id].map(pattern => machine === 'microbit' ?
+            new RegExp(pattern.source.replaceAll('Calliope', 'micro:bit'), pattern.flags) : pattern);
+        for (const expected of outputs) {
             assert.match(generated.py, expected);
         }
     });

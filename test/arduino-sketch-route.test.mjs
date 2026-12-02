@@ -136,16 +136,20 @@ test('a refusal is the sketch\'s; a dead network is not', async () => {
 
 test('the starters: Serial sketches only where there is a USART', () => {
     const uno = arduinoSketchExamplesFor('arduino-uno');
-    assert.ok(uno.length >= 4 && uno.some(e => e.serial));
+    assert.ok(uno.length >= 12 && uno.some(e => e.serial));
     for (const ex of uno) {
         assert.match(ex.source, /void setup\s*\(/, `${ex.id} has no setup()`);
         assert.match(ex.source, /void loop\s*\(/, `${ex.id} has no loop()`);
         assert.ok(ex.label && ex.labelDe, `${ex.id} is not in both locales`);
     }
     const tiny = arduinoSketchExamplesFor('attiny85');
-    assert.ok(tiny.length >= 1 && tiny.every(e => !e.serial && !/Serial\./.test(e.source)),
+    assert.ok(tiny.length >= 12 && tiny.every(e => !e.serial && !/Serial\./.test(e.source)),
         'an ATtiny has no hardware USART; its starters must not print');
     assert.deepEqual(arduinoSketchExamplesFor('stc12c5a60s2'), []);
+    for (const board of ['arduino-nano', 'arduino-mega', 'atmega328p', 'atmega168p', 'attiny88']) {
+        const examples = arduinoSketchExamplesFor(board);
+        assert.ok(new Set(examples.map(example => example.label)).size >= 12, board);
+    }
     assert.ok(arduinoSketchExamplesFor('arduino-mega').some(e => e.serial),
         'the Mega has a USART; it gets the Serial starters');
 });

@@ -53,7 +53,7 @@ test('Pico BASIC profiles keep separate source variants without duplicating the 
     }
 });
 
-test('all ten Scratch-stage C examples compile through packaged ACK and execute in CP/M', async t => {
+test('all twelve Scratch-stage C examples compile through packaged ACK and execute in CP/M', async t => {
     const expected = {
         greeting: ['Hello, Brickwright!'],
         'rectangle-area': ['42'],
@@ -64,7 +64,9 @@ test('all ten Scratch-stage C examples compile through packaged ACK and execute 
         squares: ['1', '4', '9', '16', '25'],
         coordinates: ['11', '12', '13', '21', '22', '23'],
         'powers-of-two': ['1', '2', '4', '8', '16', '32'],
-        swap: ['25', '14']
+        swap: ['25', '14'],
+        'minutes-and-seconds': ['12', '34'],
+        'cube-function': ['64']
     };
     const examples = examplesForCode.filter(example => matchesCodeExampleScope(example, {machine: 'stage', language: 'c'}) &&
         example.runProfile === 'bw-ack-in-app-cpm-run');
@@ -80,7 +82,7 @@ test('all ten Scratch-stage C examples compile through packaged ACK and execute 
             assert.equal(result.terminated, true);
             assert.equal(result.exitCode, 0);
             const start = result.screen.trim().split(/\r?\n/).map(line => line.trim());
-            const list = expected[example.id.slice(2)];
+            const list = expected[example.id.replace(/^c-(?:ack-in-app-cpm-)?/, '')];
             assert.deepEqual(start.filter(line => list.includes(line)), list);
         });
     }
@@ -90,7 +92,7 @@ test('the Python tabs share board examples only when they use the same interpret
     for (const machine of ['microbit', 'calliopemini']) {
         const ids = language => examplesForCode.filter(example => matchesCodeExampleScope(example, {machine, language}))
             .map(example => example.id);
-        assert.equal(ids('python').length, 10, machine);
+        assert.equal(ids('python').length, 12, machine);
         assert.deepEqual(ids('python'), ids('micropython'));
     }
     const selected = examplesForCode.find(example => example.id === 'microbit-starter-heart');
@@ -98,19 +100,20 @@ test('the Python tabs share board examples only when they use the same interpret
     assert.equal(matchesCodeExampleScope(selected, {machine: 'pico', language: 'python'}), false);
 });
 
-test('Z80 C has ten examples for the packaged ACK CP/M profile', () => {
+test('Z80 C has twelve examples for the packaged ACK CP/M profile', () => {
     const examples = examplesForCode.filter(example => matchesCodeExampleScope(example, {
         machine: 'z80', language: 'c', runProfile: 'bw-ack-run'
     }));
-    assert.equal(examples.length, 10);
+    assert.equal(examples.length, 12);
     for (const example of examples) {
         assert.equal(example.runProfile, 'bw-ack-run');
-        const stage = examplesForCode.find(candidate => candidate.id === example.id.replace('c-z80-', 'c-'));
+        const stage = examplesForCode.find(candidate => candidate.runProfile === 'bw-ack-in-app-cpm-run' &&
+            candidate.language === 'c' && title(candidate) === title(example));
         assert.equal(example.source, stage?.source);
     }
 });
 
-test('Arduboy offers eleven sketches for its simulator and no BASIC profile', async () => {
+test('Arduboy offers twelve sketches for its simulator and no BASIC profile', async () => {
     const {basicProfileChoices, basicProfileCompatible, codeLanguageAvailable, codeLanguageRoutes} =
         await import('../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js');
     assert.equal(codeLanguageAvailable('basic', 'arduboy'), false);
@@ -119,7 +122,7 @@ test('Arduboy offers eleven sketches for its simulator and no BASIC profile', as
     assert.equal(basicProfileCompatible(browser, 'arduboy'), false);
     assert.ok(codeLanguageRoutes('c', 'arduboy').some(route => route.id === 'arduino' && route.available));
     const sketches = examplesForCode.filter(example => matchesCodeExampleScope(example, {machine: 'arduboy', language: 'c'}));
-    assert.equal(sketches.length, 11);
+    assert.equal(sketches.length, 12);
     assert.ok(sketches.every(example => example.runProfile === 'bw-run-arduino-sketch'));
 });
 

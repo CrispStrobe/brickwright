@@ -1,0 +1,117 @@
+// SPDX-License-Identifier: BSD-3-Clause
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import test from 'node:test';
+import {compileSource} from '../packages/crisp-basic/src/compiler/index.mjs';
+import {basicToAsm} from 'bw-board/basic-to-asm.js';
+import {assemble} from 'bw-board/i8086-asm.js';
+import {BasicMachineRunner} from 'bw-board/basic-machine-runner.js';
+import {BbcZ80Runner} from 'bw-board/bbc-z80-runner.js';
+import {requestBasicBuild} from '../overlay/scratch-gui/src/lib/bw-asm/assemble-route.js';
+import {runDosProgram} from '../overlay/scratch-gui/src/lib/bw-debug/dos-compile.js';
+import {runDosToolchain} from '../overlay/scratch-gui/src/lib/bw-debug/dos-toolchain-routes.js';
+import {codeLanguageRoutes, codeProfileMachines} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
+import {codeExampleStage} from '../overlay/scratch-gui/src/lib/code-example-stage.js';
+import {groupCodeExamples, matchesCodeExampleScope} from '../overlay/scratch-gui/src/lib/code-example-library.js';
+
+const examples = (machine, basicProfile) => codeExampleStage.filter(example =>
+    matchesCodeExampleScope(example, {machine, language: 'basic', basicProfile}));
+const distinctTitles = entries => groupCodeExamples(entries, example => example.title.en).length;
+const roms = new URL('../overlay/scratch-gui/static/roms/', import.meta.url);
+const normalizedOutput = screen => screen.trim().replace(/\s+/g, ' ');
+
+test('every supported CrispBASIC host editor has at least twelve distinct BASIC examples', () => {
+    for (const {id} of codeProfileMachines) {
+        if (!codeLanguageRoutes('basic', id).some(route => route.id === 'crispbasic')) continue;
+        const machine = id || 'stage';
+        assert.ok(distinctTitles(examples(machine, 'crispbasic')) >= 12, machine);
+    }
+});
+
+test('each family with a console interpreter has twelve portable BASIC listings', () => {
+    for (const [machine, profiles] of [
+        ['z80', ['bbc']],
+        ['eater6502', ['ms']],
+        ['i8086', ['i8086', 'i8086-dos', 'i8086-ubasic', 'gwbasic-dos']],
+        ['pico', ['pico-bbcbasic', 'pico-piccolo', 'pico-stefan', 'pico-crispbasic']]
+    ]) {
+        for (const profile of profiles) assert.equal(distinctTitles(examples(machine, profile)), 12, profile);
+    }
+});
+
+test('twelve Pico C99 examples compile for the Pico SDK target', () => {
+    const pico = examples('pico', 'bbc-c99');
+    assert.equal(distinctTitles(pico), 12);
+    for (const {source, id} of pico) {
+        assert.match(compileSource(source, {target: 'pico', filename: id + '.bas'}).c,
+            /#include "pico\/stdlib\.h"/, id);
+    }
+});
+
+const consoleOutput = {
+    greeting: 'HELLO, BRICKWRIGHT!',
+    'rectangle-area': '42',
+    'count-up': '1 2 3 4 5',
+    'count-down': '5 4 3 2 1 GO!',
+    'choose-message': 'LEVEL COMPLETE',
+    sum: '15',
+    squares: '1 4 9 16 25',
+    coordinates: '11 12 13 21 22 23',
+    'powers-of-two': '1 2 4 8 16 32',
+    swap: '2514',
+    'reading-average': '24',
+    'account-balance': '39 37 34 30'
+};
+
+test('all twelve BASIC examples produce the intended output on each of the pinned Z80 and 6502 ROMs', () => {
+    const com = readFileSync(new URL('bbcbasic.com', roms));
+    const rom = readFileSync(new URL('basic.rom', roms));
+    for (const [machine, profile, createRunner, expected] of [
+        ['z80', 'bbc', () => new BbcZ80Runner({com}), consoleOutput],
+        ['eater6502', 'ms', () => new BasicMachineRunner({rom}), {...consoleOutput, swap: '25 14'}]
+    ]) {
+        const listings = examples(machine, profile);
+        assert.equal(listings.length, Object.keys(expected).length, profile);
+        for (const {source, id} of listings) {
+            const {reason, output} = createRunner().start(source).runToCompletion();
+            assert.equal(reason, 'ok', id);
+            assert.equal(normalizedOutput(output), expected[id.slice(`basic-${machine}-${profile}-`.length)], id);
+        }
+    }
+});
+
+test('all twelve native 8086 BASIC examples execute and produce their intended DOS output', async () => {
+    const expected = {...consoleOutput, greeting: '101', 'count-down': '5 4 3 2 1 109', 'choose-message': '111'};
+    const native = examples('i8086', 'i8086');
+    assert.equal(native.length, Object.keys(expected).length);
+    for (const {source, id} of native) {
+        const {bytes} = await requestBasicBuild({source, device: 'i8086'}, {basicToAsm, assemble});
+        const {exitCode, terminated, screen} = await runDosProgram({bytes, maxSteps: 100_000});
+        assert.ok(terminated, id);
+        assert.equal(exitCode, 0, id);
+        assert.equal(normalizedOutput(screen), expected[id.replace(/^basic-i8086-i8086-/, '')], id);
+    }
+});
+
+test('all twelve uBASIC examples execute on the packaged DOS interpreter', async () => {
+    const compiler = readFileSync(new URL('ubasic.exe', roms));
+    const listings = examples('i8086', 'i8086-ubasic');
+    assert.equal(listings.length, Object.keys(consoleOutput).length);
+    for (const {source, id} of listings) {
+        const {compile} = await runDosToolchain('ubasic', source, {fetchToolchain: async () => ({compiler})});
+        assert.ok(compile.terminated, id);
+        assert.equal(compile.exitCode, 0, id);
+        assert.equal(normalizedOutput(compile.screen), consoleOutput[id.replace(/^basic-i8086-i8086-ubasic-/, '')], id);
+    }
+});
+
+test('twelve separate SDL drawings compile as BASIC graphics programs', () => {
+    const graphics = examples('stage', 'crispbasic-sdl');
+    assert.equal(distinctTitles(graphics), 12);
+    for (const {source, id} of graphics) {
+        assert.match(source, /\bMODE 1\b/, id);
+        assert.match(source, /\bDRAW\b/, id);
+        const {c} = compileSource(source, {target: 'wasm32-wasi', filename: id + '.bas'});
+        assert.ok(c.includes('cb_plot((unsigned char)'), id);
+    }
+});

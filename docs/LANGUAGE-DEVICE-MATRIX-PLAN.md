@@ -16,14 +16,20 @@ and then lists what closes each cell that is still open.
 ## Code examples and execution qualification
 
 The Code Profile registry is `overlay/scratch-gui/src/lib/bw-matrix/code-languages.js`.
-Use `codeProfileLanguages`, `codeProfileMachines`, and `codeLanguageRoutes`
-to enumerate the selections. Use `overlay/scratch-gui/src/lib/code-example-library.js`
-and `matchesCodeExampleScope` to check the catalog. Include bundled Pseudocode
-and ASM starters as well as examples served from the catalog. The static
-catalog census at `d33dc8131` found 143 runnable machine × language pairs,
-72 with zero static examples and 130 with fewer than twelve. Bundled Pseudocode
-and examples fetched at runtime were outside that count. This was an
-inventory pass. Execution qualification remains open across the full matrix.
+Run the catalog census against live Code profile metadata:
+
+```sh
+node --import ./scripts/lib/register-gui-scope.mjs scripts/audit-code-example-coverage.mjs
+```
+
+Add `--json` for one row per machine, language, and profile, with the
+distinct lesson count and the number still needed. Use the same hosted
+compiler settings as the intended build. With the Cowgol hosted targets
+enabled, 138 of 278 available source-run profiles have at least twelve
+static catalog titles. The census includes ASM starters and the static
+Pseudocode catalog. Bundled legacy projects and sources discovered at
+runtime remain outside that count. Consult the built picker before treating
+a zero as a confirmed gap.
 
 1. For each runnable pair, choose an example with a measurable outcome such
    as exact console text, display pixels, a CPU stop state, or pin edges.
@@ -58,7 +64,12 @@ media. The inventory reads metadata. Record live outcomes independently.
 | --- | --- |
 | Calliope Pseudocode | Twelve lessons generate MicroPython. The live picker gate runs the greeting and sum and asserts Controller output. |
 | STM32F030 direct C | Twelve lessons cover GPIO, hardware timers and USART. The fixture gate checks the hosted compiler output against the pinned engine. The live gates exercise PA5 and the Controller terminal. |
-| Z80 C | Six examples per ACK Wasm ROM and SDCC ROM profile. Replay checks exact console output for ACK and LED latch transitions for SDCC. Existing ACK CP/M examples stay under their own profile. |
+| Ben Eater 6502 C | Twelve lessons compile through the direct C route and exercise simulated VIA writes. The built picker checks the profile, loaded source, wired board and visible Circuit Designer. |
+| STM32F030 Pseudocode | The built picker opens the wired Circuit Designer when the night-light source loads. |
+| Z80 C | Twelve examples per ACK Wasm ROM and SDCC ROM profile. Replay checks exact console output for ACK and LED latch transitions for SDCC. The twelve ACK CP/M examples use their own profile. |
+| ACK CP/M and DOS 8086 | C, Pascal, Modula-2, ACK BASIC, Fortran and Occam each have twelve console lessons per ABI. Guest checks assert exact output. |
+| BASIC | Interpreter, legacy console and SDL example sets have at least twelve lessons each. Keep Pico C99 source generation separate from firmware execution evidence. |
+| Cowgol application output | The WASI console and canvas profiles each have twelve lessons. Check WASI output and canvas drawing in the application worker. |
 | Arduino AVR and RISC-V C | Starters use the shared Code picker. The RISC-V subset and hosted compiler each receive their own sources. |
 
 The Cowgol batch covers all twelve simulated compiler and machine routes:
@@ -71,9 +82,9 @@ observable output. The console uses the existing Controller widget when
 a simulated machine produces output. The 8080 compiler emits compatible
 CP/M programs that use the same Z80 guest.
 
-With the same inventory settings, this batch leaves 44 executable pairs
-and 108 routes without a candidate source. The inventory includes physical
-and externally supplied routes beyond the live simulator probes.
+The earlier pair inventory includes physical and externally supplied
+routes beyond the live simulator probes. Use the per-profile census above
+to prioritize the next lessons, then qualify them through the app.
 
 The offline Cowgol CP/M pack is pinned to fork revision
 `49974bcf2b52a7917818cc7dc4e35a8bc33a50b6`. All 37 vendored payload files

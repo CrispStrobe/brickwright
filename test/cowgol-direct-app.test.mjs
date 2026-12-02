@@ -11,9 +11,12 @@ test('Cowgol Wasm lessons belong to their exact in-app profile', () => {
     for (const target of COWGOL_APPLICATION_TARGETS) {
         const scope = {machine: 'stage', language: 'cowgol', runProfile: `bw-cowgol-in-app-${target}`};
         const lessons = examplesForCode.filter(example => matchesCodeExampleScope(example, scope));
-        assert.equal(lessons.length, 1);
-        assert.equal(lessons[0].compilerTarget, target);
-        assert.equal(matchesCodeExampleScope(lessons[0], {...scope, machine: 'z80'}), false);
+        assert.ok(lessons.length >= 12, `examples for ${target}`);
+        assert.equal(new Set(lessons.map(lesson => lesson.source)).size, lessons.length);
+        for (const lesson of lessons) {
+            assert.equal(lesson.compilerTarget, target);
+            assert.equal(matchesCodeExampleScope(lesson, {...scope, machine: 'z80'}), false);
+        }
     }
     assert.equal(cowgolApplicationAvailable('z80-cpm'), false);
 });

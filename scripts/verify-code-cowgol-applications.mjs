@@ -46,7 +46,7 @@ try {
         await profile.selectOption(`bw-cowgol-in-app-${target}`);
         await page.getByTestId('bw-code-examples-trigger').click();
         await menu.getByRole('button', {name: title, exact: true}).waitFor();
-        assert.equal(await menu.getByTestId('bw-catalog-item').count(), 1);
+        assert.ok(await menu.getByTestId('bw-catalog-item').count() >= 12);
         await menu.getByRole('button', {name: title, exact: true}).click();
         const responseReady = page.waitForResponse(response => response.url() === endpoint && response.request().method() === 'POST');
         await page.getByTestId(`bw-cowgol-in-app-${target}`).click();

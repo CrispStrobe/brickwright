@@ -18,7 +18,9 @@ const ackOutput = new Map([
     ['binary-search', 'Index = 4'],
     ['bit-count', 'Set bits = 5'],
     ['rolling-checksum', 'Checksum = 210'],
-    ['rle', 'A3B2C4D1']
+    ['rle', 'A3B2C4D1'], ['sum-digits', 'Digit sum = 13'], ['reverse-word', '08Z'],
+    ['histogram', 'Bins: 2 1 3'], ['insertion-sort', '1 3 4 5 6'],
+    ['fixed-point', '2.37'], ['matrix-trace', 'Diagonal = 20']
 ]);
 
 const sdccOutput = new Map([
@@ -27,7 +29,10 @@ const sdccOutput = new Map([
     ['bounce', [1, 2, 4, 8, 16, 32, 64, 128, 64, 32, 16, 8, 4, 2, 1]],
     ['thermometer', [0, 1, 3, 7, 15, 31, 63, 127, 255, 0]],
     ['pairs', [129, 66, 36, 24, 129]],
-    ['lfsr', [1, 184, 92, 46, 23, 179, 225, 200]]
+    ['lfsr', [1, 184, 92, 46, 23, 179, 225, 200]],
+    ['checkerboard', [85, 170, 85, 170]], ['nibbles', [15, 30, 60, 120, 240, 15]],
+    ['outward', [24, 36, 66, 129, 24]], ['shift-mask', [1, 5, 21, 85, 1]],
+    ['bits-rotate', [7, 14, 28, 56, 112, 224, 193, 131, 7]], ['persistence', [255, 0, 255, 0, 0, 255, 0, 0, 0]]
 ]);
 
 const hosted = process.env.BW_VERIFY_SDCC_Z80_EXAMPLES === '1';
@@ -74,8 +79,8 @@ async function sdccRom (source) {
 
 test('Z80 C examples declare the exact compatible profile and have unique catalog entries', () => {
     const profiles = codeLanguageRoutes('c', 'z80', {remoteToolchains: true});
-    assert.equal(new Set(examples.map(example => example.id)).size, 12);
-    assert.equal(new Set(examples.map(example => example.title)).size, 12);
+    assert.equal(new Set(examples.map(example => example.id)).size, 24);
+    assert.equal(new Set(examples.map(example => example.title)).size, 24);
     for (const {id, language, machine, routes, runProfile} of examples) {
         const name = id.slice('c-z80-'.length);
         const ack = ackOutput.has(name);

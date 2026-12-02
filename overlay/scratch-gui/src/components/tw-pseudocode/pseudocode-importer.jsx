@@ -9117,6 +9117,12 @@ ${document.code}` : document.code;
         return true;
     }
 
+    revealCodeExampleCircuit (language, source, hasBench = false) {
+        if (hasBench || (language === 'pseudocode' && /^[ \t]*(?:PIN|PART)\s+/im.test(source))) {
+            setCircuitView({fullWidth: true, dock: 'off'});
+        }
+    }
+
     async loadCatalogExample (ex, deviceOverride, {useAuthoredTarget = false} = {}) {
         const request = this.beginCodeExampleSelection();
         const isCurrent = () => this.ownsCodeExampleSelection(request);
@@ -9188,6 +9194,7 @@ ${document.code}` : document.code;
                 this.setState({busy: true});
                 await this.applyCodeExampleController(ex, request);
             }
+            if (isCurrent()) this.revealCodeExampleCircuit('pseudocode', src, Boolean(bench));
         } catch (error) {
             if (isCurrent()) this.setState({status: this.L.stError(error.message)});
         } finally {
@@ -9260,7 +9267,9 @@ ${document.code}` : document.code;
             delete window.__bwExampleBench;
             this.publishGameControls(GROUPS[0].items.some(([gameKey]) => gameKey === key) ? key : null);
             request.busy = true;
-            if (await this.compileCodeExample(request, {scratchExample: !device && !exampleDevice}) && status) {
+            if (!await this.compileCodeExample(request, {scratchExample: !device && !exampleDevice})) return;
+            this.revealCodeExampleCircuit('pseudocode', source);
+            if (status) {
                 this.setState(state => this.ownsCodeExampleSelection(request) ?
                     {status: [status, state.status].filter(Boolean).join(' · ')} : null);
             }
@@ -9955,6 +9964,7 @@ ${document.code}` : document.code;
             if (example.circuitId && !await new Promise((resolve, reject) => {
                 window.dispatchEvent(new CustomEvent('bw-start-journey', {detail: {
                     id: `code-example:${example.id}`, exampleId: example.circuitId, mode: 'circuit-only', isCurrent,
+                    keepCircuitView: true,
                     onResult: result => result.ok ? resolve(true) : result.error ? reject(new Error(result.error)) : resolve(false)
                 }}));
             })) return;
@@ -9989,7 +9999,7 @@ ${document.code}` : document.code;
             const document = createCodeDocument({lang: language, code: source, target: machine,
                 runtime: this.codeRuntimeFor(language, machine), generationOptions: options});
             const editor = this.codeDocumentState(document);
-            this.setState({
+            if (!await this.applyCodeExamplePatch(request, {
                 ...editor, codeExampleTitle: title, ...(standalone && {buffers: {...editor.buffers, [profileId]: source}}),
                 authoredSources: {[language]: source}, libraryTarget: machine, libraryProgram,
                 ...(nextRunProfile && {[runKey]: nextRunProfile}),
@@ -10000,7 +10010,8 @@ ${document.code}` : document.code;
                 asmMode: 'source', asmRunDevice: null, importedPython: language === 'micropython',
                 kim1Active: false, microtronicActive: false, output: null, status: '', uploads: [],
                 langMenuOpen: false, emptyTabOffer: null, conversionReport: null
-            });
+            })) return;
+            this.revealCodeExampleCircuit(language, source, Boolean(example.circuitPath || example.circuitId));
             this.props.dispatch(setProjectTitle(title));
             recordDiagnostic('examples', 'source loaded', {operation, example: example.id, language,
                 machine: machine || 'scratch-stage'});

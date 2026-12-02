@@ -92,12 +92,15 @@ WHEN flag clicked:
   serial write number total`]
 ];
 
-export const calliopePseudocodeExamples = examples.map(([id, title, source]) => ({
-    id: `calliopemini-pseudocode-${id}`,
-    title,
-    source: `DEVICE CALLIOPEMINI\n\n${source}\n`,
+const examplesFor = (machine, board) => examples.map(([id, title, source]) => ({
+    id: `${machine}-pseudocode-${id}`,
+    title: title.replaceAll('Calliope', board),
+    source: `DEVICE ${machine.toUpperCase()}\n\n${source.replaceAll('Calliope', board)}\n`,
     language: 'pseudocode',
-    machine: 'calliopemini',
+    machine,
     kind: 'simulator',
     routes: ['microbit-pseudocode']
 }));
+
+export const calliopePseudocodeExamples = examplesFor('calliopemini', 'Calliope');
+export const microbitPseudocodeExamples = examplesFor('microbit', 'micro:bit');

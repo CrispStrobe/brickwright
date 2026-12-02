@@ -69,6 +69,65 @@ int main(void) {
     }
     putchar('\n');
     return 0;
+}`],
+    ['sum-digits', 'Add the digits of a number', String.raw`
+int main(void) {
+    unsigned n = 4072, sum = 0;
+    while (n) {
+        sum += n % 10;
+        n /= 10;
+    }
+    printf("Digit sum = %u\n", sum);
+    return 0;
+}`],
+    ['reverse-word', 'Print a word in reverse', String.raw`
+int main(void) {
+    char word[4] = "Z80";
+    int i;
+    for (i = 2; i >= 0; --i)
+        putchar(word[i]);
+    putchar('\n');
+    return 0;
+}`],
+    ['histogram', 'Tally repeated readings in a histogram', String.raw`
+int main(void) {
+    static unsigned char readings[] = {2, 0, 1, 0, 2, 2};
+    unsigned char counts[3] = {0, 0, 0};
+    unsigned i;
+    for (i = 0; i < sizeof(readings); ++i)
+        ++counts[readings[i]];
+    printf("Bins: %u %u %u\n", (unsigned) counts[0], (unsigned) counts[1], (unsigned) counts[2]);
+    return 0;
+}`],
+    ['insertion-sort', 'Sort five readings using insertion sort', String.raw`
+int main(void) {
+    int readings[] = {6, 3, 5, 1, 4};
+    int i;
+    for (i = 1; i < 5; ++i) {
+        int value = readings[i], j = i;
+        while (j > 0 && readings[j - 1] > value) {
+            readings[j] = readings[j - 1];
+            --j;
+        }
+        readings[j] = value;
+    }
+    printf("%d %d %d %d %d\n", readings[0], readings[1], readings[2], readings[3], readings[4]);
+    return 0;
+}`],
+    ['fixed-point', 'Print a fixed-point value', String.raw`
+int main(void) {
+    unsigned cents = 79 * 3;
+    printf("%u.%02u\n", cents / 100, cents % 100);
+    return 0;
+}`],
+    ['matrix-trace', 'Sum the diagonal of a matrix', String.raw`
+int main(void) {
+    static int grid[3][3] = {{8, 1, 2}, {4, 3, 7}, {6, 5, 9}};
+    int i, total = 0;
+    for (i = 0; i < 3; ++i)
+        total += grid[i][i];
+    printf("Diagonal = %d\n", total);
+    return 0;
 }`]
 ];
 
@@ -118,6 +177,57 @@ void main(void) {
     for (;;) {
         show(state);
         state = (state >> 1) ^ ((state & 1) ? 0xb8 : 0);
+    }
+}`],
+    ['checkerboard', 'Alternate two checkerboard patterns', `
+void main(void) {
+    for (;;) {
+        show(0x55);
+        show(0xaa);
+    }
+}`],
+    ['nibbles', 'Move a lit group of four LEDs', `
+void main(void) {
+    unsigned char shift;
+    for (;;) {
+        for (shift = 0; shift < 5; ++shift)
+            show(0x0f << shift);
+    }
+}`],
+    ['outward', 'Spread the light from the centre', `
+void main(void) {
+    unsigned char left, right;
+    for (;;) {
+        for (left = 8, right = 16; left; left >>= 1, right <<= 1)
+            show(left | right);
+    }
+}`],
+    ['shift-mask', 'Fill alternating LED positions', `
+void main(void) {
+    unsigned char mask;
+    for (;;) {
+        for (mask = 1; mask < 85; mask = (mask << 2) | 1)
+            show(mask);
+        show(85);
+    }
+}`],
+    ['bits-rotate', 'Rotate a three-light cluster', `
+void main(void) {
+    unsigned char value = 7;
+    for (;;) {
+        show(value);
+        value = (value << 1) | (value >> 7);
+    }
+}`],
+    ['persistence', 'Pulse all LEDs with increasing gaps', `
+void main(void) {
+    unsigned char gap, elapsed;
+    for (;;) {
+        for (gap = 1; gap <= 3; ++gap) {
+            show(255);
+            for (elapsed = 0; elapsed < gap; ++elapsed)
+                show(0);
+        }
     }
 }`]
 ];

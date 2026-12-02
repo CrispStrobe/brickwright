@@ -30,7 +30,7 @@ try {
         const quick = page.getByTestId('bw-code-examples-picker');
         const pulse = quick.getByRole('button', {name: 'Pulse a digital output', exact: true});
         await pulse.waitFor();
-        assert.equal(await quick.getByTestId('bw-catalog-item').count(), 10);
+        assert.equal(await quick.getByTestId('bw-catalog-item').count(), 12);
         await pulse.click();
         await page.locator('.cm-content').getByText(/Pulse train done/).waitFor();
         assert.equal(await machine.inputValue(), target);
@@ -43,7 +43,7 @@ try {
             const full = page.getByRole('dialog', {name: 'Examples library'});
             await full.getByTestId('bw-catalog-machine-filter').selectOption(target);
             await full.getByTestId('bw-catalog-language-filter').selectOption('python');
-            assert.equal(await full.getByTestId('bw-catalog-item').count(), 10);
+            assert.equal(await full.getByTestId('bw-catalog-item').count(), 12);
         }
         await page.close();
     }
@@ -53,7 +53,7 @@ try {
     const quick = page.getByTestId('bw-code-examples-picker');
     const example = quick.getByRole('button', {name: 'A first message', exact: true});
     await example.waitFor();
-    assert.equal(await quick.getByTestId('bw-catalog-item').count(), 22);
+    assert.equal(await quick.getByTestId('bw-catalog-item').count(), 24);
     await example.click();
     assert.equal(await machine.inputValue(), 'z80');
     const run = page.getByTestId('bw-ack-run');
@@ -72,7 +72,7 @@ try {
     const romExamples = z80Rom.page.getByTestId('bw-code-examples-picker');
     const gcd = romExamples.getByRole('button', {name: 'Find the greatest common divisor', exact: true});
     await gcd.waitFor();
-    assert.equal(await romExamples.getByTestId('bw-catalog-item').count(), 6);
+    assert.equal(await romExamples.getByTestId('bw-catalog-item').count(), 12);
     await gcd.click();
     assert.equal(await z80Rom.machine.inputValue(), 'z80');
     await z80Rom.page.getByTestId('bw-ack-z80bench-run').click();
@@ -86,7 +86,7 @@ try {
     const sdccExamples = sdcc.page.getByTestId('bw-code-examples-picker');
     const led = sdccExamples.getByTestId('bw-catalog-item').first();
     await led.waitFor();
-    assert.equal(await sdccExamples.getByTestId('bw-catalog-item').count(), 6);
+    assert.equal(await sdccExamples.getByTestId('bw-catalog-item').count(), 12);
     await led.click();
     await sdcc.page.waitForFunction(() => window.__circuit?.board?.getParts()?.some(part => part.id === 'led0'));
     assert.equal(await sdcc.machine.inputValue(), 'z80');
@@ -106,7 +106,7 @@ try {
         return board && [0, 1, 2, 3].some(index => board.ledBrightnessNow(`led${index}`) > 0.01);
     });
     await sdcc.page.close();
-    console.log('The six SDCC lessons are scoped to that profile and one ran on the Z80 bench.');
+    console.log('The twelve SDCC lessons are scoped to that profile and one ran on the Z80 bench.');
 
     const avr = await open('arduino-uno', '🔧 C');
     await avr.page.getByTestId('bw-c-profile').selectOption('bw-run-arduino-sketch');

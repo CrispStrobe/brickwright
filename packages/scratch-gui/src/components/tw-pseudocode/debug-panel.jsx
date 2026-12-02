@@ -620,10 +620,10 @@ class DebugPanel extends React.Component {
                     ? byte => runner.sendSerial(byte) : null,
                 mouseInFn: typeof runner.mouseIn === 'function' ? event => runner.mouseIn(event) : null,
                 captureFloppy,
-                focusController: nextKind !== 'i8086'});
-            if (nextKind === 'i8086') this._showPcController();
+                focusController: nextKind !== 'i8086' && !e.detail.keepCircuitView});
+            if (nextKind === 'i8086' && !e.detail.keepCircuitView) this._showPcController();
         }
-        this._mountGuestTerminal(runner, runner.state(), !screen && !e.detail.wiredZ80Board);
+        this._mountGuestTerminal(runner, runner.state(), !screen && !e.detail.wiredZ80Board && !e.detail.keepCircuitView);
         // A declared keyboard widget (source:'keyIn') steers the machine: its
         // keys are drained and fed runner.keyIn (design §4.5, the input side of
         // the screen mirror). Only when the machine can actually take keys.

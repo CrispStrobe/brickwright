@@ -4,6 +4,7 @@ import {ALL_ASM_EXAMPLES} from './bw-asm/examples.js';
 import {cowgolAvrBoardLessons} from './code-example-cowgol-avr.js';
 import {cowgolHostedLessons} from './code-example-cowgol-hosted.js';
 import {cowgolCpmLessons} from './code-example-cowgol-cpm.js';
+import {cowgolApplicationLessons} from './code-example-cowgol-applications.js';
 import {
     cowgolRunProfileFor, COWGOL_COMPILE_TARGETS, COWGOL_IN_APP_TARGETS, COWGOL_MACHINES
 } from './bw-lang/cowgol-compile.js';
@@ -307,28 +308,13 @@ const cowgol = cowgolTargets.flatMap(([machine, compilerTarget]) => {
     });
 });
 
-const cowgolApplications = [
-    {
-        ...example('cowgol', null, 'stage', ['wasm32-wasi'])([
-            'wasm-console', 'Print from a WASI application', 'Aus einer WASI-Anwendung schreiben',
-            'include "cowgol.coh";\n\nprint("Cowgol WASI is running!\\n");'
-        ]),
-        compilerTarget: 'wasm32-wasi', runProfile: cowgolRunProfileFor(null, 'wasm32-wasi')
-    },
-    {
-        ...example('cowgol', null, 'stage', ['wasm32-brickwright'])([
-            'wasm-canvas', 'Draw a rectangle and a pixel', 'Ein Rechteck und einen Pixel zeichnen',
-            `include "cowgol.coh";
-include "brickwright.coh";
-
-bw_canvas_clear(0);
-bw_canvas_rect(10, 10, 60, 40, 0xff0000, 1);
-bw_canvas_pixel(85, 24, 0x0000ff);
-bw_canvas_present();
-bw_print_text("Cowgol canvas is ready!");`
-        ]),
-        compilerTarget: 'wasm32-brickwright', runProfile: cowgolRunProfileFor(null, 'wasm32-brickwright')
-    }
-];
+const cowgolApplications = Object.entries(cowgolApplicationLessons).flatMap(([compilerTarget, lessons]) => {
+    const headers = compilerTarget === 'wasm32-brickwright' ?
+        'include "cowgol.coh";\ninclude "brickwright.coh";' : 'include "cowgol.coh";';
+    return lessons.map(([id, en, de, body]) => ({
+        ...example('cowgol', null, 'stage', [compilerTarget])([id, en, de, headers + '\n\n' + body.trim()]),
+        compilerTarget, runProfile: cowgolRunProfileFor(null, compilerTarget)
+    }));
+});
 
 export default [...asm, ...portExamples, ...riscv, ...armExamples, ...stc, ...fe, ...tcl, ...forth, ...forthPins, ...cowgol, ...cowgolApplications, ...sql, ...logo];
