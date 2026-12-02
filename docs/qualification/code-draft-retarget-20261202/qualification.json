@@ -100,8 +100,8 @@
       "sha256": "ee9352e772b0bf8e91f926e13c874b11a8497cb0f5d2438dd9d41419d7ce22e0"
     },
     "browser-http.log": {
-      "bytes": 3106,
-      "sha256": "eee03985d3bba8aa403c09492e7c3042cb43b722c24bc8530590518c7e3db9c2"
+      "bytes": 3022,
+      "sha256": "453214eebc5034afaf670db2866ead8dbb0d8bcce48e107155c015c31994708e"
     },
     "crispbasic-integration.log": {
       "bytes": 54473,
@@ -112,8 +112,8 @@
       "sha256": "a61261cc3fe8fedf901e2fd0fd460a19f23271b61ac10316aba6b7d0a2acab40"
     },
     "focused-browser.log": {
-      "bytes": 2235,
-      "sha256": "373ce9a60ca7f02409868a0ee81b5cacad07e75bd1340ab83c6e4623cd7e713f"
+      "bytes": 2151,
+      "sha256": "669c7c3ea02c9f6bb63919a76b0c7e6f5171c5bff154e9e300e67c96a358bcf4"
     },
     "focused-editor.log": {
       "bytes": 25528,
@@ -139,6 +139,14 @@
     },
     "crispbasic-integration.log": {
       "originalSha256": "63691778641027a01cb322bde760a07d9c513ec01d080e97528289f36ac0a912",
+      "normalization": "Only the absolute local checkout path in Node diagnostic warnings is replaced with <owned-checkout>; test outcomes and timings are unchanged."
+    },
+    "browser-http.log": {
+      "originalSha256": "eee03985d3bba8aa403c09492e7c3042cb43b722c24bc8530590518c7e3db9c2",
+      "normalization": "Only the absolute local checkout path in Node diagnostic warnings is replaced with <owned-checkout>; test outcomes and timings are unchanged."
+    },
+    "focused-browser.log": {
+      "originalSha256": "373ce9a60ca7f02409868a0ee81b5cacad07e75bd1340ab83c6e4623cd7e713f",
       "normalization": "Only the absolute local checkout path in Node diagnostic warnings is replaced with <owned-checkout>; test outcomes and timings are unchanged."
     }
   }
