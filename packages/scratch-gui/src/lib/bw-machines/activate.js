@@ -188,11 +188,15 @@ export async function activateConfig(config, opts = {}) {
     let machinePreset = null;
     if (isObj(cfg.machineConfig)) machineConfig = cfg.machineConfig;
     else if (isStr(cfg.machineConfig)) machinePreset = cfg.machineConfig;
+    const externalXtBios = cfg.machine === 'i8086' && machinePreset === 'PCXT8086_FIRMWARE';
+    if (externalXtBios && (bootSlotId !== 'floppy' || !cfg.slots.bios?.sha256)) {
+        throw new Error('The XT firmware profile requires a floppy and a checksum-pinned BIOS.');
+    }
 
     // Additional media a full boot needs beyond the primary image: the 386's
     // BIOS + VGA option ROM (bw-board marks the 386 `bios` slot required). These
     // are resolved here so the caller has every byte a boot needs; the i8086
-    // boot path supplies its own XT BIOS and needs none of these.
+    // boot path normally supplies its own XT BIOS.
     // A Linux kernel's initramfs is the same kind of companion: a `kernel`
     // boot needs its `initrd` before the first instruction runs — and its
     // `snapshot`, when the config has one, to open at the shell prompt.
@@ -212,6 +216,9 @@ export async function activateConfig(config, opts = {}) {
     const resolved = settled[0].value;
     const media = {};
     extraSlots.forEach((id, i) => { media[id] = settled[i + 1].value; });
+    if (externalXtBios && media.bios.bytes.length !== 8192) {
+        throw new Error('The XT firmware profile requires an 8 KiB BIOS.');
+    }
 
     const bootMedia = {
         slot: bootSlotId,

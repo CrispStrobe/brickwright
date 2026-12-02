@@ -1078,6 +1078,7 @@ const SHA_CONSTANTS = [
     ['overlay/scratch-gui/src/lib/bw-machines/guest-downloads.js', /const freedosBootRevision = '([^']+)'/],
     ['overlay/scratch-gui/src/lib/bw-machines/kim1-cpm65.js', /const developmentRevision = '([^']+)'/],
     ['overlay/scratch-gui/src/lib/bw-machines/kim1-cpm65.js', /const corshamDevelopmentRevision = '([^']+)'/],
+    ['overlay/scratch-gui/src/lib/bw-machines/library-media.js', /const glabiosFirmware = .*revision: '([^']+)'/],
     ['scripts/verify-native-downloads-e2e.mjs', /'([0-9a-zA-Z]+)\/riscv32-linux\/Image'/],
     ['scripts/build-bbcsdl-reference.sh', /^BBCSDL_COMMIT=([0-9a-zA-Z]+)/m]
 ];
