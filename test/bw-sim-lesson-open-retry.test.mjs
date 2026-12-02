@@ -22,7 +22,7 @@ const module={exports:{}};
 new Function('require','module','exports',code)(name=>name.endsWith('/lesson-loader.js')?{loadModelLesson:(entry,locale,options)=>loadModelLesson(entry,locale,{...options,fetcher})}:gui(name),module,module.exports);
 const Panel=module.exports.default,entry={file:'first-model.ldr',example:'first-model.bw',title:{en:'First model',de:'Erstes Modell'}};
 const deferred=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});return{promise,resolve,reject};};
-const response=url=>{const [,id,language]=/\/([^/]+)\.(en|de)\.json$/.exec(url);return{ok:true,json:async()=>({version:1,id,language,what:'Visible lesson '+id,why:'Lesson explanation',matters:'Useful context',question:'What happens?',answer:'A useful answer',try:['Try it'],further:['Explore'],related:[]})};};
+const response=(url,overrides={})=>{const [,id,language]=/\/([^/]+)\.(en|de)\.json$/.exec(url);return{ok:true,json:async()=>({version:1,id,language,what:'Visible lesson '+id,why:'Lesson explanation',matters:'Useful context',question:'What happens?',answer:'A useful answer',try:['Try it'],further:['Explore'],related:[],...overrides})};};
 const flush=fn=>act(async()=>{fn?.();await Promise.resolve();await Promise.resolve();});
 async function mount(overrides={},network=async url=>response(url)) {
  const calls=[];fetcher=(url,options)=>{calls.push({url,options});return network(url,options);};
@@ -30,7 +30,7 @@ async function mount(overrides={},network=async url=>response(url)) {
  let props={entry,models:[entry],locale:'en',onLoad:async()=>{},onRelated:()=>{},onClose:()=>{},...overrides};
  const render=async next=>{props={...props,...next};await flush(()=>{ReactDOM.render(React.createElement(Panel,props),container);});};
  await render({});return {container,calls,render,
-  primary:()=>[...container.querySelectorAll('button')].find(b=>/^(Open model|Modell öffnen|Modell \+ Programm öffnen)/.test(b.textContent)),
+  primary:()=>container.querySelector('[data-testid="bw-sim-lesson-open"]'),
   byId:id=>container.querySelector(`[data-testid="${id}"]`),click:button=>flush(()=>Simulate.click(button)),
   close:async()=>{await flush(()=>{ReactDOM.unmountComponentAtNode(container);});container.remove();}};
 }
@@ -64,11 +64,11 @@ test('old open settlement cannot change a new entry or locale request',async()=>
  for(const context of ['entry','locale'])for(const outcome of ['resolve','reject']) {
   const old=deferred(),current=deferred();let opens=0;const v=await mount({onLoad:()=>++opens===1?old.promise:current.promise});
   try {
-   await v.click(v.primary());assert.equal(v.primary().disabled,true);
+   await v.click(v.primary());assert.equal(v.primary().getAttribute('aria-disabled'),'true');
    await v.render(context==='entry'?{entry:{...entry,file:'second-model.ldr'}}:{locale:'de'});
-   await v.click(v.primary());assert.equal(opens,2);assert.equal(v.primary().disabled,true);
+   await v.click(v.primary());assert.equal(opens,2);assert.equal(v.primary().getAttribute('aria-disabled'),'true');
    await flush(()=>outcome==='reject'?old.reject(Error('OLD OPEN FAILURE')):old.resolve());
-   assert.equal(v.byId('bw-sim-lesson-open-error'),null);assert.equal(v.primary().disabled,true,'old finally cannot clear new busy state');
+   assert.equal(v.byId('bw-sim-lesson-open-error'),null);assert.equal(v.primary().getAttribute('aria-disabled'),'true','old finally cannot clear new busy state');
    await flush(()=>current.reject(Error('CURRENT OPEN FAILURE')));
    assert.match(v.byId('bw-sim-lesson-open-error').textContent,/CURRENT OPEN FAILURE/);
    assert.doesNotMatch(v.container.textContent,/OLD OPEN FAILURE/);assert.equal(v.primary().disabled,false);
@@ -99,4 +99,98 @@ test('successful model-only opening and blocked buttons keep their existing beha
  const opened=[],v=await mount({entry:{...entry,example:undefined},onLoad:async(...args)=>opened.push(args)});
  try{await v.click(v.primary());assert.deepEqual(opened,[['first-model.ldr',false]]);assert.equal(v.calls.length,1);}finally{await v.close();}
  const w=await mount({entry:{...entry,blocked:true}});try{assert.equal(w.primary().disabled,true);}finally{await w.close();}
+});
+
+test('lesson fetch errors without a message offer a retry instead of leaving the lesson loading', async () => {
+    for (const reason of [null, '', {name: 'AbortError'}, new Error('')]) {
+        let requests = 0;
+        const v = await mount({locale: 'de'}, async url => {
+            if (++requests === 1) throw reason;
+            return response(url);
+        });
+        try {
+            assert.equal(v.container.querySelector('[role="status"]'), null);
+            assert.match(v.container.querySelector('[role="alert"]').textContent, /Lektion konnte nicht geladen werden/);
+            const retry = v.byId('bw-sim-lesson-retry');
+            retry.focus();
+            await v.click(retry);
+            assert.equal(document.activeElement, v.container.querySelector('[role="region"]'));
+            assert.equal(requests, 2);
+            assert.match(v.container.textContent, /Visible lesson first-model/);
+        } finally { await v.close(); }
+    }
+});
+
+test('opening and retrying an example preserve keyboard focus and block related lesson changes until settled', async () => {
+    const next = {...entry, file: 'second-model.ldr'};
+    const pending = [deferred(), deferred()];
+    const related = [];
+    let opens = 0;
+    const v = await mount({models: [entry, next], onLoad: () => pending[opens++].promise, onRelated: key => related.push(key)},
+        async url => response(url, {related: [next.file]}));
+    try {
+        const primary = v.primary();
+        const link = v.container.querySelector('[data-related-model]');
+        primary.focus();
+        await flush(() => {
+            Simulate.click(primary);
+            Simulate.click(primary);
+            Simulate.click(link);
+        });
+        assert.equal(opens, 1);
+        assert.deepEqual(related, []);
+        assert.equal(primary.disabled, false);
+        assert.equal(primary.getAttribute('aria-disabled'), 'true');
+        assert.equal(primary.textContent, 'Opening…');
+        assert.equal(document.activeElement, primary);
+        assert.equal(link.disabled, true);
+        await flush(() => pending[0].reject(new Error('Engine unavailable')));
+        assert.equal(link.disabled, false);
+        const retry = v.byId('bw-sim-lesson-retry-open');
+        retry.focus();
+        await v.click(retry);
+        assert.equal(opens, 2);
+        assert.equal(document.activeElement, primary);
+        await flush(() => pending[1].resolve());
+        assert.equal(primary.hasAttribute('aria-disabled'), false);
+        await v.click(link);
+        assert.deepEqual(related, [next.file]);
+    } finally { await v.close(); }
+});
+
+test('changing the model or language starts the lesson at the top of a keyboard-scrollable region', async () => {
+    const v = await mount();
+    try {
+        const body = v.container.querySelector('[role="region"]');
+        assert.equal(body.tabIndex, 0);
+        assert.equal(body.getAttribute('aria-label'), 'Lesson content');
+        body.focus();
+        assert.equal(document.activeElement, body);
+        body.scrollTop = 500;
+        await v.render({entry: {...entry, file: 'second-model.ldr'}});
+        assert.equal(body.scrollTop, 0);
+        body.scrollTop = 500;
+        await v.render({locale: 'de'});
+        assert.equal(body.scrollTop, 0);
+        assert.equal(body.getAttribute('aria-label'), 'Lektionsinhalt');
+    } finally { await v.close(); }
+});
+
+test('related lessons omit duplicates, the current model and unavailable targets', async () => {
+    const next = {...entry, file: 'second-model.ldr'};
+    const v = await mount({models: [entry, next]}, async url =>
+        response(url, {related: ['missing.ldr', next.file, entry.file, next.file]}));
+    try {
+        assert.deepEqual([...v.container.querySelectorAll('[data-related-model]')].map(button => button.getAttribute('data-related-model')),
+            [next.file]);
+        await v.render({models: [entry]});
+        assert.doesNotMatch(v.container.textContent, /Explore next/);
+    } finally { await v.close(); }
+});
+
+test('the lesson loader rejects malformed formulas and related-model lists before rendering', async () => {
+    for (const fields of [{formula: {math: 'unsafe for React'}}, {related: [null]}, {related: [' ']}]) {
+        await assert.rejects(loadModelLesson(entry, 'en', {fetcher: async url => response(url, fields)}), /Incomplete model lesson/);
+    }
+    await assert.rejects(loadModelLesson(entry, 'en', {fetcher: async () => ({ok: true, json: async () => null})}), /Incomplete model lesson/);
 });

@@ -1,0 +1,24 @@
+diff --git a/wasm_api.c b/wasm_api.c
+index 27147f5..a7e813f 100644
+--- a/wasm_api.c
++++ b/wasm_api.c
+@@ -91,6 +91,19 @@ void emu_init(int stc12_mode) {
+     initialized = 1;
+ }
+ 
++/* Standard UART hook used by the native emulator in emu.c. */
++static void standard_sbuf_write(struct em8051 *aCPU, uint8_t reg) {
++    (void)reg;
++    aCPU->serial_out_remaining_bits = 8;
++}
++
++EMSCRIPTEN_KEEPALIVE
++void emu_init_8052_console(void) {
++    emu_init(0);
++    cpu.mExtDataMaxIdx = 0x7fff;
++    cpu.sfrwrite[REG_SBUF] = standard_sbuf_write;
++}
++
+ EMSCRIPTEN_KEEPALIVE
+ void emu_reset(int wipe) {
+     if (!initialized) return;

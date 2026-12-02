@@ -93,18 +93,20 @@ export const createPartThumbnails = ({read, colors, color, size = THUMBNAIL_PX, 
     const render = (part, code = color) => {
         if (drawn.has(key(part, code))) return drawn.get(key(part, code));
         let url = null;
+        let ring;
+        let mesh;
         try {
             const info = colors.get(code) || colors.get(16);
             faces[0].color.set(info ? info.value : '#cccccc');
             const lines = linesFor(code);
-            const ring = bandThumbnailGeometry(part);
+            ring = bandThumbnailGeometry(part);
             const geometry = ring || partGeometry(part, read, colors);
             // No faces yet (a part from the LDraw catalogue whose files are still coming): no
             // picture, and nothing remembered, so it is drawn when asked again.
             if (!geometry.attributes.position) return null;
             if (!geometry.boundingBox) geometry.computeBoundingBox();
             const box = geometry.boundingBox;
-            const mesh = new Mesh(geometry, faces);
+            mesh = new Mesh(geometry, faces);
             if (!ring) addEdgeLines(mesh, partVisual(part, read, colors), lines);
             scene.add(mesh);
             const view = thumbnailCamera({min: box.min.toArray(), max: box.max.toArray()}, {fov: camera.fov, aspect: 1});
@@ -116,11 +118,12 @@ export const createPartThumbnails = ({read, colors, color, size = THUMBNAIL_PX, 
             camera.updateProjectionMatrix();
             renderer.render(scene, camera);
             url = renderer.domElement.toDataURL('image/png');
-            scene.remove(mesh); // the geometry is part-geometry.js's cache: not disposed here
-            if (ring) ring.dispose();
         } catch {
             remember(key(part, code), null);
             url = null; // a part whose files are missing keeps its name only
+        } finally {
+            if (mesh) scene.remove(mesh);
+            ring?.dispose(); // Other geometry is shared by the part cache.
         }
         if (url) {
             const id = key(part, code);

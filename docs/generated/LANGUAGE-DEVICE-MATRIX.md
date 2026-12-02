@@ -48,6 +48,10 @@ question from whether the row agrees with the code.
 | ACK Modula-2 | None / In-app | CP/M (8080) console | Packaged ACK WASM compiler |
 | ACK BASIC | CP/M (8080) | Native .COM | Packaged ACK WASM compiler |
 | ACK BASIC | None / In-app | CP/M (8080) console | Packaged ACK WASM compiler |
+| ACK Fortran | CP/M (8080) | Native .COM | Packaged ACK WASM compiler |
+| ACK Fortran | None / In-app | CP/M (8080) console | Packaged ACK WASM compiler |
+| ACK Occam | CP/M (8080) | Native .COM | Packaged ACK WASM compiler |
+| ACK Occam | None / In-app | CP/M (8080) console | Packaged ACK WASM compiler |
 | ACK C | DOS 8086 | Native .COM | Packaged ACK WASM compiler |
 | ACK C | None / In-app | DOS 8086 console | Packaged ACK WASM compiler |
 | ACK Pascal | DOS 8086 | Native .COM | Packaged ACK WASM compiler |
@@ -56,6 +60,10 @@ question from whether the row agrees with the code.
 | ACK Modula-2 | None / In-app | DOS 8086 console | Packaged ACK WASM compiler |
 | ACK BASIC | DOS 8086 | Native .COM | Packaged ACK WASM compiler |
 | ACK BASIC | None / In-app | DOS 8086 console | Packaged ACK WASM compiler |
+| ACK Fortran | DOS 8086 | Native .COM | Packaged ACK WASM compiler |
+| ACK Fortran | None / In-app | DOS 8086 console | Packaged ACK WASM compiler |
+| ACK Occam | DOS 8086 | Native .COM | Packaged ACK WASM compiler |
+| ACK Occam | None / In-app | DOS 8086 console | Packaged ACK WASM compiler |
 | ACK C | Z80 bench ROM | Native ROM | Packaged ACK WASM compiler |
 | ACK C | None / In-app | Z80 bench ROM | Packaged ACK WASM compiler |
 | ACK Pascal | Z80 bench ROM | Native ROM | Packaged ACK WASM compiler |
@@ -64,6 +72,37 @@ question from whether the row agrees with the code.
 | ACK Modula-2 | None / In-app | Z80 bench ROM | Packaged ACK WASM compiler |
 | ACK BASIC | Z80 bench ROM | Native ROM | Packaged ACK WASM compiler |
 | ACK BASIC | None / In-app | Z80 bench ROM | Packaged ACK WASM compiler |
+| ACK C | None / In-app | EM22 console | Packaged ACK WASM compiler |
+| ACK Pascal | None / In-app | EM22 console | Packaged ACK WASM compiler |
+| ACK Modula-2 | None / In-app | EM22 console | Packaged ACK WASM compiler |
+| ACK BASIC | None / In-app | EM22 console | Packaged ACK WASM compiler |
+| ACK Fortran | None / In-app | EM22 console | Packaged ACK WASM compiler |
+| ACK Occam | None / In-app | EM22 console | Packaged ACK WASM compiler |
+| ACK C | None / In-app | EM24 console | Packaged ACK WASM compiler |
+| ACK Pascal | None / In-app | EM24 console | Packaged ACK WASM compiler |
+| ACK Modula-2 | None / In-app | EM24 console | Packaged ACK WASM compiler |
+| ACK BASIC | None / In-app | EM24 console | Packaged ACK WASM compiler |
+| ACK Fortran | None / In-app | EM24 console | Packaged ACK WASM compiler |
+| ACK Occam | None / In-app | EM24 console | Packaged ACK WASM compiler |
+| ACK Algol 68S | None / In-app | EM24 console | Packaged ACK WASM compiler |
+| ACK C | None / In-app | EM44 console | Packaged ACK WASM compiler |
+| ACK Pascal | None / In-app | EM44 console | Packaged ACK WASM compiler |
+| ACK Modula-2 | None / In-app | EM44 console | Packaged ACK WASM compiler |
+| ACK BASIC | None / In-app | EM44 console | Packaged ACK WASM compiler |
+| ACK Fortran | None / In-app | EM44 console | Packaged ACK WASM compiler |
+| ACK Occam | None / In-app | EM44 console | Packaged ACK WASM compiler |
+| ACK Algol 68S | None / In-app | EM44 console | Packaged ACK WASM compiler |
+| ACK C | None / In-app | EMVM console | Packaged ACK WASM compiler |
+| ACK Pascal | None / In-app | EMVM console | Packaged ACK WASM compiler |
+| ACK Modula-2 | None / In-app | EMVM console | Packaged ACK WASM compiler |
+| ACK BASIC | None / In-app | EMVM console | Packaged ACK WASM compiler |
+| ACK C | None / In-app | Linux 68K console | Packaged ACK WASM compiler |
+| ACK Pascal | None / In-app | Linux 68K console | Packaged ACK WASM compiler |
+| ACK Modula-2 | None / In-app | Linux 68K console | Packaged ACK WASM compiler |
+| ACK BASIC | None / In-app | Linux 68K console | Packaged ACK WASM compiler |
+| ACK Fortran | None / In-app | Linux 68K console | Packaged ACK WASM compiler |
+| ACK Occam | None / In-app | Linux 68K console | Packaged ACK WASM compiler |
+| ACK Algol 68S | None / In-app | Linux 68K console | Packaged ACK WASM compiler |
 | ACK C | FreeDOS 386 (DPMI) | DPMI .EXE | Packaged ACK WASM compiler · FreeDOS and CWSDPMI media |
 | ACK C | None / In-app | FreeDOS 386 (DPMI) | Packaged ACK WASM compiler · FreeDOS and CWSDPMI media |
 | ACK Pascal | FreeDOS 386 (DPMI) | DPMI .EXE | Packaged ACK WASM compiler · FreeDOS and CWSDPMI media |
@@ -80,6 +119,14 @@ question from whether the row agrees with the code.
 | ACK Modula-2 | None / In-app | PC/XT boot floppy | Packaged ACK WASM compiler |
 | ACK BASIC | PC/XT boot floppy | Bootable floppy | Packaged ACK WASM compiler |
 | ACK BASIC | None / In-app | PC/XT boot floppy | Packaged ACK WASM compiler |
+| ACK C | PDP-11 UNIX V7 | Open SIMH · RL02 guest console | Packaged ACK WASM compiler |
+| ACK Pascal | PDP-11 UNIX V7 | Open SIMH · RL02 guest console | Packaged ACK WASM compiler |
+| ACK Modula-2 | PDP-11 UNIX V7 | Open SIMH · RL02 guest console | Packaged ACK WASM compiler |
+| ACK BASIC | PDP-11 UNIX V7 | Open SIMH · RL02 guest console | Packaged ACK WASM compiler |
+| ACK C | Generic 8052 (32 KiB XDATA) | Standard 8052 UART console | Packaged ACK WASM compiler |
+| ACK Pascal | Generic 8052 (32 KiB XDATA) | Standard 8052 UART console | Packaged ACK WASM compiler |
+| ACK Modula-2 | Generic 8052 (32 KiB XDATA) | Standard 8052 UART console | Packaged ACK WASM compiler |
+| ACK BASIC | Generic 8052 (32 KiB XDATA) | Standard 8052 UART console | Packaged ACK WASM compiler |
 | ACK C | STC12C5A60S2 (limited RAM) | 8051 firmware | Packaged ACK WASM compiler |
 | ACK C | None / In-app | STC12C5A60S2 (limited RAM) | Packaged ACK WASM compiler |
 | ACK Pascal | STC12C5A60S2 (limited RAM) | 8051 firmware | Packaged ACK WASM compiler |
@@ -96,6 +143,27 @@ question from whether the row agrees with the code.
 | ACK C | None / In-app | STC15W408AS (compact C) | Packaged ACK WASM compiler |
 | ACK C | STC89C52RC (compact C) | 8051 firmware | Packaged ACK WASM compiler |
 | ACK C | None / In-app | STC89C52RC (compact C) | Packaged ACK WASM compiler |
+| ACK C | None / In-app | Linux i386 ELF download | Packaged ACK WASM compiler |
+| ACK C | None / In-app | Linux MIPS ELF download | Packaged ACK WASM compiler |
+| ACK C | None / In-app | Linux PowerPC ELF download | Packaged ACK WASM compiler |
+| ACK Pascal | None / In-app | Linux i386 ELF download | Packaged ACK WASM compiler |
+| ACK Pascal | None / In-app | Linux MIPS ELF download | Packaged ACK WASM compiler |
+| ACK Pascal | None / In-app | Linux PowerPC ELF download | Packaged ACK WASM compiler |
+| ACK Modula-2 | None / In-app | Linux i386 ELF download | Packaged ACK WASM compiler |
+| ACK Modula-2 | None / In-app | Linux MIPS ELF download | Packaged ACK WASM compiler |
+| ACK Modula-2 | None / In-app | Linux PowerPC ELF download | Packaged ACK WASM compiler |
+| ACK BASIC | None / In-app | Linux i386 ELF download | Packaged ACK WASM compiler |
+| ACK BASIC | None / In-app | Linux MIPS ELF download | Packaged ACK WASM compiler |
+| ACK BASIC | None / In-app | Linux PowerPC ELF download | Packaged ACK WASM compiler |
+| ACK Fortran | None / In-app | Linux i386 ELF download | Packaged ACK WASM compiler |
+| ACK Fortran | None / In-app | Linux MIPS ELF download | Packaged ACK WASM compiler |
+| ACK Fortran | None / In-app | Linux PowerPC ELF download | Packaged ACK WASM compiler |
+| ACK Occam | None / In-app | Linux i386 ELF download | Packaged ACK WASM compiler |
+| ACK Occam | None / In-app | Linux MIPS ELF download | Packaged ACK WASM compiler |
+| ACK Occam | None / In-app | Linux PowerPC ELF download | Packaged ACK WASM compiler |
+| ACK Algol 68S | None / In-app | Linux i386 ELF download | Packaged ACK WASM compiler |
+| ACK Algol 68S | None / In-app | Linux MIPS ELF download | Packaged ACK WASM compiler |
+| ACK Algol 68S | None / In-app | Linux PowerPC ELF download | Packaged ACK WASM compiler |
 | CrispBASIC | Browser / Scratch stage | WASM interpreter | Built in |
 | CrispBASIC | micro:bit project | Browser WASM interpreter | Runs in the app. Connect Circuit can let it drive the circuit model. |
 | CrispBASIC | Raspberry Pi Pico | PicoBB firmware and portable BASIC library | PicoBB machine image |
@@ -157,6 +225,8 @@ comma-separated list of qualified compiler targets).
 
 | device | group | family | simulator runs | silicon accepts | overrides |
 | --- | --- | --- | --- | --- | --- |
+| generic-8052 | 8052 | Code console profiles | emu8052 [hex] · tier 2c | — |  |
+| pdp11-v7 | PDP-11 | Code console profiles | simh-pdp11 [out] · tier 2c | — |  |
 | stc12c5a60s2 | STC12 (8051) | 8051 | emu8051 [hex] · tier 2a · needs emu8051 (standing) | stc-isp-webserial [hex] |  |
 | stc12c5a16s2 | STC12 (8051) | 8051 | emu8051 [hex] · tier 2a · needs emu8051 (standing) | stc-isp-webserial [hex] |  |
 | stc15f2k60s2 | STC12 (8051) | 8051 | emu8051 [hex] · tier 2a · needs emu8051 (standing) | stc-isp-webserial [hex] |  |
@@ -178,7 +248,7 @@ comma-separated list of qualified compiler targets).
 | z80 | Z80 | z80 | z80 [hex,bin,bas] · tier 2a · needs z80-vectors (standing)<br>cpm-z80 [cpm] · tier 2c | eeprom-programmer-webserial [hex,bin] |  |
 | riscv32 | RISC-V | riscv32 | riscv32 [elf,bin] · tier 2c | — |  |
 | i8086 | 8086 | i8086 | i8086 [com,bin] · tier 2a · needs 8086-vectors (standing), elks-image (absent) | export [com,img] |  |
-| i80386 | 80386 | console, not programmable | i80386 [exe,img] · tier 2c | — |  |
+| i80386 | 80386 | Code console profiles | i80386 [exe,img] · tier 2c | — |  |
 | microbit | MicroPython | microbit | microbit-sim [py] · tier 2a | hex-append-download [py]<br>daplink-webusb [hex] |  |
 | calliopemini | MicroPython | microbit | microbit-sim [py] · tier 2a | hex-append-download [py] |  |
 | arcade | Arcade & SAMD51 | samd51 | arcade [ts] · tier 3 | circuitpython-copy [py] (open)<br>uf2-bootsel-download [uf2] (open: L4) |  |

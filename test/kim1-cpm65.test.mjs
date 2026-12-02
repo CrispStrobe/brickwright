@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {test} from 'node:test';
+import JSZip from 'jszip';
 import {kim1CpmProfiles, loadKim1CpmMedia, readKim1CpmArchive} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-cpm65.js';
 
 test('CP/M-65 declares a separate pinned upstream archive and device for each drive', () => {
@@ -56,8 +58,30 @@ test('all drives require their pinned development archives and reject same-size 
         assert.equal(profile.hosted.diskSize ?? profile.diskSize, bootImage);
         assert.ok(new URL(profile.hosted.url).pathname.includes('/' + revision + '/'));
         await assert.rejects(loadKim1CpmMedia(profile.id), /sha256 mismatch/);
+        const invalidLocalZip = new Blob([new Uint8Array(size)]);
+        await assert.rejects(loadKim1CpmMedia(profile.id, invalidLocalZip), /checksum differs/);
     }
     assert.equal(fetch.mock.callCount(), 3);
+});
+
+test('a pinned local K-1013 development ZIP uses the development image length', async t => {
+    const profile = kim1CpmProfiles.find(entry => entry.id === 'k1013');
+    const original = profile.hosted;
+    const tape = 'T'.repeat(profile.tapeSize);
+    const disk = new Uint8Array(original.diskSize).fill(0xe5);
+    const zip = new JSZip();
+    zip.file(profile.tape, tape);
+    zip.file(profile.disk, disk);
+    const bytes = await zip.generateAsync({type: 'nodebuffer'});
+
+    profile.hosted = {...original, size: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex')};
+    t.after(() => { profile.hosted = original; });
+    const fetch = t.mock.method(globalThis, 'fetch', () => assert.fail('no download is needed'));
+    const media = await loadKim1CpmMedia(profile.id, new Blob([bytes]));
+    assert.equal(media.profile, profile);
+    assert.equal(media.program, tape);
+    assert.deepEqual(media.disk, disk);
+    assert.equal(fetch.mock.callCount(), 0);
 });
 
 test('the hosted path forwards cancellation and rejects corrupted download bytes', async t => {

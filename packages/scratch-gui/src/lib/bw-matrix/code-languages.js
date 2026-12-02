@@ -1,4 +1,6 @@
 import {cell, deviceById, DEVICES, LANGUAGES, STATUS} from './capabilities.js';
+import {PDP11_DEVICE} from '../bw-lang/ack-pdp11.js';
+import {ACK_8052_DEVICE} from '../bw-lang/ack-8052.js';
 import {ackAvailableRoutes, ackInAppRoutes, ackProfileLabel, ACK_SOURCE_LANGUAGES} from '../bw-lang/ack.js';
 import {cowgolCompilerAvailable, cowgolInAppAvailable, COWGOL_IN_APP_TARGETS, COWGOL_MACHINES} from '../bw-lang/cowgol-compile.js';
 
@@ -30,6 +32,7 @@ const basicProfiles = [
     {id: 'pico-stefan', device: 'pico', dialect: 'stefan', media: 'stefan-basic-rp2040', standalone: true},
     // PicoBB runs the portable library as BASIC source on its original firmware.
     {id: 'pico-crispbasic', device: 'pico', dialect: 'bbc', media: 'picobb-rp2040', standalone: true, library: 'crispbasic'},
+    {id: 'crispbasic-sdl', dialect: 'bbc', standalone: true, inApp: true},
     {id: 'bbc-c99', device: 'pico', dialect: 'bbc', compiled: true},
     {id: 'bbc-c99', device: 'arduino-uno', dialect: 'bbc', compiled: true},
     {id: 'bbc-c99', device: 'atmega328p', dialect: 'bbc', compiled: true}
@@ -62,7 +65,7 @@ export const basicProfileChoices = device => {
 };
 
 export const basicProfileCompatible = (profile, device) =>
-    Boolean(profile && (profile.browser ? supportsHostBasic(device) : profile.device === device || (!device && profile.id === 'bbc')));
+    Boolean(profile && (profile.browser ? supportsHostBasic(device) : profile.device === device || (!device && (profile.id === 'bbc' || profile.inApp))));
 
 export const picoBasicProfileForDialect = dialect => basicProfiles.find(profile => profile.media && profile.dialect === dialect);
 
@@ -78,7 +81,7 @@ const basicLabels = {
     'i8086-dos': '8086 BASIC (MS-DOS 2.0)', 'i8086-ubasic': 'uBASIC (DOS)',
     'gwbasic-dos': 'GW-BASIC (FreeDOS XT)', 'pico-bbcbasic': 'PicoBB BBC BASIC',
     'pico-piccolo': 'PiccoloBASIC', 'pico-stefan': 'Stefan’s BASIC', 'pico-crispbasic': 'CrispBASIC (PicoBB)',
-    crispbasic: 'CrispBASIC (in app)', 'bbc-c99': 'BBC BASIC (compiled C99)'
+    crispbasic: 'CrispBASIC (in app)', 'crispbasic-sdl': 'CrispBASIC · SDL (Controller)', 'bbc-c99': 'BBC BASIC (compiled C99)'
 };
 
 export const basicProfileName = id => basicLabels[id] || id;
@@ -89,7 +92,7 @@ const profileRowsForBasic = ({device, remoteImages}) => {
     const rows = basicProfilesFor(device).filter(profile => basicProfileCompatible(profile, device))
         .filter(profile => !profile.compiled || crispBasicAvrAvailable(device))
         .map(profile => run(profile.id, basicProfileName(profile.id),
-            profile.browser ? 'browser' : 'simulator', basicProfileAvailable(profile, {remoteImages})));
+            (profile.browser || profile.inApp) ? 'browser' : 'simulator', basicProfileAvailable(profile, {remoteImages})));
     const target = device ? sourceTargets.get(device) : crispBasicSourceTargets[0];
     if (target) rows.push(run(`source:${target.id}`, `${target.compact ? 'C89' : 'C99'} source · ${target.label}`, 'export'));
     if (crispBasicCpmAvailable(device)) rows.push(run('crispbasic-cpm', 'CrispBASIC · CP/M (8080)'));
@@ -106,7 +109,10 @@ const cowgolRows = ({device}) => {
         id === 'z80-cpm' ? 'Cowgol · CP/M (Z80)' : id === 'i8080-cpm' ? 'Cowgol · CP/M (8080)' : `Cowgol · ${id}`));
 };
 
-const retroRows = ({language, device, riscvHosted}) => {
+const retroRows = ({language, device, riscvHosted, remoteImages}) => {
+    if (language === 'forth' && device === 'z80') {
+        return [run('forth-cpm', 'Forth · CP/M', 'guest', remoteImages)];
+    }
     const target = retroCodeTarget(device, riscvHosted);
     return target ? [run(target, `${language} · ${target === 'dos' ? 'DOS' : 'RISC-V'}`)] : [];
 };
@@ -200,7 +206,7 @@ const definitions = {
         label: language === 'sql' ? 'SQL' : 'Logo', editor: device => device === machine,
         routes: ({device}) => device === machine ? [run('guest-program', 'Machine library program', 'guest')] : []
     }])),
-    nqc: {label: 'NQC', editor: device => device === 'rcx',
+    nqc: {label: 'NQC', inApp: true, editor: device => device === 'rcx',
         routes: ({device}) => !device || device === 'rcx' ? [run('robot-lab-rcx', 'Robot Lab · RCX')] : []},
     cp1: {label: 'CP1', editor: device => device === 'kosmos-cp1',
         routes: ({device}) => device === 'kosmos-cp1' ? [run('cp1', 'CP1 trainer')] : []},
@@ -233,6 +239,7 @@ const profileContext = (language, device, {
 } = {}) => ({language, device, remoteImages, riscvHosted, remoteToolchains, usbAvailable});
 
 export function codeLanguageAvailable (lang, device, options) {
+    if (device === ACK_8052_DEVICE || device === PDP11_DEVICE) return ackAvailableRoutes(lang, device).length > 0;
     if (Object.hasOwn(trainerLanguages, device)) return lang === trainerLanguages[device] ||
         (device === 'kosmos-cp1' && lang === 'pseudocode');
     const profile = definitions[lang];

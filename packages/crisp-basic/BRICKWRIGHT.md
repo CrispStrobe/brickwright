@@ -93,10 +93,14 @@ and WASM digests, the actual import list, and licence hashes. The deterministic
 manifest records every shipped asset. `package:crispbasic:check` rejects missing,
 extra, modified and stale files. An invalid build leaves the prior payload
 intact. Source, toolchain and runtime notices accompany the shipped binary.
-Version `0.1.0-dev.8` has 20 manifest-listed payload assets, plus `manifest.json`;
-the added runtime modules are `src/simulation-host.mjs` and
-`src/simulation-protocol.mjs`. Rebuild and repackage the C/WASM artifact when
-upgrading; the simulation API requires ABI marker `2` before enabling the bridge.
+The generated manifest is the authoritative asset inventory for the exact
+supplier pin. The package version alone does not identify that inventory:
+later `0.1.0-dev.8` revisions also ship browser compiler, target catalog,
+compiled-WASM session/worker and graphics protocol/stream modules. Preserve
+their transitive browser dependencies when restaging; Node-only native SDL
+process modules are not browser payload dependencies. Build or restore a
+verified C/WASM artifact matching the adopted source/build inputs before
+repackaging; the simulation API requires ABI marker `2` before enabling the bridge.
 Simulation capabilities advertise contract version `2`, while worker record
 framing remains version `1`.
 

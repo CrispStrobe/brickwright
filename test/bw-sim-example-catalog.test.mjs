@@ -30,3 +30,13 @@ test('filter physics, translated descriptions, hubs, and genuinely larger models
     const fake = [{file: 'boundary.ldr', title: {en: 'Boundary'}}];
     assert.equal(filterModelExamples(fake, {'boundary.ldr': {pieces: 50, description: {en: ''}, hubs: [], author: ''}}, {size: 'large'}).length, 0);
 });
+
+
+test('example search accepts titles, descriptions and topic names in either language and the underlying model filename', () => {
+    const models = [{id: 'lesson-alias', file: 'drive-frame.ldr', title: {en: 'Steering rig', de: 'Lenkprüfstand'}}];
+    const details = {'lesson-alias': {topic: 'motion', description: {en: 'Pivot axle', de: 'Rollenführung'},
+        hubs: [], author: '', pieces: 8}};
+    for (const [query, locale] of [['Lenkprufstand traction', 'en'], ['Steering Rollenfuhrung', 'de'], ['drive-frame', 'de']]) {
+        assert.deepEqual(filterModelExamples(models, details, {query, locale}), models);
+    }
+});

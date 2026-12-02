@@ -1,6 +1,6 @@
 # Full SDL application bundles
 
-The `sdl` profile packages the complete Linux SDL host from the pinned BBCSDL
+The `sdl` profile packages the complete native SDL host from the pinned BBCSDL
 revision in `sdl/upstream.lock.json`. It retains upstream graphics, pixel
 readback, keyboard and mouse events, sound and envelopes, files, `TIME$`,
 `EVAL`, raw memory, native `SYS`/`CALL`, OS commands and the target's inline
@@ -12,7 +12,97 @@ restricted WASM worker. Its capabilities differ. A GUI program's direct
 reference execution must use the full SDL host described here: SDL keyboard
 input and display output are not the headless session's line-input protocol.
 
-## Build a native runtime pack
+## Native macOS and Windows packs
+
+The desktop builder supplies `macos-arm64`, `macos-x64`, and `windows-x64`.
+It builds the pinned BBCSDL sources with static SDL2, SDL2_ttf, SDL2_net,
+FreeType and zlib dependencies. The exact upstream commits and license choices
+are in [desktop-dependencies.lock.json](sdl/desktop-dependencies.lock.json).
+FreeType uses the permissive FTL option; the package records its required
+attribution and the additional BSD/MIT/zlib notices. Optional HarfBuzz is
+disabled, so complex text shaping is outside this initial static pack.
+
+Install Git, Node 22+, CMake 3.24+, Ninja, and NASM for x64. macOS uses the
+Apple command-line Clang toolchain; Windows x64 uses MinGW GCC. Then run:
+
+```sh
+npm run build:sdl:native
+```
+
+The default output is `.build/sdl/native/<host-target>/runtime`. Select `CC`,
+`NASM`, `CMAKE`, or `CRISP_BASIC_UPSTREAM` explicitly where required. The
+first build fetches only the named immutable source trees. Dependency sources
+are exported from Git objects; local upstream checkout modifications are not
+used. Windows cross-builds from Linux are also available with an explicit
+`CRISP_BASIC_TARGET=windows-x64`, `CC` and optional `WINDRES`/`OBJDUMP` tools;
+a cross-build remains separate from actual Windows execution.
+
+The builder checks complete Mach-O/PE executable structure and the selected
+CPU. It rejects non-system dynamic-library imports, retaining the actual
+`otool`/`objdump` dependency census in `runtime.json`. Neither desktop route
+requires a separately installed SDL, FreeType or Homebrew runtime. macOS still
+uses the operating system's frameworks; Windows uses its system DLLs and the
+C runtime selected by the toolchain.
+
+```sh
+# On Apple Silicon; packaging on macOS seals the complete application.
+crispbasic bundle demo.bas --target macos-arm64 -o demo.app.zip
+# Unzip, then launch the contained CrispBASIC.app, or run its launcher directly:
+CrispBASIC.app/Contents/MacOS/launcher
+CrispBASIC.app/Contents/MacOS/launcher --bundle-info
+
+# On Windows x64:
+crispbasic bundle demo.bas --target windows-x64 -o demo.exe
+```
+
+macOS receives a relocatable `.app` ZIP. Its Mach-O runtime and launcher are
+ad-hoc signed during the native build. On macOS, packaging re-signs the
+assembled app's launcher and seals all resources; it verifies the complete
+app before writing the ZIP. The separately signed runtime and all resource
+bytes stay intact. Cross-host packaging from an existing verified pack remains
+available but is explicitly marked `unsealed-cross-host`: sign the assembled
+app on macOS (`codesign --force --sign - CrispBASIC.app` and
+`codesign --verify --strict --deep CrispBASIC.app`) before distributing it.
+Source, resources, metadata and notices are separate files inside the app.
+The `.app` remains on disk; modifying sealed resources invalidates its signature.
+Developer ID signing, notarization and App Store distribution are separate
+release tasks. The pinned interpreter still imposes its 260-byte path
+capacity; the launcher rejects overly long application paths explicitly.
+
+On Apple Silicon, ordinary `DIM` storage is writable data and cannot be
+assumed executable. Inline ARM64 assembly must use a separate `MAP_JIT`
+allocation through native `SYS`, call `pthread_jit_write_protect_np(0)` before
+writing instructions and `pthread_jit_write_protect_np(1)` before `USR`/`CALL`,
+then release the allocation with `munmap`. `P%` and `Q%` carry the low and high
+32 bits of the assembly address: `P%=(machine%% <<<32) >>32` and
+`Q%=machine%%>>32`. The native qualification executes this exact
+path and checks that the machine code returns 42; it does not claim that
+executing code from an ordinary `DIM` buffer works on Apple Silicon. The
+interpreter heap and its allocation rules remain upstream's. See Apple's
+[JIT porting requirements](https://developer.apple.com/documentation/apple-silicon/porting-just-in-time-compilers-to-apple-silicon)
+for the platform's per-thread memory protections.
+
+Windows receives a single self-extracting PE executable. A random private
+extraction directory has an ACL restricted to the current user and SYSTEM.
+It launches the runtime directly using correctly quoted arguments and a
+Windows job object, retains binary stdout/stderr, and removes extraction
+files after ordinary exit. A forcibly terminated Windows launcher can leave
+its private temporary files, while the job object terminates its child.
+Resource names reject Windows device aliases, alternate streams, invalid
+characters and case-folding collisions before packaging. The original source
+and embedded assets are not needed after packaging. Both desktop formats
+preserve the caller's working directory for external files.
+
+The `Full native SDL` CI jobs build and actually run both macOS architectures
+and Windows x64. Each requires nine fixtures covering graphics and `POINT` /
+`TINT`, sound/envelopes, native SDL system calls, raw byte output, mouse state,
+error traps, resources, caller-directory files, exit status, and inline machine
+code. Each fixture executes directly and twice after package relocation.
+Those hosted results establish the corresponding native execution; structural
+checks and the local Linux/Windows cross-build alone do not. See the
+[qualification record](validation/native-desktop-sdl-20261130/README.md).
+
+## Build a Linux native runtime pack
 
 On Debian or Ubuntu, install the target's GCC, SDL2 development/runtime packages,
 zlib development package, and NASM for x64:

@@ -40,6 +40,20 @@ function parseManifest(bytes) {
     manifest.driver?.module, manifest.driver?.wasm];
   require(manifest.stages && typeof manifest.stages === 'object', 'Missing compiler stages');
   for (const stage of Object.values(manifest.stages)) required.push(stage?.module, stage?.wasm);
+  // Compiler-only packages predate the optional execution worker. A package
+  // that declares or advertises it must retain the entire runner dependency
+  // chain, even when its selected compiler target is not CP/M.
+  const advertisedRunners = Object.values(manifest.capabilities?.targetDetails || {})
+    .map(target => target?.runner).filter(runner => runner != null);
+  if (manifest.runner != null || advertisedRunners.length) {
+    require(manifest.runner && !Array.isArray(manifest.runner)
+      && manifest.runner.target === 'cpm' && manifest.runner.cpu === '8080'
+      && manifest.runner.apiVersion === 1
+      && advertisedRunners.every(runner => runner === 'cpm'),
+    'Unsupported or missing offline runner declaration');
+    required.push('cpm.mjs', 'cpm-worker.mjs', 'cpm-runtime.mjs',
+      manifest.runner.module, manifest.runner.wasm);
+  }
   require(required.every(name => names.has(name)), 'Offline manifest omits a required compiler asset');
   return {manifest, total};
 }

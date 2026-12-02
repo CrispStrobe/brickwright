@@ -37,12 +37,11 @@ export const kim1CpmProfiles = [
 
 export async function readKim1CpmArchive (id, file, locale = 'en') {
     const profile = kim1CpmProfiles.find(entry => entry.id === id);
-    if (!profile || file?.size !== profile.size) {
-        throw new Error(kim1T(locale, 'cpmPinnedZip'));
-    }
+    const archive = [profile, profile?.hosted].find(entry => entry && file?.size === entry.size);
+    if (!archive) throw new Error(kim1T(locale, 'cpmPinnedZip'));
     const bytes = await file.arrayBuffer();
-    if (await sha256Hex(bytes) !== profile.sha256) throw new Error(kim1T(locale, 'cpmChecksum'));
-    return unpackKim1CpmArchive(profile, bytes, locale);
+    if (await sha256Hex(bytes) !== archive.sha256) throw new Error(kim1T(locale, 'cpmChecksum'));
+    return unpackKim1CpmArchive(profile, bytes, locale, archive.diskSize);
 }
 
 async function readSavedDisk (profile, file, locale) {

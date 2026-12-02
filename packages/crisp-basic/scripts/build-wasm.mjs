@@ -8,6 +8,7 @@ import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {patchWasmUpstream} from '../wasm/patch-upstream.mjs';
 import {WASM_LOCAL_INPUTS, WASM_UPSTREAM_INPUTS} from '../wasm/build-inputs.mjs';
+import {resolveToolCommand} from '../src/toolchain-command.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const build = join(root, '.build');
@@ -15,7 +16,7 @@ const work = join(build, 'wasm');
 const checkout = process.env.CRISP_BASIC_UPSTREAM ? resolve(process.env.CRISP_BASIC_UPSTREAM) : join(build, 'BBCSDL');
 const lock = JSON.parse(readFileSync(join(root, 'upstream.lock.json'), 'utf8')).bbcSDL;
 const toolchain = JSON.parse(readFileSync(join(root, 'wasm/toolchain.lock.json'), 'utf8')).emscripten;
-const emcc = (process.env.EMCC || 'emcc').includes('/') ? resolve(process.env.EMCC) : (process.env.EMCC || 'emcc');
+const emcc = process.env.EMCC || 'emcc';
 const selected = new Set(WASM_UPSTREAM_INPUTS);
 const localSourceInputs = WASM_LOCAL_INPUTS.map(path => ({path,
     sha256: createHash('sha256').update(readFileSync(join(root, path))).digest('hex')}));
@@ -27,9 +28,14 @@ const env = {...process.env, TMPDIR: join(build, 'tmp')};
 const run = (command, args, options = {}) => execFileSync(command, args, {
     cwd: work, env, stdio: 'inherit', ...options
 });
-let compiler;
-try { compiler = run(emcc, ['--version'], {stdio: 'pipe'}).toString().split('\n')[0]; }
-catch { throw new Error('Install Emscripten 3.1.64 (the validated version), or set EMCC to emcc.'); }
+let compiler, compilerCommand;
+const runCompiler = (args, options = {}) => run(compilerCommand.executable, [...compilerCommand.args, ...args], options);
+try {
+    compilerCommand = resolveToolCommand(emcc, [], {env});
+    compiler = runCompiler(['--version'], {stdio: 'pipe'}).toString().split('\n')[0];
+} catch (error) {
+    throw new Error('Install Emscripten 3.1.64 (the validated version), or set EMCC to emcc. ' + error.message);
+}
 if (!compiler.includes(' ' + toolchain.version + ' ')) {
     throw new Error(`This WASM build is qualified with Emscripten ${toolchain.version}; found ${compiler}. Update the toolchain lock and notices when qualifying a new SDK.`);
 }
@@ -74,12 +80,12 @@ for (const name of ['bbmain', 'bbexec', 'bbeval', 'bbdata_wasm32']) {
     const object = join(work, name + '.o');
     // Keep default math semantics: WASM uses binary64 while native x86-64 uses
     // extended precision. Differential fixtures use explicit expected anchors.
-    run(emcc, ['-O2', '-Wall', ...memoryFlags, ...includes, '-c', join(work, 'src', name + '.c'), '-o', object]);
+    runCompiler(['-O2', '-Wall', ...memoryFlags, ...includes, '-c', join(work, 'src', name + '.c'), '-o', object]);
     objects.push(object);
 }
 for (const name of ['crispbasic', 'emscripten-host']) {
     const object = join(work, name + '.o');
-    run(emcc, ['-O2', '-Wall', '-Wextra', ...memoryFlags, ...includes, '-c', join(root, 'wasm', name + '.c'), '-o', object]);
+    runCompiler(['-O2', '-Wall', '-Wextra', ...memoryFlags, ...includes, '-c', join(root, 'wasm', name + '.c'), '-o', object]);
     objects.push(object);
 }
 const output = join(work, 'crispbasic.mjs');
@@ -93,7 +99,7 @@ const settings = [
     '-sEXPORTED_FUNCTIONS=["_crisp_run","_crisp_simulation_abi","_malloc","_free"]',
     '-sEXPORTED_RUNTIME_METHODS=["ccall"]'
 ];
-run(emcc, [...objects, ...settings, '-o', output]);
+runCompiler([...objects, ...settings, '-o', output]);
 
 // Reviewable import manifest: adding host powers must be an explicit change.
 const binary = readFileSync(join(work, 'crispbasic.wasm'));
@@ -124,7 +130,7 @@ for (const input of localSourceInputs) {
 }
 writeFileSync(join(work, 'build.json'), JSON.stringify({
     schemaVersion: 1, backend: 'bbcsdl-wasm', upstreamCommit: lock.commit,
-    compiler, settings, memoryFlags, sourceInputs: verified, toolchain, imports,
+    compiler, compilerCommand, settings, memoryFlags, sourceInputs: verified, toolchain, imports,
     localSourceInputs,
     moduleSha256: createHash('sha256').update(readFileSync(output)).digest('hex'),
     wasmSha256: createHash('sha256').update(binary).digest('hex')

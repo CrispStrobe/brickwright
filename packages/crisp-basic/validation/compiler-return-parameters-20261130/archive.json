@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "filename": "local-qualification.tar.xz",
+  "bytes": 598276,
+  "sha256": "c7ea852171859d510ea4a665c46727a83c472b27add22a7935b555004a8c03c7",
+  "regularFiles": 123,
+  "uncompressedBytes": 4001666,
+  "initialRevision": "f5d7b4c52cfcd55d2e7b3b1c91e26eff976fecc6",
+  "finalRevision": "2de9f164755f9e283a6bef4bc0dbaef3fdca2905",
+  "containsPrivateCorpusSources": false,
+  "createdAt": "2026-11-30T17:11:00.147118+00:00"
+}

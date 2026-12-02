@@ -87,6 +87,26 @@ function circuitHost ({window = eventWindow(), runtime = {}, loadGate = null, de
     return {host, runtime, window, calls, commit: () => commits.splice(0).forEach(done => done())};
 }
 
+for (const outcome of ['success', 'failure']) {
+    test(`a superseded ASM Blink circuit ignores a late designer ${outcome}`, async () => {
+        const gate = deferred();
+        const h = circuitHost({loadGate: gate});
+        let current = true;
+        const errors = [];
+        const loading = h.host.loadFirmwareCircuit({data: bench(), isCurrent: () => current,
+            onLoaded: () => assert.fail('superseded circuit applied'), onError: error => errors.push(error)});
+        current = false;
+        if (outcome === 'success') gate.resolve();
+        else gate.reject(new Error('old designer failure'));
+        await loading;
+        assert.equal(h.runtime.circuitModel, undefined);
+        assert.equal(h.host.state.circuitData, undefined);
+        assert.equal(h.host.state.examplesError, undefined);
+        assert.match(errors[0].message, outcome === 'success' ? /superseded/ : /old designer failure/);
+        assert.deepEqual(h.window.events, []);
+    });
+}
+
 test('actual circuit loader waits for the designer and render commit before acknowledging a cold load', async () => {
     const gate = deferred();
     const h = circuitHost({loadGate: gate, deferCommit: true});

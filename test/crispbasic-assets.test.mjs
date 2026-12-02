@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import {mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
 import {basename, dirname, join, resolve} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
-import {createCrispBasicPackage, packageCrispBasic} from '../scripts/package-crispbasic.mjs';
+import {createCrispBasicPackage, packageCrispBasic, CRISPBASIC_SOURCE_FILES} from '../scripts/package-crispbasic.mjs';
 import {verifyCrispBasicProductionAssets} from '../scripts/verify-crispbasic-production-assets.mjs';
 import {WASM_LOCAL_INPUTS, WASM_UPSTREAM_INPUTS} from '../packages/crisp-basic/wasm/build-inputs.mjs';
 
@@ -26,11 +26,7 @@ async function fixture(t) {
     t.after(() => rm(directory, {recursive: true, force: true}));
     const packageRoot = join(directory, 'package');
     const destination = join(directory, 'static/crispbasic');
-    const sources = new Set([...WASM_LOCAL_INPUTS, 'package.json', 'browser.mjs',
-        'src/source.mjs', 'src/detokenize.mjs', 'src/file-source.mjs',
-        'src/wasm-session.mjs', 'src/wasm-worker.mjs',
-        'src/wasm-capabilities.mjs', 'src/simulation-host.mjs', 'src/simulation-protocol.mjs',
-        'src/cli-simulation.mjs', 'src/board-targets.mjs', 'src/board-target-catalog.mjs',
+    const sources = new Set([...WASM_LOCAL_INPUTS, ...CRISPBASIC_SOURCE_FILES, 'package.json',
         'LICENSE', 'THIRD-PARTY-NOTICES.md']);
     for (const source of sources) {
         await write(packageRoot, source, await readFile(join(root, 'packages/crisp-basic', source)));
@@ -79,6 +75,9 @@ test('packaging produces a complete relocatable payload and a deterministic byte
             await readFile(join(options.packageRoot, source)), `${source} retains exact supplier bytes`);
     }
     const browser = await import(pathToFileURL(join(options.destination, 'browser.mjs')).href);
+    assert.equal(typeof browser.createCompiledWasmSession, 'function');
+    assert.equal(typeof browser.compileSource, 'function');
+    assert.equal(typeof browser.createSDLStream, 'function');
     assert.equal(browser.resolveBoardTarget('rp2040').id, 'pi_pico',
         'the relocated browser API imports every target dependency');
     const host = browser.createTargetSimulationHost('nano');
@@ -186,13 +185,13 @@ test('packaging rejects an incomplete upstream build record', async t => {
 async function productionFixture(t) {
     const options = await fixture(t);
     const buildRoot = join(options.directory, 'build');
-    await packageCrispBasic({...options, destination: join(buildRoot, 'static/crispbasic')});
+    const runtimeManifest = await packageCrispBasic({...options, destination: join(buildRoot, 'static/crispbasic')});
     await write(buildRoot, 'brickwright-build.json', JSON.stringify({schema: 2,
         product: 'Brickwright', commit: '1234567', builtAt: '2026-11-27T00:00:00Z'}));
     await write(buildRoot, 'index.html', '<!doctype html><script defer src="gui.12345678.js"></script>');
     await write(buildRoot, 'gui.12345678.js', '/* synthetic production packaging fixture */');
     await write(buildRoot, 'chunks/editor.js', '/* synthetic lazy chunk */');
-    return {...options, buildRoot, expectedCommit: '1234567890123456789012345678901234567890'};
+    return {...options, buildRoot, runtimeManifest, expectedCommit: '1234567890123456789012345678901234567890'};
 }
 
 test('production evidence binds emitted entry, chunks and exact runtime to the requested commit', async t => {
@@ -202,7 +201,7 @@ test('production evidence binds emitted entry, chunks and exact runtime to the r
     assert.deepEqual(report.entries, ['gui.12345678.js']);
     assert.equal(report.chunkCount, 1);
     assert.equal(report.assets['chunks/editor.js'].sha256, sha(Buffer.from('/* synthetic lazy chunk */')));
-    assert.equal(report.crispbasic.assetCount, 25);
+    assert.equal(report.crispbasic.assetCount, Object.keys(options.runtimeManifest.files).length);
     assert.equal(report.crispbasic.files['wasm/crispbasic.wasm'].sha256, options.build.wasmSha256);
 });
 

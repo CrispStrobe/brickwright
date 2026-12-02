@@ -33,24 +33,60 @@ export const flashUf2 = uf2 => {
     return invoke('pico_flash_uf2', {uf2Base64: btoa(binary)});
 };
 
+// The native app has one serial handle. Keep an older operation's close from
+// closing a newer operation's port, including across Code profile changes.
+let serialAvailable = Promise.resolve();
+
 /**
  * Open a port and wrap it in the Transport shape picoRepl consumes.
  * The Rust read has a 50 ms timeout returning '' — picoRepl polls, so map
  * empty reads to a small delay to avoid a hot loop.
  * @param {string} path — one of listPorts()
  * @param {number} [baud]
+ * @param {{signal?: AbortSignal}} [options] cancel before the port is acquired
  */
-export const openTransport = async (path, baud) => {
-    await invoke('pico_serial_open', {path, baud});
+export const openTransport = async (path, baud, {signal} = {}) => {
+    signal?.throwIfAborted();
+    const previous = serialAvailable;
+    let release;
+    serialAvailable = new Promise(resolve => { release = resolve; });
+    try {
+        await previous;
+        signal?.throwIfAborted();
+        await invoke('pico_serial_open', {path, baud});
+    } catch (error) {
+        release();
+        throw error;
+    }
+    const pending = new Set();
+    let closing;
+    const usePort = async (command, args) => {
+        if (closing) throw new Error('The serial adapter is closed.');
+        const request = invoke(command, args);
+        pending.add(request);
+        try {
+            return await request;
+        } finally {
+            pending.delete(request);
+        }
+    };
+    const close = () => {
+        if (!closing) closing = Promise.allSettled([...pending]).then(() => invoke('pico_serial_close')).finally(release);
+        return closing;
+    };
+    if (signal?.aborted) {
+        await close().catch(() => {});
+        signal.throwIfAborted();
+    }
     return {
-        write: data => invoke('pico_serial_write', {data}),
+        write: data => usePort('pico_serial_write', {data}),
         read: async () => {
-            const chunk = await invoke('pico_serial_read');
+            const chunk = await usePort('pico_serial_read');
             if (chunk === '') {
                 await new Promise(resolve => setTimeout(resolve, 20));
             }
             return chunk;
         },
-        close: () => invoke('pico_serial_close')
+        close
     };
 };

@@ -31,6 +31,6 @@ test('the corpus gate does not turn a new unsupported construct into a passing r
     assert.throws(() => compileFixture({id: 'file:new.bas', filename: 'new.bas',
         source: '100 PRINT EVAL("6*7")\n200 END\n'}, compilerProfiles[0]),
     error => error.code === 'forbidden-feature' && error.line === 1 && error.basicLine === 100);
-    assert.throws(() => compileFixture({id: 'interpreter:handled BASIC errors', filename: 'changed.bas',
+    assert.throws(() => compileFixture({id: 'interpreter:fixed line input and byte input', filename: 'changed.bas',
         source: 'END\n'}, compilerProfiles[0]), /refusal unexpectedly became accepted/);
 });

@@ -1,0 +1,155 @@
+{
+  "emitted": 21,
+  "compactRefusals": 13,
+  "results": [
+    {
+      "target": "native",
+      "status": "emitted"
+    },
+    {
+      "target": "pico",
+      "status": "emitted"
+    },
+    {
+      "target": "arduino-uno",
+      "status": "emitted"
+    },
+    {
+      "target": "arduino-nano",
+      "status": "emitted"
+    },
+    {
+      "target": "arduino-mega",
+      "status": "emitted"
+    },
+    {
+      "target": "atmega168p",
+      "status": "emitted"
+    },
+    {
+      "target": "wasm32-wasi",
+      "status": "emitted"
+    },
+    {
+      "target": "wasm32-brickwright",
+      "status": "emitted"
+    },
+    {
+      "target": "microbit-v2",
+      "status": "emitted"
+    },
+    {
+      "target": "esp8266",
+      "status": "emitted"
+    },
+    {
+      "target": "stm32",
+      "status": "emitted"
+    },
+    {
+      "target": "pybadge",
+      "status": "emitted"
+    },
+    {
+      "target": "esp32",
+      "status": "emitted"
+    },
+    {
+      "target": "esp32-c3",
+      "status": "emitted"
+    },
+    {
+      "target": "esp32-s3",
+      "status": "emitted"
+    },
+    {
+      "target": "rp2040-sram",
+      "status": "emitted"
+    },
+    {
+      "target": "riscv32",
+      "status": "emitted"
+    },
+    {
+      "target": "lx386",
+      "status": "emitted"
+    },
+    {
+      "target": "lxthumb2",
+      "status": "emitted"
+    },
+    {
+      "target": "lxppc",
+      "status": "emitted"
+    },
+    {
+      "target": "lx68k",
+      "status": "emitted"
+    },
+    {
+      "target": "cpm8080",
+      "status": "expected-refusal",
+      "code": "target-profile"
+    },
+    {
+      "target": "cpmz80",
+      "status": "expected-refusal",
+      "code": "target-profile"
+    },
+    {
+      "target": "msdos",
+      "status": "expected-refusal",
+      "code": "target-profile"
+    },
+    {
+      "target": "unixv7",
+      "status": "expected-refusal",
+      "code": "target-profile"
+    },
+    {
+      "target": "eater6502",
+      "status": "expected-refusal",
+      "code": "target-profile"
+    },
+    {
+      "target": "bbct",
+      "status": "expected-refusal",
+      "code": "target-profile"
+    },
+    {
+      "target": "bbctiny",
+      "status": "expected-refusal",
+      "code": "target-profile"
+    },
+    {
+      "target": "bbct6502",
+      "status": "expected-refusal",
+      "code": "target-profile"
+    },
+    {
+      "target": "stc89c52rc",
+      "status": "expected-refusal",
+      "code": "target-profile"
+    },
+    {
+      "target": "ataritos",
+      "status": "expected-refusal",
+      "code": "target-profile"
+    },
+    {
+      "target": "amigacpm",
+      "status": "expected-refusal",
+      "code": "target-profile"
+    },
+    {
+      "target": "fuzix6303",
+      "status": "expected-refusal",
+      "code": "target-profile"
+    },
+    {
+      "target": "bk10dx",
+      "status": "expected-refusal",
+      "code": "target-profile"
+    }
+  ]
+}

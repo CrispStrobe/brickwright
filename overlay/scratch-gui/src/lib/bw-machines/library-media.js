@@ -1,4 +1,4 @@
-import {freedosBootRevision, guestWebMedia} from './guest-downloads.js';
+import {downloadGuestNativeArtifact, freedosBootRevision, guestWebMedia} from './guest-downloads.js';
 import {createGrafx2Machine, grafx2Download, grafx2License} from './grafx2-dos.js';
 import {cuteMouseDownload} from './freedos-mouse.js';
 import {createSqliteMachine, readSqliteCode, sqliteDownload, sqliteLicense} from './sqlite-dos.js';
@@ -32,28 +32,36 @@ import {readLibraryFloppy} from './local-floppy.js';
 import {PICOBB_FLASH} from './pico-basic-flash.js';
 
 const mediaInfo = makeT({
-    en: {mikeosBasic: 'Edit the sample in BAS, run it, and answer its prompt in Controller.',
+    en: {edrDos: 'Use the Controller screen to enter VER, DIR or TYPE at the A drive prompt.',
+        mikeosBasic: 'Edit the sample in BAS, run it, and answer its prompt in Controller.',
         mikeos: 'In Controller, choose Cancel for the command line and try DIR or LINES. Press Esc to leave the graphics demo.',
         pdos86: 'Click the Controller screen for keyboard input. Wait for the PCOMM prompt, then try DIR or TYPE README.TXT. Boot can take about three minutes. Use the 80386 entry for file writes.',
         gwBasic: 'Edit the numbered sample in BAS and run it. The program and the interactive Ok prompt appear in Controller.',
+        msdos40: 'Click the Controller screen for keyboard input. At A>, try VER or DIR.',
         freedosXt: 'Click the Controller screen and enter DIR or VER at the FreeDOS prompt.',
+        svardosInstaller: 'Choose the original publisher ZIP or its floppy. Click the Controller screen at the language menu. Press Esc for the recovery shell and try VER or DIR INSTALL.COM.',
         pdos86At: 'Wait for PCOMM, then click the Controller screen. The AT clock supports timestamps for files created by PDOS/86.',
         kim1TinyBasic: 'Enter BASIC in Controller. Try PRINT 7*6, or enter numbered lines followed by LIST and RUN.',
         minix: 'Click the screen and press = to boot MINIX. Log in as root and try ls.', sieve: 'CP/M Sieve',
+        minixXt: 'Click the Controller screen. Press Esc at the boot monitor, enter rootdev=fd0, then enter boot. At the date prompt, enter 010196120000. Log in as root. To reopen a saved image, use Boot a local 8086 floppy.',
         animation6502: 'Watch the 6502 copy four frames to video RAM at $2000. The screen updates when the guest publishes a frame.',
         tali65c02: 'Choose ACIA in Controller. Define a word, or write grayscale pixels at $3000. Switch to Screen to see the framebuffer.', forthCpm: 'zForth on CP/M',
         ackPascal: 'Prints the primes first. The DOS service then reports a file-close error.',
         dosForth: 'In Controller, enter : SQUARE DUP * ; and then 7 SQUARE . on separate lines.',
         smallC: 'Build C with the guest compiler, assembler and linker. Edit the sample in C and run it again. Output appears in Controller.',
         ubasic: 'Open the sample in BAS. Edit the program and run it again to see the new output in Controller.'},
-    de: {mikeosBasic: 'Bearbeite das Beispiel im BAS-Tab und beantworte nach dem Start die Eingabe im Controller.',
+    de: {edrDos: 'Am Prompt von Laufwerk A im Controller VER, DIR oder TYPE eingeben.',
+        mikeosBasic: 'Bearbeite das Beispiel im BAS-Tab und beantworte nach dem Start die Eingabe im Controller.',
         mikeos: 'Wähle im Controller Cancel für die Kommandozeile und probiere DIR oder LINES. Esc beendet die Grafikdemo.',
         pdos86: 'Klicke für die Tastatureingabe auf den Controller-Bildschirm. Warte auf die PCOMM-Eingabeaufforderung und probiere DIR oder TYPE README.TXT. Der Start kann etwa drei Minuten dauern. Zum Schreiben von Dateien verwende den 80386-Eintrag.',
         gwBasic: 'Bearbeite das nummerierte Beispiel in BAS und führe es aus. Das Programm und die interaktive Ok-Eingabe erscheinen im Controller.',
+        msdos40: 'Klicke für die Tastatureingabe auf den Controller-Bildschirm. Probiere VER oder DIR bei A>.',
         freedosXt: 'Klicke auf den Controller-Bildschirm und gib DIR oder VER ein.',
+        svardosInstaller: 'Wähle die Original-ZIP-Datei des Herausgebers oder das Diskettenabbild daraus. Klicke im Sprachmenü auf den Controller-Bildschirm. Drücke Esc für die Wiederherstellungskonsole und probiere VER oder DIR INSTALL.COM.',
         pdos86At: 'Warte auf PCOMM und klicke auf den Controller-Bildschirm. Die AT-Uhr liefert Zeitstempel für Dateien, die PDOS/86 anlegt.',
         kim1TinyBasic: 'Gib BASIC im Controller ein. Probiere PRINT 7*6 oder nummerierte Zeilen mit LIST und RUN.',
         minix: 'Klicke auf den Bildschirm und drücke =, um MINIX zu starten. Melde dich als root an und probiere ls.', sieve: 'CP/M-Primzahlsieb',
+        minixXt: 'Klicke auf den Controller-Bildschirm. Drücke im Boot-Menü Esc und gib rootdev=fd0 und danach boot ein. Gib bei der Datumsabfrage 010196120000 ein. Melde dich als root an. Gespeicherte Abbilder lassen sich über die lokale 8086-Diskette öffnen.',
         animation6502: 'Der 6502 kopiert vier Bilder in den Bildspeicher ab $2000. Die Anzeige übernimmt fertige Bilder.',
         tali65c02: 'Wähle im Controller ACIA. Definiere ein Wort oder schreibe Graustufenpixel ab $3000. Wähle Bildschirm für die Bildausgabe.', forthCpm: 'zForth unter CP/M',
         ackPascal: 'Gibt zuerst die Primzahlen aus. Danach meldet der DOS-Dienst einen Fehler beim Schließen der Datei.',
@@ -99,6 +107,30 @@ const pdos86 = {
         sha256: 'e977ac9a1c95d283777dbcb0a25e913d977770c6ebbc47ebdda10e46b7d75e0f'}
 };
 
+const msdos40 = {
+    project: 'ms-dos-4.00',
+    revision: 'c819ba42ecbcddf5fdd5be1f90bdd16c1439b3d4',
+    license: 'MIT',
+    licenseFile: 'LICENSE',
+    infoKey: 'msdos40'
+};
+const msdos40Floppy = (file, cylinders, sectors, sha256) => ({
+    name: file, file, url: new URL(file, mediaDirectory(msdos40)).href, cylinders, sectors, sha256
+});
+
+const edrDos = {
+    project: 'edr-dos', revision: 'fd2dc10a49d357673c615bc491a5b9ba212d9a7c',
+    license: 'DRDOS redistribution grant and GPL-2.0-or-later components', licenseFile: 'README.md',
+    infoKey: 'edrDos',
+    localFloppy: {
+        name: 'Publisher ZIP or edrdos.img', url: 'https://github.com/SvarDOS/edrdos/releases/tag/v20260309',
+        nativeArtifact: 'edrdos20260309', cylinders: 80, sectors: 18,
+        sha256: '24112f637f9a588795d194e2c3b9aa66116781e6a9601d9ff2c0dc7a715631ce',
+        archive: {size: 112706, sha256: '9476b59dc44c2418257f085211eb2b714b9dd74dc100dad6473952dd69d338fd',
+            member: 'edrdos.img'}
+    }
+};
+
 const mikeos = {id: 'mikeos-4.7', title: 'MikeOS 4.7', machine: 'i80386', license: 'BSD-3-Clause',
         infoKey: 'mikeos', licenseFile: 'LICENSE.TXT', project: 'mikeos-at',
         revision: '5537d067efcce3f188a9b2764c4862cff7e93e66',
@@ -108,12 +140,20 @@ const mikeos = {id: 'mikeos-4.7', title: 'MikeOS 4.7', machine: 'i80386', licens
             archive: {size: 787400, sha256: 'c7490936c527213a1413595f2b5005fc32a6af77f231aa1dcd17579f055da1f2',
                 member: 'mikeos-4.7.0/disk_images/mikeos.flp'}}};
 
+const minixXt = {id: 'minix-1.7', title: 'MINIX 1.7.5 (XT)', machine: 'i8086',
+    license: 'BSD-3-Clause', licenseFile: 'LICENSE', infoKey: 'minixXt',
+    revision: '56b3db06ba4a9019297268ba3863aa12d8f1fed7'};
+const minixXtDisk = 'minix17.img';
+
 const gwBasicMedia = {id: gwBasicProfile.guestLibrary, title: 'GW-BASIC (FreeDOS XT)', machine: gwBasicProfile.device,
     license: 'MIT interpreter and sample; GPL FreeDOS components', licenseFile: 'README.md', infoKey: 'gwBasic',
     revision: 'c5175dad632c609d22c03b7031f52bb5d8b41e1d'};
 
 export const libraryMedia = [
-    {id: 'forth-cpm', title: mediaInfo('en', 'forthCpm'), titleKey: 'forthCpm', machine: 'z80', license: 'MIT'},
+    {id: 'forth-cpm', title: mediaInfo('en', 'forthCpm'), titleKey: 'forthCpm', machine: 'z80',
+        license: 'MIT', licenseFile: 'LICENSE.zforth', revision: 'eb67d8db6145cdbd8f25daa26f0e1bef27d37161',
+        cpmForth: {comSha256: '80f30b853e2cd7c886bdf31c2ece93321884e8b5f0994fa16d49a39de897f2a0',
+            sourceSha256: 'd5f950df4416fe736ec34ebfd4bd3739f69c1ea5e2416e12747c38798ed173cd'}},
     {id: 'cpm-software', title: mediaInfo('en', 'sieve'), titleKey: 'sieve', machine: 'z80', license: 'BSD-2-Clause',
         code: {language: 'c', path: 'src/sieve.c', compilerTarget: 'z80-cpm'}},
     {id: 'fe-dos', title: 'fe Lisp (DOS)', machine: 'i8086', license: 'MIT'},
@@ -133,10 +173,17 @@ export const libraryMedia = [
         localFloppy: {name: 'gwbasic-720.img', file: 'gwbasic-720.img', cylinders: 80,
             url: new URL('gwbasic-720.img', mediaDirectory(gwBasicMedia)).href,
             sha256: '2812409a9422de4fa86ddfa3ab3533aac07c20fe817d59c4cb0e1b9446822eeb'}},
+    {...minixXt, localFloppy: {
+        name: minixXtDisk, file: minixXtDisk, url: new URL(minixXtDisk, mediaDirectory(minixXt)).href,
+        cylinders: 80, sectors: 18, sha256: 'a582fdffd79045b8ff3d1be2a1b35e5f83fa69a99bac444c919097b6409bf359'
+    }},
     {id: 'freedos-xt', project: 'dos-guest-media', revision: freedosBootRevision, title: 'FreeDOS 1.4 (XT)',
         machine: 'i8086', license: 'GPL-2.0-or-later', licenseFile: 'README.md', infoKey: 'freedosXt',
         localFloppy: {name: 'freedos-720.img', file: guestWebMedia.freedos720.file, url: guestWebMedia.freedos720.url,
             cylinders: 80, sha256: guestWebMedia.freedos720.sha256}},
+    {...msdos40, id: 'ms-dos-4.00', title: 'MS-DOS 4.00 (PC/XT)', machine: 'i8086',
+        localFloppy: msdos40Floppy('msdos40.img', 40, 9, '0321a6ee20cba5e9b1f590a855167c4f972d90a94ede6669c644fdd21a85572a')},
+    {...edrDos, id: 'edr-dos-xt', title: 'EDR-DOS 20260309 (XT)', machine: 'i8086'},
     {...pdos86, id: 'pdos86', title: 'PDOS/86', machine: 'i8086', infoKey: 'pdos86'},
     {id: 'berkeley-logo-dos', title: 'Berkeley Logo 3.6 (DOS)', machine: 'i8086', license: 'GPL-2.0-or-later',
         licenseFile: berkeleyLogoDosUrl, freedosGuest: createBerkeleyLogoMachine, freedosFormat: '120m', readGuestCode: readBerkeleyLogoCode, freedosHelp: 'berkeleyLogoHelp',
@@ -245,7 +292,20 @@ export const libraryMedia = [
         romHash: '81c331f6afcd7f7049dbf51e65d839d0a483ef0699697586819bbeff95e74703'},
     mikeos,
     {...mikeos, id: 'mikeos-basic', title: 'MikeOS BASIC', infoKey: 'mikeosBasic', codeFromFloppy: mikeosBasicCode},
+    {...msdos40, id: 'ms-dos-4.00-at', title: 'MS-DOS 4.00 (AT)', machine: 'i80386',
+        localFloppy: msdos40Floppy('msdos40-at.img', 80, 18, 'b4c31f5da532939a7a47d5f1dd4e940af780099ba121b9fe2362b912142bcf68')},
     {...pdos86, id: 'pdos86-at', title: 'PDOS/86 (AT with RTC)', machine: 'i80386', infoKey: 'pdos86At'},
+    {...edrDos, id: 'edr-dos-at', title: 'EDR-DOS 20260309 (AT)', machine: 'i80386'},
+    {id: 'svardos-installer', project: 'svardos', title: 'SvarDOS 20250427 installer (AT)', machine: 'i80386',
+        revision: '268db7ab0087479f87dfa5231d4a521305851625', infoKey: 'svardosInstaller',
+        license: 'MIT and package-specific terms', licenseFile: 'README.md',
+        localFloppy: {
+            name: 'Publisher ZIP or svdos-1.44M-disk-1.img',
+            url: 'http://svardos.org/download/20250427/svardos-20250427-floppy-1.44M.zip',
+            cylinders: 80, sectors: 18, sha256: '4db7fcab7388909d8e1d1cd4433f30d96cf3740ae363c889243e9f39bcdccda5',
+            archive: {size: 1350716, sha256: '3a648ab160167d0e5cc96db35d3bef487c5995a9da93f1262be02ec5c1aca6dd',
+                member: 'svdos-1.44M-disk-1.img'}
+        }},
     {id: 'minix-2.0', title: 'MINIX 2.0.4', machine: 'i80386', license: 'BSD-3-Clause',
         licenseFile: 'LICENSE', infoKey: 'minix', revision: 'b424a9a6d2826360351d1ed1fbcd7548c4edf9f8'},
     {id: 'alice-pascal', title: 'ALICE Pascal', machine: 'i80386', license: 'Artistic-1.0',
@@ -297,6 +357,15 @@ export async function openLibraryMedia (item, {signal} = {}) {
         launchManifest = {...manifest, title: item.title, license: item.license, program: sample.program,
             slots: {com: {url: item.sample.file, sha256: item.sample.sha256}}};
     }
+    if (item.cpmForth) {
+        const {comSha256, sourceSha256} = item.cpmForth;
+        if (manifest.program?.kind !== 'cpm' || manifest.slots?.com !== 'FORTH.COM' ||
+            manifest.mount?.['PROG.FTH'] !== 'samples/demo.fth') {
+            throw new Error('CP/M Forth media differs from the reviewed catalog entry.');
+        }
+        launchManifest = {...manifest, slots: {com: {url: 'FORTH.COM', sha256: comSha256}},
+            mount: {'PROG.FTH': {url: 'samples/demo.fth', sha256: sourceSha256}}};
+    }
     if (item.flashHash) {
         launchManifest = {...launchManifest, slots: {...launchManifest.slots,
             flash: {url: launchManifest.slots.flash, sha256: item.flashHash}}};
@@ -323,7 +392,11 @@ export function libraryLicenseUrl (item) {
     return item.licenseFile ? new URL(item.licenseFile, mediaDirectory(item)).href : null;
 }
 
-export async function loadLibraryFloppy (item, localFile, signal) {
+export async function loadLibraryFloppy (item, localFile, signal, nativeDownload) {
+    if (!localFile && item.localFloppy.nativeArtifact && nativeDownload) {
+        const archive = await downloadGuestNativeArtifact(item.localFloppy.nativeArtifact, {...nativeDownload, signal});
+        return readLibraryFloppy(archive, item, signal);
+    }
     if (localFile || !item.localFloppy.file) return readLibraryFloppy(localFile, item, signal);
     const {file, sha256, hostedSha256 = sha256} = item.localFloppy;
     const url = new URL(file, mediaDirectory(item)).href;
@@ -374,11 +447,11 @@ export async function readLibraryCode (item, {signal} = {}) {
         machine: item.machine, url: url.href, compilerTarget: item.code.compilerTarget, dosSourceName: item.code.dosSourceName};
 }
 
-export async function loadPicoBasicFirmware (profile) {
+export async function loadPicoBasicFirmware (profile, {signal} = {}) {
     const entry = libraryMedia.find(item => item.id === profile.media);
-    const config = await openLibraryMedia(entry);
+    const config = await openLibraryMedia(entry, {signal});
     if (!config.slots.flash?.sha256) throw new Error('Pico BASIC firmware has no pinned SHA-256.');
-    const {bootMedia} = await activateConfig(config);
+    const {bootMedia} = await activateConfig(config, {signal});
     if (bootMedia?.slot !== 'flash' || bootMedia.picoBasicConsole !== profile.dialect) {
         throw new Error('Pico BASIC firmware does not match the selected profile.');
     }

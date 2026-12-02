@@ -2,6 +2,7 @@
 import {guestWebMedia} from './guest-downloads.js';
 import {createFreedosGuest, dosText, readFreedosGuestPackage} from './freedos-guest.js';
 import {readCwsdpmi, readDjgppCoprocessor} from './freedos-djgpp.js';
+import {writeDosFloppyFiles} from './kim1-xkim-fat.js';
 
 export const sqliteDownload = 'https://fd.lod.bz/repos/latest/devel/sqlite.zip';
 export const sqliteLicense = 'https://sqlite.org/copyright.html';
@@ -70,6 +71,12 @@ export async function createSqliteMachine (floppy, signal, archive, extender, co
     media.config.widgets[0].name = 'SQLite · VGA';
     media.config.widgets[0].config.floppyExportFile = sqliteDatabaseName;
     return media;
+}
+
+export function exportSqliteWorksheet (floppy, source) {
+    return writeDosFloppyFiles(floppy, [
+        {name: sqliteWorksheetName, bytes: dosText(source.replace(/\r\n?/g, '\n').split('\n'))}
+    ]);
 }
 
 export function readSqliteCode (floppy, archive, extender, coprocessor, database) {

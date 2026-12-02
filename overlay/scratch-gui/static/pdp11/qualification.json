@@ -1,0 +1,190 @@
+{
+  "runtime": {
+    "bytes": 1723320,
+    "sha256": "61d5c3c1862d1c4356f834cca558c5b9ea4ef4adf386eca2e673ce5240221f2e"
+  },
+  "fixtureImages": {
+    "qualify-0.dsk": {
+      "bytes": 10485760,
+      "sha256": "1cfaaac032f90e9637ad4874efca77a21bc393b6128e2049b73421fe118aeaee"
+    },
+    "qualify-1.dsk": {
+      "bytes": 10485760,
+      "sha256": "f146049f7a98906dd98e5f2338441bcafefd82f627d3f0061269a6824c34b986"
+    }
+  },
+  "node": {
+    "version": "v26.4.0",
+    "results": [
+      {
+        "cell": "basic-hello-O0",
+        "stdout": "Illegal instruction - core dumped\n",
+        "exitCode": 132
+      },
+      {
+        "cell": "basic-hello-O1",
+        "stdout": "Illegal instruction - core dumped\n",
+        "exitCode": 132
+      },
+      {
+        "cell": "basic-integers-O0",
+        "stdout": "Illegal instruction - core dumped\n",
+        "exitCode": 132
+      },
+      {
+        "cell": "basic-integers-O1",
+        "stdout": "Illegal instruction - core dumped\n",
+        "exitCode": 132
+      },
+      {
+        "cell": "hello-O0",
+        "stdout": "ACK wasm C/CPM\n",
+        "exitCode": 0
+      },
+      {
+        "cell": "hello-O1",
+        "stdout": "ACK wasm C/CPM\n",
+        "exitCode": 0
+      },
+      {
+        "cell": "integers-O0",
+        "stdout": "CP/M sum=21 factorial=720 wrap=0\n",
+        "exitCode": 0
+      },
+      {
+        "cell": "integers-O1",
+        "stdout": "CP/M sum=21 factorial=720 wrap=0\n",
+        "exitCode": 0
+      },
+      {
+        "cell": "modula2-hello-O0",
+        "stdout": "ACK wasm Modula-2/CPM\n",
+        "exitCode": 0
+      },
+      {
+        "cell": "modula2-hello-O1",
+        "stdout": "ACK wasm Modula-2/CPM\n",
+        "exitCode": 0
+      },
+      {
+        "cell": "modula2-integers-O0",
+        "stdout": "Modula-2 sum=127 factorial=720\n",
+        "exitCode": 0
+      },
+      {
+        "cell": "modula2-integers-O1",
+        "stdout": "Modula-2 sum=127 factorial=720\n",
+        "exitCode": 0
+      },
+      {
+        "cell": "pascal-hello-O0",
+        "stdout": "ACK wasm Pascal/CPM\n",
+        "exitCode": 0
+      },
+      {
+        "cell": "pascal-hello-O1",
+        "stdout": "ACK wasm Pascal/CPM\n",
+        "exitCode": 0
+      },
+      {
+        "cell": "pascal-integers-O0",
+        "stdout": "Pascal sum=127 factorial=720\n",
+        "exitCode": 0
+      },
+      {
+        "cell": "pascal-integers-O1",
+        "stdout": "Pascal sum=127 factorial=720\n",
+        "exitCode": 0
+      }
+    ]
+  },
+  "chromium": {
+    "chromium": "151.0.7922.34",
+    "results": [
+      {
+        "cell": "basic-hello-O0",
+        "stdout": "Illegal instruction - core dumped\n",
+        "exitCode": 132
+      },
+      {
+        "cell": "basic-hello-O1",
+        "stdout": "Illegal instruction - core dumped\n",
+        "exitCode": 132
+      },
+      {
+        "cell": "basic-integers-O0",
+        "stdout": "Illegal instruction - core dumped\n",
+        "exitCode": 132
+      },
+      {
+        "cell": "basic-integers-O1",
+        "stdout": "Illegal instruction - core dumped\n",
+        "exitCode": 132
+      },
+      {
+        "cell": "hello-O0",
+        "stdout": "ACK wasm C/CPM\n",
+        "exitCode": 0
+      },
+      {
+        "cell": "hello-O1",
+        "stdout": "ACK wasm C/CPM\n",
+        "exitCode": 0
+      },
+      {
+        "cell": "integers-O0",
+        "stdout": "CP/M sum=21 factorial=720 wrap=0\n",
+        "exitCode": 0
+      },
+      {
+        "cell": "integers-O1",
+        "stdout": "CP/M sum=21 factorial=720 wrap=0\n",
+        "exitCode": 0
+      },
+      {
+        "cell": "modula2-hello-O0",
+        "stdout": "ACK wasm Modula-2/CPM\n",
+        "exitCode": 0
+      },
+      {
+        "cell": "modula2-hello-O1",
+        "stdout": "ACK wasm Modula-2/CPM\n",
+        "exitCode": 0
+      },
+      {
+        "cell": "modula2-integers-O0",
+        "stdout": "Modula-2 sum=127 factorial=720\n",
+        "exitCode": 0
+      },
+      {
+        "cell": "modula2-integers-O1",
+        "stdout": "Modula-2 sum=127 factorial=720\n",
+        "exitCode": 0
+      },
+      {
+        "cell": "pascal-hello-O0",
+        "stdout": "ACK wasm Pascal/CPM\n",
+        "exitCode": 0
+      },
+      {
+        "cell": "pascal-hello-O1",
+        "stdout": "ACK wasm Pascal/CPM\n",
+        "exitCode": 0
+      },
+      {
+        "cell": "pascal-integers-O0",
+        "stdout": "Pascal sum=127 factorial=720\n",
+        "exitCode": 0
+      },
+      {
+        "cell": "pascal-integers-O1",
+        "stdout": "Pascal sum=127 factorial=720\n",
+        "exitCode": 0
+      }
+    ],
+    "controls": [
+      "signal is aborted without reason",
+      "Expected an RL02 disk image."
+    ]
+  }
+}

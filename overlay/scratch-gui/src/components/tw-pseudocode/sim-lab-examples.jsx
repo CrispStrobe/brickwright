@@ -1,25 +1,27 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Copyright (c) 2026 Brickwright contributors
 import PropTypes from 'prop-types';
-import React, {useEffect, useMemo, useRef, useState} from 'react';
+import React, {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {MODEL_LESSONS} from '../../lib/bw-sim/model/example-catalog.js';
 import {EXPERIMENTAL_MODEL_DETAILS} from '../../lib/bw-sim/model/experimental-models.js';
 import {EXAMPLE_TOPICS, filterModelExamples, visibleExampleModels} from '../../lib/bw-sim/model/example-browser.js';
 import {galleryArtworkUrl, loadGalleryArtwork} from '../../lib/gallery-artwork.js';
 const EXAMPLE_DETAILS = Object.freeze({...MODEL_LESSONS, ...EXPERIMENTAL_MODEL_DETAILS});
 const EXAMPLES_BATCH_SIZE = 24;
+const EXAMPLES_PREFETCH_PX = 240;
+const FOCUSABLE = 'button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href], [tabindex="0"]';
 
 export const EXAMPLES_TEXT = {
-    en: {title: 'Robot Lab examples', search: 'Search models and physics', topics: 'Physics topic', all: 'All topics',
+    en: {title: 'Robot Lab examples', results: 'Example results', search: 'Search models and physics', topics: 'Physics topic', all: 'All topics',
         size: 'Model size', anySize: 'Any piece count', large: 'More than 50 pieces', small: 'Up to 50 pieces',
         close: 'Close examples', open: 'Open model', program: 'Open model + program', pieces: 'pieces', motors: 'motors',
         lesson: 'Read lesson', count: '{n} models', empty: 'No models match these filters.', loading: 'Opening…',
-        hint: 'Open an example to replace the model and code. Press Run to start.'},
-    de: {title: 'Beispiele im Roboter-Labor', search: 'Modelle und Physik suchen', topics: 'Physikthema', all: 'Alle Themen',
+        failed: 'The example could not be opened.', hint: 'Open an example to replace the model and code. Press Run to start.'},
+    de: {title: 'Beispiele im Roboter-Labor', results: 'Gefundene Beispiele', search: 'Modelle und Physik suchen', topics: 'Physikthema', all: 'Alle Themen',
         size: 'Modellgröße', anySize: 'Beliebige Teilezahl', large: 'Mehr als 50 Teile', small: 'Bis zu 50 Teile',
         close: 'Beispiele schließen', open: 'Modell öffnen', program: 'Modell + Programm öffnen', pieces: 'Teile', motors: 'Motoren',
         lesson: 'Lektion lesen', count: '{n} Modelle', empty: 'Keine Modelle passen zu diesen Filtern.', loading: 'Wird geöffnet…',
-        hint: 'Ein Beispiel ersetzt Modell und Code. Mit Start geht es los.'}
+        failed: 'Das Beispiel konnte nicht geöffnet werden.', hint: 'Ein Beispiel ersetzt Modell und Code. Mit Start geht es los.'}
 };
 const button = {minHeight: 40, border: '1px solid #94a3b8', borderRadius: 6, padding: '6px 10px', background: '#fff', color: '#0f172a', cursor: 'pointer'};
 
@@ -39,6 +41,8 @@ const SimLabExamples = ({models, locale, selected, onChoose, onLesson, onClose})
     const scrollArea = useRef(null);
     const loadSentinel = useRef(null);
     const mounted = useRef(true);
+    const opening = useRef(false);
+    const keyboardNextCard = useRef(null);
     useEffect(() => {
         mounted.current = true;
         search.current?.focus();
@@ -46,41 +50,95 @@ const SimLabExamples = ({models, locale, selected, onChoose, onLesson, onClose})
         return () => { mounted.current = false; };
     }, []);
     const choose = async (key, program) => {
-        setPending(key); setError('');
-        try { await onChoose(key, program); }
-        catch (e) { if (mounted.current) setError(e.message); }
-        finally { if (mounted.current) setPending(null); }
+        if (opening.current) return;
+        opening.current = true;
+        setPending(key);
+        setError('');
+        try {
+            await onChoose(key, program);
+        } catch (e) {
+            if (mounted.current) {
+                const message = typeof e?.message === 'string' ? e.message.trim() : '';
+                setError(message || T.failed);
+            }
+        } finally {
+            opening.current = false;
+            if (mounted.current) setPending(null);
+        }
     };
-    const keyboard = e => {
-        if (e.key === 'Escape') { e.stopPropagation(); if (!pending) onClose(); }
-        if (e.key !== 'Tab') return;
-        const nodes = [...dialog.current.querySelectorAll('button:not(:disabled), input, select, a[href]')];
-        const first = nodes[0]; const last = nodes.at(-1);
-        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last?.focus(); }
-        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus(); }
-    };
-    const visibleModels = useMemo(() => visibleExampleModels(models, includeExperimental), [models, includeExperimental]);
-    const filtered = useMemo(() => filterModelExamples(visibleModels, EXAMPLE_DETAILS, {query, topic, size, locale: lang}),
-        [visibleModels, query, topic, size, lang]);
+    const defaultModels = useMemo(() => visibleExampleModels(models), [models]);
+    const hiddenExperimental = models.length - defaultModels.length;
+    const visibleModels = includeExperimental ? models : defaultModels;
+    const filtered = useMemo(() => filterModelExamples(visibleModels, EXAMPLE_DETAILS, {query, topic, size}),
+        [visibleModels, query, topic, size]);
     const canObserve = typeof IntersectionObserver === 'function';
-    const visible = canObserve ? filtered.slice(0, limit) : filtered;
+    const visible = filtered.slice(0, limit);
     const hasMore = visible.length < filtered.length;
-    useEffect(() => {
-        if (!hasMore || !scrollArea.current || !loadSentinel.current) return;
+    const nextLimit = Math.min(limit + EXAMPLES_BATCH_SIZE, filtered.length);
+
+    const close = () => { if (!opening.current) onClose(); };
+    const keyboard = e => {
+        if (e.key === 'Escape') {
+            e.stopPropagation();
+            close();
+        }
+        if (e.key !== 'Tab' || e.altKey || e.ctrlKey || e.metaKey) return;
+        const nodes = [...dialog.current.querySelectorAll(FOCUSABLE)];
+        const first = nodes[0];
+        const last = nodes.at(-1);
+        if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last?.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            if (hasMore && !opening.current) {
+                keyboardNextCard.current = visible.length;
+                setLimit(nextLimit);
+            } else {
+                first?.focus();
+            }
+        }
+    };
+
+    useLayoutEffect(() => {
+        if (keyboardNextCard.current === null) return;
+        const cards = scrollArea.current?.querySelectorAll('[data-testid="bw-sim-example-card"]');
+        cards?.[keyboardNextCard.current]?.querySelector(FOCUSABLE)?.focus();
+        keyboardNextCard.current = null;
+    }, [limit]);
+    useLayoutEffect(() => {
+        const root = scrollArea.current;
+        if (!hasMore || !root) return;
+        if (!canObserve) {
+            const checkScroll = () => {
+                if (root.clientHeight > 0 && root.scrollHeight - root.scrollTop - root.clientHeight <= EXAMPLES_PREFETCH_PX) {
+                    setLimit(nextLimit);
+                }
+            };
+            root.addEventListener('scroll', checkScroll, {passive: true});
+            window.addEventListener('resize', checkScroll);
+            checkScroll();
+            return () => {
+                root.removeEventListener('scroll', checkScroll);
+                window.removeEventListener('resize', checkScroll);
+            };
+        }
+        if (!loadSentinel.current) return;
         let active = true;
         const observer = new IntersectionObserver(entries => {
             if (active && entries.some(entry => entry.isIntersecting)) {
-                setLimit(Math.min(limit + EXAMPLES_BATCH_SIZE, filtered.length));
+                setLimit(nextLimit);
             }
-        }, {root: scrollArea.current, rootMargin: '0px 0px 240px 0px'});
+        }, {root, rootMargin: `0px 0px ${EXAMPLES_PREFETCH_PX}px 0px`});
         observer.observe(loadSentinel.current);
         return () => {
             active = false;
             observer.disconnect();
         };
-    }, [hasMore, limit, filtered.length]);
+    }, [canObserve, hasMore, nextLimit, filtered]);
 
     const changeFilter = (setter, value) => {
+        keyboardNextCard.current = null;
         setLimit(EXAMPLES_BATCH_SIZE);
         if (scrollArea.current) scrollArea.current.scrollTop = 0;
         setter(value);
@@ -92,7 +150,7 @@ const SimLabExamples = ({models, locale, selected, onChoose, onLesson, onClose})
                     boxShadow: '0 10px 35px #0f172a55', display: 'flex', flexDirection: 'column', overflow: 'hidden'}}>
                 <header style={{display: 'flex', alignItems: 'center', gap: 12, padding: 12, borderBottom: '1px solid #cbd5e1'}}>
                     <h2 style={{fontSize: 18, margin: 0, flex: 1}}>{T.title}</h2>
-                    <button type="button" style={button} disabled={Boolean(pending)} aria-label={T.close} onClick={onClose}>×</button>
+                    <button type="button" style={button} disabled={Boolean(pending)} aria-label={T.close} onClick={close}>×</button>
                 </header>
                 <div style={{padding: 12, display: 'flex', gap: 8, flexWrap: 'wrap'}}>
                     <input ref={search} type="search" aria-label={T.search} placeholder={T.search} value={query} onChange={e => changeFilter(setQuery, e.target.value)}
@@ -104,15 +162,18 @@ const SimLabExamples = ({models, locale, selected, onChoose, onLesson, onClose})
                     <select aria-label={T.size} value={size} onChange={e => changeFilter(setSize, e.target.value)} style={{...button, minWidth: 0, flex: '1 1 170px'}}>
                         <option value="">{T.anySize}</option><option value="large">{T.large}</option><option value="small">{T.small}</option>
                     </select>
-                    <label style={{display: 'flex', alignItems: 'center', gap: 6, fontSize: 12}}>
-                        <input type="checkbox" checked={includeExperimental} onChange={e => changeFilter(setIncludeExperimental, e.target.checked)} />
-                        {lang === 'de' ? 'Experimentelle Modelle anzeigen' : 'Include experimental'} ({models.filter(m => m.experimental).length})
-                    </label>
+                    {hiddenExperimental > 0 && (
+                        <label style={{display: 'flex', alignItems: 'center', gap: 6, fontSize: 12}}>
+                            <input type="checkbox" checked={includeExperimental} onChange={e => changeFilter(setIncludeExperimental, e.target.checked)} />
+                            {lang === 'de' ? 'Experimentelle Modelle anzeigen' : 'Include experimental'} ({hiddenExperimental})
+                        </label>
+                    )}
                 </div>
                 <p style={{fontSize: 12, color: '#475569', padding: '0 12px', margin: '0 0 10px'}}>{T.hint}</p>
                 <div role="status" style={{padding: '0 12px 8px', fontSize: 13}}>{T.count.replace('{n}', filtered.length)}</div>
                 {error && <div role="alert" style={{padding: 12, color: '#b91c1c'}}>{error}</div>}
-                <div ref={scrollArea} data-testid="bw-sim-example-scroll" style={{overflow: 'auto', minHeight: 0, padding: '0 12px 12px'}}>
+                <div ref={scrollArea} data-testid="bw-sim-example-scroll" role="region" aria-label={T.results}
+                    tabIndex={visible.length ? 0 : undefined} style={{overflow: 'auto', minHeight: 0, padding: '0 12px 12px'}}>
                     {!filtered.length && <p>{T.empty}</p>}
                     <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))', gap: 12}}>
                         {visible.map(entry => {
@@ -120,6 +181,10 @@ const SimLabExamples = ({models, locale, selected, onChoose, onLesson, onClose})
                             const d = EXAMPLE_DETAILS[key];
                             const title = entry.title[lang] || entry.title.en;
                             const artworkUrl = galleryArtworkUrl(artwork[entry.file]);
+                            const program = Boolean(entry.example);
+                            const openingThis = pending === key;
+                            const unavailable = Boolean(entry.blocked || (pending && !openingThis));
+                            const openLabel = program ? (lang === 'de' ? 'Öffnen' : 'Open') : T.open;
                             return (
                                 <article key={key} data-testid="bw-sim-example-card" data-model={key}
                                     style={{background: '#fff', border: `2px solid ${selected === key ? '#7c3aed' : '#e2e8f0'}`, borderRadius: 8, padding: 12,
@@ -142,12 +207,12 @@ const SimLabExamples = ({models, locale, selected, onChoose, onLesson, onClose})
                                     <p style={{fontSize: 12, margin: '0 0 8px', color: '#475569'}}>{d.pieces} {entry.experimental ? (lang === 'de' ? 'Platzierungen' : 'placements') : T.pieces} · {d.motors} {T.motors} · {d.hubs.join(', ')}</p>
                                     <small style={{color: '#475569', marginBottom: 10}}>{d.author} · {d.license}</small>
                                     <div style={{display: 'flex', flexWrap: 'wrap', gap: 6}}>
-                                        <button type="button" style={button} disabled={Boolean(pending)} onClick={() => onLesson(key)} aria-label={`${T.lesson}: ${title}`}>{T.lesson}</button>
-                                        {!entry.example && <button type="button" style={button} disabled={Boolean(pending) || entry.blocked} onClick={() => choose(key, false)} aria-label={`${T.open}: ${title}`}>
-                                            {pending === key ? T.loading : T.open}
-                                        </button>}
-                                        {entry.example && <button type="button" style={{...button, background: '#ede9fe'}} disabled={Boolean(pending) || entry.blocked}
-                                            onClick={() => choose(key, true)} aria-label={`${T.program}: ${title}`}>{pending === key ? T.loading : (lang === 'de' ? 'Öffnen' : 'Open')}</button>}
+                                        <button type="button" style={button} disabled={Boolean(pending)} onClick={() => { if (!opening.current) onLesson(key); }} aria-label={`${T.lesson}: ${title}`}>{T.lesson}</button>
+                                        <button type="button" style={program ? {...button, background: '#ede9fe'} : button}
+                                            aria-disabled={openingThis || undefined} disabled={unavailable}
+                                            onClick={() => choose(key, program)} aria-label={`${program ? T.program : T.open}: ${title}`}>
+                                            {openingThis ? T.loading : openLabel}
+                                        </button>
                                     </div>
                                 </article>
                             );

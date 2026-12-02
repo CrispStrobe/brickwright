@@ -96,9 +96,9 @@ try {
         await page.getByTestId('bw-code-actions-trigger').click();
         await page.getByTestId('bw-code-sql-run-menu').click();
     }
-    await page.waitForFunction(() => window.__benchTarget && window.__benchTarget !== window.__sqlitePrior);
     await screenContains(/heat\|19\nlight\|61[\s\S]+sqlite>/);
-    console.log('Run SQL evaluated the edited worksheet inside the DOS guest.');
+    assert.ok(await page.evaluate(() => window.__benchTarget === window.__sqlitePrior));
+    console.log('Run SQL evaluated the edited worksheet inside the existing DOS guest.');
     await execute("SELECT value FROM readings WHERE id=2;");
     await screenContains(/^37\nsqlite>/m);
     await execute('.quit');
@@ -130,8 +130,8 @@ try {
     await typeIntoEditor(page, "SELECT 'RESTORED', sum(value) FROM readings WHERE sensor='light';");
     await page.evaluate(() => { window.__sqlitePrior = window.__benchTarget; });
     await page.getByTitle('Go', {exact: true}).click();
-    await page.waitForFunction(() => window.__benchTarget && window.__benchTarget !== window.__sqlitePrior);
     await screenContains(/^RESTORED\|61$/m);
+    assert.ok(await page.evaluate(() => window.__benchTarget === window.__sqlitePrior));
     assert.deepEqual(errors, []);
     console.log('A fresh 386 guest reopened the exported database, retained the edit and returned ok from integrity_check.');
 } catch (error) {
