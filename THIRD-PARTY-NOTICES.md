@@ -3,6 +3,15 @@
 Brickwright (this repo) is BSD-3-Clause (see LICENSE). It bundles the
 following third-party software under their own licenses.
 
+## Amsterdam Compiler Kit EM console interpreter
+
+The ACK EM22, EM24, and EM44 console runner bundles an ACK interpreter from
+revision `919090f403c49f2df89ef40c3eafe16fbccf7ced` with Brickwright's console
+patch. Its source pin and asset digests are recorded in
+`overlay/scratch-gui/static/ack-em22/manifest.json`. The same directory includes
+the ACK copyright and license in `ACK-Copyright.txt`.
+Source repository: https://github.com/CrispStrobe/ack
+
 ## JavaScript / the frozen Scratch stack
 
 Brickwright is built on a frozen fork of **scratchfoundation/scratch-gui
@@ -2920,3 +2929,45 @@ Python documentation contributors and the Python Software Foundation are
 the upstream authors. The original three-lesson Academy prose and programs
 are separately declared in `curriculum/README.md`; their licenses do not
 replace this excerpt's notice or license.
+
+### CrispBASIC SDL for Code
+
+The SDL Controller display uses the full CrispBASIC BBCSDL web runtime from the
+[CrispBASIC full SDL build](https://github.com/CrispStrobe/crispbasic/actions/runs/46556604355).
+The upstream BBCSDL revision and compiler inputs are in the build receipt.
+Runtime, dependency, and source notices ship in
+`overlay/scratch-gui/static/crispbasic-sdl/licenses/` and are included in the
+viewer page.
+
+### Musashi WebAssembly for the ACK Linux 68K console
+
+The console uses the WebAssembly build of
+[CrispStrobe/Musashi](https://github.com/CrispStrobe/Musashi/tree/5314281ae0992237bba50e14565e245a744f328a/dist/web),
+including Berkeley SoftFloat Release 3e. The pinned source revision and build
+digests are recorded in `overlay/scratch-gui/static/musashi/manifest.json`.
+The same directory includes the Musashi, SoftFloat, and compiler-runtime
+notices.
+
+### ACK EMVM WebAssembly console
+
+The compact integer console uses ACK's
+[EMVM interpreter](https://github.com/CrispStrobe/ack/tree/462a80f53c55852299be1eb69b6cbf90f46db029/util/emvm).
+The source revision and build hashes are recorded in
+`overlay/scratch-gui/static/ack-emvm/manifest.json`. The same directory includes
+the ACK copyright and license in `ACK-Copyright.txt`.
+
+### Generic 8052 UART bench
+
+The Code console uses the [emu8051-stc fork](https://github.com/CrispStrobe/emu8051-stc)
+with the 32 KiB XDATA configuration patch in `scripts/patches/emu8052-console.patch`.
+Its source revision, build hashes, and MIT license ship in
+`overlay/scratch-gui/static/emu8052/`.
+
+### Open SIMH PDP-11 UNIX V7 console
+
+The console bundles the Open SIMH PDP-11 WebAssembly build from
+[package 88815e0](https://github.com/CrispStrobe/simh/tree/88815e0a9658974c76a9c02d2d250f74f4120736/dist/pdp11),
+built from revision `8eb3e20b4ce734842f2d7f4f189f4cc1c33f1528`.
+The source revision, licenses, source notices, and file hashes ship in
+`overlay/scratch-gui/static/pdp11/`. The UNIX V7 kit is supplied as local
+media by the user.

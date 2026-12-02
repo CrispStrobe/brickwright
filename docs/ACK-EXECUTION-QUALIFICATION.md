@@ -1,27 +1,106 @@
 # ACK execution in Brickwright
 
-The qualified compiler for this pass is the packaged ACK PR #63 artifact from
-`68e4084addf1bed99f559ac32c9795af71c4927a`. The package manifest lists what can
-compile. Brickwright's Run profiles also require a compatible machine loader
-and witnessed guest output.
+Brickwright ships the [ACK Wasm release](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-c97d283d8df9c5500991f0750dde1b30de3207ed)
+for `c97d283d8df9c5500991f0750dde1b30de3207ed`. The build receipt identifies the SDK, source tree, and archive hashes.
+The package manifest lists supported compilation targets and languages.
+Brickwright exposes Run profiles for combinations verified with the production
+machine loaders and guest emulators.
 
 ## Runnable profiles
 
 | ACK target | Brickwright execution | Qualified languages |
 | --- | --- | --- |
-| `cpm` | CP/M console on the Z80 bench | C, Pascal, Modula-2, ACK BASIC |
-| `msdos86` | 8086 DOS services | C, Pascal, Modula-2, ACK BASIC |
+| `cpm` | CP/M console on the Z80 bench | C, Pascal, Modula-2, ACK BASIC, Fortran, Occam |
+| `msdos86` | 8086 DOS services | C, Pascal, Modula-2, ACK BASIC, Fortran, Occam |
+| `emvm` | Scratch Stage console on the compact 16-bit integer EMVM | C, Pascal, Modula-2, ACK BASIC |
+| `em22` | Scratch Stage console, 2-byte words and 2-byte pointers | C, Pascal, Modula-2, ACK BASIC, Fortran, Occam |
+| `em24` | Scratch Stage console, 2-byte words and 4-byte pointers | C, Pascal, Modula-2, ACK BASIC, Fortran, Occam, Algol 68S |
+| `em44` | Scratch Stage console, 4-byte words and 4-byte pointers | C, Pascal, Modula-2, ACK BASIC, Fortran, Occam, Algol 68S |
+| `linux68k` | Scratch Stage console on Musashi with the 68K FPU | C, Pascal, Modula-2, ACK BASIC, Fortran, Occam, Algol 68S |
 | `z80bench` | Z80 ROM with a port-0 console | C, Pascal, Modula-2, ACK BASIC |
 | `pc86` | PC/XT BIOS-service bench booting the generated disk | C, Pascal, Modula-2, ACK BASIC |
 | `msdos386` | 386 AT/VGA booting FreeDOS with CWSDPMI | C, Pascal, Modula-2, ACK BASIC |
+| `pdpv7` | PDP-11 UNIX V7 on Open SIMH using a local RL02 disk | C, Pascal, Modula-2, ACK BASIC |
+| `mcs51` | Generic 8052, 32 KiB XDATA and a UART output console | C, Pascal, Modula-2, ACK BASIC |
 | `stc12` | STC12C5A60S2 firmware and serial | Small C and Pascal programs |
 | `stc15` | STC15F2K60S2 firmware and serial | C, Pascal, Modula-2, ACK BASIC within the board's RAM limits |
 | `stc15w` | STC15W408AS firmware and serial | Compact C |
 | `stc89` | STC89C52RC firmware and serial | Compact C |
 
+Choose Fortran or Occam from the Code tab’s **+** menu. The Examples
+gallery offers a greeting and a sum-of-squares program for both CP/M and
+DOS 8086. Their offline builds are exercised at optimization levels 0 and 1.
+
+For an EM example, select **Scratch Stage** in Code and open **Print 42
+in EM22**, **EM24**, or **EM44** from Examples. The selected model compiles
+and runs offline. Output streams to Controller and stays available in Code
+after completion. The Download action saves the linked `.out` image. The
+console treats input as end-of-file and denies guest file access. **Stop**
+handles both compilation and execution.
+
+The EM console interpreter is built from ACK revision
+`919090f403c49f2df89ef40c3eafe16fbccf7ced` with the console patch in this repo.
+`python3 scripts/package-ack-em22.py --check` verifies the shipped assets.
+The Node regression suite exercises all gallery language and model pairs at
+both optimization levels.
+
+For compact integer bytecode, open **Print 42 in EMVM** in the Scratch
+Stage Code gallery. **Run** streams output to Controller and **Download**
+saves `ack-emvm.out`. The interpreter treats input as end-of-file and the
+worker enforces a 15-second deadline and a 256 KiB output limit. The
+pinned source revision and artifact hashes are in
+`overlay/scratch-gui/static/ack-emvm/manifest.json`.
+
+```sh
+node scripts/package-ack-emvm.mjs --check
+node --test --import ./scripts/lib/register-gui-scope.mjs test/ack-emvm.test.mjs
+```
+
+Pass a local ACK checkout containing the pinned revision to the packaging
+script to rebuild the runtime. Set `BW_EMVM_NATIVE` to a matching native
+EMVM executable to compare the gallery output and exit status in the tests.
+
+Choose **Linux 68K console** from the Scratch Stage Run menu. Fortran,
+Occam, and Algol 68S have greeting and sum-of-squares examples. Run opens
+Controller and presents output when the guest exits. Download saves a
+big-endian 68K ELF executable as `.elf`. The console runs static executables
+with 1 MiB of guest RAM and bounded execution and output. Standard input
+returns end-of-file and the console denies guest file access. **Stop**
+handles both the offline compilation and the emulator worker.
+
+In **Code → Scratch Stage**, the **Download** menu also offers ELF files
+for **Linux i386**, **Linux MIPS**, and **Linux PowerPC**. All seven ACK
+source languages in the Linux 68K row can build these files at optimization
+levels 0 and 1. Run the downloaded file on its matching Linux target.
+Brickwright checks the architecture, byte order, and executable entry point
+before saving the file.
+
 PC/XT images are padded to the bench's 360 KiB floppy geometry. DOS 386
 compilation is local and launching downloads the pinned FreeDOS and CWSDPMI
 media. The 386 DOS service bench alone cannot run these DPMI executables.
+
+In Code, choose **PDP-11 UNIX V7** and open **Print 42 on UNIX V7**.
+Use **Load UNIX V7 disk** to select the original `unix_v7_rl.dsk` extracted
+from the [UNIX V7 RL02 kit](https://simh.trailing-edge.com/kits/uv7swre.zip),
+then press **Run**. Brickwright checks the 10 MiB disk hash and stages the
+program on a disposable copy. Controller shows output when the program exits. **Stop** cancels the
+boot or execution, and **Download** saves `ack-pdpv7.out` without loading
+the disk. The guest worker has a two-minute deadline.
+
+To repeat the full PDP-11 tests, set `BW_PDP11_V7_DISK` to the path of the
+pristine disk and run:
+
+```sh
+node --test --import ./scripts/lib/register-gui-scope.mjs test/ack-pdp11.test.mjs
+node scripts/verify-code-ack-pdp11.mjs http://localhost:8601/ "$BW_PDP11_V7_DISK"
+```
+
+In Code, open C, Pascal, Modula-2, or ACK BASIC and select **Generic 8052
+(32 KiB XDATA)**. Load **Send 42 over the 8052 UART** from Examples.
+**Run** compiles offline and streams UART output to Controller. **Stop**
+cancels the compile or emulator, and **Download** saves `ack-mcs51.ihx`.
+The bench models UART output and ACK's exit byte. Firmware for specific STC
+devices uses the separate STC profiles.
 
 The STC12 has 1 KiB of XDATA, and the STC15 has 1792 bytes. STC12 startup
 reported `0xED` on the tested Modula-2 and BASIC programs. A C program using
@@ -35,13 +114,35 @@ The hosted compiler can still produce artifacts for some of the excluded pairs.
 
 | ACK targets | Requirement for a Brickwright Run profile |
 | --- | --- |
-| `mcs51` | A selectable generic 8052 machine model with 32 KiB of external XDATA. A low-level emulator probe ran the four console programs with standard 8052 initialization. |
-| `em22`, `emvm` | An ACK EM bytecode interpreter integrated into the app. |
-| `linux386`, `linux68k`, `linuxmips`, `linuxppc` | A matching Linux guest and executable loader for each CPU/ABI. |
+| `linux386`, `linuxmips`, `linuxppc` | ELF download is available. Running in Brickwright requires a matching guest and loader for each CPU/ABI. |
 | `minix68k` | A 68K MINIX guest. Brickwright's existing PC MINIX disks use x86. |
 | `osx386`, `osxppc` | A compatible Darwin guest for each architecture. |
-| `pdpv7` | A PDP-11 UNIX V7 guest. |
 | `rpi` | A VideoCore IV runner. Brickwright's Raspberry Pi Pico engine simulates RP2040. |
+
+## Stage a released compiler package
+
+ACK's **Brickwright ACK Wasm package** workflow builds the compiler with its
+pinned SDK and verifies four CP/M source languages offline before publishing.
+The prerelease tag is `brickwright-wasm-<full ACK revision>`. Download
+`ack-wasm.zip`, `manifest.json`, `build-receipt.json`, and `SHA256SUMS`
+from that release into one directory.
+
+```sh
+node scripts/package-ack-wasm.mjs --stage-release /path/to/release FULL_ACK_REVISION
+node scripts/package-ack-wasm.mjs --check
+```
+
+Staging checks the receipt, source revision, archive inventory, and each
+file's SHA-256 before replacing the packaged compiler and its generated
+profile registry. Before staging, you can qualify an extracted candidate
+against Brickwright's shipped profiles and machine loaders.
+
+```sh
+BW_ACK_WASM_PACKAGE=/path/to/extracted-package BW_ACK_WASM_REVISION=FULL_ACK_REVISION \
+  node --test --test-concurrency=1 --import ./scripts/lib/register-gui-scope.mjs \
+  test/ack-execution-qualification.test.mjs test/compiler-machine-routes.test.mjs \
+  test/code-example-profile-picker.test.mjs
+```
 
 ## Repeat the checks
 

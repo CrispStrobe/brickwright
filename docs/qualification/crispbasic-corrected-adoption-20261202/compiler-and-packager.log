@@ -1,0 +1,29 @@
+(node:12) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<owned-checkout>/overlay/scratch-gui/src/lib/crispbasic-compiler.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to <owned-checkout>/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ the adopted packaged compiler executes negative STRING$ repetition as an empty string (336.148593ms)
+✔ the adopted packaged compiler preserves numeric FN-dollar expression boundaries (282.817104ms)
+✔ the real compiler adapter preserves the mixed-result boundary diagnostic and source lines (37.026723ms)
+✔ the packaged compiler preserves PRINT tabulation and the current column (299.506345ms)
+✔ the packaged compiler catches a user error in the program handler (255.698231ms)
+✔ the packaged compiler executes matrix and matrix-vector products (308.528614ms)
+✔ the packaged compiler handles a matrix product written back to its input (252.990488ms)
+✔ the packaged compiler writes a vector dot product into a one-element matrix (255.711597ms)
+✔ the adopted compiler composes continued DIM, structure-array parameters and shared INPUT prompts (323.725787ms)
+✔ the adopted compiler maps invalid whole structure-array expressions back to authored source (25.959435ms)
+✔ missing GCC fails the actual adoption path without a skip or fallback (51.58157ms)
+✔ nonzero GCC fails the actual adoption path with its exit status and stderr (124.055625ms)
+✔ compiler packaging fixture fails closed when Git is absent (14.747789ms)
+✔ compiler packaging fixture fails closed on a real nonzero Git result (8.419075ms)
+✔ default staging fetches the exact source commit, survives branch drift, and supports offline rebuilds (398.959881ms)
+✔ local source overrides and packaged assets must match locked hashes without replacing good assets (68.647644ms)
+✔ mutable revisions are refused before fetching or staging (47.396289ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2729.873862

@@ -3,12 +3,42 @@ import test from 'node:test';
 import {pathToFileURL} from 'node:url';
 import {join} from 'node:path';
 import {packageSourceRoot} from './helpers/package-source.mjs';
+import {ackWasmBundle, loadAckCompiler} from './helpers/ack-wasm-package.mjs';
 import {compileResponse} from '../services/pascal-ack-compiler/lib/compile-ack.js';
 import {ackInAppRoutes, ackMachineConfig, ackRouteFor, ackUsesPackagedCompiler, compileAck} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import {cowgolTargetForDevice, compileCowgol} from '../overlay/scratch-gui/src/lib/bw-lang/cowgol-compile.js';
 import {compilerMatrix} from '../overlay/scratch-gui/src/lib/bw-matrix/compiler-routes.js';
 import {createCodeDocument, serializeCodeDocument} from '../overlay/scratch-gui/src/lib/code-source-document.js';
 import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
+
+test('packaged ACK gets a bounded initialization budget and forwards progress and cancellation', async () => {
+    const route = ackRouteFor('c', 'z80', 'cpm');
+    const signal = new AbortController().signal;
+    const artifact = Uint8Array.of(0xc9);
+    const events = [];
+    let disposed = false;
+    const progress = {event: 'start', stage: '/ack/lib/ack/cpp.ansi', index: 0};
+    const bytes = await compileAck('int main(void) { return 0; }', route, {
+        signal,
+        onProgress: event => events.push(event),
+        fetcher: () => assert.fail('packaged compilation is offline'),
+        loadCompiler: async () => ({createCompiler: ({timeoutMs}) => {
+            assert.equal(timeoutMs, 90000);
+            return {
+                compile: async (request, options) => {
+                    assert.equal(request.target, 'cpm');
+                    assert.equal(options.signal, signal);
+                    options.onProgress(progress);
+                    return {target: 'cpm', filename: 'program.com', language: 'c', artifact};
+                },
+                dispose: () => { disposed = true; }
+            };
+        }})
+    });
+    assert.equal(bytes, artifact);
+    assert.deepEqual(events, [progress]);
+    assert.equal(disposed, true);
+});
 
 test('ACK requests identify language and ABI and run exact bytes in their matching guest', async () => {
     for (const [device, platform, cpu, abi, kind] of [
@@ -69,7 +99,6 @@ test('ACK Z80 Run boots the functional ROM with no circuit and publishes repeate
     }
 });
 
-const ackBundle = new URL('../overlay/scratch-gui/static/ack-wasm-cpm/', import.meta.url);
 const z80BenchUsesWasm = ackUsesPackagedCompiler(ackRouteFor('c', 'z80', 'z80bench'));
 
 test('the Z80 bench route boots ACK ROMs and preserves all four languages on the port-0 latch', {
@@ -88,7 +117,7 @@ test('the Z80 bench route boots ACK ROMs and preserves all four languages on the
         await t.test(lang, async () => {
             const route = ackRouteFor(lang, 'z80', 'z80bench');
             const options = z80BenchUsesWasm ? {
-                loadCompiler: () => import(new URL('ack.mjs', ackBundle).href),
+                loadCompiler: loadAckCompiler,
                 fetcher: () => assert.fail('the packaged bench compiler must run offline')
             } : {
                 url: 'http://127.0.0.1/compile',
@@ -118,18 +147,8 @@ test('the Z80 bench route boots ACK ROMs and preserves all four languages on the
 });
 
 test('packaged ACK WASM compiles and runs its four CP/M source languages offline', async t => {
-    const root = ackBundle;
-    const {readFile} = await import('node:fs/promises');
-    const {createHash} = await import('node:crypto');
-    const manifest = JSON.parse(await readFile(new URL('manifest.json', root), 'utf8'));
-    assert.equal(manifest.source.revision, '68e4084addf1bed99f559ac32c9795af71c4927a');
-    for (const file of manifest.files) {
-        const bytes = await readFile(new URL(file.path, root));
-        assert.equal(bytes.length, file.bytes);
-        assert.equal(createHash('sha256').update(bytes).digest('hex'), file.sha256);
-    }
     const {runCpmProgram} = await import('../overlay/scratch-gui/src/lib/bw-debug/cpm-compile.js');
-    const {createCpmRunner} = await import(new URL('cpm.mjs', root).href);
+    const {createCpmRunner} = await import(new URL('cpm.mjs', ackWasmBundle).href);
     for (const [language, source, output] of [
         ['c', '#include <stdio.h>\nint main(void) { puts("OFFLINE C"); return 0; }\n', 'OFFLINE C'],
         ['pascal', "program hello(output); begin writeln('OFFLINE PASCAL') end.", 'OFFLINE PASCAL'],
@@ -140,7 +159,7 @@ test('packaged ACK WASM compiles and runs its four CP/M source languages offline
             const route = ackRouteFor(language, 'z80', 'cpm');
             assert.deepEqual(ackInAppRoutes(language)[0], route);
             const bytes = await compileAck(source, route, {
-                loadCompiler: () => import(new URL('ack.mjs', root).href),
+                loadCompiler: loadAckCompiler,
                 fetcher: () => assert.fail('the packaged route must never send source to the service')
             });
             const result = await runCpmProgram({bytes, maxSteps: 8_000_000});
@@ -201,9 +220,9 @@ test('the matrix labels native, interpreted and generated routes independently',
 });
 
 test('the packaged ACK fork accepts the documented C and Pascal profile extensions', async () => {
-    const {createCompiler} = await import('../overlay/scratch-gui/static/ack-wasm-cpm/ack.mjs');
+    const {createCompiler} = await loadAckCompiler();
     const {runCpmProgram} = await import('../overlay/scratch-gui/src/lib/bw-debug/cpm-compile.js');
-    const compiler = createCompiler();
+    const compiler = createCompiler({timeoutMs: 90000});
     try {
         for (const [language, files, output] of [
             ['c', {'main.c': '// Line comment\n#ifndef __ACK\n#error __ACK missing\n#endif\n#ifndef _EM_WSIZE\n#error _EM_WSIZE missing\n#endif\n#include <stdio.h>\nvoid main(void) { puts("ACK extensions"); }\n'}, 'ACK extensions'],

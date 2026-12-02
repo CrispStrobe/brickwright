@@ -16,6 +16,7 @@ end record;
 record FCB is
 	bufferptr: uint8; # byte just read
 	dirty: uint8;
+    error: uint8;
 	cpm: CpmFCB;
 	buffer: uint8[128];
 end record;
@@ -66,7 +67,7 @@ sub file_i_init(fcb: [FCB], filename: [uint8]) is
 	fcb.bufferptr := 127;
 end sub;
 
-sub fcb_i_gbpb(fcb: [FCB], c: uint8) is
+sub fcb_i_gbpb(fcb: [FCB], c: uint8): (errno: uint8) is
 	var cpmfcb := &fcb.cpm;
 	var dma := &fcb.buffer[0];
 
@@ -80,19 +81,30 @@ sub fcb_i_gbpb(fcb: [FCB], c: uint8) is
 	@asm "lhld", cpmfcb;
 	@asm "xchg";
 	@asm "call 5";
+    @asm "sta", errno;
 end sub;
 
 sub fcb_i_blockin(fcb: [FCB]) is
 	MemSet(&fcb.buffer[0], 0, 128);
-	fcb_i_gbpb(fcb, 33); # READ RANDOM
-	fcb.dirty := 0;
+    var errno := fcb_i_gbpb(fcb, 33); # READ RANDOM
+    # Unwritten records/extents are the existing zero-filled EOF behavior.
+    if (errno != 0) and (errno != 1) and (errno != 4) then fcb.error := 1; end if;
+    fcb.dirty := 0;
 end sub;
 
 sub fcb_i_blockout(fcb: [FCB]) is
 	if fcb.dirty != 0 then
-		fcb_i_gbpb(fcb, 34); # WRITE RANDOM
-		fcb.dirty := 0;
+        var errno := fcb_i_gbpb(fcb, 34); # WRITE RANDOM
+        if errno != 0 then fcb.error := 1; else fcb.dirty := 0; end if;
 	end if;
+end sub;
+
+sub FCBFlush(fcb: [FCB]) is
+    fcb_i_blockout(fcb);
+end sub;
+
+sub FCBError(fcb: [FCB]): (errno: uint8) is
+    errno := fcb.error;
 end sub;
 
 sub fcb_i_changeblock(fcb: [FCB], newblock: uint16) is
@@ -153,6 +165,7 @@ sub FCBClose(fcb: [FCB]): (errno: uint8) is
 	@asm "call 5";
 	@asm "call", fcb_i_convert_a_to_error;
 	@asm "sta", errno;
+    if fcb.error != 0 then errno := 1; end if;
 end sub;
 
 sub FCBSeek(fcb: [FCB], pos: uint32) is

@@ -101,7 +101,7 @@ test('array parameters keep unsupported actual operand forms explicit', () => {
 });
 
 test('array formal declarations require whole named arrays and distinct bindings', () => {
-    for (const parameters of ['x%(1)', 'x%(0,1)', 'x%(),x%()', 'x%,x%', 'RETURN x%()']) {
+    for (const parameters of ['x%(1)', 'x%(0,1)', 'x%(),x%()', 'x%,x%', 'RETURN x%(1)']) {
         assert.throws(() => compileSource(`END\nDEF PROCtake(${parameters})\nENDPROC\n`,
             {filename: 'array-formal-boundary.bas'}), error => {
             assert.ok(error instanceof CompileError);

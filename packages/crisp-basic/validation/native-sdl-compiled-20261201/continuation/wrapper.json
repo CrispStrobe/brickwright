@@ -1,0 +1,283 @@
+{
+  "schemaVersion": 1,
+  "passed": true,
+  "host": {
+    "platform": "linux",
+    "architecture": "x64",
+    "node": "v24.22.3"
+  },
+  "sourceSha256": "5f6806e58ef63b3100d9187beace5a5d7fac51a96cd146cdeb7ecb52f2f2f831",
+  "cSha256": "0da10b2010566e564c660b164d5bb7f8a1bad221f932e8eae755d109ade574fb",
+  "executableSha256": "1e379bf90662812791d16c11e0b59c2e3065b32347536daa6e462a84ca9cf8b8",
+  "sourceInputs": {
+    "src/compiled-native-graphics-host.mjs": "e56aa2ddeccbdf57364823dc854ee750e5054e9684878ef9d5b1c2a53ff8d10e",
+    "src/native-sdl-graphics.mjs": "1a9753360439495c9af5b57df02c906fdc673bac51d2aba0075c5669433ff34e",
+    "src/run-compiled-native-sdl.mjs": "7b0f9fea000727db381e68707d56d18bfcb5c6b77cde4cf90aea7dfb7c8d43bf",
+    "src/compiler/index.mjs": "5b589a99f97da3e3dbc3dc66d7a6087c7f2a4d8a5ac84e611a32b4b836a13bae",
+    "src/compiler/platform.mjs": "a05895ca844553a8ff718f79f6684fee2151c1a2896a1c87e23167e5e2999cfd",
+    "src/compiler/runtime.mjs": "a898b1b421a827cb30b20302cb69a5819a479f15c7132bbc4c930fccd13455c1",
+    "tests/compiled-native-sdl.test.mjs": "860b6ba1b8064559d641dbab79df433588137e5ec71bf1bd8e6a740fb9c4c502"
+  },
+  "runs": [
+    {
+      "boot": 1,
+      "exitCode": 0,
+      "stdoutSha256": "c8ad5c24d74f3189fc0a0ad801580bd55600003b421ce6980853c0005a262ca3",
+      "requests": [
+        {
+          "operation": 1,
+          "args": [
+            20,
+            20
+          ],
+          "resultCount": 1,
+          "stdoutBytes": 17,
+          "status": 0,
+          "results": [
+            1
+          ]
+        },
+        {
+          "operation": 16,
+          "args": {
+            "0": 65
+          },
+          "resultCount": 1,
+          "stdoutBytes": 19,
+          "status": 0,
+          "results": [
+            16
+          ]
+        }
+      ],
+      "renderer": {
+        "schemaVersion": 1,
+        "provider": "native-sdl-mailbox",
+        "target": "linux-x64",
+        "graphicsHostABI": 1,
+        "graphicsRevision": 2,
+        "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+        "sourceSha256": "0ca8f6499225949b2fc759aed52be0803d6a3e9b1f195b3027e67df4777b76de",
+        "dispatcherSourceSha256": "a5f08c9ef69cdb1324dffd956de73329fa51e52abe01d2aee14616352fc203c0",
+        "bundleSha256": "03537986ab12f466787d94a76cd0b164c95dbaf8f3ca20abe8b8bcf8e6b76117",
+        "runtimeFiles": [
+          {
+            "path": "bbcsdl",
+            "sha256": "3227ae1bfbbbdae7609f038034ce58390e41e3a7a2890d05a54840fd2a28f5ce",
+            "bytes": 350216
+          },
+          {
+            "path": "libstb.so",
+            "sha256": "bbff3db0f5eb4c54f90b19ad4fa699f8e1d52cd0b584454831a920b1511962b1",
+            "bytes": 138336
+          },
+          {
+            "path": "libSDL2-2.0.so.0",
+            "sha256": "2507acbbe40afe7d3e2e775dd8af00a1dba93579b9e837563032f3d751a9a45b",
+            "bytes": 1926368
+          },
+          {
+            "path": "libSDL2_ttf-2.0.so.0",
+            "sha256": "6cb43181da3f5a824eead30c280043515464972585eb11c8eb94cf52e572e71d",
+            "bytes": 79880
+          },
+          {
+            "path": "libSDL2_net-2.0.so.0",
+            "sha256": "4d1833dee6963d5f2b93fd1413178b58e82d7df0f713858217ea967bc28adf69",
+            "bytes": 22872
+          },
+          {
+            "path": "notices/BBCSDL-LICENSE.txt",
+            "sha256": "9fc925116006848e6a28fac091b6cfd498e1cad42d36da03901af4fdb9638ce1",
+            "bytes": 891
+          },
+          {
+            "path": "notices/CrispBASIC-LICENSE.txt",
+            "sha256": "ed121de3496066a2ddc8c11b30b48142165ab84bdb066fee351392ecaccf36ad",
+            "bytes": 1520
+          },
+          {
+            "path": "notices/libsdl2-dev.txt",
+            "sha256": "33a0564f6eca16eb8234f17cb0ef51004dfa0755c55624a673cc5574a4e22cf4",
+            "bytes": 26342
+          },
+          {
+            "path": "notices/libsdl2-ttf-dev.txt",
+            "sha256": "e2723a21b16922b9fbdd081825dfe8d934778f7650f46c4c8b86dca9b0191dae",
+            "bytes": 3584
+          },
+          {
+            "path": "notices/libsdl2-net-dev.txt",
+            "sha256": "50e8849ddcb560b3f2895dfed7fca60f427c4e5669feb6864c5766887a753e13",
+            "bytes": 1452
+          },
+          {
+            "path": "notices/upstream/include/SDL2_gfxPrimitives_font.h",
+            "sha256": "563802eb958d1f5292c604388195aac033b10ffcec399f6dedf86b1cfb6690d8",
+            "bytes": 55904
+          },
+          {
+            "path": "notices/upstream/include/stb_image.h",
+            "sha256": "014f53d9ea4e5804a94ca38e59c3929c69dd81c25a5678a15abb2770eb05fb6c",
+            "bytes": 279537
+          },
+          {
+            "path": "notices/upstream/include/dr_mp3.h",
+            "sha256": "caacf31d77ccf57288531398d64f55409ad530446308bccb7d0fdc2c96782c83",
+            "bytes": 144339
+          },
+          {
+            "path": "notices/upstream/include/SDL_stbimage.h",
+            "sha256": "1773e6ba734859b296e4da8f6f0781e5ea29c54491dce73296df5a9caf6f0168",
+            "bytes": 20943
+          },
+          {
+            "path": "notices/upstream/src/SDL2_gfxPrimitives.c",
+            "sha256": "d1a82878ad09c7af32b2b3767f23c56e719ac2943d99c8e1513bcbdc5af463e5",
+            "bytes": 139996
+          },
+          {
+            "path": "notices/upstream/src/SDL2_rotozoom.c",
+            "sha256": "daf7b8effebd1b47663ea03d20d14c60f2a9f151eed033a749314d5758dab6a7",
+            "bytes": 42710
+          },
+          {
+            "path": "notices/upstream/src/flood.c",
+            "sha256": "ad343be3fe530c4802e54923243fdc99fee45d34bbc51f42edfabac0b4e7dc8f",
+            "bytes": 17583
+          }
+        ]
+      }
+    },
+    {
+      "boot": 2,
+      "exitCode": 0,
+      "stdoutSha256": "c8ad5c24d74f3189fc0a0ad801580bd55600003b421ce6980853c0005a262ca3",
+      "requests": [
+        {
+          "operation": 1,
+          "args": [
+            20,
+            20
+          ],
+          "resultCount": 1,
+          "stdoutBytes": 17,
+          "status": 0,
+          "results": [
+            1
+          ]
+        },
+        {
+          "operation": 16,
+          "args": {
+            "0": 65
+          },
+          "resultCount": 1,
+          "stdoutBytes": 19,
+          "status": 0,
+          "results": [
+            16
+          ]
+        }
+      ],
+      "renderer": {
+        "schemaVersion": 1,
+        "provider": "native-sdl-mailbox",
+        "target": "linux-x64",
+        "graphicsHostABI": 1,
+        "graphicsRevision": 2,
+        "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+        "sourceSha256": "0ca8f6499225949b2fc759aed52be0803d6a3e9b1f195b3027e67df4777b76de",
+        "dispatcherSourceSha256": "a5f08c9ef69cdb1324dffd956de73329fa51e52abe01d2aee14616352fc203c0",
+        "bundleSha256": "03537986ab12f466787d94a76cd0b164c95dbaf8f3ca20abe8b8bcf8e6b76117",
+        "runtimeFiles": [
+          {
+            "path": "bbcsdl",
+            "sha256": "3227ae1bfbbbdae7609f038034ce58390e41e3a7a2890d05a54840fd2a28f5ce",
+            "bytes": 350216
+          },
+          {
+            "path": "libstb.so",
+            "sha256": "bbff3db0f5eb4c54f90b19ad4fa699f8e1d52cd0b584454831a920b1511962b1",
+            "bytes": 138336
+          },
+          {
+            "path": "libSDL2-2.0.so.0",
+            "sha256": "2507acbbe40afe7d3e2e775dd8af00a1dba93579b9e837563032f3d751a9a45b",
+            "bytes": 1926368
+          },
+          {
+            "path": "libSDL2_ttf-2.0.so.0",
+            "sha256": "6cb43181da3f5a824eead30c280043515464972585eb11c8eb94cf52e572e71d",
+            "bytes": 79880
+          },
+          {
+            "path": "libSDL2_net-2.0.so.0",
+            "sha256": "4d1833dee6963d5f2b93fd1413178b58e82d7df0f713858217ea967bc28adf69",
+            "bytes": 22872
+          },
+          {
+            "path": "notices/BBCSDL-LICENSE.txt",
+            "sha256": "9fc925116006848e6a28fac091b6cfd498e1cad42d36da03901af4fdb9638ce1",
+            "bytes": 891
+          },
+          {
+            "path": "notices/CrispBASIC-LICENSE.txt",
+            "sha256": "ed121de3496066a2ddc8c11b30b48142165ab84bdb066fee351392ecaccf36ad",
+            "bytes": 1520
+          },
+          {
+            "path": "notices/libsdl2-dev.txt",
+            "sha256": "33a0564f6eca16eb8234f17cb0ef51004dfa0755c55624a673cc5574a4e22cf4",
+            "bytes": 26342
+          },
+          {
+            "path": "notices/libsdl2-ttf-dev.txt",
+            "sha256": "e2723a21b16922b9fbdd081825dfe8d934778f7650f46c4c8b86dca9b0191dae",
+            "bytes": 3584
+          },
+          {
+            "path": "notices/libsdl2-net-dev.txt",
+            "sha256": "50e8849ddcb560b3f2895dfed7fca60f427c4e5669feb6864c5766887a753e13",
+            "bytes": 1452
+          },
+          {
+            "path": "notices/upstream/include/SDL2_gfxPrimitives_font.h",
+            "sha256": "563802eb958d1f5292c604388195aac033b10ffcec399f6dedf86b1cfb6690d8",
+            "bytes": 55904
+          },
+          {
+            "path": "notices/upstream/include/stb_image.h",
+            "sha256": "014f53d9ea4e5804a94ca38e59c3929c69dd81c25a5678a15abb2770eb05fb6c",
+            "bytes": 279537
+          },
+          {
+            "path": "notices/upstream/include/dr_mp3.h",
+            "sha256": "caacf31d77ccf57288531398d64f55409ad530446308bccb7d0fdc2c96782c83",
+            "bytes": 144339
+          },
+          {
+            "path": "notices/upstream/include/SDL_stbimage.h",
+            "sha256": "1773e6ba734859b296e4da8f6f0781e5ea29c54491dce73296df5a9caf6f0168",
+            "bytes": 20943
+          },
+          {
+            "path": "notices/upstream/src/SDL2_gfxPrimitives.c",
+            "sha256": "d1a82878ad09c7af32b2b3767f23c56e719ac2943d99c8e1513bcbdc5af463e5",
+            "bytes": 139996
+          },
+          {
+            "path": "notices/upstream/src/SDL2_rotozoom.c",
+            "sha256": "daf7b8effebd1b47663ea03d20d14c60f2a9f151eed033a749314d5758dab6a7",
+            "bytes": 42710
+          },
+          {
+            "path": "notices/upstream/src/flood.c",
+            "sha256": "ad343be3fe530c4802e54923243fdc99fee45d34bbc51f42edfabac0b4e7dc8f",
+            "bytes": 17583
+          }
+        ]
+      }
+    }
+  ]
+}

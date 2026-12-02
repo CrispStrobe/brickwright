@@ -7,6 +7,61 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stddef.h>
+#ifdef _WIN32
+#include <windows.h>
+#include <wchar.h>
+#include <direct.h>
+static wchar_t *crisp_sdl_wide(const char *text) {
+    int n = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, text, -1, NULL, 0);
+    if (!n) return NULL;
+    wchar_t *wide = malloc((size_t)n * sizeof(wchar_t));
+    if (!wide || !MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, text, -1, wide, n)) { free(wide); return NULL; }
+    return wide;
+}
+static FILE *crisp_sdl_source_file(const char *name) {
+    wchar_t *wide = crisp_sdl_wide(name); if (!wide) return NULL;
+    FILE *file = _wfopen(wide, L"rb"); free(wide); return file;
+}
+static const char *crisp_sdl_getenv(const char *name) {
+    static char values[3][4096];
+    int index = !strcmp(name, "CRISP_BASIC_SOURCE") ? 0 : !strcmp(name, "CRISP_BASIC_PROGRAM_PATH") ? 1 : 2;
+    wchar_t *wide_name = crisp_sdl_wide(name); if (!wide_name) return NULL;
+    const wchar_t *value = _wgetenv(wide_name); free(wide_name);
+    if (!value) return NULL;
+    if (!WideCharToMultiByte(CP_UTF8, 0, value, -1, values[index], sizeof(values[index]), NULL, NULL))
+        return "CrispBASIC-path-exceeds-Windows-UTF8-limit";
+    return values[index];
+}
+static int crisp_sdl_chdir(const char *name) {
+    wchar_t *wide = crisp_sdl_wide(name); if (!wide) return -1;
+    int result = _wchdir(wide); free(wide); return result;
+}
+static char *crisp_sdl_realpath(const char *name, char *output) {
+    wchar_t *wide = crisp_sdl_wide(name), resolved[32768];
+    if (!wide) return NULL;
+    wchar_t *result = _wfullpath(resolved, wide, 32768); free(wide);
+    if (!result || !WideCharToMultiByte(CP_UTF8, 0, resolved, -1, output, 260, NULL, NULL)) return NULL;
+    return output;
+}
+#else
+#define crisp_sdl_source_file(name) fopen((name), "rb")
+#define crisp_sdl_getenv(name) getenv(name)
+#define crisp_sdl_chdir(name) chdir(name)
+#endif
+/* Bounded C99 line transport, including the final unterminated line. A full
+ * buffer is returned and diagnosed by the existing 4096-byte line guard. */
+static ptrdiff_t crisp_sdl_read_line(char *line, size_t capacity, FILE *file) {
+    size_t length = 0;
+    while (length + 1 < capacity) {
+        int c = fgetc(file);
+        if (c == EOF) { if (!length) return -1; break; }
+        line[length++] = (char)c;
+        if (c == '\n') break;
+    }
+    line[length] = 0;
+    return (ptrdiff_t)length;
+}
 extern char *lexan(char *, char *, unsigned char);
 static int crisp_sdl_source_error(unsigned long line, const char *message)
 {
@@ -15,14 +70,14 @@ static int crisp_sdl_source_error(unsigned long line, const char *message)
 }
 static int crisp_sdl_load_source(const char *filename, unsigned char *destination, size_t capacity)
 {
-    FILE *source = fopen(filename, "rb");
-    char *line = NULL;
-    size_t allocated = 0, total = 0, used = 0;
+    FILE *source = crisp_sdl_source_file(filename);
+    char line[4099];
+    size_t total = 0, used = 0;
     unsigned long previous = 0;
-    ssize_t length;
+    ptrdiff_t length;
     int ok = 1;
     if (!source) return crisp_sdl_source_error(0, "Cannot open source file");
-    while ((length = getline(&line, &allocated, source)) >= 0) {
+    while ((length = crisp_sdl_read_line(line, sizeof(line), source)) >= 0) {
         char *body, *end;
         unsigned long number;
         char input[4098], tokens[16400];
@@ -74,6 +129,6 @@ static int crisp_sdl_load_source(const char *filename, unsigned char *destinatio
     }
     if (ferror(source)) ok = crisp_sdl_source_error(previous, "Error reading source");
     if (capacity) destination[used] = 0;
-    free(line); fclose(source); return ok;
+    fclose(source); return ok;
 }
 #endif

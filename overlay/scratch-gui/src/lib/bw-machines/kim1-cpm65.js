@@ -4,34 +4,31 @@ import {createKim1Tty} from './kim1-tty.js';
 import {kim1T} from './kim1-l10n.js';
 import {saveDiskImage} from './disk-image-download.js';
 const upstream = 'https://github.com/davidgiven/cpm65/releases/download/dev/';
-const spiMediaRevision = '7f326bb657f197dd05fc2b2494bafc8905521583';
-const spiMedia = {
-    url: `https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${spiMediaRevision}/projects/kim1-cpm65/spi-minimal.zip`,
-    size: 40686,
-    sha256: 'fbc279a0898d48e7832227092519efaee66249467cb40733fdbf046ae45ff450'
-};
 const corshamDevelopmentRevision = 'a497e3b36938e9e273fe95ad3ce61df5d0534522';
-const floppyMediaRevision = '62e073111afe13a773b944e7119fc40b548ade5b';
-const floppyMediaBase = `https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${floppyMediaRevision}/projects/kim1-cpm65/`;
+const developmentRevision = 'ffa863cf74fc249268796fd646d61e5aba4e5c71';
+const developmentArchive = (revision, drive) =>
+    `https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${revision}/projects/kim1-cpm65/${drive}-development.zip`;
 
 // Boot tracks are identical in each original and minimal disk. They distinguish the
 // two floppy interfaces, which otherwise have the same raw geometry.
 export const kim1CpmProfiles = [
     {id: 'sdcard', label: kim1T('en', 'cpmSpi'), tape: 'bootsd.pap', disk: 'diskimage.raw', mount: 'mountSD',
         rawBootSize: 8192, rawBootSha256: '03f538657d31512103277e1cf7a2b1de3c9074e1dd590e3e1fed8e73e9d0966c',
-        hosted: spiMedia, size: 33556529, tapeSize: 952, diskSize: 33554432,
+        hosted: {url: developmentArchive(developmentRevision, 'spi'), size: 58177,
+            sha256: '4eeb6b167722b581205d299d138d27e2f360cacaa6cbc28281fc43f62f028777'},
+        size: 33556529, tapeSize: 952, diskSize: 33554432,
         sha256: '156090198dfda6b4edd82320c80fa05a543f057f0f267c451e85bbcf041fad7d'},
     {id: 'sdshield', label: kim1T('en', 'cpmCorsham'), tape: 'bootsdshield.pap', disk: 'CPM-BOOT.DSK', mount: 'mountCorshamDisk',
         hosted: {
-            url: `https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${corshamDevelopmentRevision}/projects/kim1-cpm65/corsham-development.zip`,
+            url: developmentArchive(corshamDevelopmentRevision, 'corsham'),
             size: 25985, sha256: '08439c405fe022dd4d5ff3540bb1072425650be07b16289531687c8cbe9a98b0'
         },
         rawBootSize: 6656, rawBootSha256: '36c923ea83761e9aed329d4c2854ff74adfc9bbf550fe38157f8329d7545f754',
         size: 514318, tapeSize: 748, diskSize: 512512,
         sha256: 'cbdba313cc503995d80009b194253cce589cfeed76cc9668a1de2b83a926f0e0'},
     {id: 'k1013', label: kim1T('en', 'cpmK1013'), tape: 'boot.pap', disk: 'diskimage.imd', mount: 'mountK1013',
-        hosted: {url: floppyMediaBase + 'k1013-minimal.zip', size: 7814, diskSize: 15354,
-            sha256: 'a027acf91c8b2c9cf2feeb07db5c6c0c40a27852bd2c95c70ecc7287d48ac938'},
+        hosted: {url: developmentArchive(developmentRevision, 'k1013'), size: 25557, diskSize: 34479,
+            sha256: 'dba63f432782941f57d5300d7343be393759df2a607e6ae7ae4df990b699eb36'},
         rawDiskSize: 512512, rawBootSize: 6656,
         rawBootSha256: '45d5dbbeb36cdb281abbfa09d0abbd9950ff967ed6eab86abc11e8d40d647547',
         size: 426488, tapeSize: 552, diskSize: 425412,
@@ -40,12 +37,11 @@ export const kim1CpmProfiles = [
 
 export async function readKim1CpmArchive (id, file, locale = 'en') {
     const profile = kim1CpmProfiles.find(entry => entry.id === id);
-    if (!profile || file?.size !== profile.size) {
-        throw new Error(kim1T(locale, 'cpmPinnedZip'));
-    }
+    const archive = [profile, profile?.hosted].find(entry => entry && file?.size === entry.size);
+    if (!archive) throw new Error(kim1T(locale, 'cpmPinnedZip'));
     const bytes = await file.arrayBuffer();
-    if (await sha256Hex(bytes) !== profile.sha256) throw new Error(kim1T(locale, 'cpmChecksum'));
-    return unpackKim1CpmArchive(profile, bytes, locale);
+    if (await sha256Hex(bytes) !== archive.sha256) throw new Error(kim1T(locale, 'cpmChecksum'));
+    return unpackKim1CpmArchive(profile, bytes, locale, archive.diskSize);
 }
 
 async function readSavedDisk (profile, file, locale) {
@@ -112,13 +108,16 @@ function cpmCommandPrompt () {
     };
 }
 
-export function createKim1CpmTerminal ({profile, program, disk}, locale = 'en') {
+export function createKim1CpmTerminal ({profile, program, disk}, locale = 'en', {prepareDisk, startup} = {}) {
     return createKim1Tty({
         locale,
-        setup: control => {
-            control(profile.mount, profile.id === 'k1013' ? {drive: 0, image: disk} : disk);
+        setup: (control, machine) => {
+            const mount = image => control(profile.mount, profile.id === 'k1013' ? {drive: 0, image} : image);
+            mount(disk);
+            if (prepareDisk) mount(prepareDisk(mountedDiskImage(machine, profile.id)));
             control('loadProgram', program);
         },
+        startup,
         boot: '0200 G', bootPrompt: /CP\/M-65 for the KIM-1[\s\S]*A>\s*$/,
         commandPrompt: cpmCommandPrompt(),
         captureImage: (machine, ready) => {

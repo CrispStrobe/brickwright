@@ -1,0 +1,216 @@
+{
+  "schemaVersion": 1,
+  "status": "local-qualification-passed",
+  "date": "2026-12-01",
+  "implementationCommit": "ca831ffbb9f1eb3c9d516cffbfae04c43254bb0b",
+  "windowsGateCommit": "7e75d9ecc889f334bc2180be7663376e50f5b996",
+  "baseCommit": "11f2d0bac6ac9bae9325963743d0695543725477",
+  "sourceInputs": [
+    {
+      "path": "src/compiler/index.mjs",
+      "sha256": "d93f217af3ec99c481efb5a7bf3c9bbcca778f884ed42c055f9b507c5f513019"
+    },
+    {
+      "path": "src/compiler/runtime.mjs",
+      "sha256": "c49fba6848abe638595538b856a046e5ab0fe436b0d728f60b064384ebdc9f43"
+    },
+    {
+      "path": "tests/compiler-file-io.test.mjs",
+      "sha256": "97490993edb253df72632e62290c3834363c797b5b86c32767e2dc3290107a7a"
+    },
+    {
+      "path": "tests/compiler-file-io-native.test.mjs",
+      "sha256": "d01f7670bbd268a3efb110de0e5f8d901b53027729f420346f70d41f72af1a23"
+    },
+    {
+      "path": "package.json",
+      "sha256": "f3835280b27acf3d1701b53d8f93fed2e551a3753a1168442ba1b09836e9d806"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "sha256": "6478c63cf92329ba691d174983703738e59a77834b6fbd8f9db85a8006d7cf09"
+    },
+    {
+      "path": "COMPILER.md",
+      "sha256": "f6a8e3511122f03be750edf51c9a62776995cdf6677c7e607e65470cf1f19366"
+    }
+  ],
+  "references": {
+    "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+    "nativeSha256": "11f95e1e52b8067ba3596ddfa2b576aff89d9879d7b4aea7d7dffca27f3ca38e",
+    "wasmSha256": "0a6a56cde38da0287d677aaa2f0beddc7c6cd938a5a56b34683b88f6e7e81031",
+    "wasmLocalSourceInputsVerified": 10
+  },
+  "host": {
+    "platform": "linux",
+    "architecture": "x64",
+    "node": "v24.22.3",
+    "compiler": "gcc (Debian 14.2.0-19) 14.2.0"
+  },
+  "suites": [
+    {
+      "name": "source.log",
+      "command": "npm test",
+      "exitCode": 0,
+      "counts": {
+        "tests": 364,
+        "pass": 364,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "sha256": "365d846ecd522bbd9f20814f7adb792f46201d29dea45a4d74e6eb5d13524315"
+    },
+    {
+      "name": "compiler.log",
+      "command": "npm run test:compiler",
+      "exitCode": 0,
+      "counts": {
+        "tests": 410,
+        "pass": 376,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 34
+      },
+      "sha256": "50386132028d7cfaf53c9a4c8494894d305439be89040bda17167757724b366b"
+    },
+    {
+      "name": "native-parity.log",
+      "command": "npm run test:compiler:parity",
+      "exitCode": 0,
+      "counts": {
+        "tests": 811,
+        "pass": 811,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "sha256": "b77148ffde9171ed8d27e0a9000fc45f56a5368b191ef0224e89e89443fae3af"
+    },
+    {
+      "name": "wasm-parity.log",
+      "command": "npm run test:compiler:wasm-parity",
+      "exitCode": 0,
+      "counts": {
+        "tests": 719,
+        "pass": 719,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "sha256": "1dd76b13fc23aba941899122368169e1ca0cc1364eea8ef85cb6938460d882ed"
+    },
+    {
+      "name": "workflows.log",
+      "command": "node --test .github/tests/release-workflow.test.mjs .github/tests/windows-wasm-workflow.test.mjs",
+      "exitCode": 0,
+      "counts": {
+        "tests": 25,
+        "pass": 25,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "sha256": "cd862959884ea567fa0ece9bf0506d65b634a420ddcccf4014fa818f7a5c6346"
+    },
+    {
+      "name": "source-only-file-io.log",
+      "command": "CRISP_BASIC_TEST_NATIVE_EXECUTABLE=/tmp/crispbasic-reference-intentionally-absent node --test tests/compiler-file-io.test.mjs",
+      "exitCode": 0,
+      "counts": {
+        "tests": 9,
+        "pass": 9,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "sha256": "374d63849fde71c89a442f8a0e3c9971ef07f7a9ab7b98e8384ad9c7f4cfacd1"
+    },
+    {
+      "name": "corpus.log",
+      "command": "node scripts/audit-corpus.mjs --output /tmp/crispbasic-corpus-final.json --work-dir /tmp/crispbasic-corpus-final",
+      "exitCode": 0,
+      "counts": {},
+      "sha256": "a029e0d99ce64d60b53653fadc701389666197360ca26f12ac13d546b7410994"
+    }
+  ],
+  "corpus": {
+    "prepared": 97,
+    "emitted": 340,
+    "expectedRefusals": 48,
+    "interpreterExecutions": 156,
+    "unavailableNativePinReferences": 38,
+    "compiledExecutions": 170,
+    "exactComparisons": 154,
+    "failures": 0
+  },
+  "focusedFileIO": {
+    "sourceContractChecks": 9,
+    "nativeDifferentialChecks": 45,
+    "numericProfiles": [
+      "native-bbcsdl",
+      "binary64"
+    ],
+    "includedInBroaderSuites": true,
+    "allocationCases": 4,
+    "allocationRepetitions": [
+      1,
+      200
+    ]
+  },
+  "limits": [
+    "Hosted current-head qualification is pending, including native Windows x64/ARM64 and macOS x64/ARM64.",
+    "PRINT#/INPUT# record operations are deliberately refused.",
+    "File I/O is opt-in only on canonical native; standard WASM and cross-target hosts remain refused.",
+    "The compiler suite has 34 explicit optional platform/toolchain skips.",
+    "Corpus native pin capabilities have 38 explicit unavailable references.",
+    "No physical hardware, release publication, or consumer pin update is claimed."
+  ],
+  "archive": {
+    "path": "qualification.tar.gz",
+    "bytes": 133956,
+    "sha256": "202dce545e5350bd8db7b122077059a413a7bc605039d27a283687327ab0a431",
+    "entries": [
+      {
+        "path": "compiler.log",
+        "bytes": 41671,
+        "sha256": "50386132028d7cfaf53c9a4c8494894d305439be89040bda17167757724b366b"
+      },
+      {
+        "path": "corpus.json",
+        "bytes": 505677,
+        "sha256": "b8d78a84f99d23332fef798494c7aad7b5e9912999f687509f932cfc842f7d87"
+      },
+      {
+        "path": "corpus.log",
+        "bytes": 1268,
+        "sha256": "a029e0d99ce64d60b53653fadc701389666197360ca26f12ac13d546b7410994"
+      },
+      {
+        "path": "native-parity.log",
+        "bytes": 91255,
+        "sha256": "b77148ffde9171ed8d27e0a9000fc45f56a5368b191ef0224e89e89443fae3af"
+      },
+      {
+        "path": "source-only-file-io.log",
+        "bytes": 927,
+        "sha256": "374d63849fde71c89a442f8a0e3c9971ef07f7a9ab7b98e8384ad9c7f4cfacd1"
+      },
+      {
+        "path": "source.log",
+        "bytes": 34899,
+        "sha256": "365d846ecd522bbd9f20814f7adb792f46201d29dea45a4d74e6eb5d13524315"
+      },
+      {
+        "path": "wasm-parity.log",
+        "bytes": 83306,
+        "sha256": "1dd76b13fc23aba941899122368169e1ca0cc1364eea8ef85cb6938460d882ed"
+      },
+      {
+        "path": "workflows.log",
+        "bytes": 2207,
+        "sha256": "cd862959884ea567fa0ece9bf0506d65b634a420ddcccf4014fa818f7a5c6346"
+      }
+    ]
+  }
+}

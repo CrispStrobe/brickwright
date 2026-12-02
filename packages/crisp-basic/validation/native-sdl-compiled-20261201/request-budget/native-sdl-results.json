@@ -1,0 +1,675 @@
+{
+  "schemaVersion": 1,
+  "target": "linux-x64",
+  "passed": true,
+  "expectedTests": 10,
+  "sourceInputs": [
+    {
+      "path": "src/native-sdl-graphics.mjs",
+      "sha256": "1a9753360439495c9af5b57df02c906fdc673bac51d2aba0075c5669433ff34e"
+    },
+    {
+      "path": "src/compiled-native-graphics-host.mjs",
+      "sha256": "b7ef4581c1e36d74d42b39f18d3f7c7a3f2bfb2fa5f1150745f9de1a00134c66"
+    },
+    {
+      "path": "src/compiler/index.mjs",
+      "sha256": "5b589a99f97da3e3dbc3dc66d7a6087c7f2a4d8a5ac84e611a32b4b836a13bae"
+    },
+    {
+      "path": "src/compiler/runtime.mjs",
+      "sha256": "a898b1b421a827cb30b20302cb69a5819a479f15c7132bbc4c930fccd13455c1"
+    },
+    {
+      "path": "src/compiler/platform.mjs",
+      "sha256": "a05895ca844553a8ff718f79f6684fee2151c1a2896a1c87e23167e5e2999cfd"
+    },
+    {
+      "path": "src/graphics-protocol.mjs",
+      "sha256": "a732c5f81e6bccfb0e3f25056f086f711d0eb514985a23d96717b017980895e4"
+    },
+    {
+      "path": "src/bundle-sdl.mjs",
+      "sha256": "9c546edce04cd17a45cdbdb211675c6671d619c557440f76a7e284f456951cfb"
+    },
+    {
+      "path": "sdl/upstream.lock.json",
+      "sha256": "4da430ee083d3c22de53e92efc50beed1983ad5421f479e69903630034261d69"
+    },
+    {
+      "path": "tests/native-sdl-graphics.test.mjs",
+      "sha256": "e6c77d0b7d710403281c85e785b8f4d8e41931ab23f29e8a165a24d1647072de"
+    },
+    {
+      "path": "tests/fixtures/sdl-text-queries.mjs",
+      "sha256": "ac8cd285f1eb4bae73ff8f0d0d84b8f5c37fa6379e7964dc78a403f59dab0ab9"
+    }
+  ],
+  "runtime": {
+    "schemaVersion": 1,
+    "provider": "native-sdl-mailbox",
+    "target": "linux-x64",
+    "graphicsHostABI": 1,
+    "graphicsRevision": 2,
+    "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+    "sourceSha256": "0ca8f6499225949b2fc759aed52be0803d6a3e9b1f195b3027e67df4777b76de",
+    "dispatcherSourceSha256": "a5f08c9ef69cdb1324dffd956de73329fa51e52abe01d2aee14616352fc203c0",
+    "bundleSha256": "03537986ab12f466787d94a76cd0b164c95dbaf8f3ca20abe8b8bcf8e6b76117",
+    "runtimeFiles": [
+      {
+        "path": "bbcsdl",
+        "sha256": "3227ae1bfbbbdae7609f038034ce58390e41e3a7a2890d05a54840fd2a28f5ce",
+        "bytes": 350216
+      },
+      {
+        "path": "libstb.so",
+        "sha256": "bbff3db0f5eb4c54f90b19ad4fa699f8e1d52cd0b584454831a920b1511962b1",
+        "bytes": 138336
+      },
+      {
+        "path": "libSDL2-2.0.so.0",
+        "sha256": "2507acbbe40afe7d3e2e775dd8af00a1dba93579b9e837563032f3d751a9a45b",
+        "bytes": 1926368
+      },
+      {
+        "path": "libSDL2_ttf-2.0.so.0",
+        "sha256": "6cb43181da3f5a824eead30c280043515464972585eb11c8eb94cf52e572e71d",
+        "bytes": 79880
+      },
+      {
+        "path": "libSDL2_net-2.0.so.0",
+        "sha256": "4d1833dee6963d5f2b93fd1413178b58e82d7df0f713858217ea967bc28adf69",
+        "bytes": 22872
+      },
+      {
+        "path": "notices/BBCSDL-LICENSE.txt",
+        "sha256": "9fc925116006848e6a28fac091b6cfd498e1cad42d36da03901af4fdb9638ce1",
+        "bytes": 891
+      },
+      {
+        "path": "notices/CrispBASIC-LICENSE.txt",
+        "sha256": "ed121de3496066a2ddc8c11b30b48142165ab84bdb066fee351392ecaccf36ad",
+        "bytes": 1520
+      },
+      {
+        "path": "notices/libsdl2-dev.txt",
+        "sha256": "33a0564f6eca16eb8234f17cb0ef51004dfa0755c55624a673cc5574a4e22cf4",
+        "bytes": 26342
+      },
+      {
+        "path": "notices/libsdl2-ttf-dev.txt",
+        "sha256": "e2723a21b16922b9fbdd081825dfe8d934778f7650f46c4c8b86dca9b0191dae",
+        "bytes": 3584
+      },
+      {
+        "path": "notices/libsdl2-net-dev.txt",
+        "sha256": "50e8849ddcb560b3f2895dfed7fca60f427c4e5669feb6864c5766887a753e13",
+        "bytes": 1452
+      },
+      {
+        "path": "notices/upstream/include/SDL2_gfxPrimitives_font.h",
+        "sha256": "563802eb958d1f5292c604388195aac033b10ffcec399f6dedf86b1cfb6690d8",
+        "bytes": 55904
+      },
+      {
+        "path": "notices/upstream/include/stb_image.h",
+        "sha256": "014f53d9ea4e5804a94ca38e59c3929c69dd81c25a5678a15abb2770eb05fb6c",
+        "bytes": 279537
+      },
+      {
+        "path": "notices/upstream/include/dr_mp3.h",
+        "sha256": "caacf31d77ccf57288531398d64f55409ad530446308bccb7d0fdc2c96782c83",
+        "bytes": 144339
+      },
+      {
+        "path": "notices/upstream/include/SDL_stbimage.h",
+        "sha256": "1773e6ba734859b296e4da8f6f0781e5ea29c54491dce73296df5a9caf6f0168",
+        "bytes": 20943
+      },
+      {
+        "path": "notices/upstream/src/SDL2_gfxPrimitives.c",
+        "sha256": "d1a82878ad09c7af32b2b3767f23c56e719ac2943d99c8e1513bcbdc5af463e5",
+        "bytes": 139996
+      },
+      {
+        "path": "notices/upstream/src/SDL2_rotozoom.c",
+        "sha256": "daf7b8effebd1b47663ea03d20d14c60f2a9f151eed033a749314d5758dab6a7",
+        "bytes": 42710
+      },
+      {
+        "path": "notices/upstream/src/flood.c",
+        "sha256": "ad343be3fe530c4802e54923243fdc99fee45d34bbc51f42edfabac0b4e7dc8f",
+        "bytes": 17583
+      }
+    ]
+  },
+  "tests": [
+    {
+      "name": "full native SDL matches all fixed text/cursor/binary WIDTH fixtures and independent BASIC",
+      "status": "passed",
+      "groups": [
+        {
+          "name": "MODE, CLS, TAB and binary string widths",
+          "bytes": [
+            22,
+            8,
+            12,
+            31,
+            7,
+            3,
+            65,
+            66
+          ],
+          "reference": [
+            9,
+            3,
+            65,
+            66,
+            -1,
+            -1,
+            0,
+            1,
+            65,
+            0,
+            32,
+            32,
+            32,
+            16,
+            32,
+            1048576
+          ],
+          "actual": [
+            9,
+            3,
+            65,
+            66,
+            -1,
+            -1,
+            0,
+            1,
+            65,
+            0,
+            32,
+            32,
+            32,
+            16,
+            32,
+            1048576
+          ]
+        },
+        {
+          "name": "Text-window-relative cursor and character coordinates",
+          "bytes": [
+            22,
+            8,
+            12,
+            28,
+            2,
+            6,
+            6,
+            3,
+            31,
+            1,
+            1,
+            81
+          ],
+          "reference": [
+            2,
+            1,
+            81,
+            32,
+            -1
+          ],
+          "actual": [
+            2,
+            1,
+            81,
+            32,
+            -1
+          ]
+        },
+        {
+          "name": "Latin-1 screen bytes and string readback",
+          "bytes": [
+            23,
+            22,
+            128,
+            2,
+            0,
+            2,
+            8,
+            16,
+            16,
+            0,
+            31,
+            0,
+            0,
+            128,
+            255
+          ],
+          "reference": [
+            2,
+            0,
+            128,
+            255,
+            1,
+            1,
+            128,
+            255
+          ],
+          "actual": [
+            2,
+            0,
+            128,
+            255,
+            1,
+            1,
+            128,
+            255
+          ]
+        },
+        {
+          "name": "UTF-8 packed screen bytes and string readback",
+          "bytes": [
+            23,
+            22,
+            128,
+            2,
+            0,
+            2,
+            8,
+            16,
+            16,
+            8,
+            31,
+            0,
+            0,
+            195,
+            169,
+            226,
+            130,
+            172
+          ],
+          "reference": [
+            2,
+            0,
+            43459,
+            11305698,
+            2,
+            3,
+            195,
+            169,
+            226,
+            130,
+            172
+          ],
+          "actual": [
+            2,
+            0,
+            43459,
+            11305698,
+            2,
+            3,
+            195,
+            169,
+            226,
+            130,
+            172
+          ]
+        },
+        {
+          "name": "Changed screen mode and font cell metrics",
+          "bytes": [
+            22,
+            2,
+            12,
+            31,
+            4,
+            1,
+            65
+          ],
+          "reference": [
+            5,
+            1,
+            65,
+            128
+          ],
+          "actual": [
+            5,
+            1,
+            65,
+            128
+          ]
+        }
+      ],
+      "cleanup": {
+        "closed": true,
+        "reaped": true
+      }
+    },
+    {
+      "name": "real native compiled graphics matches independent full SDL bytes with readback/input/timing/audio",
+      "status": "passed",
+      "referenceHex": "1608130110ff00001200011945640064001f070341427c317c3235357c397c337c36357c33327c2d317c300d0a00ff",
+      "compiledHex": "1608130110ff00001200011945640064001f070341427c317c3235357c397c337c36357c33327c2d317c300d0a00ff",
+      "requests": [
+        {
+          "operation": 1,
+          "args": [
+            100,
+            100
+          ],
+          "resultCount": 1,
+          "stdoutBytes": 17,
+          "status": 0,
+          "results": [
+            1
+          ]
+        },
+        {
+          "operation": 2,
+          "args": [
+            100,
+            100
+          ],
+          "resultCount": 1,
+          "stdoutBytes": 17,
+          "status": 0,
+          "results": [
+            255
+          ]
+        },
+        {
+          "operation": 13,
+          "args": [],
+          "resultCount": 1,
+          "stdoutBytes": 22,
+          "status": 0,
+          "results": [
+            9
+          ]
+        },
+        {
+          "operation": 14,
+          "args": [],
+          "resultCount": 1,
+          "stdoutBytes": 22,
+          "status": 0,
+          "results": [
+            3
+          ]
+        },
+        {
+          "operation": 15,
+          "args": [
+            7,
+            3
+          ],
+          "resultCount": 1,
+          "stdoutBytes": 22,
+          "status": 0,
+          "results": [
+            65
+          ]
+        },
+        {
+          "operation": 16,
+          "args": {
+            "0": 65,
+            "1": 0,
+            "2": 66
+          },
+          "resultCount": 1,
+          "stdoutBytes": 22,
+          "status": 0,
+          "results": [
+            32
+          ]
+        },
+        {
+          "operation": 3,
+          "args": [
+            0
+          ],
+          "resultCount": 1,
+          "stdoutBytes": 22,
+          "status": 0,
+          "results": [
+            -1
+          ]
+        },
+        {
+          "operation": 10,
+          "args": [
+            0
+          ],
+          "resultCount": 0,
+          "stdoutBytes": 22,
+          "status": 0,
+          "results": []
+        },
+        {
+          "operation": 12,
+          "args": [
+            100,
+            200
+          ],
+          "resultCount": 0,
+          "stdoutBytes": 22,
+          "status": 0,
+          "results": []
+        },
+        {
+          "operation": 5,
+          "args": [],
+          "resultCount": 3,
+          "stdoutBytes": 22,
+          "status": 0,
+          "results": [
+            100,
+            200,
+            0
+          ]
+        },
+        {
+          "operation": 11,
+          "args": [],
+          "resultCount": 0,
+          "stdoutBytes": 22,
+          "status": 0,
+          "results": []
+        },
+        {
+          "operation": 8,
+          "args": [
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            126,
+            0,
+            0,
+            -126,
+            126,
+            126
+          ],
+          "resultCount": 0,
+          "stdoutBytes": 22,
+          "status": 0,
+          "results": []
+        },
+        {
+          "operation": 7,
+          "args": [
+            1,
+            1,
+            100,
+            1
+          ],
+          "resultCount": 0,
+          "stdoutBytes": 22,
+          "status": 0,
+          "results": []
+        },
+        {
+          "operation": 6,
+          "args": [
+            10
+          ],
+          "resultCount": 0,
+          "stdoutBytes": 22,
+          "status": 0,
+          "results": []
+        },
+        {
+          "operation": 9,
+          "args": [],
+          "resultCount": 0,
+          "stdoutBytes": 22,
+          "status": 0,
+          "results": []
+        }
+      ],
+      "timings": [
+        {
+          "operation": 1,
+          "elapsedMs": 204.84336499999972
+        },
+        {
+          "operation": 2,
+          "elapsedMs": 34.89998199999991
+        },
+        {
+          "operation": 13,
+          "elapsedMs": 67.11653599999954
+        },
+        {
+          "operation": 14,
+          "elapsedMs": 17.058823000000302
+        },
+        {
+          "operation": 15,
+          "elapsedMs": 33.061353000000054
+        },
+        {
+          "operation": 16,
+          "elapsedMs": 23.459907000000385
+        },
+        {
+          "operation": 3,
+          "elapsedMs": 6.668999999999869
+        },
+        {
+          "operation": 10,
+          "elapsedMs": 10.628975999999966
+        },
+        {
+          "operation": 12,
+          "elapsedMs": 18.299015999999938
+        },
+        {
+          "operation": 5,
+          "elapsedMs": 14.632244999999784
+        },
+        {
+          "operation": 11,
+          "elapsedMs": 25.452421999999387
+        },
+        {
+          "operation": 8,
+          "elapsedMs": 6.087660000000142
+        },
+        {
+          "operation": 7,
+          "elapsedMs": 14.411538000000292
+        },
+        {
+          "operation": 6,
+          "elapsedMs": 111.99573200000032
+        },
+        {
+          "operation": 9,
+          "elapsedMs": 6.484448000000157
+        }
+      ],
+      "sourceSha256": "11b3ff17d13f436d1c7c5236245cebd5807be5bebd420f26495296fc8143d15d",
+      "generatedCSha256": "a3d44d52cf1e2ffe31737e5b5bd0a8d79802f4c05921475ee88e3f9676f926eb",
+      "executableSha256": "6744bb9612193d2da1a44dd884cfeba43242f2322da515be64b5deaa2f15f961",
+      "cleanup": {
+        "closed": true,
+        "reaped": true
+      }
+    },
+    {
+      "name": "pending bottom-right cursor wrap survives separate VDU chunks and graphics queries",
+      "status": "passed",
+      "reference": [
+        0,
+        0,
+        65,
+        0,
+        32,
+        65
+      ],
+      "actual": [
+        0,
+        0,
+        65,
+        0,
+        32,
+        65
+      ]
+    },
+    {
+      "name": "WIDTH owns its typed subview and invalid requests leave the display usable",
+      "status": "passed"
+    },
+    {
+      "name": "output reservations, pending queue bytes and request limits remain bounded",
+      "status": "passed"
+    },
+    {
+      "name": "blocked real GET times out and disposal reaps the renderer and removes its files",
+      "status": "passed",
+      "operation": 4,
+      "cleanup": {
+        "reaped": true,
+        "privateFilesRemoved": true
+      }
+    },
+    {
+      "name": "cancelling queued work releases an earlier blocked GET immediately",
+      "status": "passed"
+    },
+    {
+      "name": "caller lifetime cancellation and failed display startup clean up every child",
+      "status": "passed"
+    },
+    {
+      "name": "an unsolicited successful renderer exit cannot masquerade as graceful provider shutdown",
+      "status": "passed"
+    },
+    {
+      "name": "wrong upstream pins and corrupt pack bytes are refused before renderer admission",
+      "status": "passed"
+    }
+  ],
+  "environment": {
+    "SDL_RENDER_DRIVER": "software",
+    "SDL_AUDIODRIVER": "dummy",
+    "SDL_VIDEODRIVER": "offscreen"
+  },
+  "scope": {
+    "realNativeSDL": true,
+    "directBASICOracle": true,
+    "independentC99Application": true,
+    "audibleOutput": false,
+    "physicalInput": false,
+    "windowsDescriptorTransport": false,
+    "get": "Real blocking GET dispatch, timeout and cancellation; injected-key completion is not qualified"
+  }
+}

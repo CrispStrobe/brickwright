@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {spikeCodeMethod} from './helpers/spike-code-dispatcher.mjs';
 import Hub from '../overlay/scratch-gui/src/lib/virtual-hub/spike-hub-state.js';
 import {ArenaHubBridge} from '../overlay/scratch-gui/src/lib/spike-arena/arena-hub-bridge.js';
 import {sandboxWorld} from '../overlay/scratch-gui/src/lib/spike-arena/arena-sandbox.js';
@@ -132,13 +133,10 @@ test('Code Stop remains available while replacement waits for the previous poll'
 
 // Execute the original Code dispatcher, including its catch/finally path.
 const importer = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
-const codeMethod = pane => {
-    const body = importer.slice(importer.indexOf('    async runOnNuttxPython () {'), importer.indexOf('    // New MicroPython execution glue:'));
-    return new Function('window', 'createCodeRunFeedback', `return ({${body}}).runOnNuttxPython;`)(
-        {__bwSpikeArena: {_pane: pane, bridge: pane.bridge}}, createCodeRunFeedback);
-};
+const codeMethod = pane => spikeCodeMethod(importer, 'runOnNuttxPython',
+    {__bwSpikeArena: {_pane: pane, bridge: pane.bridge}});
 const editorFixture = () => ({state: {}, L: {spike3Stopped: 'Stopped.'}, openSpikeArena() {}, activeCode: () => 'print(2)',
-    setState(update) {Object.assign(this.state, update);}});
+    setState(update) {Object.assign(this.state, typeof update === 'function' ? update(this.state) : update);}});
 
 test('actual Code error clears Stop and survives later live-session telemetry and close', async () => {
     const f = await fixture(), editor = editorFixture();

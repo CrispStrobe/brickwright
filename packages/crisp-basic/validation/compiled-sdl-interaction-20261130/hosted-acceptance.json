@@ -1,0 +1,202 @@
+{
+  "schemaVersion": 1,
+  "repository": "CrispStrobe/crispbasic",
+  "pullRequest": 29,
+  "statusAtEvidenceCapture": "hosted-qualification-pending",
+  "requiredJobCount": 41,
+  "workflows": {
+    "ci.yml": [
+      "source",
+      "imported-history",
+      "board-targets",
+      "Native x64",
+      "Native arm64",
+      "wasm",
+      "Portable CLI ubuntu-24.04-arm",
+      "Portable CLI macos-15",
+      "Portable CLI macos-15-intel",
+      "Portable CLI windows-2025",
+      "Portable CLI windows-11-arm",
+      "Native compiled C on macOS arm64",
+      "Native compiled C on macOS x64",
+      "Native compiled C on Windows x64",
+      "Native compiled C on Windows ARM64",
+      "Compiled BASIC on arduino-uno",
+      "Compiled BASIC on pico"
+    ],
+    "cpu-emulation.yml": [
+      "linux-armv7 on cortex-a7",
+      "linux-arm64 on cortex-a53"
+    ],
+    "sdl-bundles.yml": [
+      "Full SDL linux-x64",
+      "Full SDL linux-arm64",
+      "Full SDL ARMv7 CPU execution",
+      "Full SDL single offline HTML page",
+      "Full native SDL macos-arm64",
+      "Full native SDL macos-x64",
+      "Full native SDL windows-x64"
+    ],
+    "direct-targets.yml": [
+      "riscv32",
+      "wasm",
+      "sdk (microbit-v2)",
+      "sdk (esp8266)",
+      "sdk (stm32)",
+      "sdk (pybadge)",
+      "sdk (esp32)",
+      "sdk (esp32-c3)",
+      "sdk (esp32-s3)",
+      "linux (lx386, i686-linux-gnu, qemu-i386)",
+      "linux (lxthumb2, arm-linux-gnueabihf, qemu-arm)",
+      "linux (lxppc, powerpc-linux-gnu, qemu-ppc)",
+      "linux (lx68k, m68k-linux-gnu, qemu-m68k)"
+    ],
+    "compact-targets.yml": [
+      "compact"
+    ],
+    "windows-wasm.yml": [
+      "Windows x64 builds and executes WebAssembly"
+    ]
+  },
+  "requiredStepSuccess": [
+    {
+      "workflow": "ci.yml",
+      "job": "wasm",
+      "steps": [
+        "Build and verify portable compiled WASM applications for both targets and every logical board",
+        "Verify real browser workers and offline single-file bundles"
+      ]
+    },
+    {
+      "workflow": "ci.yml",
+      "jobPrefix": "Portable CLI ",
+      "steps": [
+        "Require compiled application host and worker contract tests on this host",
+        "Execute both compiled WASM targets and all eighteen logical profiles on this host"
+      ]
+    },
+    {
+      "workflow": "ci.yml",
+      "job": "Compiled BASIC on pico",
+      "steps": [
+        "Require actual RP2040 SRAM compilation and CPU execution"
+      ]
+    },
+    {
+      "workflow": "direct-targets.yml",
+      "job": "wasm",
+      "steps": [
+        "Require independent Clang WASI applications through production direct and worker hosts"
+      ]
+    },
+    {
+      "workflow": "windows-wasm.yml",
+      "job": "Windows x64 builds and executes WebAssembly",
+      "steps": [
+        "Require production compiled application host and worker contracts",
+        "Execute production compiled application hosts and every logical board profile",
+        "Build the full SDL WebAssembly host through all three Windows Python entry points",
+        "Verify the full SDL build, tool provenance, input freshness and retained notices"
+      ]
+    },
+    {
+      "workflow": "sdl-bundles.yml",
+      "job": "Full SDL single offline HTML page",
+      "steps": [
+        "Install the pinned SDK and all three real browser engines",
+        "Start an actual software audio sink for browser PCM qualification",
+        "Build the complete graphical WASM host",
+        "Verify packaging boundaries and actual isolated browser execution"
+      ]
+    },
+    {
+      "workflow": "ci.yml",
+      "job": "Native compiled C on Windows ARM64",
+      "steps": [
+        "Install the pinned native ARM64 C99 toolchain",
+        "Build real PE applications and compare raw bytes with the independent interpreter",
+        "Require binary stream, host clock, PE identity and source preservation checks"
+      ]
+    },
+    {
+      "workflow": "sdl-bundles.yml",
+      "jobPrefix": "Full native SDL ",
+      "steps": [
+        "Build full native SDL and its complete pinned static dependencies",
+        "Execute native source and relocated applications with exact graphics and audio checks",
+        "Verify native packaging contracts"
+      ]
+    }
+  ],
+  "mergePolicy": {
+    "base": "main",
+    "predecessorPullRequest": 27,
+    "requireReady": true,
+    "requireCurrentHead": true,
+    "requireAllJobsCompletedSuccess": true,
+    "requireReviewRulesSatisfied": true,
+    "rejectConclusions": [
+      "failure",
+      "cancelled",
+      "skipped",
+      "neutral",
+      "timed_out",
+      "action_required",
+      "stale"
+    ],
+    "verifyMergeTree": true,
+    "expectedHeadGuard": true,
+    "forcePush": false,
+    "changeRepositorySettings": false,
+    "mergeIntoTemporaryBase": false
+  },
+  "notes": [
+    "All 37 previous runtime/compiler/target jobs remain required; this change adds three native SDL desktop executions and native Windows ARM64 independent compiler execution.",
+    "The SDL browser gate requires all 15 offline, 6 live and 14 interactive tests per engine against the same freshly built pinned runtime; no skipped browser qualifies.",
+    "Interactive coverage includes both real compiled WASM targets, full-canvas/query/raw-byte agreement with independent full SDL source, real DOM keyboard and mouse input, real nonzero PCM, and blocked GET/INKEY/WAIT Escape errors plus queue/readback/audio cancellation.",
+    "The native desktop gates must run actual matching-architecture runtime and launcher images, all 9 fixed semantic fixtures, and 2 relocated packaged executions per fixture; cross-building does not qualify execution.",
+    "Native Windows ARM64 C99 execution is a separate capability from native SDL packaging. This change does not add a Windows ARM64 SDL package.",
+    "An aggregate workflow success with skipped required jobs is insufficient. Paginate jobs/runs and use the latest full qualification attempt at the actual current PR head.",
+    "Retarget PR29 to main only after PR27 integrates. Reconcile and requalify any source/base change before merging.",
+    "Private corpus work remains in its separate integration task; no corpus content is included here."
+  ],
+  "requiredBrowserEvidence": {
+    "engines": [
+      "chromium",
+      "firefox",
+      "webkit"
+    ],
+    "offlineTestsPerEngine": 15,
+    "liveTestsPerEngine": 6,
+    "allTestsPassed": true,
+    "freshPinnedRuntime": "Emscripten 3.1.64",
+    "sameRuntimeAcrossEngines": true,
+    "fullCanvasRgbaComparison": true,
+    "realNonzeroAudioPcm": true,
+    "producerRendersBeforeCompletion": true,
+    "exactByteTransport": true,
+    "realWorkerAndSdlResourceCleanup": true,
+    "retainedSourceAndArtifactHashes": true,
+    "interactiveTestsPerEngine": 14,
+    "interactiveCompiledFixtures": 22,
+    "physicalDomInput": true,
+    "escapeError17": true
+  },
+  "requiredNativeDesktopEvidence": {
+    "targets": [
+      "macos-arm64",
+      "macos-x64",
+      "windows-x64"
+    ],
+    "casesPerTarget": 9,
+    "sourceExecutionsPerCase": 1,
+    "relocatedPackageExecutionsPerCase": 2,
+    "actualMatchingArchitecture": true,
+    "exactByteComparisonAndSemanticAnchors": true,
+    "retainedSourceAndArtifactHashes": true,
+    "normalExitCleanup": true,
+    "macosPackagedSignaturesValid": true,
+    "physicalDevicesQualified": false
+  }
+}

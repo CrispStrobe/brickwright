@@ -1,0 +1,19 @@
+✔ release event policy: branch push (1.646771ms)
+✔ release event policy: release tag push (0.702231ms)
+✔ release event policy: pull request (0.655301ms)
+✔ release event policy: other event on a tag (0.594772ms)
+✔ release event policy: dispatch on branch, input omitted (0.741279ms)
+✔ release event policy: dispatch on branch, dry run false (0.781899ms)
+✔ release event policy: dispatch on branch, dry run true (0.672427ms)
+✔ release event policy: dispatch on tag, input omitted (0.623124ms)
+✔ release event policy: dispatch on tag, dry run false (0.852664ms)
+✔ release event policy: dispatch on tag, dry run true (1.61324ms)
+✔ qualification labels select the required WASM prerequisite and requested jobs (15.974906ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 142.979821
