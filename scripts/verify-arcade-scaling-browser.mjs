@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Author actual sprite scaling and verify dimensions, anchors and rendering through visible Code/Blocks/controller controls.
 import assert from 'node:assert/strict';
+import {waitForProjectRead} from './lib-code-actions.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import {createServer} from 'node:http';
@@ -96,7 +97,7 @@ try{
     const restarted=await expectState({x:32,y:32,width:4,height:4,sx:1,sy:1,phase:0},144);
     await page.getByRole('tab',{name:'Code',exact:true}).click();
     await page.getByRole('button',{name:'From blocks ⇨',exact:true}).click();
-    await page.getByText('Read the current project into all languages. Edit any of them, then “To blocks”.',{exact:true}).waitFor({state:'visible',timeout:30000});
+    await waitForProjectRead(page, {timeout: 30000});
     const decompiled=await editor.evaluate(el=>el.cmTile?.root?.view?.state?.doc?.toString());assert.equal(typeof decompiled,'string');
     assert.match(decompiled,/arcade set scale of/);assert.match(decompiled,/arcade change scale of/);
     assert.match(decompiled,/arcade set sx of/);assert.match(decompiled,/arcade set sy of/);

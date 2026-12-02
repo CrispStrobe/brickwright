@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import {openCodeActions as openCodeMenu} from './lib-code-actions.mjs';
+import {openCodeActions as openCodeMenu, waitForProjectRead} from './lib-code-actions.mjs';
 import {pixelControl} from './lib-pixel-controls.mjs';
 /** Visible Stage PNG → Pixel preset/painting → Code/Blocks → SB3 → original Arcade.
  * Product VM access observes only. Original PXT execution uses its normal simulator helper.
@@ -208,7 +208,7 @@ try {
     report.journey.push('visible160×120 background preset, new layer and four distinct corner strokes save exact19200pixels');
     await openCode();
     await page.getByRole('button',{name:/From blocks/}).first().click();
-    await page.getByText('Read the current project into all languages.',{exact:false}).first().waitFor({state:'visible'});
+    await waitForProjectRead(page);
     const generated=await readCode();assert.match(generated,/BACKDROP arcade-background/);
     // From Blocks can legitimately contain only Stage declarations.
     const backdrop=(await stageState()).name;
