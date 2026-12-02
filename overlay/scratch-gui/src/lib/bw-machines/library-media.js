@@ -10,6 +10,7 @@ import {createGifsicleMachine, gifsicleDownload, gifsicleLicenseUrl} from './gif
 import {createWdeMachine, wdeDownload, wdeLicenseUrl} from './wde-dos.js';
 import {createMicroWebMachine, microWebDownload, microWebSourceUrl} from './microweb-dos.js';
 import {createLdebugMachine, ldebugDownload, ldebugManual} from './ldebug-dos.js';
+import {createRelayRoomMachine, frotzDosZip, relayRoomProject, relayRoomRevision, relayRoomZip} from './relay-room.js';
 import {gwBasicProfile} from '../bw-matrix/code-languages.js';
 import {gwBasicCode} from './gwbasic-dos.js';
 import {mikeosBasicCode} from './mikeos-basic.js';
@@ -120,6 +121,11 @@ const msdos40Floppy = (file, cylinders, sectors, sha256) => ({
     name: file, file, url: new URL(file, mediaDirectory(msdos40)).href, cylinders, sectors, sha256
 });
 
+const glabiosFirmware = {project: 'glabios-xt', revision: 'cf72aabf6e174d1027df29a2af946c43886ee61f',
+    file: 'glabios-xt.rom', sha256: 'c2bc9ec1893c0ea4098433c862b97e546c4877c6a21c5bc23792ea2b6639c7d4'};
+const msdos40XtFloppy = msdos40Floppy('msdos40.img', 40, 9,
+    '0321a6ee20cba5e9b1f590a855167c4f972d90a94ede6669c644fdd21a85572a');
+
 const edrDos = {
     project: 'edr-dos', revision: 'fd2dc10a49d357673c615bc491a5b9ba212d9a7c',
     license: 'DRDOS redistribution grant and GPL-2.0-or-later components', licenseFile: 'README.md',
@@ -187,7 +193,11 @@ export const libraryMedia = [
         localFloppy: {name: 'freedos-720.img', file: guestWebMedia.freedos720.file, url: guestWebMedia.freedos720.url,
             cylinders: 80, sha256: guestWebMedia.freedos720.sha256}},
     {...msdos40, id: 'ms-dos-4.00', title: 'MS-DOS 4.00 (PC/XT)', machine: 'i8086',
-        localFloppy: msdos40Floppy('msdos40.img', 40, 9, '0321a6ee20cba5e9b1f590a855167c4f972d90a94ede6669c644fdd21a85572a')},
+        localFloppy: msdos40XtFloppy},
+    {...msdos40, id: 'glabios-dos-xt', title: 'GLaBIOS XT + MS-DOS 4.00', machine: 'i8086',
+        xtFirmware: glabiosFirmware,
+        supportSource: {title: 'GLaBIOS source (GPL-3.0-or-later)',
+            url: new URL('glabios-xt-source.zip', mediaDirectory(glabiosFirmware)).href}},
     {...edrDos, id: 'edr-dos-xt', title: 'EDR-DOS 20260309 (XT)', machine: 'i8086'},
     {...pdos86, id: 'pdos86', title: 'PDOS/86', machine: 'i8086', infoKey: 'pdos86'},
     {id: 'berkeley-logo-dos', title: 'Berkeley Logo 3.6 (DOS)', machine: 'i8086', license: 'GPL-2.0-or-later',
@@ -198,6 +208,13 @@ export const libraryMedia = [
         freedosGuest: createSopwithMachine, freedosFormat: '120m', freedosHelp: 'sopwithHelp',
         guestPackage: {url: sopwithDosUrl, title: 'Sopwith Author’s Edition ZIP', localOnly: true},
         supportSource: {title: 'Sopwith source ZIP', url: sopwithSourceUrl}},
+    {id: 'relay-room-dos', project: 'punyinform-zmachine', revision: relayRoomRevision,
+        title: 'Relay Room (DOS)', machine: 'i8086', license: 'MIT story · GPL-2.0-or-later Frotz',
+        licenseFile: 'README.md', freedosGuest: createRelayRoomMachine, freedosHelp: 'relayRoomHelp',
+        guestPackage: {url: frotzDosZip, title: 'Frotz 2.55 DOS ZIP', localOnly: true},
+        guestFile: {label: 'relayRoomPackage', accept: '.zip', url: relayRoomZip,
+            testId: 'bw-mm-relay-room-package', required: true, optionalWithDownloads: true},
+        supportSource: {title: 'Relay Room source and notices', url: relayRoomProject}},
     {id: 'tinyasm-dos', title: 'TinyASM (DOS)', machine: 'i8086', license: 'BSD-2-Clause',
         licenseFile: tinyasmLicenseUrl, freedosGuest: createTinyasmMachine, readGuestCode: readTinyasmCode, freedosHelp: 'tinyasmHelp',
         guestPackage: {url: tinyasmDownloadUrl, title: 'FreeDOS TinyASM 2020-11-27a ZIP', localOnly: true},
@@ -299,6 +316,9 @@ export const libraryMedia = [
     {...mikeos, id: 'mikeos-basic', title: 'MikeOS BASIC', infoKey: 'mikeosBasic', codeFromFloppy: mikeosBasicCode},
     {...msdos40, id: 'ms-dos-4.00-at', title: 'MS-DOS 4.00 (AT)', machine: 'i80386',
         localFloppy: msdos40Floppy('msdos40-at.img', 80, 18, 'b4c31f5da532939a7a47d5f1dd4e940af780099ba121b9fe2362b912142bcf68')},
+    {id: 'xv6-x86', title: 'xv6 (extended 386 AT)', machine: 'i80386', license: 'MIT',
+        licenseFile: 'media/LICENSE', revision: 'fd2dc10a49d357673c615bc491a5b9ba212d9a7c', xv6: true,
+        summary: 'Boots xv6 with two ATA disks and opens COM1 in Controller. Type bwlesson to run the pipe exercise.'},
     {...pdos86, id: 'pdos86-at', title: 'PDOS/86 (AT with RTC)', machine: 'i80386', infoKey: 'pdos86At'},
     {...edrDos, id: 'edr-dos-at', title: 'EDR-DOS 20260309 (AT)', machine: 'i80386'},
     {id: 'svardos-installer', project: 'svardos', title: 'SvarDOS 20250427 installer (AT)', machine: 'i80386',
@@ -341,10 +361,22 @@ export async function readMediaManifest (url, {signal} = {}) {
     return response.json();
 }
 
-export async function openLibraryMedia (item, {signal} = {}) {
+function verifyXv6Manifest (manifest) {
+    const slots = manifest.slots;
+    const validDisk = slot => typeof slot?.url === 'string' && /^[a-f0-9]{64}$/i.test(slot.sha256) &&
+        Number.isSafeInteger(slot.bytes) && slot.bytes >= 512 && slot.bytes % 512 === 0;
+    if (manifest.boot !== true || manifest.machineConfig !== 'xv6-4m' || manifest.bios?.kind !== 'bochs-lgpl' ||
+        manifest.nativeBlocks || !slots || Object.keys(slots).length !== 2 ||
+        !validDisk(slots.hdd) || !validDisk(slots.filesystem)) {
+        throw new Error('The xv6 manifest needs a boot disk and a filesystem disk with checksums and sector-aligned sizes.');
+    }
+}
+
+async function resolveLibraryMedia (item, {signal} = {}) {
     const baseUrl = mediaDirectory(item);
     const source = new URL(item.manifestFile || 'brickwright-media.json', baseUrl).href;
     const manifest = await readMediaManifest(source, {signal});
+    signal?.throwIfAborted();
     // ACK's pinned manifest predates the license field. Its sibling COPYING.ACK
     // and the per-program hashes were reviewed when these entries were admitted.
     const reviewedLegacyLicense = item.project === 'ack' && item.licenseFile === 'COPYING.ACK' &&
@@ -353,7 +385,21 @@ export async function openLibraryMedia (item, {signal} = {}) {
         (!reviewedLegacyLicense && manifest.license !== item.license) || manifest.boot === false) {
         throw new Error('Media manifest differs from the reviewed catalog entry.');
     }
+    if (item.xv6) verifyXv6Manifest(manifest);
     let launchManifest = manifest;
+    if (item.xtFirmware) {
+        const {file, sha256} = item.xtFirmware;
+        const floppy = msdos40XtFloppy;
+        if (manifest.slots?.floppy !== floppy.file || manifest.floppy?.sha256 !== floppy.sha256) {
+            throw new Error('DOS floppy differs from the reviewed XT image.');
+        }
+        launchManifest = {...manifest, title: item.title, machineConfig: 'PCXT8086_FIRMWARE',
+            slots: {
+                floppy: {url: floppy.url, sha256: floppy.sha256},
+                bios: {url: new URL(file, mediaDirectory(item.xtFirmware)).href, sha256}
+            },
+            widgets: [{name: 'PC CGA', type: 'simplevga', source: 'video', config: {width: 720, height: 400}}]};
+    }
     if (item.sample) {
         const sample = manifest.programs?.find(program => program.language === item.sample.language);
         if (sample?.slots?.com !== item.sample.file || sample.program?.kind !== 'dos') {
@@ -390,7 +436,27 @@ export async function openLibraryMedia (item, {signal} = {}) {
     const config = fromMediaManifest(launchManifest, {source, baseUrl: baseUrl.href});
     const verdict = validateMachineConfig(config);
     if (!verdict.ok) throw new Error(verdict.errors.join('; '));
+    return {config, manifest};
+}
+
+export async function openLibraryMedia (item, options) {
+    const {config} = await resolveLibraryMedia(item, options);
     return config;
+}
+
+export async function openLibraryXv6 (item, file, signal) {
+    signal?.throwIfAborted();
+    if (!item.xv6) throw new Error('Choose an xv6 machine.');
+    const {config, manifest} = await resolveLibraryMedia(item, {signal});
+    if (!file) return {config};
+    const size = manifest.slots.filesystem.bytes;
+    if (file.size !== size) throw new Error(`Choose the ${size}-byte filesystem image saved from xv6.`);
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    signal?.throwIfAborted();
+    if (bytes.length !== size) throw new Error('The xv6 filesystem image size changed while reading it.');
+    const url = 'local-media:xv6-filesystem';
+    config.slots = {...config.slots, filesystem: {url}};
+    return {config, fetcher: (ref, opts) => ref.url === url ? {bytes} : defaultImageFetcher(ref, opts)};
 }
 
 export function libraryLicenseUrl (item) {

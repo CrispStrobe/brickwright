@@ -9,7 +9,7 @@ const t = makeT({
 const button = {background: '#374151', color: '#fff', border: 0, borderRadius: 4,
     padding: '4px 9px', cursor: 'pointer', whiteSpace: 'nowrap'};
 
-export default function MachineScreenHeader({title, help, isFullScreen, onToggleFullScreen, onExportFiles, exportFileName, onExportImage, exportBusy, locale = browserLocale()}) {
+export default function MachineScreenHeader({title, help, isFullScreen, onToggleFullScreen, onExportFiles, exportFileName, onExportImage, exportImageLabel, exportBusy, locale = browserLocale()}) {
     const [helpOpen, setHelpOpen] = React.useState(false);
     return (
         <header style={{position: 'relative', display: 'flex', alignItems: 'center', gap: 4,
@@ -23,7 +23,7 @@ export default function MachineScreenHeader({title, help, isFullScreen, onToggle
             )}
             {onExportImage && (
                 <button type="button" style={button} disabled={exportBusy} onClick={onExportImage}>
-                    {t(locale, 'exportImage')}
+                    {exportImageLabel || t(locale, 'exportImage')}
                 </button>
             )}
             {help && (
