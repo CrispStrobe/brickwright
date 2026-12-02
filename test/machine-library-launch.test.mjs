@@ -12,8 +12,24 @@ import {basicProfileCompatible, gwBasicProfile} from '../overlay/scratch-gui/src
 import {fromMediaManifest} from '../overlay/scratch-gui/src/lib/bw-machines/importers.js';
 import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
 import {createAlicePascalMachine} from '../overlay/scratch-gui/src/lib/bw-machines/alice-pascal.js';
-import {libraryLicenseUrl, libraryMedia, loadLibraryFloppy, openLibraryMedia} from '../overlay/scratch-gui/src/lib/bw-machines/library-media.js';
+import {libraryLicenseUrl, libraryMedia, loadLibraryFloppy, localizedMedia, openLibraryMedia}
+    from '../overlay/scratch-gui/src/lib/bw-machines/library-media.js';
 import {localAtBiosMachine} from '../overlay/scratch-gui/src/lib/bw-machines/local-freedos-vga.js';
+
+test('the Tali Forth catalog localizes its pinned recovery worksheet without changing the boot media', () => {
+    const item = libraryMedia.find(entry => entry.id === 'tali-forth-65c02');
+    assert.equal(item.machine, 'eater6502');
+    assert.equal(item.wiredExample, 'eater6502-bench');
+    assert.match(item.romHash, /^[a-f0-9]{64}$/);
+    for (const [locale, title] of [['en', 'Recovery worksheet'], ['de', 'Übung zur Fehlerbehebung']]) {
+        const localized = localizedMedia(item, locale);
+        assert.equal(localized.supportSource.title, title);
+        assert.match(localized.supportSource.url,
+            /^https:\/\/github\.com\/CrispStrobe\/brickwright-media-lab\/blob\/[a-f0-9]{40}\/projects\/tali-forth-65c02\/samples\/recovery\.fs$/);
+        assert.equal(localized.romHash, item.romHash);
+        assert.equal(localized.wiredExample, item.wiredExample);
+    }
+});
 
 test('the night-light browser gate inspects the complete bounded part element', () => {
     const source = readFileSync(new URL('../scripts/verify-machine-library-launch.mjs', import.meta.url), 'utf8');
