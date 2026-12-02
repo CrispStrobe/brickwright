@@ -44,6 +44,16 @@ The EM console interpreter is built from ACK revision
 The Node regression suite exercises all gallery language and model pairs at
 both optimization levels.
 
+The full app browser probe also checks Fortran, Occam, and Algol 68S. It
+compiles and runs a greeting on each of their available profiles and checks
+for fresh output in Controller without a hosted compiler request. To run
+those profiles against an assembled preview:
+
+```sh
+node --import ./scripts/lib/register-gui-scope.mjs \
+  scripts/verify-code-ack-execution.mjs http://localhost:8601/ '' fortran occam algol68
+```
+
 For compact integer bytecode, open **Print 42 in EMVM** in the Scratch
 Stage Code gallery. **Run** streams output to Controller and **Download**
 saves `ack-emvm.out`. The interpreter treats input as end-of-file and the

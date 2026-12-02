@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {ackActionPrefix, ackAvailableRoutes} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
+import retroExamples from '../overlay/scratch-gui/src/lib/code-example-ack-frontends.js';
 import {guestWebMedia} from '../overlay/scratch-gui/src/lib/bw-machines/guest-downloads.js';
 import {selectCodeLanguage} from './lib-code-actions.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
@@ -11,15 +12,21 @@ assert.ok(url, 'Pass a Brickwright preview URL and optionally a directory with p
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 const targetFilter = new Set((process.env.BW_ACK_VERIFY_TARGETS || '').split(',').map(id => id.trim()).filter(Boolean));
 const verified = new Set();
-// Dedicated probes cover CP/M, DOS 8086, the Z80 ROM and the user-supplied V7 disk.
+// The in-app compiler probe covers the four original frontends on CP/M and DOS 8086.
+// Separate probes also cover the Z80 ROM and the user-supplied V7 disk.
 const separateProbes = new Set(['cpm', 'msdos86', 'z80bench', 'pdpv7']);
-const languages = {c: '🔧 C', pascal: 'Pascal', modula2: 'Modula-2', 'ack-basic': 'ACK BAS'};
+const languages = {c: '🔧 C', pascal: 'Pascal', modula2: 'Modula-2', 'ack-basic': 'ACK BAS',
+    fortran: 'Fortran', occam: 'Occam', algol68: 'Algol 68S'};
 const source = {
     c: text => `#include <stdio.h>\nint main(void) { puts("${text}"); return 0; }`,
     pascal: text => `program verify(output); begin writeln('${text}') end.`,
     modula2: text => `MODULE Verify; FROM InOut IMPORT WriteString, WriteLn;
 BEGIN WriteString('${text}'); WriteLn END Verify.`,
-    'ack-basic': text => `10 PRINT "${text}"\n20 END\n`
+    'ack-basic': text => `10 PRINT "${text}"\n20 END\n`,
+    ...Object.fromEntries(retroExamples.filter(example => example.id.endsWith('-linux68k-retro-console-greeting'))
+        .map(({language, source: greeting}) => [language, text => language === 'occam' ?
+            greeting.replace("'H'; 'E'; 'L'; 'L'; 'O'", Array.from(text, char => `'${char}'`).join('; ')) :
+            greeting.replace(/(['"])HELLO\1/, `$1${text}$1`)]))
 };
 const compactC = text => `#define SCON (*(volatile unsigned char *)0xFF98)
 #define SBUF (*(volatile unsigned char *)0xFF99)
@@ -54,7 +61,8 @@ const verify = async ([language, label]) => {
         await page.getByRole('tab', {name: 'Code', exact: true}).click();
         await selectCodeLanguage(page, label);
         const machine = page.getByTestId('bw-device-select');
-        const newRoutes = ackAvailableRoutes(language).filter(route => !separateProbes.has(route.platform) &&
+        const usesRetroExample = retroExamples.some(example => example.language === language);
+        const newRoutes = ackAvailableRoutes(language).filter(route => (usesRetroExample || !separateProbes.has(route.platform)) &&
             (!targetFilter.size || targetFilter.has(route.platform)));
         for (const route of newRoutes) {
             const devices = route.requiresMachine ? [route.device] : [...new Set(['', route.device ?? ''])];
