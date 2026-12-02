@@ -137,6 +137,7 @@ test('independent draft edits preserve an unchanged normalized target and its ge
     document = addCodeProjection(document, {lang: 'python', code: 'print("draft")', sourceRevision: 1,
         options: {inAppDraft: true}});
     document = addCodeProjection(document, {lang: 'c', code: 'current target C', sourceRevision: 1});
+    document = selectCodeDocumentLanguage(document, 'python', {runtime: 'pico-micropython'});
     for (const target of [undefined, 'PICO']) {
         const edited = editCodeDocument(document, {lang: 'python', code: 'print("edited")', target});
         assert.equal(edited.target, 'pico');
@@ -144,6 +145,10 @@ test('independent draft edits preserve an unchanged normalized target and its ge
         assert.equal(edited.projections.c.sourceRevision, edited.revision);
         assert.equal(edited.projections.python.code, 'print("edited")');
         assert.equal(edited.code, document.code);
+        assert.equal(edited.runtime, 'pico-micropython');
+    }
+    for (const runtime of [null, 'explicit-runtime']) {
+        assert.equal(editCodeDocument(document, {lang: 'python', code: 'print("draft")', runtime}).runtime, runtime);
     }
     assert.throws(() => editCodeDocument(document, {lang: 'python', code: 'print("draft")', target: 'bad target'}),
         /target must be a device identifier or null/);

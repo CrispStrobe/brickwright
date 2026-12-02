@@ -4705,7 +4705,7 @@ ${pseudo}`;
         let document = this.codeDocumentSnapshot();
         if (document.projections[to]?.options?.inAppDraft) {
             this.setState({...this.codeDocumentState(selectCodeDocumentLanguage(document, to,
-                {runtime: this.codeRuntimeFor(to, null)})), output: null, status: '', emptyTabOffer: null});
+                {runtime: this.codeRuntimeFor(to, document.target)})), output: null, status: '', emptyTabOffer: null});
             return;
         }
         if (!this.selectedPicoBasicMachine() && document.lang === 'pseudocode' && to !== document.lang &&

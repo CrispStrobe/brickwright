@@ -167,7 +167,8 @@ export const editCodeDocument = (document, {lang, code, target, runtime, executi
         // shared document route; only generated views expire on a target change.
         const nextTarget = target === undefined ? document.target : normalizeTarget(target);
         return validateCodeDocumentShape({...document, revision, selectedLang: lang, target: nextTarget,
-            runtime: runtime !== undefined ? runtime : defaultRuntime(lang),
+            runtime: runtime !== undefined ? runtime :
+                (lang === document.selectedLang ? document.runtime : defaultRuntime(lang)),
             projections: Object.fromEntries(Object.entries(document.projections)
                 .filter(([, projection]) => nextTarget === document.target || projection.options.inAppDraft)
                 .map(([id, projection]) =>

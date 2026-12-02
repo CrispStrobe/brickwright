@@ -20,8 +20,8 @@ BASIC-to-C as a C-profile change and immediately erases the successful status.
 Preserve completed compiler feedback while retaining cleanup for an actual
 change between C profiles and all pending-build cancellation.
 
-The path envelope is `code-source-document.js` and the bounded
-`syncCodeRunRoute` behavior in `pseudocode-importer.jsx`, both tracked GUI
+The path envelope is `code-source-document.js`, draft target/runtime selection
+and bounded `syncCodeRunRoute` behavior in `pseudocode-importer.jsx`, both tracked GUI
 copies, focused document/editor/route/compiler tests, and this lane record.
 Existing real editor and compiler browser gates remain unchanged unless a
 further assertion is needed to verify the concrete transition.
@@ -36,7 +36,8 @@ probes and ACK qualification documentation, outside this scope. Preserve both
 lanes and the newer ACK package adoption #2074.
 
 Keep BBC BASIC, ACK BASIC and Python drafts distinct, with unchanged source
-bytes and durable target semantics. Verify actual undo/redo and persistence,
+bytes and durable target/runtime semantics across edits and tab switches.
+Verify actual undo/redo and persistence,
 negative controls against the original failures, mirrors, existing cancellation
 checks and the complete production browser qualification. No supplier, runtime,
 IDE feature, timeout, gate or assertion relaxation belongs here.
