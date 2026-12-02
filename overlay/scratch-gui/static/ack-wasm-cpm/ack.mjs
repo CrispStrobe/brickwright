@@ -3,6 +3,8 @@ const DEFAULT_TIMEOUT_MS = 30000;
 const MAX_INPUT_BYTES = 1024 * 1024;
 const MAX_DEFINES = 64;
 const MAX_DEFINE_BYTES = 16 * 1024;
+const byteLengthOf = Object.getOwnPropertyDescriptor(
+  Object.getPrototypeOf(Uint8Array.prototype), 'byteLength').get;
 const SOURCE_LANGUAGES = new Map([
   ['.c', 'c'], ['.p', 'pascal'], ['.pas', 'pascal'],
   ['.mod', 'modula2'], ['.bas', 'basic'],
@@ -101,7 +103,16 @@ function normalizeRequest(request) {
     if (typeof contents !== 'string' && !(contents instanceof Uint8Array)) {
       throw failure('TypeError', 'INVALID_REQUEST', `Expected text or Uint8Array for ${path}`);
     }
-    const bytes = typeof contents === 'string' ? encoder.encode(contents) : Uint8Array.from(contents);
+    // UTF-16 length is a lower bound for UTF-8 bytes. Check it (or the real
+    // typed-array byte length) before allocating so oversized caller input
+    // cannot make unbounded copies on the UI thread. Recheck encoded text.
+    const length = typeof contents === 'string' ? contents.length : byteLengthOf.call(contents);
+    if (length > MAX_INPUT_BYTES - total) {
+      throw failure('RangeError', 'INPUT_LIMIT', 'Source input exceeds the 1 MiB limit');
+    }
+    // The typed-array constructor copies elements directly; unlike from(),
+    // it does not execute a subclass's potentially unbounded custom iterator.
+    const bytes = typeof contents === 'string' ? encoder.encode(contents) : new Uint8Array(contents);
     total += bytes.byteLength;
     if (total > MAX_INPUT_BYTES) {
       throw failure('RangeError', 'INPUT_LIMIT', 'Source input exceeds the 1 MiB limit');
@@ -137,6 +148,13 @@ function normalizeRequest(request) {
   if (entrypoints.some(path => sourceLanguage(path) !== language)) {
     throw failure('TypeError', 'INVALID_REQUEST',
       'entrypoints must use one language and match the requested language');
+  }
+  // ACK parses a leading '-' as a driver option. Even a nested source with
+  // such a basename generates a root -name.o that the linker treats as flags.
+  // Auxiliary include files and hyphens elsewhere in source paths remain valid.
+  if (entrypoints.some(path => path.startsWith('-') || path.split('/').at(-1).startsWith('-'))) {
+    throw failure('TypeError', 'INVALID_REQUEST',
+      'Entrypoint paths and basenames must not begin with a hyphen');
   }
   // The native driver writes intermediate objects by basename in its cwd.
   // Reject collisions explicitly instead of silently overwriting user inputs
