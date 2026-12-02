@@ -979,7 +979,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                                 openLibraryMedia(item, {signal}), readLibraryCode(item, {signal})
                                                             ]);
                                                             signal.throwIfAborted();
-                                                            return await onRun(config, {code, signal});
+                                                            return await onRun(config, {code, signal, controllerConsole: item.controllerConsole});
                                                         } catch (error) {
                                                             if (build.signal.aborted) return false;
                                                             throw error;
