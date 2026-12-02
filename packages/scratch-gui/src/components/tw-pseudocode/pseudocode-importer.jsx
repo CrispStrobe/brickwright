@@ -9896,7 +9896,9 @@ ${document.code}` : document.code;
         const runKey = `run:${example.language}:${exampleMachine || ''}`;
         let nextRunProfile = example.runProfile;
         if (example.runProfile && this.state.lang === example.language && currentMachine === exampleMachine) {
-            const choice = this.codeActionPreference(runKey);
+            const committed = this._committedCodeRun;
+            const choice = committed?.language === example.language && committed.device === exampleMachine ?
+                committed.choice?.id : this.codeActionPreference(runKey);
             const currentProfile = example.language === 'cowgol' ? cowgolExampleRunProfile(choice) : choice;
             if (currentProfile === example.runProfile) nextRunProfile = choice;
             if (currentProfile && currentProfile !== example.runProfile) {
@@ -10021,7 +10023,7 @@ ${document.code}` : document.code;
         }
     }
 
-    renderExamplePicker (compact, machine, language) {
+    renderExamplePicker (compact, machine, language, runProfile) {
         const de = pickLocale(this.props.locale) === 'de';
         const label = de ? 'Beispiele' : 'Examples';
         const open = this.props.isVisible !== false && this.state.quickExamplesOpen;
@@ -10035,11 +10037,11 @@ ${document.code}` : document.code;
                 data-testid="bw-code-examples-trigger" aria-label={label} title={this.state.codeExampleTitle || label}>
                 <Icon name="example" />{!compact && <span data-code-examples-label style={{display: 'inline-flex', alignItems: 'center', gap: 4}}>{label}<Icon name="caret" size={12} /></span>}
             </button>}>
-            {open && this.renderCatalogControl(false, machine, language)}
+            {open && this.renderCatalogControl(false, machine, language, runProfile)}
         </Popup>;
     }
 
-    renderCatalogControl (full, activeMachine, activeLanguage) {
+    renderCatalogControl (full, activeMachine, activeLanguage, runProfile) {
         const {catalog, codeExampleLibrary: library, codeExampleLibraryError, catalogError, exampleFilter,
             catalogMachineFilter, catalogLanguageFilter, catalogSurfaceFilters, catalogLimit} = this.state;
         const locale = pickLocale(this.props.locale);
@@ -10053,12 +10055,7 @@ ${document.code}` : document.code;
         const tags = full ? catalogSurfaceFilters || [] : [];
         const quickBasic = !full && language === 'basic' ? this.selectedBasicProfile() : null;
         const quickProfile = quickBasic?.id;
-        const preferredRun = !full && language ? this.codeActionPreference(`run:${language}:${activeMachine || ''}`) : null;
-        const committed = this._committedCodeRun;
-        const currentRun = committed?.language === language && committed?.device === (activeMachine || null) ?
-            committed.choice?.id : null;
-        const quickRunProfile = full ? null : language === 'cowgol' ? cowgolExampleRunProfile(currentRun) :
-            currentRun === preferredRun ? preferredRun : null;
+        const quickRunProfile = language === 'cowgol' ? cowgolExampleRunProfile(runProfile) : runProfile;
         const names = {stage: this.L.noChips, 'kosmos-cp1': 'Kosmos CP1', kim1: 'KIM-1', cardiac: 'CARDIAC',
             microtronic: 'Busch Microtronic', rcx: 'LEGO RCX', blocks: 'Blocks'};
         const machineLabel = id => names[id] || DEVICE_CHIP_LABELS[id] || DEVICE_BY_ID[id]?.label || id;
@@ -12073,9 +12070,12 @@ ${document.code}` : document.code;
         </button>;
         const compactToolsSlot = compactCode && this.props.isVisible !== false ?
             document.querySelector('[data-bw-code-compact-tools]') : null;
+        const renderCodeExamplePicker = compact => this.renderExamplePicker(compact,
+            (picoBasicMachine ? 'pico' : selectedMachine) || codeDevice, machine || this.state.lang,
+            actionChoice(runChoiceKey, primary.run)?.id);
         const compactTools = <div data-code-max-tools>
             {toolbarActions}
-            {this.renderExamplePicker(true, (picoBasicMachine ? 'pico' : selectedMachine) || codeDevice, machine || this.state.lang)}
+            {renderCodeExamplePicker(true)}
             {codeTools}
             {maximizeButton}
         </div>;
@@ -12142,7 +12142,7 @@ ${document.code}` : document.code;
                         style={{marginBottom: -1, container: 'bw-code-toolbar / inline-size'}} scrollerStyle={{paddingBottom: 1, userSelect: 'none', scrollbarWidth: 'auto'}}
                         trailing={<>{toolbarActions}{codeTools}{maximizeButton}</>}>
                         {renderDeviceSelect(false)}
-                        {this.renderExamplePicker(false, (picoBasicMachine ? 'pico' : selectedMachine) || codeDevice, machine || this.state.lang)}
+                        {renderCodeExamplePicker(false)}
                         {renderLanguages(false)}
                         {blockActions}
                         {machine === 'cardiac' && !this.state.actionsOpen && <div ref={this.props.onCardiacToolsSlot}

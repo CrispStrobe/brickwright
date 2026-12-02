@@ -41,7 +41,7 @@ try {
     const quick = page.getByTestId('bw-code-examples-picker');
     const openExamples = async () => {
         await page.getByTestId('bw-code-examples-trigger').click();
-        await quick.getByTestId('bw-catalog-item').first().waitFor();
+        await quick.locator('[data-catalog=ready]').waitFor();
     };
     await openExamples();
     const titles = await quick.getByTestId('bw-catalog-item').locator('span').allTextContents();
@@ -50,7 +50,7 @@ try {
     await quick.getByRole('button', {name: 'A first message', exact: true}).click();
     assert.equal(await machine.inputValue(), '');
     assert.equal(await profile.inputValue(), 'bw-ack-in-app-cpm-run');
-    assert.match(await page.getByTestId('bw-code-editor').locator('.cm-content').innerText(), /#include <stdio.h>/);
+    await page.getByTestId('bw-code-editor').locator('.cm-content').getByText('#include <stdio.h>').waitFor();
     await page.getByTestId('bw-ack-in-app-cpm-run').click();
     await page.getByText('Hello, Brickwright!', {exact: true}).first().waitFor();
     assert.deepEqual(compileRequests, []);
@@ -58,10 +58,7 @@ try {
     await profile.selectOption('bw-run-direct-c');
     assert.equal(await run.inputValue(), 'bw-run-direct-c');
     await openExamples();
-    await quick.getByRole('button', {name: 'A first message', exact: true}).click();
-    assert.match(await page.evaluate(() => window.__exampleProfileConfirmation), /different run profile/);
-    assert.equal(await profile.inputValue(), 'bw-run-direct-c');
-    await openExamples();
+    assert.equal(await quick.getByRole('button', {name: 'A first message', exact: true}).count(), 0);
     await quick.getByTestId('bw-open-full-example-library').click();
 
     const gallery = page.getByRole('dialog', {name: 'Examples library'});
@@ -76,6 +73,9 @@ try {
     const variantNames = await variants.allTextContents();
     assert.ok(variantNames.length > 1, 'The greeting has variants for multiple targets');
     assert.equal(new Set(variantNames).size, variantNames.length);
+    await gallery.locator('[data-testid="bw-catalog-variant"][title="c-greeting"]').click();
+    await page.waitForFunction(() => /different run profile/.test(window.__exampleProfileConfirmation || ''));
+    assert.equal(await profile.inputValue(), 'bw-run-direct-c');
     await gallery.getByRole('button', {name: 'Close', exact: true}).click();
 
     await profile.selectOption('__all_profiles__');

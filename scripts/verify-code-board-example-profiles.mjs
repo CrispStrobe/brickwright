@@ -53,7 +53,7 @@ try {
     const quick = page.getByTestId('bw-code-examples-picker');
     const example = quick.getByRole('button', {name: 'A first message', exact: true});
     await example.waitFor();
-    assert.equal(await quick.getByTestId('bw-catalog-item').count(), 24);
+    assert.equal(await quick.getByTestId('bw-catalog-item').count(), 12);
     await example.click();
     assert.equal(await machine.inputValue(), 'z80');
     const run = page.getByTestId('bw-ack-run');
