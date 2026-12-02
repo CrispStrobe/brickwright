@@ -81,6 +81,8 @@ const KNOWN_UNWIRED = {
     'verify-direct-freedos-media.mjs': "manual/local: original FreeDOS floppy downloads and command output on XT and AT. "
         + "Requires a served editor, Chromium and live access to the pinned GitHub disk downloads. "
         + "Run `node scripts/verify-direct-freedos-media.mjs <served-editor-url> [xt|at]`.",
+    'verify-kim1-cpm65-code.mjs': 'manual/local: assembles and runs Code source inside KIM-1 CP/M-65 on three drive configurations. '
+        + 'Requires the three pinned upstream ZIPs. Run `node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-kim1-cpm65-code.mjs <archive-dir>`.',
     'verify-kim1-cpm65-editor.mjs': "manual/local: CP/M-65 text editing, assembly, file listing and execution. "
         + "Accepts the original pinned kim-1-sdshield.zip or loads the pinned development image with --hosted. "
         + "Run `node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-kim1-cpm65-editor.mjs <kim-1-sdshield.zip|--hosted>`.",
