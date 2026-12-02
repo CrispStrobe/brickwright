@@ -10019,6 +10019,7 @@ ${document.code}` : document.code;
         const tags = full ? catalogSurfaceFilters || [] : [];
         const quickBasic = !full && language === 'basic' ? this.selectedBasicProfile() : null;
         const quickProfile = quickBasic?.id;
+        const quickRunProfile = !full && language ? this.codeActionPreference(`run:${language}:${activeMachine || ''}`) : null;
         const names = {stage: this.L.noChips, 'kosmos-cp1': 'Kosmos CP1', kim1: 'KIM-1', cardiac: 'CARDIAC',
             microtronic: 'Busch Microtronic', rcx: 'LEGO RCX', blocks: 'Blocks'};
         const machineLabel = id => names[id] || DEVICE_CHIP_LABELS[id] || DEVICE_BY_ID[id]?.label || id;
@@ -10054,6 +10055,7 @@ ${document.code}` : document.code;
                 machine: 'stage', language, tags, basicProfile: quickProfile
             });
             return (inScope(example) || inAppBasic) &&
+                (!quickRunProfile || !example.runProfile || example.runProfile === quickRunProfile) &&
                 (!query || [title(example), example.id, getProfile(example) && this.basicProfileLabel(getProfile(example)),
                     ...targets.map(machineLabel), ...getLanguages(example).map(languageLabel)]
                     .some(value => String(value).toLowerCase().includes(query)));

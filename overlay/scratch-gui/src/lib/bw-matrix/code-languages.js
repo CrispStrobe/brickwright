@@ -101,9 +101,10 @@ export const basicProfileAvailable = (profile, {remoteImages = true} = {}) =>
 
 const profileRowsForBasic = ({device, remoteImages}) => {
     const rows = basicProfilesFor(device).filter(profile => basicProfileCompatible(profile, device))
-        .filter(profile => !profile.compiled || crispBasicAvrAvailable(device))
         .map(profile => run(profile.id, basicProfileName(profile.id),
-            (profile.browser || profile.inApp) ? 'browser' : 'simulator', basicProfileAvailable(profile, {remoteImages})));
+            profile.compiled && !crispBasicAvrAvailable(device) ? 'build' :
+                (profile.browser || profile.inApp) ? 'browser' : 'simulator',
+            basicProfileAvailable(profile, {remoteImages})));
     const target = device ? sourceTargets.get(device) : crispBasicSourceTargets[0];
     if (target) rows.push(run(`source:${target.id}`, `${target.compact ? 'C89' : 'C99'} source · ${target.label}`, 'export'));
     if (crispBasicCpmAvailable(device)) rows.push(run('crispbasic-cpm', 'CrispBASIC · CP/M (8080)'));

@@ -94,3 +94,11 @@ test('STM32 has no Cowgol execution profile', () => {
         assert.deepEqual(codeLanguageRoutes('cowgol', target), []);
     }
 });
+
+test('compiled BASIC appears in the registry when the local C99 build is available', () => {
+    for (const device of ['arduino-uno', 'atmega328p', 'pico']) {
+        const profile = codeLanguageRoutes('basic', device).find(route => route.id === 'bbc-c99');
+        assert.ok(profile?.available, device);
+        assert.equal(profile.kind, 'build', device);
+    }
+});
