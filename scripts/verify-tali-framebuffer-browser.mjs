@@ -86,6 +86,16 @@ try {
     await command('here before-here @ = . cr', /^here before-here @ = \. cr -1 $/);
     await command('s" temporary" find-name 0= . cr', /^s" temporary" find-name 0= \. cr -1 $/);
     await command('7 square . cr', /^7 square \. cr 50 $/);
+    await page.getByTestId('bw-file-menu-trigger').click();
+    await page.getByRole('menuitem', {name: 'Machines…', exact: true}).click();
+    await dialog.getByRole('searchbox', {name: 'Search firmware'}).fill('Tali Forth');
+    await row.getByRole('button', {name: 'Run recovery worksheet', exact: true}).click();
+    await dialog.waitFor({state: 'hidden'});
+    assert.equal(await surface.inputValue(), 'terminal');
+    for (const receipt of ['99 + Data stack underflow', '>no_such_word< Undefined word or invalid number',
+        'here before-here @ = . cr -1', 'anchor . cr 42']) {
+        await output.getByText(receipt, {exact: false}).waitFor();
+    }
     assert.deepEqual(errors, []);
     console.log('Tali Forth in Machines accepted definitions and VIA I/O, rendered all 2048 real framebuffer pixels, kept its dictionary across Controller views, and recovered from errors and a dictionary rollback.');
 } catch (error) {
