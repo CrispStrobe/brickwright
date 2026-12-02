@@ -1,7 +1,7 @@
 # ACK execution in Brickwright
 
-Brickwright ships the [ACK Wasm release](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-c97d283d8df9c5500991f0750dde1b30de3207ed)
-for `c97d283d8df9c5500991f0750dde1b30de3207ed`. The build receipt identifies the SDK, source tree, and archive hashes.
+Brickwright ships the [ACK Wasm release](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-72f213091dffa6c64f9dbc5bb16f0c7d53a3b82f)
+for `72f213091dffa6c64f9dbc5bb16f0c7d53a3b82f`. The build receipt identifies the SDK, source tree, and archive hashes.
 The package manifest lists supported compilation targets and languages.
 Brickwright exposes Run profiles for combinations verified with the production
 machine loaders and guest emulators.
@@ -122,7 +122,8 @@ The hosted compiler can still produce artifacts for some of the excluded pairs.
 ## Stage a released compiler package
 
 ACK's **Brickwright ACK Wasm package** workflow builds the compiler with its
-pinned SDK and verifies four CP/M source languages offline before publishing.
+pinned SDK. It verifies four CP/M source languages offline and checks recursive
+C firmware on all five 8051 targets at both optimization levels.
 The prerelease tag is `brickwright-wasm-<full ACK revision>`. Download
 `ack-wasm.zip`, `manifest.json`, `build-receipt.json`, and `SHA256SUMS`
 from that release into one directory.
@@ -140,7 +141,8 @@ against Brickwright's shipped profiles and machine loaders.
 ```sh
 BW_ACK_WASM_PACKAGE=/path/to/extracted-package BW_ACK_WASM_REVISION=FULL_ACK_REVISION \
   node --test --test-concurrency=1 --import ./scripts/lib/register-gui-scope.mjs \
-  test/ack-execution-qualification.test.mjs test/compiler-machine-routes.test.mjs \
+  test/ack-8052-console.test.mjs test/ack-execution-qualification.test.mjs \
+  test/compiler-machine-routes.test.mjs \
   test/code-example-profile-picker.test.mjs
 ```
 
