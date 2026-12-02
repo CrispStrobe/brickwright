@@ -1,0 +1,170 @@
+# Code IDE: one editor, shared execution owners
+
+This document defines the first Code IDE slice and the remaining language and
+target work. The [implementation claim](../lanes/2026-12-01-code-ide.md) records
+its revisions and qualification. The existing
+[language execution plan](../PLAN.md#language-execution-across-simulator-and-silicon--2026-11-28)
+and [runtime plan](CODE-RUNTIME-AND-GAME-EXPORT.md) retain their acceptance gates.
+An editor language, a compiler target and a debug capability are separate facts.
+
+## Using the first slice
+
+Select the language, machine and existing Run profile above the editor. After
+that route starts a supported machine, Code shows the same session's state and
+enables only its supported commands. Use **Open debugger** for memory, history
+and the existing advanced views. A machine started separately is offered as
+**Control this machine** so that attaching is explicit.
+
+Find, Replace and Go to line use the editor's actual document and selection.
+Keyboard execution commands apply while focus is in the visible source editor:
+
+| Key | Action |
+| --- | --- |
+| F5 | Continue a paused session, or use the selected safe Run action when idle. It does not recompile a running machine or implicitly deploy hardware. |
+| Shift+F5 | Stop the active owned runtime when it provides cancellation. |
+| F10 | Step over when supported; otherwise use the selected supported step size. |
+| F11 / Shift+F11 | Selected step / step out, only when advertised by the paused session. |
+
+**Inspect** captures bounded register/variable values while paused. Continue,
+stepping, source revision changes and owner replacement invalidate the displayed
+capture; Inspect again to refresh. Machine instruction steps do not highlight
+an authored source line without a map. Generated micro:bit Python line steps
+state that the authored-source map is absent. Host workers retain their Stop
+owner, and a legacy main-thread route without interruption does not gain a
+working Stop button merely from the new UI.
+
+**Targets** shows existing Run routes and a separate compiler target catalog.
+Catalog-only and source-export rows remain explicit. Opening it does not fetch
+a toolchain or start a program.
+
+## Shared architecture
+
+| Responsibility | Owner and contract |
+| --- | --- |
+| Authored program | [Code source document](../overlay/scratch-gui/src/lib/code-source-document.js) retains authored text, language, revision, runtime and target. Generated projections retain their source identity; switching editor languages does not authorize running a different program. |
+| Editor interactions | [CodeMirror](../overlay/scratch-gui/src/lib/codemirror-editor.jsx) owns selection, search, replacement, line navigation and execution-line presentation. [Editor state helpers](../overlay/scratch-gui/src/lib/code-editor-state.js) validate positions; invalid or stale locations clear rather than moving to another line. |
+| IDE controls | [Code IDE toolbar](../overlay/scratch-gui/src/components/tw-pseudocode/code-ide-toolbar.jsx) presents commands, status, inspection and target details. The existing Run actions remain responsible for selecting and launching their routes. |
+| Shared debug state | [IDE session](../overlay/scratch-gui/src/lib/code-ide-session.js) provides one replaceable adapter per VM. Snapshots expose live phase, controls, supported step kinds, route and source identity. Generation checks reject commands and late inspection results from replaced sessions. |
+| Execution and teardown | The [DebugPanel adapter](../overlay/scratch-gui/src/lib/code-ide-debug-adapter.js) delegates to the existing runner, including its scheduled `step(kind)` and panel-owned Stop. The [micro:bit pane](../overlay/scratch-gui/src/components/tw-pseudocode/microbit-sim-pane.jsx) publishes its own runtime through the same contract. Host console workers retain their [execution-session owner](../overlay/scratch-gui/src/lib/code-execution-session.js). |
+| Route discovery | [IDE route summaries](../overlay/scratch-gui/src/lib/code-ide-routes.js) derive labels from the existing [Code language registry](../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js) and compiler catalogs. They do not dispatch programs, start compiler workers or qualify hardware. |
+
+Code and Debugger observe the same execution owner. A view may control its
+captured route, or explicitly attach to a separately running machine; matching
+CPU names alone is insufficient. Opening the advanced debugger must preserve
+the running machine and its scheduler.
+
+Step kinds have their own meanings: source line, block, instruction and cycle
+are distinct capabilities. Step over and step out require an adapter that
+advertises them. A paused source location additionally needs the exact source
+identity captured by that owner. A native PC, generated C line or block ID does
+not establish a location in the authored editor. Editing, changing language or
+target, replacement, Stop and teardown must invalidate stale highlights and
+inspection results. Source breakpoints, call stacks and editable watches need
+separate adapter contracts; they are follow-on work.
+
+The upstream [SDLIDE](https://github.com/rtrussell/BBCSDL/blob/master/examples/tools/SDLIDE.bbc)
+is a useful interaction reference for nearby Run/Debug/Stop/Step actions,
+search, procedure navigation and variable inspection. Its
+[native debugger](https://github.com/rtrussell/BBCSDL/blob/master/lib/sdldebug.bbc)
+uses BBC BASIC-specific tracing, native access and temporary-file communication.
+Brickwright implements its own browser-compatible adapter boundary. The pinned
+CrispBASIC [native](../packages/crisp-basic/src/capabilities.mjs) and
+[WASM](../packages/crisp-basic/src/wasm-capabilities.mjs) capability records
+currently report source pause, step, breakpoints, variables and call stacks as
+unavailable. The toolbar cannot create those runtime capabilities.
+
+## Compiler host, output and execution
+
+Every route must distinguish these three dimensions:
+
+| Route | Compiler or interpreter location | Result and execution boundary |
+| --- | --- | --- |
+| CrispBASIC interpreter | WASM runtime in the app | Runs BASIC source on the host. This does not produce board firmware or enable source debugging. |
+| CrispBASIC source generation | JavaScript compiler in the app | Emits target-specific C89/C99. In particular, `wasm32-wasi` and `wasm32-brickwright` currently produce C99 source here; a later target toolchain must build the application WASM module. |
+| ACK | Packaged WASM compiler, or the selected configured route | Produces the native target artifact, such as a CP/M `.COM`. A compiler running as WASM does not make its output WASM. A packaged target/language pair does not establish an integrated machine. |
+| Cowgol | Actual locally supported WASM pipeline or configured compiler service | Produces the selected native artifact or C source. Local CP/M, optional DOS/Eater tools and hosted targets have different availability gates. |
+| Direct STC C | Selected compiler service or opted-in SDCC WASM | Produces Intel HEX for the selected STC part. Its execution owner resolves compiler choice; the route view must not promise a hosted build. |
+| Future portable application WASM | A separately qualified build and host/device runtime | Requires a declared ABI, imports, memory budget, input/output, cancellation and device bridge. A browser module cannot be treated as directly flashable MCU firmware. |
+
+The authorities are the [CrispBASIC adapter](../overlay/scratch-gui/src/lib/crispbasic-compiler.js),
+its [pinned supplier target catalog](../packages/crisp-basic/src/compiler-targets.mjs),
+the [ACK app routes](../overlay/scratch-gui/src/lib/bw-lang/ack.js) and
+[packaged profiles](../overlay/scratch-gui/src/lib/bw-lang/ack-packaged-profiles.js),
+the [Cowgol compiler selector](../overlay/scratch-gui/src/lib/bw-lang/cowgol-compile.js),
+and the [SDCC request router](../overlay/scratch-gui/src/lib/sdcc-wasm/intercept.js).
+The [ACK execution record](ACK-EXECUTION-QUALIFICATION.md) keeps guest and
+small-memory board limits separate from the packaged compiler catalog.
+The IDE's `routes` preserve existing action availability. Its `buildTargets`
+are global discovery records: show `integrated` and `available`, output type
+and required later build, and never turn a catalog row into a Run action.
+Neither field is simulator or physical-device evidence.
+
+Compiler tools, linked runtimes/SDKs and generated programs have independent
+distribution constraints. Follow [LP1](../PLAN.md#distribution-boundary) and
+the existing [package inventory](../overlay/scratch-gui/src/lib/runtime-package-inventory.mjs):
+approved assets load lazily; optional tools retain explicit download, integrity,
+cache and removal behavior. Opening target details must not download toolchains.
+
+## Target coverage to preserve and qualify
+
+These are rollout boundaries for existing and planned families, not a list of
+universally executable language/board combinations. Read current registries for
+available actions and the [workbench roadmap](WORKBENCH-OWNER-ROADMAP.md) for
+machine-specific acceptance.
+
+| Family | Separate contracts that the IDE must retain |
+| --- | --- |
+| Web, Windows, macOS, Linux, Android and iOS | Qualify each browser or packaged WebView host independently: workers, WASM, storage, offline startup, input, background/resume and interruption. Host packaging does not qualify every target runtime. |
+| STC / 8051 | STC12, STC15, STC15W and STC89 retain exact memory/ABI/compiler/loader profiles. Compiling, instruction simulation, source mapping and ISP deployment have separate evidence. |
+| AVR | Uno, Nano, Mega, bare ATmega328P/168P and ATtiny require their own clock, memory, startup and transport profiles. Arduboy remains a distinct console. An Uno compiler route does not establish Mega or ATtiny support. |
+| Pico / RP2040 | Preserve MicroPython and the separate Pico BASIC firmware profiles. Distinguish SRAM images from persistent flash startup/boot2/UF2 and power-cycle evidence. Pico SDK-generated C cannot use the older SRAM-only C route. |
+| micro:bit and Calliope | Keep nRF52833/micro:bit V2, Calliope firmware and their MicroPython/PXT modes distinct. Use exact firmware and source identity; qualify simulator and physical transports separately. |
+| STM32 | F030/G030 are distinct from the F103 Blue Pill SDK profile. The BASIC `stm32f103` alias selects F103 source generation only; it does not add an F103 emulator or admit F030/G030 to that compiler profile. |
+| ESP8266 and ESP32 | Keep ESP8266, ESP32, ESP32-C3 and ESP32-S3 board/ISA/SDK profiles separate. The logical ESP32-S040 host is not evidence for every native ESP32 firmware path. |
+| SAMD / MakeCode | PyBadge/SAMD51, Circuit Playground Express/SAMD21, Arcade, PXT and CircuitPython have distinct runtime, firmware and loader contracts. A translated game console is different from MCU instruction emulation. |
+| RISC-V | Preserve the RV32 console's actual image handoff and Cowgol's validated ELF output. ESP32-C3 is a separate RISC-V board profile. |
+| Retro CPUs and operating systems | Keep Eater/W65C02, KIM-1/CP/M-65, BBC MOS/Tube, 8080/Z80 CP/M, DOS/8086-family and 386 DPMI distinct. Preserve declared Linux/68000/PDP-11/PowerPC and historical OS source targets without inventing matching machines; ACK's `rpi` target is VideoCore IV, not Raspberry Pi ARM or Pico. |
+| LEGO and trainers | RCX/NQC, EV3, SPIKE/MicroPython, CP1/CP3, Microtronic, CARDIAC and Logikus retain their existing semantic or hardware execution models. Reuse shared editor affordances without relabeling them as generic compiler targets. |
+| FPGA and planned retro boards | Tang Nano 20K/Verilog stays with its own synthesis and machine owners. Bill Shen Z80ALL/65ALL/VGA65/VGARC/ZRC512 compatibility work follows its [independent roadmap](../ROADMAP.md#bill-shen-retrocomputers--independent-compatibility--2026-11-29); only qualified adapters become Code routes. |
+
+## Incremental delivery
+
+1. **Complete the shared IDE foundation.** Qualify actual Code/Debugger
+   handoffs, editor commands, route/source changes, pending commands and
+   teardown. Retain all language entries through the existing registry.
+   Add diagnostic navigation and language-aware outlines using the same
+   revision identity before adding another parser or editor framework.
+2. **Add source adapters by runtime.** Reuse the micro:bit adapter contract.
+   CrispBASIC needs supplier-owned statement-boundary pause/continue/location
+   hooks and bounded asynchronous browser execution before advertising source
+   stepping. Python modes and JavaScript workers need their own tracing and
+   interruption protocols; changing Skulpt to Pyodide/CPython or MicroPython
+   remains an explicit R3 decision. Keep source breakpoints and call-depth
+   stepping unavailable until their runtime semantics are tested.
+3. **Map compiled code back to source.** Add validated compiler diagnostics,
+   symbols/source maps and source identity through each existing image loader.
+   Carry maps through BASIC-to-C or other admitted lowering stages. Keep CPU
+   instruction/cycle stepping useful when source mapping is absent. Reuse the
+   current ACK, Cowgol and MCU owners; do not infer debug maps from successful
+   compilation.
+4. **Expand native targets through LP2–LP4.** Prioritize the existing Pico
+   Python/C/JavaScript reference routes, then micro:bit/selected SAMD and the
+   remaining board families. Record exact source, artifact, startup, memory,
+   peripheral and transport evidence independently for simulation and silicon.
+   Preserve source export for targets whose complete app build/run path is open.
+5. **Qualify application WASM and packaged hosts.** Complete a chosen source →
+   WASM module → declared imports/runtime route before promoting a WASM source
+   target to Run. Device WASM remains LP5 and needs a compatible interpreter or
+   AOT runtime. Test without assuming shared memory or JSPI; qualify desktop and
+   mobile lifecycle/offline behavior separately.
+
+Focused [route tests](../test/code-ide-routes.test.mjs) enumerate current catalogs
+and preserve their availability gates; [session tests](../test/code-ide-session.test.mjs)
+exercise ownership and stale replies. The
+[CodeMirror](../test/codemirror-ide.test.mjs) and
+[micro:bit](../test/microbit-code-ide.test.mjs) suites cover their adapter/editor
+boundaries. Rendered controls and end-to-end app checks must additionally prove
+that the same live machine responds in Code and Debugger, current source lines
+clear after edits, Stop leaves a clean next run, and unavailable capabilities
+remain unavailable. Unit results alone do not qualify a browser, packaged app
+or physical board.
