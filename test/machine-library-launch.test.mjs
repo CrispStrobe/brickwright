@@ -617,13 +617,13 @@ test('GrafX2 boots on the 386 with required DOS and mouse packages and an option
     await assert.rejects(createGrafx2Machine(new Blob()), /Choose 120m\/x86BOOT.img/);
 });
 
-test('DeSmet C requires the verified local 1.44 MiB work floppy', async t => {
+test('DeSmet C only opens compatible local 1.44 MiB work floppies', async t => {
     const item = libraryMedia.find(entry => entry.id === 'elks-desmet-c');
     assert.equal(item.machine, 'i8086');
     assert.match(item.localFloppy.url, /\/blob\/[0-9a-f]{40}\/projects\/elks-desmet-c\/README\.md$/);
     t.mock.method(globalThis, 'fetch', () => assert.fail('DeSmet work floppies are supplied locally'));
     await assert.rejects(loadLibraryFloppy(item, null), /1440 KiB/);
-    await assert.rejects(loadLibraryFloppy(item, new Blob([new Uint8Array(1440 * 1024)])), /checksum differs/);
+    await assert.rejects(loadLibraryFloppy(item, new Blob([new Uint8Array(1440 * 1024)])), /boot sector differs/);
 });
 
 test('opening DeSmet C from Arduboy retargets the document and keeps Run on the mounted guest', async () => {
