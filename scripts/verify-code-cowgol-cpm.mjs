@@ -15,6 +15,11 @@ async function runExample (machine, profileId, lesson, expected, {verifyNavigati
     await page.addInitScript(() => localStorage.setItem('bw-starter-v1-complete', '1'));
     page.on('dialog', dialog => dialog.accept());
     page.on('pageerror', error => errors.push(error.message));
+    const compilerRequests = [];
+    page.context().on('request', request => {
+        const path = new URL(request.url()).pathname;
+        if (/\/static\/cowgol-(wasm|cpm)\//.test(path)) compilerRequests.push(path);
+    });
     try {
         await page.goto(url, {waitUntil: 'domcontentloaded'});
         await page.getByRole('tab', {name: 'Code', exact: true}).click();
@@ -35,6 +40,13 @@ async function runExample (machine, profileId, lesson, expected, {verifyNavigati
         await page.getByTestId('bw-code-primary-run-options').locator('..').getByRole('button').click();
         const output = machine ? page.locator('[data-bw-stage-dock=controller]') : page.getByTestId('bw-code-output');
         await output.getByText(expected, {exact: true}).first().waitFor();
+        const assembler = profileId.includes('8080') ? 'cowasm-8080' : 'cowasm-z80';
+        for (const extension of ['mjs', 'wasm']) {
+            assert.ok(compilerRequests.some(path => path.endsWith(`/static/cowgol-wasm/${assembler}.${extension}`)),
+                `the ${profileId} route must load the pinned ${assembler}.${extension}`);
+        }
+        assert.ok(compilerRequests.every(path => !path.includes('/static/cowgol-cpm/')),
+            'the browser must not request the retired CP/M bundle');
         assert.equal(await machinePicker.inputValue(), machine);
         assert.equal(await profile.inputValue(), profileId);
         console.log(`${machine || 'Scratch stage'} · ${profileId} ran “${lesson}” and printed ${expected}.`);

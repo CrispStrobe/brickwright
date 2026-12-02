@@ -69,7 +69,6 @@ const preserveProofAssetInfo = ({filename}) =>
         filename.replace(/\\/g, '/').startsWith('static/musashi/') ||
         filename.replace(/\\/g, '/').startsWith('static/emu8052/') ||
         filename.replace(/\\/g, '/').startsWith('static/pdp11/') ||
-        filename.replace(/\\/g, '/').startsWith('static/cowgol-cpm/') ||
         filename.replace(/\\/g, '/').startsWith('static/cowgol-wasm/') ||
         filename.replace(/\\/g, '/').startsWith('static/cad-sdk/'))
         ? {minimized: true} : {};
@@ -393,11 +392,9 @@ const baseConfig = new ScratchWebpackConfigBuilder(
             },
             {
                 // Cowgol compiler stages as WASM — CP/M Z80/8080 offline, in a
-                // Web Worker. Only the PERMISSIVE payload (Cowgol BSD-2, zmac
-                // public domain, NASM BSD-2, runtime headers) is here; the GPL
-                // assemblers (djlink, 64tass) are an optional download from a
-                // separate origin and never enter this build. Every file is
-                // SHA-256 checked against src/lib/cowgol-wasm/pins.js before use.
+                // Web Worker. The Cowgol stages, assemblers and runtime files
+                // are checked against src/lib/cowgol-wasm/pins.js before use.
+                // Optional GPL tools are downloaded from a separate origin.
                 from: 'src/lib/cowgol-wasm/dist',
                 to: 'static/cowgol-wasm',
                 noErrorOnMissing: true
@@ -489,6 +486,7 @@ const buildConfig = baseConfig.clone()
                 to: 'static',
                 globOptions: {ignore: [
                     '**/gallery-artwork/manifest.json',
+                    '**/cowgol-cpm/**', // exclude stale copies of the retired CP/M payload
                     ...(process.env.BW_ENABLE_CAD === '1' ? [] : ['**/cad-sdk/**'])
                 ]},
                 info: preserveProofAssetInfo
