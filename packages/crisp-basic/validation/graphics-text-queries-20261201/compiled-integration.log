@@ -1,0 +1,33 @@
+✔ wasm32-wasi accepts the complete interactive graphics surface (9.005998ms)
+✔ wasm32-brickwright accepts the complete interactive graphics surface (2.315894ms)
+✔ all other compiler targets retain an explicit mapped interactive graphics boundary (26.368239ms)
+✔ console-only source does not opt into the graphics ABI (0.818043ms)
+✔ graphics expression types participate in function discovery and string boundaries (2.037384ms)
+✔ revision-2 graphics text queries emit exact ABI operations 13-16 and preserve console WIDTH (1.50981ms)
+✔ malformed graphics forms remain explicit compile errors (1.044806ms)
+(node:13) ExperimentalWarning: WASI is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ wasm32-wasi: generated cursor and screen queries preserve signed results and packed character bytes (836.75371ms)
+✔ wasm32-wasi: generated WIDTH preserves empty and binary strings across provider mutation (719.139883ms)
+✔ wasm32-wasi: generated WIDTH admits all 65536 payload bytes and rejects excess before the provider (714.48467ms)
+✔ wasm32-wasi: generated text-query type failures stop argument evaluation and host effects (2151.568558ms)
+✔ wasm32-wasi: real graphics, keyboard, timing and sound requests preserve bytes and ordering (1169.153439ms)
+✔ wasm32-wasi: MOUSE samples once before sequential numeric and indexed assignment (647.948164ms)
+✔ wasm32-wasi: a failed early conversion prevents later evaluation and any graphics side effect (435.163732ms)
+✔ wasm32-brickwright: generated cursor and screen queries preserve signed results and packed character bytes (490.15146ms)
+✔ wasm32-brickwright: generated WIDTH preserves empty and binary strings across provider mutation (643.191472ms)
+✔ wasm32-brickwright: generated WIDTH admits all 65536 payload bytes and rejects excess before the provider (591.95782ms)
+✔ wasm32-brickwright: generated text-query type failures stop argument evaluation and host effects (1206.054692ms)
+✔ wasm32-brickwright: real graphics, keyboard, timing and sound requests preserve bytes and ordering (858.767275ms)
+✔ wasm32-brickwright: MOUSE samples once before sequential numeric and indexed assignment (564.086164ms)
+✔ wasm32-brickwright: a failed early conversion prevents later evaluation and any graphics side effect (529.380708ms)
+✔ an ordinary actual WASM module imports no graphics facility (616.53449ms)
+✔ a rejected graphics status becomes a mapped compiled runtime error after prior output (494.682496ms)
+ℹ tests 23
+ℹ suites 0
+ℹ pass 23
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12902.652654

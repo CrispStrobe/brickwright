@@ -1,0 +1,2 @@
+#!/bin/sh
+exec /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3 /workspace/scratch/b6a1cb36a977/crispbasic/scripts/run-compiler-cpu-tests.py --compiler-wrapper /workspace/scratch/b6a1cb36a977/asan-qemu-investigation/file-io-configuration.json "$@"

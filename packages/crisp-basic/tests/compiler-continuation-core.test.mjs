@@ -7,6 +7,7 @@ import {join} from 'node:path';
 import test from 'node:test';
 import {compileSource, CompileError} from '../src/compiler/index.mjs';
 import {listCompilerTargets} from '../src/compiler-targets.mjs';
+import {structureDelimiterRefusals} from './compiler-continuation-cases.mjs';
 
 const slash = '\\';
 const source = (...lines) => lines.join('\n') + '\n';
@@ -108,4 +109,14 @@ test('string contents at continuation boundaries cannot be mistaken for compound
     assert.equal(result.status, 0);
     assert.equal(result.stdout, '+=\r\nname(\r\n');
     assert.equal(result.stderr, '');
+});
+
+
+test('continued DIM structure delimiters fail at the join marker on all 34 targets', () => {
+    for (const target of listCompilerTargets()) for (const fixture of structureDelimiterRefusals) {
+        assert.throws(() => compileSource(fixture.source, {target: target.id, filename: 'continued-struct.bas'}),
+            error => error instanceof CompileError && error.code === 'unsupported-continuation' &&
+                error.filename === 'continued-struct.bas' && error.line === fixture.markerLine &&
+                error.basicLine === fixture.markerBasicLine && error.column === fixture.markerColumn);
+    }
 });

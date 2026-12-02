@@ -6,6 +6,12 @@ import {scopeAfter} from './helpers/js-scope.mjs';
 import {runLiveSqlite} from '../overlay/scratch-gui/src/lib/bw-machines/sqlite-live.js';
 import {asciiToScancodes} from '../overlay/scratch-gui/src/lib/bw-machines/keyboard-steer.js';
 
+const editorSource = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
+    import.meta.url), 'utf8');
+const runBody = scopeAfter(editorSource, 'runSqlWorksheet = async () =>');
+const canRunBody = scopeAfter(editorSource, 'canRunSqlWorksheet ()');
+const canRun = remote => Function('remoteMachineImagesAllowed', `return function () ${canRunBody};`)(() => remote);
+
 function guest () {
     const input = [];
     let line = 'sqlite> ';
@@ -65,15 +71,14 @@ test('missing prompt, input cancellation and unsupported worksheet input do not 
 });
 
 test('Code Run launches the pinned guest once and uses the existing SQLite session for the next run', async () => {
-    const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
-        import.meta.url), 'utf8');
-    const body = scopeAfter(source, 'runSqlWorksheet = async () =>');
     const calls = [];
     const runtime = {};
     let worksheet = 'SELECT 19;';
     const editor = {
         props: {vm: {runtime}}, state: {lang: 'sql', libraryTarget: 'i80386'},
         activeCode: () => worksheet,
+        canRunSqlWorksheet: canRun(true),
+        codeDevice() { return this.state.libraryTarget; },
         setState (change) { Object.assign(this.state, change); },
         finishLibraryBuild (build) {
             assert.equal(this._libraryBuild, build);
@@ -106,7 +111,7 @@ test('Code Run launches the pinned guest once and uses the existing SQLite sessi
             }};
         }
     };
-    const run = Function(...Object.keys(dependencies), `return async function () ${body};`)(...Object.values(dependencies));
+    const run = Function(...Object.keys(dependencies), `return async function () ${runBody};`)(...Object.values(dependencies));
     await run.call(editor);
     worksheet = 'SELECT 37;';
     await run.call(editor);
@@ -114,21 +119,20 @@ test('Code Run launches the pinned guest once and uses the existing SQLite sessi
 });
 
 test('Code Stop cancels a pending SQLite download and prevents a late guest launch', async () => {
-    const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
-        import.meta.url), 'utf8');
-    const body = scopeAfter(source, 'runSqlWorksheet = async () =>');
-    const cancel = scopeAfter(source, 'cancelLibraryBuild ()');
-    const stop = scopeAfter(source, 'stopCodeRun ()');
+    const cancel = scopeAfter(editorSource, 'cancelLibraryBuild ()');
+    const stop = scopeAfter(editorSource, 'stopCodeRun ()');
     let completeDownload;
     let downloadSignal;
     const run = Function('remoteMachineImagesAllowed', 'resolveGuestDownloads', 'readSqliteCode',
-        `return async function () ${body};`)(() => true, (_id, _inputs, {signal}) => {
+        `return async function () ${runBody};`)(() => true, (_id, _inputs, {signal}) => {
         downloadSignal = signal;
         return new Promise(resolve => { completeDownload = resolve; });
     }, () => assert.fail('an obsolete download reached the media builder'));
     const editor = {
         props: {vm: {runtime: {}}}, state: {lang: 'sql', libraryTarget: 'i80386'},
         activeCode: () => 'SELECT 42;',
+        canRunSqlWorksheet: canRun(true),
+        codeDevice() { return this.state.libraryTarget; },
         setState (change) { Object.assign(this.state, change); },
         cancelLibraryBuild: Function(`return function () ${cancel};`)(),
         stopCodeRun: Function(`return function () ${stop};`)(),
@@ -142,4 +146,28 @@ test('Code Stop cancels a pending SQLite download and prevents a late guest laun
     assert.equal(editor.state.busy, false);
     completeDownload([]);
     await pending;
+});
+
+test('SQL Run works on the selected 386 and respects media policy and active sessions', async () => {
+    const run = Function(`return async function () ${runBody};`)();
+    const editor = {
+        props: {vm: {runtime: {}}},
+        state: {lang: 'sql', target: 'i80386'},
+        activeCode: () => 'SELECT 42;',
+        codeDevice() { return this.state.target; },
+        canRunSqlWorksheet: canRun(false),
+        runLibraryProgram: assert.fail
+    };
+    assert.equal(editor.canRunSqlWorksheet(), false);
+    editor.props.vm.runtime.bwSqliteSession = {run: assert.fail};
+    assert.equal(editor.canRunSqlWorksheet(), true);
+    editor.state.target = 'z80';
+    assert.equal(editor.canRunSqlWorksheet(), false);
+    await run.call(editor);
+    editor.state.target = 'i80386';
+    delete editor.props.vm.runtime.bwSqliteSession;
+    editor.canRunSqlWorksheet = canRun(true);
+    assert.equal(editor.canRunSqlWorksheet(), true);
+    editor.state.running = true;
+    assert.equal(editor.canRunSqlWorksheet(), false);
 });

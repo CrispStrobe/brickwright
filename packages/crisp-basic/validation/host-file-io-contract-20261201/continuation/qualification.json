@@ -1,0 +1,168 @@
+{
+  "schemaVersion": 1,
+  "repository": "CrispStrobe/crispbasic",
+  "implementationCommit": "3eab7821fcc345a20996306398bbb89e6cb60881",
+  "implementationTree": "5b73cebbe9a6c7453ebe877b7ddc4191c974ceb3",
+  "baseMain": "ae996ea436a5882d36578718f61e5b86c68e9c1c",
+  "platform": "Linux 6.18.64 x86_64",
+  "node": "v24.22.3",
+  "suites": {
+    "source": {
+      "tests": 370,
+      "pass": 370,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "compiler": {
+      "tests": 419,
+      "pass": 385,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 34
+    },
+    "native-parity": {
+      "tests": 813,
+      "pass": 813,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "wasm-parity": {
+      "tests": 719,
+      "pass": 719,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "workflow-contracts": {
+      "tests": 26,
+      "pass": 26,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "file-contracts": {
+      "tests": 58,
+      "pass": 58,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    }
+  },
+  "corpus": {
+    "census": {
+      "trackedBasicFiles": 46,
+      "reusableFixtures": 51,
+      "programs": 97,
+      "profiles": [
+        "native",
+        "binary64",
+        "pico",
+        "arduino-uno"
+      ]
+    },
+    "totals": {
+      "prepared": 97,
+      "emitted": 340,
+      "expectedRefusals": 48,
+      "interpreterExecutions": 156,
+      "unavailableNativePinReferences": 38,
+      "compiledExecutions": 170,
+      "exactComparisons": 154,
+      "failures": 0
+    }
+  },
+  "nativeOracle": {
+    "version": 1,
+    "backend": "bbcsdl-native",
+    "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+    "platform": "linux",
+    "architecture": "x64",
+    "target": "linux-x64",
+    "buildHost": "linux-x64",
+    "crossCompiled": false,
+    "compilerFlags": [],
+    "assemblerSource": "src/bbasmb_x86_64.c",
+    "dataSource": "src/bbdata_x86_64.nas",
+    "compiler": "gcc (Debian 14.2.0-19) 14.2.0",
+    "assembler": "NASM version 2.16.03 compiled on Dec  1 2026",
+    "binarySha256": "2cd1a2a36b80c63bb049cebbdfae34d1092e912f8bfab8c6d3cf5625de0b5d1e"
+  },
+  "wasmOracle": {
+    "artifactId": 15532201372,
+    "runId": 46718354272,
+    "archiveSha256": "f0586f574535f9c82ebed774c98d9ad23fdc078ddb69be2c0ddb54168508c6b2",
+    "archiveBytes": 2488672,
+    "moduleSha256": "dda21cd2ad737122d6d567063b15d84d2e278fb9c4ac9cf21a7d503753c8327f",
+    "wasmSha256": "0a6a56cde38da0287d677aaa2f0beddc7c6cd938a5a56b34683b88f6e7e81031",
+    "sourceMatches": [
+      {
+        "path": "scripts/build-wasm.mjs",
+        "receiptSha256": "8ad2421e7b10245050a7a531f01690eb5ee9eac5640cf025b04b7bfc060a6e01",
+        "localSha256": "e2980292a7ec8ab6dd09664129cf04a75c78c22c6c32c3ae1c8d4ccbb9e89851",
+        "match": "CRLF"
+      },
+      {
+        "path": "src/toolchain-command.mjs",
+        "receiptSha256": "071c5baa8719464a949ecb71539e1bfa5e828bf48fc3def165dafbfda9efab78",
+        "localSha256": "f9ad202dde95cad8e01afeab3f162e817daaa9ca0b610ee3c949cf36d74f9b93",
+        "match": "CRLF"
+      },
+      {
+        "path": "upstream.lock.json",
+        "receiptSha256": "3afd5fd3d8073fa4d3811d93bbdccadb610e73d0edee841c9d364a6959148490",
+        "localSha256": "d43e383babe40a615710a8867ed7524375dc57f1d6b4587f404e9a36d6940f35",
+        "match": "CRLF"
+      },
+      {
+        "path": "wasm/build-inputs.mjs",
+        "receiptSha256": "7288f17037480b04d093c4800e145cced2fdd48769c0105e72ac2c8c63273a7a",
+        "localSha256": "3b84778f44fe62b58268a9d23fa57c65eca281dd46f526e410da4b4a26d5ea2e",
+        "match": "CRLF"
+      },
+      {
+        "path": "wasm/toolchain.lock.json",
+        "receiptSha256": "5cc3cb7a039775a0fd07db8c5bae6f2682baad180fedc1ffb391ea28f366fb66",
+        "localSha256": "dd32df49ba277e7f3a27705fa9ae830a28fd7bfb84bdefe8d5f1a0821bf9c2ef",
+        "match": "CRLF"
+      },
+      {
+        "path": "wasm/patch-upstream.mjs",
+        "receiptSha256": "1a06b45f7ae9013e6b2f4bc9081d31a343ba8f3c7c11fe0c0a34e1b1e26e9061",
+        "localSha256": "f8df8ae9b22ed1b98587989b13e5509e44ab93a329c616a963deb41318b0ab9e",
+        "match": "CRLF"
+      },
+      {
+        "path": "native/patch-upstream.mjs",
+        "receiptSha256": "ceee2bd494b6c4e3f0fd40ce4ba3fe808636a4e87679463788d444ab58d27768",
+        "localSha256": "93d7bfbbe729c10c2968cee692cd41dddb68d3a328d18a378b6b43332121241f",
+        "match": "CRLF"
+      },
+      {
+        "path": "wasm/crisp-host.h",
+        "receiptSha256": "191afbb135db573c198813db529e1e49e3083c3b382aeb6923884b1e4da1c7ed",
+        "localSha256": "ed4a4785f9410e40b01dc8c48a5b1cae75b6741af40ef5019a024087c205f9f7",
+        "match": "CRLF"
+      },
+      {
+        "path": "wasm/crispbasic.c",
+        "receiptSha256": "d29e4340d094393e06e990f9a1ba7b6cc6fc93a0f79589bca28f8411afc68b73",
+        "localSha256": "ba4d86f5dcac77b9b54925651923e62aeebbf82738fc9a167a02e6c05fd96e57",
+        "match": "CRLF"
+      },
+      {
+        "path": "wasm/emscripten-host.c",
+        "receiptSha256": "978f5f760cf56349aa3714846d7ac1fb2c956f02fe1334a03cab6f0e1648855d",
+        "localSha256": "3ca91c0cd19ee998bf287d0acadbfe3e8f22c6e248ad03d4513c6dd2777edc7d",
+        "match": "CRLF"
+      }
+    ]
+  },
+  "limitations": [
+    "34 optional-tool compiler checks skipped; no new cross-toolchain or physical-board execution is claimed.",
+    "The standard compiled WASM hosts have no file-system ABI. File I/O is native opt-in only.",
+    "Hosted native Windows/macOS and ARM results remain required at the current PR head.",
+    "Real BPUT values outside signed64, PRINT#/INPUT# records and the existing documented native file boundaries remain explicit refusals."
+  ]
+}

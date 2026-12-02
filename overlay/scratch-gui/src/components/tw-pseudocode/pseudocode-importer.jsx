@@ -1602,14 +1602,19 @@ class PseudocodeImporter extends React.Component {
         }));
     };
 
+    canRunSqlWorksheet () {
+        return this.state.lang === 'sql' && this.codeDevice() === 'i80386' &&
+            !this.state.busy && !this.state.running && Boolean(this.activeCode().trim()) &&
+            (Boolean(this.props.vm?.runtime?.bwSqliteSession) ||
+                this.state.libraryProgram?.language === 'sql' || remoteMachineImagesAllowed());
+    }
+
     runSqlWorksheet = async () => {
+        if (!this.canRunSqlWorksheet()) return;
         const source = this.activeCode();
         const vm = this.props.vm;
         const live = vm?.runtime?.bwSqliteSession;
-        if (this.state.lang !== 'sql' || !source.trim() || this.state.busy || this.state.running) return;
-        const setup = this.state.libraryProgram?.language === 'sql';
-        if (!live && setup) return this.runLibraryProgram();
-        if (!live && (this.state.libraryTarget !== 'i80386' || !remoteMachineImagesAllowed())) return;
+        if (!live && this.state.libraryProgram?.language === 'sql') return this.runLibraryProgram();
         const codeRoute = this._codeRunRoute;
         const controller = new AbortController();
         const {signal} = controller;
@@ -1617,7 +1622,7 @@ class PseudocodeImporter extends React.Component {
         const build = {signal, matchesSource, stopOnCodeStop: true, abort: () => controller.abort()};
         this._libraryBuild = build;
         const isCurrent = () => !this._unmounted && !signal.aborted && this.props.vm === vm &&
-            this._codeRunRoute === codeRoute && matchesSource();
+            this._codeRunRoute === codeRoute && this.codeDevice() === 'i80386' && matchesSource();
         this.setState({busy: true, output: null});
         try {
             if (live) {
@@ -2089,7 +2094,8 @@ class PseudocodeImporter extends React.Component {
         if (hardware && (before.vm !== vm || lang !== 'basic' || before.machine !== machine ||
             this.selectedBasicProfile()?.id !== hardware.profile.id)) this.closePicoBasicHardware();
         if (this._picoSimRequest || this._picoSimStop) this.stopPicoSim();
-        const cProfileChanged = lang === 'c' && (profile !== before.profile || cToolchain !== before.cToolchain);
+        const cProfileChanged = before.lang === 'c' && lang === 'c' &&
+            (profile !== before.profile || cToolchain !== before.cToolchain);
         this.setState(state => {
             const patch = {};
             if (state.output != null || state.basicRawOutput) Object.assign(patch, {output: null, basicRawOutput: ''});
@@ -4743,7 +4749,7 @@ ${pseudo}`;
         let document = this.codeDocumentSnapshot();
         if (document.projections[to]?.options?.inAppDraft) {
             this.setState({...this.codeDocumentState(selectCodeDocumentLanguage(document, to,
-                {runtime: this.codeRuntimeFor(to, null)})), output: null, status: '', emptyTabOffer: null});
+                {runtime: this.codeRuntimeFor(to, document.target)})), output: null, status: '', emptyTabOffer: null});
             return;
         }
         if (!this.selectedPicoBasicMachine() && document.lang === 'pseudocode' && to !== document.lang &&
@@ -11303,9 +11309,7 @@ ${document.code}` : document.code;
                         </>}
                         {this.state.lang === 'sql' && (
                             <button data-code-action="run" type="button" onClick={this.runSqlWorksheet} style={actionBtn}
-                                disabled={this.state.busy || !this.activeCode().trim() ||
-                                    (this.state.libraryProgram?.language !== 'sql' &&
-                                        (this.state.libraryTarget !== 'i80386' || !remoteMachineImagesAllowed()))}
+                                disabled={!this.canRunSqlWorksheet()}
                                 data-testid={menu ? 'bw-code-sql-run-menu' : 'bw-code-sql-run'}>
                                 <Icon name="run" />{this.L.runSql}
                             </button>

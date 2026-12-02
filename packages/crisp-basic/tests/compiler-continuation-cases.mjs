@@ -59,7 +59,34 @@ export const continuationFixtures = [
         'PRINT s$', 'REM literal ' + slash + ' does not join a record',
         'READ t$:PRINT t$', 'END', 'DATA C:' + slash + 'data')},
     {name: 'numbered continuation records retain their source identities', source: source(
-        '10 s$="first"+' + slash, '90 ' + slash + '"second"', '150 PRINT s$', '300 END')}
+        '10 s$="first"+' + slash, '90 ' + slash + '"second"', '150 PRINT s$', '300 END')},
+    {name: 'continued DIM declarations support multi-line arrays and structures', source: source(
+        'DIM a%(2), ' + slash,
+        slash + ' b%(3)',
+        'DIM s{x%, ' + slash,
+        slash + ' name$, ' + slash,
+        slash + ' sub{k%, v$}}',
+        'DIM items{(2) id%, ' + slash,
+        slash + ' label$}',
+        'a%(2)=11:b%(3)=22:s.x%=5:s.name$="ok":s.sub.k%=9:items{(2)}.label$="two"',
+        'PRINT ;a%(2);"|";b%(3);"|";s.x%;"|";s.name$;"|";s.sub.k%;"|";items{(2)}.label$',
+        'END')},
+    {name: 'continued structure fields may begin after adjacent opening braces', source: source(
+        'DIM item{' + slash, slash + 'value%, sub{' + slash, slash + 'name$}}',
+        'item.value%=7:item.sub.name$="ok"', 'PRINT ;item.value%;":";item.sub.name$', 'END')}
+
+];
+
+export const structureDelimiterRefusals = [
+    {name: 'top-level structure', source: source('10 DIM item' + slash, '90 ' + slash + '{value%}', '100 END'),
+        markerLine: 1, markerBasicLine: 10, markerColumn: 10, referenceLine: 2},
+    {name: 'nested structure', source: source('10 DIM item{sub' + slash, '90 ' + slash + '{value%}}', '100 END'),
+        markerLine: 1, markerBasicLine: 10, markerColumn: 14, referenceLine: 2},
+    {name: 'structure array', source: source('10 DIM item' + slash, '90 ' + slash + '{(1) value%}', '100 END'),
+        markerLine: 1, markerBasicLine: 10, markerColumn: 10, referenceLine: 2},
+    {name: 'prototype target', source: source('10 DIM proto{value%}', '20 DIM item' + slash,
+        '90 ' + slash + '{}=proto{}', '100 END'),
+        markerLine: 2, markerBasicLine: 20, markerColumn: 10, referenceLine: 3}
 ];
 
 export const continuationErrors = [
@@ -119,6 +146,23 @@ const oracleRefusalBoundaries = [
 
 export function registerCompilerContinuation({name, createSession, numericProfile}) {
     registerCompilerParity({name: `${name} continuation`, createSession, numericProfile, fixtures: continuationFixtures});
+
+    for (const fixture of structureDelimiterRefusals) {
+        test(`continued DIM delimiter / ${name}: ${fixture.name}`, async t => {
+            const session = createSession();
+            t.after(() => session.dispose());
+            const reference = await session.run(fixture.source, {filename: 'continued-struct.bas'});
+            assert.equal(reference.status, 'error', JSON.stringify(reference));
+            assert.equal(reference.error.code, 16);
+            assert.equal(reference.error.line, fixture.referenceLine);
+            assert.equal(reference.error.basicLine, 90);
+            assert.equal(reference.output.length, 0);
+            assert.throws(() => compileSource(fixture.source, {numericProfile, filename: 'continued-struct.bas'}),
+                error => error instanceof CompileError && error.code === 'unsupported-continuation' &&
+                    error.filename === 'continued-struct.bas' && error.line === fixture.markerLine &&
+                    error.basicLine === fixture.markerBasicLine && error.column === fixture.markerColumn);
+        });
+    }
 
     for (const fixture of continuationErrors) {
         test(`independent continuation errors / ${name}: ${fixture.name}`, async t => {

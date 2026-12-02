@@ -1,0 +1,35 @@
+✔ release event policy: branch push (6.383264ms)
+✔ release event policy: release tag push (1.613835ms)
+✔ release event policy: pull request (1.49413ms)
+✔ release event policy: other event on a tag (2.033613ms)
+✔ release event policy: dispatch on branch, input omitted (1.307305ms)
+✔ release event policy: dispatch on branch, dry run false (2.9349ms)
+✔ release event policy: dispatch on branch, dry run true (1.869171ms)
+✔ release event policy: dispatch on tag, input omitted (1.16218ms)
+✔ release event policy: dispatch on tag, dry run false (1.54859ms)
+✔ release event policy: dispatch on tag, dry run true (2.160094ms)
+✔ qualification labels select every host job and its WASM prerequisite (165.673902ms)
+✔ one full label selects all direct and compact targets and persists across updates (177.335881ms)
+✔ ARM and SDL tiers follow compiler and full updates without running on drafts (51.163588ms)
+✔ SDL qualification requires all three real browser engines and preserves their complete receipts (0.690346ms)
+✔ every selected tier receives new commits and ready-for-review events (0.683687ms)
+✔ browser qualification retains both receipt families below the hidden build directory (0.336486ms)
+✔ portable and direct target qualification retain hidden build evidence (0.347982ms)
+✔ unrelated labels cannot cancel full, family, source or manual qualification (128.795579ms)
+✔ host qualification covers both macOS CPUs and both Windows CLI CPUs (0.615836ms)
+✔ Pico qualification requires the separate RP2040 SRAM route and retains its actual CPU images (0.388953ms)
+✔ Windows ARM64 compiler gate executes actual native images using the pinned toolchain (0.877166ms)
+✔ native desktop SDL requires both macOS CPUs and actual Windows runtime execution (0.152614ms)
+✔ compiled SDL interaction requires every engine and physical Escape regression results (0.195067ms)
+✔ Windows WASM follows every selected commit and ready transition (11.413639ms)
+✔ Windows WASM remains scoped for ordinary pushes, drafts and unrelated labels (8.016248ms)
+✔ Windows WASM cannot be cancelled by an unrelated label or a branch push (13.216392ms)
+✔ Windows SDL requires a fresh graphical build through the SDK in a path containing spaces (0.420929ms)
+ℹ tests 27
+ℹ suites 0
+ℹ pass 27
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 938.733727
