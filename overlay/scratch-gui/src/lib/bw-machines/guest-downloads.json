@@ -19,6 +19,16 @@
         "size": 23624258,
         "sha256": "45b1fa7c52dd996c3bfa5e352ffcd410781b952a6ad629f15a4c9ec4bbaefc5a"
     },
+    "freedos1200": {
+        "url": "https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/23e7838ab732a5f0a1a2c15ebfe468e1bfe31403/projects/dos-guest-media/freedos-1200.img",
+        "size": 1228800,
+        "sha256": "5feef85e05b161d242f9e816b86d72e16ed24ffe90d5c19cbfc215beb109e7d9"
+    },
+    "uhex": {
+        "url": "https://www.ibiblio.org/pub/micro/pc-stuff/freedos/files/repositories/1.4/edit/uhex.zip",
+        "size": 36915,
+        "sha256": "d72e39957411d43d9a36974137bd325f64e133b8185e6969218f0b762076dca3"
+    },
     "sqlite": {
         "url": "https://fd.lod.bz/repos/latest/devel/sqlite.zip",
         "size": 26141648,
