@@ -9,10 +9,8 @@ and its Controller launch option in Machines. Keep the existing Sieve Code
 action and the zForth, serial, and VDP routes intact. Qualify manifest
 identity, media integrity, and shared-shell behavior headlessly.
 
-The catalog and Controller launch contract passed the new focused test and
-19 existing CP/M and Machines UI checks. The production catalog fetched the
-reviewed manifest and its three hash-verified files, booted to A>, and ran
-DIR, TYPE, HELLO and SIEVE through the shipped CP/M 2.2 ROMs. The wider
-library suite's GW-BASIC test extraction failure also reproduced against
-the base test. Leave hosted qualification and the Media Lab PR #111 as
-landing gates.
+The catalog and Controller launch contract passed all 56 focused tests.
+The production catalog downloaded the pinned manifest and three hash-verified
+files, booted to A>, and ran DIR, TYPE, HELLO and SIEVE through the shipped
+CP/M 2.2 ROMs. Media Lab PR #111 qualified and landed. The hosted CP/M
+browser gate covers interactive keyboard input and output in Controller.

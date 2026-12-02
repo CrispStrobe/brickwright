@@ -639,7 +639,7 @@ test('GW-BASIC opens a pinned 720 KiB PC/XT floppy with a Controller display', a
 test('Code runs the GW-BASIC profile and discards an obsolete floppy download', async () => {
     const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
         import.meta.url), 'utf8');
-    const methods = ['selectBasicProfile (id) {', 'setGenOpt (patch, {quiet = false} = {}) {',
+    const methods = ['async selectBasicProfile (id) {', 'setGenOpt (patch, {quiet = false} = {}) {',
         'async runBasic () {', 'async runGuestBasic (source, profile) {']
         .map(signature => codeEditorMethod(source, signature)).join('\n');
     const calls = [];
