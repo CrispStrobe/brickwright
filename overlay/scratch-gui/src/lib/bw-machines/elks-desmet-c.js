@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
-import {readDosFloppyFiles, writeDosFloppyFiles} from './kim1-xkim-fat.js';
-import {localFloppyMedia} from './local-floppy.js';
+import {preserveDosFloppyFileCase, readDosFloppyFiles, writeDosFloppyFiles} from './kim1-xkim-fat.js';
+import {localFloppyMedia, pcXtFloppy} from './local-floppy.js';
 import {sha256Hex} from './activate.js';
 
 const sourceName = 'DEMO.C';
@@ -22,6 +22,96 @@ const lessonFiles = {
     LINK88: 'be6d4e632ddb5407c102b306938a08ee8aa68b9aa4f81f9300c0cda6452990f5'
 };
 const bootSectorHash = 'ca757f70211e9e9b5ea59a9f9e4f8a9d7fbf21e62a06988ef801e1cfed920dd8';
+
+export const elksBootFloppy = {
+    name: 'fd1440-fat.img', url: 'https://github.com/ghaerr/elks/releases/download/v0.9.2/fd1440-fat.img',
+    size: 1474560, sha256: '637a1d07ac1b18c7e8fafbf64911ceaa5864a37c60e23878d498534ccaae366b'
+};
+export const elksCompilerDisk = {
+    name: 'hd32-fat.img', url: 'https://github.com/ghaerr/elks/releases/download/v0.9.2/hd32-fat.img',
+    size: 32514048, sha256: 'd588b4e1ef7eb023270bcb5e1e9b0362cba968fb42098456a7bd2c4fb9f5817d'
+};
+
+// Original lesson sources from Media Lab projects/elks-desmet-c.
+const lessonSource = {
+    BWSTART: `export PATH=/:/bin
+cd /
+asm88 start.s L || exit 1
+sh /bwbuild && echo BUILD-ONE-OK
+exec /bin/sh -i
+`,
+    BWBUILD: `# Runs inside ELKS from the root of the work floppy.
+export PATH=/:/bin
+cd /
+rm -f demo demo.o
+c88 demo.c PW || { echo C88-FAILED; exit 1; }
+# VE preserves the case-sensitive temporary entries for a subsequent build.
+gen88 demo ZVE || exit 1
+link88 demo.o start.o -Odemo -_ || exit 1
+./demo
+`,
+    'DEMO.C': `int write();
+int main() {
+    char row[3];
+    int n = 6 * 7;
+    row[0] = n / 10 + '0';
+    row[1] = n % 10 + '0';
+    row[2] = '\\n';
+    write(1, row, 3);
+    return 0;
+}
+`,
+    'START.S': `        CSEG
+        PUBLIC _CSETUP,main_,write_
+_CSETUP:
+        call main_
+        mov bx,ax
+        mov ax,1
+        int 128
+write_:
+        push bp
+        mov bp,sp
+        mov bx,[bp+4]
+        mov cx,[bp+6]
+        mov dx,[bp+8]
+        mov ax,4
+        int 128
+        pop bp
+        ret
+`
+};
+
+async function readReleaseImage (file, release, signal) {
+    signal?.throwIfAborted();
+    if (file?.size !== release.size) throw new Error(`Choose the original ELKS 0.9.2 ${release.name}.`);
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (bytes.length !== release.size || await sha256Hex(bytes) !== release.sha256) {
+        throw new Error(`ELKS 0.9.2 ${release.name} checksum differs.`);
+    }
+    signal?.throwIfAborted();
+    return bytes;
+}
+
+export async function prepareElksDesmetFloppy ([bootFile, compilerFile], signal) {
+    const floppy = await readReleaseImage(bootFile, elksBootFloppy, signal);
+    const hardDisk = await readReleaseImage(compilerFile, elksCompilerDisk, signal);
+    const root = readDosFloppyFiles(floppy);
+    const bootOptions = decoder.decode(root.find(file => file.name === 'BOOTOPTS').bytes);
+    const tools = readDosFloppyFiles(hardDisk, ['USR', 'DCC', 'BIN']);
+    const toolNames = new Set(['C88', 'GEN88', 'ASM88', 'LINK88']);
+    const tempNames = ['CTEMP1', 'CTEMP2'];
+    const entries = [
+        {name: 'BOOTOPTS', bytes: encoder.encode(bootOptions.trimEnd() + '\ninit=/bin/sh /bwstart\n')},
+        ...Object.entries(lessonSource).map(([name, text]) => ({name, bytes: encoder.encode(text)})),
+        {name: 'CSTDIO.A', bytes: new Uint8Array()},
+        ...tempNames.map(name => ({name, bytes: encoder.encode(' ')})),
+        ...tools.filter(file => toolNames.has(file.name))
+    ];
+    const working = preserveDosFloppyFileCase(writeDosFloppyFiles(floppy, entries), tempNames);
+    await verifySavedElksDesmet(working, signal);
+    return pcXtFloppy({title: 'DeSmet C on ELKS', bytes: working, cylinders: 80, sectors: 18,
+        provenance: {source: 'local-elks-desmet-build'}});
+}
 
 export async function verifySavedElksDesmet (floppy, signal) {
     signal?.throwIfAborted();

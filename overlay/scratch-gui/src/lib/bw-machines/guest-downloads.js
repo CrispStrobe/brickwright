@@ -2,6 +2,7 @@
 import {defaultImageFetcher, sha256Hex} from './activate.js';
 
 const guestDownloads = {
+    'elks-desmet-c': ['elks092Floppy', 'elks092HardDisk'],
     'relay-room-dos': ['freedos720', 'frotz255'],
     'sopwith-dos': ['freedos14', 'sopwith'],
     'berkeley-logo-dos': ['freedos14'],

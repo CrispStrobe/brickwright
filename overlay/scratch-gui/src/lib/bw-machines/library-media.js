@@ -14,7 +14,7 @@ import {createRelayRoomMachine, frotzDosZip, relayRoomProject, relayRoomRevision
 import {gwBasicProfile} from '../bw-matrix/code-languages.js';
 import {gwBasicCode} from './gwbasic-dos.js';
 import {mikeosBasicCode} from './mikeos-basic.js';
-import {elksDesmetCode, verifySavedElksDesmet} from './elks-desmet-c.js';
+import {elksBootFloppy, elksCompilerDisk, elksDesmetCode, prepareElksDesmetFloppy, verifySavedElksDesmet} from './elks-desmet-c.js';
 import {createTinyasmMachine, readTinyasmCode, tinyasmDownloadUrl, tinyasmLicenseUrl} from './tinyasm-dos.js';
 import {ambProjectUrl, ambReaderUrl, createAmbMachine} from './amb-dos.js';
 import {createUhexMachine, uhexDownloadUrl, uhexProjectUrl} from './uhex-dos.js';
@@ -54,7 +54,7 @@ const mediaInfo = makeT({
         taliRecoveryWorksheet: 'Recovery worksheet',
         ackPascal: 'Prints the primes first. The DOS service then reports a file-close error.',
         dosForth: 'In Controller, enter : SQUARE DUP * ; and then 7 SQUARE . on separate lines.',
-        elksDesmet: 'Select a prepared work floppy or one exported with Save image in Controller. Run opens its C source in Code and compiles it on ELKS.',
+        elksDesmet: 'Run opens C in Code and compiles it on ELKS. Use the original ELKS release images, a prepared work floppy, or a disk exported with Save image in Controller.',
         smallC: 'Build C with the guest compiler, assembler and linker. Edit the sample in C and run it again. Output appears in Controller.',
         ubasic: 'Open the sample in BAS. Edit the program and run it again to see the new output in Controller.'},
     de: {cpmWorkbench: 'Gib bei A> im Controller DIR, TYPE GUIDE.TXT, HELLO oder SIEVE ein. Ein Neustart stellt Laufwerk A wieder her.',
@@ -75,7 +75,7 @@ const mediaInfo = makeT({
         taliRecoveryWorksheet: 'Übung zur Fehlerbehebung',
         ackPascal: 'Gibt zuerst die Primzahlen aus. Danach meldet der DOS-Dienst einen Fehler beim Schließen der Datei.',
         dosForth: 'Gib im Controller : SQUARE DUP * ; und danach 7 SQUARE . in zwei Zeilen ein.',
-        elksDesmet: 'Wähle eine vorbereitete Arbeitsdiskette oder ein im Controller gespeichertes Abbild. Starten öffnet den C-Quelltext in Code und kompiliert ihn unter ELKS.',
+        elksDesmet: 'Starten öffnet C im Code-Tab und kompiliert es unter ELKS. Verwende die Originalabbilder von ELKS, eine vorbereitete Arbeitsdiskette oder ein im Controller gespeichertes Abbild.',
         smallC: 'Kompiliere, assembliere und linke C im DOS-Gast. Bearbeite das Beispiel im C-Tab. Die Ausgabe erscheint im Controller.',
         ubasic: 'Öffne das Beispiel in BAS. Bearbeite das Programm und starte es erneut, um die neue Ausgabe im Controller zu sehen.'}
 });
@@ -197,12 +197,18 @@ export const libraryMedia = [
     {id: 'elks-desmet-c', title: 'DeSmet C on ELKS', machine: 'i8086', infoKey: 'elksDesmet',
         license: 'GPL-2.0 ELKS · GPL-2.0-or-later DeSmet tools', licenseFile: 'README.md',
         revision: elksDesmetRevision, codeFromFloppy: elksDesmetCode,
+        guestFiles: [
+            {testId: 'bw-mm-elks-boot-image', label: elksBootFloppy.name, url: elksBootFloppy.url, accept: '.img', required: true},
+            {testId: 'bw-mm-elks-compiler-image', label: elksCompilerDisk.name, url: elksCompilerDisk.url,
+                accept: '.img', required: true}
+        ],
         localFloppy: {
             name: 'Prepared or saved DeSmet work floppy',
             url: `https://github.com/CrispStrobe/brickwright-media-lab/blob/${elksDesmetRevision}/projects/elks-desmet-c/README.md`,
             cylinders: 80, sectors: 18,
             sha256: 'a63c4bdf81cc5d300cbf4ebb17a3a41fa4d718e013d4fcbd3977ce22555e1264',
-            verifySaved: verifySavedElksDesmet
+            verifySaved: verifySavedElksDesmet,
+            prepare: prepareElksDesmetFloppy
         }},
     {id: 'small-c', title: 'Small-C 2.5 (DOS)', machine: 'i8086', license: 'LicenseRef-Public-Domain',
         licenseFile: 'PUBLIC-DOMAIN.txt', infoKey: 'smallC', revision: '925c5b12902867b3cd6c87b2450a7183c9db8848',
@@ -492,7 +498,8 @@ export function libraryLicenseUrl (item) {
     return item.licenseFile ? new URL(item.licenseFile, mediaDirectory(item)).href : null;
 }
 
-export async function loadLibraryFloppy (item, localFile, signal, nativeDownload) {
+export async function loadLibraryFloppy (item, localFile, signal, nativeDownload, sourceFiles) {
+    if (!localFile && item.localFloppy.prepare) return item.localFloppy.prepare(sourceFiles || [], signal);
     if (!localFile && item.localFloppy.nativeArtifact && nativeDownload) {
         const archive = await downloadGuestNativeArtifact(item.localFloppy.nativeArtifact, {...nativeDownload, signal});
         return readLibraryFloppy(archive, item, signal);
