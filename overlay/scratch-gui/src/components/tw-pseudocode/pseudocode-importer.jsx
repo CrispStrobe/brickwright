@@ -46,7 +46,7 @@ import {
 } from '../../lib/bw-matrix/capabilities.js';
 import {basicProfileFor, basicProfilesFor, basicProfileChoices, basicProfileCompatible, codeLanguageAvailable, hiddenCodeDrafts,
     picoBasicProfileForDialect, standaloneBasicDrafts, codeRunsInApp, gwBasicProfile, basicProfileName, basicProfileAvailable,
-    codeProfileLanguages, codeProfileMachines, codeProfileMachineOptions, codeLanguageRoutes,
+    codeProfileLanguages, codeProfileMachines, codeProfileMachineOptions, codeLanguageRoutes, compiledWasmDisplayFor,
     directCProfile, asmBenchLabel, javascriptProfiles, retroCodeTarget} from '../../lib/bw-matrix/code-languages.js';
 import {libraryMedia, loadLibraryFloppy, loadPicoBasicFirmware, openLibraryMedia} from '../../lib/bw-machines/library-media.js';
 import {runCpmForth, runMachineConfig} from '../../lib/bw-machines/run-machine.js';
@@ -8351,9 +8351,8 @@ ${document.code}` : document.code;
     }
 
     compiledWasmDisplay () {
-        if (this.codeDevice()) return null;
-        if (this.state.lang === 'cowgol') return 'console';
-        return this.state.lang === 'basic' && this.selectedBasicProfile() === 'crispbasic-sdl' ? 'graphics' : null;
+        const language = this.state.lang;
+        return compiledWasmDisplayFor(language, this.codeDevice(), language === 'basic' ? this.selectedBasicProfile() : null);
     }
 
     pickCompiledWasmApplication = () => {
@@ -10661,9 +10660,9 @@ ${document.code}` : document.code;
         const cellStyle = {padding: '5px 8px', border: '1px solid #bfdbfe', textAlign: 'left'};
         const kinds = german ?
             {browser: 'In der App', simulator: 'Simulator', hardware: 'Gerät', export: 'Export',
-                conversion: 'Konvertierung', build: 'Build', guest: 'Maschinenbibliothek'} :
+                conversion: 'Konvertierung', build: 'Build', guest: 'Maschinenbibliothek', artifact: 'Programmdatei'} :
             {browser: 'In app', simulator: 'Simulator', hardware: 'Physical device', export: 'Export',
-                conversion: 'Conversion', build: 'Build only', guest: 'Machine library'};
+                conversion: 'Conversion', build: 'Build only', guest: 'Machine library', artifact: 'Application file'};
         return (
             <section data-testid="bw-matrix-panel" aria-label={this.L.matrixHeading}
                 style={{padding: 8, background: '#eff6ff', border: '1px solid #bfdbfe', overflow: 'auto',

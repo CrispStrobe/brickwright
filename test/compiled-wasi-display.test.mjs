@@ -2,6 +2,19 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {mountCompiledWasiDisplay} from '../overlay/scratch-gui/src/lib/compiled-wasi-display.js';
+import {codeLanguageRoutes, compiledWasmDisplayFor} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
+
+test('the matrix lists Wasm as an application file on Scratch Stage', () => {
+    for (const [language, id, profile, mode] of [
+        ['basic', 'crispbasic-wasm-file', 'crispbasic-sdl', 'graphics'],
+        ['cowgol', 'cowgol-wasi-file', undefined, 'console']
+    ]) {
+        assert.equal(compiledWasmDisplayFor(language, null, profile), mode);
+        assert.equal(codeLanguageRoutes(language, null).find(route => route.id === id)?.kind, 'artifact');
+        assert.equal(compiledWasmDisplayFor(language, 'pico', profile), null);
+        assert.equal(codeLanguageRoutes(language, 'pico').some(route => route.id === id), false);
+    }
+});
 
 test('compiled graphics retain the original VDU bytes in Controller', async () => {
     let closed = false, disposed = false, finish;
