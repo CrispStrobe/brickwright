@@ -1,0 +1,37 @@
+✔ release event policy: branch push (3.207753ms)
+✔ release event policy: release tag push (1.289815ms)
+✔ release event policy: pull request (1.229835ms)
+✔ release event policy: other event on a tag (1.322143ms)
+✔ release event policy: dispatch on branch, input omitted (1.394161ms)
+✔ release event policy: dispatch on branch, dry run false (3.473791ms)
+✔ release event policy: dispatch on branch, dry run true (1.077726ms)
+✔ release event policy: dispatch on tag, input omitted (1.200991ms)
+✔ release event policy: dispatch on tag, dry run false (1.148663ms)
+✔ release event policy: dispatch on tag, dry run true (1.175944ms)
+✔ qualification labels select every host job and its WASM prerequisite (199.726979ms)
+✔ one full label selects all direct and compact targets and persists across updates (142.031236ms)
+✔ ARM and SDL tiers follow compiler and full updates without running on drafts (53.090888ms)
+✔ SDL qualification requires all three real browser engines and preserves their complete receipts (0.889404ms)
+✔ every selected tier receives new commits and ready-for-review events (0.900351ms)
+✔ browser qualification retains both receipt families below the hidden build directory (0.52041ms)
+✔ portable and direct target qualification retain hidden build evidence (0.432799ms)
+✔ unrelated labels cannot cancel full, family, source or manual qualification (103.636209ms)
+✔ host qualification covers both macOS CPUs and both Windows CLI CPUs (0.649514ms)
+✔ Pico qualification requires the separate RP2040 SRAM route and retains its actual CPU images (0.387121ms)
+✔ Windows ARM64 compiler gate executes actual native images using the pinned toolchain (0.295964ms)
+✔ native desktop SDL requires both macOS CPUs and actual Windows runtime execution (0.310426ms)
+✔ native compiled SDL requires real Linux and macOS execution and retains its receipts (0.184146ms)
+✔ compiled SDL interaction requires every engine and physical Escape regression results (0.25322ms)
+✔ credentialed macOS distribution is a separate manual, environment-scoped artifact workflow (1.189705ms)
+✔ Windows WASM follows every selected commit and ready transition (14.754925ms)
+✔ Windows WASM remains scoped for ordinary pushes, drafts and unrelated labels (5.010787ms)
+✔ Windows WASM cannot be cancelled by an unrelated label or a branch push (8.976317ms)
+✔ Windows SDL requires a fresh graphical build through the SDK in a path containing spaces (0.508383ms)
+ℹ tests 29
+ℹ suites 0
+ℹ pass 29
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 642.37409

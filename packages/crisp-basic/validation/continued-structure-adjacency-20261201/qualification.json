@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "recordedUtc": "2026-12-01T22:00:50.395921+00:00",
+  "repository": "CrispStrobe/crispbasic",
+  "pullRequest": 46,
+  "baseCommit": "90cf1b85777102cfa0ede8bfe3cb923380ff7266",
+  "baseTree": "8d9312da2d4470ec6139fef5fad91501f4e9eacf",
+  "localImplementationCommit": "3521787bf79a29431b3291cdca85966742ade7ef",
+  "publishedImplementationCommit": "3250459df6e2547807e611268db1b53a386a5d49",
+  "implementationTree": "81d7f51208b612dd8347476180680bc353cdae8c",
+  "environment": {
+    "platform": "linux",
+    "machine": "x86_64",
+    "node": "v24.22.3",
+    "gcc": "gcc (Debian 14.2.0-19) 14.2.0"
+  },
+  "sourceFingerprints": "source-fingerprints.json",
+  "runtimeReferences": "runtime-references.json",
+  "checks": [
+    {
+      "name": "continuation",
+      "argv": [
+        "node",
+        "--test",
+        "tests/compiler-continuation-core.test.mjs",
+        "tests/compiler-continuation.test.mjs",
+        "tests/compiler-continuation-wasm.test.mjs"
+      ],
+      "environment": {
+        "CRISP_BASIC_TEST_NATIVE_EXECUTABLE": "Path to the pinned native executable in runtime-references.json; WASM reference at .build/wasm/"
+      },
+      "publishedImplementationCommit": "3250459df6e2547807e611268db1b53a386a5d49",
+      "implementationTree": "81d7f51208b612dd8347476180680bc353cdae8c",
+      "testMetadataChanges": [],
+      "log": "continuation.log",
+      "logSha256": "23158e106bf6343f070e106283be9352a4f401b9574ff0175fd632230676072f",
+      "logCompletedUtc": "2026-12-01T21:54:09.782400+00:00",
+      "result": {
+        "tests": 95,
+        "suites": 0,
+        "pass": 95,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "durationMs": 8791.480495
+    }
+  ],
+  "scopeAndLimitations": [
+    "All compiler, runtime, test and fixture bytes in the retained run match the published implementation tree.",
+    "The record checks the specific structure-delimiter continuation boundary and adjacent continuation regressions; it does not extend the compiler language subset.",
+    "Refusal tests check all 34 declared targets, while generated C execution here uses the local Linux x64 host."
+  ],
+  "hostedQualification": "This is local evidence only. Hosted validation must qualify the final PR head; no hosted pass is claimed."
+}

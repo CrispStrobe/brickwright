@@ -1,0 +1,140 @@
+{
+  "schemaVersion": 1,
+  "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+  "reuse": "Existing native and WASM reference builds were reused, not rebuilt for this repair. Actual executable/module/WASM hashes were rechecked against their local build receipts.",
+  "native": {
+    "backend": "bbcsdl-native",
+    "platform": "linux",
+    "architecture": "x64",
+    "target": "linux-x64",
+    "buildHost": "linux-x64",
+    "crossCompiled": false,
+    "compiler": "gcc (Debian 14.2.0-19) 14.2.0",
+    "assembler": "NASM version 2.16.03 compiled on Dec  1 2026",
+    "compilerFlags": [],
+    "assemblerSource": "src/bbasmb_x86_64.c",
+    "dataSource": "src/bbdata_x86_64.nas",
+    "binary": {
+      "path": ".build/crispbasic-native",
+      "sha256": "2cd1a2a36b80c63bb049cebbdfae34d1092e912f8bfab8c6d3cf5625de0b5d1e",
+      "matchesReceipt": true
+    },
+    "receipt": {
+      "path": ".build/native-build.json",
+      "sha256": "7b4287037ea602bd8a11c4db351a27f63886b2c0715233b67609775129e9969d"
+    }
+  },
+  "wasm": {
+    "backend": "bbcsdl-wasm",
+    "compiler": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 3.1.64 (a1fe3902bf73a3802eae0357d273d0e37ea79898)",
+    "toolchainVersion": "3.1.64",
+    "toolchainCommit": "a1fe3902bf73a3802eae0357d273d0e37ea79898",
+    "module": {
+      "path": ".build/wasm/crispbasic.mjs",
+      "sha256": "dda21cd2ad737122d6d567063b15d84d2e278fb9c4ac9cf21a7d503753c8327f",
+      "matchesReceipt": true
+    },
+    "binary": {
+      "path": ".build/wasm/crispbasic.wasm",
+      "sha256": "0a6a56cde38da0287d677aaa2f0beddc7c6cd938a5a56b34683b88f6e7e81031",
+      "matchesReceipt": true
+    },
+    "receipt": {
+      "path": ".build/wasm/build.json",
+      "sha256": "252c03e05215b5be0d54e11b15228598bece1800bf8ee9aad093f6439e53862f"
+    },
+    "priorArtifactProvenance": {
+      "run": "https://github.com/CrispStrobe/crispbasic/actions/runs/46718354272",
+      "artifactId": "15532201372",
+      "note": "Restored and qualified in the earlier file-stream continuation work. This repair reused those local files; it did not download the archive or rebuild the reference."
+    },
+    "upstreamSourceInputsFromReceipt": [
+      {
+        "path": "src/bbmain.c",
+        "sha256": "722d61f845d3fe49fda8d8fedfd1c600d17e6a905cd822d6ceaa31da6a46f390"
+      },
+      {
+        "path": "src/bbexec.c",
+        "sha256": "b15e0841d5bb8211016455427340c4fbbecc962136668e251481efa669d722d2"
+      },
+      {
+        "path": "src/bbeval.c",
+        "sha256": "a70c5ef7b4f1763d3bda9ea9bcf5ed971a41573235cd63897fd9b29f13f8cdfb"
+      },
+      {
+        "path": "licence.txt",
+        "sha256": "9fc925116006848e6a28fac091b6cfd498e1cad42d36da03901af4fdb9638ce1"
+      },
+      {
+        "path": "bin/wasm/BBC.h",
+        "sha256": "d7dc4db3822262488b66df829206dc79027cc74558dd52fe00e632f65773a249"
+      },
+      {
+        "path": "src/bbdata_wasm32.c",
+        "sha256": "0d898c11aec987c73fc70fec7945f15fa229691052667a74e635a8ea6c9fb162"
+      }
+    ],
+    "verifiedLocalSourceInputs": [
+      {
+        "path": "scripts/build-wasm.mjs",
+        "qualifiedTreeSha256": "e2980292a7ec8ab6dd09664129cf04a75c78c22c6c32c3ae1c8d4ccbb9e89851",
+        "receiptSha256": "8ad2421e7b10245050a7a531f01690eb5ee9eac5640cf025b04b7bfc060a6e01",
+        "match": "qualified LF source converted to CRLF matches the receipt; not byte identity"
+      },
+      {
+        "path": "src/toolchain-command.mjs",
+        "qualifiedTreeSha256": "f9ad202dde95cad8e01afeab3f162e817daaa9ca0b610ee3c949cf36d74f9b93",
+        "receiptSha256": "071c5baa8719464a949ecb71539e1bfa5e828bf48fc3def165dafbfda9efab78",
+        "match": "qualified LF source converted to CRLF matches the receipt; not byte identity"
+      },
+      {
+        "path": "upstream.lock.json",
+        "qualifiedTreeSha256": "d43e383babe40a615710a8867ed7524375dc57f1d6b4587f404e9a36d6940f35",
+        "receiptSha256": "3afd5fd3d8073fa4d3811d93bbdccadb610e73d0edee841c9d364a6959148490",
+        "match": "qualified LF source converted to CRLF matches the receipt; not byte identity"
+      },
+      {
+        "path": "wasm/build-inputs.mjs",
+        "qualifiedTreeSha256": "3b84778f44fe62b58268a9d23fa57c65eca281dd46f526e410da4b4a26d5ea2e",
+        "receiptSha256": "7288f17037480b04d093c4800e145cced2fdd48769c0105e72ac2c8c63273a7a",
+        "match": "qualified LF source converted to CRLF matches the receipt; not byte identity"
+      },
+      {
+        "path": "wasm/toolchain.lock.json",
+        "qualifiedTreeSha256": "dd32df49ba277e7f3a27705fa9ae830a28fd7bfb84bdefe8d5f1a0821bf9c2ef",
+        "receiptSha256": "5cc3cb7a039775a0fd07db8c5bae6f2682baad180fedc1ffb391ea28f366fb66",
+        "match": "qualified LF source converted to CRLF matches the receipt; not byte identity"
+      },
+      {
+        "path": "wasm/patch-upstream.mjs",
+        "qualifiedTreeSha256": "f8df8ae9b22ed1b98587989b13e5509e44ab93a329c616a963deb41318b0ab9e",
+        "receiptSha256": "1a06b45f7ae9013e6b2f4bc9081d31a343ba8f3c7c11fe0c0a34e1b1e26e9061",
+        "match": "qualified LF source converted to CRLF matches the receipt; not byte identity"
+      },
+      {
+        "path": "native/patch-upstream.mjs",
+        "qualifiedTreeSha256": "93d7bfbbe729c10c2968cee692cd41dddb68d3a328d18a378b6b43332121241f",
+        "receiptSha256": "ceee2bd494b6c4e3f0fd40ce4ba3fe808636a4e87679463788d444ab58d27768",
+        "match": "qualified LF source converted to CRLF matches the receipt; not byte identity"
+      },
+      {
+        "path": "wasm/crisp-host.h",
+        "qualifiedTreeSha256": "ed4a4785f9410e40b01dc8c48a5b1cae75b6741af40ef5019a024087c205f9f7",
+        "receiptSha256": "191afbb135db573c198813db529e1e49e3083c3b382aeb6923884b1e4da1c7ed",
+        "match": "qualified LF source converted to CRLF matches the receipt; not byte identity"
+      },
+      {
+        "path": "wasm/crispbasic.c",
+        "qualifiedTreeSha256": "ba4d86f5dcac77b9b54925651923e62aeebbf82738fc9a167a02e6c05fd96e57",
+        "receiptSha256": "d29e4340d094393e06e990f9a1ba7b6cc6fc93a0f79589bca28f8411afc68b73",
+        "match": "qualified LF source converted to CRLF matches the receipt; not byte identity"
+      },
+      {
+        "path": "wasm/emscripten-host.c",
+        "qualifiedTreeSha256": "3ca91c0cd19ee998bf287d0acadbfe3e8f22c6e248ad03d4513c6dd2777edc7d",
+        "receiptSha256": "978f5f760cf56349aa3714846d7ac1fb2c956f02fe1334a03cab6f0e1648855d",
+        "match": "qualified LF source converted to CRLF matches the receipt; not byte identity"
+      }
+    ]
+  }
+}

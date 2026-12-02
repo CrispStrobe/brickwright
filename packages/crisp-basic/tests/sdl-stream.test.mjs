@@ -1,9 +1,55 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
+import {mkdtemp, readFile, rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {createSDLStream, SDLStreamError} from '../src/sdl-stream.mjs';
 
 const canvas = {getContext() {}};
 globalThis.crossOriginIsolated = true;
+
+for (const failure of ['none', 'context', 'browser', 'abort']) {
+    test(`SDL browser receipt includes ${failure === 'none' ? 'successful teardown' : failure + ' failure'}`, async t => {
+        const directory = await mkdtemp(join(tmpdir(), 'crispbasic-sdl-receipt-'));
+        t.after(() => rm(directory, {recursive: true, force: true}));
+        const destination = join(directory, 'receipt.json');
+        const helper = new URL('../scripts/browser-qualification-receipt.mjs', import.meta.url).href;
+        const child = spawnSync(process.execPath, ['--input-type=module', '-e', `
+            import {writeFile} from 'node:fs/promises';
+            import {runRecordedBrowserCase, finalizeBrowserReceipt} from ${JSON.stringify(helper)};
+            const failure = ${JSON.stringify(failure)}, destination = ${JSON.stringify(destination)};
+            await writeFile(destination, JSON.stringify({passed: true, stale: true}));
+            const record = {name: 'real assertions passed'}, report = {tests: [record]};
+            const controller = new AbortController();
+            try {
+                await runRecordedBrowserCase(record, async scope => {
+                    scope.after(() => { if (failure === 'context') throw Error('injected context close failure'); });
+                    scope.after(() => { report.remainingCaseCleanupRan = true; });
+                    if (failure === 'abort') controller.abort(Error('injected timeout'));
+                }, {signal: controller.signal});
+            } catch { report.caseFailed = true; }
+            await finalizeBrowserReceipt(report, {
+                cleanups: [['browser', () => { if (failure === 'browser') throw Error('injected browser close failure'); }],
+                    ['server', () => { report.serverCleanupRan = true; }]],
+                inspectInputs: async () => ({sourceInputsUnchanged: true, runtimeUnchanged: true}),
+                expectedTests: 1,
+                writeReceipt: value => writeFile(destination, JSON.stringify(value))
+            });
+        `], {encoding: 'utf8', timeout: 10000});
+        assert.equal(child.signal, null, child.stderr);
+        assert.equal(child.status, failure === 'none' ? 0 : 1, child.stderr);
+        const receipt = JSON.parse(await readFile(destination, 'utf8'));
+        assert.equal(receipt.passed, failure === 'none');
+        assert.equal(receipt.stale, undefined, 'the previous green receipt was replaced');
+        assert.equal(receipt.remainingCaseCleanupRan, true, 'all per-case cleanup callbacks ran');
+        assert.equal(receipt.serverCleanupRan, true, 'server cleanup ran even after browser failure');
+        assert.equal(receipt.tests[0].status, ['context', 'abort'].includes(failure) ? 'failed' : 'passed');
+        assert.equal(receipt.cleanupErrors.length, failure === 'browser' ? 1 : 0);
+        if (failure === 'context') assert.match(receipt.tests[0].cleanupErrors[0].error, /injected context close failure/);
+        if (failure === 'abort') assert.match(receipt.tests[0].error, /aborted/);
+    });
+}
 
 function fixture({accept = true, ready = true} = {}) {
     const bytes = [], memory = new Uint8Array(2 << 20);
@@ -203,7 +249,7 @@ test('live SDL invalid capture does not replace the original renderer failure', 
     assert.deepEqual([...stream.output], []);
 });
 
-function requestFixture({complete = true} = {}) {
+function requestFixture({complete = true, revision = 1} = {}) {
     const f = fixture(), calls = [];
     let status = 0;
     Object.assign(f.runtime, {
@@ -211,12 +257,18 @@ function requestFixture({complete = true} = {}) {
         _crisp_sdl_request_state: () => status,
         _crisp_sdl_request_submit(operation, argsCount, resultCount) {
             const view = new DataView(f.runtime.HEAPU8.buffer);
-            calls.push({operation, args: Array.from({length: argsCount}, (_, i) => view.getInt32(1024 + i * 4, true)),
+            calls.push({operation, args: operation === 16 ? [...f.runtime.HEAPU8.slice(65536, 65536 + argsCount)] :
+                Array.from({length: argsCount}, (_, i) => view.getInt32(1024 + i * 4, true)),
                 priorBytes: f.bytes.slice()});
             for (let i = 0; i < resultCount; ++i) view.setInt32(1088 + i * 4, [7, -8, 3][i], true);
             status = complete ? 2 : 1;
             return 1;
         }
+    });
+    if (revision !== 1) Object.assign(f.runtime, {
+        _crisp_sdl_request_revision: () => revision,
+        _crisp_sdl_request_bytes_buffer: () => 65536,
+        _crisp_sdl_request_bytes_capacity: () => 65536
     });
     return {...f, calls, finishRequest(value = 2) { status = value; }};
 }
@@ -275,6 +327,67 @@ test('old SDL packs remain one-way compatible and reject interactive requests ex
     await stream.write(Uint8Array.of(0, 255));
     assert.deepEqual([...(await stream.close()).output], [0, 255]);
     await stream.dispose();
+});
+
+test('extended SDL queries share the output queue and own exact WIDTH byte snapshots', async () => {
+    const f = requestFixture({revision: 2}), stream = await createSDLStream(f.options);
+    assert.equal(stream.graphicsRevision, 2);
+    assert.ok([13, 14, 15, 16].every(operation => stream.supportsOperation(operation)));
+    const write = stream.write(Uint8Array.of(22, 8, 31, 4, 2));
+    const bytes = Uint8Array.of(9, 65, 0, 128, 255, 9);
+    const width = stream.request(16, bytes.subarray(1, 5)); bytes.fill(7);
+    const later = stream.write(Uint8Array.of(66));
+    assert.deepEqual(await width, [7]); await Promise.all([write, later]);
+    assert.deepEqual(f.calls, [{operation: 16, args: [65, 0, 128, 255], priorBytes: [22, 8, 31, 4, 2]}]);
+    for (const [operation, args] of [[13, []], [14, []], [15, [-4, 2147483647]], [16, []]])
+        assert.deepEqual(await stream.request(operation, args), [7]);
+    assert.equal(stream.queuedBytes, 0);
+    await stream.close(); await stream.dispose();
+});
+
+test('WIDTH consumes the bounded queue and releases capacity after completion or cancellation', async () => {
+    for (const cancel of [false, true]) {
+        const f = requestFixture({revision: 2, complete: false});
+        const stream = await createSDLStream({...f.options, maxQueuedBytes: 4});
+        const controller = new AbortController();
+        const pending = stream.request(16, Uint8Array.of(65, 0, 128, 255), {signal: controller.signal});
+        assert.equal(stream.queuedBytes, 4);
+        await assert.rejects(stream.request(16, Uint8Array.of(1)), {code: 'queue-limit'});
+        await assert.rejects(stream.write(Uint8Array.of(1)), {code: 'queue-limit'});
+        if (cancel) {
+            controller.abort(); await assert.rejects(pending, {code: 'cancelled'});
+        } else {
+            await new Promise(resolve => setTimeout(resolve, 3));
+            f.finishRequest(); assert.deepEqual(await pending, [7]); await stream.close();
+        }
+        assert.equal(stream.queuedBytes, 0); assert.equal(stream.queuedRequests, 0);
+        await stream.dispose();
+    }
+});
+
+test('revision-one and unknown-revision SDL hosts refuse new queries before reading mailbox memory', async () => {
+    for (const revision of [1, 0, 3, 1.5]) {
+        const f = requestFixture({revision}), stream = await createSDLStream(f.options);
+        f.runtime._crisp_sdl_request_buffer = () => { throw Error('Must not inspect unsupported memory'); };
+        assert.equal(stream.supportsOperation(16), false);
+        for (const [operation, args] of [[13, []], [14, []], [15, [0, 0]], [16, Uint8Array.of(65)]])
+            await assert.rejects(stream.request(operation, args), {code: 'unsupported-runtime'});
+        assert.deepEqual(f.calls, []); assert.equal(stream.state, 'open');
+        await stream.write(Uint8Array.of(65)); await stream.close(); await stream.dispose();
+    }
+});
+
+test('invalid SDL byte mailboxes fail without writing fixed request or unrelated runtime memory', async () => {
+    for (const [name, value] of [['_crisp_sdl_request_bytes_buffer', -1],
+        ['_crisp_sdl_request_bytes_buffer', 1024], ['_crisp_sdl_request_bytes_buffer', 2 << 20],
+        ['_crisp_sdl_request_bytes_capacity', 65535], ['_crisp_sdl_request_bytes_capacity', 1 << 29]]) {
+        const f = requestFixture({revision: 2}); f.runtime[name] = () => value;
+        const stream = await createSDLStream(f.options);
+        await assert.rejects(stream.request(16, Uint8Array.of(65, 0, 255)), {code: 'invalid-runtime'});
+        assert.deepEqual(f.calls, []); assert.equal(stream.queuedBytes, 0);
+        assert.deepEqual(f.lifetime.slice(0, 2), ['dispose', 'terminate']);
+        await stream.dispose();
+    }
 });
 
 test('invalid SDL request memory, submission and completion fail without leaking an active stream', async () => {

@@ -1,0 +1,297 @@
+{
+  "schemaVersion": 1,
+  "repository": "CrispStrobe/crispbasic",
+  "baseCommit": "90cf1b85777102cfa0ede8bfe3cb923380ff7266",
+  "baseTree": "8d9312da2d4470ec6139fef5fad91501f4e9eacf",
+  "localImplementationCommit": "3521787bf79a29431b3291cdca85966742ade7ef",
+  "publishedImplementationCommit": "3250459df6e2547807e611268db1b53a386a5d49",
+  "implementationTree": "81d7f51208b612dd8347476180680bc353cdae8c",
+  "scope": "SHA-256 of all tracked src files, selected test entries/fixtures/helpers and local WASM build inputs at the exact implementation tree. The git tree identifies all other tracked inputs.",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "991e1c92dec0804eddb5a72c5e1817ac40a49a80dd331aaa402b4062cd6f149e"
+    },
+    {
+      "path": "native/patch-upstream.mjs",
+      "sha256": "93d7bfbbe729c10c2968cee692cd41dddb68d3a328d18a378b6b43332121241f"
+    },
+    {
+      "path": "package-lock.json",
+      "sha256": "a7434975541794dbdd5f9d9c91d5f35fa677334d1ab7da0eee00e0424415c601"
+    },
+    {
+      "path": "package.json",
+      "sha256": "c8b1cf58fab49ecc500173c3f42caa1d74e6f1c1c4f7c932afb979d95277ebdb"
+    },
+    {
+      "path": "scripts/build-wasm.mjs",
+      "sha256": "e2980292a7ec8ab6dd09664129cf04a75c78c22c6c32c3ae1c8d4ccbb9e89851"
+    },
+    {
+      "path": "src/board-target-catalog.mjs",
+      "sha256": "6f5c35a02f0108789df9ecf9bbf6f716efea4b9e0f6fd42f948040407fe77f0c"
+    },
+    {
+      "path": "src/board-targets.mjs",
+      "sha256": "c4c1fb7fd5b1bd81296cbd5aa1fed74c0d29966a902d65817d2d3a43394dca7d"
+    },
+    {
+      "path": "src/bundle-cli.mjs",
+      "sha256": "b5aeddd6775ff3936b328a6fdc5ff6d8b14198e006bd9a148e58b67d5b8b1a9f"
+    },
+    {
+      "path": "src/bundle-page.mjs",
+      "sha256": "fd0a68eec8874ec8e1b018cefcb070f1c7e8d0053c0e470d41fc346757c3dd53"
+    },
+    {
+      "path": "src/bundle-paths.mjs",
+      "sha256": "0cfc55b1765200d0b9d92e244ef0733ec38fab37f4999c85032a24900cb4b463"
+    },
+    {
+      "path": "src/bundle-sdl-web-page.mjs",
+      "sha256": "b4a6eef479139934b0a900bce724a031e484f521c8776fda0dffa4add4416fc4"
+    },
+    {
+      "path": "src/bundle-sdl-web.mjs",
+      "sha256": "1c789a4234707313bbae3d004aa9698bf21218cd26a0c630de7a214f23b8c8c5"
+    },
+    {
+      "path": "src/bundle-sdl.mjs",
+      "sha256": "9c546edce04cd17a45cdbdb211675c6671d619c557440f76a7e284f456951cfb"
+    },
+    {
+      "path": "src/bundle.mjs",
+      "sha256": "5003bd38b14e8015f8d548ec98a90c885868755de689c0a8188e59fd83f21a65"
+    },
+    {
+      "path": "src/capabilities.mjs",
+      "sha256": "a652449a10b489cd6d020b6ac9c7cbd93053c7b709032947723c6b455c9183cc"
+    },
+    {
+      "path": "src/cli-simulation.mjs",
+      "sha256": "46c063c79c3cc9fb69cd4b1f9f9b27d198e3e91ae5fb3144e5f4490288ec0ba1"
+    },
+    {
+      "path": "src/compile-cli.mjs",
+      "sha256": "ae932110b6d104bb70c268e47e809c3a6d6a2f84ea41d845c9e1dd715120292c"
+    },
+    {
+      "path": "src/compiled-wasm-session.mjs",
+      "sha256": "cc231c268ac83e019bb6a613f033ad218ea456ebb09c6a326e70a4cd1fe54076"
+    },
+    {
+      "path": "src/compiled-wasm-worker.mjs",
+      "sha256": "0429db6e18bda611689e942578d4f75d7e4a36162f208b485b864c8ce58e6ab2"
+    },
+    {
+      "path": "src/compiled-wasm.mjs",
+      "sha256": "d04fa7b62753ffb40d45d8e03c92675017f5a6834f0380bef9ea60942f3d1f37"
+    },
+    {
+      "path": "src/compiler-compact-targets.mjs",
+      "sha256": "ec99f5d194386d469199a733a50b0dc803cff800e2f75575cfd1edbf508e1fb0"
+    },
+    {
+      "path": "src/compiler-extended-targets.mjs",
+      "sha256": "11a911a57cbc029cccf4207baaf67a173e6822a29c1b98306af7d3849198f19e"
+    },
+    {
+      "path": "src/compiler-freestanding-targets.mjs",
+      "sha256": "8f699d81afb5360ffd6064fa2b46a9da645deb4ada41c32cfcc3970440ec19cd"
+    },
+    {
+      "path": "src/compiler-legacy-targets.mjs",
+      "sha256": "f07372ac4be32f99427777a005361446cd716ba7817672211862e96adb2e7ca5"
+    },
+    {
+      "path": "src/compiler-mz.mjs",
+      "sha256": "db0a24e5484a9ebdc7a3ecffdc5d752de0986fc31c72ff80c46974daf8175ecd"
+    },
+    {
+      "path": "src/compiler-native-artifacts.mjs",
+      "sha256": "df4624361dae9b84b17f803d19deadcbd7654b4d1ff2e8b53786c70ab12e33da"
+    },
+    {
+      "path": "src/compiler-sdk-targets.mjs",
+      "sha256": "b5dfdc3d6354603c309908d3f325306f17fc0badfb1d953977c21b0f84683b56"
+    },
+    {
+      "path": "src/compiler-target-catalog.mjs",
+      "sha256": "0fcb2554da38a1e803d1be886544e8639fc5ba22743d72670b79caebcecd554c"
+    },
+    {
+      "path": "src/compiler-targets.mjs",
+      "sha256": "bee45b12fe86f770af567f0d17cc3f3c9c77bd722549474d1dd62f3fc6b99a8f"
+    },
+    {
+      "path": "src/compiler/compact-platforms.mjs",
+      "sha256": "ae363f5ed726e6dafe4b03d7455c374a30c8ea6fd0a961e1bb321d5e9e357ab9"
+    },
+    {
+      "path": "src/compiler/compact.mjs",
+      "sha256": "27e0ccd7ca9e392f99253af71356493f1fcf66689e9cf9137b4ffdd1d6887b1c"
+    },
+    {
+      "path": "src/compiler/extended-platforms.mjs",
+      "sha256": "197a8a25b7596660d6c3221ce9b78d986d2ae35758ec17377cc349792b8272ba"
+    },
+    {
+      "path": "src/compiler/freestanding-platforms.mjs",
+      "sha256": "8f9708d78bce238327ce3f2d2d510739f49b76c5a750ef4c307380b925a53484"
+    },
+    {
+      "path": "src/compiler/index.mjs",
+      "sha256": "9b9bbefab92a7d74c8a0647e9a328c4a6bb4582c270fba5f3940cca63f08f441"
+    },
+    {
+      "path": "src/compiler/platform.mjs",
+      "sha256": "f5e13cd2e344826b4820316754492b6b50c60285bf1be9ab97a9598adbc5bf14"
+    },
+    {
+      "path": "src/compiler/runtime.mjs",
+      "sha256": "aa66262f4e7b1c726d2f691294eb8ac69484f8c0cec5023d9e65d7c8ae8a7ecb"
+    },
+    {
+      "path": "src/compiler/sdk-boards.json",
+      "sha256": "ed8d7f0e1059b1bf1c8daaeefe1c6e4b57f060bea3f65af1ac6ba4a5452ba40d"
+    },
+    {
+      "path": "src/compiler/sdk-platform.mjs",
+      "sha256": "7a115271d481174e6b73bd0358b3e76a1c14029751292355b7377f576420c1fe"
+    },
+    {
+      "path": "src/detokenize.mjs",
+      "sha256": "e6ddb4c096df9039f361c4893da36b9784496851c792cfa1e2b56aa4c9d808de"
+    },
+    {
+      "path": "src/file-source.mjs",
+      "sha256": "57afeb292687aafb655a5b1ab520e00c5db075daffb0132d509b3ed80771d4b7"
+    },
+    {
+      "path": "src/graphics-protocol.mjs",
+      "sha256": "5c78418c1c945b3a7797e1b53422a082117fb7f1ecc3a7577830ed1818858882"
+    },
+    {
+      "path": "src/index.mjs",
+      "sha256": "1034f29bd0b9d02519c4dc825501eb0f52f9724e0e99bf08c6068ae37f586c01"
+    },
+    {
+      "path": "src/native-session.mjs",
+      "sha256": "dcf62af67eb3b26a8fa5c4589efb610ab64c8899d76a01bec171df53e56d439a"
+    },
+    {
+      "path": "src/sdl-app-zip.mjs",
+      "sha256": "a233ed953d2088fc011e5accc6645eebe863ca927f79ff777a91170eb09ccf43"
+    },
+    {
+      "path": "src/sdl-macos-signing.mjs",
+      "sha256": "5747a1c7ea54f0ae54d2d8388c57d5fab070b34cca36f2e9e597145c5fe28c28"
+    },
+    {
+      "path": "src/sdl-stream.mjs",
+      "sha256": "081ca012203a022fe7863a384c0fb22339e37f7f29dc064d8a8b772bfb942f8e"
+    },
+    {
+      "path": "src/serve-bundle.mjs",
+      "sha256": "31e4aeb1e9067d5c4466aad432bbcac098b467c4386e64b83d7930e9f4005041"
+    },
+    {
+      "path": "src/simulation-host.mjs",
+      "sha256": "fd797c59a0339ac2c9ed413f9c88845127d7dc0dc3617886c0c299214f374090"
+    },
+    {
+      "path": "src/simulation-protocol.mjs",
+      "sha256": "e6e2c83925be7fa05b0b612af403776bd31b38fa8ec53a58058c463fad7c3929"
+    },
+    {
+      "path": "src/source.mjs",
+      "sha256": "852790802d37e2a9a0c2d7e62deb99e0107e1e76b94f66fc20ffc4d148fc32e0"
+    },
+    {
+      "path": "src/toolchain-command.mjs",
+      "sha256": "f9ad202dde95cad8e01afeab3f162e817daaa9ca0b610ee3c949cf36d74f9b93"
+    },
+    {
+      "path": "src/vdu-replay-cli.mjs",
+      "sha256": "ddbcaec8f048284d49a67c139843573e727d04b7d67f3558bd97b2ff5f899f25"
+    },
+    {
+      "path": "src/vdu-replay.mjs",
+      "sha256": "4a37dcff8d59d0b18e730fcd582a183a775c239a0c6a750bdb6dec46b1816e8c"
+    },
+    {
+      "path": "src/wasm-capabilities.mjs",
+      "sha256": "8fba7f9f6f9fc7411d9fe0d73c792b270274e10166ab68dae39157db96c57da6"
+    },
+    {
+      "path": "src/wasm-session.mjs",
+      "sha256": "891a5f1775827ddb75aca80840c1686034ff58ee52c180553eafe3d491662c3b"
+    },
+    {
+      "path": "src/wasm-worker.mjs",
+      "sha256": "46ad82ccacec126ad17ab196f2a5aa2688031d33e29afb346ebb3dc1cd6f675c"
+    },
+    {
+      "path": "tests/compiler-continuation-cases.mjs",
+      "sha256": "d417c312a27d3fbd7dee3436f4943c28480f4385c956b5a7fc241ba8f4752c72"
+    },
+    {
+      "path": "tests/compiler-continuation-core.test.mjs",
+      "sha256": "3c7e3de0eaa4427cd2bbd02d7984686a13d625e8566679f47cdb15eec5938e62"
+    },
+    {
+      "path": "tests/compiler-continuation-wasm.test.mjs",
+      "sha256": "a9a6fa3db1088d0c942f5cd7c2e9ae9e2d5c5062a655c165589107fbc2d4b655"
+    },
+    {
+      "path": "tests/compiler-continuation.test.mjs",
+      "sha256": "5266b5f198ec7210f956cd5d199744d0dc212e04488c55427ad73fe9d3793992"
+    },
+    {
+      "path": "tests/compiler-corpus.mjs",
+      "sha256": "2b5e4564f25069bc07f8aa174e1f55bdc928b5178dea6f546925800a7a8fbec8"
+    },
+    {
+      "path": "tests/compiler-parity-runner.mjs",
+      "sha256": "9c017fe2274d5de2f60680804b5e63cd96bd32a498ba8cf66a9c53db23fe71f6"
+    },
+    {
+      "path": "tests/compiler-regression-helpers.mjs",
+      "sha256": "d05e252a85e45ed080c5887302e9abb3e2f7b8c386f443e323b4d84f4efe022e"
+    },
+    {
+      "path": "tests/native-test-target.mjs",
+      "sha256": "9427a70a74308f4031fa808a3c8207816046b90e595fc3f7d758804ea5554fce"
+    },
+    {
+      "path": "upstream.lock.json",
+      "sha256": "d43e383babe40a615710a8867ed7524375dc57f1d6b4587f404e9a36d6940f35"
+    },
+    {
+      "path": "wasm/build-inputs.mjs",
+      "sha256": "3b84778f44fe62b58268a9d23fa57c65eca281dd46f526e410da4b4a26d5ea2e"
+    },
+    {
+      "path": "wasm/crisp-host.h",
+      "sha256": "ed4a4785f9410e40b01dc8c48a5b1cae75b6741af40ef5019a024087c205f9f7"
+    },
+    {
+      "path": "wasm/crispbasic.c",
+      "sha256": "ba4d86f5dcac77b9b54925651923e62aeebbf82738fc9a167a02e6c05fd96e57"
+    },
+    {
+      "path": "wasm/emscripten-host.c",
+      "sha256": "3ca91c0cd19ee998bf287d0acadbfe3e8f22c6e248ad03d4513c6dd2777edc7d"
+    },
+    {
+      "path": "wasm/patch-upstream.mjs",
+      "sha256": "f8df8ae9b22ed1b98587989b13e5509e44ab93a329c616a963deb41318b0ab9e"
+    },
+    {
+      "path": "wasm/toolchain.lock.json",
+      "sha256": "dd32df49ba277e7f3a27705fa9ae830a28fd7bfb84bdefe8d5f1a0821bf9c2ef"
+    }
+  ],
+  "testMetadataChangesInEvidenceCommit": []
+}

@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "backend": "bbcsdl-native",
+  "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+  "platform": "linux",
+  "architecture": "arm64",
+  "target": "linux-arm64",
+  "buildHost": "linux-x64",
+  "crossCompiled": true,
+  "compilerFlags": [],
+  "assemblerSource": "src/bbasmb_arm_64.c",
+  "dataSource": "src/bbdata_arm_64.s",
+  "compiler": "aarch64-linux-gnu-gcc-13 (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+  "assembler": "GNU assembly via the selected C compiler",
+  "binarySha256": "a83fb8baf88aa878690abb67a0631b808799d6d6f35a9c9e179394aca9c25c3d"
+}

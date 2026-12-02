@@ -11,11 +11,14 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 import {compileSource} from '../src/compiler/index.mjs';
 import {buildCompiledC} from '../src/compiler-targets.mjs';
 import {prepareSource} from '../src/source.mjs';
+import {textQueryCases, textQuerySource} from '../tests/fixtures/sdl-text-queries.mjs';
+import {runRecordedBrowserCase, finalizeBrowserReceipt} from './browser-qualification-receipt.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const pack = resolve(process.env.CRISP_BASIC_SDL_WEB_PACK || join(root, '.build/sdl-web'));
 const artifacts = join(root, '.build/sdl-interactive-applications');
 const engine = process.env.CRISPBASIC_BROWSER || 'chromium';
+const receiptPath = join(root, `.build/sdl-interaction-${engine}.json`);
 assert.ok(['chromium', 'firefox', 'webkit'].includes(engine));
 const headless = process.env.CRISPBASIC_BROWSER_HEADLESS ?? '1';
 assert.ok(['0', '1'].includes(headless));
@@ -24,11 +27,12 @@ const fixtureNames = ['readback', 'keyboard', 'mouse', 'timing', 'sound',
     'cancel-get', 'cancel-wait', 'cancel-point', 'cancel-tint', 'cancel-sound', 'escape-inkey'];
 const sources = new Map(await Promise.all(fixtureNames.map(async name =>
     [name, await readFile(join(root, `examples/compiler/interactive-${name}.bas`), 'utf8')])));
-const sourcePaths = ['scripts/test-sdl-interaction-browser.mjs', ...fixtureNames.map(name =>
+sources.set('text-queries', textQuerySource());
+const sourcePaths = ['scripts/test-sdl-interaction-browser.mjs', 'scripts/browser-qualification-receipt.mjs', ...fixtureNames.map(name =>
     `examples/compiler/interactive-${name}.bas`), 'src/sdl-stream.mjs', 'src/graphics-protocol.mjs',
     'src/compiled-wasm.mjs', 'src/compiled-wasm-worker.mjs', 'src/compiled-wasm-session.mjs',
     'src/compiler/index.mjs', 'src/compiler/runtime.mjs', 'src/compiler/extended-platforms.mjs',
-    'sdl/vdu-stream.h', 'sdl/web-host.c', 'sdl/patch-web.mjs'];
+    'sdl/vdu-stream.h', 'sdl/web-host.c', 'sdl/patch-web.mjs', 'tests/fixtures/sdl-text-queries.mjs'];
 const fingerprints = async () => Promise.all(sourcePaths.map(async path => {
     const bytes = await readFile(join(root, path)); return {path, bytes: bytes.length, sha256: digest(bytes)};
 }));
@@ -44,8 +48,9 @@ function verify(name, run) {
     test(`${engine}: ${name}`, {timeout: 90000}, async t => {
         const record = {name, status: 'running'}, started = performance.now();
         report.tests.push(record);
-        try { await run(record, t); record.status = 'passed'; }
-        catch (failure) { record.status = 'failed'; record.error = String(failure); throw failure; }
+        // The scope registers context/page checks for execution inside the
+        // recorded test, before a successful status can be assigned.
+        try { await runRecordedBrowserCase(record, scope => run(record, scope), {signal: t.signal}); }
         finally { record.durationMs = Math.round(performance.now() - started); }
     });
 }
@@ -54,7 +59,8 @@ async function buildApplications() {
     await mkdir(artifacts, {recursive: true});
     const fixtures = [];
     for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
-        for (const [name, source] of sources) {
+        for (const name of sources.keys()) {
+            const source = sources.get(name);
             const id = target + '-' + name;
             const generated = compileSource(source, {target, filename: `interactive-${name}.bas`}).c;
             const paths = {source: join(artifacts, id + '.bas'), c: join(artifacts, id + '.c'),
@@ -88,13 +94,18 @@ import {createSDLStream} from '/src/sdl-stream.mjs';
 import {createCompiledWasmSession} from '/src/compiled-wasm-session.mjs';
 const query=new URLSearchParams(location.search), fixture=query.get('fixture'), reference=query.has('reference');
 const canvas=document.getElementById('canvas');
-window.requests=[];window.timerTicks=0;setInterval(()=>window.timerTicks++,5);
+window.requests=[];window.runtimeMessages=[];window.timerTicks=0;setInterval(()=>window.timerTicks++,5);
 window.byteOutput=()=>{
  if(reference&&window.module){const p=module._crisp_sdl_output(),n=module._crisp_sdl_output_length();return [...module.HEAPU8.slice(p,p+n)];}
  return window.stream?[...stream.output]:[];
 };
 const createModule=async options=>{
- const attempt=sdlResources.begin(options.canvas), module=await createCrispBasicSDL(options);
+ const capture=callback=>value=>{
+  if(runtimeMessages.length<64)runtimeMessages.push(String(value).slice(0,2048));
+  if(callback)callback(value);
+ };
+ const attempt=sdlResources.begin(options.canvas), module=await createCrispBasicSDL({...options,
+  print:capture(options.print),printErr:capture(options.printErr)});
  attempt.module=module;window.module=module;
  const submit=module._crisp_sdl_request_submit;
  module._crisp_sdl_request_submit=(operation,...args)=>{
@@ -120,7 +131,8 @@ document.getElementById('start').onclick=async()=>{
     locateFile:()=>location.origin+'/runtime.wasm',print:()=>{},printErr:()=>{},
     preRun:[m=>{m.FS.mkdirTree('/lib');m.FS.writeFile('/program.bas',program);
      m.ENV.CRISP_BASIC_SOURCE='/program.bas';m.ENV.CRISP_BASIC_BATCH='1';m.ENV.CRISP_BASIC_CAPTURE_VDU='1';}]});
-   if(module._crisp_sdl_startup_failed())throw Error('reference initialization failed');
+   if(module._crisp_sdl_startup_failed())throw Error('reference initialization failed (exit '+
+    module._crisp_sdl_exit_code()+'): '+runtimeMessages.join(' | '));
    window.ready=true;
    const timer=setInterval(()=>{
     if(!module._crisp_sdl_finished())return;clearInterval(timer);
@@ -153,11 +165,15 @@ window.pageReady=true;
 </script>`;
 
 before(async () => {
+    await mkdir(dirname(receiptPath), {recursive: true});
+    await writeFile(receiptPath, JSON.stringify({...report, passed: false}, null, 2) + '\n');
     const fixtures = await buildApplications();
     report.applications = fixtures.map(({paths, ...identity}) => identity);
     const receiptBytes = await readFile(join(pack, 'build.json'));
     runtime = JSON.parse(receiptBytes);
     assert.equal(runtime.capabilities.compiledGraphics.version, 1);
+    assert.equal(runtime.capabilities.compiledGraphics.revision, 2);
+    assert.equal(runtime.capabilities.compiledGraphics.maxTextBytes, 65536);
     assert.equal(runtime.capabilities.vduStream.readback, true);
     runtimeJS = await readFile(join(pack, runtime.module));
     runtimeWasm = await readFile(join(pack, runtime.wasm));
@@ -204,18 +220,21 @@ before(async () => {
 }, {timeout: 180000});
 
 after(async () => {
-    await browser?.close();
-    if (server) await new Promise(resolve => server.close(resolve));
-    report.sourceInputsUnchanged = JSON.stringify(report.sourceInputs) === JSON.stringify(await fingerprints());
-    report.runtimeUnchanged = Boolean(report.runtime && digest(await readFile(join(pack, 'build.json'))) === report.runtime.receiptSha256 &&
-        digest(await readFile(join(pack, runtime.module))) === report.runtime.moduleSha256 &&
-        digest(await readFile(join(pack, runtime.wasm))) === report.runtime.wasmSha256);
-    report.expectedTests = records.length;
-    report.completedAt = new Date().toISOString();
-    report.passed = report.sourceInputsUnchanged && report.runtimeUnchanged && report.tests.length === records.length &&
-        report.tests.every(record => record.status === 'passed');
-    await writeFile(join(root, `.build/sdl-interaction-${engine}.json`), JSON.stringify(report, null, 2) + '\n');
-    assert.equal(report.passed, true, 'all interactive SDL tests must actually pass with unchanged inputs');
+    await finalizeBrowserReceipt(report, {
+        cleanups: [['browser', () => browser?.close()], ['server', async () => {
+            if (!server?.listening) return;
+            server.closeAllConnections();
+            await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+        }]],
+        inspectInputs: async () => ({
+            sourceInputsUnchanged: JSON.stringify(report.sourceInputs) === JSON.stringify(await fingerprints()),
+            runtimeUnchanged: Boolean(report.runtime && digest(await readFile(join(pack, 'build.json'))) === report.runtime.receiptSha256 &&
+                digest(await readFile(join(pack, runtime.module))) === report.runtime.moduleSha256 &&
+                digest(await readFile(join(pack, runtime.wasm))) === report.runtime.wasmSha256)
+        }),
+        writeReceipt: value => writeFile(receiptPath, JSON.stringify(value, null, 2) + '\n'),
+        expectedTests: records.length
+    });
 });
 function trackSDLResources() {
     const workers = [], listeners = [], attempts = [];
@@ -395,6 +414,83 @@ async function pixelSnapshot(page, name) {
     }, png.toString('base64'));
 }
 
+async function textQueries(record, t, target) {
+    const reference = await open(t, 'text-queries', {reference: true});
+    const expected = await finished(reference);
+    const text = Buffer.from(expected.stdout).toString('latin1');
+    const observations = [...text.matchAll(/\|TEXTQ(\d+)\|([-\d,]+)\r\n/g)].map(match =>
+        ({index: Number(match[1]), values: match[2].split(',').map(Number)}));
+    assert.equal(observations.length, textQueryCases.length, 'every independent source query group completed');
+    // Compile and execute the same source through the public worker host and
+    // actual SDL renderer. The separate host-only checks below still isolate
+    // transport correctness from the source-language emitter.
+    const compiled = await open(t, 'text-queries');
+    await compiled.evaluate(target => run(target), target);
+    const compiledResult = await finished(compiled);
+    assert.deepEqual(compiledResult.stdout, expected.stdout,
+        'compiled cursor, character, string and width queries match every full SDL source output byte');
+    assert.deepEqual(compiledResult.requests.map(request => request.operation),
+        textQueryCases.flatMap(value => value.queries.map(query => query.operation)),
+        'the source-language expressions use the expected revision-2 host operations');
+    record.compiledTextQueries = {
+        scope: 'BBC source compiled to WASM; production worker, graphics ABI and full SDL renderer',
+        application: report.applications.find(value => value.id === target + '-text-queries'),
+        queryCount: compiledResult.requests.length, outputSha256: digest(Buffer.from(compiledResult.stdout)),
+        requests: compiledResult.requests.map(request => ({operation: request.operation,
+            ...(request.operation === 16 ? {textBytes: request.args.length,
+                textSha256: digest(Buffer.from(request.args))} : {args: request.args}), results: request.results})),
+        cleanup: await bounded(compiled.evaluate(() => disposeDisplay()), 'compiled text query display disposal')
+    };
+    released(record.compiledTextQueries.cleanup, 'compiled text queries');
+    const page = await open(t, 'text-queries');
+    const actual = await page.evaluate(async cases => {
+        if (stream.graphicsRevision !== 2 || ![13,14,15,16].every(operation => stream.supportsOperation(operation)))
+            throw Error('SDL text query revision 2 is unavailable');
+        const results = [];
+        for (const value of cases) {
+            const output = stream.write(Uint8Array.from(value.bytes));
+            const values = [], packed = [];
+            for (const query of value.queries) {
+                const args = query.operation === 16
+                    ? Uint8Array.from({length: query.args.length * query.repeat}, (_, i) => query.args[i % query.args.length])
+                    : query.args;
+                const [reply] = await stream.request(query.operation, args);
+                packed.push(reply);
+                if (query.select) {
+                    const bytes = [];
+                    if (reply >= 0) {
+                        for (let i = 0; i < 4; ++i) {
+                            const byte = (reply >>> (i * 8)) & 255;
+                            if (!byte) break;
+                            bytes.push(byte);
+                        }
+                    }
+                    values.push(query.select === 'length' ? bytes.length : bytes[query.select - 1]);
+                } else values.push(reply);
+            }
+            await output;
+            results.push({name: value.name, values, packed});
+        }
+        await stream.close();
+        return results;
+    }, textQueryCases);
+    actual.forEach((value, index) => {
+        assert.equal(observations[index].index, index);
+        assert.deepEqual(value.values, observations[index].values, value.name + ': every host query matches full SDL BASIC');
+        textQueryCases[index].queries.forEach((query, position) => {
+            if (query.expected !== undefined) assert.equal(value.values[position], query.expected,
+                value.name + ': independent ' + query.name + ' anchor');
+        });
+    });
+    record.hostTextQueries = {scope: 'revision-2 host operations; compiler source emitter not used',
+        sourceSha256: digest(sources.get('text-queries')), groups: actual,
+        queryCount: textQueryCases.reduce((sum, value) => sum + value.queries.length, 0),
+        referenceOutputSha256: digest(Buffer.from(expected.stdout)),
+        cleanup: await bounded(page.evaluate(() => disposeDisplay()), 'text query display disposal')};
+    released(record.hostTextQueries.cleanup, 'text queries');
+    await bounded(reference.evaluate(() => disposeDisplay()), 'text query reference disposal');
+}
+
 for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
     for (const fixture of ['readback', 'keyboard', 'mouse', 'timing', 'sound']) {
         verify(`${target} ${fixture} matches actual full SDL source`, async (record, t) => {
@@ -444,6 +540,7 @@ for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
             record.cleanup = await bounded(page.evaluate(() => disposeDisplay()), 'completed display disposal');
             released(record.cleanup, 'completed ' + fixture);
             await bounded(reference.evaluate(() => disposeDisplay()), 'reference display disposal');
+            if (fixture === 'readback') await textQueries(record, t, target);
         });
     }
 

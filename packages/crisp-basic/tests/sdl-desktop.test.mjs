@@ -9,6 +9,8 @@ import test from 'node:test';
 import {bundleSDL, validateSDLAssetPath} from '../src/bundle-sdl.mjs';
 import {createMacAppZip} from '../src/sdl-app-zip.mjs';
 import {hostSDLTarget, sdlNativeTarget, verifySDLNativeBinary} from '../scripts/sdl-native-targets.mjs';
+import {desktopWindowsTools, patchWindowsArm64SDLSource} from '../scripts/sdl-desktop-tools.mjs';
+import {macOSSigningConfiguration, macOSSigningArguments, macOSNotaryArguments} from '../src/sdl-macos-signing.mjs';
 import {nativePeFixture} from './fixtures/native-pe.mjs';
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 function macho(architecture){
@@ -20,7 +22,7 @@ function macho(architecture){
 async function fixture(t,target,{realMac=false}={}){
     const directory=await mkdtemp(join(tmpdir(),'crisp-sdl-pack-'));t.after(()=>rm(directory,{recursive:true,force:true}));
     const pack=join(directory,'runtime');await mkdir(join(pack,'notices'),{recursive:true});
-    const config=sdlNativeTarget(target);let binary=config.platform==='win32'?nativePeFixture():macho(config.architecture);
+    const config=sdlNativeTarget(target);let binary=config.platform==='win32'?nativePeFixture({architecture:config.architecture}):macho(config.architecture);
     if(realMac && process.platform==='darwin' && config.platform==='darwin'){
         const source=join(directory,'fixture.c'), executable=join(directory,'fixture');
         await writeFile(source,'int main(void) { return 0; }\n');
@@ -40,7 +42,13 @@ async function fixture(t,target,{realMac=false}={}){
 test('full SDL targets distinguish native packages from the headless interpreter catalog',()=>{
     assert.equal(hostSDLTarget('darwin','arm64'),'macos-arm64');assert.equal(hostSDLTarget('win32','x64'),'windows-x64');
     assert.equal(sdlNativeTarget('macos-arm64').packageFormat,'macos-app-zip');
-    assert.throws(()=>sdlNativeTarget('windows-arm64'),/Unsupported native SDL target/);
+    assert.equal(hostSDLTarget('win32','arm64'),'windows-arm64');
+    const windowsArm=sdlNativeTarget('windows-arm64');
+    assert.equal(windowsArm.platform,'win32');assert.equal(windowsArm.architecture,'arm64');
+    assert.equal(windowsArm.packageFormat,'self-extracting');assert.equal(windowsArm.nasm,false);
+    assert.equal(windowsArm.assemblerSource,'bbasmb_arm_64');assert.equal(windowsArm.dataSource,'bbdata_arm_64.s');
+    assert.equal(verifySDLNativeBinary(nativePeFixture({architecture:'arm64'}),windowsArm).architecture,'arm64');
+    assert.throws(()=>verifySDLNativeBinary(nativePeFixture(),windowsArm),/PE executable/);
     assert.throws(()=>verifySDLNativeBinary(macho('arm64'),sdlNativeTarget('macos-x64')),/Mach-O/);
     assert.throws(()=>verifySDLNativeBinary(nativePeFixture({architecture:'arm64'}),sdlNativeTarget('windows-x64')),/PE executable/);
 });
@@ -49,6 +57,59 @@ test('Windows resources reject device aliases, streams and normalization collisi
         assert.throws(()=>validateSDLAssetPath(name,{windows:true}));
     assert.equal(validateSDLAssetPath('data/COM10.bin',{windows:true}),'data/COM10.bin');
     assert.equal(validateSDLAssetPath('data/my file.bin',{windows:true}),'data/my file.bin');
+});
+test('Windows desktop tools follow LLVM-MinGW and GNU compiler paths without a shell',()=>{
+    assert.deepEqual(desktopWindowsTools('C:\\build tools\\aarch64-w64-mingw32-clang.exe',{}),{
+        objdump:'C:\\build tools\\llvm-objdump.exe',resourceCompiler:'C:\\build tools\\aarch64-w64-mingw32-windres.exe',
+        ar:'C:\\build tools\\llvm-ar.exe',ranlib:'C:\\build tools\\llvm-ranlib.exe'});
+    assert.equal(desktopWindowsTools('/opt/cross/x86_64-w64-mingw32-gcc',{}).objdump,'/opt/cross/x86_64-w64-mingw32-objdump');
+    assert.equal(desktopWindowsTools('gcc',{}).objdump,'objdump');
+    assert.equal(desktopWindowsTools('clang',{OBJDUMP:'my inspector',WINDRES:'my resource'}).objdump,'my inspector');
+    assert.equal(desktopWindowsTools('clang',{WINDRES:'my resource'}).resourceCompiler,'my resource');
+});
+test('Windows ARM64 host patch refuses upstream drift and isolates the SYS register-bank change',()=>{
+    const source='#ifdef _WIN32\none\n#endif\n#ifdef _WIN32\ntwo\n#endif\n#ifdef _WIN32\nthree\n#endif\n';
+    const patched=patchWindowsArm64SDLSource('src/bbexec.c',source);
+    assert.equal((patched.match(/!defined\(__aarch64__\)/g)||[]).length,3);
+    assert.throws(()=>patchWindowsArm64SDLSource('src/bbexec.c',source+'#ifdef _WIN32\n'),/anchor changed/);
+    assert.equal(patchWindowsArm64SDLSource('src/bbeval.c',source),source);
+    const data='.global stavar\n.global pfont\n.global savesp\n.global vduptr\n.data\nstavar: .quad 0\n';
+    const patchedData=patchWindowsArm64SDLSource('src/bbdata_arm_64.s',data);
+    assert.match(patchedData,/\.global stavar\n\.data\nstavar: \.quad 0\n$/);
+    assert.doesNotMatch(patchedData,/\.global (?:pfont|savesp|vduptr)\b/);
+    assert.throws(()=>patchWindowsArm64SDLSource('src/bbdata_arm_64.s',data+'.global savesp\n'),/anchor changed/);
+});
+test('macOS signing defaults to deterministic ad-hoc and requires an explicit Developer ID for notarization',()=>{
+    const defaultConfig=macOSSigningConfiguration(undefined,{});
+    assert.equal(defaultConfig.mode,'ad-hoc');assert.equal(defaultConfig.notarizationProfile,undefined);
+    assert.deepEqual(macOSSigningArguments('/app',defaultConfig),['--force','--sign','-','--timestamp=none','/app']);
+    for(const options of [{notarizationProfile:'profile'},{keychain:'/keychain'},
+        {identity:'Apple Development: Test'},{identity:'Developer ID Application: Test',password:'secret'},
+        {identity:'Developer ID Application: Test',notarizationKeychain:'/keychain'},
+        {identity:'Developer ID Application: Test',notarizationProfile:'bad\nprofile'}])
+        assert.throws(()=>macOSSigningConfiguration(options));
+    assert.throws(()=>macOSNotaryArguments('submit','app.zip',defaultConfig),/requires Developer ID/);
+    const configured=macOSSigningConfiguration(undefined,{
+        CRISP_BASIC_MACOS_SIGN_IDENTITY:'Developer ID Application: Test (1234567890)',
+        CRISP_BASIC_MACOS_SIGN_KEYCHAIN:'/tmp/signing keychain',
+        CRISP_BASIC_MACOS_NOTARIZE_PROFILE:'release',CRISP_BASIC_MACOS_NOTARIZE_KEYCHAIN:'/tmp/notary keychain'});
+    assert.equal(configured.mode,'developer-id');assert.ok(Object.isFrozen(configured));
+    assert.deepEqual(macOSSigningArguments('/my app',configured,{entitlements:'/runtime entitlements'}),[
+        '--force','--sign','Developer ID Application: Test (1234567890)','--timestamp','--options','runtime',
+        '--keychain','/tmp/signing keychain','--entitlements','/runtime entitlements','/my app']);
+    assert.deepEqual(macOSNotaryArguments('submit','app.zip',configured),[
+        'notarytool','submit','app.zip','--keychain-profile','release','--keychain','/tmp/notary keychain',
+        '--wait','--timeout','20m','--output-format','json']);
+    assert.throws(()=>macOSNotaryArguments('delete','app.zip',configured),/Unsupported/);
+});
+test('macOS signing requests fail before writing on unsupported hosts or incompatible packs',async t=>{
+    const {directory,pack}=await fixture(t,'macos-x64');
+    const output=join(directory,'existing.zip');await writeFile(output,'keep');
+    await assert.rejects(bundleSDL('END',{filename:join(directory,'program.bas'),output,overwrite:true,
+        target:'macos-x64',runtimePack:pack,macosSigning:{identity:'Developer ID Application: Test'}}),
+    process.platform==='darwin'?/requires a runtime pack built with the same Developer ID/:/require macOS/);
+    assert.equal(await readFile(output,'utf8'),'keep');
+    await assert.rejects(bundleSDL('END',{target:'windows-arm64',macosSigning:{}}),/requires a macOS SDL target/);
 });
 test('stored app ZIP has independent CRC anchor and executable POSIX mode',()=>{
     const zip=createMacAppZip([{path:'App.app/Contents/MacOS/run',bytes:Buffer.from('123456789'),executable:true}]);
@@ -70,6 +131,8 @@ for(const target of ['macos-x64','macos-arm64'])test(target+' packages a relocat
     const launcher=files['CrispBASIC.app/Contents/MacOS/launcher'];assert.equal(launcher.mode,0o100755);
     if(process.platform==='darwin'){
         assert.equal(result.metadata.macAppSigning,'ad-hoc-resource-sealed');
+        assert.deepEqual(result.distribution,{signing:{mode:'ad-hoc',hardenedRuntime:false,secureTimestamp:false},notarization:null,
+            archiveVerification:{signatureVerified:true,payloadBytesVerified:true,stapledTicketVerified:false}});
         assert.notEqual(launcher.sha,digest(binary));
         assert.ok(files['CrispBASIC.app/Contents/_CodeSignature/CodeResources']);
         const unpacked=join(directory,'unpacked');await mkdir(unpacked);
@@ -88,9 +151,9 @@ for(const target of ['macos-x64','macos-arm64'])test(target+' packages a relocat
     assert.equal(files['CrispBASIC.app/Contents/Resources/program/data.bin'].sha,digest(Buffer.from([0,13,10,255])));
     assert.equal(result.sha256,digest(await readFile(result.path)));
 });
-test('Windows package preserves complete PE launcher and its exact binary resources',async t=>{
-    const {directory,pack,binary}=await fixture(t,'windows-x64');
-    const result=await bundleSDL('END',{filename:join(directory,'program.bas'),target:'windows-x64',runtimePack:pack});
+for(const target of ['windows-x64','windows-arm64'])test(target+' package preserves complete PE launcher and its exact binary resources',async t=>{
+    const {directory,pack,binary}=await fixture(t,target);
+    const result=await bundleSDL('END',{filename:join(directory,'program.bas'),target,runtimePack:pack});
     assert.ok(result.path.endsWith('.exe'));const bytes=await readFile(result.path);assert.deepEqual(bytes.subarray(0,binary.length),binary);
     assert.equal(bytes.subarray(-32,-19).toString(),'CRISPSDLBNDL1');assert.equal(result.sha256,digest(bytes));
 });
