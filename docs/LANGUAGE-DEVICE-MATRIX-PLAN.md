@@ -96,13 +96,15 @@ a runnable profile.
 [Amiga CP/M image producer](https://github.com/CrispStrobe/cowgol/pull/48)
 
 The CrispBASIC source and C99 compiler are pinned to fork main
-`7d7134cddf2035773da888157ab07e2a674c33be`. The update brings the compiler
-structure and PRIVATE binding fixes and native BASIC line breakpoints.
+`c4a9d6aed5454428c9f341a3911ded52628bae3c`. The update brings the compiler
+structure and PRIVATE binding fixes, native BASIC line breakpoints, and
+physical source line diagnostics across continued expressions.
 The restricted interpreter's nine build files match the qualified artifact
 byte for byte. Brickwright verifies its 40 interpreter assets and 11 C99
 compiler assets independently.
 [CrispBASIC debugger and release integration](https://github.com/CrispStrobe/crispbasic/pull/63) ·
-[BASIC line breakpoints](https://github.com/CrispStrobe/crispbasic/pull/64)
+[BASIC line breakpoints](https://github.com/CrispStrobe/crispbasic/pull/64) ·
+[Continued-expression diagnostics](https://github.com/CrispStrobe/crispbasic/pull/65)
 
 ### Cowgol source-to-Wasm
 

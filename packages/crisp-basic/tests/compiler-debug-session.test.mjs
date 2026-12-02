@@ -164,6 +164,29 @@ function session(t, executable, options) {
     return result;
 }
 
+test('continued arithmetic ERL and handler breakpoint coordinates remain independent', posix, async t => {
+    // Exact #64 counterexample: the error cursor reaches BASIC70 on physical4,
+    // while the first subsequent executable hook is the BASIC80 handler.
+    const source = '10 ON ERROR GOTO 80\n20 x%=1 DIV\\\n\n70 \\0\n80 PRINT ;ERR;":";ERL\n90 END\n';
+    for (const numericProfile of ['native-bbcsdl', 'binary64']) {
+        const {executable} = await build(t, source, {numericProfile});
+        assert.equal(execFileSync(executable, {encoding: 'latin1',
+            env: {...process.env, CRISPBASIC_DBG_EVT_FD: '', CRISPBASIC_DBG_CMD_FD: ''}}), '18:70\r\n');
+        const debug = session(t, executable);
+        assert.equal((await debug.waitForStop()).basicLine, 10);
+        debug.setBreakpoints([70, 80], {lineKind: 'basic'});
+        debug.continue();
+        assert.deepEqual(await debug.waitForStop(),
+            {event: 'stopped', reason: 'breakpoint', line: 5, basicLine: 80, depth: 0});
+        debug.setBreakpoints([], {lineKind: 'basic'});
+        debug.continue();
+        const done = await debug.waitForExit();
+        assert.equal(done.exitCode, 0, done.stderr.toString('utf8'));
+        assert.equal(done.stdout.toString('latin1'), '18:70\r\n');
+        assert.equal(done.stderr.length, 0);
+    }
+});
+
 test('BASIC breakpoints select numbered statements and preserve PROC step/next/out depth', posix, async t => {
     const source = '10 total%=0\n\n20 FOR i%=1 TO 2\n30 PROCadd(i%)\n40 NEXT\n50 PRINT ;total%\n60 END\n\n100 DEF PROCadd(n%)\n110 total%+=n%\n120 ENDPROC\n';
     for (const numericProfile of ['native-bbcsdl', 'binary64']) {

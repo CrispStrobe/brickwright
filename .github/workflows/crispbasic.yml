@@ -70,6 +70,7 @@ on:
       - 'scripts/apply-render-overlay.mjs'
       - 'vendor-pins.json'
       - 'bin/bwlite.mjs'
+      - 'test/basic-example-execution.test.mjs'
       - 'test/crispbasic-*.test.mjs'
       - 'test/crispbasic-integration/**'
       - 'test/crispbasic-wasm/**'
@@ -149,6 +150,7 @@ on:
       - 'scripts/apply-render-overlay.mjs'
       - 'vendor-pins.json'
       - 'bin/bwlite.mjs'
+      - 'test/basic-example-execution.test.mjs'
       - 'test/crispbasic-*.test.mjs'
       - 'test/crispbasic-integration/**'
       - 'test/crispbasic-wasm/**'
@@ -406,6 +408,8 @@ jobs:
           node scripts/apply-vm-overlay.mjs
           node scripts/apply-paint-overlay.mjs
           node scripts/apply-render-overlay.mjs
+      - name: Execute the BASIC examples with bundled machine runners
+        run: node --test --import ./scripts/lib/register-gui-scope.mjs test/basic-example-execution.test.mjs
       - name: Verify the staged interpreter and production source prerequisites
         run: |
           npm run package:crispbasic:check
