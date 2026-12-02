@@ -32,7 +32,8 @@ import {readLibraryFloppy} from './local-floppy.js';
 import {PICOBB_FLASH} from './pico-basic-flash.js';
 
 const mediaInfo = makeT({
-    en: {edrDos: 'Use the Controller screen to enter VER, DIR or TYPE at the A drive prompt.',
+    en: {cpmWorkbench: 'At A> in Controller, try DIR, TYPE GUIDE.TXT, HELLO or SIEVE. A fresh launch restores drive A.',
+        edrDos: 'Use the Controller screen to enter VER, DIR or TYPE at the A drive prompt.',
         mikeosBasic: 'Edit the sample in BAS, run it, and answer its prompt in Controller.',
         mikeos: 'In Controller, choose Cancel for the command line and try DIR or LINES. Press Esc to leave the graphics demo.',
         pdos86: 'Click the Controller screen for keyboard input. Wait for the PCOMM prompt, then try DIR or TYPE README.TXT. Boot can take about three minutes. Use the 80386 entry for file writes.',
@@ -50,7 +51,8 @@ const mediaInfo = makeT({
         dosForth: 'In Controller, enter : SQUARE DUP * ; and then 7 SQUARE . on separate lines.',
         smallC: 'Build C with the guest compiler, assembler and linker. Edit the sample in C and run it again. Output appears in Controller.',
         ubasic: 'Open the sample in BAS. Edit the program and run it again to see the new output in Controller.'},
-    de: {edrDos: 'Am Prompt von Laufwerk A im Controller VER, DIR oder TYPE eingeben.',
+    de: {cpmWorkbench: 'Gib bei A> im Controller DIR, TYPE GUIDE.TXT, HELLO oder SIEVE ein. Ein Neustart stellt Laufwerk A wieder her.',
+        edrDos: 'Am Prompt von Laufwerk A im Controller VER, DIR oder TYPE eingeben.',
         mikeosBasic: 'Bearbeite das Beispiel im BAS-Tab und beantworte nach dem Start die Eingabe im Controller.',
         mikeos: 'Wähle im Controller Cancel für die Kommandozeile und probiere DIR oder LINES. Esc beendet die Grafikdemo.',
         pdos86: 'Klicke für die Tastatureingabe auf den Controller-Bildschirm. Warte auf die PCOMM-Eingabeaufforderung und probiere DIR oder TYPE README.TXT. Der Start kann etwa drei Minuten dauern. Zum Schreiben von Dateien verwende den 80386-Eintrag.',
@@ -154,6 +156,9 @@ export const libraryMedia = [
         license: 'MIT', licenseFile: 'LICENSE.zforth', revision: 'eb67d8db6145cdbd8f25daa26f0e1bef27d37161',
         cpmForth: {comSha256: '80f30b853e2cd7c886bdf31c2ece93321884e8b5f0994fa16d49a39de897f2a0',
             sourceSha256: 'd5f950df4416fe736ec34ebfd4bd3739f69c1ea5e2416e12747c38798ed173cd'}},
+    {id: 'cpm-workbench', title: 'CP/M 2.2 Workbench', project: 'cpm-software', machine: 'z80',
+        manifestFile: 'workbench.brickwright-media.json', revision: 'b5c7e7be8d64493783854ba862ad3cfa97198035',
+        license: 'BSD-2-Clause', licenseFile: 'LICENSE', infoKey: 'cpmWorkbench', controllerConsole: true},
     {id: 'cpm-software', title: mediaInfo('en', 'sieve'), titleKey: 'sieve', machine: 'z80', license: 'BSD-2-Clause',
         code: {language: 'c', path: 'src/sieve.c', compilerTarget: 'z80-cpm'}},
     {id: 'fe-dos', title: 'fe Lisp (DOS)', machine: 'i8086', license: 'MIT'},
@@ -338,7 +343,7 @@ export async function readMediaManifest (url, {signal} = {}) {
 
 export async function openLibraryMedia (item, {signal} = {}) {
     const baseUrl = mediaDirectory(item);
-    const source = new URL('brickwright-media.json', baseUrl).href;
+    const source = new URL(item.manifestFile || 'brickwright-media.json', baseUrl).href;
     const manifest = await readMediaManifest(source, {signal});
     // ACK's pinned manifest predates the license field. Its sibling COPYING.ACK
     // and the per-program hashes were reviewed when these entries were admitted.
