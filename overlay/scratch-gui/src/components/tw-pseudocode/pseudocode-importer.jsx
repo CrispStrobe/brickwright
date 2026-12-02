@@ -5795,8 +5795,8 @@ ${pseudo}`;
         }
         const detail = {format: 'avr-sketch', target: built.target, kind: built.kind,
             firmware: sketchFirmware(built), rom: null, image: null, listing: null, codeRoute: this._codeRunRoute};
-        try { localStorage.setItem('bw-right-pane-hidden', '0'); } catch { /* private mode */ }
-        window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key: 'bw-right-pane-hidden', value: '0'}}));
+        showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
+            window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
         window.__bwPendingMedia = {type: 'asm', detail};
         window.dispatchEvent(new CustomEvent('bw-asm-rom-ready', {detail}));
         const mismatch = built.builtForHz && built.builtForHz !== built.clockHz

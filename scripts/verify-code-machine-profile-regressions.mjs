@@ -94,6 +94,21 @@ try {
     await microbit.close();
     console.log('The micro:bit Pseudocode example starts in a Controller widget from the Debugger dock.');
 
+    const tiny = await open();
+    await selectCodeLanguage(tiny, '🔧 C');
+    await selectMachine(tiny, 'attiny85');
+    const tinyExamples = await examples(tiny);
+    assert.equal(await tinyExamples.getByTestId('bw-catalog-item').count(), 12);
+    await tinyExamples.getByTestId('bw-catalog-item').first().click();
+    await tiny.locator('.cm-content').getByText(/void setup/).first().waitFor();
+    await tiny.getByTestId('bw-run-arduino-sketch').click();
+    const tinyDebug = tiny.locator('[data-debug-panel]:visible').first();
+    await tinyDebug.locator('[data-firmware-chip]').waitFor();
+    await tiny.waitForFunction(() => ['running', 'paused'].includes(
+        document.querySelector('[data-debug-panel]')?.dataset.debugPhase));
+    await tiny.close();
+    console.log('ATtiny85 C exposes twelve scoped examples and runs one from a fresh workspace.');
+
     const stm = await open();
     await selectCodeLanguage(stm, '🔧 C');
     await selectMachine(stm, 'stm32f030');
