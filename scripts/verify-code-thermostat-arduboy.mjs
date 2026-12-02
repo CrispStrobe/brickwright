@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
+import {selectCodeLanguage} from './lib-code-actions.mjs';
 
 const url = process.argv[2];
 assert.ok(url, 'Pass the URL of the assembled Brickwright frontend');
@@ -70,6 +71,7 @@ try {
 
     const code = page.getByRole('tab', {name: 'Code', exact: true});
     if (await code.getAttribute('aria-selected') !== 'true') await code.click();
+    await selectCodeLanguage(page, '🔧 C');
     await selectMachine('arduboy');
     await page.getByTestId('bw-code-examples-trigger').click();
     await examples.getByRole('button', {name: /^Show a greeting/}).waitFor();
