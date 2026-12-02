@@ -37,7 +37,9 @@ def stage(archive_path, revision, archive_sha256, output):
     payload = {}
     tools = {}
     with ZipFile(archive_path) as archive:
-        manifest = json.loads(archive.read(PREFIX + "manifest.json"))
+        # GitHub Actions publishes the same package files at the archive root.
+        prefix = "" if "manifest.json" in archive.namelist() else PREFIX
+        manifest = json.loads(archive.read(prefix + "manifest.json"))
         if (manifest["sourceRepository"] != "https://github.com/CrispStrobe/cowgol"
                 or manifest["sourceCommit"] != revision or manifest["sourceDirty"] is not False
                 or manifest["sourceChangedDuringBuild"] is not False
@@ -48,7 +50,7 @@ def stage(archive_path, revision, archive_sha256, output):
 
         def read(name):
             item = entries[name]
-            data = archive.read(PREFIX + name)
+            data = archive.read(prefix + name)
             if len(data) != item["size"] or digest(data) != item["sha256"]:
                 raise ValueError(f"Cowgol supplier file differs: {name}")
             return data

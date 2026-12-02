@@ -61,6 +61,34 @@ for (const language of languages) {
     });
 }
 
+test('generic 8052 preserves 32-bit integer carries and fractional arithmetic', async () => {
+    const source = `#include <stdio.h>
+volatile unsigned long left = 0x1234ffffUL, right = 2UL;
+volatile float scale = 1.5F, offset = 0.25F;
+
+int main(void) {
+    unsigned long sum = left + right;
+    float result = scale * offset + offset;
+    if (sum != 0x12350001UL || result != 0.625F) return 1;
+    puts("8052 wide arithmetic");
+    return 0;
+}`;
+    for (const optimize of [0, 1]) {
+        const image = await compileAck(source, routeFor('c'), {loadCompiler, optimize});
+        const bench = await createAck8052Bench(image);
+        let output = '';
+        let status = null;
+        const decoder = new TextDecoder();
+        for (let slice = 0; slice < 1200 && status === null; slice++) {
+            const result = bench.runSlice();
+            output += decoder.decode(result.bytes);
+            status = result.status;
+        }
+        assert.equal(status, 0, `ACK -O${optimize}: ${output}`);
+        assert.equal(output.trim(), '8052 wide arithmetic');
+    }
+});
+
 test('8052 rejects wrong machine selection and malformed firmware', () => {
     assert.equal(ackRouteFor('c', 'stc89c52rc', 'mcs51'), null);
     assert.ok(!ackInAppRoutes('c').some(route => route.platform === 'mcs51'));
