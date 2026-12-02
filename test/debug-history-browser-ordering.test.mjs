@@ -5,14 +5,13 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
-const source = readFileSync(new URL('../scripts/verify-debug-history-browser.mjs', import.meta.url), 'utf8');
-const start = source.indexOf('async function prepareHistoryMachine (');
-const end = source.indexOf('\ntry {\n    if (!url)', start);
-assert.ok(start >= 0 && end > start);
-const prepareSource = source.slice(start, end).trim();
+import {prepareHistoryMachine} from '../scripts/lib/prepare-debug-history-machine.mjs';
+import {selectRightPaneView} from '../scripts/lib/right-pane-view.mjs';
+
+const prepareSource = prepareHistoryMachine.toString();
 
 function control (mode = 'late', circuitDelay = 1000) {
-    let clock = 0, visible = false, media = null, listeners = 0;
+    let clock = 0, visible = false, debuggerVisible = false, media = null, listeners = 0;
     const order = [], timeouts = [];
     class Window extends EventTarget {
         addEventListener (name, listener) {
@@ -27,9 +26,10 @@ function control (mode = 'late', circuitDelay = 1000) {
     const window = new Window();
     window.addEventListener('bw-asm-rom-ready', event => {
         order.push('media');media = {bytes: Array.from(event.detail.rom),
-            applied: window.__bwDebugHistorySetup?.applied, visible};
+            applied: window.__bwDebugHistorySetup?.applied, visible, debuggerVisible};
     });
     const context = {window, CustomEvent, Uint8Array, Date: {now: () => clock}};
+    context.selectRightPaneView = runInNewContext(`(${selectRightPaneView.toString()})`, context);
     const prepare = runInNewContext(`(${prepareSource})`, context);
     const emit = value => window.dispatchEvent(new CustomEvent('bw-settings-change',
         {detail: {key: 'bw-device-id', value}}));
@@ -38,8 +38,30 @@ function control (mode = 'late', circuitDelay = 1000) {
         async waitFor (options) {timeout(options);if (!media) throw new Error('debugger panel is created only after ROM delivery');order.push('panel-visible');},
         locator (selector) {
             assert.equal(selector, '[data-debug-record]:not([disabled])');
-            return {async waitFor (options) {timeout(options);assert.ok(media, 'Record panel cannot exist before media');order.push('record');}};
+            return {async waitFor (options) {timeout(options);assert.ok(media?.debuggerVisible, 'Record must belong to the visible debugger after media');order.push('record');}};
         }, first () {return this;}
+    };
+    const debuggerButton = {
+        async click (options) {
+            timeout(options); order.push('debugger view'); debuggerVisible = true; clock += 250;
+        }
+    };
+    const viewPicker = {
+        or (alternative) {
+            assert.equal(alternative, debuggerButton);
+            return {first: () => ({async waitFor (options) {
+                timeout(options); order.push('view control'); clock += 750;
+                if (mode === 'debugger-absent') throw new Error('Stage view control timed out');
+            }})};
+        },
+        async isVisible () {return false;}
+    };
+    const stage = {
+        getByTestId (id) {assert.equal(id, 'bw-right-pane-view'); return viewPicker;},
+        getByRole (role, options) {
+            assert.equal(role, 'button'); assert.equal(options.name, 'Debugger'); assert.equal(options.exact, true);
+            return debuggerButton;
+        }
     };
     const page = {
         async evaluate (fn) {return fn();},
@@ -52,7 +74,9 @@ function control (mode = 'late', circuitDelay = 1000) {
         },
         async waitForFunction (fn, arg, options) {
             timeout(options);order.push('await-applied');clock += 2000;
-            if (mode === 'late' || mode === 'changed') {emit('ev3');assert.equal(fn(), false);emit('z80');}
+            if (['late', 'changed', 'debugger-absent'].includes(mode)) {
+                emit('ev3'); assert.equal(fn(), false); emit('z80');
+            }
             if (mode === 'wrong') emit('ev3');
             if (mode === 'wrong-key') window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key: 'unrelated', value: 'z80'}}));
             if (!fn()) throw new Error('applied device acknowledgement timed out');
@@ -69,6 +93,7 @@ function control (mode = 'late', circuitDelay = 1000) {
         },
         locator (selector) {
             if (selector === '[aria-selected="true"]') return 'selected-tab-marker';
+            if (selector === '[data-right-pane]') return stage;
             assert.equal(selector, '[data-debug-panel]:visible');return panel;
         }
     };
@@ -79,8 +104,8 @@ function control (mode = 'late', circuitDelay = 1000) {
 test('actual history setup registers before even a synchronous applied acknowledgement', async () => {
     const c = control('sync');let result;await assert.doesNotReject(async () => {result = await c.prepare();});
     assert.equal(result.deviceApplied, true);
-    assert.deepEqual(c.order, ['observe', 'select', 'await-applied', 'circuit', 'visible', 'media', 'record', 'cleanup']);
-    assert.equal(c.media.applied, true);assert.equal(c.media.visible, true);
+    assert.deepEqual(c.order, ['observe', 'select', 'await-applied', 'circuit', 'visible', 'view control', 'debugger view', 'media', 'record', 'cleanup']);
+    assert.equal(c.media.applied, true);assert.equal(c.media.visible, true);assert.equal(c.media.debuggerVisible, true);
     assert.deepEqual(c.media.bytes, [0x3e, 0, 0x32, 0, 0x80, 0x3c, 0xc3, 2, 0]);
     assert.equal(c.listeners, 0);assert.equal(c.window.__bwDebugHistorySetup, undefined);
 });
@@ -88,8 +113,8 @@ test('late applied acknowledgement precedes visible Circuit and ROM, sharing the
     const c = control();let result;await assert.doesNotReject(async () => {result = await c.prepare();});
     assert.deepEqual(Array.from(result.events), ['ev3', 'z80']);
     assert.ok(c.order.indexOf('await-applied') < c.order.indexOf('media'));
-    assert.equal(c.media.applied, true);assert.equal(c.media.visible, true);
-    assert.deepEqual(c.timeouts, [30000, 29000, 27000, 26000, 25000]);
+    assert.equal(c.media.applied, true);assert.equal(c.media.visible, true);assert.equal(c.media.debuggerVisible, true);
+    assert.deepEqual(c.timeouts, [30000, 29000, 27000, 26000, 25000, 24250, 24000]);
 });
 test('absent or wrong device acknowledgement refuses before media and cleans its real observer', async () => {
     for (const mode of ['missing', 'wrong', 'wrong-key']) {
@@ -109,4 +134,19 @@ test('a later applied device invalidates Z80 readiness before ROM delivery', asy
     const c = control('changed');
     await assert.rejects(c.prepare(), /Z80 applied-device acknowledgement missing/);
     assert.equal(c.media, null);assert.equal(c.order.includes('record'), false);assert.equal(c.listeners, 0);
+});
+
+test('an unreachable Debugger view prevents ROM delivery and removes the setup listener', async () => {
+    const c = control('debugger-absent');
+    await assert.rejects(c.prepare(), /Stage view control timed out/);
+    assert.equal(c.media, null);
+    assert.equal(c.order.includes('record'), false);
+    assert.equal(c.listeners, 0);
+});
+
+test('both browser proofs use the same timed debugger and ROM setup', () => {
+    for (const script of ['debug-history-browser', 'debug-run-to-inspection']) {
+        const source = readFileSync(new URL(`../scripts/verify-${script}.mjs`, import.meta.url), 'utf8');
+        assert.match(source, /await prepareHistoryMachine\(page\)/);
+    }
 });

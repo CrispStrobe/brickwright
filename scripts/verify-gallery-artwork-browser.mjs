@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {openRobotLabTab, tool} from './lib/sim-lab-toolbar-gate.mjs';
+import {collectRobotGalleryModels} from './lib/robot-gallery-scroll.mjs';
 
 const base = process.argv[2] || 'http://127.0.0.1:8242/';
 const expectIndex = (actual, kind) => {
@@ -47,17 +48,7 @@ try {
     const robotScroll = robots.getByTestId('bw-sim-example-scroll');
     const totalModels = Number((await robots.getByRole('status').textContent()).match(/^(\d+) models$/)[1]);
     assert.ok(totalModels > 24);
-    let shown = await robotCards.count();
-    while (shown < totalModels) {
-        const expected = Math.min(shown + 24, totalModels);
-        await robotScroll.evaluate(element => { element.scrollTop = element.scrollHeight; });
-        await robotCards.nth(expected - 1).waitFor({state: 'attached'});
-        assert.equal(await robotCards.count(), expected);
-        assert.equal(await robotCards.first().getAttribute('data-model'), firstModel);
-        shown = expected;
-    }
-    const modelIds = await robotCards.evaluateAll(cards => cards.map(card => card.dataset.model));
-    assert.equal(new Set(modelIds).size, totalModels);
+    await collectRobotGalleryModels(robots, totalModels);
 
     const robotSearch = robots.getByRole('searchbox');
     await robotSearch.fill('flywheel-differential');
