@@ -38,6 +38,8 @@ const ROOT = path.resolve(import.meta.dirname, '..');
  * UI rather than tweaking a selector.
  */
 const KNOWN_UNWIRED = {
+    'verify-code-compiled-wasm.mjs': 'manual/local: uploads compiled CrispBASIC and Cowgol applications to the built Code editor. '
+        + 'Requires an isolated server, locally compiled finite and looping BASIC cases, and the pinned Cowgol WASI greeting.',
     'verify-machine-video-boot.mjs': 'manual/local: launches the real ELKS lesson and verifies video and '
         + 'fullscreen in the built GUI. It downloads the pinned floppy unless ELKS_IMG points to a local copy. '
         + 'Run `node scripts/verify-machine-video-boot.mjs` after building the GUI.',
