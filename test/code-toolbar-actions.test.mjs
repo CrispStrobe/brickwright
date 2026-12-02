@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {TOOLBAR_ACTIONS, toolbarActionApplies} from '../overlay/scratch-gui/src/lib/code-toolbar-actions.js';
+import {TOOLBAR_ACTIONS, codeExportMenuScopes, toolbarActionApplies} from '../overlay/scratch-gui/src/lib/code-toolbar-actions.js';
 
 const importer = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
 const scrollRow = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/toolbar-scroll-row.jsx', import.meta.url), 'utf8');
@@ -54,8 +54,21 @@ test('the Code actions menu closes on pick, on a file or example choice, and Pop
     const menu = importer.slice(offset, offset + 900);
     assert.doesNotMatch(menu, /closeOnPick=\{false\}/);
     assert.match(importer, /onChange=\{event => \{ this\.setState\(\{actionsOpen: false\}\); this\.openCodeFile\(event\); \}\}/);
-    assert.match(importer, /this\.setState\(\{actionsOpen: false, showCatalogFull: false, quickExamplesOpen: false, codeExampleTitle: title\}\)/);
+    assert.match(importer, /this\.setState\(\{actionsOpen: false, showCatalogFull: false, quickExamplesOpen: false\}\)/);
     const popup = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/sim-lab-toolbar.jsx', import.meta.url), 'utf8');
     assert.match(popup, /onClose\('blur'\)/);
     assert.match(popup, /\[aria-expanded\], \[data-keep-open\]/);
+});
+
+test('overflow export scopes preserve Scratch and MakeCode project capabilities', () => {
+    const scopes = (device, lang, scratchSource = false) => codeExportMenuScopes({device, lang, scratchSource});
+    const hidden = {stage: false, arcade: false, makeCode: false};
+    for (const [device, lang] of [[null, 'sql'], ['i80386', 'sql'], [null, 'nqc'], ['pico', 'basic'], ['z80', 'asm']]) {
+        assert.deepEqual(scopes(device, lang), hidden, lang);
+    }
+    assert.deepEqual(scopes(null, 'pseudocode', true), {stage: true, arcade: true, makeCode: true});
+    assert.deepEqual(scopes('arcade', 'javascript'), {stage: false, arcade: true, makeCode: true});
+    assert.deepEqual(scopes('microbit', 'pseudocode'), {stage: false, arcade: false, makeCode: true});
+    assert.match(importer, /codeExportMenuScopes\(\{device: this\.activeCodeMachine\(\), lang, scratchSource\}\)/);
+    assert.match(importer, /stage && <div data-code-menu-group role="group" aria-label=\{this\.L\.reference\}>/);
 });
