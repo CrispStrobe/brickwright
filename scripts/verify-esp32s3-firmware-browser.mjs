@@ -21,6 +21,7 @@
  * controls; positive journeys use the deployed engine and ROM bytes.
  */
 import assert from 'node:assert/strict';
+import {openCodeDebugger} from './lib-code-actions.mjs';
 import {createHash} from 'node:crypto';
 import {createServer} from 'node:http';
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
@@ -216,7 +217,7 @@ async function openApp (journey, fault) {
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
     // A fresh, empty project must expose the real picker without creating
     // PIN/PART declarations or compiling an unrelated block program.
-    await page.getByTestId('bw-open-circuit-debugger').click();
+    await openCodeDebugger(page);
     const panel = page.locator('[data-debug-panel]:visible');
     await panel.waitFor({state: 'visible', timeout: 45_000});
     check(`${journey.id}: one visible production debugger`, await panel.count() === 1);

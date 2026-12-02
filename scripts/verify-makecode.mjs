@@ -27,7 +27,7 @@ import {extname, join, normalize, resolve, dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import JSZip from 'jszip';
-import {openCodeActions, closeCodeActions} from './lib-code-actions.mjs';
+import {openCodeActions, closeCodeActions, openCodeDebugger} from './lib-code-actions.mjs';
 import {makeCodeProjectFile} from '../overlay/scratch-gui/src/lib/bw-makecode/project-file.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -280,8 +280,7 @@ try {
         // intentionally restarts retained firmware as well as VM blocks; clear
         // our image through the product control before later native scenarios.
         // Its display can own the dock now, so reach the debugger explicitly.
-        await closeCodeActions(page);
-        await page.locator('[data-testid="bw-open-circuit-debugger"]').click();
+        await openCodeDebugger(page);
         await page.locator('[data-debug-panel]:visible [data-firmware-back]').click();
         await page.locator('[data-debug-panel]:visible [data-firmware-chip]').waitFor({state: 'detached', timeout: 30000});
         check('the serial scenario releases its own firmware override before another device starts',
