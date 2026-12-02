@@ -1,0 +1,70 @@
+Job 143002659262
+2026-12-01T22:18:00.2606111Z # Subtest: completed byte-stream file I/O matches native BBCSDL under ASan/UBSan
+2026-12-01T22:18:00.2655767Z not ok 305 - completed byte-stream file I/O matches native BBCSDL under ASan/UBSan
+2026-12-01T22:18:00.2671329Z   ---
+2026-12-01T22:18:00.2681348Z   duration_ms: 1319.827438
+2026-12-01T22:18:00.2690342Z   type: 'test'
+2026-12-01T22:18:00.2696708Z   location: '/home/runner/work/crispbasic/crispbasic/tests/compiler-file-io-native.test.mjs:231:1'
+2026-12-01T22:18:00.2700269Z   failureType: 'testCodeFailure'
+2026-12-01T22:18:00.2700870Z   error: |-
+2026-12-01T22:18:00.2701544Z     qemu: uncaught target signal 11 (Segmentation fault) - core dumped
+2026-12-01T22:18:00.2702229Z     
+2026-12-01T22:18:00.2702634Z     
+2026-12-01T22:18:00.2703040Z     null !== 0
+2026-12-01T22:18:00.2703666Z     
+2026-12-01T22:18:00.2704191Z   code: 'ERR_ASSERTION'
+2026-12-01T22:18:00.2704995Z   name: 'AssertionError'
+2026-12-01T22:18:00.2716270Z   expected: 0
+2026-12-01T22:18:00.2718542Z   actual: ~
+2026-12-01T22:18:00.2719077Z   operator: 'strictEqual'
+2026-12-01T22:18:00.2719633Z   stack: |-
+2026-12-01T22:18:00.2720745Z     TestContext.<anonymous> (file:///home/runner/work/crispbasic/crispbasic/tests/compiler-file-io-native.test.mjs:263:16)
+2026-12-01T22:18:00.2721851Z     async Test.run (node:internal/test_runner/test:1054:7)
+2026-12-01T22:18:00.2722671Z     async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+2026-12-01T22:18:00.2723441Z   ...
+2026-12-01T22:18:00.2816848Z # Subtest: independent C99 / BBCSDL FOR native: FOR compares fractional sums before integer variable storage
+2026-12-01T22:18:00.2855723Z ok 306 - independent C99 / BBCSDL FOR native: FOR compares fractional sums before integer variable storage
+2026-12-01T22:18:00.2887061Z   ---
+
+2026-12-01T22:16:39.2581542Z # skipped 0
+2026-12-01T22:18:50.9278125Z # tests 813
+2026-12-01T22:18:50.9278711Z # pass 812
+2026-12-01T22:18:50.9278986Z # fail 1
+2026-12-01T22:18:50.9279568Z # skipped 0
+2026-12-01T22:18:50.9372589Z   "sourceCommit": "9953000ec56373daa7d1a62464b969abd93bf7d5",
+
+Job 143005389890
+2026-12-01T22:16:00.1588123Z # Subtest: completed byte-stream file I/O matches native BBCSDL under ASan/UBSan
+2026-12-01T22:16:00.1602534Z not ok 305 - completed byte-stream file I/O matches native BBCSDL under ASan/UBSan
+2026-12-01T22:16:00.1637614Z   ---
+2026-12-01T22:16:00.1660338Z   duration_ms: 1066.176091
+2026-12-01T22:16:00.1679004Z   type: 'test'
+2026-12-01T22:16:00.1697981Z   location: '/home/runner/work/crispbasic/crispbasic/tests/compiler-file-io-native.test.mjs:231:1'
+2026-12-01T22:16:00.1711725Z   failureType: 'testCodeFailure'
+2026-12-01T22:16:00.1730023Z   error: |-
+2026-12-01T22:16:00.1730667Z     qemu: uncaught target signal 11 (Segmentation fault) - core dumped
+2026-12-01T22:16:00.1731346Z     
+2026-12-01T22:16:00.1731711Z     
+2026-12-01T22:16:00.1732067Z     null !== 0
+2026-12-01T22:16:00.1732431Z     
+2026-12-01T22:16:00.1732790Z   code: 'ERR_ASSERTION'
+2026-12-01T22:16:00.1733230Z   name: 'AssertionError'
+2026-12-01T22:16:00.1733654Z   expected: 0
+2026-12-01T22:16:00.1734028Z   actual: ~
+2026-12-01T22:16:00.1734409Z   operator: 'strictEqual'
+2026-12-01T22:16:00.1734820Z   stack: |-
+2026-12-01T22:16:00.1779911Z     TestContext.<anonymous> (file:///home/runner/work/crispbasic/crispbasic/tests/compiler-file-io-native.test.mjs:263:16)
+2026-12-01T22:16:00.1784704Z     async Test.run (node:internal/test_runner/test:1054:7)
+2026-12-01T22:16:00.1785533Z     async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+2026-12-01T22:16:00.1789781Z   ...
+2026-12-01T22:16:00.1808797Z # Subtest: independent C99 / BBCSDL FOR native: FOR compares fractional sums before integer variable storage
+2026-12-01T22:16:00.1867789Z ok 306 - independent C99 / BBCSDL FOR native: FOR compares fractional sums before integer variable storage
+2026-12-01T22:16:00.1889539Z   ---
+
+2026-12-01T22:14:51.9154079Z # skipped 0
+2026-12-01T22:16:42.4459908Z # tests 813
+2026-12-01T22:16:42.4460248Z # pass 812
+2026-12-01T22:16:42.4460415Z # fail 1
+2026-12-01T22:16:42.4460743Z # skipped 0
+2026-12-01T22:16:42.4609588Z   "sourceCommit": "5a15e864720b9ab940af4a31d7e5195104f7d8d0",
+

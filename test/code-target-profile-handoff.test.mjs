@@ -7,6 +7,7 @@ import {basicProfileCompatible} from '../overlay/scratch-gui/src/lib/bw-matrix/c
 import {pythonCodeProfiles, pythonCodeProfileAlternatives} from '../overlay/scratch-gui/src/lib/python-code-profiles.js';
 import {isArduboySketch} from '../overlay/scratch-gui/src/lib/bw-debug/arduino-sketch.js';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
+import {addCodeProjection} from '../overlay/scratch-gui/src/lib/code-source-document.js';
 
 const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
     import.meta.url), 'utf8');
@@ -24,7 +25,7 @@ const signatures = [
     'async assembleAndRun (chosenMachine) {',
     'deliverAssembly (detail, blink, status) {',
     'runLibraryProgram = async () => {',
-    'selectBasicProfile (id) {',
+    'async selectBasicProfile (id) {',
     'async runBasicOn8086 (code) {',
     'async runBasicOnRealDos (code) {',
     'async runBasicOnDosInterp (code) {',
@@ -339,6 +340,31 @@ for (const [name, change] of [['dialect', f => f.editor.setState({asmDialect: 'n
 const pythonMachines = [
     [null, 'skulpt'], ['pico', 'pico-simulator'], ['microbit', 'microbit-simulator'], ['calliopemini', 'calliope-simulator']
 ];
+test('an independent Python draft changes machine profiles without replacing its primary source', async () => {
+    const primary = 'CLOCK 11059200\nPIN led1 = P1.0 OUTPUT ACTIVE LOW\n';
+    const code = 'print("Independent Python")\r\n';
+    const f = fixture({device: null, lang: 'pseudocode', code: primary, dock: 'right'});
+    const document = f.editor.state.codeDocument;
+    f.editor.setState(f.editor.codeDocumentState(addCodeProjection(document, {lang: 'python', code,
+        sourceRevision: document.revision, options: {inAppDraft: true}, runtime: 'skulpt'})));
+    await f.editor.selectPythonRunProfile('skulpt');
+    for (const [target, profile] of [['pico', 'pico-simulator'], [null, 'skulpt']]) {
+        f.editor.selectPythonRunProfile('__all_profiles__');
+        await f.editor.selectPythonRunProfile(profile);
+        assert.equal(f.editor.codeDevice(), target);
+        assert.equal(f.vm.runtime.bwCodeRunRoute.profile, profile);
+        assert.equal(f.editor.activeCode(), code);
+        assert.equal(f.editor.state.codeDocument.lang, 'pseudocode');
+        assert.equal(f.editor.state.codeDocument.code, primary);
+        assert.equal(f.editor.state.buffers.pseudocode, primary);
+        assert.equal(f.editor.state.codeDocument.projections.python.code, code);
+        assert.equal(f.history.at(-1)[2].editor.codeDocument.target, target);
+    }
+    assert.equal(f.history.length, 2);
+    assert.equal(f.history[0][1].editor.codeDocument.target, null);
+    assert.equal(f.history[1][1].editor.codeDocument.target, 'pico');
+});
+
 for (const [from, fromProfile] of pythonMachines) {
     for (const [to, toProfile] of pythonMachines.filter(([device]) => device !== from)) {
         test(`Python ${fromProfile} → ${toProfile} changes the route and keeps the source`, async () => {

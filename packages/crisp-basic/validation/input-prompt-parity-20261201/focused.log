@@ -1,0 +1,33 @@
+✔ SPC and TAB inside INPUT continue to fail closed with unsupported-print-format (4.714132ms)
+✔ compiler INPUT prompts / BBCSDL WASM: leading newline + prompt (325.924662ms)
+✔ compiler INPUT prompts / BBCSDL WASM: two prompts ; , ; (268.749082ms)
+✔ compiler INPUT prompts / BBCSDL WASM: two prompts comma (434.772103ms)
+✔ compiler INPUT prompts / BBCSDL WASM: shared input line across two prompts (260.853968ms)
+✔ compiler INPUT prompts / BBCSDL WASM: leading newline no string (253.618863ms)
+✔ compiler INPUT prompts / BBCSDL WASM: multiple newlines and prompts (247.586784ms)
+✔ compiler INPUT prompts / BBCSDL WASM: INPUT LINE two prompts (223.950146ms)
+✔ compiler INPUT prompts / BBCSDL WASM: no separator suppresses question mark (247.558653ms)
+✔ compiler INPUT prompts / BBCSDL WASM: semicolon after a promptless variable preserves suppressed questions (270.710899ms)
+✔ compiler INPUT prompts / BBCSDL WASM: semicolon after a prompted variable preserves suppressed questions (238.636081ms)
+✔ compiler INPUT prompts / BBCSDL WASM: semicolon retains questions when enabled by the prompt (448.331934ms)
+✔ compiler INPUT prompts / BBCSDL WASM: trailing newline after variable (256.743974ms)
+✔ compiler INPUT prompts / BBCSDL native: leading newline + prompt (204.225714ms)
+✔ compiler INPUT prompts / BBCSDL native: two prompts ; , ; (217.471494ms)
+✔ compiler INPUT prompts / BBCSDL native: two prompts comma (193.323788ms)
+✔ compiler INPUT prompts / BBCSDL native: shared input line across two prompts (373.026291ms)
+✔ compiler INPUT prompts / BBCSDL native: leading newline no string (185.68546ms)
+✔ compiler INPUT prompts / BBCSDL native: multiple newlines and prompts (196.751805ms)
+✔ compiler INPUT prompts / BBCSDL native: INPUT LINE two prompts (178.907751ms)
+✔ compiler INPUT prompts / BBCSDL native: no separator suppresses question mark (199.986814ms)
+✔ compiler INPUT prompts / BBCSDL native: semicolon after a promptless variable preserves suppressed questions (207.796311ms)
+✔ compiler INPUT prompts / BBCSDL native: semicolon after a prompted variable preserves suppressed questions (183.255994ms)
+✔ compiler INPUT prompts / BBCSDL native: semicolon retains questions when enabled by the prompt (183.533381ms)
+✔ compiler INPUT prompts / BBCSDL native: trailing newline after variable (195.622785ms)
+ℹ tests 25
+ℹ suites 0
+ℹ pass 25
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3582.386379

@@ -6,6 +6,7 @@ import test from 'node:test';
 import {compileSource, CompileError} from '../src/compiler/index.mjs';
 import {listCompilerTargets} from '../src/compiler-targets.mjs';
 import {workspace, build, execute} from './compiler-regression-helpers.mjs';
+import {matrixDestinationCases} from './compiler-array-expression-cases.mjs';
 
 const source = 'DIM a%(2),b%(2)\nb%()=1,2,3\na%()=b%()+2\nPRINT ;SUM a%()\nEND\n';
 
@@ -38,6 +39,24 @@ test('invalid dot operands, scalar-context arrays and unqualified FN lookup stay
     }
 });
 
+test('matrix destination ranks keep the C99 routes and compact refusal boundary', () => {
+    const source = matrixDestinationCases[0].source;
+    let c99 = 0, compact = 0;
+    for (const target of listCompilerTargets()) {
+        if (target.numericProfile === 'portable-integer') {
+            assert.throws(() => compileSource(source, {filename: 'matrix-destination.bas', target: target.id}), error => {
+                assert.ok(error instanceof CompileError); assert.equal(error.code, 'unsupported-array-expression');
+                assert.equal(error.filename, 'matrix-destination.bas'); assert.equal(error.line, 3); return true;
+            }); compact++;
+        } else {
+            const result = compileSource(source, {target: target.id});
+            assert.equal(result.metadata.target, target.id);
+            assert.match(result.c, /cb_array_expression_dot\(/); c99++;
+        }
+    }
+    assert.equal(c99, 21); assert.equal(compact, 13);
+});
+
 test('MOD array norm retains the explicit compact real-number boundary', () => {
     assert.throws(() => compileSource('DIM a%(1)\nPRINT MOD(a%())\nEND\n', {numericProfile: 'portable-integer'}),
         error => error instanceof CompileError && error.code === 'target-precision' && error.line === 2);
@@ -57,6 +76,20 @@ const churn = 'FOR pass%=1 TO 100\nPROCwork\nNEXT\nPRINT "ok"\nEND\n' +
     'IF SUM s$()<>"axaaxabybbybczcczc" THEN ERROR 100,"string staging"\nENDPROC\n';
 
 for (const numericProfile of ['native-bbcsdl', 'binary64']) {
+    test(`${numericProfile}: matrix product writes respect reshaped destination storage`, async t => {
+        const flags = ['-fsanitize=undefined', '-fno-sanitize-recover=all'];
+        if (process.env.CRISP_BASIC_TEST_ASAN === '1') {
+            flags.push('-fsanitize=address');
+            if (process.platform === 'linux') flags.push('-fno-pie', '-no-pie');
+        }
+        const directory = await workspace(t);
+        for (const fixture of matrixDestinationCases.filter(fixture => numericProfile !== 'binary64' || !fixture.nativeOnly)) {
+            const result = await execute(await build(directory, fixture.source, flags, numericProfile));
+            assert.equal(result.status, 0, `${fixture.name}: ${result.stderr}`);
+            assert.deepEqual(result.stdout, Buffer.from(fixture.output, 'latin1'), fixture.name);
+            assert.equal(result.stderr.length, 0, fixture.name);
+        }
+    });
     test(`${numericProfile}: repeated LOCAL array staging has defined arithmetic and ownership`, async t => {
         const flags = ['-fsanitize=undefined', '-fno-sanitize-recover=all'];
         if (process.env.CRISP_BASIC_TEST_ASAN === '1') {

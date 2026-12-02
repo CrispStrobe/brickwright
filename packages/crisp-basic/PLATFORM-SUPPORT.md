@@ -20,7 +20,7 @@ graphics distinctions that a target count alone cannot describe.
 | macOS ARM64 | `native`, actual Mach-O compiler CI | No headless native CLI backend | Native `.app` ZIP and replay viewer; dedicated native execution gate | Actual macOS Node CLI CI |
 | macOS x86-64 | `native`, dedicated Intel Mach-O compiler execution gate | No headless native CLI backend | Native `.app` ZIP and replay viewer; dedicated Intel execution gate | Dedicated Intel Node CLI gate |
 | Windows x86-64 | `native`, MinGW C99; real PE execution gate | No headless native CLI backend | Native self-extracting `.exe` and replay viewer; dedicated native execution gate | Node CLI plus fresh Windows Emscripten interpreter/application build gates |
-| Windows ARM64 | `native`, pinned native LLVM-MinGW; dedicated ARM64 PE execution gate | No | Web pack; no native ARM64 SDL package | Dedicated ARM64 Node CLI execution gate |
+| Windows ARM64 | `native`, pinned native LLVM-MinGW; dedicated ARM64 PE execution gate | No | Native self-extracting ARM64 `.exe`; dedicated native execution gate, with results recorded separately | Dedicated ARM64 Node CLI execution gate |
 | Browser with required WASM features | Portable compiled WASI/Brickwright application host, page or disposable worker; C generation for all 34 targets | Not applicable | Full SDL WASM pack, captured replay and live VDU stream | Interpreter worker runtime; separate compiled-application browser gate |
 
 Windows native compiled programs use binary C standard streams, preserving
@@ -33,7 +33,7 @@ for that job's observed result; the presence of a job is not a passing result.
 
 `native` uses the host C toolchain; it is not a cross-OS alias. The SDL package
 targets are `linux-x64`, `linux-arm64`, `linux-armv7`, `macos-arm64`,
-`macos-x64`, `windows-x64` and `web`. Native macOS/Windows packs embed the full
+`macos-x64`, `windows-x64`, `windows-arm64` and `web`. Native macOS/Windows packs embed the full
 interpreter but do not add a headless `--backend native` CLI backend. Their
 SDL, font and networking dependencies are statically built from pinned source;
 operating-system drivers/frameworks remain required. See
@@ -42,9 +42,93 @@ operating-system drivers/frameworks remain required. See
 for observed execution evidence. A native job definition or a successful
 cross-build alone does not establish native execution.
 
-SDL web qualification runs Chromium, Firefox and Linux WebKit. Windows ARM64
-native SDL, Android/iOS packaging, Developer ID/notarized macOS distribution,
-and actual Safari/device qualification remain separate work.
+Windows ARM64 SDL uses the same immutable dependency source commits as the
+other desktop packs, with the pinned native `aarch64-w64-mingw32-clang`
+LLVM-MinGW toolchain. Both launcher and runtime must be ARM64 PE executables.
+The host patch preserves Windows ARM64's separate integer and floating-point
+argument registers for native `SYS` calls. The execution gate runs the actual
+host, tests mixed integer/double SDL calls and inline ARM64 assembly, and
+executes each relocated application twice. The native Windows ARM64 SDL job
+passed in the complete #49 qualification at candidate
+`fbb72e4112008d6fdbc405d85a16a6e5254924c2`, merged as
+`8353c95b4faad6765332f9aaf2a93e8ca8860235` with the same tested tree.
+The [immutable final receipts](https://github.com/CrispStrobe/crispbasic/tree/b578fdc2513b0a5959622d7169cbc6c41c53b256/validation/combined-qualification-20261202/hosted-final)
+also record successful native compiler and portable CLI ARM64 jobs. This
+qualifies those actual Windows ARM64 executions; Windows native compiled
+graphics pipes remain explicitly unsupported.
+The [Windows ARM64 cross-build record](validation/desktop-arm64-signing-20261201/README.md#executed-windows-arm64-cross-build)
+documents a successful full LLVM-MinGW build, ARM64 PE/system-DLL inspection
+and exact package-resource checks; it is historical cross-build evidence,
+superseded for native execution by the combined qualification above.
+
+SDL web qualification runs Chromium, Firefox and Linux WebKit. Android/iOS
+packaging, credentialed Developer ID/notarization qualification, and actual
+Safari/device qualification remain separate work.
+
+## Optional macOS distribution signing
+
+Ordinary CI uses ad-hoc signing with no timestamp and seals the completed
+application's resources. Developer ID signing is opt-in. On macOS, set
+`CRISP_BASIC_MACOS_SIGN_IDENTITY` to the exact **Developer ID Application**
+identity or its 40-digit certificate SHA-1, then build and bundle with the
+same value:
+
+```sh
+export CRISP_BASIC_MACOS_SIGN_IDENTITY='Developer ID Application: Example (ABCDEFGHIJ)'
+npm run build:sdl:native
+node bin/crispbasic.mjs bundle examples/hello.bas --target macos-arm64 -o hello.app.zip --json
+```
+
+The build signs and verifies both native executables with the hardened
+runtime and a secure timestamp. The bundler requires a runtime pack signed
+with the same configured identity, verifies its nested runtime, and signs
+the completed app without altering the runtime's authenticated bytes.
+Developer ID signing is refused on other operating systems; a missing
+identity or incompatible pack never silently falls back to ad-hoc signing.
+
+| Optional environment variable | Contract |
+| --- | --- |
+| `CRISP_BASIC_MACOS_SIGN_KEYCHAIN` | Keychain containing the signing identity; its path is redacted from build command receipts. |
+| `CRISP_BASIC_MACOS_ENTITLEMENTS` | Alternative runtime entitlement plist. The default checked-in plist allows MAP_JIT and executable memory for the full native assembler/USR contract; the launcher receives neither entitlement. |
+| `CRISP_BASIC_MACOS_NOTARIZE_PROFILE` | Existing `notarytool` keychain profile. Only the completed application is submitted. The API accepts no Apple ID password. |
+| `CRISP_BASIC_MACOS_NOTARIZE_KEYCHAIN` | Optional keychain holding that notarization profile; requires the profile to be set. |
+
+Set the notarization profile when creating the final bundle to request
+submission. The operation must return `Accepted`, then staple and validate
+the ticket and re-verify the app signature before replacing an output file.
+The final ZIP is made with Apple's `ditto` to preserve ticket metadata.
+Before writing the destination, the bundler extracts that final ZIP into a
+fresh directory, verifies its app signature and every signed payload byte,
+and validates the restored stapled ticket. Ad-hoc archives receive the same
+signature and payload round-trip checks, without a notarization claim.
+Rejected or incomplete submissions leave an existing destination intact.
+The returned distribution receipt retains the submission ID, status and
+notary log separately from the already sealed application metadata, and
+records these final archive checks under `archiveVerification`.
+Developer ID timestamps and notarization are external distribution steps;
+their output is not claimed to be byte-reproducible.
+
+The manual [`sdl-macos-distribution.yml`](.github/workflows/sdl-macos-distribution.yml)
+workflow provides the same path for each macOS architecture. Configure its
+`macos-distribution` environment with variable `MACOS_SIGN_IDENTITY`, secrets
+`MACOS_CERTIFICATE_BASE64` and `MACOS_CERTIFICATE_PASSWORD`, and, for the
+optional notarization input, variables `MACOS_NOTARY_APPLE_ID` and
+`MACOS_NOTARY_TEAM_ID` plus secret `MACOS_NOTARY_APP_PASSWORD`. It imports
+credentials into a temporary keychain, executes signed runtime and relocated
+application fixtures, optionally notarizes the final sample, uploads the
+distribution/evidence, and removes the keychain. It does not publish a release.
+PR and ordinary qualification workflows request no distribution credentials.
+
+The default entitlement profile does not disable library validation. Programs
+loading additional native libraries must supply suitable signed libraries or
+an explicitly reviewed entitlement profile and qualify that distribution.
+The usual ad-hoc execution gate validates signing mechanics; it does not
+establish that a credentialed Developer ID or Apple notarization run passed.
+The distribution sequence follows Apple's
+[notarization workflow](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow)
+and [hardened runtime configuration](https://developer.apple.com/documentation/xcode/configuring-the-hardened-runtime).
+The Windows ARM64 SYS adjustment follows Microsoft's
+[ARM64 ABI convention](https://learn.microsoft.com/en-us/cpp/build/arm64-windows-abi-conventions?view=msvc-170).
 
 ## Native artifact and Windows toolchain contracts
 
@@ -149,25 +233,35 @@ request ABI for keyboard/mouse replies, `POINT`/`TINT`, `WAIT`, `SOUND` and
 `ENVELOPE`. Requests execute after preceding VDU commands, with cancellation
 and independent queue/request budgets.
 
+Native C99 now has an explicit `allowNativeGraphics` / `--allow-native-graphics`
+route to a separate pinned full SDL renderer on Linux/macOS. Its pipe protocol
+orders output with a byte watermark and validates the same sixteen operations,
+including `POS`, `VPOS`, screen character readback and string width. Native
+Windows pipe execution is refused; Windows SDL interpreter packages and WASM
+graphics retain their existing support. Local Linux execution and the added
+Linux/macOS hosted gates are recorded separately in the qualification evidence.
+
 The full SDL interpreter/bundler retains the wider BBC BASIC language surface.
-Compiled programs have VDU emission, replay, and interactive WASM display. Compact
+Compiled programs have VDU emission, replay, interactive WASM display and the
+opt-in native host described above. Compact
 targets continue to reject the broader graphics syntax rather than claiming
 that desktop SDL runs on small machines. Brickwright's partial canvas preview
 also remains a separate consumer.
 
 ## Work still needed for broader parity
 
-- Native Windows ARM64 SDL packages and broader desktop distribution work,
-  including Developer ID/notarized macOS applications. The new macOS ARM64/x64
-  and Windows x64 packages have dedicated native execution gates; use the
-  qualification records to distinguish implemented gates from observed passes.
-- Extend the typed compiled graphics interface beyond the two WASM targets,
-  and add the remaining compiler forms such as `WIDTH(string$)` and
-  screen-character `GET(x,y)`. Ordinary compiled `INPUT` still uses finite
-  supplied input; graphical key requests are a separate route.
+- Complete native execution qualification of the new Windows ARM64 SDL pack
+  and credentialed qualification of optional Developer ID/notarized macOS
+  distributions. All four desktop packages have native execution gates;
+  use the qualification records to distinguish implemented gates from passes.
+- Qualify the composed native graphics route on every selected Linux/macOS
+  host, and implement/qualify a Windows transport before enabling it there.
+  Ordinary compiled `INPUT` still uses finite supplied input; graphical key
+  requests remain a separate route.
 - Execution on further browser/device environments. Windows ARM64 now has a
   separate native C compiler gate in addition to its portable CLI gate; neither
-  establishes a native ARM64 SDL package or physical desktop device behavior.
+  establishes SDL behavior; the new ARM64 SDL gate supplies its own evidence,
+  and physical desktop device behavior remains a separate qualification.
 - Display/peripheral adapters for boards that have hardware beyond the
   documented digital-I/O/timing and console interfaces.
 - Physical-board and desktop-device qualification where only build or

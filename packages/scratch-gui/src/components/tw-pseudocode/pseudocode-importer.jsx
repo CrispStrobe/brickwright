@@ -50,6 +50,8 @@ import {basicProfileFor, basicProfilesFor, basicProfileChoices, basicProfileComp
     directCProfile, asmBenchLabel, javascriptProfiles, retroCodeTarget} from '../../lib/bw-matrix/code-languages.js';
 import {libraryMedia, loadLibraryFloppy, loadPicoBasicFirmware, openLibraryMedia} from '../../lib/bw-machines/library-media.js';
 import {runCpmForth, runMachineConfig} from '../../lib/bw-machines/run-machine.js';
+import {resolveGuestDownloads} from '../../lib/bw-machines/guest-downloads.js';
+import {logoStarter, readBerkeleyLogoCode} from '../../lib/bw-machines/berkeley-logo.js';
 import {recordProjectEdit} from '../../lib/bw-undo-coordinator.js';
 import {loadProjectPreservingHistory} from '../../lib/bw-project-history.js';
 import {planCircuitMachineSwitch} from '../../lib/circuit-machine-switch.js';
@@ -1145,7 +1147,7 @@ const CODE_ACCEPT = [...new Set(Object.values(CODE_FILES).map(f => `.${f.ext}`))
 // until chosen from its "+" menu (remembered per browser), opened, or written in.
 const BW_OPTIONAL_LANGS = [['fe', 'λ fe', 'Lisp (fe: DOS, or any board via blocks)'], ['tcl', '○ Tcl', 'Tcl (Jim: DOS, or any board via blocks)'], ['forth', '🔺 Forth', 'Forth (zForth: DOS or CP/M, or via Blocks)'], ['cowgol', '🐄 Cowgol', 'Cowgol'],
     ['pascal', 'Pascal', 'ACK Pascal'], ['modula2', 'Modula-2', 'ACK Modula-2'], ['ack-basic', 'ACK BAS', 'ACK BASIC'],
-    ['fortran', 'Fortran', 'ACK Fortran'], ['occam', 'Occam', 'ACK Occam'], ['algol68', 'Algol 68S', 'ACK Algol 68S']];
+    ['fortran', 'Fortran', 'ACK Fortran'], ['occam', 'Occam', 'ACK Occam'], ['algol68', 'Algol 68S', 'ACK Algol 68S'], ['logo', 'Logo', 'Berkeley Logo (DOS)']];
 const BW_EXTRA_LANGS_KEY = 'bw-code-extra-languages';
 const readExtraLangs = () => {
     try {
@@ -1599,6 +1601,34 @@ class PseudocodeImporter extends React.Component {
         }));
     };
 
+    runHostedLogo = async () => {
+        const source = this.activeCode();
+        if (this.state.lang !== 'logo' || this.codeDevice() !== 'i8086' || this.state.busy || this.state.running ||
+            !source.trim() || !remoteMachineImagesAllowed()) return;
+        const vm = this.props.vm;
+        const codeRoute = this._codeRunRoute;
+        const controller = new AbortController();
+        const {signal} = controller;
+        const matchesSource = () => this.state.lang === 'logo' && this.activeCode() === source;
+        const build = {signal, matchesSource, stopOnCodeStop: true, abort: () => controller.abort()};
+        this._libraryBuild = build;
+        const isCurrent = () => !this._unmounted && !signal.aborted && this.props.vm === vm &&
+            this._codeRunRoute === codeRoute && this.codeDevice() === 'i8086' && matchesSource();
+        this.setState({busy: true, status: '', output: null});
+        try {
+            const [floppy] = await resolveGuestDownloads('berkeley-logo-dos', [], {signal, web: true});
+            if (!isCurrent()) return;
+            const {config, fetcher} = await readBerkeleyLogoCode(floppy).rebuild(source, signal);
+            if (!isCurrent()) return;
+            setCircuitView({fullWidth: false, dock: 'controller'});
+            await runMachineConfig(config, {fetcher, isCurrent, signal, codeRoute, awaitBoot: true});
+        } catch (error) {
+            if (isCurrent()) this.setState({status: error.message});
+        } finally {
+            this.finishLibraryBuild(build, isCurrent);
+        }
+    };
+
     runLibraryProgram = async () => {
         const program = this.state.libraryProgram;
         if (!program || this.state.busy) return;
@@ -2020,7 +2050,8 @@ class PseudocodeImporter extends React.Component {
         if (hardware && (before.vm !== vm || lang !== 'basic' || before.machine !== machine ||
             this.selectedBasicProfile()?.id !== hardware.profile.id)) this.closePicoBasicHardware();
         if (this._picoSimRequest || this._picoSimStop) this.stopPicoSim();
-        const cProfileChanged = lang === 'c' && (profile !== before.profile || cToolchain !== before.cToolchain);
+        const cProfileChanged = before.lang === 'c' && lang === 'c' &&
+            (profile !== before.profile || cToolchain !== before.cToolchain);
         this.setState(state => {
             const patch = {};
             if (state.output != null || state.basicRawOutput) Object.assign(patch, {output: null, basicRawOutput: ''});
@@ -4574,7 +4605,10 @@ ${pseudo}`;
     addOptionalLang (l) {
         const extraLangs = this.state.extraLangs.includes(l) ? this.state.extraLangs : [...this.state.extraLangs, l];
         try { localStorage.setItem(BW_EXTRA_LANGS_KEY, JSON.stringify(extraLangs)); } catch { /* per-browser convenience only */ }
-        this.setState({extraLangs, langMenuOpen: false}, () => this.switchTab(l));
+        this.setState(state => ({
+            extraLangs, langMenuOpen: false,
+            ...(l === 'logo' && !state.buffers.logo?.trim() && {buffers: {...state.buffers, logo: logoStarter}})
+        }), () => this.switchTab(l));
     }
     selectKim1 = event => {
         const kim1PartId = event.detail?.partId || null;
@@ -4671,7 +4705,7 @@ ${pseudo}`;
         let document = this.codeDocumentSnapshot();
         if (document.projections[to]?.options?.inAppDraft) {
             this.setState({...this.codeDocumentState(selectCodeDocumentLanguage(document, to,
-                {runtime: this.codeRuntimeFor(to, null)})), output: null, status: '', emptyTabOffer: null});
+                {runtime: this.codeRuntimeFor(to, document.target)})), output: null, status: '', emptyTabOffer: null});
             return;
         }
         if (!this.selectedPicoBasicMachine() && document.lang === 'pseudocode' && to !== document.lang &&
@@ -6056,6 +6090,7 @@ ${pseudo}`;
         if (this.selectedPicoBasicMachine()) return lang === 'basic';
         if (isDosSourceLanguage(lang)) {
             const device = this.codeDevice();
+            if (lang === 'logo' && (!device || device === 'i8086') && remoteMachineImagesAllowed()) return true;
             return libraryProgram?.language === lang || this.state.lang === lang ||
                 ((!device || device === DOS_SOURCE_LANGUAGES[lang]) && Boolean(this.state.buffers[lang]?.trim()));
         }
@@ -6124,7 +6159,8 @@ ${pseudo}`;
     }
 
     codeDevice () {
-        return (this.state.lang === 'asm' && this.state.asmRunDevice) || this.state.libraryTarget || this.currentDevice();
+        return (this.state.lang === 'asm' && this.state.asmRunDevice) || this.state.libraryTarget ||
+            this.currentDevice() || (this.state.lang === 'logo' ? 'i8086' : null);
     }
 
     // Target belongs to the authored document, including while its Pseudo view
@@ -10013,8 +10049,8 @@ ${document.code}` : document.code;
             'Öffne SQLite (DOS) unter Maschinen, um dieses Arbeitsblatt auszuführen.'
         );
         const logoSetup = lang === 'logo' && this.state.libraryProgram?.language !== 'logo' && local(
-            'Open Berkeley Logo (DOS) in Machines to run this program.',
-            'Öffne Berkeley Logo (DOS) unter Maschinen, um dieses Programm auszuführen.'
+            'Run Logo boots the FreeDOS guest and shows its turtle display in Controller.',
+            'Logo ausführen startet FreeDOS und zeigt die Turtle-Grafik im Controller.'
         );
         const languageNote = sqlSetup || logoSetup || (basicProfile?.compiled ? local(
             'Compile BASIC creates C99 for the selected board while retaining your BASIC source. Unsupported statements are refused with source lines. Build the generated C with the documented toolchain; a build does not establish simulator or physical-device behavior.',
@@ -11216,6 +11252,13 @@ ${document.code}` : document.code;
                                     (german ? 'Assemblieren' : 'Assemble') : this.L.assembleAndRun.replace(/^🔩\s*/, '')}
                             </button>
                         </>}
+                        {this.state.lang === 'logo' && codeDevice === 'i8086' && this.state.libraryProgram?.language !== 'logo' && (
+                            <button data-code-action="run" type="button" onClick={this.runHostedLogo} style={actionBtn}
+                                disabled={this.state.busy || this.state.running || !this.activeCode().trim() || !remoteMachineImagesAllowed()}
+                                data-testid={menu ? 'bw-code-logo-run-menu' : 'bw-code-logo-run'}>
+                                <Icon name="run" />{this.L.runLogo}
+                            </button>
+                        )}
                         {isDosSourceLanguage(this.state.lang) && this.state.libraryProgram?.language === this.state.lang && (
                             <button data-code-action="run" type="button" onClick={this.runLibraryProgram} style={actionBtn}
                                 disabled={this.state.busy || !this.activeCode().trim()}
@@ -11281,7 +11324,7 @@ ${document.code}` : document.code;
         const languageAvailable = lang => !machine && this.allowsCodeLanguage(lang);
         const basicProfile = this.selectedBasicProfile();
         const languageRows = [['pseudocode', '🧩 Pseudo'], ['python', '🐍 Py'], ['javascript', '🟨 JS'], ['c', '🔧 C'], ['basic', '📺 BAS'], ['asm', '🔩 ASM'],
-                        ['sql', 'SQL'], ['logo', 'Logo'],
+                        ['sql', 'SQL'],
                         ...this.visibleOptionalLangs().map(([l, label]) => [l, label]),
                         // The tab follows the DEVICE line, except when a
                         // MicroPython program was imported from a .hex: there

@@ -51,6 +51,7 @@ Usage: crispbasic [options] program.bas
 
 Build the selected core first: npm run build:native or npm run build:wasm
 Source files are UTF-8 text restricted to Latin-1 characters.
+Native compiled file byte streams require compile --allow-file-io; see compile --help.
 Output is the raw VDU byte stream; --json includes a Latin-1 text view.
 WASM uses the restricted host; native executes trusted local programs with host access.
 Simulation uses deterministic logical pins, without circuit physics or real hardware.

@@ -154,7 +154,7 @@ static int BBC_PushEvent(SDL_Event *event) {
 
 void crisp_sdl_stream_check_cancelled(void);
 static void getcsr(int *, int *);
-static int vpoint(int, int), vtint(int, int), oskey(int);
+static int vpoint(int, int), vtint(int, int), vgetc(int, int), widths(unsigned char *, int), oskey(int);
 static void mouse(int *, int *, int *), mouseon(int), mouseoff(void), mouseto(int, int);
 static void sound(short, signed char, unsigned char, unsigned char), quiet(void), envel(signed char *);
 static void oswrch(unsigned char);
@@ -192,6 +192,8 @@ static int vpoint(int x, int y) {
     pushev(2, NULL, NULL); return (int)waitev();
 }
 static int vtint(int x, int y) { return vpoint(x, y); }
+static int vgetc(int x, int y) { return vpoint(x, y); }
+static int widths(unsigned char *bytes, int length) { (void)bytes; return vpoint(length, 0); }
 static int oskey(int wait) {
     (void)wait;
     if ((scenario == ESCAPE_GET || scenario == ESCAPE_INKEY) && !hook_used) {
