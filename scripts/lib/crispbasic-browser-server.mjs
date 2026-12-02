@@ -1,0 +1,48 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// The focused browser gate serves the production modules at their real relative
+// import URLs. Keep this handler shared with its HTTP regression tests.
+import {readFile} from 'node:fs/promises';
+import {createServer} from 'node:http';
+import {extname, isAbsolute, relative, resolve, sep} from 'node:path';
+
+const mime = new Map([['.js', 'text/javascript'], ['.mjs', 'text/javascript'],
+    ['.wasm', 'application/wasm'], ['.json', 'application/json']]);
+
+export function createCrispBasicBrowserServer({html, dynamic, gui, boardSource, runtimeAssets, compilerAssets}) {
+    // ACK's production route registry imports these validators eagerly. At
+    // /test-gui/lib/bw-lang/ack.js its ../../../static/ imports resolve here,
+    // independently of the prefixed interpreter/compiler asset directories.
+    const staticModules = new Map(['ack-em22', 'ack-emvm'].map(target => [
+        `/static/${target}/runtime.mjs`, resolve(gui, `../static/${target}/runtime.mjs`)
+    ]));
+    const directories = new Map([
+        ['/test-gui/lib/', resolve(gui, 'lib')],
+        ['/vendor/bw-board/', boardSource],
+        ['/workbench/static/crispbasic/', runtimeAssets],
+        ['/workbench/static/crispbasic-compiler/', compilerAssets]
+    ]);
+    return createServer(async (request, response) => {
+        try {
+            if (!['GET', 'HEAD'].includes(request.method)) { response.writeHead(405).end(); return; }
+            const pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
+            let bytes, type = 'text/javascript';
+            if (pathname === '/workbench/') { bytes = html; type = 'text/html'; }
+            else if (dynamic.has(pathname)) bytes = dynamic.get(pathname);
+            else if (staticModules.has(pathname)) bytes = await readFile(staticModules.get(pathname));
+            else {
+                const entry = [...directories].find(([prefix]) => pathname.startsWith(prefix));
+                if (!entry) { response.writeHead(404).end(); return; }
+                const [prefix, directory] = entry;
+                const filename = resolve(directory, pathname.slice(prefix.length));
+                const rel = relative(directory, filename);
+                if (rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel)) {
+                    response.writeHead(403).end(); return;
+                }
+                bytes = await readFile(filename);
+                type = mime.get(extname(filename)) || 'application/octet-stream';
+            }
+            response.writeHead(200, {'Content-Type': type, 'Cache-Control': 'no-store'});
+            response.end(request.method === 'HEAD' ? undefined : bytes);
+        } catch (error) { response.writeHead(error.code === 'ENOENT' ? 404 : 400).end(); }
+    });
+}
