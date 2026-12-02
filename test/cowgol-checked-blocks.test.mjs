@@ -23,7 +23,7 @@ const expected = {
 
 test('the checked Cowgol examples load as SB3 and execute on the actual Scratch VM', async () => {
     const {default: VM} = await importGuiDependency('scratch-vm/src/index.js');
-    const lessons = examples.filter(example => example.language === 'cowgol');
+    const lessons = examples.filter(example => Object.hasOwn(expected, example.id));
     assert.equal(lessons.length, Object.keys(expected).length);
     for (const lesson of lessons) {
         const conversion = readCowgol(lesson.source);
@@ -64,7 +64,7 @@ test('checked conversion preserves source and rejects unsupported Cowgol before 
     assert.match(readCowgol(converted.cowgol).pseudocode, /say "round trip"/);
 });
 
-test('every shipped in-app Cowgol example compiles and prints on both CP/M profiles', async () => {
+test('the checked in-app Cowgol examples compiles and prints on both CP/M profiles', async () => {
     const [{createCowgolWasmToolchain}, {compileCowgol}, {runCpmProgram}] = await Promise.all([
         import('../overlay/scratch-gui/src/lib/cowgol-wasm/runtime.js'),
         import('../overlay/scratch-gui/src/lib/bw-lang/cowgol-compile.js'),
@@ -72,7 +72,7 @@ test('every shipped in-app Cowgol example compiles and prints on both CP/M profi
     ]);
     const bundledBase = new URL('../overlay/scratch-gui/src/lib/cowgol-wasm/dist/', import.meta.url).href;
     const local = createCowgolWasmToolchain({bundledBase});
-    for (const example of examples.filter(item => item.language === 'cowgol')) {
+    for (const example of examples.filter(item => Object.hasOwn(expected, item.id))) {
         for (const target of ['z80-cpm', 'i8080-cpm']) {
             const source = target === 'z80-cpm' ?
                 example.source.replace('include "cowgol.coh";\n', '') : example.source;

@@ -29,7 +29,7 @@ test('BASIC profiles respect the selected machine and retain a compatible prefer
     assert.equal(basicProfileFor('eater6502', 'bbc').id, 'ms');
     assert.equal(basicProfileFor('z80', 'ms').id, 'bbc');
     assert.equal(basicProfileFor('pico', 'ms').id, 'pico-bbcbasic');
-    assert.equal(basicProfileFor(null, 'pico-bbcbasic').id, 'bbc');
+    assert.equal(basicProfileFor(null, 'pico-bbcbasic').id, 'crispbasic');
     assert.equal(basicProfileFor('pico', 'ms').dialect, 'bbc');
     assert.deepEqual(basicProfilesFor('pico').map(profile => profile.id), ['pico-bbcbasic', 'pico-piccolo', 'pico-stefan', 'pico-crispbasic', 'bbc-c99', 'crispbasic']);
     assert.equal(basicProfileFor('pico', 'pico-piccolo').media, 'piccolobasic-rp2040');

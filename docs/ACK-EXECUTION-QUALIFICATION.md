@@ -1,8 +1,10 @@
 # ACK execution in Brickwright
 
-Brickwright ships the [ACK Wasm release](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-d2da1324bdf929dd35e86f4195ad20beeaf6c145)
-for `d2da1324bdf929dd35e86f4195ad20beeaf6c145`. The build receipt identifies the SDK, source tree, and archive hashes.
-The package manifest lists supported compilation targets and languages.
+Brickwright ships the [ACK Wasm release](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-4c9ee7a2d19df66f12568a034bdc3f3c14e91806)
+for `4c9ee7a2d19df66f12568a034bdc3f3c14e91806`. The archive SHA-256 is
+`d38c9d6e9d2343f1a72b3b8725b26b3538d28ee7866f4c0d7593b01d6a9dbc11`.
+The build receipt identifies the SDK and source tree. The package manifest lists
+supported compilation targets and languages.
 Brickwright exposes Run profiles for combinations verified with the production
 machine loaders and guest emulators.
 
@@ -133,7 +135,8 @@ The hosted compiler can still produce artifacts for some of the excluded pairs.
 
 ACK's **Brickwright ACK Wasm package** workflow builds the compiler with its
 pinned SDK. It verifies four CP/M source languages offline and checks recursive
-C firmware on all five 8051 targets at both optimization levels.
+C firmware on all five 8051 targets at both optimization levels. It also checks
+that MINIX68K programs using `execn` and `execnl` link at both levels.
 The prerelease tag is `brickwright-wasm-<full ACK revision>`. Download
 `ack-wasm.zip`, `manifest.json`, `build-receipt.json`, and `SHA256SUMS`
 from that release into one directory.

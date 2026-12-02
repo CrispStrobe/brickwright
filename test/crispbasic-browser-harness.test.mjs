@@ -124,7 +124,8 @@ function shell (source = generated, compiler = compilerApi, {batched = false} = 
                     bindings[name] = namespace[name];
                 }
             } else {
-                assert.ok(['react', 'react-dom/client', '/adapter.js', '/terminal.js'].includes(specifier),
+                assert.ok(['react', 'react-dom/client', '/adapter.js', '/terminal.js',
+                    '/test/toolbar/sim-lab-toolbar.js'].includes(specifier),
                     `unhandled browser module ${specifier}`);
             }
             return '';

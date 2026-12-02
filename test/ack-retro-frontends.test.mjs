@@ -10,6 +10,13 @@ import {runDosProgram} from '../overlay/scratch-gui/src/lib/bw-debug/dos-compile
 import {loadAckCompiler} from './helpers/ack-wasm-package.mjs';
 
 const runners = [['cpm', 'z80', runCpmProgram], ['msdos86', 'i8086', runDosProgram]];
+const expected = new Map([
+    ['greeting', 'HELLO'], ['calculation', '14'], ['rectangle', '42'],
+    ['count-up', '1|2|3|4|5'], ['count-down', '5|4|3|2|1|Go!'], ['branch', 'YES'],
+    ['sum', '15'], ['squares-table', '1|4|9|16|25'], ['coordinates', '11|12|13|21|22|23'],
+    ['powers', '1|2|4|8|16|32'], ['swap', '25|14'], ['minutes', '12|34']
+]);
+
 
 for (const language of ['fortran', 'occam']) {
     test(`${language} offers only the qualified offline Code routes`, async () => {
@@ -27,7 +34,7 @@ for (const language of ['fortran', 'occam']) {
             const examples = examplesForCode.filter(example => example.routes?.includes(`ack:${platform}`));
             const stage = examples.filter(example => matchesCodeExampleScope(example, {machine: 'stage', language}));
             const board = examples.filter(example => matchesCodeExampleScope(example, {machine, language}));
-            assert.equal(stage.length, 2);
+            assert.equal(stage.length, expected.size);
             assert.deepEqual(stage.map(example => example.source), board.map(example => example.source));
             for (const [index, example] of stage.entries()) {
                 assert.equal(example.runProfile, `${ackActionPrefix(route, null)}-run`);
@@ -42,8 +49,10 @@ for (const language of ['fortran', 'occam']) {
                         const bytes = await compileAck(saved.code, route, {loadCompiler: loadAckCompiler,
                             optimize, fetcher: () => assert.fail('the packaged compiler must run offline')});
                         const result = await execute({bytes, maxSteps: 8_000_000});
-                        const expected = example.id.endsWith('-greeting') ? 'HELLO' : '14';
-                        assert.deepEqual([result.terminated, result.exitCode, result.screen.trim()], [true, 0, expected]);
+                        const output = result.screen.trim().split(/\r?\n/).map(line => line.trim()).join('|');
+                        const oracle = expected.get(example.id.split('-retro-console-')[1]);
+                        assert.ok(oracle, example.id);
+                        assert.deepEqual([result.terminated, result.exitCode, output], [true, 0, oracle]);
                     });
                 }
             }

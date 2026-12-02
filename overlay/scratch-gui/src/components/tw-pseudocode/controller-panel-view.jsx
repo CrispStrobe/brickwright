@@ -1900,12 +1900,12 @@ class ControllerPanelView extends React.Component {
                     run: () => this._addMachineWidget(() => sendLogikus('add-control', {name}))};
             })
         ].filter(Boolean);
-        const display = !cp1WidgetSlot && !cardiacWidgetSlot ? this.props.codeDisplay : null;
+        const display = !cp1WidgetSlot && !cardiacWidgetSlot && !this.props.microbitWidget ? this.props.codeDisplay : null;
         const showCodeDisplay = mode === 'play' && Boolean(display);
         const consoleWidget = this.props.machineConsole?.widget;
-        const screen = mode === 'play' && consoleWidget?.type === 'simplevga' && widgets.includes(consoleWidget)
+        const screen = mode === 'play' && !this.props.microbitWidget && consoleWidget?.type === 'simplevga' && widgets.includes(consoleWidget)
             ? consoleWidget : null;
-        const session = mode === 'play' && !cp1WidgetSlot && !cardiacWidgetSlot ? this.props.machineTerminal : null;
+        const session = mode === 'play' && !cp1WidgetSlot && !cardiacWidgetSlot && !this.props.microbitWidget ? this.props.machineTerminal : null;
         const showTerminal = session && (screen ? this.state.machineSurface === 'terminal' :
             this.state.machineSurface !== 'widgets' || !widgets.length);
         const terminal = showTerminal ? session : null;
@@ -2115,7 +2115,7 @@ class ControllerPanelView extends React.Component {
                         if (e.target === e.currentTarget) this.setState({ selected: null });
                     }}>
                     {cp1WidgetSlot && <div ref={cp1WidgetSlot} data-cp1-widget-slot hidden={machineFullScreen} />}
-                    {widgets.length === 0 && !cp1WidgetSlot && !terminal && !showCodeDisplay && (
+                    {widgets.length === 0 && !cp1WidgetSlot && !terminal && !showCodeDisplay && !this.props.microbitWidget && (
                         <div style={{
                             color: '#94a3b8', fontSize: 14, textAlign: 'center',
                             padding: '40px 20px',
@@ -2143,6 +2143,11 @@ class ControllerPanelView extends React.Component {
                             style={{margin: 0, height: '100%', overflow: 'auto', padding: 8, whiteSpace: 'pre-wrap',
                                 background: '#101820', color: '#eaf1f6'}}>{display.output}</pre>}
                     </div>}
+                    {this.props.microbitWidget && <section data-testid="bw-controller-microbit-widget"
+                        aria-label="micro:bit / Calliope"
+                        style={{height: '100%', minHeight: 360, border: '1px solid #c5d5d8', borderRadius: 8, overflow: 'hidden'}}>
+                        {this.props.microbitWidget}
+                    </section>}
                     {machineWidget && <MachineConsole widget={machineWidget} locale={this.props.locale}
                         keyboardSet={this.props.machineConsole.keyboardSet}
                         keyIn={this.props.machineConsole.keyIn}

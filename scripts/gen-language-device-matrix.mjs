@@ -121,9 +121,11 @@ ${compilerMatrix.map(route => `| ${route.label} | ${route.machine} | ${route.exe
 
 The Code matrix reports availability for the running build. Hosted ACK profiles
 require \`BW_ACK_COMPILE_ENDPOINT\` and \`BW_ACK_COMPILE_PROFILES\` (a comma-separated
-list of qualified \`platform:language\` pairs). Cowgol targets can use a packaged
-toolchain or \`BW_COWGOL_COMPILE_ENDPOINT\` with \`BW_COWGOL_HOSTED_TARGETS\` (a
-comma-separated list of qualified compiler targets).
+list of qualified \`platform:language\` pairs). Cowgol CP/M uses a packaged
+toolchain. Qualified Cowgol board and DOS compilers use the production service
+when the distribution allows remote toolchains. Builds can override the
+service with \`BW_COWGOL_COMPILE_ENDPOINT\` and the target list with
+\`BW_COWGOL_HOSTED_TARGETS\`. An empty endpoint disables the hosted compiler.
 
 ## Python profiles in Code
 

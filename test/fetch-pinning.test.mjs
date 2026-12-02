@@ -760,6 +760,13 @@ const CENSUS = [
            + 'equality; SHA_CONSTANTS also checks the full immutable ref in this generated entry.'
     },
     {
+        file: 'overlay/scratch-gui/src/lib/bw-lang/ack-pdp11.js',
+        kind: 'raw',
+        text: 'raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/d8b9d8c97f9bb69ef52cdde4b29f76cd256a4dbb/projects/pdp11-unix-v7/uv7swre.zip',
+        class: 'content-hash',
+        why: 'The UNIX V7 kit is downloaded from an immutable Media Lab commit and the ZIP and extracted disk both have pinned SHA-256 digests.'
+    },
+    {
         file: 'overlay/scratch-gui/src/lib/bw-machines/lessons.js',
         kind: 'raw',
         text: 'raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${LINUX_MEDIA_COMMIT}/riscv32-linux',

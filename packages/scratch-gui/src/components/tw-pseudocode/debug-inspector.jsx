@@ -162,9 +162,10 @@ class DebugInspector extends React.Component {
                         {row ? `${(Number(row.tNs) / 1e6).toFixed(2)} ms · ${row.why}` : ''}
                     </span>
                 </div>
-                <div style={{fontSize: 11, color: '#5d6d7e', marginTop: 4}}>
+                <details style={{fontSize: 11, marginTop: 4}}>
+                    <summary title={this.tx('scrubHint')} aria-label={this.tx('scrubHint')}>?</summary>
                     {this.tx('scrubHint')}
-                </div>
+                </details>
             </div>
         );
     }
@@ -209,6 +210,7 @@ class DebugInspector extends React.Component {
 
     renderPins () {
         const pins = this.props.runner.pins();
+        if (!pins.length) return null;
         return (
             <div style={CARD}>
                 <div style={LABEL}>{this.tx('pins')}</div>
@@ -256,20 +258,23 @@ class DebugInspector extends React.Component {
         const {runner} = this.props;
         if (!runner) return null;
         const {variables, previous, live, rows} = this.valuesAndPrevious();
-        const started = rows.length > 0 || variables.length > 0;
-        if (!started) return null;
+        const pins = live ? this.renderPins() : null;
+        if (rows.length < 2 && !variables.length && !pins) return null;
         return (
             <div>
-                {this.renderTimeline(rows, live)}
+                {rows.length >= 2 && <details>
+                    <summary style={{...LABEL, cursor: 'pointer'}}>{this.tx('timeline')}</summary>
+                    {this.renderTimeline(rows, live)}
+                </details>}
                 <div style={{
                     display: 'grid', gap: 8,
                     gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))'
                 }}>
-                    {this.renderVariables(variables, previous)}
+                    {variables.length > 0 && this.renderVariables(variables, previous)}
                     {/* Pins are always LIVE: they come from the board, which has
                         no history to scrub. Showing a past pin state next to a
                         live one would be the more confusing lie. */}
-                    {live ? this.renderPins() : null}
+                    {pins}
                 </div>
             </div>
         );

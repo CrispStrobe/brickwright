@@ -16,6 +16,22 @@ repairs and regression tests are included in this follow-up; complete hosted
 qualification against current `main` remains required. The supplier and
 downstream pins described below have not advanced.
 
+A separate continuation, [PR #64](https://github.com/CrispStrobe/crispbasic/pull/64), starts from #63
+head `a14829f56f073ea9e76ab1f2ed212e97365e050c` and implements the next
+Priority 13 slice: BASIC-line breakpoint selection for the native debugger.
+It preserves all contributing source histories and now includes #63's minimal
+ARM64 error-profile repair `5fa18dc08e538102ebafa10df3843505fd25343f`.
+That repair follows an actual hosted failure: invalid `RESTORE ERROR` selected
+catchable WASM behavior from native ARM's binary64 storage macro, causing a
+loop. Selection now follows the existing error-profile constant. The original
+fixture and 1,000 ms budget are unchanged; six cross-storage/profile
+regressions, the 11-test error-core suite and 82 native/WASM error comparisons
+pass locally. Actual native ARM execution and the full hosted gate remain
+required. The session API and CLI keep physical lines as their default; the
+new selector uses the same statement hooks and bounded breakpoint set.
+Current-head hosted qualification remains required for this continuation as
+well as for #63; no earlier job result qualifies the added debugger code.
+
 Independent native/WASM review also exposed an older error-scope defect: the
 compiler restored abandoned LOCAL and parameter bindings, whereas BBCSDL
 retains their current values. #63 now discards the saved ownership at the
@@ -961,18 +977,39 @@ continues to apply.
   propagate their exit codes, an expired session releases the command prompt,
   and cancellation cleans up build files and owned processes. The public CLI
   path and its output-pipe cancellation share the existing session cleanup.
+- **BASIC-line continuation**: `setBreakpoints(lines, {lineKind: 'basic'})`
+  and CLI `--line-kind basic` select BASIC source numbers in `1..65279`.
+  The existing physical-line default and wire command remain unchanged.
+  Both modes replace the same 64-slot set and use the existing hook locations;
+  the events retain both source coordinates. This is native compiler debugging;
+  the WASM/interpreter debugger boundary remains separate.
 - **DoD**:
   - [x] Document the native protocol, public API and exact capability limits in
         `ARCHITECTURE.md` and `docs/debug-protocol.md`.
   - [x] Register native host/compiled regressions for breakpoints, stepping,
         scalar snapshots, malformed transport and clean cancel/dispose.
+  - [x] Implement native BASIC-line selection in #64 with shared-set replacement,
+        strict source-number bounds, CLI/source-map support and independent
+        execution checks. Physical commands and non-debug runtime exports
+        remain byte-identical to #63; older executables reject the new command.
   - [ ] Complete the combined current-head/current-base hosted gate, including
         the unchanged full-strength sanitizer test on supported native hosts.
-  - [ ] Add and qualify BASIC-line breakpoint selection and the separate
-        WASM/interpreter debugger boundary; do not infer those capabilities
-        from the native compiler implementation.
+  - [ ] Qualify the BASIC-line continuation on the required current-head/base
+        hosted gate, retaining physical-line compatibility and source mapping.
+  - [ ] Add and qualify the separate WASM/interpreter debugger boundary;
+        do not infer those capabilities from the native compiler implementation.
 
 ### Priority 14: Deferred ACK C89 Profile & Next-Wave Corpus Compatibility
+- **Recorded continuation error-line follow-up**: independent review of #64
+  preserved a separate preexisting mismatch in a numbered expression split
+  after `DIV`: `20 x%=1 DIV` continued by `70` with a zero divisor reports
+  `ERR=18, ERL=70` in the pinned native interpreter but `ERR=18, ERL=20`
+  in the original #63 compiler, with debugging both disabled and enabled.
+  The new selector preserves that baseline and correctly stops at the handler's
+  BASIC line 80; it does not change arithmetic error-line tracking. Retain the
+  exact source and all observed routes in #64's qualification evidence. A
+  separate compiler correction must qualify error location/order on both
+  interpreter profiles rather than altering the breakpoint hooks.
 - **Windows qualification repair in #63**: the preceding #60 Windows x64 run
   recorded eight real access violations in caught file-error fixtures. Native
   MinGW x64 trapping programs now select the supported plain-C jump mode before

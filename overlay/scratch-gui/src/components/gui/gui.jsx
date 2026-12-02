@@ -424,8 +424,7 @@ const GUIComponent = props => {
         // which publishes bw-right-pane-hidden=0) opens the optional pane.
         try { return localStorage.getItem('bw-right-pane-hidden') === '0'; } catch { return false; }
     });
-    // dockMode drives which pane the right column shows. 'microbit' replaces the
-    // sprite list with the sim; every other value keeps the normal stage+targets.
+    // The micro:bit dock shows Controller with the board simulator widget selected.
     // Read BOTH bw-debug-dock and bw-stage-circuit so a stale localStorage value
     // from a prior session never activates the sim pane on a mint project.
     const [dockMode, setDockMode] = React.useState(() => {
@@ -1052,6 +1051,18 @@ const GUIComponent = props => {
     // a machine from it boots via the shared runMachineConfig bridge — so its
     // screen/keyboard land in the Widgets pane like any other machine.
     const [showMachines, setShowMachines] = React.useState(null);
+    const [standaloneMachine, setStandaloneMachine] = React.useState(false);
+    const machineControllerOnly = standaloneMachine && dockMode === 'controller';
+    const focusMachineController = () => {
+        setStandaloneMachine(true);
+        setStagePaneVisible(true);
+        setDockMode('controller');
+    };
+    const returnToCode = () => {
+        setStandaloneMachine(false);
+        if (isCollapsed(props.paneLayout?.right?.size)) props.onSetPaneSize?.('right', 'm');
+        props.onActivateTab(props.paneLayout?.middle?.upper === 'code' ? 0 : CODE_TAB_INDEX);
+    };
     React.useEffect(() => {
         const open = event => setShowMachines({kind: event.detail?.kind || null, presets: event.detail?.presets});
         window.addEventListener('bw-open-machine-manager', open);
@@ -1091,7 +1102,8 @@ const GUIComponent = props => {
                         ...(prepared && {fetcher: prepared.fetcher}),
                         ...(prepared?.taliRecovery && {taliRecovery: prepared.taliRecovery}),
                         ...(code?.dosSourceName ? {dosSource: {name: code.dosSourceName, text: source}} : {}),
-                        ...(code?.compilerTarget === 'i8086-smallc' ? {smallCSource: source} : {})
+                        ...(code?.compilerTarget === 'i8086-smallc' ? {smallCSource: source} : {}),
+                        ...(!code && {controllerConsole: true})
                     });
                     const run = async (source = code?.text, runOptions) => {
                         const prepared = code?.rebuild && await code.rebuild(source, runOptions?.signal);
@@ -1100,6 +1112,7 @@ const GUIComponent = props => {
                     const started = await runOn(code?.text);
                     if (started?.mode === 'cancelled') return false;
                     if (started && code) {
+                        setStandaloneMachine(false);
                         const program = {...code, config: cfg, run};
                         delete vm.runtime.bwLibraryMachineSelection;
                         vm.runtime.bwLibraryCode = program;
@@ -1111,12 +1124,23 @@ const GUIComponent = props => {
                         delete vm.runtime.bwLibraryCode;
                         vm.runtime.bwLibraryMachineSelection = selection;
                         window.dispatchEvent(new CustomEvent('bw-code-machine-selected', {detail: selection}));
-                        if (selection.picoBasicConsole) props.onActivateTab(CODE_TAB_INDEX);
+                        if (selection.picoBasicConsole) {
+                            setStandaloneMachine(false);
+                            props.onActivateTab(props.paneLayout?.middle?.upper === 'code' ? 0 : CODE_TAB_INDEX);
+                        } else if (started.mode === 'functional') {
+                            focusMachineController();
+                        }
+                    } else if (started?.mode === 'functional') {
+                        focusMachineController();
                     }
                     return started;
                 }}
-                onRunKim1Tty={startKim1Terminal}
+                onRunKim1Tty={session => {
+                    startKim1Terminal(session);
+                    focusMachineController();
+                }}
                 onOpenKim1BasicCode={({title, text, rebuild}) => {
+                    setStandaloneMachine(false);
                     const program = {
                         language: 'basic', machine: 'kim1', title, text, rebuild,
                         basicProfile: {id: 'kim1-tiny-basic', device: 'kim1', dialect: 'tiny-basic', standalone: true},
@@ -1136,6 +1160,7 @@ const GUIComponent = props => {
                     props.onActivateTab(CODE_TAB_INDEX);
                 }}
                 onOpenKim1Code={loadMedia => {
+                    setStandaloneMachine(false);
                     const program = {
                         language: 'asm', machine: 'kim1', compilerTarget: 'kim1-cpm65',
                         text: 'start:\n    lda #88\n    ldy #2\n    jsr start - 3\n    rts\n',
@@ -1164,6 +1189,7 @@ const GUIComponent = props => {
                 onRunAceKim={machine => {
                     props.vm.stopAll();
                     window.bwStopMachineVideo?.();
+                    focusMachineController();
                     setAceKimMachine(machine);
                     ownedControllerSession.current = () => setAceKimMachine(null);
                     addAceKimFace(controllerPanel);
@@ -1389,7 +1415,7 @@ const GUIComponent = props => {
                         <Box
                             className={classNames(styles.editorWrapper, chromeStyles.responsiveEditor)}
                             data-editor-pane="true"
-                            style={stageFullScreen ? {display: 'none'} : (stagePaneVisible ? {
+                            style={stageFullScreen || machineControllerOnly ? {display: 'none'} : (stagePaneVisible ? {
                                 minWidth: 0, minHeight: 0, flexShrink: 1,
                                 ...(isExplicitFraction(rightSize) ? {flex: '1 1 0%'} : {})
                             } : {
@@ -1591,7 +1617,7 @@ const GUIComponent = props => {
                             ) : null}
                         </Box>
 
-                        {stagePaneVisible ? <PaneDivider
+                        {stagePaneVisible && !machineControllerOnly ? <PaneDivider
                             isRtl={isRtl}
                             share={rightSize}
                             onCollapseToggle={() => onSetPaneSize &&
@@ -1601,7 +1627,7 @@ const GUIComponent = props => {
 
                         <Box className={classNames(styles.stageAndTargetWrapper, styles[stageSize])}
                             data-right-pane="true"
-                            style={stageFullScreen ? {
+                            style={stageFullScreen || machineControllerOnly ? {
                                 flex: '1 1 100%', width: '100%', minWidth: 0, height: '100%'
                             } : (stagePaneVisible ? paneStyles.right : {
                                 display: 'none', flex: '0 0 0', width: 0, minWidth: 0
@@ -1609,17 +1635,23 @@ const GUIComponent = props => {
                             {/* Covers the column rather than replacing it — the stage stays
                                 mounted underneath, clipped to 28px, so restoring is instant
                                 and scratch-render's canvas is never torn down. */}
-                            {isCollapsed(rightSize) ? (
+                            {!machineControllerOnly && isCollapsed(rightSize) ? (
                                 <PaneStrip
                                     onRestore={() => onSetPaneSize && onSetPaneSize('right', 'm')}
                                 />
                             ) : null}
+                            {machineControllerOnly && <div style={{display: 'flex', justifyContent: 'flex-end',
+                                padding: '4px 8px', background: '#cbd5e1'}}>
+                                <button type="button" data-testid="bw-return-to-code" onClick={returnToCode}>
+                                    {intl.locale.startsWith('de') ? '‹ Zurück zu Code' : '‹ Back to Code'}
+                                </button>
+                            </div>}
                             {/* StageWrapper always renders so its header (view
                                 toggle buttons) stays reachable in every mode.
                                 In controller mode the stage canvas is hidden
                                 so the panel owns the full column. */}
-                            <div hidden={isFullScreen && dockMode === 'controller'}
-                                style={circuitOwnsStage || dockMode === 'controller' || dockMode === 'arcade' || dockMode === 'cpx' || dockMode === 'arduboy' || dockMode === 'makecode' || dockMode === 'spikearena' || dockMode === 'cad' || dockMode === 'robots' ? {maxHeight: 44, overflow: 'hidden', flexShrink: 0, borderBottom: '3px solid #475569', background: '#cbd5e1', boxShadow: '0 3px 6px rgba(0,0,0,0.22)', position: 'relative', zIndex: 5, boxSizing: 'border-box'} : undefined}>
+                            <div hidden={isFullScreen && ['controller', 'microbit'].includes(dockMode)}
+                                style={circuitOwnsStage || dockMode === 'controller' || dockMode === 'microbit' || dockMode === 'arcade' || dockMode === 'cpx' || dockMode === 'arduboy' || dockMode === 'makecode' || dockMode === 'spikearena' || dockMode === 'cad' || dockMode === 'robots' ? {maxHeight: 44, overflow: 'hidden', flexShrink: 0, borderBottom: '3px solid #475569', background: '#cbd5e1', boxShadow: '0 3px 6px rgba(0,0,0,0.22)', position: 'relative', zIndex: 5, boxSizing: 'border-box'} : undefined}>
                                 <EditorErrorBoundary name="Stage"><StageWrapper
                                     isFullScreen={isFullScreen}
                                     isRendererSupported={isRendererSupported}
@@ -1648,14 +1680,6 @@ const GUIComponent = props => {
                                         </p>
                                     ) : null}
                                 </div>
-                            ) : dockMode === 'microbit' ? (
-                                <React.Suspense fallback={
-                                    <div style={{padding: 24, color: '#64748b'}}>{/^de/i.test(navigator.language) ? 'micro:bit-Simulator wird geladen…' : 'Loading micro:bit simulator…'}</div>
-                                }>
-                                    <div style={dockFullScreenStyle || {position: 'relative', flex: 1, minHeight: 0}}>
-                                        <MicrobitSimPane vm={vm} />
-                                    </div>
-                                </React.Suspense>
                             ) : dockMode === 'spikearena' ? (
                                 <React.Suspense fallback={<div style={{padding: 24, color: '#64748b'}}>{/^de/i.test(navigator.language) ? 'SPIKE-Simulator wird geladen…' : 'Loading SPIKE simulator…'}</div>}>
                                     <div style={dockFullScreenStyle || {position: 'relative', flex: 1, minHeight: 0}}>
@@ -1687,7 +1711,7 @@ const GUIComponent = props => {
                                         <ArcadeDevicePane vm={vm} />
                                     </div>
                                 </React.Suspense>
-                            ) : dockMode === 'controller' ? (
+                            ) : ['controller', 'microbit'].includes(dockMode) ? (
                                 <React.Suspense fallback={
                                     <div style={{padding: 24, color: '#64748b'}}>Loading controller…</div>
                                 }>
@@ -1700,6 +1724,9 @@ const GUIComponent = props => {
                                             machineConsole={machineConsole}
                                             machineTerminal={machineTerminal}
                                             codeDisplay={codeDisplay}
+                                            microbitWidget={dockMode === 'microbit' ? (
+                                                <React.Suspense fallback={null}><MicrobitSimPane vm={vm} /></React.Suspense>
+                                            ) : null}
                                             aceKimMachine={aceKimMachine}
                                             sendBasicLine={vm?.runtime?.bwBasicSerial}
                                             cp1WidgetSlot={cp1Attached ? setCp1ControllerSlot : undefined}

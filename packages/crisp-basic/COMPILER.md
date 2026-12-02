@@ -58,10 +58,13 @@ program fits the board.
 `compileSource(source, {target: 'native', debug: true})` adds the version-1
 source debug protocol to C99 output. Use the public
 `@crispstrobe/crispbasic/compiled-native/debug` session host to run the compiled
-executable with physical-line breakpoints, step/next/step-out and read-only
-scalar snapshots. The protocol preserves full integer precision by returning
+executable with physical or BASIC-line breakpoints, step/next/step-out and
+read-only scalar snapshots. The protocol preserves full integer precision by returning
 numeric snapshot values as decimal strings. The option must be a boolean;
 omitted or false `debug` preserves ordinary generated C.
+Physical lines remain the default; `session.setBreakpoints([200],
+{lineKind: 'basic'})` selects a BASIC source number. The CLI equivalent is
+`crispbasic debug program.bas --line-kind basic --break 200`.
 
 The initial host requires POSIX descriptors. Compact/C89, cross-target and
 combined native graphics/debug configurations are explicitly refused.

@@ -12,6 +12,144 @@ nowhere written down in a form the GUI and the docs both read. This plan makes
 one table the source of truth, shows it to the user, derives the docs from it,
 and then lists what closes each cell that is still open.
 
+
+## Code examples and execution qualification
+
+The Code Profile registry is `overlay/scratch-gui/src/lib/bw-matrix/code-languages.js`.
+Run the catalog census against live Code profile metadata:
+
+```sh
+node --import ./scripts/lib/register-gui-scope.mjs scripts/audit-code-example-coverage.mjs
+```
+
+Add `--json` for one row per machine, language, and profile, with the
+distinct lesson count and the number still needed. Use the same hosted
+compiler settings as the intended build. With the Cowgol hosted targets
+enabled, 138 of 278 available source-run profiles have at least twelve
+static catalog titles. The census includes ASM starters and the static
+Pseudocode catalog. Bundled legacy projects and sources discovered at
+runtime remain outside that count. Consult the built picker before treating
+a zero as a confirmed gap.
+
+1. For each runnable pair, choose an example with a measurable outcome such
+   as exact console text, display pixels, a CPU stop state, or pin edges.
+   Record its example ID, machine, language, profile, expected outcome and
+   required toolchain or media. If a pair has no example, author the first
+   one before moving on. Repeat for each runnable profile of that pair.
+2. Run the example through the visible Code toolbar in an assembled app.
+   Assert that the machine, editor language, and profile survive loading.
+   Check the output on its normal destination and that Stop or changing
+   machines releases the previous session. Include a negative check that
+   the quick picker never offers an incompatible example. For a build-only
+   route, record the output format and verify the produced artifact.
+3. Bring each runnable pair to at least twelve distinct lessons. For each
+   added lesson, put the actual source and route metadata in the catalog.
+   Use shared lessons only when their machine-specific variants work with
+   their advertised profiles. Group variants under one user-facing title.
+   Run the compiler and emulator checks for all new examples and record
+   limits when the route requires an external toolchain.
+4. Close a profile only when its receipt names the app commit, the example,
+   the compiler/runtime revision and the observed result. A test skipped
+   due to missing media or a toolchain remains open. STM32 Cowgol has no
+   supported runtime in the current registry. Qualify an actual executable
+   route before adding a machine profile or examples for it.
+
+The inventory at `e0d06eadf` covers 960 cells, including 153 executable
+machine and language pairs and 263 executable routes with hosted toolchains,
+remote media, and bundled compilers enabled. It found 54 pairs and 120 routes
+without a candidate source, including routes that require separately acquired
+media. The inventory reads metadata. Record live outcomes independently.
+
+| Updated route | Verification |
+| --- | --- |
+| Calliope Pseudocode | Twelve lessons generate MicroPython. The live picker gate runs the greeting and sum and asserts Controller output. |
+| STM32F030 direct C | Twelve lessons cover GPIO, hardware timers and USART. The fixture gate checks the hosted compiler output against the pinned engine. The live gates exercise PA5 and the Controller terminal. |
+| Ben Eater 6502 C | Twelve lessons compile through the direct C route and exercise simulated VIA writes. The built picker checks the profile, loaded source, wired board and visible Circuit Designer. |
+| STM32F030 Pseudocode | The built picker opens the wired Circuit Designer when the night-light source loads. |
+| Z80 C | Twelve examples per ACK Wasm ROM and SDCC ROM profile. Replay checks exact console output for ACK and LED latch transitions for SDCC. The twelve ACK CP/M examples use their own profile. |
+| ACK CP/M and DOS 8086 | C, Pascal, Modula-2, ACK BASIC, Fortran and Occam each have twelve console lessons per ABI. Guest checks assert exact output. |
+| BASIC | Interpreter, legacy console and SDL example sets have at least twelve lessons each. Keep Pico C99 source generation separate from firmware execution evidence. |
+| Cowgol application output | The WASI console and canvas profiles each have twelve lessons. Check WASI output and canvas drawing in the application worker. |
+| Arduino AVR and RISC-V C | Starters use the shared Code picker. The RISC-V subset and hosted compiler each receive their own sources. |
+
+The Cowgol batch covers all twelve simulated compiler and machine routes:
+22 lessons on each CP/M compiler in-app and on the Z80 bench, 25 on each
+of Uno, Nano, ATmega328P and ATmega168P, and 12 on each of Eater 6502,
+RV32, DOS/8086 and DOS/80386. The Code picker binds each lesson to its
+selected profile. The live probes in `scripts/verify-code-cowgol-cpm.mjs`
+and `scripts/verify-code-cowgol-hosted.mjs` check the machine, profile and
+observable output. The console uses the existing Controller widget when
+a simulated machine produces output. The 8080 compiler emits compatible
+CP/M programs that use the same Z80 guest.
+
+The earlier pair inventory includes physical and externally supplied
+routes beyond the live simulator probes. Use the per-profile census above
+to prioritize the next lessons, then qualify them through the app.
+
+The offline Cowgol CP/M pack is pinned to fork revision
+`49974bcf2b52a7917818cc7dc4e35a8bc33a50b6`. All 37 vendored payload files
+match the previous pack byte for byte. The supplier's default package now
+contains only the owned compiler and assembler tools. Native Amiga CP/M images
+still need a Brickwright machine and execution check before they can appear as
+a runnable profile.
+[Supplier CP/M build](https://github.com/CrispStrobe/cowgol/actions/runs/46955144148) ·
+[Amiga CP/M image producer](https://github.com/CrispStrobe/cowgol/pull/48)
+
+The CrispBASIC source and C99 compiler are pinned to fork main
+`7d7134cddf2035773da888157ab07e2a674c33be`. The update brings the compiler
+structure and PRIVATE binding fixes and native BASIC line breakpoints.
+The restricted interpreter's nine build files match the qualified artifact
+byte for byte. Brickwright verifies its 40 interpreter assets and 11 C99
+compiler assets independently.
+[CrispBASIC debugger and release integration](https://github.com/CrispStrobe/crispbasic/pull/63) ·
+[BASIC line breakpoints](https://github.com/CrispStrobe/crispbasic/pull/64)
+
+### Cowgol source-to-Wasm
+
+Cowgol source can now run or download as a WASI console command or a
+Brickwright canvas application on Scratch stage. Both profiles use the
+existing Controller display and Wasm worker. The canvas profile supports
+canvas and turtle imports in Controller. It reports when a program asks
+for a Circuit or timing callback.
+
+The optional compiler service uses the fork's `scripts/compile-wasm.py`
+at `303f8ea80d27953764f274d5ff1ae907d2779431` on Vercel. It compiles through the C
+backend and Emscripten, validates the application imports and fixed memory,
+and reports the compiler commit and SDK version. The local round trip was
+verified with Emscripten 6.0.2-git. The dedicated Linux systemd service
+also compiled and executed both profiles with Emscripten 3.1.25 on the
+VPS. It warms a private SDK cache during startup and accepts one build
+at a time. The VPS service was qualified at
+`cd3a20cebc4872c85c71d78d320f0c012e2d08e0`. The two revisions produced
+identical application output bytes in the direct compile probes.
+
+In a local compiler-service checkout, set `COWGOL_WASM_SOURCE` to that
+clean Cowgol checkout and start the service with
+`python3 -m uvicorn cowgol_wasm_service:app --host 127.0.0.1 --port 18790`.
+Set `COWGOL_WASM_EMCC` if the SDK compiler
+is outside PATH. Build Brickwright with
+`BW_COWGOL_APPLICATION_ENDPOINT=http://127.0.0.1:18790/compile` to retain
+the normal board compiler routes while adding the two application profiles.
+A deployment serving all Cowgol targets from one endpoint can instead
+append `wasm32-wasi,wasm32-brickwright` to `BW_COWGOL_HOSTED_TARGETS`.
+
+Run `scripts/verify-code-cowgol-applications.mjs` with the web preview URL
+and compile endpoint. It selects and runs both source examples, checks exact
+console output and pixels, compares downloaded bytes against the service
+response, reopens both artifacts, checks a compiler diagnostic, and stops a
+pending build.
+
+The public endpoint for new builds is
+`BW_COWGOL_APPLICATION_ENDPOINT=https://brickwright-cowgol-wasm.vercel.app/compile`.
+The GitHub Actions variable serves web and native CI builds. The Vercel
+Production environment serves new frontend deployments. The webpack
+toolchain policy still disables hosted profiles when set to `deny`.
+The public HTTPS execution probe returned byte-identical Wasm to the VPS
+build for both profiles. The Chromium Code probe passed using the stable
+URL directly. The generated deployment URL remains access-controlled.
+[Compiler release](https://github.com/CrispStrobe/stc-compiler/pull/32) ·
+[Vercel deployment](https://vercel.com/crispstrobes-projects/brickwright-cowgol-wasm/54E6Jao8fApCCyaKwQ42eVjKwG4t)
+
 ---
 
 ## 1. Decisions (made — do not re-litigate in tasks)

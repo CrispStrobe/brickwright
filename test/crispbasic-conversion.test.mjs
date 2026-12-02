@@ -37,7 +37,7 @@ function fixture(text) {
     const effects = [];
     const editor = new Editor();
     Object.assign(editor, {
-        state: {lang: 'basic', basicProfile: 'bbc', basicEngine: 'crispbasic', basicLineNumbers: false,
+        state: {lang: 'basic', basicProfile: 'crispbasic', basicEngine: 'crispbasic', basicLineNumbers: false,
             basicPortableLibrary: false, basicGenerationFailed: false, basicWarnings: [],
             libraryTarget: null, authoredSources: {},
             buffers: {basic: text, pseudocode: 'existing blocks source'}, uploads: []},
@@ -154,21 +154,19 @@ test('reopened or reformatted generation-error banners refuse even without retai
 });
 
 test('portable generation is explicit and cannot leak into retro profiles', async () => {
-    for (const options of [
-        {basicProfile: 'bbc', basicEngine: 'crispbasic', basicPortableLibrary: false},
-        {basicProfile: 'bbc', basicEngine: 'crispbasic', basicPortableLibrary: true},
-        {basicProfile: 'bbc', basicEngine: 'z80', basicPortableLibrary: true},
-        {basicProfile: 'ms', basicEngine: 'crispbasic', basicPortableLibrary: true},
-        {basicProfile: 'i8086', basicEngine: 'crispbasic', basicPortableLibrary: true}
+    for (const [device, profile, engine, portable, options] of [
+        [null, 'crispbasic', 'crispbasic', false, {profile: 'bbc', lineNumbers: false}],
+        [null, 'crispbasic', 'crispbasic', true, {profile: 'bbc', lineNumbers: false, mode: 'crispbasic'}],
+        ['z80', 'bbc', 'z80', true, {profile: 'bbc', lineNumbers: false}],
+        ['eater6502', 'ms', 'crispbasic', true, {profile: 'ms', lineNumbers: false}],
+        ['i8086', 'i8086', 'crispbasic', true, {profile: 'ms', lineNumbers: false}]
     ]) {
         const {editor, effects} = fixture('');
-        Object.assign(editor.state, options);
+        Object.assign(editor.state, {libraryTarget: device, basicProfile: profile, basicEngine: engine,
+            basicPortableLibrary: portable});
+        assert.equal(editor.selectedBasicProfile().id, profile);
         await editor.deriveBuffer('WHEN flag clicked:\n  print 1', 'pseudocode', 'basic');
-        const passed = effects.at(-1);
-        assert.equal(passed.profile, options.basicProfile === 'i8086' ? 'ms' : options.basicProfile);
-        assert.equal(passed.lineNumbers, false);
-        assert.equal(passed.mode, options.basicProfile === 'bbc' && options.basicEngine === 'crispbasic' &&
-            options.basicPortableLibrary ? 'crispbasic' : undefined);
+        assert.deepEqual(effects.at(-1), options);
     }
 });
 
@@ -233,9 +231,13 @@ test('portable editor mode refuses cross-language conversion before a compiler o
             assert.deepEqual(effects, []);
         }
     }
-    for (const [profile, engine] of [['bbc', 'z80'], ['ms', 'crispbasic'], ['i8086', 'crispbasic']]) {
+    for (const [device, profile, engine] of [
+        ['z80', 'bbc', 'z80'], ['eater6502', 'ms', 'crispbasic'], ['i8086', 'i8086', 'crispbasic']
+    ]) {
         const {editor, effects} = fixture(marked);
-        Object.assign(editor.state, {basicProfile: profile, basicEngine: engine, basicPortableLibrary: true});
+        Object.assign(editor.state, {libraryTarget: device, basicProfile: profile, basicEngine: engine,
+            basicPortableLibrary: true});
+        assert.equal(editor.selectedBasicProfile().id, profile);
         const result = await editor.deriveBuffer(marked, 'pseudocode', 'basic');
         assert.match(result.error, /requires CrispBASIC mode/);
         assert.deepEqual(effects, []);

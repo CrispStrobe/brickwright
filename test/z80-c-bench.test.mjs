@@ -111,7 +111,7 @@ test('the C tab offers ▶ Run C on Z80, compiled by the one hosted compile', ()
         assert.equal(button.offered('c', device), false, String(device) + ': not a Z80 target');
     }
     const fn = scopeAfter(src, 'async runCOnZ80 ()');
-    assert.match(fn, /await this\.hostedCompileC\(source, 'z80', 'bin'\)/);
+    assert.match(fn, /await this\.hostedCompileC\(source, 'z80', 'bin', 'c', \{\}, build.signal\)/);
     assert.match(fn, /target: 'z80', slotId: 'rom'/, 'the ROM must take the assembled-Z80 path');
     assert.doesNotMatch(fn, /fetch\(/);
     for (const key of ['runCZ80', 'runCZ80Title', 'runCZ80Building', 'runCZ80Built',

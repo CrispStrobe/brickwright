@@ -21,6 +21,7 @@ With Node 22+ and a native C99 compiler on Linux or macOS:
 
 ```sh
 node bin/crispbasic.mjs debug program.bas --break 5
+node bin/crispbasic.mjs debug numbered.bas --line-kind basic --break 200
 node bin/crispbasic.mjs debug program.bas --commands 'step; vars; continue' --json
 node bin/crispbasic.mjs debug program.bas --input answers.txt --allow-file-io
 ```
@@ -32,9 +33,18 @@ for compilation and for the debug session; paused time counts toward the
 session deadline. A completed or timed-out child closes an outstanding command
 prompt immediately.
 
+Breakpoints use physical editor lines by default. `--line-kind basic` selects
+BASIC source numbers for every `--break`, `break` and `clear` in that session;
+`--line-kind physical` explicitly selects the default. BASIC numbers must be
+in `1..65279`, matching source preparation. Unnumbered programs use their
+implicit BASIC numbers, including blank physical lines. A selected number with
+no emitted statement hook does not produce a stop or move to a nearby line.
+Listings continue to show physical source positions and mark the selected
+BASIC numbers through the compiler's source map.
+
 | Command | Result |
 | --- | --- |
-| `break LINE`, `clear [LINE]` | Add a physical-line breakpoint; remove one or all. |
+| `break LINE`, `clear [LINE]` | Add a breakpoint in the selected line namespace; remove one or all. |
 | `continue`, `step`, `next`, `out` | Resume; enter a call; step over a call; leave the current call. |
 | `vars`, `print NAME` | Inspect all defined scalar variables or one named scalar. |
 | `watch NAME`, `unwatch [NAME]` | Display a scalar at each later stop; remove one or all watches. |
@@ -50,7 +60,9 @@ the BASIC program's input separately. End-of-input cancels the paused program.
 `--json` returns one transcript containing stops, scalar snapshots, watch
 observations, exit information and captured program output. Numeric snapshot
 values remain decimal strings, and stdout uses a Latin-1 view that preserves
-all bytes. Accumulated serialized stop, snapshot and watch payloads are capped
+all bytes. `breakpointLineKind` records the selected `physical` or `basic`
+namespace; each stop retains both `line` and `basicLine`. Accumulated serialized
+stop, snapshot and watch payloads are capped
 at 8 MiB in addition to the session's separate output and event limits. At most
 64 watches may be registered, and each command must be shorter than 2,048
 UTF-8 bytes. This CLI does not evaluate arbitrary
@@ -67,12 +79,21 @@ failure and exceptions all dispose the debug session and temporary files.
 ## Session API and state
 
 Await `session.waitForStop()` for the initial `entry` event before issuing
-paused commands. `setBreakpoints(lines)`, `inspect()`, `step()`, `next()`,
+paused commands. `setBreakpoints(lines, options)`, `inspect()`, `step()`, `next()`,
 `stepOut()` and `continue()` require a stopped session. A pending inspection
 must finish before another control command; duplicate inspections and duplicate
 stop waiters are rejected. `step`, `next` and `stepOut` return the next stop.
 `continue` resumes immediately; await `waitForStop` for a breakpoint or
 `waitForExit` for completion. An event wait rejects when the process exits.
+
+`setBreakpoints([3, 5])` keeps the original physical-line behavior and wire
+format. `setBreakpoints([200, 300], {lineKind: 'basic'})` selects BASIC source
+numbers instead. Either call replaces the entire set of at most 64 breakpoints
+and its namespace; the two namespaces are not combined. An omitted
+`lineKind` or `{lineKind: 'physical'}` switches back to physical lines.
+An empty list clears the set. Unknown options, invalid namespaces and invalid
+line numbers fail before a command is written. Physical numbers retain the
+range `1..2147483647`; BASIC numbers use `1..65279`.
 
 `terminate()` works both while stopped and while running. The debug runtime
 processes cooperative termination at a pause or the next statement hook,
@@ -113,7 +134,8 @@ strings escaped as needed. The controller validates every event before delivery.
 
 | Command | Fields | Behavior |
 | --- | --- | --- |
-| `setBreakpoints` | `lines: number[]` | Replaces physical source-line breakpoints; at most 64 positive signed-32 line numbers. |
+| `setBreakpoints` | `lines: number[]` | Replaces the set with physical source-line breakpoints; at most 64 numbers in `1..2147483647`. |
+| `setBasicBreakpoints` | `lines: number[]` | Replaces the same set with BASIC source-number breakpoints; at most 64 numbers in `1..65279`. |
 | `continue` | — | Resumes until a breakpoint or exit. |
 | `step` | — | Stops at the next emitted statement hook, entering `PROC`/`FN`. |
 | `next` | — | Stops at the next hook at the current or shallower `PROC`/`FN` depth. |
@@ -127,9 +149,18 @@ separate stop locations. Loop-entry hooks execute on entry, while body hooks
 execute on each iteration. Multiple statements on one physical line may stop
 on that same line more than once. Call depth tracks `PROC`/`FN`, including
 recursion and caught-error unwinding; `GOSUB` stays within its current frame.
-The event includes BASIC line numbers for display, but v1 breakpoint selection
-uses physical lines only. Arrays, structures and caller-frame browsing are
-outside the v1 scalar inspection surface.
+Both selectors compare the coordinates reported by these existing statement
+hooks; they do not add hooks, change stepping granularity or alter program
+control flow. A continued expression alone has no separate hook; a statement
+starting after a colon on a continuation record uses that record's BASIC
+number. Arrays, structures and caller-frame browsing are outside the v1 scalar
+inspection surface.
+
+`setBasicBreakpoints` is an additive v1 command. Existing physical-line
+commands and event shapes are unchanged. Use a controller and generated
+executable from the same package revision for the new selector: an older v1
+executable rejects the new command instead of interpreting BASIC numbers as
+physical positions.
 
 ## Events and exact values
 

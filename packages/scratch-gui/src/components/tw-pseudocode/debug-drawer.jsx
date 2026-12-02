@@ -158,6 +158,13 @@ const SPACES = [
     {id: 'bit', label: 'Bit space', size: 0x100}
 ];
 
+const DebugNote = ({children}) => (
+    <details style={{margin: '4px 0', fontSize: 11}}>
+        <summary style={{cursor: 'pointer'}} aria-label="Help" title="Help">?</summary>
+        <div style={{color: '#bdc3c7'}}>{children}</div>
+    </details>
+);
+
 class DebugDrawer extends React.Component {
     constructor (props) {
         super(props);
@@ -284,15 +291,7 @@ class DebugDrawer extends React.Component {
                     title={this.tx('tenHint')}
                     onClick={() => runner.stepInstruction(10)}
                 >{this.tx('stepTen')}</button>
-                {/* Say why the finer step is missing, rather than leaving its
-                    absence to be read as an oversight. A learner who wonders
-                    "why can I not step a cycle here?" gets the architecture
-                    answer instead of filing a bug. */}
-                {hasCycle ? null : (
-                    <span style={{fontSize: 11, color: '#5d6d7e', alignSelf: 'center', maxWidth: 320}}>
-                        {this.tx('noCycle')}
-                    </span>
-                )}
+                {!hasCycle && <DebugNote>{this.tx('noCycle')}</DebugNote>}
             </div>
         );
     }
@@ -350,9 +349,7 @@ class DebugDrawer extends React.Component {
                         >{`${w.space} ${hex16(w.addr)} ✕`}</button>
                     ))}
                 </div>
-                <div style={{fontSize: 11, color: '#5d6d7e', marginTop: 4}}>
-                    {this.tx('watchHint')}
-                </div>
+                <DebugNote>{this.tx('watchHint')}</DebugNote>
             </div>
         );
     }
@@ -440,10 +437,8 @@ class DebugDrawer extends React.Component {
                         </tbody>
                     </table>
                 )}
-                <div style={{color: '#5d6d7e', marginTop: 6, fontSize: 10}}>
-                    {dropped ? `${dropped} ${this.tx('dropped')}. ` : ''}
-                    {this.tx('gapNote')}
-                </div>
+                {dropped > 0 && <span>{`${dropped} ${this.tx('dropped')}`}</span>}
+                <DebugNote>{this.tx('gapNote')}</DebugNote>
             </div>
         );
     }
@@ -535,9 +530,7 @@ class DebugDrawer extends React.Component {
                         </div>
                     );
                 })}
-                <div style={{color: '#5d6d7e', marginTop: 6, fontSize: 10}}>
-                    {this.tx('codeNote')}
-                </div>
+                <DebugNote>{this.tx('codeNote')}</DebugNote>
             </div>
         );
     }
@@ -783,9 +776,12 @@ class DebugDrawer extends React.Component {
                     {result.error || this.state.memoryError}
                 </div> : null}
                 {!writable ? <div>Read-only memory</div> : null}
-                {snap && snap.flavor === '8051' ? (
-                    <div style={{fontSize: 10, marginBottom: 4}}>{this.tx('memoryMarkers')}</div>
-                ) : null}
+                {snap?.flavor === '8051' && (
+                    <DebugNote>
+                        {this.tx('memoryMarkers')}
+                        {(spec.id === 'sfr' || spec.id === 'iram') && <p>{this.tx('spaceNote')}</p>}
+                    </DebugNote>
+                )}
                 {rows.map(row => (
                     <div key={row.addr} style={{whiteSpace: 'nowrap'}}>
                         <span style={{color: '#3498db'}}>{`${address(row.addr)}  `}</span>
@@ -821,14 +817,7 @@ class DebugDrawer extends React.Component {
                         })}
                     </div>
                 ))}
-                {/* The trap §6 names: these two spaces overlap numerically and
-                    are different memories. A hex view that does not say so
-                    invites reading one and believing the other. */}
-                {spec.id === 'sfr' || spec.id === 'iram' ? (
-                    <div style={{color: '#5d6d7e', marginTop: 6, fontSize: 10}}>
-                        {this.tx('spaceNote')}
-                    </div>
-                ) : null}
+
             </div>
         );
     }
@@ -862,6 +851,7 @@ class DebugDrawer extends React.Component {
                 <button
                     style={{...BTN, width: '100%', textAlign: 'left', padding: '6px 10px'}}
                     onClick={this.toggle}
+                    aria-expanded={open}
                 >
                     {open ? '▾ ' : '▸ '}
                     {this.tx('title')}
@@ -869,17 +859,25 @@ class DebugDrawer extends React.Component {
                 {!open ? null : (
                     <div style={{display: 'flex', flexDirection: 'column', gap: 8, marginTop: 8}}>
                         {this.renderControls()}
-                        {this.renderWatchpoints()}
-                        {this.renderCode()}
-                        {this.renderTrace()}
-                        <div style={{display: 'grid', gap: 8,
-                            gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))'}}>
-                            {this.renderNow()}
-                            {this.renderSfrs()}
-                            {this.renderStack()}
-                            {this.renderClock()}
-                        </div>
-                        {this.renderMemory()}
+                        {this.renderNow()}
+                        {[
+                            ['code', () => this.renderCode()],
+                            ['watch', () => this.renderWatchpoints()],
+                            ['trace', () => this.renderTrace()],
+                            ['sfrs', () => this.renderSfrs()],
+                            ['stack', () => this.renderStack()],
+                            ['clock', () => this.renderClock()],
+                            ['memory', () => this.renderMemory()]
+                        ].map(([label, render]) => (
+                            <details key={label} data-debug-detail={label}
+                                onToggle={event => {
+                                    const expanded = event.currentTarget.open;
+                                    this.setState({[`detail-${label}`]: expanded});
+                                }}>
+                                <summary style={{...TITLE, cursor: 'pointer'}}>{this.tx(label)}</summary>
+                                {this.state[`detail-${label}`] ? render() : null}
+                            </details>
+                        ))}
                     </div>
                 )}
             </div>
