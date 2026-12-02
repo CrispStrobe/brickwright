@@ -2137,6 +2137,9 @@ class ControllerPanelView extends React.Component {
                                 <CodeVduDisplay output={display.output} resetKey={display.owner} />
                             </React.Suspense>
                         </section>}
+                        {display.console && <pre data-testid="bw-controller-wasm-console" aria-label="Wasm application output"
+                            style={{margin: 0, height: '100%', overflow: 'auto', padding: 8, whiteSpace: 'pre-wrap',
+                                background: '#101820', color: '#eaf1f6'}}>{display.output}</pre>}
                     </div>}
                     {machineWidget && <MachineConsole widget={machineWidget} locale={this.props.locale}
                         keyboardSet={this.props.machineConsole.keyboardSet}

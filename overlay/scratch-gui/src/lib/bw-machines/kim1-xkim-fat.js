@@ -72,7 +72,7 @@ function locateVolume (disk) {
 const readShortName = (bytes, offset, length) =>
     String.fromCharCode(...bytes.subarray(offset, offset + length)).replace(/ +$/, '');
 
-function openFat (bytes, fileLimit = XKIM_FILE_LIMIT) {
+function openFat (bytes, fileLimit = XKIM_FILE_LIMIT, path = []) {
     if (bytes.length > XKIM_FAT_IMAGE_LIMIT) fail('choose an image up to 128 MiB.');
     const disk = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     const volume = locateVolume(disk);
@@ -128,16 +128,25 @@ function openFat (bytes, fileLimit = XKIM_FILE_LIMIT) {
     };
     const files = new Map();
     const directories = new Set();
+    function* entries (directory) {
+        for (const offset of slots(directory)) {
+            if (bytes[offset] === 0) break;
+            const attr = bytes[offset + 11];
+            if (bytes[offset] === 0xe5 || (attr & 8)) continue;
+            const stem = readShortName(bytes, offset, 8);
+            const extension = readShortName(bytes, offset + 8, 3);
+            const shortName = extension ? `${stem}.${extension}` : stem;
+            if (XKIM_SHORT_NAME.test(shortName)) yield {name: shortName.toUpperCase(), attr, offset};
+        }
+    }
+
+    let directory = 0;
+    for (const component of path) {
+        const entry = Array.from(entries(directory)).find(({name, attr}) => name === component && (attr & 16));
+        if (!entry || !(directory = firstCluster(entry.offset))) fail(`missing directory ${component}.`);
+    }
     let totalBytes = 0;
-    for (const offset of slots(0)) {
-        if (bytes[offset] === 0) break;
-        const attr = bytes[offset + 11];
-        if (bytes[offset] === 0xe5 || (attr & 8)) continue;
-        const stem = readShortName(bytes, offset, 8);
-        const extension = readShortName(bytes, offset + 8, 3);
-        const shortName = extension ? `${stem}.${extension}` : stem;
-        if (!XKIM_SHORT_NAME.test(shortName)) continue;
-        const name = shortName.toUpperCase();
+    for (const {name, attr, offset} of entries(directory)) {
         if (attr & 16) {
             directories.add(name);
             continue;
@@ -156,15 +165,15 @@ function openFat (bytes, fileLimit = XKIM_FILE_LIMIT) {
 }
 
 export function readXkimFatImage (bytes) {
-    return readFatRootFiles(bytes, XKIM_FILE_LIMIT);
+    return readFatFiles(bytes, XKIM_FILE_LIMIT);
 }
 
-export function readDosFloppyFiles (bytes) {
-    return readFatRootFiles(bytes, dosFileLimit);
+export function readDosFloppyFiles (bytes, path = []) {
+    return readFatFiles(bytes, dosFileLimit, path);
 }
 
-function readFatRootFiles (bytes, fileLimit) {
-    const fat = openFat(bytes, fileLimit);
+function readFatFiles (bytes, fileLimit, path) {
+    const fat = openFat(bytes, fileLimit, path);
     const {clusterSize} = fat.volume;
     return Array.from(fat.files, ([name, entry]) => {
         const data = new Uint8Array(entry.size);
@@ -238,6 +247,38 @@ function updateFsInfo (fat) {
         disk.setUint32(offset + 488, freeCount, true);
         disk.setUint32(offset + 492, firstFree, true);
     }
+}
+
+// A short-name lookup on ELKS lowercases names unless a VFAT entry supplies the case.
+export function preserveDosFloppyFileCase (output, names) {
+    const fat = openFat(output, dosFileLimit);
+    const offsets = Array.from(fat.slots(0));
+    const end = offsets.find(offset => output[offset] === 0);
+    if (!end || end + names.length * 32 > offsets.at(-1)) fail('the root directory is full.');
+    const {disk} = fat;
+    // Insert right to left so the original directory offsets stay valid.
+    const files = names.map(name => {
+        const file = fat.files.get(name);
+        if (!file || !/^[A-Z0-9_]{1,8}$/.test(name)) fail('use an existing uppercase name without an extension.');
+        return {name, offset: file.offset};
+    }).sort((a, b) => b.offset - a.offset);
+    if (fat.volume.bits === 32) fail('case entries require a fixed root directory.');
+    let tail = end;
+    for (const {name, offset} of files) {
+        const short = output.subarray(offset, offset + 11);
+        const checksum = short.reduce((sum, byte) => (((sum & 1) << 7) + (sum >> 1) + byte) & 0xff, 0);
+        output.copyWithin(offset + 32, offset, tail + 32);
+        tail += 32;
+        output.fill(0xff, offset, offset + 32);
+        output.set([0x41], offset);
+        output.set([0x0f, 0, checksum], offset + 11);
+        disk.setUint16(offset + 26, 0, true);
+        const positions = [1, 3, 5, 7, 9, 14, 16, 18, 20, 22, 24, 28, 30];
+        for (let index = 0; index <= name.length; index++) {
+            disk.setUint16(offset + positions[index], name.charCodeAt(index) || 0, true);
+        }
+    }
+    return output;
 }
 
 export function writeXkimFatImage (source, files) {
