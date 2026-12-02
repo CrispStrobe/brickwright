@@ -77,10 +77,12 @@ and externally supplied routes beyond the live simulator probes.
 
 ### Next Cowgol task — build and run direct Wasm from Code
 
-1. Inspect the pinned Cowgol fork for its direct Wasm and WASI targets.
-   Record the exact compiler chain, SDK, license and host imports each
-   runtime requires. Carry separate route entries for WASI console and
-   the Brickwright canvas ABI if both can build from editor source.
+1. Start from the fork's `scripts/compile-wasm.py` with `--profile wasi`
+   or `--profile brickwright`. At fixture revision `f1baa2c68d31` the build
+   uses the Cowgol C backend and Emscripten 3.1.64. Its Wasm-hosted compiler
+   adapter emits C. Wire the final application compilation as a separate
+   capability and record the pinned SDK, license and used host imports.
+   Carry separate route entries for WASI console and application canvas.
 2. Connect those compiler outputs to the existing Cowgol Wasm Controller
    widgets. Add Run and Download to the Code profile only when its compiler
    and runner are both available. Reuse the execution ownership checks so
