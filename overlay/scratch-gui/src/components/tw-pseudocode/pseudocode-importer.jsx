@@ -8393,10 +8393,9 @@ ${document.code}` : document.code;
         try {
             const vdu = request.mode === 'graphics';
             const fullSdl = vdu && globalThis.crossOriginIsolated && typeof SharedArrayBuffer === 'function';
-            run.session = fullSdl ? mountCrispBasicSdl(application, file.name, {
-                onStatus: status => { if (ownsDisplay()) this.setState({status}); },
-                onFinish
-            }) : mountCompiledWasiDisplay(application, {vdu, onFinish});
+            const onStatus = status => { if (ownsDisplay()) this.setState({status}); };
+            run.session = fullSdl ? mountCrispBasicSdl(application, file.name, {onStatus, onFinish}) :
+                mountCompiledWasiDisplay(application, {vdu, onStatus, onFinish});
             this._crispSdlRun = run;
             this.setState({running: true, codeSessionRunning: true, output: null, basicRawOutput: '',
                 basicDiagnostic: null, status: 'Loading Wasm application…'});

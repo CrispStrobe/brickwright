@@ -11,6 +11,7 @@ self.addEventListener('message', async ({data}) => {
         self.postMessage({type, bytes}, [bytes.buffer]);
     };
     try {
+        self.postMessage({type: 'start'});
         const {exitCode} = await runCompiledWasm(data, {
             maxOutputBytes: 1024 * 1024,
             onStdout: publish('stdout'),

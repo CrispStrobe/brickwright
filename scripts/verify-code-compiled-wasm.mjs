@@ -3,16 +3,17 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {openCodeActions, selectCodeLanguage} from './lib-code-actions.mjs';
 
-const [url, loopingBasic, completedBasic, cowgol] = process.argv.slice(2);
+const [url, loopingBasic, completedBasic, cowgol, mode] = process.argv.slice(2);
 assert.ok(url && loopingBasic && completedBasic && cowgol,
-    'Pass an isolated Brickwright URL, looping and finite CrispBASIC WASI files, and the Cowgol WASI greeting.');
+    'Pass a Brickwright URL, looping and finite CrispBASIC Wasm files, and the Cowgol WASI greeting.');
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 try {
     const page = await browser.newPage({locale: 'en-US', viewport: {width: 2000, height: 1100}, serviceWorkers: 'block'});
     page.setDefaultTimeout(25000);
     await page.addInitScript(() => localStorage.setItem('bw-starter-v1-complete', '1'));
     await page.goto(url, {waitUntil: 'domcontentloaded'});
-    assert.equal(await page.evaluate(() => crossOriginIsolated), true);
+    const isolated = mode !== 'vdu';
+    assert.equal(await page.evaluate(() => crossOriginIsolated), isolated);
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
     const load = async path => {
         await openCodeActions(page);
@@ -24,7 +25,10 @@ try {
     };
     const display = page.getByTestId('bw-controller-code-display');
     const frame = page.frameLocator('[data-testid="bw-controller-code-display"]');
-    const canvas = frame.locator('canvas');
+    const canvas = isolated ? frame.locator('canvas') : display.locator('canvas');
+    const startDisplay = async () => {
+        if (isolated) await frame.getByRole('button', {name: 'Start'}).click();
+    };
     const awaitStatus = status => page.waitForFunction(expected => document.querySelector('[data-testid="bw-code-editor"]')
         ?.getAttribute('data-code-operation-status') === expected, status);
     const pixels = () => canvas.evaluate(surface => new Promise((resolve, reject) => {
@@ -43,19 +47,21 @@ try {
     await selectCodeLanguage(page, '📺 BAS');
     await page.getByTestId('bw-basic-profile').selectOption('crispbasic-sdl');
     await load(loopingBasic);
-    await frame.getByRole('button', {name: 'Start'}).click();
+    await startDisplay();
     await awaitStatus('Running compiled application.');
     await pixels();
     assert.equal(await page.getByTestId('bw-code-editor').getAttribute('data-code-operation-status'), 'Running compiled application.');
     await page.getByTestId('bw-code-stop').click();
-    await frame.getByText('SDL stopped.', {exact: true}).waitFor();
-    assert.equal(await canvas.count(), 0);
+    if (isolated) {
+        await frame.getByText('SDL stopped.', {exact: true}).waitFor();
+        assert.equal(await canvas.count(), 0);
+    } else await awaitStatus('Wasm application stopped.');
 
-    const oldDisplay = await display.getAttribute('src');
+    const oldDisplay = isolated ? await display.getAttribute('src') : null;
     await load(completedBasic);
-    await frame.getByRole('button', {name: 'Start'}).click();
-    await awaitStatus('SDL finished (exit 0).');
-    assert.notEqual(await display.getAttribute('src'), oldDisplay);
+    await startDisplay();
+    await awaitStatus(isolated ? 'SDL finished (exit 0).' : 'Wasm application finished (exit 0).');
+    if (isolated) assert.notEqual(await display.getAttribute('src'), oldDisplay);
     await pixels();
 
     await selectCodeLanguage(page, '🐄 Cowgol');
