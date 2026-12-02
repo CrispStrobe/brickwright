@@ -92,6 +92,32 @@ test('AMB Reader and TinyASM download the exact XT disk and publisher ZIP on des
     }
 });
 
+test('offline MicroWeb and Zmiy use the correct floppy and pinned archives on desktop', async () => {
+    const {microWebDownload} = await import('../overlay/scratch-gui/src/lib/bw-machines/microweb-dos.js');
+    assert.equal(artifacts.microweb.url, microWebDownload);
+    assert.match(new URL(artifacts.zmiy.url).pathname, /repositories\/1\.4\/games\/zmiy\.zip$/);
+    const local = new Blob(['local override']);
+    for (const [profile, program, boot, extras] of [
+        ['microweb-dos', 'microweb', 'freedos1200', [new Blob(['<h1>Local page</h1>'])]],
+        ['zmiy', 'zmiy', 'freedos720', []]
+    ]) {
+        assert.equal(canDownloadGuest(profile), true);
+        assert.equal(canDownloadGuestOnWeb(profile), false);
+        const browserFiles = [null, local, ...extras];
+        assert.deepEqual(await resolveGuestDownloads(profile, browserFiles, {web: true, invoke: assert.fail}),
+            browserFiles);
+        for (const [expected, overrides] of [[boot, browserFiles], [program, [local, null, ...extras]]]) {
+            await assert.rejects(resolveGuestDownloads(profile, overrides, {artifacts, invoke (command, args) {
+                assert.equal(command, 'download_machine_media');
+                assert.deepEqual(args, {artifactId: expected});
+                return new Uint8Array(artifacts[expected].size);
+            }}), new RegExp(`Download checksum differs for ${expected}`));
+        }
+        const allLocal = [local, local, ...extras];
+        assert.deepEqual(await resolveGuestDownloads(profile, allLocal, {artifacts, invoke: assert.fail}), allLocal);
+    }
+});
+
 test('applications which already fetch publisher media need only the hosted boot floppy', async t => {
     const local = new Blob(['boot override']);
     const fetch = t.mock.method(globalThis, 'fetch', async url => {
