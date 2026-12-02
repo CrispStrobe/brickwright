@@ -3394,8 +3394,10 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
 
         if (!checkMediaLaunch()) return null;
         const db = blink ? {board: blink.board, why: blink.board ? 'wired Blink circuit' : 'virtual Blink machine'} :
-            declaredMachine ? {board: null, why: 'library machine map'} : designerBoard();
-        if (wiredBoard && (db.board !== wiredBoard || !machineConfig)) throw new Error('The Z80 circuit changed before boot.');
+            declaredMachine && !wiredBoard ? {board: null, why: 'library machine map'} : designerBoard();
+        if (wiredBoard && (db.board !== wiredBoard || !(declaredMachine || machineConfig))) {
+            throw new Error('The Z80 circuit changed before boot.');
+        }
         if (declaredMachine && typeof window !== 'undefined') window.__bwMachineBoard = db;
         if (db.board) {
             targetOpts.board = boardAtClockOrigin(db.board);

@@ -5703,9 +5703,19 @@ ${pseudo}`;
         const build = this.beginCodeCBuild();
         if (!build) return;
         this.setState({busy: true, status: this.L.runCZ80Building, output: null});
-        let out;
+        let out, wiredZ80Board, machineConfigZ80;
         try {
-            out = await this.hostedCompileC(source, 'z80', 'bin');
+            out = await this.hostedCompileC(source, 'z80', 'bin', 'c', {}, build.signal);
+            const runtime = this.props.vm?.runtime;
+            const board = runtime?.circuitBoard;
+            if (build.current() && runtime?.circuitModel &&
+                board?.getParts?.().some(part => part.kind === 'z80')) {
+                const config = await this.blinkCircuitConfig('z80', runtime.circuitModel);
+                if (config && runtime.circuitBoard === board) {
+                    wiredZ80Board = board;
+                    machineConfigZ80 = config;
+                }
+            }
         } catch (e) {
             if (!build.finish()) return;
             const message = e && e.message ? e.message : String(e);
@@ -5716,10 +5726,8 @@ ${pseudo}`;
         }
         if (!build.finish()) return;
         const rom = Uint8Array.from(atob(out.base64), c => c.charCodeAt(0));
-        const circuitBoard = this.props.vm?.runtime?.circuitBoard;
-        const wiredZ80Board = circuitBoard?.getParts?.().some(part => part.kind === 'z80') ? circuitBoard : null;
         const detail = {rom, image: null, listing: null, target: 'z80', slotId: 'rom', profile: null, format: 'rom',
-            codeRoute: this._codeRunRoute, wiredZ80Board};
+            codeRoute: this._codeRunRoute, wiredZ80Board, machineConfigZ80};
         showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
             window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
         window.__bwPendingMedia = {type: 'asm', detail};
