@@ -17,7 +17,7 @@ test('every editor language has a registry entry and every pair resolves unique,
         for (const {id: machine} of codeProfileMachines) {
             const routes = codeLanguageRoutes(language, machine);
             assert.equal(new Set(routes.map(route => route.id)).size, routes.length, `${language} × ${machine}`);
-            assert.ok(routes.every(route => ['browser', 'simulator', 'hardware', 'export', 'build', 'conversion', 'guest']
+            assert.ok(routes.every(route => ['browser', 'simulator', 'hardware', 'export', 'build', 'conversion', 'guest', 'artifact']
                 .includes(route.kind)), `${language} × ${machine}`);
             if (routes.length) assert.ok(codeLanguageAvailable(language, machine));
         }

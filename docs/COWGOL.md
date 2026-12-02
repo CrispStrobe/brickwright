@@ -6,6 +6,12 @@ for native programs in the in-app console. The packaged WebAssembly compiler
 builds both outputs offline with Cowgol’s own Z80 and 8080 assemblers. A circuit
 or project machine selection is optional.
 
+To run a Cowgol `wasm32-wasi` application built by the Cowgol toolchain,
+choose **None / In-app** and **… → Open compiled Wasm…**. The application
+runs in a worker and writes to Controller. The WASI console route accepts
+the compiled file. The `wasm32-brickwright` target has a different host
+interface for GPIO and canvas operations.
+
 The Code matrix lists supported machine targets and compiler requirements.
 Cowgol AVR, DOS, 6502 and RISC-V routes require an available compiler for that
 target. Check that the build supplies the relevant target before selecting it.

@@ -1,0 +1,27 @@
+# This uses native Cowgol arrays, pointers and division, beyond the reversible
+# Blocks conversion subset. The embedded-console C profile provides print calls.
+include "cowgol.coh";
+include "brickwright.coh";
+include "argv.coh";
+
+bw_print_text("Cowgol embedded console");
+bw_print_number(-2147483648);
+bw_print_number(2147483647);
+
+var values: int32[] := {21, -9, 30};
+var pointer := &values[0];
+var total: int32 := 0;
+var index: uint8 := 0;
+while index < 3 loop
+    total := total + [pointer];
+    pointer := @next pointer;
+    index := index + 1;
+end loop;
+bw_print_number(total / 2);
+
+ArgvInit();
+if ArgvNext() == nil then
+    bw_print_text("no arguments");
+else
+    ExitWithError();
+end if;

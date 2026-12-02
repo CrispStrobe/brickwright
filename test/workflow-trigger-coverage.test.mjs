@@ -126,12 +126,19 @@ test('CP1 qualification runs for both committed UI copies, runner, persistence, 
     assert.doesNotMatch(workflow, /continue-on-error|pull_request_target|\$\{\{\s*secrets\./);
 });
 
-test('CrispBASIC production import qualification follows both shared loader and coordinator copies', () => {
+test('CrispBASIC production qualification follows the editor and compiled Controller inputs', () => {
     assertLane('crispbasic.yml', [
         'overlay/scratch-gui/src/lib/bw-project-load.js',
         'packages/scratch-gui/src/lib/bw-project-load.js',
         'overlay/scratch-gui/src/lib/bw-project-operation.js',
         'packages/scratch-gui/src/lib/bw-project-operation.js',
+        'overlay/scratch-gui/src/components/tw-pseudocode/controller-panel-view.jsx',
+        'packages/scratch-gui/src/components/tw-pseudocode/controller-panel-view.jsx',
+        'overlay/scratch-gui/src/lib/compiled-wasi-display.js',
+        'overlay/scratch-gui/static/crispbasic-sdl/**',
+        'scripts/verify-code-compiled-wasm.mjs',
+        'test/compiled-wasi-display.test.mjs',
+        'test/fixtures/cowgol-wasi/**',
         'test/workflow-trigger-coverage.test.mjs'
     ]);
 });
