@@ -93,7 +93,10 @@ try {
     await reopen.getByRole('button', {name: 'Run', exact: true}).click();
     await dialog.waitFor({state: 'hidden'});
     await waitText('Tiles across?', 'Total tiles: 54');
-    assert.equal(await editor.evaluate(el => el.cmTile.root.view.state.doc.toString()), changed.replace('A * 8', 'A * 9'));
+    const restored = changed.replace('A * 8', 'A * 9');
+    await page.waitForFunction(text => Array.from(document.querySelectorAll('.cm-content')).some(
+        node => node.cmTile?.root.view.state.doc.toString() === text
+    ), restored);
     await answer('6', '54');
     assert.deepEqual(errors, []);
     console.log('MikeOS BASIC ran the sample and two edits, saved the last valid source, and restored and reran it from the exported floppy without downloading media.');
