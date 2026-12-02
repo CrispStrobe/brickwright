@@ -12,10 +12,14 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const shippedWasm = path.join(root, 'overlay/scratch-gui/src/lib/emu8051/emu8051.wasm');
 
 function hexImage (bytes) {
-    const record = [bytes.length, 0, 0, 0, ...bytes];
-    record.push((-record.reduce((sum, byte) => sum + byte, 0)) & 255);
-    return ':' + record.map(byte => byte.toString(16).padStart(2, '0')).join('') +
-        '\n:00000001FF\n';
+    const records = [];
+    for (let address = 0; address < bytes.length; address += 16) {
+        const data = bytes.slice(address, address + 16);
+        const record = [data.length, address >>> 8, address & 255, 0, ...data];
+        record.push((-record.reduce((sum, byte) => sum + byte, 0)) & 255);
+        records.push(':' + record.map(byte => byte.toString(16).padStart(2, '0')).join(''));
+    }
+    return records.join('\n') + '\n:00000001FF\n';
 }
 
 async function withFirmware ({project, bytes, device = 'stc15w408as', clockHz = 12000000,
@@ -79,6 +83,20 @@ test('fresh-project STC firmware boots without runtime.stc or a designer board',
         assert.equal(runner.stepInstruction(), undefined);
         assert.equal(runner.inspect().regs.a, 42);
         assert.deepEqual(runner.variables(), []);
+    });
+});
+
+test('STC firmware loads and executes past 64 KiB of Intel HEX text', async () => {
+    const bytes = new Uint8Array(60 * 1024);
+    const entry = bytes.length - 4;
+    bytes.set([0x02, entry >>> 8, entry & 255]); // LJMP to the last record.
+    bytes.set([0x74, 0x2a, 0x80, 0xfe], entry); // MOV A,#42 followed by SJMP $.
+    assert.ok(hexImage(bytes).length > 160 * 1024);
+    await withFirmware({bytes, device: 'stc15f2k60s2'}, runner => {
+        assert.equal(runner.stepInstruction(), undefined);
+        assert.equal(runner.inspect().pc, entry);
+        assert.equal(runner.stepInstruction(), undefined);
+        assert.equal(runner.inspect().regs.a, 42);
     });
 });
 
