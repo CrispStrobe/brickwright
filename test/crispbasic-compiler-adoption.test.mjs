@@ -107,6 +107,19 @@ test('the packaged compiler handles a matrix product written back to its input',
     assert.equal(await executeGeneratedC(fixture, source, 'in-place-matrix-product.bas'), '7|10|15|22\r\n');
 });
 
+test('the packaged compiler writes a vector dot product into a one-element matrix', async t => {
+    const fixture = await actualCompiler(t);
+    const source = [
+        'DIM left%(2),right%(2),out%(0,0)',
+        'left%()=2:right%()=3',
+        'out%()=left%().right%()',
+        'PRINT ;out%(0,0)',
+        'END',
+        ''
+    ].join('\n');
+    assert.equal(await executeGeneratedC(fixture, source, 'vector-dot-matrix-destination.bas'), '18\r\n');
+});
+
 test('the adopted compiler composes continued DIM, structure-array parameters and shared INPUT prompts', async t => {
     const fixture = await actualCompiler(t);
     const source = [
