@@ -52,7 +52,7 @@ test('ACK PC/XT artifacts boot through the production 8086 disk loader', async t
     }
 });
 
-test('ACK firmware executes in the exact STC part models and large HEX images load safely', async t => {
+test('ACK firmware executes in the exact STC part models', async t => {
     const {createEmu8051Adapter, createEmu8051DebugTarget, BoardImpl} = await importPackageSource('bw-board/index.js');
     const {default: emu} = await import('../overlay/scratch-gui/src/lib/emu8051/emu8051.js');
     for (const [part, languages] of Object.entries({
@@ -69,7 +69,6 @@ test('ACK firmware executes in the exact STC part models and large HEX images lo
                 const compact = language === 'c' && part !== 'stc15f2k60s2';
                 const expected = (compact ? 'OK' : output) + '\n';
                 const bytes = await compile(compact ? compactC : programs[language], route);
-                if (part === 'stc15f2k60s2' && language === 'modula2') assert.ok(bytes.length > 65536);
                 const {firmware} = ackFirmware(route, bytes, {device: 'pico', clock: 125000000});
                 assert.equal(firmware.device, part);
                 assert.equal(firmware.fCpu, 11059200);

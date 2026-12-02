@@ -61,6 +61,21 @@ for (const language of languages) {
     });
 }
 
+async function runCProgram (source, optimize) {
+    const image = await compileAck(source, routeFor('c'), {loadCompiler, optimize});
+    const bench = await createAck8052Bench(image);
+    let output = '';
+    let status = null;
+    const decoder = new TextDecoder();
+    for (let slice = 0; slice < 1200 && status === null; slice++) {
+        const result = bench.runSlice();
+        output += decoder.decode(result.bytes);
+        status = result.status;
+    }
+    assert.equal(status, 0, `ACK -O${optimize}: ${output}`);
+    return output.trim();
+}
+
 test('generic 8052 preserves 32-bit integer carries and fractional arithmetic', async () => {
     const source = `#include <stdio.h>
 volatile unsigned long left = 0x1234ffffUL, right = 2UL;
@@ -74,18 +89,24 @@ int main(void) {
     return 0;
 }`;
     for (const optimize of [0, 1]) {
-        const image = await compileAck(source, routeFor('c'), {loadCompiler, optimize});
-        const bench = await createAck8052Bench(image);
-        let output = '';
-        let status = null;
-        const decoder = new TextDecoder();
-        for (let slice = 0; slice < 1200 && status === null; slice++) {
-            const result = bench.runSlice();
-            output += decoder.decode(result.bytes);
-            status = result.status;
-        }
-        assert.equal(status, 0, `ACK -O${optimize}: ${output}`);
-        assert.equal(output.trim(), '8052 wide arithmetic');
+        assert.equal(await runCProgram(source, optimize), '8052 wide arithmetic');
+    }
+});
+
+test('generic 8052 returns through repeated calls with the correct accumulator', async () => {
+    const calls = '    value = increment(value);\n'.repeat(128);
+    const source = `#include <stdio.h>
+volatile unsigned int seed = 64U;
+unsigned int increment(unsigned int value) { return value + 1U; }
+
+int main(void) {
+    unsigned int value = seed;
+${calls}    if (value != 192U) return 1;
+    puts("8052 calls 192");
+    return 0;
+}`;
+    for (const optimize of [0, 1]) {
+        assert.equal(await runCProgram(source, optimize), '8052 calls 192');
     }
 });
 
