@@ -4,6 +4,7 @@ import {test} from 'node:test';
 import {sha256Hex} from '../overlay/scratch-gui/src/lib/bw-machines/activate.js';
 import {prepareElksBasic} from '../overlay/scratch-gui/src/lib/bw-machines/elks-basic.js';
 import {elksDesmetCode} from '../overlay/scratch-gui/src/lib/bw-machines/elks-desmet-c.js';
+import {mikeosBasicCode, mikeosBasicSample} from '../overlay/scratch-gui/src/lib/bw-machines/mikeos-basic.js';
 import {gwBasicCode} from '../overlay/scratch-gui/src/lib/bw-machines/gwbasic-dos.js';
 import {pcXtFloppy, readLibraryFloppy} from '../overlay/scratch-gui/src/lib/bw-machines/local-floppy.js';
 import {readDosFloppyFiles, writeDosFloppyFiles, readXkimFatImage, writeXkimFatImage, XKIM_FAT_IMAGE_LIMIT} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-xkim-fat.js';
@@ -329,4 +330,28 @@ test('saved-media validation only applies to an opted-in raw floppy and uses the
     controller.abort();
     await assert.rejects(readLibraryFloppy(new Blob([changed]), program, controller.signal), {name: 'AbortError'});
     assert.equal(seen.length, 2);
+});
+
+test('MikeOS BASIC reopens saved source and keeps the other floppy files', () => {
+    const {bytes} = makeFat(12);
+    const config = {slots: {floppy: {url: 'local-media:floppy'}}};
+    const open = floppy => mikeosBasicCode({config, fetcher: () => ({bytes: floppy})});
+    const original = open(bytes);
+    assert.equal(original.text, mikeosBasicSample);
+
+    const otherFiles = readDosFloppyFiles(bytes);
+    const saved = writeDosFloppyFiles(bytes, [{name: 'AUTORUN.BAS', bytes: encoder.encode('PRINT 54\r\nEND\r\n')}]);
+    const reopened = open(saved);
+    assert.equal(reopened.text, 'PRINT 54\nEND\n');
+    const rerun = reopened.rebuild('PRINT 61\nEND');
+    const files = readDosFloppyFiles(rerun.fetcher(config.slots.floppy).bytes);
+    assert.deepEqual(files.filter(file => file.name !== 'AUTORUN.BAS'), otherFiles);
+    assert.equal(new TextDecoder().decode(files.find(file => file.name === 'AUTORUN.BAS').bytes), 'PRINT 61\nEND\n');
+    assert.equal(open(saved).text, reopened.text, 'rebuilding must leave the saved image untouched');
+
+    const abort = new AbortController();
+    abort.abort();
+    assert.throws(() => reopened.rebuild(reopened.text, abort.signal), {name: 'AbortError'});
+    const badSource = writeDosFloppyFiles(bytes, [{name: 'AUTORUN.BAS', bytes: encoder.encode('\uFEFFEND')}]);
+    assert.throws(() => open(badSource), /plain ASCII/);
 });

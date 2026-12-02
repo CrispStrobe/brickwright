@@ -371,7 +371,7 @@ test('MikeOS accepts the pinned 1440 KiB floppy and its pinned release ZIP on th
         assert.deepEqual(config.slots.floppy.geometry, {cylinders: 80, heads: 2, sectors: 18, bytesPerSector: 512});
         assert.deepEqual(fetcher(config.slots.floppy).bytes, bytes);
     }
-    await assert.rejects(readLibraryFloppy(new Blob([bytes]), entry), /checksum differs/);
+    await assert.rejects(readLibraryFloppy(new Blob([bytes]), entry), /boot sector differs/);
     await assert.rejects(readLibraryFloppy(new Blob([new Uint8Array(archived.length)]), sample), /ZIP checksum differs/);
 });
 
@@ -454,10 +454,7 @@ test('MikeOS BASIC uses a session-only 386 profile and normalizes its source to 
     assert.throws(() => mikeosBasicSource('END '.repeat(2049)), /8 KiB/);
     assert.throws(() => mikeosBasicSource('   '), /nonempty/);
     assert.throws(() => mikeosBasicSource('PRINT "Grüße"'), /plain ASCII/);
-    const code = lesson.codeFromFloppy({config: {slots: {floppy: {}}}, fetcher: () => ({bytes: new Uint8Array()})});
-    const abort = new AbortController();
-    abort.abort();
-    assert.throws(() => code.rebuild(code.text, abort.signal), {name: 'AbortError'});
+    assert.throws(() => mikeosBasicSource('X'.repeat(8192)), /including its final newline/);
 });
 
 test('lDebug is a local 386 guest with the original TinyASM branch program', async () => {
