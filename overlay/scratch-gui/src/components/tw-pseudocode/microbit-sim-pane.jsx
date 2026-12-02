@@ -305,6 +305,7 @@ class MicrobitSimPane extends React.Component {
     _onUnload = event => {
         if (this._activeFlash !== event.detail) return;
         this._activeFlash = null;
+        this._releaseIdeDebug();
         this._pendingCode = null;
         this._pendingDebug = null;
         this._autostart = false;
@@ -423,11 +424,11 @@ class MicrobitSimPane extends React.Component {
 
     _flash (code, debug) {
         if (this._unmounted) return;
-        const iframe = this._iframeRef.current;
-        if (!iframe?.contentWindow || iframe.contentWindow === this._retiredFrame ||
-            !this._ownsFlash(this._activeFlash)) return;
+        if (!this._ownsFlash(this._activeFlash)) return;
         this._releaseIdeDebug();
         this._dbg.stop();
+        const iframe = this._iframeRef.current;
+        if (!iframe?.contentWindow || iframe.contentWindow === this._retiredFrame) return;
         if (debug && debug.trace) { this._dbg.beginTrace(debug.lineMap); this._wireConditions(); }
         else if (debug) { this._dbg.begin(debug.positions, debug.procNames); this._wireConditions(); }
         const encoder = new TextEncoder();

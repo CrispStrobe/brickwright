@@ -100,7 +100,9 @@ test('ACK compiler-package coverage is exhaustive without creating unintegrated 
     const pascal = codeIdeRouteSummary('pascal');
     assert.equal(pascal.buildTargets.find(target => target.id === 'stc89').integrated, false,
         'packaged compact Pascal does not override the app\'s C-only STC89 profile');
-    assert.ok(!pascal.buildTargets.some(target => target.id === 'rpi'), 'VideoCore Pascal is not packaged');
+    const videoCore = pascal.buildTargets.find(target => target.id === 'rpi');
+    assert.equal(videoCore?.integrated, false, 'packaged VideoCore Pascal remains a catalog target');
+    assert.ok(!pascal.routes.some(route => route.id === 'ack:rpi'));
 });
 
 test('ACK in-app WASM compilation remains a native guest artifact and gets no implied source debugger', () => {
@@ -157,7 +159,10 @@ test('Cowgol metadata uses real compiler selection without starting a worker or 
                 BW_COWGOL_HOSTED_TARGETS: 'riscv32,atmega328p', BW_REMOTE_TOOLCHAINS_POLICY: policy}});
         assert.equal(child.status, 0, child.stderr);
         const data = JSON.parse(child.stdout);
-        assert.deepEqual(data.routes, [['z80-cpm', 'browser-wasm'], ['i8080-cpm', 'browser-wasm']]);
+        assert.deepEqual(data.routes, [
+            ['z80-cpm', 'browser-wasm'], ['i8080-cpm', 'browser-wasm'],
+            ['cowgol-wasi-file', 'none'], ['cowgol-canvas-file', 'none']
+        ]);
         assert.deepEqual(data.targets.map(([id]) => id), Object.keys(COWGOL_COMPILE_TARGETS));
         const target = id => data.targets.find(entry => entry[0] === id).slice(1);
         assert.deepEqual(target('z80-cpm'), ['browser-wasm', true]);

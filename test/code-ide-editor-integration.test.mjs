@@ -26,6 +26,7 @@ const extract = (start, end) => {
 const methods = extract('    bindCodeIde () {', '    setMaximizedChrome (active) {') +
     extract('    runActiveCode = event => {', '    updateCompactChrome = ') +
     extract('    syncCodeRunRoute () {', '    componentDidUpdate (prevProps, prevState) {') +
+    extract('    codeActionPreference (key) {', '    setCodeActionPreference (key, selected) {') +
     extract('    codeProfileEnvironment () {', '    renderMatrixPanel () {') +
     extract('    componentWillUnmount () {', '    // Current-locale string table');
 const labels = extract('const LANG_LABEL = ', '\n');
@@ -75,6 +76,8 @@ function fixture ({vm = {runtime: {bwCodeRunRoute: {}}}, state = {}, policy = {r
     editor.stopCrispBasic = () => calls.push('stop-basic');
     editor.stopCodeRun = () => calls.push('stop-host');
     editor.stopPicoSim = () => calls.push('stop-pico');
+    editor.cancelLibraryBuild = () => {};
+    editor.cancelLibraryProgramRun = () => {};
     editor.bindCodeIde();
     return {editor, calls, policy, window, close: () => editor.componentWillUnmount()};
 }

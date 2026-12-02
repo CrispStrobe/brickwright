@@ -32,6 +32,7 @@ const execution = Object.freeze({
     simulator: text('simulator', 'Runs in the machine simulator', 'Läuft im Maschinen-Simulator'),
     hardware: text('hardware', 'Runs on the connected board', 'Läuft auf dem verbundenen Board'),
     guest: text('guest', 'Runs in the guest system', 'Läuft im Gastsystem'),
+    artifact: text('artifact', 'Runs a loaded Wasm program in Controller', 'Führt ein geladenes Wasm-Programm im Controller aus'),
     conversion: text('conversion', 'Runs after conversion to Blocks', 'Läuft nach Umwandlung in Blöcke'),
     export: text('external-build', 'Build with the target toolchain', 'Mit der Ziel-Toolchain bauen'),
     build: text('build-only', 'Build only; no simulator route', 'Nur Erstellen; kein Simulator-Pfad'),
@@ -60,6 +61,7 @@ function routeDetails (language, device, route, options) {
         // A source map and a live adapter must establish stepping separately.
         // This is intentionally never inferred from a CPU or a WASM compiler.
         sourceDebug: ['export', 'build'].includes(route.kind) ? 'not-applicable' : 'adapter-required'};
+    if (route.kind === 'artifact') return {...details, output: targetOutput('wasm')};
     if (route.id.startsWith('source:')) {
         const target = sourceTarget(route.id.slice(7));
         if (target) return {...details, compiler: compiler.js, output: sourceOutput(target.compact ? 'C89' : 'C99')};

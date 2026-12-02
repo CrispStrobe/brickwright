@@ -140,7 +140,10 @@ test('staging a replacement releases old controls before the next play gesture',
     f.serial(`${RS}!1\n`);
     assert.equal(f.bridge.read().attached, false, 'late predecessor markers do not register an adapter');
     assert.equal((await f.bridge.command(generation, 'continue')).code, 'stale-session');
-    f.pane._flash(f.pane._pendingCode, f.pane._pendingDebug);
+    assert.equal(f.pane._flash(f.pane._pendingCode, f.pane._pendingDebug), undefined,
+        'the retired firmware iframe cannot receive the traced program');
+    f.pane._iframeRef.current = {contentWindow: {postMessage: (message, origin) => f.sent.push({message, origin})}};
+    assert.equal(f.pane._flash(f.pane._pendingCode, f.pane._pendingDebug), true);
     assert.equal(f.bridge.read().target, 'microbit-generated-python');
 });
 
