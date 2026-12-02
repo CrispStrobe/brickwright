@@ -3,6 +3,15 @@
 Brickwright (this repo) is BSD-3-Clause (see LICENSE). It bundles the
 following third-party software under their own licenses.
 
+## sql.js
+
+The optional in-app SQL profile uses sql.js 1.17.0 (MIT) with the public-domain
+SQLite engine compiled to WebAssembly. The exact upstream browser assets,
+package integrity, and license are in
+`overlay/scratch-gui/static/sqlite-in-app/`. The load starts on the first SQL
+run or database import.
+Source repository: https://github.com/sql-js/sql.js
+
 ## Amsterdam Compiler Kit EM console interpreter
 
 The ACK EM22, EM24, and EM44 console runner bundles an ACK interpreter from
