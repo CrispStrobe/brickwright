@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "implementationCommit": "462fb38708f3f777c5ce62cf576114878ba35e0c",
+  "implementationTree": "3064f7da6d2ef371f1dadc560ca95d8083dd554c",
+  "counts": {
+    "tests": 25,
+    "pass": 25,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "sourceInputs": {
+    "src/compiler/index.mjs": "5bc9e5968246271926b020b9918df4f7e0a78c5151f1bfc37a8a46760d15123d",
+    "src/compiler/runtime.mjs": "aa66262f4e7b1c726d2f691294eb8ac69484f8c0cec5023d9e65d7c8ae8a7ecb",
+    "package.json": "b3f165786792d69d121a950da4bc174f3b16f5e6b948869547abde70076ed3af",
+    "tests/compiler-input-prompt-cases.mjs": "5645ba2e83579fd0d7070e987c4d4ac8c1275338055a7c10e647a2e9f59a3096",
+    "tests/compiler-input-prompts-core.test.mjs": "31fd1031fe70a9499eb0ea68dc6066262fe86051dc209afda7355b4d8efd0c91",
+    "tests/compiler-input-prompts.test.mjs": "97d5188530763316e2f1fd1e54e1714544f5e2ed02340606d45f06926f8c2dd3",
+    "tests/compiler-input-prompts-wasm.test.mjs": "7c51d75bdb3d63453cdb3421d59d12d2481c8363b390f19c8df9cdf53a1c74c7"
+  },
+  "referenceArtifacts": {
+    "crispbasic-native": "2cd1a2a36b80c63bb049cebbdfae34d1092e912f8bfab8c6d3cf5625de0b5d1e",
+    "wasm/crispbasic.mjs": "dda21cd2ad737122d6d567063b15d84d2e278fb9c4ac9cf21a7d503753c8327f",
+    "wasm/crispbasic.wasm": "0a6a56cde38da0287d677aaa2f0beddc7c6cd938a5a56b34683b88f6e7e81031"
+  },
+  "referenceUpstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+  "limits": [
+    "Generated native/binary64 C execution against native/WASM interpreter references; not a fresh generated-WASM artifact build.",
+    "Reference interpreter artifacts were reused and fingerprinted.",
+    "Current-head hosted compiler/platform gates remain required before integration."
+  ]
+}

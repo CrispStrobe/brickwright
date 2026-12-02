@@ -1,0 +1,79 @@
+{
+  "sourceSha256": "1b9cc4ed559a4d5d6068f03617815c7c6028b83e18f1a3be0d98bc697cba05b4",
+  "expectedOutput": "6|6\r\n65|hi|no|-1\r\n65|0\r\n0\r\n",
+  "expectedFileHex": "4168690a6e6f",
+  "runs": [
+    {
+      "numericProfile": "native-bbcsdl",
+      "compileCommand": [
+        "/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/cross-cc.py",
+        "-std=c99",
+        "-pedantic-errors",
+        "-O2",
+        "/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/completed-fixture/native-bbcsdl.c",
+        "-lm",
+        "-o",
+        "/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/completed-fixture/native-bbcsdl.elf"
+      ],
+      "runCommand": [
+        "/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/root/usr/bin/qemu-aarch64",
+        "-cpu",
+        "cortex-a53",
+        "-L",
+        "/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/root/usr/aarch64-linux-gnu",
+        "/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/completed-fixture/native-bbcsdl.elf"
+      ],
+      "exitCode": 0,
+      "stdout": "6|6\r\n65|hi|no|-1\r\n65|0\r\n0\r\n",
+      "stderr": "",
+      "elf": {
+        "class": 2,
+        "machine": 183,
+        "bytes": 73264,
+        "sha256": "86397bacd2b09a75048fe8f45cc2960e611de6fa803a281a318a508b68c76c60"
+      },
+      "generatedCsha256": "b2a9a233d2cd86fbfac7609ab23f8a24c490a9313b3c61e6791a6a4b5df9d1c0",
+      "outputSha256": "47ca53709d3b5643f489cd6fe24e968b41a890cd07972fb7e40f636467f87a0e",
+      "fileSha256": "a39ba7d129f363aed218f20f32c5d0de54b87c31cce9b67f181c346d15446e0f"
+    },
+    {
+      "numericProfile": "binary64",
+      "compileCommand": [
+        "/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/cross-cc.py",
+        "-std=c99",
+        "-pedantic-errors",
+        "-O2",
+        "/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/completed-fixture/binary64.c",
+        "-lm",
+        "-o",
+        "/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/completed-fixture/binary64.elf"
+      ],
+      "runCommand": [
+        "/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/root/usr/bin/qemu-aarch64",
+        "-cpu",
+        "cortex-a53",
+        "-L",
+        "/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/root/usr/aarch64-linux-gnu",
+        "/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/completed-fixture/binary64.elf"
+      ],
+      "exitCode": 0,
+      "stdout": "6|6\r\n65|hi|no|-1\r\n65|0\r\n0\r\n",
+      "stderr": "",
+      "elf": {
+        "class": 2,
+        "machine": 183,
+        "bytes": 73256,
+        "sha256": "a216c5f049ce1fe87d6c97717513820435131bf0aebb54c7f1903454c0c68031"
+      },
+      "generatedCsha256": "b08b6f79ace98cd1845af604d7e72585250c27924426b2e16bfe3178ffeb7db0",
+      "outputSha256": "47ca53709d3b5643f489cd6fe24e968b41a890cd07972fb7e40f636467f87a0e",
+      "fileSha256": "a39ba7d129f363aed218f20f32c5d0de54b87c31cce9b67f181c346d15446e0f"
+    }
+  ],
+  "reference": {
+    "status": "completed",
+    "output": "6|6\r\n65|hi|no|-1\r\n65|0\r\n0\r\n",
+    "outputSha256": "47ca53709d3b5643f489cd6fe24e968b41a890cd07972fb7e40f636467f87a0e",
+    "fileSha256": "a39ba7d129f363aed218f20f32c5d0de54b87c31cce9b67f181c346d15446e0f"
+  }
+}

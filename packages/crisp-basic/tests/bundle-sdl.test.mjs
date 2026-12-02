@@ -64,8 +64,11 @@ for (const entry of corpus) test('full SDL source/bundle bytes: ' + entry.name, 
         cwd: join(directory, 'caller'), env: {...processEnv, CRISP_BASIC_SOURCE: filename, CRISP_BASIC_CWD: join(directory, 'caller'), LD_LIBRARY_PATH: runtimePack}
     });
     const application = run(output, [], {cwd: join(directory, 'caller'), env: {...processEnv, PATH: runner ? process.env.PATH : ''}});
-    assert.equal(direct.status, entry.status ?? 0, direct.stderr.toString());
-    assert.equal(application.status, direct.status, application.stderr.toString());
+    // BBCSDL reports BASIC diagnostics on its VDU/stdout stream, not
+    // necessarily stderr. Retain both streams when a hosted process fails.
+    const diagnostic = (label, result) => `${label}: stdout=${JSON.stringify(result.stdout.toString('latin1'))}; stderr=${JSON.stringify(result.stderr.toString('latin1'))}`;
+    assert.equal(direct.status, entry.status ?? 0, diagnostic('direct SDL', direct));
+    assert.equal(application.status, direct.status, diagnostic('embedded SDL', application));
     assert.deepEqual(application.stdout, direct.stdout);
     assert.match(application.stdout.toString('latin1'), entry.expected);
     assert.deepEqual(await readdir(join(directory, 'extract')), [], 'private extracted runtime is removed after exit');

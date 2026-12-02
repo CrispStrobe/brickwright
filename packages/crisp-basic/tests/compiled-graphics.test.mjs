@@ -5,6 +5,7 @@ import {runCompiledWasm} from '../src/compiled-wasm.mjs';
 import {CompiledWasmSession, runCompiledWasmInWorker} from '../src/compiled-wasm-session.mjs';
 import {verifyCompiledWasm} from '../src/compiler-extended-targets.mjs';
 import {graphicsWasm, GRAPHICS_PREFIX} from './fixtures/compiled-graphics-wasm.mjs';
+import {graphicsArguments, graphicsArgumentByteLength, MAX_GRAPHICS_TEXT_BYTES} from '../src/graphics-protocol.mjs';
 
 const integers = bytes => {
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -44,7 +45,7 @@ test('graphics ABI refuses missing hosts and wrong signatures before any output'
 });
 
 test('invalid opcode, count or guest pointer produces no host effects and keeps prior output', async () => {
-    for (const override of [{operation: 0}, {operation: -1}, {operation: 13},
+    for (const override of [{operation: 0}, {operation: -1}, {operation: 17},
         {argsCount: 1}, {argsCount: -1}, {resultCount: 3}, {resultCount: -1},
         {argsPointer: 65533}, {resultPointer: 65535}, {argsPointer: -1}]) {
         let called = false;
@@ -70,7 +71,7 @@ test('direct replies require complete int32 arrays and reject asynchronous resul
 
 test('all ABI operation shapes, including commands and three-value mouse replies, execute as declared', async () => {
     const shapes = [[2, 1], [2, 1], [1, 1], [0, 1], [0, 3], [1, 0],
-        [4, 0], [14, 0], [0, 0], [1, 0], [0, 0], [2, 0]];
+        [4, 0], [14, 0], [0, 0], [1, 0], [0, 0], [2, 0], [0, 1], [0, 1], [2, 1]];
     for (let index = 0; index < shapes.length; ++index) {
         const [argumentsCount, resultCount] = shapes[index];
         const args = Array.from({length: argumentsCount}, (_, i) => i - 7);
@@ -89,6 +90,53 @@ test('graphics requests have an independent exact budget', async () => {
             onGraphics() { calls++; return [7]; }}), {code: 'graphics-limit'});
         assert.equal(calls, 1);
     }
+});
+
+test('WIDTH owns exact raw bytes through direct and asynchronous worker hosts', async () => {
+    for (const run of [runCompiledWasm, runCompiledWasmInWorker]) {
+        for (const bytes of [new Uint8Array(), Uint8Array.of(65, 0, 128, 255),
+            Uint8Array.from({length: MAX_GRAPHICS_TEXT_BYTES}, (_, i) => i & 255)]) {
+            const events = [];
+            const result = await run(graphicsWasm({operation: 16, args: bytes, byteArguments: true}), {
+                onStdout: output => { events.push(['output', [...output]]); },
+                onGraphics(operation, args) {
+                    assert.equal(operation, 16); assert.ok(args instanceof Uint8Array);
+                    assert.deepEqual(args, bytes); events.push(['request', args.length]);
+                    args.fill(17);
+                    return run === runCompiledWasm ? [512] : Promise.resolve([512]);
+                }
+            });
+            assert.deepEqual(events.map(event => event[0]), ['output', 'request', 'output']);
+            assert.deepEqual(integers(result.stdout.slice(GRAPHICS_PREFIX.length)), [512]);
+        }
+    }
+});
+
+test('WIDTH counts and guest ranges fail before callbacks, including oversize and unsigned overflow', async () => {
+    for (const override of [{argsCount: -1}, {argsCount: 65537}, {argsCount: 0x7fffffff},
+        {argsPointer: 65535, argsCount: 2}, {argsPointer: -1}, {resultCount: 0}, {resultPointer: 65535}]) {
+        for (const run of [runCompiledWasm, runCompiledWasmInWorker]) {
+            let called = false;
+            await assert.rejects(run(graphicsWasm({operation: 16, args: [65, 0, 255], byteArguments: true, ...override}), {
+                onGraphics() { called = true; return [0]; }
+            }), {code: 'invalid-graphics'});
+            assert.equal(called, false, JSON.stringify(override));
+        }
+    }
+});
+
+test('graphics text validation preserves byte subviews and rejects text, sparse arrays and coercions', () => {
+    const bytes = Uint8Array.of(9, 0, 128, 255, 9);
+    const args = graphicsArguments(16, bytes.subarray(1, 4)); bytes.fill(7);
+    assert.deepEqual(args, Uint8Array.of(0, 128, 255));
+    assert.deepEqual(graphicsArguments(16, [65, 0, 255]), Uint8Array.of(65, 0, 255));
+    assert.equal(graphicsArgumentByteLength(16, 65536), 65536);
+    assert.equal(graphicsArgumentByteLength(15, 2), 8);
+    for (const value of ['abc', null, new Int32Array([65]), [256], [-1], [1.5], [NaN], ['65'],
+        new Array(1), new Uint8Array(MAX_GRAPHICS_TEXT_BYTES + 1)])
+        assert.throws(() => graphicsArguments(16, value), TypeError);
+    for (const count of [-1, 65537, NaN, 0.5])
+        assert.throws(() => graphicsArgumentByteLength(16, count), RangeError);
 });
 
 test('worker awaits asynchronous graphics and output in original program order', {timeout: 10000}, async () => {
@@ -151,7 +199,7 @@ test('worker graphics protocol rejects malformed, overlapping and premature mess
     const session = new CompiledWasmSession({workerURL: new URL('./fixtures/compiled-graphics-protocol.mjs', import.meta.url)});
     t.after(() => session.dispose());
     for (const probe of ['unsolicited', 'sequence', 'operation', 'arity', 'value', 'overlap',
-        'result', 'output', 'error', 'rejected']) {
+        'result', 'output', 'error', 'rejected', 'text-type', 'text-byte', 'text-limit']) {
         const options = {env: {PROBE: probe}};
         if (probe !== 'unsolicited') options.onGraphics = probe === 'rejected'
             ? () => { throw Error('rejected'); } : () => new Promise(() => {});

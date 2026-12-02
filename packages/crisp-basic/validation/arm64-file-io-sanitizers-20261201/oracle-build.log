@@ -1,0 +1,8 @@
+/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/native-oracle-build/.build/native/linux-arm64/src/bbasmb_arm_64.c: In function ‘assemble’:
+/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/native-oracle-build/.build/native/linux-arm64/src/bbasmb_arm_64.c:1229:34: warning: ‘d’ may be used uninitialized [-Wmaybe-uninitialized]
+ 1229 |                         unsigned d;
+      |                                  ^
+/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/native-oracle-build/.build/native/linux-arm64/src/bbasmb_arm_64.c:4303:34: warning: ‘d’ may be used uninitialized [-Wmaybe-uninitialized]
+ 4303 |                         unsigned d;
+      |                                  ^
+Built /workspace/scratch/b6a1cb36a977/asan-qemu-investigation/native-oracle-build/.build/targets/linux-arm64/crispbasic-native

@@ -4,7 +4,8 @@ import {basename, dirname, extname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {prepareSource, SourceError} from './source.mjs';
 import {hostSDLTarget, sdlNativeTarget, verifySDLNativeBinary} from '../scripts/sdl-native-targets.mjs';
-import {createMacAppZip, createSignedMacAppZip} from './sdl-app-zip.mjs';
+import {createMacAppZip, createSignedMacAppDistribution} from './sdl-app-zip.mjs';
+import {macOSSigningConfiguration} from './sdl-macos-signing.mjs';
 import {isFileWithinDirectory} from './bundle-paths.mjs';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const magic = Buffer.alloc(16); magic.write('CRISPSDLBNDL1');
@@ -44,9 +45,12 @@ async function canonical(path) {
  */
 export async function bundleSDL(source, {
     filename = 'main.bas', output, target = hostSDLTarget(), runtimePack,
-    title = basename(filename), assets = [], overwrite = false
+    title = basename(filename), assets = [], overwrite = false, macosSigning
 } = {}) {
     const configuration = sdlNativeTarget(target);
+    if (configuration.platform !== 'darwin' && macosSigning !== undefined) throw new Error('macosSigning requires a macOS SDL target');
+    const signing = configuration.platform === 'darwin' ? macOSSigningConfiguration(macosSigning) : null;
+    if (signing?.mode === 'developer-id' && process.platform !== 'darwin') throw new Error('Developer ID signing and notarization require macOS');
     const validatePath = path => validateSDLAssetPath(path, {windows: configuration.platform === 'win32'});
     if (typeof overwrite !== 'boolean') throw new TypeError('overwrite must be boolean');
     if (typeof title !== 'string' || !title || title.includes('\0')) throw new TypeError('title must be a nonempty string');
@@ -65,6 +69,15 @@ export async function bundleSDL(source, {
     if (receipt.schemaVersion !== 1 || receipt.format !== 'crispbasic-sdl-runtime' || receipt.target !== target ||
         receipt.profile !== 'bbcsdl-full-native' || !Array.isArray(receipt.files) || receipt.files.length > 9000) {
         throw new Error('Invalid or incompatible full SDL runtime pack');
+    }
+    if (signing?.mode === 'developer-id' && (receipt.macOSSigning?.mode !== 'developer-id' ||
+        receipt.macOSSigning.identity !== signing.identity || receipt.macOSSigning.hardenedRuntime !== true ||
+        receipt.macOSSigning.secureTimestamp !== true))
+        throw new Error('Developer ID app signing requires a runtime pack built with the same Developer ID identity and hardened runtime');
+    if (signing?.entitlements) {
+        const path = resolve(signing.entitlements); inputs.push(path);
+        if (receipt.macOSSigning.runtimeEntitlementsSha256 !== digest(await readFile(path)))
+            throw new Error('macOS runtime entitlements differ from the signed pack; rebuild it before bundling');
     }
     const launcherPath = join(pack, validatePath(receipt.launcher?.path));
     const launcher = await readFile(launcherPath); inputs.push(launcherPath);
@@ -124,7 +137,8 @@ export async function bundleSDL(source, {
         implementation: 'Pinned full BBCSDL interpreter and SDL host; original BASIC source is embedded and tokenized by BBCSDL',
         lifetime: 'END/fallthrough exits the application; QUIT preserves the exit status; ON ERROR remains active',
         packageFormat: configuration.packageFormat,
-        ...(configuration.platform === 'darwin' ? {macAppSigning: process.platform === 'darwin' ? 'ad-hoc-resource-sealed' : 'unsealed-cross-host'} : {}),
+        ...(configuration.platform === 'darwin' ? {macAppSigning: process.platform === 'darwin' ?
+            `${signing.mode}-resource-sealed` : 'unsealed-cross-host', notarizationRequested: Boolean(signing.notarizationProfile)} : {}),
         extraction: {privateDirectory: configuration.platform !== 'darwin', cleanupAfterExit: configuration.platform !== 'darwin',
             parent: configuration.platform === 'darwin' ? 'Unzip the persistent .app package' : configuration.platform === 'win32' ? 'TMPDIR or Windows user temporary directory' : 'TMPDIR or /tmp', callerWorkingDirectory: 'preserved',
             applicationResources: '@dir$', executableTemporaryFiles: true},
@@ -139,7 +153,7 @@ export async function bundleSDL(source, {
     if (encoded.length > 8 * 1024 * 1024) throw new Error('SDL bundle metadata exceeds 8 MiB');
     const footer = Buffer.alloc(32); magic.copy(footer);
     footer.writeBigUInt64LE(BigInt(payload.length), 16); footer.writeBigUInt64LE(BigInt(encoded.length), 24);
-    let bytes = Buffer.concat([launcher, payload, encoded, footer]);
+    let bytes = Buffer.concat([launcher, payload, encoded, footer]), distribution;
     if (configuration.platform === 'darwin') {
         // Stable app folder name; the user's title is data, never a path.
         const prefix = 'CrispBASIC.app/Contents/';
@@ -148,7 +162,9 @@ export async function bundleSDL(source, {
             '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n' +
             '<plist version="1.0"><dict><key>CFBundleExecutable</key><string>launcher</string>' +
             '<key>CFBundleIdentifier</key><string>org.crispbasic.application</string><key>CFBundleName</key><string>' + xml(title) +
-            '</string><key>CFBundlePackageType</key><string>APPL</string><key>NSHighResolutionCapable</key><true/></dict></plist>\n';
+            '</string><key>CFBundlePackageType</key><string>APPL</string>' +
+            '<key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1.0</string>' +
+            '<key>NSHighResolutionCapable</key><true/></dict></plist>\n';
         const appEntries = [
             {path: prefix + 'Info.plist', bytes: Buffer.from(plist)},
             {path: prefix + 'MacOS/launcher', bytes: launcher, executable: true},
@@ -156,7 +172,12 @@ export async function bundleSDL(source, {
             ...entries.map(entry => ({...entry, path: prefix + (entry.path === 'runtime/' + configuration.runtime || entry.path.startsWith('runtime/lib/') ?
                 'MacOS/' + entry.path.slice('runtime/'.length) : 'Resources/' + entry.path)}))
         ];
-        bytes = process.platform === 'darwin' ? await createSignedMacAppZip(appEntries) : createMacAppZip(appEntries);
+        if (process.platform === 'darwin') {
+            const signed = await createSignedMacAppDistribution(appEntries, {configuration: signing});
+            bytes = signed.bytes;
+            distribution = {signing: signed.signing, notarization: signed.notarization,
+                archiveVerification: signed.archiveVerification};
+        } else bytes = createMacAppZip(appEntries);
     }
     await mkdir(dirname(destination), {recursive: true});
     const temporary = destination + '.tmp-' + randomBytes(8).toString('hex');
@@ -166,5 +187,6 @@ export async function bundleSDL(source, {
         if (overwrite) await rename(temporary, destination);
         else { await link(temporary, destination); await unlink(temporary); }
     } finally { await unlink(temporary).catch(error => { if (error.code !== 'ENOENT') throw error; }); }
-    return {path: destination, target, profile: 'sdl', bytes: bytes.length, sha256: digest(bytes), capabilities: metadata.capabilities, metadata};
+    return {path: destination, target, profile: 'sdl', bytes: bytes.length, sha256: digest(bytes), capabilities: metadata.capabilities, metadata,
+        ...(distribution ? {distribution} : {})};
 }

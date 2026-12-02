@@ -1,0 +1,34 @@
+✔ release event policy: branch push (2.583545ms)
+✔ release event policy: release tag push (1.095323ms)
+✔ release event policy: pull request (0.981492ms)
+✔ release event policy: other event on a tag (0.718257ms)
+✔ release event policy: dispatch on branch, input omitted (0.723105ms)
+✔ release event policy: dispatch on branch, dry run false (1.488042ms)
+✔ release event policy: dispatch on branch, dry run true (0.792399ms)
+✔ release event policy: dispatch on tag, input omitted (0.824768ms)
+✔ release event policy: dispatch on tag, dry run false (0.703025ms)
+✔ release event policy: dispatch on tag, dry run true (4.244378ms)
+✔ qualification labels select every host job and its WASM prerequisite (89.797453ms)
+✔ one full label selects all direct and compact targets and persists across updates (91.384535ms)
+✔ ARM and SDL tiers follow compiler and full updates without running on drafts (43.808126ms)
+✔ SDL qualification requires all three real browser engines and preserves their complete receipts (0.620952ms)
+✔ every selected tier receives new commits and ready-for-review events (0.597927ms)
+✔ unrelated labels cannot cancel full, family, source or manual qualification (86.020738ms)
+✔ host qualification covers both macOS CPUs and both Windows CLI CPUs (0.545138ms)
+✔ Pico qualification requires the separate RP2040 SRAM route and retains its actual CPU images (0.397457ms)
+✔ Windows ARM64 compiler gate executes actual native images using the pinned toolchain (0.325018ms)
+✔ native desktop SDL requires both macOS CPUs and actual Windows runtime execution (0.534021ms)
+✔ compiled SDL interaction requires every engine and physical Escape regression results (0.217686ms)
+✔ credentialed macOS distribution is a separate manual, environment-scoped artifact workflow (0.937476ms)
+✔ Windows WASM follows every selected commit and ready transition (13.020103ms)
+✔ Windows WASM remains scoped for ordinary pushes, drafts and unrelated labels (4.934554ms)
+✔ Windows WASM cannot be cancelled by an unrelated label or a branch push (10.292982ms)
+✔ Windows SDL requires a fresh graphical build through the SDK in a path containing spaces (0.685268ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 26
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 423.893252

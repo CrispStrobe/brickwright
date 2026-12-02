@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Live VDU transport into the existing BBCSDL renderer. Browser-only execution;
 // the module itself is safe to import without a DOM, Node API or side effects.
-import {graphicsOperation, graphicsValues} from './graphics-protocol.mjs';
+import {GRAPHICS_ABI_REVISION, graphicsOperation, graphicsArguments} from './graphics-protocol.mjs';
 
 const MAX_QUEUE = 16 * 1024 * 1024;
 const delay = () => new Promise(resolve => setTimeout(resolve, 2));
@@ -199,11 +199,27 @@ export async function createSDLStream({createModule, canvas, mainScriptUrlOrBlob
         state = 'open';
         timer = setInterval(inspect, 8);
 
+        const requestRevision = () => {
+            if (!runtime || requestExports.some(name => typeof runtime[name] !== 'function')) return 0;
+            return typeof runtime._crisp_sdl_request_revision === 'function'
+                ? runtime._crisp_sdl_request_revision() : 1;
+        };
+        const supportsOperation = operation => {
+            try { graphicsOperation(operation); } catch { return false; }
+            const revision = requestRevision();
+            return Number.isInteger(revision) && revision >= (operation > 12 ? 2 : 1) &&
+                revision <= GRAPHICS_ABI_REVISION && (operation !== 16 ||
+                    ['_crisp_sdl_request_bytes_buffer', '_crisp_sdl_request_bytes_capacity']
+                        .every(name => typeof runtime[name] === 'function'));
+        };
+
         const stream = {
             get state() { return state; },
             get queuedBytes() { return queuedBytes; },
             get queuedRequests() { return queuedRequests; },
             get supportsRequests() { return Boolean(runtime && requestExports.every(name => typeof runtime[name] === 'function')); },
+            get graphicsRevision() { return requestRevision(); },
+            supportsOperation,
             get audioState() { return audioContext?.state ?? 'unavailable'; },
             resumeAudio,
             get bytesWritten() { return bytesWritten; },
@@ -247,14 +263,19 @@ export async function createSDLStream({createModule, canvas, mainScriptUrlOrBlob
                 return pending;
             },
             request(operation, values = [], {signal: requestSignal} = {}) {
-                let shape, args;
+                let shape, args, requestBytes = 0;
                 try {
                     check();
                     if (state !== 'open') throw error('closed', 'Cannot request graphics after closing the SDL stream');
                     if (requestExports.some(name => typeof runtime[name] !== 'function'))
                         throw error('unsupported-runtime', 'Build a current SDL runtime with compiled graphics request exports');
                     shape = graphicsOperation(operation);
-                    args = graphicsValues(values, shape.argumentsCount, 'graphics arguments');
+                    if (!supportsOperation(operation))
+                        throw error('unsupported-runtime', 'The SDL runtime does not support this compiled graphics operation revision');
+                    args = graphicsArguments(operation, values);
+                    requestBytes = shape.argumentType === 'bytes' ? args.length : 0;
+                    if (requestBytes > maxQueuedBytes - queuedBytes)
+                        throw error('queue-limit', 'SDL stream queue is full; await outstanding output and text requests');
                     if (requestSignal !== undefined && !(requestSignal instanceof AbortSignal))
                         throw new TypeError('request signal must be an AbortSignal');
                     if (requestSignal?.aborted) throw error('cancelled', 'SDL graphics request was cancelled');
@@ -262,6 +283,7 @@ export async function createSDLStream({createModule, canvas, mainScriptUrlOrBlob
                         throw error('queue-limit', 'SDL graphics request queue is full; await outstanding requests');
                 } catch (failure) { return Promise.reject(failure); }
                 queuedRequests++;
+                queuedBytes += requestBytes;
                 // A cancelled request can own an in-flight GET/SOUND on the
                 // SDL worker. Dispose the display to release its event and
                 // audio waits; do not leave that worker running invisibly.
@@ -278,8 +300,17 @@ export async function createSDLStream({createModule, canvas, mainScriptUrlOrBlob
                         return new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
                     };
                     const outgoing = view();
-                    args.forEach((value, index) => outgoing.setInt32(pointer + index * 4, value, true));
-                    if (runtime._crisp_sdl_request_submit(operation, shape.argumentsCount, shape.resultsCount) !== 1)
+                    if (shape.argumentType === 'bytes') {
+                        const textPointer = runtime._crisp_sdl_request_bytes_buffer();
+                        const textCapacity = runtime._crisp_sdl_request_bytes_capacity();
+                        if (!Number.isInteger(textCapacity) || textCapacity < shape.maxArguments ||
+                            textCapacity > MAX_QUEUE || !Number.isInteger(textPointer) || textPointer < 0 ||
+                            textPointer + textCapacity > runtime.HEAPU8.length ||
+                            textPointer < pointer + 80 && textPointer + textCapacity > pointer)
+                            throw error('invalid-runtime', 'SDL graphics text memory range is invalid');
+                        runtime.HEAPU8.set(args, textPointer);
+                    } else args.forEach((value, index) => outgoing.setInt32(pointer + index * 4, value, true));
+                    if (runtime._crisp_sdl_request_submit(operation, args.length, shape.resultsCount) !== 1)
                         throw error('invalid-runtime', 'SDL renderer rejected an ordered graphics request');
                     for (;;) {
                         check(); inspect(); check();
@@ -291,7 +322,8 @@ export async function createSDLStream({createModule, canvas, mainScriptUrlOrBlob
                     const incoming = view();
                     return Array.from({length: shape.resultsCount}, (_, index) => incoming.getInt32(pointer + 64 + index * 4, true));
                 }).catch(failure => { fail(failure); throw failure; }).finally(() => {
-                    queuedRequests--; requestSignal?.removeEventListener('abort', abortRequest);
+                    queuedRequests--; queuedBytes -= requestBytes;
+                    requestSignal?.removeEventListener('abort', abortRequest);
                 });
                 chain = pending.catch(() => {});
                 return pending;

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // A fresh dedicated worker owns each compiled WASM application invocation.
 import {CompiledWasmError} from './compiled-wasm.mjs';
-import {DEFAULT_GRAPHICS_REQUESTS, MAX_GRAPHICS_REQUESTS, graphicsOperation, graphicsValues} from './graphics-protocol.mjs';
+import {DEFAULT_GRAPHICS_REQUESTS, MAX_GRAPHICS_REQUESTS, graphicsOperation, graphicsArguments, graphicsValues} from './graphics-protocol.mjs';
 
 const DEFAULT_WORKER_URL = new URL('./compiled-wasm-worker.mjs', import.meta.url);
 const MAX_MODULE_BYTES = 64 * 1024 * 1024;
@@ -148,7 +148,7 @@ function receiveGraphics(active, message) {
             message.sequence !== channel.sequence + 1 || message.sequence > channel.limit)
             throw new Error('Unsolicited, overlapping or out-of-order graphics request');
         shape = graphicsOperation(message.operation);
-        args = graphicsValues(message.args, shape.argumentsCount, 'graphics arguments');
+        args = graphicsArguments(message.operation, message.args);
     } catch (error) {
         active.settle('error', sessionError('worker-protocol', `Invalid compiled graphics request: ${messageOf(error)}`));
         return;
