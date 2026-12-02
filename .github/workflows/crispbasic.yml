@@ -252,17 +252,37 @@ jobs:
         run: |
           output="$RUNNER_TEMP/compiled-applications"
           mkdir -p "$output"
-          node --input-type=module - "$output/loop.bas" <<'NODE'
+          node --input-type=module - "$output" <<'NODE'
           import assert from 'node:assert/strict';
           import {readFileSync, writeFileSync} from 'node:fs';
+          import {join} from 'node:path';
           const source = readFileSync('examples/compiler/live-graphics.bas', 'utf8');
           assert.match(source, /\nEND\s*$/);
-          writeFileSync(process.argv[2], source.replace(/\nEND\s*$/, '\nPRINT ""\nREPEAT\nUNTIL FALSE\n'));
+          const drawing = source.replace(/\nEND\s*$/, '');
+          const readback = '\nIF POINT(160,84)<>1 THEN\n  CLG\n  END\nENDIF';
+          for (const [target, body] of [['wasm32-wasi', drawing], ['wasm32-brickwright', drawing + readback]]) {
+            writeFileSync(join(process.argv[2], target + '-finite.bas'), body + '\nEND\n');
+            writeFileSync(join(process.argv[2], target + '-loop.bas'), body + '\nPRINT ""\nREPEAT\nUNTIL FALSE\n');
+          }
           NODE
           for target in wasm32-wasi wasm32-brickwright; do
-            node bin/crispbasic.mjs compile "$output/loop.bas" --target "$target" --cc "$EMCC" -o "$output/$target-loop.wasm"
-            node bin/crispbasic.mjs compile examples/compiler/live-graphics.bas --target "$target" --cc "$EMCC" -o "$output/$target-finite.wasm"
+            for duration in loop finite; do
+              stem="$output/$target-$duration"
+              node bin/crispbasic.mjs compile "$stem.bas" --target "$target" --cc "$EMCC" -o "$stem.wasm"
+            done
           done
+          node --input-type=module - "$output" <<'NODE'
+          import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
+          import {join} from 'node:path';
+          for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
+            for (const duration of ['loop', 'finite']) {
+              const bytes = readFileSync(join(process.argv[2], target + '-' + duration + '.wasm'));
+              const imports = WebAssembly.Module.imports(new WebAssembly.Module(bytes));
+              assert.equal(imports.some(entry => entry.module === 'crispbasic_graphics'), target === 'wasm32-brickwright');
+            }
+          }
+          NODE
       - name: Retain the compiled graphics fixtures for production
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
