@@ -1981,14 +1981,9 @@ class DebugPanel extends React.Component {
                         </span>
                     </div>
                 ) : null}
-                {bareChipFirmware ? (
-                    <div data-bare-chip-note role="note" style={{
-                        background: '#1e293b', border: '1px solid #475569',
-                        borderRadius: 6, padding: '6px 8px', color: '#cbd5e1'
-                    }}>{this.tx('firmwareBareChip')}</div>
-                ) : null}
-                <div data-debug-controls style={{display: 'flex', flexWrap: 'wrap', gap: 4, alignItems: 'center'}}>
-                <div data-debug-transport style={{display: 'flex', gap: 4, alignItems: 'center'}}>
+                <div data-debug-transport style={{position: 'sticky', top: 0, zIndex: 2,
+                    display: 'flex', flexWrap: 'wrap', gap: 4, alignItems: 'center',
+                    background: '#1a1a2e', borderBottom: '1px solid #2c3e50', padding: '4px 0'}}>
                     <button
                         data-debug-run
                         style={running || busy ? OFF : {...BTN, borderColor: '#2ecc71', color: '#2ecc71'}}
@@ -2023,7 +2018,26 @@ class DebugPanel extends React.Component {
                         aria-label={this.tx('stop')}
                     >{'⏹'}</button>
 
+                    <span style={{display: 'inline-flex', alignItems: 'center', gap: 4}}>
+                        <button type="button" style={{...BTN, padding: '3px 6px'}}
+                            title={this.tx('firmwareFile')} aria-label={this.tx('firmwareFile')}
+                            disabled={running || paused || busy} onClick={() => this.firmwareInput.click()}>
+                            {'📂'}
+                        </button>
+                        <input
+                            ref={input => { this.firmwareInput = input; }}
+                            type="file"
+                            accept={s040Selected ? '.elf,.bin' : this.state.kind === 'labwired'
+                                ? '.elf,.uf2,.bin,.hex,.ihx' : '.bin,.hex,.ihx'}
+                            hidden
+                            disabled={running || paused || busy}
+                            onChange={e => this.onFirmwareFile(e)}
+                        />
+                    </span>
+                    <button type="button" style={{...BTN, marginLeft: 'auto'}} aria-label={this.tx('controlsHelp')}
+                        title={this.tx('controlsHelp')} onClick={() => this.debugControlsHelp?.showModal()}>?</button>
                 </div>
+                <div data-debug-controls style={{display: 'flex', flexWrap: 'wrap', gap: 4, alignItems: 'center'}}>
                 <div data-debug-target-controls style={{display: 'flex', gap: 4, alignItems: 'center', flex: '1 1 180px', minWidth: 0}}>
                     {this.state.kinds && this.state.kinds.length > 1 ? (
                         <span style={{display: 'flex', flexWrap: 'wrap', flex: '1 1 0', minWidth: 0, alignItems: 'center', gap: 6}}>
@@ -2127,22 +2141,6 @@ class DebugPanel extends React.Component {
                             <option value="4">{'4×'}</option>
                         </select>
                     </span>
-                    <span style={{display: 'inline-flex', alignItems: 'center', gap: 4}}>
-                        <button type="button" style={{...BTN, padding: '3px 6px'}}
-                            title={this.tx('firmwareFile')} aria-label={this.tx('firmwareFile')}
-                            disabled={running || paused || busy} onClick={() => this.firmwareInput.click()}>
-                            {'📂'}
-                        </button>
-                        <input
-                            ref={input => { this.firmwareInput = input; }}
-                            type="file"
-                            accept={s040Selected ? '.elf,.bin' : this.state.kind === 'labwired'
-                                ? '.elf,.uf2,.bin,.hex,.ihx' : '.bin,.hex,.ihx'}
-                            hidden
-                            disabled={running || paused || busy}
-                            onChange={e => this.onFirmwareFile(e)}
-                        />
-                    </span>
                 </div>
                 </div>
                 {this.state.firmwareName ? (
@@ -2154,7 +2152,7 @@ class DebugPanel extends React.Component {
                             title={this.tx('firmwareBackTitle')}
                             aria-label={this.tx('firmwareBackTitle')}
                             onClick={() => this.onFirmwareClear()}
-                        >{'⟲ '}{this.tx('firmwareBack')}</button>
+                        >⟲</button>
                     </span>
                 ) : null}
                 {canDownloadHdd ? (
@@ -2175,8 +2173,8 @@ class DebugPanel extends React.Component {
                     this.setState({historyOpen: event.currentTarget.open})}
                     style={{flexBasis: this.state.historyOpen ? '100%' : 'auto', minWidth: 0}}>
                     <summary style={{...BTN, display: 'inline-block', padding: '4px 8px'}}
-                        aria-label={this.tx('history')}>
-                        {'› '}{this.tx('history')}{recording?.active ? ' ●' : ''}
+                        aria-label={this.tx('history')} title={this.tx('history')}>
+                        {'↶'}{recording?.active ? ' ●' : ''}
                     </summary>
                     <div style={{display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 6}}>
                         <button
@@ -2324,8 +2322,6 @@ class DebugPanel extends React.Component {
                     </span> : null}
                 </div>
 
-                <button type="button" style={{...BTN, padding: '3px 6px'}} aria-label={this.tx('controlsHelp')}
-                    title={this.tx('controlsHelp')} onClick={() => this.debugControlsHelp?.showModal()}>ⓘ</button>
                 </div>
                 <dialog ref={element => { this.debugControlsHelp = element; }} aria-label={this.tx('controlsHelp')}
                     style={{maxWidth: 420}}>
@@ -2333,6 +2329,7 @@ class DebugPanel extends React.Component {
                     <p>{this.tx('transportHelp')}</p>
                     <p>{this.tx('sessionHelp')}</p>
                     <p>{this.tx('valuesHelp')}</p>
+                    {bareChipFirmware && <p data-bare-chip-note>{this.tx('firmwareBareChip')}</p>}
                 </dialog>
 
                 {this.state.kind === 'labwired' && this.state.labwiredChip === 'software:samd51-no-asf-simulation' ?

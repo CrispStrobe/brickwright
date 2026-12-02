@@ -1710,7 +1710,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         }
 
         if (selectedTargetKind === 'stm32f0' || selectedTargetKind === 'stm32g0') {
-            return attachStm32F0Target(built);
+            return attachStm32F0Target(built, selectedTargetKind);
         }
 
         if (selectedTargetKind === 'esp8266') {
@@ -2698,7 +2698,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
      *  targets), and the target kind is 'stm32f0'. The debug target
      *  underneath is the SAME rp2040js one, driven through the F0
      *  adapter's facade. */
-    async function attachStm32F0Target(built) {
+    async function attachStm32F0Target(built, targetKind) {
         setStatus('attaching', S('attach.stm32'));
         const { createDebugTarget, createDebugSession, BoardImpl, inferNetlist } =
             await import(/* webpackChunkName: "bw-board" */ 'bw-board');
@@ -2707,7 +2707,6 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         // declares no pins; inferNetlist and the pin table read stc.pins.
         const declared = projectStc(null);
         const stc = {...(declared || {}), pins: (declared && declared.pins) || []};
-        const targetKind = (built && built.kind) || selectedTargetKind || 'stm32f0';
 
         const netlist = await resolveNetlist(vm, stc, inferNetlist);
         board = new BoardImpl(3.3);

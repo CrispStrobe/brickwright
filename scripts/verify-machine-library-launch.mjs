@@ -165,7 +165,13 @@ try {
     await at.getByTestId('bw-mm-at-bios-run').click();
     await at.getByTestId('bw-machine-console').getByText('AT VGA', {exact: false}).waitFor();
     await paintedDisplay(at);
-    console.log('Start 386 boots the bundled BIOS from a blank workspace.');
+    const returnToCode = at.getByTestId('bw-return-to-code');
+    await returnToCode.waitFor();
+    assert.equal(await at.locator('[data-editor-pane]').isVisible(), false);
+    await returnToCode.click();
+    await at.getByTestId('bw-code-editor').waitFor();
+    await paintedDisplay(at);
+    console.log('Start 386 opens a wide Controller and Back to Code keeps the running display.');
     await at.close();
 
     const xt = await freshProject();

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {CARDIAC_EXAMPLES} from './cardiac-examples.js';
+import {attiny85CExamples} from './code-example-attiny85-c.js';
 
 const set = (language, machine, targets, rows) => rows.map(([id, title, source, kind = 'simulator', options = {}]) => ({
     id: `${machine}-starter-${id}`, title, source: source.trim() + '\n', language, machine, kind, ...targets, ...options
@@ -138,6 +139,7 @@ int main(void) {
 }`, 'circuit', {circuitPath: 'stm32f030-pa5-c.json', runProfile: 'bw-run-direct-c'}]
     ]),
     ...set('c', 'arduboy', {routes: ['arduino']}, arduboy),
+    ...set('c', 'attiny85', {routes: ['arduino']}, attiny85CExamples),
     ...set('micropython', 'microbit', {routes: ['microbit-python-simulator', 'microbit-hardware']}, microbit),
     ...set('micropython', 'calliopemini', {routes: ['microbit-python-simulator']}, microbit),
     ...set('nqc', 'rcx', {routes: ['robot-lab-rcx', 'rcx2-hardware']}, nqc),

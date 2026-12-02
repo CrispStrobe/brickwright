@@ -47,7 +47,8 @@ function fixture ({lang = 'pseudocode', code = defaultSource, target = 'pico', o
     const Editor = codeDocumentEditorClass(source, methods, {
         localStorage, BW_AUTOSAVE_KEY: 'bw-code-autosave', DOS_LANG: {},
         TWO_WAY: new Set(['pseudocode', 'python', 'javascript']),
-        DEVICE_BY_ID: {pico: {label: 'Pico', core: 'rp2040'}, i8086: {label: '8086', core: 'i8086'}},
+        DEVICE_BY_ID: {pico: {label: 'Pico', core: 'rp2040'}, i8086: {label: '8086', core: 'i8086'},
+            'arduino-uno': {label: 'Arduino Uno', core: 'avr8js'}},
         classifyConversionWarnings: warnings => ({changed: warnings, unsupported: []}),
         conversionFailure: error => ({message: error.message, issues: []}),
         captureCodeArtwork: () => null,
@@ -582,6 +583,28 @@ test('retargeting Pseudocode while a generated tab is selected changes source an
     assert.equal(f.editor.state.codeDocument.runtime, null);
     assert.equal(f.editor.state.codeDocument.code, defaultSource.replace('DEVICE pico\n', ''));
     assert.equal(f.editor.state.lang, 'pseudocode');
+});
+
+test('changing machines from a BASIC view leaves BAS selected even when ASM owns the document', async () => {
+    const f = fixture({lang: 'asm', code: 'nop', target: null});
+    await f.editor.switchTab('basic');
+    assert.equal(f.editor.state.lang, 'basic');
+    await f.editor.applyDeviceSelection('arduino-uno');
+    assert.equal(f.editor.state.lang, 'basic');
+    assert.equal(f.editor.state.codeDocument.selectedLang, 'basic');
+    assert.equal(f.editor.currentDevice(), 'arduino-uno');
+    assert.equal(f.editor.state.basicProfile, 'bbc-c99');
+    assert.equal(f.editor.activeCode(), '');
+    assert.equal(f.editor.state.buffers.asm, 'nop');
+});
+
+test('retargeting a BASIC draft clears source attached to the old dialect', async () => {
+    const f = fixture({lang: 'basic', code: '10 PRINT "Z80"', target: 'z80'});
+    f.editor.state.basicProfile = 'bbc';
+    await f.editor.applyDeviceSelection('arduino-uno');
+    assert.equal(f.editor.state.lang, 'basic');
+    assert.equal(f.editor.state.basicProfile, 'bbc-c99');
+    assert.equal(f.editor.activeCode(), '');
 });
 
 test('oversized live edits remain visible while autosave refuses without replacing the last good record', () => {

@@ -9,8 +9,10 @@ import {DOS_SOURCE_LANGUAGES, OWNED_CONSOLE_EXECUTION} from '../code-source-docu
 import {armRunFor} from '../bw-asm/arm-image.js';
 import {stcRunFor} from '../bw-asm/stc-image.js';
 import {sketchBoardFor} from '../bw-debug/arduino-sketch.js';
-import {pythonCodeProfiles} from '../python-code-profiles.js';
+import {pythonCodeProfiles, usesMicrobitPythonSimulator} from '../python-code-profiles.js';
 import {crispBasicAvrAvailable, crispBasicCpmAvailable, crispBasicSourceTargets} from '../crispbasic-compiler.js';
+
+export const ACK_BASIC_PROFILE = 'ack-basic';
 
 export const elksBasicProfile = {id: 'elks-basic', device: 'i8086', dialect: 'elks', standalone: true};
 export const mikeosBasicProfile = {id: 'mikeos-basic', device: 'i80386', dialect: 'mikeos', standalone: true};
@@ -42,11 +44,11 @@ const basicProfiles = [
 // optional Circuit connection validates the displayed board separately; this
 // profile does not claim a native interpreter or a firmware toolchain.
 const browserBasicProfile = Object.freeze({id: 'crispbasic', dialect: 'bbc', browser: true});
-const supportsHostBasic = device => device !== 'arduboy';
+const supportsHostBasic = device => !['arduboy', ACK_8052_DEVICE, PDP11_DEVICE].includes(device);
 
 export const basicProfilesFor = device => {
     const profiles = basicProfiles.filter(profile => device ? profile.device === device :
-        profile.device !== 'pico' && !profile.compiled);
+        profile.inApp);
     // Preserve existing machine/profile defaults. Generic BBC BASIC already
     // offers CrispBASIC; other targets need a separate public browser choice.
     return supportsHostBasic(device) ? [...profiles, browserBasicProfile] : profiles;
@@ -54,18 +56,20 @@ export const basicProfilesFor = device => {
 
 export const basicProfileFor = (device, preferred) => {
     const profiles = basicProfilesFor(device);
-    return profiles.find(profile => profile.id === preferred) || profiles[0];
+    return profiles.find(profile => profile.id === preferred) || (!device ? browserBasicProfile : profiles[0]);
 };
 
 // Native BASIC modes are also accessible from the profile chooser. Selecting
 // one of these modes picks its machine, even when the document has no target.
 export const basicProfileChoices = device => {
-    const candidates = [...basicProfilesFor(device), ...basicProfiles.filter(profile => !profile.compiled)];
+    const candidates = [...basicProfilesFor(device), {id: ACK_BASIC_PROFILE}, browserBasicProfile,
+        ...basicProfiles.filter(profile => !profile.compiled)];
     return [...new Map(candidates.map(profile => [profile.id, profile])).values()];
 };
 
 export const basicProfileCompatible = (profile, device) =>
-    Boolean(profile && (profile.browser ? supportsHostBasic(device) : profile.device === device || (!device && (profile.id === 'bbc' || profile.inApp))));
+    Boolean(profile && (profile.id === ACK_BASIC_PROFILE ? ackBasicAvailable(device) :
+        profile.browser ? supportsHostBasic(device) : device ? profile.device === device : profile.inApp));
 
 export const picoBasicProfileForDialect = dialect => basicProfiles.find(profile => profile.media && profile.dialect === dialect);
 
@@ -83,6 +87,7 @@ export function compiledWasmDisplayFor (language, device, basicProfile) {
 
 const sourceTargets = new Map(crispBasicSourceTargets.flatMap(route => route.devices.map(device => [device, route])));
 const basicLabels = {
+    [ACK_BASIC_PROFILE]: ACK_SOURCE_LANGUAGES[ACK_BASIC_PROFILE].label,
     bbc: 'BBC BASIC (Z80)', ms: '6502 BASIC', i8086: '8086 BASIC (native)',
     'i8086-dos': '8086 BASIC (MS-DOS 2.0)', 'i8086-ubasic': 'uBASIC (DOS)',
     'gwbasic-dos': 'GW-BASIC (FreeDOS XT)', 'pico-bbcbasic': 'PicoBB BBC BASIC',
@@ -105,12 +110,22 @@ const profileRowsForBasic = ({device, remoteImages}) => {
     if (compiledWasmDisplayFor('basic', device, 'crispbasic-sdl')) {
         rows.push(run('crispbasic-wasm-file', 'CrispBASIC · Wasm graphics', 'artifact'));
     }
-    return rows;
+    return [...rows, ...ackRows({language: ACK_BASIC_PROFILE, device, remoteImages}).map(route => ({
+        ...route, label: `ACK BASIC · ${route.label}`
+    }))];
 };
 
 const ackRows = ({language, device, remoteImages}) => (device ? ackAvailableRoutes(language, device) : ackInAppRoutes(language))
     .filter(route => !route.guest || remoteImages)
     .map(route => run(`ack:${route.platform}`, ackProfileLabel(route)));
+
+export const ackBasicAvailable = (device, {remoteImages = true} = {}) =>
+    ackRows({language: ACK_BASIC_PROFILE, device, remoteImages}).length > 0;
+
+export function basicEditorLanguage (device, preferred, options) {
+    return (preferred === ACK_BASIC_PROFILE || !basicProfileFor(device)) && ackBasicAvailable(device, options) ?
+        ACK_BASIC_PROFILE : 'basic';
+}
 
 const cowgolRows = ({device}) => {
     const ids = device ? COWGOL_MACHINES[device]?.targets || [] : COWGOL_IN_APP_TARGETS;
@@ -196,10 +211,10 @@ const trainerLanguages = {'kosmos-cp1': 'cp1', cardiac: 'cardiac', kim1: 'kim1',
 
 const definitions = {
     pseudocode: {
-        inApp: true, editor: device => device !== 'i80386', routes: ({device}) => [
-            device ? run('blocks-circuit', 'Blocks / circuit simulation', 'conversion') :
-                run('stage', 'Scratch stage', 'browser')
-        ]
+        inApp: true, editor: device => device !== 'i80386', routes: ({device}) => usesMicrobitPythonSimulator(device) ?
+            [run('microbit-pseudocode', 'MicroPython simulator')] :
+            [device ? run('blocks-circuit', 'Blocks / circuit simulation', 'conversion') :
+                run('stage', 'Scratch stage', 'browser')]
     },
     python: {inApp: true, editor: device => device === 'spike' || hasNative('python', device), routes: pythonRows},
     micropython: {editor: device => device === 'pico' || hasNative('micropython', device), routes: pythonRows},
@@ -207,8 +222,7 @@ const definitions = {
     c: {inApp: true, editor: (device, context) => cRows(context).length > 0 || hasNative('c', device), routes: cRows},
     asm: {routes: asmRows},
     basic: {inApp: true, editor: (_device, context) => profileRowsForBasic(context).length > 0, routes: profileRowsForBasic},
-    cowgol: {inApp: true, editor: (device, context) => cowgolRows(context).length > 0 ||
-        (device !== 'i80386' && deviceById(device)?.programmable !== false), routes: cowgolRows},
+    cowgol: {inApp: true, editor: (_device, context) => cowgolRows(context).length > 0, routes: cowgolRows},
     ...Object.fromEntries(Object.entries(ACK_SOURCE_LANGUAGES).map(([language, {label}]) => [language, {
         label, inApp: true, editor: (_device, context) => ackRows(context).length > 0, routes: ackRows
     }])),
@@ -253,7 +267,9 @@ const profileContext = (language, device, {
 } = {}) => ({language, device, remoteImages, riscvHosted, remoteToolchains, usbAvailable});
 
 export function codeLanguageAvailable (lang, device, options) {
-    if (device === ACK_8052_DEVICE || device === PDP11_DEVICE) return ackAvailableRoutes(lang, device).length > 0;
+    if (device === ACK_8052_DEVICE || device === PDP11_DEVICE) {
+        return lang === 'basic' ? ackBasicAvailable(device, options) : ackAvailableRoutes(lang, device).length > 0;
+    }
     if (Object.hasOwn(trainerLanguages, device)) return lang === trainerLanguages[device] ||
         (device === 'kosmos-cp1' && lang === 'pseudocode');
     const profile = definitions[lang];

@@ -124,12 +124,13 @@ test('the tab offers them, and does not eat what you typed', () => {
     const src = readFileSync(
         join(REPO, 'overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx'),
         'utf8');
-    assert.match(src, /'bw-asm-examples-menu' : 'bw-asm-examples'/, 'no example picker in the ASM tab');
-    assert.match(src, /loadAsmExample/);
+    assert.match(src, /const asmStarters = .*this\._asmExamples\(\)\.map/);
+    assert.match(src, /return this\.loadAsmExample\(variant\.id\);/);
+    assert.doesNotMatch(src, /bw-asm-examples-menu|renderAsmExamplePicker/);
     // Replacing a non-empty buffer without asking is how someone loses
     // twenty minutes of assembly to a mis-click. The answer is awaited (task E6): in the
     // desktop/iOS app `window.confirm` returns a Promise, which is always truthy.
-    assert.match(src, /if \(current && !\(await confirmAsync\(this\.L\.asmExampleReplace\)\)\) return;/);
+    assert.match(src, /if \(original\.trim\(\) && !\(await confirmAsync\(this\.L\.asmExampleReplace\)\)\) return;/);
     for (const key of ['asmExampleLabel', 'asmExamplePick', 'asmExampleReplace', 'asmExampleLoaded']) {
         assert.equal(src.split(`${key}:`).length - 1, 2, `${key} is not in both locales`);
     }

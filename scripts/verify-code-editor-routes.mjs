@@ -118,9 +118,8 @@ try {
 
     await selectBasic();
     await profile.selectOption('crispbasic');
-    const engine = page.getByTestId('bw-basic-engine');
-    assert.equal(await engine.inputValue(), 'crispbasic');
-    assert.deepEqual(await engine.locator('option').evaluateAll(options => options.map(option => option.value)), ['crispbasic']);
+    assert.equal(await page.getByTestId('bw-basic-engine').count(), 0, 'the profile determines the engine');
+    assert.equal(await profile.locator('option[value="bbc"]').evaluate(option => option.disabled), true);
     await typeIntoEditor(page, 'PRINT "Hallo"');
     const row = page.getByTestId('bw-basic-options-row');
     const lineNumbers = row.getByTestId('bw-basic-line-numbers');

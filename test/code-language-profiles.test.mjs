@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-    codeLanguageAvailable, codeLanguageRoutes, codeProfileLanguages, codeProfileMachineOptions, codeProfileMachines
+    basicEditorLanguage, basicProfileChoices, basicProfileCompatible, codeLanguageAvailable, codeLanguageRoutes, codeProfileLanguages, codeProfileMachineOptions, codeProfileMachines
 } from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {CODE_DOCUMENT_LANGUAGES} from '../overlay/scratch-gui/src/lib/code-source-document.js';
 import {
@@ -76,4 +76,21 @@ test('only Forth gains a Z80 CP/M route and it respects remote image policy', ()
     assert.deepEqual(codeLanguageRoutes('tcl', 'z80'), []);
     assert.equal(codeLanguageRoutes('forth', 'i8086')[0].id, 'dos');
     assert.equal(codeLanguageRoutes('forth', 'riscv32')[0].id, 'riscv32');
+});
+
+test('the BAS tab offers ACK on V7 and Stage, and BBC BASIC Z80 belongs to the Z80 bench', () => {
+    assert.equal(basicEditorLanguage('pdp11-v7'), 'ack-basic');
+    assert.equal(basicEditorLanguage(null, 'ack-basic'), 'ack-basic');
+    const bbc = basicProfileChoices(null).find(profile => profile.id === 'bbc');
+    assert.equal(basicProfileCompatible(bbc, null), false);
+    assert.equal(basicProfileCompatible(bbc, 'z80'), true);
+    assert.ok(codeLanguageRoutes('basic', null).some(route => route.id.startsWith('ack:')));
+    assert.ok(codeLanguageRoutes('basic', 'pdp11-v7').some(route => route.id === 'ack:pdpv7'));
+});
+
+test('STM32 has no Cowgol execution profile', () => {
+    for (const target of ['stm32f030', 'stm32f103', 'stm32g030']) {
+        assert.equal(codeLanguageAvailable('cowgol', target), false, target);
+        assert.deepEqual(codeLanguageRoutes('cowgol', target), []);
+    }
 });

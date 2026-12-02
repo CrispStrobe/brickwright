@@ -1,0 +1,123 @@
+// SPDX-License-Identifier: BSD-3-Clause
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {selectCodeLanguage} from './lib-code-actions.mjs';
+import {typeIntoEditor} from './lib/type-into-editor.mjs';
+
+const [url] = process.argv.slice(2);
+assert.ok(url, 'Pass the assembled Brickwright URL.');
+const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
+const errors = [];
+const open = async () => {
+    const page = await browser.newPage({viewport: {width: 1440, height: 900}, locale: 'en-US', serviceWorkers: 'block'});
+    page.setDefaultTimeout(20000);
+    page.on('dialog', dialog => dialog.accept());
+    page.on('pageerror', error => errors.push(error.message));
+    await page.addInitScript(() => localStorage.setItem('bw-starter-v1-complete', '1'));
+    await page.goto(url);
+    await page.getByRole('tab', {name: 'Code', exact: true}).click();
+    return page;
+};
+const examples = async page => {
+    await page.getByTestId('bw-code-examples-trigger').click();
+    const menu = page.getByTestId('bw-code-examples-picker');
+    await menu.locator('[data-catalog=ready]').waitFor();
+    return menu;
+};
+const selectMachine = async (page, machine) => {
+    const picker = page.getByTestId('bw-device-select');
+    if (await picker.locator(`option[value="${machine}"]`).isDisabled()) await picker.selectOption('__all_machines__');
+    await picker.selectOption(machine);
+    await page.waitForFunction(id => document.querySelector('[data-testid=bw-device-select]')?.value === id, machine);
+};
+const runDirectC = async page => {
+    const choices = page.getByTestId('bw-code-primary-run-options');
+    if (await choices.count()) await choices.selectOption('bw-run-direct-c');
+    await page.getByTestId('bw-run-direct-c').click();
+};
+
+try {
+    const basic = await open();
+    await selectCodeLanguage(basic, '🔩 ASM');
+    await typeIntoEditor(basic, 'nop');
+    await selectCodeLanguage(basic, '📺 BAS');
+    const profile = basic.getByTestId('bw-basic-profile');
+    assert.equal(await profile.locator('option[value=bbc]').evaluate(option => option.disabled), true);
+    await selectMachine(basic, 'arduino-uno');
+    assert.equal(await profile.inputValue(), 'bbc-c99');
+    assert.equal(await basic.getByTestId('bw-basic-engine').count(), 0);
+    const compiled = await examples(basic);
+    assert.ok(await compiled.getByTestId('bw-catalog-item').count() >= 12);
+    assert.doesNotMatch(await compiled.innerText(), /Blink PB0/);
+    await basic.getByTestId('bw-code-examples-trigger').click();
+    await profile.selectOption('crispbasic');
+    const inApp = await examples(basic);
+    assert.ok(await inApp.getByTestId('bw-catalog-item').count() > 0);
+    assert.doesNotMatch(await inApp.innerText(), /Blink PB0/);
+    await basic.close();
+    console.log('Uno machine switch stays in BAS and its Examples follow the selected profile.');
+
+    const stc = await open();
+    await selectCodeLanguage(stc, '🔧 C');
+    await selectMachine(stc, 'stc89c52rc');
+    await typeIntoEditor(stc, '#include <stdio.h>\nvoid main(void) {}');
+    let letCompilerFinish;
+    const held = new Promise(resolve => { letCompilerFinish = resolve; });
+    await stc.route('https://stc-compiler.vercel.app/compile', async route => {
+        await held;
+        await route.fulfill({json: {success: false, error: 'Test failure from old run'}}).catch(() => {});
+    });
+    const requested = stc.waitForRequest(request => request.url() === 'https://stc-compiler.vercel.app/compile');
+    try {
+        await runDirectC(stc);
+        await requested;
+        await selectCodeLanguage(stc, '📺 BAS');
+        await stc.getByTestId('bw-basic-profile').waitFor();
+        assert.equal(await stc.getByTestId('bw-device-select').inputValue(), 'stc89c52rc');
+    } finally { letCompilerFinish(); }
+    assert.equal(await stc.locator('[data-code-operation-status*="Test failure from old run"]').count(), 0);
+    await stc.close();
+    console.log('STC89 C compilation can be left immediately while the hosted response is pending.');
+
+    const microbit = await open();
+    await selectMachine(microbit, 'microbit');
+    const microbitExamples = await examples(microbit);
+    const example = microbitExamples.getByTestId('bw-catalog-item').first();
+    await example.click();
+    await microbit.evaluate(() => window.dispatchEvent(new CustomEvent('bw-settings-change', {
+        detail: {key: 'bw-debug-dock', value: 'right'}
+    })));
+    await microbit.getByTestId('bw-microbit-pseudocode-run').click();
+    const board = microbit.getByTestId('bw-controller-canvas').getByTestId('bw-controller-microbit-widget');
+    await board.getByTestId('bw-microbit-iframe').waitFor();
+    await board.getByTestId('bw-microbit-stop').waitFor();
+    await microbit.close();
+    console.log('The micro:bit Pseudocode example starts in a Controller widget from the Debugger dock.');
+
+    const stm = await open();
+    await selectCodeLanguage(stm, '🔧 C');
+    await selectMachine(stm, 'stm32f030');
+    const stmExamples = await examples(stm);
+    await stmExamples.getByRole('button', {name: 'Turn on STM32 PA5 from C', exact: true}).click();
+    await runDirectC(stm);
+    const panel = stm.locator('[data-debug-panel]:visible').first();
+    await panel.waitFor();
+    await stm.waitForFunction(() => {
+        const panel = document.querySelector('[data-debug-panel]');
+        return ['running', 'paused', 'error'].includes(panel?.dataset.debugPhase);
+    }, null, {timeout: 60000});
+    assert.notEqual(await panel.getAttribute('data-debug-phase'), 'error', await panel.innerText());
+    const transport = panel.locator('[data-debug-transport]');
+    assert.equal(await transport.evaluate(node => getComputedStyle(node).position), 'sticky');
+    assert.equal(await transport.getByRole('button').count(), 6);
+    await panel.getByRole('button', {name: /Pause/}).click();
+    await panel.getByRole('button', {name: /Under the hood/}).click();
+    assert.equal(await panel.locator('[data-debug-detail=memory]').evaluate(node => node.open), false);
+    await panel.locator('[data-debug-detail=memory] > summary').click();
+    await panel.getByText('Registers', {exact: true}).waitFor();
+    await stm.close();
+    console.log('STM32 C example ran in the Debugger, with sticky transport and collapsible inspection.');
+    assert.deepEqual(errors, []);
+} finally {
+    await browser.close();
+}

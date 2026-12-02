@@ -211,8 +211,7 @@ async function codeTab (page, {basic = true} = {}) {
     if (basic) {
         await selectCodeLanguage(page, '📺 BAS');
         await selectBrowserBasic(page);
-        await page.getByTestId('bw-basic-engine').waitFor({state: 'visible'});
-        assert.equal(await page.getByTestId('bw-basic-engine').inputValue(), 'crispbasic');
+        assert.equal(await page.getByTestId('bw-basic-profile').inputValue(), 'crispbasic');
     }
 }
 
@@ -594,8 +593,7 @@ END
         assert.equal(await page.evaluate(() => window.__brickwrightStore.getState().scratchGui.vm.toJSON()), projectBefore);
         await selectCodeLanguage(page, '📺 BAS');
         await selectBrowserBasic(page);
-        await page.getByTestId('bw-basic-engine').waitFor({state: 'visible'});
-        assert.equal(await page.getByTestId('bw-basic-engine').inputValue(), 'crispbasic');
+        assert.equal(await page.getByTestId('bw-basic-profile').inputValue(), 'crispbasic');
         assert.equal(await page.getByTestId('bw-basic-portable-library').isChecked(), true);
         record.regenerated = await page.getByTestId('bw-code-editor').locator('.cm-content').innerText();
         assert.match(record.regenerated, /PROCdigitalToggle\(13\)/);
@@ -788,7 +786,11 @@ scenario('production undefined polling refuses and disables Run even after an er
         await codeTab(page);
         await page.getByTestId('bw-basic-portable-library').check();
         await page.getByRole('button', {name: /From blocks/}).first().click();
-        await page.getByTestId('bw-basic-generation-warnings').filter({hasText: /wait until.*polling interval/}).waitFor();
+        const pollingWarning = page.getByTestId('bw-basic-generation-warnings').filter({hasText: /wait until.*polling interval/}).first();
+        await page.getByTestId('bw-code-info').click();
+        await pollingWarning.waitFor();
+        record.diagnostic = await pollingWarning.textContent();
+        await page.getByRole('button', {name: 'Close Code help'}).click();
         assert.equal(await page.getByTestId('bw-basic-run').isDisabled(), true);
         await page.getByTestId('bw-code-editor').locator('.cm-content').click();
         await page.keyboard.press('ControlOrMeta+End');
@@ -805,7 +807,6 @@ scenario('production undefined polling refuses and disables Run even after an er
         assert.equal(evidence.workers.length, 0);
         assert.equal(evidence.requests.length, 0);
         record.refusedSource = source;
-        record.diagnostic = await page.getByTestId('bw-basic-generation-warnings').textContent();
         await page.screenshot({path: resolve(artifacts, 'portable-polling-refusal.png'), fullPage: true});
     });
 
@@ -1059,7 +1060,7 @@ scenario('production missing runtime reports the build instruction without silen
         assert.ok(evidence.requests.some(url => url.includes('/missing-runtime/static/crispbasic/')));
         assert.deepEqual(evidence.otherEngines, []);
         assert.equal(evidence.workers.length, 0);
-        assert.equal(await page.getByTestId('bw-basic-engine').inputValue(), 'crispbasic');
+        assert.equal(await page.getByTestId('bw-basic-profile').inputValue(), 'crispbasic');
         await page.screenshot({path: resolve(artifacts, 'missing-runtime.png'), fullPage: true});
     }, {prefix: '/missing-runtime/'});
 

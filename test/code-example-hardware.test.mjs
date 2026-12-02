@@ -17,7 +17,7 @@ const shortId = example => example.id.split('-starter-')[1];
 test('Hardware starter collections match every advertised target and use distinct examples', () => {
     const groups = Map.groupBy(hardwareCodeExamples, example => example.machine);
     const expected = {
-        arduboy: 10, calliopemini: 10, cardiac: 10, kim1: 10, 'kosmos-cp1': 10,
+        arduboy: 10, attiny85: 12, calliopemini: 10, cardiac: 10, kim1: 10, 'kosmos-cp1': 10,
         microbit: 10, microtronic: 10, rcx: 10, stm32f030: 1
     };
     assert.deepEqual(Object.fromEntries([...groups].map(([machine, rows]) => [machine, rows.length])), expected);
