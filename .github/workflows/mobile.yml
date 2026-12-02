@@ -791,6 +791,8 @@ jobs:
         with:
           node-version: 22
       - name: Build web bundle (vendor + integrate + webpack)
+        env:
+          BW_COWGOL_APPLICATION_ENDPOINT: ${{ vars.BW_COWGOL_APPLICATION_ENDPOINT }}
         run: bash scripts/vercel-build.sh || (echo "retrying web build" && bash scripts/vercel-build.sh)
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
