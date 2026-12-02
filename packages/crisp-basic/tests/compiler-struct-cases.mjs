@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {CompileError, compileSource} from '../src/compiler/index.mjs';
 import {build, execute, workspace} from './compiler-regression-helpers.mjs';
+import {structDimCases, structDimAllocationCases, structLayoutCallRefusals} from './compiler-struct-dim-cases.mjs';
 
 export const structCases = [
     {
@@ -276,7 +277,7 @@ export const structArrayArgumentCases = [
 ];
 
 export function registerCompilerStructs({name, createSession, numericProfile = 'native-bbcsdl'}) {
-    for (const fixture of [...structCases, ...structArrayQueryCases, ...structArrayArgumentCases]) {
+    for (const fixture of [...structCases, ...structDimCases, ...structDimAllocationCases, ...structArrayQueryCases, ...structArrayArgumentCases]) {
         test(`compiler structs / BBCSDL ${name}: ${fixture.name}`, async t => {
             const session = createSession();
             t.after(() => session.dispose());
@@ -302,6 +303,18 @@ export function registerCompilerStructs({name, createSession, numericProfile = '
             assert.throws(() => compileSource(fixture.source, {numericProfile, filename: 'struct-query.bas'}),
                 error => error instanceof CompileError && error.code === 'syntax' && error.line === fixture.line &&
                     error.basicLine === fixture.basicLine && error.filename === 'struct-query.bas');
+        });
+    }
+    for (const fixture of structLayoutCallRefusals.filter(item => item.output !== undefined)) {
+        test(`compiler struct layout refusal / BBCSDL ${name}: ${fixture.name}`, async t => {
+            const session = createSession();
+            t.after(() => session.dispose());
+            const reference = await session.run(fixture.source, {filename: 'struct-layout-call.bas'});
+            assert.equal(reference.status, 'completed', JSON.stringify(reference));
+            assert.deepEqual(Buffer.from(reference.output), Buffer.from(fixture.output, 'latin1'));
+            assert.throws(() => compileSource(fixture.source, {numericProfile, filename: 'struct-layout-call.bas'}),
+                error => error instanceof CompileError && error.code === 'unsupported-structure-layout-call' &&
+                    error.line === fixture.line && error.column === fixture.column);
         });
     }
 

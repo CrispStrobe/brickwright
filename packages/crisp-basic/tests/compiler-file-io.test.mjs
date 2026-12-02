@@ -30,8 +30,9 @@ test('file I/O is opt-in on every compiler target', () => {
     }
 });
 
-test('BPUT# and CLOSE# require parentheses around channel arithmetic', () => {
-    for (const [statement, column] of [['BPUT#5+1,65', 9], ['CLOSE#5+1', 10]]) {
+test('file statements require parentheses around channel arithmetic', () => {
+    for (const [statement, column] of [['BPUT#5+1,65', 9], ['CLOSE#5+1', 10],
+        ['PRINT#5+1,65', 10], ['INPUT#5+1,n%', 10]]) {
         assert.throws(() => compileSource(`PRINT "before"\n  ${statement}\n`, {
             allowFileIO: true, filename: 'channel.bas'
         }), error => error instanceof CompileError && error.code === 'syntax' &&
@@ -39,10 +40,15 @@ test('BPUT# and CLOSE# require parentheses around channel arithmetic', () => {
     }
 });
 
-test('unqualified PRINT# and INPUT# records fail at their source location even with file I/O enabled', () => {
+test('PRINT# and INPUT# records require native file-I/O opt-in at their source location', () => {
     for (const statement of ['PRINT#1, 42, "hello", 3.5', 'INPUT#1, number%, text$']) {
         for (const target of listCompilerTargets()) {
             for (const allowFileIO of [false, true]) {
+                if (allowFileIO && target.id === 'native') {
+                    const result = compileSource(statement + '\nEND\n', {target: target.id, allowFileIO});
+                    assert.match(result.c, /#define CB_HAS_FILE_IO 1/);
+                    continue;
+                }
                 assert.throws(() => compileSource(`PRINT "before"\n  ${statement}\n`, {
                     target: target.id, allowFileIO, filename: 'records.bas'
                 }), error => error instanceof CompileError && error.code === 'unsupported-file-io' &&
@@ -50,6 +56,62 @@ test('unqualified PRINT# and INPUT# records fail at their source location even w
             }
         }
     }
+    for (const statement of ['PRINT#1,42', 'INPUT#1,n%']) {
+        assert.throws(() => compileSource(statement, {allowFileIO: true, numericProfile: 'portable-integer'}),
+            error => error instanceof CompileError && error.code === 'unsupported-file-io');
+    }
+});
+
+test('PRINT# and INPUT# match exact BBCSDL 40-bit float and CR-terminated string format', async t => {
+    const directory = await workspace(t);
+    const dataPath = join(directory, 'records.dat');
+    const emptyPath = join(directory, 'empty.dat');
+    await writeFile(emptyPath, Buffer.alloc(0));
+
+    const source = [
+        `f% = OPENOUT("${dataPath}")`,
+        'PRINT#f%, 0, 42, -1, 2147483647, -2147483648, 1.5, -3.25, 1E-40, "", "hello", "a"+CHR$(10)+"b"',
+        'CLOSE#f%',
+        `g% = OPENIN("${dataPath}")`,
+        'INPUT#g%, a%, b%, c%, d%, e%, r1, r2, r3, s1$, s2$, s3$',
+        'CLOSE#g%',
+        `h% = OPENIN("${emptyPath}")`,
+        'INPUT#h%, eofn%, eofs$',
+        'CLOSE#h%',
+        'errcode% = 0',
+        `PROCtest_overflow("${join(directory, 'ovf.dat')}")`,
+        'PRINT ;a%;"|";b%;"|";c%;"|";(d%=2147483647);"|";(e%=-2147483648);"|";r1;"|";r2;"|";r3;"|";LEN(s1$);"|";s2$;"|";LEN(s3$);"|";ASC(MID$(s3$,2,1));"|";eofn%;"|";LEN(eofs$);"|";errcode%',
+        'END',
+        'DEF PROCtest_overflow(p$)',
+        'LOCAL k%',
+        'k% = OPENOUT(p$)',
+        'ON ERROR LOCAL errcode% = ERR : CLOSE#k% : ENDPROC',
+        'PRINT#k%, 1E39',
+        'CLOSE#k%',
+        'ENDPROC'
+    ].join('\n') + '\n';
+
+    for (const numericProfile of ['native-bbcsdl', 'binary64']) {
+        const result = await buildAndRunFileSource(directory, source, {numericProfile});
+        assert.equal(result.status, 0, result.stderr);
+        assert.equal(result.stdout, '0|42|-1|-1|-1|1.5|-3.25|0|0|hello|3|10|0|0|20\r\n');
+    }
+
+    // Verify exact on-disk BBCSDL 40-bit float + CR string bytes.
+    const expectedBytes = Buffer.from([
+        0x00, 0x00, 0x00, 0x00, 0x00, // 0
+        0x00, 0x00, 0x00, 0x28, 0x85, // 42
+        0x00, 0x00, 0x00, 0x80, 0x80, // -1
+        0xfe, 0xff, 0xff, 0x7f, 0x9e, // 2147483647
+        0x00, 0x00, 0x00, 0x80, 0x9f, // -2147483648
+        0x00, 0x00, 0x00, 0x40, 0x80, // 1.5
+        0x00, 0x00, 0x00, 0xd0, 0x81, // -3.25
+        0x00, 0x00, 0x00, 0x00, 0x00, // 1E-40 underflow
+        0x0d,                         // ""
+        0x68, 0x65, 0x6c, 0x6c, 0x6f, 0x0d, // "hello"
+        0x61, 0x0a, 0x62, 0x0d        // "a"+CHR$(10)+"b"
+    ]);
+    assert.deepEqual(await readFile(dataPath), expectedBytes);
 });
 
 test('enabling hosted file I/O preserves console-only generated C', () => {
@@ -115,7 +177,11 @@ for (const numericProfile of ['native-bbcsdl', 'binary64']) {
             'BPUT#5,STRING$(1000,"x")',
             `f%=OPENIN("${path}")\nBPUT#f%,STRING$(1024,"x");`,
             `f%=OPENIN("${path}")\nBPUT#f%,65\ns$=GET$#f%`,
-            'PTR#5=STRING$(1000,"x")'
+            'PTR#5=STRING$(1000,"x")',
+            'PRINT#5,STRING$(1000,"x")',
+            `f%=OPENIN("${path}")\nPRINT#f%,STRING$(1024,"x")`,
+            'PRINT#5,2^128',
+            `f%=OPENIN("${path}")\nINPUT#f%,s$\nERROR 100,"after read"`
         ];
         for (const body of scenarios) {
             const counts = [];

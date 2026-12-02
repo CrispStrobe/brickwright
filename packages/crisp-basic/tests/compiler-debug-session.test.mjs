@@ -1,0 +1,223 @@
+// SPDX-License-Identifier: BSD-3-Clause
+import assert from 'node:assert/strict';
+import {execFileSync, spawn} from 'node:child_process';
+import {mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import {compileSource} from '../src/compiler/index.mjs';
+import {createCompiledDebugSession} from '../src/compiled-debug-session.mjs';
+import {encodeDebugCommand, parseDebugEvent, validateBreakpoints} from '../src/debug-protocol.mjs';
+
+test('debug protocol validators and default non-debug invariance', () => {
+    assert.deepEqual(validateBreakpoints([5, 2, 5]), [5, 2]);
+    assert.throws(() => validateBreakpoints([0]), TypeError);
+    assert.throws(() => validateBreakpoints('5'), TypeError);
+    assert.throws(() => encodeDebugCommand('bogus'), TypeError);
+    const stop = {event: 'stopped', reason: 'entry', line: 3, basicLine: 30, depth: 0};
+    assert.deepEqual(parseDebugEvent(JSON.stringify(stop)), stop);
+    assert.throws(() => parseDebugEvent('{"event":"stopped","line":3}'));
+    assert.throws(() => encodeDebugCommand('continue', {cmd: 'terminate'}), TypeError);
+    assert.throws(() => validateBreakpoints([0x80000000]), TypeError);
+
+    const sample = 'x% = 1\nPRINT ;x%\nEND\n';
+    assert.equal(compileSource(sample).c, compileSource(sample, {debug: false}).c);
+    assert.doesNotMatch(compileSource(sample).c, /cb_debug_hook/);
+    assert.throws(() => compileSource(sample, {debug: 'true'}), TypeError);
+    assert.throws(() => compileSource(sample, {target: 'pico', debug: true}), TypeError);
+    assert.throws(() => compileSource(sample, {target: 'native', numericProfile: 'portable-integer', debug: true}), TypeError);
+    assert.throws(() => compileSource(sample, {debug: true, allowNativeGraphics: true}), TypeError);
+    assert.match(compileSource(sample, {debug: true}).c, /#error "Compiled debug protocol v1 requires POSIX file descriptors"/);
+});
+
+const posix = {skip: process.platform === 'win32' ? 'POSIX descriptor transport; Windows explicitly unsupported' : false};
+test('compiled debug session supports breakpoints, step, next, stepOut, inspect, and clean exit under ASan/UBSan', posix, async t => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'crispbasic-debug-'));
+    t.after(() => rm(dir, {recursive: true, force: true}));
+
+    const source = [
+        'total% = 0',
+        'label$ = "run"',
+        'FOR i% = 1 TO 3',
+        '  PROCadd(i%)',
+        'NEXT',
+        'PRINT ;label$;":";total%',
+        'END',
+        'DEF PROCadd(n%)',
+        '  total% += n%',
+        'ENDPROC'
+    ].join('\n') + '\n';
+
+    const compiled = compileSource(source, {filename: 'debug_demo.bas', target: 'native', debug: true});
+    assert.equal(compiled.metadata.debugProtocol, 1);
+    const cPath = path.join(dir, 'debug_demo.c');
+    const exePath = path.join(dir, 'debug_demo');
+    await writeFile(cPath, compiled.c);
+    execFileSync('gcc', [
+        '-std=c99', '-O1', '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+        cPath, '-lm', '-o', exePath
+    ], {stdio: 'pipe'});
+
+    // Without debug pipe env vars, binary executes normally without pausing.
+    const direct = execFileSync(exePath, {
+        encoding: 'latin1',
+        env: {...process.env, CRISPBASIC_DBG_EVT_FD: '', CRISPBASIC_DBG_CMD_FD: ''}
+    });
+    assert.equal(direct, 'run:6\r\n');
+
+    // Interactive debug session: entry -> breakpoint -> inspect -> step into -> stepOut -> next -> continue.
+    const session = createCompiledDebugSession(exePath);
+    t.after(() => session.dispose());
+
+    const entry = await session.waitForStop();
+    assert.equal(entry.reason, 'entry');
+    assert.equal(entry.line, 1);
+    assert.equal(entry.depth, 0);
+
+    // Set breakpoint on line 4 (PROCadd(i%)) and continue.
+    session.setBreakpoints([4]);
+    session.continue();
+    const bp = await session.waitForStop();
+    assert.equal(bp.reason, 'breakpoint');
+    assert.equal(bp.line, 4);
+    assert.equal(bp.depth, 0);
+
+    const varsBefore = await session.inspect();
+    const byName = Object.fromEntries(varsBefore.map(v => [v.name, v]));
+    assert.equal(byName['total%'].value, '0');
+    assert.equal(byName['label$'].value, 'run');
+    assert.equal(byName['i%'].value, '1');
+
+    // Step into PROCadd -> hits line 9 at depth 1.
+    const inside = await session.step();
+    assert.equal(inside.line, 9);
+    assert.equal(inside.depth, 1);
+
+    // Step out of PROCadd -> returns to depth 0.
+    const afterOut = await session.stepOut();
+    assert.equal(afterOut.depth, 0);
+
+    // At the next PROC call, step-over bypasses its statements.
+    assert.equal(afterOut.line, 4);
+    session.setBreakpoints([]);
+    const over = await session.next();
+    assert.equal(over.depth, 0);
+    assert.equal(over.line, 4);
+
+    // Clear breakpoints and continue to completion.
+    session.setBreakpoints([]);
+    session.continue();
+    const done = await session.waitForExit();
+    assert.equal(done.exitCode, 0, done.stderr.toString('utf8'));
+    assert.equal(done.stdout.toString('latin1'), 'run:6\r\n');
+
+    // Clean mid-session terminate leaves no hung process.
+    const termSession = createCompiledDebugSession(exePath);
+    t.after(() => termSession.dispose());
+    await termSession.waitForStop();
+    const terminated = await termSession.terminate();
+    assert.equal(terminated.exitCode, 0);
+});
+
+async function build(t, source, options = {}) {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'crispbasic-debug-contract-'));
+    t.after(() => rm(dir, {recursive: true, force: true}));
+    const cPath = path.join(dir, 'program.c'), exePath = path.join(dir, 'program');
+    await writeFile(cPath, compileSource(source, {debug: true, ...options}).c);
+    execFileSync('gcc', ['-std=c99', '-O1', cPath, '-lm', '-o', exePath], {stdio: 'pipe'});
+    return {dir, executable: exePath};
+}
+function session(t, executable, options) {
+    const result = createCompiledDebugSession(executable, options);
+    t.after(() => result.dispose());
+    return result;
+}
+
+test('debug step-over and global/local error unwinding retain the actual PROC frame depth', posix, async t => {
+    const fixtures = [
+        {source: '10 ON ERROR GOTO 40\n20 PROCfail\n30 END\n40 PRINT "caught"\n50 END\n60 DEF PROCfail\n70 ERROR 100,"failure"\n80 ENDPROC\n', line: 4, basicLine: 40},
+        {source: '10 PROCouter\n20 PRINT "caught"\n30 END\n40 DEF PROCouter\n50 ON ERROR LOCAL ENDPROC\n60 PROCinner\n70 ENDPROC\n80 DEF PROCinner\n90 ERROR 100,"failure"\n100 ENDPROC\n', line: 2, basicLine: 20}
+    ];
+    for (const fixture of fixtures) {
+        const {executable} = await build(t, fixture.source);
+        const debug = session(t, executable);
+        assert.equal((await debug.waitForStop()).reason, 'entry');
+        debug.setBreakpoints([fixture.line]); debug.continue();
+        const stopped = await debug.waitForStop();
+        assert.equal(stopped.line, fixture.line);
+        assert.equal(stopped.basicLine, fixture.basicLine);
+        assert.equal(stopped.depth, 0);
+        assert.equal((await debug.next()).depth, 0);
+        debug.continue();
+        const done = await debug.waitForExit();
+        assert.equal(done.exitCode, 0);
+        assert.equal(done.stdout.toString('latin1'), 'caught\r\n');
+    }
+});
+
+test('debug snapshots preserve exact int64, real precision and all BASIC string bytes', posix, async t => {
+    const {executable} = await build(t, 'n%%=9007199254740993\nr=1/10\ns$=CHR$(0)+CHR$(128)+CHR$(255)+"\\\"\nPRINT ;n%%\nEND\n');
+    const debug = session(t, executable);
+    await debug.waitForStop(); debug.setBreakpoints([4]); debug.continue();
+    await debug.waitForStop();
+    const variables = Object.fromEntries((await debug.inspect()).map(variable => [variable.name, variable]));
+    assert.equal(variables['n%%'].value, '9007199254740993');
+    assert.equal(variables.r.kind, 'real');
+    assert.equal(typeof variables.r.value, 'string');
+    assert.equal(Number(variables.r.value), 0.1);
+    assert.equal(variables['s$'].value, '\x00\x80\xff\\');
+    debug.continue();
+    assert.equal((await debug.waitForExit()).exitCode, 0);
+
+    const binary = await build(t, 'r=1.2345678901234567\nEND\n', {numericProfile: 'binary64'});
+    const binaryDebug = session(t, binary.executable);
+    await binaryDebug.waitForStop(); await binaryDebug.step();
+    assert.equal((await binaryDebug.inspect())[0].value, '1.2345678901234567');
+    await binaryDebug.terminate();
+});
+
+test('terminate cancels running code and empty loops, while dispose absorbs pipe closure', {...posix, timeout: 8000}, async t => {
+    for (const source of ['REPEAT\nx%=1\nUNTIL FALSE\n', 'REPEAT\nUNTIL FALSE\n']) {
+        const {executable} = await build(t, source);
+        const debug = session(t, executable, {timeoutMs: 2000});
+        await debug.waitForStop(); debug.continue();
+        assert.throws(() => debug.inspect(), /stopped/);
+        const done = await debug.terminate();
+        assert.equal(done.terminated, true);
+        assert.ok(done.exitCode === 0 || done.signal === 'SIGKILL');
+        assert.equal(done.stderr.length, 0);
+    }
+    const {executable} = await build(t, 'REPEAT\nx%=1\nUNTIL FALSE\n');
+    const debug = session(t, executable);
+    await debug.waitForStop(); debug.continue(); await debug.dispose();
+    assert.equal((await debug.waitForExit()).signal, 'SIGKILL');
+});
+
+test('cooperative debugger termination flushes the existing managed file cache', posix, async t => {
+    const output = path.join(os.tmpdir(), `crispbasic-debug-file-${process.pid}-${Date.now()}.bin`);
+    t.after(() => rm(output, {force: true}));
+    const {executable} = await build(t, `h%=OPENOUT("${output}")\nBPUT#h%,65\nPRINT "pause"\nCLOSE#h%\nEND\n`, {allowFileIO: true});
+    const debug = session(t, executable);
+    await debug.waitForStop(); debug.setBreakpoints([3]); debug.continue();
+    await debug.waitForStop();
+    assert.equal((await debug.terminate()).exitCode, 0);
+    assert.deepEqual(await readFile(output), Buffer.from([65]));
+});
+
+test('compiled command parser refuses lookalikes, oversized and truncated JSON commands', posix, async t => {
+    const {executable} = await build(t, 'PRINT "must not run"\nEND\n');
+    for (const command of ['{"wrong":"continue"}\n', '{"cmd":"con\rti\rnue"}\n',
+        '{"cmd":"continue"', 'x'.repeat(2048)+'\n']) {
+        const child = spawn(executable, [], {env: {...process.env, CRISPBASIC_DBG_EVT_FD: '3', CRISPBASIC_DBG_CMD_FD: '4'},
+            stdio: ['ignore', 'pipe', 'pipe', 'pipe', 'pipe']});
+        for (const stream of child.stdio.filter(Boolean)) stream.on('error', () => {});
+        const stdout = [], stderr = [];
+        child.stdout.on('data', chunk => stdout.push(chunk));
+        child.stderr.on('data', chunk => stderr.push(chunk));
+        child.stdio[3].resume(); child.stdio[4].end(command);
+        const code = await new Promise((resolve, reject) => { child.once('close', resolve); child.once('error', reject); });
+        assert.equal(code, 1);
+        assert.equal(Buffer.concat(stdout).length, 0);
+        assert.match(Buffer.concat(stderr).toString(), /Compiled debug protocol: invalid/);
+    }
+});

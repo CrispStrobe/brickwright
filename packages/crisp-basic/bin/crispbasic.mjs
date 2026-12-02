@@ -29,6 +29,7 @@ Usage: crispbasic [options] program.bas
        crispbasic bundle program.bas [--target linux-x64|linux-arm64|linux-armv7|web]
        crispbasic render capture.vdu [--target linux-x64|linux-arm64|linux-armv7|web]
        crispbasic compile program.bas [--target native|pico|arduino-uno] [--emit-c]
+       crispbasic debug program.bas [--break LINE] [--commands LIST] [--json]
        crispbasic serve program.html [--port 8080]
        crispbasic --list-targets
        crispbasic --backend wasm --target NAME [--simulation FILE] program.bas
@@ -92,6 +93,12 @@ async function main() {
     if (args[0] === 'compile') {
         const {runCompileCli} = await import('../src/compile-cli.mjs');
         return runCompileCli(args.slice(1), {writeOut, writeError});
+    }
+    if (args[0] === 'debug') {
+        const {runDebugCli} = await import('../src/debug-cli.mjs');
+        return runDebugCli(args.slice(1), {writeOut, writeError, onSession: session => {
+            activeSession = session;
+        }});
     }
     const {values, positionals, tokens} = parseArgs({
         options: {
