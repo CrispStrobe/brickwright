@@ -130,10 +130,11 @@ The [workbench owner roadmap](docs/WORKBENCH-OWNER-ROADMAP.md) tracks the machin
 ## ELKS C workbench
 
 - DeSmet C uses the Media Lab work floppy in Machines → 8086. Edit the
-  sample in Code and run it inside ELKS with output in Controller.
+  sample in Code and run it inside ELKS with output in Controller. Reopen
+  a Controller export in the same Machines entry to recover its edited source.
 - Identify the exact source revision for the publisher compiler tools and
   reproduce their binaries before offering a downloadable prepared image.
-  Qualify the standard library and add a reopen path for edited work floppies.
+  Qualify the standard library and persistence of guest-created build outputs.
 
 ## Languages across Simulator and silicon — 2026-11-28
 
