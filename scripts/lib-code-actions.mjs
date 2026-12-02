@@ -50,6 +50,12 @@ export async function openCodeActions (page, {timeout = 30000} = {}) {
     return true;
 }
 
+/** Open the SPIKE Arena from the Code actions menu. */
+export async function openSpikeArena (page) {
+    await openCodeActions(page);
+    await page.getByTestId('bw-code-actions-menu').getByTestId('bw-open-spike-arena-menu').click();
+}
+
 export async function closeCodeActions (page, {timeout = 30000} = {}) {
     const trigger = page.getByTestId('bw-code-actions-trigger');
     if (await trigger.count()) {

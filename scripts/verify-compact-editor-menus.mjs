@@ -41,7 +41,7 @@ try {
     const codeMenu = page.getByTestId('bw-code-actions-menu');
     await codeMenu.getByRole('button', {name: /To blocks/i}).waitFor();
     await codeMenu.getByRole('button', {name: /From blocks/i}).waitFor();
-    assert.equal(await page.getByTestId('bw-open-spike-arena').count(), 0);
+    assert.equal(await page.getByTestId(/^bw-open-spike-arena(?:-menu)?$/).count(), 0);
     await codeMenu.getByRole('button', {name: /About the Code tab/i}).click();
     await help.waitFor();
     await help.getByText(/Editable Pseudocode source/).waitFor();

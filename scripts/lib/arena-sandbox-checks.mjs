@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Copyright (c) 2026 Brickwright contributors
+import {openSpikeArena} from '../lib-code-actions.mjs';
 import assert from 'node:assert/strict';
 
 export async function verifyArenaSandbox (page, check, evidence) {
@@ -78,8 +79,8 @@ export async function verifyEmptyArena (browser, url, check, evidence) {
         await page.goto(url, {waitUntil: 'domcontentloaded'});
         await page.getByRole('tab', {name: 'Code', exact: true}).click();
         const devices = page.getByTestId('bw-device-select');
-        await devices.waitFor({timeout: 60000});
-        await page.getByTestId('bw-open-spike-arena').click();
+        await devices.selectOption('spike', {timeout: 60000});
+        await openSpikeArena(page);
         await page.getByTestId('bw-spike-arena-sandbox').click();
         await page.waitForFunction(() => window.__bwSpikeArena?.mode === 'sandbox');
         await page.getByTestId('bw-spike-sandbox-drive-forward').click();

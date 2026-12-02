@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {createFreedosGuest, readFreedosGuestPackage} from './freedos-guest.js';
-import {downloadGuestWebArtifact} from './guest-downloads.js';
+import {downloadGuestWebArtifact, guestWebMedia} from './guest-downloads.js';
 
 export const relayRoomRevision = '590a17a09bc9f6878952d1a3f66e1494914858e7';
 export const relayRoomProject = `https://github.com/CrispStrobe/brickwright-media-lab/tree/${relayRoomRevision}/projects/punyinform-zmachine`;
 export const relayRoomZip = `https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${relayRoomRevision}/projects/punyinform-zmachine/relay-room.zip`;
-export const frotzDosZip = 'https://www.ifarchive.org/if-archive/infocom/interpreters/frotz/frotz255.zip';
+export const frotzDosZip = guestWebMedia.frotz255.url;
 
 const frotz = {
     title: 'Frotz 2.55 DOS',
     name: 'Frotz',
-    size: 75550,
-    sha256: '08f4102752f3e0db26d0b61fc8ff62e18a00f6d37eba46f5bd02bf676165f153',
+    size: guestWebMedia.frotz255.size,
+    sha256: guestWebMedia.frotz255.sha256,
     directory: 'frotz255',
     files: ['frotz.exe', 'COPYING.txt']
 };

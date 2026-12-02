@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Author scene transitions through Code and exercise the visible controller and rendered worlds.
 import assert from 'node:assert/strict';
+import {waitForProjectRead} from './lib-code-actions.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import {createServer} from 'node:http';
@@ -82,7 +83,7 @@ try{
     await page.getByRole('tab',{name:'Code',exact:true}).click();
     await page.getByRole('button',{name:'From blocks ⇨',exact:true}).click();
     // Terrain physics is measured against the original, so no diagnostic is retained.
-    await page.getByText('Read the current project into all languages. Edit any of them, then “To blocks”.',{exact:true}).waitFor({state:'visible',timeout:30000}).catch(async error=>{console.error(JSON.stringify({editor:await editor.innerText(),errors,body:(await page.locator('body').first().innerText()).slice(-3000)}));throw error;});
+    await waitForProjectRead(page, {timeout: 30000}).catch(async error=>{console.error(JSON.stringify({editor:await editor.innerText(),errors,body:(await page.locator('body').first().innerText()).slice(-3000)}));throw error;});
     // CodeMirror renders only its viewport; read the document behind the visible editor.
     const decompiled=await editor.evaluate(el=>el.cmTile?.root?.view?.state?.doc?.toString());
     assert.equal(typeof decompiled,'string','full CodeMirror document available');
