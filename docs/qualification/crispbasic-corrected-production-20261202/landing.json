@@ -1,0 +1,76 @@
+{
+  "format": "crispbasic-consumer-landing",
+  "version": 1,
+  "state": "merged",
+  "repository": "CrispStrobe/brickwright",
+  "mergedAt": "2026-12-02T07:35:43Z",
+  "mainCommit": "342c7cc16af5b6f6e512388e77e27cbcfaddebbc",
+  "mainTree": "1a04db1464d8c1f9577d832ee5892f78f705636d",
+  "parents": [
+    "88094eada1c9e6d91f618781c2d73d5222e3d5b0",
+    "365409fbbf48f0a2f3c6fb1d2ed3bae992b7aea6"
+  ],
+  "qualifiedSourceHead": "365409fbbf48f0a2f3c6fb1d2ed3bae992b7aea6",
+  "qualifiedTree": "1a04db1464d8c1f9577d832ee5892f78f705636d",
+  "supplierCommit": "944b88cc20b0e32944dd66f010fce2d395cec4c1",
+  "compilerPin": "944b88cc20b0e32944dd66f010fce2d395cec4c1",
+  "method": "Normal merge of PR2073 with expected head365409f; main88094 rechecked immediately before the API call. No force update or branch deletion.",
+  "rootTreeEntries": 39,
+  "exactQualifiedTreeReachedMain": true,
+  "dependencyAncestryVerified": true,
+  "pullRequests": [
+    {
+      "number": 2073,
+      "url": "https://github.com/CrispStrobe/brickwright/pull/2073",
+      "state": "closed",
+      "merged": true,
+      "head": "365409fbbf48f0a2f3c6fb1d2ed3bae992b7aea6",
+      "recordedMergeCommit": "342c7cc16af5b6f6e512388e77e27cbcfaddebbc"
+    },
+    {
+      "number": 2078,
+      "url": "https://github.com/CrispStrobe/brickwright/pull/2078",
+      "state": "closed",
+      "merged": true,
+      "head": "b39135740134d03eade275c56fae0a8ccde31e80",
+      "recordedMergeCommit": "4528dab9c00445ad1740f98edf70bcb53d94c80c"
+    },
+    {
+      "number": 2058,
+      "url": "https://github.com/CrispStrobe/brickwright/pull/2058",
+      "state": "closed",
+      "merged": true,
+      "head": "44c4200a238668eef41a46b2a7324b620f7d7698",
+      "recordedMergeCommit": "e5306310f0e262ce6f876c110cce0cfb70dfc0dd"
+    }
+  ],
+  "preservedRemoteBranches": {
+    "work/crispbasic-qualified-adoption-20261202": "365409fbbf48f0a2f3c6fb1d2ed3bae992b7aea6",
+    "fix/code-draft-retarget-compiler-result-20261202": "b39135740134d03eade275c56fae0a8ccde31e80",
+    "work/crispbasic-downstream-reconcile-20261201": "44c4200a238668eef41a46b2a7324b620f7d7698"
+  },
+  "qualification": {
+    "editorRun": 46824901797,
+    "adoptionRun": 46828910055,
+    "requiredJobsPerSelectedRun": 8,
+    "allSelectedRequiredJobsPassed": true,
+    "successfulSelectedPrJobLogs": 34,
+    "finalCheckRuns": {
+      "success": 42,
+      "explicitlyUnselectedSkipped": 42,
+      "pending": 0,
+      "failed": 0
+    },
+    "workflowAttempts": {
+      "completed": 14,
+      "success": 14
+    },
+    "formalReviews": [],
+    "reviewThreads": [],
+    "holdLabels": [],
+    "hostedProofCommit": "3711390942807a027d67285b8ae929606b5de10c",
+    "hostedProof": "hosted/README.md",
+    "localProductionProof": "qualification.json"
+  },
+  "scope": "The preceding hosted records preserve their honest pre-merge states. This record separately verifies actual landing, exact main tree and indirect merged PR states afterward. Subsequent automatic main workflows remain alarms under the lane protocol."
+}
