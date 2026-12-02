@@ -41,6 +41,7 @@ export async function createKim1Tty ({locale = 'en', setup, boot, bootPrompt, co
     };
     const atCommandPrompt = transcript => {
         if (transcript === begin) return false;
+        if (pendingExport) return !machine.frontPanel.incoming.length && textExport.ready.test(transcript);
         if (typeof commandPrompt !== 'function') return commandPrompt.test(transcript);
         const output = transcript.startsWith(begin) ? transcript.slice(begin.length) : transcript;
         return !machine.frontPanel.incoming.length && commandPrompt(output);
@@ -66,7 +67,7 @@ export async function createKim1Tty ({locale = 'en', setup, boot, bootPrompt, co
             } else if (phase === 'boot' && bootPrompt.test(transcript)) {
                 phase = 'ready';
             } else if (phase === 'command' &&
-                (commandPrompt ? atCommandPrompt(transcript) :
+                (commandPrompt || pendingExport ? atCommandPrompt(transcript) :
                     !machine.frontPanel.incoming.length && machine.cpu.cycles - lastActivity > 700_000)) {
                 phase = 'ready';
             }
@@ -130,6 +131,7 @@ export async function createKim1Tty ({locale = 'en', setup, boot, bootPrompt, co
         },
         send (line) {
             if (closed || typeof line !== 'string' || line.length > maxInputLength || !/^[\x20-\x7e]*$/.test(line)) return false;
+            if (pendingExport) return false;
             if (!commandPrompt && phase === 'command' && pendingLine === null) {
                 pendingLine = line;
                 return true;

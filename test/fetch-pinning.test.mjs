@@ -1040,6 +1040,13 @@ const CENSUS = [
         why: 'The test asserts the exact pinned MINIX download URL without fetching it.'
     },
     {
+        file: 'overlay/scratch-gui/src/lib/bw-machines/relay-room.js',
+        kind: 'raw',
+        text: 'raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${relayRoomRevision}/projects/punyinform-zmachine/relay-room.zip',
+        class: 'sha-const',
+        why: 'Relay Room downloads the pinned lesson ZIP with a checked size and SHA-256. Restricted builds use a local ZIP.'
+    },
+    {
         file: 'test/dos-forth-library.test.mjs',
         kind: 'raw',
         text: 'raw.githubusercontent.com/forth/test/8482c3a6fdfb273851c177e46f1f568b65e223a7/',
@@ -1086,6 +1093,7 @@ const SHA_CONSTANTS = [
     ['overlay/scratch-gui/src/lib/bw-machines/kim1-cpm65.js', /const developmentRevision = '([^']+)'/],
     ['overlay/scratch-gui/src/lib/bw-machines/kim1-cpm65.js', /const corshamDevelopmentRevision = '([^']+)'/],
     ['overlay/scratch-gui/src/lib/bw-machines/library-media.js', /const glabiosFirmware = .*revision: '([^']+)'/],
+    ['overlay/scratch-gui/src/lib/bw-machines/relay-room.js', /const relayRoomRevision = '([^']+)'/],
     ['scripts/verify-native-downloads-e2e.mjs', /'([0-9a-zA-Z]+)\/riscv32-linux\/Image'/],
     ['scripts/build-bbcsdl-reference.sh', /^BBCSDL_COMMIT=([0-9a-zA-Z]+)/m]
 ];

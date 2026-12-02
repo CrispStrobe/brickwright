@@ -10,6 +10,7 @@ import {createGifsicleMachine, gifsicleDownload, gifsicleLicenseUrl} from './gif
 import {createWdeMachine, wdeDownload, wdeLicenseUrl} from './wde-dos.js';
 import {createMicroWebMachine, microWebDownload, microWebSourceUrl} from './microweb-dos.js';
 import {createLdebugMachine, ldebugDownload, ldebugManual} from './ldebug-dos.js';
+import {createRelayRoomMachine, frotzDosZip, relayRoomProject, relayRoomRevision, relayRoomZip} from './relay-room.js';
 import {gwBasicProfile} from '../bw-matrix/code-languages.js';
 import {gwBasicCode} from './gwbasic-dos.js';
 import {mikeosBasicCode} from './mikeos-basic.js';
@@ -209,6 +210,13 @@ export const libraryMedia = [
         freedosGuest: createSopwithMachine, freedosFormat: '120m', freedosHelp: 'sopwithHelp',
         guestPackage: {url: sopwithDosUrl, title: 'Sopwith Author’s Edition ZIP', localOnly: true},
         supportSource: {title: 'Sopwith source ZIP', url: sopwithSourceUrl}},
+    {id: 'relay-room-dos', project: 'punyinform-zmachine', revision: relayRoomRevision,
+        title: 'Relay Room (DOS)', machine: 'i8086', license: 'MIT story · GPL-2.0-or-later Frotz',
+        licenseFile: 'README.md', freedosGuest: createRelayRoomMachine, freedosHelp: 'relayRoomHelp',
+        guestPackage: {url: frotzDosZip, title: 'Frotz 2.55 DOS ZIP', localOnly: true},
+        guestFile: {label: 'relayRoomPackage', accept: '.zip', url: relayRoomZip,
+            testId: 'bw-mm-relay-room-package', required: true, optionalWithDownloads: true},
+        supportSource: {title: 'Relay Room source and notices', url: relayRoomProject}},
     {id: 'tinyasm-dos', title: 'TinyASM (DOS)', machine: 'i8086', license: 'BSD-2-Clause',
         licenseFile: tinyasmLicenseUrl, freedosGuest: createTinyasmMachine, readGuestCode: readTinyasmCode, freedosHelp: 'tinyasmHelp',
         guestPackage: {url: tinyasmDownloadUrl, title: 'FreeDOS TinyASM 2020-11-27a ZIP', localOnly: true},
@@ -470,12 +478,15 @@ export async function loadLibraryFloppy (item, localFile, signal, nativeDownload
     return readLibraryFloppy(new Blob([bytes]), item, signal);
 }
 
-// The KIM serial history can wrap while LIST is running. Use the most
-// recent echoed LIST command to find the start of the actual guest listing.
+const tinyBasicPrompt = /(?:^|\r?\n)>\s*$/;
+
+// Use the latest echoed LIST command and the following BASIC prompt to
+// delimit the guest listing even after the serial history has wrapped.
 export function kim1TinyBasicListing (transcript, locale = 'en') {
     const echo = [...transcript.matchAll(/(?:^|\n)(?:> *)? *LIST\r+\n/g)].at(-1);
-    const lines = echo && transcript.slice(echo.index + echo[0].length)
-        .replace(/(?:^|\r?\n)>\s*$/, '').trim().split(/\r?\n/).filter(Boolean);
+    const listing = echo && transcript.slice(echo.index + echo[0].length);
+    const lines = listing && tinyBasicPrompt.test(listing) ?
+        listing.replace(tinyBasicPrompt, '').trim().split(/\r?\n/).filter(Boolean) : null;
     if (!lines || lines.some(line => !/^ *[1-9]\d{0,4} +[\x20-\x7e]+$/.test(line))) {
         throw new Error(kim1T(locale, 'tinyBasicListingError'));
     }
@@ -506,7 +517,7 @@ export async function createLibraryKim1TinyBasic (item, locale = 'en', signal) {
             label: kim1T(locale, 'tinyBasicSave'),
             notReady: kim1T(locale, 'tinyBasicSaveWait'),
             command: 'LIST',
-            ready: /(?:^|\r?\n)>\s*$/,
+            ready: tinyBasicPrompt,
             save: transcript => downloadBlob('PROGRAM.BAS',
                 new Blob([kim1TinyBasicListing(transcript, locale)], {type: 'text/plain'}))
         },
