@@ -2,11 +2,9 @@
 /**
  * CI browser proof for the Circuit Designer Machine Loader.
  *
- * No gallery example and no palette entry places an 8086 today. This gate uses
- * the existing learner path instead: Circuit tab -> File -> Open circuit,
- * loading the existing reseated 8086 fixture, then Build Machine and the
- * landed timerdemo preset button. The preset must dispatch media into the
- * debugger, whose collector state changes from `none` to `empty`.
+ * Open the reseated 8086 circuit through the File menu, show the Debugger,
+ * and use Build Machine and the Timer Tick preset. The preset must boot in
+ * Controller, and returning to Debugger must show the live ROM's collector.
  *
  * A second, fresh page intercepts that preset's ROM with HTTP 404. It drives
  * the same controls and feeds the observed response through the same verdict
@@ -18,12 +16,14 @@ import {existsSync} from 'node:fs';
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {dirname, extname, join, normalize, resolve} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
+import {selectRightPaneView} from './lib/right-pane-view.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const build = join(root, 'packages/scratch-gui/build');
 const fixture = join(root, 'test/fixtures/reseat/e4-reseated-8086.json');
 const artifacts = resolve(process.env.MACHINE_LOADER_ARTIFACTS || 'artifacts/machine-loader-rom-control');
 const timerRom = 'i8086-timer-demo.bin';
+const debuggerPanel = page => page.locator('[data-debugger-solo-pane] [data-debug-panel]:visible');
 const mime = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css',
     '.json': 'application/json', '.wasm': 'application/wasm', '.svg': 'image/svg+xml',
     '.png': 'image/png', '.woff': 'font/woff', '.woff2': 'font/woff2'};
@@ -36,6 +36,9 @@ export function requireTimerdemoDelivery ({status, event, panelState}) {
     }
     if (event.kind !== 'i8086' || event.slotId !== 'rom' || !(event.byteLength > 0)) {
         throw new Error(`timerdemo media has wrong machine/slot/bytes: ${JSON.stringify(event)}`);
+    }
+    if (event.romAt !== 0x100000 - event.byteLength) {
+        throw new Error(`timerdemo ROM does not reach the 8086 reset vector: ${JSON.stringify(event)}`);
     }
     if (panelState !== 'empty') {
         const kind = panelState === 'none' || panelState === null ? 'no collector' : `${panelState} refusal rows`;
@@ -109,20 +112,20 @@ async function open8086Machine (page, url) {
     await page.waitForFunction(() =>
         document.querySelector('[data-build-machine]') && !window.__bwMachineExtracted,
     null, {timeout: 30000});
+    await selectRightPaneView(page, 'Debugger');
+    const panel = debuggerPanel(page);
     const beforeBuild = await page.evaluate(() => window.__bwMachineExtracted ? 'bench' : 'no-bench');
     if (beforeBuild !== 'no-bench') throw new Error(`expected no bench before Build Machine, got ${beforeBuild}`);
-    await page.locator('[data-build-machine]').getByRole('button', {name: /Build Machine/}).click();
-    await page.waitForFunction(() => {
-        const panel = document.querySelector('[data-debug-panel]');
-        return window.__bwMachineExtracted &&
-            document.querySelector('[data-testid="bw-machine-preset-timerdemo"]') &&
-            panel?.getAttribute('data-debug-chip-refusal-state') === 'none';
-    }, null, {timeout: 30000});
-    const beforeMedia = await page.locator('[data-debug-panel]').first()
-        .getAttribute('data-debug-chip-refusal-state');
-    if (beforeMedia !== 'none') {
-        throw new Error(`expected extracted bench with no collector before media, got ${beforeMedia}`);
+    const loader = page.locator('[data-build-machine]');
+    await loader.getByRole('button', {name: /Build Machine/}).click();
+    await page.waitForFunction(() => window.__bwMachineExtracted?.kind === 'i8086', null, {timeout: 30000});
+    const presets = loader.locator('details').filter({has: page.getByText('Presets and files', {exact: true})});
+    if (!(await presets.evaluate(element => element.open))) {
+        await presets.getByText('Presets and files', {exact: true}).click();
     }
+    await loader.getByTestId('bw-machine-preset-timerdemo').waitFor({timeout: 30000});
+    await panel.and(page.locator('[data-debug-chip-refusal-state="none"]')).waitFor({timeout: 30000});
+    const beforeMedia = await panel.getAttribute('data-debug-chip-refusal-state');
     return {beforeBuild, beforeMedia};
 }
 
@@ -131,8 +134,8 @@ async function driveTimerdemo (browser, url, {missing = false} = {}) {
     // HTTP cache. Blocking service workers is required for the 404 route to be
     // the request owner; Playwright page routes cannot intercept a request a
     // service worker answers first.
-    const context = await browser.newContext({serviceWorkers: 'block'});
-    const page = await context.newPage({viewport: {width: 1600, height: 1100}});
+    const context = await browser.newContext({viewport: {width: 1600, height: 1100}, locale: 'en-US', serviceWorkers: 'block'});
+    const page = await context.newPage();
     const diagnostics = [];
     let mutationIntercepts = 0;
     page.on('pageerror', error => diagnostics.push(`pageerror: ${error.stack || error.message}`));
@@ -154,24 +157,20 @@ async function driveTimerdemo (browser, url, {missing = false} = {}) {
             new URL(response.url()).pathname.endsWith(`/static/roms/${timerRom}`), {timeout: 30000});
         await page.getByTestId('bw-machine-preset-timerdemo').click();
         const response = await responsePromise;
+        const panel = debuggerPanel(page);
         if (response.status() === 200) {
-            await page.waitForFunction(() => {
-                const event = window.__p6aMediaEvents?.find(item => item.profile === 'timerdemo');
-                const panel = document.querySelector('[data-debug-panel]');
-                const state = panel?.getAttribute('data-debug-chip-refusal-state');
-                return event && state && state !== 'none';
-            }, null, {timeout: 40000});
+            await page.locator('[data-bw-stage-dock="controller"]').getByTestId('bw-machine-canvas')
+                .waitFor({timeout: 40000});
+            await selectRightPaneView(page, 'Debugger');
+            await panel.and(page.locator('[data-debug-chip-refusal-state]:not([data-debug-chip-refusal-state="none"])'))
+                .waitFor({timeout: 40000});
         } else {
-            await page.waitForFunction(rom =>
-                [...document.querySelectorAll('[data-build-machine] *')]
-                    .some(node => (node.textContent || '').includes(`✗ ${rom}: HTTP 404`)),
-            timerRom, {timeout: 15000});
+            await page.locator('[data-build-machine] [data-loader-note]')
+                .filter({hasText: `✗ ${timerRom}: HTTP 404`}).waitFor({timeout: 15000});
         }
-        const observed = await page.evaluate(profile => ({
-            event: window.__p6aMediaEvents?.find(item => item.profile === profile) || null,
-            panelState: document.querySelector('[data-debug-panel]')
-                ?.getAttribute('data-debug-chip-refusal-state') || null
-        }), 'timerdemo');
+        const event = await page.evaluate(() =>
+            window.__p6aMediaEvents?.find(item => item.profile === 'timerdemo') || null);
+        const observed = {event, panelState: await panel.getAttribute('data-debug-chip-refusal-state')};
         return {status: response.status(), ...observed, states, diagnostics,
             mutationIntercepts, context, page};
     } catch (error) {
@@ -233,6 +232,9 @@ async function main () {
         if (mutation.event !== null) {
             throw new Error(`404 timerdemo dispatched media: ${JSON.stringify(mutation.event)}`);
         }
+        if (mutation.panelState !== 'none') {
+            throw new Error(`404 timerdemo changed the debugger collector to ${mutation.panelState}`);
+        }
         if (mutation.mutationIntercepts !== 1) {
             throw new Error(`timerdemo 404 control intercepted ${mutation.mutationIntercepts} requests, expected 1`);
         }
@@ -244,7 +246,8 @@ async function main () {
 
         await writeFile(join(artifacts, 'receipt.json'), JSON.stringify(receipt, null, 2));
     } catch (error) {
-        if (lastPage) await lastPage.screenshot({path: join(artifacts, 'failure.png'), fullPage: true}).catch(() => {});
+        const failedPage = error.page || lastPage;
+        if (failedPage) await failedPage.screenshot({path: join(artifacts, 'failure.png'), fullPage: true}).catch(() => {});
         await writeFile(join(artifacts, 'failure.json'), JSON.stringify({
             error: error.stack || String(error),
             receipt

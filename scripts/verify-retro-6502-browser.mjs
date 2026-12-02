@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
+import {selectRightPaneView} from './lib/right-pane-view.mjs';
 
 const base = process.argv[2];
 assert.ok(base, 'Pass the URL of the assembled Brickwright frontend.');
@@ -55,12 +56,6 @@ try {
         await page.getByTestId('bw-circuit-panel-designer').first().waitFor();
     }
 
-    async function rightView(label) {
-        const picker = page.getByTestId('bw-right-pane-view');
-        if (await picker.isVisible()) await picker.selectOption({label});
-        else await page.getByRole('button', {name: label, exact: true}).click();
-    }
-
     async function presets() {
         await page.getByRole('button', {name: /Build Machine/}).click();
         const disclosure = page.locator('[data-build-machine] details').filter({hasText: 'Presets and files'});
@@ -108,7 +103,7 @@ try {
     const monitorConsole = widget => page.getByTestId(`bw-ctl-simplevga-${widget}`)
         .locator('[data-6502-monitor-serial]');
     async function checkDebuggerHasNoVideo() {
-        await rightView('Debugger');
+        await selectRightPaneView(page, 'Debugger');
         await debuggerPanel().waitFor();
         assert.equal(await debuggerPanel().locator('[data-vdp-screen]').count(), 0);
     }
@@ -125,7 +120,7 @@ try {
     async function routeToMonitor(widget, source) {
         await consoleOutput().selectOption(widget);
         await terminal().waitFor({state: 'hidden'});
-        await rightView('Controller');
+        await selectRightPaneView(page, 'Controller');
         const console = monitorConsole(widget);
         await console.waitFor();
         assert.equal(await console.getAttribute('data-6502-monitor-serial'), source);
@@ -133,7 +128,7 @@ try {
     }
 
     async function bindDisplay(kind, part) {
-        await rightView('Controller');
+        await selectRightPaneView(page, 'Controller');
         const dock = controller();
         await dock.getByTestId('bw-ctl-mode-edit').click();
         await dock.getByRole('button', {name: '+ Add Widget', exact: true}).click();
@@ -202,10 +197,10 @@ try {
     await checkDebuggerHasNoVideo();
     await presets();
     await checkDebuggerHasNoVideo();
-    await rightView('Controller');
+    await selectRightPaneView(page, 'Controller');
     await vdpHelloFrame(vdpWidget);
     await page.getByTestId('bw-machine-preset-basic').click();
-    await rightView('Controller');
+    await selectRightPaneView(page, 'Controller');
     await waitingForResult(controllerTerminal(), /MICROSOFT BASIC V1.1/);
     await checkDebuggerHasNoVideo();
     const basicMonitor = await routeToMonitor('Video', 'ACIA');
@@ -230,7 +225,7 @@ try {
     await consoleOutput().selectOption('Video');
     await page.getByTestId('bw-machine-preset-vdphello').click();
     await consoleOutput().waitFor({state: 'hidden'});
-    await rightView('Controller');
+    await selectRightPaneView(page, 'Controller');
     await monitorConsole('Video').waitFor({state: 'hidden'});
     await vdpHelloFrame(vdpWidget);
     const video = await bindDisplay('simplevga', 'vdp1');
@@ -274,7 +269,7 @@ try {
     await page.getByTestId('bw-mm-wired-basic').click();
     await checkDebuggerHasNoVideo();
     await consoleOutput().selectOption('controller');
-    await rightView('Controller');
+    await selectRightPaneView(page, 'Controller');
     await waitingForResult(controllerTerminal(), /MICROSOFT BASIC V1.1/);
     await sendLine(controllerInput(), 'print 2+2');
     await waitingForResult(controllerTerminal(), /(?:^|\n)\s*4\s*(?:\n|$)/);
@@ -291,17 +286,17 @@ try {
     await debuggerPanel().locator('[data-debug-history] > summary').click();
     assert.equal(await debuggerPanel().locator('[data-debug-record]').isVisible(), true);
     await openExample('kim1-wired-io', 'KIM-1: Wired I/O');
-    await rightView('Debugger');
+    await selectRightPaneView(page, 'Debugger');
     await debuggerPanel().locator('[data-kim1-view="debugger"]').waitFor();
     assert.equal(await debuggerPanel().locator('[data-vdp-screen]').count(), 0);
     assert.equal(await debuggerPanel().getByRole('alert').count(), 0);
-    await rightView('Controller');
+    await selectRightPaneView(page, 'Controller');
     const kimDisplay = controller().getByTestId('bw-ctl-widget-kim1').locator('[data-kim1-display]');
     await kimDisplay.waitFor({state: 'attached'});
     assert.match(await kimDisplay.getAttribute('data-kim1-display'), /^[a-f0-9]{6}$/i);
     console.log('Switching from running BASIC to KIM-1 releases the old runner and displays the new device.');
 
-    await rightView('Scratch Stage');
+    await selectRightPaneView(page, 'Scratch Stage');
     await debuggerPanel().waitFor({state: 'hidden'});
     console.log('Scratch Stage removes the right-pane debugger and the History disclosure works.');
 } finally {
