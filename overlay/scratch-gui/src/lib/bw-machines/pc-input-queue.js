@@ -15,6 +15,7 @@ export function createPcInputQueue(deliver, occupied) {
         pump() {
             if (bytes.length && !occupied() && deliver(bytes[0]) !== false) bytes.shift();
         },
+        get pending() { return bytes.length; },
         clear() { bytes.length = 0; }
     };
 }

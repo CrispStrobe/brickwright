@@ -20,6 +20,7 @@ import {mergeTargetKinds} from '../../lib/bw-debug/target-kinds.js';
 import {reverseCycleControlStatus} from '../../lib/bw-debug/reverse-cycle-ui.js';
 import {createRunnerOwnership} from '../../lib/bw-debug/runner-ownership.js';
 import {confirmAsync, promptAsync} from '../../lib/native-dialog.js';
+import downloadBlob from '../../lib/download-blob.js';
 import {createRawHddDownload} from '../../lib/bw-machines/raw-hdd-download.js';
 import {runLiveSqlite} from '../../lib/bw-machines/sqlite-live.js';
 import {exportSqliteWorksheet} from '../../lib/bw-machines/sqlite-dos.js';
@@ -80,6 +81,8 @@ const L10N = {
         stepHint: 'Run to the next block boundary',
         serialHint: 'type a line, Enter sends it',
         basicStartupHint: 'Press Enter for the default',
+        xv6TerminalHint: 'At the $ prompt, try bwlesson. Save at the prompt and reopen the .img from Machines.',
+        xv6Save: 'Save filesystem',
         terminalHint: 'Click the terminal and type a command at the bwb# prompt (try uname -a). ' +
             'Ctrl-C interrupts, arrows recall history, and Ctrl-Shift-V pastes.',
         picoTerminalHint: 'Click the terminal and type a BBC BASIC command at the > prompt. Try PRINT 2+2.',
@@ -161,6 +164,8 @@ const L10N = {
         stepHint: 'Bis zur nächsten Blockgrenze laufen',
         serialHint: 'Zeile eingeben, Enter sendet',
         basicStartupHint: 'Enter übernimmt den Standardwert',
+        xv6TerminalHint: 'Am $-Prompt bwlesson eingeben. Dort das Dateisystem speichern und das .img unter Maschinen öffnen.',
+        xv6Save: 'Dateisystem speichern',
         terminalHint: 'Klicke ins Terminal und tippe am bwb#-Prompt einen Befehl ein (z. B. uname -a). ' +
             'Strg-C bricht ab, Pfeiltasten holen frühere Befehle, Strg-Umschalt-V fügt ein.',
         picoTerminalHint: 'Klicke ins Terminal und gib am >-Prompt einen BBC-BASIC-Befehl ein, zum Beispiel PRINT 2+2.',
@@ -414,7 +419,7 @@ class DebugPanel extends React.Component {
         // Its post-boot snapshot (the lesson's default Run), likewise.
         const {linuxSnapshot} = e.detail || {};
         const {nativeBlocks, machinePreset, i80386Media, machineConfig6502, machineConfig8086} = e.detail || {};
-        const {i8086Assembly, i80386HddGeometry} = e.detail || {};
+        const {i8086Assembly, i8086Bios, i80386HddGeometry} = e.detail || {};
         const {dosArgs, dosFiles, dosVariant, x86Variant, spectrum, dosFastStart, cpmLaunch, cpmFiles, picoWakeOnPrompt, picoBasicConsole, picoBasicCommands, picoFlashStorage} = e.detail || {};
         if (!bytes && !riscvImage) return;
         if (!ownsLaunch()) return cancelLaunch();
@@ -486,7 +491,9 @@ class DebugPanel extends React.Component {
             machineConfig8086,
             name: name || null,
             nativeBlocks: kind === 'i80386' && nativeBlocks === true,
-            machinePreset: kind === 'i80386' || kind === 'z80' ? machinePreset || null : null,
+            machinePreset: kind === 'i80386' || kind === 'z80' ||
+                (kind === 'i8086' && machinePreset === 'PCXT8086_FIRMWARE') ? machinePreset || null : null,
+            i8086Bios: kind === 'i8086' && slotId === 'floppy' ? i8086Bios || null : null,
             i80386Media: kind === 'i80386' ? i80386Media || null : null,
             i80386HddGeometry: kind === 'i80386' ? i80386HddGeometry || null : null,
             machineConfig6502: kind === 'eater6502' ? machineConfig6502 || null : null,
@@ -1323,6 +1330,7 @@ class DebugPanel extends React.Component {
             typeof window.bwMirrorMachineTerminal !== 'function' ||
             !['ready', 'running', 'paused', 'stepping'].includes(ui.phase)) return;
         const raw = runner.terminal;
+        const captureFilesystem = runner.captureXv6Filesystem;
         const writable = typeof runner.sendSerial === 'function';
         const pc = ['i8086', 'i80286', 'i80386'].includes(this.state.kind);
         if (!raw && (!writable && !ui.serialOutput?.length ||
@@ -1337,7 +1345,13 @@ class DebugPanel extends React.Component {
             raw,
             title: raw ? `Terminal ${raw.cols}×${raw.rows}`
                 : runner.terminalName || runner.i8086MediaIo?.terminalName || (pc ? 'PC serial' : this.state.kind === 'eater6502' ? 'ACIA' : 'Serial'),
-            help: this.tx(raw?.kind === 'pico' ? 'picoTerminalHint' : raw ? 'terminalHint' : 'serialHint'),
+            help: this.tx(raw?.kind === 'xv6' ? 'xv6TerminalHint' :
+                raw?.kind === 'pico' ? 'picoTerminalHint' : raw ? 'terminalHint' : 'serialHint'),
+            ...(captureFilesystem && {
+                exportImageLabel: this.tx('xv6Save'),
+                exportImage: () => downloadBlob('xv6-filesystem.img',
+                    new Blob([captureFilesystem()], {type: 'application/octet-stream'}))
+            }),
             inputLabel: this.tx('serialSend'),
             send: writable ? line => sendConsoleLine(runner, line) : null,
             subscribe: listener => {

@@ -19,3 +19,6 @@ files. The two disks contained identical file contents and startup commands.
 Both corrupted ZIPs were refused. DOS Frotz saved the puzzle and a fresh XT
 restored it from the exported Quetzal file. The focused Machines tests also
 passed. Media Lab #106 and #107 merged.
+
+The catalog now pins Media Lab #115, which records the exact DOS Frotz
+publisher archive and source provenance. The lesson ZIP has the same SHA-256.
