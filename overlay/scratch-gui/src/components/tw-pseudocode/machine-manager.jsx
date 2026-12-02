@@ -33,7 +33,9 @@ import {activateConfig, defaultImageFetcher} from '../../lib/bw-machines/activat
 import {remoteMachineImagesAllowed} from '../../lib/distribution-policy.js';
 import {CIRCUIT_LIBRARY_MACHINES, libraryCircuitPrograms} from '../../lib/bw-machines/library-circuits.js';
 import {
-    createLibraryKim1TinyBasic, libraryMedia, libraryLicenseUrl, loadLibraryFloppy, localizedMedia, openLibraryMedia, openLibraryXv6, readKim1LibraryTape, readLibraryCode, readMediaManifest, readTaliRecovery, readTaliRecoverySource
+    createLibraryKim1TinyBasic, libraryMedia, libraryLicenseUrl, loadLibraryFloppy, localizedMedia, openLibraryMedia,
+    openLibraryXv6, readKim1LibraryTape, readKim1TinyBasicSample, readLibraryCode, readMediaManifest,
+    readTaliRecovery, readTaliRecoverySource
 } from '../../lib/bw-machines/library-media.js';
 import {createTaliWorksheetCode} from '../../lib/bw-machines/tali-recovery.js';
 import {aceKimLicenses, createLibraryAceKim} from '../../lib/bw-machines/ace-kim-library.js';
@@ -239,7 +241,7 @@ function MachineEntry({title, info, infoPrefix, actions, children, rowAttributes
     );
 }
 
-export default function MachineManager({store, onRun, onClose, locale, preferredMachine, wiredPresets, onOpenExample, onRunKim1Tty, onOpenKim1Code, onRunAceKim}) {
+export default function MachineManager({store, onRun, onClose, locale, preferredMachine, wiredPresets, onOpenExample, onRunKim1Tty, onOpenKim1Code, onOpenKim1BasicCode, onRunAceKim}) {
     // WHERE THE SCREEN IS, not where the page is. `inset: 0` covers the LAYOUT
     // viewport, which this app floors at 1024px wide — so on a 430pt phone the
     // modal centred at x=512 and its buttons sat off the side of the screen.
@@ -552,6 +554,15 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
             if (mediaLaunch.current === request) mediaLaunch.current = null;
         }
     });
+    const runKim1Basic = async (item, signal, runSample = false) => {
+        const session = await createLibraryKim1TinyBasic(item, locale, signal, {runSample});
+        if (signal.aborted) {
+            session.dispose();
+            return false;
+        }
+        onRunKim1Tty(session);
+        return true;
+    };
     const launchWired = (id, example, loadFirmware) => launchWithMedia(id, async signal => {
         const circuitFirmware = await loadFirmware(signal);
         signal.throwIfAborted();
@@ -961,15 +972,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                                 build.signal.throwIfAborted();
                                                                 return await onOpenExample('kim1-wired-io', false, {kim1Tape});
                                                             }
-                                                            if (item.kim1Basic) {
-                                                                const session = await createLibraryKim1TinyBasic(item, locale, build.signal);
-                                                                if (build.signal.aborted) {
-                                                                    session.dispose();
-                                                                    return false;
-                                                                }
-                                                                onRunKim1Tty(session);
-                                                                return true;
-                                                            }
+                                                            if (item.kim1Basic) return await runKim1Basic(item, build.signal);
                                                             if (item.localFloppy) {
                                                                 const download = nativeFloppy ? {invoke: window.__TAURI__.core.invoke, artifacts: guestArtifacts} : undefined;
                                                                 const sources = preparesFloppy && !hasFloppy && autoGuest ?
@@ -1050,6 +1053,27 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                             const code = createTaliWorksheetCode(config, source, item.supportSource.title);
                                                             return onRun(config, {signal, code});
                                                         })}>{t('editTaliRecovery')}</button>}
+                                                {item.kim1BasicSample && onRunKim1Tty &&
+                                                    <button type="button" style={btn} disabled={launching !== null}
+                                                        data-testid="bw-mm-kim1-tiny-basic-sample"
+                                                        onClick={() => launchWithMedia(item.id, signal => runKim1Basic(item, signal, true))}>
+                                                        {kim('tinyBasicRunSample')}
+                                                    </button>}
+                                                {item.kim1BasicSample && onOpenKim1BasicCode &&
+                                                    <button type="button" style={btn} disabled={launching !== null}
+                                                        data-testid="bw-mm-kim1-tiny-basic-edit"
+                                                        onClick={() => launchWithMedia(item.id, async signal => {
+                                                            const text = await readKim1TinyBasicSample(item, signal);
+                                                            signal.throwIfAborted();
+                                                            onOpenKim1BasicCode({
+                                                                title: item.title,
+                                                                text,
+                                                                rebuild: (source, runSignal) =>
+                                                                    createLibraryKim1TinyBasic(item, locale, runSignal, {source})
+                                                            });
+                                                        })}>
+                                                        {kim('tinyBasicEditSample')}
+                                                    </button>}
                                                 {group.path !== 'functional' && canOpenExample && item.wiredExample &&
                                                     <button type="button" style={btn} disabled={launching !== null || lessonBusy !== null}
                                                         data-testid="bw-mm-media-wired"

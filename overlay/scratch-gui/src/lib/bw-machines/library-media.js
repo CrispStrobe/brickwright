@@ -327,6 +327,8 @@ export const libraryMedia = [
     {id: 'kim1-tiny-basic', title: 'Tiny BASIC for KIM-1', machine: 'kim1', license: 'GPL-3.0-only',
         infoKey: 'kim1TinyBasic', licenseFile: 'COPYING', revision: kim1TinyBasicRevision,
         kim1Basic: {file: 'tinybasic.bin', size: 3002, sha256: '8e53ea85a2e5155918df2f2ed96495f36373efb5d12e8062e853c8ec534261d9'},
+        kim1BasicSample: {file: 'total.bas', revision: 'd13fff8fac68085d7f313204501ba13e9928212c',
+            sha256: 'd243284d5257cf136aa499dade22e2abe5e9e39d5404ca12d870a94ff7d6bb6a'},
         supportSource: {title: 'Source (ZIP)', url: new URL('tinybasic-source.zip',
             mediaDirectory({id: 'kim1-tiny-basic', revision: kim1TinyBasicRevision})).href}},
     ...[
@@ -582,11 +584,22 @@ export function parseKim1TinyBasicListing (text, locale = 'en') {
     return lines;
 }
 
-export async function createLibraryKim1TinyBasic (item, locale = 'en', signal) {
+export async function readKim1TinyBasicSample (item, signal) {
+    const {file, revision, sha256} = item.kim1BasicSample;
+    const url = new URL(file, mediaDirectory({...item, revision})).href;
+    const {bytes} = await defaultImageFetcher({url, sha256}, {signal});
+    signal?.throwIfAborted();
+    return new TextDecoder().decode(bytes);
+}
+
+export async function createLibraryKim1TinyBasic (item, locale = 'en', signal, {runSample = false, source} = {}) {
     signal?.throwIfAborted();
     const {file, sha256, size} = item.kim1Basic;
     const url = new URL(file, mediaDirectory(item)).href;
-    const {bytes} = await defaultImageFetcher({url, sha256}, {signal});
+    const [{bytes}, listing] = await Promise.all([
+        defaultImageFetcher({url, sha256}, {signal}),
+        runSample ? readKim1TinyBasicSample(item, signal) : source
+    ]);
     signal?.throwIfAborted();
     if (bytes.length !== size) throw new Error('Tiny BASIC image has an unexpected size.');
     const {formatKim1Program} = await import(/* webpackChunkName: "bw-kim1-tty" */ 'bw-board/kim1-machine.js');
@@ -621,31 +634,39 @@ export async function createLibraryKim1TinyBasic (item, locale = 'en', signal) {
             if (input.size > 2 * tinyBasicListingLimit) throw new Error(kim1T(locale, 'tinyBasicOpenSize'));
             const lines = parseKim1TinyBasicListing(await input.text(), locale);
             abortSignal?.throwIfAborted();
-            const check = () => kim1T(locale, 'tinyBasicOpenRejected');
-            const load = lines.map(line => ({
-                line,
-                check: response => /(?:^|\n) *Error \d+/i.test(response) ? check() : null
-            }));
-            load.push({
-                line: 'LIST',
-                check: response => {
-                    const actual = parseKim1TinyBasicListing(kim1TinyBasicListing(response, locale), locale);
-                    return actual.join('\n') === lines.join('\n') ? null : check();
-                }
-            });
-            const candidate = await newSession(load);
-            try {
-                await candidate.prepare(abortSignal);
-                abortSignal?.throwIfAborted();
-                return candidate;
-            } catch (error) {
-                candidate.dispose();
-                throw error;
-            }
+            return prepareListing(lines, abortSignal);
         };
         return session;
     };
-    return newSession();
+    const prepareListing = async (lines, abortSignal, run = false) => {
+        const check = () => kim1T(locale, 'tinyBasicOpenRejected');
+        const startup = lines.map(line => ({
+            line,
+            check: response => /(?:^|\n) *Error \d+/i.test(response) ? check() : null
+        }));
+        startup.push({
+            line: 'LIST',
+            check: response => {
+                const actual = parseKim1TinyBasicListing(kim1TinyBasicListing(response, locale), locale);
+                return actual.join('\n') === lines.join('\n') ? null : check();
+            }
+        });
+        if (run) startup.push({
+            line: 'RUN',
+            check: response => /(?:^|\n)TOTAL42\r?\n/.test(response) ? null : kim1T(locale, 'tinyBasicSampleFailed')
+        });
+        const candidate = await newSession(startup);
+        try {
+            await candidate.prepare(abortSignal);
+            abortSignal?.throwIfAborted();
+            return candidate;
+        } catch (error) {
+            candidate.dispose();
+            throw error;
+        }
+    };
+    if (listing === undefined) return newSession();
+    return prepareListing(parseKim1TinyBasicListing(listing, locale), signal, runSample);
 }
 
 export async function readKim1LibraryTape (item, {signal} = {}) {

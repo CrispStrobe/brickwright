@@ -1689,6 +1689,17 @@ class PseudocodeImporter extends React.Component {
         const isCurrent = () => !this._unmounted && !build.signal.aborted && this.props.vm === vm &&
             this._codeRunRoute === codeRoute && this.state.libraryProgram === program && this.activeCode() === source;
         const options = {signal: build.signal, codeRoute, isCurrent};
+        if (program.basicProfile?.dialect === 'tiny-basic') {
+            options.publishTerminal = attach => {
+                // startKim1Terminal stops the previous VM synchronously at handoff.
+                build.publishingTerminal = true;
+                try {
+                    attach();
+                } finally {
+                    build.publishingTerminal = false;
+                }
+            };
+        }
         this.setState({busy: true, status: smallC ? this.L.smallCRunHint : ''});
         try {
             if (smallC || program.rebuild || program.compilerTarget === 'kim1-cpm65') {
@@ -4446,6 +4457,7 @@ class PseudocodeImporter extends React.Component {
         // document; ASM and NQC drafts are edited independently as well.
         const profile = this.state.lang === 'basic' && this.standaloneBasicProfile();
         if (profile) {
+            if (profile.dialect === 'tiny-basic' && text !== this.activeCode()) this.cancelLibraryProgramRun();
             this.setState(state => ({buffers: {...state.buffers, [profile.id]: text}}));
             return;
         }
@@ -7194,7 +7206,11 @@ ${pseudo}`;
         this._pdp11DiskRequest = null;
         this._compiledFileRequest = null;
         if (this._libraryBuild?.stopOnCodeStop) this.cancelLibraryBuild();
-        if (this.state.libraryProgram?.compilerTarget === 'kim1-cpm65') this.cancelLibraryProgramRun();
+        const program = this.state.libraryProgram;
+        if (program?.compilerTarget === 'kim1-cpm65' ||
+            (program?.basicProfile?.dialect === 'tiny-basic' && !this._libraryProgramRun?.publishingTerminal)) {
+            this.cancelLibraryProgramRun();
+        }
         if (this._retroBasicRun) this.disposeCodeRun();
         if (this._picoSimRequest || this._picoSimStop) this.stopPicoSim();
         if (this._picoBasicHardware) {
@@ -10167,6 +10183,9 @@ ${document.code}` : document.code;
         ) : standalone?.dialect === 'elks' ? local(
             'Write a numbered ELKS BASIC listing. Run BASIC boots the lesson in Controller. Use Save image to keep the floppy. To change the listing inside ELKS, save it as /lesson.bas before exporting.',
             'Schreibe ein nummeriertes ELKS-BASIC-Programm. BASIC ausführen startet die Lektion im Controller. Abbild speichern sichert die Diskette. Speichere Änderungen in ELKS als /lesson.bas, bevor du das Abbild exportierst.'
+        ) : standalone?.dialect === 'tiny-basic' ? local(
+            'Write a numbered Tiny BASIC listing. Run starts a fresh KIM-1 guest and runs the listing. Answer INPUT in Controller.',
+            'Schreibe ein Tiny-BASIC-Programm mit Zeilennummern. Ausführen startet einen neuen KIM-1-Gast und führt das Programm aus. Beantworte INPUT im Controller.'
         ) : standalone?.dialect === 'mikeos' ? local(
             'Write BASIC without line numbers. Run BASIC starts the program on a fresh copy of the MikeOS floppy. Answer INPUT in Controller. Save image keeps the current floppy. Block conversion is unavailable.',
             'Schreibe BASIC ohne Zeilennummern. BASIC ausführen startet das Programm auf einer neuen Kopie der MikeOS-Diskette. Beantworte INPUT im Controller. Abbild speichern sichert die aktuelle Diskette. Eine Blockumwandlung ist nicht verfügbar.'
