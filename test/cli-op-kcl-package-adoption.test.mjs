@@ -7,7 +7,7 @@ import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..');
 const cuiPin = 'a1f737d362e90371f43415544d0c44de6038e01c';
-const boardPin = '7ae919fdd9c88901617d0379bb537152154868de';
+const boardPin = '17e4db8b3bfe3171a1571e184f84c8033642ce71';
 const cli = path.join(root, 'node_modules/bw-circuit-ui/bin/bwc.mjs');
 const env = {...process.env}; delete env.BW_BOARD;
 const run = (file, prefix = []) => spawnSync(process.execPath,
