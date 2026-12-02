@@ -6,11 +6,19 @@ for native programs in the in-app console. The packaged WebAssembly compiler
 builds both outputs offline with Cowgol’s own Z80 and 8080 assemblers. A circuit
 or project machine selection is optional.
 
-To run a Cowgol `wasm32-wasi` application built by the Cowgol toolchain,
-choose **None / In-app** and **… → Open compiled Wasm…**. The application
-runs in a worker and writes to Controller. The WASI console route accepts
-the compiled file. The `wasm32-brickwright` target has a different host
-interface for GPIO and canvas operations.
+To run a compiled Cowgol application, choose **None / In-app** and
+**… → Open compiled Wasm…**. WASI console applications write to Controller.
+Applications built with `wasm32-brickwright` can also draw into the Controller
+canvas and use its turtle. Canvas coordinates start at the top left of a
+480 × 360 surface. Turtle coordinates use the Scratch convention, with the
+origin at the centre, positive Y upwards and direction 90 pointing right.
+`bw_canvas_present()` shows the current frame. The final drawing stays
+visible until you open another application or switch context. **Stop**
+terminates the worker.
+
+Canvas and turtle support covers drawing and console callbacks. A file that
+requires GPIO or timing callbacks reports that it needs a different host.
+The application-file routes use precompiled files.
 
 The Code matrix lists supported machine targets and compiler requirements.
 Cowgol AVR, DOS, 6502 and RISC-V routes require an available compiler for that

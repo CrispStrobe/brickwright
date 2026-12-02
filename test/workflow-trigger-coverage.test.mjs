@@ -139,6 +139,9 @@ test('CrispBASIC production qualification follows the editor and compiled Contro
         'scripts/verify-code-compiled-wasm.mjs',
         'test/compiled-wasi-display.test.mjs',
         'test/fixtures/cowgol-wasi/**',
+        'test/fixtures/cowgol-brickwright/**',
+        'overlay/scratch-gui/static/cowgol-application/**',
+        'overlay/scratch-gui/src/lib/cowgol-controller-canvas.js',
         'test/workflow-trigger-coverage.test.mjs'
     ]);
 });
