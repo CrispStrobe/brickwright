@@ -50,6 +50,7 @@ const mediaInfo = makeT({
         minixXt: 'Click the Controller screen. Press Esc at the boot monitor, enter rootdev=fd0, then enter boot. At the date prompt, enter 010196120000. Log in as root. To reopen a saved image, use Boot a local 8086 floppy.',
         animation6502: 'Watch the 6502 copy four frames to video RAM at $2000. The screen updates when the guest publishes a frame.',
         tali65c02: 'Choose ACIA in Controller. Define a word, or write grayscale pixels at $3000. Switch to Screen to see the framebuffer.', forthCpm: 'zForth on CP/M',
+        taliRecoveryWorksheet: 'Recovery worksheet',
         ackPascal: 'Prints the primes first. The DOS service then reports a file-close error.',
         dosForth: 'In Controller, enter : SQUARE DUP * ; and then 7 SQUARE . on separate lines.',
         smallC: 'Build C with the guest compiler, assembler and linker. Edit the sample in C and run it again. Output appears in Controller.',
@@ -69,6 +70,7 @@ const mediaInfo = makeT({
         minixXt: 'Klicke auf den Controller-Bildschirm. Drücke im Boot-Menü Esc und gib rootdev=fd0 und danach boot ein. Gib bei der Datumsabfrage 010196120000 ein. Melde dich als root an. Gespeicherte Abbilder lassen sich über die lokale 8086-Diskette öffnen.',
         animation6502: 'Der 6502 kopiert vier Bilder in den Bildspeicher ab $2000. Die Anzeige übernimmt fertige Bilder.',
         tali65c02: 'Wähle im Controller ACIA. Definiere ein Wort oder schreibe Graustufenpixel ab $3000. Wähle Bildschirm für die Bildausgabe.', forthCpm: 'zForth unter CP/M',
+        taliRecoveryWorksheet: 'Übung zur Fehlerbehebung',
         ackPascal: 'Gibt zuerst die Primzahlen aus. Danach meldet der DOS-Dienst einen Fehler beim Schließen der Datei.',
         dosForth: 'Gib im Controller : SQUARE DUP * ; und danach 7 SQUARE . in zwei Zeilen ein.',
         smallC: 'Kompiliere, assembliere und linke C im DOS-Gast. Bearbeite das Beispiel im C-Tab. Die Ausgabe erscheint im Controller.',
@@ -76,8 +78,10 @@ const mediaInfo = makeT({
 });
 
 export function localizedMedia (item, locale) {
+    const {supportSource} = item;
     return {...item, title: item.titleKey ? mediaInfo(locale, item.titleKey) : item.title,
-        summary: item.infoKey ? mediaInfo(locale, item.infoKey) : item.summary};
+        summary: item.infoKey ? mediaInfo(locale, item.infoKey) : item.summary,
+        ...(supportSource?.titleKey && {supportSource: {...supportSource, title: mediaInfo(locale, supportSource.titleKey)}})};
 }
 
 // Reviewed manifest references only. Program bytes stay in media-lab.
@@ -311,6 +315,8 @@ export const libraryMedia = [
         romHash: '45504aefefd3adc676028013b568332289876da79afc3f682045d6052e41c396'},
     {id: 'tali-forth-65c02', title: 'Tali Forth 2 with framebuffer', machine: 'eater6502',
         license: 'LicenseRef-Public-Domain', licenseFile: 'LICENSE.upstream', infoKey: 'tali65c02',
+        supportSource: {titleKey: 'taliRecoveryWorksheet',
+            url: 'https://github.com/CrispStrobe/brickwright-media-lab/blob/8bb4288034e4ceeb0a7ace60c368d0fc5ac9170c/projects/tali-forth-65c02/samples/recovery.fs'},
         wiredExample: 'eater6502-bench',
         revision: '5e54caab98d7ca6f641d7cc3e21f2ebdab937400',
         romHash: '81c331f6afcd7f7049dbf51e65d839d0a483ef0699697586819bbeff95e74703'},
