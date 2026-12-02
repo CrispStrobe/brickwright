@@ -2295,6 +2295,7 @@ static int cb_debug_depth = 0;
 static int cb_dbg_entered = 0;
 static unsigned long cb_dbg_bps[64];
 static size_t cb_dbg_bp_count = 0;
+static int cb_dbg_bp_basic = 0;
 static void cb_dbg_finish(int status) {
 #ifdef CB_HAS_FILE_IO
     cb_file_finish();
@@ -2406,14 +2407,14 @@ static int cb_dbg_token(const char **p, const char *token) {
 }
 static int cb_dbg_command(const char *line) {
     const char *p = line;
-    static const char *names[] = {"\"setBreakpoints\"", "\"continue\"", "\"step\"", "\"next\"", "\"stepOut\"", "\"inspect\"", "\"terminate\""};
+    static const char *names[] = {"\"setBreakpoints\"", "\"continue\"", "\"step\"", "\"next\"", "\"stepOut\"", "\"inspect\"", "\"terminate\"", "\"setBasicBreakpoints\""};
     unsigned long pending[64];
     size_t count = 0;
     int command;
     if (!cb_dbg_token(&p, "{") || !cb_dbg_token(&p, "\"cmd\"") || !cb_dbg_token(&p, ":")) return 0;
-    for (command = 1; command <= 7; command++) if (cb_dbg_token(&p, names[command - 1])) break;
-    if (command > 7) return 0;
-    if (command == 1) {
+    for (command = 1; command <= 8; command++) if (cb_dbg_token(&p, names[command - 1])) break;
+    if (command > 8) return 0;
+    if (command == 1 || command == 8) {
         if (!cb_dbg_token(&p, ",") || !cb_dbg_token(&p, "\"lines\"") ||
             !cb_dbg_token(&p, ":") || !cb_dbg_token(&p, "[")) return 0;
         p = cb_dbg_space(p);
@@ -2423,7 +2424,9 @@ static int cb_dbg_command(const char *line) {
             p = cb_dbg_space(p);
             if (*p < '1' || *p > '9' || count == 64) return 0;
             errno = 0; number = strtoul(p, &end, 10);
-            if (errno || number > 2147483647UL) return 0;
+            /* BASIC coordinates follow prepareSource's accepted 1..65279
+             * range; physical coordinates preserve the v1 signed-32 limit. */
+            if (errno || number > (command == 8 ? 65279UL : 2147483647UL)) return 0;
             pending[count++] = number; p = cb_dbg_space(end);
             if (*p != ',') break;
             p++;
@@ -2431,7 +2434,11 @@ static int cb_dbg_command(const char *line) {
         if (!cb_dbg_token(&p, "]")) return 0;
     }
     if (!cb_dbg_token(&p, "}") || *cb_dbg_space(p)) return 0;
-    if (command == 1) { memcpy(cb_dbg_bps, pending, count * sizeof *pending); cb_dbg_bp_count = count; }
+    if (command == 1 || command == 8) {
+        memcpy(cb_dbg_bps, pending, count * sizeof *pending);
+        cb_dbg_bp_count = count;
+        cb_dbg_bp_basic = command == 8;
+    }
     return command;
 }
 static int cb_dbg_read_command(void) {
@@ -2475,7 +2482,8 @@ static void cb_debug_hook(unsigned long line, int32_t basic_line, int frame_dept
      * longjmp past any number of ordinary return hooks. */
     cb_debug_depth = frame_depth;
     if (!cb_dbg_active) return;
-    for (i = 0; i < cb_dbg_bp_count; i++) if (cb_dbg_bps[i] == line) { hit_bp = 1; break; }
+    for (i = 0; i < cb_dbg_bp_count; i++)
+        if (cb_dbg_bps[i] == (cb_dbg_bp_basic ? (unsigned long)basic_line : line)) { hit_bp = 1; break; }
     if (!cb_dbg_entered) { reason = "entry"; cb_dbg_entered = 1; }
     else if (cb_dbg_mode == 1) reason = "step";
     else if (cb_dbg_mode == 2 && cb_debug_depth <= cb_dbg_target_depth) reason = "step";
@@ -2492,6 +2500,7 @@ static void cb_debug_hook(unsigned long line, int32_t basic_line, int frame_dept
     for (;;) {
         switch (cb_dbg_read_command()) {
             case 1: break;
+            case 8: break;
             case 2: cb_dbg_mode = 0; return;
             case 3: cb_dbg_mode = 1; return;
             case 4: cb_dbg_mode = 2; cb_dbg_target_depth = cb_debug_depth; return;

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Owned, bounded POSIX process transport for compiled debug protocol v1.
 import {spawn} from 'node:child_process';
-import {encodeDebugCommand, parseDebugEvent, MAX_DEBUG_COMMAND_BYTES} from './debug-protocol.mjs';
+import {encodeDebugCommand, parseDebugEvent, validateBreakpoints, MAX_DEBUG_COMMAND_BYTES} from './debug-protocol.mjs';
 
 const MAX_BYTES = 64 * 1024 * 1024;
 function integer(value, name, min, max) {
@@ -161,7 +161,11 @@ export function createCompiledDebugSession(executable, {
 
     return {
         waitForStop,
-        setBreakpoints(lines) { stopped(); send('setBreakpoints', {lines}); },
+        setBreakpoints(lines, options = {}) {
+            stopped();
+            const selected = validateBreakpoints(lines, options);
+            send(options.lineKind === 'basic' ? 'setBasicBreakpoints' : 'setBreakpoints', {lines: selected});
+        },
         step() { resume('step'); return waitForStop(); },
         next() { resume('next'); return waitForStop(); },
         stepOut() { resume('stepOut'); return waitForStop(); },
