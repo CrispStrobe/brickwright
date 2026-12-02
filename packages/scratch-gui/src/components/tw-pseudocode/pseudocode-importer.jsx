@@ -1,4 +1,5 @@
 import React from 'react';
+import {kim1T} from '../../lib/bw-machines/kim1-l10n.js';
 import {diagnosticErrorFields, recordDiagnostic} from '../../lib/bw-diagnostic-log.js';
 import {remoteMachineImagesAllowed, remoteToolchainsAllowed} from '../../lib/distribution-policy.js';
 import {createPortal} from 'react-dom';
@@ -1551,7 +1552,7 @@ class PseudocodeImporter extends React.Component {
         this.cancelLibraryProgramRun();
         const runtime = this.props.vm?.runtime;
         if (runtime?.bwLibraryCode === program) delete runtime.bwLibraryCode;
-        const virtualOnly = program.machine === 'i80386';
+        const virtualOnly = program.machine === 'i80386' || program.compilerTarget === 'kim1-cpm65';
         this.setState(state => ({
             lang: program.language, libraryProgram: program, picoBasicMachine: null,
             libraryTarget: program.basicProfile || virtualOnly ? program.machine : null,
@@ -1686,7 +1687,7 @@ class PseudocodeImporter extends React.Component {
         const options = {signal: build.signal, codeRoute, isCurrent};
         this.setState({busy: true, status: smallC ? this.L.smallCRunHint : ''});
         try {
-            if (smallC || program.rebuild) {
+            if (smallC || program.rebuild || program.compilerTarget === 'kim1-cpm65') {
                 await program.run(source, options);
                 if (isCurrent()) this.setState({status: ''});
                 return;
@@ -7186,6 +7187,7 @@ ${pseudo}`;
     stopCodeRun () {
         this._pdp11DiskRequest = null;
         if (this._libraryBuild?.stopOnCodeStop) this.cancelLibraryBuild();
+        if (this.state.libraryProgram?.compilerTarget === 'kim1-cpm65') this.cancelLibraryProgramRun();
         if (this._retroBasicRun) this.disposeCodeRun();
         if (this._picoSimRequest || this._picoSimStop) this.stopPicoSim();
         if (this._picoBasicHardware) {
@@ -10701,8 +10703,11 @@ ${document.code}` : document.code;
         const guestAsm = this.state.libraryProgram?.language === 'asm';
         const dojs = this.state.libraryProgram?.interpreter === 'dojs';
         const tpasm = this.state.libraryProgram?.assembler === 'tpasm';
-        const guestAsmLabel = tpasm ? this.L.tpasmAssemble : this.L.tinyasmAssemble;
-        const guestAsmHint = tpasm ? this.L.tpasmRunHint : this.L.tinyasmRunHint;
+        const cpm65Asm = this.state.libraryProgram?.compilerTarget === 'kim1-cpm65';
+        const guestAsmLabel = cpm65Asm ? kim1T(this.props.locale, 'cpmAssemble') :
+            tpasm ? this.L.tpasmAssemble : this.L.tinyasmAssemble;
+        const guestAsmHint = cpm65Asm ? kim1T(this.props.locale, 'cpmAssembleHint') :
+            tpasm ? this.L.tpasmRunHint : this.L.tinyasmRunHint;
         const guestBasic = this.state.libraryProgram?.basicProfile;
         const toolbarDevice = (this._makeCodeProject && this._makeCodeProject.target) || this.currentDevice();
         const applies = id => toolbarActionApplies(id, {device: toolbarDevice,
