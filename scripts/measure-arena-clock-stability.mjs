@@ -13,6 +13,7 @@
 //
 // Usage: PROOF_URL=http://localhost:8617/ node scripts/measure-arena-clock-stability.mjs [rates...]
 //   rates default to 1 2 4 6 8 (1 = no throttling). Exit 1 if verdicts disagree.
+import {openSpikeArena} from './lib-code-actions.mjs';
 import {chromium} from 'playwright';
 import {readFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
@@ -41,7 +42,7 @@ const runAt = async rate => {
         await pane.goto(url, {waitUntil: 'domcontentloaded', timeout: 120000});
         await pane.waitForFunction(() => Boolean(window.__brickwrightVirtualSpike?.hubState), null, {timeout: 120000});
         await pane.getByRole('tab', {name: 'Code', exact: true}).click();
-        await pane.locator('[data-testid="bw-open-spike-arena"]').click();
+        await openSpikeArena(pane);
         await pane.locator('[data-testid="bw-spike-arena-pane"]').waitFor({timeout: 120000});
         await pane.waitForFunction(() => document.querySelectorAll('[data-testid="bw-spike-arena-select"] option').length >= 8,
             null, {timeout: 120000});

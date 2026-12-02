@@ -7,7 +7,7 @@ import test from 'node:test';
 
 import {attributePseudocodeImporter, P21_EMITTED_FLOOR_BYTES} from
     '../scripts/lib/p21-pseudocode-attribution.mjs';
-import {openCodeActions, closeCodeActions} from '../scripts/lib-code-actions.mjs';
+import {openCodeActions, closeCodeActions, openSpikeArena} from '../scripts/lib-code-actions.mjs';
 
 const read = filename => readFileSync(new URL(`../${filename}`, import.meta.url), 'utf8');
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -58,6 +58,36 @@ test('Code actions wait for the lazy importer before opening its menu', async ()
     };
     assert.equal(await openCodeActions(page), true);
     assert.deepEqual(calls, [['waitFor', 'attached'], ['click'], ['open']]);
+});
+
+test('SPIKE Arena is opened through the current Code actions popup', async () => {
+    const calls = [];
+    const panel = {
+        waitFor: async ({state}) => calls.push(state),
+        getByTestId: id => {
+            assert.equal(id, 'bw-open-spike-arena-menu');
+            return {click: async () => calls.push('arena')};
+        }
+    };
+    const trigger = {
+        count: async () => 1,
+        getAttribute: async () => 'false',
+        click: async () => calls.push('open')
+    };
+    const page = {
+        locator: selector => {
+            assert.equal(selector, '[data-testid="bw-code-actions"]');
+            return {waitFor: async ({state}) => calls.push(state)};
+        },
+        getByTestId: id => {
+            if (id === 'bw-code-actions-trigger') return trigger;
+            assert.equal(id, 'bw-code-actions-menu');
+            return panel;
+        }
+    };
+
+    await openSpikeArena(page);
+    assert.deepEqual(calls, ['attached', 'open', 'visible', 'arena']);
 });
 
 test('current Code popup waits for attachment and opens/closes idempotently', async () => {
