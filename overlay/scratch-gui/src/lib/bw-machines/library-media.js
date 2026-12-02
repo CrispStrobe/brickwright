@@ -24,6 +24,8 @@ import {createZmiyMachine, zmiyDownloadUrl, zmiyProjectUrl} from './zmiy.js';
 import {createSopwithMachine, sopwithDosUrl, sopwithSourceUrl} from './sopwith.js';
 import {createSudoku86Machine, sudoku86DownloadUrl, sudoku86ProjectUrl} from './sudoku86.js';
 import {createKim1Tty} from './kim1-tty.js';
+import {kim1T} from './kim1-l10n.js';
+import downloadBlob from '../download-blob.js';
 import {aceKimMedia} from './ace-kim-library.js';
 import {makeT} from '../bw-i18n.js';
 import {activateConfig, defaultImageFetcher} from './activate.js';
@@ -476,6 +478,21 @@ export async function loadLibraryFloppy (item, localFile, signal, nativeDownload
     return readLibraryFloppy(new Blob([bytes]), item, signal);
 }
 
+const tinyBasicPrompt = /(?:^|\r?\n)>\s*$/;
+
+// Use the latest echoed LIST command and the following BASIC prompt to
+// delimit the guest listing even after the serial history has wrapped.
+export function kim1TinyBasicListing (transcript, locale = 'en') {
+    const echo = [...transcript.matchAll(/(?:^|\n)(?:> *)? *LIST\r+\n/g)].at(-1);
+    const listing = echo && transcript.slice(echo.index + echo[0].length);
+    const lines = listing && tinyBasicPrompt.test(listing) ?
+        listing.replace(tinyBasicPrompt, '').trim().split(/\r?\n/).filter(Boolean) : null;
+    if (!lines || lines.some(line => !/^ *[1-9]\d{0,4} +[\x20-\x7e]+$/.test(line))) {
+        throw new Error(kim1T(locale, 'tinyBasicListingError'));
+    }
+    return lines.length ? lines.map(line => line.trim()).join('\n') + '\n' : '';
+}
+
 export async function createLibraryKim1TinyBasic (item, locale = 'en', signal) {
     signal?.throwIfAborted();
     const {file, sha256, size} = item.kim1Basic;
@@ -496,6 +513,14 @@ export async function createLibraryKim1TinyBasic (item, locale = 'en', signal) {
         title: item.title,
         inputLabel: 'BASIC',
         maxInputLength: 79,
+        textExport: {
+            label: kim1T(locale, 'tinyBasicSave'),
+            notReady: kim1T(locale, 'tinyBasicSaveWait'),
+            command: 'LIST',
+            ready: tinyBasicPrompt,
+            save: transcript => downloadBlob('PROGRAM.BAS',
+                new Blob([kim1TinyBasicListing(transcript, locale)], {type: 'text/plain'}))
+        },
         help: item.summary
     });
 }

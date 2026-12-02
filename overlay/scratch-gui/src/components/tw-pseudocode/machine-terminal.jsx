@@ -21,6 +21,7 @@ export default function MachineTerminal({session, isFullScreen, onToggleFullScre
                 background: '#0d1117', color: '#d0d7de'}}>
             <MachineScreenHeader locale={locale} title={session.title} help={session.help}
                 isFullScreen={isFullScreen} onToggleFullScreen={onToggleFullScreen}
+                exportFileName={session.exportFileName}
                 onExportFiles={session.exportFiles && (() => runExport(session.exportFiles))}
                 exportImageLabel={session.exportImageLabel}
                 onExportImage={session.exportImage && (() => runExport(session.exportImage))} exportBusy={exportBusy} />
