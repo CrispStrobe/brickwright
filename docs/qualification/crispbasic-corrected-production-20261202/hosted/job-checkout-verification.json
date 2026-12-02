@@ -1,0 +1,663 @@
+{
+  "scope": "All34 successful selected PR jobs; duplicate push run is separately retained in raw metadata, not substituted for PR qualification.",
+  "jobs": [
+    {
+      "pr": 2078,
+      "runId": 46824901715,
+      "jobId": 143267471989,
+      "name": "check",
+      "expectedSourceCheckout": "5634e4ea37ca593f866a62eb60caf4f23dc5d10b",
+      "checkoutKind": "current-main synthetic merge checkout",
+      "observedCheckouts": [
+        {
+          "line": 174,
+          "command": "2026-12-02T06:37:04.6596218Z [command]/usr/bin/git log -1 --format=%H",
+          "output": "2026-12-02T06:37:04.6628303Z 5634e4ea37ca593f866a62eb60caf4f23dc5d10b",
+          "sha": "5634e4ea37ca593f866a62eb60caf4f23dc5d10b"
+        },
+        {
+          "line": 413,
+          "command": "2026-12-02T06:37:07.4213027Z [command]/usr/bin/git log -1 --format=%H",
+          "output": "2026-12-02T06:37:07.4240919Z 914906c73f7c73c00c88c10147be5a26b7a7a8cf",
+          "sha": "914906c73f7c73c00c88c10147be5a26b7a7a8cf"
+        }
+      ],
+      "log": "logs/job-143267471989.log.gz",
+      "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46824901715/job/143267471989"
+    },
+    {
+      "pr": 2078,
+      "runId": 46824901673,
+      "jobId": 143267474013,
+      "name": "controls",
+      "expectedSourceCheckout": "b39135740134d03eade275c56fae0a8ccde31e80",
+      "checkoutKind": "explicit source-head control checkout",
+      "observedCheckouts": [
+        {
+          "line": 160,
+          "command": "2026-12-02T06:39:26.3577208Z [command]/usr/bin/git log -1 --format=%H",
+          "output": "2026-12-02T06:39:26.3597249Z b39135740134d03eade275c56fae0a8ccde31e80",
+          "sha": "b39135740134d03eade275c56fae0a8ccde31e80"
+        }
+      ],
+      "log": "logs/job-143267474013.log.gz",
+      "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46824901673/job/143267474013"
+    },
+    {
+      "pr": 2078,
+      "runId": 46824901752,
+      "jobId": 143267468146,
+      "name": "browser",
+      "expectedSourceCheckout": "5634e4ea37ca593f866a62eb60caf4f23dc5d10b",
+      "checkoutKind": "current-main synthetic merge checkout",
+      "observedCheckouts": [
+        {
+          "line": 170,
+          "command": "2026-12-02T06:43:50.1308525Z [command]/usr/bin/git log -1 --format=%H",
+          "output": "2026-12-02T06:43:50.1330628Z 5634e4ea37ca593f866a62eb60caf4f23dc5d10b",
+          "sha": "5634e4ea37ca593f866a62eb60caf4f23dc5d10b"
+        },
+        {
+          "line": 289,
+          "command": "2026-12-02T06:43:51.8615441Z [command]/usr/bin/git log -1 --format=%H",
+          "output": "2026-12-02T06:43:51.8636960Z a1f737d362e90371f43415544d0c44de6038e01c",
+          "sha": "a1f737d362e90371f43415544d0c44de6038e01c"
+        },
+        {
+          "line": 400,
+          "command": "2026-12-02T06:43:55.8382734Z [command]/usr/bin/git log -1 --format=%H",
+          "output": "2026-12-02T06:43:55.8404018Z 7ae919fdd9c88901617d0379bb537152154868de",
+          "sha": "7ae919fdd9c88901617d0379bb537152154868de"
+        }
+      ],
+      "log": "logs/job-143267468146.log.gz",
+      "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46824901752/job/143267468146"
+    },
+    {
+      "pr": 2078,
+      "runId": 46824901685,
+      "jobId": 143272146778,
+      "name": "superseded check",
+      "expectedSourceCheckout": "5634e4ea37ca593f866a62eb60caf4f23dc5d10b",
+      "checkoutKind": "current-main synthetic merge checkout",
+      "observedCheckouts": [
+        {
+          "line": 170,
+          "command": "2026-12-02T06:41:30.2955476Z [command]/usr/bin/git log -1 --format=%H",
+          "output": "2026-12-02T06:41:30.2980042Z 5634e4ea37ca593f866a62eb60caf4f23dc5d10b",
+          "sha": "5634e4ea37ca593f866a62eb60caf4f23dc5d10b"
+        }
+      ],
+      "log": "logs/job-143272146778.log.gz",
+      "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46824901685/job/143272146778"
+    },
+    {
+      "pr": 2078,
+      "runId": 46824901685,
+      "jobId": 143272147162,
+      "name": "change scope",
+      "expectedSourceCheckout": "5634e4ea37ca593f866a62eb60caf4f23dc5d10b",
+      "checkoutKind": "current-main synthetic merge checkout",
+      "observedCheckouts": [
+        {
+          "line": 159,
+          "command": "2026-12-02T06:45:34.3065619Z [command]/usr/bin/git log -1 --format=%H",
+          "output": "2026-12-02T06:45:34.3084621Z 5634e4ea37ca593f866a62eb60caf4f23dc5d10b",
+          "sha": "5634e4ea37ca593f866a62eb60caf4f23dc5d10b"
+        }
+      ],
+      "log": "logs/job-143272147162.log.gz",
+      "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46824901685/job/143272147162"
+    },
+    {
+      "pr": 2078,
+      "runId": 46824901685,
+      "jobId": 143275042736,
+      "name": "source checks",
+      "expectedSourceCheckout": "5634e4ea37ca593f866a62eb60caf4f23dc5d10b",
+      "checkoutKind": "current-main synthetic merge checkout",
+      "observedCheckouts": [
+        {
+          "line": 178,
+          "command": "2026-12-02T06:47:51.5814023Z [command]/usr/bin/git log -1 --format=%H",
+          "output": "2026-12-02T06:47:51.5845035Z 5634e4ea37ca593f866a62eb60caf4f23dc5d10b",
+          "sha": "5634e4ea37ca593f866a62eb60caf4f23dc5d10b"
+        }
+      ],
+      "log": "logs/job-143275042736.log.gz",
+      "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46824901685/job/143275042736"
+    },
+    {
+      "pr": 2078,
+      "runId": 46824901685,
+      "jobId": 143276698567,
+      "name": "full CI requested",
+      "expectedSourceCheckout": null,
+      "checkoutKind": "workflow-only verdict consumes successful scope/source outputs",
+      "observedCheckouts": [],
+      "log": "logs/job-143276698567.log.gz",
+      "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46824901685/job/143276698567"
+    },
+    {
+      "pr": 2078,
+      "runId": 46824901797,
+      "jobId": 143267475347,
+      "name": "Locked C99 compiler assets and editor action",
+      "expectedSourceCheckout": "5634e4ea37ca593f866a62eb60caf4f23dc5d10b",
+      "checkoutKind": "current-main synthetic merge checkout",
+      "observedCheckouts": [
+        {
+          "line": 160,
+          "command": "2026-12-02T06:34:01.1870096Z [command]/usr/bin/git log -1 --format=%H",
+          "output": "2026-12-02T06:34:01.1890616Z 5634e4ea37ca593f866a62eb60caf4f23dc5d10b",
+          "sha": "5634e4ea37ca593f866a62eb60caf4f23dc5d10b"
+        }
+      ],
+      "log": "logs/job-143267475347.log.gz",
+      "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46824901797/job/143267475347"
+    },
+    {
+      "pr": 2078,
+      "runId": 46824901797,
+      "jobId": 143267475603,
+      "name": "Native arm64",
+      "expectedSourceCheckout": "5634e4ea37ca593f866a62eb60caf4f23dc5d10b",
+      "checkoutKind": "current-main synthetic merge checkout",
+      "observedCheckouts": [
+        {
+          "line": 156,
+          "command": "2026-12-02T06:37:58.0735264Z [command]/usr/bin/git log -1 --format=%H",
+          "output": "2026-12-02T06:37:58.0759424Z 5634e4ea37ca593f866a62eb60caf4f23dc5d10b",
+          "sha": "5634e4ea37ca593f866a62eb60caf4f23dc5d10b"
+        }
+      ],
+      "log": "logs/job-143267475603.log.gz",
+      "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46824901797/job/143267475603"
+    },
+    {
+      "pr": 2078,
+      "runId": 46824901797,
+      "jobId": 143267475647,
+      "name": "Native x64",
+      "expectedSourceCheckout": "5634e4ea37ca593f866a62eb60caf4f23dc5d10b",
+      "checkoutKind": "current-main synthetic merge checkout",
+      "observedCheckouts": [
+        {
+          "line": 180,
+          "command": "2026-12-02T06:45:26.9010258Z [command]/usr/bin/git log -1 --format=%H",
+          "output": "2026-12-02T06:45:26.9046264Z 5634e4ea37ca593f866a62eb60caf4f23dc5d10b",
+          "sha": "5634e4ea37ca593f866a62eb60caf4f23dc5d10b"
+        }
+      ],
+      "log": "logs/job-143267475647.log.gz",
+      "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46824901797/job/143267475647"
+    },
+    {
+      "pr": 2078,
+      "runId": 46824901797,
+      "jobId": 143267475695,
+      "name": "wasm",
+      "expectedSourceCheckout": "5634e4ea37ca593f866a62eb60caf4f23dc5d10b",
+      "checkoutKind": "current-main synthetic merge checkout",
+      "observedCheckouts": [
+        {
+          "line": 159,
+          "command": "2026-12-02T06:49:42.8036483Z [command]/usr/bin/git log -1 --format=%H",
+          "output": "2026-12-02T06:49:42.8055934Z 5634e4ea37ca593f866a62eb60caf4f23dc5d10b",
+          "sha": "5634e4ea37ca593f866a62eb60caf4f23dc5d10b"
+        },
+        {
+          "line": 264,
+          "command": "2026-12-02T06:49:48.3080760Z [command]/usr/bin/git log -1 --format=%H",
+          "output": "2026-12-02T06:49:48.3098276Z a7c808831a666cc903fedb906c171a718cd97341",
+          "sha": "a7c808831a666cc903fedb906c171a718cd97341"
+        }
+      ],
+      "log": "logs/job-143267475695.log.gz",
+      "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46824901797/job/143267475695"
+    },
+    {
+      "pr": 2078,
+      "runId": 46824901797,
+      "jobId": 143279615432,
+      "name": "Portable CLI ubuntu-24.04-arm",
+      "expectedSourceCheckout": "5634e4ea37ca593f866a62eb60caf4f23dc5d10b",
+      "checkoutKind": "current-main synthetic merge checkout",
+      "observedCheckouts": [
+        {
+          "line": 158,
+          "command": "2026-12-02T06:57:58.2271692Z [command]/usr/bin/git log -1 --format=%H",
+          "output": "2026-12-02T06:57:58.2297142Z 5634e4ea37ca593f866a62eb60caf4f23dc5d10b",
+          "sha": "5634e4ea37ca593f866a62eb60caf4f23dc5d10b"
+        }
+      ],
+      "log": "logs/job-143279615432.log.gz",
+      "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46824901797/job/143279615432"
+    },
+    {
+      "pr": 2078,
+      "runId": 46824901797,
+      "jobId": 143279615448,
+      "name": "production",
+      "expectedSourceCheckout": "5634e4ea37ca593f866a62eb60caf4f23dc5d10b",
+      "checkoutKind": "current-main synthetic merge checkout",
+      "observedCheckouts": [
+        {
+          "line": 182,
+          "command": "2026-12-02T07:05:57.0123925Z [command]/usr/bin/git log -1 --format=%H",
+          "output": "2026-12-02T07:05:57.0159121Z 5634e4ea37ca593f866a62eb60caf4f23dc5d10b",
+          "sha": "5634e4ea37ca593f866a62eb60caf4f23dc5d10b"
+        }
+      ],
+      "log": "logs/job-143279615448.log.gz",
+      "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46824901797/job/143279615448"
+    },
+    {
+      "pr": 2078,
+      "runId": 46824901797,
+      "jobId": 143279615449,
+      "name": "Portable CLI windows-2025",
+      "expectedSourceCheckout": "5634e4ea37ca593f866a62eb60caf4f23dc5d10b",
+      "checkoutKind": "current-main synthetic merge checkout",
+      "observedCheckouts": [
+        {
+          "line": 205,
+          "command": "2026-12-02T07:04:12.4942214Z [command]\"C:\\Program Files\\Git\\bin\\git.exe\" log -1 --format=%H",
+          "output": "2026-12-02T07:04:12.6061056Z 5634e4ea37ca593f866a62eb60caf4f23dc5d10b",
+          "sha": "5634e4ea37ca593f866a62eb60caf4f23dc5d10b"
+        }
+      ],
+      "log": "logs/job-143279615449.log.gz",
+      "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46824901797/job/143279615449"
+    },
+    {
+      "pr": 2078,
+      "runId": 46824901797,
+      "jobId": 143279615724,
+      "name": "Portable CLI macos-15",
+      "expectedSourceCheckout": "5634e4ea37ca593f866a62eb60caf4f23dc5d10b",
+      "checkoutKind": "current-main synthetic merge checkout",
+      "observedCheckouts": [
+        {
+          "line": 191,
+          "command": "2026-12-02T07:03:35.9678810Z [command]/opt/homebrew/bin/git log -1 --format=%H",
+          "output": "2026-12-02T07:03:35.9826800Z 5634e4ea37ca593f866a62eb60caf4f23dc5d10b",
+          "sha": "5634e4ea37ca593f866a62eb60caf4f23dc5d10b"
+        }
+      ],
+      "log": "logs/job-143279615724.log.gz",
+      "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46824901797/job/143279615724"
+    },
+    {
+      "pr": 2073,
+      "runId": 46828910138,
+      "jobId": 143280811328,
+      "name": "controls",
+      "expectedSourceCheckout": "d6ec6385f98f3cba919414c8530fc7dec5472d52",
+      "checkoutKind": "current-main synthetic merge checkout",
+      "observedCheckouts": [
+        {
+          "line": 161,
+          "command": "2026-12-02T07:06:36.3557369Z [command]/usr/bin/git log -1 --format=%H",
+          "output": "2026-12-02T07:06:36.3579598Z d6ec6385f98f3cba919414c8530fc7dec5472d52",
+          "sha": "d6ec6385f98f3cba919414c8530fc7dec5472d52"
+        }
+      ],
+      "log": "logs/job-143280811328.log.gz",
+      "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46828910138/job/143280811328"
+    },
+    {
+      "pr": 2073,
+      "runId": 46828910056,
+      "jobId": 143280810335,
+      "name": "browser",
+      "expectedSourceCheckout": "d6ec6385f98f3cba919414c8530fc7dec5472d52",
+      "checkoutKind": "current-main synthetic merge checkout",
+      "observedCheckouts": [
+        {
+          "line": 179,
+          "command": "2026-12-02T07:05:54.8195011Z [command]/usr/bin/git log -1 --format=%H",
+          "output": "2026-12-02T07:05:54.8217230Z d6ec6385f98f3cba919414c8530fc7dec5472d52",
+          "sha": "d6ec6385f98f3cba919414c8530fc7dec5472d52"
+        },
+        {
+          "line": 298,
+          "command": "2026-12-02T07:05:56.7133247Z [command]/usr/bin/git log -1 --format=%H",
+          "output": "2026-12-02T07:05:56.7155958Z a1f737d362e90371f43415544d0c44de6038e01c",
+          "sha": "a1f737d362e90371f43415544d0c44de6038e01c"
+        },
+        {
+          "line": 412,
+          "command": "2026-12-02T07:06:01.0899824Z [command]/usr/bin/git log -1 --format=%H",
+          "output": "2026-12-02T07:06:01.0921892Z 7ae919fdd9c88901617d0379bb537152154868de",
+          "sha": "7ae919fdd9c88901617d0379bb537152154868de"
+        }
+      ],
+      "log": "logs/job-143280810335.log.gz",
+      "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46828910056/job/143280810335"
+    },
+    {
+      "pr": 2073,
+      "runId": 46828910063,
+      "jobId": 143280811451,
+      "name": "controls",
+      "expectedSourceCheckout": "365409fbbf48f0a2f3c6fb1d2ed3bae992b7aea6",
+      "checkoutKind": "explicit source-head control checkout",
+      "observedCheckouts": [
+        {
+          "line": 162,
+          "command": "2026-12-02T07:11:02.0661804Z [command]/usr/bin/git log -1 --format=%H",
+          "output": "2026-12-02T07:11:02.0681240Z 365409fbbf48f0a2f3c6fb1d2ed3bae992b7aea6",
+          "sha": "365409fbbf48f0a2f3c6fb1d2ed3bae992b7aea6"
+        }
+      ],
+      "log": "logs/job-143280811451.log.gz",
+      "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46828910063/job/143280811451"
+    },
+    {
+      "pr": 2073,
+      "runId": 46828910106,
+      "jobId": 143280811415,
+      "name": "check",
+      "expectedSourceCheckout": "d6ec6385f98f3cba919414c8530fc7dec5472d52",
+      "checkoutKind": "current-main synthetic merge checkout",
+      "observedCheckouts": [
+        {
+          "line": 181,
+          "command": "2026-12-02T07:07:34.9394974Z [command]/usr/bin/git log -1 --format=%H",
+          "output": "2026-12-02T07:07:34.9420578Z d6ec6385f98f3cba919414c8530fc7dec5472d52",
+          "sha": "d6ec6385f98f3cba919414c8530fc7dec5472d52"
+        },
+        {
+          "line": 420,
+          "command": "2026-12-02T07:07:38.2483631Z [command]/usr/bin/git log -1 --format=%H",
+          "output": "2026-12-02T07:07:38.2510518Z 914906c73f7c73c00c88c10147be5a26b7a7a8cf",
+          "sha": "914906c73f7c73c00c88c10147be5a26b7a7a8cf"
+        }
+      ],
+      "log": "logs/job-143280811415.log.gz",
+      "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46828910106/job/143280811415"
+    },
+    {
+      "pr": 2073,
+      "runId": 46828910082,
+      "jobId": 143280812965,
+      "name": "superseded check",
+      "expectedSourceCheckout": "d6ec6385f98f3cba919414c8530fc7dec5472d52",
+      "checkoutKind": "current-main synthetic merge checkout",
+      "observedCheckouts": [
+        {
+          "line": 181,
+          "command": "2026-12-02T07:04:56.7886119Z [command]/usr/bin/git log -1 --format=%H",
+          "output": "2026-12-02T07:04:56.7912698Z d6ec6385f98f3cba919414c8530fc7dec5472d52",
+          "sha": "d6ec6385f98f3cba919414c8530fc7dec5472d52"
+        }
+      ],
+      "log": "logs/job-143280812965.log.gz",
+      "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46828910082/job/143280812965"
+    },
+    {
+      "pr": 2073,
+      "runId": 46828910082,
+      "jobId": 143280813217,
+      "name": "change scope",
+      "expectedSourceCheckout": "d6ec6385f98f3cba919414c8530fc7dec5472d52",
+      "checkoutKind": "current-main synthetic merge checkout",
+      "observedCheckouts": [
+        {
+          "line": 174,
+          "command": "2026-12-02T07:10:34.6054472Z [command]/usr/bin/git log -1 --format=%H",
+          "output": "2026-12-02T07:10:34.6078525Z d6ec6385f98f3cba919414c8530fc7dec5472d52",
+          "sha": "d6ec6385f98f3cba919414c8530fc7dec5472d52"
+        }
+      ],
+      "log": "logs/job-143280813217.log.gz",
+      "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46828910082/job/143280813217"
+    },
+    {
+      "pr": 2073,
+      "runId": 46828910082,
+      "jobId": 143286149191,
+      "name": "source checks",
+      "expectedSourceCheckout": "d6ec6385f98f3cba919414c8530fc7dec5472d52",
+      "checkoutKind": "current-main synthetic merge checkout",
+      "observedCheckouts": [
+        {
+          "line": 161,
+          "command": "2026-12-02T07:13:44.9156906Z [command]/usr/bin/git log -1 --format=%H",
+          "output": "2026-12-02T07:13:44.9182827Z d6ec6385f98f3cba919414c8530fc7dec5472d52",
+          "sha": "d6ec6385f98f3cba919414c8530fc7dec5472d52"
+        }
+      ],
+      "log": "logs/job-143286149191.log.gz",
+      "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46828910082/job/143286149191"
+    },
+    {
+      "pr": 2073,
+      "runId": 46828910082,
+      "jobId": 143288160495,
+      "name": "full CI requested",
+      "expectedSourceCheckout": null,
+      "checkoutKind": "workflow-only verdict consumes successful scope/source outputs",
+      "observedCheckouts": [],
+      "log": "logs/job-143288160495.log.gz",
+      "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46828910082/job/143288160495"
+    },
+    {
+      "pr": 2073,
+      "runId": 46828910055,
+      "jobId": 143280811400,
+      "name": "Native arm64",
+      "expectedSourceCheckout": "d6ec6385f98f3cba919414c8530fc7dec5472d52",
+      "checkoutKind": "current-main synthetic merge checkout",
+      "observedCheckouts": [
+        {
+          "line": 157,
+          "command": "2026-12-02T07:06:15.1705866Z [command]/usr/bin/git log -1 --format=%H",
+          "output": "2026-12-02T07:06:15.1730671Z d6ec6385f98f3cba919414c8530fc7dec5472d52",
+          "sha": "d6ec6385f98f3cba919414c8530fc7dec5472d52"
+        }
+      ],
+      "log": "logs/job-143280811400.log.gz",
+      "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46828910055/job/143280811400"
+    },
+    {
+      "pr": 2073,
+      "runId": 46828910055,
+      "jobId": 143280812144,
+      "name": "Native x64",
+      "expectedSourceCheckout": "d6ec6385f98f3cba919414c8530fc7dec5472d52",
+      "checkoutKind": "current-main synthetic merge checkout",
+      "observedCheckouts": [
+        {
+          "line": 178,
+          "command": "2026-12-02T07:11:22.9714133Z [command]/usr/bin/git log -1 --format=%H",
+          "output": "2026-12-02T07:11:22.9740597Z d6ec6385f98f3cba919414c8530fc7dec5472d52",
+          "sha": "d6ec6385f98f3cba919414c8530fc7dec5472d52"
+        }
+      ],
+      "log": "logs/job-143280812144.log.gz",
+      "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46828910055/job/143280812144"
+    },
+    {
+      "pr": 2073,
+      "runId": 46828910055,
+      "jobId": 143280812284,
+      "name": "Locked C99 compiler assets and editor action",
+      "expectedSourceCheckout": "d6ec6385f98f3cba919414c8530fc7dec5472d52",
+      "checkoutKind": "current-main synthetic merge checkout",
+      "observedCheckouts": [
+        {
+          "line": 179,
+          "command": "2026-12-02T07:11:56.7181569Z [command]/usr/bin/git log -1 --format=%H",
+          "output": "2026-12-02T07:11:56.7215365Z d6ec6385f98f3cba919414c8530fc7dec5472d52",
+          "sha": "d6ec6385f98f3cba919414c8530fc7dec5472d52"
+        }
+      ],
+      "log": "logs/job-143280812284.log.gz",
+      "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46828910055/job/143280812284"
+    },
+    {
+      "pr": 2073,
+      "runId": 46828910055,
+      "jobId": 143280812333,
+      "name": "wasm",
+      "expectedSourceCheckout": "d6ec6385f98f3cba919414c8530fc7dec5472d52",
+      "checkoutKind": "current-main synthetic merge checkout",
+      "observedCheckouts": [
+        {
+          "line": 170,
+          "command": "2026-12-02T07:06:52.6505081Z [command]/usr/bin/git log -1 --format=%H",
+          "output": "2026-12-02T07:06:52.6535159Z d6ec6385f98f3cba919414c8530fc7dec5472d52",
+          "sha": "d6ec6385f98f3cba919414c8530fc7dec5472d52"
+        },
+        {
+          "line": 275,
+          "command": "2026-12-02T07:06:56.6967596Z [command]/usr/bin/git log -1 --format=%H",
+          "output": "2026-12-02T07:06:56.7009638Z a7c808831a666cc903fedb906c171a718cd97341",
+          "sha": "a7c808831a666cc903fedb906c171a718cd97341"
+        }
+      ],
+      "log": "logs/job-143280812333.log.gz",
+      "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46828910055/job/143280812333"
+    },
+    {
+      "pr": 2073,
+      "runId": 46828910055,
+      "jobId": 143286136394,
+      "name": "production",
+      "expectedSourceCheckout": "d6ec6385f98f3cba919414c8530fc7dec5472d52",
+      "checkoutKind": "current-main synthetic merge checkout",
+      "observedCheckouts": [
+        {
+          "line": 171,
+          "command": "2026-12-02T07:13:08.5451932Z [command]/usr/bin/git log -1 --format=%H",
+          "output": "2026-12-02T07:13:08.5482271Z d6ec6385f98f3cba919414c8530fc7dec5472d52",
+          "sha": "d6ec6385f98f3cba919414c8530fc7dec5472d52"
+        }
+      ],
+      "log": "logs/job-143286136394.log.gz",
+      "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46828910055/job/143286136394"
+    },
+    {
+      "pr": 2073,
+      "runId": 46828910055,
+      "jobId": 143286136451,
+      "name": "Portable CLI macos-15",
+      "expectedSourceCheckout": "d6ec6385f98f3cba919414c8530fc7dec5472d52",
+      "checkoutKind": "current-main synthetic merge checkout",
+      "observedCheckouts": [
+        {
+          "line": 188,
+          "command": "2026-12-02T07:13:17.7319020Z [command]/opt/homebrew/bin/git log -1 --format=%H",
+          "output": "2026-12-02T07:13:17.7398330Z d6ec6385f98f3cba919414c8530fc7dec5472d52",
+          "sha": "d6ec6385f98f3cba919414c8530fc7dec5472d52"
+        }
+      ],
+      "log": "logs/job-143286136451.log.gz",
+      "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46828910055/job/143286136451"
+    },
+    {
+      "pr": 2073,
+      "runId": 46828910055,
+      "jobId": 143286136461,
+      "name": "Portable CLI ubuntu-24.04-arm",
+      "expectedSourceCheckout": "d6ec6385f98f3cba919414c8530fc7dec5472d52",
+      "checkoutKind": "current-main synthetic merge checkout",
+      "observedCheckouts": [
+        {
+          "line": 158,
+          "command": "2026-12-02T07:10:58.0003408Z [command]/usr/bin/git log -1 --format=%H",
+          "output": "2026-12-02T07:10:58.0027816Z d6ec6385f98f3cba919414c8530fc7dec5472d52",
+          "sha": "d6ec6385f98f3cba919414c8530fc7dec5472d52"
+        }
+      ],
+      "log": "logs/job-143286136461.log.gz",
+      "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46828910055/job/143286136461"
+    },
+    {
+      "pr": 2073,
+      "runId": 46828910055,
+      "jobId": 143286136511,
+      "name": "Portable CLI windows-2025",
+      "expectedSourceCheckout": "d6ec6385f98f3cba919414c8530fc7dec5472d52",
+      "checkoutKind": "current-main synthetic merge checkout",
+      "observedCheckouts": [
+        {
+          "line": 206,
+          "command": "2026-12-02T07:13:33.0418420Z [command]\"C:\\Program Files\\Git\\bin\\git.exe\" log -1 --format=%H",
+          "output": "2026-12-02T07:13:33.0803724Z d6ec6385f98f3cba919414c8530fc7dec5472d52",
+          "sha": "d6ec6385f98f3cba919414c8530fc7dec5472d52"
+        }
+      ],
+      "log": "logs/job-143286136511.log.gz",
+      "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46828910055/job/143286136511"
+    },
+    {
+      "pr": 2073,
+      "runId": 46828910151,
+      "jobId": 143280811434,
+      "name": "contracts",
+      "expectedSourceCheckout": "d6ec6385f98f3cba919414c8530fc7dec5472d52",
+      "checkoutKind": "current-main synthetic merge checkout",
+      "observedCheckouts": [
+        {
+          "line": 180,
+          "command": "2026-12-02T07:03:02.4477842Z [command]/usr/bin/git log -1 --format=%H",
+          "output": "2026-12-02T07:03:02.4505462Z d6ec6385f98f3cba919414c8530fc7dec5472d52",
+          "sha": "d6ec6385f98f3cba919414c8530fc7dec5472d52"
+        }
+      ],
+      "log": "logs/job-143280811434.log.gz",
+      "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46828910151/job/143280811434"
+    },
+    {
+      "pr": 2073,
+      "runId": 46828910151,
+      "jobId": 143283207979,
+      "name": "focused",
+      "expectedSourceCheckout": "d6ec6385f98f3cba919414c8530fc7dec5472d52",
+      "checkoutKind": "current-main synthetic merge checkout",
+      "observedCheckouts": [
+        {
+          "line": 157,
+          "command": "2026-12-02T07:13:29.0180423Z [command]/usr/bin/git log -1 --format=%H",
+          "output": "2026-12-02T07:13:29.0199083Z d6ec6385f98f3cba919414c8530fc7dec5472d52",
+          "sha": "d6ec6385f98f3cba919414c8530fc7dec5472d52"
+        }
+      ],
+      "log": "logs/job-143283207979.log.gz",
+      "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46828910151/job/143283207979"
+    },
+    {
+      "pr": 2073,
+      "runId": 46828910049,
+      "jobId": 143280810563,
+      "name": "browser",
+      "expectedSourceCheckout": "d6ec6385f98f3cba919414c8530fc7dec5472d52",
+      "checkoutKind": "current-main synthetic merge checkout",
+      "observedCheckouts": [
+        {
+          "line": 182,
+          "command": "2026-12-02T07:09:40.0594856Z [command]/usr/bin/git log -1 --format=%H",
+          "output": "2026-12-02T07:09:40.0623423Z d6ec6385f98f3cba919414c8530fc7dec5472d52",
+          "sha": "d6ec6385f98f3cba919414c8530fc7dec5472d52"
+        },
+        {
+          "line": 311,
+          "command": "2026-12-02T07:09:41.9163889Z [command]/usr/bin/git log -1 --format=%H",
+          "output": "2026-12-02T07:09:41.9193023Z a1f737d362e90371f43415544d0c44de6038e01c",
+          "sha": "a1f737d362e90371f43415544d0c44de6038e01c"
+        },
+        {
+          "line": 437,
+          "command": "2026-12-02T07:09:46.0558146Z [command]/usr/bin/git log -1 --format=%H",
+          "output": "2026-12-02T07:09:46.0585679Z 7ae919fdd9c88901617d0379bb537152154868de",
+          "sha": "7ae919fdd9c88901617d0379bb537152154868de"
+        }
+      ],
+      "log": "logs/job-143280810563.log.gz",
+      "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46828910049/job/143280810563"
+    }
+  ]
+}

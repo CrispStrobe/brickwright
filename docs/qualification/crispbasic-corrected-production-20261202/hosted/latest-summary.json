@@ -1,0 +1,45 @@
+{
+  "at": "2026-12-02 07:26:02 UTC",
+  "main": "88094eada1c9e6d91f618781c2d73d5222e3d5b0",
+  "identityIssues": [],
+  "prs": {
+    "2073": {
+      "head": "365409fbbf48f0a2f3c6fb1d2ed3bae992b7aea6",
+      "draft": true,
+      "selectedRun": 46828910055,
+      "runStatus": "completed",
+      "runConclusion": "success",
+      "required": 8,
+      "successful": 8,
+      "missing": [],
+      "nonPassing": [],
+      "otherAutomaticNonPassing": [],
+      "reviews": 0,
+      "reviewComments": 0,
+      "issueComments": 0,
+      "statuses": 0,
+      "labels": [],
+      "runs": 9,
+      "checks": 48
+    },
+    "2078": {
+      "head": "b39135740134d03eade275c56fae0a8ccde31e80",
+      "draft": true,
+      "selectedRun": 46824901797,
+      "runStatus": "completed",
+      "runConclusion": "success",
+      "required": 8,
+      "successful": 8,
+      "missing": [],
+      "nonPassing": [],
+      "otherAutomaticNonPassing": [],
+      "reviews": 0,
+      "reviewComments": 0,
+      "issueComments": 0,
+      "statuses": 0,
+      "labels": [],
+      "runs": 5,
+      "checks": 36
+    }
+  }
+}

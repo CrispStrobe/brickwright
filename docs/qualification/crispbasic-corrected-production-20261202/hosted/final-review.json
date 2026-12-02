@@ -1,0 +1,1462 @@
+{
+  "schemaVersion": 1,
+  "result": "PASS: both frozen candidates meet the selected hosted gate and companion-check contract",
+  "reviewScope": "Read-only independent hosted review; no source, PR, branch, dispatch, retry or merge mutation. Owner retains live landing guard.",
+  "capturedAt": "2026-12-02 07:26:02 UTC",
+  "main": "88094eada1c9e6d91f618781c2d73d5222e3d5b0",
+  "rawFinalSnapshot": "final-snapshot.json.gz",
+  "rawInitialSnapshot": "initial-snapshot.json.gz",
+  "prs": {
+    "2073": {
+      "head": "365409fbbf48f0a2f3c6fb1d2ed3bae992b7aea6",
+      "syntheticMerge": "d6ec6385f98f3cba919414c8530fc7dec5472d52",
+      "syntheticTree": "1a04db1464d8c1f9577d832ee5892f78f705636d",
+      "syntheticParents": [
+        "88094eada1c9e6d91f618781c2d73d5222e3d5b0",
+        "365409fbbf48f0a2f3c6fb1d2ed3bae992b7aea6"
+      ],
+      "rawPrBaseAssociationSha": "88094eada1c9e6d91f618781c2d73d5222e3d5b0",
+      "draft": true,
+      "changedFiles": 212,
+      "changedFilePages": [
+        100,
+        100,
+        12
+      ],
+      "pagination": {
+        "reviews": {
+          "pages": 1,
+          "items": 0
+        },
+        "issueComments": {
+          "pages": 1,
+          "items": 0
+        },
+        "reviewComments": {
+          "pages": 1,
+          "items": 0
+        },
+        "runs": {
+          "pages": 1,
+          "items": 9
+        },
+        "checks": {
+          "pages": 1,
+          "items": 48
+        },
+        "statuses": {
+          "pages": 1,
+          "items": 0
+        },
+        "files": {
+          "pages": 3,
+          "items": 212
+        }
+      },
+      "selectedRun": 46828910055,
+      "selectedRunAttempt": 1,
+      "requiredSuccessfulJobs": 8,
+      "selectedJobs": [
+        {
+          "id": 143280811400,
+          "name": "Native arm64",
+          "conclusion": "success",
+          "headSha": "365409fbbf48f0a2f3c6fb1d2ed3bae992b7aea6",
+          "startedAt": "2026-12-02T07:06:00Z",
+          "completedAt": "2026-12-02T07:07:03Z",
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Install native build tools",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check source preparation",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build the pinned headless core",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run real native runtime and CLI tests",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run the standalone example",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 143280812144,
+          "name": "Native x64",
+          "conclusion": "success",
+          "headSha": "365409fbbf48f0a2f3c6fb1d2ed3bae992b7aea6",
+          "startedAt": "2026-12-02T07:11:06Z",
+          "completedAt": "2026-12-02T07:12:03Z",
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Install native build tools",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check source preparation",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build the pinned headless core",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run real native runtime and CLI tests",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run the standalone example",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 143280812284,
+          "name": "Locked C99 compiler assets and editor action",
+          "conclusion": "success",
+          "headSha": "365409fbbf48f0a2f3c6fb1d2ed3bae992b7aea6",
+          "startedAt": "2026-12-02T07:11:42Z",
+          "completedAt": "2026-12-02T07:12:08Z",
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Stage and verify the exact standalone compiler revision",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Exercise the real packaged compiler and editor lifecycle",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 143280812333,
+          "name": "wasm",
+          "conclusion": "success",
+          "headSha": "365409fbbf48f0a2f3c6fb1d2ed3bae992b7aea6",
+          "startedAt": "2026-12-02T07:06:33Z",
+          "completedAt": "2026-12-02T07:10:39Z",
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check out the pinned SDK installer",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Install the validated Emscripten toolchain",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Install native parity and browser test dependencies",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Install Brickwright source integration dependencies",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build both real interpreter backends",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Retain the pinned WASM build for integration qualification",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify WASM lifecycle and restricted host operations",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Compare both backends against fixed expected results",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify real browser workers and cleanup",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Package and verify the browser runtime assets",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify source round trips, controller profiles and coupled CAD physics",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify real BASIC against the shipped CAD physics worker",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify shared circuit ownership and existing CAD cancellation",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify staged assets and Brickwright rendering in Chromium",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Check out the pinned SDK installer",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 143286136394,
+          "name": "production",
+          "conclusion": "success",
+          "headSha": "365409fbbf48f0a2f3c6fb1d2ed3bae992b7aea6",
+          "startedAt": "2026-12-02T07:12:54Z",
+          "completedAt": "2026-12-02T07:19:33Z",
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Restore this run's qualified WASM build",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Install the locked integration and browser dependencies",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Prepare the ordinary production GUI sources",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Install the locked GUI dependencies",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Apply the ordinary VM, paint and render overlays",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify the staged interpreter and production source prerequisites",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify compiler asset preservation through production webpack",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Install Chromium for the production app",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build the complete production editor",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify the emitted runtime's bytes and production asset boundary",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify the emitted independent compiler's exact locked bytes",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify the emitted CAD SDK and robot project bytes",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Drive the complete editor and Circuit in Chromium",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Drive the Code editor routes with the qualified WASM payload",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Retain production qualification evidence",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 143286136451,
+          "name": "Portable CLI macos-15",
+          "conclusion": "success",
+          "headSha": "365409fbbf48f0a2f3c6fb1d2ed3bae992b7aea6",
+          "startedAt": "2026-12-02T07:12:58Z",
+          "completedAt": "2026-12-02T07:13:28Z",
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Restore this exact commit's qualified portable interpreter",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Qualify capability discovery and real WASM CLI execution",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 143286136461,
+          "name": "Portable CLI ubuntu-24.04-arm",
+          "conclusion": "success",
+          "headSha": "365409fbbf48f0a2f3c6fb1d2ed3bae992b7aea6",
+          "startedAt": "2026-12-02T07:10:45Z",
+          "completedAt": "2026-12-02T07:11:08Z",
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Restore this exact commit's qualified portable interpreter",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Qualify capability discovery and real WASM CLI execution",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 143286136511,
+          "name": "Portable CLI windows-2025",
+          "conclusion": "success",
+          "headSha": "365409fbbf48f0a2f3c6fb1d2ed3bae992b7aea6",
+          "startedAt": "2026-12-02T07:13:08Z",
+          "completedAt": "2026-12-02T07:13:49Z",
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Restore this exact commit's qualified portable interpreter",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Qualify capability discovery and real WASM CLI execution",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success"
+            }
+          ]
+        }
+      ],
+      "allWorkflowRuns": [
+        {
+          "id": 46828910138,
+          "name": "PXT Arcade controls",
+          "path": ".github/workflows/arcade-controls.yml",
+          "event": "pull_request",
+          "headSha": "365409fbbf48f0a2f3c6fb1d2ed3bae992b7aea6",
+          "attempt": 1,
+          "conclusion": "success"
+        },
+        {
+          "id": 46828910056,
+          "name": "CARDIAC browser qualification",
+          "path": ".github/workflows/cardiac-lab.yml",
+          "event": "pull_request",
+          "headSha": "365409fbbf48f0a2f3c6fb1d2ed3bae992b7aea6",
+          "attempt": 1,
+          "conclusion": "success"
+        },
+        {
+          "id": 46828910063,
+          "name": "386 GUI HDD and forward-debug acceptance",
+          "path": ".github/workflows/i80386-hdd-gui-actual.yml",
+          "event": "pull_request",
+          "headSha": "365409fbbf48f0a2f3c6fb1d2ed3bae992b7aea6",
+          "attempt": 1,
+          "conclusion": "success"
+        },
+        {
+          "id": 46828910106,
+          "name": "vendor-freshness",
+          "path": ".github/workflows/vendor-freshness.yml",
+          "event": "pull_request",
+          "headSha": "365409fbbf48f0a2f3c6fb1d2ed3bae992b7aea6",
+          "attempt": 1,
+          "conclusion": "success"
+        },
+        {
+          "id": 46828910082,
+          "name": "Build (permissive base)",
+          "path": ".github/workflows/build.yml",
+          "event": "pull_request",
+          "headSha": "365409fbbf48f0a2f3c6fb1d2ed3bae992b7aea6",
+          "attempt": 1,
+          "conclusion": "success"
+        },
+        {
+          "id": 46828910055,
+          "name": "CrispBASIC native and WASM runtimes",
+          "path": ".github/workflows/crispbasic.yml",
+          "event": "pull_request",
+          "headSha": "365409fbbf48f0a2f3c6fb1d2ed3bae992b7aea6",
+          "attempt": 1,
+          "conclusion": "success"
+        },
+        {
+          "id": 46828910151,
+          "name": "debugger-focused",
+          "path": ".github/workflows/debugger.yml",
+          "event": "pull_request",
+          "headSha": "365409fbbf48f0a2f3c6fb1d2ed3bae992b7aea6",
+          "attempt": 1,
+          "conclusion": "success"
+        },
+        {
+          "id": 46828910049,
+          "name": "CP1 browser qualification",
+          "path": ".github/workflows/cp1-qualification.yml",
+          "event": "pull_request",
+          "headSha": "365409fbbf48f0a2f3c6fb1d2ed3bae992b7aea6",
+          "attempt": 1,
+          "conclusion": "success"
+        },
+        {
+          "id": 46828904744,
+          "name": "CrispBASIC native and WASM runtimes",
+          "path": ".github/workflows/crispbasic.yml",
+          "event": "push",
+          "headSha": "365409fbbf48f0a2f3c6fb1d2ed3bae992b7aea6",
+          "attempt": 1,
+          "conclusion": "success"
+        }
+      ],
+      "allCheckConclusions": {
+        "success": 27,
+        "skipped": 21
+      },
+      "holds": {
+        "labels": [],
+        "reviews": 0,
+        "reviewThreads": 0,
+        "reviewComments": 0,
+        "issueComments": 0,
+        "commitStatuses": 0
+      },
+      "production": {
+        "browserTests": 15,
+        "pass": 15,
+        "fail": 0,
+        "skipped": 0,
+        "routeProbes": 3,
+        "runtimeAssets": 40,
+        "compilerAssets": 11,
+        "compilerSupplier": "944b88cc20b0e32944dd66f010fce2d395cec4c1",
+        "cadAssets": 846,
+        "robotProjects": 22,
+        "log": "logs/job-143286136394.log.gz"
+      }
+    },
+    "2078": {
+      "head": "b39135740134d03eade275c56fae0a8ccde31e80",
+      "syntheticMerge": "5634e4ea37ca593f866a62eb60caf4f23dc5d10b",
+      "syntheticTree": "dfaee54a859df3c2f3cc5c0b8ace6b989030e340",
+      "syntheticParents": [
+        "88094eada1c9e6d91f618781c2d73d5222e3d5b0",
+        "b39135740134d03eade275c56fae0a8ccde31e80"
+      ],
+      "rawPrBaseAssociationSha": "2c8cbe5fc1ecb01c09c926eb1f67f83ab740a995",
+      "draft": true,
+      "changedFiles": 24,
+      "changedFilePages": [
+        24
+      ],
+      "pagination": {
+        "reviews": {
+          "pages": 1,
+          "items": 0
+        },
+        "issueComments": {
+          "pages": 1,
+          "items": 0
+        },
+        "reviewComments": {
+          "pages": 1,
+          "items": 0
+        },
+        "runs": {
+          "pages": 1,
+          "items": 5
+        },
+        "checks": {
+          "pages": 1,
+          "items": 36
+        },
+        "statuses": {
+          "pages": 1,
+          "items": 0
+        },
+        "files": {
+          "pages": 1,
+          "items": 24
+        }
+      },
+      "selectedRun": 46824901797,
+      "selectedRunAttempt": 1,
+      "requiredSuccessfulJobs": 8,
+      "selectedJobs": [
+        {
+          "id": 143267475347,
+          "name": "Locked C99 compiler assets and editor action",
+          "conclusion": "success",
+          "headSha": "b39135740134d03eade275c56fae0a8ccde31e80",
+          "startedAt": "2026-12-02T06:33:44Z",
+          "completedAt": "2026-12-02T06:34:11Z",
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Stage and verify the exact standalone compiler revision",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Exercise the real packaged compiler and editor lifecycle",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 143267475603,
+          "name": "Native arm64",
+          "conclusion": "success",
+          "headSha": "b39135740134d03eade275c56fae0a8ccde31e80",
+          "startedAt": "2026-12-02T06:37:46Z",
+          "completedAt": "2026-12-02T06:38:40Z",
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Install native build tools",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check source preparation",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build the pinned headless core",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run real native runtime and CLI tests",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run the standalone example",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 143267475647,
+          "name": "Native x64",
+          "conclusion": "success",
+          "headSha": "b39135740134d03eade275c56fae0a8ccde31e80",
+          "startedAt": "2026-12-02T06:45:13Z",
+          "completedAt": "2026-12-02T06:46:01Z",
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Install native build tools",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check source preparation",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build the pinned headless core",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run real native runtime and CLI tests",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run the standalone example",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 143267475695,
+          "name": "wasm",
+          "conclusion": "success",
+          "headSha": "b39135740134d03eade275c56fae0a8ccde31e80",
+          "startedAt": "2026-12-02T06:49:20Z",
+          "completedAt": "2026-12-02T06:56:10Z",
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check out the pinned SDK installer",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Install the validated Emscripten toolchain",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Install native parity and browser test dependencies",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Install Brickwright source integration dependencies",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build both real interpreter backends",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Retain the pinned WASM build for integration qualification",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify WASM lifecycle and restricted host operations",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Compare both backends against fixed expected results",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify real browser workers and cleanup",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Package and verify the browser runtime assets",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify source round trips, controller profiles and coupled CAD physics",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify real BASIC against the shipped CAD physics worker",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify shared circuit ownership and existing CAD cancellation",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify staged assets and Brickwright rendering in Chromium",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Check out the pinned SDK installer",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 143279615432,
+          "name": "Portable CLI ubuntu-24.04-arm",
+          "conclusion": "success",
+          "headSha": "b39135740134d03eade275c56fae0a8ccde31e80",
+          "startedAt": "2026-12-02T06:57:45Z",
+          "completedAt": "2026-12-02T06:58:08Z",
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Restore this exact commit's qualified portable interpreter",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Qualify capability discovery and real WASM CLI execution",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 143279615448,
+          "name": "production",
+          "conclusion": "success",
+          "headSha": "b39135740134d03eade275c56fae0a8ccde31e80",
+          "startedAt": "2026-12-02T07:05:43Z",
+          "completedAt": "2026-12-02T07:13:31Z",
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Restore this run's qualified WASM build",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Install the locked integration and browser dependencies",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Prepare the ordinary production GUI sources",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Install the locked GUI dependencies",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Apply the ordinary VM, paint and render overlays",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify the staged interpreter and production source prerequisites",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify compiler asset preservation through production webpack",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Install Chromium for the production app",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build the complete production editor",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify the emitted runtime's bytes and production asset boundary",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify the emitted independent compiler's exact locked bytes",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify the emitted CAD SDK and robot project bytes",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Drive the complete editor and Circuit in Chromium",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Drive the Code editor routes with the qualified WASM payload",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Retain production qualification evidence",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 143279615449,
+          "name": "Portable CLI windows-2025",
+          "conclusion": "success",
+          "headSha": "b39135740134d03eade275c56fae0a8ccde31e80",
+          "startedAt": "2026-12-02T07:03:48Z",
+          "completedAt": "2026-12-02T07:04:26Z",
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Restore this exact commit's qualified portable interpreter",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Qualify capability discovery and real WASM CLI execution",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 143279615724,
+          "name": "Portable CLI macos-15",
+          "conclusion": "success",
+          "headSha": "b39135740134d03eade275c56fae0a8ccde31e80",
+          "startedAt": "2026-12-02T07:03:14Z",
+          "completedAt": "2026-12-02T07:03:47Z",
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Restore this exact commit's qualified portable interpreter",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Qualify capability discovery and real WASM CLI execution",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success"
+            }
+          ]
+        }
+      ],
+      "allWorkflowRuns": [
+        {
+          "id": 46824901715,
+          "name": "vendor-freshness",
+          "path": ".github/workflows/vendor-freshness.yml",
+          "event": "pull_request",
+          "headSha": "b39135740134d03eade275c56fae0a8ccde31e80",
+          "attempt": 1,
+          "conclusion": "success"
+        },
+        {
+          "id": 46824901673,
+          "name": "386 GUI HDD and forward-debug acceptance",
+          "path": ".github/workflows/i80386-hdd-gui-actual.yml",
+          "event": "pull_request",
+          "headSha": "b39135740134d03eade275c56fae0a8ccde31e80",
+          "attempt": 1,
+          "conclusion": "success"
+        },
+        {
+          "id": 46824901752,
+          "name": "CARDIAC browser qualification",
+          "path": ".github/workflows/cardiac-lab.yml",
+          "event": "pull_request",
+          "headSha": "b39135740134d03eade275c56fae0a8ccde31e80",
+          "attempt": 1,
+          "conclusion": "success"
+        },
+        {
+          "id": 46824901685,
+          "name": "Build (permissive base)",
+          "path": ".github/workflows/build.yml",
+          "event": "pull_request",
+          "headSha": "b39135740134d03eade275c56fae0a8ccde31e80",
+          "attempt": 1,
+          "conclusion": "success"
+        },
+        {
+          "id": 46824901797,
+          "name": "CrispBASIC native and WASM runtimes",
+          "path": ".github/workflows/crispbasic.yml",
+          "event": "pull_request",
+          "headSha": "b39135740134d03eade275c56fae0a8ccde31e80",
+          "attempt": 1,
+          "conclusion": "success"
+        }
+      ],
+      "allCheckConclusions": {
+        "success": 15,
+        "skipped": 21
+      },
+      "holds": {
+        "labels": [],
+        "reviews": 0,
+        "reviewThreads": 0,
+        "reviewComments": 0,
+        "issueComments": 0,
+        "commitStatuses": 0
+      },
+      "production": {
+        "browserTests": 15,
+        "pass": 15,
+        "fail": 0,
+        "skipped": 0,
+        "routeProbes": 3,
+        "runtimeAssets": 40,
+        "compilerAssets": 11,
+        "compilerSupplier": "7385f4664c41188f6f75a7dbfca40a691c21ccfc",
+        "cadAssets": 846,
+        "robotProjects": 22,
+        "log": "logs/job-143279615448.log.gz"
+      }
+    }
+  },
+  "attemptCollections": 14,
+  "jobCheckoutProof": "job-checkout-verification.json",
+  "rawLogDigests": "log-digests.json",
+  "reviewThreads": "review-threads.json",
+  "qualificationNotes": [
+    "#2078 PR/run base association fields retain old 2c8cbe5fc1ecb01c09c926eb1f67f83ab740a995. They remain unchanged in raw evidence. The actual synthetic merge has parents 88094+b391, and all eight required job logs checkout 5634, proving the current-main/source combination.",
+    "Both required production jobs built the full GUI, verified emitted runtime/compiler/CAD/robot assets, passed 15 browser scenarios without skips and all 3 route probes. #2078 intentionally retains its old 7385 supplier; combined #2073 tests corrected944 supplier.",
+    "Thirty successful selected PR jobs checkout the correct synthetic merge. The two i80386 controls explicitly checkout source heads as specified in their workflow. Two full-CI verdict jobs perform no checkout and consume prior scope/source outputs.",
+    "Every observed check-run is completed with success or an explicit unselected skip. Build no-label source tier intentionally skips its separate full-build/unit/browser tier; both dedicated CrispBASIC production jobs ran.",
+    "Automatic push run 46828904744 is separately successful and retained as an alarm. It is not substituted for selected pull_request run 46828910055.",
+    "Both candidates remain draft intentionally at this snapshot. No formal review/thread/comment/status or label hold is present. Integration owner must recheck live main/source/merge/protection state before one normal guarded #2073 merge.",
+    "This evidence captures raw job logs and API metadata. It does not claim that every hosted artifact archive was downloaded."
+  ],
+  "successfulSelectedPrJobs": 34,
+  "checkoutKinds": {
+    "current-main synthetic merge checkout": 30,
+    "explicit source-head control checkout": 2,
+    "workflow-only verdict consumes successful scope/source outputs": 2
+  },
+  "reviewedContractSourceHashes": {
+    "lanes/PROTOCOL.md": {
+      "head": "365409fbbf48f0a2f3c6fb1d2ed3bae992b7aea6",
+      "bytes": 34826,
+      "sha256": "435248f9bce233d87f32aabeefef6c65372a22a7d06f2735e162bd14c4c87105"
+    },
+    ".github/workflows/crispbasic.yml": {
+      "head": "365409fbbf48f0a2f3c6fb1d2ed3bae992b7aea6",
+      "bytes": 19651,
+      "sha256": "f28993149fc8a1d49bc5b96f04da9f4bf532e79ba842bc672b628de58d68dec9"
+    },
+    ".github/workflows/build.yml": {
+      "head": "365409fbbf48f0a2f3c6fb1d2ed3bae992b7aea6",
+      "bytes": 367960,
+      "sha256": "df1b8c353990728056d2a98fbe51b6a8951fecf590242475987747ec53954916"
+    },
+    ".github/workflows/i80386-hdd-gui-actual.yml": {
+      "head": "365409fbbf48f0a2f3c6fb1d2ed3bae992b7aea6",
+      "bytes": 64923,
+      "sha256": "0b45f11e5a02ff1b01bfc5127bcaf9c4603c9e13e279b3d6967356d7dd58d9b7"
+    }
+  },
+  "combinedAncestry": {
+    "head": "365409fbbf48f0a2f3c6fb1d2ed3bae992b7aea6",
+    "verifiedAncestors": [
+      "88094eada1c9e6d91f618781c2d73d5222e3d5b0",
+      "b39135740134d03eade275c56fae0a8ccde31e80",
+      "44c4200a238668eef41a46b2a7324b620f7d7698"
+    ]
+  }
+}

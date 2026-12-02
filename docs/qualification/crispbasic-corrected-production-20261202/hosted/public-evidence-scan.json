@@ -1,0 +1,4 @@
+{
+  "scope": "Actual token shapes and signed URL query parameters in collected public API/log text; counts only, no values emitted. GitHub masks secrets in logs; this is a supplementary check, not an absolute secret-detection guarantee.",
+  "findings": []
+}
