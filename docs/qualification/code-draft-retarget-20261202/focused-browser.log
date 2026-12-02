@@ -1,0 +1,28 @@
+(node:5) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/be255cd3e8ba/brickwright-editor-repairs/overlay/scratch-gui/src/lib/sb3-creator.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/be255cd3e8ba/brickwright-editor-repairs/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ browser loads the engine on Run and executes actual generated BBC BASIC below a URL prefix (1474.695458ms)
+✔ Compile BASIC loads the locked compiler on demand and retains the authored document (387.079771ms)
+✔ Compile BASIC exposes a source refusal without replacing the authored listing (302.499086ms)
+✔ real VDU output paints the mounted renderer and survives an identical second run (470.423741ms)
+✔ real BASIC canvas uses origins, relative lines, points, triangles and rectangles (438.639709ms)
+✔ unsupported canvas commands produce visible diagnostics and reset with a new run (491.277056ms)
+✔ the input form resumes recursion and clears its waiting state (396.543624ms)
+✔ key input preserves Latin-1 and End input reaches BASIC error handling (515.972253ms)
+✔ Stop remains responsive during a tight C loop; Reset and the next run release the old worker (2370.80507ms)
+✔ source errors expose the filename and physical line, while Latin-1 stays exact (451.859006ms)
+✔ missing packaged engine produces actionable feedback without a Z80 fallback (332.864898ms)
+✔ unmount while awaiting input terminates the interpreter worker (327.17017ms)
+✔ Connect Circuit runs ordinary BASIC against the displayed board and releases it on completion (436.037639ms)
+✔ Stop interrupts a solver delay without advancing or driving the circuit after cleanup (566.191412ms)
+✔ a missing Circuit board is an explicit refusal and unchecked ordinary BASIC remains usable (462.14619ms)
+✔ replacing the active board cancels its BASIC run without changing the replacement board (359.762387ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9813.504451

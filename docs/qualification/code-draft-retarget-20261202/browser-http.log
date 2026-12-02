@@ -1,0 +1,37 @@
+(node:12) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/be255cd3e8ba/brickwright-editor-repairs/overlay/scratch-gui/src/lib/code-source-document.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/be255cd3e8ba/brickwright-editor-repairs/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ the browser server delivers actual ACK validator imports at their resolved module URLs (41.687488ms)
+✔ the browser server preserves prefixed packages and refuses unrelated static assets or traversal (13.289222ms)
+✔ the BASIC-only render keeps terminal, input and diagnostics outside the Arduboy notice (0.583641ms)
+✔ unmount aborts both source-owned library operations in the generated BASIC shell (5.322767ms)
+✔ the browser render initializes the actual guest BASIC profile used by its Run control (6.134502ms)
+✔ the browser render control rejects a missing guest-profile binding or production declaration (12.457327ms)
+✔ the generated browser control uses the active BASIC interpreter label binding (6.829069ms)
+✔ the browser render can select the BASIC source download label for micro:bit (7.908297ms)
+✔ the browser render uses the actual BASIC VDU predicate without hiding plain text (3.403803ms)
+✔ the browser render control rejects a missing VDU binding or production declaration (12.618129ms)
+✔ the browser shell edits BASIC through the actual authored document (4.562761ms)
+✔ browser edits retain the target and independent drafts while invalidating stale projections (2.838871ms)
+✔ the browser shell restores a marked source through its actual runtime-profile imports (2.416594ms)
+✔ the browser-shell regression control detects the missing document import (3.092234ms)
+✔ the browser-shell regression control detects a missing production adapter (3.055609ms)
+✔ the browser shell binds Compile BASIC and preserves authored source for native with bbc (7.479049ms)
+✔ the browser shell binds Compile BASIC and preserves authored source for arduino-uno with bbc (2.53926ms)
+✔ the browser shell binds Compile BASIC and preserves authored source for arduino-uno with crispbasic (1.720625ms)
+✔ the browser shell binds Compile BASIC and preserves authored source for pico with crispbasic (1.606032ms)
+✔ the compiled browser-shell control detects a missing production projection import (3.651277ms)
+✔ batched React state commits the compiled projection before releasing its request (1.8238ms)
+✔ a queued source edit wins over the delayed compiler result (1.33915ms)
+✔ a queued target edit wins over the delayed compiler result (2.584938ms)
+✔ a queued profile edit wins over the delayed compiler result (4.237851ms)
+✔ Run BASIC reaches the browser interpreter after recording the production diagnostic (1.247051ms)
+ℹ tests 25
+ℹ suites 0
+ℹ pass 25
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 287.406914

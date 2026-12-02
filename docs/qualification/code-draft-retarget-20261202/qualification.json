@@ -1,0 +1,145 @@
+{
+  "productionBuildSource": "4d2434e756a91821842e1dbf70a4f850575275ab",
+  "composedTree": "1031754470411416cae31cc5441b70b923d36261",
+  "dependencyHead": "44c4200a238668eef41a46b2a7324b620f7d7698",
+  "allDependencyBlobsUnchanged": true,
+  "entireTreeRootEntries": 39,
+  "productionInputsByteIdentical": true,
+  "onlyChangedPaths": [
+    "docs/qualification/crispbasic-browser-runtime-imports-20261201/firefox.json",
+    "lanes/2026-12-01-crispbasic-browser-runtime-imports.md",
+    "scripts/lib/crispbasic-browser-server.mjs",
+    "scripts/verify-crispbasic-browser.mjs",
+    "test/crispbasic-browser-harness.test.mjs"
+  ],
+  "newerMainProductionChangesExcluded": "88094eada1c9e6d91f618781c2d73d5222e3d5b0",
+  "format": "code-draft-retarget-qualification",
+  "version": 1,
+  "productionBuildTree": "d6e357c3b0d9874d740439b0c9a794cd27509f7a",
+  "sourceIdentityScope": "All tracked files are byte-identical to the production-build source except the five listed HTTP harness/dependency evidence paths. The final candidate additionally records this evidence and closes its own lane. No newer main package changes are included in this local build.",
+  "productionPathTrees": {
+    "package.json": "7036400d8231e34d1ce07ba4538a31748bb61952",
+    "package-lock.json": "afffa5d810f8346209557aa3b7176648424b123d",
+    "vendor-pins.json": "b09efa02f7f041e6d605c1f50f51e2c349814649",
+    "crispbasic-compiler.lock.json": "847c8ef1dc0b438bb5073739a366cb6283a0a967",
+    "packages": "4aa61049a6ed0dd2c614e39553fbb3b1eb388020",
+    "overlay": "d76ee8bdab0dacb01483c52d03d125f081e9d6f8"
+  },
+  "browser": {
+    "url": "https://storage.googleapis.com/chrome-for-testing-public/151.0.7922.34/linux64/chrome-headless-shell-linux64.zip",
+    "version": "151.0.7922.34",
+    "bytes": 120231126,
+    "sha256": "3cfc2bd00d1bafcf8a68dc74c9c92bb7150ddc8d26ade948a776316e1cec4f14",
+    "md5": "792047b3c2625d7d4b0fc7c4fc67d7ad",
+    "zipCrc": "passed"
+  },
+  "node": "v24.22.3",
+  "build": {
+    "nodeEnv": "production",
+    "nodeOptions": "--max-old-space-size=2560",
+    "BW_ENABLE_CAD": "1",
+    "BW_ENABLE_FPGA": "1",
+    "BW_SYNTHESIS_ENDPOINT": "https://synth.crispstro.be/api",
+    "minifier": "Installed webpack default TerserPlugin, unchanged compress.passes=2; resource-only parallel=1 override after the ordinary eight-worker build was killed with exit 137. No application, harness, timeout or assertion changes.",
+    "emittedFileCount": 13269,
+    "emittedTotalBytes": 363556052,
+    "emittedInventorySha256": "382fa0cd3b4732117a57419a807b2d248afc6c50a11e59632cb779bbf7c761d8",
+    "inventoryEncoding": "Sorted relative paths with file size and SHA-256, JSON sort_keys=True, compact separators; hash retained as a complete emitted-build fingerprint."
+  },
+  "qualification": {
+    "focusedEditorChecks": {
+      "tests": 219,
+      "passed": 219,
+      "skipped": 0,
+      "source": "4d2434e756a91821842e1dbf70a4f850575275ab",
+      "tree": "d6e357c3b0d9874d740439b0c9a794cd27509f7a"
+    },
+    "httpChecks": {
+      "tests": 25,
+      "passed": 25,
+      "skipped": 0,
+      "tree": "1031754470411416cae31cc5441b70b923d36261"
+    },
+    "focusedActualBrowser": {
+      "tests": 16,
+      "passed": 16,
+      "skipped": 0,
+      "tree": "1031754470411416cae31cc5441b70b923d36261"
+    },
+    "productionActualBrowser": {
+      "scenarios": 15,
+      "passed": 15,
+      "skipped": 0,
+      "source": "4d2434e756a91821842e1dbf70a4f850575275ab"
+    },
+    "routeProbes": {
+      "passed": [
+        "verify-code-editor-routes.mjs",
+        "verify-code-microbit-basic.mjs",
+        "verify-code-board-example-profiles.mjs"
+      ],
+      "source": "4d2434e756a91821842e1dbf70a4f850575275ab"
+    },
+    "emittedRuntimeAssets": 40,
+    "emittedCompilerAssets": 11,
+    "emittedCadSdkFiles": 846,
+    "emittedRobotProjects": 22,
+    "hosted": "Pending for the final candidate; no hosted success is inferred from local results.",
+    "crispbasicIntegration": {
+      "tests": 477,
+      "passed": 471,
+      "failed": 0,
+      "skipped": 6,
+      "skipScope": "Only optional PicoBB firmware controls; exact vendored supplier identity executed and passed.",
+      "tree": "1031754470411416cae31cc5441b70b923d36261"
+    }
+  },
+  "evidence": {
+    "board-example-profiles.log": {
+      "bytes": 111,
+      "sha256": "ee9352e772b0bf8e91f926e13c874b11a8497cb0f5d2438dd9d41419d7ce22e0"
+    },
+    "browser-http.log": {
+      "bytes": 3106,
+      "sha256": "eee03985d3bba8aa403c09492e7c3042cb43b722c24bc8530590518c7e3db9c2"
+    },
+    "crispbasic-integration.log": {
+      "bytes": 54473,
+      "sha256": "64ecc6e783a0c3b1cac11e544c78a2ab359d64eb4e60a9c26e29664e151531b9"
+    },
+    "editor-routes.log": {
+      "bytes": 176,
+      "sha256": "a61261cc3fe8fedf901e2fd0fd460a19f23271b61ac10316aba6b7d0a2acab40"
+    },
+    "focused-browser.log": {
+      "bytes": 2235,
+      "sha256": "373ce9a60ca7f02409868a0ee81b5cacad07e75bd1340ab83c6e4623cd7e713f"
+    },
+    "focused-editor.log": {
+      "bytes": 25528,
+      "sha256": "203b8bf6f1ea7553cc38a5f32be6b08d09bbc95845a2d4d4f574b607cfdf560a"
+    },
+    "microbit-basic.log": {
+      "bytes": 103,
+      "sha256": "9e48b07a1fd41e6e79611105b609fe4202823e9b716f92673dce0fbcaf1d757a"
+    },
+    "production-assets.json": {
+      "bytes": 94750,
+      "sha256": "e4a3d4a5a4c97daa699d36be9669ee13546ccdfd4feb802670b49150849d8388"
+    },
+    "production-result.json": {
+      "bytes": 202192,
+      "sha256": "048595fe51c45337f8e2a6c740fc05913529fd628d360b5c03b5cb71490dc760"
+    }
+  },
+  "diagnosticPathNormalization": {
+    "focused-editor.log": {
+      "originalSha256": "5c2bbe10f0846602a08f85ebef64c33e57f39114a918d98055e44f125046e995",
+      "normalization": "Only the absolute local checkout path in Node diagnostic warnings is replaced with <owned-checkout>; test outcomes and timings are unchanged."
+    },
+    "crispbasic-integration.log": {
+      "originalSha256": "63691778641027a01cb322bde760a07d9c513ec01d080e97528289f36ac0a912",
+      "normalization": "Only the absolute local checkout path in Node diagnostic warnings is replaced with <owned-checkout>; test outcomes and timings are unchanged."
+    }
+  }
+}
