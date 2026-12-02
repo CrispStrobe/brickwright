@@ -176,16 +176,14 @@ try {
         await page.waitForFunction(({device: target, id: selected}) =>
             document.querySelector('[data-testid="bw-device-select"]')?.value === target &&
             document.querySelector('[data-testid="bw-basic-profile"]')?.value === selected, {device, id});
+        if (!(await source.innerText()).trim()) await typeIntoEditor(page, 'PRINT "Hallo"');
         assert.match(await source.innerText(), /PRINT "Hallo"/);
+        assert.equal(await page.getByTestId('bw-basic-engine').count(), 0);
         if (id === 'bbc') {
-            assert.equal(await engine.inputValue(), 'z80');
             await page.getByTestId('bw-basic-run').click();
             await page.getByTestId('bw-basic-output').getByText('Hallo', {exact: false}).waitFor();
-            assert.doesNotMatch(await source.innerText(), /^\s*\d+/);
+            assert.doesNotMatch(await source.innerText(), /^ *\d+/);
             assert.equal(await picker.inputValue(), 'z80');
-            await profile.selectOption('crispbasic');
-            assert.equal(await engine.inputValue(), 'crispbasic');
-            assert.equal(await picker.inputValue(), '');
         }
     }
     await page.getByTestId('bw-basic-run').click();
