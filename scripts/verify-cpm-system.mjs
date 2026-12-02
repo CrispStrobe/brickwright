@@ -211,6 +211,57 @@ try {
     check(false, 'the built-in CP/M lesson opens its console and runs BBC BASIC', String(error.message || error));
 }
 
+// Exercise the catalog entry as a learner sees it in the Controller.
+try {
+    const page = await browser.newPage({viewport: {width: 1440, height: 960}});
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    try {
+        await page.addInitScript(() => {
+            localStorage.setItem('bw-starter-v1-complete', '1');
+            localStorage.setItem('bw-right-pane-hidden', '1');
+        });
+        await page.goto(url, {waitUntil: 'domcontentloaded'});
+        await page.getByTestId('bw-file-menu-trigger').click();
+        await page.getByText('Machines…', {exact: true}).click();
+        await page.getByRole('combobox', {name: 'Machine type'}).selectOption('z80');
+        await page.getByRole('searchbox', {name: 'Search firmware'}).fill('CP/M 2.2 Workbench');
+        const row = page.locator('[data-machine-media="cpm-workbench"]');
+        await row.getByRole('button', {name: 'Run', exact: true}).click();
+        const controller = page.locator('[data-bw-stage-dock="controller"]');
+        const input = controller.getByTestId('bw-serial-input');
+        const output = controller.getByTestId('bw-serial-console');
+        const waitForPrompt = (pattern, offset = 0) => page.waitForFunction(({pattern, offset}) => {
+            const terminal = document.querySelector('[data-bw-stage-dock="controller"] [data-testid="bw-serial-console"]');
+            const text = terminal?.textContent?.slice(offset) || '';
+            return new RegExp(pattern).test(text) && /A>\s*$/.test(text);
+        }, {pattern: pattern.source, offset}, {timeout: 30_000});
+        await waitForPrompt(/A>/);
+        for (const [command, response] of [
+            ['DIR', /HELLO\s+COM|SIEVE\s+COM/],
+            ['TYPE GUIDE.TXT', /CP\/M WORKBENCH/],
+            ['HELLO', /Hello from CP\/M 2\.2/],
+            ['SIEVE', /2 3 5 7 11 13 17 19 23 29 31 37 41 43 47/]
+        ]) {
+            const offset = (await output.textContent()).length;
+            await input.fill(command);
+            await input.press('Enter');
+            await waitForPrompt(response, offset);
+            if (command === 'DIR') {
+                const listing = (await output.textContent()).slice(offset);
+                for (const name of [/HELLO\s+COM/, /SIEVE\s+COM/, /GUIDE\s+TXT/]) {
+                    check(name.test(listing), `CP/M Workbench lists ${name.source} on drive A`);
+                }
+            }
+        }
+        check(!errors.length, 'CP/M Workbench runs both programs from the Controller', errors.join(' | '));
+    } finally {
+        await page.close();
+    }
+} catch (error) {
+    check(false, 'CP/M Workbench runs both programs from the Controller', String(error.message || error));
+}
+
 // ─── LINUX ON RISC-V — the Machine Manager's lesson row ─────────────────────
 // Same surface, second machine: a fresh page (no CP/M state), the built-in
 // "Linux on RISC-V" row, its GPL licence line and source link, Run. The kernel,
