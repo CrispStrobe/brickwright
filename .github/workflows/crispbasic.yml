@@ -43,6 +43,14 @@ on:
       - 'crispbasic-compiler.lock.json'
       - 'scripts/verify-crispbasic-*.mjs'
       - 'scripts/verify-code-editor-routes.mjs'
+      - 'scripts/verify-code-compiled-wasm.mjs'
+      - 'overlay/scratch-gui/static/crispbasic-sdl/**'
+      - 'overlay/scratch-gui/src/lib/compiled-wasi-display.js'
+      - 'overlay/scratch-gui/src/components/tw-pseudocode/controller-panel-view.jsx'
+      - 'packages/scratch-gui/src/components/tw-pseudocode/controller-panel-view.jsx'
+      - 'scripts/lib-code-actions.mjs'
+      - 'test/compiled-wasi-display.test.mjs'
+      - 'test/fixtures/cowgol-wasi/**'
       - 'scripts/lib/crispbasic-*.mjs'
       - 'scripts/lib/cad-worker-node-adapter.mjs'
       - 'scripts/lib/cad-sdk-fetch-pins.mjs'
@@ -107,6 +115,14 @@ on:
       - 'crispbasic-compiler.lock.json'
       - 'scripts/verify-crispbasic-*.mjs'
       - 'scripts/verify-code-editor-routes.mjs'
+      - 'scripts/verify-code-compiled-wasm.mjs'
+      - 'overlay/scratch-gui/static/crispbasic-sdl/**'
+      - 'overlay/scratch-gui/src/lib/compiled-wasi-display.js'
+      - 'overlay/scratch-gui/src/components/tw-pseudocode/controller-panel-view.jsx'
+      - 'packages/scratch-gui/src/components/tw-pseudocode/controller-panel-view.jsx'
+      - 'scripts/lib-code-actions.mjs'
+      - 'test/compiled-wasi-display.test.mjs'
+      - 'test/fixtures/cowgol-wasi/**'
       - 'scripts/lib/crispbasic-*.mjs'
       - 'scripts/lib/cad-worker-node-adapter.mjs'
       - 'scripts/lib/cad-sdk-fetch-pins.mjs'
@@ -230,6 +246,30 @@ jobs:
         run: |
           npm run build:native
           npm run build:wasm
+      - name: Compile the Controller graphics fixtures
+        env:
+          EMCC: ${{ github.workspace }}/packages/crisp-basic/.build/emsdk/upstream/emscripten/emcc
+        run: |
+          output="$RUNNER_TEMP/compiled-applications"
+          mkdir -p "$output"
+          node --input-type=module - "$output/loop.bas" <<'NODE'
+          import assert from 'node:assert/strict';
+          import {readFileSync, writeFileSync} from 'node:fs';
+          const source = readFileSync('examples/compiler/live-graphics.bas', 'utf8');
+          assert.match(source, /\nEND\s*$/);
+          writeFileSync(process.argv[2], source.replace(/\nEND\s*$/, '\nPRINT ""\nREPEAT\nUNTIL FALSE\n'));
+          NODE
+          for target in wasm32-wasi wasm32-brickwright; do
+            node bin/crispbasic.mjs compile "$output/loop.bas" --target "$target" --cc "$EMCC" -o "$output/$target-loop.wasm"
+            node bin/crispbasic.mjs compile examples/compiler/live-graphics.bas --target "$target" --cc "$EMCC" -o "$output/$target-finite.wasm"
+          done
+      - name: Retain the compiled graphics fixtures for production
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: crispbasic-compiled-applications-${{ github.sha }}
+          path: ${{ runner.temp }}/compiled-applications/*.wasm
+          if-no-files-found: error
+          retention-days: 7
       - name: Retain the pinned WASM build for integration qualification
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -386,6 +426,25 @@ jobs:
           node scripts/verify-code-editor-routes.mjs http://127.0.0.1:8619/ 2>&1 | tee artifacts/crispbasic-production/editor-routes.log
           node scripts/verify-code-microbit-basic.mjs http://127.0.0.1:8619/ 2>&1 | tee artifacts/crispbasic-production/microbit-basic.log
           node scripts/verify-code-board-example-profiles.mjs http://127.0.0.1:8619/ 2>&1 | tee artifacts/crispbasic-production/board-example-profiles.log
+      - name: Restore this run's compiled graphics fixtures
+        if: ${{ !cancelled() && steps.build_editor.outcome == 'success' }}
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: crispbasic-compiled-applications-${{ github.sha }}
+          path: ${{ runner.temp }}/compiled-applications
+      - name: Run compiled BASIC and Cowgol through Code and Controller
+        if: ${{ !cancelled() && steps.build_editor.outcome == 'success' }}
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/compiled-applications"
+          cowgol=test/fixtures/cowgol-wasi/program.wasm
+          for target in wasm32-wasi wasm32-brickwright; do
+            node scripts/verify-code-compiled-wasm.mjs --built "$output/$target-loop.wasm" "$output/$target-finite.wasm" "$cowgol" \
+              2>&1 | tee "artifacts/crispbasic-production/compiled-$target.log"
+          done
+          node scripts/verify-code-compiled-wasm.mjs --built "$output/wasm32-wasi-loop.wasm" "$output/wasm32-wasi-finite.wasm" "$cowgol" vdu \
+            2>&1 | tee artifacts/crispbasic-production/compiled-vdu.log
       - name: Retain production qualification evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

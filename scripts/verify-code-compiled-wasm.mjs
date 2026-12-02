@@ -1,18 +1,58 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {createServer} from 'node:http';
+import {extname, isAbsolute, relative, resolve, sep} from 'node:path';
 import {chromium} from 'playwright';
 import {openCodeActions, selectCodeLanguage} from './lib-code-actions.mjs';
 
-const [url, loopingBasic, completedBasic, cowgol, mode] = process.argv.slice(2);
-assert.ok(url && loopingBasic && completedBasic && cowgol,
-    'Pass a Brickwright URL, looping and finite CrispBASIC Wasm files, and the Cowgol WASI greeting.');
-const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
+const [address, loopingBasic, completedBasic, cowgol, mode] = process.argv.slice(2);
+assert.ok(address && loopingBasic && completedBasic && cowgol,
+    'Pass a Brickwright URL or --built, looping and finite CrispBASIC Wasm files, and the Cowgol WASI greeting.');
+assert.ok(mode === undefined || mode === 'vdu', 'Use vdu for the non-isolated host.');
+const isolated = mode !== 'vdu';
+const mediaTypes = {
+    '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm',
+    '.json': 'application/json', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png',
+    '.woff2': 'font/woff2'
+};
+const isolationHeaders = isolated ? {
+    'Cross-Origin-Opener-Policy': 'same-origin',
+    'Cross-Origin-Embedder-Policy': 'require-corp',
+    'Cross-Origin-Resource-Policy': 'same-origin'
+} : {};
+let browser, server;
 try {
+    let url = address;
+    if (address === '--built') {
+        const build = resolve('packages/scratch-gui/build');
+        server = createServer(async (request, response) => {
+            try {
+                const asset = decodeURIComponent(new URL(request.url, 'http://localhost').pathname).slice(1);
+                const filename = resolve(build, asset || 'index.html');
+                const path = relative(build, filename);
+                if (path === '..' || path.startsWith(`..${sep}`) || isAbsolute(path)) {
+                    response.writeHead(403).end();
+                    return;
+                }
+                const bytes = await readFile(filename);
+                response.writeHead(200, {...isolationHeaders,
+                    'Content-Type': mediaTypes[extname(filename)] || 'application/octet-stream'}).end(bytes);
+            } catch {
+                response.writeHead(404).end();
+            }
+        });
+        await new Promise((ready, fail) => {
+            server.once('error', fail);
+            server.listen(0, '127.0.0.1', ready);
+        });
+        url = `http://127.0.0.1:${server.address().port}/`;
+    }
+    browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
     const page = await browser.newPage({locale: 'en-US', viewport: {width: 2000, height: 1100}, serviceWorkers: 'block'});
     page.setDefaultTimeout(25000);
     await page.addInitScript(() => localStorage.setItem('bw-starter-v1-complete', '1'));
     await page.goto(url, {waitUntil: 'domcontentloaded'});
-    const isolated = mode !== 'vdu';
     assert.equal(await page.evaluate(() => crossOriginIsolated), isolated);
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
     const load = async path => {
@@ -69,9 +109,13 @@ try {
     const output = page.getByTestId('bw-controller-wasm-console');
     await output.filter({hasText: 'Cowgol embedded console'}).waitFor();
     await awaitStatus('Wasm application finished (exit 0).');
-    assert.match(await output.textContent(), /-2147483648/);
+    assert.match(await output.textContent(), /-2147483648\r?\n2147483647/);
     assert.equal(await page.getByTestId('bw-device-select').inputValue(), '');
     console.log('Compiled CrispBASIC painted in Controller before completion, stopped, and reran. The Cowgol WASI application ran in the in-app console.');
 } finally {
-    await browser.close();
+    try {
+        await browser?.close();
+    } finally {
+        if (server?.listening) await new Promise((done, fail) => server.close(error => error ? fail(error) : done()));
+    }
 }
