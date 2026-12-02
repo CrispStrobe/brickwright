@@ -1,0 +1,28 @@
+✔ SPC and TAB inside INPUT continue to fail closed with unsupported-print-format (5.517708ms)
+✔ compiler INPUT prompts / BBCSDL WASM: leading newline + prompt (434.803666ms)
+✔ compiler INPUT prompts / BBCSDL WASM: two prompts ; , ; (405.694008ms)
+✔ compiler INPUT prompts / BBCSDL WASM: two prompts comma (346.549978ms)
+✔ compiler INPUT prompts / BBCSDL WASM: shared input line across two prompts (306.213298ms)
+✔ compiler INPUT prompts / BBCSDL WASM: leading newline no string (311.317176ms)
+✔ compiler INPUT prompts / BBCSDL WASM: multiple newlines and prompts (377.970288ms)
+✔ compiler INPUT prompts / BBCSDL WASM: INPUT LINE two prompts (323.336537ms)
+✔ compiler INPUT prompts / BBCSDL WASM: no separator suppresses question mark (310.960447ms)
+✔ compiler INPUT prompts / BBCSDL WASM: semicolon after a promptless variable preserves suppressed questions (378.923502ms)
+✔ compiler INPUT prompts / BBCSDL WASM: semicolon after a prompted variable preserves suppressed questions (317.287278ms)
+✔ compiler INPUT prompts / BBCSDL WASM: semicolon retains questions when enabled by the prompt (324.05238ms)
+✔ compiler INPUT prompts / BBCSDL WASM: trailing newline after variable (342.549384ms)
+✔ compiler INPUT prompts / BBCSDL WASM: continued DIM and structure-array parameters retain shared-line INPUT prompt state (386.518707ms)
+✔ structures emit on all 21 C99 targets and explicitly refuse all 13 compact targets (33.33879ms)
+✔ raw memory layout and pointer indirection on structures fail closed with forbidden-feature (0.827493ms)
+✔ whole structure-array references fail with mapped diagnostics outside their supported contexts (34.679041ms)
+✔ ASan/UBSan checks memory access across LOCAL, PRIVATE, copy, SWAP, and structure arrays with strings (1822.073895ms)
+✔ structure-array query syntax preserves source-mapped refusal on every target (3.489239ms)
+✔ structure-array queries and staged arguments preserve allocations under ASan/UBSan (23088.528632ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 25152.80503

@@ -49,6 +49,111 @@ test('emit-c needs no toolchain and retains the requested target platform', asyn
     assert.deepEqual((await readdir(dir)).sort(), ['program.bas', 'program.c']);
 });
 
+const fileByteSource = 'f%=OPENOUT("data.bin")\n' +
+    'BPUT#f%,0:BPUT#f%,255:BPUT#f%,"line";\nCLOSE#f%\n' +
+    'f%=OPENIN("data.bin")\n' +
+    'PRINT ;BGET#f%;":";BGET#f%;":";GET$#f%;":";PTR#f%;":";EXT#f%;":";EOF#f%\n' +
+    'CLOSE#f%\nEND\n';
+
+for (const numericProfile of ['native-bbcsdl', 'binary64']) {
+    test(`compile CLI opts into native file byte streams with ${numericProfile}`, async t => {
+        const dir = await workspace(t, fileByteSource);
+        const executableName = process.platform === 'win32' ? 'program.exe' : 'program';
+        const result = run(['program.bas', '--allow-file-io', '--numeric-profile', numericProfile, '--json'], dir);
+        assert.equal(result.status, 0, result.stderr || result.stdout);
+        const receipt = JSON.parse(result.stdout);
+        assert.equal(receipt.status, 'built');
+        assert.equal(receipt.target, 'native');
+        assert.equal(receipt.metadata.numericProfile, numericProfile);
+        assert.equal(receipt.metadata.interpreterEmbedded, false);
+        assert.equal(receipt.validation.status, 'build-only');
+        assert.deepEqual((await readdir(dir)).sort(), [executableName, 'program.bas', 'program.c'].sort(),
+            'compilation must not execute the BASIC file writes');
+        const output = spawnSync(join(dir, executableName), [], {cwd: dir, encoding: 'buffer', timeout: 5000});
+        assert.ifError(output.error);
+        assert.equal(output.status, 0, output.stderr.toString());
+        assert.deepEqual(output.stdout, Buffer.from('0:255:line:6:6:-1\r\n'));
+        assert.equal(output.stderr.length, 0);
+        assert.deepEqual(await readFile(join(dir, 'data.bin')), Buffer.from([0, 255, 108, 105, 110, 101]));
+    });
+}
+
+test('native file-I/O emit-c accepts the host alias without invoking a toolchain', async t => {
+    const dir = await workspace(t, fileByteSource);
+    const result = run(['program.bas', '--target', 'host', '--allow-file-io', '--emit-c',
+        '--cc', join(dir, 'missing-compiler'), '--json'], dir);
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+    const receipt = JSON.parse(result.stdout);
+    assert.equal(receipt.status, 'emitted');
+    assert.equal(receipt.target, 'native');
+    assert.equal(receipt.metadata.numericProfile, 'native-bbcsdl');
+    assert.equal(receipt.validation.status, 'not-run');
+    assert.match(await readFile(receipt.c, 'utf8'), /#define CB_HAS_FILE_IO 1/);
+    assert.deepEqual((await readdir(dir)).sort(), ['program.bas', 'program.c']);
+});
+
+test('file I/O stays refused by default with a source-mapped diagnostic and no output files', async t => {
+    const dir = await workspace(t, '10 REM file access requires opt-in\n20 f%=OPENOUT("data.bin")\n30 END\n');
+    for (const mode of [[], ['--emit-c']]) {
+        const result = run(['program.bas', ...mode, '--json'], dir);
+        assert.equal(result.status, 1, result.stderr || result.stdout);
+        const receipt = JSON.parse(result.stdout);
+        assert.equal(receipt.error.code, 'unsupported-file-io');
+        assert.equal(receipt.error.line, 2);
+        assert.equal(receipt.error.basicLine, 20);
+        assert.deepEqual(await readdir(dir), ['program.bas']);
+    }
+});
+
+test('CLI file-I/O opt-in does not admit unqualified PRINT# and INPUT# records', async t => {
+    for (const statement of ['PRINT#5,42', 'INPUT#5,value%']) {
+        const dir = await workspace(t, `10 REM byte streams only\n20 ${statement}\n30 END\n`);
+        const result = run(['program.bas', '--allow-file-io', '--emit-c', '--json'], dir);
+        assert.equal(result.status, 1, result.stderr || result.stdout);
+        const receipt = JSON.parse(result.stdout);
+        assert.equal(receipt.error.code, 'unsupported-file-io');
+        assert.equal(receipt.error.line, 2);
+        assert.equal(receipt.error.basicLine, 20);
+        assert.deepEqual(await readdir(dir), ['program.bas']);
+    }
+});
+
+test('CLI file-I/O opt-in rejects WASM, cross targets and compact profiles before source access', async t => {
+    const dir = await workspace(t);
+    const options = ['wasm32-wasi', 'wasm32-brickwright', 'pico', 'uno', 'esp32', 'lx386']
+        .map(target => ['--target', target]);
+    options.push(['--numeric-profile', 'portable-integer']);
+    for (const target of options) {
+        const result = run(['missing.bas', '--allow-file-io', '--emit-c', ...target, '--json'], dir);
+        assert.equal(result.status, 1, result.stderr || result.stdout);
+        const receipt = JSON.parse(result.stdout);
+        assert.match(receipt.error.message, /--allow-file-io requires --target native with a C99 numeric profile/);
+        assert.doesNotMatch(receipt.error.message, /ENOENT|toolchain/);
+        assert.deepEqual(await readdir(dir), ['program.bas']);
+    }
+});
+
+test('CLI file-I/O flag is a bare boolean for compilation, not a discovery option', async t => {
+    const dir = await workspace(t);
+    for (const args of [
+        ['missing.bas', '--allow-file-io=true'],
+        ['missing.bas', '--allow-file-io=false'],
+        ['missing.bas', '--allow-file-io', 'false'],
+        ['--list-targets', '--allow-file-io']
+    ]) {
+        const result = run([...args, '--json'], dir);
+        assert.equal(result.status, 1, result.stderr || result.stdout);
+        assert.equal(JSON.parse(result.stdout).status, 'error');
+        assert.doesNotMatch(result.stdout, /ENOENT/);
+        assert.deepEqual(await readdir(dir), ['program.bas']);
+    }
+    const help = run(['--help'], dir);
+    assert.equal(help.status, 0, help.stderr);
+    assert.match(help.stdout, /--allow-file-io/);
+    assert.match(help.stdout, /File I\/O is refused by default/);
+    assert.match(help.stdout, /PRINT#\/INPUT# records and all WASM\/cross-target file I\/O remain refused/);
+});
+
 test('compiler refusal reports physical and BASIC source lines before writing outputs', async (t) => {
     const source = '10 REM EVAL in a comment is harmless\n100 PRINT EVAL("1+1")\n';
     const dir = await workspace(t, source);
@@ -108,4 +213,45 @@ test('no-space numbered E-prefixed variables compile with BBCSDL line semantics'
     assert.ifError(output.error);
     assert.equal(output.status, 0, output.stderr.toString());
     assert.deepEqual(output.stdout, Buffer.from('7\r\n'));
+});
+
+test('CLI native graphics opt-in emits an independent program and preserves default refusal', async t => {
+    const dir = await workspace(t, '10 REM explicit renderer connection\n20 PRINT POINT(0,0)\n30 END\n');
+    const refused = run(['program.bas', '--emit-c', '--json'], dir);
+    assert.equal(refused.status, 1, refused.stderr);
+    assert.equal(JSON.parse(refused.stdout).error.code, 'unsupported-graphics-target');
+    assert.deepEqual(await readdir(dir), ['program.bas']);
+    const emitted = run(['program.bas', '--target', 'host', '--allow-native-graphics', '--emit-c',
+        '--cc', join(dir, 'missing-toolchain'), '--json'], dir);
+    assert.equal(emitted.status, 0, emitted.stderr || emitted.stdout);
+    const receipt = JSON.parse(emitted.stdout);
+    assert.equal(receipt.target, 'native');
+    assert.equal(receipt.metadata.graphicsTransport, 'native-pipe');
+    assert.equal(receipt.metadata.interpreterEmbedded, false);
+    assert.equal(receipt.validation.status, 'not-run');
+    assert.match(await readFile(receipt.c, 'utf8'), /#define CB_GRAPHICS_HOST 1/);
+});
+
+test('CLI graphics opt-in rejects incompatible targets and discovery before reading source', async t => {
+    const dir = await workspace(t);
+    const incompatible = ['wasm32-wasi', 'wasm32-brickwright', 'pico', 'uno', 'esp32', 'lx386']
+        .map(target => ['--target', target]);
+    incompatible.push(['--numeric-profile', 'portable-integer']);
+    for (const options of incompatible) {
+        const result = run(['missing.bas', '--allow-native-graphics', '--emit-c', ...options, '--json'], dir);
+        assert.equal(result.status, 1, result.stderr || result.stdout);
+        assert.match(JSON.parse(result.stdout).error.message,
+            /--allow-native-graphics requires --target native with a C99 numeric profile/);
+        assert.doesNotMatch(result.stdout, /ENOENT|toolchain/);
+    }
+    for (const options of [
+        ['missing.bas', '--allow-native-graphics=true'],
+        ['missing.bas', '--allow-native-graphics=false'],
+        ['--list-targets', '--allow-native-graphics']
+    ]) {
+        const result = run([...options, '--json'], dir);
+        assert.equal(result.status, 1);
+        assert.doesNotMatch(result.stdout, /ENOENT/);
+    }
+    assert.deepEqual(await readdir(dir), ['program.bas']);
 });

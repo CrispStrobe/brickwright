@@ -1,0 +1,50 @@
+{
+  "artifact_id": 15552163012,
+  "run_id": 46761085287,
+  "source_head": "666f45a030bbf9d68505e2cb2cc49e6ee7e059cc",
+  "zip_sha256": "7a9bef2fc3a1256bcb2fb9a9007c377d75ea80cf5bffc058cfb7992bab68ee7a",
+  "module_sha256": "dda21cd2ad737122d6d567063b15d84d2e278fb9c4ac9cf21a7d503753c8327f",
+  "wasm_sha256": "0a6a56cde38da0287d677aaa2f0beddc7c6cd938a5a56b34683b88f6e7e81031",
+  "local_source_inputs": [
+    {
+      "path": "scripts/build-wasm.mjs",
+      "match": "CRLF"
+    },
+    {
+      "path": "src/toolchain-command.mjs",
+      "match": "CRLF"
+    },
+    {
+      "path": "upstream.lock.json",
+      "match": "CRLF"
+    },
+    {
+      "path": "wasm/build-inputs.mjs",
+      "match": "CRLF"
+    },
+    {
+      "path": "wasm/toolchain.lock.json",
+      "match": "CRLF"
+    },
+    {
+      "path": "wasm/patch-upstream.mjs",
+      "match": "CRLF"
+    },
+    {
+      "path": "native/patch-upstream.mjs",
+      "match": "CRLF"
+    },
+    {
+      "path": "wasm/crisp-host.h",
+      "match": "CRLF"
+    },
+    {
+      "path": "wasm/crispbasic.c",
+      "match": "CRLF"
+    },
+    {
+      "path": "wasm/emscripten-host.c",
+      "match": "CRLF"
+    }
+  ]
+}

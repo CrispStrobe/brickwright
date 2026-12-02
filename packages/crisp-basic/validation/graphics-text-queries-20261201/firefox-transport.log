@@ -1,0 +1,14 @@
+✔ firefox: fixed graphics operations preserve signed values and output order on pages and workers (3009.035183ms)
+✔ firefox: WIDTH snapshots empty binary and maximum-size strings across repeated real requests (444.967595ms)
+✔ firefox: invalid guest ranges and request budgets refuse browser effects and preserve prior bytes (685.606167ms)
+✔ firefox: worker cancellation ignores late providers and permits fresh graphics sessions (427.475079ms)
+✔ firefox: provider failures and deadlines release real browser workers (3458.535298ms)
+✔ firefox: ordinary pages execute direct providers and diagnose unavailable worker isolation (304.09406ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8688.876707

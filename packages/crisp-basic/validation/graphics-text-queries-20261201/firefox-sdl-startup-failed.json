@@ -1,0 +1,328 @@
+{
+  "schemaVersion": 1,
+  "suite": "interactive-sdl-compiled-wasm",
+  "engine": "firefox",
+  "node": "v24.22.3",
+  "startedAt": "2026-12-01T16:24:10.904Z",
+  "sourceInputs": [
+    {
+      "path": "scripts/test-sdl-interaction-browser.mjs",
+      "bytes": 34610,
+      "sha256": "dc20240c76c92fc2f0cadc68fe2ef2f4cf17970f652d6c25bb4b9d028b5de395"
+    },
+    {
+      "path": "examples/compiler/interactive-readback.bas",
+      "bytes": 418,
+      "sha256": "7dab3fb9705d5821d0d4dc2cee074cbee55f80df5ba9e1d807c282d25913fa04"
+    },
+    {
+      "path": "examples/compiler/interactive-keyboard.bas",
+      "bytes": 189,
+      "sha256": "53582a7514fa3bc3f02e6874c96803f079d789ca644040c624239332e01af292"
+    },
+    {
+      "path": "examples/compiler/interactive-mouse.bas",
+      "bytes": 106,
+      "sha256": "b1938073df7835e7af03cacd8d230da27dc35767559b4120915d52a99a774289"
+    },
+    {
+      "path": "examples/compiler/interactive-timing.bas",
+      "bytes": 140,
+      "sha256": "64714c0911cf22c6c41f193eee8d54d2e46d183bbf34426c75bc09fc4923baa9"
+    },
+    {
+      "path": "examples/compiler/interactive-sound.bas",
+      "bytes": 100,
+      "sha256": "cb54b59a0024b38d5144004591f21e6454a9c312f04f15d161aa598483ef1445"
+    },
+    {
+      "path": "examples/compiler/interactive-cancel-get.bas",
+      "bytes": 28,
+      "sha256": "7a5c1dc6352a81046d8a454eb83c10d225407a1d45bd18bd21cf512162ef3982"
+    },
+    {
+      "path": "examples/compiler/interactive-cancel-wait.bas",
+      "bytes": 32,
+      "sha256": "0996b6b16a9d9c7170b1308d8feb7c9ae28b5e5cc453582e42d8ca0ec2eae84d"
+    },
+    {
+      "path": "examples/compiler/interactive-cancel-point.bas",
+      "bytes": 107,
+      "sha256": "0d55147135bb0cb537f4ae4892f0802c45f053b5d9804c0f4424f1ab4c9ac0b2"
+    },
+    {
+      "path": "examples/compiler/interactive-cancel-tint.bas",
+      "bytes": 106,
+      "sha256": "013a66b1f190ec6d095de23cacb6403392c6c5cbee8de38462b4bb4308768ba3"
+    },
+    {
+      "path": "examples/compiler/interactive-cancel-sound.bas",
+      "bytes": 82,
+      "sha256": "075ed61a9cac4157267d31fe8850050ec661902135eedca3629cd8f93a6cc58b"
+    },
+    {
+      "path": "examples/compiler/interactive-escape-inkey.bas",
+      "bytes": 37,
+      "sha256": "f85ac2bd06443e9de464ac519ecc8b09b3e421ef48a03b461c0152823c59b39a"
+    },
+    {
+      "path": "src/sdl-stream.mjs",
+      "bytes": 21719,
+      "sha256": "3e00e58b5f728c2b4d3c9f51db33946612c0090c194e2544c5f6b79ae8f4f59e"
+    },
+    {
+      "path": "src/graphics-protocol.mjs",
+      "bytes": 3080,
+      "sha256": "a732c5f81e6bccfb0e3f25056f086f711d0eb514985a23d96717b017980895e4"
+    },
+    {
+      "path": "src/compiled-wasm.mjs",
+      "bytes": 33336,
+      "sha256": "3187452b9a689d0a050579e0eb0c7032cfb82c9f968e91ee917154e4130ed10d"
+    },
+    {
+      "path": "src/compiled-wasm-worker.mjs",
+      "bytes": 4366,
+      "sha256": "0429db6e18bda611689e942578d4f75d7e4a36162f208b485b864c8ce58e6ab2"
+    },
+    {
+      "path": "src/compiled-wasm-session.mjs",
+      "bytes": 21442,
+      "sha256": "f85338a2efcb5cb170eafbf42a391f4d5b33eeda7fa0a4a227d257cd0de90808"
+    },
+    {
+      "path": "src/compiler/index.mjs",
+      "bytes": 119849,
+      "sha256": "294b1a99e020afdcdedac80c858f8929caffda7bbdae43ec06918c8590b3bac0"
+    },
+    {
+      "path": "src/compiler/runtime.mjs",
+      "bytes": 57788,
+      "sha256": "a4e8d0a0381755b0bc89937849c0c3b23f7cfb84bd949f9dfa242202f4374e92"
+    },
+    {
+      "path": "src/compiler/extended-platforms.mjs",
+      "bytes": 8475,
+      "sha256": "197a8a25b7596660d6c3221ce9b78d986d2ae35758ec17377cc349792b8272ba"
+    },
+    {
+      "path": "sdl/vdu-stream.h",
+      "bytes": 2645,
+      "sha256": "5a0e2caa3ca1fd14a8333045833a0ebafc7ce6870f8fc1bcf74009cf265f38f9"
+    },
+    {
+      "path": "sdl/web-host.c",
+      "bytes": 12757,
+      "sha256": "1530ed4d02d26f990811740ec26a6ede44b0136be13910aee9230c36956f9c3b"
+    },
+    {
+      "path": "sdl/patch-web.mjs",
+      "bytes": 4693,
+      "sha256": "8c42c9b4f5120a0780d645d377df78031ae8af67cfe03b58a55448f00ca74ac4"
+    },
+    {
+      "path": "tests/fixtures/sdl-text-queries.mjs",
+      "bytes": 3677,
+      "sha256": "ac8cd285f1eb4bae73ff8f0d0d84b8f5c37fa6379e7964dc78a403f59dab0ab9"
+    }
+  ],
+  "tests": [
+    {
+      "name": "wasm32-wasi readback matches actual full SDL source",
+      "status": "failed",
+      "error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n+ actual - expected\n\n+ {\n+   code: undefined,\n+   message: 'Error: reference initialization failed (exit 7): Blocking on the main thread is very dangerous, see https://emscripten.org/docs/porting/pthreads.html#blocking-on-the-main-browser-thread'\n+ }\n- undefined\n",
+      "durationMs": 7264
+    }
+  ],
+  "applications": [
+    {
+      "id": "wasm32-wasi-readback",
+      "target": "wasm32-wasi",
+      "sourceSha256": "7dab3fb9705d5821d0d4dc2cee074cbee55f80df5ba9e1d807c282d25913fa04",
+      "cSha256": "8dcd8e7dc0d88170921fdba369e4e1491804261717dce4424b9b216149533ddb",
+      "wasmSha256": "8c90c88f12a14459bbb2dfa6d11c84e487f5138f25dba8095c8b040acd4e8153",
+      "wasmBytes": 29126
+    },
+    {
+      "id": "wasm32-wasi-keyboard",
+      "target": "wasm32-wasi",
+      "sourceSha256": "53582a7514fa3bc3f02e6874c96803f079d789ca644040c624239332e01af292",
+      "cSha256": "5cf21bbf35a225eb5bfb805b6fb805cb4c155484f2b3da59cd4ae69c6ea1f359",
+      "wasmSha256": "c03df5f5b533e6214578e88cccc1a498995701af4bb9e605d5ed880afe0edb49",
+      "wasmBytes": 47710
+    },
+    {
+      "id": "wasm32-wasi-mouse",
+      "target": "wasm32-wasi",
+      "sourceSha256": "b1938073df7835e7af03cacd8d230da27dc35767559b4120915d52a99a774289",
+      "cSha256": "289eb917e294513a20604d383ad239583934f964e59a5380ddaad89e45816435",
+      "wasmSha256": "bb0221f6c89029869d0fd032bc22146d70bdc9b70524a40905b4805540215c17",
+      "wasmBytes": 24136
+    },
+    {
+      "id": "wasm32-wasi-timing",
+      "target": "wasm32-wasi",
+      "sourceSha256": "64714c0911cf22c6c41f193eee8d54d2e46d183bbf34426c75bc09fc4923baa9",
+      "cSha256": "2b1437183ff51ff28485f6a0d0be69957dabf3174eb5d8188d1a39b56aa425d2",
+      "wasmSha256": "6addcfc1a548cb3433cbc8451ee384b5d4f7e7db31f410a5beb380c123f7dcb0",
+      "wasmBytes": 35657
+    },
+    {
+      "id": "wasm32-wasi-sound",
+      "target": "wasm32-wasi",
+      "sourceSha256": "cb54b59a0024b38d5144004591f21e6454a9c312f04f15d161aa598483ef1445",
+      "cSha256": "b630dabf6d9054189bf47ebbbc30e68f32084f239533a931410e09345c0e5188",
+      "wasmSha256": "1fc8613d0f778fc608288ee539d9c07d5600a7ab5b076aa47abb54f3427a44cb",
+      "wasmBytes": 23731
+    },
+    {
+      "id": "wasm32-wasi-cancel-get",
+      "target": "wasm32-wasi",
+      "sourceSha256": "7a5c1dc6352a81046d8a454eb83c10d225407a1d45bd18bd21cf512162ef3982",
+      "cSha256": "540f550fbc4c811d57e01dda922cbc9406f72b44ff71d6defebd95bde2e42120",
+      "wasmSha256": "31b01dc2f0bd119b3a044e9b1c5dc42b2bfaca8cb933bcf823092cab3dd1abca",
+      "wasmBytes": 21623
+    },
+    {
+      "id": "wasm32-wasi-cancel-wait",
+      "target": "wasm32-wasi",
+      "sourceSha256": "0996b6b16a9d9c7170b1308d8feb7c9ae28b5e5cc453582e42d8ca0ec2eae84d",
+      "cSha256": "3cb56ac9b4e9d365e0f7994ebc747b34491c1fec656378183fc6f51cafa383d0",
+      "wasmSha256": "ca36e4cb1a12fa351b73ca7807eb544d3db2c38b289042ab1d02071ea143fd67",
+      "wasmBytes": 20693
+    },
+    {
+      "id": "wasm32-wasi-cancel-point",
+      "target": "wasm32-wasi",
+      "sourceSha256": "0d55147135bb0cb537f4ae4892f0802c45f053b5d9804c0f4424f1ab4c9ac0b2",
+      "cSha256": "a812b3912ae7de13e9a699d14ac2898d3311088d723cd88c2321f8a068cd8233",
+      "wasmSha256": "7ef724029beea2e3600493c036d6f1840ff88652a506b07ab9174d0564934385",
+      "wasmBytes": 35601
+    },
+    {
+      "id": "wasm32-wasi-cancel-tint",
+      "target": "wasm32-wasi",
+      "sourceSha256": "013a66b1f190ec6d095de23cacb6403392c6c5cbee8de38462b4bb4308768ba3",
+      "cSha256": "29f747ef9ad5a0cf5e8519dd7bf218cb71b8e0ccfa89fbdcddbd3328df40a859",
+      "wasmSha256": "8e2b394c26cccd8cb74f1689db7725781c3ee0d006a5dc637f6ed017f0222704",
+      "wasmBytes": 35601
+    },
+    {
+      "id": "wasm32-wasi-cancel-sound",
+      "target": "wasm32-wasi",
+      "sourceSha256": "075ed61a9cac4157267d31fe8850050ec661902135eedca3629cd8f93a6cc58b",
+      "cSha256": "b65d89d61a68035dae6e09eccff43c138ea87143e79ad32e8da2d13234a0532c",
+      "wasmSha256": "4ad8f313d51894270bfb3b02e8543570468832719e737e91dd8cc1ce08f5b553",
+      "wasmBytes": 16380
+    },
+    {
+      "id": "wasm32-wasi-escape-inkey",
+      "target": "wasm32-wasi",
+      "sourceSha256": "f85ac2bd06443e9de464ac519ecc8b09b3e421ef48a03b461c0152823c59b39a",
+      "cSha256": "eaadfd6b19cd39ffc46b6f4665bea214cacc4f338403537b5eb90bb072c4ba67",
+      "wasmSha256": "bcc35cd6a789cd42d33b79859c86d124d7cd0558efdeedf50974af09bea3eae7",
+      "wasmBytes": 15873
+    },
+    {
+      "id": "wasm32-brickwright-readback",
+      "target": "wasm32-brickwright",
+      "sourceSha256": "7dab3fb9705d5821d0d4dc2cee074cbee55f80df5ba9e1d807c282d25913fa04",
+      "cSha256": "36f80688dca5f35ffd512e2d234d05b0145db28793f3e7e16c84bbd8b20062d9",
+      "wasmSha256": "8c90c88f12a14459bbb2dfa6d11c84e487f5138f25dba8095c8b040acd4e8153",
+      "wasmBytes": 29126
+    },
+    {
+      "id": "wasm32-brickwright-keyboard",
+      "target": "wasm32-brickwright",
+      "sourceSha256": "53582a7514fa3bc3f02e6874c96803f079d789ca644040c624239332e01af292",
+      "cSha256": "d8505e944fd20269b7da4ea709cd9023bb1952d7ef394c73185e880342dcc162",
+      "wasmSha256": "c03df5f5b533e6214578e88cccc1a498995701af4bb9e605d5ed880afe0edb49",
+      "wasmBytes": 47710
+    },
+    {
+      "id": "wasm32-brickwright-mouse",
+      "target": "wasm32-brickwright",
+      "sourceSha256": "b1938073df7835e7af03cacd8d230da27dc35767559b4120915d52a99a774289",
+      "cSha256": "bc23f548b23f8a146a2b3f5d6e75622af9766ab248cb2dab0dc12816e250dc89",
+      "wasmSha256": "bb0221f6c89029869d0fd032bc22146d70bdc9b70524a40905b4805540215c17",
+      "wasmBytes": 24136
+    },
+    {
+      "id": "wasm32-brickwright-timing",
+      "target": "wasm32-brickwright",
+      "sourceSha256": "64714c0911cf22c6c41f193eee8d54d2e46d183bbf34426c75bc09fc4923baa9",
+      "cSha256": "a7b0001912e2b40defd1760d8a49ed0e288b53b29d49d351b7295e43b2702f9a",
+      "wasmSha256": "6addcfc1a548cb3433cbc8451ee384b5d4f7e7db31f410a5beb380c123f7dcb0",
+      "wasmBytes": 35657
+    },
+    {
+      "id": "wasm32-brickwright-sound",
+      "target": "wasm32-brickwright",
+      "sourceSha256": "cb54b59a0024b38d5144004591f21e6454a9c312f04f15d161aa598483ef1445",
+      "cSha256": "38470defb15e8cb2ac237b67697439580824bb0e13eb750fe796de2c0909fef4",
+      "wasmSha256": "1fc8613d0f778fc608288ee539d9c07d5600a7ab5b076aa47abb54f3427a44cb",
+      "wasmBytes": 23731
+    },
+    {
+      "id": "wasm32-brickwright-cancel-get",
+      "target": "wasm32-brickwright",
+      "sourceSha256": "7a5c1dc6352a81046d8a454eb83c10d225407a1d45bd18bd21cf512162ef3982",
+      "cSha256": "d94f73c66e97542b8f24f03b382b813bb0a93ec021cdea39ed1403093445c5dc",
+      "wasmSha256": "31b01dc2f0bd119b3a044e9b1c5dc42b2bfaca8cb933bcf823092cab3dd1abca",
+      "wasmBytes": 21623
+    },
+    {
+      "id": "wasm32-brickwright-cancel-wait",
+      "target": "wasm32-brickwright",
+      "sourceSha256": "0996b6b16a9d9c7170b1308d8feb7c9ae28b5e5cc453582e42d8ca0ec2eae84d",
+      "cSha256": "28a83ffd90948c93648fa85057da6f6cbf06fb75a363ecd2bae3709a4a2378db",
+      "wasmSha256": "ca36e4cb1a12fa351b73ca7807eb544d3db2c38b289042ab1d02071ea143fd67",
+      "wasmBytes": 20693
+    },
+    {
+      "id": "wasm32-brickwright-cancel-point",
+      "target": "wasm32-brickwright",
+      "sourceSha256": "0d55147135bb0cb537f4ae4892f0802c45f053b5d9804c0f4424f1ab4c9ac0b2",
+      "cSha256": "435439014142f62481929315c1165a758414e1d57a95569f7cd856b66e6e9ffd",
+      "wasmSha256": "7ef724029beea2e3600493c036d6f1840ff88652a506b07ab9174d0564934385",
+      "wasmBytes": 35601
+    },
+    {
+      "id": "wasm32-brickwright-cancel-tint",
+      "target": "wasm32-brickwright",
+      "sourceSha256": "013a66b1f190ec6d095de23cacb6403392c6c5cbee8de38462b4bb4308768ba3",
+      "cSha256": "d9162137ab92aa7a8af8bac039429c7dee473a5ec82f17a9ecef1401bea45d93",
+      "wasmSha256": "8e2b394c26cccd8cb74f1689db7725781c3ee0d006a5dc637f6ed017f0222704",
+      "wasmBytes": 35601
+    },
+    {
+      "id": "wasm32-brickwright-cancel-sound",
+      "target": "wasm32-brickwright",
+      "sourceSha256": "075ed61a9cac4157267d31fe8850050ec661902135eedca3629cd8f93a6cc58b",
+      "cSha256": "5c8243595e532faa014b6adf96a1d5fcb2eda3d8ac217b9944f7bbb6bfc15048",
+      "wasmSha256": "4ad8f313d51894270bfb3b02e8543570468832719e737e91dd8cc1ce08f5b553",
+      "wasmBytes": 16380
+    },
+    {
+      "id": "wasm32-brickwright-escape-inkey",
+      "target": "wasm32-brickwright",
+      "sourceSha256": "f85ac2bd06443e9de464ac519ecc8b09b3e421ef48a03b461c0152823c59b39a",
+      "cSha256": "792bf26f8ec823ed7a354923673f187f1d901520430b020d77e2345ea414260a",
+      "wasmSha256": "bcc35cd6a789cd42d33b79859c86d124d7cd0558efdeedf50974af09bea3eae7",
+      "wasmBytes": 15873
+    }
+  ],
+  "runtime": {
+    "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+    "compiler": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 3.1.64 (a1fe3902bf73a3802eae0357d273d0e37ea79898)",
+    "receiptSha256": "1bb648a268568c910a39523b40afebbce041cc52b22bbc2c22efca0bafb798ee",
+    "moduleSha256": "72735dbbee7ba601a842b1eaa5bf73509cee2f5b1d31416dd1b02877a572de3b",
+    "wasmSha256": "d01994322960d902867e3fb27b01c913cc2d4eef936a179936610dd849b3a5b1"
+  },
+  "browserVersion": "153.0",
+  "sourceInputsUnchanged": true,
+  "runtimeUnchanged": true,
+  "expectedTests": 14,
+  "completedAt": "2026-12-01T16:24:25.381Z",
+  "passed": false
+}

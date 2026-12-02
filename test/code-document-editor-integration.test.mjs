@@ -9,7 +9,7 @@ import {readFileSync} from 'node:fs';
 import {hardwareCodeExamples} from '../overlay/scratch-gui/src/lib/code-example-hardware.js';
 import SB3Creator from '../overlay/scratch-gui/src/lib/sb3-creator.js';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
-import {createCodeDocument, selectCodeDocumentLanguage,
+import {createCodeDocument, selectCodeDocumentLanguage, addCodeProjection,
     CODE_DOCUMENT_MAX_BYTES, OWNED_CONSOLE_EXECUTION} from '../overlay/scratch-gui/src/lib/code-source-document.js';
 
 const source = readFileSync(new URL(
@@ -453,6 +453,45 @@ for (const initial of ['basic', 'ack-basic']) {
         assert.equal(f.libraryCalls, 0, 'dialect switches never call a generator or reverse reader');
     });
 }
+
+test('a retargeted independent Python draft keeps its runtime across editing, tabs and fresh restore', async () => {
+    const primary = 'say "primary source"\r\n';
+    const python = 'print("Independent Python")\n';
+    const ack = '10 PRINT "separate ACK"\r\n';
+    let f = fixture({lang: 'pseudocode', code: primary, target: null});
+    let document = f.editor.state.codeDocument;
+    document = addCodeProjection(document, {lang: 'ack-basic', code: ack,
+        sourceRevision: document.revision, options: {inAppDraft: true}});
+    document = addCodeProjection(document, {lang: 'python', code: python,
+        sourceRevision: document.revision, options: {inAppDraft: true}, runtime: 'skulpt'});
+    f.editor.setState(f.editor.codeDocumentState(document));
+    await f.editor.applyDeviceSelection('pico', {keepPythonDraft: true});
+    assert.equal(f.editor.state.codeDocument.runtime, 'pico-micropython');
+    const edited = python + 'print("edited on Pico")\n';
+    f.editor.setActiveCode(edited);
+    assert.equal(f.editor.state.codeDocument.runtime, 'pico-micropython');
+    await f.editor.switchTab('pseudocode');
+    await f.editor.switchTab('python');
+    assert.equal(f.editor.state.codeDocument.runtime, 'pico-micropython');
+    assert.equal(f.editor.writeAutosave(), true);
+    const fresh = fixture({storage: f.storage, target: null});
+    fresh.editor.setState(fresh.editor.codeDocumentState(fresh.editor.readAutosave()));
+    f = fresh;
+    assert.equal(f.editor.state.codeDocument.target, 'pico');
+    assert.equal(f.editor.state.codeDocument.runtime, 'pico-micropython');
+    assert.equal(f.editor.activeCode(), edited);
+    assert.equal(f.editor.state.buffers.pseudocode, primary);
+    assert.equal(f.editor.state.buffers['ack-basic'], ack);
+    await f.editor.applyDeviceSelection(null, {keepPythonDraft: true});
+    f.editor.setActiveCode(edited + 'print("back in app")\n');
+    await f.editor.switchTab('pseudocode');
+    await f.editor.switchTab('python');
+    assert.equal(f.editor.state.codeDocument.target, null);
+    assert.equal(f.editor.state.codeDocument.runtime, 'skulpt');
+    assert.equal(f.editor.state.buffers.pseudocode, primary);
+    assert.equal(f.editor.state.buffers['ack-basic'], ack);
+    assert.equal(f.libraryCalls, 0, 'draft retargeting and switching must not regenerate primary source');
+});
 
 test('an older supplier cannot silently replace a requested owned JavaScript view with classic output', async () => {
     const f = fixture({owned: true, generatedJavaScript: 'console.log("old compiler");'});

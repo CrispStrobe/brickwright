@@ -1,0 +1,10 @@
+{
+  "cc": "/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/cross-cc.py",
+  "emulator": "/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/root/usr/bin/qemu-aarch64",
+  "cpu": "cortex-a53",
+  "sysroot": "/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/root/usr/aarch64-linux-gnu",
+  "target": "linux-arm64",
+  "elf_class": 2,
+  "machine": 183,
+  "elf_log": "/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/file-io-compiled-elfs.jsonl"
+}

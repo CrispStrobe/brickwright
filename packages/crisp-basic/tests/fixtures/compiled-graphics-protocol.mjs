@@ -8,7 +8,10 @@ parentPort.once('message', message => {
         stderr: new Uint8Array(), text: '', memoryBytes: 65536}};
     switch (message.options.env.PROBE) {
         case 'sequence': send({...request, sequence: 2}); break;
-        case 'operation': send({...request, operation: 13}); break;
+        case 'operation': send({...request, operation: 17}); break;
+        case 'text-type': send({...request, operation: 16, args: 'hello'}); break;
+        case 'text-byte': send({...request, operation: 16, args: [0, 256]}); break;
+        case 'text-limit': send({...request, operation: 16, args: new Uint8Array(65537)}); break;
         case 'arity': send({...request, args: [1]}); break;
         case 'value': send({...request, args: [1, NaN]}); break;
         case 'overlap': send(request); send({...request, sequence: 2}); break;

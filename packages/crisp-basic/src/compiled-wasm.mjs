@@ -4,7 +4,7 @@
 import {prepareTargetSimulation} from './board-targets.mjs';
 import {SimulationHost} from './simulation-host.mjs';
 import {DEFAULT_SIMULATION_REQUESTS, MAX_SIMULATION_REQUESTS, SIMULATION_MODES} from './simulation-protocol.mjs';
-import {DEFAULT_GRAPHICS_REQUESTS, MAX_GRAPHICS_REQUESTS, graphicsOperation, graphicsValues} from './graphics-protocol.mjs';
+import {DEFAULT_GRAPHICS_REQUESTS, MAX_GRAPHICS_REQUESTS, graphicsOperation, graphicsArgumentByteLength, graphicsValues} from './graphics-protocol.mjs';
 
 const PAGE = 65536;
 const MAX_BINARY_BYTES = 64 * 1024 * 1024;
@@ -485,16 +485,21 @@ export async function runCompiledWasm(wasm, options = {}) {
         };
         const graphics = {request(operation, argsPointer, argsCount, resultPointer, resultCount) {
             const view = checkMemory();
-            let shape;
-            try { shape = graphicsOperation(operation); }
+            let shape, argumentBytes;
+            try {
+                shape = graphicsOperation(operation);
+                argumentBytes = graphicsArgumentByteLength(operation, argsCount);
+            }
             catch (error) { fail('invalid-graphics', errorText(error)); }
             argsPointer = asU32(argsPointer); resultPointer = asU32(resultPointer);
-            if (argsCount !== shape.argumentsCount || resultCount !== shape.resultsCount ||
-                !range(argsPointer, argsCount * 4, view) || !range(resultPointer, resultCount * 4, view))
+            if (resultCount !== shape.resultsCount ||
+                !range(argsPointer, argumentBytes, view) || !range(resultPointer, resultCount * 4, view))
                 fail('invalid-graphics', 'Invalid compiled graphics argument/result memory range or count');
             if (++graphicsRequests > graphicsLimit)
                 fail('graphics-limit', 'Compiled WASM exceeded its graphics request budget');
-            const args = Array.from({length: argsCount}, (_, index) => view.getInt32(argsPointer + index * 4, true));
+            const args = shape.argumentType === 'bytes'
+                ? new Uint8Array(view.buffer, view.byteOffset + argsPointer, argsCount).slice()
+                : Array.from({length: argsCount}, (_, index) => view.getInt32(argsPointer + index * 4, true));
             let result;
             try { result = onGraphics(operation, args); }
             catch (error) { fail('graphics-callback', `onGraphics: ${errorText(error)}`); }

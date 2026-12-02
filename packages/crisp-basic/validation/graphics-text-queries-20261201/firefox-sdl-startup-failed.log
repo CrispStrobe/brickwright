@@ -1,0 +1,55 @@
+✖ firefox: wasm32-wasi readback matches actual full SDL source (12929.874298ms)
+✖ /workspace/scratch/ccd988441150/graphics/scripts/test-sdl-interaction-browser.mjs (1497.241661ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 15042.182528
+
+✖ failing tests:
+
+test at scripts/test-sdl-interaction-browser.mjs:46:5
+✖ firefox: wasm32-wasi readback matches actual full SDL source (12929.874298ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + {
+  +   code: undefined,
+  +   message: 'Error: reference initialization failed (exit 7): Blocking on the main thread is very dangerous, see https://emscripten.org/docs/porting/pthreads.html#blocking-on-the-main-browser-thread'
+  + }
+  - undefined
+
+      at open (file:///workspace/scratch/ccd988441150/graphics/scripts/test-sdl-interaction-browser.mjs:329:12)
+      at async file:///workspace/scratch/ccd988441150/graphics/scripts/test-sdl-interaction-browser.mjs:468:31
+      at async TestContext.<anonymous> (file:///workspace/scratch/ccd988441150/graphics/scripts/test-sdl-interaction-browser.mjs:49:15)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { code: undefined, message: 'Error: reference initialization failed (exit 7): Blocking on the main thread is very dangerous, see https://emscripten.org/docs/porting/pthreads.html#blocking-on-the-main-browser-thread' },
+    expected: undefined,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at scripts/test-sdl-interaction-browser.mjs:217:1
+✖ /workspace/scratch/ccd988441150/graphics/scripts/test-sdl-interaction-browser.mjs (1497.241661ms)
+  AssertionError [ERR_ASSERTION]: all interactive SDL tests must actually pass with unchanged inputs
+
+  false !== true
+
+      at TestContext.<anonymous> (file:///workspace/scratch/ccd988441150/graphics/scripts/test-sdl-interaction-browser.mjs:229:12)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+      at async Test.runHook (node:internal/test_runner/test:1289:9)
+      at async after (node:internal/test_runner/test:1342:9)
+      at async Test.run (node:internal/test_runner/test:1428:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
