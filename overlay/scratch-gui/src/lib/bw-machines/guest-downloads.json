@@ -89,6 +89,16 @@
         "size": 45521,
         "sha256": "e6fa7c7d2d8d3e064dc8ae18b6bdf7a10c8c010ecf73933d8c4f4b25b9af47a8"
     },
+    "zmiy": {
+        "url": "https://www.ibiblio.org/pub/micro/pc-stuff/freedos/files/repositories/1.4/games/zmiy.zip",
+        "size": 33086,
+        "sha256": "bcfa0602568678a5180787ac19b064e62d131fc586fe67af9b567dddd0f4c464"
+    },
+    "microweb": {
+        "url": "https://github.com/jhhoward/MicroWeb/releases/download/v2.1/MicroWeb.zip",
+        "size": 158469,
+        "sha256": "fd0b48540b447e3d1399f9af478c5ee504cb6879f2a7e0449d76ba95d5e51459"
+    },
     "ldebug": {
         "url": "https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/d45e9f7669735afdebf9cdb1f06ea699d57d9304/projects/dos-guest-media/tools/ldebug-dos.zip",
         "size": 133631,

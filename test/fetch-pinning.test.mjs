@@ -817,6 +817,13 @@ const CENSUS = [
     {
         file: 'overlay/scratch-gui/src/lib/bw-machines/guest-downloads.json',
         kind: 'release',
+        text: 'github.com/jhhoward/MicroWeb/releases/download/v2.1/MicroWeb.zip',
+        class: 'content-hash',
+        why: 'The desktop fetches the original release directly and verifies its size and SHA-256.'
+    },
+    {
+        file: 'overlay/scratch-gui/src/lib/bw-machines/guest-downloads.json',
+        kind: 'release',
         text: 'github.com/SuperIlu/DOjS/releases/download/v1.140/dojs-1.14.0.zip',
         class: 'content-hash',
         why: 'The desktop downloads the release only after a Machines Run action and checks its size and SHA-256.'
