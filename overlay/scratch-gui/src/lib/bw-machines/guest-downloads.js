@@ -14,6 +14,7 @@ const guestDownloads = {
     'dojs-dos': ['freedos14', 'dojs', 'djgpp205'],
     'tpasm-dos': ['freedos14', 'tpasm', 'djgpp205'],
     'grafx2-dos': ['freedos14', 'grafx2', 'cwsdpmi', 'djgpp205', 'cutemouse'],
+    sudoku86: ['freedos1200', 'sudoku86', 'cutemouse'],
     'imgedit-dos': ['freedos14', 'imgedit', 'cutemouse'],
     'microweb-dos': ['freedos1200', 'microweb'],
     zmiy: ['freedos720', 'zmiy'],
