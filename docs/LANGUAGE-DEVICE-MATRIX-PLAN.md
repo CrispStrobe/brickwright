@@ -83,6 +83,14 @@ check before it can appear as a runnable profile.
 [Supplier CP/M qualification](https://github.com/CrispStrobe/cowgol/actions/runs/46917694310) ·
 [Amiga CP/M image producer](https://github.com/CrispStrobe/cowgol/pull/48)
 
+The CrispBASIC runtime and locked compiler retain their verified source
+revision `944b88cc20b0e32944dd66f010fce2d395cec4c1`. Fork main
+`7039cfc` differs only in four documentation files, and all 11 locked
+compiler assets match its files byte for byte. The debugger, binary record
+I/O and hosted compatibility work is still in the fork's open branches.
+[CrispBASIC integration PR](https://github.com/CrispStrobe/crispbasic/pull/60) ·
+[Debugger and release follow-up](https://github.com/CrispStrobe/crispbasic/pull/63)
+
 ### Cowgol source-to-Wasm
 
 Cowgol source can now run or download as a WASI console command or a
@@ -92,13 +100,15 @@ canvas and turtle imports in Controller. It reports when a program asks
 for a Circuit or timing callback.
 
 The optional compiler service uses the fork's `scripts/compile-wasm.py`
-at `cd3a20cebc4872c85c71d78d320f0c012e2d08e0`. It compiles through the C
+at `303f8ea80d27953764f274d5ff1ae907d2779431` on Vercel. It compiles through the C
 backend and Emscripten, validates the application imports and fixed memory,
 and reports the compiler commit and SDK version. The local round trip was
 verified with Emscripten 6.0.2-git. The dedicated Linux systemd service
 also compiled and executed both profiles with Emscripten 3.1.25 on the
 VPS. It warms a private SDK cache during startup and accepts one build
-at a time.
+at a time. The VPS service was qualified at
+`cd3a20cebc4872c85c71d78d320f0c012e2d08e0`. The two revisions produced
+identical application output bytes in the direct compile probes.
 
 In a local compiler-service checkout, set `COWGOL_WASM_SOURCE` to that
 clean Cowgol checkout and start the service with
@@ -125,7 +135,7 @@ The public HTTPS execution probe returned byte-identical Wasm to the VPS
 build for both profiles. The Chromium Code probe passed using the stable
 URL directly. The generated deployment URL remains access-controlled.
 [Compiler release](https://github.com/CrispStrobe/stc-compiler/pull/32) ·
-[Vercel deployment](https://vercel.com/crispstrobes-projects/brickwright-cowgol-wasm/Ewm3D22aSyeogM3RyCjomkyD8uRm)
+[Vercel deployment](https://vercel.com/crispstrobes-projects/brickwright-cowgol-wasm/54E6Jao8fApCCyaKwQ42eVjKwG4t)
 
 ---
 
