@@ -103,6 +103,7 @@ export const effortHistoryInteractions = async (page, {shotsDir, restoreProject,
 
     // The arena handover really unmounts the persistent Robot Lab tab.
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
+    await page.getByTestId('bw-device-select').selectOption('spike', {timeout: 60000});
     await openSpikeArena(page);
     await page.getByTestId('bw-spike-simulator-use-arena').click();
     await page.waitForFunction(() => !window.__bwSimLab);
