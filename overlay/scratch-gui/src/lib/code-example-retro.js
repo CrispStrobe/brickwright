@@ -307,4 +307,28 @@ const cowgol = cowgolTargets.flatMap(([machine, compilerTarget]) => {
     });
 });
 
-export default [...asm, ...portExamples, ...riscv, ...armExamples, ...stc, ...fe, ...tcl, ...forth, ...forthPins, ...cowgol, ...sql, ...logo];
+const cowgolApplications = [
+    {
+        ...example('cowgol', null, 'stage', ['wasm32-wasi'])([
+            'wasm-console', 'Print from a WASI application', 'Aus einer WASI-Anwendung schreiben',
+            'include "cowgol.coh";\n\nprint("Cowgol WASI is running!\\n");'
+        ]),
+        compilerTarget: 'wasm32-wasi', runProfile: cowgolRunProfileFor(null, 'wasm32-wasi')
+    },
+    {
+        ...example('cowgol', null, 'stage', ['wasm32-brickwright'])([
+            'wasm-canvas', 'Draw a rectangle and a pixel', 'Ein Rechteck und einen Pixel zeichnen',
+            `include "cowgol.coh";
+include "brickwright.coh";
+
+bw_canvas_clear(0);
+bw_canvas_rect(10, 10, 60, 40, 0xff0000, 1);
+bw_canvas_pixel(85, 24, 0x0000ff);
+bw_canvas_present();
+bw_print_text("Cowgol canvas is ready!");`
+        ]),
+        compilerTarget: 'wasm32-brickwright', runProfile: cowgolRunProfileFor(null, 'wasm32-brickwright')
+    }
+];
+
+export default [...asm, ...portExamples, ...riscv, ...armExamples, ...stc, ...fe, ...tcl, ...forth, ...forthPins, ...cowgol, ...cowgolApplications, ...sql, ...logo];

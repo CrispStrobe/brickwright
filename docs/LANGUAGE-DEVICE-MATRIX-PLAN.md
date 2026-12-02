@@ -75,24 +75,35 @@ With the same inventory settings, this batch leaves 44 executable pairs
 and 108 routes without a candidate source. The inventory includes physical
 and externally supplied routes beyond the live simulator probes.
 
-### Next Cowgol task — build and run direct Wasm from Code
+### Cowgol source-to-Wasm
 
-1. Start from the fork's `scripts/compile-wasm.py` with `--profile wasi`
-   or `--profile brickwright`. At fixture revision `f1baa2c68d31` the build
-   uses the Cowgol C backend and Emscripten 3.1.64. Its Wasm-hosted compiler
-   adapter emits C. Wire the final application compilation as a separate
-   capability and record the pinned SDK, license and used host imports.
-   Carry separate route entries for WASI console and application canvas.
-2. Connect those compiler outputs to the existing Cowgol Wasm Controller
-   widgets. Add Run and Download to the Code profile only when its compiler
-   and runner are both available. Reuse the execution ownership checks so
-   Stop, source edits and machine switches revoke obsolete launches.
-3. Ship a console lesson and a canvas lesson for the implemented routes.
-   From a clean preview, compile each through Code, assert exact stdout
-   or pixels in Controller, download the produced Wasm, and reopen it in
-   the same widget. Prove a blocked compiler leaves the profile hidden
-   and a compile failure reports a diagnostic. Check the target licenses
-   and record compiler and artifact hashes with the browser and app receipts.
+Cowgol source can now run or download as a WASI console command or a
+Brickwright canvas application on Scratch stage. Both profiles use the
+existing Controller display and Wasm worker. The canvas profile supports
+canvas and turtle imports in Controller. It reports when a program asks
+for a Circuit or timing callback.
+
+The optional compiler service uses the fork's `scripts/compile-wasm.py`
+at `cd3a20cebc4872c85c71d78d320f0c012e2d08e0`. It compiles through the C
+backend and Emscripten, validates the application imports and fixed memory,
+and reports the compiler commit and SDK version. The local round trip was
+verified with Emscripten 6.0.2-git.
+
+In a local compiler-service checkout, set `COWGOL_WASM_SOURCE` to that
+clean Cowgol checkout and start the service with `python3 -m uvicorn app:app
+--host 127.0.0.1 --port 18790`. Set `COWGOL_WASM_EMCC` if the SDK compiler
+is outside PATH. Build Brickwright with
+`BW_COWGOL_APPLICATION_ENDPOINT=http://127.0.0.1:18790/compile` to retain
+the normal board compiler routes while adding the two application profiles.
+A deployment serving all Cowgol targets from one endpoint can instead
+append `wasm32-wasi,wasm32-brickwright` to `BW_COWGOL_HOSTED_TARGETS`.
+
+Run `scripts/verify-code-cowgol-applications.mjs` with the web preview URL
+and compile endpoint. It selects and runs both source examples, checks exact
+console output and pixels, compares downloaded bytes against the service
+response, reopens both artifacts, checks a compiler diagnostic, and stops a
+pending build. The public service still needs a qualified SDK installation
+before its builds can enable the two profiles by default.
 
 ---
 

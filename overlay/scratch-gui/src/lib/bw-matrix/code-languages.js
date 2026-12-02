@@ -2,7 +2,7 @@ import {cell, deviceById, DEVICES, LANGUAGES, STATUS} from './capabilities.js';
 import {PDP11_DEVICE} from '../bw-lang/ack-pdp11.js';
 import {ACK_8052_DEVICE} from '../bw-lang/ack-8052.js';
 import {ackAvailableRoutes, ackInAppRoutes, ackProfileLabel, ACK_SOURCE_LANGUAGES} from '../bw-lang/ack.js';
-import {cowgolCompilerLabel, cowgolCompilerAvailable, cowgolInAppAvailable, COWGOL_IN_APP_TARGETS, COWGOL_MACHINES} from '../bw-lang/cowgol-compile.js';
+import {cowgolApplicationAvailable, COWGOL_APPLICATION_TARGETS, cowgolCompilerLabel, cowgolCompilerAvailable, cowgolInAppAvailable, COWGOL_IN_APP_TARGETS, COWGOL_MACHINES} from '../bw-lang/cowgol-compile.js';
 
 import {asmRouteFor, asmTargetForDevice, cRouteFor} from '../bw-asm/assemble-route.js';
 import {DOS_SOURCE_LANGUAGES, OWNED_CONSOLE_EXECUTION} from '../code-source-document.js';
@@ -133,6 +133,8 @@ const cowgolRows = ({device}) => {
     const rows = ids.filter(device ? cowgolCompilerAvailable : cowgolInAppAvailable).map(id => run(id,
         `Cowgol · ${cowgolCompilerLabel(id)}`));
     if (compiledWasmDisplayFor('cowgol', device)) {
+        rows.push(...COWGOL_APPLICATION_TARGETS.filter(cowgolApplicationAvailable).map(target =>
+            run(target, `Cowgol · ${cowgolCompilerLabel(target)}`, 'browser')));
         rows.push(run('cowgol-wasi-file', 'Cowgol · WASI console', 'artifact'));
         rows.push(run('cowgol-canvas-file', 'Cowgol · Wasm canvas and turtle', 'artifact'));
     }

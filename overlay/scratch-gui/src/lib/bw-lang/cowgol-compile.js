@@ -3,20 +3,28 @@ import {defaultCowgolLocalCompiler} from '../cowgol-wasm/client.js';
 export {cowgolDosConfig, cowgolDosVariantForDevice, COWGOL_DOS_VARIANTS} from './cowgol-dos.js';
 export {cowgolDosDiskConfig, prepareCowgolDosDisk, COWGOL_DOS_DISK_VARIANTS} from './cowgol-dos-disk.js';
 
+export const COWGOL_APPLICATION_TARGETS = Object.freeze(['wasm32-wasi', 'wasm32-brickwright']);
+
 let hostedEndpoint = null;
+let applicationEndpoint = null;
 let configuredTargets = '';
 try {
     hostedEndpoint = process.env.BW_COWGOL_COMPILE_ENDPOINT || null;
+    applicationEndpoint = process.env.BW_COWGOL_APPLICATION_ENDPOINT || null;
     configuredTargets = process.env.BW_COWGOL_HOSTED_TARGETS || '';
 } catch { /* Standalone browser harnesses have no build environment. */ }
 export const COWGOL_COMPILE_ENDPOINT = hostedEndpoint;
 const hostedTargets = new Set(configuredTargets.split(',').map(target => target.trim()));
-const hostedCowgolAvailable = target =>
-    Boolean(COWGOL_COMPILE_ENDPOINT && remoteToolchainsAllowed() && hostedTargets.has(target));
+const applicationEndpointFor = target => COWGOL_APPLICATION_TARGETS.includes(target) ? applicationEndpoint : null;
+const hostedEndpointFor = target => applicationEndpointFor(target) || COWGOL_COMPILE_ENDPOINT;
+const hostedCowgolAvailable = target => Boolean(remoteToolchainsAllowed() &&
+    (applicationEndpointFor(target) || COWGOL_COMPILE_ENDPOINT && hostedTargets.has(target)));
 
 export const cowgolCompilerAvailable = target => Boolean(target && (
     defaultCowgolLocalCompiler()?.supports(target) || hostedCowgolAvailable(target)
 ));
+export const cowgolApplicationAvailable = target => COWGOL_APPLICATION_TARGETS.includes(target) &&
+    hostedCowgolAvailable(target);
 export const COWGOL_IN_APP_TARGETS = Object.freeze(['z80-cpm', 'i8080-cpm']);
 export const cowgolInAppAvailable = target => COWGOL_IN_APP_TARGETS.includes(target) && cowgolCompilerAvailable(target);
 
@@ -29,6 +37,8 @@ export const COWGOL_COMPILE_TARGETS = Object.freeze({
     atmega328p: {format: 'hex', toolchain: 'cowgol-atmega328p', filename: 'program.hex', maxBytes: 128 * 1024},
     'arduino-nano': {format: 'hex', toolchain: 'cowgol-arduino-nano', filename: 'nano.hex', maxBytes: 128 * 1024},
     atmega168p: {format: 'hex', toolchain: 'cowgol-atmega168p', filename: 'atmega168p.hex', maxBytes: 128 * 1024},
+    'wasm32-wasi': {format: 'wasm', toolchain: 'cowgol-wasm32-wasi', filename: 'cowgol-console.wasm', maxBytes: 4 * 1024 * 1024},
+    'wasm32-brickwright': {format: 'wasm', toolchain: 'cowgol-wasm32-brickwright', filename: 'cowgol-canvas.wasm', maxBytes: 4 * 1024 * 1024},
     'cowgol-cgen': {format: 'c', toolchain: 'cowgol-cgen', filename: 'program.c', maxBytes: 8 * 1024 * 1024}
 });
 
@@ -75,7 +85,9 @@ export const cowgolExampleRunProfile = profile =>
 
 export const cowgolCompilerLabel = target => ({
     'z80-cpm': 'CP/M (Z80)',
-    'i8080-cpm': 'CP/M (8080)'
+    'i8080-cpm': 'CP/M (8080)',
+    'wasm32-wasi': 'WASI console',
+    'wasm32-brickwright': 'Wasm canvas and turtle'
 })[target] || COWGOL_MACHINES[target]?.label || target;
 
 const AVR_PROFILES = Object.freeze({
@@ -263,12 +275,12 @@ export const cowgolEaterDetail = bytes => ({
  * compiler does not serve use the hosted service as before.
  */
 export async function compileCowgol (code, target, {fetcher = globalThis.fetch, signal,
-    endpoint = COWGOL_COMPILE_ENDPOINT, local = defaultCowgolLocalCompiler()} = {}) {
+    endpoint = hostedEndpointFor(target), local = defaultCowgolLocalCompiler()} = {}) {
     const spec = Object.prototype.hasOwnProperty.call(COWGOL_COMPILE_TARGETS, target) ? COWGOL_COMPILE_TARGETS[target] : null;
     const useLocal = Boolean(spec && local && local.supports(target));
     if (!spec) throw new Error(`Unsupported Cowgol compiler target: ${target}`);
     const hosted = endpoint && remoteToolchainsAllowed() &&
-        (endpoint !== COWGOL_COMPILE_ENDPOINT || hostedCowgolAvailable(target));
+        (endpoint !== hostedEndpointFor(target) || hostedCowgolAvailable(target));
     if (!useLocal && !hosted) throw new Error('Hosted Cowgol compilation is unavailable in this build.');
     if (typeof code !== 'string' || !code.trim()) throw new Error('Write a Cowgol program first.');
     // Earlier Brickwright examples opened with brickwright.coh alone. Supply
@@ -308,11 +320,11 @@ export async function compileCowgol (code, target, {fetcher = globalThis.fetch, 
         error.log = out?.log || '';
         throw error;
     }
-    return {...validateCowgolReply(out, target, spec), route};
+    return {...await validateCowgolReply(out, target, spec), route};
 }
 
 /** Every reply, hosted or offline, must name exactly the requested compiler. */
-function validateCowgolReply (out, target, spec) {
+async function validateCowgolReply (out, target, spec) {
     // The native route must never accept the ordinary C compiler's reply or
     // mistake a generated-C file for a runnable CP/M program.
     if (out.toolchain !== spec.toolchain || out.target !== target || out.language !== 'cowgol' ||
@@ -335,6 +347,22 @@ function validateCowgolReply (out, target, spec) {
         const image = cowgolRiscvImage(bytes, out.image);
         if (out.entry !== image.entry) throw new Error('Cowgol compiler returned an invalid RISC-V entry point.');
         return {...out, bytes, image, target, filename: spec.filename};
+    }
+    if (spec.format === 'wasm') {
+        let module;
+        try {
+            module = await WebAssembly.compile(bytes);
+        } catch {
+            throw new Error('Cowgol compiler returned an invalid WebAssembly module.');
+        }
+        const exports = WebAssembly.Module.exports(module);
+        if (!exports.some(entry => entry.name === '_start' && entry.kind === 'function') ||
+            !exports.some(entry => entry.name === 'memory' && entry.kind === 'memory') ||
+            WebAssembly.Module.imports(module).some(entry => entry.kind !== 'function' ||
+                (entry.module !== 'wasi_snapshot_preview1' &&
+                    (target !== 'wasm32-brickwright' || entry.module !== 'brickwright')))) {
+            throw new Error('Cowgol compiler returned a module incompatible with the selected application profile.');
+        }
     }
     if (target === 'eater6502') validateEaterRom(bytes, out);
     if (avrProfile(target)) validateAvrHex(bytes, out, target);

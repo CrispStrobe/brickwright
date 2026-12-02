@@ -65,7 +65,7 @@ import {ACK_8052_DEVICE, runAck8052Worker} from '../../lib/bw-lang/ack-8052.js';
 import {runLinux68kWorker} from '../../lib/bw-lang/musashi.js';
 import {
     cowgolCompilerAvailable, cowgolTargetForDevice, cowgolInAppAvailable, cowgolRunProfileFor,
-    cowgolExampleRunProfile, cowgolCompilerLabel, COWGOL_IN_APP_TARGETS
+    cowgolExampleRunProfile, cowgolCompilerLabel, cowgolApplicationAvailable, COWGOL_APPLICATION_TARGETS, COWGOL_IN_APP_TARGETS
 } from '../../lib/bw-lang/cowgol-compile.js';
 import {picoBasicProfileCommands, picoBasicConsoleSpec} from '../../lib/bw-machines/pico-basic-source.js';
 import {feProgramToC} from '../../lib/bw-lang/fe-target-c.js';
@@ -4444,6 +4444,8 @@ class PseudocodeImporter extends React.Component {
     setActiveCode (text, onChange) {
         if (this.academyOwnsDocument() && this.academyContext()?.activity.kind !== 'code') return;
         if (this.state.lang === 'asm' && this.state.asmMode === 'listing') return;
+        if (this.state.lang === 'cowgol' && this._crispSdlRun?.source !== undefined &&
+            this._crispSdlRun.source !== text) this.disposeCodeRun();
         this.invalidateArcadeReport();
         // A standalone BASIC profile edits its own draft beside the authored
         // document; ASM and NQC drafts are edited independently as well.
@@ -8111,7 +8113,8 @@ ${pseudo}`;
     async runNativeCowgol ({download = false, surface = 'bench', compilerTarget} = {}) {
         const source = this.activeCode();
         const device = this.codeDevice();
-        const target = !device && cowgolInAppAvailable(compilerTarget) ? compilerTarget :
+        const application = !device && cowgolApplicationAvailable(compilerTarget);
+        const target = !device && (application || cowgolInAppAvailable(compilerTarget)) ? compilerTarget :
             cowgolTargetForDevice(device, compilerTarget);
         const operation = recordDiagnostic('cowgol', 'action resolved', {
             action: download ? 'download' : 'run', machine: device || 'scratch-stage',
@@ -8119,8 +8122,10 @@ ${pseudo}`;
         });
         if (this.state.lang !== 'cowgol' || this.state.busy || this.state.running || !source.trim() ||
             !cowgolCompilerAvailable(target)) return;
+        if (application && !download) this.disposeCodeRun();
         const route = this._codeRunRoute;
         const build = new AbortController();
+        build.stopOnCodeStop = !download;
         this._libraryBuild = build;
         const current = () => !this._unmounted && !build.signal.aborted && this._codeRunRoute === route &&
             this.state.lang === 'cowgol' && this.codeDevice() === device && this.activeCode() === source;
@@ -8133,7 +8138,10 @@ ${pseudo}`;
             if (!current()) return;
             recordDiagnostic('cowgol', 'artifact ready', {operation, bytes: artifact.bytes.length});
             if (download) {
-                await downloadBlob(artifact.filename, new Blob([artifact.bytes], {type: 'application/octet-stream'}));
+                await downloadBlob(artifact.filename, new Blob([artifact.bytes], {type: application ? 'application/wasm' : 'application/octet-stream'}));
+            } else if (application) {
+                this.mountCompiledWasmApplication(artifact.bytes, {mode: 'console', name: artifact.filename, source});
+                return;
             } else if (!device && cowgolInAppAvailable(target)) {
                 const {runCpmProgram} = await import('../../lib/bw-debug/cpm-compile.js');
                 if (!current()) return;
@@ -8493,25 +8501,29 @@ ${document.code}` : document.code;
             }
             return;
         }
+        try {
+            this.mountCompiledWasmApplication(application, {name: file.name, mode: request.mode});
+        } catch (error) {
+            this.setState({status: this.L.stError(error.message)});
+        }
+    }
+
+    mountCompiledWasmApplication (application, {name, mode, source}) {
         this.disposeCodeRun();
-        const run = {active: true};
+        const run = {active: true, source};
         const ownsDisplay = () => !this._unmounted && this._crispSdlRun === run;
         const onFinish = status => {
             run.active = false;
             if (ownsDisplay()) this.setState({running: false, codeSessionRunning: false, status});
         };
-        try {
-            const vdu = request.mode === 'graphics';
-            const fullSdl = vdu && globalThis.crossOriginIsolated && typeof SharedArrayBuffer === 'function';
-            const onStatus = status => { if (ownsDisplay()) this.setState({status}); };
-            run.session = fullSdl ? mountCrispBasicSdl(application, file.name, {onStatus, onFinish}) :
-                mountCompiledWasiDisplay(application, {vdu, cowgol: request.mode === 'console', onStatus, onFinish});
-            this._crispSdlRun = run;
-            this.setState({running: true, codeSessionRunning: true, output: null, basicRawOutput: '',
-                basicDiagnostic: null, status: 'Loading Wasm application…'});
-        } catch (error) {
-            this.setState({status: this.L.stError(error.message)});
-        }
+        const vdu = mode === 'graphics';
+        const fullSdl = vdu && globalThis.crossOriginIsolated && typeof SharedArrayBuffer === 'function';
+        const onStatus = status => { if (ownsDisplay()) this.setState({status}); };
+        run.session = fullSdl ? mountCrispBasicSdl(application, name, {onStatus, onFinish}) :
+            mountCompiledWasiDisplay(application, {vdu, cowgol: mode === 'console', onStatus, onFinish});
+        this._crispSdlRun = run;
+        this.setState({running: true, codeSessionRunning: true, output: null, basicRawOutput: '',
+            basicDiagnostic: null, status: 'Loading Wasm application…'});
     }
 
     runCrispBasicSdl (code) {
@@ -11363,22 +11375,25 @@ ${document.code}` : document.code;
                                 ACK .{route.format.toUpperCase()} · {route.label}
                             </button>
                         ))}
-                        {this.state.lang === 'cowgol' && !codeDevice && COWGOL_IN_APP_TARGETS.filter(cowgolInAppAvailable)
-                            .map(compilerTarget => {
-                                const cpu = compilerTarget === 'z80-cpm' ? 'Z80' : '8080';
-                                return <React.Fragment key={compilerTarget}>
-                                    <button type="button" data-code-action="run" data-testid={cowgolRunProfileFor(null, compilerTarget)}
-                                        style={actionBtn} disabled={compilerActionDisabled}
-                                        onClick={() => this.runNativeCowgol({compilerTarget})}>
-                                        ▶ Cowgol · CP/M ({cpu})
-                                    </button>
-                                    <button type="button" data-code-action="download" data-code-action-id={`cowgol-in-app-${compilerTarget}-download`}
-                                        style={actionBtn} disabled={compilerActionDisabled}
-                                        onClick={() => this.runNativeCowgol({compilerTarget, download: true})}>
-                                        .COM · CP/M ({cpu})
-                                    </button>
-                                </React.Fragment>;
-                            })}
+                        {this.state.lang === 'cowgol' && !codeDevice && [
+                            ...COWGOL_IN_APP_TARGETS.filter(cowgolInAppAvailable),
+                            ...COWGOL_APPLICATION_TARGETS.filter(cowgolApplicationAvailable)
+                        ].map(compilerTarget => {
+                            const label = cowgolCompilerLabel(compilerTarget);
+                            const extension = compilerTarget.startsWith('wasm32-') ? '.WASM' : '.COM';
+                            return <React.Fragment key={compilerTarget}>
+                                <button type="button" data-code-action="run" data-testid={cowgolRunProfileFor(null, compilerTarget)}
+                                    style={actionBtn} disabled={compilerActionDisabled}
+                                    onClick={() => this.runNativeCowgol({compilerTarget})}>
+                                    {`▶ Cowgol · ${label}`}
+                                </button>
+                                <button type="button" data-code-action="download" data-code-action-id={`cowgol-in-app-${compilerTarget}-download`}
+                                    style={actionBtn} disabled={compilerActionDisabled}
+                                    onClick={() => this.runNativeCowgol({compilerTarget, download: true})}>
+                                    {`${extension} · ${label}`}
+                                </button>
+                            </React.Fragment>;
+                        })}
                         {this.state.lang === 'cowgol' && cowgolNative && <React.Fragment>
                             <button type="button" data-code-action="run" data-testid={cowgolRunProfileFor(codeDevice, cowgolTarget)}
                                 style={actionBtn} disabled={compilerActionDisabled} onClick={() => this.runNativeCowgol()}>

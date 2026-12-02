@@ -320,6 +320,8 @@ const baseConfig = new ScratchWebpackConfigBuilder(
         // An explicitly empty override keeps a build on its packaged compilers.
         'process.env.BW_COWGOL_COMPILE_ENDPOINT': JSON.stringify(distributionPolicy.executableToolchains === 'deny' ?
             null : process.env.BW_COWGOL_COMPILE_ENDPOINT ?? 'https://stc-compiler.vercel.app/compile'),
+        'process.env.BW_COWGOL_APPLICATION_ENDPOINT': JSON.stringify(distributionPolicy.executableToolchains === 'deny' ?
+            null : process.env.BW_COWGOL_APPLICATION_ENDPOINT || null),
         'process.env.BW_COWGOL_HOSTED_TARGETS': JSON.stringify(process.env.BW_COWGOL_HOSTED_TARGETS ??
             'dos,riscv32,eater6502,atmega328p,arduino-nano,atmega168p'),
         'process.env.BW_CRISPBASIC_AVR_ENDPOINT': JSON.stringify(process.env.BW_CRISPBASIC_AVR_ENDPOINT || null),
