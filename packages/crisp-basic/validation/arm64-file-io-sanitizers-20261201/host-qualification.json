@@ -1,0 +1,59 @@
+{
+  "implementationCommit": "d2c2e2333faab2cbabeafa2a5cd57126b4e63fa9",
+  "qualificationHost": "Linux x64",
+  "suites": [
+    {
+      "log": "fileio-source.log",
+      "command": "npm test",
+      "sha256": "d53d05e2459f985ee540ec79f15bfd5534a4f081110f25d37cd86752fb136e13",
+      "counts": {
+        "tests": 370,
+        "pass": 370,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      }
+    },
+    {
+      "log": "fileio-compiler.log",
+      "command": "npm run test:compiler",
+      "sha256": "dee29fc2fb8fd93ed0dba4210f83e893e9700e5c375a1f877bbb36e93f16bf2c",
+      "counts": {
+        "tests": 420,
+        "pass": 386,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 34,
+        "todo": 0
+      }
+    },
+    {
+      "log": "fileio-focused.log",
+      "command": "node --test tests/compiler-file-io-native.test.mjs tests/compiler-file-io-sanitizer.test.mjs",
+      "sha256": "923ffce94d66e62593dae3e92fe4338634bbf5af224771c9561191f43cd3b80e",
+      "counts": {
+        "tests": 48,
+        "pass": 48,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      }
+    },
+    {
+      "log": "workflow-checks.log",
+      "command": "node --test .github/tests/*.test.mjs",
+      "sha256": "decbd7b5a0cfbb605c7eaaf5b2a0b03ebff692c62efd1f3ddf1c6e65c0d6a28f",
+      "counts": {
+        "tests": 26,
+        "pass": 26,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      }
+    }
+  ],
+  "note": "Counts overlap; the focused run combines 47 native file-I/O differential tests with one host ASan/UBSan test covering both numeric profiles. The 34 compiler skips are optional unavailable toolchains. Host sanitizer instrumentation remains enabled with detect_leaks=0."
+}

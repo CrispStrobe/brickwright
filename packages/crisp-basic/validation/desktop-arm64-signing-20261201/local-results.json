@@ -1,0 +1,134 @@
+{
+  "schemaVersion": 1,
+  "scope": "Priority 10.2 desktop SDL packaging and optional macOS distribution hooks",
+  "base": "f4307b7a44b7e0ec54f5dd2de6c245ded030c56c",
+  "sourceInputs": {
+    ".github/scripts/configure-macos-distribution.mjs": "7bc3fd7974a02937fb5e50e7491740374c218d2ac3f897765d6dfaf8cf9fec7b",
+    ".github/scripts/verify-desktop-sdl.mjs": "b567247e43e8beb688b3a5cee99693104e005a8a2532a330bcbc21c88e4a0f0f",
+    ".github/tests/release-workflow.test.mjs": "989e89ee9ce35acbbfb85cbe592a1d8b8e41ffdbc6edf6ff58bd773ce2a52f76",
+    ".github/tests/sdl-macos-distribution.test.mjs": "ee7e29f5da13a773d3175e251a98ee603d182586ca2bc11c96b58745f4514a0d",
+    ".github/workflows/sdl-bundles.yml": "5398968cd3d4899dc90983dd246042303333f9152bec2629762e5abdfcae5ff7",
+    ".github/workflows/sdl-macos-distribution.yml": "aef2cd929b20e0014196ff8a62e46812a204cf88261abe9347155fd1cd888cf9",
+    "PLATFORM-SUPPORT.md": "7b2f14568295abb6e3241c8a86d2fc01b669d19722ad6c8f7ae068d4d5dd9fc8",
+    "scripts/build-sdl-desktop.mjs": "55282843716e13249f5249a86db7bee4192304c209903badaf0d82c5482c7c30",
+    "scripts/sdl-desktop-tools.mjs": "a09a05332ad6eda0c2c40fccf97446bc691f9c7296c3b31c7e09fe83457004f5",
+    "scripts/sdl-native-targets.mjs": "dd48aee009195a10c64d7503e192700fb2057cdb006c94ed94ba298b866225f6",
+    "sdl/desktop/CMakeLists.txt": "182f026f6b3444f69f2076a23f171006a8fbe0798a8815dfbf6186420d873594",
+    "sdl/macos-runtime-entitlements.plist": "6caa4704790c8f439cb539c3d95623aeb1f0f8e1b2443cb3de6f2aa3cddd8356",
+    "src/bundle-sdl.mjs": "1837a14c9903d5e55cbb62d4ad3c6c91075ca143363131e470de8e615b85169c",
+    "src/sdl-app-zip.mjs": "d475c2b335b0a3492e2399f6be8f85cbcb31cd40602cb4e43f1f1082ea5e9fe5",
+    "src/sdl-macos-signing.mjs": "5747a1c7ea54f0ae54d2d8388c57d5fab070b34cca36f2e9e597145c5fe28c28",
+    "tests/sdl-desktop.test.mjs": "fea4a30ca8c8adb7c9db6e7a3333b8050622926346f28d915234b932af671946"
+  },
+  "compilerInputs": {
+    "src/compiler/index.mjs": "294b1a99e020afdcdedac80c858f8929caffda7bbdae43ec06918c8590b3bac0",
+    "src/compiler/runtime.mjs": "a4e8d0a0381755b0bc89937849c0c3b23f7cfb84bd949f9dfa242202f4374e92",
+    "src/compiler/compact.mjs": "0941161d451e0e7861b3494399e802697d5683b966e6fe97e8c215acc550c0a0"
+  },
+  "tests": {
+    "source": {
+      "passed": 367,
+      "failed": 0,
+      "skipped": 0
+    },
+    "compiler": {
+      "passed": 263,
+      "failed": 0,
+      "skipped": 36
+    },
+    "nativeCompilerParity": {
+      "passed": 562,
+      "failed": 0,
+      "skipped": 0
+    },
+    "wasmCompilerParity": {
+      "passed": 516,
+      "failed": 0,
+      "skipped": 0
+    },
+    "workflowContracts": {
+      "passed": 26,
+      "failed": 0,
+      "skipped": 0
+    },
+    "focusedFinalSigning": {
+      "passed": 22,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "corpus": {
+    "prepared": 97,
+    "emitted": 332,
+    "expectedRefusals": 56,
+    "interpreterExecutions": 156,
+    "unavailableNativePinReferences": 38,
+    "compiledExecutions": 166,
+    "exactComparisons": 151,
+    "failures": 0
+  },
+  "references": {
+    "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+    "nativeSha256": "11f95e1e52b8067ba3596ddfa2b576aff89d9879d7b4aea7d7dffca27f3ca38e",
+    "wasmModuleSha256": "66bc29cf09a830d0b2731243d3345c4ee10a4030a6c0167ae0581b27cace5f92",
+    "wasmSha256": "0a6a56cde38da0287d677aaa2f0beddc7c6cd938a5a56b34683b88f6e7e81031",
+    "wasmLocalInputsVerified": true
+  },
+  "evidence": {
+    "path": "local-evidence.tar.gz",
+    "sha256": "011c9c557686691eb7d1eb99599c089100dd5d63a0ce759161440720e642baa1",
+    "bytes": 120100,
+    "entries": {
+      "npm-test.log": {
+        "sha256": "39a19b8b68ff1d1638c699bbb7304c0a8ddefbd21e51d31315da83f30eac55e6",
+        "bytes": 35073
+      },
+      "compiler.log": {
+        "sha256": "f9dce83d20c73f8dfa955b6825627a5fb284e9f32d94823c27b86ace82b691f0",
+        "bytes": 29817
+      },
+      "native-parity.log": {
+        "sha256": "3e618d6362d6870c77e6d716ca07e28a3ce8be474901ee615bf6308b53401b83",
+        "bytes": 62834
+      },
+      "wasm-parity.log": {
+        "sha256": "4f1f04090241c3ad5e34446efe613478198995381107237a62cb2ef1f86b2606",
+        "bytes": 59875
+      },
+      "corpus-static.log": {
+        "sha256": "278a1cc432dd195bc7c232fc339aceaf4ab4d7fdc00541e9a7b7f170a62f56b7",
+        "bytes": 1261
+      },
+      "corpus.log": {
+        "sha256": "000db4cf750c8e9f35d7619ec9d36822dcb603f97bdaec6a44fed95ffb9be151",
+        "bytes": 1268
+      },
+      "corpus.json": {
+        "sha256": "88083f2fd04dbf7707f545e6fe791dfdaedca9dad681e564b0cebea714841a95",
+        "bytes": 499319
+      },
+      "workflows.log": {
+        "sha256": "088b5bd45507487c7f7df62efae284f199548e852d6a16973612e892178168e7",
+        "bytes": 2318
+      },
+      "focused-signing.log": {
+        "sha256": "0ff6de034313578a0ab8994bf2d5469acc9ffb14825f79bdeca83292b0a7f589",
+        "bytes": 2268
+      },
+      "native-build.json": {
+        "sha256": "28f86b56fe51ec689165c75eb95fe781125a54da58bfe5421e240cd39e56918a",
+        "bytes": 534
+      },
+      "wasm-build.json": {
+        "sha256": "31cabcee6565c5cc6bac213d78e71d62841fefce9aeaaa812c3f59f0a3d94db2",
+        "bytes": 7074
+      }
+    }
+  },
+  "limits": [
+    "Native Windows ARM64 and macOS execution require exact-head hosted SDL jobs; none claimed by these local Linux tests.",
+    "No Developer ID credential or Apple notarization service was used locally; hooks and default signing contracts are distinct from credentialed execution.",
+    "36 compiler tests are skipped for absent cross/native-platform toolchains; all executed compiler tests passed.",
+    "Full corpus initial workspace output stopped on ENOSPC; complete rerun uses the same source with output/work directory under /tmp."
+  ]
+}

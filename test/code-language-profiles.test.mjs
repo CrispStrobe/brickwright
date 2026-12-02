@@ -67,3 +67,13 @@ test('the Green Flag consumes the selected Run route and never implicitly deploy
     assert.equal(runCodeActionFromFlag(undefined, event), false);
     assert.deepEqual(calls, ['consumed', 'selected', 'consumed', 'consumed', 'consumed']);
 });
+
+test('only Forth gains a Z80 CP/M route and it respects remote image policy', () => {
+    assert.equal(codeLanguageRoutes('forth', 'z80')[0].id, 'forth-cpm');
+    assert.ok(codeProfileMachineOptions('forth').some(device => device.id === 'z80'));
+    assert.ok(!codeProfileMachineOptions('forth', {remoteImages: false}).some(device => device.id === 'z80'));
+    assert.deepEqual(codeLanguageRoutes('fe', 'z80'), []);
+    assert.deepEqual(codeLanguageRoutes('tcl', 'z80'), []);
+    assert.equal(codeLanguageRoutes('forth', 'i8086')[0].id, 'dos');
+    assert.equal(codeLanguageRoutes('forth', 'riscv32')[0].id, 'riscv32');
+});

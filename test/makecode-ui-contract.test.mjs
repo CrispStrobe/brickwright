@@ -111,7 +111,7 @@ test('an Arcade download builds for the board the picker chose, and refuses "no 
     assert.match(source, /data-testid="bw-makecode-arcade-board"/, 'no Arcade board picker');
     const method = scopeAfter(source, 'async downloadMakeCodeFirmware () {');
     assert.match(method, /hwVariant: board \? board\.variant : ''/, 'the chosen board is not what the compile is told');
-    assert.match(method, /if \(!board\) \{ this\.setState\(\{status: this\.L\.mcBoardNone\}\); return; \}/,
+    assert.match(method, /if \(target === 'arcade' && !board\) \{ status = this\.L\.mcBoardNone; return; \}/,
         'an Arcade download with no board chosen must be refused in words, before compiling');
     assert.match(method, /firmwareFile\(/, 'a .uf2 must be decoded from pxt\'s base64, not written as text');
 });

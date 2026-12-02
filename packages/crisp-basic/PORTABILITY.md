@@ -2,7 +2,8 @@
 
 CrispBASIC executes BBC BASIC source through the pinned BBCSDL interpreter
 and independently compiles a documented subset to C99. It has native Linux
-hosts, a shared browser/Node WebAssembly runtime, standalone application
+process hosts, full SDL application packages for Linux, macOS ARM64/x64 and
+Windows x64, a shared browser/Node WebAssembly runtime, standalone application
 bundles, real Pico/Uno firmware builds, a separate PicoBB interpreter route
 and a Brickwright adapter that drives verified electrical controller models.
 The portable source converter can also translate a qualified subset between
@@ -11,6 +12,13 @@ BASIC and pseudocode while preserving its CrispBASIC runtime requirement.
 These are separate capabilities. Running CrispBASIC on an ARM64 Linux computer
 does not install it on a Pico or micro:bit. Driving a controller's Circuit
 model does not execute BASIC on that controller's emulated CPU.
+
+For the current host/architecture matrix, native Windows and macOS compilation,
+all 34 compiler routes and remaining SDL ports, see [PLATFORM-SUPPORT.md](PLATFORM-SUPPORT.md).
+The [shared SDL interface](GRAPHICS.md) renders captured VDU output from
+compiled programs or restricted sessions and supports live two-way graphics
+for both compiled WASM targets. This guide's Brickwright preview and logical
+device adapters remain separate routes.
 
 ## Choose an execution route
 
@@ -29,12 +37,15 @@ model does not execute BASIC on that controller's emulated CPU.
 | PicoBB on RP2040 | Separate interpreter, source/firmware and machine qualification | Unmodified pinned console firmware plus portable BASIC library; see [docs/picobb.md](docs/picobb.md) |
 | Other bare-metal MCU or retro CPU interpreter ports | Not implied by the routes above | Require their own runtime and execution qualification |
 
-The native builds require Linux, Node 22+, Git and GCC/binutils; x64 additionally
+The headless native process builds require Linux, Node 22+, Git and GCC/binutils; x64 additionally
 requires NASM. A suitable ARM64 Linux machine, including a Raspberry Pi running
 64-bit Linux, can use the ARM64 build. The ARMv7 hard-float port covers a
 compatible 32-bit Linux userspace on ARMv7-or-newer CPUs; ARMv6 and soft-float
 targets remain unsupported.
-Native Windows and macOS executables are not supplied by the current builder.
+`build:native` supplies that Linux process backend. The separate
+`build:sdl:native` builder supplies full SDL interpreters and application packs
+for Linux, macOS ARM64/x64 and Windows x64; it does not add a headless macOS or
+Windows `--backend native` process backend.
 Native execution retains host access and is intended for trusted local programs.
 The pinned interpreter uses `long double` on native x64 and `double` on native
 ARM targets. Passing the shared corpus does not imply identical results at every

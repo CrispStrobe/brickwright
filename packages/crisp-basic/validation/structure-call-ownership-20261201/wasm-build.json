@@ -1,0 +1,261 @@
+{
+  "schemaVersion": 1,
+  "backend": "bbcsdl-wasm",
+  "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+  "compiler": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 3.1.64 (a1fe3902bf73a3802eae0357d273d0e37ea79898)\r",
+  "compilerCommand": {
+    "executable": "C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\python.exe",
+    "args": [
+      "D:\\a\\crispbasic\\crispbasic\\.build\\emsdk tools\\upstream\\emscripten\\emcc.py"
+    ]
+  },
+  "settings": [
+    "-O2",
+    "--no-entry",
+    "-sMODULARIZE=1",
+    "-sEXPORT_ES6=1",
+    "-sENVIRONMENT=web,worker,node",
+    "-sASYNCIFY=1",
+    "-sASYNCIFY_STACK_SIZE=1048576",
+    "-sSTACK_SIZE=2097152",
+    "-sINITIAL_MEMORY=67108864",
+    "-sALLOW_MEMORY_GROWTH=0",
+    "-sFILESYSTEM=0",
+    "-sDYNAMIC_EXECUTION=0",
+    "-sALLOW_TABLE_GROWTH=0",
+    "-sASSERTIONS=1",
+    "-sSTACK_OVERFLOW_CHECK=2",
+    "-sABORTING_MALLOC=0",
+    "-sEXPORTED_FUNCTIONS=[\"_crisp_run\",\"_crisp_simulation_abi\",\"_malloc\",\"_free\"]",
+    "-sEXPORTED_RUNTIME_METHODS=[\"ccall\"]"
+  ],
+  "memoryFlags": [
+    "-fno-delete-null-pointer-checks"
+  ],
+  "sourceInputs": [
+    {
+      "path": "src/bbmain.c",
+      "sha256": "722d61f845d3fe49fda8d8fedfd1c600d17e6a905cd822d6ceaa31da6a46f390"
+    },
+    {
+      "path": "src/bbexec.c",
+      "sha256": "b15e0841d5bb8211016455427340c4fbbecc962136668e251481efa669d722d2"
+    },
+    {
+      "path": "src/bbeval.c",
+      "sha256": "a70c5ef7b4f1763d3bda9ea9bcf5ed971a41573235cd63897fd9b29f13f8cdfb"
+    },
+    {
+      "path": "licence.txt",
+      "sha256": "9fc925116006848e6a28fac091b6cfd498e1cad42d36da03901af4fdb9638ce1"
+    },
+    {
+      "path": "bin/wasm/BBC.h",
+      "sha256": "d7dc4db3822262488b66df829206dc79027cc74558dd52fe00e632f65773a249"
+    },
+    {
+      "path": "src/bbdata_wasm32.c",
+      "sha256": "0d898c11aec987c73fc70fec7945f15fa229691052667a74e635a8ea6c9fb162"
+    }
+  ],
+  "toolchain": {
+    "version": "3.1.64",
+    "commit": "a1fe3902bf73a3802eae0357d273d0e37ea79898",
+    "repository": "https://github.com/emscripten-core/emscripten",
+    "installerRepository": "https://github.com/emscripten-core/emsdk",
+    "installerCommit": "a7c808831a666cc903fedb906c171a718cd97341",
+    "notices": [
+      {
+        "source": "LICENSE",
+        "path": "wasm/licenses/EMSCRIPTEN-LICENSE.txt",
+        "sha256": "620a78084fc7ca97c0b5dea9abf891f3ffcadfdbf305276f099c9c4e12fc1d86"
+      },
+      {
+        "source": "AUTHORS",
+        "path": "wasm/licenses/EMSCRIPTEN-AUTHORS.txt",
+        "sha256": "56f7df65203d4858dac19cafe3a84a8c49abaff56b67d32d2d463d5fef6e440b"
+      },
+      {
+        "source": "system/lib/libc/musl/COPYRIGHT",
+        "path": "wasm/licenses/MUSL-COPYRIGHT.txt",
+        "sha256": "f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af"
+      },
+      {
+        "source": "system/lib/compiler-rt/LICENSE.TXT",
+        "path": "wasm/licenses/COMPILER-RT-LICENSE.txt",
+        "sha256": "1a8f1058753f1ba890de984e48f0242a3a5c29a6a8f2ed9fd813f36985387e8d"
+      },
+      {
+        "source": "license comments from system/lib/libc/musl/src/math and system/lib/dlmalloc.c",
+        "path": "wasm/licenses/LIBC-SOURCE-NOTICES.txt",
+        "sha256": "c3d34474a05af8ffa34329409bee4f082b7d754ebc32cbd33402672ee1a6dc1b"
+      }
+    ]
+  },
+  "imports": [
+    {
+      "module": "env",
+      "name": "invoke_ii",
+      "kind": "function"
+    },
+    {
+      "module": "env",
+      "name": "invoke_v",
+      "kind": "function"
+    },
+    {
+      "module": "env",
+      "name": "invoke_vi",
+      "kind": "function"
+    },
+    {
+      "module": "env",
+      "name": "invoke_i",
+      "kind": "function"
+    },
+    {
+      "module": "env",
+      "name": "invoke_viii",
+      "kind": "function"
+    },
+    {
+      "module": "env",
+      "name": "invoke_iiii",
+      "kind": "function"
+    },
+    {
+      "module": "env",
+      "name": "invoke_iii",
+      "kind": "function"
+    },
+    {
+      "module": "env",
+      "name": "invoke_vii",
+      "kind": "function"
+    },
+    {
+      "module": "env",
+      "name": "invoke_iiiiiii",
+      "kind": "function"
+    },
+    {
+      "module": "env",
+      "name": "invoke_viiii",
+      "kind": "function"
+    },
+    {
+      "module": "env",
+      "name": "__asyncjs__crisp_host_simulation_request",
+      "kind": "function"
+    },
+    {
+      "module": "env",
+      "name": "crisp_host_error",
+      "kind": "function"
+    },
+    {
+      "module": "env",
+      "name": "crisp_host_exit",
+      "kind": "function"
+    },
+    {
+      "module": "env",
+      "name": "crisp_host_output",
+      "kind": "function"
+    },
+    {
+      "module": "env",
+      "name": "crisp_host_input_event",
+      "kind": "function"
+    },
+    {
+      "module": "env",
+      "name": "__asyncjs__crisp_host_read_byte",
+      "kind": "function"
+    },
+    {
+      "module": "env",
+      "name": "crisp_host_now_ms",
+      "kind": "function"
+    },
+    {
+      "module": "env",
+      "name": "__asyncjs__crisp_host_sleep_ms",
+      "kind": "function"
+    },
+    {
+      "module": "env",
+      "name": "_emscripten_memcpy_js",
+      "kind": "function"
+    },
+    {
+      "module": "env",
+      "name": "emscripten_resize_heap",
+      "kind": "function"
+    },
+    {
+      "module": "env",
+      "name": "_emscripten_throw_longjmp",
+      "kind": "function"
+    },
+    {
+      "module": "env",
+      "name": "__handle_stack_overflow",
+      "kind": "function"
+    },
+    {
+      "module": "env",
+      "name": "invoke_j",
+      "kind": "function"
+    },
+    {
+      "module": "env",
+      "name": "invoke_ji",
+      "kind": "function"
+    }
+  ],
+  "localSourceInputs": [
+    {
+      "path": "scripts/build-wasm.mjs",
+      "sha256": "8ad2421e7b10245050a7a531f01690eb5ee9eac5640cf025b04b7bfc060a6e01"
+    },
+    {
+      "path": "src/toolchain-command.mjs",
+      "sha256": "071c5baa8719464a949ecb71539e1bfa5e828bf48fc3def165dafbfda9efab78"
+    },
+    {
+      "path": "upstream.lock.json",
+      "sha256": "3afd5fd3d8073fa4d3811d93bbdccadb610e73d0edee841c9d364a6959148490"
+    },
+    {
+      "path": "wasm/build-inputs.mjs",
+      "sha256": "7288f17037480b04d093c4800e145cced2fdd48769c0105e72ac2c8c63273a7a"
+    },
+    {
+      "path": "wasm/toolchain.lock.json",
+      "sha256": "5cc3cb7a039775a0fd07db8c5bae6f2682baad180fedc1ffb391ea28f366fb66"
+    },
+    {
+      "path": "wasm/patch-upstream.mjs",
+      "sha256": "1a06b45f7ae9013e6b2f4bc9081d31a343ba8f3c7c11fe0c0a34e1b1e26e9061"
+    },
+    {
+      "path": "native/patch-upstream.mjs",
+      "sha256": "ceee2bd494b6c4e3f0fd40ce4ba3fe808636a4e87679463788d444ab58d27768"
+    },
+    {
+      "path": "wasm/crisp-host.h",
+      "sha256": "191afbb135db573c198813db529e1e49e3083c3b382aeb6923884b1e4da1c7ed"
+    },
+    {
+      "path": "wasm/crispbasic.c",
+      "sha256": "d29e4340d094393e06e990f9a1ba7b6cc6fc93a0f79589bca28f8411afc68b73"
+    },
+    {
+      "path": "wasm/emscripten-host.c",
+      "sha256": "978f5f760cf56349aa3714846d7ac1fb2c956f02fe1334a03cab6f0e1648855d"
+    }
+  ],
+  "moduleSha256": "dda21cd2ad737122d6d567063b15d84d2e278fb9c4ac9cf21a7d503753c8327f",
+  "wasmSha256": "0a6a56cde38da0287d677aaa2f0beddc7c6cd938a5a56b34683b88f6e7e81031"
+}

@@ -1,0 +1,23 @@
+✔ native ELF accepts complete ET_EXEC and PIE on x64 (6.036052ms)
+✔ native ELF accepts complete ET_EXEC and PIE on arm64 (0.251942ms)
+✔ native ELF accepts complete ET_EXEC and PIE on arm (0.184933ms)
+✔ native ELF accepts complete ET_EXEC and PIE on ia32 (0.232634ms)
+✔ ELF byte order and ARM Thumb entry are interpreted explicitly (0.722708ms)
+✔ native ARM retains its EABI5 hard-float calling convention (0.314825ms)
+✔ PIE may use a complete interpreter segment or be statically linked (0.441773ms)
+✔ native ELF rejects wrong architecture, class, ABI and truncated headers (0.826141ms)
+✔ ELF libraries, objects, unmapped entries and truncated segment payloads cannot masquerade as applications (0.780063ms)
+✔ Mach-O validates the host CPU and executable entry on x64 (0.6293ms)
+✔ Mach-O validates the host CPU and executable entry on arm64 (0.201107ms)
+✔ Mach-O rejects another CPU, dylibs, objects and malformed load commands (0.88657ms)
+✔ native validation keeps the Windows PE verifier and receipt compatible (1.180334ms)
+✔ a real host build publishes its verified ABI and executes successfully (75.427748ms)
+✔ a successful compiler process cannot publish invalid output over an existing program (45.414166ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 270.765685

@@ -1,4 +1,4 @@
-import {codeExampleMachines, resolveCodeExampleTarget} from '../overlay/scratch-gui/src/lib/code-example-library.js';
+import {codeExampleBasicProfile, codeExampleMachines, examplesForCode, resolveCodeExampleTarget} from '../overlay/scratch-gui/src/lib/code-example-library.js';
 // SPDX-License-Identifier: BSD-3-Clause
 // Exercise the actual importer methods and durable document adapters together.
 // Only compiler, VM and browser-storage edges are controlled here; rendered UI,
@@ -6,9 +6,10 @@ import {codeExampleMachines, resolveCodeExampleTarget} from '../overlay/scratch-
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {hardwareCodeExamples} from '../overlay/scratch-gui/src/lib/code-example-hardware.js';
 import SB3Creator from '../overlay/scratch-gui/src/lib/sb3-creator.js';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
-import {createCodeDocument, selectCodeDocumentLanguage,
+import {createCodeDocument, selectCodeDocumentLanguage, addCodeProjection,
     CODE_DOCUMENT_MAX_BYTES, OWNED_CONSOLE_EXECUTION} from '../overlay/scratch-gui/src/lib/code-source-document.js';
 
 const source = readFileSync(new URL(
@@ -139,6 +140,60 @@ test('loading a Code example replaces the old project title with the localized e
     assert.equal(editor.state.buffers.sql, 'SELECT 42;');
     assert.equal(title, 'Table worksheet');
 });
+
+for (const outcome of ['install', 'supersede', 'cancel']) {
+    test(`opening the STM32 C example handles a delayed PA5 bench fetch (${outcome})`, async () => {
+        const pause = deferred();
+        const example = hardwareCodeExamples.find(item => item.id === 'stm32f030-starter-pa5');
+        let circuitSignal;
+        const Editor = codeDocumentEditorClass(source, codeEditorMethod(source, 'async chooseCodeExample (example, selectedMachine) {'), {
+            pickLocale: () => 'en', confirmAsync: async () => true, setProjectTitle: title => ({title}),
+            fetch: (url, {signal}) => {
+                assert.equal(url, 'static/code-examples/stm32f030-pa5-c.json');
+                circuitSignal = signal;
+                return pause.promise;
+            },
+            window: {}
+        });
+        const editor = new Editor();
+        const applied = [], titles = [];
+        editor.props = {vm: {runtime: {}}, dispatch: action => titles.push(action.title)};
+        const program = {language: 'c', machine: 'i8086'};
+        editor.state = {lang: 'c', libraryTarget: 'i8086', libraryProgram: program, buffers: {c: 'old'},
+            codeExampleLibrary: {codeExampleMachines, resolveCodeExampleTarget, codeExampleBasicProfile: () => null}};
+        editor.L = {stError: String};
+        editor.setState = update => Object.assign(editor.state, typeof update === 'function' ? update(editor.state) : update);
+        editor.publishGameControls = () => {};
+        editor.applyMachineCircuit = async (data, {isCurrent}) => {
+            assert.equal(isCurrent(), true);
+            assert.equal(editor.state.buffers.c, 'old');
+            applied.push(data);
+        };
+        const selection = editor.chooseCodeExample(example, 'stm32f030');
+        await turn();
+        assert.equal(circuitSignal.aborted, false);
+        if (outcome === 'supersede') editor._codeRunRoute = {};
+        if (outcome === 'cancel') {
+            editor.cancelCodeExampleSelection();
+            assert.equal(circuitSignal.aborted, true);
+        }
+        const data = JSON.parse(readFileSync(new URL(`../overlay/scratch-gui/static/code-examples/${example.circuitPath}`, import.meta.url)));
+        pause.resolve({ok: true, json: async () => data});
+        await selection;
+        if (outcome !== 'install') {
+            assert.deepEqual(applied, []);
+            assert.deepEqual(titles, []);
+            assert.equal(editor.state.libraryProgram, program);
+        } else {
+            assert.deepEqual(applied, [data]);
+            assert.deepEqual(titles, [example.title.en]);
+            assert.equal(editor.state.libraryProgram, null);
+            assert.equal(editor.state.buffers.c, example.source);
+            assert.equal(editor.codeDevice(), 'stm32f030');
+            assert.equal(editor.state['run:c:stm32f030'], 'bw-run-direct-c');
+        }
+    });
+}
 
 test('selecting a fallback example never changes the active machine when the user cancels', async () => {
     const prompts = [];
@@ -360,6 +415,82 @@ test('generator controls retain authored JavaScript and BASIC instead of regener
             assert.equal(saved.generationOptions.basicLineNumbers, false);
         } else assert.equal(saved.generationOptions.execution, OWNED_CONSOLE_EXECUTION);
     }
+});
+
+for (const initial of ['basic', 'ack-basic']) {
+    test(`BBC BASIC and ACK BASIC keep independent authored source when starting in ${initial}`, async () => {
+        const programs = {
+            basic: 'REM authored BBC program\r\nPROChello\r\nEND\r\nDEF PROChello\r\nPRINT "BBC"\r\nENDPROC',
+            'ack-basic': '10 REM authored ACK program\n20 PRINT "ACK"\n30 END'
+        };
+        const other = initial === 'basic' ? 'ack-basic' : 'basic';
+        let f = fixture({lang: initial, code: programs[initial], target: null});
+        await f.editor.switchTab(other);
+        assert.equal(f.editor.activeCode(), '', 'opening a different dialect does not copy or translate source');
+        assert.equal(f.editor.state.buffers[initial], programs[initial]);
+        f.editor.setActiveCode(programs[other]);
+        assert.equal(f.editor.activeCode(), programs[other]);
+        for (const language of [initial, other, initial]) {
+            await f.editor.switchTab(language);
+            assert.equal(f.editor.state.lang, language);
+            assert.equal(f.editor.activeCode(), programs[language]);
+            assert.equal(f.editor.state.buffers[language === 'basic' ? 'ack-basic' : 'basic'],
+                programs[language === 'basic' ? 'ack-basic' : 'basic']);
+            programs[language] += language === 'basic' ? '\r\nREM revised BBC draft' : '\n40 REM revised ACK draft';
+            const revision = f.editor.state.codeDocument.revision;
+            f.editor.setActiveCode(programs[language]);
+            assert.equal(f.editor.state.codeDocument.revision, revision + 1);
+            assert.equal(f.editor.writeAutosave(), true);
+            const fresh = fixture({storage: f.storage, target: null});
+            Object.assign(fresh.editor.state, fresh.editor.codeDocumentState(fresh.editor.readAutosave()));
+            assert.equal(fresh.editor.state.lang, language);
+            assert.equal(fresh.editor.activeCode(), programs[language]);
+            assert.equal(fresh.editor.state.buffers.basic, programs.basic);
+            assert.equal(fresh.editor.state.buffers['ack-basic'], programs['ack-basic']);
+            assert.equal(f.libraryCalls, 0, 'dialect switches never call a generator or reverse reader');
+            f = fresh;
+        }
+        assert.equal(f.libraryCalls, 0, 'dialect switches never call a generator or reverse reader');
+    });
+}
+
+test('a retargeted independent Python draft keeps its runtime across editing, tabs and fresh restore', async () => {
+    const primary = 'say "primary source"\r\n';
+    const python = 'print("Independent Python")\n';
+    const ack = '10 PRINT "separate ACK"\r\n';
+    let f = fixture({lang: 'pseudocode', code: primary, target: null});
+    let document = f.editor.state.codeDocument;
+    document = addCodeProjection(document, {lang: 'ack-basic', code: ack,
+        sourceRevision: document.revision, options: {inAppDraft: true}});
+    document = addCodeProjection(document, {lang: 'python', code: python,
+        sourceRevision: document.revision, options: {inAppDraft: true}, runtime: 'skulpt'});
+    f.editor.setState(f.editor.codeDocumentState(document));
+    await f.editor.applyDeviceSelection('pico', {keepPythonDraft: true});
+    assert.equal(f.editor.state.codeDocument.runtime, 'pico-micropython');
+    const edited = python + 'print("edited on Pico")\n';
+    f.editor.setActiveCode(edited);
+    assert.equal(f.editor.state.codeDocument.runtime, 'pico-micropython');
+    await f.editor.switchTab('pseudocode');
+    await f.editor.switchTab('python');
+    assert.equal(f.editor.state.codeDocument.runtime, 'pico-micropython');
+    assert.equal(f.editor.writeAutosave(), true);
+    const fresh = fixture({storage: f.storage, target: null});
+    fresh.editor.setState(fresh.editor.codeDocumentState(fresh.editor.readAutosave()));
+    f = fresh;
+    assert.equal(f.editor.state.codeDocument.target, 'pico');
+    assert.equal(f.editor.state.codeDocument.runtime, 'pico-micropython');
+    assert.equal(f.editor.activeCode(), edited);
+    assert.equal(f.editor.state.buffers.pseudocode, primary);
+    assert.equal(f.editor.state.buffers['ack-basic'], ack);
+    await f.editor.applyDeviceSelection(null, {keepPythonDraft: true});
+    f.editor.setActiveCode(edited + 'print("back in app")\n');
+    await f.editor.switchTab('pseudocode');
+    await f.editor.switchTab('python');
+    assert.equal(f.editor.state.codeDocument.target, null);
+    assert.equal(f.editor.state.codeDocument.runtime, 'skulpt');
+    assert.equal(f.editor.state.buffers.pseudocode, primary);
+    assert.equal(f.editor.state.buffers['ack-basic'], ack);
+    assert.equal(f.libraryCalls, 0, 'draft retargeting and switching must not regenerate primary source');
 });
 
 test('an older supplier cannot silently replace a requested owned JavaScript view with classic output', async () => {
@@ -603,4 +734,27 @@ test('a guest worksheet keeps the canonical Code document and its own draft', as
         assert.equal(editor.state.buffers[lang], source);
         assert.equal(editor.codeDocumentSnapshot(), original);
     }
+});
+
+test('opening the generic 8052 gallery example selects its UART machine and ACK Run action', async () => {
+    const Editor = codeDocumentEditorClass(source, codeEditorMethod(source, 'async chooseCodeExample (example, selectedMachine) {'), {
+        pickLocale: locale => locale,
+        setProjectTitle: title => ({title}),
+        confirmAsync: async () => true,
+        DEVICE_BY_ID: {},
+        window: {}
+    });
+    const editor = new Editor();
+    editor.props = {locale: 'en', dispatch: () => {}};
+    editor.state = {lang: 'c', buffers: {c: 'return 0;'}, codeExampleLibrary: {
+        codeExampleBasicProfile, codeExampleMachines, resolveCodeExampleTarget
+    }};
+    editor.publishGameControls = () => {};
+    editor.L = {noChips: 'Scratch stage', stError: message => `Error: ${message}`};
+    editor.setState = update => Object.assign(editor.state, typeof update === 'function' ? update(editor.state) : update);
+    const example = examplesForCode.find(item => item.language === 'c' && item.routes?.includes('ack:mcs51'));
+    await editor.chooseCodeExample(example, 'generic-8052');
+    assert.equal(editor.codeDevice(), 'generic-8052');
+    assert.equal(editor.state.codeDocument.code, example.source);
+    assert.equal(editor.state['run:c:generic-8052'], 'bw-ack-run');
 });

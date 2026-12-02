@@ -20,4 +20,5 @@ FOR index%=3 TO 1 STEP -1
 sum%+=index%
 NEXT
 PRINT "LOOP ";sum%
+PRINT "FMT";SPC2;TAB(8);"x";TAB(2);"y";TAB(65,66);COUNT
 END

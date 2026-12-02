@@ -1,0 +1,27 @@
+{
+  "freshBuild": false,
+  "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+  "reusedArtifacts": [
+    {
+      "path": ".build/crispbasic-native",
+      "sha256": "2cd1a2a36b80c63bb049cebbdfae34d1092e912f8bfab8c6d3cf5625de0b5d1e",
+      "receiptSha256": "2cd1a2a36b80c63bb049cebbdfae34d1092e912f8bfab8c6d3cf5625de0b5d1e",
+      "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+      "receipt": "native-build.json"
+    },
+    {
+      "path": ".build/wasm/crispbasic.mjs",
+      "sha256": "dda21cd2ad737122d6d567063b15d84d2e278fb9c4ac9cf21a7d503753c8327f",
+      "receiptSha256": "dda21cd2ad737122d6d567063b15d84d2e278fb9c4ac9cf21a7d503753c8327f",
+      "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+      "receipt": "wasm-build.json"
+    },
+    {
+      "path": ".build/wasm/crispbasic.wasm",
+      "sha256": "0a6a56cde38da0287d677aaa2f0beddc7c6cd938a5a56b34683b88f6e7e81031",
+      "receiptSha256": "0a6a56cde38da0287d677aaa2f0beddc7c6cd938a5a56b34683b88f6e7e81031",
+      "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+      "receipt": "wasm-build.json"
+    }
+  ]
+}
