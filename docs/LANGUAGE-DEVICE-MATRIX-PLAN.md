@@ -93,8 +93,9 @@ VPS. It warms a private SDK cache during startup and accepts one build
 at a time.
 
 In a local compiler-service checkout, set `COWGOL_WASM_SOURCE` to that
-clean Cowgol checkout and start the service with `python3 -m uvicorn app:app
---host 127.0.0.1 --port 18790`. Set `COWGOL_WASM_EMCC` if the SDK compiler
+clean Cowgol checkout and start the service with
+`python3 -m uvicorn cowgol_wasm_service:app --host 127.0.0.1 --port 18790`.
+Set `COWGOL_WASM_EMCC` if the SDK compiler
 is outside PATH. Build Brickwright with
 `BW_COWGOL_APPLICATION_ENDPOINT=http://127.0.0.1:18790/compile` to retain
 the normal board compiler routes while adding the two application profiles.
@@ -105,9 +106,18 @@ Run `scripts/verify-code-cowgol-applications.mjs` with the web preview URL
 and compile endpoint. It selects and runs both source examples, checks exact
 console output and pixels, compares downloaded bytes against the service
 response, reopens both artifacts, checks a compiler diagnostic, and stops a
-pending build. The VPS service listens on loopback. The public build
-can enable these profiles once its Brickwright HTTPS compiler endpoint
-forwards to the VPS service.
+pending build.
+
+The public endpoint for new builds is
+`BW_COWGOL_APPLICATION_ENDPOINT=https://brickwright-cowgol-wasm.vercel.app/compile`.
+The GitHub Actions variable serves web and native CI builds. The Vercel
+Production environment serves new frontend deployments. The webpack
+toolchain policy still disables hosted profiles when set to `deny`.
+The public HTTPS execution probe returned byte-identical Wasm to the VPS
+build for both profiles. The Chromium Code probe passed using the stable
+URL directly. The generated deployment URL remains access-controlled.
+[Compiler release](https://github.com/CrispStrobe/stc-compiler/pull/32) ·
+[Vercel deployment](https://vercel.com/crispstrobes-projects/brickwright-cowgol-wasm/Ewm3D22aSyeogM3RyCjomkyD8uRm)
 
 ---
 
