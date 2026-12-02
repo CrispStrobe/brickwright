@@ -99,7 +99,9 @@ test('the Python tabs share board examples only when they use the same interpret
 });
 
 test('Z80 C has ten examples for the packaged ACK CP/M profile', () => {
-    const examples = examplesForCode.filter(example => matchesCodeExampleScope(example, {machine: 'z80', language: 'c'}));
+    const examples = examplesForCode.filter(example => matchesCodeExampleScope(example, {
+        machine: 'z80', language: 'c', runProfile: 'bw-ack-run'
+    }));
     assert.equal(examples.length, 10);
     for (const example of examples) {
         assert.equal(example.runProfile, 'bw-ack-run');
@@ -108,7 +110,7 @@ test('Z80 C has ten examples for the packaged ACK CP/M profile', () => {
     }
 });
 
-test('Arduboy offers ten sketches for its simulator and no BASIC profile', async () => {
+test('Arduboy offers eleven sketches for its simulator and no BASIC profile', async () => {
     const {basicProfileChoices, basicProfileCompatible, codeLanguageAvailable, codeLanguageRoutes} =
         await import('../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js');
     assert.equal(codeLanguageAvailable('basic', 'arduboy'), false);
@@ -117,6 +119,26 @@ test('Arduboy offers ten sketches for its simulator and no BASIC profile', async
     assert.equal(basicProfileCompatible(browser, 'arduboy'), false);
     assert.ok(codeLanguageRoutes('c', 'arduboy').some(route => route.id === 'arduino' && route.available));
     const sketches = examplesForCode.filter(example => matchesCodeExampleScope(example, {machine: 'arduboy', language: 'c'}));
-    assert.equal(sketches.length, 10);
+    assert.equal(sketches.length, 11);
     assert.ok(sketches.every(example => example.runProfile === 'bw-run-arduino-sketch'));
+});
+
+test('the C gallery scopes Z80 and RISC-V sources to their selected compiler', () => {
+    const scoped = (machine, options) => examplesForCode.filter(example => matchesCodeExampleScope(example, {
+        machine, language: 'c', ...options
+    }));
+    for (const profile of ['bw-ack-z80bench-run', 'bw-run-c-z80']) {
+        assert.ok(scoped('z80', {runProfile: profile}).some(example => example.runProfile === profile));
+        assert.ok(scoped('z80', {runProfile: profile}).every(example => !example.runProfile ||
+            example.runProfile === profile));
+    }
+    for (const [compiler, ids] of [['browser', ['rvc-hello', 'rvc-fib']], ['server', ['rvc-floats']]]) {
+        const starters = scoped('riscv32', {riscvCompiler: compiler}).filter(example => example.riscvCompiler);
+        assert.deepEqual(starters.map(example => example.id), ids);
+    }
+    for (const machine of ['arduino-uno', 'arduino-nano', 'atmega328p', 'arduino-mega']) {
+        const starters = scoped(machine, {runProfile: 'bw-run-arduino-sketch'});
+        assert.ok(starters.some(example => example.id === 'ino-hello'));
+    }
+    assert.ok(!scoped('attiny85', {}).some(example => example.id === 'ino-hello'));
 });

@@ -75,7 +75,7 @@ try {
     await selectMachine('arduboy');
     await page.getByTestId('bw-code-examples-trigger').click();
     await examples.getByRole('button', {name: /^Show a greeting/}).waitFor();
-    assert.equal(await examples.getByTestId('bw-catalog-item').count(), 10);
+    assert.equal(await examples.getByTestId('bw-catalog-item').count(), 11);
     await examples.getByRole('button', {name: /^Show a greeting/}).click();
     await page.locator('.cm-content').getByText(/Hello, Arduboy/).waitFor();
     await page.getByTestId('bw-run-arduino-sketch').click();
@@ -88,7 +88,7 @@ try {
         for (let i = 0; i < pixels.length; i += 4) reds.add(pixels[i]);
         return reds.size > 1;
     });
-    console.log('Arduboy showed ten C sketches and ran its greeting on the console.');
+    console.log('Arduboy showed eleven C sketches and ran its greeting on the console.');
 } finally {
     await browser.close();
 }

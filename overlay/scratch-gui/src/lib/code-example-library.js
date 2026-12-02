@@ -5,6 +5,9 @@ import ackPdp11 from './code-example-ack-pdp11.js';
 import ack8052 from './code-example-ack-8052.js';
 import ackEm from './code-example-ack-em.js';
 import hardware from './code-example-hardware.js';
+import z80C from './code-example-z80-c.js';
+import {arduinoSketchExamplesFor, riscvCExamplesFor} from './bw-asm/examples.js';
+import {ARDUINO_SKETCH_BOARDS} from './bw-debug/arduino-sketch.js';
 import unoBasic from './code-example-uno-basic.js';
 import {CAD_ROBOT_EXAMPLES} from './bw-cad-robot-catalog.js';
 import {MODELS} from './bw-sim/model/library-models.js';
@@ -51,7 +54,8 @@ export function codeExampleLanguagesForMachine (example, machine) {
     return sharesRuntime ? [language, alternate] : [language];
 }
 
-export function matchesCodeExampleScope (example, {machine, language, tags = [], basicProfile}) {
+export function matchesCodeExampleScope (example, {machine, language, tags = [], basicProfile, runProfile,
+    riscvCompiler}) {
     const targets = codeExampleMachines(example);
     const surfaces = codeExampleSurfaces(example);
     const stage = !targets.length && (surfaces.includes('stage') || example.source && !surfaces.length);
@@ -59,7 +63,9 @@ export function matchesCodeExampleScope (example, {machine, language, tags = [],
     return (!machine || (machine === 'stage' ? stage : targets.includes(machine))) &&
         (!language || codeExampleLanguagesForMachine(example, machine).includes(language)) &&
         tags.every(tag => surfaces.includes(tag)) &&
-        (!basicProfile || !profile || profile === basicProfile);
+        (!basicProfile || !profile || profile === basicProfile) &&
+        (!runProfile || !example.runProfile || example.runProfile === runProfile) &&
+        (!riscvCompiler || !example.riscvCompiler || example.riscvCompiler === riscvCompiler);
 }
 
 export function groupCodeExamples (examples, getTitle) {
@@ -73,8 +79,30 @@ export function groupCodeExamples (examples, getTitle) {
     return [...groups.values()];
 }
 
+const asCStarter = ({id, label, labelDe, source}, route, runProfile) => ({
+    id, title: {en: label, de: labelDe}, source, language: 'c', kind: 'simulator',
+    routes: [route], runProfile, confirmReplace: true
+});
+
+const arduinoStarters = new Map();
+for (const machine of Object.keys(ARDUINO_SKETCH_BOARDS)) {
+    for (const example of arduinoSketchExamplesFor(machine)) {
+        if (!arduinoStarters.has(example.id)) {
+            arduinoStarters.set(example.id, {
+                ...asCStarter(example, 'arduino', 'bw-run-arduino-sketch'), machines: []
+            });
+        }
+        arduinoStarters.get(example.id).machines.push(machine);
+    }
+}
+
+const riscvStarters = riscvCExamplesFor('riscv32').map(example => ({
+    ...asCStarter(example, 'shecc', 'bw-run-c-riscv'), machine: 'riscv32', riscvCompiler: example.route
+}));
+
 export const examplesForCode = [
-    ...stage, ...retro, ...ackFrontends, ...ackEm, ...ack8052, ...ackPdp11, ...hardware, ...unoBasic,
+    ...stage, ...retro, ...ackFrontends, ...ackEm, ...ack8052, ...ackPdp11, ...hardware, ...unoBasic, ...z80C,
+    ...arduinoStarters.values(), ...riscvStarters,
     ...(process.env.BW_ENABLE_CAD ? CAD_ROBOT_EXAMPLES.map(example => ({
         id: example.id, key: `cad:${example.id}`, title: example.name, language: 'pseudocode',
         surfaces: ['cad', 'circuit', 'robots'], origin: 'cad'

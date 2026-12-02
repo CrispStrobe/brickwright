@@ -19,9 +19,8 @@ test('the Code tab offers a ▶ Run C on RISC-V button + a route chooser, for th
     assert.match(src, /data-testid=\{menu \? "bw-riscv-c-route-menu" : "bw-riscv-c-route"\}/, 'a route <select> is offered');
     assert.match(src, /riscvCRoute: e\.target\.value/, 'the select updates the chosen route');
     assert.match(src, /value="browser"[^]*value="server"/, 'both routes are options');
-    // a C-example picker seeds the buffer
-    assert.match(src, /data-testid=\{menu \? "bw-riscv-c-examples-menu" : "bw-riscv-c-examples"\}/, 'a C-example <select> is offered');
-    assert.match(src, /this\.loadRiscvCExample\(e\.target\.value\)/, 'it loads the chosen example');
+    assert.doesNotMatch(src, /bw-riscv-c-examples/);
+    assert.match(src, /riscvCRoute: example.riscvCompiler/);
 });
 
 test('a subset failure offers a one-click retry on the full (server) compiler', () => {

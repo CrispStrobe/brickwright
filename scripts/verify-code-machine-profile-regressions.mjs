@@ -98,7 +98,7 @@ try {
     await selectCodeLanguage(tiny, '🔧 C');
     await selectMachine(tiny, 'attiny85');
     const tinyExamples = await examples(tiny);
-    assert.equal(await tinyExamples.getByTestId('bw-catalog-item').count(), 12);
+    assert.equal(await tinyExamples.getByTestId('bw-catalog-item').count(), 13);
     await tinyExamples.getByTestId('bw-catalog-item').first().click();
     await tiny.locator('.cm-content').getByText(/void setup/).first().waitFor();
     await tiny.getByTestId('bw-run-arduino-sketch').click();
@@ -107,13 +107,16 @@ try {
     await tiny.waitForFunction(() => ['running', 'paused'].includes(
         document.querySelector('[data-debug-panel]')?.dataset.debugPhase));
     await tiny.close();
-    console.log('ATtiny85 C exposes twelve scoped examples and runs one from a fresh workspace.');
+    console.log('ATtiny85 C exposes thirteen scoped examples and runs one from a fresh workspace.');
 
     const stm = await open();
     await selectCodeLanguage(stm, '🔧 C');
     await selectMachine(stm, 'stm32f030');
     const stmExamples = await examples(stm);
-    await stmExamples.getByRole('button', {name: 'Turn on STM32 PA5 from C', exact: true}).click();
+    const pa5 = stmExamples.getByRole('button', {name: 'Turn on STM32 PA5 from C', exact: true});
+    await pa5.waitFor();
+    assert.equal(await stmExamples.getByTestId('bw-catalog-item').count(), 12);
+    await pa5.click();
     await runDirectC(stm);
     const panel = stm.locator('[data-debug-panel]:visible').first();
     await panel.waitFor();

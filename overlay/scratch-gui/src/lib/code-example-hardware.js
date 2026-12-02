@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {CARDIAC_EXAMPLES} from './cardiac-examples.js';
+import {calliopePseudocodeExamples} from './code-example-calliope-pseudocode.js';
+import {stm32f030CExamples} from './code-example-stm32f030-c.js';
 import {attiny85CExamples} from './code-example-attiny85-c.js';
 
 const set = (language, machine, targets, rows) => rows.map(([id, title, source, kind = 'simulator', options = {}]) => ({
@@ -136,12 +138,14 @@ int main(void) {
     REG32(0x48000000) = (REG32(0x48000000) & ~(3UL << 10)) | (1UL << 10);
     REG32(0x48000018) = 1UL << 5;   /* GPIOA_BSRR sets PA5 high. */
     for (;;) {}
-}`, 'circuit', {circuitPath: 'stm32f030-pa5-c.json', runProfile: 'bw-run-direct-c'}]
+}`, 'circuit', {circuitPath: 'stm32f030-pa5-c.json', runProfile: 'bw-run-direct-c'}],
+        ...stm32f030CExamples
     ]),
     ...set('c', 'arduboy', {routes: ['arduino']}, arduboy),
     ...set('c', 'attiny85', {routes: ['arduino']}, attiny85CExamples),
     ...set('micropython', 'microbit', {routes: ['microbit-python-simulator', 'microbit-hardware']}, microbit),
     ...set('micropython', 'calliopemini', {routes: ['microbit-python-simulator']}, microbit),
+    ...calliopePseudocodeExamples,
     ...set('nqc', 'rcx', {routes: ['robot-lab-rcx', 'rcx2-hardware']}, nqc),
     ...set('cp1', 'kosmos-cp1', {routes: ['cp1-monitor']}, cp1),
     ...set('cardiac', 'cardiac', {routes: ['cardiac-simulator']}, cardiac),

@@ -53,7 +53,7 @@ try {
     const quick = page.getByTestId('bw-code-examples-picker');
     const example = quick.getByRole('button', {name: 'A first message', exact: true});
     await example.waitFor();
-    assert.equal(await quick.getByTestId('bw-catalog-item').count(), 10);
+    assert.equal(await quick.getByTestId('bw-catalog-item').count(), 22);
     await example.click();
     assert.equal(await machine.inputValue(), 'z80');
     const run = page.getByTestId('bw-ack-run');
@@ -64,7 +64,69 @@ try {
     await help.getByText('What is a language profile?', {exact: true}).click();
     await help.getByText(/ACK C uses ANSI C/).waitFor();
     assert.match(await help.innerText(), /__ACK/);
-    console.log('The board example menus exposed ten lessons each. micro:bit Python and Z80 C ran in their selected simulators.');
+    await page.close();
+
+    const z80Rom = await open('z80', '🔧 C');
+    await z80Rom.page.getByTestId('bw-c-profile').selectOption('bw-ack-z80bench-run');
+    await z80Rom.page.getByTestId('bw-code-examples-trigger').click();
+    const romExamples = z80Rom.page.getByTestId('bw-code-examples-picker');
+    const gcd = romExamples.getByRole('button', {name: 'Find the greatest common divisor', exact: true});
+    await gcd.waitFor();
+    assert.equal(await romExamples.getByTestId('bw-catalog-item').count(), 6);
+    await gcd.click();
+    assert.equal(await z80Rom.machine.inputValue(), 'z80');
+    await z80Rom.page.getByTestId('bw-ack-z80bench-run').click();
+    await z80Rom.page.getByText('GCD = 6', {exact: false}).first().waitFor();
+    await z80Rom.page.close();
+    console.log('Both ACK Z80 profiles ran examples with the expected console output.');
+
+    const sdcc = await open('z80', '🔧 C');
+    await sdcc.page.getByTestId('bw-c-profile').selectOption('bw-run-c-z80');
+    await sdcc.page.getByTestId('bw-code-examples-trigger').click();
+    const sdccExamples = sdcc.page.getByTestId('bw-code-examples-picker');
+    const led = sdccExamples.getByTestId('bw-catalog-item').first();
+    await led.waitFor();
+    assert.equal(await sdccExamples.getByTestId('bw-catalog-item').count(), 6);
+    await led.click();
+    assert.equal(await sdcc.machine.inputValue(), 'z80');
+    const request = sdcc.page.waitForRequest(req => req.method() === 'POST' &&
+        req.url() === 'https://stc-compiler.vercel.app/compile');
+    await sdcc.page.getByTestId('bw-run-c-z80').click();
+    assert.equal((await request).postDataJSON().target, 'z80');
+    await sdcc.page.locator('[data-debug-panel]:visible').first().waitFor();
+    await sdcc.page.waitForFunction(() => ['running', 'paused'].includes(
+        document.querySelector('[data-debug-panel]')?.dataset.debugPhase
+    ));
+    await sdcc.page.close();
+    console.log('The six SDCC lessons are scoped to that profile and one ran on the Z80 bench.');
+
+    const avr = await open('arduino-uno', '🔧 C');
+    await avr.page.getByTestId('bw-c-profile').selectOption('bw-run-arduino-sketch');
+    await avr.page.getByTestId('bw-code-examples-trigger').click();
+    const avrExamples = avr.page.getByTestId('bw-code-examples-picker');
+    await avrExamples.getByRole('button', {name: 'Hello, Serial', exact: true}).click();
+    assert.equal(await avr.machine.inputValue(), 'arduino-uno');
+    await avr.page.getByTestId('bw-run-arduino-sketch').click();
+    await avr.page.getByText('Hello from an Arduino sketch!', {exact: false}).first().waitFor({timeout: 60000});
+    await avr.page.close();
+    console.log('Uno ran the sketch selected from the standard Examples menu.');
+
+    const riscv = await open('riscv32', '🔧 C');
+    await riscv.page.getByTestId('bw-code-examples-trigger').click();
+    const riscvExamples = riscv.page.getByTestId('bw-code-examples-picker');
+    const subset = riscvExamples.getByRole('button', {name: 'Hello + loop (subset)', exact: true});
+    await subset.waitFor();
+    assert.equal(await riscvExamples.getByRole('button', {name: /Floats & qsort/}).count(), 0);
+    await subset.click();
+    assert.equal(await riscv.machine.inputValue(), 'riscv32');
+    await riscv.page.getByTestId('bw-run-c-riscv').click();
+    await riscv.page.locator('[data-debug-panel]:visible').first().waitFor();
+    await riscv.page.waitForFunction(() => ['running', 'paused'].includes(
+        document.querySelector('[data-debug-panel]')?.dataset.debugPhase
+    ));
+    await riscv.page.getByText('Hello from C on RISC-V!', {exact: false}).first().waitFor();
+    await riscv.page.close();
+    console.log('micro:bit Python, Z80 C (CP/M and ROM), Uno C++ and RISC-V C ran from the shared Examples menu.');
 } finally {
     await browser.close();
 }

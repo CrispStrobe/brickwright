@@ -26,7 +26,7 @@ import {IMPORT_ACCEPT, isImportableArtefact} from '../../lib/bw-makecode/accept.
 // Static, not lazy: `_asmExamples()` is read during render, so it has to be
 // synchronous — and the module is a few KB of strings, not a chunk worth
 // splitting.
-import {asmExamplesFor, riscvCExamplesFor, arduinoSketchExamplesFor} from '../../lib/bw-asm/examples.js';
+import {asmExamplesFor} from '../../lib/bw-asm/examples.js';
 import {blinkChoices, blinkMachineLabel, blinkFamily, blinkMachines, blinkProgramSource, blinkSource, blinkStarter} from '../../lib/bw-asm/blink-machines.js';
 import {isArduboySketch, requestSketchBuild, sketchBoardFor, sketchFirmware} from '../../lib/bw-debug/arduino-sketch.js';
 import {prepareCompiledBasic, compiledBasicTarget, basicCompilerTarget, assertCompiledBasicRoute,
@@ -5646,8 +5646,8 @@ ${pseudo}`;
         if (!build.finish()) return;
         const detail = {rom: null, image: out.image, listing: null, target: 'riscv32',
             slotId: 'riscv', profile: 'riscv', format: 'riscv', codeRoute: this._codeRunRoute};
-        try { localStorage.setItem('bw-right-pane-hidden', '0'); } catch { /* private mode */ }
-        window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key: 'bw-right-pane-hidden', value: '0'}}));
+        showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
+            window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
         window.__bwPendingMedia = {type: 'asm', detail};
         window.dispatchEvent(new CustomEvent('bw-asm-rom-ready', {detail}));
         // Report WHAT was produced and by WHICH compiler: bytes, segment count,
@@ -5657,23 +5657,6 @@ ${pseudo}`;
         this.setState({busy: false, riscvCanRetryServer: false,
             status: this.L.runCRiscvBuilt(bytes, out.image.segments.length,
                 out.image.entry >>> 0, compiler)});
-    }
-
-    /** Load a RISC-V C starter into the C buffer, and preselect the route the
-     *  example needs (subset → browser, full C → server). */
-    async loadRiscvCExample (id) {
-        if (!id) return;
-        const ex = riscvCExamplesFor('riscv32').find(e => e.id === id);
-        if (!ex) return;
-        const current = (this.state.buffers.c || '').trim();
-        if (current && !(await confirmAsync(this.L.asmExampleReplace))) return;
-        this.setState(state => ({
-            ...this.authoredCodeState('c', ex.source, this.currentDevice()),
-            riscvCRoute: ex.route || state.riscvCRoute,
-            riscvCanRetryServer: false,
-            status: this.L.asmExampleLoaded(
-                pickLocale(this.props.locale) === 'de' ? ex.labelDe : ex.label)
-        }));
     }
 
     arduboySourceMismatch (source, device) {
@@ -5735,8 +5718,8 @@ ${pseudo}`;
         const rom = Uint8Array.from(atob(out.base64), c => c.charCodeAt(0));
         const detail = {rom, image: null, listing: null, target: 'z80', slotId: 'rom', profile: null, format: 'rom',
             codeRoute: this._codeRunRoute};
-        try { localStorage.setItem('bw-right-pane-hidden', '0'); } catch { /* private mode */ }
-        window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key: 'bw-right-pane-hidden', value: '0'}}));
+        showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
+            window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
         window.__bwPendingMedia = {type: 'asm', detail};
         window.dispatchEvent(new CustomEvent('bw-asm-rom-ready', {detail}));
         this.setState({busy: false, status: this.L.runCZ80Built(rom.length)});
@@ -5804,20 +5787,6 @@ ${pseudo}`;
         this.setState({busy: false,
             output: built.prototypes.length ? built.prototypes.join('\n') : null,
             status: this.L.runSketchBuilt(built.bytes, built.libraries, built.prototypes.length) + mismatch});
-    }
-
-    /** Load an Arduino C++ starter sketch into the C buffer. */
-    async loadArduinoSketchExample (id) {
-        if (!id) return;
-        const ex = arduinoSketchExamplesFor(this.currentDevice()).find(e => e.id === id);
-        if (!ex) return;
-        const current = (this.state.buffers.c || '').trim();
-        if (current && !(await confirmAsync(this.L.asmExampleReplace))) return;
-        this.setState({
-            ...this.authoredCodeState('c', ex.source, this.currentDevice()),
-            status: this.L.asmExampleLoaded(
-                pickLocale(this.props.locale) === 'de' ? ex.labelDe : ex.label)
-        });
     }
 
     /**
@@ -9881,6 +9850,13 @@ ${document.code}` : document.code;
                 if (!await confirmAsync(prompt) || !isCurrent()) return;
             }
         }
+        if (example.riscvCompiler && currentMachine === exampleMachine && this.state.lang === 'c' &&
+            this.state.riscvCRoute !== example.riscvCompiler) {
+            const prompt = locale === 'de' ? `Für „${title}“ den Compiler wechseln?` :
+                `Switch compilers for “${title}” and load the example?`;
+            if (!await confirmAsync(prompt) || !isCurrent()) return;
+        } else if (example.confirmReplace && !changesTarget && this.state.lang === example.language &&
+            this.activeCode().trim() && (!await confirmAsync(this.L.asmExampleReplace) || !isCurrent())) return;
         if (exampleProfile && selectedProfile && exampleProfile !== selectedProfile.id) {
             const profile = this.basicProfileLabel(exampleProfile);
             const prompt = locale === 'de' ? `„${title}“ benötigt das Profil ${profile}. Profil wechseln und Beispiel laden?` :
@@ -9971,6 +9947,7 @@ ${document.code}` : document.code;
                 ...editor, codeExampleTitle: title, ...(standalone && {buffers: {...editor.buffers, [profileId]: source}}),
                 authoredSources: {[language]: source}, libraryTarget: machine, libraryProgram,
                 ...(example.runProfile && {[`run:${language}:${machine || ''}`]: example.runProfile}),
+                ...(example.riscvCompiler && {riscvCRoute: example.riscvCompiler, riscvCanRetryServer: false}),
                 basicProfileDevice: language === 'basic' && (exampleProfile || activeProfile) ? machine : null,
                 basicPortableLibrary: false, basicConnectCircuit: Boolean(example.connectCircuit), basicConnectCad: false,
                 basicWarnings: [], basicDiagnostic: null, basicGenerationFailed: false,
@@ -10050,7 +10027,8 @@ ${document.code}` : document.code;
         const languages = [...new Set(available.flatMap(getLanguages))]
             .sort((a, b) => languageLabel(a).localeCompare(languageLabel(b)));
         const inScope = example => library.matchesCodeExampleScope(example, {
-            machine, language, tags, basicProfile: quickProfile
+            machine, language, tags, basicProfile: quickProfile, runProfile: quickRunProfile,
+            riscvCompiler: !full && activeMachine === 'riscv32' && language === 'c' ? this.state.riscvCRoute : undefined
         });
         const candidates = available.filter(example => {
             const targets = getMachines(example);
@@ -10058,7 +10036,7 @@ ${document.code}` : document.code;
                 machine: 'stage', language, tags, basicProfile: quickProfile
             });
             return (inScope(example) || inAppBasic) &&
-                (!quickRunProfile || !example.runProfile || example.runProfile === quickRunProfile) &&
+                (example.riscvCompiler !== 'server' || Boolean(RISCV_CC_ENDPOINT) && remoteToolchainsAllowed()) &&
                 (!query || [title(example), example.id, getProfile(example) && this.basicProfileLabel(getProfile(example)),
                     ...targets.map(machineLabel), ...getLanguages(example).map(languageLabel)]
                     .some(value => String(value).toLowerCase().includes(query)));
@@ -11162,21 +11140,6 @@ ${document.code}` : document.code;
                             image path; only the compiler differs. */}
                         {hasCProfile('shecc') ? (
                                 <span style={{display: 'inline-flex', alignItems: 'center', gap: 8}}>
-                                    <label style={{fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 4}}>
-                                        {this.L.asmExampleLabel}
-                                        <select data-testid={menu ? "bw-riscv-c-examples-menu" : "bw-riscv-c-examples"}
-                                            onChange={e => this.loadRiscvCExample(e.target.value)}
-                                            value=""
-                                            disabled={this.state.busy}
-                                            style={{padding: '2px 6px', borderRadius: 4, border: '1px solid #cbd5e1'}}>
-                                            <option value="">{this.L.asmExamplePick}</option>
-                                            {riscvCExamplesFor('riscv32').map(ex => (
-                                                <option key={ex.id} value={ex.id}>
-                                                    {pickLocale(this.props.locale) === 'de' ? ex.labelDe : ex.label}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </label>
                                     <button data-code-action="run" onClick={() => this.runCOnRiscv()} disabled={this.state.busy}
                                         data-testid={menu ? "bw-run-c-riscv-menu" : "bw-run-c-riscv"}
                                         title={this.L.runCRiscvTitle}
@@ -11204,21 +11167,6 @@ ${document.code}` : document.code;
                             serves. */}
                         {hasCProfile('arduino') ? (
                                 <span style={{display: 'inline-flex', alignItems: 'center', gap: 8}}>
-                                    <label style={{fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 4}}>
-                                        {this.L.asmExampleLabel}
-                                        <select data-testid={menu ? "bw-arduino-sketch-examples-menu" : "bw-arduino-sketch-examples"}
-                                            onChange={e => this.loadArduinoSketchExample(e.target.value)}
-                                            value=""
-                                            disabled={this.state.busy}
-                                            style={{padding: '2px 6px', borderRadius: 4, border: '1px solid #cbd5e1'}}>
-                                            <option value="">{this.L.asmExamplePick}</option>
-                                            {arduinoSketchExamplesFor(this.currentDevice()).map(ex => (
-                                                <option key={ex.id} value={ex.id}>
-                                                    {pickLocale(this.props.locale) === 'de' ? ex.labelDe : ex.label}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </label>
                                     {(!compiledBasicTarget(this.state.buffers.c) || crispBasicAvrAvailable(codeDevice)) &&
                                     <button data-code-action="run" onClick={this.runSketchOnAvr} disabled={this.state.busy}
                                         data-testid={menu ? "bw-run-arduino-sketch-menu" : "bw-run-arduino-sketch"}
