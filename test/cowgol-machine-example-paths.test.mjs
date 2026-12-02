@@ -35,6 +35,23 @@ const avrOutputs = {
     'reverse-digits': '4026', 'status-flags': '4\nindicator enabled\npower disabled', 'ring-buffer': '24\n19\n30',
     inventory: '13', 'pulse-d13': '3', 'button-mirror': '0\n1\n1\n0', 'binary-leds': '0\n1\n2\n3\n4\n5\n6\n7'
 };
+const avrMachines = ['arduino-uno', 'arduino-nano', 'atmega328p', 'atmega168p'];
+const avrExamples = machine => examplesForCode.filter(example => matchesCodeExampleScope(example, {
+    machine, language: 'cowgol', runProfile: 'bw-cowgol-native-run'
+}));
+
+test('the hosted AVR Cowgol profiles each list twenty-five examples for their own board', () => {
+    for (const machine of avrMachines) {
+        const rows = avrExamples(machine);
+        assert.deepEqual(rows.map(example => example.id).sort(),
+            Object.keys(avrOutputs).map(lesson => `cowgol-${machine}-${lesson}`).sort());
+        assert.equal(new Set(rows.map(example => example.title.en)).size, rows.length, machine);
+        for (const example of rows) {
+            assert.deepEqual(codeExampleMachines(example), [machine]);
+            assert.equal(example.compilerTarget, cowgolTargetForDevice(machine));
+        }
+    }
+});
 
 function runAvrLesson (adapter, lesson) {
     const pins = new Map();
@@ -95,15 +112,11 @@ function runAvrLesson (adapter, lesson) {
 test('every hosted AVR Cowgol example compiles, drives GPIO or serial, and exits', {
     skip: !process.env.BW_VERIFY_COWGOL_AVR
 }, async t => {
-    for (const machine of ['arduino-uno', 'arduino-nano', 'atmega328p', 'atmega168p']) {
+    for (const machine of avrMachines) {
         await t.test(machine, async machineTest => {
-            const rows = examplesForCode.filter(example => matchesCodeExampleScope(example, {machine, language: 'cowgol'}));
-            assert.equal(rows.length, Object.keys(avrOutputs).length);
             const target = cowgolTargetForDevice(machine);
             const expectedChip = target === 'atmega168p' ? target : 'atmega328p';
-            for (const example of rows) {
-                assert.deepEqual(codeExampleMachines(example), [machine]);
-                assert.equal(example.compilerTarget, target);
+            for (const example of avrExamples(machine)) {
                 await machineTest.test(example.id, async () => {
                     const artifact = await compileCowgol(example.source, example.compilerTarget, {local: null});
                     const {firmware} = cowgolAvrDetail(artifact.bytes, {target});

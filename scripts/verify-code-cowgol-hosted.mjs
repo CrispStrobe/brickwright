@@ -22,9 +22,9 @@ async function runLesson (machine, target) {
     try {
         await page.goto(url, {waitUntil: 'domcontentloaded'});
         await page.getByRole('tab', {name: 'Code', exact: true}).click();
+        await selectCodeLanguage(page, '🐄 Cowgol');
         const picker = page.getByTestId('bw-device-select');
         await picker.selectOption(machine);
-        await selectCodeLanguage(page, '🐄 Cowgol');
         const profile = page.getByTestId('bw-cowgol-profile');
         await profile.selectOption('bw-cowgol-native-run');
         await page.getByTestId('bw-code-examples-trigger').click();
@@ -44,7 +44,10 @@ async function runLesson (machine, target) {
         const result = await response.json();
         assert.ok(response.ok() && result.success, `${machine}: ${result.error || response.status()}`);
         const controller = page.locator('[data-bw-stage-dock=controller]');
-        await controller.getByText('below limit', {exact: false}).first().waitFor();
+        await controller.getByText('below limit', {exact: false}).first().waitFor().catch(async error => {
+            const status = await page.getByTestId('bw-code-editor').getAttribute('data-code-operation-status');
+            throw new Error(`${machine} did not display console output. Code status: ${status || 'idle'}`, {cause: error});
+        });
         assert.equal(await picker.inputValue(), machine);
         assert.equal(await profile.inputValue(), 'bw-cowgol-native-run');
         console.log(`${machine} · ${target} ran the gallery example and printed below limit.`);

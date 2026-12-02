@@ -61,11 +61,36 @@ media. The inventory reads metadata. Record live outcomes independently.
 | Z80 C | Six examples per ACK Wasm ROM and SDCC ROM profile. Replay checks exact console output for ACK and LED latch transitions for SDCC. Existing ACK CP/M examples stay under their own profile. |
 | Arduino AVR and RISC-V C | Starters use the shared Code picker. The RISC-V subset and hosted compiler each receive their own sources. |
 
-The next coverage batch should bind Cowgol examples to the exact CP/M Z80
-and 8080 profiles and hosted board routes. Start with one portable program
-per compiler target, verify stdout or GPIO in the selected runtime, and
-publish it in the gallery only after the Code picker and Run checks in
-steps 1–4 pass. Keep per-target variants under a single lesson title.
+The Cowgol batch covers all twelve simulated compiler and machine routes:
+22 lessons on each CP/M compiler in-app and on the Z80 bench, 25 on each
+of Uno, Nano, ATmega328P and ATmega168P, and 12 on each of Eater 6502,
+RV32, DOS/8086 and DOS/80386. The Code picker binds each lesson to its
+selected profile. The live probes in `scripts/verify-code-cowgol-cpm.mjs`
+and `scripts/verify-code-cowgol-hosted.mjs` check the machine, profile and
+observable output. The console uses the existing Controller widget when
+a simulated machine produces output. The 8080 compiler emits compatible
+CP/M programs that use the same Z80 guest.
+
+With the same inventory settings, this batch leaves 44 executable pairs
+and 108 routes without a candidate source. The inventory includes physical
+and externally supplied routes beyond the live simulator probes.
+
+### Next Cowgol task — build and run direct Wasm from Code
+
+1. Inspect the pinned Cowgol fork for its direct Wasm and WASI targets.
+   Record the exact compiler chain, SDK, license and host imports each
+   runtime requires. Carry separate route entries for WASI console and
+   the Brickwright canvas ABI if both can build from editor source.
+2. Connect those compiler outputs to the existing Cowgol Wasm Controller
+   widgets. Add Run and Download to the Code profile only when its compiler
+   and runner are both available. Reuse the execution ownership checks so
+   Stop, source edits and machine switches revoke obsolete launches.
+3. Ship a console lesson and a canvas lesson for the implemented routes.
+   From a clean preview, compile each through Code, assert exact stdout
+   or pixels in Controller, download the produced Wasm, and reopen it in
+   the same widget. Prove a blocked compiler leaves the profile hidden
+   and a compile failure reports a diagnostic. Check the target licenses
+   and record compiler and artifact hashes with the browser and app receipts.
 
 ---
 
