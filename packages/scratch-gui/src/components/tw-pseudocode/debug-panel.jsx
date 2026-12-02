@@ -623,7 +623,7 @@ class DebugPanel extends React.Component {
                 focusController: nextKind !== 'i8086'});
             if (nextKind === 'i8086') this._showPcController();
         }
-        this._mountGuestTerminal(runner, runner.state(), !screen);
+        this._mountGuestTerminal(runner, runner.state(), !screen && !e.detail.wiredZ80Board);
         // A declared keyboard widget (source:'keyIn') steers the machine: its
         // keys are drained and fed runner.keyIn (design §4.5, the input side of
         // the screen mirror). Only when the machine can actually take keys.
@@ -717,6 +717,7 @@ class DebugPanel extends React.Component {
             // it through the ASM event so an older extracted circuit cannot
             // move the image or its console to different addresses.
             ...(e.detail?.machineConfig6502 ? {machineConfig6502: e.detail.machineConfig6502} : {}),
+            ...(e.detail?.wiredZ80Board ? {wiredZ80Board: e.detail.wiredZ80Board} : {}),
             kind: target === 'z80' ? 'z80'
                 : target === 'i8086' ? 'i8086' : 'eater6502',
             name: 'assembled image', asmBlink: e.detail?.asmBlink, codeRoute: e.detail?.codeRoute,

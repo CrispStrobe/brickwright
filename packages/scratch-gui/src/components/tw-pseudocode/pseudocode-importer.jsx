@@ -5716,8 +5716,10 @@ ${pseudo}`;
         }
         if (!build.finish()) return;
         const rom = Uint8Array.from(atob(out.base64), c => c.charCodeAt(0));
+        const circuitBoard = this.props.vm?.runtime?.circuitBoard;
+        const wiredZ80Board = circuitBoard?.getParts?.().some(part => part.kind === 'z80') ? circuitBoard : null;
         const detail = {rom, image: null, listing: null, target: 'z80', slotId: 'rom', profile: null, format: 'rom',
-            codeRoute: this._codeRunRoute};
+            codeRoute: this._codeRunRoute, wiredZ80Board};
         showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
             window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
         window.__bwPendingMedia = {type: 'asm', detail};

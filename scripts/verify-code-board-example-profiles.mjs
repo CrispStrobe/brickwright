@@ -88,15 +88,23 @@ try {
     await led.waitFor();
     assert.equal(await sdccExamples.getByTestId('bw-catalog-item').count(), 6);
     await led.click();
+    await sdcc.page.waitForFunction(() => window.__circuit?.board?.getParts()?.some(part => part.id === 'led0'));
     assert.equal(await sdcc.machine.inputValue(), 'z80');
     const request = sdcc.page.waitForRequest(req => req.method() === 'POST' &&
         req.url() === 'https://stc-compiler.vercel.app/compile');
     await sdcc.page.getByTestId('bw-run-c-z80').click();
     assert.equal((await request).postDataJSON().target, 'z80');
-    await sdcc.page.locator('[data-debug-panel]:visible').first().waitFor();
-    await sdcc.page.waitForFunction(() => ['running', 'paused'].includes(
-        document.querySelector('[data-debug-panel]')?.dataset.debugPhase
-    ));
+    const sdccDebug = sdcc.page.locator('[data-debug-panel]:visible').first();
+    await sdccDebug.waitFor();
+    await sdcc.page.locator('[data-debug-panel]:is([data-debug-phase=running],[data-debug-phase=paused]):visible')
+        .first().waitFor().catch(async error => {
+            throw new Error(await sdccDebug.innerText() + '\n' +
+                await sdcc.page.getByTestId('bw-code-editor').getAttribute('data-code-operation-status'), {cause: error});
+        });
+    await sdcc.page.waitForFunction(() => {
+        const board = window.__circuit?.board;
+        return board && [0, 1, 2, 3].some(index => board.ledBrightnessNow(`led${index}`) > 0.01);
+    });
     await sdcc.page.close();
     console.log('The six SDCC lessons are scoped to that profile and one ran on the Z80 bench.');
 
@@ -120,11 +128,12 @@ try {
     await subset.click();
     assert.equal(await riscv.machine.inputValue(), 'riscv32');
     await riscv.page.getByTestId('bw-run-c-riscv').click();
-    await riscv.page.locator('[data-debug-panel]:visible').first().waitFor();
-    await riscv.page.waitForFunction(() => ['running', 'paused'].includes(
-        document.querySelector('[data-debug-panel]')?.dataset.debugPhase
-    ));
-    await riscv.page.getByText('Hello from C on RISC-V!', {exact: false}).first().waitFor();
+    const riscvDebug = riscv.page.locator('[data-debug-panel]:visible').first();
+    await riscvDebug.waitFor();
+    await riscv.page.getByText('Hello from C on RISC-V!', {exact: false}).first().waitFor().catch(async error => {
+            throw new Error(await riscvDebug.innerText() + '\n' +
+                await riscv.page.getByTestId('bw-code-editor').getAttribute('data-code-operation-status'), {cause: error});
+        });
     await riscv.page.close();
     console.log('micro:bit Python, Z80 C (CP/M and ROM), Uno C++ and RISC-V C ran from the shared Examples menu.');
 } finally {

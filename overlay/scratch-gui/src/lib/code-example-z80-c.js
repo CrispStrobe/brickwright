@@ -135,8 +135,9 @@ static void show(unsigned char pattern) {
 `;
 
 const example = (id, title, source, route, runProfile) => ({
-    id: `c-z80-${id}`, title, source, language: 'c', machine: 'z80', kind: 'simulator',
-    routes: [route], runProfile
+    id: `c-z80-${id}`, title, source, language: 'c', machine: 'z80',
+    kind: route === 'sdcc-z80' ? 'circuit' : 'simulator', routes: [route], runProfile,
+    ...(route === 'sdcc-z80' && {circuitId: 'z80-pd-bench'})
 });
 
 export default [
