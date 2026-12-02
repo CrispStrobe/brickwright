@@ -10,6 +10,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {MOUSE, PerspectiveCamera, Vector3} from 'three';
+import {cameraProbeButtons} from '../scripts/lib/sim-lab-toolbar-gate.mjs';
+import {getCameraPreferences} from '../overlay/scratch-gui/src/lib/bw-camera-preferences.js';
+import {cameraPointerIntent} from '../overlay/scratch-gui/src/lib/editor-interaction/camera-pointer.js';
 import {
     BUILD_POLAR, ORBIT_STEP, PAN_STEP_SHARE, VIEW_DIRECTIONS, ZOOM_STEP, applyCameraAction, cameraKeyAction, configureOrbitControls, easeOut, framePosition,
     orbitAboutPivot, orbitButtonOf, viewCubeDirection, wheelIntent, wheelZoomFactor, zoomAbout
@@ -82,6 +85,19 @@ test('OrbitControls: left and middle orbit, right pans, the wheel zooms toward t
     assert.deepEqual(configureOrbitControls({}, MOUSE, 'nonsense').mouseButtons, controls.mouseButtons, 'an unknown preset is the Brickwright one');
 });
 
+test('the browser camera proof sends the default orbit and pan buttons for each mode', () => {
+    const buttonNumbers = {left: 0, middle: 1, right: 2};
+    const {secondaryDrag} = getCameraPreferences();
+    const build = cameraProbeButtons(true);
+    assert.equal(cameraPointerIntent({button: buttonNumbers[build.orbit]}, 'studio', false, secondaryDrag), 'orbit');
+    assert.equal(cameraPointerIntent({button: buttonNumbers[build.pan]}, 'studio', false, secondaryDrag), 'pan');
+
+    const simulate = cameraProbeButtons(false);
+    const {mouseButtons} = configureOrbitControls({}, MOUSE);
+    assert.equal(mouseButtons[simulate.orbit.toUpperCase()], MOUSE.ROTATE);
+    assert.equal(mouseButtons[simulate.pan.toUpperCase()], MOUSE.PAN);
+});
+
 test('a named view frames a sphere whole from its side', () => {
     for (const [name, direction] of Object.entries(VIEW_DIRECTIONS)) {
         const {position, distance: d} = framePosition({centre: [1, 2, 3], radius: 0.5, direction, fovDeg: 40, aspect: 1.5});
@@ -122,6 +138,16 @@ test('Build orbits about the point under the pointer: that point stays put on sc
     let s = start;
     for (let i = 0; i < 40; i++) s = orbitAboutPivot({...s, pivot, theta: 0, phi: 0.2});
     assert.ok(Math.abs(polar(s) - BUILD_POLAR.max) < 1e-9 && polar(s) > Math.PI / 2 + 0.1);
+});
+
+test('Build drag over empty space orbits about the current target', () => {
+    const position = [0.3, 0.25, 0.4];
+    const target = [0, 0.05, 0];
+    const after = orbitAboutPivot({position, target, pivot: target, theta: 0.7, phi: 0.3});
+    assert.deepEqual(after.target, target);
+    assert.notDeepEqual(after.position, position);
+    const distance = location => Math.hypot(...location.map((coordinate, axis) => coordinate - target[axis]));
+    assert.ok(Math.abs(distance(after.position) - distance(position)) < 1e-12);
 });
 
 test('zoom about a point keeps it under the pointer; the wheel and the trackpad are told apart; the view cube names faces, edges and corners', () => {

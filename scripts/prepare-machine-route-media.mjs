@@ -101,7 +101,6 @@ const appArchives = {
     imgedit: ['imgedit-dos.js', 'imgEdit', 'imgEditDownload'],
     ldebug: ['ldebug-dos.js', 'release', 'ldebugDownload'],
     microweb: ['microweb-dos.js', 'release', 'microWebDownload'],
-    sopwith: ['sopwith.js', 'release', 'sopwithDosUrl'],
     sudoku86: ['sudoku86.js', 'release', 'sudoku86DownloadUrl'],
     tinyasm: ['tinyasm-dos.js', 'release', 'tinyasmDownloadUrl'],
     uhex: ['uhex-dos.js', 'release', 'uhexDownloadUrl'],
