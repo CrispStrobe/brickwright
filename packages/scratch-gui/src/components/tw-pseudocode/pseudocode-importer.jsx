@@ -10019,7 +10019,10 @@ ${document.code}` : document.code;
         const tags = full ? catalogSurfaceFilters || [] : [];
         const quickBasic = !full && language === 'basic' ? this.selectedBasicProfile() : null;
         const quickProfile = quickBasic?.id;
-        const quickRunProfile = !full && language ? this.codeActionPreference(`run:${language}:${activeMachine || ''}`) : null;
+        const preferredRun = !full && language ? this.codeActionPreference(`run:${language}:${activeMachine || ''}`) : null;
+        const committed = this._committedCodeRun;
+        const quickRunProfile = committed?.language === language && committed?.device === (activeMachine || null) &&
+            committed?.choice?.id === preferredRun ? preferredRun : null;
         const names = {stage: this.L.noChips, 'kosmos-cp1': 'Kosmos CP1', kim1: 'KIM-1', cardiac: 'CARDIAC',
             microtronic: 'Busch Microtronic', rcx: 'LEGO RCX', blocks: 'Blocks'};
         const machineLabel = id => names[id] || DEVICE_CHIP_LABELS[id] || DEVICE_BY_ID[id]?.label || id;
