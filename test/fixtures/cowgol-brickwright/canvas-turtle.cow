@@ -1,0 +1,16 @@
+include "cowgol.coh";
+include "brickwright.coh";
+
+bw_canvas_clear(0);
+bw_canvas_rect(10, 10, 70, 50, 0xff0000, 1);
+bw_canvas_pixel(85, 24, 0x0000ff);
+bw_pen_colour(0x00ff00);
+bw_pen_size(4);
+bw_go_to(-20, 0);
+bw_pen_down();
+bw_point_direction(90);
+bw_move(40);
+bw_pen_up();
+bw_print_number(bw_x());
+bw_print_text("Cowgol canvas ready");
+bw_canvas_present();

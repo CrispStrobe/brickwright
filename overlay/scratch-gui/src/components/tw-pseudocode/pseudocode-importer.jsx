@@ -8398,7 +8398,7 @@ ${document.code}` : document.code;
             const fullSdl = vdu && globalThis.crossOriginIsolated && typeof SharedArrayBuffer === 'function';
             const onStatus = status => { if (ownsDisplay()) this.setState({status}); };
             run.session = fullSdl ? mountCrispBasicSdl(application, file.name, {onStatus, onFinish}) :
-                mountCompiledWasiDisplay(application, {vdu, onStatus, onFinish});
+                mountCompiledWasiDisplay(application, {vdu, cowgol: request.mode === 'console', onStatus, onFinish});
             this._crispSdlRun = run;
             this.setState({running: true, codeSessionRunning: true, output: null, basicRawOutput: '',
                 basicDiagnostic: null, status: 'Loading Wasm application…'});

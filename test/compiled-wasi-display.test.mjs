@@ -2,12 +2,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {mountCompiledWasiDisplay} from '../overlay/scratch-gui/src/lib/compiled-wasi-display.js';
+import {createCowgolCanvasBindings} from '../overlay/scratch-gui/static/cowgol-application/canvas-bindings.mjs';
+import {assertCowgolMemory} from '../overlay/scratch-gui/static/cowgol-application/memory.mjs';
 import {codeLanguageRoutes, compiledWasmDisplayFor} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 
 test('the matrix lists Wasm as an application file on Scratch Stage', () => {
     for (const [language, id, profile, mode] of [
         ['basic', 'crispbasic-wasm-file', 'crispbasic-sdl', 'graphics'],
-        ['cowgol', 'cowgol-wasi-file', undefined, 'console']
+        ['cowgol', 'cowgol-wasi-file', undefined, 'console'],
+        ['cowgol', 'cowgol-canvas-file', undefined, 'console']
     ]) {
         assert.equal(compiledWasmDisplayFor(language, null, profile), mode);
         assert.equal(codeLanguageRoutes(language, null).find(route => route.id === id)?.kind, 'artifact');
@@ -61,4 +64,32 @@ test('Stop before Worker launch revokes the Controller run', async () => {
     session.dispose();
     assert.deepEqual(notices, ['Wasm application stopped.']);
     assert.equal(closed, 1);
+});
+
+test('Cowgol turtle uses Scratch coordinates and emits ordered canvas operations', () => {
+    const operations = [];
+    const turtle = createCowgolCanvasBindings((operation, args) => operations.push([operation, args]));
+    turtle.canvas_clear(0);
+    turtle.go_to(-20, 10);
+    turtle.pen_colour(0x00ff00);
+    turtle.pen_size(4);
+    turtle.pen_down();
+    turtle.point_direction(180);
+    turtle.turn(-90);
+    turtle.move(40);
+    turtle.pen_up();
+    turtle.canvas_present();
+    assert.equal(turtle.direction(), 90);
+    assert.deepEqual([turtle.x(), turtle.y()], [20, 10]);
+    assert.deepEqual(operations, [
+        ['clear', [0]], ['line', [220, 170, 260, 170, 0x00ff00, 4]], ['present', []]
+    ]);
+});
+
+test('Cowgol bounds guest memory and refuses an implicit start section', () => {
+    const header = [0, 97, 115, 109, 1, 0, 0, 0];
+    const fixedMemory = [5, 4, 1, 1, 1, 1];
+    assert.doesNotThrow(() => assertCowgolMemory(Uint8Array.of(...header, ...fixedMemory)));
+    assert.throws(() => assertCowgolMemory(Uint8Array.of(...header, ...fixedMemory, 8, 1, 0)), /exported _start/);
+    assert.throws(() => assertCowgolMemory(Uint8Array.of(...header, 5, 4, 1, 1, 1, 2)), /fixed wasm32 memory/);
 });

@@ -111,7 +111,20 @@ try {
     await awaitStatus('Wasm application finished (exit 0).');
     assert.match(await output.textContent(), /-2147483648\r?\n2147483647/);
     assert.equal(await page.getByTestId('bw-device-select').inputValue(), '');
-    console.log('Compiled CrispBASIC painted in Controller before completion, stopped, and reran. The Cowgol WASI application ran in the in-app console.');
+    const cowgolCanvas = page.getByTestId('bw-controller-wasm-canvas').locator('canvas');
+    await load('test/fixtures/cowgol-brickwright/canvas-turtle.wasm');
+    await awaitStatus('Wasm application finished (exit 0).');
+    const cowgolPixels = await cowgolCanvas.evaluate(surface => {
+        const context = surface.getContext('2d');
+        return [[30, 30], [85, 24], [240, 180]].map(([x, y]) => Array.from(context.getImageData(x, y, 1, 1).data));
+    });
+    assert.deepEqual(cowgolPixels, [[255, 0, 0, 255], [0, 0, 255, 255], [0, 255, 0, 255]]);
+    assert.match(await output.textContent(), /20\r?\nCowgol canvas ready/);
+    await load('test/fixtures/cowgol-brickwright/canvas-circuit.wasm');
+    await awaitStatus('This Cowgol file requires a Circuit or timing callback. Choose a canvas-only Wasm application.');
+    await cowgolCanvas.waitFor({state: 'detached'});
+    assert.equal(await output.textContent(), '');
+    console.log('Compiled BASIC painted live, stopped and reran. Cowgol console and canvas passed, and the Circuit-only imports were refused.');
 } finally {
     try {
         await browser?.close();

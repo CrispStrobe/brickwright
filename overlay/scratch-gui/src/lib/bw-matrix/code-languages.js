@@ -116,7 +116,10 @@ const cowgolRows = ({device}) => {
     const ids = device ? COWGOL_MACHINES[device]?.targets || [] : COWGOL_IN_APP_TARGETS;
     const rows = ids.filter(device ? cowgolCompilerAvailable : cowgolInAppAvailable).map(id => run(id,
         id === 'z80-cpm' ? 'Cowgol · CP/M (Z80)' : id === 'i8080-cpm' ? 'Cowgol · CP/M (8080)' : `Cowgol · ${id}`));
-    if (compiledWasmDisplayFor('cowgol', device)) rows.push(run('cowgol-wasi-file', 'Cowgol · WASI console', 'artifact'));
+    if (compiledWasmDisplayFor('cowgol', device)) {
+        rows.push(run('cowgol-wasi-file', 'Cowgol · WASI console', 'artifact'));
+        rows.push(run('cowgol-canvas-file', 'Cowgol · Wasm canvas and turtle', 'artifact'));
+    }
     return rows;
 };
 

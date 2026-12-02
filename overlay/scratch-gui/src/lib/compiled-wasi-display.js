@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {vduLatin1} from './crispbasic-runner.js';
+import {createCowgolControllerCanvas} from './cowgol-controller-canvas.js';
 
 const createWorker = () => new Worker(new URL('static/crispbasic-sdl/wasi-display-worker.mjs', document.baseURI),
     {type: 'module', name: 'Brickwright Wasm application'});
 
-export function mountCompiledWasiDisplay (application, {vdu, onFinish, onStatus,
+export function mountCompiledWasiDisplay (application, {vdu, cowgol, onFinish, onStatus,
     mount = window.bwMountCodeDisplay, launch = createWorker}) {
     const display = mount?.({vdu, console: !vdu, output: ''});
     if (!display) throw new Error('The Controller display is unavailable.');
-    let worker, timer;
+    let worker, timer, drawing;
     const stdout = new TextDecoder();
     const stderr = new TextDecoder();
     let active = true;
@@ -45,7 +46,15 @@ export function mountCompiledWasiDisplay (application, {vdu, onFinish, onStatus,
                 case 'stderr':
                     append(stderr.decode(data.bytes, {stream: true}), vdu);
                     break;
+                case 'draw':
+                    if (!drawing) {
+                        drawing = createCowgolControllerCanvas();
+                        display.update({canvas: drawing.canvas});
+                    }
+                    drawing.draw(data.operation, data.args);
+                    break;
                 case 'done':
+                    drawing?.present();
                     if (!vdu) append(stdout.decode());
                     append(stderr.decode(), vdu);
                     finish(errors.trim() || `Wasm application finished (exit ${data.exitCode}).`);
@@ -61,7 +70,7 @@ export function mountCompiledWasiDisplay (application, {vdu, onFinish, onStatus,
             };
             worker.onmessageerror = () => finish('Could not read the Wasm application worker output.');
             timer = setTimeout(() => finish('Wasm application exceeded 30 seconds.'), 30000);
-            worker.postMessage(application);
+            worker.postMessage(cowgol ? {application} : application);
         } catch (error) {
             finish(error.message);
         }

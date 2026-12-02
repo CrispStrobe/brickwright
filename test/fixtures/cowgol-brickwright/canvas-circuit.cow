@@ -1,0 +1,35 @@
+include "cowgol.coh";
+include "brickwright.coh";
+
+# The host supplies circuit readings and draws the canvas/turtle operations.
+# All bridge numeric values are int32, with explicit casts for other types.
+bw_pin_mode(13, 1);
+bw_digital_write(13, 1);
+bw_digital_toggle(13);
+var digital: int32 := bw_digital_read(13);
+bw_print_number(digital);
+var level: int32 := bw_analog_read(0);
+bw_analog_write(3, level);
+bw_delay(20);
+bw_print_number(bw_millis());
+
+bw_canvas_clear(0);
+bw_canvas_pixel(-2, 3, 0xff0000);
+bw_canvas_line(0, 0, 20, 10, 0x00ff00);
+bw_canvas_rect(1, 2, 30, 40, 0x0000ff, 1);
+bw_canvas_circle(10, 20, 5, 0xffffff, 0);
+bw_canvas_text(2, 3, "Cowgol canvas", 0xffffff);
+
+bw_go_to(-10, 20);
+bw_pen_colour(0x123456);
+bw_pen_size(2);
+bw_pen_down();
+bw_move(5);
+bw_turn(90);
+bw_point_direction(180);
+bw_pen_up();
+bw_print_number(bw_x());
+bw_print_number(bw_y());
+bw_print_number(bw_direction());
+bw_print_text("Cowgol ready");
+bw_canvas_present();

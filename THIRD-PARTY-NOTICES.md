@@ -2939,6 +2939,16 @@ Runtime, dependency, and source notices ship in
 `overlay/scratch-gui/static/crispbasic-sdl/licenses/` and are included in the
 viewer page.
 
+### Cowgol standalone WebAssembly host
+
+The Code tab uses Cowgol’s BSD-2-Clause application host from source commit
+`f1baa2c68d310497e5bc3eb4c25d6cc82f22a84a`. The shipped copy of
+`application-host.mjs` has SHA-256
+`c7f07eee7034874f02e9b2facb1a7f3ed8241045da5dda3514e0ab57d4e7178f`.
+The original licence ships in
+`overlay/scratch-gui/static/cowgol-application/COPYING`.
+[Upstream build](https://github.com/CrispStrobe/cowgol/actions/runs/46758007460)
+
 ### Musashi WebAssembly for the ACK Linux 68K console
 
 The console uses the WebAssembly build of
