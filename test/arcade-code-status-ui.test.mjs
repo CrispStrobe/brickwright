@@ -462,3 +462,31 @@ test('owned-image has exactly two From blocks completion waits with unchanged de
     assert.equal(nodes(ast).filter(node => node.type === 'CallExpression' && node.callee.name === 'setTimeout' &&
         node.arguments[1]?.value === 180000).length, 1, 'the whole owned-image journey stays bounded to 180 seconds');
 });
+
+test('Arcade and artwork probes read current completion through Code Help', () => {
+    const probes = [
+        ['arcade-animation-resource', 4],
+        ['arcade-background', 1],
+        ['arcade-buffer', 1],
+        ['arcade-camera', 1, 30000],
+        ['arcade-friction', 1, 30000],
+        ['arcade-multi-physics', 1, 30000],
+        ['arcade-physics-engine', 1, 30000],
+        ['arcade-scaling', 1, 30000],
+        ['arcade-scenes', 1, 30000],
+        ['arcade-viewport', 1, 30000],
+        ['code-artwork', 1]
+    ];
+    for (const [probe, count, timeout] of probes) {
+        const source = readFileSync(new URL(`../scripts/verify-${probe}-browser.mjs`, import.meta.url), 'utf8');
+        assert.doesNotMatch(source, /Read the current project into all languages/, probe);
+        const ast = parse(source, {ecmaVersion: 'latest', sourceType: 'module'});
+        const waits = nodes(ast).filter(node => node.type === 'CallExpression' && node.callee.name === 'waitForProjectRead');
+        assert.equal(waits.length, count, probe);
+        for (const wait of waits) {
+            assert.equal(wait.arguments[0].name, 'page', probe);
+            const options = wait.arguments[1];
+            assert.equal(options?.properties.find(option => option.key.name === 'timeout')?.value.value, timeout, probe);
+        }
+    }
+});

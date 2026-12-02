@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Author actual engines/settings and verify distinct memberships through visible Code/Blocks/controller controls.
 import assert from 'node:assert/strict';
+import {waitForProjectRead} from './lib-code-actions.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import {createServer} from 'node:http';
@@ -103,7 +104,7 @@ try{
     await settleFrames(page,5);const restarted=await state();assert.equal(restarted.oldX,20);assert.equal(restarted.newX,null);assert.equal(restarted.diagnostic,null);assert.deepEqual(await pixels(),initialPixels);
     await page.getByRole('tab',{name:'Code',exact:true}).click();
     await page.getByRole('button',{name:'From blocks ⇨',exact:true}).click();
-    await page.getByText('Read the current project into all languages. Edit any of them, then “To blocks”.',{exact:true}).waitFor({state:'visible',timeout:30000});
+    await waitForProjectRead(page, {timeout: 30000});
     const decompiled=await editor.evaluate(el=>el.cmTile?.root?.view?.state?.doc?.toString());assert.equal(typeof decompiled,'string');
     assert.match(decompiled,/arcade current scene/);assert.match(decompiled,/arcade create physics engine max speed/);assert.match(decompiled,/arcade set physics engine of scene/);assert.match(decompiled,/arcade set physics engine property maxSpeed/);
     assert.deepEqual((await state()).errors,[]);assert.deepEqual(errors,[]);
