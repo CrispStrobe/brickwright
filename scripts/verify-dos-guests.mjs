@@ -6,9 +6,10 @@ import {PCXT8086, PCXT8086_FIRMWARE} from 'bw-board/i8086-machine.js';
 import {installFloppyDriveType} from 'bw-board/machine-media-i8086.js';
 import nativeArtifacts from '../overlay/scratch-gui/src/lib/bw-machines/guest-downloads.json' with {type: 'json'};
 import {activateConfig, defaultImageFetcher, sha256Hex} from '../overlay/scratch-gui/src/lib/bw-machines/activate.js';
-import {resolveGuestDownloads, canDownloadGuestOnWeb} from '../overlay/scratch-gui/src/lib/bw-machines/guest-downloads.js';
+import {resolveGuestDownloads, canDownloadGuestOnWeb, downloadGuestWebArtifact} from '../overlay/scratch-gui/src/lib/bw-machines/guest-downloads.js';
 import {localFreedosVgaMachine} from '../overlay/scratch-gui/src/lib/bw-machines/local-freedos-vga.js';
 import {localFloppyMedia, readLocalXtFloppy} from '../overlay/scratch-gui/src/lib/bw-machines/local-floppy.js';
+import {lessonMachines} from '../overlay/scratch-gui/src/lib/bw-machines/lessons.js';
 import {libraryMedia, loadLibraryFloppy, openLibraryMedia} from '../overlay/scratch-gui/src/lib/bw-machines/library-media.js';
 import {asciiToScancodes} from '../overlay/scratch-gui/src/lib/bw-machines/keyboard-steer.js';
 import {readDosFloppyFiles, readXkimFatImage} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-xkim-fat.js';
@@ -21,17 +22,7 @@ import {reviseAmbBook} from './prepare-machine-route-media.mjs';
 const decoder = new TextDecoder();
 const readRom = name => readFile(new URL(`../overlay/scratch-gui/static/roms/${name}`, import.meta.url));
 
-async function loadGuest (id, signal, {savedFloppy, editSource, guestFile}) {
-    const entry = libraryMedia.find(item => item.id === id);
-    assert.ok(entry, `Missing Machines entry for ${id}`);
-    if (entry.localFloppy) {
-        const file = savedFloppy && new Blob([savedFloppy]);
-        const launch = await loadLibraryFloppy(entry, file, signal);
-        return {launch, code: entry.codeFromFloppy?.(launch)};
-    }
-    if (entry.xtFirmware) {
-        return {launch: {config: await openLibraryMedia(entry, {signal})}};
-    }
+async function guestDownloads (id, signal) {
     const web = canDownloadGuestOnWeb(id);
     // Use the native artifact table for entries whose publisher download is not
     // exposed to the web app. The CLI has no browser CORS restrictions.
@@ -40,7 +31,22 @@ async function loadGuest (id, signal, {savedFloppy, editSource, guestFile}) {
         const {bytes} = await defaultImageFetcher(nativeArtifacts[artifactId], {signal});
         return bytes;
     };
-    const [floppy, ...files] = await resolveGuestDownloads(id, [], {signal, web, invoke, artifacts: nativeArtifacts});
+    return resolveGuestDownloads(id, [], {signal, web, invoke, artifacts: nativeArtifacts});
+}
+
+async function loadGuest (id, signal, {savedFloppy, editSource, guestFile}) {
+    const entry = libraryMedia.find(item => item.id === id);
+    assert.ok(entry, `Missing Machines entry for ${id}`);
+    if (entry.localFloppy) {
+        const file = savedFloppy && new Blob([savedFloppy]);
+        const sourceFiles = !file && entry.localFloppy.prepare ? await guestDownloads(id, signal) : undefined;
+        const launch = await loadLibraryFloppy(entry, file, signal, undefined, sourceFiles);
+        return {launch, code: entry.codeFromFloppy?.(launch)};
+    }
+    if (entry.xtFirmware) {
+        return {launch: {config: await openLibraryMedia(entry, {signal})}};
+    }
+    const [floppy, ...files] = await guestDownloads(id, signal);
     assert.ok(floppy, `Missing download inputs for ${id}`);
     if (editSource && entry.readGuestCode) return {code: await entry.readGuestCode(floppy, ...files)};
     return {launch: await entry.freedosGuest(floppy, signal, ...files, guestFile)};
@@ -400,7 +406,75 @@ function enterMinixShell (bench) {
     waitForPrompt(bench, '#', 'the MINIX root shell');
 }
 
+function answerElksBasic (bench, input, total) {
+    waitForGuestText(bench, 'Tiles across?', 120);
+    bench.send(input + '\r');
+    waitForGuestText(bench, `Total tiles: ${total}`);
+}
+
+function waitForElksBuild (bench, value) {
+    const buildResult = new RegExp(`^${value}$[\\s\\S]*^BUILD-ONE-OK$`, 'm');
+    waitForPrompt(bench, '#', 'the completed DeSmet build and result', {text: buildResult, seconds: 180});
+}
+
 const guests = new Map([
+    ['elks-basic', async () => {
+        const lesson = lessonMachines('en').find(entry => entry.config.id === 'lesson-elks-basic');
+        assert.ok(lesson, 'Machines publishes the ELKS BASIC lesson.');
+        const signal = AbortSignal.timeout(120_000);
+        const prepared = await lesson.prepare(undefined, signal);
+        const original = await bootMedia('elks-basic', prepared, signal);
+        answerElksBasic(original, '6', 42);
+        const source = prepared.code.text.replace('A*7', 'A*8');
+        assert.notEqual(source, prepared.code.text);
+        const editSignal = AbortSignal.timeout(120_000);
+        const edited = await bootMedia('elks-basic-edit', await prepared.code.rebuild(source, editSignal), editSignal);
+        answerElksBasic(edited, '6', 48);
+        assert.equal(decoder.decode(edited.disk().find(file => file.name === 'LESSON.BAS')?.bytes), source);
+
+        const saved = edited.captureFloppy();
+        const reopenSignal = AbortSignal.timeout(120_000);
+        const restored = await lesson.prepare(new Blob([saved]), reopenSignal);
+        assert.equal(restored.code.text, source);
+        const reopened = await bootMedia('elks-basic-reopen', restored, reopenSignal);
+        answerElksBasic(reopened, '7', 56);
+        return 'the original BASIC worksheet returned 42, the edit returned 48, and the reopened floppy returned 56';
+    }],
+    ['elks-desmet', async () => {
+        const edited = await bootGuest('elks-desmet-c', {editSource: source => source.replace('6 * 7', '6 * 8')});
+        waitForElksBuild(edited, 48);
+        assert.equal(decoder.decode(edited.disk().find(file => file.name === 'DEMO.C')?.bytes), edited.source);
+        const reopened = await bootGuest('elks-desmet-c', {savedFloppy: edited.captureFloppy()});
+        assert.equal(reopened.source, edited.source);
+        waitForElksBuild(reopened, 48);
+        return 'the ELKS compiler built and ran edited C, then recovered and rebuilt it from the saved floppy';
+    }],
+    ['svardos-at', async () => {
+        const item = libraryMedia.find(entry => entry.id === 'svardos-installer');
+        const {url, archive} = item.localFloppy;
+        const signal = AbortSignal.timeout(120_000);
+        const publisherZip = await downloadGuestWebArtifact({url, size: archive.size, sha256: archive.sha256}, signal);
+        const launch = await loadLibraryFloppy(item, publisherZip, signal);
+        const original = await bootMedia(item.id, launch, signal);
+        original.wait(() => /escape|esc = quit to dos/i.test(original.screen()), 'the original installer menu', 240);
+        original.send('\x1b');
+        const prompt = 'A:\\>';
+        waitForPrompt(original, prompt, 'the DOS prompt after leaving the installer');
+        original.send('ver\r');
+        waitForPrompt(original, prompt, 'the SvarCOM version', {text: /SvarCOM shell ver 2025\.1/i});
+        const marker = 'SVAR-CATALOG';
+        original.send(`echo ${marker}>PROBE.TXT\r`);
+        waitForPrompt(original, prompt, 'the return from the shell write');
+        assert.equal(decoder.decode(original.disk().find(file => file.name === 'PROBE.TXT')?.bytes), marker + '\r\n');
+
+        const reopened = await bootGuest(item.id, {savedFloppy: original.captureFloppy()});
+        reopened.wait(() => /escape|esc = quit to dos/i.test(reopened.screen()), 'the installer on the saved floppy', 240);
+        reopened.send('\x1b');
+        waitForPrompt(reopened, prompt, 'the DOS prompt from the reopened floppy');
+        reopened.send('type PROBE.TXT\r');
+        waitForPrompt(reopened, prompt, 'the exact file contents after reboot', {text: /^SVAR-CATALOG$/m});
+        return 'the original installer reached SvarCOM and reopened a file written to the 1.44 MB floppy';
+    }],
     ['msdos4-xt', () => verifyDosSystem('ms-dos-4.00', 'i8086', {
         prompt: 'A>', banner: /MS-DOS Version 4\.00/i, marker: 'MSDOS-XT'
     })],

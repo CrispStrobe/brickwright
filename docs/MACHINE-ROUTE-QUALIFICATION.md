@@ -81,11 +81,11 @@ the actual runtime whose response and execution the verifier asserts.
 
 ## Browser-free PC/XT and 386 checks
 
-With the locked root dependencies installed, run all thirty-three routes together or select individual routes.
+With the locked root dependencies installed, run all thirty-six disk routes together or select individual routes.
 
 ```sh
 node scripts/verify-dos-guests.mjs
-node scripts/verify-dos-guests.mjs msdos4-xt msdos4-at glabios-xt freedos-xt minix17-xt pdos-at
+node scripts/verify-dos-guests.mjs elks-basic elks-desmet svardos-at
 ```
 
 The CLI uses the Machines archive pins and boot configuration, then runs the
@@ -117,6 +117,12 @@ digest and exercises MS-DOS file commands under that firmware. MINIX 1.7
 boots from the floppy, accepts the date and root login, and reads a synced
 file after reboot. PDOS/86 on the AT verifies a 728-byte copy in PCOMM.
 
+The ELKS BASIC lesson checks original, edited, and reopened worksheets.
+The ELKS DeSmet route builds a work floppy from the publisher images,
+compiles edited C, and rebuilds the restored listing. SvarDOS uses the
+publisher ZIP, exits the installer to SvarCOM, and reads back a file from
+the saved floppy.
+
 The CLI uses the app's native artifact pins for archives downloadable by the
 desktop app. The original guest loaders still validate the downloaded files.
 
@@ -147,3 +153,19 @@ runs the catalog source, then runs an edited Code buffer in a separate guest
 session. F83 and VolksForth identify their own release banners, accept a new
 word through the console, and calculate 49. The script starts no browser and
 retains media in memory.
+
+
+## Browser-free native 386 benchmarks
+
+With Node 22.15 or later and the locked root dependencies installed, run the
+same verified assets and native engine as the Benchmarks panel.
+
+```sh
+node scripts/verify-native-benchmarks-cli.mjs
+node scripts/verify-native-benchmarks-cli.mjs native-sieve
+```
+
+The Sieve checks Stop during native execution and checks the exact count
+and sum from a fresh run. TOPBENCH verifies the screen score and CGA query
+contract. Whetstone verifies its double-precision module results. The
+checks report guest completion and output.
