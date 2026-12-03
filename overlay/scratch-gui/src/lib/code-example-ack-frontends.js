@@ -314,6 +314,10 @@ export default [
     ...retroFrontendLessons.flatMap(({id, title, programs}) => Object.entries(programs).flatMap(([language, source]) =>
         routedExamples(id, title, language, source, ['cpm', 'msdos86', 'linux68k']))),
     ...classicExamples,
+    ...ackClassicConsoleLessons.flatMap(({id, title, programs}) => Object.entries(programs).flatMap(([language, source]) =>
+        routedExamples(id, title, language, source, ['linux68k', 'pc86', 'msdos386']))),
+    ...ackRetroConsoleLessons.slice(1).flatMap(({id, title, programs}) => Object.entries(programs).flatMap(([language, source]) =>
+        routedExamples(id, title, language, source, ['linux68k']))),
     ...extraRetroLessons.flatMap(([id, en, de, fortranSource, occamSource]) => [
         ...routedExamples(`retro-console-${id}`, {en, de}, 'fortran', fortranSource, ['cpm', 'msdos86']),
         ...routedExamples(`retro-console-${id}`, {en, de}, 'occam', occamSource, ['cpm', 'msdos86'])

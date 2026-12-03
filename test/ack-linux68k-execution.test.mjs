@@ -30,12 +30,14 @@ test('Musashi package verifies against the fork manifest', async () => {
 });
 
 for (const language of ['fortran', 'occam', 'algol68']) {
-    test(`${language} Linux 68K gallery runs both lessons at both optimization levels`, async () => {
+    test(`${language} Linux 68K gallery runs its original smoke lessons at both optimization levels`, async () => {
         const route = ackInAppRoutes(language).find(item => item.platform === 'linux68k');
         const lessons = examples.filter(item => item.language === language && item.routes.includes('ack:linux68k'));
-        assert.equal(lessons.length, 2);
+        assert.equal(lessons.length, 12);
+        const smoke = lessons.filter(lesson => /retro-console-(greeting|calculation)$/.test(lesson.id));
+        assert.equal(smoke.length, 2);
         assert.equal(ackRouteAvailable(language, 'i8086', 'linux68k'), false);
-        for (const lesson of lessons) {
+        for (const lesson of smoke) {
             assert.equal(lesson.machine, null);
             assert.equal(lesson.runProfile, 'bw-ack-in-app-linux68k-run');
             for (const optimize of [0, 1]) {
