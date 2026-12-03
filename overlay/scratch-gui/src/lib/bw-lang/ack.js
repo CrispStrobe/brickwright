@@ -98,7 +98,9 @@ export const ackArtifactExportRoutes = lang => {
     });
 };
 
-function validLinuxExport (bytes, {machine, littleEndian}) {
+export function validAckLinuxExport (bytes, platform) {
+    if (!Object.hasOwn(linuxExportTargets, platform)) return false;
+    const {machine, littleEndian} = linuxExportTargets[platform];
     if (bytes.length < 52 || bytes[0] !== 0x7f || bytes[1] !== 69 || bytes[2] !== 76 || bytes[3] !== 70 ||
         bytes[4] !== 1 || bytes[5] !== (littleEndian ? 1 : 2) || bytes[6] !== 1) return false;
     const header = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -183,7 +185,7 @@ export async function compileAck (source, route, options = {}) {
             if (platform === 'emvm') validateEmvmImage(artifact);
             else if (isAckEm(platform)) validateAckEmImage(artifact, platform);
             if (expected.exportOnly) {
-                if (!validLinuxExport(artifact, linuxExportTargets[platform])) {
+                if (!validAckLinuxExport(artifact, platform)) {
                     throw new Error(`ACK returned an invalid ${expected.label} ELF executable.`);
                 }
                 return artifact;

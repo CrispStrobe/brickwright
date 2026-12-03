@@ -186,3 +186,18 @@ The execution unit tests use the bundled compiler workers, the production disk
 and firmware loaders, and actual CPU emulators. The editor tests use the Code
 Run controls and read live serial or VGA text. Supplying the local DOS media
 makes the browser test repeatable while retaining production checksum checks.
+
+## Run linked EM from the CLI
+
+Use the same bundled interpreter outside the Code tab with
+`bwlite ack em-run program.out`. It selects the model from the linked image
+header, supports EM22, EM24 and EM44, and returns the guest’s exit status.
+Execution uses an isolated worker with a deadline. An ACK Wasm package
+containing the full EM44 interpreter also supports `--stdin FILE`.
+
+To link an EM44 module emitted by Cowgol or another producer, use
+`bwlite ack em-build program.e --out program.out`. The command accepts
+readable `.e` and compact `.k` modules in link order and uses ACK’s C runtime.
+Select `--target linux386` for a native Linux executable. Supply
+`--package DIRECTORY` if the bundled ACK revision predates external EM.
+The directory must contain the extracted, manifest-verified ACK Wasm release.
