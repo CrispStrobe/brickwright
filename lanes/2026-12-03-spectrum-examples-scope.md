@@ -3,5 +3,14 @@
 - Owner: Codex Media Lab continuation
 - Worktree: /private/tmp/bw-z80-6502-cli.uEiBcL
 - Base: ce4436005d9a8c4a8c39e6dc24c45a2d68276a00
-- Status: IN PROGRESS
+- Status: DONE — candidate
 - Scope: Code Examples picker context, BASIC compatibility, Spectrum identity, compact variant presentation and regression tests.
+
+## Qualification
+
+The 20 profile tests passed, including execution of the 12 packaged ACK
+examples. All 69 picker, loading, toolbar and launch checks passed after
+refreshing a stale Calliope fixture. The catalog checks reject the former
+Scratch-stage fallback and a lost machine or language filter. The checked-in
+Code and route mirrors agree. The hosted probe exercises separate 48K and
+128K handoffs through the rendered Code picker. No browser was started locally.

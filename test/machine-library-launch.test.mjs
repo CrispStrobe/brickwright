@@ -722,6 +722,7 @@ ${handoff};}`)(
             syncCodeRunRoute () {},
             updateCompactChrome () {},
             updateMicrotronicPart () {},
+            syncMicrobitSensorSource () {},
             invalidateArcadeReport () {}
         });
         editor.componentDidMount();
