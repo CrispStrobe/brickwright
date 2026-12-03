@@ -1,10 +1,12 @@
 # ACK execution in Brickwright
 
-Brickwright ships the [ACK Wasm release](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-c0dd3410151a26ff5bafe4da09079b84b85b78c2)
-for `c0dd3410151a26ff5bafe4da09079b84b85b78c2`. The archive SHA-256 is
-`68b85c5753d5d9d68d524e22896bb90eb2d81433008643e9d60684d4fa48b2fa`.
-The build receipt identifies the SDK and source tree. The package manifest lists
-supported compilation targets and languages. The refreshed release has the same 145 payload assets and capability manifest as the preceding release. The source revision and release metadata changed. The merge at
+Brickwright packages ACK Wasm from source revision
+`4dd50ab9ad4d7674fbc9211ce984bfaf31220c38` for the external EM44 CLI.
+The package manifest lists the exact asset checksums and compiler
+capabilities. The preceding [ACK Wasm release](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-c0dd3410151a26ff5bafe4da09079b84b85b78c2)
+has archive SHA-256 `68b85c5753d5d9d68d524e22896bb90eb2d81433008643e9d60684d4fa48b2fa`
+and carries the same 145 compiler payload assets as its predecessor.
+The merge at
 `5c3d21e91a821032a0a7f1e466c75d4f1248a9a7` landed DOS 8086
 execution tests. ACK #125 checked 24 existing DOS 8086 cells per host across
 six languages, two fixtures and optimization levels 0 and 1. Its package
@@ -250,3 +252,18 @@ The execution unit tests use the bundled compiler workers, the production disk
 and firmware loaders, and actual CPU emulators. The editor tests use the Code
 Run controls and read live serial or VGA text. Supplying the local DOS media
 makes the browser test repeatable while retaining production checksum checks.
+
+## Run linked EM from the CLI
+
+Use the same bundled interpreter outside the Code tab with
+`bwlite ack em-run program.out`. It selects the model from the linked image
+header, supports EM22, EM24 and EM44, and returns the guest’s exit status.
+Execution uses an isolated worker with a deadline. An ACK Wasm package
+containing the full EM44 interpreter also supports `--stdin FILE`.
+
+To link an EM44 module emitted by Cowgol or another producer, use
+`bwlite ack em-build program.e --out program.out`. The command accepts
+readable `.e` and compact `.k` modules in link order and uses ACK’s C runtime.
+Select `--target linux386` for a native Linux executable. Supply
+`--package DIRECTORY` if the bundled ACK revision predates external EM.
+The directory must contain the extracted, manifest-verified ACK Wasm release.
