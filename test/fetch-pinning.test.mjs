@@ -828,6 +828,20 @@ const CENSUS = [
         class: 'content-hash',
         why: 'The desktop allowlist verifies the exact publisher ZIP before the floppy loader verifies the extracted image.'
     },
+    {
+        file: 'overlay/scratch-gui/src/lib/bw-machines/guest-downloads.json',
+        kind: 'release',
+        text: 'github.com/davidgiven/minix2/releases/download/v1/hd-64MB.img.gz',
+        class: 'content-hash',
+        why: 'The desktop downloader verifies the publisher gzip by size and SHA-256.'
+    },
+    {
+        file: 'overlay/scratch-gui/src/lib/bw-machines/minix-native-cc.js',
+        kind: 'release',
+        text: 'github.com/davidgiven/minix2/releases/download/v1/hd-64MB.img.gz',
+        class: 'source-link',
+        why: 'Manual publisher link. The local loader verifies the archive and prepared disk before boot.'
+    },
     ...['fd1440-fat.img', 'hd32-fat.img'].flatMap(name => [
         {
             file: 'overlay/scratch-gui/src/lib/bw-machines/guest-downloads.json',
