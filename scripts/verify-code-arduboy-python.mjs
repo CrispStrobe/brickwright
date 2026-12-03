@@ -56,7 +56,7 @@ try {
     await python.getByRole('button', {name: '🐍 Py', exact: true}).click();
     await typeIntoEditor(python, 'print("Python still runs inline")');
     const run = python.getByTestId('bw-code-run');
-    assert.match(await run.innerText(), /Run Python/);
+    assert.match(await run.getAttribute('aria-label'), /Run Python/);
     await openCodeActions(python);
     const targets = python.getByTestId('bw-python-run-on');
     assert.match(await targets.locator('summary').innerText(), /Run on/);
