@@ -573,20 +573,22 @@ class SimLabPane extends React.Component {
 
     openRequestedCodeExample = event => {
         if (!this.lib || !this.api || this.disposed) return;
-        const runtime = this.props.vm?.runtime;
+        const {vm} = this.props;
+        const runtime = vm?.runtime;
         const request = runtime?.bwRobotLabCodeExample || event?.detail;
         if (!request?.example) return;
         if (runtime) delete runtime.bwRobotLabCodeExample;
+        const ownsEditor = () => !this.disposed && this.props.vm === vm;
         this.openGalleryExample(request.example, !request.source).then(async opened => {
-            if (!opened || this.disposed || !request.source) return;
+            if (!opened || !ownsEditor() || !request.source) return;
             const hub = this.rcxHub();
             if (!hub) return;
             const {session, shippedRequest} = this;
-            const current = () => !this.disposed && this.session === session &&
+            const current = () => ownsEditor() && this.session === session &&
                 this.shippedRequest === shippedRequest && this.rcxHub() === hub;
-            if (await this.loadRcxExample(request.source, current) && current() && hub.status === 'ready') this.runRcx();
+            if (await this.loadRcxExample(request.source, current) && current() && hub.status === 'idle') this.runRcx();
         }).catch(error => {
-            if (!this.disposed) this.setState({message: error.message});
+            if (ownsEditor()) this.setState({message: error?.message || this.text.exampleFailedUnknown});
         });
     };
 
@@ -884,6 +886,12 @@ class SimLabPane extends React.Component {
     }
 
     componentDidUpdate (prevProps, prevState) {
+        if (prevProps.vm !== this.props.vm) {
+            this.programRequest?.abort();
+            this.programRequest = null;
+            this.toolbarStarting = null;
+            if (this.state.programLoading) this.setState({programLoading: false});
+        }
         // The main menus reflect commands, selection and UI toggles, never the
         // physics frame/readings counters. Re-read guards at each menu click.
         const fields = ['mode', 'status', 'programLoading', 'editorTick', 'selection', 'placing',
@@ -1392,6 +1400,7 @@ class SimLabPane extends React.Component {
         mat, openInSimulate = false, challengeRequest,
         request = new AbortController()} = {}) {
         if (this.disposed) return;
+        const vm = this.props?.vm;
         if (this.shippedRequest !== request) this.shippedRequest?.abort();
         this.shippedRequest = request;
         this.programRequest?.abort();
@@ -1428,7 +1437,13 @@ class SimLabPane extends React.Component {
                 ...(modelMat === undefined ? {} : {mat: modelMat}), ...(openInSimulate ? {openInSimulate} : {})});
         if (admitted === false) return false;
         if (this.disposed || this.shippedRequest !== request || this.state.status === 'failed') return;
-        if (includeProgram && entry.example && !(await this.loadExample())) return false;
+        if (includeProgram && entry.example) {
+            if (this.props?.vm !== vm) {
+                this.setState({programLoading: false});
+                return false;
+            }
+            if (!(await this.loadExample())) return false;
+        }
         if (this.disposed || this.shippedRequest !== request) return;
         if (updateTitle) this.props.onSetProjectTitle?.(entry.title[this.locale] || entry.title.en);
         // A model that comes with an example offers it while the Code tab has no SPIKE program.
@@ -1527,9 +1542,11 @@ class SimLabPane extends React.Component {
         const request = this.programRequest = new AbortController();
         const entry = this.shippedModel();
         if (!entry?.example) return false;
+        const vm = this.props?.vm;
         const {loadToken, shippedRequest} = this;
         const {signal} = request;
-        const matchesEntry = () => !this.disposed && !signal.aborted && this.programRequest === request && this.shippedModel() === entry;
+        const matchesEntry = () => !this.disposed && !signal.aborted && this.programRequest === request &&
+            this.props?.vm === vm && this.shippedModel() === entry;
         const current = () => matchesEntry() &&
             this.loadToken === loadToken && this.shippedRequest === shippedRequest;
         const fail = error => {
@@ -1540,7 +1557,7 @@ class SimLabPane extends React.Component {
             return false;
         };
         const blocksExample = entry.example.endsWith('.blocks.json');
-        const target = blocksExample ? this.props.vm?.editingTarget : null;
+        const target = blocksExample ? vm?.editingTarget : null;
         this.setState({programLoading: true});
         let code;
         try {
@@ -2205,14 +2222,18 @@ class SimLabPane extends React.Component {
     /** An NQC example: into the NQC tab, compiled, and downloaded to the Lab's RCX (the target chosen for it). */
     async loadRcxExample (code, current) {
         if (!current()) return false;
-        window.dispatchEvent(new CustomEvent('bw-load-pseudocode', {detail: {code, lang: 'nqc', source: 'sim-lab'}}));
         const runtime = this.props.vm && this.props.vm.runtime;
         const fail = error => {
-            if (current()) this.setState({message: this.t('rcxFailed', {error})});
+            if (current()) {
+                const detail = typeof error === 'string' ? error : error?.message;
+                this.setState({message: this.t('rcxFailed', {error: detail || this.text.exampleFailedUnknown})});
+            }
             return false;
         };
-        if (!runtime || typeof runtime.nqcCompile !== 'function' || typeof runtime.rcxDownload !== 'function') return fail('no NQC compiler');
         try {
+            window.dispatchEvent(new CustomEvent('bw-load-pseudocode', {detail: {code, lang: 'nqc', source: 'sim-lab'}}));
+            if (!current()) return false;
+            if (!runtime || typeof runtime.nqcCompile !== 'function' || typeof runtime.rcxDownload !== 'function') return fail('no NQC compiler');
             const compiled = await runtime.nqcCompile(code, 'RCX2');
             if (!current()) return false;
             if (!compiled.ok) return fail(compiled.log);
@@ -2221,7 +2242,7 @@ class SimLabPane extends React.Component {
             if (!current()) return false;
             return sent.ok || fail(sent.log);
         } catch (error) {
-            return fail(error.message);
+            return fail(error);
         }
     }
 

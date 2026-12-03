@@ -13,10 +13,34 @@ import {keyToBytes, pasteToBytes, textToBytes}
 import {createReadyGatedInput, UART_FIFO_DEPTH}
     from '../overlay/scratch-gui/src/lib/bw-debug/ready-gated-input.js';
 import {createTerminalOutput} from '../overlay/scratch-gui/src/lib/bw-debug/terminal-output.js';
+import {createPcInputQueue} from '../overlay/scratch-gui/src/lib/bw-machines/pc-input-queue.js';
 
 const k = (key, mods = {}, mode) => keyToBytes({key, code: mods.code, ...mods}, mode);
 const hex = bytes => (bytes === null ? null : Buffer.from(bytes).toString('hex'));
 const E = s => Buffer.from(s, 'latin1').toString('hex');   // expected, as hex
+
+test('the PC UART queues raw terminal keys and UTF-8 bytes in order', () => {
+    const sent = [];
+    let occupied = true;
+    const queue = createPcInputQueue(byte => sent.push(byte), () => occupied);
+    assert.ok(queue.enqueue(k('ArrowLeft')));
+    assert.ok(queue.enqueue(Uint8Array.from(textToBytes('é'))));
+    assert.ok(queue.enqueue('ok\r'));
+    queue.pump();
+    assert.deepEqual(sent, []);
+    occupied = false;
+    while (queue.pending) queue.pump();
+    assert.deepEqual(sent, [0x1b, 0x5b, 0x44, 0xc3, 0xa9, 0x6f, 0x6b, 0x0d]);
+});
+
+test('the PC UART refuses an oversized terminal write without taking a partial sequence', () => {
+    const queue = createPcInputQueue(() => {}, () => false);
+    assert.ok(queue.enqueue(new Uint8Array(255)));
+    assert.equal(queue.enqueue([0x1b, 0x5b, 0x44]), false);
+    assert.equal(queue.pending, 255);
+    assert.ok(queue.enqueue(0x0d));
+    assert.equal(queue.pending, 256);
+});
 
 test('Enter is CR, Backspace is DEL, Tab is HT, Escape is ESC', () => {
     assert.equal(hex(k('Enter')), '0d', 'Enter → CR (the guest tty has ICRNL; raw programs want CR)');

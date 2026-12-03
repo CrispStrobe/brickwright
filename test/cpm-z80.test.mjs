@@ -941,3 +941,93 @@ test('CP/M exact directory extents do not alias extents in higher modules', asyn
     const entries = await runCpmDirectorySearch(files, pattern, [17, 18]);
     assert.deepEqual(entries.map(entry => entry && [entry[12], entry[14], entry[15]]), [[0, 0, 128], null]);
 });
+
+const callCpmBdos = fn => [0x0e, fn, 0xcd, 5, 0]; // LD C,fn; CALL 5
+const cpmUserCode = code => [0x1e, code, ...callCpmBdos(32)]; // LD E,code; Set/Get User
+
+test('CP/M user areas isolate same-named files and report the active user', async () => {
+    const files = new Map([['SAME.DAT', Uint8Array.of(0x41)]]);
+    const bytes = Uint8Array.of(
+        ...cpmUserCode(1),
+        ...cpmUserCode(0xff),
+        0x32, 0x00, 0x03,  // LD (0300h),A (active user)
+        0x11, 0x00, 0x02,  // LD DE,0200h (FCB)
+        ...callCpmBdos(15),
+        0x32, 0x01, 0x03,  // LD (0301h),A (Open in user 1)
+        ...callCpmBdos(22),
+        0x32, 0x02, 0x03,  // LD (0302h),A (Make in user 1)
+        ...callCpmBdos(21),
+        ...cpmUserCode(0),
+        0x11, 0x00, 0x02,
+        0xaf,              // XOR A
+        0x32, 0x20, 0x02,  // LD (0220h),A (rewind CR)
+        ...callCpmBdos(15),
+        ...callCpmBdos(20),
+        0x3a, 0x80, 0x00,  // LD A,(0080h) (original user-0 data)
+        0x32, 0x03, 0x03,  // LD (0303h),A
+        ...callCpmBdos(19), // delete the user-0 file
+        ...cpmUserCode(1),
+        0x11, 0x00, 0x02,
+        0xaf,              // XOR A
+        0x32, 0x20, 0x02,  // LD (0220h),A (rewind CR)
+        ...callCpmBdos(15),
+        ...callCpmBdos(20),
+        0xc9
+    );
+    const bench = await createCpmZ80Bench({bytes, files});
+    const {mem, cpu} = bench.machine;
+    mem.set(fileFcb('SAME    DAT'), 0x0200);
+    mem[0x0080] = 0x42;
+    assert.equal(bench.cpm.run(128).terminated, true);
+    assert.deepEqual([...mem.subarray(0x0300, 0x0304)], [1, 0xff, 0, 0x41]);
+    assert.equal(cpu.a, 0, 'the user-1 read succeeds after deleting the user-0 file');
+    assert.equal(mem[0x0080], 0x42);
+    assert.equal(files.has('SAME.DAT'), false, 'the supplied host map represents user 0');
+});
+
+test('CP/M question-mark drive searches report entries from all user areas', async () => {
+    const files = new Map([['SAME.DAT', Uint8Array.of(0x41)]]);
+    const bytes = Uint8Array.of(
+        ...cpmUserCode(1),
+        0x11, 0x00, 0x02,  // LD DE,0200h (FCB)
+        ...callCpmBdos(22),
+        ...cpmUserCode(0),
+        0x11, 0x00, 0x02,
+        ...callCpmBdos(17),
+        0x32, 0x00, 0x03,  // LD (0300h),A (regular search)
+        ...callCpmBdos(18),
+        0x32, 0x01, 0x03,  // LD (0301h),A (only user-0 entry)
+        0x3e, 0x3f,        // LD A,'?'
+        0x32, 0x00, 0x02,  // LD (0200h),A
+        ...callCpmBdos(17),
+        0x3a, 0x80, 0x00,  // LD A,(0080h) (first DMA entry's user)
+        0x32, 0x02, 0x03,  // LD (0302h),A
+        ...callCpmBdos(18),
+        0x3a, 0x80, 0x00,  // LD A,(0080h) (second DMA entry's user)
+        0x32, 0x03, 0x03,  // LD (0303h),A
+        ...callCpmBdos(18),
+        0xc9
+    );
+    const bench = await createCpmZ80Bench({bytes, files});
+    const {mem, cpu} = bench.machine;
+    mem.set(fileFcb('SAME    DAT'), 0x0200);
+    assert.equal(bench.cpm.run(128).terminated, true);
+    assert.deepEqual([...mem.subarray(0x0300, 0x0304)], [0, 0xff, 0, 1]);
+    assert.equal(cpu.a, 0xff, 'the cross-user search finds exactly two entries');
+});
+
+test('CP/M Compute File Size honors wildcard matches and the guest record limit', async () => {
+    const files = new Map([
+        ['SIZE1.DAT', new Uint8Array(129)],
+        ['SIZE2.DAT', new Uint8Array(257)],
+        ['SIZE3.TXT', new Uint8Array(900)]
+    ]);
+    const result = await runCpmFileCalls([35], files, fileFcb('SIZE?   DAT'));
+    assert.equal(result.status, 0);
+    assert.deepEqual([...result.fcb.subarray(33)], [3, 0, 0], 'the largest matching file has three records');
+
+    files.set('SIZE2.DAT', new Uint8Array(8 * 1024 * 1024 + 1));
+    const oversized = await runCpmFileCalls([35], files, fileFcb('SIZE2   DAT'));
+    assert.equal(oversized.status, 0);
+    assert.deepEqual([...oversized.fcb.subarray(33)], [0, 0, 1], 'the size stops at 65536 accessible records');
+});
