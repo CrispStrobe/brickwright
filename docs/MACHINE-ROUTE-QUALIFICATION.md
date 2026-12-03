@@ -39,9 +39,14 @@ mode, so the real app's pinned web downloader acquires its four guest sets (DOjS
 does not qualify the native IPC transport branch. The ALICE Pascal, OpenGEM,
 TPASM, GrafX2 and DOjS selections also use `--download` and continue through
 each guest's interactive acceptance checks. The scripts still accept manual
-media for local qualification. `pdos86-machine` uses the
+media for local qualification. Berkeley Logo, gifsicle, ImgEdit, lDebug and
+SQLite also acquire media in the app. Their verifiers cover drawing, animation
+export, saved bitmap edits, guest stepping and database persistence respectively.
+`pdos86-machine` uses the
 original `--download` route and its default XT profile; it does not claim the
-separate AT profile. The other verifiers receive their existing media arguments. A completed run
+separate AT profile. WDe, Sopwith, MikeOS, MikeOS BASIC and Floppy Bird also start directly from
+Machines. Their checks cover FAT12 edits and reopening the disk, CGA flight
+controls, the MikeOS shell and VGA demo, edited BASIC source and a saved disk, and the original boot game's palette and gameplay. A completed run
 qualifies its selected route at the recorded checkout.
 
 ## Local reproduction
@@ -55,7 +60,7 @@ node scripts/verify-dojs-machine.mjs http://127.0.0.1:8621/ --download
 ```
 
 The media output directory must be fresh. The workflow contains the exact arguments
-for each of the 26 choices. `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` is the original
+for each of the 29 choices. `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` is the original
 verifiers' optional local browser override; hosted execution uses the installed
 pinned Playwright browser. Some original guests download additional runtime
 assets through their existing app contracts, so their real network access is
@@ -73,3 +78,55 @@ gate passing. Its original output is retained with the production artifact.
 The existing broad Build/browser preparation does not stage CrispBASIC WASM on
 a clean checkout. Placing this proof in the dedicated production job supplies
 the actual runtime whose response and execution the verifier asserts.
+
+## Browser-free PC/XT and 386 checks
+
+With the locked root dependencies installed, run all thirty-three routes together or select individual routes.
+
+```sh
+node scripts/verify-dos-guests.mjs
+node scripts/verify-dos-guests.mjs msdos4-xt msdos4-at glabios-xt freedos-xt minix17-xt pdos-at
+```
+
+The CLI uses the Machines archive pins and boot configuration, then runs the
+original guests on the pinned PC/XT with CGA or the 386 VGA profile with the
+bundled firmware. Berkeley Logo draws a 45-unit square from edited Code
+source. Sopwith responds to flight controls by scrolling the terrain and
+lifting the plane. Floppy Bird changes its palette and enters gameplay.
+MikeOS verifies a file after rebooting a guest-saved floppy. MikeOS BASIC
+checks the original and edited results, then reloads the edited source from
+the saved floppy and runs it again.
+
+TinyASM checks the exact COM produced from edited Assembly and runs it from
+the reopened XT floppy. uHex saves a one-byte edit and verifies it after reboot
+on both the XT and AT profiles. Zmiy exercises CGA movement, pause, resume, and
+return to DOS. Sudoku86 verifies selection on the VGA display and the saved
+81-cell puzzle. PDOS/86 checks interactive directory and file reads in PCOMM.
+
+GW-BASIC rebuilds an edited worksheet, checks its output file, and runs it
+after a reboot. AMB Reader opens the linked article from the original book
+and a revised local copy. MicroWeb follows both offline links and verifies
+the decoded GIF on the CGA screen. Relay Room restores a Quetzal story save
+after a reboot. EDR-DOS writes a file and reads it after reopening the saved
+floppy on both XT and AT.
+
+The system checks exercise MS-DOS 4 on XT and AT and FreeDOS on XT. They
+list a file from the original boot image, write a file, and read it after reopening the
+saved floppy. The GLaBIOS launch checks the mapped ROM against the catalog
+digest and exercises MS-DOS file commands under that firmware. MINIX 1.7
+boots from the floppy, accepts the date and root login, and reads a synced
+file after reboot. PDOS/86 on the AT verifies a 728-byte copy in PCOMM.
+
+The CLI uses the app's native artifact pins for archives downloadable by the
+desktop app. The original guest loaders still validate the downloaded files.
+
+The other checks verify the Intel HEX from edited TPASM source, a live
+SQLite update and follow-up query, keyboard input at the lDebug breakpoint,
+the saved byte inside WDe's FAT12 image, the edited DOjS VGA frame and bitmap
+export after Space, the live OpenGEM pointer, ALICE Pascal's result after F1,
+the timing of the gifsicle animation, the pixel saved by ImgEdit, and the
+GrafX2 pointer.
+
+The downloaded media and guest disks stay in memory. All selected checks run
+before the command reports a failing exit status. The hosted browser workflow
+also covers the Machines dialog, Controller presentation and browser downloads.
