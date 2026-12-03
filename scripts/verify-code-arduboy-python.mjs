@@ -31,8 +31,23 @@ try {
         return runtime?.stc?.device === 'arduboy' &&
             Object.values(runtime.getTargetForStage()?.blocks?._blocks || {}).some(block => block.opcode === 'data_setvariableto');
     });
+    const machine = arduboy.getByTestId('bw-device-select');
+    const runOptions = arduboy.getByTestId('bw-code-primary-run-options');
+    assert.equal(await machine.inputValue(), 'arduboy');
+    assert.equal(await runOptions.count(), 0, 'Arduboy Pseudocode exposes no machine Run');
+    console.log('Arduboy Pseudocode converted to Scratch Blocks and exposed no machine Run.');
+
+    const cp1 = 'kosmos-cp1';
+    assert.equal(await machine.locator(`option[value="${cp1}"]`).isDisabled(), false);
+    await machine.selectOption(cp1);
+    const editor = arduboy.locator('[data-cp1-language-pane] .cm-content');
+    const confirmMachine = arduboy.getByRole('button', {name: 'OK', exact: true});
+    await Promise.race([editor.waitFor(), confirmMachine.waitFor().then(() => confirmMachine.click())]);
+    await editor.waitFor();
+    assert.equal(await machine.inputValue(), cp1);
+    assert.equal(await runOptions.inputValue(), 'cp1');
     await arduboy.close();
-    console.log('To blocks applied the Arduboy device and loaded the Scratch script.');
+    console.log('The machine selector opened CP1 assembly with the native CP1 Run action.');
 
     const python = await app();
     // Expose desktop-only controls without launching a NuttX or Renode backend.
