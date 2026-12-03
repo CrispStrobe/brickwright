@@ -1521,10 +1521,10 @@ class SimLabPane extends React.Component {
         const request = this.programRequest = new AbortController();
         const entry = this.shippedModel();
         if (!entry?.example) return false;
-        const matchesEntry = () => !this.disposed && this.programRequest === request && this.shippedModel() === entry;
         const {loadToken, shippedRequest} = this;
         const {signal} = request;
-        const current = () => !signal.aborted && matchesEntry() &&
+        const matchesEntry = () => !this.disposed && !signal.aborted && this.programRequest === request && this.shippedModel() === entry;
+        const current = () => matchesEntry() &&
             this.loadToken === loadToken && this.shippedRequest === shippedRequest;
         const fail = error => {
             if (current()) {
@@ -1571,7 +1571,7 @@ class SimLabPane extends React.Component {
         if (!current()) return false;
         await new Promise(resolve => this.setState({programLoading: false}, resolve));
         if (!current()) return false;
-        if (entry.mat && this.state.mat !== entry.mat && !await this.setMat(entry.mat)) return false;
+        if (entry.mat && this.state.mat !== entry.mat && !await this.setMat(entry.mat, {programRequest: request})) return false;
         if (!matchesEntry()) return false;
         const {session, loadToken: readyToken, shippedRequest: readyModel} = this;
         this.setState({info: this.text.exampleGoal[entry.example] || this.withIntro(this.text.exampleLoaded)});
@@ -1627,13 +1627,13 @@ class SimLabPane extends React.Component {
     }
 
     async openText (text, name, shipped = null, {programLoading = false, measurements, experiments, preserveProgram = false,
-        shippedRequest = null, mat = this.state.mat, openInSimulate = false, route = this.state.route} = {}) {
+        shippedRequest = null, mat = this.state.mat, openInSimulate = false, route = this.state.route, programRequest} = {}) {
         if (shippedRequest !== null && this.shippedRequest !== shippedRequest) return;
         // Inline/UI opens supersede pending shipped fetches. The owning shipped
         // loader retains its identity for its later program/title publication.
         if (shippedRequest === null) {
             this.shippedRequest?.abort();
-            if (this.programRequest) {
+            if (this.programRequest && this.programRequest !== programRequest) {
                 this.programRequest.abort();
                 this.programRequest = null;
                 this.setState({programLoading: false});
@@ -2490,7 +2490,7 @@ class SimLabPane extends React.Component {
         }
     }
     /** Puts the current model on another mat (its start pose, if the mat has one) and reloads it. */
-    async setMat (mat) {
+    async setMat (mat, {programRequest} = {}) {
         const {session, loadToken, shippedRequest} = this;
         if (!session) return false;
         const {modelFile, shipped, mat: originalMat} = this.state;
@@ -2500,8 +2500,10 @@ class SimLabPane extends React.Component {
         const nextMat = mat || null;
         await new Promise(resolve => this.setState({}, resolve));
         if (this.disposed || this.matRequest !== request || this.session !== session || this.loadToken !== loadToken ||
-            this.shippedRequest !== shippedRequest || this.state.mat !== originalMat) return false;
-        const opening = this.openText(text, modelFile, shipped, {mat: nextMat});
+            this.shippedRequest !== shippedRequest || this.state.mat !== originalMat ||
+            (programRequest && (this.programRequest !== programRequest || programRequest.signal.aborted))) return false;
+        // A bundled example owns its mat rebuild and still has to report readiness afterward.
+        const opening = this.openText(text, modelFile, shipped, {mat: nextMat, ...(programRequest && {programRequest})});
         const {loadToken: rebuildToken, shippedRequest: rebuildRequest} = this;
         const admitted = await opening;
         return admitted !== false && !this.disposed && this.matRequest === request &&
@@ -2662,6 +2664,8 @@ class SimLabPane extends React.Component {
     pause () {
         if (!this.session) return;
         if (this.session.lockstep) { this.pauseFirmware(); return; }
+        const rcx = this.rcxHub();
+        if (rcx?.status === 'running') rcx.stop();
         this.runConnection = null;
         if (this.connections && this.connections.snapshot().route !== 'bluetooth') {
             this.disconnectConnection();

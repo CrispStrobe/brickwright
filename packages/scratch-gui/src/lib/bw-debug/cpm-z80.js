@@ -45,6 +45,7 @@ export const TPA = 0x0100;
 /** Default DMA (disk transfer) address CP/M sets at cold start. */
 export const DEFAULT_DMA = 0x0080;
 const MAX_COM_BYTES = BDOS - TPA - 2;  // leave the initial return address on the stack
+const MAX_FILE_RECORDS = 0x10000; // CP/M 2.2 addresses up to 8 MiB in 128-byte records
 /**
  * A human name — a machine title, an upload's filename — as a CP/M 8.3 key.
  *
@@ -127,6 +128,13 @@ export function createCpm80(machine, io = {}) {
     /** CP/M returns a byte result in A, and (for compatibility) mirrors it in L. */
     const setA = (v) => { cpu.a = v & 0xff; cpu.l = v & 0xff; };
     const note = (fn) => unsupported.set(String(fn), (unsupported.get(String(fn)) || 0) + 1);
+    const warmBoot = () => { terminated = true; exitCode = 0; };
+    const eraseInput = (count) => {
+        lineCount -= count;
+        for (let i = 0; i < count; i++) {
+            emit(0x08); emit(0x20); emit(0x08);
+        }
+    };
 
     /** Read the 8.3 filename out of an FCB at `p` into an uppercase "NAME.EXT" key. */
     const fcbName = (p) => {
@@ -224,7 +232,7 @@ export function createCpm80(machine, io = {}) {
     /** BDOS dispatch. Return false to keep a buffered read pending at the trap. */
     const bdos = (fn) => {
         switch (fn) {
-        case 0:  terminated = true; exitCode = 0; return;              // System Reset
+        case 0:  warmBoot(); return;                                  // System Reset
         case 1: {                                                      // Console Input (echo)
             keyRequests++;
             const c = keys.length ? keys.shift() : 0;
@@ -266,11 +274,16 @@ export function createCpm80(machine, io = {}) {
                     ended = true;
                     break;
                 }
-                if (blockOnKey && (ch === 0x08 || ch === 0x7f)) {
-                    if (lineCount > 0) {
-                        lineCount--;
-                        emit(0x08); emit(0x20); emit(0x08);
-                    }
+                if (ch === 0x03 && lineCount === 0) {                 // Ctrl-C at the input prompt
+                    warmBoot();
+                    return;
+                }
+                if (ch === 0x15 || ch === 0x18) {                      // Ctrl-U / Ctrl-X clear the line
+                    eraseInput(lineCount);
+                    continue;
+                }
+                if (ch === 0x08 || ch === 0x7f) {
+                    if (lineCount > 0) eraseInput(1);
                     continue;
                 }
                 wr8(buf + 2 + lineCount, ch);
@@ -318,13 +331,13 @@ export function createCpm80(machine, io = {}) {
         case 20: {                                                    // Read Sequential
             const p = cpu.de & 0xffff;
             const data = files.get(mountedFileName(p));
-            if (!data) { setA(1); return; }
-            const off = seqRecord(p) * 128;
-            if (off >= data.length) { setA(1); return; }              // EOF
+            const rec = seqRecord(p);
+            const off = rec * 128;
+            if (!data || rec >= MAX_FILE_RECORDS || off >= data.length) { setA(1); return; } // EOF
             for (let i = 0; i < 128; i++) {
                 wr8(dma + i, (off + i) < data.length ? data[off + i] : 0x1a);
             }
-            setSeqRecord(p, seqRecord(p) + 1);
+            setSeqRecord(p, rec + 1);
             setA(0);
             return;
         }
@@ -332,8 +345,9 @@ export function createCpm80(machine, io = {}) {
             const p = cpu.de & 0xffff;
             const name = mountedFileName(p);
             let data = files.get(name);
-            if (!data) { setA(1); return; }
-            const off = seqRecord(p) * 128;
+            const rec = seqRecord(p);
+            if (!data || rec >= MAX_FILE_RECORDS) { setA(1); return; }
+            const off = rec * 128;
             if (off + 128 > data.length) {
                 const grown = new Uint8Array(off + 128);
                 grown.set(data);
@@ -341,7 +355,7 @@ export function createCpm80(machine, io = {}) {
             }
             for (let i = 0; i < 128; i++) data[off + i] = rd8(dma + i);
             files.set(name, data);
-            setSeqRecord(p, seqRecord(p) + 1);
+            setSeqRecord(p, rec + 1);
             setA(0);
             return;
         }
@@ -489,7 +503,7 @@ export function createCpm80(machine, io = {}) {
          */
         service() {
             if (terminated) return null;
-            if (cpu.pc === 0x0000) { terminated = true; exitCode = 0; return 0; }  // warm boot
+            if (cpu.pc === 0x0000) { warmBoot(); return 0; }
             if (cpu.pc !== BDOS) return null;
             const fn = cpu.c & 0xff;
             // Decline a blocking read with nothing to read: leave the CPU on the

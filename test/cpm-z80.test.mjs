@@ -708,3 +708,72 @@ test('a human title becomes a legal CP/M 8.3 name, dots and all', () => {
     // shape it writes, which is why the two live together.
     assert.equal(cpmFileName('BBCBASIC.COM'), 'BBCBASIC.COM'.toUpperCase());
 });
+
+const READ_BUFFER_AT_0200 = Uint8Array.of(
+    0x11, 0x00, 0x02,  // LD DE,0200h (input buffer)
+    0x0e, 10,          // LD C,10 (Read Console Buffer)
+    0xcd, 5, 0,        // CALL 5
+    0x3e, 1,           // LD A,1 (returns here only after a completed read)
+    0xc9               // RET
+);
+
+test('CP/M Ctrl-U and Ctrl-X clear buffered input without returning to the program', async () => {
+    const bench = await createCpmZ80Bench({bytes: READ_BUFFER_AT_0200});
+    const {mem, cpu} = bench.machine;
+    mem[0x0200] = 32;
+    bench.cpm.run(16);
+    for (const [typed, echo] of [
+        ['NO\x15', 'NO\b \b\b \b'],
+        ['BAD\x18', 'NO\b \b\b \bBAD\b \b\b \b\b \b']
+    ]) {
+        bench.sendKeys(typed);
+        bench.cpm.run(16);
+        assert.equal(cpu.pc, BDOS);
+        assert.equal(bench.report().stdout, echo);
+    }
+    bench.sendKeys('OK\r');
+    assert.equal(bench.cpm.run(16).terminated, true);
+    assert.deepEqual([...mem.subarray(0x0201, 0x0204)], [2, 0x4f, 0x4b]);
+    assert.ok(bench.report().stdout.endsWith('OK\r\n'));
+    assert.equal(cpu.a, 1);
+});
+
+test('CP/M Ctrl-C at the start of a buffered read warm boots the guest', async () => {
+    const exits = [];
+    const bench = await createCpmZ80Bench({bytes: READ_BUFFER_AT_0200, onExit: code => exits.push(code)});
+    const {mem, cpu} = bench.machine;
+    mem[0x0200] = 8;
+    for (let i = 0; i < 16; i++) bench.step();
+    assert.equal(cpu.pc, BDOS);
+
+    bench.sendKeys('\x03');
+    for (let i = 0; i < 16; i++) bench.step();
+    assert.equal(bench.terminated, true);
+    assert.equal(cpu.pc, BDOS, 'the transient program did not resume');
+    assert.deepEqual(exits, [0]);
+    assert.equal(bench.report().stdout, '');
+});
+
+test('CP/M sequential I/O cannot cross the 8 MiB random-record boundary', async () => {
+    const fcb = fileFcb('LARGE   DAT');
+    fcb[12] = 31;
+    fcb[14] = 15;
+    fcb[32] = 127; // the last addressable record (65535)
+    const length = 8 * 1024 * 1024;
+    const files = new Map([['LARGE.DAT', new Uint8Array(length)]]);
+    const result = await runCpmFileCalls([21, 21, 36], files, fcb);
+    assert.equal(files.get('LARGE.DAT').length, length);
+    assert.equal(files.get('LARGE.DAT')[length - 128], 0x67, 'the last record is writable');
+    assert.deepEqual([...result.fcb.slice(33)], [0, 0, 1], 'cursor stays at the end');
+
+    const read = await runCpmFileCalls([20], files, result.fcb);
+    assert.equal(read.status, 1, 'sequential read at the end returns EOF');
+    const write = await runCpmFileCalls([21], files, result.fcb);
+    assert.equal(write.status, 1, 'sequential write at the end returns disk full');
+    assert.equal(files.get('LARGE.DAT').length, length);
+
+    files.set('LARGE.DAT', new Uint8Array(length + 128));
+    const oversized = await runCpmFileCalls([20], files, result.fcb);
+    assert.equal(oversized.status, 1, 'the guest cannot read past the limit in an oversized host file');
+    assert.equal(oversized.readback, 0x67, 'a failed read leaves DMA unchanged');
+});

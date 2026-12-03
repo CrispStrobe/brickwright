@@ -692,3 +692,76 @@ test('a stale shipped handoff is refused before any model or teardown effect', a
     assert.deepEqual(calls, []);
     assert.deepEqual(pane.state, {});
 });
+
+for (const superseded of [false, true]) {
+    test(`a Robot Lab example's mat rebuild ${superseded ? 'leaves a newer download alone' : 'retains its own download'}`, async () => {
+        const {pane, session: rebuilt, openText} = modelLoaderFixture();
+        const matStart = source.indexOf('    async setMat (');
+        const matMethod = source.slice(matStart, source.indexOf('    // ---- Challenges:', matStart));
+        const loadStart = source.indexOf('    async loadExample (');
+        const loadMethod = source.slice(loadStart, source.indexOf('\n    /**', loadStart));
+        const methods = new Function('fetch', `return ({${matMethod}, ${loadMethod}})`)(
+            async () => ({ok: true, text: async () => '{}'}));
+        const entry = {example: 'bot.blocks.json', mat: 'wall'};
+        const original = {model: parseModel('0 Original model\n').model};
+        const matQueued = deferred();
+        const ready = [];
+        Object.assign(pane, methods, {
+            openText, session: original, props: {vm: {editingTarget: {}}},
+            shippedModel: () => entry, pause () {}, loadBlocksExample: async () => true,
+            text: {exampleGoal: {}, exampleLoaded: 'Loaded'}, withIntro: text => text,
+            state: {status: 'ready', mat: 'plain', shipped: 'bot', modelFile: 'bot.ldr'},
+            setState (value, done) {
+                Object.assign(this.state, value);
+                if (Object.keys(value).length) done?.();
+                else matQueued.resolve(done);
+            }
+        });
+        const pending = pane.loadExample({onReady: context => ready.push(context)});
+        const releaseMat = await matQueued.promise;
+        const originalProgram = pane.programRequest;
+        if (superseded) {
+            originalProgram.abort();
+            pane.programRequest = new AbortController();
+            pane.state.programLoading = true;
+        }
+        releaseMat();
+        assert.equal(await pending, !superseded);
+        assert.equal(pane.state.mat, superseded ? 'plain' : 'wall');
+        assert.equal(pane.session, superseded ? original : rebuilt);
+        assert.equal(pane.programRequest.signal.aborted, false);
+        assert.equal(pane.state.programLoading, superseded);
+        assert.deepEqual(ready, superseded ? [] : [{session: rebuilt, loadToken: pane.loadToken,
+            shippedRequest: pane.shippedRequest, programRequest: originalProgram}]);
+    });
+}
+
+
+test('pausing Robot Lab stops its RCX task and floats the motor until Run', async () => {
+    const pause = method('pause', '    async reset (', {}, {});
+    const {RcxVirtualHub} = await import('../overlay/scratch-gui/src/lib/bw-sim/hubs/rcx/rcx-virtual-hub.js');
+    const {loadToolchain, compileWithToolchain} = await import('../overlay/scratch-gui/src/lib/nqc-wasm/compiler.js');
+    const compiled = await compileWithToolchain('task main() { while (true) { OnFwd(OUT_A); Wait(1000); } }', 'RCX2', await loadToolchain());
+    assert.equal(compiled.ok, true, compiled.log);
+    const rcx = new RcxVirtualHub({id: 'rcx'});
+    rcx.plug([{port: 'A', class: 'motor', ids: {}, device: 'technic-minimotor-71427'}]);
+    assert.equal(rcx.loadProgram(compiled.bytes).ok, true);
+    rcx.run();
+    rcx.advanceTo(10);
+    assert.equal(rcx.status, 'running');
+    assert.ok(rcx.readDrives()[0].duty > 0);
+    const pane = {
+        session: {}, state: {status: 'running'}, rcxHub: () => rcx,
+        spikeLoaded: () => false, robotLabLoaded: () => false, hubExtension: () => null,
+        hub: {backend: {cancel () {}}}, stopClock () {}, setState: update => Object.assign(pane.state, update)
+    };
+    pause.call(pane);
+    assert.equal(pane.state.status, 'paused');
+    assert.equal(rcx.status, 'idle');
+    assert.equal(rcx.readDrives()[0].duty, 0);
+    rcx.advanceTo(20);
+    assert.equal(rcx.readDrives()[0].duty, 0);
+    assert.equal(rcx.run(), true, 'the downloaded task is still available');
+    rcx.advanceTo(30);
+    assert.ok(rcx.readDrives()[0].duty > 0);
+});
