@@ -69,6 +69,27 @@ test('full registers follow event-cursor semantics and only the latest retire', 
         'a missing snapshot on the latest retire must not reuse stale state from event 10');
 });
 
+test('only completed instruction retires provide full historical registers', () => {
+    const store = createSelectedEventInspectionStore();
+    const source = recording();
+    const retired = source.events[0];
+    const snapshot = {...retired, seq: 11, phase: 'snapshot', registersAfter: {a: 99}};
+    const executing = {...snapshot, seq: 12, phase: 'execute', registersAfter: undefined};
+    source.events = [retired, snapshot, executing];
+    store.load(source);
+
+    for (const cursor of [12, 13]) {
+        assert.deepEqual(store.select(cursor).registers.full, {
+            available: true, refusal: null, values: {a: 4, pc: 0x102, flags: 0x40},
+            provenance: {eventSeq: 10, fidelity: 'recorded'}
+        });
+    }
+
+    source.events = [snapshot];
+    store.load(source);
+    assert.equal(store.select(12).registers.full.available, false);
+});
+
 test('oversized full register snapshots fail visibly instead of truncating state', () => {
     const store = createSelectedEventInspectionStore({maxRegisters: 2});
     store.load(recording());

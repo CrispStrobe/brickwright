@@ -86,6 +86,14 @@ test('keys that are not the terminal\'s are left to the browser', () => {
     assert.equal(keyToBytes(null), null);
 });
 
+test('IME composition uses the terminal input path instead of sending premature keys', () => {
+    for (const key of ['Enter', 'Backspace', 'ArrowDown', 'a']) {
+        assert.equal(k(key, {isComposing: true}), null, key);
+    }
+    assert.equal(k('Enter', {keyCode: 229}), null, 'the IME still owns this confirmation');
+    assert.deepEqual(k('Enter', {isComposing: false}), [0x0d], 'Enter after composition reaches the guest');
+});
+
 test('a paste sends line ends as CR, bracketed when the guest asked', () => {
     assert.equal(hex(pasteToBytes('a\nb\r\nc')), E('a\rb\rc'));
     assert.equal(hex(pasteToBytes('x\n', {bracketed: true})), E('\x1b[200~x\r\x1b[201~'));
