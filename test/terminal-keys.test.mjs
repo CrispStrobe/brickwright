@@ -76,6 +76,13 @@ test('printable keys are their UTF-8 bytes; Alt prefixes ESC', () => {
     assert.equal(hex(k('@', {ctrlKey: true, altKey: true})), '40', 'AltGr (Ctrl+Alt) + Q on a German layout is text');
 });
 
+test('an explicit AltGraph printable key is text even when the modifier flags vary', () => {
+    const getModifierState = name => name === 'AltGraph';
+    assert.deepEqual(k('@', {altKey: true, getModifierState}), [0x40]);
+    assert.deepEqual(k('A', {altKey: true, ctrlKey: true, shiftKey: true, getModifierState}), [0x41]);
+    assert.deepEqual(k('a', {altKey: true, ctrlKey: true, getModifierState: () => false}), [0x1b, 0x01]);
+});
+
 test('keys that are not the terminal\'s are left to the browser', () => {
     for (const key of ['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Dead', 'Process', 'Unidentified']) {
         assert.equal(k(key), null, key);

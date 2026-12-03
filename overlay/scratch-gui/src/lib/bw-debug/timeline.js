@@ -30,26 +30,33 @@ export function createDebugTimeline ({capacity = 4096} = {}) {
     return {
         append (batch) {
             if (!Array.isArray(batch)) throw new TypeError('timeline append requires an event array');
+            const nextEvents = [];
+            const nextGaps = [];
+            let previous = events.at(-1)?.seq;
             for (const event of batch) {
                 if (event?.kind === 'gap') {
                     if (!Number.isSafeInteger(event.dropped) || event.dropped < 1 ||
                         ordinal(event.beforeSeq) == null) {
                         throw new TypeError('timeline gaps require dropped and beforeSeq integers');
                     }
-                    gaps.push(clone(event));
-                    if (gaps.length > capacity) gaps.splice(0, gaps.length - capacity);
+                    nextGaps.push(clone(event));
                     continue;
                 }
                 if (!event || ordinal(event.seq) == null) {
                     throw new TypeError('timeline events require a non-negative ordinal seq');
                 }
-                const previous = events.at(-1)?.seq;
                 if (previous != null && ordinal(event.seq) <= ordinal(previous)) {
                     throw new RangeError(`timeline seq ${event.seq} does not follow ${previous}`);
                 }
-                events.push(clone(event));
-                if (selectedSeq == null) selectedSeq = event.seq;
+                nextEvents.push(clone(event));
+                previous = event.seq;
             }
+
+            // Commit only after the whole batch has been validated and copied.
+            for (const event of nextEvents) events.push(event);
+            for (const gap of nextGaps) gaps.push(gap);
+            if (selectedSeq == null) selectedSeq = events[0]?.seq ?? null;
+            if (gaps.length > capacity) gaps.splice(0, gaps.length - capacity);
             if (events.length > capacity) {
                 const remove = events.length - capacity;
                 events.splice(0, remove);
