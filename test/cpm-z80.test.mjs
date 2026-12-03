@@ -836,3 +836,59 @@ test('CP/M Get and Set IOBYTE share the page-zero byte with the guest', async ()
     assert.equal(bench.machine.cpu.a, 0x12, 'Get observes the guest write');
     assert.equal(bench.machine.cpu.l, 0x12, 'BDOS also returns the byte in L');
 });
+
+test('CP/M Ctrl-E moves the console to a new line without submitting the buffer', async () => {
+    const bench = await createCpmZ80Bench({bytes: READ_BUFFER_AT_0200});
+    const {mem, cpu} = bench.machine;
+    mem[0x0200] = 8;
+    bench.sendKeys('AB\x05');
+    bench.cpm.run(16);
+    assert.equal(cpu.pc, BDOS);
+    assert.equal(bench.report().stdout, 'AB\r\n');
+
+    bench.sendKeys('C\r');
+    assert.equal(bench.cpm.run(16).terminated, true);
+    assert.deepEqual([...mem.subarray(0x0201, 0x0205)], [3, 0x41, 0x42, 0x43]);
+    assert.equal(bench.report().stdout, 'AB\r\nC\r\n');
+});
+
+test('CP/M Ctrl-R redraws the edited line at the prompt column', async () => {
+    const bytes = Uint8Array.of(
+        0x1e, 0x3e,        // LD E,'>'
+        0x0e, 2,           // LD C,2 (Console Output)
+        0xcd, 5, 0,        // CALL 5
+        ...READ_BUFFER_AT_0200
+    );
+    const bench = await createCpmZ80Bench({bytes});
+    const {mem, cpu} = bench.machine;
+    mem[0x0200] = 8;
+    bench.sendKeys('XYZ\b\x12');
+    bench.cpm.run(16);
+    assert.equal(cpu.pc, BDOS);
+    assert.equal(bench.report().stdout, '>XYZ\b \b#\r\n XY');
+
+    bench.sendKeys('!\r');
+    assert.equal(bench.cpm.run(16).terminated, true);
+    assert.deepEqual([...mem.subarray(0x0201, 0x0205)], [3, 0x58, 0x59, 0x21]);
+    assert.equal(bench.report().stdout, '>XYZ\b \b#\r\n XY!\r\n');
+});
+
+test('CP/M Console Output and Print String expand tabs without changing Direct Console Output', async () => {
+    const bytes = Uint8Array.of(
+        ...[0x41, 9, 0x42, 8, 9].flatMap(char => [0x1e, char, 0x0e, 2, 0xcd, 5, 0]),
+        0x11, 0x00, 0x02,  // LD DE,0200h (message)
+        0x0e, 9,           // LD C,9 (Print String)
+        0xcd, 5, 0,        // CALL 5
+        0x1e, 9,           // LD E,9 (TAB)
+        0x0e, 6,           // LD C,6 (Direct Console I/O)
+        0xcd, 5, 0,        // CALL 5
+        0xc9               // RET
+    );
+    const bench = await createCpmZ80Bench({bytes});
+    bench.machine.mem.set(new TextEncoder().encode('C\tD\r\n\tE$'), 0x0200);
+    assert.equal(bench.cpm.run(64).terminated, true);
+    const expected = 'A       B\b        C       D\r\n        E\t';
+    const report = bench.report();
+    assert.equal(report.stdout, expected);
+    assert.equal(report.stdoutChars, expected.length);
+});

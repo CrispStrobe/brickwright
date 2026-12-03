@@ -1371,6 +1371,8 @@ class SimLabPane extends React.Component {
 
     teardown ({preserveProgram = false} = {}) {
         this.manualJogs.clear();
+        this.driving = null;
+        this.drivePointer = null;
         this.manualPolicy = null;
         this.runConnection = null;
         if (this.connections) this.observeConnection(() => this.connections.setScene(null, {preserveProgram}));
@@ -2629,16 +2631,17 @@ class SimLabPane extends React.Component {
     /** Hold-to-drive with the movement pair (A left, mounted mirrored; B right), as the arena's drive pad. */
     drive (direction) {
         if (!this.session || !this.session.bridge || !this.spikeScene()) return;
+        const moving = direction !== 'stop';
         // Also guard stale pointer/keyboard events after a model or movement-pair change.
         const policy = this.manualControlPolicy();
-        if (direction !== 'stop' && (!policy.available || !manualDriveAllowed(policy.manualJog, this.hub.movementPair))) return;
-        const enablingOverride = direction !== 'stop' && !this.state.manualOverride;
+        if (moving && (!policy.available || !manualDriveAllowed(policy.manualJog, this.hub.movementPair))) return;
+        const enablingOverride = moving && !this.state.manualOverride;
         if (enablingOverride) this.setManualOverride(true);
         const hub = this.hub;
-        hub.setSimulationEnabled(true);
+        if (moving) hub.setSimulationEnabled(true);
         // Enabling override pauses synchronously, while React's status update
         // is deferred. Reinstall the clock even when state still says running.
-        if (enablingOverride || this.state.status !== 'running') {
+        if (moving && (enablingOverride || this.state.status !== 'running')) {
             this.startClock();
             this.setState({status: 'running'});
         }
@@ -2688,6 +2691,7 @@ class SimLabPane extends React.Component {
 
     async reset () {
         if (!this.session) return;
+        if (this.state.status === 'running') this.pause();
         this.hub.stopAll?.();
         const {modelFile, shipped, challenge} = this.state;
         const opening = shipped ? this.openShipped(shipped) : this.lastText && this.openText(this.lastText, modelFile);
