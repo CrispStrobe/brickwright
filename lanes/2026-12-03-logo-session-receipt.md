@@ -1,6 +1,6 @@
 # Logo supplier session receipt — 2026-12-03
 
-Status: CLAIMED (documentation only; awaiting supplier qualification).
+Status: IN PROGRESS (documentation candidate; awaiting supplier landing/evidence links).
 Owner: portable Logo continuation, branch `docs/logo-session-receipt-20261203`.
 Isolated checkout: `/home/agent/logo-work-8871ef9a1848/brickwright-session-handoff`.
 Base: `b29936b684b2b0353eaefbe056f3cfb64234dfe8`.
@@ -24,3 +24,16 @@ no Brickwright browser, graphics, firmware, compiler or hardware qualification.
 The existing CLI receipt remains historical evidence. CL03 browser qualification
 and CL04 consumer adoption keep their own gates; serial global-state lifecycle
 support must not be described as reentrant or concurrent execution.
+
+## Documentation candidate
+
+The claim-only commit `e904d0c4a432eb702a7a689597a48407dacb79e8` was merged in
+[PR #2194](https://github.com/CrispStrobe/brickwright/pull/2194) at
+`484b0080fb80cc294927434353d2388133a841a7`, the base for this documentation
+candidate. Its four selected hosted checks passed; 22 unselected checks skipped.
+
+The plans now distinguish the locally qualified native serial CL02 slice from
+CL03 browser/worker and CL04 consumer adoption. Supplier implementation
+`85c19ea8342c0f9b31285ab151e50d611fc4b50a` is qualified locally; the immutable
+guide/receipt links and supplier PR #4 merge remain prerequisites for landing
+this handoff. No runtime, package pin or executable path changes.
