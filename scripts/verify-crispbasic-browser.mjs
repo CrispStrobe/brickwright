@@ -185,7 +185,7 @@ test('Compile BASIC exposes a source refusal without replacing the authored list
     await page.waitForFunction(() => !crispBasicEditor.state.busy && Boolean(crispBasicEditor.state.basicDiagnostic));
     const result = await page.evaluate(() => ({lang: crispBasicEditor.state.lang,
         source: crispBasicEditor.activeCode(), diagnostic: crispBasicEditor.state.basicDiagnostic,
-        highlightedLine: crispBasicEditor.state.highlightedLine, c: crispBasicEditor.state.buffers.c}));
+        highlightedLine: crispBasicEditor.highlightedLine, c: crispBasicEditor.state.buffers.c}));
     assert.equal(result.lang, 'basic');
     assert.equal(result.source, source);
     assert.equal(result.c, '');

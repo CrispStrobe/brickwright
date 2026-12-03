@@ -25,6 +25,7 @@ export function extractCrispBasicEditorMethods(sourceText) {
         ['    disposeCodeRun () {', '    submitCodeInput (event, expectedInput = this.state.codeInput) {'],
         ['    closePicoBasicHardware = error => {', '    async sendPicoBasicToHardware (profile) {'],
         ['    invalidateArcadeReport () {', '    beginArcadeReport () {'],
+        ['    ideEditorIdentity () {', '    captureCodeIdeEditor = '],
         ['    setHighlightedLine (n) {', '    /** Toggle maximize:']
     ].map(([start, end]) => extract(sourceText, start, end)).join('\n');
 }
@@ -93,14 +94,16 @@ export default class CrispBasicEditorHarness extends React.Component {
             buffers: {...Object.fromEntries(Object.keys(LANG_LABEL).map(language => [language, ''])),
                 basic: props.source || 'PRINT "CrispBASIC"\\n'},
             output: '', basicRawOutput: '', basicIsBbc: false, running: false,
-            crispBasicActive: false, basicResetting: false, highlightedLine: null
+            crispBasicActive: false, basicResetting: false, ideHighlightedLine: null, ideHighlightIdentity: null
         };
-        this._cmEditor = {setHighlightedLine: line => this.setState({highlightedLine: line})};
     }
     componentDidMount() {
         this._unmounted = false;
         window.crispBasicEditor = this;
         this.props.onReady?.(this);
+    }
+    get highlightedLine() {
+        return this.state.ideHighlightIdentity === this.ideEditorIdentity() ? this.state.ideHighlightedLine : null;
     }
     get L() { return L10N[this.props.locale === 'de' ? 'de' : 'en']; }
     async loadCrispBasicRunner() { return {createCrispBasicRunner}; }
@@ -123,7 +126,7 @@ ${basicVduVisibility}
                 rows={10} cols={72} spellCheck={false} />
             <div>${controls}${circuitControls}</div>
             <output data-testid="bw-crispbasic-status">{this.state.status}</output>
-            <output data-testid="bw-crispbasic-highlight">{this.state.highlightedLine}</output>
+            <output data-testid="bw-crispbasic-highlight">{this.highlightedLine}</output>
             <p>{this.L.basicCrispScope}</p>
             ${output}
         </main>;
