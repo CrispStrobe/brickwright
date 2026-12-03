@@ -36,6 +36,7 @@ const SimLabExamples = ({models, locale, selected, hidden, onChoose, onLesson, o
     const [pending, setPending] = useState(null);
     const [error, setError] = useState('');
     const [artwork, setArtwork] = useState({});
+    const [missingArtwork, setMissingArtwork] = useState(() => new Set());
     const search = useRef(null);
     const dialog = useRef(null);
     const scrollArea = useRef(null);
@@ -202,9 +203,10 @@ const SimLabExamples = ({models, locale, selected, hidden, onChoose, onLesson, o
                                 <article key={key} data-testid="bw-sim-example-card" data-model={key}
                                     style={{background: '#fff', border: `2px solid ${selected === key ? '#7c3aed' : '#e2e8f0'}`, borderRadius: 8, padding: 12,
                                         display: 'flex', flexDirection: 'column', minWidth: 0}}>
-                                    {artworkUrl && (
+                                    {artworkUrl && !missingArtwork.has(artworkUrl) && (
                                         <img src={artworkUrl} alt="" width={384} height={240}
                                             loading="lazy" decoding="async" data-testid="bw-sim-example-artwork"
+                                            onError={() => setMissingArtwork(missing => new Set(missing).add(artworkUrl))}
                                             style={{width: '100%', height: 'auto', borderRadius: 5, marginBottom: 8}} />
                                     )}
                                     <h3 style={{fontSize: 15, margin: '0 0 6px'}}>{title}</h3>
