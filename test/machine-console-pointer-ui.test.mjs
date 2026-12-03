@@ -231,3 +231,57 @@ test('serial machine screens send printable keys, CR and editing controls as ASC
         assert.deepEqual(received, [65, 13, 8, 3]);
         await act(async () => { renderer.unmount(); });
     }));
+
+test('Widgets console forwards mouse-button chords reported through pointer moves',
+    async () => withConsole(async MachineConsole => {
+        const received = [];
+        let renderer;
+        await act(async () => {
+            renderer = create(React.createElement(MachineConsole, {
+                widget, mouseIn: packet => received.push(packet)
+            }));
+        });
+        try {
+            const surface = renderer.root.findAllByType('div').find(node => typeof node.props.onPointerMove === 'function');
+            surface.props.onPointerDown(pointer(100, 100, 0));
+            surface.props.onPointerMove({...pointer(100, 100, 2), buttons: 3});
+            surface.props.onPointerMove({...pointer(104, 100, 0), buttons: 2});
+            surface.props.onPointerUp(pointer(104, 100, 2));
+            assert.deepEqual(received, [
+                {dx: 0, dy: 0, buttons: 1},
+                {dx: 0, dy: 0, buttons: 3},
+                {dx: 4, dy: 0, buttons: 2},
+                {dx: 0, dy: 0, buttons: 0}
+            ]);
+        } finally { await act(async () => { renderer.unmount(); }); }
+    }));
+
+for (const handler of ['onPointerLeave', 'onPointerCancel']) {
+    test(`Widgets console resets its motion origin and releases buttons on ${handler}`,
+        async () => withConsole(async MachineConsole => {
+            const received = [];
+            let renderer;
+            await act(async () => {
+                renderer = create(React.createElement(MachineConsole, {
+                    widget, mouseIn: packet => received.push(packet)
+                }));
+            });
+            try {
+                const surface = renderer.root.findAllByType('div').find(node =>
+                    typeof node.props.onPointerMove === 'function');
+                const down = pointer(100, 100, 0);
+                down.currentTarget.setPointerCapture = () => { throw new Error('Capture unavailable'); };
+                surface.props.onPointerDown(down);
+                surface.props[handler]?.();
+                surface.props.onLostPointerCapture();
+                surface.props.onPointerUp(pointer(200, 200, 0));
+                surface.props.onPointerMove({...pointer(200, 200), buttons: 0});
+                surface.props.onPointerMove({...pointer(201, 202), buttons: 0});
+                assert.deepEqual(received, [
+                    {dx: 0, dy: 0, buttons: 1},
+                    {dx: 0, dy: 0, buttons: 0},
+                    {dx: 1, dy: 2, buttons: 0}
+                ]);
+            } finally { await act(async () => { renderer.unmount(); }); }
+        }));
+}
