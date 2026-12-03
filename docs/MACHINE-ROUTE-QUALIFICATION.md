@@ -192,3 +192,19 @@ node scripts/verify-8bit-machines.mjs cpm-bbc-vdp 6502-bbc-video
 
 These checks cover the guest output and framebuffer through the production
 runner. The hosted browser suite covers Controller layout and focus.
+
+## Browser-free Pico BASIC and Unix guest checks
+
+With Node 22.15 or later and the locked root dependencies installed, run the
+pinned media through the Machines loader and Controller terminal transport.
+
+```sh
+node scripts/verify-pico-linux-machines.mjs
+node scripts/verify-pico-linux-machines.mjs stefan linux-riscv xv6
+```
+
+PicoBB BBC BASIC, CrispBASIC on PicoBB, PiccoloBASIC, and Stefan’s BASIC each
+run a Code worksheet and then run it again from the live UART prompt. The
+PicoBB checks also reject LittleFS startup errors. Linux restores the
+published snapshot and runs `uname -a`. The two-disk xv6 machine boots to
+its shell and sends a pipeline result over COM1.
