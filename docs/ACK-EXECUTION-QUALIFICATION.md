@@ -293,6 +293,9 @@ same EM22 model and links an 8080 CP/M `.COM`. If you pass `--emit-em`, you can
 open the generated `.e` in the Code tab.
 `--target pc86` uses the same Cowgol EM22 stages to build a PC/XT floppy for
 the 8086 disk loader.
+Use `--target msdos86 --out hello.com` to link a DOS 8086 executable. The
+bundled ACK linker supports this with the existing Cowgol EM22 host stages.
+Pass `--emit-em hello.e` to keep the readable module for Code as well.
 
 Use `-I DIRECTORY` for additional Cowgol include directories and
 `--bindir DIRECTORY` if the host stages are outside the checkout’s `bin`
