@@ -60,6 +60,45 @@ const loadGallery = details => load('sim-lab-examples.jsx', {
     '../../lib/gallery-artwork.js': {loadGalleryArtwork: async () => ({}), galleryArtworkUrl: () => undefined}
 }).default;
 
+test('the Robot Lab gallery fallback appends when its pane grows without a window resize', async () => {
+    const models = Array.from({length: 26}, (_, index) => ({id: `model-${index}`, title: {en: `Model ${index}`}}));
+    const previousObserver = globalThis.IntersectionObserver;
+    const previousResizeObserver = globalThis.ResizeObserver;
+    let gallery;
+    let resize;
+    let observed;
+    let disconnected = false;
+    globalThis.IntersectionObserver = undefined;
+    globalThis.ResizeObserver = class {
+        constructor(callback) { resize = callback; }
+        observe(element) { observed = element; }
+        disconnect() { disconnected = true; }
+    };
+    try {
+        gallery = await galleryFixture({models});
+        const scroll = gallery.box.querySelector('[data-testid="bw-sim-example-scroll"]');
+        const cards = () => [...scroll.querySelectorAll('article')];
+        let height = 300;
+        Object.defineProperties(scroll, {
+            clientHeight: {get: () => height},
+            scrollHeight: {get: () => cards().length * 100}
+        });
+        assert.ok(observed === scroll, 'observe the inner scrolling region');
+        act(() => resize());
+        assert.equal(cards().length, 24);
+        const firstCard = cards()[0];
+        height = 2200;
+        act(() => resize());
+        assert.equal(cards().length, 26);
+        assert.equal(cards()[0], firstCard);
+        assert.equal(disconnected, true);
+    } finally {
+        gallery?.close();
+        globalThis.IntersectionObserver = previousObserver;
+        globalThis.ResizeObserver = previousResizeObserver;
+    }
+});
+
 for (const withObserver of [true, false]) test(`the Robot Lab gallery appends cards and resets filters ${withObserver ? 'with' : 'without'} an observer`, async () => {
     const models = Array.from({length: 26}, (_, index) => ({
         id: `model-${index}`,

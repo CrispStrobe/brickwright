@@ -151,6 +151,7 @@ const loadPackagedCompiler = () => import(/* webpackIgnore: true */ new URL('sta
 
 export async function compileAck (source, route, options = {}) {
     const {fetcher = globalThis.fetch, url = endpoint, signal, onProgress, optimize = 1, loadCompiler = loadPackagedCompiler} = options;
+    signal?.throwIfAborted();
     const expected = route && (route.exportOnly && route.device === null ?
         ackArtifactExportRoutes(route.lang).find(candidate => candidate.platform === route.platform) :
         ackRouteFor(route.lang, route.device, route.platform));
@@ -172,6 +173,7 @@ export async function compileAck (source, route, options = {}) {
             const output = `program.${expected.compilerSuffix || format}`;
             const result = await compiler.compile({language, files: {[entry]: text}, entrypoints: [entry],
                 output, optimize, ...(ackWasmSupportsTargets && {target: platform})}, {signal, onProgress});
+            signal?.throwIfAborted();
             const {artifact} = result;
             if (result.language !== language || result.filename !== output ||
                 (ackWasmSupportsTargets && result.target !== platform) ||
@@ -210,12 +212,15 @@ export async function compileAck (source, route, options = {}) {
         method: 'POST', headers: {'Content-Type': 'application/json'}, signal,
         body: JSON.stringify({source: text, language, platform})
     });
+    signal?.throwIfAborted();
     let result;
     try {
         result = await response.json();
     } catch {
+        signal?.throwIfAborted();
         throw new Error(`ACK compiler returned an invalid response (HTTP ${response.status}).`);
     }
+    signal?.throwIfAborted();
     if (!response.ok || !result?.success) {
         const diagnostics = (result?.errors || []).map(item => typeof item === 'string' ? item :
             [item.line && `Line ${item.line}`, item.message].filter(Boolean).join(': ')).filter(Boolean);
