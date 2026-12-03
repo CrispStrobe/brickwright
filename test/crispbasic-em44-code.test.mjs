@@ -248,7 +248,8 @@ for (const outcome of ['attach', 'cancel', 'fail']) {
         else pane.stopCodeRun();
         await pending;
         assert.equal(detail.launchControl.cancelled, outcome !== 'attach');
-        assert.equal(pane.state.status, outcome === 'fail' ? 'Floppy failed to attach.' : '');
+        assert.equal(pane.state.status, outcome === 'fail' ? 'source.bas: Floppy failed to attach.' : '');
+        assert.equal(pane.state.basicDiagnostic?.message, outcome === 'fail' ? pane.state.status : undefined);
         assert.equal(pane.state.busy, false);
         assert.equal(pane.codeDevice(), null);
         assert.equal(pane.state.codeDocument, document);
