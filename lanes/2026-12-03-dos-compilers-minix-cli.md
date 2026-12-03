@@ -17,3 +17,11 @@ The ACK C check rejected a changed factorial expectation.
 The 17 DOS compiler tests passed in the full focused run. After updating the
 lazy Code mount test fixture for the Calliope sensor lifecycle method, the
 other 51 focused tests passed on rerun. No browser was started locally.
+
+## Current main reconciliation
+
+Merged main through #2169 and reran all five workloads at the same board pin.
+All 68 Machines UI and library tests passed after updating the DeSmet C
+fixture to use the current profile guard and the CP/M zForth fixture to
+declare its mounted source and verify both pinned hashes. The generated
+language matrix passed its freshness check.

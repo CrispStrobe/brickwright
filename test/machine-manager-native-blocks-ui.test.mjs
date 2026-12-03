@@ -756,14 +756,22 @@ test('reviewed media uses an immutable manifest URL and rejects a changed machin
     const item = libraryMedia.find(row => row.id === 'forth-cpm');
     const oldFetch = globalThis.fetch;
     try {
-        const manifest = {title: 'zForth', machine: 'z80', slots: {com: 'FORTH.COM'}, license: 'MIT'};
+        const manifest = {
+            title: 'zForth', machine: 'z80', slots: {com: 'FORTH.COM'}, license: 'MIT',
+            program: {kind: 'cpm'}, mount: {'PROG.FTH': 'samples/demo.fth'}
+        };
         globalThis.fetch = async url => {
             assert.match(String(url), /\/brickwright-media-lab\/[a-f0-9]{40}\/projects\/forth-cpm\/brickwright-media\.json$/);
             return {ok: true, json: async () => manifest};
         };
         const config = await openLibraryMedia(item);
         assert.equal(config.machine, 'z80');
-        assert.match(config.slots.com.url, /\/forth-cpm\/FORTH\.COM$/);
+        assert.match(config.slots.cpmsys.url, /\/forth-cpm\/FORTH\.COM$/);
+        assert.equal(config.slots.cpmsys.sha256, item.cpmForth.comSha256);
+        assert.equal(config.provenance.cpmMount['PROG.FTH'].sha256, item.cpmForth.sourceSha256);
+        manifest.machine = 'i8086';
+        await assert.rejects(openLibraryMedia(item), /reviewed catalog/);
+        manifest.machine = 'z80';
         manifest.license = 'unknown';
         await assert.rejects(openLibraryMedia(item), /reviewed catalog/);
     } finally {
