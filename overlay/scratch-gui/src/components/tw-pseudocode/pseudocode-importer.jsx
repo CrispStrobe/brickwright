@@ -6064,11 +6064,11 @@ ${pseudo}`;
                 // The interpreter binary is shipped as a static ROM (BSD-3-Clause,
                 // provenance beside it) — fetched, never bundled into the JS.
                 fetchToolchain: async () => {
-                    const res = await fetch('static/roms/ubasic.exe');
+                    const res = await fetch('static/roms/ubasic.exe', {signal: build.signal});
                     if (!res.ok) throw new Error(`ubasic.exe HTTP ${res.status}`);
                     return {compiler: new Uint8Array(await res.arrayBuffer())};
                 },
-                maxSteps: 40_000_000
+                maxSteps: 40_000_000, yieldEvery: 32_768, signal: build.signal
             });
             const stage = r.run || r.compile;
             if (stage?.exhausted) throw new Error('uBASIC did not finish within the allowed instruction budget.');
@@ -6096,7 +6096,7 @@ ${pseudo}`;
                     if (!build.current()) throw new Error('DOS launch superseded');
                     return toolchain;
                 },
-                maxSteps,
+                maxSteps, yieldEvery: 32_768, signal: build.signal,
                 onPortAccess: onPortAccess && (event => {
                     if (build.current()) onPortAccess(event);
                 })
