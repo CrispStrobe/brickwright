@@ -1552,3 +1552,15 @@ delegated agents — N2 first because it is now measurement plus wiring. L1 is t
 | GW-BASIC (2020 source) | N6 candidate | MIT |
 | SDCC z80 port, arm-none-eabi binutils, cc65 | hosted only | GPL, never bundled |
 | NASM | developer oracle for N2 | BSD-2-Clause, not shipped |
+
+### N14 · Portable programs on standalone ZX Spectrum ROMs
+
+Build on the verified 16 KiB SDCC ROM route used by both Spectrum models.
+Start with a bounded Pseudocode subset that writes to the ULA framebuffer
+and reads the keyboard. Reuse the app's dialect readers to lower supported
+Python, JavaScript, BASIC and MicroPython statements through that subset.
+Document unmapped APIs and refuse unsupported statements before launch.
+For each language, admit a profile only after the Code picker runs the
+same authored source on 48K and 128K, with identical expected pixels and
+key press/release behavior. Verify that Stop releases the Controller view
+and that a second run starts from reset.

@@ -5,9 +5,14 @@ for `4c9ee7a2d19df66f12568a034bdc3f3c14e91806`. The archive SHA-256 is
 `d38c9d6e9d2343f1a72b3b8725b26b3538d28ee7866f4c0d7593b01d6a9dbc11`.
 The build receipt identifies the SDK and source tree. The package manifest lists
 supported compilation targets and languages. ACK main and default have since
-advanced to `97d2f0310ecfcbdb0060d85c6d7a54d3e3b9b8cb` with delivery documentation,
-audit tooling, and retained evidence. The executable package still comes
-from the qualified release above.
+advanced to `5c3d21e91a821032a0a7f1e466c75d4f1248a9a7` with DOS 8086
+execution tests. ACK #125 checked 24 existing DOS 8086 cells per host across
+six languages, two fixtures and optimization levels 0 and 1. Its package
+audit found all 145 assets and 551 decoded filesystem payloads unchanged
+from the release above. Brickwright retains that published release and its
+original source identity.
+[ACK DOS 8086 qualification](https://github.com/CrispStrobe/ack/pull/125) ·
+[Package comparison](https://github.com/CrispStrobe/ack/blob/5c3d21e91a821032a0a7f1e466c75d4f1248a9a7/doc/audit/2026-12-03/dos86-matrix/package-comparison/comparison.json)
 Brickwright exposes Run profiles for combinations verified with the production
 machine loaders and guest emulators.
 

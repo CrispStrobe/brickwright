@@ -729,7 +729,10 @@ export const CELLS = Object.freeze({
     },
     'zx-spectrum': {
         ...Object.fromEntries(LANGUAGES.map(({id}) => [
-            id, {native: no('no-port', 'The standalone Spectrum ROM profile has no runtime for this language'), lowered: []}
+            id, {
+                native: id === 'pseudocode' ? AST : no('no-port', 'The standalone Spectrum ROM profile has no runtime for this language'),
+                lowered: [viaOpen('c', 'N14')]
+            }
         ])),
         c: {native: shipped('bin', 'SDCC · Spectrum ROM', 'hosted'), lowered: []},
         asm: {native: shipped('bin', 'sdasz80 · Spectrum ROM', 'hosted'), lowered: []}
