@@ -39,3 +39,18 @@ export function runAckEmWorker (platform, image, {signal, onOutput, timeoutMs = 
         }
     });
 }
+
+const loadFullEmRunner = () => import(/* webpackIgnore: true */ new URL('static/ack-wasm-cpm/em.mjs',
+    globalThis.document?.baseURI || globalThis.location?.href).href);
+
+export async function runAckExternalEm (artifact, {signal, loadRunner = loadFullEmRunner} = {}) {
+    signal?.throwIfAborted();
+    const {createEmRunner} = await loadRunner();
+    signal?.throwIfAborted();
+    const runner = createEmRunner({timeoutMs: 15000});
+    try {
+        return await runner.run({artifact}, {signal});
+    } finally {
+        runner.dispose();
+    }
+}
