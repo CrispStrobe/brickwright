@@ -3,9 +3,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {EventEmitter} from 'node:events';
+import {connectVirtualHub} from '../overlay/scratch-gui/src/lib/virtual-hub/connect-virtual-hub.js';
 import {serializeLabLegacyConnection, labProviderRetirementFailure} from '../overlay/scratch-gui/src/lib/bw-sim/transports/lab-extension-connection.js';
 const source=readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/sim-lab-pane.jsx',import.meta.url),'utf8');
 const method=(start,end,name)=>new Function('window','HUB_EXTENSIONS',`return ({${source.slice(source.indexOf(start),source.indexOf(end,source.indexOf(start)))}}).${name}`)({},{});
+const connectRadioHub=method('    async connectRadioHub (','    /** Run for a radio hub:','connectRadioHub');
 const legacy=method('    connectLegacy (','    connectConnection (','connectLegacy');
 const apiStart=method('    async apiStart (','    /** stop from a block:','apiStart');
 const methods={bt:method('    async runBt (','    /** A blocks example','runBt'),radio:method('    async runRadioHub (','    componentDidUpdate (','runRadioHub'),spike:method('    async run ({','    /** Puts the current model','run')};
@@ -79,6 +82,7 @@ for(const kind of ['bt','radio','spike']){
  test(`${kind}: a current connection failure preserves the established route behavior`,async()=>{
   const {p,events,run}=fixture(kind,async()=>{throw Error('connection refused')});await run();await tick();
   assert.equal(p.state.message,'connection refused');
+  assert.equal(p.state.status,kind==='bt'?'running':'paused');
   assert.equal(events.includes('startClock'),kind==='bt');assert.equal(events.includes('greenFlag'),kind==='bt');
  });
 }
@@ -115,4 +119,88 @@ for(const kind of ['bt','radio','spike'])test(`${kind}: VM replacement during a 
  assert.ok(!events.includes('startClock'));
  assert.ok(!events.includes('greenFlag'));
  assert.deepEqual(replacementFlags,[]);
+});
+
+test('a successful retry clears the previous virtual hub connection error', async () => {
+    let calls = 0;
+    const {p, events, run} = fixture('spike', async () => {
+        if (++calls === 1) throw Error('connection refused');
+    });
+    await run();
+    await tick();
+    assert.equal(p.state.message, 'connection refused');
+    await run();
+    await tick();
+    assert.equal(p.state.message, '');
+    assert.equal(p.state.status, 'running');
+    assert.equal(events.filter(event => event === 'greenFlag').length, 1);
+});
+
+const stockRadio = (scan, overrides = {}, isCurrent = () => true) => {
+    const runtime = new EventEmitter();
+    const host = {};
+    const hub = {};
+    const vm = {
+        runtime,
+        getPeripheralIsConnected: () => false,
+        scanForPeripheral: () => scan(runtime, () => host.__brickwrightChooseVirtualBluetooth([{hubState: hub}])),
+        connectPeripheral () {},
+        ...overrides
+    };
+    const pane = {
+        props: {vm},
+        lib: {connectVirtualHub: options => connectVirtualHub({...options, host, timeoutMs: 0})}
+    };
+    return {runtime, open: () => connectRadioHub.call(pane, hub, 'boost', isCurrent)};
+};
+
+test('a stock radio scan with no devices reaches the connection deadline and drops its listener', async () => {
+    const {runtime, open} = stockRadio(() => {});
+    let completed = false;
+    const outcome = assert.rejects(open(), /No connection from boost/).then(() => {completed = true;});
+    await tick();
+    const expiredBeforeAnyList = completed;
+    // Release the old implementation too, so the baseline fails without leaving live work.
+    if (!completed) runtime.emit('PERIPHERAL_LIST_UPDATE', {late: {}});
+    await outcome;
+    assert.equal(expiredBeforeAnyList, true);
+    assert.equal(runtime.listenerCount('PERIPHERAL_LIST_UPDATE'), 0);
+});
+
+test('a failed stock radio scan drops its peripheral listener', async () => {
+    const {runtime, open} = stockRadio(() => {throw Error('scan refused');});
+    await assert.rejects(open(), /scan refused/);
+    assert.equal(runtime.listenerCount('PERIPHERAL_LIST_UPDATE'), 0);
+});
+
+test('a stock radio scan ignores an empty list and connects once to a discovered hub', async () => {
+    const devices = [];
+    const {runtime, open} = stockRadio((emitter, choose) => {
+        choose();
+        emitter.emit('PERIPHERAL_LIST_UPDATE', {});
+        emitter.emit('PERIPHERAL_LIST_UPDATE', {virtual: {}});
+        emitter.emit('PERIPHERAL_LIST_UPDATE', {virtual: {}});
+    }, {
+        getPeripheralIsConnected: () => devices.length > 0,
+        connectPeripheral: (...args) => devices.push(args)
+    });
+    await open();
+    assert.deepEqual(devices, [['boost', 'virtual']]);
+    assert.equal(runtime.listenerCount('PERIPHERAL_LIST_UPDATE'), 0);
+});
+
+test('a replaced stock radio run cannot connect a pad discovered by its old scan', async () => {
+    let current = true;
+    const devices = [];
+    const {runtime, open} = stockRadio((emitter, choose) => {
+        choose();
+        current = false;
+        emitter.emit('PERIPHERAL_LIST_UPDATE', {old: {}});
+    }, {
+        getPeripheralIsConnected: () => devices.length > 0,
+        connectPeripheral: (...args) => devices.push(args)
+    }, () => current);
+    await assert.rejects(open(), {name: 'AbortError'});
+    assert.deepEqual(devices, []);
+    assert.equal(runtime.listenerCount('PERIPHERAL_LIST_UPDATE'), 0);
 });

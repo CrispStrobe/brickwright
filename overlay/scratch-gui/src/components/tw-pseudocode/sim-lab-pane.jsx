@@ -817,27 +817,36 @@ class SimLabPane extends React.Component {
      * (Web Bluetooth, Scratch Link) — with connectVirtualHub choosing this hub. scratch-vm's own boost and
      * wedo2 connect through the runtime's peripheral scan, as the connection dialog does.
      */
-    async connectRadioHub (hub, id) {
+    async connectRadioHub (hub, id, isCurrent) {
         const vm = this.props.vm;
         const prim = name => vm.runtime._primitives[`${id}_${name}`];
         const stock = id === 'boost' || id === 'wedo2';
-        const connected = () => Boolean(stock ? vm.getPeripheralIsConnected(id) : prim('isConnected')?.({}));
-        await this.lib.connectVirtualHub({host: window, extensionId: id, hubState: hub, timeoutMs: 15000, connected,
-            disconnect: () => (stock ? vm.disconnectPeripheral(id) : prim('disconnect')?.({})),
-            connect: () => {
-                if (!stock) return prim('connect')({});
-                return new Promise(resolve => {
-                    const onList = list => {
-                        const first = Object.keys(list || {})[0];
-                        if (!first) return;
-                        vm.runtime.removeListener('PERIPHERAL_LIST_UPDATE', onList);
-                        vm.connectPeripheral(id, first);
-                        resolve();
-                    };
+        let connecting = false;
+        let failure = null;
+        const onList = list => {
+            const first = Object.keys(list || {})[0];
+            if (!first || connecting || !isCurrent()) return;
+            connecting = true;
+            try { vm.connectPeripheral(id, first); }
+            catch (error) { failure = {error}; }
+        };
+        const connected = () => {
+            if (!isCurrent()) throw new DOMException('The Lab connection was superseded.', 'AbortError');
+            if (failure) throw failure.error;
+            return Boolean(stock ? vm.getPeripheralIsConnected(id) : prim('isConnected')?.({}));
+        };
+        try {
+            await this.lib.connectVirtualHub({host: window, extensionId: id, hubState: hub, timeoutMs: 15000, connected,
+                disconnect: () => (stock ? vm.disconnectPeripheral(id) : prim('disconnect')?.({})),
+                connect: () => {
+                    if (!stock) return prim('connect')({});
                     vm.runtime.on('PERIPHERAL_LIST_UPDATE', onList);
+                    // Let the connection poll cover device discovery too.
                     vm.scanForPeripheral(id);
-                });
-            }});
+                }});
+        } finally {
+            if (stock) vm.runtime.removeListener('PERIPHERAL_LIST_UPDATE', onList);
+        }
     }
 
     /** Run for a radio hub: the program's extension connects to it, then the green flag. */
@@ -850,7 +859,7 @@ class SimLabPane extends React.Component {
             this.state.status === 'running' && !this.state.manualOverride;
         // A fast virtual connection can resolve before React flushes setState.
         // Commit Run first; an intervening Stop or replacement still wins.
-        await new Promise(resolve => this.setState({status: 'running'}, resolve));
+        await new Promise(resolve => this.setState({status: 'running', message: ''}, resolve));
         if (!current()) return;
         const id = this.hubExtension(hub);
         if (!id) {
@@ -861,10 +870,10 @@ class SimLabPane extends React.Component {
         }
         this.setState({info: ''});
         try {
-            await this.connectLegacy(vm, () => this.connectRadioHub(hub, id), current);
+            await this.connectLegacy(vm, () => this.connectRadioHub(hub, id, current), current);
         } catch (error) {
             if (!current()) return;
-            this.setState({message: this.t('connectFailed', {error: error.message})});
+            this.setState({status: 'paused', message: this.t('connectFailed', {error: error?.message || String(error)})});
             return;
         }
         if (current()) {
@@ -2304,7 +2313,7 @@ class SimLabPane extends React.Component {
             this.state.status === 'running' && !this.state.manualOverride;
         // A fast virtual connection can resolve before React flushes setState.
         // Commit Run first; an intervening Stop or replacement still wins.
-        await new Promise(resolve => this.setState({status: 'running'}, resolve));
+        await new Promise(resolve => this.setState({status: 'running', message: ''}, resolve));
         if (!current()) return;
         if (!extensionId) {
             this.startClock();
@@ -2442,7 +2451,7 @@ class SimLabPane extends React.Component {
             this.state.status === 'running' && !this.state.manualOverride;
         // A fast virtual connection can resolve before React flushes setState.
         // Commit Run first; an intervening Stop or replacement still wins.
-        await new Promise(resolve => this.setState({status: 'running'}, resolve));
+        await new Promise(resolve => this.setState({status: 'running', message: ''}, resolve));
         if (!current()) return;
         // Without a SPIKE or Robot Lab program the clock still runs (the arrows below drive the
         // motors), but say plainly why nothing moves on its own.
@@ -2472,7 +2481,7 @@ class SimLabPane extends React.Component {
                 }}), current);
         } catch (error) {
             if (!current()) return;
-            this.setState({message: this.t('connectFailed', {error: error.message})});
+            this.setState({status: 'paused', message: this.t('connectFailed', {error: error?.message || String(error)})});
             return;
         }
         if (current()) {
