@@ -187,6 +187,16 @@ and firmware loaders, and actual CPU emulators. The editor tests use the Code
 Run controls and read live serial or VGA text. Supplying the local DOS media
 makes the browser test repeatable while retaining production checksum checks.
 
+## Compile CrispBASIC for EM44
+
+In Code, choose **Scratch stage / In-app** and the **CrispBASIC** BASIC
+profile. Select **CrispBASIC · EM44** from Run to compile and execute the
+portable-integer program in Controller. The paired Download option saves
+`crispbasic-em44.em`, which can be reopened through **Run linked EM image…**.
+The profile supports signed 32-bit integers, static arrays, control flow and
+console output. The example gallery includes programs for each of these
+features.
+
 ## Open an EM44 module in Code
 
 Choose **EM44** from the Code tab’s **+** menu, open a readable `.e` file, or

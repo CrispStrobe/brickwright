@@ -325,8 +325,9 @@ The existing C99 emitter and its default numeric profiles remain separate.
 | `msdos` | ACK 8086 C plus CrispBASIC MZ writer | DOS 2+, real PSP-relative code/stack layout |
 | `unixv7` | ACK `pdpv7` | PDP-11 UNIX V7 `a.out` |
 | `bk10dx` | ACK PDP-11 plus original startup and packaging | BK DX-DOS console ABI; required EIS ROM contract |
+| `em44` | ACK C to exported readable EM, then ACK EM44 link of that EM | EM44 load image for ACK's `em_int` interpreter |
 
-These are four of the thirteen compact targets. The other compact routes
+These are five of the fourteen compact targets. The other compact routes
 use their documented SDCC, cc65, FCC or 68000 C toolchains. None invoke
 another BASIC frontend or link a Cowgol runtime.
 
@@ -344,6 +345,29 @@ records the initial all-thirteen-target execution, and the current
 [compact workflow](.github/workflows/compact-targets.yml) qualifies later
 candidate revisions. That evidence does not establish physical-device
 execution, vendor BK ROM execution or support for arbitrary BBC BASIC input.
+
+## EM44 pilot: shared EM through ACK
+
+`em44` is the first step of the shared ACK EM plan. ACK's C frontend exports
+the compact C89 program as readable EM (`program.e`, published beside the
+image). That exported module is then linked as *external* EM with an
+explicitly selected C runtime (`ack -mem44 -.c program.e`), following ACK's
+external-EM contract, and runs under ACK's full EM interpreter `em_int`.
+[`tests/compiler-em44.test.mjs`](tests/compiler-em44.test.mjs) requires the
+interpreter's exact output and exit status to equal the host compact build
+and, from the same exported EM, ACK's native linux386 backend under
+`qemu-i386`. Cases cover the compact-cross fixture, arrays, signed `DIV`/`MOD`,
+32-bit limits, `GOSUB`, and checked overflow, division-by-zero and bounds
+failures.
+
+The EM toolchain has its own pin in
+[`scripts/install-ack-em.sh`](scripts/install-ack-em.sh) (EM44 is not in the
+older C-target pin), so the four existing ACK targets are unaffected.
+
+Pilot limits: only the compact `portable-integer` subset; EM44 has no 64-bit
+integer arithmetic, so the richer binary64/x64 runtimes (exact wide
+intermediates, dynamic strings, PROC/FN, error handlers) are not ported. A
+direct CrispBASIC EM emitter, EM22 and browser EM ingestion are future work.
 
 ## Further compatibility work
 
