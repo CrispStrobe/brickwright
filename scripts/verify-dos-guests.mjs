@@ -2,9 +2,11 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {applyMedia, createDebugTarget} from 'bw-board';
+import {PCXT8086} from 'bw-board/i8086-machine.js';
+import {installFloppyDriveType} from 'bw-board/machine-media-i8086.js';
 import {activateConfig} from '../overlay/scratch-gui/src/lib/bw-machines/activate.js';
 import {resolveGuestDownloads, canDownloadGuestOnWeb} from '../overlay/scratch-gui/src/lib/bw-machines/guest-downloads.js';
-import {libraryMedia} from '../overlay/scratch-gui/src/lib/bw-machines/library-media.js';
+import {libraryMedia, loadLibraryFloppy} from '../overlay/scratch-gui/src/lib/bw-machines/library-media.js';
 import {asciiToScancodes} from '../overlay/scratch-gui/src/lib/bw-machines/keyboard-steer.js';
 import {readDosFloppyFiles, readXkimFatImage} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-xkim-fat.js';
 import {runLiveSqlite} from '../overlay/scratch-gui/src/lib/bw-machines/sqlite-live.js';
@@ -13,24 +15,36 @@ import {imgEditStarterBmp} from '../overlay/scratch-gui/src/lib/bw-machines/imge
 const decoder = new TextDecoder();
 const readRom = name => readFile(new URL(`../overlay/scratch-gui/static/roms/${name}`, import.meta.url));
 
-async function bootGuest (id, editSource) {
+async function loadGuest (id, signal, savedFloppy, needsCode) {
     const entry = libraryMedia.find(item => item.id === id);
-    assert.ok(entry && canDownloadGuestOnWeb(id), `Missing hosted media for ${id}`);
-    const signal = AbortSignal.timeout(120_000);
-    const [floppy, ...files] = await resolveGuestDownloads(id, [], {signal, web: true});
-    let launch;
-    if (editSource) {
-        const code = await entry.readGuestCode(floppy, ...files);
-        const source = editSource(code.text);
-        assert.notEqual(source, code.text, 'The fixture must exercise edited Code text.');
-        launch = await code.rebuild(source, signal);
-    } else {
-        launch = await entry.freedosGuest(floppy, signal, ...files);
+    assert.ok(entry, `Missing Machines entry for ${id}`);
+    if (entry.localFloppy) {
+        const file = savedFloppy && new Blob([savedFloppy]);
+        const launch = await loadLibraryFloppy(entry, file, signal);
+        return {launch, code: entry.codeFromFloppy?.(launch)};
     }
-    const media = await activateConfig(launch.config, {fetcher: launch.fetcher, signal});
+    assert.ok(canDownloadGuestOnWeb(id), `Missing hosted media for ${id}`);
+    const [floppy, ...files] = await resolveGuestDownloads(id, [], {signal, web: true});
+    if (needsCode && entry.readGuestCode) return {code: await entry.readGuestCode(floppy, ...files)};
+    return {launch: await entry.freedosGuest(floppy, signal, ...files)};
+}
+
+async function startMachine (media, profile) {
+    if (media.targetKind === 'i8086') {
+        assert.equal(profile, 'PCXT8086');
+        const rom = await readRom('i8086-xt-bios.bin');
+        const result = await createDebugTarget('i8086', {config: PCXT8086, rom, romAt: 0x100000 - rom.length});
+        const {machine} = result.adapter;
+        installFloppyDriveType(machine);
+        machine.chips.fdc1.insert(0, new Uint8Array(media.bootMedia.bytes), media.bootMedia.geometry);
+        machine.reset();
+        return result;
+    }
+
     assert.equal(media.targetKind, 'i80386');
-    assert.equal(launch.config.machineConfig, 'freedos-vga');
-    const {adapter, target} = await createDebugTarget(media.targetKind, {profile: launch.config.machineConfig});
+    assert.equal(profile, 'freedos-vga');
+    const result = await createDebugTarget(media.targetKind, {profile});
+    const {adapter} = result;
     const {machine} = adapter;
     const applied = applyMedia({kind: media.targetKind, adapter, machine}, {
         floppy: media.bootMedia.bytes,
@@ -40,6 +54,18 @@ async function bootGuest (id, editSource) {
     });
     assert.deepEqual(applied.errors, []);
     machine.reset();
+    return result;
+}
+
+async function bootGuest (id, editSource, savedFloppy) {
+    const signal = AbortSignal.timeout(120_000);
+    let {launch, code} = await loadGuest(id, signal, savedFloppy, Boolean(editSource));
+    if (editSource) assert.ok(code, `Missing editable source for ${id}`);
+    const source = editSource ? editSource(code.text) : code?.text;
+    if (editSource) assert.notEqual(source, code.text, 'The fixture must exercise edited Code text.');
+    if (code) launch = await code.rebuild(source, signal);
+    const media = await activateConfig(launch.config, {fetcher: launch.fetcher, signal});
+    const {adapter, target} = await startMachine(media, launch.config.machineConfig);
 
     const advance = ms => adapter.advanceNs(ms * 1_000_000);
     const screen = (rows = 25) => {
@@ -65,12 +91,16 @@ async function bootGuest (id, editSource) {
             advance(50);
         }
     };
-    const disk = () => readDosFloppyFiles(adapter.captureFloppy());
+    const send = text => {
+        for (const char of text) scan(...asciiToScancodes(char.charCodeAt(0)));
+    };
+    const captureFloppy = () => adapter.captureFloppy();
+    const disk = () => readDosFloppyFiles(captureFloppy());
     const mouse = (dx, dy, buttons = 0) => {
         assert.ok(adapter.mouseIn({dx, dy, buttons}), `${id} rejected PS/2 mouse input.`);
         advance(35);
     };
-    return {target, screen, wait, scan, disk, advance, mouse};
+    return {target, screen, wait, scan, send, disk, captureFloppy, source, advance, mouse};
 }
 
 const colorAt = (frame, x, y) => {
@@ -154,7 +184,131 @@ function imgEditPixels (bitmap) {
     });
 }
 
+function logoSquare (target) {
+    const frame = target.video();
+    if (frame?.width !== 640 || frame.height !== 200) return false;
+    const bytes = target.readMem('mem', 0xb8000, 0x4000);
+    const lit = (x, y) => Boolean(bytes[((y & 1) << 13) + (y >> 1) * 80 + (x >> 3)] & (128 >> (x & 7)));
+    const left = 320;
+    const right = 365;
+    const top = 68;
+    const bottom = 100;
+    for (let x = left; x <= right; x++) if (!lit(x, top) || !lit(x, bottom)) return false;
+    for (let y = top; y <= bottom; y++) if (!lit(left, y) || !lit(right, y)) return false;
+    return !lit(342, 84) && !lit(366, top) && !lit(left, top - 1);
+}
+
+function sopwithPlane (frame, airborne) {
+    if (frame?.width !== 320 || frame.height !== 200 || colorAt(frame, 250, 181)[0] <= 160) return false;
+    let first = 135;
+    let last = 0;
+    const colored = countPixels(frame, 150, 50, 20, 85,
+        (r, g, b) => Math.max(r, g, b) - Math.min(r, g, b) >= 65);
+    if (colored <= 30) return false;
+    for (let y = 50; y < 135; y++) {
+        const row = countPixels(frame, 150, y, 20, 1, (r, g, b) => Math.max(r, g, b) - Math.min(r, g, b) >= 65);
+        if (!row) continue;
+        first = Math.min(first, y);
+        last = y;
+    }
+    return last - first < 17 && (airborne ? last < 118 : first >= 124);
+}
+
+function sopwithTerrain (frame) {
+    const bytesPerRow = 145 * 4;
+    const pixels = new Uint8Array(64 * bytesPerRow);
+    for (let row = 0; row < 64; row++) {
+        const start = (115 + row) * frame.width * 4;
+        pixels.set(frame.rgba.subarray(start, start + bytesPerRow), row * bytesPerRow);
+    }
+    return pixels;
+}
+
+function floppyBirdColors (frame) {
+    if (frame?.width !== 320 || frame.height !== 200) return 0;
+    const colors = new Set();
+    for (let offset = 0; offset < frame.rgba.length; offset += 4) {
+        const [r, g, b] = frame.rgba.subarray(offset, offset + 3);
+        colors.add((r << 16) | (g << 8) | b);
+    }
+    return colors.size;
+}
+
+function enterMikeosShell ({wait, screen, scan}) {
+    wait(() => screen().includes('Thanks for trying out MikeOS!'), 'the MikeOS startup dialog');
+    scan(0x4d, 0xcd, 0x1c, 0x9c);
+    wait(() => screen().trimEnd().endsWith('>'), 'the MikeOS command prompt', 10);
+}
+
 const guests = new Map([
+    ['logo', async () => {
+        const {target, wait} = await bootGuest('berkeley-logo-dos', source => source.replace('square 60', 'square 45'));
+        wait(() => logoSquare(target), 'the edited 45-unit square on CGA');
+        return 'edited Logo source drew a four-sided 45-unit square with a blank center';
+    }],
+    ['sopwith', async () => {
+        const {target, wait, scan} = await bootGuest('sopwith-dos');
+        wait(() => sopwithPlane(target.video(), false), 'the CGA flight scene on the ground');
+        const before = sopwithTerrain(target.video());
+        scan(0x2d);
+        try {
+            wait(() => sopwithTerrain(target.video()).some((byte, i) => byte !== before[i]), 'terrain scrolling after X', 12);
+        } finally {
+            scan(0xad);
+        }
+        scan(0x33);
+        try {
+            wait(() => sopwithPlane(target.video(), true), 'the plane lifting after comma', 15);
+        } finally {
+            scan(0xb3);
+        }
+        return 'PC/XT keyboard input scrolled the CGA terrain and flew the plane';
+    }],
+    ['floppybird', async () => {
+        const {target, wait, scan} = await bootGuest('floppybird');
+        wait(() => floppyBirdColors(target.video()) === 18, 'the VGA title screen');
+        const sky = colorAt(target.video(), 7, 50).join(',');
+        scan(0x0e, 0x8e);
+        wait(() => {
+            const frame = target.video();
+            return floppyBirdColors(frame) === 18 && colorAt(frame, 7, 50).join(',') !== sky;
+        }, 'the recolored title screen', 10);
+        scan(0x39, 0xb9);
+        wait(() => floppyBirdColors(target.video()) === 27, 'the gameplay frame after Space', 10);
+        return 'the publisher floppy booted, changed its VGA palette and entered gameplay';
+    }],
+    ['mikeos', async () => {
+        const original = await bootGuest('mikeos-4.7');
+        enterMikeosShell(original);
+        original.send('copy lines.bin saved.bin\r');
+        original.wait(() => original.screen().includes('File copied successfully'), 'the MikeOS file copy', 10);
+        const files = original.disk();
+        const saved = files.find(file => file.name === 'SAVED.BIN');
+        assert.equal(saved?.bytes.length, 179);
+        assert.deepEqual(saved.bytes, files.find(file => file.name === 'LINES.BIN')?.bytes);
+        const reopened = await bootGuest('mikeos-4.7', undefined, original.captureFloppy());
+        enterMikeosShell(reopened);
+        reopened.send('size saved.bin\r');
+        reopened.wait(() => reopened.screen().includes('Size (in bytes) is: 179'), 'the saved file after reboot', 10);
+        return 'the guest copied a file and read its size after reopening the saved floppy';
+    }],
+    ['mikeos-basic', async () => {
+        const runLesson = (bench, total) => {
+            bench.wait(() => bench.screen().includes('Tiles across?'), 'the BASIC input prompt');
+            bench.send('6\r');
+            bench.wait(() => bench.screen().includes(`Total tiles: ${total}`), 'the BASIC result', 10);
+        };
+        runLesson(await bootGuest('mikeos-basic'), 42);
+        const edited = await bootGuest('mikeos-basic', source => source.replace('A * 7', 'A * 9'));
+        runLesson(edited, 54);
+        const saved = edited.disk().find(file => file.name === 'AUTORUN.BAS');
+        assert.ok(saved, 'The boot floppy retained AUTORUN.BAS.');
+        assert.equal(decoder.decode(saved.bytes), edited.source);
+        const reopened = await bootGuest('mikeos-basic', undefined, edited.captureFloppy());
+        assert.equal(reopened.source, edited.source);
+        runLesson(reopened, 54);
+        return 'the edited worksheet changed 42 to 54 and retained its source and behavior after reopening';
+    }],
     ['tpasm', async () => {
         const {wait, screen, disk} = await bootGuest('tpasm-dos', source => source.replace('#$2A', '#$2B'));
         wait(() => /^PROG\.HEX ready$/m.test(screen()), 'the assembler completion');
