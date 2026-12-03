@@ -13,6 +13,7 @@ on:
           - berkeley-logo-machine
           - dojs-machine
           - elks-basic
+          - floppybird-machine
           - gifsicle-machine
           - grafx2-machine
           - gwbasic-machine
@@ -98,6 +99,8 @@ jobs:
           server_pid=$!
           trap 'kill "$server_pid" 2>/dev/null' EXIT
           export PROOF_URL=http://127.0.0.1:8621/
+          export FLOPPYBIRD_FAILURE_SCREEN="$EVIDENCE/floppybird-failure.png"
+          export OPENGEM_FAILURE_SCREEN="$EVIDENCE/opengem-failure.png"
           for attempt in $(seq 1 30); do curl -fsS "$PROOF_URL" >/dev/null && break; sleep 1; done
           curl -fsS "$PROOF_URL" >/dev/null
           case "$BW_MACHINE_ROUTE" in
@@ -108,7 +111,7 @@ jobs:
               node scripts/verify-amb-reader.mjs "$PROOF_URL" "$BW_MACHINE_MEDIA_DIR/freedos14.zip" "$BW_MACHINE_MEDIA_DIR/amb.zip" "$BW_MACHINE_MEDIA_DIR/revised.amb" 2>&1 | tee "$EVIDENCE/proof.log"
               ;;
             berkeley-logo-machine)
-              node scripts/verify-berkeley-logo-machine.mjs "$PROOF_URL" "$BW_MACHINE_MEDIA_DIR/freedos14.zip" 2>&1 | tee "$EVIDENCE/proof.log"
+              node scripts/verify-berkeley-logo-machine.mjs "$PROOF_URL" --download 2>&1 | tee "$EVIDENCE/proof.log"
               ;;
             dojs-machine)
               node scripts/verify-dojs-machine.mjs "$PROOF_URL" --download 2>&1 | tee "$EVIDENCE/proof.log"
@@ -116,8 +119,11 @@ jobs:
             elks-basic)
               node scripts/verify-elks-basic.mjs "$PROOF_URL" 2>&1 | tee "$EVIDENCE/proof.log"
               ;;
+            floppybird-machine)
+              node scripts/verify-floppybird-machine.mjs "$PROOF_URL" 2>&1 | tee "$EVIDENCE/proof.log"
+              ;;
             gifsicle-machine)
-              node scripts/verify-gifsicle-machine.mjs "$PROOF_URL" "$BW_MACHINE_MEDIA_DIR/freedos14.zip" "$BW_MACHINE_MEDIA_DIR/gifsicle.zip" "$BW_MACHINE_MEDIA_DIR/cwsdpmi.zip" 2>&1 | tee "$EVIDENCE/proof.log"
+              node scripts/verify-gifsicle-machine.mjs "$PROOF_URL" --download 2>&1 | tee "$EVIDENCE/proof.log"
               ;;
             grafx2-machine)
               node scripts/verify-grafx2-machine.mjs "$PROOF_URL" --download 2>&1 | tee "$EVIDENCE/proof.log"
@@ -129,10 +135,10 @@ jobs:
               node scripts/verify-i80386-data-disk.mjs "$PROOF_URL" "$BW_MACHINE_MEDIA_DIR/freedos14.zip" 2>&1 | tee "$EVIDENCE/proof.log"
               ;;
             imgedit-machine)
-              node scripts/verify-imgedit-machine.mjs "$PROOF_URL" "$BW_MACHINE_MEDIA_DIR/freedos14.zip" "$BW_MACHINE_MEDIA_DIR/imgedit.zip" "$BW_MACHINE_MEDIA_DIR/cutemouse.zip" 2>&1 | tee "$EVIDENCE/proof.log"
+              node scripts/verify-imgedit-machine.mjs "$PROOF_URL" --hosted 2>&1 | tee "$EVIDENCE/proof.log"
               ;;
             ldebug-machine)
-              node scripts/verify-ldebug-machine.mjs "$PROOF_URL" "$BW_MACHINE_MEDIA_DIR/freedos14.zip" "$BW_MACHINE_MEDIA_DIR/ldebug.zip" 2>&1 | tee "$EVIDENCE/proof.log"
+              node scripts/verify-ldebug-machine.mjs "$PROOF_URL" --download 2>&1 | tee "$EVIDENCE/proof.log"
               ;;
             machine-guest-downloads)
               node scripts/verify-machine-guest-downloads.mjs "$PROOF_URL" --web 2>&1 | tee "$EVIDENCE/proof.log"
@@ -141,10 +147,10 @@ jobs:
               node scripts/verify-microweb-machine.mjs "$PROOF_URL" "$BW_MACHINE_MEDIA_DIR/freedos14.zip" "$BW_MACHINE_MEDIA_DIR/microweb.zip" 2>&1 | tee "$EVIDENCE/proof.log"
               ;;
             mikeos-basic)
-              node scripts/verify-mikeos-basic.mjs "$PROOF_URL" "$BW_MACHINE_MEDIA_DIR/mikeos.zip" 2>&1 | tee "$EVIDENCE/proof.log"
+              node scripts/verify-mikeos-basic.mjs "$PROOF_URL" --hosted 2>&1 | tee "$EVIDENCE/proof.log"
               ;;
             mikeos-machine)
-              node scripts/verify-mikeos-machine.mjs "$PROOF_URL" "$BW_MACHINE_MEDIA_DIR/mikeos.zip" 2>&1 | tee "$EVIDENCE/proof.log"
+              node scripts/verify-mikeos-machine.mjs "$PROOF_URL" --hosted 2>&1 | tee "$EVIDENCE/proof.log"
               ;;
             msbasic-machine-paths)
               node scripts/verify-msbasic-machine-paths.mjs "$PROOF_URL" 2>&1 | tee "$EVIDENCE/proof.log"
@@ -159,10 +165,10 @@ jobs:
               node scripts/verify-small-c-machine.mjs "$PROOF_URL" 2>&1 | tee "$EVIDENCE/proof.log"
               ;;
             sopwith-machine)
-              node scripts/verify-sopwith-machine.mjs "$PROOF_URL" "$BW_MACHINE_MEDIA_DIR/freedos14.zip" "$BW_MACHINE_MEDIA_DIR/sopwith.zip" 2>&1 | tee "$EVIDENCE/proof.log"
+              node scripts/verify-sopwith-machine.mjs "$PROOF_URL" 2>&1 | tee "$EVIDENCE/proof.log"
               ;;
             sqlite-machine)
-              node scripts/verify-sqlite-machine.mjs "$PROOF_URL" "$BW_MACHINE_MEDIA_DIR/freedos14.zip" "$BW_MACHINE_MEDIA_DIR/sqlite.zip" "$BW_MACHINE_MEDIA_DIR/cwsdpmi.zip" "$BW_MACHINE_MEDIA_DIR/djgpp205.zip" 2>&1 | tee "$EVIDENCE/proof.log"
+              node scripts/verify-sqlite-machine.mjs "$PROOF_URL" --download 2>&1 | tee "$EVIDENCE/proof.log"
               ;;
             sudoku86-machine)
               node scripts/verify-sudoku86-machine.mjs "$PROOF_URL" "$BW_MACHINE_MEDIA_DIR/freedos14.zip" "$BW_MACHINE_MEDIA_DIR/sudoku86.zip" 2>&1 | tee "$EVIDENCE/proof.log"
@@ -177,7 +183,7 @@ jobs:
               node scripts/verify-uhex-machine.mjs "$PROOF_URL" "$BW_MACHINE_MEDIA_DIR/freedos14.zip" "$BW_MACHINE_MEDIA_DIR/uhex.zip" 2>&1 | tee "$EVIDENCE/proof.log"
               ;;
             wde-machine)
-              node scripts/verify-wde-machine.mjs "$PROOF_URL" "$BW_MACHINE_MEDIA_DIR/freedos14.zip" "$BW_MACHINE_MEDIA_DIR/wde.zip" 2>&1 | tee "$EVIDENCE/proof.log"
+              node scripts/verify-wde-machine.mjs "$PROOF_URL" --download 2>&1 | tee "$EVIDENCE/proof.log"
               ;;
             z80-acia-paths)
               node scripts/verify-z80-acia-paths.mjs "$PROOF_URL" 2>&1 | tee "$EVIDENCE/proof.log"

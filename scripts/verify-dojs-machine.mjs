@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
+import {openCodeActions} from './lib-code-actions.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
 import {dojsSample} from '../overlay/scratch-gui/src/lib/bw-machines/dojs-dos.js';
 import {readDosFloppyFiles} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-xkim-fat.js';
@@ -61,7 +62,12 @@ try {
     const before = dojsSample.replace('var squareX = 32;', 'var squareX = 88;');
     await typeIntoEditor(page, before);
     await page.evaluate(() => { window.__dojsPreviousTarget = window.__benchTarget; });
-    await page.getByTestId('bw-code-run').filter({hasText: 'DOjS'}).click();
+    const inlineRun = page.getByTestId('bw-code-run').filter({hasText: 'DOjS'});
+    if (await inlineRun.isVisible()) await inlineRun.click();
+    else {
+        await openCodeActions(page);
+        await page.getByTestId('bw-code-run-menu').filter({hasText: 'DOjS'}).click();
+    }
     await page.waitForFunction(() => window.__benchTarget && window.__benchTarget !== window.__dojsPreviousTarget);
     console.log('The Code edit started a new DOjS session.');
 
