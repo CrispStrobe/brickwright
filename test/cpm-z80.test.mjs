@@ -336,6 +336,77 @@ test('CP/M Make preserves an existing file instead of truncating it', async () =
     assert.deepEqual(files.get('AFTER.TXT'), data);
 });
 
+async function runCpmDirectorySearch(files, pattern, functions = [17, 18, 18]) {
+    const dma = 0x0300;
+    const bytes = Uint8Array.from([
+        0x11, 0x00, 0x03, 0x0e, 26, 0xcd, 5, 0, // Set DMA at 0300h
+        0x11, 0x00, 0x02,                       // LD DE,0200h (FCB)
+        ...functions.flatMap(fn => [0x0e, fn, 0xcd, 5, 0]),
+        0xc9
+    ]);
+    const bench = await createCpmZ80Bench({bytes, files});
+    const {mem, cpu} = bench.machine;
+    mem.set(pattern, 0x0200);
+    mem[0x0080] = 0x5a;
+    const matches = [];
+    for (let i = 0; i < 64 && !bench.cpm.terminated; i++) {
+        const search = cpu.pc === BDOS && (cpu.c === 17 || cpu.c === 18);
+        bench.cpm.step();
+        if (search) {
+            const slot = cpu.a;
+            const start = dma + slot * 32;
+            matches.push(slot === 0xff ? null : mem.slice(start, start + 32));
+        }
+    }
+    assert.ok(bench.cpm.terminated);
+    assert.equal(mem[0x0080], 0x5a, 'search uses the selected DMA address');
+    return matches;
+}
+
+test('CP/M directory search returns wildcard matches through DMA and stops when exhausted', async () => {
+    const files = new Map([
+        ['ONE.TXT', Uint8Array.of(1)],
+        ['ONE.COM', Uint8Array.of(2)],
+        ['TWO.TXT', new Uint8Array(129)],
+        ['TOOLONGGG.TXT', Uint8Array.of(3)]
+    ]);
+    const pattern = fileFcb('????????TXT');
+    const matches = await runCpmDirectorySearch(files, pattern, [18, 17, 18, 18, 17]);
+    assert.deepEqual(matches.map(entry => entry && [
+        entry[0],
+        new TextDecoder().decode(entry.subarray(1, 12)),
+        entry[15]
+    ]), [null, [0, 'ONE     TXT', 1], [0, 'TWO     TXT', 2], null, [0, 'ONE     TXT', 1]]);
+});
+
+test('CP/M directory search reports both extents of a file when the FCB extent is ambiguous', async () => {
+    const files = new Map([['LARGE.BIN', new Uint8Array(128 * 128 + 1)]]);
+    const pattern = fileFcb('LARGE   BIN');
+    pattern[12] = 0x3f;
+    const entries = await runCpmDirectorySearch(files, pattern);
+    assert.deepEqual(entries.map(entry => entry && [entry[12], entry[15]]), [[0, 128], [1, 1], null]);
+    pattern[12] = 1;
+    const exact = await runCpmDirectorySearch(files, pattern, [17, 18]);
+    assert.deepEqual(exact.map(entry => entry && [entry[12], entry[15]]), [[1, 1], null]);
+});
+
+test('CP/M wildcard Delete removes only matching files on the addressed drive', async () => {
+    const files = new Map([
+        ['TMP1.BAK', Uint8Array.of(1)],
+        ['TMP2.BAK', Uint8Array.of(2)],
+        ['TMP1.TXT', Uint8Array.of(3)],
+        ['OTHER.BAK', Uint8Array.of(4)]
+    ]);
+    const wrongDrive = fileFcb('TMP1    BAK');
+    wrongDrive[0] = 2;
+    assert.equal((await runCpmFileCalls([19], files, wrongDrive)).status, 0xff);
+    assert.equal(files.size, 4);
+    const pattern = fileFcb('TMP?????BAK');
+    assert.equal((await runCpmFileCalls([19], files, pattern)).status, 0);
+    assert.deepEqual([...files.keys()], ['TMP1.TXT', 'OTHER.BAK']);
+    assert.equal((await runCpmFileCalls([19], files, pattern)).status, 0xff);
+});
+
 test('runAckCpmOutput runs a produced .COM (the ACK stage-two shape)', async () => {
     // runAckCpmOutput is the stage-two entry a hosted cross-compiler route uses:
     // it runs a .COM already compiled off the Z80. Proven here with the same
