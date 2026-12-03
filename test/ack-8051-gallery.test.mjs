@@ -1,0 +1,108 @@
+// SPDX-License-Identifier: BSD-3-Clause
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {ackActionPrefix, ackAvailableRoutes, ackFirmware, compileAck} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
+import {ACK_8052_DEVICE} from '../overlay/scratch-gui/src/lib/bw-lang/ack-8052.js';
+import {load8051Hex} from '../overlay/scratch-gui/src/lib/bw-asm/stc-image.js';
+import {examplesForCode, matchesCodeExampleScope} from '../overlay/scratch-gui/src/lib/code-example-library.js';
+import emu from '../overlay/scratch-gui/src/lib/emu8051/emu8051.js';
+import {createAck8052Bench} from '../overlay/scratch-gui/static/emu8052/bench.mjs';
+import {loadAckCompiler} from './helpers/ack-wasm-package.mjs';
+import {importPackageSource} from './helpers/package-source.mjs';
+
+const targets = {mcs51: ACK_8052_DEVICE, stc12: 'stc12c5a60s2', stc15: 'stc15f2k60s2',
+    stc15w: 'stc15w408as', stc89: 'stc89c52rc'};
+const expected = new Map([
+    ['uart-42', '42'], ['message', 'Hello, UART!'], ['count-up', '1|2|3|4|5'],
+    ['count-down', '5|4|3|2|1|Go!'], ['port-pin', 'P1.0 high|P1.0 low|P1.0 high'],
+    ['walk-bits', '1|2|4|8|16|32|64|128'], ['branch', 'below threshold'], ['sum', '15'],
+    ['maximum', '71'], ['minutes', '12|34'], ['pack', '165|10|5'], ['checksum', '4']
+]);
+const decoder = new TextDecoder();
+const {createEmu8051Adapter, createEmu8051DebugTarget, BoardImpl} = await importPackageSource('bw-board/index.js');
+
+async function runGeneric (bytes) {
+    const bench = await createAck8052Bench(bytes);
+    let output = '';
+    for (let slice = 0; slice < 1200; slice++) {
+        const result = bench.runSlice();
+        output += decoder.decode(result.bytes);
+        if (result.status !== null) {
+            assert.equal(result.status, 0, output);
+            return output;
+        }
+    }
+    assert.fail(`8052 did not exit: ${JSON.stringify(output)}`);
+}
+
+async function runStc (route, bytes, watchPin) {
+    const {firmware} = ackFirmware(route, bytes, null);
+    assert.equal(firmware.device, route.device);
+    assert.equal(firmware.fCpu, 11059200);
+    const core = await emu();
+    const adapter = createEmu8051Adapter(core, {fosc: firmware.fCpu, part: firmware.device});
+    const board = new BoardImpl();
+    board.setNetlist([], []);
+    board.setPower(true);
+    const pinLevels = [];
+    if (watchPin) {
+        const setPin = board.setPin.bind(board);
+        board.setPin = (pin, mode, high) => {
+            if (pin === 'P1.0' && high !== pinLevels.at(-1)) pinLevels.push(high);
+            return setPin(pin, mode, high);
+        };
+    }
+    try {
+        adapter.attachBoard(board);
+        let output = '';
+        adapter.onSerial(byte => { output += String.fromCharCode(byte); });
+        assert.equal(load8051Hex(core, firmware.text), 0);
+        const target = createEmu8051DebugTarget(core, {clockHz: firmware.fCpu});
+        try {
+            target.reset();
+            target.run();
+            for (let slice = 0; slice < 120 && !output.includes('\0'); slice++) target.runFor(250000);
+            assert.ok(output.endsWith('\0'), `STC did not exit with UART status 0: ${JSON.stringify(output)}`);
+            if (watchPin) assert.deepEqual(pinLevels.slice(-3), [true, false, true]);
+            return output.slice(0, -1);
+        } finally {
+            target.detach();
+        }
+    } finally {
+        adapter.destroy();
+    }
+}
+
+for (const [platform, machine] of Object.entries(targets)) {
+    test(`ACK C gallery runs on ${machine} and exposes the correct profile`, async t => {
+        const route = ackAvailableRoutes('c', machine).find(candidate => candidate.platform === platform);
+        assert.ok(route);
+        const matches = scope => examplesForCode.filter(example => example.routes?.includes(`ack:${platform}`) &&
+            matchesCodeExampleScope(example, {machine: scope, language: 'c'}));
+        const board = matches(machine);
+        const stage = matches('stage');
+        assert.equal(board.length, 12);
+        assert.equal(new Set(board.map(example => example.title.en)).size, 12);
+        assert.ok(board.every(example => example.runProfile === `${ackActionPrefix(route, machine)}-run`));
+        if (platform === 'mcs51') {
+            assert.equal(stage.length, 0);
+        } else {
+            assert.deepEqual(stage.map(example => example.source), board.map(example => example.source));
+            assert.ok(stage.every(example => example.runProfile === `${ackActionPrefix(route, null)}-run`));
+        }
+        for (const example of board) {
+            if (example.id === 'c-ack-check-8052-uart') continue; // Covered at -O0 and -O1 in ack-8052-console.
+            const prefix = `c-ack-${machine}-${platform}-`;
+            assert.ok(example.id.startsWith(prefix), example.id);
+            const lesson = example.id.slice(prefix.length);
+            await t.test(lesson, async () => {
+                const oracle = expected.get(lesson);
+                assert.ok(oracle, example.id);
+                const bytes = await compileAck(example.source, route, {loadCompiler: loadAckCompiler,
+                    fetcher: () => assert.fail('8051 examples compile offline')});
+                const output = platform === 'mcs51' ? await runGeneric(bytes) : await runStc(route, bytes, lesson === 'port-pin');
+                assert.equal(output.trim().split(/\r?\n/).join('|'), oracle);
+            });
+        }
+    });
+}

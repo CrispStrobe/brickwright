@@ -34,7 +34,7 @@ test('V7 has four explicit machine routes', () => {
         assert.equal(route.requiresMachine, true);
         assert.ok(codeLanguageRoutes(lang, PDP11_DEVICE).some(candidate => candidate.id === 'ack:pdpv7'));
         assert.ok(!ackInAppRoutes(lang).some(candidate => candidate.platform === 'pdpv7'));
-        assert.equal(examples.filter(example => example.language === lang && example.machine === PDP11_DEVICE).length, 1);
+        assert.equal(examples.filter(example => example.language === lang && example.machine === PDP11_DEVICE).length, 12);
     }
 });
 

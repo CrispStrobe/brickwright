@@ -331,3 +331,13 @@ test('BOTH Ethernet examples refuse when there is no card — they used not to',
             + 'worse than a failure, because nothing downstream can tell');
     }
 });
+
+test('the local 8086 string-move lesson copies four bytes to its DOS output', async () => {
+    const example = I8086_ALL.find(entry => entry.id === 'rep-copy');
+    const {bench, out, screen} = await runExample(example);
+    assert.equal(out.route, 'local');
+    assert.deepEqual(out.warnings, []);
+    assert.equal(bench.terminated, true);
+    assert.equal(bench.exitCode, 0);
+    assert.deepEqual(screen, [example.expect]);
+});

@@ -5197,6 +5197,16 @@ ${pseudo}`;
         return null;
     }
 
+    async wired6502FirmwareRoute () {
+        const runtime = this.props.vm?.runtime;
+        const board = runtime?.circuitBoard;
+        const model = runtime?.circuitModel;
+        if (!model || !board?.getParts?.().some(part => part.kind === 'w65c02')) return null;
+        const config = await this.blinkCircuitConfig('6502', model);
+        if (!config || runtime.circuitBoard !== board || runtime.circuitModel !== model) return null;
+        return {machineConfig6502: config, wired6502Board: board};
+    }
+
     async blinkCircuitConfig (family, model) {
         const {extractMachine} = await import('bw-circuit-ui/model/machine-extract.js');
         if (family === '6502') {
@@ -5322,6 +5332,15 @@ ${pseudo}`;
                 return;
             }
         }
+        let wired6502;
+        if (!asmBlink && out.target === 'eater6502') {
+            try {
+                wired6502 = await this.wired6502FirmwareRoute();
+            } catch (error) {
+                if (build.finish()) this.setState({busy: false, status: this.L.stError(error.message)});
+                return;
+            }
+        }
         if (!build.finish()) return;
         if (machine && (source !== originalSource || this._asmDevice() !== device)) {
             await new Promise(resolve => this.setState(state => ({
@@ -5349,6 +5368,7 @@ ${pseudo}`;
             const detail = {rom: out.bytes, image: out.image || null,
                 listing: out.listing, target: out.target,
                 slotId: out.slotId, profile: out.profile, format: out.format,
+                ...wired6502,
                 ...(out.target === 'i8086' ? {i8086Assembly: true} : {}),
                 ...(chips.length ? {chips} : {})};
             const builtLen = out.bytes ? out.bytes.length
@@ -5419,7 +5439,14 @@ ${pseudo}`;
     deliverAssembly (detail, blink, status) {
         if (this.state.activeStcFirmware) this.setState({activeStcFirmware: null});
         detail.codeRoute = this._codeRunRoute;
-        try { localStorage.setItem('bw-right-pane-hidden', '0'); } catch { /* private mode */ }
+        try {
+            const dock = localStorage.getItem('bw-debug-dock');
+            if (detail.wired6502Board && localStorage.getItem('bw-stage-circuit') === '1' &&
+                (dock === 'off' || dock === 'top')) {
+                detail.keepCircuitView = true;
+            }
+            localStorage.setItem('bw-right-pane-hidden', '0');
+        } catch { /* private mode */ }
         window.dispatchEvent(new CustomEvent('bw-settings-change', {
             detail: {key: 'bw-right-pane-hidden', value: '0'}
         }));
@@ -5608,9 +5635,10 @@ ${pseudo}`;
             const bytes = Uint8Array.from(atob(built.base64), character => character.charCodeAt(0));
             if (!bytes.length) throw new Error(german ? 'Der Compiler hat kein Programm geliefert.' :
                 'The compiler returned an empty program.');
+            const wired6502 = route.target === 'eater6502' ? await this.wired6502FirmwareRoute() : null;
             detail = route.kind === 'emulator' ?
                 stcAssemblyFirmware({target: route.target, bytes}, built.f_cpu || this.currentStc()?.clock) :
-                route.kind === 'rom' ? {rom: bytes, target: route.target, slotId: 'rom', format: 'rom'} :
+                route.kind === 'rom' ? {rom: bytes, target: route.target, slotId: 'rom', format: 'rom', ...wired6502} :
                     {format: 'firmware', kind: route.kind, target: route.target,
                         firmware: {name: built.filename || 'program.bin', bytes, device}};
         } catch (error) {
@@ -5619,7 +5647,8 @@ ${pseudo}`;
         }
         if (!build.finish()) return;
         this.leaveCardiac();
-        showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
+        if (detail.wired6502Board) setCircuitView({fullWidth: true, dock: 'off'});
+        else showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
             window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
         this.deliverAssembly(detail, null, german ? `C für ${route.label} erstellt.` : `Built C for ${route.label}.`);
     }
@@ -10165,6 +10194,7 @@ ${document.code}` : document.code;
             id: example.id, title: {en: example.label, de: example.labelDe}, language: 'asm',
             machine: activeMachine, source: example.source, asmStarter: true
         })) : [];
+        const localAsmTitles = new Map(asmStarters.map(example => [example.source, title(example)]));
         const available = library ? [
             ...asmStarters,
             ...library.examplesForCode.filter(example =>
@@ -10183,6 +10213,8 @@ ${document.code}` : document.code;
             riscvCompiler: !full && activeMachine === 'riscv32' && language === 'c' ? this.state.riscvCRoute : undefined
         });
         const candidates = available.filter(example => {
+            if (!full && language === 'asm' && !example.asmStarter &&
+                localAsmTitles.get(example.source) === title(example)) return false;
             const targets = getMachines(example);
             const inAppBasic = quickBasic?.browser && library.matchesCodeExampleScope(example, {
                 machine: 'stage', language, tags, basicProfile: quickProfile

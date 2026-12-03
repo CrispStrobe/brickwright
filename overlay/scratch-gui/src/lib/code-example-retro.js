@@ -112,11 +112,17 @@ const portRecipes = [
         'ld a, #2\n    cp #2\n    jr z, equal\n    xor a\n    jr output\nequal:\n    ld a, #5', 5],
     ['memory', 'Save and reload a byte', 'Ein Byte speichern und erneut laden',
         'lda #6\n    sta $0200\n    lda #0\n    lda $0200',
-        'ld a, #6\n    ld (0x8000), a\n    xor a\n    ld a, (0x8000)', 6]
+        'ld a, #6\n    ld (0x8000), a\n    xor a\n    ld a, (0x8000)', 6],
+    ['subroutine', 'Call a doubling subroutine', 'Ein Unterprogramm zum Verdoppeln aufrufen',
+        'lda #9\n    jsr double\n    jmp output\ndouble:\n    asl a\n    rts',
+        'ld a, #9\n    call double\n    jr output\ndouble:\n    add a, a\n    ret', 18],
+    ['bit-count', 'Count set bits in a byte', 'Gesetzte Bits in einem Byte zählen',
+        'lda #$91\n    ldx #8\n    ldy #0\nnext_bit:\n    lsr a\n    bcc skip_bit\n    iny\nskip_bit:\n    dex\n    bne next_bit\n    tya',
+        'ld a, #0x91\n    ld b, #8\n    ld c, #0\nnext_bit:\n    srl a\n    jr nc, skip_bit\n    inc c\nskip_bit:\n    djnz next_bit\n    ld a, c', 3]
 ];
 
 const portExamples = portRecipes.flatMap(([id, en, de, m6502, z80, value]) => [
-    example('asm', 'eater6502', 'circuit', ['asm-eater6502'])([`eater6502-${id}`, en, de, `
+    {...example('asm', 'eater6502', 'circuit', ['asm-eater6502'])([`eater6502-${id}`, en, de, `
 ; Watch the resulting byte (${value}) on the 65C22 VIA's port B.
 PORTB = $6000
 DDRB  = $6002
@@ -130,7 +136,7 @@ output:
 idle:
     jmp idle
     .segment "VECTORS"
-    .word reset, reset, reset`]),
+    .word reset, reset, reset`]), circuitId: 'eater6502-blink', confirmReplace: true},
     example('asm', 'z80', 'simulator', ['asm-z80'])([`z80-${id}`, en, de, `
 ; Print the resulting byte (${value}) as two hexadecimal digits.
     .area CODE (ABS)
@@ -176,7 +182,11 @@ const riscvRecipes = [
     ['branch', 'Branch on an equal value', 'Bei einem gleichen Wert verzweigen',
         'li t0, 2\n    li t1, 2\n    beq t0, t1, equal\n    li t0, 0\n    j output\nequal:\n    li t0, 5', 5],
     ['memory', 'Store and reload a byte', 'Ein Byte speichern und neu laden',
-        'la t1, scratch\n    li t0, 9\n    sb t0, 0(t1)\n    li t0, 0\n    lbu t0, 0(t1)', 9]
+        'la t1, scratch\n    li t0, 9\n    sb t0, 0(t1)\n    li t0, 0\n    lbu t0, 0(t1)', 9],
+    ['xor', 'Find the bits that differ', 'Unterschiedliche Bits finden',
+        'li t0, 3\n    li t1, 5\n    xor t0, t0, t1', 6],
+    ['countdown-sum', 'Sum a descending sequence', 'Eine absteigende Zahlenfolge addieren',
+        'li t0, 0\n    li t1, 3\nadd_next:\n    add t0, t0, t1\n    addi t1, t1, -1\n    bnez t1, add_next', 6]
 ];
 
 const riscv = riscvRecipes.map(([id, en, de, instructions, value]) =>
@@ -220,7 +230,11 @@ const armRecipes = [
     ['memory', 'Save and reload a byte', 'Ein Byte speichern und erneut laden',
         'ldr r2, =0x20000084\n    movs r0, #6\n    strb r0, [r2]\n    movs r0, #0\n    ldrb r0, [r2]', 6],
     ['compare', 'Choose the larger value', 'Den größeren Wert wählen',
-        'movs r0, #10\n    movs r1, #7\n    cmp r0, r1\n    bhi larger\n    movs r0, r1\nlarger:', 10]
+        'movs r0, #10\n    movs r1, #7\n    cmp r0, r1\n    bhi larger\n    movs r0, r1\nlarger:', 10],
+    ['signed-byte', 'Sign extend a byte', 'Ein Byte mit Vorzeichen erweitern',
+        'ldr r2, =0x20000084\n    movs r1, #0\n    movs r0, #253\n    strb r0, [r2]\n    ldrsb r0, [r2, r1]', -3],
+    ['subroutine', 'Return a result from a subroutine', 'Ein Ergebnis aus einem Unterprogramm zurückgeben',
+        'movs r0, #21\n    bl twice\n    b store\ntwice:\n    lsls r0, r0, #1\n    bx lr', 42]
 ];
 
 const armTargets = [
@@ -251,20 +265,46 @@ store:
 idle:
     b idle`])));
 
-const stcMachines = ['stc12c5a60s2', 'stc12c5a16s2', 'stc89c52rc', 'stc15f2k60s2', 'stc15w408as'];
+const stcMachines = ['stc12c5a60s2', 'stc12c5a16s2', 'stc89c52rc', 'stc15f2k60s2', 'stc15w408as', 'stc89c52'];
 
-const stc = [example('asm', 'stc12c5a60s2', 'circuit', ['asm-stc12c5a60s2'], stcMachines)(['stc12c5a60s2-carry', 'Inspect the carry bit on P1.0', 'Den Übertrag an P1.0 beobachten', `
-; Adding to 255 sets the carry bit. An active-low LED on P1.0 lights
-; when carry is set, after complementing it for the LED's polarity.
-    .area CODE (ABS)
-    .org 0x0000
+const stcRecipes = [
+    ['carry', 'Inspect the carry bit on P1.0', 'Den Übertrag an P1.0 beobachten',
+        `; Adding to 255 sets the carry bit. An active-low LED on P1.0 lights
+; when carry is set, after complementing it for the LED's polarity.`, `
     mov a, #255
     add a, #1
     cpl c
-    mov P1.0, c
+    mov P1.0, c`],
+    ['bit-count', 'Count set bits with rotate through carry', 'Gesetzte Bits durch den Übertrag zählen',
+        '; Rotate each original bit of 0x91 into carry. P1 receives the count (3).', `
+    mov a, #0x91
+    mov r7, #8
+    mov r6, #0
+next_bit:
+    rrc a
+    jnc skip_bit
+    inc r6
+skip_bit:
+    djnz r7, next_bit
+    mov P1, r6`],
+    ['lookup', 'Look up a value in program memory', 'Einen Wert im Programmspeicher nachschlagen',
+        '; Read element 2 of a byte table with MOVC. P1 receives 7.', `
+    mov dptr, #table
+    mov a, #2
+    movc a, @a+dptr
+    mov P1, a`, `
+table:
+    .db 2, 4, 7, 11`]
+];
+
+const stc = stcRecipes.map(([id, en, de, note, instructions, data = '']) =>
+    example('asm', 'stc12c5a60s2', 'simulator', stcMachines.map(machine => `asm-${machine}`), stcMachines)([
+        `stc12c5a60s2-${id}`, en, de, `${note}
+    .area CODE (ABS)
+    .org 0x0000${instructions}
 idle:
-    sjmp idle
-`])];
+    sjmp idle${data}`
+    ]));
 
 const asm = ALL_ASM_EXAMPLES.map(({id, label, labelDe, source, target}) => example(
     'asm', target,
