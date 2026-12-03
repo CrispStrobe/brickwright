@@ -11,6 +11,10 @@ and [VALIDATION.md](VALIDATION.md) for the exact scope of each gate.
 
 ### Next-wave compiler and host changes
 
+- **EM22 compact target**: `em22` mirrors `em44` on ACK's 16-bit EM model
+  (`-mem22`, exported `mes 2,2,2` EM companion, EM22 load-image validation
+  with cross-model refusal) and runs on `em_int` in the compact qualification
+  tier, including signed-32 boundary programs on a 16-bit-`int` target.
 - **Consuming-value cleanup**: rejected unary strings, potentially owning
   single-argument builtin inputs and ordinary/compound stores release their
   values before caught-error transfer. Existing SQR, call and RETURN ownership

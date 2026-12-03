@@ -819,3 +819,30 @@ test('the machine picker launches each reviewed ACK binary with its own hash', a
         renderer.unmount();
     }
 });
+
+test('Machines launches the selected 8086 graphics ROM with its matching display', async () => {
+    const MachineManager = await loadManager();
+    let launch;
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore([]), locale: 'en', preferredMachine: 'i8086',
+            onRun: (config, options) => { launch = {config, options}; }, onClose() {}
+        }));
+    });
+    try {
+        const selector = renderer.root.findByProps({'data-testid': 'bw-mm-8086-graphics'});
+        act(() => selector.props.onChange({target: {value: 'ega-demo'}}));
+        assert.equal(selector.props.value, 'ega-demo');
+        await act(async () => {
+            await renderer.root.findByProps({'data-testid': 'bw-mm-8086-ega-demo'}).props.onClick();
+        });
+        assert.equal(launch.config.machine, 'i8086');
+        assert.equal(launch.config.executionMode, 'functional');
+        assert.equal(launch.config.slots.rom.url, 'static/roms/i8086-ega-demo.bin');
+        assert.deepEqual(launch.config.bootOrder, ['rom']);
+        assert.equal(launch.options.i8086RomProfile, 'egademo');
+    } finally {
+        renderer.unmount();
+    }
+});
