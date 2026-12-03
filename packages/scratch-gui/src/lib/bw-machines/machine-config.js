@@ -340,3 +340,25 @@ export function newMachineConfig(partial = {}) {
     if (!isStr(normalized.id)) normalized.id = mintId();
     return normalized;
 }
+
+export const virtual8086Presets = [
+    ['Serial Shell', 'serial-monitor', 'serialshell'], ['Keyboard Echo', 'keyboard-demo', 'kbddemo'],
+    ['Timer + Keyboard', 'desk-demo', 'deskdemo'], ['Blink (GPIO)', 'blink-demo', 'blink'],
+    ['Timer Tick', 'timer-demo', 'timerdemo']
+];
+
+export const graphics8086Presets = [
+    ['CGA Text Demo', 'cga-demo', 'cgademo'], ['CGA Graphics', 'cga-gfx-demo', 'cgademo'],
+    ['VGA 256-colour', 'vga-demo', 'vgademo'], ['Hercules Mono', 'hercules-demo', 'hercdemo'],
+    ['EGA 16-colour', 'ega-demo', 'egademo']
+];
+
+export function i8086RomPreset (title, name, profile) {
+    return {
+        config: newMachineConfig({
+            title, machine: 'i8086', executionMode: 'functional',
+            slots: {rom: {url: `static/roms/i8086-${name}.bin`}}, bootOrder: ['rom']
+        }),
+        options: {i8086RomProfile: profile}
+    };
+}

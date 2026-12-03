@@ -4,7 +4,10 @@
 import {hexImageBytes} from './bw-debug/arduino-sketch.js';
 import {remoteToolchainsAllowed} from './distribution-policy.js';
 import {ackRouteAvailable} from './bw-lang/ack.js';
+import {isCompactTarget} from '../../../../packages/crisp-basic/src/compiler/compact-platforms.mjs';
 
+const emModels = ['em44', 'em22'];
+export const crispBasicEmTargets = Object.freeze(emModels.filter(isCompactTarget));
 export const crispBasicSourceTargets = Object.freeze([
     {id: 'native', label: 'Native computer', devices: ['native']},
     {id: 'pico', label: 'Raspberry Pi Pico', devices: ['pico', 'pi_pico', 'rp2040']},
@@ -16,7 +19,7 @@ export const crispBasicSourceTargets = Object.freeze([
     {id: 'esp8266', label: 'NodeMCU ESP8266', devices: ['esp8266']},
     {id: 'pybadge', label: 'Adafruit PyBadge', devices: ['pybadge']},
     {id: 'cpm8080', label: 'CP/M (8080)', devices: ['z80'], compact: true},
-    {id: 'em44', label: 'ACK EM44', devices: [], compact: true},
+    ...crispBasicEmTargets.map(id => ({id, label: `ACK ${id.toUpperCase()}`, devices: [], compact: true})),
     {id: 'cpmz80', label: 'CP/M (Z80)', devices: [], compact: true},
     {id: 'msdos', label: 'MS-DOS', devices: ['i8086', 'i80386'], compact: true},
     {id: 'eater6502', label: 'Ben Eater 6502', devices: ['eater6502'], compact: true},
@@ -44,7 +47,9 @@ export const crispBasicSourceTargets = Object.freeze([
 ]);
 const targetIds = new Set(crispBasicSourceTargets.map(route => route.id));
 export const crispBasicCpmAvailable = device => (!device || device === 'z80') && ackRouteAvailable('c', 'z80', 'cpm');
-export const crispBasicEm44Available = device => !device && ackRouteAvailable('c', null, 'em44');
+export const crispBasicEmAvailable = (device, target) => !device && crispBasicEmTargets.includes(target) &&
+    ackRouteAvailable('c', null, target);
+export const isCrispBasicEmRunProfile = id => emModels.some(target => id === `bw-basic-${target}-compiled-run`);
 
 let avrEndpoint = null;
 try { avrEndpoint = process.env.BW_CRISPBASIC_AVR_ENDPOINT || null; } catch { /* Unbundled browser. */ }

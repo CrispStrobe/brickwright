@@ -139,6 +139,18 @@ export const COMPACT_COMPILER_TARGETS = Object.freeze([
         ]
     },
     {
+        "id": "em22",
+        "aliases": [],
+        "toolchain": "ack-em",
+        "format": "em22-load",
+        "extension": ".em",
+        "numericProfile": "portable-integer",
+        "backend": "crispbasic-c89",
+        "artifactExtensions": [
+            ".e"
+        ]
+    },
+    {
         "id": "bk10dx",
         "aliases": [],
         "toolchain": "ack-pdp11",
@@ -168,12 +180,14 @@ const platforms = {
     "amigacpm": "cpm68k",
     "fuzix6303": "fuzix6303",
     "bk10dx": "bk10dx",
-    "em44": "em44"
+    "em44": "em44",
+    "em22": "em22"
 };
 
 const sources = {
     "unixv7": "/* SPDX-License-Identifier: BSD-3-Clause */\n/* V7 syscalls keep the compact profile independent of stdio and heap state. */\nextern int write(int fd, const void *buffer, unsigned int length);\nextern int read(int fd, void *buffer, unsigned int length);\nextern void _exit(int status);\nstatic unsigned char cb_v7_byte;\nstatic void cb_init(void) {}\nstatic void cb_putchar(unsigned char value) {\n    cb_v7_byte = value;\n    if (write(1, &cb_v7_byte, 1) != 1) _exit(1);\n}\nstatic int cb_getchar(void) {\n    return read(0, &cb_v7_byte, 1) == 1 ? cb_v7_byte : -1;\n}\nstatic void cb_exit(int status) { _exit(status); for (;;) {} }\n",
     "em44": "/* SPDX-License-Identifier: BSD-3-Clause */\n/* ACK EM44 libsys calls: the same bytes on em_int and on each native ACK target. */\nextern int write(int fd, const void *buffer, unsigned int length);\nextern int read(int fd, void *buffer, unsigned int length);\nextern void _exit(int status);\nstatic unsigned char cb_em_byte;\nstatic void cb_init(void) {}\nstatic void cb_putchar(unsigned char value) {\n    cb_em_byte = value;\n    if (write(1, &cb_em_byte, 1) != 1) _exit(1);\n}\nstatic int cb_getchar(void) {\n    return read(0, &cb_em_byte, 1) == 1 ? cb_em_byte : -1;\n}\nstatic void cb_exit(int status) { _exit(status); for (;;) {} }\n",
+    "em22": "/* SPDX-License-Identifier: BSD-3-Clause */\n/* ACK EM22 libsys calls on em_int: int, unsigned int and pointers are 16-bit. */\nextern int write(int fd, const void *buffer, unsigned int length);\nextern int read(int fd, void *buffer, unsigned int length);\nextern void _exit(int status);\nstatic unsigned char cb_em_byte;\nstatic void cb_init(void) {}\nstatic void cb_putchar(unsigned char value) {\n    cb_em_byte = value;\n    if (write(1, &cb_em_byte, 1) != 1) _exit(1);\n}\nstatic int cb_getchar(void) {\n    return read(0, &cb_em_byte, 1) == 1 ? cb_em_byte : -1;\n}\nstatic void cb_exit(int status) { _exit(status); for (;;) {} }",
     "ack-cpm": "/* SPDX-License-Identifier: BSD-3-Clause */\n/* Direct BDOS calls preserve bytes; ACK stdio adds CR before LF. */\n#include <cpm.h>\nstatic void cb_init(void) {}\nstatic void cb_putchar(unsigned char value) { cpm_conout(value); }\nstatic int cb_getchar(void) { return (int)cpm_conin(); }\nstatic void cb_exit(int status) { (void)status; cpm_exit(); for (;;) {} }\n",
     "ataritos": "/* SPDX-License-Identifier: BSD-3-Clause */\n/* Direct 68000 C bindings supplied by our GEMDOS startup. */\nextern void crispbasic_tos_putchar(int value);\nextern int crispbasic_tos_getchar(void);\nextern void crispbasic_tos_exit(int status);\nstatic void cb_init(void) {}\nstatic void cb_putchar(unsigned char value) { crispbasic_tos_putchar((int)value); }\nstatic int cb_getchar(void) { return crispbasic_tos_getchar(); }\nstatic void cb_exit(int status) { crispbasic_tos_exit(status); for (;;) {} }\n",
     "bbc-mos": "/* SPDX-License-Identifier: BSD-3-Clause */\n/* BBC MOS byte calls also apply to the Tube MOS interface. */\n#ifndef __CC65__\n#error \"The BBC MOS adapter requires cc65\"\n#endif\n#include <stdlib.h>\nstatic unsigned char cb_mos_byte;\nstatic void cb_init(void) {}\nstatic void cb_putchar(unsigned char value) {\n    cb_mos_byte = value;\n    __asm__(\"lda %v\", cb_mos_byte);\n    __asm__(\"jsr $ffee\");\n}\nstatic int cb_getchar(void) {\n    __asm__(\"jsr $ffe0\");\n    __asm__(\"sta %v\", cb_mos_byte);\n    return (int)cb_mos_byte;\n}\nstatic void cb_exit(int status) { exit(status); }\n",

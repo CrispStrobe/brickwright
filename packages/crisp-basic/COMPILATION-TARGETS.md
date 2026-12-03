@@ -6,11 +6,11 @@ does not invoke Cowgol, translate BASIC into Cowgol, or link a Cowgol runtime.
 The [pinned target reference](compiler-platforms/target-reference.json) records
 the application targets used to compare coverage.
 
-There are **35 canonical CrispBASIC targets**, including the compact EM44
-pilot. The preceding 34 routes cover the application routes in the pinned
+There are **36 canonical CrispBASIC targets**, including the compact EM44
+pilot and its 16-bit EM22 sibling. The preceding 34 routes cover the application routes in the pinned
 reference: `cgen-host` and `cgen-console` both resolve to `native`, and
-CrispBASIC also retains its separate `pico` flash/UF2 route. The new `em44`
-route has a separate qualification gate; earlier 34-target receipts do not
+CrispBASIC also retains its separate `pico` flash/UF2 route. The `em44` and `em22`
+routes have a separate qualification gate; earlier 34-target receipts do not
 qualify it.
 `wasm-tools` in the reference is a distribution of compiler tools, rather than
 an application target. CrispBASIC's existing JavaScript compiler modules run
@@ -78,6 +78,7 @@ a DOS, TOS, CP/M or bare-metal executable.
 | `fuzix6303` | FUZIX on 6303 | FCC C89 | FUZIX `.exe`, fixed load at `0x0100` |
 | `bk10dx` | BK DX-DOS console ABI | ACK PDP-11 C89 plus own startup | Load-address/length `.bin`, debug `.ack` |
 | `em44` | ACK EM44 interpreter (`em_int`) | ACK C89 exported to readable EM, linked as external EM with the C runtime | EM44 load image `.em`, exported EM `.e` |
+| `em22` | ACK EM22 interpreter (`em_int`), 16-bit `int` and pointers | Same route with `-mem22`; exported EM declares `mes 2,2,2` | EM22 load image `.em`, exported EM `.e` |
 | `ataritos` | Original 68000 Atari TOS / GEMDOS | GCC `-m68000`, C89, own runtime | Relocatable `.tos`, debug `.elf` |
 | `amigacpm` | Original 68000 CP/M-68K | GCC `-m68000`, C89, own runtime | Absolute CP/M `.68k`, debug `.elf` |
 
