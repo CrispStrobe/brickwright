@@ -38,6 +38,20 @@ test('opening help marks the notices read; new notices count after closing', () 
     assert.deepEqual(rows.map(row => row.unread), [true, false, false]);
 });
 
+test('generated BASIC warnings become notices only in the BASIC editor', () => {
+    const update = editor();
+    const basicWarnings = ['BASIC serialized concurrent scripts'];
+    assert.deepEqual(update({lang: 'pseudocode', basicWarnings}), []);
+    assert.deepEqual(update({showInfo: true}), []);
+    const [warning] = update({lang: 'basic', showInfo: false});
+    assert.equal(warning.warning, basicWarnings[0]);
+    assert.deepEqual(update({lang: 'pseudocode', showInfo: true}), [warning]);
+    const [read] = update({lang: 'basic', showInfo: true});
+    assert.deepEqual(read, {...warning, unread: false});
+    assert.deepEqual(update({lang: 'pseudocode'}), [read]);
+    assert.deepEqual(update({lang: 'basic'}), [read]);
+});
+
 test('dismissal and clearing do not re-add old operations; a repeated later result earns a new ID', () => {
     const update = editor();
     const report = {direction: 'Python → Blocks', preserved: false};

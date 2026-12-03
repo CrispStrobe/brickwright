@@ -1,0 +1,40 @@
+// SPDX-License-Identifier: BSD-3-Clause
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import games from '../overlay/scratch-gui/src/lib/sb3-creator-game-examples.js';
+
+const url = process.argv[2];
+assert.ok(url, 'Pass the assembled Brickwright URL');
+const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
+try {
+    const page = await browser.newPage({locale: 'en-US', viewport: {width: 1600, height: 1000}, serviceWorkers: 'block'});
+    page.setDefaultTimeout(45000);
+    await page.addInitScript(() => localStorage.setItem('bw-starter-v1-complete', '1'));
+    await page.goto(url, {waitUntil: 'domcontentloaded'});
+    await page.getByRole('tab', {name: 'Code', exact: true}).click();
+    assert.equal(await page.getByTestId('bw-device-select').inputValue(), '');
+    await page.getByTestId('bw-code-examples-trigger').click();
+    const quick = page.getByTestId('bw-code-examples-picker');
+    await quick.locator('[data-catalog=ready]').waitFor();
+    const shown = new Set(await quick.getByTestId('bw-catalog-item').evaluateAll(items => items.map(item => item.title)));
+    const missing = Object.keys(games).filter(id => !shown.has(id));
+    assert.deepEqual(missing, [], 'Every curated Scratch game belongs in the unfiltered quick picker');
+    await quick.getByRole('button', {name: /Triple Bingo/}).click();
+    const editor = page.getByTestId('bw-code-editor');
+    await editor.locator('.cm-content').getByText(/Triple Bingo/).waitFor();
+    const run = page.getByTestId('bw-code-run');
+    await run.click();
+    await page.waitForFunction(() => {
+        const stage = window.__brickwrightStore?.getState().scratchGui.vm.runtime.getTargetForStage();
+        return stage?.lookupVariableByNameAndType('started', '')?.value === 1;
+    });
+    await page.getByTestId('bw-code-info').click();
+    const info = page.getByTestId('bw-code-info-popover');
+    await info.getByText('About the Code tab', {exact: true}).waitFor();
+    assert.equal(await info.getByTestId('bw-basic-generation-warnings').count(), 0);
+    assert.equal(await info.getByText('Blocks loaded.', {exact: true}).count(), 0);
+    assert.equal(await info.getByText('Conversion report: Pseudocode → Blocks', {exact: true}).count(), 0);
+    console.log(`All ${Object.keys(games).length} games were present and Triple Bingo started with clean Pseudocode notices.`);
+} finally {
+    await browser.close();
+}

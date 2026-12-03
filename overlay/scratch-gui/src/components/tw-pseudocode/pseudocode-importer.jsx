@@ -9823,6 +9823,7 @@ ${document.code}` : document.code;
             const warns = [...parseWarnings, ...creator.warnings];
             if (missing.length) warns.push(`no sprite named: ${missing.join(', ')}`);
             const classified = classifyConversionWarnings(warns);
+            const reportSuccess = !scratchExample || Boolean(stc?.device) || warns.length > 0;
             // Document restoration creates the buffers that React actually
             // publishes. Keep that revision's identity for the load receipt.
             let publishedBuffers = null;
@@ -9834,9 +9835,10 @@ ${document.code}` : document.code;
                     // This flag belongs to the admitted buffer regeneration too.
                     importedPython: false,
                     uploads: state.uploads.filter(upload => !appliedUploads.has(upload)),
-                    status: warns.length ? this.L.stWarn(warns.slice(0, 4).join(' · ')) : this.L.stLoaded,
-                    conversionReport: {direction: `${LANG_LABEL[lang] || lang} → Blocks`, preserved: true,
-                        changed: classified.changed, unsupported: classified.unsupported}
+                    status: warns.length ? this.L.stWarn(warns.slice(0, 4).join(' · ')) :
+                        reportSuccess ? this.L.stLoaded : '',
+                    conversionReport: reportSuccess ? {direction: `${LANG_LABEL[lang] || lang} → Blocks`, preserved: true,
+                        changed: classified.changed, unsupported: classified.unsupported} : null
                 };
                 publishedBuffers = update.buffers;
                 return update;
@@ -10293,7 +10295,7 @@ ${document.code}` : document.code;
                     .some(value => String(value).toLowerCase().includes(query)));
         });
         const rows = library ? library.groupCodeExamples(candidates, title) : [];
-        const visibleRows = rows.slice(0, full ? catalogLimit || 48 : 24);
+        const visibleRows = full ? rows.slice(0, catalogLimit || 48) : rows;
         const close = () => this.setState({showCatalogFull: false});
         const button = {...toolStyles(false).button, justifyContent: 'flex-start'};
         const field = {minWidth: 0, padding: '6px 8px', border: '1px solid #cbd5e1', borderRadius: 6, font: 'inherit'};
@@ -10497,7 +10499,8 @@ ${document.code}` : document.code;
     }
 
     renderCodeInfo (machine) {
-        const {lang, asmMode, codeNotices, showInfo, emptyTabOffer} = this.state;
+        const {lang, asmMode, showInfo, emptyTabOffer} = this.state;
+        const codeNotices = lang === 'basic' ? this.state.codeNotices : this.state.codeNotices.filter(notice => !notice.warning);
         const locale = pickLocale(this.props.locale);
         const de = locale === 'de';
         const local = (english, german) => de ? german : english;
