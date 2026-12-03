@@ -109,6 +109,7 @@ const TEXT = {
         noProgramBt: 'No {brick} program is loaded yet, so nothing tells the motors to turn. Add the {brick} blocks (Add Extension) or load the example program, then press Run.',
         noProgramHub: 'No program for this hub is loaded yet. Add its blocks ({extensions}) or write pup, boost or wedo words in the Code tab, press ⇦ To blocks, then press Run.',
         exampleFailed: 'Could not load the example program: {error}',
+        exampleFailedUnknown: 'No error details were provided.',
         mat: 'Mat', drive: 'Drive', forward: 'Forward', back: 'Back', left: 'Left', right: 'Right', stop: 'Stop', speed: 'Speed',
         driveHelp: 'Hold an arrow (or use the arrow keys) to drive with motors A and B.', readout: 'Hub', air: 'Air',
         drawingPreview: 'Live drawing', issues: 'Notes about this model', time: 'Simulated time: {s} s', canvasLabel: '3D view of the simulated model',
@@ -231,6 +232,7 @@ const TEXT = {
         noProgramBt: 'Es ist noch kein {brick}-Programm geladen, darum dreht sich kein Motor. Füge die {brick}-Blöcke hinzu (Erweiterung hinzufügen) oder lade das Beispielprogramm, dann drücke Start.',
         noProgramHub: 'Für diesen Hub ist noch kein Programm geladen. Füge seine Blöcke hinzu ({extensions}) oder schreibe pup-, boost- oder wedo-Wörter im Code-Tab, drücke ⇦ Zu Blöcken und dann Start.',
         exampleFailed: 'Das Beispielprogramm konnte nicht geladen werden: {error}',
+        exampleFailedUnknown: 'Es wurden keine Fehlerdetails gemeldet.',
         mat: 'Matte', drive: 'Fahren', forward: 'Vorwärts', back: 'Rückwärts', left: 'Links', right: 'Rechts', stop: 'Stopp', speed: 'Tempo',
         driveHelp: 'Halte einen Pfeil gedrückt (oder nutze die Pfeiltasten), um mit den Motoren A und B zu fahren.', readout: 'Hub', air: 'Luft',
         drawingPreview: 'Live-Zeichnung', issues: 'Hinweise zu diesem Modell', time: 'Simulierte Zeit: {s} s', canvasLabel: '3D-Ansicht des simulierten Modells',
@@ -1367,7 +1369,7 @@ class SimLabPane extends React.Component {
     }
 
     /** Opens a MODELS entry by its key (`id`, else its file): one model file may be listed twice, with different examples. */
-    async openShipped (key, {includeProgram = false, updateTitle = false, preserveProgram = false,
+    async openShipped (key, {includeProgram = false, updateTitle = false, preserveProgram = false, mat,
         request = new AbortController()} = {}) {
         if (this.disposed) return;
         if (this.shippedRequest !== request) this.shippedRequest?.abort();
@@ -1402,12 +1404,10 @@ class SimLabPane extends React.Component {
             const challenge = this.lib.CHALLENGES.find(c => c.id === this.state.challenge);
             if (challenge && challenge.mat !== (entry.mat || 'plain')) this.endChallenge();
         }
-        if (includeProgram && entry.mat && this.state.mat !== entry.mat) {
-            await new Promise(resolve => this.setState({mat: entry.mat}, resolve));
-            if (this.disposed || this.shippedRequest !== request) return;
-        }
+        const modelMat = mat === undefined && includeProgram ? entry.mat || undefined : mat;
         const admitted = await this.openText(text, file, key,
-            {programLoading: Boolean(includeProgram && entry.example), preserveProgram, shippedRequest: request});
+            {programLoading: Boolean(includeProgram && entry.example), preserveProgram, shippedRequest: request,
+                ...(modelMat === undefined ? {} : {mat: modelMat})});
         if (admitted === false) return false;
         if (this.disposed || this.shippedRequest !== request || this.state.status === 'failed') return;
         if (includeProgram && entry.example && !(await this.loadExample())) return false;
@@ -1430,10 +1430,9 @@ class SimLabPane extends React.Component {
         try {
             if (this.state.status === 'running') this.pause();
             if (this.editor) this.teardownEditor();
-            await new Promise(resolve => this.setState({mode: 'simulate', placing: null, selection: [],
-                mat: entry.mat || null, message: ''}, resolve));
+            await new Promise(resolve => this.setState({mode: 'simulate', placing: null, selection: [], message: ''}, resolve));
             if (!current()) return false;
-            const opened = await this.openShipped(key, {includeProgram, updateTitle: true, request});
+            const opened = await this.openShipped(key, {includeProgram, updateTitle: true, mat: entry.mat || null, request});
             if (!current()) return false;
             if (!this.session || this.state.status === 'failed') throw new Error(this.state.message || this.text.failed);
             await new Promise(resolve => this.setState({}, resolve));
@@ -1515,6 +1514,13 @@ class SimLabPane extends React.Component {
         const {signal} = request;
         const current = () => !signal.aborted && matchesEntry() &&
             this.loadToken === loadToken && this.shippedRequest === shippedRequest;
+        const fail = error => {
+            if (current()) {
+                const detail = typeof error === 'string' ? error : error?.message;
+                this.setState({programLoading: false, message: this.t('exampleFailed', {error: detail || this.text.exampleFailedUnknown})});
+            }
+            return false;
+        };
         const blocksExample = entry.example.endsWith('.blocks.json');
         const target = blocksExample ? this.props.vm?.editingTarget : null;
         this.setState({programLoading: true});
@@ -1525,8 +1531,7 @@ class SimLabPane extends React.Component {
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
             code = await response.text();
         } catch (error) {
-            if (current()) this.setState({programLoading: false, message: this.t('exampleFailed', {error: error.message})});
-            return false;
+            return fail(error);
         }
         if (!current()) return false;
         if (onlyIfEmpty && !this.blankProgramWorkspace()) {
@@ -1548,8 +1553,7 @@ class SimLabPane extends React.Component {
                     detail: {code, source: `sim-lab:${entry.file}`, onComplete: result => result.ok ? resolve() : reject(new Error(result.message))}
                 })));
             } catch (error) {
-                if (current()) this.setState({programLoading: false, message: this.t('exampleFailed', {error: error.message})});
-                return false;
+                return fail(error);
             }
         }
         if (!current()) return false;
@@ -1605,7 +1609,8 @@ class SimLabPane extends React.Component {
         }
     }
 
-    async openText (text, name, shipped = null, {programLoading = false, measurements, experiments, preserveProgram = false, shippedRequest = null} = {}) {
+    async openText (text, name, shipped = null, {programLoading = false, measurements, experiments, preserveProgram = false,
+        shippedRequest = null, mat = this.state.mat} = {}) {
         if (shippedRequest !== null && this.shippedRequest !== shippedRequest) return;
         // Inline/UI opens supersede pending shipped fetches. The owning shipped
         // loader retains its identity for its later program/title publication.
@@ -1627,7 +1632,7 @@ class SimLabPane extends React.Component {
         this.clearReplay();
         this.opened = {text, name};
         this.teardown({preserveProgram});
-        this.setState({status: 'loading', instructions: null, manualOverride: false, programLoading, runNeedsProgram: false, message: '', issues: [], blockers: [], modelFile: name, shipped, simMs: 0, rtf: null, view3d: 'loading'});
+        this.setState({status: 'loading', instructions: null, manualOverride: false, programLoading, runNeedsProgram: false, message: '', issues: [], blockers: [], modelFile: name, shipped, mat, simMs: 0, rtf: null, view3d: 'loading'});
         const {SimSession, fetchModelDrawing, createSimView3D, CATALOG} = this.lib;
         // The SPIKE firmware route (desktop): the emulated hub starts first; the scene then runs
         // in lockstep with it (lib/bw-sim/routes/renode-lockstep).
@@ -1660,7 +1665,7 @@ class SimLabPane extends React.Component {
             // A model naming a part beyond the catalogue's core (sim-lab.js) loads the rest first.
             await this.lib.catalogFor(text);
             if (!current()) { firmware?.driver.end().catch(() => {}); return; }
-            result = await SimSession.fromText(text, {hubState: this.hub, catalog: CATALOG, mat: this.state.mat,
+            result = await SimSession.fromText(text, {hubState: this.hub, catalog: CATALOG, mat,
                 worker: this.physicsClient(), ...(firmware ? {createHub: firmware.createHub} : {})});
         } catch (error) {
             firmware?.driver.end().catch(() => {});
@@ -2317,7 +2322,10 @@ class SimLabPane extends React.Component {
             vm.emitWorkspaceUpdate();
             return true;
         } catch (error) {
-            if (canImport()) this.setState({message: this.t('exampleFailed', {error: error.message})});
+            if (canImport()) {
+                const detail = typeof error === 'string' ? error : error?.message;
+                this.setState({message: this.t('exampleFailed', {error: detail || this.text.exampleFailedUnknown})});
+            }
             return false;
         }
     }

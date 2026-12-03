@@ -464,6 +464,23 @@ for (const preserveProgram of [true, false]) test(`actual model loader preserves
     assert.equal(pane.measurementRowsTime, 0, 'plots timestamp is preserved');
 });
 
+test('the model loader opens the supplied gallery mat as part of the new scene', async () => {
+    const {pane, openText} = modelLoaderFixture();
+    pane.state.mat = 'line-oval';
+    const build = pane.lib.SimSession.fromText;
+    const mats = [];
+    pane.lib.SimSession.fromText = async (text, options) => {
+        mats.push(options.mat);
+        return build(text, options);
+    };
+    await openText.call(pane, '0 model', 'model.ldr', null, {mat: 'wall'});
+    assert.deepEqual(mats, ['wall']);
+    assert.equal(pane.state.mat, 'wall');
+    await openText.call(pane, '0 model', 'model.ldr', null, {mat: null});
+    assert.deepEqual(mats, ['wall', null]);
+    assert.equal(pane.state.mat, null);
+});
+
 test('model replacement dismisses instructions before the new model finishes loading', async () => {
     const {pane, openText} = modelLoaderFixture();
     const pending = deferred();

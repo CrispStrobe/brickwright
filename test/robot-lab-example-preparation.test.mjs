@@ -10,7 +10,7 @@ const openShipped=new Function('fetch','modelKey',`return ({${method}}).openShip
 const make=(mat=null)=>{
  const builds=[],events=[],busy=[],entry={file:'example.ldr',mat:'wall',example:'example.bw',title:{en:'Example'}};
  const p={lib:{MODELS:[entry]},state:{mat,status:'ready'},session:{worker:true},locale:'en',props:{onSetProjectTitle:t=>events.push(t)},pause(){events.push('pause');},setState(next,done){Object.assign(this.state,next);queueMicrotask(()=>done?.());},
-  async openText(_text,_name,_key,options){busy.push(Boolean(options?.programLoading));builds.push(this.state.mat);this.session={worker:true};this.state.status='ready';},
+  async openText(_text,_name,_key,options){if(options?.mat!==undefined)this.state.mat=options.mat;busy.push(Boolean(options?.programLoading));builds.push(this.state.mat);this.session={worker:true};this.state.status='ready';},
   async loadExample(){events.push('program');if(this.state.mat!==entry.mat){this.state.mat=entry.mat;await this.openText();}return true;},text:{exampleOffer:'offer'},withIntro:x=>x,shippedModel:()=>entry,spikeLoaded:()=>true};
  return{p,builds,events,busy};
 };
@@ -140,7 +140,7 @@ test('a refused gallery model leaves the existing program and title alone', asyn
     const openText = source.slice(textStart, source.indexOf('\n    /**', textStart));
     const methods = new Function('fetch', 'modelKey', `return ({${method}, ${galleryMethod}, ${openText}});`)(
         async () => ({ok: true, text: async () => 'new model text'}), entry => entry.file);
-    const {p, events} = make();
+    const {p, events} = make('line-oval');
     const previousSession = p.session;
     const reason = 'Four model histories are retained';
     Object.assign(p, methods, {
@@ -152,6 +152,7 @@ test('a refused gallery model leaves the existing program and title alone', asyn
     await assert.rejects(p.openGalleryExample('example.ldr', true), new RegExp(reason));
     assert.deepEqual(events, ['pause']);
     assert.equal(p.session, previousSession);
+    assert.equal(p.state.mat, 'line-oval', 'the original scene still owns the original mat');
 });
 
 for (const outcome of ['newer selection', 'newer model', 'newer route', 'current model']) {
@@ -306,6 +307,49 @@ for (const outcome of ['model changed', 'sprite changed', 'extension failed', 's
         assert.equal(pane.state.message, outcome === 'extension failed' ? 'Extension failed' : undefined);
     });
 }
+
+test('a Robot Lab extension rejection without an Error clears program loading and permits retry', async () => {
+    const loadStart = source.indexOf('    async loadExample (');
+    const loadExample = source.slice(loadStart, source.indexOf('\n    /**', loadStart));
+    const blocksStart = source.indexOf('    async loadBlocksExample (');
+    const loadBlocksExample = source.slice(blocksStart, source.indexOf('\n    spikeLoaded', blocksStart));
+    const methods = new Function('fetch', `return ({${loadExample}, ${loadBlocksExample}});`)(async () => ({
+        ok: true, text: async () => '{"extensions":["legonxt"],"blocks":[]}'
+    }));
+    for (const [failure, expected] of [['Extension service is offline', 'Extension service is offline'], [null, 'No details']]) {
+        let attempts = 0;
+        const entry = {example: 'bot.blocks.json'};
+        const pane = Object.assign({
+            state: {}, shippedModel: () => entry,
+            setState (update, done) { Object.assign(this.state, update); done?.(); },
+            text: {exampleFailedUnknown: 'No details', exampleGoal: {}, exampleLoaded: 'Loaded'},
+            withIntro: text => text, t: (_key, {error}) => error, lib: {vmBlocksOf: blocks => blocks},
+            props: {vm: {editingTarget: {id: 'target'}, extensionManager: {
+                isExtensionLoaded: () => false,
+                async loadExtensionURL () { if (!attempts++) throw failure; }
+            }, async shareBlocksToTarget () {}, emitWorkspaceUpdate () {}}}
+        }, methods);
+        assert.equal(await pane.loadExample(), false);
+        assert.equal(pane.state.message, expected);
+        assert.equal(pane.state.programLoading, false);
+        assert.equal(await pane.loadExample(), true);
+        assert.equal(pane.state.info, 'Loaded');
+    }
+});
+
+test('a Robot Lab program fetch rejection without a reason clears program loading', async () => {
+    const loadStart = source.indexOf('    async loadExample (');
+    const loader = source.slice(loadStart, source.indexOf('\n    /**', loadStart));
+    const loadExample = new Function('fetch', `return ({${loader}}).loadExample;`)(async () => { throw null; });
+    const entry = {example: 'bot.bw'};
+    const pane = {
+        state: {}, lib: {PROGRAMS_BASE: ''}, shippedModel: () => entry,
+        text: {exampleFailedUnknown: 'No details'}, t: (_key, {error}) => error,
+        setState (update) { Object.assign(this.state, update); }
+    };
+    assert.equal(await loadExample.call(pane), false);
+    assert.deepEqual(pane.state, {programLoading: false, message: 'No details'});
+});
 
 for (const outcome of ['compile failed', 'model changed', 'download superseded', 'success']) {
     test(`Code-triggered RCX example handles ${outcome}`, async () => {
