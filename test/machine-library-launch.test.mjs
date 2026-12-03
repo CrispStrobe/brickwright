@@ -9,7 +9,7 @@ import {readFileSync} from 'node:fs';
 import {balancedFrom} from './helpers/js-scope.mjs';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {basicProfileCompatible, codeLanguageRoutes, gwBasicProfile} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
-import {compiledBasicTarget} from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
+import {compiledBasicTarget, crispBasicEmTargets} from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
 import {fromMediaManifest} from '../overlay/scratch-gui/src/lib/bw-machines/importers.js';
 import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
 import {createAlicePascalMachine} from '../overlay/scratch-gui/src/lib/bw-machines/alice-pascal.js';
@@ -759,10 +759,13 @@ test('opening DeSmet C from Arduboy retargets the document and keeps Run on the 
     assert.equal(editor.codeDevice(), 'i8086');
     assert.equal(editor.activeCode(), program.text);
 
-    const profileDeclarations = source.match(/const em44BasicC = [^;]+;\s+const cProfiles = [^;]+;/)[0];
+    const start = source.indexOf('        const generatedBasicTarget = ');
+    const end = source.indexOf('        const ackCodeRoutes = ', start);
+    assert.ok(start >= 0 && end > start);
+    const profileDeclarations = source.slice(start, end);
     const profiles = new Function('codeDevice', 'profileEnvironment', 'codeLanguageRoutes', 'compiledBasicTarget',
-        `${profileDeclarations} return cProfiles;`);
-    const cProfiles = profiles.bind(editor, editor.codeDevice(), {}, codeLanguageRoutes, compiledBasicTarget);
+        'crispBasicEmTargets', `${profileDeclarations} return cProfiles;`);
+    const cProfiles = profiles.bind(editor, editor.codeDevice(), {}, codeLanguageRoutes, compiledBasicTarget, crispBasicEmTargets);
     assert.deepEqual(cProfiles(), []);
     editor.setState({buffers: {...editor.state.buffers, c: 'int main() { return 7; }\n'}});
     await editor.runLibraryProgram();

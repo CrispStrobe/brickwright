@@ -259,3 +259,14 @@ reopening the saved bytes. The Corsham check also verifies that a bad opcode
 produces a diagnostic and that the terminal accepts a follow-up command.
 For assembler checks on the original local ZIPs, use their directory in place
 of `--hosted`.
+
+## Browser-free CHIP-8 Pulse Panel check
+
+```sh
+node scripts/verify-chip8-pulse-panel.mjs
+```
+
+The check uses the same pinned runtime and ROM as **Machines → CHIP-8 →
+Run in Controller**. It compares all 2,048 pixels at boot, after simulated
+keypad and keyboard input, and after reset. The component tests exercise the
+canvas, input release on unmount, widget persistence, and cancelled downloads.

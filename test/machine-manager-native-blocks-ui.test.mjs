@@ -888,3 +888,37 @@ test('Machines lists the offline player under CHIP-8 and cancels its download on
         renderer.unmount();
     }
 });
+
+test('closing Machines cancels both CHIP-8 Controller downloads before attaching', async t => {
+    const MachineManager = await loadManager();
+    const requests = [];
+    t.mock.method(globalThis, 'fetch', (url, opts) => new Promise(resolve => {
+        requests.push({url, signal: opts.signal, resolve});
+    }));
+    let renderer;
+    let calls = 0;
+    let closes = 0;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore([]), locale: 'en', preferredMachine: 'chip8',
+            onRunChip8: () => { calls++; }, onClose: () => { closes++; }
+        }));
+    });
+    try {
+        let pending;
+        act(() => { pending = renderer.root.findByProps({'data-testid': 'bw-mm-chip8-run'}).props.onClick(); });
+        assert.deepEqual(requests.map(({url}) => new URL(url).pathname.split('/').at(-1)),
+            ['chip8-runtime.wasm', 'pulse-panel.ch8']);
+        assert.equal(requests[0].signal, requests[1].signal);
+        act(() => renderer.root.findByProps({'data-testid': 'bw-mm-close'}).props.onClick());
+        assert.ok(requests.every(({signal}) => signal.aborted));
+        await act(async () => {
+            requests.forEach(({resolve}) => resolve(new Response(Uint8Array.of(0))));
+            await pending;
+        });
+        assert.equal(calls, 0);
+        assert.equal(closes, 1);
+    } finally {
+        renderer.unmount();
+    }
+});

@@ -37,6 +37,7 @@ import {
     openLibraryXv6, readKim1LibraryTape, readKim1TinyBasicSample, readLibraryCode, readMediaManifest,
     readTaliRecovery, readTaliRecoverySource, saveLibraryPlayer
 } from '../../lib/bw-machines/library-media.js';
+import {chip8RuntimeNotices, loadChip8PulsePanel} from '../../lib/bw-machines/chip8.js';
 import {createTaliWorksheetCode} from '../../lib/bw-machines/tali-recovery.js';
 import {aceKimLicenses, createLibraryAceKim} from '../../lib/bw-machines/ace-kim-library.js';
 import {createXkimTerminal, readXkimMedia, XKIM_SOURCE} from '../../lib/bw-machines/kim1-xkim.js';
@@ -107,6 +108,7 @@ const T = {
         zipFile: 'ZIP file',
         floppy: 'Floppy',
         title: 'Machines', empty: 'No machines yet — import one below.',
+        runInController: 'Run in Controller', runtimeNotices: 'Runtime notices',
         downloadPlayer: 'Download offline player', downloadingPlayer: 'Downloading player…',
         run: 'Run', dup: 'Duplicate', del: 'Delete', close: 'Close',
         importL: 'Import a manifest URL, machine JSON, or DOSBox .conf',
@@ -178,6 +180,7 @@ const T = {
         zipFile: 'ZIP-Datei',
         floppy: 'Diskette',
         title: 'Maschinen', empty: 'Noch keine Maschinen vorhanden.',
+        runInController: 'Im Controller starten', runtimeNotices: 'Runtime-Lizenzen',
         downloadPlayer: 'Offline-Player herunterladen', downloadingPlayer: 'Player wird heruntergeladen…',
         run: 'Starten', dup: 'Duplizieren', del: 'Löschen', close: 'Schließen',
         importL: 'Manifest-URL, Maschinen-JSON oder DOSBox-Konfiguration importieren',
@@ -231,7 +234,7 @@ function MachineEntry({title, info, infoPrefix, actions, children, rowAttributes
     );
 }
 
-export default function MachineManager({store, onRun, onClose, locale, preferredMachine, wiredPresets, onOpenExample, onRunKim1Tty, onOpenKim1Code, onOpenKim1BasicCode, onRunAceKim}) {
+export default function MachineManager({store, onRun, onClose, locale, preferredMachine, wiredPresets, onOpenExample, onRunKim1Tty, onOpenKim1Code, onOpenKim1BasicCode, onRunAceKim, onRunChip8}) {
     // WHERE THE SCREEN IS, not where the page is. `inset: 0` covers the LAYOUT
     // viewport, which this app floors at 1024px wide — so on a 430pt phone the
     // modal centred at x=512 and its buttons sat off the side of the screen.
@@ -852,21 +855,32 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                     ))}
                                     {group.media.length > 0 && <div data-testid="bw-mm-downloadable-media">
                                         {group.media.map(item => {
-                                            if (item.offlinePlayer) return <MachineEntry key={item.id} title={item.title}
+                                            if (item.id === 'chip8-octo') return <MachineEntry key={item.id} title={item.title}
                                                 infoPrefix={infoPrefix} rowAttributes={{'data-machine-media': item.id}}
                                                 info={<>
                                                     <div>{item.summary}</div>
                                                     <a href={libraryLicenseUrl(item)} target="_blank" rel="noopener noreferrer">
                                                         {item.license}
+                                                    </a>{' · '}
+                                                    <a href={chip8RuntimeNotices} target="_blank" rel="noopener noreferrer">
+                                                        {t('runtimeNotices')}
                                                     </a>
                                                 </>}
-                                                actions={<button type="button" style={btn} disabled={launching !== null}
-                                                    onClick={() => launchWithMedia(item.id, async signal => {
-                                                        await saveLibraryPlayer(item, signal);
-                                                        signal.throwIfAborted();
-                                                        setStatus('');
-                                                        return false;
-                                                    }, t('downloadingPlayer'))}>{t('downloadPlayer')}</button>} />;
+                                                actions={<>
+                                                    {onRunChip8 && <button type="button" style={primary} disabled={launching !== null}
+                                                        data-testid="bw-mm-chip8-run" onClick={() => launchWithMedia(item.id, async signal => {
+                                                            const session = await loadChip8PulsePanel(signal);
+                                                            signal.throwIfAborted();
+                                                            onRunChip8(session);
+                                                        })}>{t('runInController')}</button>}
+                                                    <button type="button" style={btn} disabled={launching !== null}
+                                                        onClick={() => launchWithMedia(item.id, async signal => {
+                                                            await saveLibraryPlayer(item, signal);
+                                                            signal.throwIfAborted();
+                                                            setStatus('');
+                                                            return false;
+                                                        }, t('downloadingPlayer'))}>{t('downloadPlayer')}</button>
+                                                </>} />;
                                             const inputs = item.guestFiles || (item.guestFile ? [item.guestFile] : []);
                                             const selectedFiles = inputs.map(input => guestFiles[`${item.id}/${input.testId}`]);
                                             const nativeFloppy = mediaAllowed && nativeGuestDownloads && Boolean(item.localFloppy?.nativeArtifact);
