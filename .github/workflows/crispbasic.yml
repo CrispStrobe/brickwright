@@ -296,7 +296,14 @@ jobs:
             writeFileSync(join(process.argv[2], target + '-finite.bas'), body + '\nEND\n');
             writeFileSync(join(process.argv[2], target + '-loop.bas'), body + '\nPRINT ""\nREPEAT\nUNTIL FALSE\n');
           }
+          writeFileSync(join(process.argv[2], 'unhandled-dim.bas'),
+              '10 PRINT "BEFORE"\n20 DIM items%("bad")\n30 PRINT "AFTER"\n40 END\n');
+          writeFileSync(join(process.argv[2], 'unhandled-data.bas'),
+              '10 PRINT "BEFORE"\n20 READ n\n30 PRINT "AFTER"\n40 END\n100 DATA (1\n');
           NODE
+          for diagnostic in unhandled-dim unhandled-data; do
+            node bin/crispbasic.mjs compile "$output/$diagnostic.bas" --target wasm32-wasi --cc "$EMCC" -o "$output/$diagnostic.wasm"
+          done
           for target in wasm32-wasi wasm32-brickwright; do
             for duration in loop finite; do
               stem="$output/$target-$duration"
@@ -513,6 +520,7 @@ jobs:
               2>&1 | tee "artifacts/crispbasic-production/compiled-$target.log"
           done
           node scripts/verify-code-compiled-wasm.mjs --built "$output/wasm32-wasi-loop.wasm" "$output/wasm32-wasi-finite.wasm" "$cowgol" vdu \
+            "$output/unhandled-dim.wasm" "$output/unhandled-data.wasm" \
             2>&1 | tee artifacts/crispbasic-production/compiled-vdu.log
       - name: Retain production qualification evidence
         if: always()

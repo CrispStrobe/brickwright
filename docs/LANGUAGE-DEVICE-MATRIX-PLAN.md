@@ -38,6 +38,12 @@ The ESP8266 C examples compile on the hosted SDK-free toolchain and
 have exact UART tests. Supplemental circuit fixtures verify GPIO2 LED
 transitions, GPIO4 input pull-up behavior, and the shifted bits.
 
+CrispBASIC is pinned to `d9d2bca72dffa72494dcc6e4711b8d82bd0e1c63`.
+The compiled Wasm browser gate checks a string array bound and a malformed
+numeric DATA field through Open compiled Wasm and the Controller. Both
+cases preserve the compiler's diagnostic in Code.
+[Compiler qualification](https://github.com/CrispStrobe/crispbasic/pull/67)
+
 The December 3 qualification brought all 103 runnable ACK profiles to
 twelve titles each. New guest executions covered Linux 68K, PC/XT, FreeDOS
 386 DPMI, Z80 ROM, and the 8051 profiles. STC15 ACK BASIC uses a comparison

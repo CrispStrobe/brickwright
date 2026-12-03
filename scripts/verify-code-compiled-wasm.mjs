@@ -6,10 +6,12 @@ import {extname, isAbsolute, relative, resolve, sep} from 'node:path';
 import {chromium} from 'playwright';
 import {openCodeActions, selectCodeLanguage} from './lib-code-actions.mjs';
 
-const [address, loopingBasic, completedBasic, cowgol, mode] = process.argv.slice(2);
+const [address, loopingBasic, completedBasic, cowgol, mode, dimError, dataError] = process.argv.slice(2);
 assert.ok(address && loopingBasic && completedBasic && cowgol,
     'Pass a Brickwright URL or --built, looping and finite CrispBASIC Wasm files, and the Cowgol WASI greeting.');
 assert.ok(mode === undefined || mode === 'vdu', 'Use vdu for the non-isolated host.');
+assert.ok(dimError ? mode === 'vdu' && dataError : !dataError,
+    'Pass both diagnostic fixtures with the vdu host.');
 const isolated = mode !== 'vdu';
 const mediaTypes = {
     '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm',
@@ -103,6 +105,17 @@ try {
     await awaitStatus(isolated ? 'SDL finished (exit 0).' : 'Wasm application finished (exit 0).');
     if (isolated) assert.notEqual(await display.getAttribute('src'), oldDisplay);
     await pixels();
+    if (dimError) {
+        for (const [file, message] of [
+            [dimError, 'BASIC line 2: type mismatch: number required'],
+            [dataError, 'BASIC line 5: Missing )']
+        ]) {
+            await load(file);
+            await awaitStatus(message);
+            await canvas.waitFor();
+        }
+        console.log('Compiled BASIC retained its array and DATA diagnostics in Code.');
+    }
 
     await selectCodeLanguage(page, '🐄 Cowgol');
     await load(cowgol);

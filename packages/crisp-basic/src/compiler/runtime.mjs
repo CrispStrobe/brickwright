@@ -511,6 +511,7 @@ static void cb_free_array(cb_array *array) {
     array->items=NULL;array->bounds=NULL;array->count=array->dimensions=0;
 }
 static int32_t cb_dimension_bound(cb_value value) {
+    if(value.string){cb_release(value);cb_fail("type mismatch: number required");}
     int32_t bound=cb_as_int32(value);cb_release(value);
     if(bound<0)cb_fail("Bad DIM statement");
     return bound;
@@ -521,9 +522,9 @@ static void cb_dimension(cb_array *array,int kind,size_t dimensions,const int32_
     /* Repeating exactly the same DIM retains the original values. BBCSDL
      * evaluates every bound before checking an existing array's shape. */
     if(array->dimensions) {
-        if(dimensions!=array->dimensions||kind!=array->kind)cb_fail("array already dimensioned with a different shape");
+        if(dimensions!=array->dimensions||kind!=array->kind)cb_fail("Bad DIM statement");
         for(i=0;i<dimensions;i++)
-            if(bounds[i]<0||(uint64_t)bounds[i]+1!=array->bounds[i])cb_fail("array already dimensioned with a different shape");
+            if(bounds[i]<0||(uint64_t)bounds[i]+1!=array->bounds[i])cb_fail("Bad DIM statement");
         return;
     }
 #ifdef CB_ARRAY_REFERENCES
@@ -578,6 +579,7 @@ static cb_array cb_return_array_argument(cb_array *array) {
 static cb_value cb_array_dimension(const cb_array *array,cb_value value) {
     /* DIM converts through the expression integer before retaining its low
      * 32 bits. This intentionally differs from checked assignment to %. */
+    if(value.string){cb_release(value);cb_fail("type mismatch: number required");}
     uint32_t dimension=(uint32_t)(uint64_t)cb_as_int64(value);
     cb_release(value);
     if(!dimension||dimension>array->dimensions)cb_fail("array dimension out of range");
@@ -604,16 +606,18 @@ static void cb_initialize_array(cb_array *array,cb_var *values,uint64_t supplied
     free(values);
 }
 static void cb_index_dimension(const cb_array *array,size_t dimension) {
-    if(dimension>=array->dimensions)cb_fail("wrong number of array subscripts");
+    if(dimension>=array->dimensions)cb_fail("Missing )");
 }
 static size_t cb_index(const cb_array *array,size_t dimension,size_t index,cb_value value) {
+    if(value.string){cb_release(value);cb_fail("type mismatch: number required");}
     int32_t n=cb_as_int32(value);cb_release(value);
     cb_index_dimension(array,dimension);
     if(n<0||(uint64_t)n>=array->bounds[dimension])cb_fail("array subscript out of range");
     return index*array->bounds[dimension]+(size_t)n;
 }
 static cb_var *cb_element(const cb_array *array,size_t dimensions,size_t index) {
-    if(dimensions!=array->dimensions)cb_fail("wrong number of array subscripts");
+    if(dimensions<array->dimensions)cb_fail("Missing ,");
+    if(dimensions>array->dimensions)cb_fail("Missing )");
     return &array->items[index];
 }
 static void cb_local(cb_scope_record **scope,cb_var *variable) {
@@ -1641,7 +1645,11 @@ static void cb_discard_scope_to(cb_scope_record **scope, cb_scope_record *end) {
 #ifdef CB_STAGED_STRUCT_CALLS
 typedef struct {
     int kind;
-    union { cb_value scalar; cb_array array; cb_struct *structure; cb_struct_array *structures; } value;
+    union { cb_value scalar; cb_array array;
+#ifdef CB_HAS_STRUCTS
+        cb_struct *structure; cb_struct_array *structures;
+#endif
+    } value;
 } cb_pending_argument;
 typedef struct cb_pending_call {
     struct cb_pending_call *prev;
@@ -1656,8 +1664,10 @@ static void cb_pending_discard(cb_pending_call *call) {
         cb_pending_argument *arg = &call->arguments[i];
         if (arg->kind == 1) cb_release(arg->value.scalar);
         else if (arg->kind == 2) cb_free_array(&arg->value.array);
+#ifdef CB_HAS_STRUCTS
         else if (arg->kind == 3) cb_struct_release(arg->value.structure);
         else if (arg->kind == 4) cb_struct_array_release(arg->value.structures);
+#endif
     }
     /* Discard saved bindings without restoring them until every parameter has
      * bound. Earlier argument side effects and completed reverse bindings stay
@@ -1815,6 +1825,9 @@ static void cb_try_trap_fail(const char *message) {
     if (!strcmp(message, "out of memory")) return;
     if (!strcmp(message, "division by zero")) { code = 18; text = "Division by zero"; }
     else if (!strcmp(message, "Negative root")) { code = 21; }
+    else if (!strcmp(message, "Missing ,")) { code = 5; }
+    else if (!strcmp(message, "Missing )")) { code = 27; }
+    else if (!strcmp(message, "Syntax error")) { code = 16; }
     else if (!strcmp(message, "Bad DIM statement")) { code = 10; }
     else if (!strncmp(message, "type mismatch", 13)) { code = 6; text = "Type mismatch"; }
     else if (!strncmp(message, "number too big", 14) || !strncmp(message, "integer overflow", 16)) { code = 20; text = "Number too big"; }
