@@ -48,6 +48,10 @@ The bundled compiler comes from Cowgol revision
 The merge tree matches the qualified [native Linux i386 LLVM update](https://github.com/CrispStrobe/cowgol/pull/55).
 All 37 CP/M payload files match the [qualified PR build](https://github.com/CrispStrobe/cowgol/actions/runs/47040011550)
 and the previously bundled package byte for byte.
+Cowgol main and master moved to `967d2cd42d8f3afe20ab582e8c6c1451bfbd35e5`
+with the [native Linux i386 qualification evidence](https://github.com/CrispStrobe/cowgol/pull/56).
+Those changes are confined to reports and documentation. The bundled
+package retains the exact revision of its upstream build.
 
 The staging script accepts the original Actions ZIP and the supplier's wrapped
 ZIP layout. It copies the verified compiler, assemblers, runtime, and notices.
