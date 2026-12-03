@@ -2058,7 +2058,12 @@ class Generator {
         });
         return out;
     }
-    pointer(variable, owners = null, onOwner = null) {
+    markArrayName(name) {
+        // Resolving a declaration or write creates the symbol before later
+        // bounds/index failures. A null symbol survives the failed operation.
+        this.emit(`if (!${name}.dimensions && ${name}.kind >= 0) ${name}.kind = -2;`);
+    }
+    pointer(variable, {owners = null, onOwner = null, createArray = false, readArray = false} = {}) {
         if (variable.kind === 'struct-member') {
             const slot = this.structSlotPtr(variable);
             if (variable.indices === null) {
@@ -2081,6 +2086,9 @@ class Generator {
         const name = this.name(variable);
         if (variable.indices === null) return `&${name}`;
         if (!variable.indices.length) this.error('whole-array value is unsupported', variable.t);
+        if (createArray) this.markArrayName(name);
+        if (readArray)
+            this.emit(`if (!${name}.dimensions && ${name}.kind >= 0) cb_fail("no such variable");`);
         // Resolve the array before evaluating subscripts. An index FN may
         // SWAP global arrays; its caller still addresses the original storage.
         const arr = this.fresh('array'), index = this.fresh('index');
@@ -2176,7 +2184,10 @@ class Generator {
             case 'struct-member':
                 return this.temp(`cb_get(${this.pointer(e)})`);
             case 'variable':
-                return this.temp(`cb_get(${this.pointer(e)})`);
+                // DATA's un-tokenized names use the ordinary read path. An
+                // unknown name must fail before subscript evaluation without
+                // creating the null symbol produced by a declaration/write.
+                return this.temp(`cb_get(${this.pointer(e, {readArray: true})})`);
             case 'graphics-value': {
                 const result = this.graphicsRequest(e.operation, e.args, 1, e.t, e.endLine);
                 if (this.parser.hasContinuations) this.sourceLine(e.endLine);
@@ -2417,7 +2428,8 @@ class Generator {
                     this.error('RETURN parameters require an unparenthesized scalar variable or array element',
                         argument.t, 'unsupported-return-argument');
                 if (this.parser.hasContinuations) this.sourceLine(argument.t.line);
-                const pointer = this.pointer(argument, owners, owner => stage(count + index, 2, 'array', owner)),
+                const pointer = this.pointer(argument, {owners, createArray: true,
+                    onOwner: owner => stage(count + index, 2, 'array', owner)}),
                     target = this.fresh('return_target');
                 this.emit(`cb_var *${target} = ${pointer};`);
                 if (this.parser.hasContinuations) this.sourceLine(argument.callEndLine);
@@ -2677,14 +2689,14 @@ class Generator {
                 // used when the following destination is resolved.
                 const result = this.graphicsRequest(5, [], 3, s.t);
                 s.variables.forEach((variable, index) => {
-                    const pointer = this.pointer(variable);
+                    const pointer = this.pointer(variable, {createArray: true});
                     this.emit(`cb_set(${pointer}, cb_integer_value(${result}[${index}]));`);
                 });
                 break;
             }
             case 'assign': {
                 const time = s.variable.kind === 'time';
-                const p = time ? null : this.pointer(s.variable);
+                const p = time ? null : this.pointer(s.variable, {createArray: true});
                 if (!time) this.emit(`cb_ensure(${p});`);
                 let value = this.expression(s.value);
                 if (s.op !== '=') {
@@ -2695,6 +2707,7 @@ class Generator {
                 break;
             }
             case 'array-assign': {
+                this.markArrayName(this.name(s.variable));
                 const array = this.fresh('array'), values = this.fresh('initializers');
                 this.emit(`cb_array ${array} = cb_array_snapshot(&${this.name(s.variable)});`);
                 this.emit(`cb_var *${values} = cb_array_initializers(&${array}, ${s.values.length}u);`);
@@ -2717,6 +2730,7 @@ class Generator {
                 break;
             }
             case 'array-expression-assign': {
+                this.markArrayName(this.name(s.variable));
                 const array = this.fresh('array'), values = this.fresh('array_values');
                 this.emit(`cb_array ${array} = cb_copy_array(&${this.name(s.variable)});`);
                 this.emit(`cb_var *${values} = cb_array_expression_start(&${array});`);
@@ -2751,6 +2765,10 @@ class Generator {
                     this.emit(`if (${array}.count < ${s.values.length + 1}u) {`);
                     this.indent++;
                     s.commas.forEach((comma, index) => this.sourceLine(comma.line, `${array}.count == ${index + 1}u`));
+                    // Finish has committed the in-capacity values and released
+                    // their staging buffer. Release the retained destination
+                    // before a caught capacity error abandons this C frame.
+                    this.emit(`cb_free_array(&${array});`);
                     this.emit('cb_fail("too many array initializers");');
                     this.indent--;
                     this.emit('}');
@@ -2760,7 +2778,7 @@ class Generator {
             }
             case 'read': {
                 for (const v of s.variables) {
-                    const p = this.pointer(v);
+                    const p = this.pointer(v, {createArray: true});
                     this.emit(`cb_read_item(${p});`);
                 }
                 break;
@@ -2916,7 +2934,7 @@ class Generator {
                     constant <= 9223372036854775807n && BigInt.asIntN(32, constant) < -1n)
                     this.error('slice lengths below -1 are outside the compiled subset',
                         count.t, 'unsupported-slice-bound');
-                const p = this.pointer(s.target), a = this.fresh('slice_a');
+                const p = this.pointer(s.target, {readArray: true}), a = this.fresh('slice_a');
                 // BBCSDL resolves and checks the target before evaluating any
                 // count expressions, then loads its string before the RHS.
                 this.emit(`cb_slice_target(${p});`);
@@ -2978,8 +2996,9 @@ class Generator {
                         if (pending) this.emit(`${owner}.kind = 0; cb_pending_top = ${pending}.prev;`);
                         continue;
                     }
-                    const name = this.name(v),
-                        dims = v.indices.map(x => {
+                    const name = this.name(v);
+                    this.markArrayName(name);
+                    const dims = v.indices.map(x => {
                             const value = this.expression(x), bound = this.fresh('bound');
                             this.emit(`int32_t ${bound} = cb_dimension_bound(${value});`);
                             return bound;
@@ -3081,7 +3100,7 @@ class Generator {
                 const channel = this.expression(s.ch), ch = this.fresh('file_channel');
                 this.emit(`int64_t ${ch} = cb_file_channel(${channel});`);
                 for (const variable of s.variables) {
-                    const pointer = this.pointer(variable);
+                    const pointer = this.pointer(variable, {createArray: true});
                     this.emit(`cb_set(${pointer}, cb_file_input_item(${ch}, ${variableKind(variable.name)}));`);
                 }
                 break;
@@ -3207,7 +3226,7 @@ class Generator {
                         this.emit(`cb_string *${ps} = cb_text(${pv}); cb_bytes(${ps}->data, ${ps}->length); cb_release(${pv});`);
                     } else {
                         const v = item.variable;
-                        const p = this.pointer(v);
+                        const p = this.pointer(v, {createArray: true});
                         this.emit(`cb_input_question = ${item.question ? 1 : 0};`);
                         this.emit(`cb_set(${p}, cb_input(${variableKind(v.name)}));`);
                     }
@@ -3273,7 +3292,7 @@ class Generator {
                 break;
             }
             case 'for': {
-                const p = this.pointer(s.variable),
+                const p = this.pointer(s.variable, {createArray: true}),
                     start = this.expression(s.start);
                 this.emit(`cb_set(${p}, ${start});`);
                 const endRaw = this.expression(s.end);

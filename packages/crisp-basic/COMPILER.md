@@ -675,11 +675,26 @@ the READ cursor before the next operation. Physical diagnostics and BASIC
 error-line values use the same source position; debugger statement stops retain
 their existing locations.
 
-Some error identities remain known compatibility gaps: negative `SQR` arguments,
-negative array bounds, excess array initializers, invalid `DIM` query axes and
-builtin-like numeric DATA text can report a different `ERR` or `REPORT$` from
-BBCSDL. Source-position comparisons for those cases qualify `ERL` only. Exact
-counterexamples and the remaining work are tracked in
+The full error identity checks include these cases:
+
+| Failure | `ERR` | `REPORT$` |
+| --- | ---: | --- |
+| Negative `SQR` argument | 21 | `Negative root` |
+| Negative array dimension bound | 10 | `Bad DIM statement` |
+| Too many array initializers | 16 | `Syntax error` |
+| Invalid `DIM` query axis | 15 | `Bad subscript` |
+| Reading an array name that has never been created, including numeric DATA text | 26 | `No such variable` |
+
+Negative zero remains a valid `SQR` argument. Bounds and query axes retain
+their existing integer conversions and evaluation order. Excess initializer
+expressions are not evaluated; values within the destination capacity have
+already been committed when the capacity error is raised. Caught capacity
+errors release the retained expression destination, and a rejected string
+argument to `SQR` releases its temporary ownership before reporting type error 6.
+
+Other array-error identities and a continued undefined-array write location
+remain known compatibility gaps. Exact counterexamples, qualification scope
+and the remaining work are tracked in
 [PLAN Priority 14](PLAN.md#priority-14-deferred-ack-c89-profile--next-wave-corpus-compatibility).
 
 Error transfer discards saved LOCAL and parameter bindings beyond the selected
@@ -802,6 +817,14 @@ builds the possible typed read positions and numeric expressions ahead of time;
 it does not embed a BASIC parser in the executable. Only `DATA` at the start of a
 source line participates in the data stream. A `DATA` statement elsewhere still
 ends execution of the remainder of its line, as in BBCSDL.
+
+An array read resolves its name before evaluating subscripts. A never-created
+array name raises error 26; an existing name with no dimensions raises error
+14 (`Bad use of array`). LOCAL and formal binding preserve the existence of
+the name after restoring an earlier null binding. Creating destinations and
+DIM declarations create that null name before a later bounds, index or storage
+failure. Failed reads do not create it. These rules also apply when the array
+spelling occurs in un-tokenized numeric DATA; it does not become a builtin call.
 
 Relative `RESTORE +n`, `LOCAL DATA` and `RESTORE DATA` are not supported. Put
 fractional/exponent expressions or expressions beginning with literal zero in

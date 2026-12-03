@@ -16,12 +16,25 @@ BASIC-line breakpoints. The exact merge tree is the previously tested #64 tree
 `0ab6e786c44249daae665c6c61de29dda53ea1fd`. All ten source refs deleted by
 GitHub during these integrations were restored at their original heads.
 
+[PR #65](https://github.com/CrispStrobe/crispbasic/pull/65) has now merged as
+`c4a9d6aed5454428c9f341a3911ded52628bae3c` after all **26 selected hosted jobs
+passed**. Their immutable initial checkout logs all identify test merge
+`bf803e876133d7b11eaa98be2b10c0d33418086b`, with base `7d7134cd` and candidate
+`1f1702e0`. The tested and actual merge tree is
+`7bc3549188f83706fc3c9f66cc8a7cfe48356cdc`. The selected runs are
+[CI](https://github.com/CrispStrobe/crispbasic/actions/runs/46975889238),
+[ARM CPU](https://github.com/CrispStrobe/crispbasic/actions/runs/46975889127),
+[SDL](https://github.com/CrispStrobe/crispbasic/actions/runs/46975889119) and
+[Windows WASM](https://github.com/CrispStrobe/crispbasic/actions/runs/46975889267).
+Its source branch, deleted by GitHub at merge, has been restored to the exact
+original head. The similarly named `fix/error-parity-followthrough-20261202`
+branch is already included in this merge; it is not additional implementation.
+
 The #64 intake exposed a qualification-policy defect: GitHub's live Actions
 `run.pull_requests[].base` changed after retargeting, but the executed checkout
 remained the old stacked merge `79297af116252e7a7ffd3606ed0925b9cb2379ac`.
 Its green jobs therefore do not establish fresh qualification against actual
-main, despite the identical final source tree. The active
-[PR #65](https://github.com/CrispStrobe/crispbasic/pull/65) now includes a
+main, despite the identical final source tree. The merged #65 includes a
 reviewed correction: every selected successful job must identify the exact
 current test-merge in its initial pinned checkout log. Missing, stale or
 contradictory checkout evidence fails closed. Existing parent checks, holds,
@@ -39,15 +52,25 @@ stores are observable. The production compiler/runtime is unchanged by this
 repair, and all original error anchors remain active on the other profiles.
 The cancelled macOS ARM64 SDL job never acquired a runner or executed a step.
 
-The repaired candidate remains held for complete fresh current-head/main
-qualification, including real ARMv7 execution and the original full-strength
-sanitizer gate. Local qualification passes 402 source tests, 99 workflow-policy
+The fresh #65 qualification includes real ARMv7 execution and the original
+full-strength sanitizer gate. Its preserved local qualification passes 402
+source tests, 99 workflow-policy
 tests, 1,061 native and 952 WASM compiler-parity tests, with no skips in those
 suites. The complete compiler suite records 599 passes, 35 explicit local
 tool/platform skips and the unchanged LeakSanitizer/ptrace host failure.
 The separate 180-test error suite passes without skips. Counts overlap.
 No release or downstream repin is included; both downstream locks still name
 supplier `944b88cc` as described below.
+
+The current compiler continuation is
+[PR #66](https://github.com/CrispStrobe/crispbasic/pull/66), starting from
+qualified main `c4a9d6ae`. It corrects the five Priority 14 error-identity classes
+preserved by #65's independent review, retaining all nine original full
+`ERR`/`ERL`/`REPORT$` probes. Runtime and DATA lanes are composed in this PR;
+do not independently merge their checkpoint branches. Native/WASM anchors,
+portable native executions, all-target boundaries and repeated-error ownership
+checks accompany the candidate. Its complete current-head/current-base hosted
+gate remains required; #65's earlier successes do not qualify this new code.
 
 ### Preserved implementation and qualification history
 
@@ -75,7 +98,7 @@ preserved. These corrections extend #63; its earlier-head successes do not
 qualify the new tree. Complete current-head/current-base hosted execution,
 including the unchanged full-strength sanitizer gate, remains required.
 
-The latest qualified public supplier is
+The supplier currently qualified and adopted by both downstream repositories is
 [`944b88cc20b0e32944dd66f010fce2d395cec4c1`](https://github.com/CrispStrobe/crispbasic/commit/944b88cc20b0e32944dd66f010fce2d395cec4c1).
 [PR #53](https://github.com/CrispStrobe/crispbasic/pull/53) corrects matrix
 dot-product destination storage: destination rank, shape and numeric type may
@@ -146,7 +169,10 @@ Both downstream locks name the qualified implementation merge `944b88cc`.
 The status and README follow-through in #55 changes only Markdown and does
 not require another compiler/runtime qualification or supplier repin.
 
-| Next-wave work | Integration point / next action |
+The following components are preserved in merged #63/#65. The descriptions
+retain their original qualification scopes; #66 is the current continuation.
+
+| Integrated next-wave work | Preserved implementation / original qualification scope |
 | --- | --- |
 | Independent SDL launcher proposal | [#52](https://github.com/CrispStrobe/crispbasic/pull/52), reviewed follow-up head `e0bae415a26419ab31f455ba0363a81955d9cb2c`, blocks signals until both fork branches are ready. Its deterministic regression now runs in the selected Linux/macOS SDL gates with a required compiler; portable source tests skip only an absent compiler. Full current-base hosted qualification remains required. No evidence connects it to the earlier undiagnosed #49 SDL hold-process failure. |
 | Default binary file records | [#57](https://github.com/CrispStrobe/crispbasic/pull/57) reconciles the concurrent proposal with the preserved original arithmetic codec and 56 independent native-oracle fixtures. Native opt-in `PRINT#`/`INPUT#` now cover default five-byte numeric records, legacy integers and CR strings, including binary64 narrowing, error order, lifetime guards and 256-byte error boundaries. Both source histories and original fixtures are retained. The final candidate requires the complete current-base gate before becoming a qualified supplier. |
@@ -157,8 +183,8 @@ not require another compiler/runtime qualification or supplier repin.
 [The combined integration #60](https://github.com/CrispStrobe/crispbasic/pull/60)
 preserves these five source histories and their subsequent repairs. Its latest
 clock-oracle and SDL pixel-settling follow-ups are preserved in #63 alongside
-the newer #61/#62 proposals. Continue #63 as the current integration point;
-earlier component successes do not qualify the composed tree.
+the newer #61/#62 proposals. These integrations are now on main; continue #66
+from the qualified #65 merge rather than reopening the component proposals.
 The checkpoint branches retain the reviewed source trees, and the separate
 `evidence/next-wave-integration-20261202` branch retains before/after failures,
 oracle provenance and qualification receipts. No release or downstream repin
@@ -183,8 +209,8 @@ preserve original failures, oracle/source identities, actual commands and
 publication mappings. All five original PR heads remain in ancestry and all
 14 interpreter build inputs match the qualified supplier. These receipts
 describe that earlier candidate and its documentation follow-through.
-Component PRs #52 and #56–#62 now carry `hold` while #63 receives the complete
-current-head/current-base qualification; their source refs remain intact.
+Component PRs #52 and #56–#62 merged through #63 after complete qualification;
+their source refs remain intact.
 
 The README refresh from [#51](https://github.com/CrispStrobe/crispbasic/pull/51)
 is preserved in [the documentation follow-through #55](https://github.com/CrispStrobe/crispbasic/pull/55),
@@ -1011,15 +1037,15 @@ continues to apply.
         strict source-number bounds, CLI/source-map support and independent
         execution checks. Physical commands and non-debug runtime exports
         remain byte-identical to #63; older executables reject the new command.
-  - [ ] Complete the combined current-head/current-base hosted gate, including
+  - [x] Complete the combined current-head/current-base hosted gate, including
         the unchanged full-strength sanitizer test on supported native hosts.
-  - [ ] Qualify the BASIC-line continuation on the required current-head/base
-        hosted gate, retaining physical-line compatibility and source mapping.
+  - [x] Qualify the BASIC-line continuation through #65's fresh 26-job gate,
+        retaining physical-line compatibility and source mapping.
   - [ ] Add and qualify the separate WASM/interpreter debugger boundary;
         do not infer those capabilities from the native compiler implementation.
 
 ### Priority 14: Deferred ACK C89 Profile & Next-Wave Corpus Compatibility
-- **Candidate continuation error-line correction in #65**: independent review
+- **Merged continuation error-line correction in #65**: independent review
   of #64 preserved a numbered expression split after `DIV`, including a blank
   physical record. Both pinned interpreters report `ERR=18, ERL=70`; both
   original compiler profiles report `ERR=18, ERL=20`, with debugging disabled
@@ -1030,18 +1056,37 @@ continues to apply.
   DATA record; successful reads restore both cursor coordinates. Debugger
   hooks, ordinary runtime code, source preparation and compact C89 remain
   unchanged. Nontrapping continuation programs retain byte-identical C.
-  The complete current-head/current-main gate remains required before merging.
-- **Remaining error-identity follow-ups from #65 review**: full original probes
-  exposed five existing classes whose `ERR`/`REPORT$` still differ in both
-  generated profiles: `SQR(-1)` returns generic error 255 instead of 21;
-  negative array bounds return 255 instead of 10; too many array initializers
-  return 255 instead of 16; an invalid `DIM` query axis returns 255 instead of
-  15; numeric DATA containing builtin-like text such as `SQR(-1)` returns 14
-  instead of the references' un-tokenized-text error 26. The original probes,
-  exact old/new outputs and both reference results are retained separately.
-  ERL-only regressions isolate location and do not claim complete error-identity
-  parity. Correct each mapping with its evaluation-order and ownership checks;
-  do not replace the original failing probes with reduced passing programs.
+  The complete current-head/current-main gate passed before the #65 merge
+  recorded in Current Status.
+- **Error-identity correction candidate in #66**: all nine original full probes
+  are preserved byte-for-byte. Negative `SQR` now reports 21 / `Negative root`;
+  negative array bounds report 10 / `Bad DIM statement`; excess initializers
+  report 16 / `Syntax error`; invalid DIM axes report 15 / `Bad subscript`;
+  numeric DATA such as `SQR(-1)` resolves an un-tokenized, never-created array
+  name and reports 26 / `No such variable`. The existing cursor-only regressions
+  remain alongside the full anchors. The lookup correction distinguishes
+  unknown reads from present null bindings, including LOCAL restoration,
+  formals, PRIVATE, RETURN and failed destinations/DIM. It preserves early
+  failure before index effects and later successful READ cursor restoration.
+  The candidate also releases rejected owned SQR arguments and retained
+  array-expression destinations on capacity errors; independent allocation
+  counts remain stable between one and 25 caught failures. All 63 fixed
+  programs execute in both profiles in the portable suite, explicitly selected
+  by both Windows compiler jobs. Native/WASM reference comparisons and separate
+  sanitizer/ownership tests retain their existing gates. Baselines and later
+  evidence are kept on `evidence/error-identity-parity-20261202`; source
+  branches are checkpoints within #66, not additional integration candidates.
+- **Preserved residual errors outside #66**: string-valued DIM bounds/query
+  axes and existing-array string subscripts can still report 255 instead of 6;
+  changed-shape re-DIM reports 14 instead of 10; empty/invalid numeric DATA can
+  report 255 instead of 16. Unknown arrays in SWAP, DIM queries, reductions and
+  whole-array right-hand sides/dot operands retain additional pre-existing
+  first-error mismatches. A continued undefined-array write preserves its old
+  error 14 but reports record 20 instead of the references' record 70. Original
+  sources and unchanged-baseline comparisons remain in the independent review;
+  no complete array-error parity claim is made. The observed unstable reference
+  string state after initializer overflow is retained as evidence and must not
+  be converted into a fixed garbage-byte anchor.
 - **Windows qualification repair in #63**: the preceding #60 Windows x64 run
   recorded eight real access violations in caught file-error fixtures. Native
   MinGW x64 trapping programs now select the supported plain-C jump mode before
