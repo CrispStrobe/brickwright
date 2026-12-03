@@ -1880,6 +1880,14 @@ class PseudocodeImporter extends React.Component {
         const device = this.codeDevice();
         const committed = this._committedCodeRun;
         const current = committed?.language === lang && committed.device === device;
+        const request = this._codeExampleSelection;
+        if (busy && !running && request?.busy && this.ownsCodeExampleSelection(request) &&
+            current && committed.choice && !committed.choice.explicit) {
+            event.preventDefault();
+            request.runAfterLoad = true;
+            recordDiagnostic('code', 'green flag waiting for example', {language: lang, machine: device || 'scratch-stage'});
+            return;
+        }
         const consumed = current && runCodeActionFromFlag(committed.choice, event, {
             busy, running,
             onResolve: choice => recordDiagnostic('code', 'green flag resolved', {
@@ -9314,7 +9322,12 @@ ${document.code}` : document.code;
     finishCodeExampleSelection (request) {
         if (this._codeExampleSelection === request && request.busy && !this._unmounted) {
             request.busy = false;
-            this.setState({busy: false});
+            this.setState({busy: false}, () => {
+                if (request.runAfterLoad && request.applied?.isCurrent() && this.ownsCodeExampleSelection(request)) {
+                    request.runAfterLoad = false;
+                    this.runActiveCode(new CustomEvent('bw-run-active-code', {cancelable: true, detail: {}}));
+                }
+            });
         }
     }
 
@@ -10193,10 +10206,12 @@ ${document.code}` : document.code;
                 await this.applyMachineCircuit(data, {isCurrent});
                 if (!isCurrent()) return;
             }
+            const prepareWiredSource = exampleMachine === 'z80' && example.language === 'pseudocode';
+            if (example.circuitId && prepareWiredSource) setCircuitView({fullWidth: true, dock: 'off'});
             if (example.circuitId && !await new Promise((resolve, reject) => {
                 window.dispatchEvent(new CustomEvent('bw-start-journey', {detail: {
                     id: `code-example:${example.id}`, exampleId: example.circuitId, mode: 'circuit-only', isCurrent,
-                    keepCircuitView: true,
+                    keepCircuitView: true, prepareWiredSource, signal: request.controller.signal,
                     onResult: result => result.ok ? resolve(true) : result.error ? reject(new Error(result.error)) : resolve(false)
                 }}));
             })) return;

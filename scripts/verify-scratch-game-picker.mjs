@@ -24,10 +24,26 @@ try {
         const shown = new Set(await quick.getByTestId('bw-catalog-item').evaluateAll(items => items.map(item => item.title)));
         const missing = Object.keys(games).filter(id => !shown.has(id));
         assert.deepEqual(missing, [], 'Every curated Scratch game belongs in the unfiltered quick picker');
+        if (label === 'green flag') {
+            await page.evaluate(() => {
+                const vm = window.__brickwrightStore.getState().scratchGui.vm;
+                const loadProject = vm.loadProject;
+                vm.loadProject = async function (...args) {
+                    vm.loadProject = loadProject;
+                    await new Promise(resolve => { window.releaseExampleLoad = resolve; });
+                    return loadProject.apply(this, args);
+                };
+            });
+        }
         await quick.getByRole('button', {name: /Triple Bingo/}).click();
         const editor = page.getByTestId('bw-code-editor');
         await editor.locator('.cm-content').getByText(/Triple Bingo/).waitFor();
+        if (label === 'green flag') {
+            await page.waitForFunction(() => typeof window.releaseExampleLoad === 'function');
+            assert.ok(await runCases[0][1](page).isDisabled(), 'The example is still preparing');
+        }
         await run(page).click();
+        if (label === 'green flag') await page.evaluate(() => window.releaseExampleLoad());
         await page.waitForFunction(() => {
             const runtime = window.__brickwrightStore?.getState().scratchGui.vm.runtime;
             const started = runtime?.getTargetForStage()?.lookupVariableByNameAndType('started', '')?.value;
