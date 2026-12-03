@@ -176,28 +176,42 @@ The hosted compiler can still produce artifacts for some of the excluded pairs.
 
 ## EM44 compiler and runner qualification
 
-The supplier candidates cover ACK's explicit external-EM input contract,
-Cowgol's direct EM44 emitter, and CrispBASIC's compact C89-to-EM44 route.
-Their native reference checks use ACK's EM interpreter and i386 Linux. Keep
-the current in-app EM packages pinned until an EM44 package and its normal
-Code-to-Controller path pass the following checks.
-See [ACK #130](https://github.com/CrispStrobe/ack/pull/130),
-[Cowgol #61](https://github.com/CrispStrobe/cowgol/pull/61), and
-[CrispBASIC #73](https://github.com/CrispStrobe/crispbasic/pull/73).
+[ACK #130](https://github.com/CrispStrobe/ack/pull/130) owns the external-EM
+input contract. [Cowgol #61](https://github.com/CrispStrobe/cowgol/pull/61)
+provides the direct EM44 emitter, and
+[CrispBASIC #73](https://github.com/CrispStrobe/crispbasic/pull/73) provides
+the compact C89 compiler target.
 
-1. Qualify an immutable compiler package that accepts external EM44 and returns
-   an EM44 load image with a 32-bit word and pointer model. Require an explicit
-   runtime and reject an incompatible model, malformed module and undeclared
-   runtime. Pin compiler stages, runtime files, notices and package hashes.
-2. Qualify a bounded EM44 runner with exact console bytes and exit status
-   against the native interpreter. Exercise stdin, Stop, reset and restart.
-   Include integer boundaries and a deliberately malformed image that the
-   runner rejects before execution.
-3. Use a candidate from step 1 to run an authored Cowgol and a compact
-   CrispBASIC example through both Code Run and the green flag. Verify source,
-   machine and profile retention, exact Controller output, and a switch to an
-   existing profile after completion. Add user-facing profiles only when
-   these checks pass for the intended distribution.
+The browser qualification ran 51 ACK language, target and machine
+combinations using the packaged compiler, with expected console output on
+each route. The CrispBASIC EM44 profile ran all twelve catalog programs
+against exact output checks. Its browser test also exercises both Run
+controls, Stop on a running interpreter, and recovery with a new program.
+
+Cowgol revision `6b3572c5aad95b3b40b75408f25034a8e2a463f2` generated a
+readable EM44 module on Linux x86-64. Brickwright's bundled ACK package
+linked it as an EM44 image and a static Linux i386 ELF. The Brickwright
+interpreter and a Linux host both printed `Cowgol EM44: 42` and exited
+successfully. ACK's subsequent qualified build produced the same EM44
+image and console bytes from that input.
+
+To repeat the Cowgol handoff, build the host EM compiler stages described
+in [Cowgol's ACK backend guide](https://github.com/CrispStrobe/cowgol/blob/6b3572c5aad95b3b40b75408f25034a8e2a463f2/doc/ack-em-backend.md)
+and save an EM module with `python3 scripts/build-em.py -o program.e program.cow`.
+From Brickwright, use:
+
+```sh
+node bin/bwlite.mjs ack em-build program.e -o program.out
+node bin/bwlite.mjs ack em-run program.out
+node bin/bwlite.mjs ack em-build program.e --target linux386 -o program.elf
+```
+
+A Cowgol EM44 profile in Code still needs a distributable source-to-EM
+compiler. Qualify its exact compiler assets off the UI thread, then pass
+the resulting module to the existing external-EM linker. Require exact
+Controller output through Code Run and the green flag, cancellation during
+compilation and execution, draft and profile retention, and twelve
+compatible examples with expected output before enabling the profile.
 
 ## Stage a released compiler package
 
