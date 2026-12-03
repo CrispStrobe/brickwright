@@ -4,7 +4,7 @@
 # the em44 and linux386 platforms plus the em_int EM interpreter. The C targets
 # keep their own pin in install-ack-c.sh.
 set -eu
-prefix=${1:?Usage: install-ack-c.sh ABSOLUTE_PREFIX}
+prefix=${1:?Usage: install-ack-em.sh ABSOLUTE_PREFIX}
 case "$prefix" in /*) ;; *) printf '%s\n' 'The installation prefix must be absolute.' >&2; exit 2 ;; esac
 revision=13eee468bcae3f8374efb3413ed8f4cd4b340a1b
 source_dir=${ACK_SOURCE_DIR:-$prefix/src/ack}

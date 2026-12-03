@@ -25,9 +25,13 @@ const hasLinux386 = Boolean(ackRoot && existsSync(path.join(ackRoot, 'share/ack/
 const liveSkip = !required && !hasEm44 && 'set ACK_EM_ROOT to an ACK build with em44 and em_int';
 
 function emHeader({magic = 0x0ead, word = 4, pointer = 4} = {}) {
-    const bytes = Buffer.alloc(64);
+    // Complete structural fixture: one text word, two BSS words and one procedure.
+    // Live tests below separately establish executable instruction semantics.
+    const bytes = Buffer.alloc(62);
     bytes.writeUInt16LE(magic, 0); bytes.writeUInt16LE(3, 6);
     bytes.writeUInt16LE(word, 8); bytes.writeUInt16LE(pointer, 10);
+    for (const [offset, value] of [[16, 4], [20, 1], [24, 1], [32, 1], [36, 8]]) bytes.writeUInt32LE(value, offset);
+    bytes.set([1, 2], 52);
     return bytes;
 }
 

@@ -7,6 +7,109 @@ checkout of this repository without prior session context.
 
 ## Current Status — 2026-12-03
 
+### Active intake and next work
+
+The current intake main is
+[`929b813348cb180917da95a5babfbf533310119c`](https://github.com/CrispStrobe/crispbasic/commit/929b813348cb180917da95a5babfbf533310119c),
+the actual merge of the compact EM44 pilot in
+[#73](https://github.com/CrispStrobe/crispbasic/pull/73). Its predecessor
+[`d9d2bca72dffa72494dcc6e4711b8d82bd0e1c63`](https://github.com/CrispStrobe/crispbasic/commit/d9d2bca72dffa72494dcc6e4711b8d82bd0e1c63)
+is the actual merge of [#67](https://github.com/CrispStrobe/crispbasic/pull/67).
+That earlier 26-job qualification covered candidate `d8b3d04` against `327213a`
+and the tested tree `c170cb80`; the
+[immutable final proof](https://github.com/CrispStrobe/crispbasic/blob/22f41d2157fd474398303acd7b9759ce752158ae/validation/array-data-errors-20261203/hosted-final/README.md)
+retains the actual checkouts and historical policy observation. The source
+branch was restored to its original head. This records existing evidence;
+the planning change does not constitute a new compiler qualification.
+
+The intake reviewed 157 remote branch heads and the following PR histories.
+Only #73 is merged; #68–#72 and #74 remain open. Check their live
+heads and integration state before starting another lane, and preserve the
+original counterexamples and histories rather than duplicate their fixes.
+
+| Existing lane | Current responsibility / boundary |
+| --- | --- |
+| [#68](https://github.com/CrispStrobe/crispbasic/pull/68), `66702a9` | Scalar-structure call ownership cleanup and a narrowly scoped integration-policy repair; complete fresh current-base qualification remains required |
+| [#69](https://github.com/CrispStrobe/crispbasic/pull/69), `df8625c` | Standalone WASM error handlers without unsupported JavaScript invoke imports; its original program and implementation are also preserved in #70 |
+| [#70](https://github.com/CrispStrobe/crispbasic/pull/70), `47be323` | Composes #68/#69 with present-null array bindings and actual-WASM matrix coverage; held pending complete qualification, with residual DATA/null-reference and ordinary-scalar-call behavior still explicit |
+| [#71](https://github.com/CrispStrobe/crispbasic/pull/71), `74380c1` | Shared EM/64-bit roadmap and README refresh; preserved in #72, with every new implementation checkbox still open |
+| [#72](https://github.com/CrispStrobe/crispbasic/pull/72), `922e49e` | Preserves #68–#71 plus ordinary-call and RETURN ownership/handler repairs; included unchanged in #74. Its incomplete hosted gate does not qualify the new composition |
+| [#73](https://github.com/CrispStrobe/crispbasic/pull/73), `7d3d637` | Merged compact EM44 pilot and STC ROM-size repair; original history and actual main merge are preserved in #74. EM image validation and companion-output publication receive the intake repairs below |
+| [#74](https://github.com/CrispStrobe/crispbasic/pull/74) | Active composition of #68–#73, expression and consuming-value ownership repairs, EM44 output integrity and browser catalog correction; held pending its complete compiler and compact-target qualification |
+
+The next implementation checkpoint is
+[`483704f0ac3cfd107134344ca642bf0d91672c33`](https://github.com/CrispStrobe/crispbasic/commit/483704f0ac3cfd107134344ca642bf0d91672c33),
+tree `18bf432945856f5dc45ed819878f610e5f1e4cbd`. It preserves browser repair
+`dafe55f`, independently reviewed runtime `d07131a` and regression history
+`c84bc4b` as ordered parents. Rejected unary inputs, potentially owning
+single-argument builtin inputs, ordinary stores and compound assignments now
+release their consumed values before error transfer. The four unchanged
+original counterexamples improve from 2/26 live allocations after one/25
+caught failures to 1/1 in both numeric profiles. Existing SQR cleanup,
+non-owning numeric inspectors, staged calls and RETURN ownership retain their
+separate responsibilities.
+
+Thirty-six fixed programs match both pinned references (72 executions), and
+the independent core passes 129 checks without skips. A separate review of
+14 additional programs passes 28 reference and 92 baseline/candidate sanitized
+executions. These counts overlap other suites. The four original programs
+also join both actual WASM targets: the trapping application contract now
+requires 38 modules, 20 independent Node-WASI comparisons and 152 direct/worker
+executions per host. Local Emscripten 4.0.23 passes that complete artifact
+matrix; the pinned Emscripten 3.1.64 and real-browser hosted gates remain required.
+
+The prior #74 head `589d3ce` completed 17 of 27 required jobs successfully;
+its WASM job failed because the browser script still asserted 34 targets
+after EM44 made 35, leaving nine dependent jobs unexecuted. Both native full
+compiler jobs passed 1,891 tests (38 explicit skips), including the unchanged
+hosted sanitizer gate. `dafe55f` replaces the stale count-only assertion with
+the same independent 35-ID fixture used by source qualification, preserving
+exact browser C/metadata/alias checks. Its six focused tests and 402 source
+tests pass. Those previous-head successes do not qualify the new composition.
+The initial local browser replay reached engine launch but the installed
+Chromium wrapper had no binary; it is recorded as a failed local attempt.
+
+The next bounded ownership item is the preserved `COLOUR STRING$(128,"x")`
+statement conversion: baseline and candidate both retain 2/26 allocations.
+The independently observed native/WASM `VAL` overflow difference also remains
+explicit. Keep those controls and the existing DATA/null-array residuals when
+continuing Priority 14; the present repair does not close every numeric consumer.
+
+The December 3 follow-through preserves both exact source heads in checkpoint
+`07c368ecbdc3f962b669c60c087592861fb90237`. Only `ACK-INTEGRATION.md` needed a
+text conflict resolution; both its pilot and shared-roadmap sections remain.
+The initial composed source/package suite passes all 402 tests without skips.
+Review reproduced two EM44 publication defects: a 12-byte header was accepted
+as a load image, and a failed `.e` companion publication could replace an
+existing `.em` image. #74 preserves those original failures and now checks the
+complete EM44 structure, stages both outputs and restores originals after a
+reported publication failure. It also refuses source aliases before invoking
+the provider and preserves existing file modes. The composed live EM44 and
+output-preservation suite passes 17 tests without skips using the exact ACK
+pin, `em_int`, linux386/QEMU and host C. Structural validation is separate
+from provider authentication and executable-opcode semantics.
+
+The current catalog has 35 targets: the previous 34 routes plus the EM44
+pilot. This is separate from the historical 34-target supplier/corpus evidence
+below. Final #74 qualification requires all 26 compiler jobs and the compact
+execution job on its actual current head and base; previous-head successes
+do not establish that result. The earlier intermittent Linux SDL failure is
+still undiagnosed, although all #72 SDL jobs passed on their verified checkout.
+
+Supplier `main`, the external-corpus pin, a release and the deployed consumer
+are separate states. The recorded downstream supplier remains `944b88cc`;
+none of the work above or the roadmap below implies its repin or a release.
+
+The newly scoped [ACK EM and shared toolchain roadmap](docs/ack-em-roadmap.md)
+defines the complete cross-repository programme under common SC01–SC08,
+EM01–EM06 and W64-1–W64-4 IDs. Priorities 15–18 below index CrispBASIC's
+implementation responsibilities. Scope the interfaces and acceptance first;
+The compact EM44 pilot is now preserved from #73. Direct EM lowering, EM22,
+the rich EM runtime and ACK wide-model adoption remain planned work; the
+pilot's presence does not complete their acceptance checklists.
+
+### Qualified #63–#66 history
+
 [PR #63](https://github.com/CrispStrobe/crispbasic/pull/63) merged as
 `3fb9f583dd0a52ffe9f0ea53e405934f3d78f348` after its complete 26-job gate.
 It preserves #60 (`59f3079e`), debugger CLI #61 (`07ef930b`), release verifier
@@ -80,13 +183,141 @@ do not independently merge them.
 independent review, retaining all nine original full `ERR`/`ERL`/`REPORT$`
 probes. Native/WASM anchors, portable native executions, all-target boundaries
 and repeated-error ownership checks passed within the recorded gate. The
-December 3 intake found no open PR and no additional unintegrated production
-work among the preserved branch heads. The next bounded continuation addresses
-the residual array lookup/type and numeric DATA errors listed under Priority
-14, starting from actual main `327213a`. New compiler changes require their
-own complete current-head/current-base qualification. No release or downstream
-repin is implied; the separately qualified downstream supplier remains
-`944b88cc`.
+intake at the #66 integration found no open PR and no additional unintegrated
+production work among those preserved branch heads. The subsequent array/DATA
+continuation is merged as #67; current lanes are recorded above. New compiler
+changes require their own complete current-head/current-base qualification.
+No release or downstream repin is implied; the separately qualified downstream
+supplier remains `944b88cc`.
+
+### December 3 integration continuation
+
+[PR #67](https://github.com/CrispStrobe/crispbasic/pull/67), candidate
+`d8b3d04fb40d4ac763aed95e39ee4ed907f29c55`, preserves the array and numeric DATA
+continuation described under Priority 14. The new intake found no competing
+production branch. An additional independent review compared 48 programs
+against both pinned references and both corresponding generated profiles,
+with 96 successful comparisons and no introduced mismatch.
+All 26 selected hosted jobs subsequently passed; each immutable initial checkout
+identifies test merge `6a858604d0c5300e8dddbeb5d3caa3b4ff906f0a`, with the exact
+ordered parents `327213a` and `d8b3d04` and tree `c170cb80`.
+[The preserved final evidence](https://github.com/CrispStrobe/crispbasic/blob/22f41d2157fd474398303acd7b9759ce752158ae/validation/array-data-errors-20261203/hosted-final/README.md)
+records those successes and the separately preserved unchanged-policy result
+below. During this continuation, #67 merged independently as
+`d9d2bca72dffa72494dcc6e4711b8d82bd0e1c63`, with ordered parents `327213a`
+and `d8b3d04` and exactly the tested tree `c170cb80`. Its deleted source ref was
+restored to `d8b3d04`. Live Git refs and test-merge parents revealed the main
+advance while the connector's PR base field still reported `327213a`; that stale
+field is not current-base qualification. #68 now incorporates the actual merge
+ancestry and requires its own fresh gate against current main `d9d2bca`.
+
+[PR #68](https://github.com/CrispStrobe/crispbasic/pull/68) on
+`work/scalar-structure-ownership-20261203` continues that exact history and
+repairs the separately preserved scalar-structure call ownership leak. The
+original `PROCtake(s{},FNread)` program remains unchanged. Its live allocation
+count grew from 10 after one caught failure to 58 after 25 on both profiles;
+the corrected compiler retains 8 in both runs. The caller and callee now select
+the existing pending-call cleanup for scalar structures as well as whole
+structure arrays. The runtime cleanup and interpreter inputs are unchanged.
+Sixteen fixed programs cover argument failures, partial reverse binding,
+RETURN destinations, nested handlers, recursion and normal return. They run
+in the native/WASM structure suites and the portable compiler suite selected
+by both Windows compiler jobs. Repeated-error allocation checks run under
+ASan/UBSan, and all 34 target boundaries remain explicit.
+
+The intake also found a merge-policy blocker in #67's earlier canceled run:
+an optional `release` job with no executed steps remained a veto after newer
+PR runs correctly skipped it. PR events cannot select that release job. The
+original cancellation and trusted policy result are preserved. The independently
+reviewed correction excludes only that known, unselected placeholder with a valid
+job identity, no runner, no steps and equal calendar-valid timestamps. It cannot
+supply a selected success or clear an earlier executed failure; malformed
+metadata, unknown jobs, workflow failures, reviews and independent checks retain
+their existing vetoes. All 106 workflow tests and 19 independent mutations of
+the actual #67 evidence pass.
+
+The scalar continuation's local checks pass 402 source tests, 222 focused
+structure tests, 1,280 native parity tests and 1,171 WASM parity tests, without
+skips. The repository corpus retains 170 compiled executions and 154 exact
+comparisons across 97 programs, with zero failures. The full compiler suite
+records 1,307 passes, 35 explicit tool/platform skips and the unchanged local
+LeakSanitizer/ptrace failure in the debugger test. That failure is preserved;
+the full-strength hosted sanitizer gate remains required. These counts overlap.
+[The immutable local evidence](https://github.com/CrispStrobe/crispbasic/blob/564b38c4fb7b6e93d62ae2837b6a0f0b20bd509a/validation/scalar-structure-ownership-20261203/README.md)
+preserves the original sources, before/after ownership counts, interpreter
+fingerprints and independent reviews. The exact composed source export verifies
+889 tracked files and passes all 402 source tests; source-package verification
+passes with clean Git and 911 npm inventory entries. Neither check publishes
+a release or advances a consumer pin.
+
+The composed candidate requires its own complete current-head/current-main
+gate under the currently trusted policy. The earlier #67 successes and
+superseded #68 scheduling checkpoints remain historical evidence; they do not
+qualify the new candidate. No release or downstream repin is included.
+
+### Standalone Wasm and null-binding follow-through
+
+The subsequent intake reviewed all 145 remote branch heads. Besides #68 and
+its included checkpoints, the only new production proposal was
+[PR #69](https://github.com/CrispStrobe/crispbasic/pull/69),
+`df8625c955c7e3c7b87cea988fa611dcc63217f6`. Its standalone Emscripten fix is
+preserved through `db2c80b09f2ea190a1d7b54dfb1a785de72c6c2f`, with the original
+local/global error fixture additionally required in production direct/worker,
+portable artifact-reuse and all three browser-engine gates. The 28 existing
+application fixtures remain intact; that checkpoint's trapping matrix contains
+30. The current consuming-value continuation extends it to 38 without removing
+any earlier fixture.
+Local Emscripten 4.0.23 execution passes, while pinned 3.1.64 and browser
+execution remain part of the required hosted gate. The direct clang/WASI
+qualification keeps its existing nontrapping scope.
+
+`work/wasm-array-followthrough-20261203` composes that history with #68 and
+the independently reviewed null-binding correction below. Thirty-nine fixed
+programs retain the six safe original #67 review sources and additional
+type/value/cursor cases. The initial counterexamples and subsequent independent
+reviews are preserved on `evidence/null-array-bindings-20261203`. Existing
+source heads are checkpoints, not additional proposals to merge independently.
+The combined candidate requires its own complete current-head/current-main
+qualification. No release or downstream supplier repin is implied.
+
+### Ordinary-call ownership continuation
+
+`work/scalar-call-cleanup-20261203` starts from the complete
+[PR #70](https://github.com/CrispStrobe/crispbasic/pull/70) candidate
+`47be323222056a31318ad55e1043de703ad9e3d0`, retaining #68, #69 and the
+null-binding correction rather than independently recreating those changes.
+The December 3 intake reviewed 150 remote heads and found all three PRs still
+open with incomplete hosted qualification. The original #70 Linux x64 SDL
+failure is preserved: its embedded ON ERROR fixture exited 1 with empty
+streams, while the direct process succeeded. Its cause is undiagnosed; relevant
+SDL inputs match the passing #68 job. New qualification must execute that
+unchanged path. The concurrent shared EM/64-bit roadmap from
+[PR #71](https://github.com/CrispStrobe/crispbasic/pull/71), head `74380c1`, is now
+preserved in this composition. Its planning and README changes are retained;
+conflict resolution preserves the newer #67 merge evidence, present-null fixes
+and ordinary-call residual boundaries. The EM/64-bit implementation remains planned.
+
+The implementation checkpoint `6b995453adbcf1280fedb023eecda3f0828eb929`
+repairs ordinary argument-entry ownership and the separately reviewed RETURN
+copyback lifecycle. The unchanged original argument-failure program retains
+1 allocation after both one and 25 caught failures, replacing the prior 4/76
+growth in both generated profiles. The unchanged copyback reproducer retains
+2 after both runs instead of 2/26. Calls preserve partial reverse bindings,
+earlier side effects and completed copybacks. FN result expressions retain
+the callee's handler; copyback conversion failures reach the caller's handler
+after body LOCAL restoration, releasing untransferred values and FN results.
+
+Forty-one fixed programs run through the native/WASM error suites, portable
+host suite selected on both Windows CPUs, and sanitizer/ownership tests.
+The RETURN cases include thirteen portable companions using exact integer
+`4294967296` in place of `1E100`; original probes remain unchanged in evidence. The
+independent final review verifies constant ownership and exact reference
+outputs, plus 272 byte-identical emission/refusal comparisons across 34
+targets for representative unaffected programs. Interpreter inputs and the
+shared C runtime remain unchanged. The broader within-argument expression
+temporary residual below remains open. Complete current-head/current-main
+hosted qualification, existing component holds and downstream supplier pins
+remain unchanged; this checkpoint is not a release or a qualified new supplier.
 
 ### Preserved implementation and qualification history
 
@@ -199,9 +430,11 @@ retain their original qualification scopes; #66 is also merged and qualified.
 [The combined integration #60](https://github.com/CrispStrobe/crispbasic/pull/60)
 preserves these five source histories and their subsequent repairs. Its latest
 clock-oracle and SDL pixel-settling follow-ups are preserved in #63 alongside
-the newer #61/#62 proposals. These integrations and #66 are now on main;
-continue from qualified merge `327213a` rather than reopening component proposals.
-The checkpoint branches retain the reviewed source trees, and the separate
+the newer #61/#62 proposals. These integrations and #66 were on main at the
+qualified `327213a` checkpoint. Current work must start from the live main and
+open lanes in the active intake above, preserving the integrated histories
+rather than reopening component proposals. The checkpoint branches retain
+the reviewed source trees, and the separate
 `evidence/next-wave-integration-20261202` branch retains before/after failures,
 oracle provenance and qualification receipts. No release or downstream repin
 is implied by creating or reviewing the candidate.
@@ -995,6 +1228,10 @@ continues to apply.
   - [ ] Annotated tag created and verified against published package metadata.
 
 ### Priority 12: Structured BBCSDL Binary `PRINT#` / `INPUT#` File Records
+- **Implementation status**: the native opt-in record codec and its reviewed
+  repairs are preserved through merged #63/#65. Do not recreate #57. The
+  checklist below is retained as explicit replay scope for a new release or
+  consumer adoption; current source support does not repin either consumer.
 - **Scope**: Extend opt-in `--allow-file-io` (`native` only, strictly refused
   by default) to support the pinned native BBCSDL default on-disk `PRINT#` and
   `INPUT#` format: untagged five-byte numeric records and forward string bytes
@@ -1018,6 +1255,10 @@ continues to apply.
   - [ ] `COMPILER.md` updated with exact binary record compatibility rules.
 
 ### Priority 13: Source-Level Debugging & Stepping Protocol
+- **Shared continuation**: [SC06](docs/ack-em-roadmap.md#sc06) owns the
+  cross-language debugger contract and the separate EM/WASM/interpreter
+  adapters. Preserve the implemented native slice and route new work through
+  that scoped lane instead of creating a second competing protocol.
 - **Scope**: Define an explicit, clean-room source-level debugging/stepping
   protocol (breakpoints by physical/BASIC line, step-over/step-into, read-only
   variable inspection, and clean cancellation) across the WASM/native session
@@ -1061,6 +1302,12 @@ continues to apply.
         do not infer those capabilities from the native compiler implementation.
 
 ### Priority 14: Deferred ACK C89 Profile & Next-Wave Corpus Compatibility
+- **Scope clarification**: the existing compact C89/ACK machine routes are
+  implemented. New first-class EM targets belong to
+  [EM03](docs/ack-em-roadmap.md#em03), and the richer runtime/direct backend
+  to [EM04](docs/ack-em-roadmap.md#em04); neither is a silent broadening of
+  this profile. Reconcile open #68–#70 before modifying their emitter,
+  ownership or standalone-WASM surfaces.
 - **Merged continuation error-line correction in #65**: independent review
   of #64 preserved a numbered expression split after `DIV`, including a blank
   physical record. Both pinned interpreters report `ERR=18, ERL=70`; both
@@ -1092,7 +1339,7 @@ continues to apply.
   sanitizer/ownership tests retain their existing gates. Baselines and later
   evidence are kept on `evidence/error-identity-parity-20261202`; source
   branches are checkpoints within #66, not additional integration candidates.
-- **December 3 array/DATA continuation**: starting from qualified main `327213a`,
+- **Merged December 3 array/DATA continuation (#67)**: starting from qualified main `327213a`,
   `work/array-error-parity-20261203` composes the runtime and DATA checkpoint
   branches. String DIM bounds/query axes and ordinary/member-array subscripts
   now raise error 6 and release rejected strings; incompatible re-DIM raises
@@ -1109,25 +1356,86 @@ continues to apply.
   operands join the existing pending cleanup only when required, including
   composition with staged structure-array calls. The original failing sources
   remain byte-identical; 140 new fixed programs accompany native/WASM reference,
-  portable native/Windows and sanitizer/ownership checks. The new composed
-  candidate requires its own complete current-head/current-main hosted gate;
-  #66's successes are its baseline, not its qualification.
-- **Preserved residuals outside this continuation**: present-null whole-array
-  SWAP remains rejected where the references can exchange the bindings;
-  left-null dot operands still report 14 instead of 16. Some right-null-dot
-  programs fault in the native reference and report 6 in WASM; they remain
+  portable native/Windows and sanitizer/ownership checks. Its own complete
+  26-job current-base hosted gate passed before the merge `d9d2bca` recorded
+  in the active intake. Those results do not qualify the newer continuation trees.
+- **Present-null binding continuation**: whole-array SWAP now exchanges
+  existing null bindings while checking declared types, retaining values and
+  transferring complete descriptors. Both-null and self swaps work; unknown
+  names preserve their earlier context-dependent failures. A present-null
+  left matrix operand reports error 16 and the right operand's closing record,
+  with staged values and the retained destination released before error
+  transfer. Failed declarations/writes, PRIVATE and RETURN-created bindings
+  are covered. The separate bare LOCAL marker retains its previous behavior;
+  independent review caught and corrected an overbroad initial implementation.
+  All six safe original sources remain byte-identical. Thirty-nine fixed
+  programs run in native/WASM reference, portable/Windows and sanitizer suites;
+  repeated-error allocation checks and all 34 target boundaries are retained.
+- **Preserved residuals outside this continuation**: bare-LOCAL left-dot and
+  some right-null-dot programs fault in the native reference and report 6 in WASM; they remain
   evidence, not successful parity anchors. Numeric DATA containing a bare
   decimal point, incomplete exponent suffixes (`1E`, `1E+`) or an unclosed
   array operand retains older parsing/first-error differences. Empty whole-array
   DATA and continued SWAP retain their explicit compile refusals. Original
   sources and unchanged-baseline comparisons remain in independent review.
-  A failing later argument in a scalar-structure call such as
-  `PROCtake(s{},FNread)` can still retain saved formals: independent allocation
-  probes reproduce the same growth on `327213a` and this continuation. It does
-  not select the separately qualified whole-structure-array staging path.
   No complete array/DATA error parity claim is made. The observed unstable
   reference string state after initializer overflow must not become a fixed
   garbage-byte anchor.
+- **Ordinary-call ownership correction**: independent review of #68 preserved
+  `PROCtake(STRING$(128,"x"),1 DIV 0)` inside a repeatedly called LOCAL error
+  handler. Both interpreters complete, but main `d9d2bca` and #68 retain 4
+  allocations after one failure and 76 after 25 in both generated profiles.
+  The ordinary-call continuation now selects pending cleanup for all nonempty
+  user-defined parameter lists; the exact original retains 1 allocation after
+  either run. Separate return staging fixes the preserved 2/26 copyback leak,
+  including abandoned FN strings and whole-array descriptors. Callee handlers
+  expire before copyback while the call frame remains available for ownership
+  cleanup; result-expression errors still run under the callee's handler.
+  Forty-one fixed programs cover the entry and return boundaries. This repair
+  still requires the composed candidate's complete hosted gate.
+- **Expression-temporary ownership correction in #74**: the exact
+  `inside-argument-expression-residual.bas` source remains unchanged. #72's
+  call-entry cleanup reduced its live allocations from 3/51 to 2/26 after
+  one/25 caught failures; the new sibling-expression cleanup produces 1/1
+  in both numeric profiles. Binary operands and multi-argument builtin
+  values remain on the existing pending-cleanup chain until the operation
+  consumes them, including nested LOCAL handlers, rethrows and aliases.
+  Existing conservative FN result analysis omits binary guards only when
+  both operands are proven numeric. Thirty-seven independent fixed programs
+  cover the repair, with native/WASM references, portable executions and
+  ASan/UBSan plus explicit allocation accounting. The exact caught runtime
+  message `number required` now maps to error 6 / `Type mismatch`, preserving
+  early argument checks and continued source records; unhandled diagnostics
+  are unchanged. Generated bodies/source maps remain unchanged for the
+  recorded nontrapping and numeric controls after accounting for that one
+  intentional runtime mapping line. Complete hosted qualification is required.
+- **Consuming-value continuation**: the exact `ABS(STRING$(128,"x"))`, nested
+  unary, `CHR$` and owned-FN numeric-assignment counterexamples are unchanged.
+  The `483704f` composition reduces their live allocations from 2/26 on
+  `589d3ce` to 1/1 in both profiles. Unary rejection consumes its input;
+  potentially owning builtin arguments and ordinary/compound stores use the
+  existing pending chain. SQR keeps its existing consuming cleanup, while
+  borrowed inspectors and staged-call/RETURN ownership remain unchanged.
+  Fixed native/WASM reference, portable/Windows, sanitizer/accounting and
+  actual compiled-WASM cases preserve aliases, completed copybacks, nested
+  recovery and source records. Complete current-head/current-main hosted
+  qualification remains required.
+- **Preserved next ownership and parity residuals**: statement-level numeric
+  conversion such as `COLOUR STRING$(128,"x")` still retains 2/26 allocations
+  on both baseline and candidate, in both profiles. Both references complete
+  its unchanged caught-error loop. Separately, `VAL(STRING$(6000,"9"))` does
+  not enter the native reference handler but raises error 20 in WASM; the
+  sources and actual results are preserved separately from portable anchors.
+  No complete leak-free expression/runtime or numeric parity claim is made.
+- **Scalar-structure ownership continuation**: the original failing later
+  argument in `PROCtake(s{},FNread)` is preserved byte-for-byte, together with
+  the earlier allocation evidence on `327213a` and #67. The corrected caller
+  and callee select the existing pending cleanup for scalar structure
+  parameters, releasing saved formals and evaluated actuals when argument
+  evaluation or reverse binding fails. Normal RETURN copyback, earlier
+  side effects, partial reverse bindings and handler checkpoints keep their
+  reference behavior. This repair requires the composed candidate's complete
+  hosted gate before integration; it does not close the other residuals above.
 - **Windows qualification repair in #63**: the preceding #60 Windows x64 run
   recorded eight real access violations in caught file-error fixtures. Native
   MinGW x64 trapping programs now select the supported plain-C jump mode before
@@ -1204,3 +1512,90 @@ continues to apply.
         boundaries.
   - [ ] External corpus qualification lock refreshed cleanly with zero
         regressions across all existing anchors and all 34 target routes.
+
+## Priority 15: Explicit compact ACK EM targets (EM03)
+
+**Owner:** CrispBASIC; **prerequisites:** ACK's EM01 contract, SC01 metadata,
+existing compact language/target guarantees and current-PR reconciliation.
+The detailed [EM03 scope and acceptance](docs/ack-em-roadmap.md#em03) is
+authoritative for this new lane.
+
+The initial EM44 implementation from #73 exports readable `.e`, links that
+same module with ACK's C runtime into `.em`, and compares real `em_int`,
+linux386 and host-C executions. Its separate installer pins ACK
+`13eee468bcae3f8374efb3413ed8f4cd4b340a1b`; the older compact C-target pin
+remains unchanged. #74 preserves this pilot and addresses its invalid-image
+and partial-publication failures. The broader corpus, provider, packaging,
+EM22 and browser requirements below remain explicit acceptance work.
+
+- [ ] Reuse the compact C89 lowering with a neutral console adapter; add
+      explicit EM44 emission, real assembly/linking and full-runner execution.
+- [ ] Preserve checked signed32, source maps, current static/GOSUB limits and
+      positioned refusals. Compare actual artifacts with host C and independent
+      anchors, including arithmetic, arrays, byte I/O and failing executions.
+- [ ] Reject wrong providers, unresolved or truncated images and mismatched
+      word/pointer/runtime profiles before replacing an output.
+- [ ] Add and qualify EM22 separately with its smaller address/stack budgets.
+      A compact-EMVM route requires its own opcode/runtime admission.
+- [ ] Record the exact ACK/runtime pin and complete shipped browser stages
+      through EM05/SC07. An emitted EM file alone is not a runnable application.
+
+## Priority 16: Shared lowering and rich direct EM runtime (EM04)
+
+**Owner:** CrispBASIC, with ACK runtime/ABI support; **prerequisites:** EM01,
+EM03, SC03/SC07 and exact-wide-integer support from W64-1 or qualified helpers.
+See [EM04](docs/ack-em-roadmap.md#em04).
+
+- [ ] Extract common semantic lowering for evaluation order, dynamic bindings,
+      owned temporaries, normal/error cleanup and source positions while
+      preserving existing C output where behavior is unchanged.
+- [ ] Add a direct EM emitter and qualify rich strings, arrays, structures,
+      PROC/FN/LOCAL/PRIVATE/RETURN, DATA/input and exact ERR/ERL/REPORT$ in
+      bounded slices. Preserve and adopt #68–#70 instead of rewriting their
+      fixes, and retain later residuals as independent controls.
+- [ ] Preserve exact tagged signed64 integers and binary64 behavior; C89
+      syntax conversion or a direct emitter cannot substitute for missing
+      arithmetic/runtime support. Define extended precision separately.
+- [ ] Compare actual EM executions with independent fixed anchors, current
+      C output and the matching BBCSDL references, including resource and
+      ownership failures. Unsupported cells remain explicit refusals.
+
+## Priority 17: Shared infrastructure and consumer delivery (SC01–SC08, EM05–EM06)
+
+**Owners:** each supplier owns its implementation; Brickwright and the external
+corpus own their consumer gates. The linked tasks include prerequisites,
+negative controls and completion evidence; they are scoped work, not new
+claims about current packages.
+
+| Task | CrispBASIC continuation |
+| --- | --- |
+| [SC01](docs/ack-em-roadmap.md#sc01) | Version target, profile, ABI, resource and evidence metadata; reconcile ACK/Cowgol references without collapsing logical boards into executable targets |
+| [SC02](docs/ack-em-roadmap.md#sc02) | Share console/time/GPIO/graphics/session conformance and fresh-state/cancellation rules through language adapters |
+| [SC03](docs/ack-em-roadmap.md#sc03) | Share semantic regression vectors and comparable benchmarks; separate host-C/reference parity from emitted-artifact execution |
+| [SC04](docs/ack-em-roadmap.md#sc04) | Authenticate providers, stage outputs, preserve prior files on failure, reproduce builds and execute relocated extracted packages |
+| [SC05](docs/ack-em-roadmap.md#sc05) | Inventory default/optional/reference tools and linked payloads; replace remaining default copyleft dependencies with qualified permitted alternatives |
+| [SC06](docs/ack-em-roadmap.md#sc06) | Extend the existing debugger into shared source-stepper contracts and separately qualified EM/WASM/interpreter hosts |
+| [SC07](docs/ack-em-roadmap.md#sc07) | Bind receipts to actual source and artifact execution; refresh supplier/corpus/editor pins only through independent consumer qualification |
+| [SC08](docs/ack-em-roadmap.md#sc08) | Generate current support/status from catalogs and receipts, keeping historic evidence and planned features distinct |
+| [EM05](docs/ack-em-roadmap.md#em05) | Deliver all browser compiler/assembler/linker/runtime stages and run the exact package in production workers/editor |
+| [EM06](docs/ack-em-roadmap.md#em06) | Qualify selected native outputs and explicit mixed-language ABI wrappers, including memory and ownership limits |
+
+## Priority 18: ACK 64-bit support and CrispBASIC adoption (W64-1–W64-4)
+
+**Owners:** ACK owns arithmetic/toolchain helpers (W64-1), separately versioned
+word/pointer/address models (W64-2) and native backends (W64-3); CrispBASIC owns
+its language/runtime and consumer-facing adoption (W64-4). See
+[the local adoption scope](docs/ack-em-roadmap.md#w64-4) and the
+[canonical ACK roadmap](https://github.com/CrispStrobe/ack/blob/docs/shared-em-64bit-roadmap-20261203/doc/SHARED-TOOLCHAIN-ROADMAP.md).
+
+- [ ] Adopt exact signed/unsigned64 arithmetic, constants, conversions and
+      formatting without narrowing BBC values or changing the compact signed32
+      profile. Validate values above 2^53 through computation and transport.
+- [ ] Keep wider values, wider pointers/addresses and native 64-bit output as
+      separate named capabilities. Reject mixed-model objects/runtime archives
+      and qualify descriptor layout, alignment, overflow and memory limits.
+- [ ] Qualify ACK's delivered Linux x86-64/AArch64 output first; macOS and
+      Windows formats, startup, ABI and distribution remain separate gates.
+- [ ] Repeat semantic/artifact/debugger/package/editor checks on each adopted
+      model. Do not advertise all-target 64-bit support from a hosted compiler
+      build or from an existing 64-bit C99 value alone.
