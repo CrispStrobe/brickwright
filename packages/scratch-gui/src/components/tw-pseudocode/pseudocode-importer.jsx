@@ -8286,7 +8286,7 @@ ${pseudo}`;
             } else if (!device && cowgolInAppAvailable(target)) {
                 const {runCpmProgram} = await import('../../lib/bw-debug/cpm-compile.js');
                 if (!current()) return;
-                const result = await runCpmProgram({bytes: artifact.bytes, maxSteps: 8_000_000});
+                const result = await runCpmProgram({bytes: artifact.bytes, maxSteps: 8_000_000, signal: build.signal});
                 if (!current()) return;
                 this.setState({output: result.screen || this.L.codeNoOutput});
                 if (!result.terminated || result.exitCode !== 0) {
