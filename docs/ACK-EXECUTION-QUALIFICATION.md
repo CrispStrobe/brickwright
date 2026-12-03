@@ -187,6 +187,15 @@ and firmware loaders, and actual CPU emulators. The editor tests use the Code
 Run controls and read live serial or VGA text. Supplying the local DOS media
 makes the browser test repeatable while retaining production checksum checks.
 
+## Open an EM44 module in Code
+
+Choose **EM44** from the Code tab’s **+** menu, open a readable `.e` file, or
+select an EM44 module from Examples. The module starts with `mes 2,4,4` and
+exports `$main`. **Run** links it with ACK’s C runtime and opens Controller
+for console output. **Stop** cancels the link or the interpreter.
+The Download menu offers the original source, the linked EM image and a Linux
+i386 executable.
+
 ## Run linked EM from the CLI
 
 Use the same bundled interpreter outside the Code tab with

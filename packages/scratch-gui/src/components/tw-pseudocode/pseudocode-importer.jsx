@@ -59,7 +59,7 @@ import {loadProjectPreservingHistory} from '../../lib/bw-project-history.js';
 import {planCircuitMachineSwitch} from '../../lib/circuit-machine-switch.js';
 import {ACK_SOURCE_LANGUAGES, ackRouteAvailable, ackRouteFor, ackInAppRoutes, ackAvailableRoutes, ackArtifactExportRoutes, ackArtifactFormat, ackProfileLabel, compileAck, ackMachineConfig,
     ackDiskImage, ackFirmware, ackActionPrefix, ackUsesPackagedCompiler, isAckEm, isAckSourceLanguage} from '../../lib/bw-lang/ack.js';
-import {runAckEmWorker} from '../../lib/bw-lang/ack-em-console.js';
+import {runAckEmWorker, runAckExternalEm} from '../../lib/bw-lang/ack-em-console.js';
 import {PDP11_DEVICE, PDP11_LICENSE, downloadPdp11Disk, readPdp11Disk, runAckPdp11} from '../../lib/bw-lang/ack-pdp11.js';
 import {ACK_8052_DEVICE, runAck8052Worker} from '../../lib/bw-lang/ack-8052.js';
 import {runLinux68kWorker} from '../../lib/bw-lang/musashi.js';
@@ -1141,6 +1141,7 @@ const CODE_FILES = {
     fortran:     {ext: 'f',   mime: 'text/plain', base: 'program'},
     occam:       {ext: 'ocm', mime: 'text/plain', base: 'program'},
     algol68:     {ext: 'a68', mime: 'text/plain', base: 'program'},
+    'ack-em44':  {ext: 'e',   mime: 'text/plain', base: 'program'},
     cowgol:      {ext: 'cow', mime: 'text/plain',      base: 'program'},
     tcl:         {ext: 'tcl', mime: 'text/plain',      base: 'program'}
 };
@@ -1155,7 +1156,8 @@ const CODE_ACCEPT = [...new Set(Object.values(CODE_FILES).map(f => `.${f.ext}`))
 // until chosen from its "+" menu (remembered per browser), opened, or written in.
 const BW_OPTIONAL_LANGS = [['fe', 'λ fe', 'Lisp (fe: DOS, or any board via blocks)'], ['tcl', '○ Tcl', 'Tcl (Jim: DOS, or any board via blocks)'], ['forth', '🔺 Forth', 'Forth (zForth: DOS or CP/M, or via Blocks)'], ['cowgol', '🐄 Cowgol', 'Cowgol'],
     ['pascal', 'Pascal', 'ACK Pascal'], ['modula2', 'Modula-2', 'ACK Modula-2'],
-    ['fortran', 'Fortran', 'ACK Fortran'], ['occam', 'Occam', 'ACK Occam'], ['algol68', 'Algol 68S', 'ACK Algol 68S'], ['nqc', 'NQC', 'NQC · LEGO RCX'], ['sql', 'SQL', 'SQLite (DOS)'], ['logo', 'Logo', 'Berkeley Logo (DOS)']];
+    ['fortran', 'Fortran', 'ACK Fortran'], ['occam', 'Occam', 'ACK Occam'], ['algol68', 'Algol 68S', 'ACK Algol 68S'],
+    ['ack-em44', 'EM44', 'ACK EM44 modules'], ['nqc', 'NQC', 'NQC · LEGO RCX'], ['sql', 'SQL', 'SQLite (DOS)'], ['logo', 'Logo', 'Berkeley Logo (DOS)']];
 const BW_EXTRA_LANGS_KEY = 'bw-code-extra-languages';
 const readExtraLangs = () => {
     try {
@@ -1266,6 +1268,9 @@ const representationNotice = (lang, asmMode, locale) => {
     if (lang === 'nqc') return de ?
         'Editierbarer NQC-Quelltext • lokal kompilieren und an den RCX senden • kein Rückweg zu Blöcken' :
         'Editable NQC source • compile locally and send to an RCX • no reverse conversion to Blocks';
+    if (lang === 'ack-em44') return de ?
+        'Editierbares EM44-Modul • ACK-C-Laufzeit • Ausführung im Controller' :
+        'Editable EM44 module • ACK C runtime • runs in Controller';
     if (lang === 'micropython') return de ?
         'Generierte schreibgeschützte Vorschau • Blöcke → micro:bit Python • kein Rückweg' :
         'Generated read-only preview • Blocks → micro:bit Python • no reverse conversion';
@@ -3003,6 +3008,7 @@ class PseudocodeImporter extends React.Component {
             this.setState({status: this.L.openBad(file.name)});
             return;
         }
+        if (lang === 'ack-em44') return this.openAckEmSource(file);
         const reader = new FileReader();
         reader.onload = () => {
             this._codeRestoreError = null;
@@ -3029,6 +3035,29 @@ class PseudocodeImporter extends React.Component {
         };
         reader.onerror = () => this.setState({status: this.L.stError(`Could not read ${file.name}`)});
         reader.readAsText(file);
+    }
+
+    async openAckEmSource (file) {
+        const request = this.beginCodeExampleSelection();
+        try {
+            if (file.size > 512 * 1024) throw new Error('ACK source exceeds 512 KiB.');
+            const code = await file.text();
+            if (!this.ownsCodeExampleSelection(request)) return;
+            this._codeArtwork = null;
+            this._animationImport = null;
+            this._makeCodeRequest = null;
+            this.leaveCp1();
+            this.leaveCardiac();
+            await this.applyCodeExamplePatch(request, {
+                ...this.authoredCodeState('ack-em44', code, null),
+                authoredSources: {'ack-em44': code}, uploads: [], output: null, codeExampleTitle: null,
+                libraryTarget: null, libraryProgram: null, picoBasicMachine: null, basicProfileDevice: null,
+                asmRunDevice: null, cp1Active: false, cardiacActive: false, kim1Active: false, microtronicActive: false,
+                status: this.L.openDone(file.name, LANG_LABEL['ack-em44'])
+            });
+        } catch (error) {
+            if (this.ownsCodeExampleSelection(request)) this.setState({status: this.L.stError(error.message)});
+        }
     }
 
     /**
@@ -8248,6 +8277,11 @@ ${pseudo}`;
                 publish(stdout);
                 publish(stderr);
                 status = exitCode;
+            } else if (route.language === 'em') {
+                const result = await runAckExternalEm(image, {signal});
+                publish(decoder.decode(result.stdout));
+                publish(decoder.decode(result.stderr));
+                status = result.exitCode;
             } else {
                 const options = {signal, onOutput: bytes => publish(decoder.decode(bytes, {stream: true}))};
                 status = await (route.platform === 'mcs51' ? runAck8052Worker(image, options) :
@@ -8258,6 +8292,10 @@ ${pseudo}`;
             if (status !== 0) throw new Error(`${route.label} exited with status ${status}.`);
             this.setState({output: output || this.L.codeNoOutput});
         } catch (error) {
+            if (route.language === 'em') {
+                if (error.stdout instanceof Uint8Array) publish(decoder.decode(error.stdout));
+                if (error.stderr instanceof Uint8Array) publish(decoder.decode(error.stderr));
+            }
             if (current() && output) this.setState({output});
             throw error;
         } finally {
@@ -10628,6 +10666,10 @@ ${document.code}` : document.code;
                         {(lang === 'c' || isAckSourceLanguage(lang)) && <p>{local(
                             'ACK profiles marked in-app WASM compile locally. Choose a Run profile to select the target machine and artifact format.',
                             'ACK-Profile mit der Kennzeichnung WASM in der App kompilieren lokal. Das Ausführungsprofil legt Zielsystem und Ausgabeformat fest.'
+                        )}</p>}
+                        {lang === 'ack-em44' && <p>{local(
+                            'Open or paste a readable EM module that starts with mes 2,4,4 and exports $main. Run links it with the ACK C runtime and opens Controller. Downloads include a linked EM image and a Linux i386 executable.',
+                            'Öffne oder füge ein lesbares EM-Modul ein, das mit mes 2,4,4 beginnt und $main exportiert. Ausführen bindet die ACK-C-Laufzeit ein und öffnet Controller. Als Download stehen ein EM-Abbild und ein Linux-i386-Programm bereit.'
                         )}</p>}
                         {lang === 'fortran' && <p>{local(
                             'The ACK Fortran profile uses fixed-form source. Start statements in column 7 and use columns 1–5 for labels.',
