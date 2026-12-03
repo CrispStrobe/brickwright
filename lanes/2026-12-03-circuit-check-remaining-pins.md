@@ -1,4 +1,4 @@
-# Circuit Check remaining fixes: pin move — CLAIMED, 2026-12-03
+# Circuit Check remaining fixes: pin move — DONE, 2026-12-03
 
 Owner: Circuit Check review requested by CrispStrobe.
 Branch: `pin/circuit-check-remaining-20261203`.
