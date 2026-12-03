@@ -93,12 +93,12 @@ routes beyond the live simulator probes. Use the per-profile census above
 to prioritize the next lessons, then qualify them through the app.
 
 The offline Cowgol CP/M pack is pinned to fork revision
-`9f59ac802906dfcc0c5120b9aa7e7dc0d17e1365`. All 37 vendored payload files
+`a115c60bd8495308c2508253778ca4f2fce815ed`. All 37 vendored payload files
 match the previous pack byte for byte. The supplier's default package now
 contains only the owned compiler and assembler tools. Native Amiga CP/M images
 still need a Brickwright machine and execution check before they can appear as
 a runnable profile.
-[Supplier CP/M build](https://github.com/CrispStrobe/cowgol/actions/runs/46986920709) ·
+[Supplier CP/M build](https://github.com/CrispStrobe/cowgol/actions/runs/47000938491) ·
 [Amiga CP/M image producer](https://github.com/CrispStrobe/cowgol/pull/48)
 
 The CrispBASIC source and C99 compiler are pinned to fork main
