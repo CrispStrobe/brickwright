@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import test from 'node:test';
-import {ackAvailableRoutes, ackDiskImage, ackFirmware, ackMachineConfig, ackRouteFor, compileAck}
+import {ackArtifactExportRoutes, ackAvailableRoutes, ackDiskImage, ackFirmware, ackMachineConfig, ackRouteFor, compileAck}
     from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import {createAckFreedosGuest} from '../overlay/scratch-gui/src/lib/bw-lang/ack-freedos.js';
 import {load8051Hex} from '../overlay/scratch-gui/src/lib/bw-asm/stc-image.js';
@@ -31,25 +31,39 @@ const compactC = `#define SCON (*(volatile unsigned char *)0xFF98)
 static void send(unsigned char b) { while (!(SCON & 2)) {} SCON &= 253; SBUF=b; }
 int main(void) { volatile unsigned int x=21; send(x+x==42 ? 79 : 88); send(75); send(10); return 0; }`;
 
+async function bootPc86 (image, expected) {
+    const config = ackMachineConfig(ackRouteFor('c', 'i8086', 'pc86'));
+    const {detail} = await runMachineConfig(config, {fetcher: () => ({bytes: image}), dispatch: () => {}});
+    assert.equal(detail.slotId, 'disk');
+    const guest = await createI8086DosBench({bytes: detail.bytes, variant: '8086', format: 'disk'});
+    for (let step = 0; step < 300000; step++) {
+        guest.step();
+        if (step % 1024 === 0 && guest.screenText().some(line => line.includes(expected))) break;
+    }
+    const screen = guest.screenText().join('\n');
+    assert.match(screen, /ACKBOOT/);
+    assert.ok(screen.includes(expected), screen);
+}
+
 test('ACK PC/XT artifacts boot through the production 8086 disk loader', async t => {
     for (const [language, source] of Object.entries(programs)) {
         await t.test(language, async () => {
             const route = ackRouteFor(language, 'i8086', 'pc86');
-            const image = ackDiskImage(await compile(source, route));
-            const {detail} = await runMachineConfig(ackMachineConfig(route), {
-                fetcher: () => ({bytes: image}), dispatch: () => {}
-            });
-            assert.equal(detail.slotId, 'disk');
-            const guest = await createI8086DosBench({bytes: detail.bytes, variant: '8086', format: 'disk'});
-            for (let step = 0; step < 300000; step++) {
-                guest.step();
-                if (step % 1024 === 0 && guest.screenText().some(line => line.includes(output))) break;
-            }
-            const screen = guest.screenText().join('\n');
-            assert.match(screen, /ACKBOOT/);
-            assert.match(screen, /ACK execution 42/);
+            await bootPc86(ackDiskImage(await compile(source, route)), output);
         });
     }
+});
+
+const em22BootRoute = ackArtifactExportRoutes('ack-em22').find(route => route.platform === 'pc86');
+test('external EM22 floppies boot through the production 8086 disk loader', {
+    skip: !em22BootRoute && 'requires the EM22 PC/XT package'
+}, async () => {
+    const source = [
+        ' mes 2,2,2', ' exp $main', ' exp $puts', ' ina message', 'message',
+        " rom 'EM22 boot fixture',0", ' pro $main,0', ' lae message', ' cal $puts',
+        ' asp 2', ' loc 0', ' ret 2', ' end 0', ''
+    ].join('\n');
+    await bootPc86(ackDiskImage(await compile(source, em22BootRoute)), 'EM22 boot fixture');
 });
 
 test('ACK firmware executes in the exact STC part models', async t => {
