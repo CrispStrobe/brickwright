@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {ackActionPrefix, ackInAppRoutes, ackUsesPackagedCompiler} from './bw-lang/ack.js';
 import codeExampleStage from './code-example-stage.js';
+import codeExampleZ80C from './code-example-z80-c.js';
 
 const retroFrontendLessons = [{
     id: 'retro-console-greeting',
@@ -314,6 +315,11 @@ export default [
     ...retroFrontendLessons.flatMap(({id, title, programs}) => Object.entries(programs).flatMap(([language, source]) =>
         routedExamples(id, title, language, source, ['cpm', 'msdos86', 'linux68k']))),
     ...classicExamples,
+    ...codeExampleZ80C.filter(example => example.routes.includes('ack:z80bench')).flatMap(example =>
+        routedExamples(example.id, example.title, 'c', example.source, ['z80bench']).filter(variant => !variant.machine)),
+    ...ackClassicConsoleLessons.flatMap(({id, title, programs}) => Object.entries(programs)
+        .filter(([language]) => language !== 'c')
+        .flatMap(([language, source]) => routedExamples(id, title, language, source, ['z80bench']))),
     ...ackClassicConsoleLessons.flatMap(({id, title, programs}) => Object.entries(programs).flatMap(([language, source]) =>
         routedExamples(id, title, language, source, ['linux68k', 'pc86', 'msdos386']))),
     ...ackRetroConsoleLessons.slice(1).flatMap(({id, title, programs}) => Object.entries(programs).flatMap(([language, source]) =>
