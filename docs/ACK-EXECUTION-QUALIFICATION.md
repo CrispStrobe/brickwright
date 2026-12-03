@@ -49,8 +49,13 @@ DOS 8086. Their offline builds are exercised at optimization levels 0 and 1.
 
 Occam also has twelve lessons on **FreeDOS 386 (DPMI)**. Each lesson ran
 under Brickwright's FreeDOS and CWSDPMI loader with exact console output.
-The Fortran and Algol 68S FreeDOS profiles await qualification of ACK's
-DOS386 stack switching on the Brickwright 386 emulator.
+All twelve Fortran lessons also produce exact output in Brickwright with the
+reassembled stack loader from [ACK #128](https://github.com/CrispStrobe/ack/pull/128).
+The Fortran profiles await the source-addressed release and its consumer gate.
+The same loader allows all twelve Algol 68S lessons to exit, but only three
+match expected output. The rectangle lesson prints `ZZ` in Brickwright and
+`42` in DOSBox 0.74-2 with the same executable and CWSDPMI build. Algol 68S
+FreeDOS profiles remain disabled pending the emulator fix.
 
 For an EM example, select **Scratch Stage** in Code and open **Print 42
 in EM22**, **EM24**, or **EM44** from Examples. The selected model compiles
