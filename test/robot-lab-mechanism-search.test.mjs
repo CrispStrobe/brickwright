@@ -23,3 +23,10 @@ test('mechanism search preserves topic and piece-count filters',()=>{
  assert.deepEqual(filterModelExamples(MODELS,MODEL_LESSONS,{query:'pantograph',size:'small'}),[]);
  assert.equal(filterModelExamples(MODELS,MODEL_LESSONS,{query:'Oldham',size:'large'}).length,2);
 });
+
+test('German gallery descriptions match either sharp S or its ASCII spelling', () => {
+    for (const query of ['schließt mechanische Sperre', 'schliesst mechanische Sperre', 'SCHLIEẞT mechanische Sperre']) {
+        const found = filterModelExamples(MODELS, MODEL_LESSONS, {query, topic: 'linkages'});
+        assert.ok(found.some(model => model.file === 'quartermaster.ldr'), query);
+    }
+});

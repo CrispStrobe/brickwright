@@ -1552,7 +1552,8 @@ class CircuitTab extends React.Component {
                 const res = await fetch('examples/index.json');
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const data = await res.json();
-                const list = Array.isArray(data) ? data : (data.examples || []);
+                const list = Array.isArray(data) ? data : data?.examples;
+                if (!Array.isArray(list)) throw new Error('Invalid example catalog');
                 this._markReactUpdate('host:examples');
                 const previousError = this.examplesLoadError;
                 this.examplesLoadError = null;
@@ -1906,6 +1907,11 @@ class CircuitTab extends React.Component {
         const pending = this._wiredExample;
         if (!pending || pending.data !== data) return;
         this._wiredExample = null;
+        const media = pending.media;
+        if (media?.taliRecovery && (media.taliRecoverySignal?.aborted || !pending.isCurrent())) {
+            media.bootCompletion?.cancel?.();
+            return;
+        }
         if (!result.ok || !board) {
             const message = result.reasons?.join(' · ') || 'The circuit could not be attached.';
             this.setState({examplesError: message});
@@ -1915,7 +1921,6 @@ class CircuitTab extends React.Component {
         const runtime = this.props.vm?.runtime;
         if (runtime) runtime.circuitBoard = board;
         window.dispatchEvent(new CustomEvent('bw-board-ready'));
-        const media = pending.media;
         if (!media) return;
         if (media.kind === 'z80' && media.bootCompletion) media.wiredZ80Board = board;
         if (!media.bootCompletion) {
@@ -1936,6 +1941,12 @@ class CircuitTab extends React.Component {
                 media.machineConfig6502 = bindGrayFramebufferToCircuit(
                     {regions: result.regions, chips: result.chips}, media.circuitVideo6502);
                 media.wired6502Board = board;
+                if (media.taliRecovery) {
+                    const parts = board.parts;
+                    const nets = board.getNets();
+                    media.taliRecoveryIsCurrent = () => pending.isCurrent() && this.state.circuitData === data &&
+                        this.props.vm?.runtime?.circuitBoard === board && board.parts === parts && board.getNets() === nets;
+                }
             } catch (error) {
                 media.bootCompletion?.reject(error);
                 return;
@@ -2440,25 +2451,29 @@ class CircuitTab extends React.Component {
                     : hasProgram ? data : {...data, fileOnly: true};
             if (wiredMedia && opts?.keepCircuitView) wiredMedia = {...wiredMedia, keepCircuitView: true};
             const attachment = circuitFirmware && new Promise((resolve, reject) => {
+                const signal = circuitFirmware.taliRecoverySignal;
                 let settled = false;
                 const settle = (error, accepted = true) => {
                     if (settled) return;
                     settled = true;
                     clearTimeout(timer);
+                    signal?.removeEventListener('abort', cancel);
                     if (this._wiredExample?.data === circuitData) this._wiredExample = null;
                     delete wiredMedia.bootCompletion;
                     if (error) reject(error);
                     else resolve(accepted);
                 };
                 const timer = setTimeout(() => settle(new Error('Timed out waiting for the circuit to attach.')), 60000);
+                const cancel = () => settle(null, false);
+                signal?.addEventListener('abort', cancel, {once: true});
                 wiredMedia = {...wiredMedia, bootCompletion: {
                     resolve: () => settle(null),
                     reject: settle,
-                    cancel: () => settle(null, false)
+                    cancel
                 }};
             });
             this._wiredExample?.media?.bootCompletion?.cancel?.();
-            this._wiredExample = wiredBoot ? {data: circuitData, media: wiredMedia} : null;
+            this._wiredExample = wiredBoot ? {data: circuitData, media: wiredMedia, isCurrent} : null;
             const nextState = {
                 // fileOnly tells the designer this circuit came with no
                 // program: never rebuild it from whatever pins the previous

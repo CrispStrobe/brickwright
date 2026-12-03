@@ -33,8 +33,11 @@ import {activateConfig, defaultImageFetcher} from '../../lib/bw-machines/activat
 import {remoteMachineImagesAllowed} from '../../lib/distribution-policy.js';
 import {CIRCUIT_LIBRARY_MACHINES, libraryCircuitPrograms} from '../../lib/bw-machines/library-circuits.js';
 import {
-    createLibraryKim1TinyBasic, libraryMedia, libraryLicenseUrl, loadLibraryFloppy, localizedMedia, openLibraryMedia, openLibraryXv6, readKim1LibraryTape, readLibraryCode, readMediaManifest
+    createLibraryKim1TinyBasic, libraryMedia, libraryLicenseUrl, loadLibraryFloppy, localizedMedia, openLibraryMedia,
+    openLibraryXv6, readKim1LibraryTape, readKim1TinyBasicSample, readLibraryCode, readMediaManifest,
+    readTaliRecovery, readTaliRecoverySource
 } from '../../lib/bw-machines/library-media.js';
+import {createTaliWorksheetCode} from '../../lib/bw-machines/tali-recovery.js';
 import {aceKimLicenses, createLibraryAceKim} from '../../lib/bw-machines/ace-kim-library.js';
 import {createXkimTerminal, readXkimMedia, XKIM_SOURCE} from '../../lib/bw-machines/kim1-xkim.js';
 import {kim1CpmProfiles, loadKim1CpmMedia, createKim1CpmTerminal} from '../../lib/bw-machines/kim1-cpm65.js';
@@ -70,6 +73,9 @@ const T = {
         uhexHelp: 'In Controller, edit the bytes in SAMPLE.BIN and press Alt+S to save. Press Esc to close uHex, then click Save image.',
         path: 'Execution path', allPaths: 'All paths', functionalPath: 'Functional (fast)', circuitPath: 'Circuits',
         circuitExamples: 'Circuit examples', runOnCircuit: 'Run on circuit',
+        runTaliRecovery: 'Run recovery worksheet',
+        editTaliRecovery: 'Edit worksheet in Code',
+        runTaliRecoveryWired: 'Run worksheet on circuit',
         local386: 'Local 386 media',
         localDos: 'Boot a local DOSBox HDD',
         localDosInfo: 'Select a raw hard-disk image. An optional DOSBox configuration supplies the 386 CPU and disk geometry. Its imgmount filename must match the image.',
@@ -137,6 +143,9 @@ const T = {
         uhexHelp: 'Bearbeite SAMPLE.BIN im Controller und speichere mit Alt+S. Beende uHex mit Esc und wähle Abbild speichern.',
         path: 'Ausführungspfad', allPaths: 'Alle Pfade', functionalPath: 'Funktional (schnell)', circuitPath: 'Schaltungen',
         circuitExamples: 'Schaltungsbeispiele', runOnCircuit: 'Auf Schaltung starten',
+        runTaliRecovery: 'Übungsblatt starten',
+        editTaliRecovery: 'Übungsblatt in Code bearbeiten',
+        runTaliRecoveryWired: 'Übungsblatt auf Schaltung starten',
         local386: 'Lokale 386-Medien',
         localDos: 'Lokales DOSBox-Festplattenabbild starten',
         localDosInfo: 'Wähle ein Rohabbild der Festplatte. Eine optionale DOSBox-Konfiguration legt die 386-CPU und die Geometrie fest. Der Dateiname im imgmount-Befehl muss zum Abbild passen.',
@@ -232,7 +241,7 @@ function MachineEntry({title, info, infoPrefix, actions, children, rowAttributes
     );
 }
 
-export default function MachineManager({store, onRun, onClose, locale, preferredMachine, wiredPresets, onOpenExample, onRunKim1Tty, onOpenKim1Code, onRunAceKim}) {
+export default function MachineManager({store, onRun, onClose, locale, preferredMachine, wiredPresets, onOpenExample, onRunKim1Tty, onOpenKim1Code, onOpenKim1BasicCode, onRunAceKim}) {
     // WHERE THE SCREEN IS, not where the page is. `inset: 0` covers the LAYOUT
     // viewport, which this app floors at 1024px wide — so on a 430pt phone the
     // modal centred at x=512 and its buttons sat off the side of the screen.
@@ -545,10 +554,20 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
             if (mediaLaunch.current === request) mediaLaunch.current = null;
         }
     });
+    const runKim1Basic = async (item, signal, runSample = false) => {
+        const session = await createLibraryKim1TinyBasic(item, locale, signal, {runSample});
+        if (signal.aborted) {
+            session.dispose();
+            return false;
+        }
+        onRunKim1Tty(session);
+        return true;
+    };
     const launchWired = (id, example, loadFirmware) => launchWithMedia(id, async signal => {
         const circuitFirmware = await loadFirmware(signal);
         signal.throwIfAborted();
-        return onOpenExample(example, false, {circuitFirmware});
+        return onOpenExample(example, false, {circuitFirmware,
+            ...(circuitFirmware.taliRecovery && {isCurrent: () => !signal.aborted})});
     });
     const runWiredLesson = lesson => launchWired(lesson.config.id, lesson.wiredExample, async signal => {
         const ref = lesson.config.slots.rom;
@@ -556,12 +575,15 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
         return {slotId: 'rom', kind: lesson.config.machine, bytes,
             name: ref.url.split('/').pop(), machineView: 'controller'};
     });
-    const runWiredMedia = item => launchWired(item.id, item.wiredExample, async signal => {
-        const config = await openLibraryMedia(item, {signal});
+    const runWiredMedia = (item, worksheet = false) => launchWired(item.id, item.wiredExample, async signal => {
+        const [config, taliRecovery] = await Promise.all([
+            openLibraryMedia(item, {signal}), worksheet && readTaliRecovery(item, signal)
+        ]);
         const {bootMedia, machineConfig, widgets} = await activateConfig(config, {signal});
         return {
             slotId: bootMedia.slot, kind: config.machine, bytes: bootMedia.bytes, name: bootMedia.name,
-            machineView: 'controller', widgets, circuitVideo6502: machineConfig
+            machineView: 'controller', widgets, circuitVideo6502: machineConfig,
+            ...(worksheet && {taliRecovery, taliRecoverySignal: signal})
         };
     });
     const dup = async id => { try { await store.duplicate(id); setStatus(t('duped')); await refresh(); } catch (e) { setStatus(e.message); } };
@@ -950,15 +972,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                                 build.signal.throwIfAborted();
                                                                 return await onOpenExample('kim1-wired-io', false, {kim1Tape});
                                                             }
-                                                            if (item.kim1Basic) {
-                                                                const session = await createLibraryKim1TinyBasic(item, locale, build.signal);
-                                                                if (build.signal.aborted) {
-                                                                    session.dispose();
-                                                                    return false;
-                                                                }
-                                                                onRunKim1Tty(session);
-                                                                return true;
-                                                            }
+                                                            if (item.kim1Basic) return await runKim1Basic(item, build.signal);
                                                             if (item.localFloppy) {
                                                                 const download = nativeFloppy ? {invoke: window.__TAURI__.core.invoke, artifacts: guestArtifacts} : undefined;
                                                                 const sources = preparesFloppy && !hasFloppy && autoGuest ?
@@ -1018,10 +1032,56 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                     })}>
                                                     {t('run')}
                                                 </button>}
+                                                {group.path !== 'circuit' && item.taliRecovery && onRun &&
+                                                    <button type="button" style={btn} disabled={launching !== null || lessonBusy !== null}
+                                                        data-testid="bw-mm-tali-recovery"
+                                                        onClick={() => launchWithMedia(item.id, async signal => {
+                                                            const [config, taliRecovery] = await Promise.all([
+                                                                openLibraryMedia(item, {signal}), readTaliRecovery(item, signal)
+                                                            ]);
+                                                            signal.throwIfAborted();
+                                                            return onRun(config, {signal, taliRecovery});
+                                                        })}>{t('runTaliRecovery')}</button>}
+                                                {group.path !== 'circuit' && item.taliRecovery && onRun &&
+                                                    <button type="button" style={btn} disabled={launching !== null || lessonBusy !== null}
+                                                        data-testid="bw-mm-edit-tali-recovery"
+                                                        onClick={() => launchWithMedia(item.id, async signal => {
+                                                            const [config, source] = await Promise.all([
+                                                                openLibraryMedia(item, {signal}), readTaliRecoverySource(item, signal)
+                                                            ]);
+                                                            signal.throwIfAborted();
+                                                            const code = createTaliWorksheetCode(config, source, item.supportSource.title);
+                                                            return onRun(config, {signal, code});
+                                                        })}>{t('editTaliRecovery')}</button>}
+                                                {item.kim1BasicSample && onRunKim1Tty &&
+                                                    <button type="button" style={btn} disabled={launching !== null}
+                                                        data-testid="bw-mm-kim1-tiny-basic-sample"
+                                                        onClick={() => launchWithMedia(item.id, signal => runKim1Basic(item, signal, true))}>
+                                                        {kim('tinyBasicRunSample')}
+                                                    </button>}
+                                                {item.kim1BasicSample && onOpenKim1BasicCode &&
+                                                    <button type="button" style={btn} disabled={launching !== null}
+                                                        data-testid="bw-mm-kim1-tiny-basic-edit"
+                                                        onClick={() => launchWithMedia(item.id, async signal => {
+                                                            const text = await readKim1TinyBasicSample(item, signal);
+                                                            signal.throwIfAborted();
+                                                            onOpenKim1BasicCode({
+                                                                title: item.title,
+                                                                text,
+                                                                rebuild: (source, runSignal) =>
+                                                                    createLibraryKim1TinyBasic(item, locale, runSignal, {source})
+                                                            });
+                                                        })}>
+                                                        {kim('tinyBasicEditSample')}
+                                                    </button>}
                                                 {group.path !== 'functional' && canOpenExample && item.wiredExample &&
                                                     <button type="button" style={btn} disabled={launching !== null || lessonBusy !== null}
                                                         data-testid="bw-mm-media-wired"
                                                         onClick={() => runWiredMedia(item)}>{t('runOnCircuit')}</button>}
+                                                {group.path !== 'functional' && canOpenExample && item.wiredExample && item.taliRecovery &&
+                                                    <button type="button" style={btn} disabled={launching !== null || lessonBusy !== null}
+                                                        data-testid="bw-mm-tali-recovery-wired"
+                                                        onClick={() => runWiredMedia(item, true)}>{t('runTaliRecoveryWired')}</button>}
                                             </>}>
                                             {!autoGuest && fileInputs}
                                         </MachineEntry>;

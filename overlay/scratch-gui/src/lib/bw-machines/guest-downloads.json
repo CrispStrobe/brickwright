@@ -59,6 +59,11 @@
         "size": 209033,
         "sha256": "09158e0b7b32b5b3e92e382e6bdc0c689de1da0085a77b04f334ab41cc5d5301"
     },
+    "sudoku86": {
+        "url": "https://www.ibiblio.org/pub/micro/pc-stuff/freedos/files/repositories/1.4/games/sudoku86.zip",
+        "size": 241976,
+        "sha256": "12c13caecd098748f5a8ace6667bbcacc333da209a70f26e49504fd11cb21eb3"
+    },
     "grafx2": {
         "url": "https://raw.githubusercontent.com/deverac/grafx2-dos/4258bdd7dd527b33cb0f4a7486642587af122d59/dist/grafx2.zip",
         "size": 2586292,

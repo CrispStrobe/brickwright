@@ -16,8 +16,10 @@ page.setDefaultTimeout(90000);
 await page.addInitScript(() => localStorage.setItem('bw-starter-v1-complete', '1'));
 const errors = [];
 const directDownloads = new Set();
-page.on('response', response => {
+const inAppAssets = new Set();
+page.context().on('response', response => {
     const parsed = new URL(response.url());
+    if (response.ok() && parsed.pathname.includes('/static/sqlite-in-app/')) inAppAssets.add(parsed.pathname.split('/').pop());
     if (response.ok() && parsed.hostname === 'raw.githubusercontent.com' &&
         parsed.pathname.includes('/projects/dos-guest-media/')) directDownloads.add(parsed.pathname.split('/').pop());
 });
@@ -132,6 +134,25 @@ try {
     await page.getByTitle('Go', {exact: true}).click();
     await screenContains(/^RESTORED\|61$/m);
     assert.ok(await page.evaluate(() => window.__benchTarget === window.__sqlitePrior));
+    assert.equal(inAppAssets.size, 0, 'the DOS and startup paths do not fetch in-app SQL');
+    const profile = page.getByTestId('bw-sql-profile');
+    if (!await profile.isVisible()) {
+        await page.getByTestId('bw-code-actions-trigger').click();
+        await page.locator('summary').filter({hasText: 'SQL options'}).click();
+    }
+    await profile.selectOption('sqlite-in-app');
+    assert.equal(inAppAssets.size, 0, 'selecting the profile does not start the worker');
+    await page.getByTestId('bw-sqlite-import-file').setInputFiles(databaseFile(bytes));
+    const exportDatabase = page.getByTestId('bw-sqlite-export');
+    await exportDatabase.filter({visible: true}).waitFor();
+    await page.waitForFunction(() => [...document.querySelectorAll('[data-testid="bw-sqlite-export"]')]
+        .some(button => !button.disabled));
+    await typeIntoEditor(page, "PRAGMA integrity_check; SELECT 'IN-APP', sum(value) FROM readings WHERE sensor='light';");
+    await page.getByTitle('Go', {exact: true}).click();
+    const results = page.getByTestId('bw-sqlite-results');
+    await results.getByRole('cell', {name: '61', exact: true}).waitFor();
+    assert.equal(await results.getByRole('cell', {name: 'ok', exact: true}).count(), 1);
+    assert.ok(inAppAssets.has('sql-wasm-browser.wasm'));
     assert.deepEqual(errors, []);
     console.log('A fresh 386 guest reopened the exported database, retained the edit and returned ok from integrity_check.');
 } catch (error) {

@@ -33,12 +33,15 @@ const answer = async (input, result) => {
     await page.keyboard.press('Enter');
     await waitText(`Total tiles: ${result}`);
 };
-try {
-    await page.goto(url, {waitUntil: 'domcontentloaded'});
+const openLesson = async () => {
     await page.getByTestId('bw-file-menu-trigger').click();
     await page.getByRole('menuitem', {name: 'Machines…', exact: true}).click();
     await dialog.getByRole('searchbox', {name: 'Search firmware'}).fill('MikeOS BASIC');
-    const row = dialog.locator('[data-machine-media="mikeos-basic"]');
+    return dialog.locator('[data-machine-media="mikeos-basic"]');
+};
+try {
+    await page.goto(url, {waitUntil: 'domcontentloaded'});
+    const row = await openLesson();
     const run = row.getByRole('button', {name: 'Run', exact: true});
     if (media === '--hosted') {
         assert.equal(await run.isEnabled(), true);
@@ -81,8 +84,22 @@ try {
     const bytes = await readFile(await (await downloading).path());
     const saved = readXkimFatImage(bytes).find(file => file.name === 'AUTORUN.BAS');
     assert.equal(new TextDecoder().decode(saved?.bytes), changed.replace('A * 8', 'A * 9'));
+    await page.reload({waitUntil: 'domcontentloaded'});
+    const reopen = await openLesson();
+    await page.route(/\/mikeos-at\/mikeos-4[.]7-minimal[.]flp$/, async route => route.abort());
+    await reopen.getByTestId('bw-mm-local-floppy').setInputFiles({
+        name: 'saved-mikeos.flp', mimeType: 'application/octet-stream', buffer: bytes
+    });
+    await reopen.getByRole('button', {name: 'Run', exact: true}).click();
+    await dialog.waitFor({state: 'hidden'});
+    await waitText('Tiles across?', 'Total tiles: 54');
+    const restored = changed.replace('A * 8', 'A * 9');
+    await page.waitForFunction(text => Array.from(document.querySelectorAll('.cm-content')).some(
+        node => node.cmTile?.root.view.state.doc.toString() === text
+    ), restored);
+    await answer('6', '54');
     assert.deepEqual(errors, []);
-    console.log('MikeOS BASIC opened in Code. The guest read input and returned 42, 48 and 54 across both run controls. The exported floppy contained the last valid source.');
+    console.log('MikeOS BASIC ran the sample and two edits, saved the last valid source, and restored and reran it from the exported floppy without downloading media.');
 } catch (error) {
     console.error(errors, await dialog.getByTestId('bw-mm-status').allTextContents(), await page.evaluate(screenText));
     throw error;

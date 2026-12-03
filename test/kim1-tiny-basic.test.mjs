@@ -2,10 +2,11 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {readFileSync} from 'node:fs';
+import {EventEmitter} from 'node:events';
 import {createRequire} from 'node:module';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {scopeAfter} from './helpers/js-scope.mjs';
+import {balancedFrom, scopeAfter} from './helpers/js-scope.mjs';
 import {createLibraryKim1TinyBasic, libraryMedia, libraryLicenseUrl, localizedMedia, kim1TinyBasicListing,
     parseKim1TinyBasicListing} from
     '../overlay/scratch-gui/src/lib/bw-machines/library-media.js';
@@ -34,6 +35,110 @@ test('the BASIC terminal rejects corrupt downloaded bytes and forwards cancellat
     controller.abort();
     await assert.rejects(createLibraryKim1TinyBasic(item, 'en', controller.signal), {name: 'AbortError'});
     assert.equal(fetch.mock.callCount(), 1);
+});
+
+test('Run Total verifies its separate Media Lab source pin and uses the launch signal', async t => {
+    const controller = new AbortController();
+    const urls = [];
+    const rom = new Uint8Array(item.kim1Basic.size);
+    const romHash = await crypto.subtle.digest('SHA-256', rom);
+    const sha256 = Buffer.from(romHash).toString('hex');
+    t.mock.method(globalThis, 'fetch', async (url, options) => {
+        assert.equal(options.signal, controller.signal);
+        urls.push(new URL(url).pathname);
+        return new Response(url.endsWith('/total.bas') ? '10 PRINT "ALTERED"\n' : rom);
+    });
+    const fixture = {...item, kim1Basic: {...item.kim1Basic, sha256}};
+    await assert.rejects(createLibraryKim1TinyBasic(fixture, 'en', controller.signal, {runSample: true}), /sha256 mismatch/);
+    assert.deepEqual(urls.sort(), [
+        `/${item.revision}/projects/kim1-tiny-basic/tinybasic.bin`,
+        '/d13fff8fac68085d7f313204501ba13e9928212c/projects/kim1-tiny-basic/total.bas'
+    ].sort().map(path => '/CrispStrobe/brickwright-media-lab' + path));
+    controller.abort();
+    await assert.rejects(createLibraryKim1TinyBasic(fixture, 'en', controller.signal, {runSample: true}), {name: 'AbortError'});
+    assert.equal(urls.length, 2);
+});
+
+test('Tiny BASIC Code keeps the old terminal until validation and survives its own synchronous Stop', async () => {
+    const gui = readFileSync(new URL('../overlay/scratch-gui/src/components/gui/gui.jsx', import.meta.url), 'utf8');
+    const code = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
+        import.meta.url), 'utf8');
+    const runtime = new EventEmitter();
+    const vm = {runtime, stopAll: () => runtime.emit('PROJECT_STOP_ALL')};
+    const window = new EventTarget();
+    let session;
+    const start = candidate => {
+        vm.stopAll();
+        session = candidate;
+    };
+    const marker = 'onOpenKim1BasicCode={({title, text, rebuild}) =>';
+    const offset = gui.indexOf(marker);
+    assert.ok(offset >= 0);
+    const open = new Function('vm', 'props', 'window', 'CODE_TAB_INDEX', 'startKim1Terminal',
+        `return ({title, text, rebuild}) => ${balancedFrom(gui, offset + marker.length, '{', '}')};`
+    )(vm, {onActivateTab: tab => assert.equal(tab, 3)}, window, 3, start);
+    const editor = {
+        props: {vm},
+        L: {},
+        state: {busy: false, lang: 'basic', buffers: {}},
+        activeCode () { return this.state.buffers['kim1-tiny-basic']; },
+        standaloneBasicProfile () { return this.state.libraryProgram.basicProfile; },
+        academyOwnsDocument: () => false,
+        invalidateArcadeReport () {},
+        setState (update) { Object.assign(this.state, typeof update === 'function' ? update(this.state) : update); }
+    };
+    const method = (signature, declaration) => new Function(
+        `return ${declaration} ${scopeAfter(code, signature)};`)().bind(editor);
+    editor.cancelLibraryProgramRun = method('cancelLibraryProgramRun ()', 'function ()');
+    const edit = method('setActiveCode (text, onChange)', 'function (text, onChange)');
+    runtime.on('PROJECT_STOP_ALL', method('stopCodeRun ()', 'function ()'));
+    const run = method('runLibraryProgram = async () =>', 'async function ()');
+    let prepare;
+    open({title: 'Tiny BASIC', text: '10 END', rebuild: (...args) => prepare(...args)});
+    editor.state.libraryProgram = runtime.bwLibraryCode;
+
+    const commands = [];
+    const candidate = {
+        dispose () { this.disposed = true; },
+        send (line) {
+            assert.equal(this, session);
+            commands.push(line);
+        }
+    };
+    prepare = async (source, signal) => {
+        assert.equal(source, '10 INPUT A');
+        assert.equal(signal.aborted, false);
+        return candidate;
+    };
+    edit('10 INPUT A');
+    await run();
+    assert.equal(session, candidate);
+    assert.deepEqual(commands, ['RUN']);
+    assert.equal(editor.state.busy, false);
+
+    prepare = async () => { throw new Error('Rejected listing'); };
+    await run();
+    assert.equal(session, candidate);
+    assert.equal(editor.state.status, 'Rejected listing');
+
+    for (const cancel of [() => vm.stopAll(), () => { edit('10 END'); edit('10 INPUT A'); }]) {
+        const waiting = Promise.withResolvers();
+        const ready = Promise.withResolvers();
+        prepare = (_source, signal) => {
+            waiting.resolve(signal);
+            return ready.promise;
+        };
+        const building = run();
+        const signal = await waiting.promise;
+        cancel();
+        assert.equal(signal.aborted, true);
+        const obsolete = {...candidate};
+        ready.resolve(obsolete);
+        await building;
+        assert.equal(obsolete.disposed, true);
+        assert.equal(session, candidate);
+        assert.deepEqual(commands, ['RUN']);
+    }
 });
 
 test('Save BASIC extracts the latest guest LIST and keeps the original source text', () => {

@@ -137,6 +137,10 @@ export async function runMachineConfig(config, opts = {}) {
     };
     if (launchControl) detail.launchControl = launchControl;
     if (opts.codeRoute) detail.codeRoute = opts.codeRoute;
+    if (opts.taliRecovery) {
+        if (detail.kind !== 'eater6502' || bm.slot !== 'rom') throw new Error('Tali Forth recovery requires a 65C02 ROM.');
+        detail.taliRecovery = opts.taliRecovery;
+    }
     if (bm.cpmLaunch) detail.cpmLaunch = bm.cpmLaunch;
     if (bm.cpmFiles) detail.cpmFiles = bm.cpmFiles;
     if (bm.spectrum) detail.spectrum = bm.spectrum;

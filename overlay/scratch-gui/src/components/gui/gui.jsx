@@ -1100,6 +1100,7 @@ const GUIComponent = props => {
                         ...opts,
                         ...runOptions,
                         ...(prepared && {fetcher: prepared.fetcher}),
+                        ...(prepared?.taliRecovery && {taliRecovery: prepared.taliRecovery}),
                         ...(code?.dosSourceName ? {dosSource: {name: code.dosSourceName, text: source}} : {}),
                         ...(code?.compilerTarget === 'i8086-smallc' ? {smallCSource: source} : {}),
                         ...(!code && {controllerConsole: true})
@@ -1116,15 +1117,19 @@ const GUIComponent = props => {
                         delete vm.runtime.bwLibraryMachineSelection;
                         vm.runtime.bwLibraryCode = program;
                         window.dispatchEvent(new CustomEvent('bw-library-code', {detail: program}));
-                        props.onActivateTab(CODE_TAB_INDEX);
-                    } else if (started?.detail?.picoBasicConsole) {
+                        props.onActivateTab(props.paneLayout?.middle?.upper === 'code' ? 0 : CODE_TAB_INDEX);
+                    } else if (started?.detail?.kind) {
                         const selection = {kind: started.detail.kind, picoBasicConsole: started.detail.picoBasicConsole,
                             title: cfg.title, config: cfg};
                         delete vm.runtime.bwLibraryCode;
                         vm.runtime.bwLibraryMachineSelection = selection;
                         window.dispatchEvent(new CustomEvent('bw-code-machine-selected', {detail: selection}));
-                        setStandaloneMachine(false);
-                        props.onActivateTab(CODE_TAB_INDEX);
+                        if (selection.picoBasicConsole) {
+                            setStandaloneMachine(false);
+                            props.onActivateTab(props.paneLayout?.middle?.upper === 'code' ? 0 : CODE_TAB_INDEX);
+                        } else if (started.mode === 'functional') {
+                            focusMachineController();
+                        }
                     } else if (started?.mode === 'functional') {
                         focusMachineController();
                     }
@@ -1133,6 +1138,26 @@ const GUIComponent = props => {
                 onRunKim1Tty={session => {
                     startKim1Terminal(session);
                     focusMachineController();
+                }}
+                onOpenKim1BasicCode={({title, text, rebuild}) => {
+                    setStandaloneMachine(false);
+                    const program = {
+                        language: 'basic', machine: 'kim1', title, text, rebuild,
+                        basicProfile: {id: 'kim1-tiny-basic', device: 'kim1', dialect: 'tiny-basic', standalone: true},
+                        run: async (source, {signal, isCurrent, publishTerminal}) => {
+                            const session = await rebuild(source, signal);
+                            if (!isCurrent()) {
+                                session.dispose();
+                                return;
+                            }
+                            publishTerminal(() => startKim1Terminal(session));
+                            session.send('RUN');
+                        }
+                    };
+                    delete vm.runtime.bwLibraryMachineSelection;
+                    vm.runtime.bwLibraryCode = program;
+                    window.dispatchEvent(new CustomEvent('bw-library-code', {detail: program}));
+                    props.onActivateTab(CODE_TAB_INDEX);
                 }}
                 onOpenKim1Code={loadMedia => {
                     setStandaloneMachine(false);
@@ -1181,7 +1206,8 @@ const GUIComponent = props => {
                 onOpenExample={(exampleId, codeOnly, options) => new Promise((resolve, reject) => {
                     props.onActivateTab(codeOnly ? 3 : CIRCUIT_TAB_INDEX);
                     window.dispatchEvent(new CustomEvent('bw-start-journey', {detail: {
-                        exampleId, kim1Tape: options?.kim1Tape, circuitFirmware: options?.circuitFirmware, onResult: result => {
+                        exampleId, kim1Tape: options?.kim1Tape, circuitFirmware: options?.circuitFirmware,
+                        isCurrent: options?.isCurrent, onResult: result => {
                             if (result.error) reject(new Error(result.error));
                             else {
                                 if (result.ok && options?.kim1Tape) props.onActivateTab(CODE_TAB_INDEX);

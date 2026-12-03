@@ -33,20 +33,22 @@ import {activateConfig, defaultImageFetcher, sha256Hex} from './activate.js';
 import {fromMediaManifest} from './importers.js';
 import {validateMachineConfig} from './machine-config.js';
 import {readLibraryFloppy} from './local-floppy.js';
+import {parseTaliRecovery} from './tali-recovery.js';
 import {PICOBB_FLASH} from './pico-basic-flash.js';
 
 const mediaInfo = makeT({
     en: {cpmWorkbench: 'At A> in Controller, try DIR, TYPE GUIDE.TXT, HELLO or SIEVE. A fresh launch restores drive A.',
         edrDos: 'Try VER, DIR or TYPE in Controller. Use Save image to keep your work. To reopen it, select the saved floppy under this info button and click Run.',
-        mikeosBasic: 'Edit the sample in BAS, run it, and answer its prompt in Controller.',
-        mikeos: 'In Controller, choose Cancel for the command line and try DIR or LINES. Press Esc to leave the graphics demo.',
+        mikeosBasic: 'Edit and run BASIC in Code, then answer its prompt in Controller. Save image exports your floppy. Select it here and run to reopen its BASIC source.',
+        mikeos: 'In Controller, choose Cancel for the command line and try DIR or LINES. Press Esc to leave the graphics demo. To reopen your work, select a floppy exported with Save image here and run it.',
         pdos86: 'Click the Controller screen for keyboard input. Wait for the PCOMM prompt, then try DIR or TYPE README.TXT. Boot can take about three minutes. Use the 80386 entry for file writes.',
         gwBasic: 'Edit the numbered sample in BAS and run it. The program and the interactive Ok prompt appear in Controller.',
         msdos40: 'Click the Controller screen for keyboard input. At A>, try VER or DIR.',
         freedosXt: 'Click the Controller screen and enter DIR or VER at the FreeDOS prompt.',
-        svardosInstaller: 'Choose the original publisher ZIP or its floppy. Click the Controller screen at the language menu. Press Esc for the recovery shell and try VER or DIR INSTALL.COM.',
+        svardosInstaller: 'Select the original publisher ZIP, its floppy, or a floppy exported with Save image. In Controller, press Esc at the language menu and try VER or DIR INSTALL.COM.',
         pdos86At: 'Wait for PCOMM, then click the Controller screen. The AT clock supports timestamps for files created by PDOS/86.',
         kim1TinyBasic: 'Enter BASIC in Controller. Try PRINT 7*6, or enter numbered lines followed by LIST and RUN.',
+        floppyBird: 'Click the Controller screen for keyboard input. Press Space to start and flap. Backspace changes the palette.',
         minix: 'Click the screen and press = to boot MINIX. Log in as root and try ls.', sieve: 'CP/M Sieve',
         minixXt: 'Click the Controller screen. Press Esc at the boot monitor, enter rootdev=fd0, then enter boot. At the date prompt, enter 010196120000. Log in as root. To reopen a saved image, use Boot a local 8086 floppy.',
         animation6502: 'Watch the 6502 copy four frames to video RAM at $2000. The screen updates when the guest publishes a frame.',
@@ -59,15 +61,16 @@ const mediaInfo = makeT({
         ubasic: 'Open the sample in BAS. Edit the program and run it again to see the new output in Controller.'},
     de: {cpmWorkbench: 'Gib bei A> im Controller DIR, TYPE GUIDE.TXT, HELLO oder SIEVE ein. Ein Neustart stellt Laufwerk A wieder her.',
         edrDos: 'Probiere im Controller VER, DIR oder TYPE. Speichere deine Arbeit mit „Abbild speichern“. Wähle zum Öffnen die gespeicherte Diskette hier aus und klicke auf „Starten“.',
-        mikeosBasic: 'Bearbeite das Beispiel im BAS-Tab und beantworte nach dem Start die Eingabe im Controller.',
-        mikeos: 'Wähle im Controller Cancel für die Kommandozeile und probiere DIR oder LINES. Esc beendet die Grafikdemo.',
+        mikeosBasic: 'Bearbeite und starte BASIC im Code-Tab. Antworte dann im Controller. Exportiere die Diskette mit „Abbild speichern“. Wähle sie hier aus und starte sie, um den BASIC-Quelltext wieder zu öffnen.',
+        mikeos: 'Wähle im Controller Cancel für die Kommandozeile und probiere DIR oder LINES. Esc beendet die Grafikdemo. Wähle hier ein mit „Abbild speichern“ exportiertes Diskettenabbild und starte es, um deine Arbeit wieder zu öffnen.',
         pdos86: 'Klicke für die Tastatureingabe auf den Controller-Bildschirm. Warte auf die PCOMM-Eingabeaufforderung und probiere DIR oder TYPE README.TXT. Der Start kann etwa drei Minuten dauern. Zum Schreiben von Dateien verwende den 80386-Eintrag.',
         gwBasic: 'Bearbeite das nummerierte Beispiel in BAS und führe es aus. Das Programm und die interaktive Ok-Eingabe erscheinen im Controller.',
         msdos40: 'Klicke für die Tastatureingabe auf den Controller-Bildschirm. Probiere VER oder DIR bei A>.',
         freedosXt: 'Klicke auf den Controller-Bildschirm und gib DIR oder VER ein.',
-        svardosInstaller: 'Wähle die Original-ZIP-Datei des Herausgebers oder das Diskettenabbild daraus. Klicke im Sprachmenü auf den Controller-Bildschirm. Drücke Esc für die Wiederherstellungskonsole und probiere VER oder DIR INSTALL.COM.',
+        svardosInstaller: 'Wähle die Original-ZIP-Datei, das darin enthaltene Diskettenabbild oder ein mit „Abbild speichern“ exportiertes Abbild. Drücke im Sprachmenü im Controller Esc und probiere VER oder DIR INSTALL.COM.',
         pdos86At: 'Warte auf PCOMM und klicke auf den Controller-Bildschirm. Die AT-Uhr liefert Zeitstempel für Dateien, die PDOS/86 anlegt.',
         kim1TinyBasic: 'Gib BASIC im Controller ein. Probiere PRINT 7*6 oder nummerierte Zeilen mit LIST und RUN.',
+        floppyBird: 'Klicke für die Tastatureingabe auf den Controller-Bildschirm. Leertaste startet das Spiel und lässt den Vogel flattern. Rücktaste wechselt die Palette.',
         minix: 'Klicke auf den Bildschirm und drücke =, um MINIX zu starten. Melde dich als root an und probiere ls.', sieve: 'CP/M-Primzahlsieb',
         minixXt: 'Klicke auf den Controller-Bildschirm. Drücke im Boot-Menü Esc und gib rootdev=fd0 und danach boot ein. Gib bei der Datumsabfrage 010196120000 ein. Melde dich als root an. Gespeicherte Abbilder lassen sich über die lokale 8086-Diskette öffnen.',
         animation6502: 'Der 6502 kopiert vier Bilder in den Bildspeicher ab $2000. Die Anzeige übernimmt fertige Bilder.',
@@ -88,6 +91,9 @@ export function localizedMedia (item, locale) {
 }
 
 // Reviewed manifest references only. Program bytes stay in media-lab.
+const floppyBirdRevision = '5c8f3d1fd6e5d8243240d49428bfad36ba95b909';
+const floppyBirdImage = `https://raw.githubusercontent.com/icebreaker/floppybird/${floppyBirdRevision}/build/iso/floppybird.img`;
+const taliRecoveryRevision = '8bb4288034e4ceeb0a7ace60c368d0fc5ac9170c';
 const elksDesmetRevision = '590a17a09bc9f6878952d1a3f66e1494914858e7';
 const kim1TinyBasicRevision = 'cceb7b34277a7d189129321f930a70baf2d9f951';
 const MEDIA_REVISION = '081bd4156797cf8b14b9ceef7245ff9e100577e5';
@@ -162,6 +168,12 @@ const mikeos = {id: 'mikeos-4.7', title: 'MikeOS 4.7', machine: 'i80386', licens
         localFloppy: {name: 'MikeOS ZIP or mikeos.flp', url: 'https://mikeos.sourceforge.net/mikeos-4.7.0.zip',
             file: 'mikeos-4.7-minimal.flp', hostedSha256: 'c83c27fcdcffa295454a4c2b6a07e85aabb8b6d43a940cf8a8e4f46564dc6dd5',
             cylinders: 80, sectors: 18, sha256: 'e48ff6be7482589deeb190c2fd7cc265f180cfa98595bf42980efdb0cd94a9c0',
+            verifySaved: async bytes => {
+                const bootSectorHash = 'bee4238b85fe3fe63efa4e9c7c1d819df366cf721bd746401d2c62e3fb829d81';
+                if (await sha256Hex(bytes.subarray(0, 512)) !== bootSectorHash) {
+                    throw new Error('Choose a saved MikeOS 4.7 floppy. The boot sector differs.');
+                }
+            },
             archive: {size: 787400, sha256: 'c7490936c527213a1413595f2b5005fc32a6af77f231aa1dcd17579f055da1f2',
                 member: 'mikeos-4.7.0/disk_images/mikeos.flp'}}};
 
@@ -321,6 +333,8 @@ export const libraryMedia = [
     {id: 'kim1-tiny-basic', title: 'Tiny BASIC for KIM-1', machine: 'kim1', license: 'GPL-3.0-only',
         infoKey: 'kim1TinyBasic', licenseFile: 'COPYING', revision: kim1TinyBasicRevision,
         kim1Basic: {file: 'tinybasic.bin', size: 3002, sha256: '8e53ea85a2e5155918df2f2ed96495f36373efb5d12e8062e853c8ec534261d9'},
+        kim1BasicSample: {file: 'total.bas', revision: 'd13fff8fac68085d7f313204501ba13e9928212c',
+            sha256: 'd243284d5257cf136aa499dade22e2abe5e9e39d5404ca12d870a94ff7d6bb6a'},
         supportSource: {title: 'Source (ZIP)', url: new URL('tinybasic-source.zip',
             mediaDirectory({id: 'kim1-tiny-basic', revision: kim1TinyBasicRevision})).href}},
     ...[
@@ -343,7 +357,8 @@ export const libraryMedia = [
     {id: 'tali-forth-65c02', title: 'Tali Forth 2 with framebuffer', machine: 'eater6502',
         license: 'LicenseRef-Public-Domain', licenseFile: 'LICENSE.upstream', infoKey: 'tali65c02',
         supportSource: {titleKey: 'taliRecoveryWorksheet',
-            url: 'https://github.com/CrispStrobe/brickwright-media-lab/blob/8bb4288034e4ceeb0a7ace60c368d0fc5ac9170c/projects/tali-forth-65c02/samples/recovery.fs'},
+            url: `https://github.com/CrispStrobe/brickwright-media-lab/blob/${taliRecoveryRevision}/projects/tali-forth-65c02/samples/recovery.fs`},
+        taliRecovery: {file: 'samples/recovery.fs', sha256: '5d8b3fabd04036041166745c757c01a00223f80c204d07df5c51de8262b40c87'},
         wiredExample: 'eater6502-bench',
         revision: '5e54caab98d7ca6f641d7cc3e21f2ebdab937400',
         romHash: '81c331f6afcd7f7049dbf51e65d839d0a483ef0699697586819bbeff95e74703'},
@@ -360,14 +375,26 @@ export const libraryMedia = [
         revision: '268db7ab0087479f87dfa5231d4a521305851625', infoKey: 'svardosInstaller',
         license: 'MIT and package-specific terms', licenseFile: 'README.md',
         localFloppy: {
-            name: 'Publisher ZIP or svdos-1.44M-disk-1.img',
+            name: 'Publisher ZIP or SvarDOS floppy',
             url: 'http://svardos.org/download/20250427/svardos-20250427-floppy-1.44M.zip',
             cylinders: 80, sectors: 18, sha256: '4db7fcab7388909d8e1d1cd4433f30d96cf3740ae363c889243e9f39bcdccda5',
+            verifySaved: async bytes => {
+                const bootSectorHash = 'a4b2b5ac5d48163d11cdf0307d469b7e80d0eb087da09792e40a3188761c954b';
+                if (await sha256Hex(bytes.subarray(0, 512)) !== bootSectorHash) {
+                    throw new Error('Choose a saved SvarDOS 20250427 floppy. The boot sector differs.');
+                }
+            },
             archive: {size: 1350716, sha256: '3a648ab160167d0e5cc96db35d3bef487c5995a9da93f1262be02ec5c1aca6dd',
                 member: 'svdos-1.44M-disk-1.img'}
         }},
     {id: 'minix-2.0', title: 'MINIX 2.0.4', machine: 'i80386', license: 'BSD-3-Clause',
         licenseFile: 'LICENSE', infoKey: 'minix', revision: 'b424a9a6d2826360351d1ed1fbcd7548c4edf9f8'},
+    {id: 'floppybird', title: 'Floppy Bird (boot floppy)', machine: 'i80386', license: 'MIT',
+        infoKey: 'floppyBird',
+        licenseFile: `https://github.com/icebreaker/floppybird/blob/${floppyBirdRevision}/LICENSE`,
+        supportSource: {title: 'Publisher release', url: `https://github.com/icebreaker/floppybird/tree/${floppyBirdRevision}`},
+        localFloppy: {name: 'floppybird.img', file: floppyBirdImage, url: floppyBirdImage, cylinders: 80, sectors: 18,
+            sha256: '5db1b469e25e9eda7b8c0f666d6b655bab083c85618a9453ee72f1201cca840f'}},
     {id: 'alice-pascal', title: 'ALICE Pascal', machine: 'i80386', license: 'Artistic-1.0',
         licenseFile: aliceLicenseUrl, freedosGuest: createAlicePascalMachine, freedosHelp: 'aliceHelp'},
     {id: 'opengem', title: 'OpenGEM 7 RC3', machine: 'i80386', license: 'GPL-2.0-or-later',
@@ -375,7 +402,9 @@ export const libraryMedia = [
         supportSource: {title: 'CuteMouse', url: cuteMouseSourceUrl}},
     {id: 'sudoku86', title: 'Sudoku86 1.0.3', machine: 'i80386', license: 'BSD-2-Clause',
         licenseFile: sudoku86ProjectUrl, freedosGuest: createSudoku86Machine, freedosHelp: 'sudoku86Help',
-        guestPackage: {url: sudoku86DownloadUrl, title: 'Sudoku86 1.0.3 ZIP'},
+        guestPackage: {url: sudoku86DownloadUrl, title: 'Sudoku86 1.0.3 ZIP', localOnly: true},
+        guestFile: {label: 'cuteMousePackage', accept: '.zip', testId: 'bw-mm-cutemouse-package',
+            required: true, optionalWithDownloads: true, url: cuteMouseDownload},
         supportSource: {title: 'CuteMouse', url: cuteMouseSourceUrl}},
     {id: 'x86-benchmarks/native-sieve', title: 'Native 386 Sieve', machine: 'i80386', license: 'MIT',
         licenseFile: 'LICENSE', revision: 'c8dc584d39b69b1ed9f98af69e548d9da3d5b240', benchmark: 'native-sieve'},
@@ -474,6 +503,18 @@ async function resolveLibraryMedia (item, {signal} = {}) {
     return {config, manifest};
 }
 
+export async function readTaliRecoverySource (item, signal) {
+    const {file, sha256} = item.taliRecovery;
+    const url = new URL(file, mediaDirectory({...item, revision: taliRecoveryRevision})).href;
+    const {bytes} = await defaultImageFetcher({url, sha256}, {signal});
+    signal?.throwIfAborted();
+    return new TextDecoder().decode(bytes);
+}
+
+export async function readTaliRecovery (item, signal) {
+    return parseTaliRecovery(await readTaliRecoverySource(item, signal));
+}
+
 export async function openLibraryMedia (item, options) {
     const {config} = await resolveLibraryMedia(item, options);
     return config;
@@ -549,11 +590,22 @@ export function parseKim1TinyBasicListing (text, locale = 'en') {
     return lines;
 }
 
-export async function createLibraryKim1TinyBasic (item, locale = 'en', signal) {
+export async function readKim1TinyBasicSample (item, signal) {
+    const {file, revision, sha256} = item.kim1BasicSample;
+    const url = new URL(file, mediaDirectory({...item, revision})).href;
+    const {bytes} = await defaultImageFetcher({url, sha256}, {signal});
+    signal?.throwIfAborted();
+    return new TextDecoder().decode(bytes);
+}
+
+export async function createLibraryKim1TinyBasic (item, locale = 'en', signal, {runSample = false, source} = {}) {
     signal?.throwIfAborted();
     const {file, sha256, size} = item.kim1Basic;
     const url = new URL(file, mediaDirectory(item)).href;
-    const {bytes} = await defaultImageFetcher({url, sha256}, {signal});
+    const [{bytes}, listing] = await Promise.all([
+        defaultImageFetcher({url, sha256}, {signal}),
+        runSample ? readKim1TinyBasicSample(item, signal) : source
+    ]);
     signal?.throwIfAborted();
     if (bytes.length !== size) throw new Error('Tiny BASIC image has an unexpected size.');
     const {formatKim1Program} = await import(/* webpackChunkName: "bw-kim1-tty" */ 'bw-board/kim1-machine.js');
@@ -588,31 +640,39 @@ export async function createLibraryKim1TinyBasic (item, locale = 'en', signal) {
             if (input.size > 2 * tinyBasicListingLimit) throw new Error(kim1T(locale, 'tinyBasicOpenSize'));
             const lines = parseKim1TinyBasicListing(await input.text(), locale);
             abortSignal?.throwIfAborted();
-            const check = () => kim1T(locale, 'tinyBasicOpenRejected');
-            const load = lines.map(line => ({
-                line,
-                check: response => /(?:^|\n) *Error \d+/i.test(response) ? check() : null
-            }));
-            load.push({
-                line: 'LIST',
-                check: response => {
-                    const actual = parseKim1TinyBasicListing(kim1TinyBasicListing(response, locale), locale);
-                    return actual.join('\n') === lines.join('\n') ? null : check();
-                }
-            });
-            const candidate = await newSession(load);
-            try {
-                await candidate.prepare(abortSignal);
-                abortSignal?.throwIfAborted();
-                return candidate;
-            } catch (error) {
-                candidate.dispose();
-                throw error;
-            }
+            return prepareListing(lines, abortSignal);
         };
         return session;
     };
-    return newSession();
+    const prepareListing = async (lines, abortSignal, run = false) => {
+        const check = () => kim1T(locale, 'tinyBasicOpenRejected');
+        const startup = lines.map(line => ({
+            line,
+            check: response => /(?:^|\n) *Error \d+/i.test(response) ? check() : null
+        }));
+        startup.push({
+            line: 'LIST',
+            check: response => {
+                const actual = parseKim1TinyBasicListing(kim1TinyBasicListing(response, locale), locale);
+                return actual.join('\n') === lines.join('\n') ? null : check();
+            }
+        });
+        if (run) startup.push({
+            line: 'RUN',
+            check: response => /(?:^|\n)TOTAL42\r?\n/.test(response) ? null : kim1T(locale, 'tinyBasicSampleFailed')
+        });
+        const candidate = await newSession(startup);
+        try {
+            await candidate.prepare(abortSignal);
+            abortSignal?.throwIfAborted();
+            return candidate;
+        } catch (error) {
+            candidate.dispose();
+            throw error;
+        }
+    };
+    if (listing === undefined) return newSession();
+    return prepareListing(parseKim1TinyBasicListing(listing, locale), signal, runSample);
 }
 
 export async function readKim1LibraryTape (item, {signal} = {}) {

@@ -21,7 +21,7 @@ test('SvarDOS exposes an original publisher media entry for the functional AT', 
     assert.equal(floppy.archive.member, 'svdos-1.44M-disk-1.img');
     assert.equal(floppy.archive.sha256, '3a648ab160167d0e5cc96db35d3bef487c5995a9da93f1262be02ec5c1aca6dd');
     assert.equal(floppy.sha256, '4db7fcab7388909d8e1d1cd4433f30d96cf3740ae363c889243e9f39bcdccda5');
-    assert.match(localizedMedia(item, 'en').summary, /Esc.*VER or DIR INSTALL\.COM/);
+    assert.match(localizedMedia(item, 'en').summary, /Save image.*Esc.*VER or DIR INSTALL\.COM/);
 });
 
 test('SvarDOS ZIP and raw images go through checksum verification and the named 386 boot', async context => {
@@ -36,7 +36,10 @@ test('SvarDOS ZIP and raw images go through checksum verification and the named 
     const damaged = archive.slice();
     damaged[0] ^= 0xff;
     await assert.rejects(loadLibraryFloppy(synthetic, new Blob([damaged])), /ZIP checksum differs/);
-    await assert.rejects(loadLibraryFloppy(item, new Blob([disk])), /checksum differs/);
+    await assert.rejects(loadLibraryFloppy(item, new Blob([disk])), /boot sector differs/);
+    const wrongMember = {...item, localFloppy: {...synthetic.localFloppy, sha256: item.localFloppy.sha256,
+        verifySaved: () => assert.fail('Only raw images may use saved-floppy verification')}};
+    await assert.rejects(loadLibraryFloppy(wrongMember, new Blob([archive])), /checksum differs/);
     for (const file of [archive, disk]) {
         const {config, fetcher} = await loadLibraryFloppy(synthetic, new Blob([file]));
         assert.equal(config.nativeBlocks, false);

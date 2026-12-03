@@ -4,7 +4,10 @@ Brickwright ships the [ACK Wasm release](https://github.com/CrispStrobe/ack/rele
 for `4c9ee7a2d19df66f12568a034bdc3f3c14e91806`. The archive SHA-256 is
 `d38c9d6e9d2343f1a72b3b8725b26b3538d28ee7866f4c0d7593b01d6a9dbc11`.
 The build receipt identifies the SDK and source tree. The package manifest lists
-supported compilation targets and languages.
+supported compilation targets and languages. ACK main and default have since
+advanced to `97d2f0310ecfcbdb0060d85c6d7a54d3e3b9b8cb` with delivery documentation,
+audit tooling, and retained evidence. The executable package still comes
+from the qualified release above.
 Brickwright exposes Run profiles for combinations verified with the production
 machine loaders and guest emulators.
 

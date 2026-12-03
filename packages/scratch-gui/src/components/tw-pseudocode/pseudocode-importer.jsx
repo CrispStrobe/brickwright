@@ -53,7 +53,7 @@ import {libraryMedia, loadLibraryFloppy, loadPicoBasicFirmware, openLibraryMedia
 import {runCpmForth, runMachineConfig} from '../../lib/bw-machines/run-machine.js';
 import {resolveGuestDownloads} from '../../lib/bw-machines/guest-downloads.js';
 import {logoStarter, readBerkeleyLogoCode} from '../../lib/bw-machines/berkeley-logo.js';
-import {readSqliteCode, sqliteWorksheet} from '../../lib/bw-machines/sqlite-dos.js';
+import {readSqliteCode, sqliteSandboxWorksheet, sqliteWorksheet} from '../../lib/bw-machines/sqlite-dos.js';
 import {recordProjectEdit} from '../../lib/bw-undo-coordinator.js';
 import {loadProjectPreservingHistory} from '../../lib/bw-project-history.js';
 import {planCircuitMachineSwitch} from '../../lib/circuit-machine-switch.js';
@@ -1558,12 +1558,13 @@ class PseudocodeImporter extends React.Component {
         this.cancelLibraryProgramRun();
         const runtime = this.props.vm?.runtime;
         if (runtime?.bwLibraryCode === program) delete runtime.bwLibraryCode;
-        const virtualOnly = program.machine === 'i80386' || program.compilerTarget === 'kim1-cpm65';
-        const authored = program.language === 'c' && program.rebuild
-            ? this.authoredCodeState('c', program.text, program.machine) : null;
+        const virtualOnly = program.machine === 'i80386' || program.compilerTarget === 'kim1-cpm65' || program.taliWorksheet;
+        const authored = (program.language === 'c' && program.rebuild) || program.taliWorksheet
+            ? this.authoredCodeState(program.language, program.text, program.machine) : null;
         this.setState(state => ({
             ...authored,
             lang: program.language, libraryProgram: program, picoBasicMachine: null,
+            ...(program.language === 'sql' && {sqlProfile: 'sqlite-dos'}),
             libraryTarget: program.basicProfile || virtualOnly ? program.machine : null,
             status: '', output: null,
             ...(program.language === 'asm' ? {asmMode: 'source', asmRunDevice: null, blinkChoice: null} : {}),
@@ -1610,6 +1611,63 @@ class PseudocodeImporter extends React.Component {
 `) +
                 (state.buffers.pseudocode || '').replace(/^DEVICE[^\n]*\n?/im, '')}
         }));
+    };
+
+    selectedSqlProfile () {
+        const {sqlProfile, libraryTarget, libraryProgram, codeDocument} = this.state;
+        return sqlProfile || (libraryTarget === 'i80386' || libraryProgram?.language === 'sql' ||
+            (codeDocument?.lang === 'sql' && codeDocument.target === 'i80386') ? 'sqlite-dos' : 'sqlite-in-app');
+    }
+
+    runActiveSql = () => this.selectedSqlProfile() === 'sqlite-in-app' ?
+        this.executeInAppSql('run') : this.runSqlWorksheet();
+
+    stopInAppSql = () => {
+        const request = this._sqliteRequest;
+        this._sqliteRequest = null;
+        request?.abort();
+        if (request && !this._unmounted) this.setState({busy: false});
+    };
+
+    clearInAppSql = () => {
+        this.stopInAppSql();
+        this._sqliteDatabase = null;
+        if (!this._unmounted) this.setState({sqliteResult: null, sqliteHasDatabase: false});
+    };
+
+    executeInAppSql = async (operation, file) => {
+        if (this.state.busy || this.state.lang !== 'sql' || this.selectedSqlProfile() !== 'sqlite-in-app') return;
+        const source = this.activeCode();
+        const vm = this.props.vm;
+        const request = this._sqliteRequest = new AbortController();
+        const {signal} = request;
+        const owns = () => this._sqliteRequest === request && !signal.aborted && !this._unmounted &&
+            this.props.vm === vm && this.state.lang === 'sql' && this.selectedSqlProfile() === 'sqlite-in-app';
+        this.setState({busy: true, output: null, status: ''});
+        try {
+            const {requestSqlite, SQLITE_DB_BYTES} = await import('../../lib/bw-lang/sqlite-in-app.js');
+            if (!owns()) return;
+            if (file && (file.size < 512 || file.size > SQLITE_DB_BYTES)) {
+                throw new Error('Choose a SQLite database up to 512 KiB.');
+            }
+            const database = file ? new Uint8Array(await file.arrayBuffer()) : this._sqliteDatabase;
+            if (!owns()) return;
+            const result = await requestSqlite({operation, source, database}, {signal});
+            if (!owns() || (operation === 'run' && this.activeCode() !== source)) return;
+            this._sqliteDatabase = result.database;
+            this.setState({sqliteResult: operation === 'run' ? result : null, sqliteHasDatabase: true});
+        } catch (error) {
+            if (owns()) this.setState({status: error.message});
+        } finally {
+            if (this._sqliteRequest === request) {
+                this._sqliteRequest = null;
+                if (!this._unmounted) this.setState({busy: false});
+            }
+        }
+    };
+
+    saveInAppSql = () => {
+        if (this._sqliteDatabase) this.saveBlob(this._sqliteDatabase, 'LAB.DB', 'application/vnd.sqlite3');
     };
 
     canRunSqlWorksheet () {
@@ -1694,6 +1752,17 @@ class PseudocodeImporter extends React.Component {
         const isCurrent = () => !this._unmounted && !build.signal.aborted && this.props.vm === vm &&
             this._codeRunRoute === codeRoute && this.state.libraryProgram === program && this.activeCode() === source;
         const options = {signal: build.signal, codeRoute, isCurrent};
+        if (program.basicProfile?.dialect === 'tiny-basic') {
+            options.publishTerminal = attach => {
+                // startKim1Terminal stops the previous VM synchronously at handoff.
+                build.publishingTerminal = true;
+                try {
+                    attach();
+                } finally {
+                    build.publishingTerminal = false;
+                }
+            };
+        }
         this.setState({busy: true, status: smallC ? this.L.smallCRunHint : ''});
         try {
             if (smallC || program.rebuild || program.compilerTarget === 'kim1-cpm65') {
@@ -1797,7 +1866,8 @@ class PseudocodeImporter extends React.Component {
         window.addEventListener('bw-code-machine-selected', this.onLibraryMachineSelected);
         window.addEventListener('bw-run-active-code', this.runActiveCode);
         this.onLibraryMachineSelected({detail: this.props.vm?.runtime?.bwLibraryMachineSelection});
-        this.openLibraryCode({detail: this.props.vm?.runtime?.bwLibraryCode});
+        const parkedLibraryCode = this.props.vm?.runtime?.bwLibraryCode;
+        this.openLibraryCode({detail: parkedLibraryCode});
         window.addEventListener('bw-read-blocks-into-code', this.fromBlocks);
         this._unregisterCodeMenu = registerEditorMenuActions('code', () => this.codeMenuActions());
         window.addEventListener('bw-microbit-run-request', this._onMicrobitRunRequest);
@@ -1842,9 +1912,9 @@ class PseudocodeImporter extends React.Component {
             consumedParkedSource = this._onProjectChanged();
         }
         // Bring back whatever was in the editor when the tab was last closed.
-        // Only when EVERY buffer is empty: an example loaded through the
-        // Circuit tab (above) or a restored project must win over the autosave.
-        if (!consumedParkedSource && !Object.values(this.state.buffers).some(b => b && b.trim())) {
+        // A source handed off from Machines or Circuit can still be queued
+        // when this mount reads the buffers. Restore autosave only without a handoff.
+        if (!consumedParkedSource && !Object.values(this.state.buffers).some(b => b && b.trim()) && !parkedLibraryCode) {
             const saved = this.readAutosave();
             if (saved) {
                 this._publishControlsFor(saved.code);
@@ -2155,7 +2225,11 @@ class PseudocodeImporter extends React.Component {
             if (this._picoSimRequest || this._picoSimStop) this.stopPicoSim();
         }
         if (prevProps.vm !== this.props.vm) {
+            if (this._sqliteDatabase || this._sqliteRequest) this.clearInAppSql();
             this.bindCodeStopRuntime();
+        }
+        if (prevState.lang !== this.state.lang || prevProps.isVisible !== this.props.isVisible && this.props.isVisible === false) {
+            this.stopInAppSql();
         }
         if (prevProps.vm !== this.props.vm || prevState.lang !== this.state.lang ||
             prevState.buffers[this.state.lang] !== this.state.buffers[this.state.lang]) this.invalidateArcadeReport();
@@ -2878,7 +2952,8 @@ class PseudocodeImporter extends React.Component {
             // source that owns the in-memory conversion buffers.
             const {lang, buffers} = this.state;
             const document = isDosSourceLanguage(lang) ? createCodeDocument({
-                lang, code: buffers[lang] || '', target: DOS_SOURCE_LANGUAGES[lang]
+                lang, code: buffers[lang] || '',
+                target: lang === 'sql' && this.selectedSqlProfile() === 'sqlite-in-app' ? null : DOS_SOURCE_LANGUAGES[lang]
             }) : this.codeDocumentSnapshot();
             localStorage.setItem(BW_AUTOSAVE_KEY, serializeCodeDocument(document));
             this._codeSaveError = null;
@@ -4202,6 +4277,7 @@ class PseudocodeImporter extends React.Component {
         window.removeEventListener('beforeunload', this._onAcademyBeforeUnload);
         this._unmounted = true;
         this._pdp11DiskRequest?.controller?.abort();
+        if (this._sqliteDatabase || this._sqliteRequest) this.clearInAppSql();
         if (this._codeExampleSelection) this.cancelCodeExampleSelection();
         if (this._activeMakeCodeProgram) this.clearCodeMakeCodeProgram();
         if (this._activeMicrobitFlash) this.clearCodeMicrobitFlash();
@@ -4224,6 +4300,7 @@ class PseudocodeImporter extends React.Component {
         if (this._picoSimRequest || this._picoSimStop) this.stopPicoSim();
         if (this._picoBasicHardware) this.closePicoBasicHardware();
         window.removeEventListener('bw-stop-all', this._onStopCodeRun);
+        if (this.clearInAppSql) this._codeStopRuntime?.removeListener('PROJECT_LOADED', this.clearInAppSql);
         if (this._codeStopRuntime) this._codeStopRuntime.removeListener('PROJECT_STOP_ALL', this._onStopCodeRun);
         this._codeStopRuntime = null;
         this.disposeCrispBasic().catch(() => {});
@@ -4447,6 +4524,7 @@ class PseudocodeImporter extends React.Component {
         return this.state.buffers[this.state.lang] ?? '';
     }
     setActiveCode (text, onChange) {
+        if (this._sqliteRequest) this.stopInAppSql();
         if (this.academyOwnsDocument() && this.academyContext()?.activity.kind !== 'code') return;
         if (this.state.lang === 'asm' && this.state.asmMode === 'listing') return;
         if (this.state.lang === 'cowgol' && this._crispSdlRun?.source !== undefined &&
@@ -4456,6 +4534,7 @@ class PseudocodeImporter extends React.Component {
         // document; ASM and NQC drafts are edited independently as well.
         const profile = this.state.lang === 'basic' && this.standaloneBasicProfile();
         if (profile) {
+            if (profile.dialect === 'tiny-basic' && text !== this.activeCode()) this.cancelLibraryProgramRun();
             this.setState(state => ({buffers: {...state.buffers, [profile.id]: text}}));
             return;
         }
@@ -4670,6 +4749,9 @@ ${pseudo}`;
         try { localStorage.setItem(BW_EXTRA_LANGS_KEY, JSON.stringify(extraLangs)); } catch { /* per-browser convenience only */ }
         this.setState(state => ({
             extraLangs, langMenuOpen: false,
+            ...(l === 'sql' && !state.buffers.sql?.trim() && {
+                buffers: {...state.buffers, sql: this.selectedSqlProfile() === 'sqlite-in-app' ? sqliteSandboxWorksheet : sqliteWorksheet}
+            }),
             ...(l === 'logo' && !state.buffers.logo?.trim() && {buffers: {...state.buffers, logo: logoStarter}})
         }), () => this.switchTab(l));
     }
@@ -6179,11 +6261,13 @@ ${pseudo}`;
         if (this.selectedPicoBasicMachine()) return lang === 'basic';
         if (isDosSourceLanguage(lang)) {
             const device = this.codeDevice();
-            if ((!device || device === DOS_SOURCE_LANGUAGES[lang]) && remoteMachineImagesAllowed()) return true;
+            if ((!device || device === DOS_SOURCE_LANGUAGES[lang]) &&
+                (lang === 'sql' || remoteMachineImagesAllowed())) return true;
             return libraryProgram?.language === lang || this.state.lang === lang ||
                 ((!device || device === DOS_SOURCE_LANGUAGES[lang]) && Boolean(this.state.buffers[lang]?.trim()));
         }
         if (libraryProgram?.basicProfile && lang === 'basic') return true;
+        if (libraryProgram?.taliWorksheet && lang === 'forth') return true;
         if (libraryProgram?.assembler === 'tpasm' && lang === 'asm') return true;
         if (libraryProgram?.interpreter === 'dojs' && lang === 'javascript') return true;
         return this.codeModeSupported(lang, this.codeDevice());
@@ -6244,6 +6328,7 @@ ${pseudo}`;
     }
 
     codeDevice () {
+        if (this.state.lang === 'sql') return this.selectedSqlProfile() === 'sqlite-dos' ? 'i80386' : null;
         return (this.state.lang === 'asm' && this.state.asmRunDevice) || this.state.libraryTarget ||
             this.currentDevice() || (this.state.lang === 'logo' ? 'i8086' : null);
     }
@@ -7262,8 +7347,10 @@ ${pseudo}`;
     }
 
     bindCodeStopRuntime () {
+        if (this.clearInAppSql) this._codeStopRuntime?.removeListener('PROJECT_LOADED', this.clearInAppSql);
         if (this._codeStopRuntime) this._codeStopRuntime.removeListener('PROJECT_STOP_ALL', this._onStopCodeRun);
         this._codeStopRuntime = this.props.vm && this.props.vm.runtime;
+        if (this.clearInAppSql) this._codeStopRuntime?.on('PROJECT_LOADED', this.clearInAppSql);
         if (this._codeStopRuntime) this._codeStopRuntime.on('PROJECT_STOP_ALL', this._onStopCodeRun);
     }
 
@@ -7272,10 +7359,15 @@ ${pseudo}`;
             this._pdp11DiskRequest.controller.abort();
             this.setState({pdp11DiskDownloading: false, showPdp11DiskDialog: false});
         }
+        if (this._sqliteRequest) this.stopInAppSql();
         this._pdp11DiskRequest = null;
         this._compiledFileRequest = null;
         if (this._libraryBuild?.stopOnCodeStop) this.cancelLibraryBuild();
-        if (this.state.libraryProgram?.compilerTarget === 'kim1-cpm65') this.cancelLibraryProgramRun();
+        const program = this.state.libraryProgram;
+        if (program?.compilerTarget === 'kim1-cpm65' ||
+            (program?.basicProfile?.dialect === 'tiny-basic' && !this._libraryProgramRun?.publishingTerminal)) {
+            this.cancelLibraryProgramRun();
+        }
         if (this._retroBasicRun) this.disposeCodeRun();
         if (this._picoSimRequest || this._picoSimStop) this.stopPicoSim();
         if (this._picoBasicHardware) {
@@ -7291,6 +7383,7 @@ ${pseudo}`;
             this._pdp11DiskRequest.controller.abort();
             this.setState({pdp11DiskDownloading: false, showPdp11DiskDialog: false});
         }
+        if (this._sqliteRequest) this.stopInAppSql();
         this._pdp11DiskRequest = null;
         this._compiledFileRequest = null;
         this._ackConsoleUnmirror?.();
@@ -10357,10 +10450,13 @@ ${document.code}` : document.code;
                 'Für Sprünge Zeilennummern verwenden und INPUT im Controller beantworten. SAVE, CATALOG und LOAD verwenden LittleFS. Dateien bleiben bei Neustarts erhalten und werden mit dem Brickwright-Projekt gespeichert.')
         };
         const basicProfile = lang === 'basic' && this.selectedBasicProfile();
-        const sqlSetup = lang === 'sql' && this.state.libraryProgram?.language !== 'sql' && local(
-            'Select SQLite on FreeDOS in the SQL profile, then click Run SQL. Machines also accepts local setup media and a saved database.',
-            'Wähle SQLite unter FreeDOS im SQL-Profil und klicke auf SQL ausführen. Unter Maschinen kannst du lokale Startmedien und eine gespeicherte Datenbank verwenden.'
-        );
+        const sqlSetup = lang === 'sql' && (this.selectedSqlProfile() === 'sqlite-in-app' ? local(
+            'Run SQL against an in-app database. Save the database before closing the project. Open accepts rollback-format SQLite files up to 512 KiB.',
+            'Führe SQL in einer App-Datenbank aus. Speichere die Datenbank vor dem Schließen des Projekts. Öffnen akzeptiert SQLite-Dateien im Rollback-Format bis 512 KiB.'
+        ) : local(
+            'Run SQL boots SQLite on FreeDOS. Later runs use the same guest. Machines also accepts local media and a saved database.',
+            'SQL ausführen startet SQLite unter FreeDOS. Weitere Läufe nutzen dieselbe Maschine. Unter Maschinen kannst du lokale Medien und eine gespeicherte Datenbank verwenden.'
+        ));
         const logoSetup = lang === 'logo' && this.state.libraryProgram?.language !== 'logo' && local(
             'Run Logo boots the FreeDOS guest and shows its turtle display in Controller.',
             'Logo ausführen startet FreeDOS und zeigt die Turtle-Grafik im Controller.'
@@ -10374,6 +10470,9 @@ ${document.code}` : document.code;
         ) : standalone?.dialect === 'elks' ? local(
             'Write a numbered ELKS BASIC listing. Run BASIC boots the lesson in Controller. Use Save image to keep the floppy. To change the listing inside ELKS, save it as /lesson.bas before exporting.',
             'Schreibe ein nummeriertes ELKS-BASIC-Programm. BASIC ausführen startet die Lektion im Controller. Abbild speichern sichert die Diskette. Speichere Änderungen in ELKS als /lesson.bas, bevor du das Abbild exportierst.'
+        ) : standalone?.dialect === 'tiny-basic' ? local(
+            'Write a numbered Tiny BASIC listing. Run starts a fresh KIM-1 guest and runs the listing. Answer INPUT in Controller.',
+            'Schreibe ein Tiny-BASIC-Programm mit Zeilennummern. Ausführen startet einen neuen KIM-1-Gast und führt das Programm aus. Beantworte INPUT im Controller.'
         ) : standalone?.dialect === 'mikeos' ? local(
             'Write BASIC without line numbers. Run BASIC starts the program on a fresh copy of the MikeOS floppy. Answer INPUT in Controller. Save image keeps the current floppy. Block conversion is unavailable.',
             'Schreibe BASIC ohne Zeilennummern. BASIC ausführen startet das Programm auf einer neuen Kopie der MikeOS-Diskette. Beantworte INPUT im Controller. Abbild speichern sichert die aktuelle Diskette. Eine Blockumwandlung ist nicht verfügbar.'
@@ -10626,6 +10725,7 @@ ${document.code}` : document.code;
         if (this._activeMicrobitFlash) this.clearCodeMicrobitFlash();
         if (this._spikeCodeRun) this.cancelSpikeCodeRun();
         this.stopCodeRun();
+        if (this._sqliteDatabase || this._sqliteRequest) this.clearInAppSql();
         this.disposeCodeRun();
         this.disposeCrispBasic().catch(() => {});
         this.leaveCardiac();
@@ -10643,7 +10743,7 @@ ${document.code}` : document.code;
         const code = lang === 'pseudocode' && device ? `DEVICE ${device.toUpperCase()}\n` : '';
         const document = createCodeDocument({lang, code, target: device, runtime: this.codeRuntimeFor(lang, device)});
         const reset = {
-            ...this.codeDocumentState(document), authoredSources: {}, codeExampleTitle: null,
+            ...this.codeDocumentState(document), authoredSources: {}, codeExampleTitle: null, sqlProfile: null,
             libraryProgram: null, libraryTarget: null, picoBasicMachine: null, basicProfileDevice: null,
             basicProfileOverride: false, pythonProfileOverride: false, machineModeOverride: false,
             languageModeOverride: false, profileMachineOverride: null, langMenuOpen: false,
@@ -11558,12 +11658,16 @@ ${document.code}` : document.code;
                             </button>
                         </>}
                         {this.state.lang === 'sql' && (
-                            <button data-code-action="run" type="button" onClick={this.runSqlWorksheet} style={actionBtn}
-                                disabled={!this.canRunSqlWorksheet()}
+                            <button data-code-action="run" type="button" onClick={this.runActiveSql} style={actionBtn}
+                                disabled={this.selectedSqlProfile() === 'sqlite-dos' ? !this.canRunSqlWorksheet() :
+                                    this.state.busy || this.state.running || !this.activeCode().trim()}
                                 data-testid={menu ? 'bw-code-sql-run-menu' : 'bw-code-sql-run'}>
                                 <Icon name="run" />{this.L.runSql}
                             </button>
                         )}
+                        {this.state.lang === 'sql' && this._sqliteRequest &&
+                            <button data-code-action="stop" type="button" onClick={this.stopInAppSql}
+                                data-testid="bw-sqlite-stop">{this.L.stop}</button>}
                         {this.state.lang === 'logo' && codeDevice === 'i8086' && this.state.libraryProgram?.language !== 'logo' && (
                             <button data-code-action="run" type="button" onClick={this.runHostedLogo} style={actionBtn}
                                 disabled={this.state.busy || this.state.running || !this.activeCode().trim() || !remoteMachineImagesAllowed()}
@@ -12024,25 +12128,50 @@ ${document.code}` : document.code;
         };
         const renderSqlProfile = () => {
             const attached = this.state.libraryProgram?.language === 'sql';
-            const selected = attached || this.state.libraryTarget === 'i80386';
-            return <label style={{whiteSpace: 'nowrap'}}>{this.L.profile}{' '}
-                <select data-testid="bw-sql-profile" value={selected ? 'sqlite-dos' : ''}
-                    disabled={this.state.busy || attached}
-                    onChange={event => {
-                        this.cancelLibraryBuild();
-                        const target = event.target.value ? 'i80386' : null;
-                        this.setState({libraryTarget: target, status: ''}, () => {
-                            if (target && this.state.lang === 'sql' && !this.activeCode().trim()) {
-                                this.setActiveCode(sqliteWorksheet);
-                            }
-                        });
-                    }}>
-                    <option value="">{german ? 'Maschine auswählen…' : 'Choose machine…'}</option>
-                    <option value="sqlite-dos" disabled={!remoteMachineImagesAllowed() && !attached}>
-                        {german ? 'SQLite unter FreeDOS (386)' : 'SQLite on FreeDOS (386)'}
-                    </option>
-                </select>
-            </label>;
+            const selected = this.selectedSqlProfile();
+            const inApp = selected === 'sqlite-in-app';
+            return <>
+                <label style={{whiteSpace: 'nowrap'}}>{this.L.profile}{' '}
+                    <select data-testid="bw-sql-profile" value={selected} disabled={this.state.busy}
+                        onChange={event => {
+                            this.cancelLibraryBuild();
+                            const sqlProfile = event.target.value;
+                            this.setState({sqlProfile, libraryTarget: sqlProfile === 'sqlite-dos' ? 'i80386' : null, status: ''}, () => {
+                                if (this.state.lang === 'sql' && !this.activeCode().trim()) {
+                                    this.setActiveCode(sqlProfile === 'sqlite-in-app' ? sqliteSandboxWorksheet : sqliteWorksheet);
+                                } else this.writeAutosave();
+                            });
+                        }}>
+                        <option value="sqlite-in-app">{german ? 'SQLite in der App' : 'SQLite in app'}</option>
+                        <option value="sqlite-dos" disabled={!remoteMachineImagesAllowed() && !attached}>
+                            {german ? 'SQLite unter FreeDOS (386)' : 'SQLite on FreeDOS (386)'}
+                        </option>
+                    </select>
+                </label>
+                {inApp && <>
+                    <button type="button" disabled={this.state.busy}
+                        onClick={() => this._sqliteFileInput?.click()} data-testid="bw-sqlite-import">
+                        {german ? 'Datenbank öffnen' : 'Open database'}
+                    </button>
+                    <input type="file" accept=".db,.sqlite,.sqlite3" hidden data-testid="bw-sqlite-import-file"
+                        ref={input => { this._sqliteFileInput = input; }}
+                        onChange={event => {
+                            const file = event.target.files?.[0];
+                            event.target.value = '';
+                            if (file) this.executeInAppSql('import', file);
+                        }} />
+                    <button type="button" disabled={!this.state.sqliteHasDatabase || this.state.busy}
+                        onClick={this.saveInAppSql} data-testid="bw-sqlite-export">
+                        {german ? 'Datenbank speichern' : 'Save database'}
+                    </button>
+                    <button type="button" disabled={!this.state.sqliteHasDatabase || this.state.busy}
+                        onClick={async () => {
+                            const database = this._sqliteDatabase;
+                            if (await confirmAsync(german ? 'Die Datenbank in der App leeren?' : 'Reset the in-app database?') &&
+                                !this._unmounted && database === this._sqliteDatabase && !this.state.busy) this.clearInAppSql();
+                        }} data-testid="bw-sqlite-reset">{german ? 'Datenbank leeren' : 'Reset database'}</button>
+                </>}
+            </>;
         };
         const renderRuntimeOptions = menu => language === 'javascript' ? <>
             <label title={this.L.jsGenerationHint}>
@@ -12532,6 +12661,20 @@ ${document.code}` : document.code;
                     style={{padding: '6px 10px', color: '#92400e', background: '#fffbeb'}}>
                     {this.L.arduboySourceTarget}
                 </div>}
+                {this.state.lang === 'sql' && this.selectedSqlProfile() === 'sqlite-in-app' && this.state.sqliteResult &&
+                    <section data-testid="bw-sqlite-results" aria-live="polite"
+                        style={{marginTop: 8, maxHeight: 220, overflow: 'auto', flexShrink: 0}}>
+                        {this.state.sqliteResult.tables.map((table, i) => <table key={i}
+                            style={{borderCollapse: 'collapse', marginBottom: 8}}>
+                            <thead><tr>{table.columns.map((column, j) => <th key={j} scope="col"
+                                style={{textAlign: 'left', padding: '4px 8px', borderBottom: '1px solid #94a3b8'}}>{column}</th>)}</tr></thead>
+                            <tbody>{table.rows.map((row, j) => <tr key={j}>{row.map((cell, k) =>
+                                <td key={k} style={{padding: '3px 8px'}}>{cell === null ? <em>NULL</em> : cell}</td>)}</tr>)}</tbody>
+                        </table>)}
+                        {!this.state.sqliteResult.tables.length && (german ? 'SQL ausgeführt.' : 'SQL completed.')}
+                        {this.state.sqliteResult.truncated &&
+                            <div>{german ? 'Ergebnisanzeige gekürzt.' : 'Result display truncated.'}</div>}
+                    </section>}
                 {this.state.output != null && !showBasicVdu ? (
                     <pre data-testid={['basic', 'fe', 'tcl'].includes(this.state.lang) ? `bw-${this.state.lang}-output` : 'bw-code-output'}
                         style={{marginTop: 10, padding: 12, background: '#0c3a44', color: '#c7f0e0', borderRadius: 8,
