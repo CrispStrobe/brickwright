@@ -5908,12 +5908,15 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         runToAddress(address) {
             if (!target || !session) return {accepted: false, code: 'run-to-unavailable',
                 reason: 'nothing is running yet'};
-            const forked = beginForwardBranch();
-            if (!forked.accepted) return forked;
+            // Already at the destination: do not create a new history branch for a no-op.
+            if (target.state() !== 'halted' || target.regs().pc !== address) {
+                const forked = beginForwardBranch();
+                if (!forked.accepted) return forked;
+            }
             const coordinator = addressRunTo();
             const result = coordinator.startAddress(address);
-            if (!result.accepted) {
-                setStatus('paused', result.reason);
+            if (!result.accepted || result.reason === 'address') {
+                setStatus('paused', result.accepted ? S('run.reached', {address: address.toString(16)}) : result.reason);
                 return result;
             }
             activeRunTo = {generation: result.generation, address};

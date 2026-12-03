@@ -82,6 +82,11 @@ export function createRunToCoordinator ({target, maxSlices = 10000, sliceBudgetN
             const operationGeneration = ++generation;
             let installed;
             try {
+                if (target.regs().pc === address) {
+                    lastResult = {accepted: true, reason: 'address', address,
+                        generation: operationGeneration, slices: 0};
+                    return lastResult;
+                }
                 installed = target.setBreakpoint({kind: 'code', addr: address});
             } catch (error) {
                 return refusal('run-to-breakpoint-refused', error?.message || String(error), {
