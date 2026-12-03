@@ -6310,7 +6310,7 @@ ${pseudo}`;
     }
 
     machinePermitsEditorMode (device) {
-        if (device === 'cardiac') return true;
+        if (device === 'cardiac' || device === 'kosmos-cp1') return true;
         const trainer = this.activeTrainer();
         if (trainer) return !device || device === trainer;
         return this.codeModeSupported(this.state.lang === ACK_BASIC_PROFILE ? 'basic' : this.state.lang, device);
@@ -11912,7 +11912,10 @@ ${document.code}` : document.code;
             const stage = {id: 'stage', label: german ? 'Auf Scratch-Bühne ausführen' : 'Run on Scratch stage',
                 action: runStage, disabled: this.state.busy || !this.activeCode().trim()};
             if (!codeDevice) primary.run.unshift(stage);
-            else if (!primary.run.length) primary.run.push({...stage, label: this.L.run});
+            else if (!primary.run.length && codeLanguageRoutes('pseudocode', codeDevice, profileEnvironment)
+                .some(route => route.id === 'blocks-circuit' && route.available !== false)) {
+                primary.run.push({...stage, label: this.L.run});
+            }
         }
         if (machine === 'cp1' || machine === 'cardiac') {
             primary.run.push({id: machine, label: `${this.L.run} ${machineLabel}`,

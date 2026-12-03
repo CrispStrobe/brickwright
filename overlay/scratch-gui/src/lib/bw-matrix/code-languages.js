@@ -219,10 +219,13 @@ const trainerLanguages = {'kosmos-cp1': 'cp1', cardiac: 'cardiac', kim1: 'kim1',
 
 const definitions = {
     pseudocode: {
-        inApp: true, editor: device => device !== 'i80386' && !isSpectrumAssemblyTarget(device), routes: ({device}) => usesMicrobitPythonSimulator(device) ?
-            [run('microbit-pseudocode', 'MicroPython simulator')] :
-            [device ? run('blocks-circuit', 'Blocks / circuit simulation', 'conversion') :
-                run('stage', 'Scratch stage', 'browser')]
+        inApp: true, editor: device => device !== 'i80386' && device !== 'rcx' && !isSpectrumAssemblyTarget(device),
+        routes: ({device}) => {
+            if (device === 'arduboy') return [{...run('blocks', 'Scratch Blocks', 'conversion'), runnable: false}];
+            if (usesMicrobitPythonSimulator(device)) return [run('microbit-pseudocode', 'MicroPython simulator')];
+            return [device ? run('blocks-circuit', 'Blocks / circuit simulation', 'conversion') :
+                run('stage', 'Scratch stage', 'browser')];
+        }
     },
     python: {inApp: true, editor: device => device === 'spike' || hasNative('python', device), routes: pythonRows},
     micropython: {editor: device => device === 'pico' || hasNative('micropython', device), routes: pythonRows},
@@ -280,8 +283,7 @@ export function codeLanguageAvailable (lang, device, options) {
     if (device === ACK_8052_DEVICE || device === PDP11_DEVICE) {
         return lang === 'basic' ? ackBasicAvailable(device, options) : ackAvailableRoutes(lang, device).length > 0;
     }
-    if (Object.hasOwn(trainerLanguages, device)) return lang === trainerLanguages[device] ||
-        (device === 'kosmos-cp1' && lang === 'pseudocode');
+    if (Object.hasOwn(trainerLanguages, device)) return lang === trainerLanguages[device];
     const profile = definitions[lang];
     if (!device) return true;
     if (device === 'spike' && !['pseudocode', 'basic', 'cowgol', 'python'].includes(lang)) return false;

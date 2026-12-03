@@ -42,6 +42,18 @@ test('library and trainer machines also participate in the matrix', () => {
     assert.equal(codeLanguageRoutes('cardiac', 'cardiac')[0].kind, 'simulator');
 });
 
+test('Pseudocode can convert to Scratch Blocks on Arduboy and the trainers keep their native routes', () => {
+    assert.equal(codeLanguageAvailable('pseudocode', 'arduboy'), true);
+    assert.deepEqual(codeLanguageRoutes('pseudocode', 'arduboy'), [
+        {id: 'blocks', label: 'Scratch Blocks', kind: 'conversion', available: true, runnable: false}
+    ]);
+    for (const [machine, language, route] of [['kosmos-cp1', 'cp1', 'cp1'], ['rcx', 'nqc', 'robot-lab-rcx']]) {
+        assert.equal(codeLanguageAvailable('pseudocode', machine), false, machine);
+        assert.deepEqual(codeLanguageRoutes('pseudocode', machine), []);
+        assert.equal(codeLanguageRoutes(language, machine)[0].id, route);
+    }
+});
+
 test('profile machine choices are the executable routes, including in-app ACK', () => {
     assert.ok(codeProfileMachineOptions('pascal').some(machine => machine.id === null));
     assert.ok(codeProfileMachineOptions('pascal').some(machine => machine.id === 'z80'));

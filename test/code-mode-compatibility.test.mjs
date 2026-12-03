@@ -94,6 +94,14 @@ test('CARDIAC can open its dedicated editor directly from the machine selector',
     assert.deepEqual(calls, [['device', 'cardiac', undefined]]);
 });
 
+test('CP1 can open its native editor directly without advertising Pseudocode support', () => {
+    const {editor, calls} = editorFor('pseudocode', null);
+    assert.equal(codeLanguageAvailable('pseudocode', 'kosmos-cp1'), false);
+    assert.equal(editor.machinePermitsEditorMode('kosmos-cp1'), true);
+    editor.chooseEditorMachine('kosmos-cp1');
+    assert.deepEqual(calls, [['device', 'kosmos-cp1', undefined]]);
+});
+
 test('selecting a Spectrum from Pseudocode opens the compatible C editor', () => {
     const {editor, calls} = editorFor('pseudocode', null);
     editor.chooseEditorMachine('zx48');

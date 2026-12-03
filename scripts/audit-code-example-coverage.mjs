@@ -54,7 +54,7 @@ const rows = [];
 for (const {id: language} of codeProfileLanguages) {
     for (const {id: machine} of codeProfileMachines) {
         for (const route of sourceRoutes(language, machine)) {
-            if (route.available === false || !runnable.has(route.kind)) continue;
+            if (route.available === false || route.runnable === false || !runnable.has(route.kind)) continue;
             if (language === 'basic' && route.id.startsWith('ack:')) continue; // Same profile, separate internal editor ID.
             const variants = language === 'c' && route.id === 'shecc' ?
                 [{...route, riscvCompiler: 'browser'}, {...route, id: 'shecc', riscvCompiler: 'server'}] : [route];
