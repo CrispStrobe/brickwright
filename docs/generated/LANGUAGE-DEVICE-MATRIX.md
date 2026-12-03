@@ -209,6 +209,7 @@ question from whether the row agrees with the code.
 | CrispBASIC → C89 | BK DX-DOS | Generate C for a native build | Built-in source compiler · crispbasic compile --target bk10dx |
 | CrispBASIC → C89 | Atari TOS | Generate C for a native build | Built-in source compiler · crispbasic compile --target ataritos |
 | CrispBASIC → C89 | Amiga CP/M-68K | Generate C for a native build | Built-in source compiler · crispbasic compile --target amigacpm |
+| CrispBASIC → C89 | ACK EM44 console | Generate C for a native build | Built-in source compiler · crispbasic compile --target em44 |
 | CrispBASIC → C89 | CP/M (8080) | Run native .COM | Packaged ACK WASM compiler |
 | CrispBASIC → C89 | None / In-app | 8080 CP/M console | Packaged ACK WASM compiler |
 | CrispBASIC → C99 | Arduino Uno / ATmega328P | Run AVR firmware | Binary64 AVR compiler (BW_CRISPBASIC_AVR_ENDPOINT) |
