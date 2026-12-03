@@ -1,8 +1,35 @@
 # Permissive Logo language plan
 
 Status: approved scope, recorded 3 December 2026. Runtime and consumer
-implementation are qualified separately. This document makes the programme
-reviewable before implementation; it does not mark its future routes complete.
+implementation are qualified separately. The initial CL01 Linux text CLI and
+CL00 minimal host package slices are complete in the supplier; consumer
+adoption and the remaining routes retain their own acceptance gates.
+
+## Supplier checkpoint — 3 December 2026
+
+Supplier [PR #2](https://github.com/CrispStrobe/pico-logo/pull/2) is merged at
+`568ef32a4381db487248fb53e86aaf9c9a2d1c0b`. Its immutable
+[host guide](https://github.com/CrispStrobe/pico-logo/blob/568ef32a4381db487248fb53e86aaf9c9a2d1c0b/docs/HOST-CLI.md) and
+[qualification receipt](https://github.com/CrispStrobe/pico-logo/blob/568ef32a4381db487248fb53e86aaf9c9a2d1c0b/docs/qualification/2026-12-03-portable-host.md)
+record the initial CL01 Linux x86-64 text CLI and CL00 core-only host package.
+The clean tested source is `c59560beb00702cb26574dc40ac7580220bb41ff`;
+the later merged revision includes the receipt and its JSON/log evidence.
+Local checks passed: 39 CLI cases, 11 package cases, 88 native CTest targets
+and four REPL golden cases. Zero hosted Actions runs were observed when the
+receipt was captured; these results are local qualification evidence.
+
+The six-file package contains the executable, Pico Logo MIT and littlefs
+BSD-3-Clause notices, one original MIT example, README and manifest. The
+binary is 653,336 bytes and the archive 264,043 bytes. The actual archive was
+verified, extracted, relocated and executed; payload hashes and failure
+controls are recorded in the supplier receipt. Host loader, libc and libm
+remain external dependencies, so this slice does not establish a complete
+toolchain/system-library license closure or minimum-glibc compatibility.
+
+Next is CL02's explicit session lifecycle and cancellation, followed by
+CL03 worker/browser qualification and CL04 consumer integration. This handoff
+imports no package and changes no consumer pin. Browser, SDL, firmware,
+compiler and Brickwright execution remain unqualified by this host receipt.
 
 ## Ownership and existing work
 
@@ -95,7 +122,8 @@ responsiveness; it is not by itself a security sandbox.
 | CL12 | P3; pico-logo compact-runtime and target owners; capacity study and compiler profile | Design a compact bytecode format/VM only for a named constrained workload. Version and validate images, opcodes, stack/heap limits and host imports; reject malformed/incompatible programs predictably. Measure RAM/flash/stack and execute on each claimed emulator or board. Firmware and retro targets may use reduced profiles with explicit limitations. |
 | CL13 | P1 after CL04; Academy/content owners | Deliver original EN/DE lessons through the existing curriculum engine: turtle geometry, arithmetic, repetition, procedures, recursion, lists, then qualified robotics. Preserve code/prose/example provenance and notices; test exact-source run/check/Stop, meaningful incorrect-answer controls, saved work and accessible learning journeys. A few examples are a pilot, not a completed full course. |
 
-Start with CL00/CL01 and the first CL08 fixtures, then CL02/CL03/CL04.
+With the initial CL00/CL01 host slices complete, continue with CL02, then
+CL03/CL04; CL08 corpus and cross-engine qualification remains separate.
 The source debugger, SDL host, device services and packaging can be claimed as
 separate slices once their required host interfaces are stable. CL10/CL11/CL12
 remain future compiler/runtime work;
