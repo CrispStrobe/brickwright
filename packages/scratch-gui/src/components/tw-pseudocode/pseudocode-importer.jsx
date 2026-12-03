@@ -27,6 +27,7 @@ import {IMPORT_ACCEPT, isImportableArtefact} from '../../lib/bw-makecode/accept.
 // synchronous — and the module is a few KB of strings, not a chunk worth
 // splitting.
 import {asmExamplesFor} from '../../lib/bw-asm/examples.js';
+import {isSpectrumAssemblyTarget, spectrumAssemblyMedia} from '../../lib/bw-asm/spectrum-assembly.js';
 import {blinkChoices, blinkMachineLabel, blinkFamily, blinkMachines, blinkProgramSource, blinkSource, blinkStarter} from '../../lib/bw-asm/blink-machines.js';
 import {isArduboySketch, requestSketchBuild, sketchBoardFor, sketchFirmware} from '../../lib/bw-debug/arduino-sketch.js';
 import {prepareCompiledBasic, compiledBasicTarget, basicCompilerTarget, assertCompiledBasicRoute,
@@ -5314,6 +5315,18 @@ ${pseudo}`;
         }
         const warn = (out.dialect ? this.L.asmDialectUsed(out.dialect) : '') +
             (out.warnings.length ? this.L.asmWarnings(out.warnings) : '');
+        if (isSpectrumAssemblyTarget(device)) {
+            try {
+                const {config, fetcher} = spectrumAssemblyMedia(device, out);
+                setCircuitView({fullWidth: false, dock: 'controller'});
+                await runMachineConfig(config, {fetcher, isCurrent: build.current, signal: build.signal,
+                    codeRoute: this._codeRunRoute, awaitBoot: true});
+                if (build.finish()) this.setState({busy: false, status: warn});
+            } catch (error) {
+                if (build.finish()) this.setState({busy: false, status: this.L.stError(error.message)});
+            }
+            return;
+        }
         const bench = asmBenchLabel(out.target);
         let asmBlink = null;
         if (machine) {

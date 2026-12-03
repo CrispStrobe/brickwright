@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {asmEditorProfiles, asmProfileEnabled} from '../overlay/scratch-gui/src/lib/bw-asm/editor-profiles.js';
+import {isSpectrumAssemblyTarget, spectrumAssemblyMedia} from '../overlay/scratch-gui/src/lib/bw-asm/spectrum-assembly.js';
 import {basicProfileCompatible} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {pythonCodeProfiles, pythonCodeProfileAlternatives} from '../overlay/scratch-gui/src/lib/python-code-profiles.js';
 import {isArduboySketch} from '../overlay/scratch-gui/src/lib/bw-debug/arduino-sketch.js';
@@ -67,7 +68,8 @@ function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy', lang = '
             i8086: {label: '8086 bench', core: 'i8086'}, riscv32: {label: 'RISC-V bench', core: 'riscv32'}, pico: {label: 'Pico', core: 'rp2040'},
             microbit: {label: 'micro:bit', core: 'nrf'}, calliopemini: {label: 'Calliope', core: 'nrf'}
         },
-        asmEditorProfiles, asmProfileEnabled, basicProfileCompatible, pythonCodeProfiles, pythonCodeProfileAlternatives,
+        asmEditorProfiles, asmProfileEnabled, isSpectrumAssemblyTarget, spectrumAssemblyMedia,
+        basicProfileCompatible, pythonCodeProfiles, pythonCodeProfileAlternatives,
         planCircuitMachineSwitch: (_circuit, {to}) => to === 'microbit' ? {removed: {parts: []}} : null,
         confirmAsync: async () => true,
         remoteToolchainsAllowed: () => true, remoteMachineImagesAllowed: () => true,
