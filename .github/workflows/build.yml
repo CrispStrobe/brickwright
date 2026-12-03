@@ -3566,7 +3566,7 @@ jobs:
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-example-selector.mjs
       - name: Browser gate — Scratch game picker and Pseudocode notices
         id: bw_browser_scratch_game_picker
-        timeout-minutes: 3  # PROVISIONAL — derive from hosted timings after five green runs.
+        timeout-minutes: 3  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
         if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
         run: node scripts/verify-scratch-game-picker.mjs http://127.0.0.1:8617/
       - name: Browser gate — both BASIC profiles execute on real machines
@@ -4507,11 +4507,13 @@ jobs:
         timeout-minutes: 8  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
         if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
         run: node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-code-machine-history.mjs http://127.0.0.1:8617/
-      - name: Browser gate — Cowgol CP/M machine profiles
+      - name: Browser gate — Cowgol CP/M and EM22 profiles
         id: bw_browser_cowgol_cpm
         timeout-minutes: 8  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
         if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
-        run: node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-code-cowgol-cpm.mjs http://127.0.0.1:8617/
+        run: |
+          node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-code-cowgol-cpm.mjs http://127.0.0.1:8617/
+          node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-code-cowgol-em22.mjs http://127.0.0.1:8617/
       - name: Browser gate — Cowgol Code panes and CP/M downloads
         id: bw_browser_cowgol_code_panes
         timeout-minutes: 8  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)

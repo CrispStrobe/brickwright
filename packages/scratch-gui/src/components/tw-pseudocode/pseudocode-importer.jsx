@@ -4935,7 +4935,9 @@ ${pseudo}`;
 
     async switchTab (to) {
         if (to === this.state.lang) return;
-        if (this.state.busy) {
+        if (this.state.busy && this._libraryBuild?.allowLanguageSwitch) {
+            this.cancelLibraryBuild();
+        } else if (this.state.busy) {
             const build = this._codeBuild;
             if (!build?.allowLanguageSwitch) return;
             this._codeBuild = null;
@@ -8450,6 +8452,8 @@ ${pseudo}`;
         const route = this._codeRunRoute;
         const build = new AbortController();
         build.stopOnCodeStop = !download;
+        build.allowLanguageSwitch = true;
+        build.matchesSource = () => this.activeCode() === source;
         this._libraryBuild = build;
         const current = () => !this._unmounted && !build.signal.aborted && this._codeRunRoute === route &&
             this.state.lang === 'cowgol' && this.codeDevice() === device && this.activeCode() === source;
@@ -12118,7 +12122,8 @@ ${document.code}` : document.code;
         // ACK BASIC keeps its own source buffer but shares the BASIC tab.
         const ackBasicActive = this.state.lang === ACK_BASIC_PROFILE;
         const activeTab = ackBasicActive ? 'basic' : this.state.lang;
-        const lockLanguageTabs = this.state.busy && !this._codeBuild?.allowLanguageSwitch;
+        const libraryBuildCanCancel = this._libraryBuild?.allowLanguageSwitch;
+        const lockLanguageTabs = this.state.busy && !this._codeBuild?.allowLanguageSwitch && !libraryBuildCanCancel;
         const openLanguageTab = lang => this.switchTab(lang === 'basic' ?
             basicEditorLanguage(codeDevice, this._lastBasicEditor ?? this.state.lang, this.codeProfileEnvironment()) : lang);
         const narrowLanguages = new Set([activeTab,
@@ -12568,7 +12573,7 @@ ${document.code}` : document.code;
             return <>
                 <label>{ackBasicActive ? (german ? 'Ziel' : 'Target') : this.L.profile}{' '}
                     <select data-testid={`bw-${language}-profile`} value={choice?.id || ''}
-                        disabled={this.state.busy || this.state.running || (!choice && !machineProfiles.length)}
+                        disabled={(this.state.busy && !libraryBuildCanCancel) || this.state.running || (!choice && !machineProfiles.length)}
                         onChange={event => selectRuntimeProfile(event.target.value, selected => this.setCodeActionPreference(key, selected))}>
                         {!choice && <option value="">{german ? 'Kein Compiler für diese Maschine' : 'No compiler for this machine'}</option>}
                         {renderRuntimeProfileChoices(genericProfiles)}

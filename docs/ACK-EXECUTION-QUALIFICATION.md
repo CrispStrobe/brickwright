@@ -1,9 +1,8 @@
 # ACK execution in Brickwright
 
-Brickwright packages the [ACK Wasm release for `a011667`](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-a0116678eae8a7dfea99457863688eafa372fdec).
-Its 150 payload files and capability table match the prior qualified
-`0d9af5ac070f6d4703d237a88cc2c2785531b964` release. The package manifest lists
-the exact asset checksums and compiler capabilities. The earlier [ACK Wasm release](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-c0dd3410151a26ff5bafe4da09079b84b85b78c2)
+Brickwright packages the [ACK Wasm release for `b98cfca`](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-b98cfcae083977f92fdeff0f493d6de2cf898d13).
+Its manifest records the 150 payload files, their checksums, and the
+qualified external EM22 PC/XT export. The earlier [ACK Wasm release](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-c0dd3410151a26ff5bafe4da09079b84b85b78c2)
 has archive SHA-256 `68b85c5753d5d9d68d524e22896bb90eb2d81433008643e9d60684d4fa48b2fa`
 and carries the same 145 compiler payload assets as its predecessor.
 The merge at
@@ -220,16 +219,20 @@ compatible examples with expected output before enabling the profile.
 Cowgol [PR #66](https://github.com/CrispStrobe/cowgol/pull/66) added a
 16-bit EM backend. At `4737f60d9bdb94f4f327dc59a61d391e324a98e4`,
 its native host stages compile Cowgol to EM22. Brickwright's bundled ACK
-package links the resulting module to either the full EM22 interpreter
-image or an 8080 CP/M `.COM`. The CLI qualification pins Cowgol
+package links the resulting module to an EM22 interpreter image, an
+8080 CP/M `.COM`, or a PC/XT floppy. The CLI qualification pins Cowgol
 `ed7ba7e5b5a5087ea5d204488daf9baaacfeedc2` and runs its separate arithmetic
 and file workloads on both destinations. Cowgol also qualifies a native
-`pc86` link upstream. The packaged ACK capability table currently advertises
-EM22 interpreter images and CP/M for external EM22 source. Use `--emit-em` to
-open the same readable module in Code. The EM22 profile includes twelve
-programs with checked console output.
+`pc86` link upstream. Use `--emit-em` to open the readable module in
+Code or export it as a PC/XT floppy from the EM22 tab.
 
-**Cowgol source in Code.** The offline compiler pilot builds Cowgol's
+**Cowgol source in Code.** From Scratch stage, select **Cowgol · EM22
+(Controller)**. Code Run and the green flag compile the active draft,
+link an EM22 image, and execute it in Controller. Download produces
+a linked `program.em` that **Run linked EM image…** can reopen. All
+22 gallery programs are checked against their expected output.
+
+The offline compiler package builds Cowgol's
 `cowfe-for-em22-with-ncgen`, `cowbe-for-em22-with-ncgen`, and
 `cowlink-for-em22-with-ncgen` as fixed-memory Emscripten modules. Use the
 generated C from the pinned Cowgol build and the runtime headers from the
@@ -251,17 +254,27 @@ A missing include produced the frontend diagnostic in both Node and
 Chromium. A fresh worker successfully compiled the arithmetic fixture
 again after that error.
 
-To ship the profile, publish reproducible Cowgol stages with a source
-receipt, runtime notices, and a per-file integrity manifest. Wire the
-stages through the existing offline Cowgol worker and its cancellation
-boundary. Validate the `mes 2,2,2` model header and hand the module to
-the existing ACK linker. Advertise the profile when both packages
-declare the matching route and regenerate the language/device matrix
-from it. Check all twelve example outputs. Exercise Code Run, green
-flag, Download and reopen, timeout, Stop during each compilation or
-link phase, source errors, recovery, and a profile switch while Run is
-pending. Check that the selected machine and Cowgol draft survive the
-switch. Run the same Code flows in the packaged desktop app.
+The package records the source revision, compiler flags, hashes of
+the generated C and wrapped runtime, and the relevant notices. It
+adds its files to the existing Cowgol integrity manifest and keeps the
+EM22 runtime files separate from the CP/M inputs.
+
+To reproduce the package, build the pinned native stages as described
+below. Pass the original CP/M bundle, the wrapped runtime, and the
+Emscripten 6.0.2 license file to the staging script.
+
+```sh
+python3 scripts/stage-cowgol-em22-wasm.py /path/to/cowgol /path/to/cpm-dist \
+  /path/to/cowgol.coo /path/to/emscripten/LICENSE /path/to/new-dist
+node scripts/package-cowgol-wasm.mjs --from /path/to/new-dist
+node scripts/package-cowgol-wasm.mjs --check
+```
+
+Use `--generated` if the exact checkout's native build ran on another
+host. Run `test/cowgol-wasm.test.mjs` to check the packaged stages and
+the gallery. Run `scripts/verify-code-cowgol-em22.mjs` against the
+assembled frontend to check Code Run, the green flag, Stop, Download,
+and error recovery.
 
 ## Stage a released compiler package
 

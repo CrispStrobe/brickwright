@@ -340,3 +340,42 @@ test('the vendored assemblers build the checked Stage Cowgol lessons for both CP
     assert.equal(refused.success, false);
     assert.equal(refused.stage, 'compile');
 });
+
+test('every Cowgol EM22 gallery lesson builds offline and runs in the full interpreter', async t => {
+    const [{createCowgolWasmToolchain}, {default: examples}, {ackWasmBundle, loadAckCompiler}, {ackRouteFor, compileAck}] = await Promise.all([
+        import('../overlay/scratch-gui/src/lib/cowgol-wasm/runtime.js'),
+        import('../overlay/scratch-gui/src/lib/code-example-retro.js'),
+        import('./helpers/ack-wasm-package.mjs'),
+        import('../overlay/scratch-gui/src/lib/bw-lang/ack.js')
+    ]);
+    const {createEmRunner} = await import(new URL('em.mjs', ackWasmBundle));
+    const local = createCowgolWasmToolchain({bundledBase: pathToFileURL(dist + '/').href});
+    const runner = createEmRunner({baseURL: ackWasmBundle});
+    t.after(() => runner.dispose());
+    const route = ackRouteFor('ack-em22', null, 'em22');
+    const expected = {
+        message: 'Hello from Cowgol', sum: '42', counter: '8', difference: '18',
+        multiply: '16', negative: '-15', branch: 'below limit', loop: '3\n2\n1', accumulate: '15',
+        'use-two-values': '9\n6', temperature: '14', 'elapsed-time': '2\n3\n4', calibration: '40\n-10',
+        histogram: '2\n2\n4', range: '-4\n27\n31', primes: '2\n3\n5\n7\n11\n13\n17\n19',
+        'insertion-sort': '-2\n3\n3\n5\n12', 'weighted-sum': '40', 'reverse-digits': '4026',
+        'status-flags': '4\nindicator enabled\npower disabled', 'ring-buffer': '24\n19\n30', inventory: '13'
+    };
+    const lessons = examples.filter(example => example.runProfile === 'bw-cowgol-in-app-em22');
+    assert.equal(lessons.length, Object.keys(expected).length);
+    assert.deepEqual(new Set(lessons.map(lesson => lesson.id)), new Set(
+        Object.keys(expected).map(id => 'cowgol-' + id + '-em22')));
+    for (const {id, source} of lessons) {
+        await t.test(id, async () => {
+            const module = await compileCowgol(source, 'em22', {local, fetcher: network});
+            assert.equal(module.route, 'wasm');
+            assert.equal(module.compiler_commit, 'ed7ba7e5b5a5087ea5d204488daf9baaacfeedc2');
+            const artifact = await compileAck(new TextDecoder().decode(module.bytes), route, {loadCompiler: loadAckCompiler});
+            const result = await runner.run({artifact});
+            assert.equal(result.exitCode, 0, new TextDecoder().decode(result.stderr));
+            assert.equal(new TextDecoder().decode(result.stdout).trim(), expected[id.slice(7, -5)]);
+        });
+    }
+    await assert.rejects(compileCowgol('include "cowgol.coh"; var x: uint8 := ;', 'em22', {local, fetcher: network}),
+        error => /cowfe-em22 exited/.test(error.message) && Boolean(error.log));
+});
