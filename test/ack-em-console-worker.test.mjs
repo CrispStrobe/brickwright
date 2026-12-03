@@ -148,7 +148,7 @@ test('every compact CrispBASIC EM44 example compiles and prints offline', async 
         'reading-average': '24', 'account-balance': '39|37|34|30'
     };
     const prefix = 'basic-crispbasic-em44-';
-    const examples = codeExampleStage.filter(example => example.profile === 'crispbasic-em44');
+    const examples = codeExampleStage.filter(example => example.profile === 'crispbasic-em44' && !example.routes);
     assert.deepEqual(examples.map(example => example.id.slice(prefix.length)).sort(), Object.keys(expected).sort());
     const route = ackRouteFor('c', null, 'em44');
     const options = {loadCompiler: loadAckCompiler, fetcher: () => assert.fail('Unexpected hosted compilation')};

@@ -31,7 +31,7 @@ import {isSpectrumAssemblyTarget, spectrumAssemblyMedia, SPECTRUM_C_PROFILE} fro
 import {blinkChoices, blinkMachineLabel, blinkFamily, blinkMachines, blinkProgramSource, blinkSource, blinkStarter} from '../../lib/bw-asm/blink-machines.js';
 import {isArduboySketch, requestSketchBuild, sketchBoardFor, sketchFirmware} from '../../lib/bw-debug/arduino-sketch.js';
 import {prepareCompiledBasic, compiledBasicTarget, basicCompilerTarget, assertCompiledBasicRoute,
-    requestCompiledBasicBuild, crispBasicAvrAvailable, crispBasicAvrEndpoint, crispBasicSourceTargets, crispBasicCpmAvailable} from '../../lib/crispbasic-compiler.js';
+    requestCompiledBasicBuild, crispBasicAvrAvailable, crispBasicAvrEndpoint, crispBasicSourceTargets, crispBasicCpmAvailable, crispBasicEm44Available} from '../../lib/crispbasic-compiler.js';
 import {armRunFor, imageFromIntelHex} from '../../lib/bw-asm/arm-image.js';
 import {asmEditorProfiles, selectedAsmEditorProfile, asmProfileEnabled, asmAvrFirmware}
     from '../../lib/bw-asm/editor-profiles.js';
@@ -299,6 +299,8 @@ const L10N = {
         run: 'Run', runBasic: '▶ Run BASIC', runFe: '▶ Run fe', runTcl: '▶ Run Tcl', runForth: '▶ Run Forth', animationLabel: 'Animation', runViaBlocks: d => `▶ ${d} via blocks`,
         basicC99Compile: 'Compile BASIC', basicC99Compiling: 'Compiling BASIC to C99…',
         basicC99Emulate: 'Build C and emulate',
+        basicEm44Compiling: 'Compiling BASIC for EM44…',
+        basicEm44Download: 'CrispBASIC · EM44 image',
         basicC99Native: 'Native C99 source is ready. Save the C file for gcc, or use crispbasic compile to build a native executable.',
         basicC99Ready: 'C99 source is ready. The original BASIC is retained. Use the C build, flash or firmware actions for the selected target.',
         basicC99Pico: 'Pico C99 source is ready. Build with crispbasic compile --target pico, then import its UF2/ELF. This requires the Pico SDK; the hosted SRAM compiler cannot build it.',
@@ -716,6 +718,8 @@ const L10N = {
         run: 'Ausführen', runBasic: '▶ BASIC ausführen', runFe: '▶ fe ausführen', runTcl: '▶ Tcl ausführen', runForth: '▶ Forth ausführen', animationLabel: 'Animation', runViaBlocks: d => `▶ ${d} über Blöcke`,
         basicC99Compile: 'BASIC kompilieren', basicC99Compiling: 'BASIC wird nach C99 übersetzt…',
         basicC99Emulate: 'C bauen und emulieren',
+        basicEm44Compiling: 'BASIC wird für EM44 kompiliert…',
+        basicEm44Download: 'CrispBASIC · EM44-Abbild',
         basicC99Native: 'Nativer C99-Quelltext ist bereit. Als C-Datei für gcc speichern oder mit crispbasic compile eine ausführbare Datei bauen.',
         basicC99Ready: 'C99-Quelltext ist bereit. Das ursprüngliche BASIC bleibt erhalten. Die C-Aktionen zum Bauen, Flashen oder Laden der Firmware verwenden das gewählte Ziel.',
         basicC99Pico: 'Pico-C99-Quelltext ist bereit. Mit crispbasic compile --target pico bauen und UF2/ELF importieren. Dafür ist das Pico SDK nötig; der gehostete SRAM-Compiler kann es nicht bauen.',
@@ -8328,7 +8332,8 @@ ${pseudo}`;
             if (download) {
                 await downloadBlob(`ack-${route.platform}.${format}`, new Blob([image], {type: 'application/octet-stream'}));
             } else if (['mcs51', 'linux68k', 'pdpv7'].includes(route.platform) || isAckEm(route.platform)) {
-                await this.runAckConsole(route, image, build.signal, current);
+                const fullEm = route.platform === 'em44' && compiledBasicTarget(source) === 'em44';
+                await this.runAckConsole(fullEm ? {...route, fullEm} : route, image, build.signal, current);
             } else if (route.guest) {
                 this.setState({status: `ACK · ${route.label}: preparing FreeDOS…`});
                 const {downloadAckFreedosGuest} = await import('../../lib/bw-lang/ack-freedos.js');
@@ -8352,7 +8357,7 @@ ${pseudo}`;
 
     async runAckConsole (route, image, signal, current) {
         const decoder = new TextDecoder();
-        const fullEm = route.language === 'em' && route.platform === 'em44';
+        const fullEm = route.platform === 'em44' && (route.language === 'em' || route.fullEm);
         const listeners = new Set();
         let output = '';
         const unmirror = window.bwMirrorMachineTerminal?.({
@@ -8607,6 +8612,49 @@ ${document.code}` : document.code;
         const next = this.retargetCodeState(options.find(option => option.id === picked).source, 'pseudocode');
         await new Promise(resolve => this.setState(next, resolve));
         return !this._unmounted;
+    }
+
+    async runCrispBasicEm44 (download = false) {
+        const {lang, buffers, basicFilename, basicProfile} = this.state;
+        if (lang !== 'basic' || this.selectedBasicProfile()?.ackTarget !== 'em44' || !crispBasicEm44Available(this.codeDevice()) ||
+            this._unmounted || this.state.busy || this.state.running || this.state.basicResetting ||
+            this.state.basicGenerationFailed) return;
+        const source = this.activeCode();
+        if (!source.trim() || this.basicGenerationPlaceholder(source)) return;
+        const route = ackRouteFor('c', null, 'em44');
+        const codeRoute = this._codeRunRoute;
+        const vm = this.props.vm;
+        const controller = new AbortController();
+        const matchesSource = (state = this.state) => state.lang === lang && state.buffers === buffers &&
+            state.basicProfile === basicProfile && this.props.vm === vm;
+        const build = {signal: controller.signal, abort: () => controller.abort(), matchesSource, stopOnCodeStop: !download};
+        this._libraryBuild = build;
+        const current = (state = this.state) => !this._unmounted && !build.signal.aborted &&
+            this._libraryBuild === build && this._codeRunRoute === codeRoute && !this.codeDevice() && matchesSource(state);
+        const filename = basicFilename || 'editor.bas';
+        this.setState({busy: true, status: this.L.basicEm44Compiling, basicDiagnostic: null});
+        try {
+            const built = await prepareCompiledBasic({source, device: 'em44', filename});
+            if (!current()) return;
+            const image = await compileAck(built.c, route, {signal: build.signal});
+            if (!current()) return;
+            if (download) {
+                await downloadBlob('crispbasic-em44.em', new Blob([image], {type: 'application/octet-stream'}));
+            } else {
+                this._ackConsoleUnmirror?.();
+                this.setState({output: null, basicRawOutput: ''});
+                await this.runAckConsole({...route, label: this.basicProfileLabel(basicProfile), fullEm: true}, image, build.signal, current);
+            }
+            if (current()) this.setState({status: ''});
+        } catch (error) {
+            if (current()) {
+                const diagnostic = this.crispBasicDiagnostic(error, filename);
+                this.setState({status: diagnostic.message, basicDiagnostic: diagnostic});
+                if (diagnostic.line && current()) this.setHighlightedLine(diagnostic.line);
+            }
+        } finally {
+            this.finishLibraryBuild(build, current);
+        }
     }
 
     async compileCrispBasic ({runOnBoard = false, chooseTarget = false} = {}) {
@@ -9278,41 +9326,6 @@ ${document.code}` : document.code;
         }
     }
 
-    async runCompactBasicConsole (source, target) {
-        const route = ackRouteFor('c', null, target);
-        if (!route || this.codeDevice() || !ackRouteAvailable('c', null, target)) return;
-        this._ackConsoleUnmirror?.();
-        const codeRoute = this._codeRunRoute;
-        const {buffers, basicProfile} = this.state;
-        const vm = this.props.vm;
-        const filename = this.state.basicFilename || 'editor.bas';
-        const controller = new AbortController();
-        const matchesSource = () => this.state.buffers === buffers && this.state.lang === 'basic' &&
-            this.state.basicProfile === basicProfile && this.props.vm === vm && !this.codeDevice() &&
-            this._codeRunRoute === codeRoute;
-        const build = {signal: controller.signal, abort: () => controller.abort(), matchesSource, stopOnCodeStop: true};
-        this._libraryBuild = build;
-        const current = () => !this._unmounted && !build.signal.aborted && matchesSource();
-        const title = this.basicProfileLabel(this.state.basicProfile);
-        this.setState({busy: true, output: null, basicRawOutput: '', status: title, basicDiagnostic: null});
-        try {
-            const compiled = await prepareCompiledBasic({source, device: target, filename});
-            if (!current()) return;
-            const image = await compileAck(compiled.c, route, {signal: build.signal});
-            if (!current()) return;
-            await this.runAckConsole({...route, label: title}, image, build.signal, current);
-            if (current()) this.setState({status: ''});
-        } catch (error) {
-            if (current()) {
-                const diagnostic = this.crispBasicDiagnostic(error, filename);
-                this.setState({status: diagnostic.message, basicDiagnostic: diagnostic});
-                if (diagnostic.line) this.setHighlightedLine(diagnostic.line);
-            }
-        } finally {
-            this.finishLibraryBuild(build, current);
-        }
-    }
-
     async runBasic () {
         const selection = this.selectedBasicProfile();
         if (selection?.compiled) return this.compileCrispBasic({runOnBoard: crispBasicAvrAvailable(this.codeDevice())});
@@ -9325,7 +9338,7 @@ ${document.code}` : document.code;
         }
         if (this.state.basicGenerationFailed || this.basicGenerationPlaceholder(code)) return;
         if (profile === 'crispbasic-sdl') return this.runCrispBasicSdl(code);
-        if (selection.ackTarget) return this.runCompactBasicConsole(code, selection.ackTarget);
+        if (selection.ackTarget) return this.runCrispBasicEm44();
         if (this.usesCrispBasicInterpreter(selection)) {
             recordDiagnostic('code', 'BASIC execution resolved', {profile, machine: this.codeDevice() || 'scratch-stage',
                 execution: 'browser-wasm', circuitConnected: Boolean(this.state.basicConnectCircuit)});
@@ -10274,6 +10287,8 @@ ${document.code}` : document.code;
         }
         const runKey = `run:${example.language}:${exampleMachine || ''}`;
         let nextRunProfile = example.runProfile;
+        if (!nextRunProfile && example.language === 'basic' && !exampleMachine &&
+            this.codeActionPreference(runKey) === 'bw-basic-em44-compiled-run') nextRunProfile = 'bw-basic-run';
         if (example.runProfile && this.state.lang === example.language && currentMachine === exampleMachine) {
             const committed = this._committedCodeRun;
             const choice = committed?.language === example.language && committed.device === exampleMachine ?
@@ -10477,9 +10492,10 @@ ${document.code}` : document.code;
             if (!full && language === 'asm' && !example.asmStarter &&
                 localAsmTitles.get(example.source) === title(example)) return false;
             const targets = getMachines(example);
-            const inAppBasic = quickBasic?.browser && library.matchesCodeExampleScope(example, {
-                machine: 'stage', language, tags, basicProfile: quickProfile
-            });
+            const inAppBasic = quickBasic?.browser && quickRunProfile !== 'bw-basic-em44-compiled-run' &&
+                library.matchesCodeExampleScope(example, {
+                    machine: 'stage', language, tags, basicProfile: quickProfile
+                });
             return (inScope(example) || inAppBasic) &&
                 (example.riscvCompiler !== 'server' || Boolean(RISCV_CC_ENDPOINT) && remoteToolchainsAllowed()) &&
                 (!query || [title(example), example.id, getProfile(example) && this.basicProfileLabel(getProfile(example)),
@@ -10904,6 +10920,10 @@ ${document.code}` : document.code;
                         {(lang === 'c' || isAckSourceLanguage(lang)) && <p>{local(
                             'ACK profiles marked in-app WASM compile locally. Choose a Run profile to select the target machine and artifact format.',
                             'ACK-Profile mit der Kennzeichnung WASM in der App kompilieren lokal. Das Ausführungsprofil legt Zielsystem und Ausgabeformat fest.'
+                        )}</p>}
+                        {lang === 'basic' && crispBasicEm44Available(device) && <p>{local(
+                            'CrispBASIC · EM44 compiles the portable-integer subset. Use signed 32-bit integers, static arrays, control flow and console output.',
+                            'CrispBASIC · EM44 kompiliert die portable Ganzzahl-Teilmenge. Verwende vorzeichenbehaftete 32-Bit-Ganzzahlen, statische Felder, Kontrollfluss und Konsolenausgabe.'
                         )}</p>}
                         {lang === 'ack-em44' && <p>{local(
                             'Open or paste a readable EM module that starts with mes 2,4,4 and exports $main. Run links it with the ACK C runtime and opens Controller. Downloads include a linked EM image and a Linux i386 executable.',
@@ -11464,8 +11484,12 @@ ${document.code}` : document.code;
             /_[a-z]+\.|Driver/.test(this.activeCode());
         const directC = this.state.lang === 'c' && !this.state.libraryProgram && this.directCExecutionTarget();
         const profileEnvironment = this.codeProfileEnvironment();
+        const em44BasicC = this.state.lang === 'c' && compiledBasicTarget(this.activeCode()) === 'em44';
         const cProfiles = this.state.lang === 'c' && !this.state.libraryProgram?.rebuild
-            ? codeLanguageRoutes('c', codeDevice, profileEnvironment) : [];
+            ? codeLanguageRoutes('c', codeDevice, profileEnvironment)
+                .filter(profile => !em44BasicC || profile.id === 'ack:em44') : [];
+        const ackCodeRoutes = (codeDevice ? ackAvailableRoutes(this.state.lang, codeDevice) : ackInAppRoutes(this.state.lang))
+            .filter(route => !em44BasicC || route.platform === 'em44');
         const hasCProfile = id => cProfiles.some(profile => profile.id === id && profile.available !== false);
         const asmProfiles = this.state.lang === 'asm' ? codeLanguageRoutes('asm', this._asmDevice(), profileEnvironment) : [];
         const asmBuildOnly = asmProfiles.some(profile => profile.kind === 'build');
@@ -11773,6 +11797,11 @@ ${document.code}` : document.code;
                             <button type="button" data-code-action="run" data-testid="bw-basic-cpm-compiled-run"
                                 style={actionBtn} disabled={compilerActionDisabled}
                                 onClick={() => this.compileCrispBasic({runOnBoard: true})}>▶ CrispBASIC · CP/M (8080)</button>}
+                        {this.state.lang === 'basic' && this.selectedBasicProfile()?.ackTarget === 'em44' &&
+                            crispBasicEm44Available(codeDevice) &&
+                            <button type="button" data-code-action="download" data-testid="bw-basic-em44-download"
+                                style={actionBtn} disabled={compilerActionDisabled || this.state.basicGenerationFailed}
+                                onClick={() => this.runCrispBasicEm44(true)}>{this.L.basicEm44Download}</button>}
                         {this.state.lang === 'basic' && (this.selectedBasicProfile()?.compiled ||
                             this.usesCrispBasicInterpreter()) && this.activeCode().trim() ? (
                             <button type="button" onClick={() => this.compileCrispBasic()}
@@ -11812,7 +11841,7 @@ ${document.code}` : document.code;
                                 {german ? 'Für diese Auswahl gibt es kein ausführbares ACK-Profil.' :
                                     'No runnable ACK profile is available for this selection.'}
                             </div>}
-                        {(codeDevice ? ackAvailableRoutes(this.state.lang, codeDevice) : ackInAppRoutes(this.state.lang)).map(route => {
+                        {ackCodeRoutes.map(route => {
                             const id = ackActionPrefix(route, codeDevice);
                             return <React.Fragment key={route.platform}>
                                 <button type="button" data-code-action="run" data-testid={`${id}-run`}
@@ -11828,7 +11857,7 @@ ${document.code}` : document.code;
                                 </button>
                             </React.Fragment>;
                         })}
-                        {!codeDevice && ackArtifactExportRoutes(this.state.lang).map(route => (
+                        {!codeDevice && !em44BasicC && ackArtifactExportRoutes(this.state.lang).map(route => (
                             <button key={route.platform} type="button" data-code-action="download"
                                 data-testid={`bw-ack-export-${route.platform}`} style={actionBtn}
                                 disabled={compilerActionDisabled} onClick={() => this.runAck(true, null, route.platform)}>

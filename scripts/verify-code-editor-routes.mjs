@@ -248,7 +248,7 @@ try {
         await page.getByTestId('bw-code-examples-trigger').click();
         const example = examples.locator(`[data-testid=bw-catalog-item][title="basic-crispbasic-em44-${id}"]`);
         await example.waitFor();
-        assert.equal(await examples.getByTestId('bw-catalog-item').count(), 12);
+        assert.equal(await examples.getByTestId('bw-catalog-item').count(), 17);
         await example.click();
         await waitSource(expression);
     };

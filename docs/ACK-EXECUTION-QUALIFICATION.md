@@ -188,7 +188,7 @@ the compact C89 compiler target.
 
 The browser qualification ran 51 ACK language, target and machine
 combinations using the packaged compiler, with expected console output on
-each route. The CrispBASIC EM44 profile ran all twelve catalog programs
+each route. The CrispBASIC EM44 profile ran twelve portable console lessons and five compact integer lessons
 against exact output checks. Its browser test also exercises both Run
 controls, Stop on a running interpreter, and recovery with a new program.
 

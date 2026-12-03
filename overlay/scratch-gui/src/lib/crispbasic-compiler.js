@@ -16,6 +16,7 @@ export const crispBasicSourceTargets = Object.freeze([
     {id: 'esp8266', label: 'NodeMCU ESP8266', devices: ['esp8266']},
     {id: 'pybadge', label: 'Adafruit PyBadge', devices: ['pybadge']},
     {id: 'cpm8080', label: 'CP/M (8080)', devices: ['z80'], compact: true},
+    {id: 'em44', label: 'ACK EM44', devices: [], compact: true},
     {id: 'cpmz80', label: 'CP/M (Z80)', devices: [], compact: true},
     {id: 'msdos', label: 'MS-DOS', devices: ['i8086', 'i80386'], compact: true},
     {id: 'eater6502', label: 'Ben Eater 6502', devices: ['eater6502'], compact: true},
@@ -44,6 +45,7 @@ export const crispBasicSourceTargets = Object.freeze([
 ]);
 const targetIds = new Set(crispBasicSourceTargets.map(route => route.id));
 export const crispBasicCpmAvailable = device => (!device || device === 'z80') && ackRouteAvailable('c', 'z80', 'cpm');
+export const crispBasicEm44Available = device => !device && ackRouteAvailable('c', null, 'em44');
 
 let avrEndpoint = null;
 try { avrEndpoint = process.env.BW_CRISPBASIC_AVR_ENDPOINT || null; } catch { /* Unbundled browser. */ }

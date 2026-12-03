@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
-import {basicSdlLessons, extraBasicConsoleLessons} from './code-example-crispbasic.js';
+import {basicEm44Lessons, basicSdlLessons, extraBasicConsoleLessons} from './code-example-crispbasic.js';
 import {codeLanguageRoutes, codeProfileMachines} from './bw-matrix/code-languages.js';
 
 const lessons = [
@@ -196,6 +196,10 @@ export const codeExampleStage = [
         entry(lesson, 'basic', lesson.basic + '\nEND', 'pico', 'simulator', {profile: 'bbc-c99'}),
         ...simulatorBasic.map(profile => basicSimulatorEntry(lesson, profile))
     ]),
+    ...(codeLanguageRoutes('basic', null).some(route => route.id === 'crispbasic-em44') ?
+        basicEm44Lessons.map(lesson => entry(lesson, 'basic', lesson.basic + '\n', null, 'stage', {
+            id: `basic-crispbasic-em44-${lesson.id}`, profile: 'crispbasic-em44', routes: ['crispbasic-em44']
+        })) : []),
     ...basicSdlLessons.map(lesson => entry(lesson, 'basic',
         numbered(lesson.basic + '\nEND'), null, 'stage',
         {profile: 'crispbasic-sdl'})),

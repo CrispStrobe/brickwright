@@ -75,7 +75,7 @@ export function matchesCodeExampleScope (example, {machine, language, tags = [],
         (!language || codeExampleLanguagesForMachine(example, machine).includes(language)) &&
         tags.every(tag => surfaces.includes(tag)) &&
         (!basicProfile || !profile || profile === basicProfile) &&
-        (!runProfile || !example.runProfile || example.runProfile === runProfile) &&
+        (!runProfile || example.runProfile === runProfile || (!example.runProfile && runProfile !== 'bw-basic-em44-compiled-run')) &&
         (!riscvCompiler || !example.riscvCompiler || example.riscvCompiler === riscvCompiler);
 }
 
