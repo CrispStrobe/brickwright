@@ -208,3 +208,20 @@ run a Code worksheet and then run it again from the live UART prompt. The
 PicoBB checks also reject LittleFS startup errors. Linux restores the
 published snapshot and runs `uname -a`. The two-disk xv6 machine boots to
 its shell and sends a pipeline result over COM1.
+
+## Browser-free 6502 firmware workloads
+
+Run the published firmware from the Machines catalog through the CLI.
+
+```sh
+node scripts/verify-6502-firmware.mjs
+node scripts/verify-6502-firmware.mjs tali-recovery kim1-tiny-basic ace-kim
+```
+
+The Animation Lab check compares every pixel across two complete loops.
+Tali Forth accepts new and redefined words over the ACIA, then draws a
+grayscale checkerboard. Its separate recovery route runs an edited worksheet
+through stack underflow and an undefined word to the new expected result.
+The KIM-1 Tiny BASIC route runs Total, edits a listing line, and handles
+numeric input. ACE KIM verifies both ROMs, an LCD boot and reset, and keypad
+writes that change guest RAM and remain visible when revisiting the address.
