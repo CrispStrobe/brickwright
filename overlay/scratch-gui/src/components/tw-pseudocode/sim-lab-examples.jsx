@@ -25,7 +25,7 @@ export const EXAMPLES_TEXT = {
 };
 const button = {minHeight: 40, border: '1px solid #94a3b8', borderRadius: 6, padding: '6px 10px', background: '#fff', color: '#0f172a', cursor: 'pointer'};
 
-const SimLabExamples = ({models, locale, selected, onChoose, onLesson, onClose}) => {
+const SimLabExamples = ({models, locale, selected, hidden, onChoose, onLesson, onClose}) => {
     const lang = locale === 'de' ? 'de' : 'en';
     const T = EXAMPLES_TEXT[lang];
     const [query, setQuery] = useState('');
@@ -43,6 +43,7 @@ const SimLabExamples = ({models, locale, selected, onChoose, onLesson, onClose})
     const mounted = useRef(true);
     const opening = useRef(false);
     const keyboardNextCard = useRef(null);
+    const lessonReturn = useRef(null);
     useEffect(() => {
         mounted.current = true;
         search.current?.focus();
@@ -107,8 +108,15 @@ const SimLabExamples = ({models, locale, selected, onChoose, onLesson, onClose})
         keyboardNextCard.current = null;
     }, [limit]);
     useLayoutEffect(() => {
+        if (hidden || !lessonReturn.current) return;
+        const {button, scrollTop} = lessonReturn.current;
+        lessonReturn.current = null;
+        scrollArea.current.scrollTop = scrollTop;
+        (button.isConnected ? button : search.current)?.focus({preventScroll: true});
+    }, [hidden]);
+    useLayoutEffect(() => {
         const root = scrollArea.current;
-        if (!hasMore || !root) return;
+        if (hidden || !hasMore || !root) return;
         if (!canObserve) {
             let active = true;
             const checkScroll = () => {
@@ -140,7 +148,7 @@ const SimLabExamples = ({models, locale, selected, onChoose, onLesson, onClose})
             active = false;
             observer.disconnect();
         };
-    }, [canObserve, hasMore, nextLimit, filtered]);
+    }, [canObserve, hasMore, nextLimit, filtered, hidden]);
 
     const changeFilter = (setter, value) => {
         keyboardNextCard.current = null;
@@ -149,7 +157,7 @@ const SimLabExamples = ({models, locale, selected, onChoose, onLesson, onClose})
         setter(value);
     };
     return (
-        <div style={{position: 'absolute', inset: 0, zIndex: 30, background: 'rgba(15,23,42,.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 8}}>
+        <div style={{position: 'absolute', inset: 0, zIndex: 30, background: 'rgba(15,23,42,.35)', display: hidden ? 'none' : 'flex', alignItems: 'center', justifyContent: 'center', padding: 8}}>
             <section ref={dialog} role="dialog" aria-modal="true" aria-label={T.title} data-testid="bw-sim-examples" onKeyDown={keyboard}
                 style={{width: 'min(1080px, 100%)', maxHeight: '100%', minHeight: 0, background: '#f8fafc', color: '#0f172a', borderRadius: 10,
                     boxShadow: '0 10px 35px #0f172a55', display: 'flex', flexDirection: 'column', overflow: 'hidden'}}>
@@ -212,7 +220,11 @@ const SimLabExamples = ({models, locale, selected, onChoose, onLesson, onClose})
                                     <p style={{fontSize: 12, margin: '0 0 8px', color: '#475569'}}>{d.pieces} {entry.experimental ? (lang === 'de' ? 'Platzierungen' : 'placements') : T.pieces} · {d.motors} {T.motors} · {d.hubs.join(', ')}</p>
                                     <small style={{color: '#475569', marginBottom: 10}}>{d.author} · {d.license}</small>
                                     <div style={{display: 'flex', flexWrap: 'wrap', gap: 6}}>
-                                        <button type="button" style={button} disabled={Boolean(pending)} onClick={() => { if (!opening.current) onLesson(key); }} aria-label={`${T.lesson}: ${title}`}>{T.lesson}</button>
+                                        <button type="button" style={button} disabled={Boolean(pending)} onClick={event => {
+                                            if (opening.current) return;
+                                            lessonReturn.current = {button: event.currentTarget, scrollTop: scrollArea.current.scrollTop};
+                                            onLesson(key);
+                                        }} aria-label={`${T.lesson}: ${title}`}>{T.lesson}</button>
                                         <button type="button" style={program ? {...button, background: '#ede9fe'} : button}
                                             aria-disabled={openingThis || undefined} disabled={unavailable}
                                             onClick={() => choose(key, program)} aria-label={`${program ? T.program : T.open}: ${title}`}>
@@ -233,6 +245,7 @@ SimLabExamples.propTypes = {
     models: PropTypes.arrayOf(PropTypes.object).isRequired,
     locale: PropTypes.string,
     selected: PropTypes.string,
+    hidden: PropTypes.bool,
     onChoose: PropTypes.func.isRequired,
     onLesson: PropTypes.func.isRequired,
     onClose: PropTypes.func.isRequired

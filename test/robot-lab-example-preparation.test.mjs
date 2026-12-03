@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Copyright (c) 2026 CrispStrobe
 import test from 'node:test';import assert from 'node:assert/strict';import{readFileSync}from'node:fs';
+import {scopeAfter} from './helpers/js-scope.mjs';
 const source=readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/sim-lab-pane.jsx',import.meta.url),'utf8');
 const method=source.slice(source.indexOf('    async openShipped ('),source.indexOf('    /** The gallery uses'));
 const galleryStart = source.indexOf('    async openGalleryExample (');
@@ -99,8 +100,7 @@ test('a Robot Lab model-plus-program open can be retried after its sprite change
 });
 
 test('opening a Robot Lab model from a lesson leaves focus in the lesson', async () => {
-    const closeStart = source.indexOf('    closeExamples ()');
-    const closeExamples = source.slice(closeStart, source.indexOf('\n    /**', closeStart));
+    const closeExamples = `closeExamples () ${scopeAfter(source, '    closeExamples ()')}`;
     const methods = new Function('fetch', 'modelKey', `return ({${method}, ${galleryMethod}, ${closeExamples}});`)(
         async () => ({ok: true, text: async () => 'model text'}), entry => entry.file);
     const {p, events} = make();
@@ -115,6 +115,43 @@ test('opening a Robot Lab model from a lesson leaves focus in the lesson', async
     assert.equal(await p.openGalleryExample('example.ldr', false), true);
     assert.deepEqual(events, ['Example', 'Example', 'focus-gallery']);
     assert.equal(p.state.examplesOpen, false);
+});
+
+test('closing a gallery lesson reopens the gallery while a normal lesson returns to the toolbar', () => {
+    const closeLesson = new Function(`return function () ${scopeAfter(source, '    closeLesson ()')}`)();
+    const toolbarFocus = [];
+    const pane = {
+        state: {examplesOpen: false, examplesLesson: true, lessonKey: 'example.ldr'},
+        root: {current: {querySelector: selector => ({focus: () => toolbarFocus.push(selector)})}},
+        setState (update, done) { Object.assign(this.state, update); done?.(); }
+    };
+    closeLesson.call(pane);
+    assert.deepEqual(pane.state, {examplesOpen: true, examplesLesson: false, lessonKey: null});
+    assert.deepEqual(toolbarFocus, []);
+    pane.state.examplesOpen = false;
+    pane.state.lessonKey = 'example.ldr';
+    closeLesson.call(pane);
+    assert.equal(pane.state.examplesOpen, false);
+    assert.deepEqual(toolbarFocus, ['[data-testid="bw-sim-lab-lesson"]']);
+});
+
+test('a refused gallery model leaves the existing program and title alone', async () => {
+    const textStart = source.indexOf('    async openText (');
+    const openText = source.slice(textStart, source.indexOf('\n    /**', textStart));
+    const methods = new Function('fetch', 'modelKey', `return ({${method}, ${galleryMethod}, ${openText}});`)(
+        async () => ({ok: true, text: async () => 'new model text'}), entry => entry.file);
+    const {p, events} = make();
+    const previousSession = p.session;
+    const reason = 'Four model histories are retained';
+    Object.assign(p, methods, {
+        rememberMeasurementHistory () { throw new Error(reason); },
+        async loadExample () { events.push('program'); return true; },
+        closeExamples () { events.push('close'); }
+    });
+
+    await assert.rejects(p.openGalleryExample('example.ldr', true), new RegExp(reason));
+    assert.deepEqual(events, ['pause']);
+    assert.equal(p.session, previousSession);
 });
 
 for (const outcome of ['newer selection', 'newer model', 'newer route', 'current model']) {
