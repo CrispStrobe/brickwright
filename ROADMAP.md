@@ -8,10 +8,15 @@ approved; completion is recorded per supplier/consumer profile with linked
 execution evidence. Existing Code IDE, language/device and Academy owners
 retain their contracts, and the optional Berkeley Logo guest remains separate.
 
+The initial Linux x86-64 CL01 text CLI and CL00 minimal-package slices are
+complete in merged supplier PR #2. The immutable [qualification receipt](https://github.com/CrispStrobe/pico-logo/blob/568ef32a4381db487248fb53e86aaf9c9a2d1c0b/docs/qualification/2026-12-03-portable-host.md)
+records local checks, package identity and limits; Brickwright has not adopted
+or pinned a runtime package.
+
 | Item | Priority and owner | Deliverable and acceptance |
 | --- | --- | --- |
-| CL00 | P0; runtime supplier and consumer admission owners | Pin upstream inputs, review each shipped file/dependency and preserve notices; define dialect/capability metadata and independently curate corpus language/license selection. No whole-repository license inference. |
-| CL01 | P0; pico-logo | Native CLI: file/eval/source-stream modes, separate program input, deterministic startup, nonzero failures and actual-process semantic/error tests; source-bound build receipts. |
+| CL00 | P0; runtime supplier and consumer admission owners | Initial six-file host package slice done with MIT/BSD notices and integrity/refusal checks. Further source/dependency admission, dialect/capability metadata, corpus curation and consumer admission remain open; no whole-repository or system-library license closure. |
+| CL01 | P0; pico-logo | Initial Linux x86-64 text CLI done: file/eval/source-stream modes, separate program input, deterministic startup, nonzero failures and actual-process semantic/error tests; source-bound local receipt above. Other hosts require separate qualification. |
 | CL02 | P1; pico-logo | Portable host/session lifecycle with explicit callbacks, stop and limits; repeated runs and error recovery without stale state. Global core state is not advertised as reentrant. |
 | CL03 | P1; pico-logo | C runtime to WASM with explicit imports and worker-safe lifecycle; Node and browser execution, bounded output, cancellation, recovery, offline loading and declared memory use. |
 | CL04 | P0 consumer; Brickwright | Exact authored Logo in Code, console/turtle adapter and preserved save/reopen; integrate a qualified supplier without block conversion, stale output or regressions to existing guest launch. |
@@ -25,9 +30,9 @@ retain their contracts, and the optional Berkeley Logo guest remains separate.
 | CL12 | P3; pico-logo and board owners | Compact bytecode/VM and selected MCU/retro profiles after measured capacity studies; validate image/version/instruction limits and real destination execution before advertising a target. |
 | CL13 | P1 after CL04; Academy/content owners | Original EN/DE turtle, arithmetic, procedures, recursion, lists and robotics lessons on the existing curriculum engine; provenance, accessible editor journeys, meaningful assessment and saved progress. |
 
-Start CL00/CL01 and the first CL08 fixtures in the fork after the plans land;
-publish incremental remote checkpoints, then establish CL02 and admit the
-first qualified browser package through CL03/CL04. CL05/CL06/CL07/CL09 can
+Continue with CL02 session lifecycle and cancellation in the fork, then
+qualify and admit the first browser package through CL03/CL04. Publish
+incremental remote checkpoints. CL05/CL06/CL07/CL09 can
 proceed as separately claimed slices on that host contract. CL10/CL11/CL12
 do not block useful interpreted products. A planned device cell, successful
 cross-build or firmware artifact is not a physical execution result.

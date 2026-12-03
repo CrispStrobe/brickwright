@@ -56,13 +56,13 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: CrispStrobe/bw-board
-          ref: a913f7364b3aa0120dde10792e47836566a589cf
+          ref: 76669a253c78d9a2f2e7ab6365d316f2dc5187f7
           path: admitted-sources/bw-board
           persist-credentials: false
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: CrispStrobe/bw-circuit-ui
-          ref: a1f737d362e90371f43415544d0c44de6038e01c
+          ref: b330e9a99d1fba36623850c91e0a99e1a85b170d
           path: admitted-sources/bw-circuit-ui
           persist-credentials: false
       - name: Install locked consumer and independent oracle
