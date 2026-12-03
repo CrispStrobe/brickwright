@@ -254,7 +254,7 @@ for (const {target, label, sourceTarget, extension, slot} of nativeProfiles) {
     for (const outcome of ['attach', 'cancel', 'fail']) {
         test(`CrispBASIC ${label} Run handles ${outcome} and keeps the BASIC document`, {timeout: 15000}, async () => {
             const {promise: dispatched, resolve: dispatch} = Promise.withResolvers();
-            const source = '10 PRINT 42\n20 END\n';
+            const source = '10 PRINT ;42\n20 END\n';
             const {pane, downloads} = editor(source, {
                 runMachineConfig: (config, hooks) => runMachineConfig(config, {...hooks, dispatch})
             });
