@@ -2,6 +2,7 @@ import {remoteToolchainsAllowed} from '../distribution-policy.js';
 import {defaultCowgolLocalCompiler} from '../cowgol-wasm/client.js';
 import {ackWasmExternalEm22Targets, ackWasmExternalEm44Targets} from './ack-packaged-profiles.js';
 import {COWGOL_EM_HEADERS} from '../cowgol-wasm/pipeline.js';
+import {ackArtifactExportRoutes, ackDiskImage, ackRouteFor, compileAck} from './ack.js';
 export {cowgolDosConfig, cowgolDosVariantForDevice, COWGOL_DOS_VARIANTS} from './cowgol-dos.js';
 export {cowgolDosDiskConfig, prepareCowgolDosDisk, COWGOL_DOS_DISK_VARIANTS} from './cowgol-dos-disk.js';
 
@@ -32,6 +33,25 @@ const emLinkTargets = {em22: ackWasmExternalEm22Targets, em44: ackWasmExternalEm
 export const COWGOL_IN_APP_TARGETS = Object.freeze(['z80-cpm', 'i8080-cpm', ...Object.keys(COWGOL_EM_HEADERS)]);
 export const cowgolInAppAvailable = target => COWGOL_IN_APP_TARGETS.includes(target) &&
     (!isCowgolEmTarget(target) || emLinkTargets[target].includes(target)) && cowgolCompilerAvailable(target);
+
+const emExportPlatforms = {em22: 'pc86', em44: 'linux386'};
+export const cowgolEmExportRoute = target => isCowgolEmTarget(target) ?
+    ackArtifactExportRoutes(`ack-${target}`).find(route => route.platform === emExportPlatforms[target]) : undefined;
+
+export async function linkCowgolEm (artifact, {exportPlatform, ...options} = {}) {
+    const {target, bytes} = artifact;
+    const route = exportPlatform ? cowgolEmExportRoute(target) : ackRouteFor(`ack-${target}`, null, target);
+    if (!isCowgolEmTarget(target) || !route || (exportPlatform && route.platform !== exportPlatform)) {
+        throw new Error('This Cowgol EM link target is unavailable.');
+    }
+    const module = new TextDecoder('utf-8', {fatal: true}).decode(bytes);
+    const image = await compileAck(module, route, options);
+    return {
+        route,
+        bytes: route.format === 'img' ? ackDiskImage(image) : image,
+        filename: `program.${exportPlatform ? route.format : 'em'}`
+    };
+}
 
 export const COWGOL_COMPILE_TARGETS = Object.freeze({
     em22: {format: 'em', toolchain: 'cowgol-em22', filename: 'program.e', maxBytes: 4 * 1024 * 1024},

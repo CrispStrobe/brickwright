@@ -286,6 +286,12 @@ the gallery. Run `node scripts/verify-code-cowgol-em.mjs URL em22`
 and repeat with `em44` against the assembled frontend to check Code Run,
 the green flag, Stop, Download, navigation, and error recovery.
 
+The Code tab's Download menu also offers a 360 KiB PC/XT floppy
+from Cowgol EM22 and an i386 ELF from Cowgol EM44 when the matching
+ACK package capability is present. Both compile the active Cowgol draft
+offline. The floppy boots in Brickwright's 8086 disk loader. The ELF
+is a download for an i386 Linux runtime.
+
 ## Stage a released compiler package
 
 ACK's **Brickwright ACK Wasm package** workflow builds the compiler with its

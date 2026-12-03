@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {join} from 'node:path';
 import {chromium} from 'playwright';
 import {openCodeActions, selectCodeLanguage} from './lib-code-actions.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
@@ -97,6 +98,26 @@ try {
     assert.equal(await profile.inputValue(), profileId);
     assert.equal(await page.getByTestId('bw-device-select').inputValue(), '');
 
+    const [exportPlatform, extension] = model === 'em22' ? ['pc86', 'img'] : ['linux386', 'elf'];
+    await downloadChoices.selectOption(`cowgol-${exportPlatform}-download`);
+    const [targetDownload] = await Promise.all([
+        page.waitForEvent('download'), page.getByTestId('bw-code-primary-download').click()
+    ]);
+    assert.equal(targetDownload.suggestedFilename(), `program.${extension}`);
+    const exported = await readFile(await targetDownload.path());
+    if (model === 'em22') {
+        assert.equal(exported.length, 360 * 1024);
+        assert.equal(exported.readUInt16LE(510), 0xaa55);
+    } else {
+        assert.deepEqual([...exported.subarray(0, 7)], [127, 69, 76, 70, 1, 1, 1]);
+        assert.equal(exported.readUInt16LE(18), 3);
+    }
+    if (process.env.BW_COWGOL_EXPORT_DIR) {
+        await targetDownload.saveAs(join(process.env.BW_COWGOL_EXPORT_DIR, `program.${extension}`));
+    }
+    assert.equal(await profile.inputValue(), profileId);
+    assert.equal((await editor.innerText()).trim(), source);
+
     await typeIntoEditor(page, 'include "cowgol.coh";\nvar missing: uint8 := ;');
     await run.click();
     await page.waitForFunction(() => document.querySelector('[data-testid=bw-code-editor]')
@@ -115,7 +136,7 @@ try {
     assert.equal(await page.getByTestId('bw-device-select').inputValue(), '');
     assert.deepEqual(remoteBuilds, []);
     assert.deepEqual(errors, []);
-    console.log(`PASS Cowgol ${label} gallery, Run, green flag, Stop, Controller, download/reopen, error recovery and navigation offline`);
+    console.log(`PASS Cowgol ${label} gallery, Run, green flag, Stop, Controller, download/reopen, ${extension.toUpperCase()} export, error recovery and navigation offline`);
 } finally {
     await browser.close();
 }

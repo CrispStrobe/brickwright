@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {ackArtifactExportRoutes, ackInAppRoutes, ackRouteAvailable, ackUsesPackagedCompiler, ACK_PLATFORMS,
     ACK_SOURCE_LANGUAGES} from '../bw-lang/ack.js';
-import {cowgolCompilerAvailable, cowgolInAppAvailable, isCowgolEmTarget,
+import {cowgolCompilerAvailable, cowgolInAppAvailable, isCowgolEmTarget, cowgolEmExportRoute,
     COWGOL_IN_APP_TARGETS, COWGOL_MACHINES} from '../bw-lang/cowgol-compile.js';
 
 import {crispBasicAvrAvailable, crispBasicCpmAvailable, crispBasicSourceTargets} from '../crispbasic-compiler.js';
@@ -64,6 +64,14 @@ export const compilerMatrix = Object.freeze([
         available: () => cowgolInAppAvailable(target),
         requirement: isCowgolEmTarget(target) ? 'Packaged Cowgol and ACK WASM compilers' : 'Packaged WASM compiler'
     })),
+    ...COWGOL_IN_APP_TARGETS.flatMap(target => {
+        const route = cowgolEmExportRoute(target);
+        return route ? [{
+            label: `Cowgol ${target.toUpperCase()}`, machine: 'None / In-app',
+            execution: `${route.label} ${route.format.toUpperCase()} download`,
+            available: () => cowgolInAppAvailable(target), requirement: 'Packaged Cowgol and ACK WASM compilers'
+        }] : [];
+    }),
     ...cowgol, ...ack, ...ackBoot, ...ackExports,
     // The 8051 C compile routes, labelled and gated by their capability records.
     ...C8051_ROUTES.map(route => ({

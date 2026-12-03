@@ -72,7 +72,7 @@ import {runLinux68kWorker} from '../../lib/bw-lang/musashi.js';
 import {
     cowgolCompilerAvailable, cowgolTargetForDevice, cowgolInAppAvailable, cowgolRunProfileFor,
     cowgolExampleRunProfile, cowgolCompilerLabel, cowgolApplicationAvailable, isCowgolEmTarget,
-    COWGOL_APPLICATION_TARGETS, COWGOL_IN_APP_TARGETS
+    cowgolEmExportRoute, COWGOL_APPLICATION_TARGETS, COWGOL_IN_APP_TARGETS
 } from '../../lib/bw-lang/cowgol-compile.js';
 import {picoBasicProfileCommands, picoBasicConsoleSpec} from '../../lib/bw-machines/pico-basic-source.js';
 import {feProgramToC} from '../../lib/bw-lang/fe-target-c.js';
@@ -8438,7 +8438,7 @@ ${pseudo}`;
         }
     }
 
-    async runNativeCowgol ({download = false, surface = 'bench', compilerTarget} = {}) {
+    async runNativeCowgol ({download = false, surface = 'bench', compilerTarget, exportPlatform} = {}) {
         const source = this.activeCode();
         const device = this.codeDevice();
         const application = !device && cowgolApplicationAvailable(compilerTarget);
@@ -8446,8 +8446,9 @@ ${pseudo}`;
             cowgolTargetForDevice(device, compilerTarget);
         const operation = recordDiagnostic('cowgol', 'action resolved', {
             action: download ? 'download' : 'run', machine: device || 'scratch-stage',
-            requestedProfile: compilerTarget, compilerTarget: target, surface
+            requestedProfile: compilerTarget, compilerTarget: target, surface, exportPlatform
         });
+        if (exportPlatform && (!download || device || cowgolEmExportRoute(target)?.platform !== exportPlatform)) return;
         if (this.state.lang !== 'cowgol' || this.state.busy || this.state.running || !source.trim() ||
             !cowgolCompilerAvailable(target)) return;
         if (application && !download) this.disposeCodeRun();
@@ -8468,15 +8469,13 @@ ${pseudo}`;
             if (!current()) return;
             recordDiagnostic('cowgol', 'artifact ready', {operation, bytes: artifact.bytes.length});
             if (isCowgolEmTarget(target)) {
-                const emRoute = ackRouteFor(`ack-${target}`, null, target);
-                const module = new TextDecoder('utf-8', {fatal: true}).decode(artifact.bytes);
-                const image = await compileAck(module, emRoute, {signal: build.signal});
+                const linked = await compiler.linkCowgolEm(artifact, {exportPlatform, signal: build.signal});
                 if (!current()) return;
                 if (download) {
-                    await downloadBlob('program.em', new Blob([image], {type: 'application/octet-stream'}));
+                    await downloadBlob(linked.filename, new Blob([linked.bytes], {type: 'application/octet-stream'}));
                 } else {
-                    await this.runAckConsole({...emRoute, label: `Cowgol · ${target.toUpperCase()}`, fullEm: true},
-                        image, build.signal, current);
+                    await this.runAckConsole({...linked.route, label: `Cowgol · ${target.toUpperCase()}`, fullEm: true},
+                        linked.bytes, build.signal, current);
                 }
             } else if (download) {
                 await downloadBlob(artifact.filename, new Blob([artifact.bytes], {type: application ? 'application/wasm' : 'application/octet-stream'}));
@@ -11924,6 +11923,7 @@ ${document.code}` : document.code;
                             const label = cowgolCompilerLabel(compilerTarget);
                             const extension = isCowgolEmTarget(compilerTarget) ? '.EM' :
                                 compilerTarget.startsWith('wasm32-') ? '.WASM' : '.COM';
+                            const exportRoute = cowgolEmExportRoute(compilerTarget);
                             return <React.Fragment key={compilerTarget}>
                                 <button type="button" data-code-action="run" data-testid={cowgolRunProfileFor(null, compilerTarget)}
                                     style={actionBtn} disabled={compilerActionDisabled}
@@ -11935,6 +11935,13 @@ ${document.code}` : document.code;
                                     onClick={() => this.runNativeCowgol({compilerTarget, download: true})}>
                                     {`${extension} · ${label}`}
                                 </button>
+                                {exportRoute && <button type="button" data-code-action="download"
+                                    data-code-action-id={`cowgol-${exportRoute.platform}-download`}
+                                    style={actionBtn} disabled={compilerActionDisabled}
+                                    onClick={() => this.runNativeCowgol({compilerTarget, download: true,
+                                        exportPlatform: exportRoute.platform})}>
+                                    {`.${exportRoute.format.toUpperCase()} · ${exportRoute.label} (Cowgol ${compilerTarget.toUpperCase()})`}
+                                </button>}
                             </React.Fragment>;
                         })}
                         {this.state.lang === 'cowgol' && cowgolNative && <React.Fragment>

@@ -2,8 +2,11 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import test from 'node:test';
-import {ackArtifactExportRoutes, ackAvailableRoutes, ackDiskImage, ackFirmware, ackMachineConfig, ackRouteFor, compileAck}
+import {ackArtifactExportRoutes, ackAvailableRoutes, ackDiskImage, ackFirmware, ackMachineConfig, ackRouteFor, compileAck,
+    validAckLinuxExport}
     from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
+import {compileCowgol, cowgolEmExportRoute, linkCowgolEm} from '../overlay/scratch-gui/src/lib/bw-lang/cowgol-compile.js';
+import {createCowgolWasmToolchain} from '../overlay/scratch-gui/src/lib/cowgol-wasm/runtime.js';
 import {createAckFreedosGuest} from '../overlay/scratch-gui/src/lib/bw-lang/ack-freedos.js';
 import {load8051Hex} from '../overlay/scratch-gui/src/lib/bw-asm/stc-image.js';
 import {createI8086DosBench} from '../overlay/scratch-gui/src/lib/bw-debug/i8086-dos-bench.js';
@@ -46,6 +49,24 @@ async function bootPc86 (route, image, expected) {
     assert.match(screen, /ACKBOOT/);
     assert.ok(guest.screenText().some(line => line.trim() === expected), screen);
 }
+
+test('packaged Cowgol exports a bootable EM22 floppy and an EM44 Linux i386 executable', async () => {
+    const bundling = new URL('../overlay/scratch-gui/src/lib/cowgol-wasm/dist/', import.meta.url);
+    const local = createCowgolWasmToolchain({bundledBase: bundling.href});
+    const source = 'include "cowgol.coh";\nprint("Cowgol export 42");\nprint_nl();\n';
+    const em22 = await compileCowgol(source, 'em22', {local});
+    const em44 = await compileCowgol(source, 'em44', {local});
+    assert.equal(cowgolEmExportRoute('z80-cpm'), undefined);
+    await assert.rejects(linkCowgolEm(em22, {exportPlatform: 'linux386', loadCompiler: loadAckCompiler}), /unavailable/);
+    await assert.rejects(linkCowgolEm(em44, {exportPlatform: 'pc86', loadCompiler: loadAckCompiler}), /unavailable/);
+    const floppy = await linkCowgolEm(em22, {exportPlatform: 'pc86', loadCompiler: loadAckCompiler});
+    assert.equal(floppy.filename, 'program.img');
+    assert.equal(floppy.bytes.length, 360 * 1024);
+    await bootPc86(ackRouteFor('ack-em22', null, 'pc86'), floppy.bytes, 'Cowgol export 42');
+    const elf = await linkCowgolEm(em44, {exportPlatform: 'linux386', loadCompiler: loadAckCompiler});
+    assert.equal(elf.filename, 'program.elf');
+    assert.ok(validAckLinuxExport(elf.bytes, 'linux386'));
+});
 
 test('ACK PC/XT artifacts boot through the production 8086 disk loader', async t => {
     for (const [language, source] of Object.entries(programs)) {
