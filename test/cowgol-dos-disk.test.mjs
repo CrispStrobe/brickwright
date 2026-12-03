@@ -91,7 +91,7 @@ test('a missing, truncated or changed system disk cannot reach FAT injection', a
 });
 
 test('preparation snapshots executable bytes before asynchronous loading and checks injected readback', async () => {
-    const program = exe(), original = program.slice();
+    const original = exe(), program = Buffer.from(original);
     const controller = new AbortController();
     const gate = deferred(), entered = deferred();
     const files = new Map();
@@ -111,7 +111,7 @@ test('preparation snapshots executable bytes before asynchronous loading and che
     const disk = await pending;
     assert.equal(fetchOptions.signal, controller.signal);
     assert.equal(disk.length, base.length);
-    assert.deepEqual(files.get(COWGOL_DOS_PROGRAM), original);
+    assert.deepEqual(Uint8Array.from(files.get(COWGOL_DOS_PROGRAM)), original);
     assert.equal(new TextDecoder().decode(files.get('AUTOEXEC.BAT')), 'COWGOL\r\n');
     assert.deepEqual(base, new Uint8Array(readFileSync(new URL('../overlay/scratch-gui/static/dos/msdos200-base.img', import.meta.url))));
     await assert.rejects(prepareCowgolDosDisk(exe(), {
