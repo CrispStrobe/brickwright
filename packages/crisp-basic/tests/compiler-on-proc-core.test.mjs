@@ -23,9 +23,9 @@ test('all 21 C99 targets emit computed static PROC dispatch through the shared c
     }
 });
 
-test('all 13 compact targets keep a mapped computed-PROC boundary even for builtins', () => {
+test('all 14 compact targets keep a mapped computed-PROC boundary even for builtins', () => {
     const targets = listCompilerTargets().filter(target => target.numericProfile === 'portable-integer');
-    assert.equal(targets.length, 13);
+    assert.equal(targets.length, 14);
     for (const target of targets) {
         assert.throws(() => compileSource('10 REM header\n120 ON 1 PROCdelay(1) ELSE PRINT "fallback"\n130 END\n',
             {target: target.id, filename: 'on-profile.bas'}), error => {

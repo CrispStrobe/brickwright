@@ -39,7 +39,8 @@ export const crispBasicSourceTargets = Object.freeze([
     {id: 'fuzix6303', label: 'FUZIX 6303', devices: [], compact: true},
     {id: 'bk10dx', label: 'BK DX-DOS', devices: [], compact: true},
     {id: 'ataritos', label: 'Atari TOS', devices: [], compact: true},
-    {id: 'amigacpm', label: 'Amiga CP/M-68K', devices: [], compact: true}
+    {id: 'amigacpm', label: 'Amiga CP/M-68K', devices: [], compact: true},
+    {id: 'em44', label: 'ACK EM44 console', devices: [], compact: true}
 ]);
 const targetIds = new Set(crispBasicSourceTargets.map(route => route.id));
 export const crispBasicCpmAvailable = device => (!device || device === 'z80') && ackRouteAvailable('c', 'z80', 'cpm');

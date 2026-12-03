@@ -6,6 +6,9 @@ import {test} from 'node:test';
 import {Worker as NodeWorker} from 'node:worker_threads';
 import {runAckEmWorker} from '../overlay/scratch-gui/src/lib/bw-lang/ack-em-console.js';
 import {ackRouteFor, compileAck} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
+import {prepareCompiledBasic} from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
+import {executeAckEm} from '../overlay/scratch-gui/static/ack-em22/runtime.mjs';
+import createEmInterpreter from '../overlay/scratch-gui/static/ack-em22/stage-em-int.mjs';
 import {loadAckCompiler} from './helpers/ack-wasm-package.mjs';
 
 const gui = new URL('../overlay/scratch-gui/', import.meta.url);
@@ -133,4 +136,20 @@ test('an ACK console output callback failure cannot become a successful exit', a
     );
     assert.deepEqual(result, {resolved: false, reason: 0});
     assert.equal(workers[0].terminated, true);
+});
+
+test('compact CrispBASIC compiles offline and prints through the Brickwright EM44 interpreter', async () => {
+    const built = await prepareCompiledBasic({
+        source: '10 FOR I=1 TO 5\n20 S=S+I\n30 NEXT I\n40 PRINT S\n50 END\n',
+        device: 'em44',
+        baseURL: new URL('../packages/crisp-basic/', import.meta.url)
+    });
+    assert.equal(built.standard, 'C89');
+    const options = {loadCompiler: loadAckCompiler, fetcher: () => assert.fail('Unexpected hosted compilation')};
+    const image = await compileAck(built.c, ackRouteFor('c', null, 'em44'), options);
+    const wasm = await readFile(new URL('static/ack-em22/stage-em-int.wasm', gui));
+    const chunks = [];
+    assert.equal(await executeAckEm(createEmInterpreter, wasm, image, 'em44', bytes => chunks.push(bytes)), 0);
+    assert.equal(Buffer.concat(chunks).toString().trim(), '15');
+    await assert.rejects(compileAck(built.c, ackRouteFor('c', null, 'em24'), options), {code: 'ack-crispbasic-profile'});
 });

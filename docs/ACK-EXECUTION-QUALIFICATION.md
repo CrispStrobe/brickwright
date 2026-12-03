@@ -70,6 +70,13 @@ after completion. The Download action saves the linked `.out` image. The
 console treats input as end-of-file and denies guest file access. **Stop**
 handles both compilation and execution.
 
+For compact CrispBASIC, choose **Compile BASIC for… → ACK EM44 console**.
+The generated C opens in Code. Select **ACK · EM44** and run it to send
+console output to Controller. The offline qualification compiles the
+generated C with the packaged ACK compiler and checks exact output from
+the same EM44 interpreter used by the app. The C source is tied to the
+EM44 ABI and is refused by the EM22 and EM24 routes.
+
 The EM console interpreter is built from ACK revision
 `919090f403c49f2df89ef40c3eafe16fbccf7ced` with the console patch in this repo.
 `python3 scripts/package-ack-em22.py --check` verifies the shipped assets.

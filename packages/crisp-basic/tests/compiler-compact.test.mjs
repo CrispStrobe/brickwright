@@ -13,6 +13,18 @@ import {createNativeSession} from '../src/native-session.mjs';
 function compile(source, filename = 'compact.bas') {
     return generateCompactC({...parseCompilerSource(source, {filename}), target: 'compact-host'});
 }
+
+test('STC89C52RC stores runtime counters in direct RAM and preserves large physical line numbers', () => {
+    const sourceAtLine = line => '\n'.repeat(line - 1) + '10 PRINT 1 DIV 0\n';
+    for (const [line, type] of [[255, 'char'], [256, 'int'], [65536, 'long']]) {
+        const {c} = generateCompactC({...parseCompilerSource(sourceAtLine(line)), target: 'stc89c52rc'});
+        assert.ok(c.includes(`static __data unsigned ${type} cb_line;`));
+        assert.ok(c.includes('static __data cb_uint cb_column;'));
+        assert.ok(c.includes(`cb_line = ${line}UL;`));
+    }
+    assert.match(compile(sourceAtLine(256)).c, /static unsigned long cb_line;/);
+});
+
 async function execute(t, source) {
     const directory = await mkdtemp(path.join(os.tmpdir(), 'crispbasic-compact-'));
     t.after(() => rm(directory, {recursive: true, force: true}));
