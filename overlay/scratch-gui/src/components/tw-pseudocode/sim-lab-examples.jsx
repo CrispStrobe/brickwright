@@ -113,7 +113,7 @@ const SimLabExamples = ({models, locale, selected, hidden, onChoose, onLesson, o
         const {button, scrollTop} = lessonReturn.current;
         lessonReturn.current = null;
         scrollArea.current.scrollTop = scrollTop;
-        (button.isConnected ? button : search.current)?.focus({preventScroll: true});
+        (scrollArea.current.contains(button) ? button : search.current)?.focus({preventScroll: true});
     }, [hidden]);
     useLayoutEffect(() => {
         const root = scrollArea.current;

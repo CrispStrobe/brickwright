@@ -13,8 +13,13 @@ from the release above. Brickwright retains that published release and its
 original source identity.
 [ACK DOS 8086 qualification](https://github.com/CrispStrobe/ack/pull/125) ·
 [Package comparison](https://github.com/CrispStrobe/ack/blob/5c3d21e91a821032a0a7f1e466c75d4f1248a9a7/doc/audit/2026-12-03/dos86-matrix/package-comparison/comparison.json)
-Brickwright exposes Run profiles for combinations verified with the production
-machine loaders and guest emulators.
+The [DOS386 qualification](https://github.com/CrispStrobe/ack/pull/126)
+covers 28 existing cells per host across seven languages. An independent
+replay of the [retained CI evidence](https://github.com/CrispStrobe/ack/actions/runs/47036602915)
+checked 364 DOS86 and DOS386 executions, including repeated native runs, plus
+the separate Occam gate. Its package matches the published release for all
+145 assets and 551 decoded filesystem payloads. Application profiles continue
+to be qualified through Brickwright's own machine loaders and emulators.
 
 ## Runnable profiles
 
