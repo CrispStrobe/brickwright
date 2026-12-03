@@ -209,19 +209,23 @@ test('the generated browser control uses the active BASIC interpreter label bind
         /CrispBASIC editor harness boundary changed: const basicInBrowser =/);
 });
 
-test('both compact BASIC actions resolve their compiler bindings in the generated browser shell', () => {
+test('BASIC console controls resolve the current compiler routes and labels in the generated browser shell', () => {
     const imports = source => source.match(/import \{([^}]+)\} from '\/test-gui\/lib\/crispbasic-compiler\.js';/)[1]
         .split(',').map(name => name.trim());
-    const expression = generated.match(/crispBasicEmTargets\.filter\(target => crispBasicEmAvailable\(codeDevice, target\)\)/)[0];
+    const expression = generated.match(/crispBasicConsoleTargets\.filter\(target => crispBasicConsoleRoute\(codeDevice, target\)\)/)?.[0];
+    assert.ok(expression, 'the shell must use the same console route filter as the editor');
+    assert.match(generated, /CrispBASIC · \{crispBasicConsoleLabel\(target\)\}/);
     const targetsFor = (source, device) => {
         const names = imports(source);
-        return new Function('codeDevice', ...names, `return ${expression};`)(
+        return new Function('codeDevice', ...names, `return ${expression}.map(target => [target, crispBasicConsoleLabel(target)]);`)(
             device, ...names.map(name => compilerApi[name]));
     };
-    assert.deepEqual(new Set(targetsFor(generated, null)), new Set(['em22', 'em44']));
+    assert.deepEqual(Object.fromEntries(targetsFor(generated, null)), {em22: 'EM22', em44: 'EM44', pc86: 'PC/XT boot floppy'});
     assert.deepEqual(targetsFor(generated, 'zx48'), []);
-    assert.throws(() => targetsFor(generated.replace('crispBasicEmTargets, crispBasicEmAvailable}', 'crispBasicEmTargets}'), null),
-        /crispBasicEmAvailable is not defined/);
+    for (const binding of ['crispBasicConsoleRoute', 'crispBasicConsoleLabel']) {
+        assert.throws(() => targetsFor(generated.replace(new RegExp(`, ${binding}\\b`), ''), null),
+            {name: 'ReferenceError', message: `${binding} is not defined`});
+    }
 });
 
 test('the browser render can select the BASIC source download label for micro:bit', () => {
