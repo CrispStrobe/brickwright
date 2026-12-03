@@ -199,10 +199,11 @@ export const codeExampleStage = [
         ...simulatorBasic.map(profile => basicSimulatorEntry(lesson, profile))
     ]),
     ...crispBasicConsoleTargets.filter(target => crispBasicConsoleRoute(null, target)).flatMap(target =>
-        basicEmLessons(target === 'pc86' ? 'PC/XT' : crispBasicConsoleLabel(target)).map(lesson => entry(lesson, 'basic', lesson.basic + '\n', null, 'stage', {
-            id: `basic-crispbasic-${target}-${lesson.id}`, profile: `crispbasic-${target}`,
-            routes: [`crispbasic-${target}`]
-        }))),
+        basicEmLessons(({pc86: 'PC/XT', msdos86: 'DOS'})[target] ?? crispBasicConsoleLabel(target))
+            .map(lesson => entry(lesson, 'basic', lesson.basic + '\n', null, 'stage', {
+                id: `basic-crispbasic-${target}-${lesson.id}`, profile: `crispbasic-${target}`,
+                routes: [`crispbasic-${target}`]
+            }))),
     ...basicSdlLessons.map(lesson => entry(lesson, 'basic',
         numbered(lesson.basic + '\nEND'), null, 'stage',
         {profile: 'crispbasic-sdl'})),

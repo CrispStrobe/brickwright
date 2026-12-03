@@ -49,13 +49,18 @@ const targetIds = new Set(crispBasicSourceTargets.map(route => route.id));
 export const crispBasicCpmAvailable = device => (!device || device === 'z80') && ackRouteAvailable('c', 'z80', 'cpm');
 export const crispBasicEmAvailable = (device, target) => !device && crispBasicEmTargets.includes(target) &&
     ackRouteAvailable('c', null, target);
-export const crispBasicConsoleTargets = Object.freeze([...crispBasicEmTargets, 'pc86']);
-export const crispBasicConsoleLabel = target => target === 'pc86' ? 'PC/XT boot floppy' : target.toUpperCase();
+const nativeConsoleProfiles = Object.freeze({
+    pc86: {sourceTarget: 'em22', label: 'PC/XT boot floppy'},
+    msdos86: {sourceTarget: 'msdos', label: 'DOS 8086'}
+});
+export const crispBasicConsoleTargets = Object.freeze([...crispBasicEmTargets, ...Object.keys(nativeConsoleProfiles)]);
+export const crispBasicConsoleLabel = target => nativeConsoleProfiles[target]?.label ?? target.toUpperCase();
 export function crispBasicConsoleRoute (device, target) {
     if (device) return null;
-    if (target === 'pc86' && crispBasicEmTargets.includes('em22')) {
-        const route = ackRouteFor('c', 'i8086', 'pc86');
-        return route && ackUsesPackagedCompiler(route) ? route : null;
+    const profile = nativeConsoleProfiles[target];
+    if (profile && isCompactTarget(profile.sourceTarget)) {
+        const route = ackRouteFor('c', 'i8086', target);
+        return route && ackUsesPackagedCompiler(route) ? {...route, sourceTarget: profile.sourceTarget} : null;
     }
     return crispBasicEmAvailable(device, target) ? ackRouteFor('c', null, target) : null;
 }

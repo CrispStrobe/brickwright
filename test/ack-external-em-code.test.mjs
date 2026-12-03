@@ -200,10 +200,15 @@ for (const [platform, label] of [['pc86', 'PC/XT'], ['cpm', 'CP/M'], ['msdos86',
                 const {promise: dispatched, resolve: dispatch} = Promise.withResolvers();
                 const lesson = examplesForCode.find(example => example.id === `ack-em22-${platform}-hello`);
                 assert.ok(lesson);
+                let linked;
                 const pane = editor({
                     ackArtifactExportRoutes, ackArtifactFormat, ackDiskImage, ackMachineConfig, ackAvailableRoutes,
                     ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler, isAckEm,
-                    compileAck: (text, route, hooks) => compileAck(text, route, {...hooks, ...options}),
+                    compileAck: async (text, compileRoute, hooks) => {
+                        assert.deepEqual(compileRoute, route);
+                        linked = await compileAck(text, compileRoute, {...hooks, ...options});
+                        return linked;
+                    },
                     runMachineConfig: (config, hooks) => {
                         assert.equal(hooks.awaitBoot, true);
                         return runMachineConfig(config, {...hooks, dispatch});
@@ -223,11 +228,11 @@ for (const [platform, label] of [['pc86', 'PC/XT'], ['cpm', 'CP/M'], ['msdos86',
                     assert.equal(detail.name, 'ACK.COM');
                     assert.equal(detail.kind, 'z80');
                     assert.equal(detail.machineView, 'controller');
-                    assert.deepEqual(detail.bytes, await compileAck(lesson.source, route, options));
+                    assert.deepEqual(detail.bytes, linked);
                 } else if (platform === 'msdos86') {
                     assert.equal(detail.slotId, 'com');
                     assert.equal(detail.kind, 'i8086');
-                    assert.deepEqual(detail.bytes, await compileAck(lesson.source, route, options));
+                    assert.deepEqual(detail.bytes, linked);
                 } else {
                     assert.equal(detail.slotId, 'disk');
                     assert.equal(detail.kind, 'i8086');

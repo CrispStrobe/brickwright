@@ -430,6 +430,35 @@ try {
     assert.deepEqual(remoteBuilds, []);
     console.log('PASS dedicated CrispBASIC PC/XT profile, all 18 gallery entries, Code Run attachment and offline bootable IMG download');
 
+    await profile.selectOption('crispbasic-msdos86');
+    await page.getByTestId('bw-code-examples-trigger').click();
+    const basicDosExamples = examples.getByTestId('bw-catalog-item');
+    const basicDosGreeting = basicDosExamples.filter({hasText: 'Print from compact BASIC'});
+    await basicDosGreeting.waitFor();
+    assert.equal(await basicDosExamples.count(), 18);
+    await basicDosGreeting.click();
+    await waitSource('HELLO, DOS');
+    const basicDosTerminal = terminal.and(page.locator('[aria-label="DOS Console"]'));
+    await basicRun.click();
+    await basicDosTerminal.getByText('HELLO, DOS', {exact: false}).waitFor();
+    await page.waitForFunction(() => document.querySelector('[data-testid=bw-basic-run]')?.disabled === false);
+    await typeIntoEditor(page, '10 PRINT "DOS FLAG"\n20 END');
+    const editedDraft = await source.innerText();
+    await page.getByTitle('Go', {exact: true}).click();
+    await basicDosTerminal.getByText('DOS FLAG', {exact: false}).waitFor();
+    await downloadChoices.selectOption('bw-basic-msdos86-download');
+    const [basicCom] = await Promise.all([
+        page.waitForEvent('download'), page.getByTestId('bw-code-primary-download').click()
+    ]);
+    assert.equal(basicCom.suggestedFilename(), 'crispbasic-msdos86.com');
+    const basicDos = await runDosProgram({bytes: await readFile(await basicCom.path()), maxSteps: 300000});
+    assert.deepEqual([basicDos.terminated, basicDos.exitCode, basicDos.screen], [true, 0, 'DOS FLAG\r\n']);
+    assert.equal(await source.innerText(), editedDraft);
+    assert.equal(await profile.inputValue(), 'crispbasic-msdos86');
+    assert.equal(await picker.inputValue(), '');
+    assert.deepEqual(remoteBuilds, []);
+    console.log('PASS dedicated CrispBASIC DOS profile, 18 gallery entries, both Run controls and offline COM download');
+
 } catch (error) {
     console.error('Current editor', await picker.inputValue().catch(() => ''),
         await source.innerText().catch(() => ''), await page.getByTestId('bw-code-editor').getAttribute('data-code-operation-status').catch(() => ''));
