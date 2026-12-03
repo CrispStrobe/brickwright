@@ -127,6 +127,40 @@ test('running Pseudocode reveals Scratch and starts only the applied draft', asy
     assert.deepEqual(order, [{fullWidth: false, dock: 'top'}]);
 });
 
+test('wired Pseudocode delegates the applied source once when the Debugger owns the view', async () => {
+    const importer = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
+        import.meta.url), 'utf8');
+    const method = codeEditorMethod(importer, 'async runStagePseudocode () {');
+    const order = [];
+    let debuggerAccepts = true;
+    const window = new EventTarget();
+    const Editor = new Function('setCircuitView', 'recordDiagnostic', 'window',
+        `return class { ${method} }`)(() => assert.fail('wired run changed the view'), recordDiagnostic, window);
+    const editor = Object.assign(new Editor(), {
+        state: {},
+        activeCode: () => 'DEVICE STC89C52RC',
+        currentDevice: () => 'stc89c52rc',
+        codeDocumentSnapshot: () => ({}),
+        ensurePseudocodeMachine: async () => true,
+        setState: () => assert.fail('run reported an unexpected error'),
+        compile: async () => ({stc: {device: 'stc89c52rc'}, isCurrent: () => true}),
+        props: {vm: {start: () => order.push('vm'), greenFlag: () => order.push('flag')}}
+    });
+    window.addEventListener('bw-run-project-in-debugger', event => {
+        if (!debuggerAccepts) return;
+        assert.equal(event.detail.vm, editor.props.vm);
+        assert.equal(event.detail.isCurrent(), true);
+        event.preventDefault();
+        order.push('debugger');
+        event.detail.complete(true);
+    });
+    await editor.runStagePseudocode();
+    assert.deepEqual(order.splice(0), ['debugger']);
+    debuggerAccepts = false;
+    await editor.runStagePseudocode();
+    assert.deepEqual(order, ['vm', 'flag']);
+});
+
 test('BASIC generation warnings create a dismissible unread notice without replacing status', () => {
     const update = editor();
     const warning = 'DEVICE ARDUINO-UNO pin operations emitted as REM stubs';

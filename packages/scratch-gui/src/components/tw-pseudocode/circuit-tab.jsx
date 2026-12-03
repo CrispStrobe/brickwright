@@ -2937,7 +2937,7 @@ class CircuitTab extends React.Component {
             this._portalRendered = true;
             return [
                 ReactDOM.createPortal(solo, this._stageHost),
-                ReactDOM.createPortal(this.renderDebugPanel(), this._ensureDebugHost(), 'debug-panel')
+                ReactDOM.createPortal(this.renderDebugPanel(true), this._ensureDebugHost(), 'debug-panel')
             ];
         }
         if (!Designer) {
@@ -3134,7 +3134,7 @@ class CircuitTab extends React.Component {
      *  between slots (HostMount adopts it), so the panel never remounts
      *  and a running session SURVIVES every dock change — including
      *  '>>' to the right pane and back (owner requirement, 2026-08-17). */
-    renderDebugPanel () {
+    renderDebugPanel (projectRunInDebugger = false) {
         const {stc} = this.state;
         const machine = window.__bwMachineExtracted;
         if (machine?.kind === 'kim1') return <PanelBoundary>
@@ -3150,6 +3150,7 @@ class CircuitTab extends React.Component {
                         clockHz={(stc && Number(stc.clock)) || 11059200}
                         runToken={this.state.runToken}
                         runMachineOnFlag={this.state.runMachineOnFlag}
+                        projectRunInDebugger={projectRunInDebugger}
                         stopToken={this.state.stopToken}
                         s040PartIds={this.state.s040PartIds}
                         onRunnerChange={this.handleRunnerChange}

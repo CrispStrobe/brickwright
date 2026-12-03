@@ -8372,6 +8372,15 @@ ${pseudo}`;
                 recordDiagnostic('code', 'Pseudocode launch superseded');
                 return;
             }
+            if (applied.stc?.device) {
+                const handled = await new Promise(complete => {
+                    const accepted = !window.dispatchEvent(new CustomEvent('bw-run-project-in-debugger', {
+                        cancelable: true, detail: {vm: this.props.vm, isCurrent: applied.isCurrent, complete}
+                    }));
+                    if (!accepted) complete(false);
+                });
+                if (handled || !applied.isCurrent()) return;
+            }
             if (!device && !applied.stc?.device) {
                 setCircuitView({fullWidth: false, dock: 'top'});
             }
