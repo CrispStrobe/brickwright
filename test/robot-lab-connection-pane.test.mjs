@@ -407,8 +407,12 @@ test('actual pane teardown forwards caller preservation and still disposes old w
     pane.api = {sessionChanged: () => events.push('api-changed')};
     pane.manualJogs.set('A', 20);
     pane.manualPolicy = {session: pane.session, available: true};
+    pane.driving = 'forward';
+    pane.drivePointer = 3;
     pane.teardown({preserveProgram: true});
     assert.equal(pane.manualJogs.size, 0);
+    assert.equal(pane.driving, null);
+    assert.equal(pane.drivePointer, null);
     assert.equal(pane.manualPolicy, null);
     assert.equal(pane.runConnection, null);
     assert.deepEqual(events, [[null, {preserveProgram: true}], 'unregister', 'clock-stop',
