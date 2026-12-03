@@ -630,7 +630,7 @@ class DebugPanel extends React.Component {
             if (nextKind === 'i8086' && !e.detail.keepCircuitView) this._showPcController();
         }
         this._mountGuestTerminal(runner, runner.state(),
-            (!screen || Boolean(worksheet)) && !e.detail.wiredZ80Board && !e.detail.keepCircuitView, Boolean(worksheet));
+            Boolean(worksheet) || (!screen && !e.detail.wiredZ80Board && !e.detail.keepCircuitView), Boolean(worksheet));
         // A declared keyboard widget (source:'keyIn') steers the machine: its
         // keys are drained and fed runner.keyIn (design §4.5, the input side of
         // the screen mirror). Only when the machine can actually take keys.

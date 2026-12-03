@@ -4276,8 +4276,8 @@ class PseudocodeImporter extends React.Component {
     componentWillUnmount () {
         window.removeEventListener('beforeunload', this._onAcademyBeforeUnload);
         this._unmounted = true;
-        this._pdp11DiskRequest?.controller?.abort();
         if (this._sqliteDatabase || this._sqliteRequest) this.clearInAppSql();
+        this._pdp11DiskRequest?.controller?.abort();
         if (this._codeExampleSelection) this.cancelCodeExampleSelection();
         if (this._activeMakeCodeProgram) this.clearCodeMakeCodeProgram();
         if (this._activeMicrobitFlash) this.clearCodeMicrobitFlash();
@@ -7355,11 +7355,11 @@ ${pseudo}`;
     }
 
     stopCodeRun () {
+        if (this._sqliteRequest) this.stopInAppSql();
         if (this._pdp11DiskRequest?.controller) {
             this._pdp11DiskRequest.controller.abort();
             this.setState({pdp11DiskDownloading: false, showPdp11DiskDialog: false});
         }
-        if (this._sqliteRequest) this.stopInAppSql();
         this._pdp11DiskRequest = null;
         this._compiledFileRequest = null;
         if (this._libraryBuild?.stopOnCodeStop) this.cancelLibraryBuild();
@@ -7379,11 +7379,11 @@ ${pseudo}`;
     }
 
     disposeCodeRun () {
+        if (this._sqliteRequest) this.stopInAppSql();
         if (this._pdp11DiskRequest?.controller) {
             this._pdp11DiskRequest.controller.abort();
             this.setState({pdp11DiskDownloading: false, showPdp11DiskDialog: false});
         }
-        if (this._sqliteRequest) this.stopInAppSql();
         this._pdp11DiskRequest = null;
         this._compiledFileRequest = null;
         this._ackConsoleUnmirror?.();

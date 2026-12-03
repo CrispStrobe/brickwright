@@ -74,9 +74,9 @@ test('Tiny BASIC Code keeps the old terminal until validation and survives its o
     const marker = 'onOpenKim1BasicCode={({title, text, rebuild}) =>';
     const offset = gui.indexOf(marker);
     assert.ok(offset >= 0);
-    const open = new Function('vm', 'props', 'window', 'CODE_TAB_INDEX', 'startKim1Terminal',
+    const open = new Function('vm', 'props', 'window', 'CODE_TAB_INDEX', 'startKim1Terminal', 'setStandaloneMachine',
         `return ({title, text, rebuild}) => ${balancedFrom(gui, offset + marker.length, '{', '}')};`
-    )(vm, {onActivateTab: tab => assert.equal(tab, 3)}, window, 3, start);
+    )(vm, {onActivateTab: tab => assert.equal(tab, 3)}, window, 3, start, () => {});
     const editor = {
         props: {vm},
         L: {},
