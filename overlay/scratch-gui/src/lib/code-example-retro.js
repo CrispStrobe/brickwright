@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import {ALL_ASM_EXAMPLES} from './bw-asm/examples.js';
+import {retroConsoleExamples} from './code-example-retro-console.js';
+import {sqliteExamples} from './code-example-sqlite.js';
 import {cowgolAvrBoardLessons} from './code-example-cowgol-avr.js';
 import {cowgolHostedLessons} from './code-example-cowgol-hosted.js';
 import {cowgolCpmLessons} from './code-example-cowgol-cpm.js';
@@ -14,73 +16,12 @@ const example = (language, machine, kind, routes, machines = [machine]) =>
         id: `${language}-${id}`, title: {en, de}, language, source: source.trim() + '\n', machine, machines, kind, routes
     });
 
-const fe = [
-    ['message', 'Say hello', 'Hallo sagen', '(print "Hello from fe")'],
-    ['arithmetic', 'Combine arithmetic operations', 'Rechenoperationen kombinieren', '(print (* (+ 3 4) 2))'],
-    ['binding', 'Change a variable', 'Eine Variable ändern', '(= points 6)\n(= points (+ points 2))\n(print points)'],
-    ['branch', 'Choose a message', 'Eine Meldung auswählen', '(= temperature 22)\n(if (< temperature 18) (print "cold") (print "warm"))'],
-    ['countdown', 'Count down', 'Herunterzählen', '(= remaining 3)\n(while (< 0 remaining)\n  (print remaining)\n  (= remaining (- remaining 1)))'],
-    ['function', 'Define a square function', 'Eine Quadratfunktion definieren', '(= square (fn (n) (* n n)))\n(print (square 6))'],
-    ['recursion', 'Factorial by recursion', 'Fakultät durch Rekursion', '(= factorial (fn (n)\n  (if (< n 2) 1 (* n (factorial (- n 1))))))\n(print (factorial 5))'],
-    ['sum', 'Accumulate a total', 'Eine Summe berechnen', '(= total 0)\n(= next 1)\n(while (< next 6)\n  (= total (+ total next))\n  (= next (+ next 1)))\n(print total)'],
-    ['chained-test', 'Test several conditions', 'Mehrere Bedingungen prüfen', '(= reading 7)\n(if (< reading 4) (print "low")\n    (< reading 9) (print "medium")\n    (print "high"))'],
-    ['closure', 'Remember a function argument', 'Ein Funktionsargument speichern', '(= make-adder (fn (x) (fn (y) (+ x y))))\n(= add-five (make-adder 5))\n(print (add-five 12))']
-].map(example('fe', 'i8086', 'simulator', ['fe-dos', 'fe-riscv'], ['i8086', 'riscv32']));
-
-const tcl = [
-    ['message', 'Say hello', 'Hallo sagen', 'puts "Hello from Tcl"'],
-    ['substitution', 'Substitute a variable', 'Eine Variable einsetzen', 'set color purple\nputs "My color is $color"'],
-    ['arithmetic', 'Calculate with expr', 'Mit expr rechnen', 'set width 5\nset height 8\nputs [expr {$width * $height}]'],
-    ['loop', 'Count with a for loop', 'Mit einer for-Schleife zählen', 'for {set n 1} {$n <= 4} {incr n} {\n    puts $n\n}'],
-    ['list', 'Inspect a list', 'Eine Liste untersuchen', 'set colors [list red green blue]\nputs [llength $colors]\nputs [lindex $colors 1]'],
-    ['branch', 'Choose a message', 'Eine Meldung auswählen', 'set age 13\nif {$age >= 12} {\n    puts "ready"\n} else {\n    puts "wait"\n}'],
-    ['dictionary', 'Look up a dictionary value', 'Einen Wörterbuchwert nachschlagen', 'set planets [dict create earth 1 mars 2]\nputs [dict get $planets mars]'],
-    ['procedure', 'Define a doubling procedure', 'Eine Prozedur zum Verdoppeln definieren', 'proc double {n} {return [expr {$n * 2}]}\nputs [double 9]'],
-    ['format', 'Format a measurement', 'Einen Messwert formatieren', 'set reading 7.236\nputs [format "Reading = %.2f V" $reading]'],
-    ['accumulate', 'Sum values in a list', 'Die Werte einer Liste addieren', 'set total 0\nforeach sample {4 8 15 16 23 42} {\n    incr total $sample\n}\nputs $total']
-].map(example('tcl', 'i8086', 'simulator', ['jim-tcl-dos', 'jim-tcl-riscv'], ['i8086', 'riscv32']));
-
-const forth = [
-    ['over', 'Copy the second stack value', 'Den zweiten Stapelwert kopieren', '2 4 over + + . cr'],
-    ['drop', 'Discard a stack value', 'Einen Stapelwert verwerfen', '11 20 drop . cr'],
-    ['remainder', 'Calculate an integer remainder', 'Einen ganzzahligen Rest berechnen', '29 5 % . cr'],
-    ['compare', 'Compare two stack values', 'Zwei Stapelwerte vergleichen', '9 3 > 1 & . cr'],
-    ['rotate', 'Rotate three stack values', 'Drei Stapelwerte rotieren', '4 5 6 rot . . . cr'],
-    ['bit-mask', 'Select bits with AND', 'Bits mit UND auswählen', '13 7 & . cr'],
-    ['bit-union', 'Combine bits with OR', 'Bits mit ODER verbinden', '8 3 | . cr'],
-    ['message', 'Say hello', 'Hallo sagen', '." Hello from Forth" cr'],
-    ['add', 'Add two stack values', 'Zwei Stapelwerte addieren', '7 8 + . cr'],
-    ['duplicate', 'Square a stack value', 'Einen Stapelwert quadrieren', '9 dup * . cr'],
-    ['swap', 'Swap two stack values', 'Zwei Stapelwerte tauschen', '3 9 swap - . cr'],
-    ['word', 'Define a new word', 'Ein neues Wort definieren', ': cube dup dup * * ;\n4 cube . cr'],
-    ['branch', 'Branch inside a word', 'In einem Wort verzweigen', ': limit dup 10 > if drop 10 fi ;\n12 limit . cr\n6 limit . cr'],
-    ['count', 'Count with do and loop', 'Mit do und loop zählen', ': count 5 1 do i . loop cr ;\ncount'],
-    ['countdown', 'Repeat until a condition holds', 'Bis zu einer Bedingung wiederholen', ': down begin dup . 1- dup 0 = until drop cr ;\n4 down'],
-    ['variable', 'Store and fetch a variable', 'Eine Variable speichern und lesen', 'var score\n17 score !\nscore @ 5 + score !\nscore @ . cr'],
-    ['emit', 'Emit characters', 'Zeichen ausgeben', '66 emit 87 emit 33 emit cr']
-].map(row => ['over', 'rotate', 'word', 'branch', 'count', 'countdown', 'variable'].includes(row[0]) ?
-    example('forth', 'i8086', 'simulator', ['zforth-dos'])(row) :
-    example('forth', 'i8086', 'simulator', ['zforth-dos', 'zforth-riscv'], ['i8086', 'riscv32'])(row));
-
 const forthPins = [
     ['gpio-pulse', 'Toggle a GPIO LED', 'Eine GPIO-LED umschalten', '0 1 pin!\n0 0 pin!\n0 1 pin!'],
     ['gpio-pair', 'Turn on two GPIO LEDs', 'Zwei GPIO-LEDs einschalten', '0 1 pin!\n1 1 pin!'],
     ['gpio-pattern', 'Write alternating GPIO outputs', 'Abwechselnde GPIO-Ausgänge setzen',
         ': stripes 8 0 do i i 2 % pin! loop ;\nstripes']
 ].map(example('forth', 'i8086', 'circuit', ['zforth-dos']));
-
-const sql = [
-    ['expression', 'Calculate in a query', 'In einer Abfrage rechnen', 'SELECT 6 * 7 AS answer;'],
-    ['strings', 'Combine text values', 'Texte verbinden', "SELECT 'sensor' || '-' || 'A' AS label;"],
-    ['values', 'Make a tiny table', 'Eine kleine Tabelle erstellen', "VALUES ('red', 1), ('green', 2), ('blue', 3);"],
-    ['where', 'Filter measurements', 'Messwerte filtern', 'WITH samples(value) AS (VALUES (7), (12), (19))\nSELECT value FROM samples WHERE value >= 10;'],
-    ['order', 'Find the two biggest values', 'Die zwei größten Werte finden', 'WITH readings(value) AS (VALUES (21), (3), (16), (7))\nSELECT value FROM readings ORDER BY value DESC LIMIT 2;'],
-    ['average', 'Summarize readings', 'Messwerte zusammenfassen', 'WITH sample(value) AS (VALUES (8), (12), (16))\nSELECT count(*) AS readings, avg(value) AS average FROM sample;'],
-    ['group', 'Total readings by sensor', 'Messwerte nach Sensor summieren', "WITH readings(sensor,value) AS (VALUES ('A',4), ('B',7), ('A',8))\nSELECT sensor, sum(value) AS total FROM readings GROUP BY sensor ORDER BY sensor;"],
-    ['join', 'Join codes to labels', 'Codes und Namen verknüpfen', "WITH labels(id,name) AS (VALUES (1,'light'), (2,'heat')),\n     readings(id,value) AS (VALUES (2,19), (1,24))\nSELECT name, value FROM labels JOIN readings USING (id) ORDER BY name;"],
-    ['case', 'Categorize readings', 'Messwerte einordnen', "WITH samples(value) AS (VALUES (4), (11))\nSELECT value, CASE WHEN value >= 10 THEN 'high' ELSE 'low' END AS band\nFROM samples;"],
-    ['recursive', 'Generate a number sequence', 'Eine Zahlenfolge erzeugen', 'WITH RECURSIVE count(n) AS (\n    VALUES (1) UNION ALL SELECT n + 1 FROM count WHERE n < 5\n)\nSELECT n, n * n AS square FROM count;']
-].map(example('sql', 'i80386', 'simulator', ['sqlite-dos']));
 
 const logo = [
     ['line', 'Draw your first line', 'Die erste Linie zeichnen', 'cs\nfd 75\nht'],
@@ -92,7 +33,11 @@ const logo = [
     ['flower', 'Rotate a square to draw a flower', 'Mit gedrehten Quadraten eine Blume zeichnen', 'cs\nrepeat 8 [repeat 4 [fd 42 rt 90] rt 45]\nht'],
     ['spiral', 'Make a growing spiral', 'Eine wachsende Spirale zeichnen', 'cs\nmake "side 5\nrepeat 19 [fd :side rt 90 make "side :side + 5]\nht'],
     ['procedure', 'Reuse a rectangle procedure', 'Eine Rechteckprozedur wiederverwenden', 'to box :width :height\n  repeat 2 [fd :height rt 90 fd :width rt 90]\nend\ncs\nbox 35 65\nrt 90\nbox 30 75\nht'],
-    ['polygon', 'Draw polygons with one procedure', 'Vielecke mit einer Prozedur zeichnen', 'to polygon :sides :length\n  repeat :sides [fd :length rt 360 / :sides]\nend\ncs\npolygon 6 35\npu rt 90 fd 70 lt 90 pd\npolygon 8 25\nht']
+    ['polygon', 'Draw polygons with one procedure', 'Vielecke mit einer Prozedur zeichnen', 'to polygon :sides :length\n  repeat :sides [fd :length rt 360 / :sides]\nend\ncs\npolygon 6 35\npu rt 90 fd 70 lt 90 pd\npolygon 8 25\nht'],
+    ['coordinate-cross', 'Draw a cross using coordinates', 'Mit Koordinaten ein Kreuz zeichnen',
+        'cs\npu setxy -35 0 pd setxy 35 0\npu setxy 0 -35 pd setxy 0 35\nht'],
+    ['dash-pattern', 'Draw a dashed line with the pen', 'Eine gestrichelte Linie mit dem Stift zeichnen',
+        'cs\nrt 90\nrepeat 8 [pd fd 8 pu fd 5]\nht']
 ].map(example('logo', 'i8086', 'simulator', ['berkeley-logo-dos']));
 
 const portRecipes = [
@@ -357,4 +302,4 @@ const cowgolApplications = Object.entries(cowgolApplicationLessons).flatMap(([co
     }));
 });
 
-export default [...asm, ...portExamples, ...riscv, ...armExamples, ...stc, ...fe, ...tcl, ...forth, ...forthPins, ...cowgol, ...cowgolApplications, ...sql, ...logo];
+export default [...asm, ...portExamples, ...riscv, ...armExamples, ...stc, ...retroConsoleExamples, ...forthPins, ...cowgol, ...cowgolApplications, ...sqliteExamples, ...logo];
