@@ -252,7 +252,7 @@ for (const {target, label, sourceTarget, extension, slot} of nativeProfiles) {
     }
 
     for (const outcome of ['attach', 'cancel', 'fail']) {
-        test(`CrispBASIC ${label} Run handles ${outcome} and keeps the BASIC document`, {timeout: 15000}, async () => {
+        test(`CrispBASIC ${label} Run handles ${outcome} and keeps the BASIC document`, {timeout: 15000}, async t => {
             const {promise: dispatched, resolve: dispatch} = Promise.withResolvers();
             const source = '10 PRINT ;42\n20 END\n';
             const {pane, downloads} = editor(source, {
@@ -260,6 +260,10 @@ for (const {target, label, sourceTarget, extension, slot} of nativeProfiles) {
             });
             const document = pane.state.codeDocument;
             const pending = pane.runCrispBasicConsole(target);
+            t.after(async () => {
+                if (pane.state.busy) pane.stopCodeRun();
+                await pending;
+            });
             const detail = await dispatched;
             assert.equal(detail.kind, 'i8086');
             assert.equal(detail.slotId, slot);
