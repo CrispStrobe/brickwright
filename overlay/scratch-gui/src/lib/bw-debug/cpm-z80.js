@@ -109,6 +109,7 @@ export function createCpm80(machine, io = {}) {
     let stdout = '';
     let stdoutChars = 0;
     let keyRequests = 0;
+    let lineCount = 0;
     const unsupported = new Map();           // "fn" -> count
 
     const rd8 = (a) => mem[a & 0xffff];
@@ -173,7 +174,7 @@ export function createCpm80(machine, io = {}) {
         return false;
     };
 
-    /** BDOS dispatch. Register results are written here; service() does the RET. */
+    /** BDOS dispatch. Return false to keep a buffered read pending at the trap. */
     const bdos = (fn) => {
         switch (fn) {
         case 0:  terminated = true; exitCode = 0; return;              // System Reset
@@ -209,19 +210,23 @@ export function createCpm80(machine, io = {}) {
             return;
         }
         case 10: {                                                    // Read Console Buffer
-            keyRequests++;
             const buf = cpu.de & 0xffff;
             const max = rd8(buf);
-            let count = 0;
-            while (count < max) {
-                if (!keys.length) break;
+            let ended = false;
+            while (lineCount < max && keys.length) {
                 const ch = keys.shift();
-                if (ch === 13 || ch === 10) break;
-                wr8(buf + 2 + count, ch);
+                if (ch === 13 || ch === 10) {
+                    ended = true;
+                    break;
+                }
+                wr8(buf + 2 + lineCount, ch);
+                lineCount++;
                 emit(ch);
-                count++;
             }
-            wr8(buf + 1, count);
+            if (blockOnKey && !ended && lineCount < max) return false;
+            wr8(buf + 1, lineCount);
+            lineCount = 0;
+            keyRequests++;
             emit(13); emit(10);
             return;
         }
@@ -364,6 +369,7 @@ export function createCpm80(machine, io = {}) {
             // Default FCBs (0x005C/0x006C) and the DMA buffer (0x0080) start clear.
             for (let i = 0x005c; i < 0x0100; i++) wr8(i, 0);
             dma = DEFAULT_DMA;
+            lineCount = 0;
             cpu.pc = TPA;
             cpu.sp = BDOS & 0xffff;                  // top of the transient stack, just under BDOS
             cpu._push16(0x0000);                     // RET-to-0000 trapdoor (warm boot → terminate)
@@ -392,7 +398,7 @@ export function createCpm80(machine, io = {}) {
             // Decline a blocking read with nothing to read: leave the CPU on the
             // JR $ so it spins, time passes, and the next step asks again.
             if (blockOnKey && waitingForKey(fn)) return null;
-            bdos(fn);
+            if (bdos(fn) === false) return null;
             if (!terminated) cpu.pc = cpu._pop16();   // RET back past the CALL 5
             return fn;
         },
