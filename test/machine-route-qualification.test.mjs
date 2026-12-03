@@ -34,13 +34,13 @@ test('media inputs come from literal app bindings, with executable and ambiguous
     assert.throws(() => get('unknown'), /Declared/);
 });
 
-test('all 28 routes resolve their 10 preflight media contracts without a copied payload pin', async () => {
-    assert.equal(Object.keys(MACHINE_ROUTES).length, 28);
+test('all 29 routes resolve their 7 preflight media contracts without a copied payload pin', async () => {
+    assert.equal(Object.keys(MACHINE_ROUTES).length, 29);
     assert.deepEqual(routeInputs('elks-basic'), [], 'the app downloads its pinned floppy at launch');
     assert.deepEqual(routeInputs('gwbasic-machine'), [], 'the app downloads its pinned floppy at launch');
     const names = [...new Set(Object.values(MACHINE_ROUTES).flat())]
         .filter(name => !name.startsWith('--') && name !== 'revised-amb');
-    assert.equal(names.length, 10);
+    assert.equal(names.length, 7);
     for (const name of names) {
         const pin = await mediaPin(name);
         assert.equal(hash(await readFile(path.join(root, pin.sourceFile))), pin.sourceSha256);
@@ -123,7 +123,19 @@ test('one exact route acquires only its own media; unknown routes fail before I/
         const guest = await prepareMachineRouteMedia(name, path.join(directory, route), options);
         assert.deepEqual(guest.inputs, [], `${name} must acquire media in the app`);
     }
-    assert.equal(requests.length, 1, 'no preflight fetch bypasses the ten browser download paths');
+    const interactiveBoots = {
+        'floppybird-machine': [],
+        'mikeos-basic': ['--hosted'],
+        'mikeos-machine': ['--hosted'],
+        'sopwith-machine': [],
+        'wde-machine': ['--download']
+    };
+    for (const [name, args] of Object.entries(interactiveBoots)) {
+        assert.deepEqual(routeInputs(name), args, name);
+        const guest = await prepareMachineRouteMedia(name, path.join(directory, name), options);
+        assert.deepEqual(guest.inputs, [], `${name} must acquire media in the app`);
+    }
+    assert.equal(requests.length, 1, 'no preflight fetch bypasses the browser download paths');
 });
 
 test('the retained original AMB book is rebuilt with only its workshop article changed and valid original checksums', async () => {

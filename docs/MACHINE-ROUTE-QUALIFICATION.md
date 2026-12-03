@@ -44,7 +44,9 @@ SQLite also acquire media in the app. Their verifiers cover drawing, animation
 export, saved bitmap edits, guest stepping and database persistence respectively.
 `pdos86-machine` uses the
 original `--download` route and its default XT profile; it does not claim the
-separate AT profile. The other verifiers receive their existing media arguments. A completed run
+separate AT profile. WDe, Sopwith, MikeOS, MikeOS BASIC and Floppy Bird also start directly from
+Machines. Their checks cover FAT12 edits and reopening the disk, CGA flight
+controls, the MikeOS shell and VGA demo, edited BASIC source and a saved disk, and the original boot game's palette and gameplay. A completed run
 qualifies its selected route at the recorded checkout.
 
 ## Local reproduction
@@ -58,7 +60,7 @@ node scripts/verify-dojs-machine.mjs http://127.0.0.1:8621/ --download
 ```
 
 The media output directory must be fresh. The workflow contains the exact arguments
-for each of the 28 choices. `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` is the original
+for each of the 29 choices. `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` is the original
 verifiers' optional local browser override; hosted execution uses the installed
 pinned Playwright browser. Some original guests download additional runtime
 assets through their existing app contracts, so their real network access is
