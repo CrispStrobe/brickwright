@@ -91,9 +91,16 @@ const ackRoutesFor = (lang, device = null) => {
         (!info.languages || info.languages.includes(meta.language)))
         .map(([platform, info]) => ({lang, language: meta.language, platform, ...info}));
     if (!device && meta.model === 'em22') {
-        const floppy = ackArtifactExportRoutes(lang).find(route => route.platform === 'pc86');
-        if (floppy) routes.push({...floppy, bootDevice: ACK_PLATFORMS.pc86.device, exportOnly: false,
-            label: ACK_PLATFORMS.pc86.label});
+        if (packagedLanguageAvailable('cpm', meta)) {
+            const cpm = ACK_PLATFORMS.cpm;
+            // The program loads at 0x0100 below the resident CCP at 0xe400.
+            routes.push({lang, language: meta.language, platform: 'cpm', device: null, bootDevice: cpm.device,
+                label: cpm.label, maxBytes: 0xe400 - 0x0100});
+        }
+        for (const artifact of ackArtifactExportRoutes(lang)) {
+            const {device: bootDevice, label} = ACK_PLATFORMS[artifact.platform];
+            routes.push({...artifact, bootDevice, exportOnly: false, label});
+        }
     }
     return routes;
 };
@@ -112,19 +119,25 @@ const linuxExportTargets = Object.freeze({
 export const ackArtifactExportRoutes = lang => {
     const meta = metaFor(lang);
     if (!meta) return [];
-    const destinations = meta.model === 'em22' ? ['pc86'] : Object.keys(linuxExportTargets);
+    const destinations = meta.model === 'em22' ? ['pc86', 'msdos86'] : Object.keys(linuxExportTargets);
     return destinations.flatMap(platform => {
         const profile = ackWasmArtifactProfiles[platform];
         return profile && packagedLanguageAvailable(platform, meta) ? [{
-            lang, language: meta.language, platform, device: null, format: platform === 'pc86' ? 'img' : 'elf',
-            label: profile.label,
-            compilerSuffix: profile.extension.slice(1), maxBytes: profile.maxBytes, exportOnly: true
+            lang, language: meta.language, platform, device: null, format: ACK_PLATFORMS[platform]?.format || 'elf',
+            label: profile.label, compilerSuffix: profile.extension.slice(1),
+            maxBytes: platform === 'msdos86' ? Math.min(0xff00, profile.maxBytes) : profile.maxBytes, exportOnly: true
         }] : [];
     });
 };
 
 export const validAckPc86Image = bytes =>
     bytes.length > 512 && bytes.length <= 512 + 0x10000 && bytes[510] === 0x55 && bytes[511] === 0xaa;
+
+export const validAckDosCom = bytes => {
+    const header = String.fromCharCode(...bytes.subarray(0, 4));
+    return bytes.length > 0 && bytes.length <= 0xff00 &&
+        !header.startsWith('MZ') && !header.startsWith('ZM') && header !== '\x7fELF';
+};
 
 export function validAckLinuxExport (bytes, platform) {
     if (!Object.hasOwn(linuxExportTargets, platform)) return false;
@@ -218,6 +231,9 @@ export async function compileAck (source, route, options = {}) {
             if (platform === 'pc86' && language === 'em' && !validAckPc86Image(artifact)) {
                 throw new Error('ACK returned an invalid PC/XT boot image.');
             }
+            if (platform === 'msdos86' && language === 'em' && !validAckDosCom(artifact)) {
+                throw new Error('ACK returned an invalid DOS .COM program.');
+            }
             if (expected.exportOnly) {
                 if (format === 'elf' && !validAckLinuxExport(artifact, platform)) {
                     throw new Error(`ACK returned an invalid ${expected.label} ELF executable.`);
@@ -296,7 +312,8 @@ export function ackDiskImage (artifact) {
 
 export const ackMachineConfig = route => {
     const format = ackArtifactFormat(route);
-    const slot = {bin: 'rom', com: 'com', img: 'disk'}[format];
+    const cpmGuest = route.platform === 'cpm' && route.bootDevice === 'z80';
+    const slot = cpmGuest ? 'cpmsys' : {bin: 'rom', com: 'com', img: 'disk'}[format];
     if (!slot) throw new Error('This ACK target requires the firmware runner.');
     const machine = route.bootDevice ?? route.device;
     return {
@@ -310,6 +327,6 @@ export const ackMachineConfig = route => {
             regions: [{kind: 'rom', start: 0, end: 0x7fff}, {kind: 'ram', start: 0x8000, end: 0xffff}],
             ports: [{kind: 'latch', name: 'latch1', at: 0}, {kind: 'buffer', name: 'buf1', at: 0}]
         }}),
-        provenance: {language: route.language, compilerTarget: route.platform}
+        provenance: {language: route.language, compilerTarget: route.platform, ...(cpmGuest && {cpmLaunch: 'ACK.COM'})}
     };
 };

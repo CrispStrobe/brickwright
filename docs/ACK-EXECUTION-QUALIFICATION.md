@@ -200,6 +200,11 @@ console output. EM22 uses a 16-bit word and pointer model, and its gallery
 includes a program that calculates past the 16-bit boundary. The bundled
 compiler pins the tested EM22 implementation from [CrispBASIC #77](https://github.com/CrispStrobe/crispbasic/pull/77).
 
+Choose **CrispBASIC · PC/XT boot floppy** to compile the same compact BASIC
+profile for the virtual 8086 and open its screen in Controller. The matching
+download saves a 360 KiB bootable floppy as `crispbasic-pc86.img`. The BASIC
+source stays in Code, and the PC/XT profile has six examples of its own.
+
 ## Open an EM module in Code
 
 Choose **EM44** from the Code tab’s **+** menu, open a readable `.e` file, or
@@ -217,6 +222,15 @@ PC/XT boot floppy** from Run. This opens the PC screen in Controller while
 keeping the EM22 document in Code. **ACK .IMG** downloads the boot floppy.
 Five PC/XT examples cover console output, addition, multiplication, a
 procedure call, and a countdown branch.
+Choose **ACK (in-app WASM) · CP/M (8080)** from Run to link a CP/M
+program and open its serial terminal in Controller on the Z80 bench. The
+matching **ACK .COM** download saves the native CP/M program. The CP/M
+profile covers the same EM22 instructions and adds a keyboard exercise.
+The terminal returns to the CP/M 2.2 prompt when the program exits.
+Choose **ACK (in-app WASM) · DOS 8086** to run an EM22 module in the DOS
+console. The matching download saves `ack-msdos86.com`. Five examples
+exercise the DOS profile. The [pinned ACK build](https://github.com/CrispStrobe/ack/actions/runs/47169706660)
+matched DOS artifacts from readable and compact EM22 against native ACK.
 The [pinned ACK build](https://github.com/CrispStrobe/ack/actions/runs/47119040844)
 executed readable and compact EM22 modules in both the full interpreter and
 CP/M, and matched native ACK’s output bytes at both optimization settings.
@@ -247,6 +261,8 @@ to produce a linked EM22 image or `--target cpm` to produce an 8080 CP/M
 boot floppy. In Code, open the readable EM22 module and choose the
 **ACK .IMG** download for the same destination. The [bundled ACK build](https://github.com/CrispStrobe/ack/actions/runs/47150158668)
 booted both readable and compact EM22 inputs on an 8086 emulator.
+Use `bwlite ack em-build MODULE.e --target msdos86 --out MODULE.COM`
+for a DOS 8086 executable. The same target accepts compact `.k` modules.
 The full EM22 interpreter also supports `bwlite ack em-run IMAGE --stdin FILE`.
 
 ## Compile Cowgol source from the CLI
@@ -277,6 +293,9 @@ same EM22 model and links an 8080 CP/M `.COM`. If you pass `--emit-em`, you can
 open the generated `.e` in the Code tab.
 `--target pc86` uses the same Cowgol EM22 stages to build a PC/XT floppy for
 the 8086 disk loader.
+Use `--target msdos86 --out hello.com` to link a DOS 8086 executable. The
+bundled ACK linker supports this with the existing Cowgol EM22 host stages.
+Pass `--emit-em hello.e` to keep the readable module for Code as well.
 
 Use `-I DIRECTORY` for additional Cowgol include directories and
 `--bindir DIRECTORY` if the host stages are outside the checkout’s `bin`

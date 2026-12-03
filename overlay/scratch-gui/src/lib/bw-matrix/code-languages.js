@@ -10,7 +10,7 @@ import {armRunFor} from '../bw-asm/arm-image.js';
 import {stcRunFor} from '../bw-asm/stc-image.js';
 import {sketchBoardFor} from '../bw-debug/arduino-sketch.js';
 import {pythonCodeProfiles, usesMicrobitPythonSimulator} from '../python-code-profiles.js';
-import {crispBasicAvrAvailable, crispBasicCpmAvailable, crispBasicEmAvailable, crispBasicEmTargets,
+import {crispBasicAvrAvailable, crispBasicCpmAvailable, crispBasicConsoleLabel, crispBasicConsoleRoute, crispBasicConsoleTargets,
     crispBasicSourceTargets} from '../crispbasic-compiler.js';
 
 export const ACK_BASIC_PROFILE = 'ack-basic';
@@ -109,8 +109,10 @@ const profileRowsForBasic = ({device, remoteImages}) => {
     const target = device ? sourceTargets.get(device) : crispBasicSourceTargets[0];
     if (target) rows.push(run(`source:${target.id}`, `${target.compact ? 'C89' : 'C99'} source · ${target.label}`, 'export'));
     if (crispBasicCpmAvailable(device)) rows.push(run('crispbasic-cpm', 'CrispBASIC · CP/M (8080)'));
-    for (const target of crispBasicEmTargets) {
-        if (crispBasicEmAvailable(device, target)) rows.push(run(`crispbasic-${target}`, `CrispBASIC · ${target.toUpperCase()}`));
+    for (const target of crispBasicConsoleTargets) {
+        if (crispBasicConsoleRoute(device, target)) {
+            rows.push(run(`crispbasic-${target}`, `CrispBASIC · ${crispBasicConsoleLabel(target)}`));
+        }
     }
     if (compiledWasmDisplayFor('basic', device, 'crispbasic-sdl')) {
         rows.push(run('crispbasic-wasm-file', 'CrispBASIC · Wasm graphics', 'artifact'));

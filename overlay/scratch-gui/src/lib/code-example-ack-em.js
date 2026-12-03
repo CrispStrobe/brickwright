@@ -117,13 +117,26 @@ if (em22Route) {
         runProfile: `${ackActionPrefix(em22Route, null)}-run`});
 }
 
-const pc86Route = ackInAppRoutes('ack-em22').find(route => route.bootDevice === 'i8086');
-if (pc86Route) {
-    for (const [name, en, de, source] of moduleLessons(2)) {
-        const id = `ack-em22-pc86-${name}`;
-        moduleExamples.push({id, key: `code:${id}`, title: {en: `${en} on the PC/XT`, de: `${de} (PC/XT)`},
-            language: 'ack-em22', kind: 'stage', origin: 'code', source, routes: ['ack:pc86'],
-            runProfile: `${ackActionPrefix(pc86Route, null)}-run`});
+const cpmKeyboardModule = [
+    ' mes 2,2,2', ' exp $main', ' exp $puts', ' exp $getchar', ' exp $putchar', ' ina prompt',
+    'prompt', " rom 'Type a letter and press Enter',0", ' pro $main,0', ' lae prompt', ' cal $puts', ' asp 2',
+    ' cal $getchar', ' lfr 2', ' loc 1', ' adu 2', ' cal $putchar', ' asp 2',
+    ' loc 10', ' cal $putchar', ' asp 2', ' loc 0', ' ret 2', ' end 0', ''
+].join('\n');
+
+for (const route of ackInAppRoutes('ack-em22').filter(candidate => candidate.bootDevice)) {
+    const machine = {cpm: 'CP/M', pc86: 'PC/XT', msdos86: 'DOS'}[route.platform];
+    const titleSuffix = route.platform === 'pc86' ? 'on the PC/XT' : `on ${machine}`;
+    const lessons = moduleLessons(2);
+    if (route.platform === 'cpm') {
+        lessons.push(['keyboard', 'Read a letter and print the next one', 'Einen Buchstaben lesen und den nächsten ausgeben',
+            cpmKeyboardModule]);
+    }
+    for (const [name, en, de, source] of lessons) {
+        const id = `ack-em22-${route.platform}-${name}`;
+        moduleExamples.push({id, key: `code:${id}`, title: {en: `${en} ${titleSuffix}`, de: `${de} (${machine})`},
+            language: 'ack-em22', kind: 'stage', origin: 'code', source, routes: [`ack:${route.platform}`],
+            runProfile: `${ackActionPrefix(route, null)}-run`});
     }
 }
 
