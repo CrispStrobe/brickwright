@@ -100,19 +100,42 @@ test('ACK firmware executes in the exact STC part models', async t => {
 });
 
 const mediaDir = process.env.BW_ACK_FREEDOS_MEDIA;
-test('ACK DPMI runs all four executables under FreeDOS and CWSDPMI on the Brickwright 386', {
-    skip: mediaDir ? false : 'Set BW_ACK_FREEDOS_MEDIA to the pinned FreeDOS and CWSDPMI files'
-}, async t => {
+const dos386Programs = Object.entries(programs).map(([language, source]) => ({language, source, expected: output}));
+const stackRelocationPrograms = [
+    {language: 'fortran', entry: 'main.f', expected: 'ACK wasm Fortran',
+        source: "      PROGRAM HELLO\n      WRITE (*, '(A)') 'ACK wasm Fortran'\n      END\n"},
+    {language: 'algol68', entry: 'main.8', expected: 'ACK Algol 68',
+        source: '.PR POINT .PR\n.BEGIN PRINT(("ACK Algol 68", NEWLINE)) .END\n'}
+];
+
+const freedosTest = {skip: mediaDir ? false : 'Set BW_ACK_FREEDOS_MEDIA to the pinned FreeDOS and CWSDPMI files'};
+
+async function checkDos386Programs (t, fixtures) {
     const {createDebugTarget, applyMedia} = await importPackageSource('bw-board/index.js');
     const floppy = new Blob([await readFile(`${mediaDir}/freedos-1200.img`)]);
     const extender = new Blob([await readFile(`${mediaDir}/cwsdpmi.zip`)]);
     const rom = name => readFile(new URL(`../overlay/scratch-gui/static/roms/${name}`, import.meta.url));
     const bios = await rom('free-386-bochs-bios.rom');
     const vgaRom = await rom('free-386-vgabios-lgpl.bin');
-    for (const [language, source] of Object.entries(programs)) {
+    for (const {language, source, expected, entry} of fixtures) {
         await t.test(language, async () => {
-            const route = ackRouteFor(language, 'i80386', 'msdos386');
-            const {config, fetcher} = await createAckFreedosGuest(await compile(source, route), floppy, extender);
+            let bytes;
+            if (entry) {
+                // These frontends are in the package even before a Code route exposes them.
+                const {createCompiler} = await loadAckCompiler();
+                const compiler = createCompiler({timeoutMs: 90000});
+                try {
+                    const {artifact, target} = await compiler.compile({language, target: 'msdos386',
+                        files: {[entry]: source}, entrypoints: [entry], output: 'hello.exe', optimize: 1});
+                    assert.equal(target, 'msdos386');
+                    bytes = artifact;
+                } finally {
+                    compiler.dispose();
+                }
+            } else {
+                bytes = await compile(source, ackRouteFor(language, 'i80386', 'msdos386'));
+            }
+            const {config, fetcher} = await createAckFreedosGuest(bytes, floppy, extender);
             const {detail} = await runMachineConfig(config, {fetcher, dispatch: () => {}});
             assert.equal(detail.machinePreset, 'freedos-vga');
             const result = await createDebugTarget('i80386', {profile: detail.machinePreset});
@@ -126,14 +149,23 @@ test('ACK DPMI runs all four executables under FreeDOS and CWSDPMI on the Brickw
                 const bytes = result.target.readMem('mem', 0xb8000, 4000);
                 return String.fromCharCode(...bytes.filter((_, offset) => offset % 2 === 0));
             };
-            let screen = '';
+            let rows = [];
             for (let batch = 0; batch < 900; batch++) {
                 for (let step = 0; step < 20000; step++) machine.step();
-                screen = checkVga();
-                if (screen.includes(output)) break;
+                rows = Array.from(checkVga().matchAll(/.{80}/g), row => row[0].trim()).filter(Boolean);
+                if (rows.some(row => /\bFault\b/i.test(row)) ||
+                    (rows.includes(expected) && rows.at(-1)?.startsWith('A:\\>'))) break;
             }
+            const screen = rows.join('\n');
             assert.match(screen, /CWSDPMI/);
-            assert.match(screen, /ACK execution 42/);
+            assert.doesNotMatch(screen, /\bFault\b/i);
+            assert.ok(rows.includes(expected), screen);
+            assert.match(rows.at(-1), /^A:\\>/);
         });
     }
-});
+}
+
+test('ACK DPMI executables print and return to the FreeDOS prompt on the Brickwright 386', freedosTest,
+    t => checkDos386Programs(t, dos386Programs));
+test('ACK DOS386 stack relocation returns Fortran and Algol programs to FreeDOS', freedosTest,
+    t => checkDos386Programs(t, stackRelocationPrograms));
