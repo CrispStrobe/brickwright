@@ -14,3 +14,9 @@ All 174 focused tests passed, including CP1 loading, 386 disk lifecycle, IDE
 route metadata, controller session replacement, Code toolbar, micro:bit
 debugging and the new Media Lab routes. The hosted browser proof stays part
 of the candidate's qualification.
+
+The hosted BASIC browser jobs exposed a missing production method in the
+extracted editor harness. The harness now includes the editor identity method
+and follows the same highlight invalidation as Code. The focused run on the
+combined 8051 and Code profile tree passed all 156 checks, including the new
+source-revision regression, the BASIC CLI conversion and the application mirror.
