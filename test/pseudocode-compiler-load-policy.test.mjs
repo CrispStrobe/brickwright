@@ -59,10 +59,10 @@ test('bundled examples stay lazy while the current example library exposes loadi
     assert.match(update,
         /this\.state\.actionsOpen && !this\.currentDevice\(\)[\s\S]*bundledExamplesStatus === 'idle'[\s\S]*this\._loadBundledExamples\(\)/,
         'opening Tools, or changing its selected device to none, must demand the bundled picker');
-    const picker = scopeAfter(source, 'renderExamplePicker (compact, machine, language)');
+    const picker = scopeAfter(source, 'renderExamplePicker (compact, machine, language, runProfile)');
     assert.match(picker, /onToggle=\{\(\) => \{\s*this\.loadCodeExampleLibrary\(\)/,
         'opening the public example picker must demand the same shared library');
-    const catalog = scopeAfter(source, 'renderCatalogControl (full, activeMachine, activeLanguage)');
+    const catalog = scopeAfter(source, 'renderCatalogControl (full, activeMachine, activeLanguage, runProfile)');
     assert.match(catalog, /codeExampleLibraryError \? <button[\s\S]*this\.loadCodeExampleLibrary\(\)[\s\S]*bw-code-example-library-retry/,
         'a failed chunk fetch must expose a retry action');
     assert.match(catalog, /!library \? this\.L\.catalogLoading/,
@@ -134,10 +134,12 @@ test('the browser journey waits for and receipts the deferred examples picker', 
     const gate = readFileSync(new URL('../scripts/verify-example-selector.mjs', import.meta.url), 'utf8');
     assert.match(gate, /opening Code does not fetch bundled examples/,
         'the activation journey must prove Code reveal keeps the chunk cold');
-    assert.match(gate, /games\.waitFor\(\{state: 'visible', timeout: 10000\}\)/,
+    assert.match(gate, /getByTestId\('bw-code-examples-trigger'\)/,
+        'the journey must use the public Examples control');
+    assert.match(gate, /picker\.locator\('\[data-catalog=ready\]'\)\.waitFor\(\)/,
         'the journey must wait through the intentional loading placeholder');
-    assert.match(gate, /opening no-chip Tools fetches one bundled-examples chunk/,
-        'opening Tools must receipt the demand-loaded chunk');
-    assert.match(gate, /reopening Tools reuses the bundled-examples chunk/,
-        'the journey must reject duplicate loads after reopening Tools');
+    assert.match(gate, /opening Examples fetches one bundled-examples chunk/,
+        'opening Examples must receipt the demand-loaded chunk');
+    assert.match(gate, /reopening Examples reuses the bundled-examples chunk/,
+        'the journey must reject duplicate loads after reopening Examples');
 });
