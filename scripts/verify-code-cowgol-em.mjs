@@ -8,6 +8,9 @@ import {typeIntoEditor} from './lib/type-into-editor.mjs';
 const url = process.argv[2];
 assert.ok(url, 'Pass the URL of the assembled Brickwright frontend');
 const origin = new URL(url).origin;
+const model = process.argv[3] || 'em22';
+assert.ok(['em22', 'em44'].includes(model));
+const label = model.toUpperCase();
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 try {
     const page = await browser.newPage({viewport: {width: 1650, height: 1050}, locale: 'en-US', serviceWorkers: 'block'});
@@ -25,7 +28,7 @@ try {
             if (request.method() === 'POST' || /compile/i.test(target.pathname)) remoteBuilds.push(request.url());
             return route.abort();
         }
-        if (/\/static\/cowgol-wasm\/em22\/.*\.wasm$/.test(target.pathname)) stages.add(target.pathname);
+        if (target.pathname.includes(`/static/cowgol-wasm/${model}/`) && target.pathname.endsWith('.wasm')) stages.add(target.pathname);
         return route.continue();
     });
 
@@ -33,7 +36,7 @@ try {
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
     await selectCodeLanguage(page, '🐄 Cowgol');
     const profile = page.getByTestId('bw-cowgol-profile');
-    const profileId = 'bw-cowgol-in-app-em22';
+    const profileId = `bw-cowgol-in-app-${model}`;
     await profile.selectOption(profileId);
     await page.getByTestId('bw-code-examples-trigger').click();
     const examples = page.getByTestId('bw-code-examples-picker');
@@ -64,20 +67,20 @@ try {
         await page.waitForFunction(() => document.querySelector('[data-testid=bw-code-primary-run-options]')
             ?.closest('[data-code-split-action]')?.querySelector('button')?.disabled === false);
     };
-    await stopDuring('**/static/cowgol-wasm/em22/cowfe-em22.wasm');
+    await stopDuring(`**/static/cowgol-wasm/${model}/cowfe-${model}.wasm`);
     await stopDuring('**/static/ack-wasm-cpm/ack-driver.wasm');
     await run.click();
     await terminal.getByText('below limit', {exact: false}).waitFor();
     assert.equal(stages.size, 3);
 
     const editor = page.getByTestId('bw-code-editor').locator('.cm-content');
-    const source = 'include "cowgol.coh";\nprint("COWGOL EM22 FLAG");\nprint_nl();';
+    const source = `include "cowgol.coh";\nprint("COWGOL ${label} FLAG");\nprint_nl();`;
     await typeIntoEditor(page, source);
     await page.getByTitle('Go', {exact: true}).click();
-    await terminal.getByText('COWGOL EM22 FLAG', {exact: false}).waitFor();
+    await terminal.getByText(`COWGOL ${label} FLAG`, {exact: false}).waitFor();
 
     const downloadChoices = page.getByTestId('bw-code-primary-download-options');
-    if (await downloadChoices.isVisible()) await downloadChoices.selectOption('cowgol-in-app-em22-download');
+    if (await downloadChoices.isVisible()) await downloadChoices.selectOption(`cowgol-in-app-${model}-download`);
     const [download] = await Promise.all([
         page.waitForEvent('download'), page.getByTestId('bw-code-primary-download').click()
     ]);
@@ -100,7 +103,7 @@ try {
         ?.getAttribute('data-code-operation-status')?.includes('main.cow: 2: static initialisers'));
     await typeIntoEditor(page, source.replace('FLAG', 'RECOVERY'));
     await run.click();
-    await terminal.getByText('COWGOL EM22 RECOVERY', {exact: false}).waitFor();
+    await terminal.getByText(`COWGOL ${label} RECOVERY`, {exact: false}).waitFor();
     await interruptDuring('**/static/ack-wasm-cpm/ack-driver.wasm', () =>
         profile.selectOption('bw-cowgol-in-app-i8080-cpm'));
     await profile.selectOption(profileId);
@@ -112,7 +115,7 @@ try {
     assert.equal(await page.getByTestId('bw-device-select').inputValue(), '');
     assert.deepEqual(remoteBuilds, []);
     assert.deepEqual(errors, []);
-    console.log('PASS Cowgol EM22 gallery, Run, green flag, Stop, Controller, download/reopen, error recovery and navigation offline');
+    console.log(`PASS Cowgol ${label} gallery, Run, green flag, Stop, Controller, download/reopen, error recovery and navigation offline`);
 } finally {
     await browser.close();
 }

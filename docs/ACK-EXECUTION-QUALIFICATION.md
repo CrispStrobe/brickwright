@@ -207,12 +207,19 @@ node bin/bwlite.mjs ack em-run program.out
 node bin/bwlite.mjs ack em-build program.e --target linux386 -o program.elf
 ```
 
-A Cowgol EM44 profile in Code still needs a distributable source-to-EM
-compiler. Qualify its exact compiler assets off the UI thread, then pass
-the resulting module to the existing external-EM linker. Require exact
-Controller output through Code Run and the green flag, cancellation during
-compilation and execution, draft and profile retention, and twelve
-compatible examples with expected output before enabling the profile.
+**Cowgol · EM44 (Controller)** uses the bundled Cowgol Wasm worker and
+the packaged ACK external-EM44 linker. From Scratch stage, select that
+profile to compile and run in Controller or download a linked
+`program.em`. The Cowgol frontend limits a single array and the static
+workspace to 65,535 bytes, including when targeting EM44.
+
+The same offline Cowgol package can emit a readable module from the CLI.
+Pass it to ACK's separate Linux i386 linker when you need an ELF.
+
+```sh
+bwlite cowgol build program.cow --target em44 --out program.e
+bwlite ack em-build program.e --model em44 --target linux386 --out program.elf
+```
 
 ## Cowgol EM22 compiler integration
 
@@ -254,27 +261,30 @@ A missing include produced the frontend diagnostic in both Node and
 Chromium. A fresh worker successfully compiled the arithmetic fixture
 again after that error.
 
+The two Cowgol EM profiles each share the 22 qualified console lessons.
 The package records the source revision, compiler flags, hashes of
 the generated C and wrapped runtime, and the relevant notices. It
 adds its files to the existing Cowgol integrity manifest and keeps the
-EM22 runtime files separate from the CP/M inputs.
+EM22 and EM44 runtime files separate from each other and the CP/M inputs.
 
 To reproduce the package, build the pinned native stages as described
-below. Pass the original CP/M bundle, the wrapped runtime, and the
-Emscripten 6.0.2 license file to the staging script.
+below. Wrap the model's `cowgol.cos` with `cowwrap-with-ncgen` and pass
+it to the staging script with the clean checkout and Emscripten 6.0.2
+license. Start from the CP/M bundle and stage either model, then use
+that output directory as the base for the other model.
 
 ```sh
-python3 scripts/stage-cowgol-em22-wasm.py /path/to/cowgol /path/to/cpm-dist \
-  /path/to/cowgol.coo /path/to/emscripten/LICENSE /path/to/new-dist
+python3 scripts/stage-cowgol-em-wasm.py /path/to/cowgol /path/to/cpm-dist \
+  /path/to/cowgol.coo /path/to/emscripten/LICENSE /path/to/new-dist --model em22
 node scripts/package-cowgol-wasm.mjs --from /path/to/new-dist
 node scripts/package-cowgol-wasm.mjs --check
 ```
 
 Use `--generated` if the exact checkout's native build ran on another
 host. Run `test/cowgol-wasm.test.mjs` to check the packaged stages and
-the gallery. Run `scripts/verify-code-cowgol-em22.mjs` against the
-assembled frontend to check Code Run, the green flag, Stop, Download,
-and error recovery.
+the gallery. Run `node scripts/verify-code-cowgol-em.mjs URL em22`
+and repeat with `em44` against the assembled frontend to check Code Run,
+the green flag, Stop, Download, navigation, and error recovery.
 
 ## Stage a released compiler package
 

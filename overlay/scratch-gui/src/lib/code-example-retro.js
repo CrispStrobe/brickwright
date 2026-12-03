@@ -8,7 +8,7 @@ import {cowgolHostedLessons} from './code-example-cowgol-hosted.js';
 import {cowgolCpmLessons} from './code-example-cowgol-cpm.js';
 import {cowgolApplicationLessons} from './code-example-cowgol-applications.js';
 import {
-    cowgolRunProfileFor, COWGOL_COMPILE_TARGETS, COWGOL_IN_APP_TARGETS, COWGOL_MACHINES
+    cowgolRunProfileFor, isCowgolEmTarget, COWGOL_COMPILE_TARGETS, COWGOL_IN_APP_TARGETS, COWGOL_MACHINES
 } from './bw-lang/cowgol-compile.js';
 
 const example = (language, machine, kind, routes, machines = [machine]) =>
@@ -276,14 +276,15 @@ const cowgolTargets = [
     ...cowgolMachines.flatMap(machine => COWGOL_MACHINES[machine].targets.map(target => [machine, target]))
 ];
 const cowgol = cowgolTargets.flatMap(([machine, compilerTarget]) => {
-    const additional = compilerTarget.endsWith('-cpm') || compilerTarget === 'em22' ? cowgolCpmLessons :
+    const isEm = isCowgolEmTarget(compilerTarget);
+    const additional = compilerTarget.endsWith('-cpm') || isEm ? cowgolCpmLessons :
         COWGOL_COMPILE_TARGETS[compilerTarget].format === 'hex' ? [...cowgolCpmLessons, ...cowgolAvrBoardLessons] :
             cowgolHostedLessons;
     const lessons = [...cowgolLessons, ...additional];
     return lessons.map(([id, en, de, body]) => {
         const source = `include "cowgol.coh";\ninclude "brickwright.coh";\n\n${body.trim()}`;
         const prefix = machine ? `${machine}-` : '';
-        const suffix = compilerTarget === 'em22' ? '-em22' : compilerTarget === 'i8080-cpm' ? '-8080' : '';
+        const suffix = isEm ? `-${compilerTarget}` : compilerTarget === 'i8080-cpm' ? '-8080' : '';
         return {
             ...example('cowgol', machine, machine ? 'simulator' : 'stage', [compilerTarget])([
                 `${prefix}${id}${suffix}`, en, de, source

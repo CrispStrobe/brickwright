@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {ackArtifactExportRoutes, ackInAppRoutes, ackRouteAvailable, ackUsesPackagedCompiler, ACK_PLATFORMS,
     ACK_SOURCE_LANGUAGES} from '../bw-lang/ack.js';
-import {cowgolCompilerAvailable, cowgolInAppAvailable, COWGOL_IN_APP_TARGETS, COWGOL_MACHINES} from '../bw-lang/cowgol-compile.js';
+import {cowgolCompilerAvailable, cowgolInAppAvailable, isCowgolEmTarget,
+    COWGOL_IN_APP_TARGETS, COWGOL_MACHINES} from '../bw-lang/cowgol-compile.js';
 
 import {crispBasicAvrAvailable, crispBasicCpmAvailable, crispBasicSourceTargets} from '../crispbasic-compiler.js';
 import {basicProfileAvailable, basicProfileName, basicProfilesFor} from './code-languages.js';
@@ -58,9 +59,9 @@ export const compilerMatrix = Object.freeze([
         requirement: 'Built in'},
     ...COWGOL_IN_APP_TARGETS.map(target => ({
         label: 'Cowgol', machine: 'None / In-app',
-        execution: {em22: 'EM22 console', 'z80-cpm': 'Z80 CP/M console', 'i8080-cpm': '8080 CP/M console'}[target],
+        execution: {em22: 'EM22 console', em44: 'EM44 console', 'z80-cpm': 'Z80 CP/M console', 'i8080-cpm': '8080 CP/M console'}[target],
         available: () => cowgolInAppAvailable(target),
-        requirement: target === 'em22' ? 'Packaged Cowgol and ACK WASM compilers' : 'Packaged WASM compiler'
+        requirement: isCowgolEmTarget(target) ? 'Packaged Cowgol and ACK WASM compilers' : 'Packaged WASM compiler'
     })),
     ...cowgol, ...ack, ...ackBoot, ...ackExports,
     // The 8051 C compile routes, labelled and gated by their capability records.

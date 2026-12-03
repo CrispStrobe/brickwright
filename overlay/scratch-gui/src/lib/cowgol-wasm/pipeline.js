@@ -18,10 +18,12 @@ const LOG_LIMIT = 65536;
 /** Paths the tools see; the service strips its equivalent private roots. */
 export const WORK = '/work';
 export const BUNDLE = '/bundle';
+export const COWGOL_EM_HEADERS = Object.freeze({em22: ' mes 2,2,2\n', em44: ' mes 2,4,4\n'});
 
 /** Native targets only. cgen/RV32/AVR need a C cross toolchain (see BUILD-INFO.md). */
 export const NATIVE_TARGETS = Object.freeze({
     em22: {family: 'em22', format: 'em', extension: 'e'},
+    em44: {family: 'em44', format: 'em', extension: 'e'},
     'z80-cpm': {family: 'cpmz', format: 'bin', extension: 'com', origin: 0x100},
     'i8080-cpm': {family: 'cpm', format: 'bin', extension: 'com', origin: 0x100},
     dos: {family: 'msdos', format: 'bin', extension: 'exe'},
@@ -32,6 +34,7 @@ const INCLUDES = ['cowgol.coh', 'strings.coh', 'malloc.coh', 'file.coh', 'argv.c
 /** Tools per family; names match the service bundle's bin/ entries. */
 export const FAMILY_TOOLS = Object.freeze({
     em22: {cowfe: 'cowfe-em22', cowbe: 'cowbe-em22', cowlink: 'cowlink-em22', assemblers: []},
+    em44: {cowfe: 'cowfe-em44', cowbe: 'cowbe-em44', cowlink: 'cowlink-em44', assemblers: []},
     cpmz: {cowfe: 'cowfe-16bit', cowbe: 'cowbe-z80', cowlink: 'cowlink-ncpmz', assemblers: ['cowasm-z80']},
     cpm: {cowfe: 'cowfe-16bit', cowbe: 'cowbe-8080', cowlink: 'cowlink-ncpm', assemblers: ['cowasm-8080']},
     msdos: {cowfe: 'cowfe-16bit', cowbe: 'cowbe-8086', cowlink: 'cowlink-msdos', assemblers: ['nasm', 'djlink']},
@@ -182,6 +185,7 @@ export async function buildCowgolNative (req, toolchain) {
     }
     if (req.disassemble || req.symbols) return {success: false, stage: 'options', error: 'Cowgol debug symbols and disassembly are not available yet'};
     const family = spec.family;
+    const emHeader = COWGOL_EM_HEADERS[family];
     const refusal = rejectSource(String(req.code), family);
     if (refusal) return refusal;
     const tools = FAMILY_TOOLS[family];
@@ -202,26 +206,26 @@ export async function buildCowgolNative (req, toolchain) {
     const source = utf8.encode(req.code);
     const work = name => `${WORK}/${name}`;
     try {
-        const common = family === 'em22' ? 'em22/common/' : '';
+        const common = emHeader ? `${family}/common/` : '';
         const includePaths = [`-I${BUNDLE}/rt/${common}`, `-I${BUNDLE}/rt/${family}/`];
         let out = await run(tools.cowfe, `cowfe-${family}`, [...includePaths, work('main.cow'), work('main.cob')],
             {[work('main.cow')]: source}, [work('main.cob')]);
         out = await run(tools.cowbe, `cowbe-${family}`, [work('main.cob'), work('main.coo')],
             {[work('main.cob')]: out.get(work('main.cob'))}, [work('main.coo')]);
-        const assembly = work(family === 'em22' ? 'main.e' :
+        const assembly = work(emHeader ? 'main.e' :
             (family === 'msdos' || family === 'eater6502' ? 'main.asm' : 'main.z80'));
         out = await run(tools.cowlink, `cowlink-${family}`,
             ['-o', assembly, work('main.coo'), `${BUNDLE}/rt/${family}/cowgol.coo`],
             // rt/ (headers and cowgol.coo) is mounted read-only in every instance.
             {[work('main.coo')]: out.get(work('main.coo'))}, [assembly]);
         const asmBytes = out.get(assembly);
-        if (family === 'em22') {
-            if (asmBytes.length > MAX_ARTIFACT_BYTES || !strictText(asmBytes).startsWith(' mes 2,2,2\n')) {
-                throw new CompileError('Cowgol EM22 linker returned an invalid module.');
+        if (emHeader) {
+            if (asmBytes.length > MAX_ARTIFACT_BYTES || !strictText(asmBytes).startsWith(emHeader)) {
+                throw new CompileError(`Cowgol ${family.toUpperCase()} linker returned an invalid module.`);
             }
             return {success: true, base64: base64(asmBytes), filename: 'main.e', bytes: asmBytes.length,
                 log: logs.join(''), language: 'cowgol', target, format: spec.format,
-                toolchain: 'cowgol-em22', compiler_commit: toolchain.commit, artifact_kind: 'source'};
+                toolchain: `cowgol-${family}`, compiler_commit: toolchain.commit, artifact_kind: 'source'};
         }
         const output = work(`main.${spec.extension}`);
         let artifact = null;

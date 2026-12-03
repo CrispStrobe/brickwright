@@ -48,8 +48,14 @@ export function pinsFromManifest (manifest, payload) {
     if (manifest.stageApi !== undefined && manifest.stageApi !== 'callMain') {
         throw new Error('Unsupported Cowgol WASM stage API.');
     }
-    if (manifest.em22Commit !== undefined && (payload !== 'bundled' || !/^[0-9a-f]{40}$/.test(manifest.em22Commit))) {
-        throw new Error('Invalid Cowgol EM22 source revision.');
+    const emRevisions = {};
+    for (const model of ['em22', 'em44']) {
+        const key = `${model}Commit`;
+        if (manifest[key] === undefined) continue;
+        if (payload !== 'bundled' || !/^[0-9a-f]{40}$/.test(manifest[key])) {
+            throw new Error(`Invalid Cowgol ${model.toUpperCase()} source revision.`);
+        }
+        emRevisions[key] = manifest[key];
     }
     const tools = {};
     for (const [name, tool] of Object.entries(manifest.tools).sort()) {
@@ -67,7 +73,7 @@ export function pinsFromManifest (manifest, payload) {
     }
     return {payload, cowgolCommit: manifest.cowgolCommit, serviceCommit: manifest.serviceCommit,
         compiler: manifest.compiler, ...(manifest.stageApi && {stageApi: manifest.stageApi}),
-        ...(manifest.em22Commit && {em22Commit: manifest.em22Commit}), tools, files};
+        ...emRevisions, tools, files};
 }
 
 export async function verifyPayload (directory, manifest, {extra = ['manifest.json']} = {}) {

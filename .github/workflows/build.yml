@@ -4507,13 +4507,14 @@ jobs:
         timeout-minutes: 8  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
         if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
         run: node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-code-machine-history.mjs http://127.0.0.1:8617/
-      - name: Browser gate — Cowgol CP/M and EM22 profiles
+      - name: Browser gate — Cowgol CP/M and EM profiles
         id: bw_browser_cowgol_cpm
         timeout-minutes: 8  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
         if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
         run: |
           node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-code-cowgol-cpm.mjs http://127.0.0.1:8617/
-          node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-code-cowgol-em22.mjs http://127.0.0.1:8617/
+          node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-code-cowgol-em.mjs http://127.0.0.1:8617/ em22
+          node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-code-cowgol-em.mjs http://127.0.0.1:8617/ em44
       - name: Browser gate — Cowgol Code panes and CP/M downloads
         id: bw_browser_cowgol_code_panes
         timeout-minutes: 8  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)

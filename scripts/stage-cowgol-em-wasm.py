@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: BSD-3-Clause
-"""Add the pinned offline EM22 compiler stages to a bundled Cowgol payload."""
+"""Add the pinned offline EM compiler stages to a bundled Cowgol payload."""
 
 import argparse
 import hashlib
@@ -13,6 +13,7 @@ import tempfile
 
 
 COWGOL = "ed7ba7e5b5a5087ea5d204488daf9baaacfeedc2"
+ARCHITECTURES = {"em22": "em22", "em44": "em"}
 TOOLS = ("cowfe", "cowbe", "cowlink")
 FLAGS = [
     "-std=gnu99", "-O2", "-fwrapv", "-fno-strict-aliasing",
@@ -34,6 +35,8 @@ def identity(path):
 
 
 def build(args):
+    model = args.model
+    architecture = ARCHITECTURES[model]
     checkout = args.checkout.resolve()
     generated = (args.generated or checkout).resolve()
     if run("git", "-C", checkout, "rev-parse", "HEAD") != COWGOL or run(
@@ -42,32 +45,32 @@ def build(args):
         raise ValueError(f"expected a clean Cowgol checkout at {COWGOL}")
     sdk = run("emcc", "--version").splitlines()[0]
     if not re.search(r"\b6\.0\.2(?:-git)?(?:\s|$)", sdk):
-        raise ValueError("use Emscripten 6.0.2 for the EM22 stages")
+        raise ValueError("use Emscripten 6.0.2 for the EM stages")
     sdk_root = Path(run("em-config", "EMSCRIPTEN_ROOT"))
     args.output.mkdir()
-    with tempfile.TemporaryDirectory(prefix="cowgol-em22-package-") as work:
+    with tempfile.TemporaryDirectory(prefix="cowgol-em-package-") as work:
         payload = Path(work) / "dist"
         shutil.copytree(args.base, payload)
         manifest_path = payload / "manifest.json"
         manifest = json.loads(manifest_path.read_text())
-        if manifest.get("stageApi") != "callMain" or manifest.get("em22Commit"):
-            raise ValueError("expected a callMain base payload without EM22 stages")
-        (payload / "em22").mkdir()
+        if manifest.get("stageApi") != "callMain" or manifest.get(f"{model}Commit"):
+            raise ValueError(f"expected a callMain base payload without {model.upper()} stages")
+        (payload / model).mkdir()
         inputs = {}
         for name in TOOLS:
-            tag = f"{name}-for-em22-with-ncgen"
+            tag = f"{name}-for-{architecture}-with-ncgen"
             source = generated / f".obj/src/{name}/+src/{name}/+{tag}/cowlink/{tag}.c"
             inputs[tag] = identity(source)
-            tool = f"{name}-em22"
-            module = f"em22/{tool}.mjs"
-            wasm = f"em22/{tool}.wasm"
+            tool = f"{name}-{model}"
+            module = f"{model}/{tool}.mjs"
+            wasm = f"{model}/{tool}.wasm"
             subprocess.run(
                 ["emcc", "-w", "-I", checkout / "rt/cgen", source, *FLAGS, "-o", payload / module],
                 check=True,
             )
             manifest["tools"][tool] = {"module": module, "wasm": wasm, "license": "BSD-2-Clause"}
-        runtime = payload / "rt/em22"
-        for source, target in ((checkout / "rt", runtime / "common"), (checkout / "rt/em22", runtime)):
+        runtime = payload / "rt" / model
+        for source, target in ((checkout / "rt", runtime / "common"), (checkout / "rt" / architecture, runtime)):
             target.mkdir(parents=True, exist_ok=True)
             for path in sorted(source.glob("*.coh")):
                 shutil.copyfile(path, target / path.name)
@@ -75,7 +78,7 @@ def build(args):
         shutil.copyfile(payload / "rt/brickwright-console.coh", runtime / "common/brickwright-console.coh")
         shutil.copyfile(args.wrapped_runtime, runtime / "cowgol.coo")
         inputs["cowgol.coo"] = identity(args.wrapped_runtime)
-        licenses = payload / "em22/licenses"
+        licenses = payload / model / "licenses"
         licenses.mkdir()
         notices = {
             "Cowgol-BSD-2-Clause.txt": checkout / "COPYING",
@@ -85,10 +88,10 @@ def build(args):
         }
         for name, origin in notices.items():
             shutil.copyfile(origin, licenses / name)
-        (payload / "em22/build.json").write_text(json.dumps({
+        (payload / model / "build.json").write_text(json.dumps({
             "cowgolCommit": COWGOL, "compiler": sdk, "flags": FLAGS, "inputs": inputs,
         }, indent=2) + "\n")
-        manifest["em22Commit"] = COWGOL
+        manifest[f"{model}Commit"] = COWGOL
         for path in sorted(payload.rglob("*")):
             if path.is_file() and path != manifest_path:
                 name = path.relative_to(payload).as_posix()
@@ -108,5 +111,6 @@ if __name__ == "__main__":
     parser.add_argument("wrapped_runtime", type=Path)
     parser.add_argument("sdk_license", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--model", choices=ARCHITECTURES, default="em22")
     parser.add_argument("--generated", type=Path, help="directory with the pinned checkout's generated .obj tree")
     build(parser.parse_args())

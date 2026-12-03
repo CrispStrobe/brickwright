@@ -1,6 +1,7 @@
 import {remoteToolchainsAllowed} from '../distribution-policy.js';
 import {defaultCowgolLocalCompiler} from '../cowgol-wasm/client.js';
-import {ackWasmExternalEm22Targets} from './ack-packaged-profiles.js';
+import {ackWasmExternalEm22Targets, ackWasmExternalEm44Targets} from './ack-packaged-profiles.js';
+import {COWGOL_EM_HEADERS} from '../cowgol-wasm/pipeline.js';
 export {cowgolDosConfig, cowgolDosVariantForDevice, COWGOL_DOS_VARIANTS} from './cowgol-dos.js';
 export {cowgolDosDiskConfig, prepareCowgolDosDisk, COWGOL_DOS_DISK_VARIANTS} from './cowgol-dos-disk.js';
 
@@ -18,7 +19,8 @@ export const COWGOL_COMPILE_ENDPOINT = hostedEndpoint;
 const hostedTargets = new Set(configuredTargets.split(',').map(target => target.trim()));
 const applicationEndpointFor = target => COWGOL_APPLICATION_TARGETS.includes(target) ? applicationEndpoint : null;
 const hostedEndpointFor = target => applicationEndpointFor(target) || COWGOL_COMPILE_ENDPOINT;
-const hostedCowgolAvailable = target => Boolean(target !== 'em22' && remoteToolchainsAllowed() &&
+export const isCowgolEmTarget = target => Object.hasOwn(COWGOL_EM_HEADERS, target);
+const hostedCowgolAvailable = target => Boolean(!isCowgolEmTarget(target) && remoteToolchainsAllowed() &&
     (applicationEndpointFor(target) || COWGOL_COMPILE_ENDPOINT && hostedTargets.has(target)));
 
 export const cowgolCompilerAvailable = target => Boolean(target && (
@@ -26,12 +28,14 @@ export const cowgolCompilerAvailable = target => Boolean(target && (
 ));
 export const cowgolApplicationAvailable = target => COWGOL_APPLICATION_TARGETS.includes(target) &&
     hostedCowgolAvailable(target);
-export const COWGOL_IN_APP_TARGETS = Object.freeze(['z80-cpm', 'i8080-cpm', 'em22']);
+const emLinkTargets = {em22: ackWasmExternalEm22Targets, em44: ackWasmExternalEm44Targets};
+export const COWGOL_IN_APP_TARGETS = Object.freeze(['z80-cpm', 'i8080-cpm', ...Object.keys(COWGOL_EM_HEADERS)]);
 export const cowgolInAppAvailable = target => COWGOL_IN_APP_TARGETS.includes(target) &&
-    (target !== 'em22' || ackWasmExternalEm22Targets.includes('em22')) && cowgolCompilerAvailable(target);
+    (!isCowgolEmTarget(target) || emLinkTargets[target].includes(target)) && cowgolCompilerAvailable(target);
 
 export const COWGOL_COMPILE_TARGETS = Object.freeze({
     em22: {format: 'em', toolchain: 'cowgol-em22', filename: 'program.e', maxBytes: 4 * 1024 * 1024},
+    em44: {format: 'em', toolchain: 'cowgol-em44', filename: 'program.e', maxBytes: 4 * 1024 * 1024},
     'z80-cpm': {format: 'bin', toolchain: 'cowgol-cpmz', filename: 'program.com', maxBytes: 0xcf00},
     'i8080-cpm': {format: 'bin', toolchain: 'cowgol-cpm', filename: 'program.com', maxBytes: 0xcf00},
     dos: {format: 'bin', toolchain: 'cowgol-msdos', filename: 'program.exe', maxBytes: 1024 * 1024},
@@ -88,6 +92,7 @@ export const cowgolExampleRunProfile = profile =>
 
 export const cowgolCompilerLabel = target => ({
     em22: 'EM22 (Controller)',
+    em44: 'EM44 (Controller)',
     'z80-cpm': 'CP/M (Z80)',
     'i8080-cpm': 'CP/M (8080)',
     'wasm32-wasi': 'WASI console',
@@ -284,10 +289,10 @@ export async function compileCowgol (code, target, {fetcher = globalThis.fetch, 
     const spec = Object.prototype.hasOwnProperty.call(COWGOL_COMPILE_TARGETS, target) ? COWGOL_COMPILE_TARGETS[target] : null;
     const useLocal = Boolean(spec && local && local.supports(target));
     if (!spec) throw new Error(`Unsupported Cowgol compiler target: ${target}`);
-    const hosted = target !== 'em22' && endpoint && remoteToolchainsAllowed() &&
+    const hosted = !isCowgolEmTarget(target) && endpoint && remoteToolchainsAllowed() &&
         (endpoint !== hostedEndpointFor(target) || hostedCowgolAvailable(target));
-    if (!useLocal && !hosted) throw new Error(target === 'em22' ?
-        'The offline Cowgol EM22 compiler is unavailable.' : 'Hosted Cowgol compilation is unavailable in this build.');
+    if (!useLocal && !hosted) throw new Error(isCowgolEmTarget(target) ?
+        `The offline Cowgol ${target.toUpperCase()} compiler is unavailable.` : 'Hosted Cowgol compilation is unavailable in this build.');
     if (typeof code !== 'string' || !code.trim()) throw new Error('Write a Cowgol program first.');
     // Earlier Brickwright examples opened with brickwright.coh alone. Supply
     // the standard prelude on that line so saved drafts retain diagnostic line numbers.
@@ -340,8 +345,9 @@ export async function compileCowgol (code, target, {fetcher = globalThis.fetch, 
 async function validateCowgolReply (out, target, spec) {
     // The native route must never accept the ordinary C compiler's reply or
     // mistake a generated-C file for a runnable CP/M program.
+    const emHeader = COWGOL_EM_HEADERS[target];
     if (out.toolchain !== spec.toolchain || out.target !== target || out.language !== 'cowgol' ||
-        out.format !== spec.format || out.artifact_kind !== (['cowgol-cgen', 'em22'].includes(target) ? 'source' : 'executable') ||
+        out.format !== spec.format || out.artifact_kind !== (emHeader || target === 'cowgol-cgen' ? 'source' : 'executable') ||
         typeof out.base64 !== 'string' ||
         out.base64.length > Math.ceil(spec.maxBytes / 3) * 4 ||
         !base64Pattern.test(out.base64)) {
@@ -378,8 +384,8 @@ async function validateCowgolReply (out, target, spec) {
         }
     }
     if (target === 'eater6502') validateEaterRom(bytes, out);
-    if (target === 'em22' && new TextDecoder().decode(bytes.subarray(0, 11)) !== ' mes 2,2,2\n') {
-        throw new Error('Cowgol compiler returned an invalid EM22 module.');
+    if (emHeader && new TextDecoder().decode(bytes.subarray(0, emHeader.length)) !== emHeader) {
+        throw new Error(`Cowgol compiler returned an invalid ${target.toUpperCase()} module.`);
     }
     if (avrProfile(target)) validateAvrHex(bytes, out, target);
     return {...out, bytes, target, filename: spec.filename};
