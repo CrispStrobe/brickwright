@@ -19,7 +19,7 @@ const help = `Native Cowgol builds
   bwlite cowgol build PROGRAM.cow|.cowgol|.bw|.sb3 --target TARGET --out FILE
       [--endpoint URL] [--timeout-ms MILLISECONDS]
   bwlite cowgol em-build PROGRAM.cow|.cowgol --cowgol-dir DIRECTORY --out FILE
-      [--model em22|em44] [--target em22|cpm|em44|linux386] [--emit-em FILE]
+      [--model em22|em44] [--target em22|cpm|pc86|em44|linux386] [--emit-em FILE]
       [--bindir DIRECTORY] [-I DIRECTORY] [--optimize] [--package DIRECTORY]
       [--timeout-ms MILLISECONDS]
 
@@ -30,8 +30,8 @@ The cowgol-cgen target exports C and requires .cow/.cowgol input.
 CP/M uses the bundled offline compiler unless an endpoint is explicitly configured.
 Other targets require --endpoint or BWLITE_COWGOL_ENDPOINT.
 em-build uses host EM stages from a trusted Cowgol checkout and ACK Wasm to link
-an EM44 image by default. EM22 can also target 8080 CP/M, and EM44 can target
-Linux i386. --emit-em saves the readable module alongside the linked output.
+an EM44 image by default. EM22 can also target 8080 CP/M or a PC/XT boot image.
+EM44 can target Linux i386. --emit-em saves the readable module alongside the linked output.
 --timeout-ms sets the ACK link deadline for this command (90000 by default).
 --timeout-ms defaults to 120000 (1..300000). -o is an alias for --out.
 An output path is required. Refused or invalid builds preserve an existing file.
@@ -88,11 +88,11 @@ function buildEm (file, values) {
     if (!/\.(cow|cowgol)$/i.test(file) || !values.out || !values['cowgol-dir']) {
         throw new Error('Use bwlite cowgol em-build PROGRAM.cow --cowgol-dir DIRECTORY --out FILE');
     }
-    const destinations = {em22: ['em22', 'cpm'], em44: ['em44', 'linux386']};
+    const destinations = {em22: ['em22', 'cpm', 'pc86'], em44: ['em44', 'linux386']};
     const model = values.model ?? (destinations.em22.includes(values.target) ? 'em22' : 'em44');
     const target = values.target ?? model;
     if (values.endpoint !== undefined || !Object.hasOwn(destinations, model) || !destinations[model].includes(target)) {
-        throw new Error('Cowgol EM builds use a local checkout. Select em22 or cpm for EM22, or em44 or linux386 for EM44.');
+        throw new Error('Cowgol EM builds use a local checkout. Select em22, cpm or pc86 for EM22, or em44 or linux386 for EM44.');
     }
     const limit = values['timeout-ms'] ?? '90000';
     if (!Number.isSafeInteger(Number(limit)) || Number(limit) < 1 || Number(limit) > 300000) {

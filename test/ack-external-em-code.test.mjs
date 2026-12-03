@@ -2,8 +2,9 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
-import {ackArtifactExportRoutes, ackArtifactFormat, ackExternalEmSourceLanguage, ackInAppRoutes, ackAvailableRoutes,
-    ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler, compileAck, isAckEm, validAckLinuxExport}
+import {ackArtifactExportRoutes, ackArtifactFormat, ackDiskImage, ackExternalEmSourceLanguage, ackInAppRoutes,
+    ackAvailableRoutes, ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler, compileAck, isAckEm,
+    validAckLinuxExport, validAckPc86Image}
     from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import {runAckExternalEm} from '../overlay/scratch-gui/src/lib/bw-lang/ack-em-console.js';
 import {codeLanguageRoutes, codeProfileMachineOptions} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
@@ -139,7 +140,9 @@ test('a bundled EM22 compiler exposes only the matching Code Run and linked down
     const enabled = manifest.capabilities.externalEm?.models?.em22?.targets?.includes('em22') === true;
     const [route] = ackInAppRoutes('ack-em22');
     assert.deepEqual(codeLanguageRoutes('ack-em22', null).map(candidate => candidate.id), enabled ? ['ack:em22'] : []);
-    assert.deepEqual(ackArtifactExportRoutes('ack-em22'), []);
+    const boot = manifest.capabilities.externalEm?.models?.em22?.targets?.includes('pc86');
+    assert.deepEqual(ackArtifactExportRoutes('ack-em22').map(candidate => candidate.platform), boot ? ['pc86'] : []);
+    assert.deepEqual(ackAvailableRoutes('ack-em22', 'i8086'), []);
     if (!enabled) return;
     const lesson = examplesForCode.find(example => example.id === 'ack-em22-module-add');
     assert.equal(lesson.runProfile, 'bw-ack-in-app-em22-run');
@@ -168,7 +171,7 @@ async function exerciseEditorEm (source, platform) {
     const downloads = [];
     const pane = editor({
         window: {bwMirrorMachineTerminal: session => session.subscribe(text => transcript.push(text))},
-        ackArtifactExportRoutes, ackArtifactFormat, ackAvailableRoutes, ackRouteAvailable, ackRouteFor,
+        ackArtifactExportRoutes, ackArtifactFormat, ackDiskImage, ackAvailableRoutes, ackRouteAvailable, ackRouteFor,
         ackUsesPackagedCompiler, isAckEm,
         compileAck: (text, route, hooks) => compileAck(text, route, {...hooks, ...options}),
         runAckExternalEm: (image, hooks) => runAckExternalEm(image, {...hooks, loadRunner}),
@@ -182,7 +185,7 @@ async function exerciseEditorEm (source, platform) {
     assert.equal(pane.state.busy, false);
     assert.equal(transcript.at(-1), pane.state.output);
     await pane.runAck(true, null, platform);
-    if (platform === 'em44') await pane.runAck(true, null, 'linux386');
+    for (const route of ackArtifactExportRoutes(pane.state.lang)) await pane.runAck(true, null, route.platform);
     assert.equal(pane.state.busy, false);
     return {downloads, transcript};
 }
@@ -201,8 +204,24 @@ test('the EM22 Code Run and Download handlers use the full interpreter', {
     const lesson = examplesForCode.find(example => example.id === 'ack-em22-module-add');
     const {downloads, transcript} = await exerciseEditorEm(lesson.source, 'em22');
     assert.equal(transcript.at(-1), '7\n');
-    assert.deepEqual(downloads.map(([name]) => name), ['ack-em22.out']);
+    const boot = ackArtifactExportRoutes('ack-em22').some(route => route.platform === 'pc86');
+    assert.deepEqual(downloads.map(([name]) => name), boot ? ['ack-em22.out', 'ack-pc86.img'] : ['ack-em22.out']);
+    if (boot) {
+        assert.equal(downloads[1][1].length, 360 * 1024);
+        assert.deepEqual([...downloads[1][1].subarray(510, 512)], [0x55, 0xaa]);
+    }
     const run = await runAckExternalEm(downloads[0][1], {loadRunner});
     assert.equal(run.model, 'em22');
     assert.equal(Buffer.from(run.stdout).toString(), '7\n');
+});
+
+test('an external EM PC/XT image requires a boot signature and a program within the load bound', () => {
+    const sector = new Uint8Array(513);
+    assert.equal(validAckPc86Image(sector), false);
+    sector.set([0x55, 0xaa], 510);
+    assert.equal(validAckPc86Image(sector), true);
+    assert.equal(validAckPc86Image(sector.subarray(0, 512)), false);
+    const oversized = new Uint8Array(512 + 0x10001);
+    oversized.set(sector);
+    assert.equal(validAckPc86Image(oversized), false);
 });

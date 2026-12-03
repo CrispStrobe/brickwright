@@ -9,6 +9,7 @@ import {fileURLToPath} from 'node:url';
 import {readAckEmImagePlatform} from '../overlay/scratch-gui/static/ack-em22/runtime.mjs';
 
 const cli = fileURLToPath(new URL('../bin/bwlite.mjs', import.meta.url));
+const checkout = process.env.BW_COWGOL_EM_CHECKOUT;
 const call = (cwd, ...args) => spawnSync(process.execPath, [cli, ...args], {
     cwd, encoding: 'utf8', env: {...process.env, NODE_NO_WARNINGS: '1'}, timeout: 120000
 });
@@ -25,8 +26,8 @@ test('Cowgol EM describes its local toolchain and rejects mismatched options', a
     assert.match(help.stdout, /em-build.*--cowgol-dir/);
     const invoke = (...flags) => call(cwd, 'cowgol', 'em-build', 'a.cow', '--cowgol-dir', cwd, '-o', 'a.em', ...flags);
     for (const [options, error] of [
-        [['--target', 'em24'], /em22 or cpm for EM22/],
-        [['--model', 'em22', '--target', 'linux386'], /em22 or cpm for EM22/],
+        [['--target', 'em24'], /em22, cpm or pc86 for EM22/],
+        [['--model', 'em22', '--target', 'linux386'], /em22, cpm or pc86 for EM22/],
         [['--endpoint', 'https://example.invalid'], /local checkout/],
         [['--timeout-ms', '0'], /integer from 1 to 300000/]
     ]) {
@@ -38,6 +39,28 @@ test('Cowgol EM describes its local toolchain and rejects mismatched options', a
     assert.equal(native.status, 2, native.stderr);
     assert.match(native.stderr, /Native Cowgol builds use/);
     assert.deepEqual(await readdir(cwd), []);
+});
+
+test('Cowgol EM22 can build a PC/XT boot floppy', {
+    skip: !checkout && 'requires BW_COWGOL_EM_CHECKOUT with the Cowgol EM22 host stages'
+}, async t => {
+    const cwd = await fixture(t);
+    await writeFile(join(cwd, 'main.cow'), 'include "cowgol.coh";\nprint("Cowgol PC/XT\\n");\n');
+    const result = call(cwd, 'cowgol', 'em-build', 'main.cow', '--cowgol-dir', resolve(checkout),
+        '--target', 'pc86', '--out', 'pc.img', '--emit-em', 'pc.e');
+    const bundled = new URL('../overlay/scratch-gui/static/ack-wasm-cpm/manifest.json', import.meta.url);
+    const manifest = JSON.parse(await readFile(bundled, 'utf8'));
+    if (!manifest.capabilities.externalEm?.models?.em22?.targets.includes('pc86')) {
+        assert.equal(result.status, 2, result.stderr);
+        assert.match(result.stderr, /does not support external EM22 for pc86/);
+        assert.deepEqual(await readdir(cwd), ['main.cow']);
+        return;
+    }
+    assert.equal(result.status, 0, result.stderr);
+    const image = await readFile(join(cwd, 'pc.img'));
+    assert.equal(image.length, 360 * 1024);
+    assert.deepEqual([...image.subarray(510, 512)], [0x55, 0xaa]);
+    assert.match(await readFile(join(cwd, 'pc.e'), 'utf8'), /^ mes 2,2,2\n/);
 });
 
 test('Cowgol EM22 reports when the selected checkout only has the older EM44 driver', async t => {
@@ -56,7 +79,6 @@ test('Cowgol EM22 reports when the selected checkout only has the older EM44 dri
     assert.equal(await readFile(join(cwd, 'main.em'), 'utf8'), 'previous artifact');
 });
 
-const checkout = process.env.BW_COWGOL_EM_CHECKOUT;
 test('Cowgol EM builds and runs with the native stages and bundled ACK', {
     skip: !checkout && 'requires BW_COWGOL_EM_CHECKOUT with the Cowgol EM host stages'
 }, async t => {

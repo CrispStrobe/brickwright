@@ -43,7 +43,7 @@ const ackExports = ['c', ...Object.keys(ACK_SOURCE_LANGUAGES)].flatMap(lang =>
     ackArtifactExportRoutes(lang).map(route => ({
         label: `ACK ${lang === 'c' ? 'C' : ACK_SOURCE_LANGUAGES[lang].label.replace(/^ACK /, '')}`,
         machine: 'None / In-app',
-        execution: `${route.label} ELF download`,
+        execution: `${route.label} ${route.format.toUpperCase()} download`,
         available: () => true,
         requirement: 'Packaged ACK WASM compiler'
     })));
