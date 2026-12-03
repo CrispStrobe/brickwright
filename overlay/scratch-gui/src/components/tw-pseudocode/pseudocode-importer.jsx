@@ -51,6 +51,7 @@ import {basicProfileFor, basicProfilesFor, basicProfileChoices, basicProfileComp
     picoBasicProfileForDialect, standaloneBasicDrafts, codeRunsInApp, gwBasicProfile, basicProfileName, basicProfileAvailable,
     codeProfileLanguages, codeProfileMachines, codeProfileMachineOptions, codeLanguageRoutes, compiledWasmDisplayFor,
     directCProfile, asmBenchLabel, javascriptProfiles, retroCodeTarget, ACK_BASIC_PROFILE, ackBasicAvailable, basicEditorLanguage} from '../../lib/bw-matrix/code-languages.js';
+import {readLocalCodeProgram} from '../../lib/bw-machines/local-code-program.js';
 import {libraryMedia, loadLibraryFloppy, loadPicoBasicFirmware, openLibraryMedia} from '../../lib/bw-machines/library-media.js';
 import {runCpmForth, runMachineConfig} from '../../lib/bw-machines/run-machine.js';
 import {resolveGuestDownloads} from '../../lib/bw-machines/guest-downloads.js';
@@ -381,6 +382,10 @@ const L10N = {
         openEmptyTab: to => `Open an empty ${to} editor`,
         ackLoading: 'Preparing the compiler…',
         ackOpenLinked: 'Run linked EM image…',
+        openNativeDos: 'Run DOS .COM…',
+        openNativeCpm: 'Run CP/M .COM…',
+        openNativePcXt: 'Boot PC/XT .IMG…',
+        readingNativeProgram: 'Reading the program file…',
         ackReadingLinked: 'Reading the EM image…',
         ackLinkedExited: (label, status) => `${label} exited with status ${status}.`,
         stRegen: 'Regenerating…', stCompiling: 'Compiling…', stReading: 'Reading current project…',
@@ -798,6 +803,10 @@ const L10N = {
         openEmptyTab: to => `Leeren ${to}-Editor öffnen`,
         ackLoading: 'Compiler wird vorbereitet…',
         ackOpenLinked: 'Verknüpftes EM-Abbild ausführen…',
+        openNativeDos: 'DOS-.COM ausführen…',
+        openNativeCpm: 'CP/M-.COM ausführen…',
+        openNativePcXt: 'PC/XT-.IMG starten…',
+        readingNativeProgram: 'Programmdatei wird gelesen…',
         ackReadingLinked: 'EM-Abbild wird gelesen…',
         ackLinkedExited: (label, status) => `${label} wurde mit Status ${status} beendet.`,
         stRegen: 'Wird neu erzeugt…', stCompiling: 'Wird kompiliert…', stReading: 'Aktuelles Projekt wird gelesen…',
@@ -8737,15 +8746,21 @@ ${document.code}` : document.code;
     }
 
     pickLinkedAckImage () {
-        if (!this.linkedAckImagePicker || this.state.busy || this.state.running || this.activeTrainer()) return;
-        this._compiledFileRequest = {kind: 'ack-em', route: this._codeRunRoute, vm: this.props.vm,
-            buffers: this.state.buffers, language: this.state.lang};
-        this.linkedAckImagePicker.click();
+        this.pickCodeArtifact('ack-em');
     }
 
-    async openLinkedAckImage (file) {
+    pickCodeArtifact (kind, target = null) {
+        const picker = kind === 'ack-em' ? this.linkedAckImagePicker : this.nativeCodeProgramPicker;
+        if (!picker || this.state.busy || this.state.running || this.activeTrainer()) return;
+        this._compiledFileRequest = {kind, target, route: this._codeRunRoute, vm: this.props.vm,
+            buffers: this.state.buffers, language: this.state.lang};
+        if (kind === 'native-program') picker.accept = target === 'pc86' ? '.img' : '.com';
+        picker.click();
+    }
+
+    async openCodeArtifact (file, kind = 'ack-em') {
         const request = this._compiledFileRequest;
-        if (request?.kind !== 'ack-em') return;
+        if (request?.kind !== kind) return;
         this._compiledFileRequest = null;
         const matchesSource = (state = this.state) => this.props.vm === request.vm &&
             state.buffers === request.buffers && state.lang === request.language;
@@ -8756,8 +8771,19 @@ ${document.code}` : document.code;
         this._libraryBuild = build;
         const current = () => !this._unmounted && !build.signal.aborted && this._libraryBuild === build &&
             this._codeRunRoute === request.route && matchesSource();
-        this.setState({busy: true, status: this.L.ackReadingLinked});
+        const native = request.kind === 'native-program';
+        this.setState({busy: true, status: native ? this.L.readingNativeProgram : this.L.ackReadingLinked});
         try {
+            if (native) {
+                const {config, fetcher} = await readLocalCodeProgram(file, request.target, build.signal);
+                if (!current()) return;
+                this._ackConsoleUnmirror?.();
+                this.setState({output: null});
+                await runMachineConfig(config, {fetcher, isCurrent: current, signal: build.signal, codeRoute: request.route,
+                    awaitBoot: true, controllerConsole: request.target === 'cpm'});
+                if (current()) this.setState({status: ''});
+                return;
+            }
             if (file.size > ACK_EM_MAX_IMAGE_BYTES) throw new Error('The EM image exceeds 16 MiB.');
             const image = new Uint8Array(await file.arrayBuffer());
             if (!current()) return;
@@ -11063,6 +11089,14 @@ ${document.code}` : document.code;
                         data-testid="bw-run-linked-ack-image">
                         <Icon name="open" />{this.L.ackOpenLinked}
                     </button>
+                    {[['msdos86', this.L.openNativeDos], ['cpm', this.L.openNativeCpm],
+                        ['pc86', this.L.openNativePcXt]].map(([target, label]) => (
+                        <button key={target} type="button" data-overflow-action style={item}
+                            disabled={this.state.busy || this.state.running} data-testid={`bw-run-local-${target}`}
+                            onClick={() => { this.setState({actionsOpen: false}); this.pickCodeArtifact('native-program', target); }}>
+                            <Icon name="open" />{label}
+                        </button>
+                    ))}
                     <button type="button" onClick={this.saveCodeFile} data-code-action="download" data-overflow-action style={item}
                         title={this.L.saveFileTitle(this.saveFileName())} data-testid="bw-save-file">
                         <Icon name="save" />{this.L.saveFile}
@@ -12477,7 +12511,14 @@ ${document.code}` : document.code;
                     onChange={event => {
                         const file = event.target.files[0];
                         event.target.value = '';
-                        this.openLinkedAckImage(file);
+                        this.openCodeArtifact(file);
+                    }} />}
+                {!machine && <input type="file" hidden data-testid="bw-native-code-program-file"
+                    ref={input => { this.nativeCodeProgramPicker = input; }}
+                    onChange={event => {
+                        const file = event.target.files[0];
+                        event.target.value = '';
+                        this.openCodeArtifact(file, 'native-program');
                     }} />}
                 {this.compiledWasmDisplay() && <input type="file" hidden accept=".wasm,application/wasm"
                     data-testid="bw-compiled-wasm-file" ref={input => { this.compiledWasmPicker = input; }}

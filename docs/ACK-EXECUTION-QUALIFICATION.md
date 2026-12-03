@@ -1,7 +1,7 @@
 # ACK execution in Brickwright
 
-Brickwright ships the [ACK Wasm release](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-4c9ee7a2d19df66f12568a034bdc3f3c14e91806)
-for `4c9ee7a2d19df66f12568a034bdc3f3c14e91806`. The build receipt identifies the SDK, source tree, and archive hashes.
+Brickwright ships the [ACK Wasm release](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-649ced4135eb152b899a38c39b55dff2416b86af)
+for `649ced4135eb152b899a38c39b55dff2416b86af`. The build receipt identifies the SDK, source tree, and archive hashes.
 The package manifest lists supported compilation targets and languages.
 Brickwright exposes Run profiles for combinations verified with the production
 machine loaders and guest emulators.
@@ -254,6 +254,14 @@ CP/M, and matched native ACK’s output bytes at both optimization settings.
 or EM44 load image and runs it in Controller. Brickwright reads the model from
 the image header and shows the guest exit status in Code. The open source and
 selected machine remain available, and Stop cancels a pending read or run.
+
+## Open compiled artifacts in Code
+
+Use **Run DOS .COM…**, **Run CP/M .COM…**, or **Boot PC/XT .IMG…** in the Code
+file menu to open artifacts from the compiler downloads or the Brickwright CLI.
+Choose the target used to build a `.COM` program. The PC/XT action accepts
+360 KiB boot images. Brickwright opens the guest in Controller and keeps the
+authored source in the editor.
 
 ## Run linked EM from the CLI
 
