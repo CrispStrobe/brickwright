@@ -219,6 +219,13 @@ export function createCpm80(machine, io = {}) {
                     ended = true;
                     break;
                 }
+                if (blockOnKey && (ch === 0x08 || ch === 0x7f)) {
+                    if (lineCount > 0) {
+                        lineCount--;
+                        emit(0x08); emit(0x20); emit(0x08);
+                    }
+                    continue;
+                }
                 wr8(buf + 2 + lineCount, ch);
                 lineCount++;
                 emit(ch);
