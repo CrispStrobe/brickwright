@@ -28,9 +28,9 @@ The command line uses the same artifact validation. It accepts Cowgol directly,
 and can generate Cowgol from the checked Pseudocode or Scratch subset.
 
 ```sh
-node bin/bwlite.mjs cowgol targets
-node bin/bwlite.mjs convert example.bw --to cowgol --target z80-cpm --out example.cow
-node bin/bwlite.mjs cowgol build example.cow --target z80-cpm --out example.com
+npm run cli -- cowgol targets
+npm run cli -- convert example.bw --to cowgol --target z80-cpm --out example.cow
+npm run cli -- cowgol build example.cow --target z80-cpm --out example.com
 ```
 
 Both CP/M CLI targets use the packaged compiler by default. Other CLI targets

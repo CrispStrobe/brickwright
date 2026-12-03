@@ -12,6 +12,33 @@ const run = (...args) => spawnSync(process.execPath, [cli, ...args], {
     cwd: tmpdir(), encoding: 'utf8'
 });
 
+test('Brickwright installs the primary command and keeps the legacy alias', () => {
+    const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+    const lock = JSON.parse(readFileSync(join(root, 'package-lock.json'), 'utf8'));
+    assert.equal(pkg.name, 'brickwright');
+    assert.equal(lock.name, pkg.name);
+    assert.equal(lock.packages[''].name, pkg.name);
+    assert.deepEqual(lock.packages[''].bin, pkg.bin);
+    assert.equal(resolve(root, pkg.bin.brickwright), cli);
+    assert.equal(pkg.bin.bwlite, pkg.bin.brickwright);
+    for (const [arguments_, usage] of [
+        [['--help'], /^Brickwright CLI\n/],
+        [['ack', '--help'], /brickwright ack em-build/],
+        [['cowgol', '--help'], /brickwright cowgol em-build/],
+        [['circuit', '--help'], /brickwright circuit test/]
+    ]) {
+        const invoke = name => spawnSync(process.execPath, [resolve(root, pkg.bin[name]), ...arguments_], {
+            cwd: tmpdir(), encoding: 'utf8'
+        });
+        const primary = invoke('brickwright');
+        assert.equal(primary.status, 0, primary.stderr);
+        assert.match(primary.stdout, usage);
+        const legacy = invoke('bwlite');
+        assert.equal(legacy.status, primary.status);
+        assert.equal(legacy.stdout, primary.stdout);
+    }
+});
+
 test('bwlite reads 8051 C back into pseudocode from outside the repository', () => {
     const dir = mkdtempSync(join(tmpdir(), 'bwlite-cli-'));
     try {

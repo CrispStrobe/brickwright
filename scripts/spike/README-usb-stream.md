@@ -13,8 +13,8 @@ npm run cli -- spike run scripts/spike/example-usb-stream.bw
 ```
 
 For a chosen Python environment, set `BWLITE_PYTHON=/path/to/python`.
-`node bin/bwlite.mjs --help` lists the terminal commands. General pseudocode
-conversion uses `bwlite convert PROGRAM.bw --to sb3|c|python|javascript|micropython|basic`;
+`npm run cli -- --help` lists the terminal commands. General pseudocode
+conversion uses `brickwright convert PROGRAM.bw --to sb3|c|python|javascript|micropython|basic`;
 see the [CLI guide](../../docs/CLI.md). `spike run` accepts only the USB subset
 listed below, which is separate from the general compiler dialect.
 

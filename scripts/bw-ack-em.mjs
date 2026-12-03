@@ -15,9 +15,9 @@ const mib = 1024 * 1024;
 const emTargets = {em22: ['em22', 'cpm', 'pc86', 'msdos86'], em44: ['em44', 'linux386']};
 const help = `ACK external EM
 
-  bwlite ack em-build MODULE.e|MODULE.k [...] --out FILE
+  brickwright ack em-build MODULE.e|MODULE.k [...] --out FILE
       [--model em22|em44] [--target em22|cpm|pc86|msdos86|em44|linux386] [--optimize]
-  bwlite ack em-run IMAGE [--stdin FILE]
+  brickwright ack em-run IMAGE [--stdin FILE]
 
 Both commands accept --package DIRECTORY and --timeout-ms MILLISECONDS.
 em-build links EM22 or EM44 modules against ACK's C runtime. The default is EM44.
@@ -194,7 +194,7 @@ try {
             if (!Number.isInteger(status)) throw new Error('ACK returned an invalid guest exit status.');
             process.exitCode = status & 255;
         } else {
-            throw new Error('Use bwlite ack em-build or bwlite ack em-run. See bwlite ack --help.');
+            throw new Error('Use brickwright ack em-build or brickwright ack em-run. See brickwright ack --help.');
         }
     }
 } catch (error) {
