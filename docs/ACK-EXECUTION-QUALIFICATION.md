@@ -227,10 +227,10 @@ program and open its serial terminal in Controller on the Z80 bench. The
 matching **ACK .COM** download saves the native CP/M program. The CP/M
 profile covers the same EM22 instructions and adds a keyboard exercise.
 The terminal returns to the CP/M 2.2 prompt when the program exits.
-With an ACK package that advertises `msdos86` for EM22, choose
-**ACK (in-app WASM) · DOS 8086** to run an EM22 module in the DOS console.
-The matching download saves `ack-msdos86.com`. Five examples exercise the
-DOS profile.
+Choose **ACK (in-app WASM) · DOS 8086** to run an EM22 module in the DOS
+console. The matching download saves `ack-msdos86.com`. Five examples
+exercise the DOS profile. The [pinned ACK build](https://github.com/CrispStrobe/ack/actions/runs/47169706660)
+matched DOS artifacts from readable and compact EM22 against native ACK.
 The [pinned ACK build](https://github.com/CrispStrobe/ack/actions/runs/47119040844)
 executed readable and compact EM22 modules in both the full interpreter and
 CP/M, and matched native ACK’s output bytes at both optimization settings.
