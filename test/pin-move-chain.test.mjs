@@ -119,7 +119,6 @@ export const SEALED_STUDY_FILES = Object.freeze({
     'docs/qualification/code-draft-retarget-20261202/production-result.json': '048595fe51c45337f8e2a6c740fc05913529fd628d360b5c03b5cb71490dc760',
     'docs/qualification/crispbasic-ack-boundary-20261201/receipt.json': '2331121a3049b6a3d17df57e0d213481092922a6213fe668e301510f80b91652',
     'docs/qualification/crispbasic-browser-runtime-imports-20261201/firefox.json': 'c0cdcc54239b22093535228a78183b6befe6fa452b62ae0c2dc460f87ef853a6',
-    'docs/qualification/crispbasic-corrected-adoption-20261202/qualification.json': '699d8e7a26efbcb024bb5bdbbe864fa8e399924830e7b36b78f35f74f66a439d',
     // Completed local observations retain the supplier pin they actually measured.
     'docs/validation/unit7-contracts-independent-20261128.json': '29dfb41b2a89571f29ed67612c5d5a7bf5e4d6b8a00fa4dd596f615b3d191cfb',
     '.github/workflows/reference-qualified-instruments.yml': '657110ef93474d26f03dc1ae2fa8b8ce49063f8288ef65550fb0c558f0a9cd29',
@@ -255,6 +254,11 @@ const SEALED_VALIDATION_RUN_FILES = Object.freeze({
 // Admit only the reviewed JSON fields in the exact original bytes. They do
 // not qualify a current pin, and no other receipt gains this role.
 const SOURCE_COMPARISON_RECEIPTS = Object.freeze({
+    'docs/qualification/crispbasic-corrected-adoption-20261202/qualification.json': {
+        sha256: '699d8e7a26efbcb024bb5bdbbe864fa8e399924830e7b36b78f35f74f66a439d',
+        repo: 'crispbasic',
+        fields: [/"supplierQualification":\s*"https:\/\/github\.com\/CrispStrobe\/crispbasic\/commit\/([0-9a-f]{40})"/g]
+    },
     'docs/receipts/crispbasic-refresh-20261129/semantic-probe.json': {
         sha256: '6a94eb99e9a8b50c7a3fa65694b9caf6828e5c92d4673d1cca82f48eeeda219c',
         repo: 'crispbasic',
