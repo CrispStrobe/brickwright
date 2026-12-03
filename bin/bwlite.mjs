@@ -27,6 +27,7 @@ const help = `Brickwright Lite CLI
   bwlite ack em-run IMAGE [--stdin FILE]
   bwlite cowgol targets
   bwlite cowgol build PROGRAM.cow|.cowgol|.bw|.sb3 --target TARGET --out FILE [--endpoint URL]
+  bwlite cowgol em-build PROGRAM.cow|.cowgol --cowgol-dir DIRECTORY --out FILE
   bwlite read PROGRAM.bas --crispbasic [--out PORTABLE.bw]
   bwlite spike probe [--port USB_DEVICE]
   bwlite spike run PROGRAM.bw [--port USB_DEVICE]
