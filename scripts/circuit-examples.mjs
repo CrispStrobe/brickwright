@@ -2,6 +2,7 @@ import {readFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {parseArgs} from 'node:util';
 import {Worker} from 'node:worker_threads';
+import {normalizeDeviceId} from '../overlay/scratch-gui/src/lib/example-bench.js';
 
 const help = `bwlite circuit test [EXAMPLE_ID] [--device DEVICE] [--smoke-only] [--jobs N] [--timeout-ms MS] [--behavior-timeout-ms MS] [--json]
 
@@ -13,6 +14,29 @@ Functional checks cover lesson scenarios, separately measured electrical I/O,
 or non-rail voltage/current assertions on the exact authored circuit.
 Exit 1 indicates a failed or incomplete startup check, or a bench without a passing functional check.
 --smoke-only checks startup alone and reports functional coverage as unverified.`;
+
+function selectBenches (catalog, id, selectedDevice) {
+    const target = normalizeDeviceId(selectedDevice);
+    const benches = [];
+    for (const item of catalog) {
+        if (id && item.id !== id) continue;
+        const variants = Object.entries(item.benches ?? {});
+        const defaultFile = item.files?.circuit;
+        const sameAsDefault = variants.some(([, file]) => file === defaultFile);
+        const indexedTarget = variants.some(([device]) => normalizeDeviceId(device) === target);
+        const authoredTarget = !indexedTarget && normalizeDeviceId(item.authored) === target;
+        if (defaultFile && (!sameAsDefault || (target && authoredTarget))) variants.unshift([null, defaultFile]);
+        for (const [device, file] of variants) {
+            if (!target || (device === null ? authoredTarget : normalizeDeviceId(device) === target)) {
+                benches.push({id: item.id, device, file, program: item.files?.program, rom: item.files?.rom,
+                    cp1: file === defaultFile ? item.files.cp1 : undefined,
+                    expected: file === defaultFile
+                        ? item.files.expected ?? join(file, '..', 'EXPECTED.md') : undefined});
+            }
+        }
+    }
+    return benches;
+}
 
 function startWorker (smokeTimeout, behaviorTimeout) {
     const worker = new Worker(new URL('./lib/circuit-example-worker.mjs', import.meta.url), {
@@ -78,6 +102,7 @@ async function main () {
         return;
     }
     if (command !== 'test' || extra) throw new Error(help);
+    if (values.device !== undefined && !normalizeDeviceId(values.device)) throw new Error('--device must name a device');
     const jobs = Number(values.jobs ?? 4);
     if (!Number.isInteger(jobs) || jobs < 1 || jobs > 8) throw new Error('--jobs must be between 1 and 8');
 
@@ -92,22 +117,7 @@ async function main () {
     }
 
     const catalog = JSON.parse(await readFile(join(import.meta.dirname, '../overlay/scratch-gui/examples/index.json'), 'utf8'));
-    const benches = [];
-    for (const item of catalog) {
-        if (id && item.id !== id) continue;
-        const variants = Object.entries(item.benches ?? {});
-        const defaultFile = item.files?.circuit;
-        const sameAsDefault = variants.some(([, file]) => file === defaultFile);
-        if (defaultFile && !sameAsDefault) variants.unshift([null, defaultFile]);
-        for (const [device, file] of variants) {
-            if (!values.device || device === values.device) {
-                benches.push({id: item.id, device, file, program: item.files?.program, rom: item.files?.rom,
-                    cp1: file === defaultFile ? item.files.cp1 : undefined,
-                    expected: file === defaultFile
-                        ? item.files.expected ?? join(file, '..', 'EXPECTED.md') : undefined});
-            }
-        }
-    }
+    const benches = selectBenches(catalog, id, values.device);
     if (!benches.length) throw new Error('No matching gallery circuit benches');
     const rows = new Array(benches.length);
     let cursor = 0;

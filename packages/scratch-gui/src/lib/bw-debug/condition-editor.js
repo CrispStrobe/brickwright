@@ -96,6 +96,7 @@ const STYLES = `
 `;
 
 let styleInjected = false;
+let closeEditor = null;
 
 const TEXT = {
     en: {
@@ -130,18 +131,14 @@ function parseClauses(source, variables) {
     if (!source) return [{ variable: variables[0] || '', op: '>', value: 0, joiner: 'and' }];
     const parts = source.split(/\s+(and|or)\s+/i);
     const clauses = [];
-    for (let i = 0; i < parts.length; i++) {
-        if (i % 2 === 1) {
-            if (clauses.length) clauses[clauses.length - 1].joiner = parts[i].toLowerCase();
-            continue;
-        }
+    for (let i = 0; i < parts.length; i += 2) {
         const m = parts[i].match(/^(.+?)\s*(>=|<=|!=|<>|==|=|>|<)\s*(.+)$/);
         if (m) {
             clauses.push({
                 variable: m[1].trim(),
                 op: m[2] === '==' ? '=' : m[2] === '<>' ? '!=' : m[2],
                 value: Number(m[3]) || 0,
-                joiner: 'and'
+                joiner: i === 0 ? 'and' : parts[i - 1].toLowerCase()
             });
         }
     }
@@ -182,9 +179,7 @@ export function showConditionEditor({ x, y, variables, existing, locale, onDone 
     const words = TEXT[locale] || TEXT.en;
     const vars = variables.length ? variables : [];
 
-    // Remove any existing editor.
-    const old = document.querySelector('.bw-cond-editor');
-    if (old) old.remove();
+    closeEditor?.();
 
     const el = document.createElement('div');
     el.className = 'bw-cond-editor';
@@ -309,6 +304,7 @@ export function showConditionEditor({ x, y, variables, existing, locale, onDone 
     function cleanup() {
         el.remove();
         document.removeEventListener('keydown', onKey);
+        if (closeEditor === cleanup) closeEditor = null;
     }
 
     function onKey(e) {
@@ -320,6 +316,7 @@ export function showConditionEditor({ x, y, variables, existing, locale, onDone 
         }
     }
     document.addEventListener('keydown', onKey);
+    closeEditor = cleanup;
 
     render();
 

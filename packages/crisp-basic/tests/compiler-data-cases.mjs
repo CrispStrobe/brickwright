@@ -4,6 +4,7 @@ import test from 'node:test';
 import {compileSource, CompileError} from '../src/compiler/index.mjs';
 import {registerCompilerParity} from './compiler-parity-runner.mjs';
 import {workspace, build, execute} from './compiler-regression-helpers.mjs';
+import {dataErrorCases} from './compiler-data-error-cases.mjs';
 
 export function registerCompilerData({name, createSession, numericProfile}) {
     const fixtures = [
@@ -37,6 +38,20 @@ export function registerCompilerData({name, createSession, numericProfile}) {
     if (numericProfile !== 'binary64') fixtures.push({name:'DATA preserves exact integers above two to the power of53', source:
         'READ a%%\nPRINT ;a%%=9007199254740993;",";a%%-9007199254740992\nEND\nDATA 9007199254740993\n'});
     registerCompilerParity({name, createSession, numericProfile, fixtures});
+
+    for (const fixture of dataErrorCases) test(`independent C99 / BBCSDL ${name}: ${fixture.name}`, async t => {
+        const session = createSession();
+        t.after(() => session.dispose());
+        const reference = await session.run(fixture.source, {filename: 'data-error-identity.bas'});
+        assert.equal(reference.status, 'completed', JSON.stringify(reference));
+        assert.equal(Buffer.from(reference.output).toString('latin1'), fixture.output, 'fixed reference bytes');
+        const directory = await workspace(t);
+        const result = await execute(await build(directory, fixture.source, [], numericProfile));
+        assert.equal(result.status, 0, result.stderr.toString());
+        assert.equal(result.stdout.toString('latin1'), fixture.output, 'fixed compiled bytes');
+        assert.deepEqual(result.stdout, Buffer.from(reference.output));
+        assert.equal(result.stderr.length, 0, result.stderr.toString());
+    });
 
     const errors = [
         ['no DATA', 'PRINT "before"\nREAD a%\nEND\n'],

@@ -44,18 +44,26 @@ export function createCowgolWorkerCompiler ({pins = COWGOL_WASM_PINS, bundledBas
     let sequence = 0;
     let queue = Promise.resolve();
     const discard = () => { if (worker) worker.terminate(); worker = null; };
+    const abortReason = signal => signal.reason ?? new DOMException('Aborted', 'AbortError');
+    const workerFailure = message => new CowgolLocalUnavailable(`Offline Cowgol worker failed: ${message}`);
     const once = (req, signal) => new Promise((resolve, reject) => {
         if (signal?.aborted) {
-            reject(signal.reason ?? new DOMException('Aborted', 'AbortError'));
+            reject(abortReason(signal));
             return;
         }
-        worker ||= spawn();
+        try {
+            worker ||= spawn();
+        } catch (error) {
+            reject(workerFailure(error.message));
+            return;
+        }
         const id = ++sequence;
         let timer = null;
         const finish = () => {
             clearTimeout(timer);
             worker?.removeEventListener('message', onMessage);
             worker?.removeEventListener('error', onError);
+            worker?.removeEventListener('messageerror', onMessageError);
             signal?.removeEventListener('abort', onAbort);
         };
         const onMessage = ({data}) => {
@@ -64,15 +72,17 @@ export function createCowgolWorkerCompiler ({pins = COWGOL_WASM_PINS, bundledBas
             if (data.response) resolve(data.response);
             else reject(data.unavailable ? new CowgolLocalUnavailable(data.error) : new Error(data.error));
         };
-        const onError = event => {
+        const fail = message => {
             finish();
             discard();
-            reject(new CowgolLocalUnavailable(`Offline Cowgol worker failed: ${event?.message || 'unknown error'}`));
+            reject(workerFailure(message));
         };
+        const onError = event => fail(event.message || 'unknown error');
+        const onMessageError = () => fail('could not read the compiler response');
         const onAbort = () => {
             finish();
             discard(); // the only way to stop a running stage
-            reject(signal.reason ?? new DOMException('Aborted', 'AbortError'));
+            reject(abortReason(signal));
         };
         timer = setTimeout(() => {
             finish();
@@ -81,16 +91,32 @@ export function createCowgolWorkerCompiler ({pins = COWGOL_WASM_PINS, bundledBas
         }, timeoutMs);
         worker.addEventListener('message', onMessage);
         worker.addEventListener('error', onError);
+        worker.addEventListener('messageerror', onMessageError);
         signal?.addEventListener('abort', onAbort, {once: true});
-        worker.postMessage({id, bundledBase, gplBase, req});
+        try {
+            worker.postMessage({id, bundledBase, gplBase, req});
+        } catch (error) {
+            fail(error.message);
+        }
     });
     return {
         kind: 'wasm-worker',
         supports,
         compile (req, {signal} = {}) {
-            const run = queue.then(() => once(req, signal));
-            queue = run.catch(() => {});
-            return run;
+            return new Promise((resolve, reject) => {
+                const onQueuedAbort = () => reject(abortReason(signal));
+                if (signal?.aborted) {
+                    onQueuedAbort();
+                    return;
+                }
+                signal?.addEventListener('abort', onQueuedAbort, {once: true});
+                const run = queue.then(() => {
+                    signal?.removeEventListener('abort', onQueuedAbort);
+                    return once(req, signal);
+                });
+                queue = run.catch(() => {});
+                run.then(resolve, reject);
+            });
         }
     };
 }

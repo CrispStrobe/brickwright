@@ -200,6 +200,62 @@ test('the worker client relays replies, and cancellation or timeout terminates t
     assert.equal(workers.length, 3);
 });
 
+test('Worker startup failures allow an approved hosted Cowgol compiler', async () => {
+    const client = createCowgolWorkerCompiler({pins, bundledBase: 'b/', spawn: () => {
+        throw new DOMException('Worker blocked', 'SecurityError');
+    }});
+    const endpoint = 'https://compiler.example/compile';
+    const out = await compileCowgol('x', 'z80-cpm', {local: client, endpoint,
+        fetcher: async url => {
+            assert.equal(url, endpoint);
+            return {ok: true, json: async () => reply()};
+        }});
+    assert.equal(out.route, 'hosted');
+    await withPolicy('deny', () => assert.rejects(compileCowgol('x', 'z80-cpm', {
+        local: client, endpoint, fetcher: network
+    }), CowgolLocalUnavailable));
+});
+
+test('the Cowgol worker client resets a failed transport before the next request', async () => {
+    const workers = [];
+    const client = createCowgolWorkerCompiler({pins, bundledBase: 'b/', timeoutMs: 200, spawn: () => {
+        const worker = new FakeWorker((active, {id, req}) => {
+            if (req.code === 'write') throw new DOMException('Could not send request', 'DataCloneError');
+            queueMicrotask(() => {
+                if (req.code === 'read') active.dispatchEvent(new Event('messageerror'));
+                else active.reply({id, response: reply()});
+            });
+        });
+        workers.push(worker);
+        return worker;
+    }});
+    await assert.rejects(client.compile({code: 'write'}), CowgolLocalUnavailable);
+    await assert.rejects(client.compile({code: 'read'}), CowgolLocalUnavailable);
+    assert.ok(workers.every(worker => worker.terminated));
+    assert.deepEqual(await client.compile({code: 'ok'}), reply());
+    assert.deepEqual(workers.map(worker => worker.posted.length), [1, 1, 1]);
+});
+
+test('cancelling a queued Cowgol compile leaves the running request active', async () => {
+    const worker = new FakeWorker();
+    const client = createCowgolWorkerCompiler({pins, bundledBase: 'b/', timeoutMs: 1000, spawn: () => worker});
+    const running = client.compile({code: 'first'});
+    const controller = new AbortController();
+    const reason = new Error('Second compile cancelled');
+    const queued = client.compile({code: 'second'}, {signal: controller.signal});
+    const outcome = queued.then(() => null, error => error);
+    controller.abort(reason);
+    try {
+        assert.equal(await Promise.race([outcome, new Promise(resolve => setImmediate(resolve))]), reason);
+        assert.equal(worker.terminated, false);
+        assert.deepEqual(worker.posted.map(({req}) => req.code), ['first']);
+    } finally {
+        worker.reply({id: worker.posted[0].id, response: reply()});
+        await running;
+        await outcome;
+    }
+});
+
 const dist = path.join(ROOT, 'overlay/scratch-gui/src/lib/cowgol-wasm/dist');
 test('the vendored assemblers build the checked Stage Cowgol lessons for both CP/M targets', async t => {
     const [{createCowgolWasmToolchain}, {Z80Machine, CPM64K}, {createCpm80}] = await Promise.all([
