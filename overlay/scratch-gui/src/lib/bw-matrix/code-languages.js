@@ -12,7 +12,7 @@ import {stcRunFor} from '../bw-asm/stc-image.js';
 import {sketchBoardFor} from '../bw-debug/arduino-sketch.js';
 import {machinePseudocodeProfileFor} from '../machine-pseudocode.js';
 import {pythonCodeProfiles, usesMicrobitPythonSimulator} from '../python-code-profiles.js';
-import {crispBasicAvrAvailable, crispBasicCpmAvailable, crispBasicEmAvailable, crispBasicEmTargets,
+import {crispBasicAvrAvailable, crispBasicCpmAvailable, crispBasicConsoleLabel, crispBasicConsoleRoute, crispBasicConsoleTargets,
     crispBasicSourceTargets} from '../crispbasic-compiler.js';
 
 export const ACK_BASIC_PROFILE = 'ack-basic';
@@ -38,7 +38,7 @@ const basicProfiles = [
     // PicoBB runs the portable library as BASIC source on its original firmware.
     {id: 'pico-crispbasic', device: 'pico', dialect: 'bbc', media: 'picobb-rp2040', standalone: true, library: 'crispbasic'},
     {id: 'crispbasic-sdl', dialect: 'bbc', standalone: true, inApp: true},
-    ...crispBasicEmTargets.map(ackTarget => ({id: `crispbasic-${ackTarget}`, dialect: 'bbc',
+    ...crispBasicConsoleTargets.map(ackTarget => ({id: `crispbasic-${ackTarget}`, dialect: 'bbc',
         standalone: true, inApp: true, ackTarget})),
     {id: 'bbc-c99', device: 'pico', dialect: 'bbc', compiled: true},
     {id: 'bbc-c99', device: 'arduino-uno', dialect: 'bbc', compiled: true},
@@ -98,14 +98,14 @@ const basicLabels = {
     'gwbasic-dos': 'GW-BASIC (FreeDOS XT)', 'pico-bbcbasic': 'PicoBB BBC BASIC',
     'pico-piccolo': 'PiccoloBASIC', 'pico-stefan': 'Stefan’s BASIC', 'pico-crispbasic': 'CrispBASIC (PicoBB)',
     crispbasic: 'CrispBASIC (in app)', 'crispbasic-sdl': 'CrispBASIC · SDL (Controller)',
-    ...Object.fromEntries(crispBasicEmTargets.map(target =>
-        [`crispbasic-${target}`, `CrispBASIC · ${target.toUpperCase()} (Controller)`])), 'bbc-c99': 'BBC BASIC (compiled C99)'
+    ...Object.fromEntries(crispBasicConsoleTargets.map(target =>
+        [`crispbasic-${target}`, `CrispBASIC · ${crispBasicConsoleLabel(target)} (Controller)`])), 'bbc-c99': 'BBC BASIC (compiled C99)'
 };
 
 export const basicProfileName = id => basicLabels[id] || id;
 export const basicProfileAvailable = (profile, {remoteImages = true} = {}) =>
     Boolean(profile && (!(profile.media || profile.guestLibrary) || remoteImages) &&
-        (!profile.ackTarget || crispBasicEmAvailable(null, profile.ackTarget)));
+        (!profile.ackTarget || crispBasicConsoleRoute(null, profile.ackTarget)));
 
 const profileRowsForBasic = ({device, remoteImages}) => {
     const rows = basicProfilesFor(device).filter(profile => basicProfileCompatible(profile, device))

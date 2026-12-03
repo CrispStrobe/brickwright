@@ -4,8 +4,8 @@ import {ackArtifactExportRoutes, ackInAppRoutes, ackRouteAvailable, ackUsesPacka
 import {cowgolCompilerAvailable, cowgolInAppAvailable, isCowgolEmTarget, cowgolEmExportRoute,
     COWGOL_IN_APP_TARGETS, COWGOL_MACHINES} from '../bw-lang/cowgol-compile.js';
 
-import {crispBasicAvrAvailable, crispBasicCpmAvailable, crispBasicSourceTargets} from '../crispbasic-compiler.js';
 import {basicProfileAvailable, basicProfileName, basicProfilesFor} from './code-languages.js';
+import {crispBasicAvrAvailable, crispBasicCpmAvailable, crispBasicSourceTargets} from '../crispbasic-compiler.js';
 import {C8051_PARTS, C8051_ROUTES, routeLabel, routeRequirement, routeReadiness} from './c8051-routes.js';
 
 const cowgol = Object.entries(COWGOL_MACHINES).map(([device, {label, targets}]) => ({

@@ -2,7 +2,7 @@
 
 import {basicEmLessons, basicSdlLessons, extraBasicConsoleLessons} from './code-example-crispbasic.js';
 import {codeLanguageRoutes, codeProfileMachines} from './bw-matrix/code-languages.js';
-import {crispBasicEmTargets, crispBasicEmAvailable} from './crispbasic-compiler.js';
+import {crispBasicConsoleTargets, crispBasicConsoleLabel, crispBasicConsoleRoute} from './crispbasic-compiler.js';
 
 const lessons = [
     {
@@ -189,7 +189,7 @@ export const codeExampleStage = [
     ]),
     ...[...lessons, ...extraBasicConsoleLessons].flatMap(lesson => [
         entry(lesson, 'basic', lesson.basic + '\nEND', null, 'stage', {profile: 'bbc', engine: 'crispbasic'}),
-        ...crispBasicEmTargets.filter(target => crispBasicEmAvailable(null, target)).map(target =>
+        ...crispBasicConsoleTargets.filter(target => crispBasicConsoleRoute(null, target)).map(target =>
             entry(lesson, 'basic', lesson.basicNumbered || numbered(lesson.basic + '\nEND'), null, 'stage',
                 {profile: `crispbasic-${target}`})),
         entry(lesson, 'basic', lesson.basic + '\nEND', null, 'simulator', {
@@ -198,8 +198,8 @@ export const codeExampleStage = [
         entry(lesson, 'basic', lesson.basic + '\nEND', 'pico', 'simulator', {profile: 'bbc-c99'}),
         ...simulatorBasic.map(profile => basicSimulatorEntry(lesson, profile))
     ]),
-    ...crispBasicEmTargets.filter(target => crispBasicEmAvailable(null, target)).flatMap(target =>
-        basicEmLessons(target.toUpperCase()).map(lesson => entry(lesson, 'basic', lesson.basic + '\n', null, 'stage', {
+    ...crispBasicConsoleTargets.filter(target => crispBasicConsoleRoute(null, target)).flatMap(target =>
+        basicEmLessons(target === 'pc86' ? 'PC/XT' : crispBasicConsoleLabel(target)).map(lesson => entry(lesson, 'basic', lesson.basic + '\n', null, 'stage', {
             id: `basic-crispbasic-${target}-${lesson.id}`, profile: `crispbasic-${target}`,
             routes: [`crispbasic-${target}`]
         }))),

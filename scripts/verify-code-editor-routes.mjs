@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {once} from 'node:events';
 import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
+import {createI8086DosBench} from '../overlay/scratch-gui/src/lib/bw-debug/i8086-dos-bench.js';
 import {openCodeActions, selectCodeLanguage} from './lib-code-actions.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
 
@@ -344,6 +345,36 @@ try {
     await terminal.getByText('World, EM22!', {exact: false}).waitFor();
     assert.deepEqual(remoteBuilds, []);
     console.log('PASS EM22 examples, Code Run, green flag and Download reopen offline with the source preserved');
+
+    await selectBasic();
+    await profile.selectOption('crispbasic-pc86');
+    await page.getByTestId('bw-code-examples-trigger').click();
+    const pcExamples = examples.getByTestId('bw-catalog-item');
+    const pcGreeting = pcExamples.filter({hasText: 'Print from compact BASIC'});
+    await pcGreeting.waitFor();
+    assert.equal(await pcExamples.count(), 18);
+    await pcGreeting.click();
+    await waitSource('HELLO, PC/XT');
+    const floppySource = await source.innerText();
+    await downloadChoices.selectOption('bw-basic-pc86-download');
+    const [floppy] = await Promise.all([
+        page.waitForEvent('download'), page.getByTestId('bw-code-primary-download').click()
+    ]);
+    assert.equal(floppy.suggestedFilename(), 'crispbasic-pc86.img');
+    const floppyBytes = await readFile(await floppy.path());
+    assert.equal(floppyBytes.length, 360 * 1024);
+    const pc = await createI8086DosBench({bytes: floppyBytes, variant: '8086', format: 'disk'});
+    const printed = () => pc.screenText().some(line => line.trim() === 'HELLO, PC/XT');
+    for (let step = 0; step < 300000; step++) {
+        pc.step();
+        if (step % 1024 === 0 && printed()) break;
+    }
+    assert.ok(printed(), pc.screenText().join('\n'));
+    assert.equal(await source.innerText(), floppySource);
+    assert.equal(await picker.inputValue(), '');
+    assert.equal(await profile.inputValue(), 'crispbasic-pc86');
+    assert.deepEqual(remoteBuilds, []);
+    console.log('PASS dedicated CrispBASIC PC/XT profile, all 18 gallery entries and offline bootable IMG download');
 
 } catch (error) {
     console.error('Current editor', await picker.inputValue().catch(() => ''),

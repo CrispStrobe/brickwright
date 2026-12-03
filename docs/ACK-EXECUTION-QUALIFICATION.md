@@ -359,6 +359,24 @@ and firmware loaders, and actual CPU emulators. The editor tests use the Code
 Run controls and read live serial or VGA text. Supplying the local DOS media
 makes the browser test repeatable while retaining production checksum checks.
 
+## Compile CrispBASIC for EM22 or EM44
+
+In Code, choose **Scratch stage / In-app** and BASIC. Select the dedicated **CrispBASIC · EM22 (Controller)** or
+**CrispBASIC · EM44 (Controller)** profile to
+compile and execute the portable-integer program in Controller. The paired
+Download option saves `crispbasic-em22.em` or `crispbasic-em44.em`. Open the
+image again through **Run linked EM image…**.
+
+Both profiles support signed 32-bit integers, static arrays, control flow and
+console output. EM22 uses a 16-bit word and pointer model, and its gallery
+includes a program that calculates past the 16-bit boundary. The bundled
+compiler pins the tested EM22 implementation from [CrispBASIC #77](https://github.com/CrispStrobe/crispbasic/pull/77).
+
+Choose **CrispBASIC · PC/XT boot floppy** to compile the same compact BASIC
+profile for the virtual 8086 and open its screen in Controller. The matching
+download saves a 360 KiB bootable floppy as `crispbasic-pc86.img`. The BASIC
+source stays in Code, and the PC/XT profile has eighteen checked examples.
+
 ## Open an EM module in Code
 
 Choose **EM44** from the Code tab’s **+** menu, open a readable `.e` file, or

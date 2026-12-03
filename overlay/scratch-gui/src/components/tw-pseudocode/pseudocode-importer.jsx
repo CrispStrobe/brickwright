@@ -33,7 +33,8 @@ import {blinkChoices, blinkMachineLabel, blinkFamily, blinkMachines, blinkProgra
 import {isArduboySketch, requestSketchBuild, sketchBoardFor, sketchFirmware} from '../../lib/bw-debug/arduino-sketch.js';
 import {prepareCompiledBasic, compiledBasicTarget, basicCompilerTarget, assertCompiledBasicRoute,
     requestCompiledBasicBuild, crispBasicAvrAvailable, crispBasicAvrEndpoint, crispBasicSourceTargets,
-    crispBasicCpmAvailable, crispBasicEmAvailable, crispBasicEmTargets, isCrispBasicEmRunProfile} from '../../lib/crispbasic-compiler.js';
+    crispBasicCpmAvailable, crispBasicEmAvailable, crispBasicEmTargets, crispBasicConsoleRoute,
+    crispBasicConsoleLabel, isCrispBasicConsoleRunProfile} from '../../lib/crispbasic-compiler.js';
 import {armRunFor, imageFromIntelHex} from '../../lib/bw-asm/arm-image.js';
 import {asmEditorProfiles, selectedAsmEditorProfile, asmProfileEnabled, asmAvrFirmware}
     from '../../lib/bw-asm/editor-profiles.js';
@@ -8643,15 +8644,17 @@ ${document.code}` : document.code;
         return !this._unmounted;
     }
 
-    async runCrispBasicEm (target, download = false) {
+    async runCrispBasicConsole (target, download = false) {
         const {lang, buffers, basicFilename, basicProfile} = this.state;
-        if (lang !== 'basic' || this.selectedBasicProfile()?.ackTarget !== target || !crispBasicEmAvailable(this.codeDevice(), target) ||
+        const route = crispBasicConsoleRoute(this.codeDevice(), target);
+        const selected = this.selectedBasicProfile()?.ackTarget === target;
+        if (lang !== 'basic' || !selected || !route ||
             this._unmounted || this.state.busy || this.state.running || this.state.basicResetting ||
             this.state.basicGenerationFailed) return;
         const source = this.activeCode();
         if (!source.trim() || this.basicGenerationPlaceholder(source)) return;
-        const route = ackRouteFor('c', null, target);
-        const model = target.toUpperCase();
+        const floppy = target === 'pc86';
+        const label = crispBasicConsoleLabel(target);
         const codeRoute = this._codeRunRoute;
         const vm = this.props.vm;
         const controller = new AbortController();
@@ -8662,14 +8665,21 @@ ${document.code}` : document.code;
         const current = (state = this.state) => !this._unmounted && !build.signal.aborted &&
             this._libraryBuild === build && this._codeRunRoute === codeRoute && !this.codeDevice() && matchesSource(state);
         const filename = basicFilename || 'editor.bas';
-        this.setState({busy: true, status: this.L.basicEmCompiling(model), basicDiagnostic: null});
+        this.setState({busy: true, status: this.L.basicEmCompiling(label), basicDiagnostic: null});
         try {
-            const built = await prepareCompiledBasic({source, device: target, filename});
+            const built = await prepareCompiledBasic({source, device: floppy ? 'em22' : target, filename});
             if (!current()) return;
-            const image = await compileAck(built.c, route, {signal: build.signal});
+            const binary = await compileAck(built.c, route, {signal: build.signal});
             if (!current()) return;
+            const image = floppy ? ackDiskImage(binary) : binary;
             if (download) {
-                await downloadBlob(`crispbasic-${target}.em`, new Blob([image], {type: 'application/octet-stream'}));
+                await downloadBlob(`crispbasic-${target}.${floppy ? 'img' : 'em'}`,
+                    new Blob([image], {type: 'application/octet-stream'}));
+            } else if (floppy) {
+                this._ackConsoleUnmirror?.();
+                this.setState({output: null});
+                await runMachineConfig(ackMachineConfig(route), {fetcher: () => ({bytes: image}), isCurrent: current,
+                    signal: build.signal, codeRoute, awaitBoot: true});
             } else {
                 this._ackConsoleUnmirror?.();
                 this.setState({output: null, basicRawOutput: ''});
@@ -9368,7 +9378,7 @@ ${document.code}` : document.code;
         }
         if (this.state.basicGenerationFailed || this.basicGenerationPlaceholder(code)) return;
         if (profile === 'crispbasic-sdl') return this.runCrispBasicSdl(code);
-        if (selection.ackTarget) return this.runCrispBasicEm(selection.ackTarget);
+        if (selection.ackTarget) return this.runCrispBasicConsole(selection.ackTarget);
         if (this.usesCrispBasicInterpreter(selection)) {
             recordDiagnostic('code', 'BASIC execution resolved', {profile, machine: this.codeDevice() || 'scratch-stage',
                 execution: 'browser-wasm', circuitConnected: Boolean(this.state.basicConnectCircuit)});
@@ -10296,7 +10306,7 @@ ${document.code}` : document.code;
         const title = typeof example.title === 'string' ? example.title : example.title?.[locale] || example.title?.en || example.id;
         const selectedProfile = this.state.lang === 'basic' && this.selectedBasicProfile();
         const exampleProfile = library.codeExampleBasicProfile(example);
-        const standaloneExample = example.language === 'basic' && !isCrispBasicEmRunProfile(example.runProfile) &&
+        const standaloneExample = example.language === 'basic' && !isCrispBasicConsoleRunProfile(example.runProfile) &&
             !library.codeExampleMachines(example).length &&
             selectedProfile?.browser && (!exampleProfile || exampleProfile === selectedProfile.id);
         const exampleMachine = standaloneExample ? currentMachine :
@@ -10319,7 +10329,7 @@ ${document.code}` : document.code;
         const runKey = `run:${example.language}:${exampleMachine || ''}`;
         let nextRunProfile = example.runProfile;
         if (!nextRunProfile && example.language === 'basic' && !exampleMachine &&
-            isCrispBasicEmRunProfile(this.codeActionPreference(runKey))) nextRunProfile = 'bw-basic-run';
+            isCrispBasicConsoleRunProfile(this.codeActionPreference(runKey))) nextRunProfile = 'bw-basic-run';
         if (example.runProfile && this.state.lang === example.language && currentMachine === exampleMachine) {
             const committed = this._committedCodeRun;
             const choice = committed?.language === example.language && committed.device === exampleMachine ?
@@ -10523,7 +10533,7 @@ ${document.code}` : document.code;
             if (!full && language === 'asm' && !example.asmStarter &&
                 localAsmTitles.get(example.source) === title(example)) return false;
             const targets = getMachines(example);
-            const inAppBasic = quickBasic?.browser && !isCrispBasicEmRunProfile(quickRunProfile) &&
+            const inAppBasic = quickBasic?.browser && !isCrispBasicConsoleRunProfile(quickRunProfile) &&
                 library.matchesCodeExampleScope(example, {
                     machine: 'stage', language, tags, basicProfile: quickProfile
                 });
@@ -10957,6 +10967,10 @@ ${document.code}` : document.code;
                         {lang === 'basic' && crispBasicEmTargets.some(target => crispBasicEmAvailable(device, target)) && <p>{local(
                             'CrispBASIC’s EM profiles compile signed 32-bit integers, static arrays, control flow and console output.',
                             'Die EM-Profile von CrispBASIC kompilieren vorzeichenbehaftete 32-Bit-Ganzzahlen, statische Felder, Kontrollfluss und Konsolenausgabe.'
+                        )}</p>}
+                        {lang === 'basic' && crispBasicConsoleRoute(device, 'pc86') && <p>{local(
+                            'The CrispBASIC PC/XT boot floppy profile runs compact BASIC on the virtual 8086 and opens its screen in Controller. The matching download saves a bootable .IMG.',
+                            'Das CrispBASIC-PC/XT-Startdiskettenprofil führt kompaktes BASIC auf dem virtuellen 8086 aus und öffnet den Bildschirm im Controller. Der passende Download speichert ein startfähiges .IMG-Abbild.'
                         )}</p>}
                         {lang === 'ack-em44' && <p>{local(
                             'Open or paste a readable EM module that starts with mes 2,4,4 and exports $main. Run links it with the ACK C runtime and opens Controller. Downloads include a linked EM image and a Linux i386 executable.',
@@ -11848,10 +11862,13 @@ ${document.code}` : document.code;
                             <button type="button" data-code-action="run" data-testid="bw-basic-cpm-compiled-run"
                                 style={actionBtn} disabled={compilerActionDisabled}
                                 onClick={() => this.compileCrispBasic({runOnBoard: true})}>▶ CrispBASIC · CP/M (8080)</button>}
-                        {basicRunProfile?.ackTarget && crispBasicEmAvailable(codeDevice, basicRunProfile.ackTarget) &&
+                        {basicRunProfile?.ackTarget && crispBasicConsoleRoute(codeDevice, basicRunProfile.ackTarget) &&
                             <button type="button" data-code-action="download" data-testid={`bw-basic-${basicRunProfile.ackTarget}-download`}
                                 style={actionBtn} disabled={compilerActionDisabled || this.state.basicGenerationFailed}
-                                onClick={() => this.runCrispBasicEm(basicRunProfile.ackTarget, true)}>{this.L.basicEmDownload(basicRunProfile.ackTarget.toUpperCase())}</button>}
+                                onClick={() => this.runCrispBasicConsole(basicRunProfile.ackTarget, true)}>
+                                {basicRunProfile.ackTarget === 'pc86' ? 'CrispBASIC · PC/XT .IMG' :
+                                    this.L.basicEmDownload(basicRunProfile.ackTarget.toUpperCase())}
+                            </button>}
                         {this.state.lang === 'basic' && (this.selectedBasicProfile()?.compiled ||
                             this.usesCrispBasicInterpreter()) && this.activeCode().trim() ? (
                             <button type="button" onClick={() => this.compileCrispBasic()}
