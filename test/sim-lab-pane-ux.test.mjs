@@ -67,12 +67,12 @@ test('the Robot Lab gallery fallback appends when its pane grows without a windo
     const previousResizeObserver = globalThis.ResizeObserver;
     let gallery;
     let resize;
-    let observed;
+    const observed = new Set();
     let disconnected = false;
     globalThis.IntersectionObserver = undefined;
     globalThis.ResizeObserver = class {
         constructor(callback) { resize = callback; }
-        observe(element) { observed = element; }
+        observe(element) { observed.add(element); }
         disconnect() { disconnected = true; }
     };
     try {
@@ -84,7 +84,7 @@ test('the Robot Lab gallery fallback appends when its pane grows without a windo
             clientHeight: {get: () => height},
             scrollHeight: {get: () => cards().length * 100}
         });
-        assert.ok(observed === scroll, 'observe the inner scrolling region');
+        assert.ok(observed.has(scroll), 'observe the inner scrolling region');
         act(() => resize());
         assert.equal(cards().length, 24);
         const firstCard = cards()[0];
@@ -93,6 +93,45 @@ test('the Robot Lab gallery fallback appends when its pane grows without a windo
         assert.equal(cards().length, 26);
         assert.equal(cards()[0], firstCard);
         assert.equal(disconnected, true);
+    } finally {
+        gallery?.close();
+        globalThis.IntersectionObserver = previousObserver;
+        globalThis.ResizeObserver = previousResizeObserver;
+    }
+});
+
+test('the Robot Lab gallery fallback keeps loading when the card grid shrinks without a scroll', async () => {
+    const models = Array.from({length: 26}, (_, index) => ({id: `model-${index}`, title: {en: `Model ${index}`}}));
+    const previousObserver = globalThis.IntersectionObserver;
+    const previousResizeObserver = globalThis.ResizeObserver;
+    let gallery;
+    let resize;
+    const observed = new Set();
+    globalThis.IntersectionObserver = undefined;
+    globalThis.ResizeObserver = class {
+        constructor(callback) { resize = callback; }
+        observe(element) { observed.add(element); }
+        disconnect() {}
+    };
+    try {
+        gallery = await galleryFixture({models});
+        const scroll = gallery.box.querySelector('[data-testid="bw-sim-example-scroll"]');
+        const cards = () => [...scroll.querySelectorAll('article')];
+        const grid = cards()[0].parentElement;
+        let rowHeight = 100;
+        Object.defineProperties(scroll, {
+            clientHeight: {value: 300},
+            scrollHeight: {get: () => cards().length * rowHeight}
+        });
+        scroll.scrollTop = 1700;
+        act(() => { scroll.dispatchEvent(new window.Event('scroll')); });
+        assert.equal(cards().length, 24);
+
+        // A missing cover collapses some grid rows while the dialog itself keeps its size.
+        rowHeight = 90;
+        act(() => { if (observed.has(grid)) resize(); });
+        assert.equal(cards().length, 26);
+        assert.equal(scroll.scrollTop, 1700);
     } finally {
         gallery?.close();
         globalThis.IntersectionObserver = previousObserver;
