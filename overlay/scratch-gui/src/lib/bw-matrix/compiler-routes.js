@@ -20,7 +20,7 @@ const ack = Object.entries(ACK_PLATFORMS).flatMap(([platform, machine]) =>
     ['c', ...Object.keys(ACK_SOURCE_LANGUAGES)].flatMap(lang => {
         const meta = ACK_SOURCE_LANGUAGES[lang];
         const language = meta?.language || lang;
-        if ((meta?.targets && !meta.targets.includes(platform)) ||
+        if ((meta?.targets && !meta.targets.includes(platform)) || (meta?.model && platform !== meta.model) ||
             (machine.languages && !machine.languages.includes(language))) return [];
         const info = {
             label: lang === 'c' ? 'ACK C' : lang === 'ack-basic' ? 'ACK BASIC' : `ACK ${ACK_SOURCE_LANGUAGES[lang].label}`,
@@ -43,7 +43,7 @@ const ackExports = ['c', ...Object.keys(ACK_SOURCE_LANGUAGES)].flatMap(lang =>
     ackArtifactExportRoutes(lang).map(route => ({
         label: `ACK ${lang === 'c' ? 'C' : ACK_SOURCE_LANGUAGES[lang].label.replace(/^ACK /, '')}`,
         machine: 'None / In-app',
-        execution: `${route.label} ELF download`,
+        execution: `${route.label} ${route.format.toUpperCase()} download`,
         available: () => true,
         requirement: 'Packaged ACK WASM compiler'
     })));

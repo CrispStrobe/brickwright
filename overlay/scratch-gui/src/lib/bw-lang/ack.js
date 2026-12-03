@@ -87,6 +87,7 @@ const ackRoutesFor = (lang, device = null) => {
     if (!meta) return [];
     return Object.entries(ACK_PLATFORMS).filter(([platform, info]) => (!device || info.device === device) &&
         (!meta.targets || meta.targets.includes(platform)) &&
+        (!meta.model || platform === meta.model) &&
         (!info.languages || info.languages.includes(meta.language)))
         .map(([platform, info]) => ({lang, language: meta.language, platform, ...info,
             ...(lang === 'fortran' && platform === 'msdos386' ? {label: 'FreeDOS 386 (integer and text)'} : {})}));
@@ -106,14 +107,19 @@ const linuxExportTargets = Object.freeze({
 export const ackArtifactExportRoutes = lang => {
     const meta = metaFor(lang);
     if (!meta) return [];
-    return Object.keys(linuxExportTargets).flatMap(platform => {
+    const destinations = meta.model === 'em22' ? ['pc86'] : Object.keys(linuxExportTargets);
+    return destinations.flatMap(platform => {
         const profile = ackWasmArtifactProfiles[platform];
         return profile && packagedLanguageAvailable(platform, meta) ? [{
-            lang, language: meta.language, platform, device: null, format: 'elf', label: profile.label,
+            lang, language: meta.language, platform, device: null, format: platform === 'pc86' ? 'img' : 'elf',
+            label: profile.label,
             compilerSuffix: profile.extension.slice(1), maxBytes: profile.maxBytes, exportOnly: true
         }] : [];
     });
 };
+
+export const validAckPc86Image = bytes =>
+    bytes.length > 512 && bytes.length <= 512 + 0x10000 && bytes[510] === 0x55 && bytes[511] === 0xaa;
 
 export function validAckLinuxExport (bytes, platform) {
     if (!Object.hasOwn(linuxExportTargets, platform)) return false;
@@ -205,7 +211,9 @@ export async function compileAck (source, route, options = {}) {
             if (platform === 'emvm') validateEmvmImage(artifact);
             else if (isAckEm(platform)) validateAckEmImage(artifact, platform);
             if (expected.exportOnly) {
-                if (!validAckLinuxExport(artifact, platform)) {
+                if (platform === 'pc86') {
+                    if (!validAckPc86Image(artifact)) throw new Error('ACK returned an invalid PC/XT boot image.');
+                } else if (!validAckLinuxExport(artifact, platform)) {
                     throw new Error(`ACK returned an invalid ${expected.label} ELF executable.`);
                 }
                 return artifact;
