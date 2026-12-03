@@ -1,4 +1,4 @@
-name: Cowgol EM44 integration
+name: Cowgol EM integration
 
 on:
   push:
@@ -19,7 +19,7 @@ permissions:
   contents: read
 
 jobs:
-  em44:
+  external-em:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -29,7 +29,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: CrispStrobe/cowgol
-          ref: 628df0a6196914718f9de444e3e188999bd77b26
+          ref: 4737f60d9bdb94f4f327dc59a61d391e324a98e4
           path: .cowgol-em-source
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -44,7 +44,9 @@ jobs:
         run: >-
           LUA=lua5.4 python3 scripts/build-native.py -j2
           bin/cowfe-for-em-with-ncgen bin/cowbe-for-em-with-ncgen
-          bin/cowlink-for-em-with-ncgen bin/cowwrap-with-ncgen
+          bin/cowlink-for-em-with-ncgen bin/cowfe-for-em22-with-ncgen
+          bin/cowbe-for-em22-with-ncgen bin/cowlink-for-em22-with-ncgen
+          bin/cowwrap-with-ncgen
       - name: Qualify the CLI with native Cowgol and bundled ACK Wasm
         env:
           BW_COWGOL_EM_CHECKOUT: .cowgol-em-source
