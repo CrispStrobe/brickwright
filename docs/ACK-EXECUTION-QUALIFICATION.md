@@ -1,12 +1,9 @@
 # ACK execution in Brickwright
 
-Brickwright packages the [ACK Wasm release for `bdab4cb`](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-bdab4cb073d00dc16808694fb61fff2a64fc55bc).
-The [hosted package job](https://github.com/CrispStrobe/ack/actions/runs/47113524823)
-qualified the archive with SHA-256
-`5515c62808978ea55d70dc6303f70ca0eb271f12a15655d0b7ac3d1ceea82c75`.
-All 150 payload files and the capability table match the previous
-`a6f6d90ae9cdfe495a9ea0954c16dcc2b5c7ffc2` pin. The package manifest lists
-the exact asset checksums and compiler capabilities. The earlier [ACK Wasm release](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-c0dd3410151a26ff5bafe4da09079b84b85b78c2)
+Brickwright packages the [ACK Wasm release for `0d9af5a`](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-0d9af5ac070f6d4703d237a88cc2c2785531b964).
+The [hosted package job](https://github.com/CrispStrobe/ack/actions/runs/47119040844)
+qualified external EM22 linking and execution. The package manifest lists the
+exact asset checksums and compiler capabilities. The earlier [ACK Wasm release](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-c0dd3410151a26ff5bafe4da09079b84b85b78c2)
 has archive SHA-256 `68b85c5753d5d9d68d524e22896bb90eb2d81433008643e9d60684d4fa48b2fa`
 and carries the same 145 compiler payload assets as its predecessor.
 The merge at
@@ -314,7 +311,7 @@ and firmware loaders, and actual CPU emulators. The editor tests use the Code
 Run controls and read live serial or VGA text. Supplying the local DOS media
 makes the browser test repeatable while retaining production checksum checks.
 
-## Open an EM44 module in Code
+## Open an EM module in Code
 
 Choose **EM44** from the Code tab’s **+** menu, open a readable `.e` file, or
 select an EM44 module from Examples. The module starts with `mes 2,4,4` and
@@ -322,6 +319,13 @@ exports `$main`. **Run** links it with ACK’s C runtime and opens Controller
 for console output. **Stop** cancels the link or the interpreter.
 The Download menu offers the original source, the linked EM image and a Linux
 i386 executable.
+
+Opening a readable `.e` file selects its Code language from the leading
+model declaration. Choose **EM22** or open a module beginning with
+`mes 2,2,2` to run it in Controller and download the linked EM22 image.
+The [pinned ACK build](https://github.com/CrispStrobe/ack/actions/runs/47119040844)
+executed readable and compact EM22 modules in both the full interpreter and
+CP/M, and matched native ACK’s output bytes at both optimization settings.
 
 `Run linked EM image…` in the Code file menu opens a finished EM22, EM24
 or EM44 load image and runs it in Controller. Brickwright reads the model from
@@ -342,6 +346,11 @@ readable `.e` and compact `.k` modules in link order and uses ACK’s C runtime.
 Select `--target linux386` for a native Linux executable. Supply
 `--package DIRECTORY` if the bundled ACK revision predates external EM.
 The directory must contain the extracted, manifest-verified ACK Wasm release.
+
+With an ACK Wasm package that advertises external EM22, use `--model em22`
+to produce a linked EM22 image or `--target cpm` to produce an 8080 CP/M
+`.COM` from the same modules. The full EM22 interpreter in that package also
+supports `bwlite ack em-run IMAGE --stdin FILE`.
 
 ## Compile Cowgol source from the CLI
 
