@@ -97,9 +97,10 @@ const ackRoutesFor = (lang, device = null) => {
             routes.push({lang, language: meta.language, platform: 'cpm', device: null, bootDevice: cpm.device,
                 label: cpm.label, maxBytes: 0xe400 - 0x0100});
         }
-        const floppy = ackArtifactExportRoutes(lang).find(route => route.platform === 'pc86');
-        if (floppy) routes.push({...floppy, bootDevice: ACK_PLATFORMS.pc86.device, exportOnly: false,
-            label: ACK_PLATFORMS.pc86.label});
+        for (const artifact of ackArtifactExportRoutes(lang)) {
+            const {device: bootDevice, label} = ACK_PLATFORMS[artifact.platform];
+            routes.push({...artifact, bootDevice, exportOnly: false, label});
+        }
     }
     return routes;
 };
@@ -118,19 +119,25 @@ const linuxExportTargets = Object.freeze({
 export const ackArtifactExportRoutes = lang => {
     const meta = metaFor(lang);
     if (!meta) return [];
-    const destinations = meta.model === 'em22' ? ['pc86'] : Object.keys(linuxExportTargets);
+    const destinations = meta.model === 'em22' ? ['pc86', 'msdos86'] : Object.keys(linuxExportTargets);
     return destinations.flatMap(platform => {
         const profile = ackWasmArtifactProfiles[platform];
         return profile && packagedLanguageAvailable(platform, meta) ? [{
-            lang, language: meta.language, platform, device: null, format: platform === 'pc86' ? 'img' : 'elf',
-            label: profile.label,
-            compilerSuffix: profile.extension.slice(1), maxBytes: profile.maxBytes, exportOnly: true
+            lang, language: meta.language, platform, device: null, format: ACK_PLATFORMS[platform]?.format || 'elf',
+            label: profile.label, compilerSuffix: profile.extension.slice(1),
+            maxBytes: platform === 'msdos86' ? Math.min(0xff00, profile.maxBytes) : profile.maxBytes, exportOnly: true
         }] : [];
     });
 };
 
 export const validAckPc86Image = bytes =>
     bytes.length > 512 && bytes.length <= 512 + 0x10000 && bytes[510] === 0x55 && bytes[511] === 0xaa;
+
+export const validAckDosCom = bytes => {
+    const header = String.fromCharCode(...bytes.subarray(0, 4));
+    return bytes.length > 0 && bytes.length <= 0xff00 &&
+        !header.startsWith('MZ') && !header.startsWith('ZM') && header !== '\x7fELF';
+};
 
 export function validAckLinuxExport (bytes, platform) {
     if (!Object.hasOwn(linuxExportTargets, platform)) return false;
@@ -223,6 +230,9 @@ export async function compileAck (source, route, options = {}) {
             else if (isAckEm(platform)) validateAckEmImage(artifact, platform);
             if (platform === 'pc86' && language === 'em' && !validAckPc86Image(artifact)) {
                 throw new Error('ACK returned an invalid PC/XT boot image.');
+            }
+            if (platform === 'msdos86' && language === 'em' && !validAckDosCom(artifact)) {
+                throw new Error('ACK returned an invalid DOS .COM program.');
             }
             if (expected.exportOnly) {
                 if (format === 'elf' && !validAckLinuxExport(artifact, platform)) {

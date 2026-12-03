@@ -125,8 +125,8 @@ const cpmKeyboardModule = [
 ].join('\n');
 
 for (const route of ackInAppRoutes('ack-em22').filter(candidate => candidate.bootDevice)) {
-    const machine = route.platform === 'cpm' ? 'CP/M' : 'PC/XT';
-    const titleSuffix = route.platform === 'cpm' ? 'on CP/M' : 'on the PC/XT';
+    const machine = {cpm: 'CP/M', pc86: 'PC/XT', msdos86: 'DOS'}[route.platform];
+    const titleSuffix = route.platform === 'pc86' ? 'on the PC/XT' : `on ${machine}`;
     const lessons = moduleLessons(2);
     if (route.platform === 'cpm') {
         lessons.push(['keyboard', 'Read a letter and print the next one', 'Einen Buchstaben lesen und den nächsten ausgeben',
