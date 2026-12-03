@@ -80,6 +80,17 @@ test('runCpmProgram runs a real Z80 CP/M .COM and captures its console output', 
     assert.equal(screenText[0], 'HI');
 });
 
+test('a running CP/M program yields to a cancellation request', async () => {
+    const bytes = Uint8Array.of(0x18, 0xfe); // JR $
+    // Warm the same machine loader so the timer can fire during guest execution.
+    await createCpmZ80Bench({bytes});
+    const controller = new AbortController();
+    const reason = new Error('CP/M run stopped');
+    const pending = runCpmProgram({bytes, maxSteps: 500_000, signal: controller.signal});
+    setTimeout(() => controller.abort(reason), 0);
+    await assert.rejects(pending, error => error === reason);
+});
+
 test('a buffered CP/M read echoes typed fragments and resumes only when the line ends', async () => {
     const bytes = Uint8Array.of(
         0x11, 0x09, 0x01, // LD DE,0109h, the input buffer
@@ -120,6 +131,19 @@ test('runCpmProgram runs a program that writes a file, and reads it back off the
     // payload is its first two bytes (the rest is the record's zero fill).
     assert.equal(out.length, 128, 'one 128-byte CP/M record');
     assert.equal(new TextDecoder().decode(out.subarray(0, 2)), 'HI');
+});
+
+test('runCpmProgram snapshots the program and does not change the caller’s mounted file', async () => {
+    const writer = FILE_WRITER.slice();
+    // Keep the existing file open for an in-place, same-size write.
+    writer.fill(0, 8, 16); // replace the make-file call with Z80 NOPs
+    const mounted = new Uint8Array(128).fill(0x5a);
+    const run = runCpmProgram({bytes: writer, files: {'out.txt': mounted}, maxSteps: 200000});
+    writer[0] = 0xc9; // a later edit to the source buffer must not change this run
+    const {files, terminated} = await run;
+    assert.ok(terminated);
+    assert.deepEqual([...files.get('OUT.TXT').subarray(0, 2)], [0x48, 0x49]);
+    assert.deepEqual([...mounted.subarray(0, 2)], [0x5a, 0x5a]);
 });
 
 test('runCpmProgram mounts an input file a program can open and read', async () => {

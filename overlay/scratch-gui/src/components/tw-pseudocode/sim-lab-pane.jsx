@@ -1369,7 +1369,7 @@ class SimLabPane extends React.Component {
     }
 
     /** Opens a MODELS entry by its key (`id`, else its file): one model file may be listed twice, with different examples. */
-    async openShipped (key, {includeProgram = false, updateTitle = false, preserveProgram = false, mat,
+    async openShipped (key, {includeProgram = false, updateTitle = false, preserveProgram = false, mat, openInSimulate = false,
         request = new AbortController()} = {}) {
         if (this.disposed) return;
         if (this.shippedRequest !== request) this.shippedRequest?.abort();
@@ -1388,8 +1388,9 @@ class SimLabPane extends React.Component {
             const response = await fetch(`${this.lib.MODELS_BASE}${file}`, {signal});
             if (!current()) return;
             if (!response.ok) {
-                this.setState({status: 'failed', message: this.t('failed', {error: `HTTP ${response.status}`})});
-                return;
+                const message = this.t('failed', {error: `HTTP ${response.status}`});
+                this.setState(openInSimulate && (this.editor || this.session) ? {message} : {status: 'failed', message});
+                return false;
             }
             text = await response.text();
         } catch (error) {
@@ -1403,7 +1404,7 @@ class SimLabPane extends React.Component {
         const modelMat = mat === undefined && includeProgram ? entry.mat || undefined : mat;
         const admitted = await this.openText(text, file, key,
             {programLoading: Boolean(includeProgram && entry.example), preserveProgram, shippedRequest: request,
-                ...(modelMat === undefined ? {} : {mat: modelMat})});
+                ...(modelMat === undefined ? {} : {mat: modelMat}), ...(openInSimulate ? {openInSimulate} : {})});
         if (admitted === false) return false;
         if (this.disposed || this.shippedRequest !== request || this.state.status === 'failed') return;
         if (includeProgram && entry.example && !(await this.loadExample())) return false;
@@ -1425,15 +1426,15 @@ class SimLabPane extends React.Component {
         const current = () => !this.disposed && this.shippedRequest === request;
         try {
             if (this.state.status === 'running') this.pause();
-            if (this.editor) this.teardownEditor();
-            await new Promise(resolve => this.setState({mode: 'simulate', placing: null, selection: [], message: ''}, resolve));
+            await new Promise(resolve => this.setState({message: ''}, resolve));
             if (!current()) return false;
-            const opened = await this.openShipped(key, {includeProgram, updateTitle: true, mat: entry.mat || null, request});
+            const opened = await this.openShipped(key, {includeProgram, updateTitle: true, mat: entry.mat || null, openInSimulate: true, request});
             if (!current()) return false;
-            if (!this.session || this.state.status === 'failed') throw new Error(this.state.message || this.text.failed);
             await new Promise(resolve => this.setState({}, resolve));
             if (!current()) return false;
-            if (this.state.message || opened === false) throw new Error(this.state.message || this.text.failed);
+            if (!this.session || this.state.status === 'failed' || this.state.message || opened === false) {
+                throw new Error(this.state.message || this.text.failed);
+            }
             this.closeExamples();
             return true;
         } catch (error) {
@@ -1606,7 +1607,7 @@ class SimLabPane extends React.Component {
     }
 
     async openText (text, name, shipped = null, {programLoading = false, measurements, experiments, preserveProgram = false,
-        shippedRequest = null, mat = this.state.mat} = {}) {
+        shippedRequest = null, mat = this.state.mat, openInSimulate = false} = {}) {
         if (shippedRequest !== null && this.shippedRequest !== shippedRequest) return;
         // Inline/UI opens supersede pending shipped fetches. The owning shipped
         // loader retains its identity for its later program/title publication.
@@ -1619,6 +1620,7 @@ class SimLabPane extends React.Component {
             this.setState({message: error.message});
             return false;
         }
+        if (openInSimulate && this.editor) this.teardownEditor();
         if (mat !== this.state.mat && this.state.challenge) {
             const challenge = this.lib.CHALLENGES.find(c => c.id === this.state.challenge);
             if (challenge && challenge.mat !== (mat || 'plain')) this.endChallenge();
@@ -1632,7 +1634,8 @@ class SimLabPane extends React.Component {
         this.clearReplay();
         this.opened = {text, name};
         this.teardown({preserveProgram});
-        this.setState({status: 'loading', instructions: null, manualOverride: false, programLoading, runNeedsProgram: false, message: '', issues: [], blockers: [], modelFile: name, shipped, mat, simMs: 0, rtf: null, view3d: 'loading'});
+        this.setState({status: 'loading', instructions: null, manualOverride: false, programLoading, runNeedsProgram: false, message: '', issues: [], blockers: [], modelFile: name, shipped, mat, simMs: 0, rtf: null, view3d: 'loading',
+            ...(openInSimulate ? {mode: 'simulate', placing: null, selection: []} : {})});
         const {SimSession, fetchModelDrawing, createSimView3D, CATALOG} = this.lib;
         // The SPIKE firmware route (desktop): the emulated hub starts first; the scene then runs
         // in lockstep with it (lib/bw-sim/routes/renode-lockstep).
@@ -2358,7 +2361,9 @@ class SimLabPane extends React.Component {
 
     /** Toolbar Run can prepare the bundled example in an empty workspace. */
     async runFromToolbar ({loadExample = false} = {}) {
-        if (!this.session || this.state.programLoading || this.toolbarStarting) return;
+        const {session, shippedRequest} = this;
+        if (!session || this.state.programLoading || this.toolbarStarting?.session === session) return;
+        this.toolbarStarting = null;
         if (!loadExample && (this.session.lockstep || !this.api?.motors()?.length || this.hasRobotProgram() ||
             this.connections && this.connections.snapshot().route !== 'bluetooth')) {
             this.setState({runNeedsProgram: false});
@@ -2371,9 +2376,9 @@ class SimLabPane extends React.Component {
             return;
         }
         const vm = this.props.vm;
-        const {session, shippedRequest} = this;
-        const current = () => !this.disposed && this.props.vm === vm && this.shippedModel() === entry;
-        this.toolbarStarting = true;
+        const request = this.toolbarStarting = {session};
+        const current = () => !this.disposed && this.toolbarStarting === request &&
+            this.props.vm === vm && this.shippedModel() === entry;
         this.setState({runNeedsProgram: false, message: ''});
         try {
             let ready;
@@ -2387,7 +2392,7 @@ class SimLabPane extends React.Component {
             if (current() && this.session === session && this.shippedRequest === shippedRequest)
                 this.setState({programLoading: false, message: this.t('exampleFailed', {error: error.message})});
         } finally {
-            this.toolbarStarting = false;
+            if (this.toolbarStarting === request) this.toolbarStarting = null;
         }
     }
 
