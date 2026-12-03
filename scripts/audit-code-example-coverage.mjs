@@ -20,7 +20,7 @@ function examplesForRoute (language, machine, route) {
     const ackBasic = language === 'basic' && route.id.startsWith('ack:');
     const scope = {
         language: ackBasic ? 'ack-basic' : language, machine: machine || 'stage',
-        ...(language === 'basic' && !ackBasic && {basicProfile: route.id === 'crispbasic-cpm' ? 'crispbasic' : route.id}),
+        ...(language === 'basic' && !ackBasic && {basicProfile: ['crispbasic-cpm', 'crispbasic-em44'].includes(route.id) ? 'crispbasic' : route.id}),
         ...(route.riscvCompiler && {riscvCompiler: route.riscvCompiler})
     };
     const entries = examples.filter(example => {
@@ -28,7 +28,7 @@ function examplesForRoute (language, machine, route) {
             !(scope.basicProfile === 'crispbasic' && route.id === 'crispbasic' &&
                 matchesCodeExampleScope(example, {...scope, machine: 'stage'}))) return false;
         if (language === 'cowgol') return example.compilerTarget === route.id;
-        if (ackBasic || (language === 'c' && route.id !== 'direct-c') || route.id.startsWith('ack:')) {
+        if (ackBasic || (language === 'c' && route.id !== 'direct-c') || route.id.startsWith('ack:') || route.id === 'crispbasic-em44') {
             return example.routes?.includes(route.id);
         }
         if (language === 'c') return example.routes?.includes(route.id) || example.runProfile === 'bw-run-direct-c';
