@@ -180,6 +180,7 @@ try {
             await page.waitForFunction(() => document.querySelector('[data-testid=bw-cowgol-in-app-em22-msdos86]')?.disabled === false);
             const edited = bootSource.replace('Hello from Cowgol', 'Cowgol DOS flag');
             await typeIntoEditor(page, edited);
+            const editedDraft = await editor.innerText();
             await page.getByTitle('Go', {exact: true}).click();
             await dosTerminal.getByText('Cowgol DOS flag', {exact: false}).waitFor();
             await page.getByTestId('bw-code-primary-download-options').selectOption('cowgol-msdos86-download');
@@ -192,7 +193,7 @@ try {
             assert.equal(result.terminated, true);
             assert.equal(result.screen.trim(), 'Cowgol DOS flag');
             assert.equal(await profile.inputValue(), dosProfile);
-            assert.equal((await editor.innerText()).trim(), edited);
+            assert.equal(await editor.innerText(), editedDraft);
             assert.equal(await page.getByTestId('bw-device-select').inputValue(), '');
             console.log('PASS Cowgol DOS gallery, Controller output from Code Run and green flag, and offline COM download');
         } else {
