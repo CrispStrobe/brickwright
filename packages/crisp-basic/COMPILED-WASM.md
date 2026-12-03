@@ -73,6 +73,8 @@ every admitted operation and its exact `i32` argument/result contract.
 Workers provide an external execution deadline, including for a BASIC loop
 that never writes output or calls a host function. Each invocation gets a
 fresh worker, WASM instance, memory, input position and standard descriptors.
+The deadline terminates the worker by elapsed time. It does not count EM
+instructions or preserve a paused machine for resumable stepping.
 
 ```js
 import {createCompiledWasmSession} from './browser.mjs';
@@ -305,3 +307,36 @@ Emscripten application builds on Linux and Windows, and an independent Clang
 WASI build in direct-target qualification. See
 [PLATFORM-SUPPORT.md](PLATFORM-SUPPORT.md) and the committed validation report
 for observed qualification and remaining host/device boundaries.
+
+## Planned EM execution path
+
+The APIs above execute already-built WASI/Brickwright applications. Selecting
+`em44` in the browser catalog currently generates compact C89; it does not
+run ACK's C frontend, assemble or link EM, or execute an EM load image in this
+application host.
+
+ACK already supplies an EM44 full-interpreter WASM runner and Node
+qualification work in [#133](https://github.com/CrispStrobe/ack/pull/133) and
+[#135](https://github.com/CrispStrobe/ack/pull/135). EM05 will adopt a qualified
+supplier pin and package the complete CrispBASIC producer chain: frontend,
+ACK C bridge or later direct emitter, required optimizer/assembler/linker,
+runtime libraries and runner. A fresh browser worker must build, link and
+execute the retained artifacts without an undeclared host tool or network
+dependency. Real-browser execution is a separate gate from the supplier's
+Node qualification.
+
+The full EM runner checks intermediate-code behavior against native backend
+output. BBCSDL remains the independent BBC BASIC language reference. ACK's
+compact EMVM is a separate integer-only engine that rejects unsupported
+floating operations; it cannot substitute for full-runtime qualification.
+EM03 closes the compact EM44 corpus and packaging first, EM22 has a separate
+memory-model gate, and EM04 adds rich BBC runtime semantics only with the
+exact-integer helpers and owned-call cleanup contract they require.
+
+SC02/SC06 will define deterministic EM instruction budgets and resumable
+run/step hooks, with physical/BASIC line maps, frames, exact values and
+cancellation cleanup. Those hooks are distinct from the current worker
+deadline above. Mixed-language calls require the explicit EM06 scalar/buffer
+ABI and ownership wrappers; sharing an EM format does not make language
+strings or arrays interchangeable. Owners, dependencies and negative
+controls are in the [delivery roadmap](docs/ack-em-roadmap.md#em44-and-desktop-delivery-milestone).

@@ -10,12 +10,22 @@ The compact EM44 pilot is now preserved from #73 in the #74 continuation.
 The richer EM runtime, EM22 and wide-model adoption remain planned work;
 the interpreter, C99 and compact C89 contracts below remain explicit.
 
-The source baseline for this update is `d9d2bca72dffa72494dcc6e4711b8d82bd0e1c63`
-(merged #67). The active #74 composition preserves #72 (#68–#71) and the #73 EM44 pilot,
-including call/RETURN cleanup, standalone-WASM, present-null bindings and this
-shared roadmap. Reconcile its live qualification state before new emitter work. The [active PLAN intake](PLAN.md#active-intake-and-next-work) records
-their responsibilities. The qualified downstream adoption below still pins
+This documentation continuation starts from held #74 head
+`06916c43c14a6f7cad9b49851004e494b53ff34f`, while intake main is
+`929b813348cb180917da95a5babfbf533310119c` (merged #73). The composition
+preserves #72 (#68–#71), the #73 pilot and later ownership/publication repairs.
+It remains subject to its own complete qualification; the documentation
+follow-up does not change that tested head. The
+[active PLAN intake](PLAN.md#active-intake-and-next-work) records the source
+responsibilities. The qualified downstream adoption below still pins
 `944b88cc`; a new plan or supplier merge does not update that package.
+
+The next [EM44 and desktop delivery milestone](docs/ack-em-roadmap.md#em44-and-desktop-delivery-milestone)
+closes the compact pilot's acceptance and packages the existing six desktop
+C99/SDL routes. Current C99 ELF/Mach-O/PE applications do not depend on future
+ACK native64 backends. Versioned tool/SDK/runner packages, dependency policy,
+fresh-install execution and consumer adoption remain explicit SC04/SC05/SC07
+work; a CI artifact is not a durable release.
 
 ### Recorded consumer status
 
@@ -418,6 +428,16 @@ ACK's `cpm` destination for EM22 is not a separate CrispBASIC route here;
 `cpm8080` remains the direct ACK CP/M route. No 16-bit capacity or stack
 qualification beyond these programs is claimed.
 
+`em_int` is useful as an EM execution reference before native-backend effects;
+the same exported module can then run through a selected ACK native backend.
+BBCSDL remains the separate BBC language oracle. ACK's public full-EM WASM
+runner work supplies an upstream EM44/Node baseline for later adoption here;
+CrispBASIC's full producer chain and dedicated browser gates remain EM05 work.
+The compact EMVM is a separate integer-only engine that rejects unsupported
+floating operations. Neither engine implies the rich BBC runtime or source
+stepping; deterministic instruction budgets and resumable run/step hooks
+remain explicitly scoped in SC02/SC06.
+
 ## Further compatibility work
 
 | Stage | Owner / prerequisites | Completion boundary |
@@ -448,7 +468,8 @@ ACK's W64-1 work supplies exact signed/unsigned64 compiler/runtime operations
 or qualified software helpers on declared existing models. W64-2 separately
 defines versioned 64-bit word/pointer/address models, layouts and artifacts.
 W64-3 supplies real native backends and OS/ABI runtimes, beginning with Linux
-x86-64/AArch64; macOS and Windows remain distinct target/distribution routes.
+x86-64/AArch64. macOS ARM64 is the first Apple priority, then Intel macOS;
+Windows x64 and ARM64 remain distinct PE/startup/ABI/distribution routes.
 [W64-4](docs/ack-em-roadmap.md#w64-4) is CrispBASIC's adoption and qualification
 lane. None of these capabilities follows from running the compiler on a
 64-bit host, and no existing signed32 profile is silently widened.
@@ -470,6 +491,19 @@ The [task definitions](docs/ack-em-roadmap.md#sc01) supply owners,
 prerequisites and negative controls. Existing useful reference tools remain
 explicitly optional; default production replacements require working output
 and provenance before a policy-complete claim.
+
+Use MIT/BSD/Apache components as default production choices; GPL/copyleft
+tools remain explicit optional/reference routes. The inventory includes every
+selected compiler, linker and linked support library, even when installed
+externally. Existing BBCSDL zlib and FreeType FTL notices keep their actual
+identities and explicit dispositions; the policy does not relabel them.
+
+The integrated milestone also scopes complete browser producer/ACK/linker/
+runtime/runner delivery and mixed-language scalar/buffer ABI tests. Rich BBC
+descriptors need ownership wrappers and exact wide arithmetic before that
+ABI expands. Linux RISC-V64, FreeBSD and RP2350 are selective later acceptance
+cells with their own executable use cases; none follows automatically from
+EM emission, a logical board name or current Linux/macOS/Windows C99 output.
 
 Preserve existing compact and C99 outcomes, compare actual guest execution
 with the matching interpreter reference and independently expected results,
