@@ -59,7 +59,7 @@ export function traceToCsv(rows) {
             row.bank ?? '',
             ...Array.from({ length: 8 }, (_, i) => hex(row.r ? row.r[i] : undefined, 2)),
             ...sfrNames.map((n) => hex(row.sfr ? row.sfr[n] : undefined, 2)),
-            ...varNames.map((n) => (row.variables && n in row.variables) ? row.variables[n] : ''),
+            ...varNames.map((n) => (row.variables && Object.hasOwn(row.variables, n)) ? row.variables[n] : ''),
         ];
         lines.push(cells.map(quote).join(','));
     }

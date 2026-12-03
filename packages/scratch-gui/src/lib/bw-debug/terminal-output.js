@@ -45,8 +45,14 @@ export function createTerminalOutput ({replayLimit = TERMINAL_REPLAY_LIMIT} = {}
                 const retained = chunk.length > replayLimit ? chunk.slice(-replayLimit) : chunk;
                 log.push(retained);
                 logBytes += retained.length;
-                // Drop whole old chunks. The emulator resynchronises after a partial escape sequence.
-                while (logBytes > replayLimit) logBytes -= log.shift().length;
+                // Keep the newest bytes even when the cutoff falls inside an older frame.
+                while (logBytes > replayLimit) {
+                    const oldest = log[0];
+                    const discarded = Math.min(Math.ceil(logBytes - replayLimit), oldest.length);
+                    if (discarded === oldest.length) log.shift();
+                    else log[0] = oldest.subarray(discarded);
+                    logBytes -= discarded;
+                }
             }
             for (const sink of sinks) sink(chunk);
             return chunk.length;
