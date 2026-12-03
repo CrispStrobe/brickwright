@@ -23,6 +23,25 @@ export function validateAckEmImage (image, platform) {
     }
 }
 
+export function readAckEmImagePlatform (image) {
+    if (!(image instanceof Uint8Array) || image.length < 2) {
+        throw new Error('Choose a linked ACK EM22, EM24 or EM44 image.');
+    }
+    const header = new DataView(image.buffer, image.byteOffset, image.byteLength);
+    const magic = header.getUint16(0, true);
+    if (magic === 0x00ad) throw new Error('Link the compact EM module before running it.');
+    if (magic !== 0x0ead || image.length < 12) {
+        throw new Error('Choose a linked ACK EM22, EM24 or EM44 image.');
+    }
+    const word = header.getUint16(8, true);
+    const pointer = header.getUint16(10, true);
+    const platform = Object.keys(ACK_EM_MODELS).find(name =>
+        ACK_EM_MODELS[name].word === word && ACK_EM_MODELS[name].pointer === pointer);
+    if (!platform) throw new Error(`Unsupported ACK EM data model ${word}/${pointer}.`);
+    validateAckEmImage(image, platform);
+    return platform;
+}
+
 export const validateEm22Image = image => validateAckEmImage(image, 'em22');
 
 export async function executeAckEm (createModule, wasmBinary, image, platform, onOutput, onOutputLimit = () => {}) {

@@ -7,7 +7,7 @@ import {parseArgs} from 'node:util';
 import {Worker} from 'node:worker_threads';
 import {verifyAckPackage} from './package-ack-wasm.mjs';
 import {validAckLinuxExport} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
-import {ACK_EM_MAX_IMAGE_BYTES, ACK_EM_MODELS, validateAckEmImage}
+import {ACK_EM_MAX_IMAGE_BYTES, readAckEmImagePlatform, validateAckEmImage}
     from '../overlay/scratch-gui/static/ack-em22/runtime.mjs';
 
 const bundled = new URL('../overlay/scratch-gui/static/ack-wasm-cpm/', import.meta.url);
@@ -127,10 +127,7 @@ function legacyRun (image, platform, timeoutMs) {
 
 async function run (path, {stdin, package: directory}, timeoutMs) {
     const image = await readInput(path, ACK_EM_MAX_IMAGE_BYTES);
-    const platform = image.length >= 12 && Object.keys(ACK_EM_MODELS).find(name =>
-        ACK_EM_MODELS[name].word === image.readUInt16LE(8) && ACK_EM_MODELS[name].pointer === image.readUInt16LE(10));
-    if (!platform) throw new Error('Expected a linked ACK EM22, EM24 or EM44 image.');
-    validateAckEmImage(image, platform);
+    const platform = readAckEmImagePlatform(image);
     const {url, manifest} = await packageFor(directory);
     const fullEm = manifest.stages?.['/ack/lib/ack/em_int'] && manifest.files.some(file => file.path === 'em.mjs');
     if (platform !== 'em44' || !fullEm) {
