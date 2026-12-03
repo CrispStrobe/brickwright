@@ -58,7 +58,12 @@ try {
     await greeting.click();
     await esp.page.locator('.cm-content').getByText(/Hello from ESP8266!/).waitFor();
     await esp.page.getByTestId('bw-run-direct-c').click();
-    await esp.page.locator('[data-debug-panel]:visible').getByText('Hello from ESP8266!', {exact: false}).first().waitFor();
+    await esp.page.locator('[data-bw-stage-dock=controller]').getByText('Hello from ESP8266!', {exact: false}).first()
+        .waitFor({timeout: 15000}).catch(async error => {
+            const panel = await esp.page.locator('[data-debug-panel]:visible').allTextContents();
+            const notes = await esp.page.getByTestId('bw-code-editor').getAttribute('data-code-operation-status');
+            throw new Error(JSON.stringify({panel, notes}), {cause: error});
+        });
     assert.equal(await esp.machine.inputValue(), 'esp8266');
     await esp.page.close();
     console.log('ESP8266 direct C ran from Examples and printed the expected UART text.');

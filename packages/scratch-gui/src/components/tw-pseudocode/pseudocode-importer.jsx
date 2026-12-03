@@ -5657,7 +5657,8 @@ ${pseudo}`;
                 stcAssemblyFirmware({target: route.target, bytes}, built.f_cpu || this.currentStc()?.clock) :
                 route.kind === 'rom' ? {rom: bytes, target: route.target, slotId: 'rom', format: 'rom', ...wired6502} :
                     {format: 'firmware', kind: route.kind, target: route.target,
-                        firmware: {name: built.filename || 'program.bin', bytes, device}};
+                        firmware: {name: built.filename || 'program.bin', bytes, device,
+                            ...(route.kind === 'esp8266' && {focusController: true})}};
         } catch (error) {
             if (build.finish()) this.setState({busy: false, status: this.L.stError(error.message), output: error.log || null});
             return;
