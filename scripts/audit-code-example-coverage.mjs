@@ -6,7 +6,7 @@ import {codeLanguageRoutes, codeProfileLanguages, codeProfileMachines}
     from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {examplesForCode, groupCodeExamples, matchesCodeExampleScope}
     from '../overlay/scratch-gui/src/lib/code-example-library.js';
-import {cowgolPcxtRoute, COWGOL_IN_APP_TARGETS, COWGOL_MACHINES, COWGOL_PCXT_PROFILE}
+import {cowgolEm22BootRoutes, COWGOL_IN_APP_TARGETS, COWGOL_MACHINES}
     from '../overlay/scratch-gui/src/lib/bw-lang/cowgol-compile.js';
 import {toolsForTarget} from '../overlay/scratch-gui/src/lib/cowgol-wasm/pipeline.js';
 import {COWGOL_WASM_PINS} from '../overlay/scratch-gui/src/lib/cowgol-wasm/pins.js';
@@ -43,10 +43,11 @@ function sourceRoutes (language, machine) {
     if (language !== 'cowgol') return routes;
     // In Node the browser worker client is absent. Account for the exact
     // targets whose local tools are packaged in every shipping browser build.
+    const bootProfiles = new Set(cowgolEm22BootRoutes().map(({profile}) => profile));
     const targets = machine ? COWGOL_MACHINES[machine]?.targets || [] :
-        [...COWGOL_IN_APP_TARGETS, ...(cowgolPcxtRoute() ? [COWGOL_PCXT_PROFILE] : [])];
+        [...COWGOL_IN_APP_TARGETS, ...bootProfiles];
     const packaged = targets.filter(id => {
-        const tools = toolsForTarget(id === COWGOL_PCXT_PROFILE ? 'em22' : id);
+        const tools = toolsForTarget(bootProfiles.has(id) ? 'em22' : id);
         return tools.length && tools.every(tool => COWGOL_WASM_PINS.bundled.tools[tool]);
     }).filter(id => !routes.some(route => route.id === id));
     return [...routes, ...packaged.map(id => ({id, kind: 'simulator'}))];

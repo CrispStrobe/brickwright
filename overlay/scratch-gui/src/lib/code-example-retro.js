@@ -8,8 +8,8 @@ import {cowgolHostedLessons} from './code-example-cowgol-hosted.js';
 import {cowgolCpmLessons} from './code-example-cowgol-cpm.js';
 import {cowgolApplicationLessons} from './code-example-cowgol-applications.js';
 import {
-    cowgolRunProfileFor, isCowgolEmTarget, cowgolPcxtRoute, COWGOL_COMPILE_TARGETS,
-    COWGOL_IN_APP_TARGETS, COWGOL_MACHINES, COWGOL_PCXT_PROFILE
+    cowgolRunProfileFor, isCowgolEmTarget, cowgolEm22BootRoutes, COWGOL_COMPILE_TARGETS,
+    COWGOL_IN_APP_TARGETS, COWGOL_MACHINES
 } from './bw-lang/cowgol-compile.js';
 
 const example = (language, machine, kind, routes, machines = [machine]) =>
@@ -274,7 +274,7 @@ export const cowgolLessons = [
 const cowgolMachines = Object.keys(COWGOL_MACHINES);
 const cowgolTargets = [
     ...COWGOL_IN_APP_TARGETS.map(target => [null, target]),
-    ...(cowgolPcxtRoute() ? [[null, 'em22', COWGOL_PCXT_PROFILE]] : []),
+    ...cowgolEm22BootRoutes().map(({profile}) => [null, 'em22', profile]),
     ...cowgolMachines.flatMap(machine => COWGOL_MACHINES[machine].targets.map(target => [machine, target]))
 ];
 const cowgol = cowgolTargets.flatMap(([machine, compilerTarget, profile = compilerTarget]) => {

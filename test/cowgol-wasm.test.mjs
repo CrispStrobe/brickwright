@@ -12,7 +12,9 @@ import {buildCowgolNative, rejectSource, cpmMemory, eaterMemory, toolsForTarget}
     from '../overlay/scratch-gui/src/lib/cowgol-wasm/pipeline.js';
 import {createCowgolWorkerCompiler, CowgolLocalUnavailable}
     from '../overlay/scratch-gui/src/lib/cowgol-wasm/client.js';
-import {compileCowgol, COWGOL_PCXT_PROFILE, linkCowgolEm} from '../overlay/scratch-gui/src/lib/bw-lang/cowgol-compile.js';
+import {runDosProgram} from '../overlay/scratch-gui/src/lib/bw-debug/dos-compile.js';
+import {compileCowgol, COWGOL_DOS_PROFILE, COWGOL_PCXT_PROFILE, cowgolEm22BootRoutes, linkCowgolEm}
+    from '../overlay/scratch-gui/src/lib/bw-lang/cowgol-compile.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const enc = new TextEncoder();
@@ -367,6 +369,9 @@ for (const model of ['em22', 'em44']) {
         assert.deepEqual(new Set(lessons.map(lesson => lesson.id)), new Set(
             Object.keys(expected).map(id => `cowgol-${id}-${model}`)));
         const pcLessons = examples.filter(example => example.runProfile === `bw-cowgol-in-app-${COWGOL_PCXT_PROFILE}`);
+        const dosAvailable = cowgolEm22BootRoutes().some(route => route.profile === COWGOL_DOS_PROFILE);
+        const dosLessons = examples.filter(example => example.runProfile === `bw-cowgol-in-app-${COWGOL_DOS_PROFILE}`);
+        assert.equal(dosLessons.length, dosAvailable ? Object.keys(expected).length : 0);
         if (model === 'em22') assert.equal(pcLessons.length, lessons.length);
         for (const {id, source} of lessons) {
             await t.test(id, async () => {
@@ -396,6 +401,17 @@ for (const model of ['em22', 'em44']) {
                     if (step % 1024 === 0 && printed()) break;
                 }
                 assert.ok(printed(), guest.screenText().join('\n'));
+            });
+            if (model === 'em22' && dosAvailable) await t.test(`${id} runs in DOS`, async () => {
+                const dosLesson = dosLessons.find(example => example.id === `${id}-msdos86`);
+                assert.equal(dosLesson?.source, source);
+                const module = await compileCowgol(dosLesson.source, model, {local, fetcher: network});
+                const {bytes, filename} = await linkCowgolEm(module, {exportPlatform: 'msdos86', loadCompiler: loadAckCompiler});
+                assert.equal(filename, 'program.com');
+                const dos = await runDosProgram({bytes, maxSteps: 300000});
+                assert.equal(dos.terminated, true);
+                assert.equal(dos.exitCode, 0);
+                assert.equal(dos.screen.replaceAll('\r\n', '\n').trim(), expected[id.slice(7, -5)]);
             });
         }
         await assert.rejects(compileCowgol('include "cowgol.coh"; var x: uint8 := ;', model, {local, fetcher: network}),

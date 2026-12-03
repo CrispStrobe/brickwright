@@ -35,16 +35,21 @@ export const cowgolInAppAvailable = target => COWGOL_IN_APP_TARGETS.includes(tar
     (!isCowgolEmTarget(target) || emLinkTargets[target].includes(target)) && cowgolCompilerAvailable(target);
 
 const emExportPlatforms = {em22: 'pc86', em44: 'linux386'};
-export const cowgolEmExportRoute = target => isCowgolEmTarget(target) ?
-    ackArtifactExportRoutes(`ack-${target}`).find(route => route.platform === emExportPlatforms[target]) : undefined;
+export const cowgolEmExportRoute = (target, platform = emExportPlatforms[target]) => isCowgolEmTarget(target) ?
+    ackArtifactExportRoutes(`ack-${target}`).find(route => route.platform === platform) : undefined;
 
 export const COWGOL_PCXT_PROFILE = 'em22-pc86';
-export const cowgolPcxtRoute = () => ackRouteFor('ack-em22', null, 'pc86');
-export const cowgolPcxtAvailable = () => cowgolCompilerAvailable('em22') && Boolean(cowgolPcxtRoute());
+export const COWGOL_DOS_PROFILE = 'em22-msdos86';
+
+export const cowgolEm22BootRoutes = () =>
+    [[COWGOL_PCXT_PROFILE, 'pc86'], [COWGOL_DOS_PROFILE, 'msdos86']].flatMap(([profile, platform]) => {
+        const route = ackRouteFor('ack-em22', null, platform);
+        return route ? [{...route, profile}] : [];
+    });
 
 export async function linkCowgolEm (artifact, {exportPlatform, ...options} = {}) {
     const {target, bytes} = artifact;
-    const route = exportPlatform ? cowgolEmExportRoute(target) : ackRouteFor(`ack-${target}`, null, target);
+    const route = exportPlatform ? cowgolEmExportRoute(target, exportPlatform) : ackRouteFor(`ack-${target}`, null, target);
     if (!isCowgolEmTarget(target) || !route || (exportPlatform && route.platform !== exportPlatform)) {
         throw new Error('This Cowgol EM link target is unavailable.');
     }
@@ -118,6 +123,7 @@ export const cowgolCompilerLabel = target => ({
     em22: 'EM22 (Controller)',
     em44: 'EM44 (Controller)',
     [COWGOL_PCXT_PROFILE]: 'PC/XT boot floppy',
+    [COWGOL_DOS_PROFILE]: 'DOS 8086',
     'z80-cpm': 'CP/M (Z80)',
     'i8080-cpm': 'CP/M (8080)',
     'wasm32-wasi': 'WASI console',

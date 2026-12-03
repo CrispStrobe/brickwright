@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {chromium} from 'playwright';
+import {runDosProgram} from '../overlay/scratch-gui/src/lib/bw-debug/dos-compile.js';
 import {openCodeActions, selectCodeLanguage} from './lib-code-actions.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
 
@@ -162,6 +163,41 @@ try {
         assert.equal((await editor.innerText()).trim(), bootSource);
         assert.equal(await page.getByTestId('bw-device-select').inputValue(), '');
         console.log('PASS Cowgol PC/XT gallery, Code Run and green flag attachment offline');
+
+        const manifest = await page.request.get(new URL('static/ack-wasm-cpm/manifest.json', url).href);
+        assert.ok(manifest.ok());
+        const dosAvailable = (await manifest.json()).capabilities.externalEm?.models?.em22?.targets?.includes('msdos86');
+        const dosProfile = 'bw-cowgol-in-app-em22-msdos86';
+        if (dosAvailable) {
+            await profile.selectOption(dosProfile);
+            await page.getByTestId('bw-code-examples-trigger').click();
+            await examples.locator('[data-catalog=ready]').waitFor();
+            assert.equal(await examples.getByTestId('bw-catalog-item').count(), 22);
+            await examples.getByRole('button', {name: 'Say hello', exact: true}).click();
+            const dosTerminal = terminal.and(page.locator('[aria-label="DOS Console"]'));
+            await run.click();
+            await dosTerminal.getByText('Hello from Cowgol', {exact: false}).waitFor();
+            await page.waitForFunction(() => document.querySelector('[data-testid=bw-cowgol-in-app-em22-msdos86]')?.disabled === false);
+            const edited = bootSource.replace('Hello from Cowgol', 'Cowgol DOS flag');
+            await typeIntoEditor(page, edited);
+            await page.getByTitle('Go', {exact: true}).click();
+            await dosTerminal.getByText('Cowgol DOS flag', {exact: false}).waitFor();
+            await page.getByTestId('bw-code-primary-download-options').selectOption('cowgol-msdos86-download');
+            const [com] = await Promise.all([
+                page.waitForEvent('download'), page.getByTestId('bw-code-primary-download').click()
+            ]);
+            assert.equal(com.suggestedFilename(), 'program.com');
+            const result = await runDosProgram({bytes: await readFile(await com.path()), maxSteps: 300000});
+            assert.equal(result.exitCode, 0);
+            assert.equal(result.terminated, true);
+            assert.equal(result.screen.trim(), 'Cowgol DOS flag');
+            assert.equal(await profile.inputValue(), dosProfile);
+            assert.equal((await editor.innerText()).trim(), edited);
+            assert.equal(await page.getByTestId('bw-device-select').inputValue(), '');
+            console.log('PASS Cowgol DOS gallery, Controller output from Code Run and green flag, and offline COM download');
+        } else {
+            assert.equal(await profile.locator(`option[value="${dosProfile}"]`).count(), 0);
+        }
     }
     assert.deepEqual(remoteBuilds, []);
     assert.deepEqual(errors, []);

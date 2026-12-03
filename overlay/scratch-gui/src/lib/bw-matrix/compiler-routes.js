@@ -2,7 +2,7 @@
 import {ackArtifactExportRoutes, ackInAppRoutes, ackRouteAvailable, ackUsesPackagedCompiler, ACK_PLATFORMS,
     ACK_SOURCE_LANGUAGES} from '../bw-lang/ack.js';
 import {cowgolCompilerAvailable, cowgolInAppAvailable, isCowgolEmTarget, cowgolEmExportRoute,
-    cowgolCompilerLabel, cowgolPcxtAvailable, COWGOL_IN_APP_TARGETS, COWGOL_MACHINES, COWGOL_PCXT_PROFILE}
+    cowgolCompilerLabel, cowgolEm22BootRoutes, COWGOL_IN_APP_TARGETS, COWGOL_MACHINES}
     from '../bw-lang/cowgol-compile.js';
 
 import {basicProfileAvailable, basicProfileName, basicProfilesFor} from './code-languages.js';
@@ -73,8 +73,10 @@ export const compilerMatrix = Object.freeze([
             available: () => cowgolInAppAvailable(target), requirement: 'Packaged Cowgol and ACK WASM compilers'
         }] : [];
     }),
-    {label: 'Cowgol EM22', machine: 'None / In-app', execution: cowgolCompilerLabel(COWGOL_PCXT_PROFILE),
-        available: cowgolPcxtAvailable, requirement: 'Packaged Cowgol and ACK WASM compilers and 8086 emulator'},
+    ...cowgolEm22BootRoutes().map(({profile}) => ({
+        label: 'Cowgol EM22', machine: 'None / In-app', execution: cowgolCompilerLabel(profile),
+        available: () => cowgolCompilerAvailable('em22'), requirement: 'Packaged Cowgol and ACK WASM compilers and 8086 emulator'
+    })),
     ...cowgol, ...ack, ...ackBoot, ...ackExports,
     // The 8051 C compile routes, labelled and gated by their capability records.
     ...C8051_ROUTES.map(route => ({

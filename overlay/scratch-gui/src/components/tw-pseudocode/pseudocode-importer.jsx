@@ -73,8 +73,8 @@ import {runLinux68kWorker} from '../../lib/bw-lang/musashi.js';
 import {
     cowgolCompilerAvailable, cowgolTargetForDevice, cowgolInAppAvailable, cowgolRunProfileFor,
     cowgolExampleRunProfile, cowgolCompilerLabel, cowgolApplicationAvailable, isCowgolEmTarget,
-    cowgolEmExportRoute, cowgolPcxtAvailable, cowgolPcxtRoute,
-    COWGOL_APPLICATION_TARGETS, COWGOL_IN_APP_TARGETS, COWGOL_PCXT_PROFILE
+    cowgolEmExportRoute, cowgolEm22BootRoutes,
+    COWGOL_APPLICATION_TARGETS, COWGOL_IN_APP_TARGETS, COWGOL_DOS_PROFILE
 } from '../../lib/bw-lang/cowgol-compile.js';
 import {picoBasicProfileCommands, picoBasicConsoleSpec} from '../../lib/bw-machines/pico-basic-source.js';
 import {feProgramToC} from '../../lib/bw-lang/fe-target-c.js';
@@ -8440,19 +8440,20 @@ ${pseudo}`;
         }
     }
 
-    async runNativeCowgol ({download = false, surface = 'bench', compilerTarget, exportPlatform} = {}) {
+    async runNativeCowgol ({download = false, surface = 'bench', compilerTarget, exportPlatform, bootProfile} = {}) {
         const source = this.activeCode();
         const device = this.codeDevice();
         const application = !device && cowgolApplicationAvailable(compilerTarget);
         const target = !device && (application || cowgolInAppAvailable(compilerTarget)) ? compilerTarget :
             cowgolTargetForDevice(device, compilerTarget);
-        const bootRoute = surface === 'pcxt' && !device && target === 'em22' && !download && cowgolPcxtRoute();
-        if (surface === 'pcxt' && !bootRoute) return;
+        const bootRoute = bootProfile && !device && target === 'em22' && !download &&
+            cowgolEm22BootRoutes().find(route => route.profile === bootProfile);
+        if (bootProfile && !bootRoute) return;
         const operation = recordDiagnostic('cowgol', 'action resolved', {
             action: download ? 'download' : 'run', machine: device || 'scratch-stage',
-            requestedProfile: compilerTarget, compilerTarget: target, surface, exportPlatform
+            requestedProfile: compilerTarget, compilerTarget: target, surface, exportPlatform, bootProfile
         });
-        if (exportPlatform && (!download || device || cowgolEmExportRoute(target)?.platform !== exportPlatform)) return;
+        if (exportPlatform && (!download || device || !cowgolEmExportRoute(target, exportPlatform))) return;
         if (this.state.lang !== 'cowgol' || this.state.busy || this.state.running || !source.trim() ||
             !cowgolCompilerAvailable(target)) return;
         if ((application && !download) || bootRoute) this.disposeCodeRun();
@@ -8481,7 +8482,8 @@ ${pseudo}`;
                     await downloadBlob(linked.filename, new Blob([linked.bytes], {type: 'application/octet-stream'}));
                 } else if (bootRoute) {
                     this._ackConsoleUnmirror?.();
-                    const config = {...ackMachineConfig(bootRoute), id: 'cowgol-pc86', title: 'Cowgol · PC/XT'};
+                    const config = {...ackMachineConfig(bootRoute), id: `cowgol-${bootRoute.platform}`,
+                        title: `Cowgol · ${cowgolCompilerLabel(bootRoute.profile)}`};
                     await runMachineConfig(config, {fetcher: () => ({bytes: linked.bytes}), isCurrent: current,
                         signal: build.signal, codeRoute: route, awaitBoot: true});
                 } else {
@@ -10653,8 +10655,8 @@ ${document.code}` : document.code;
                             ...getLanguages(variant).map(languageLabel),
                             getProfile(variant) && this.basicProfileLabel(getProfile(variant)),
                             variant.language === 'cowgol' && variant.compilerTarget &&
-                                cowgolCompilerLabel(variant.routes?.includes(COWGOL_PCXT_PROFILE) ?
-                                    COWGOL_PCXT_PROFILE : variant.compilerTarget),
+                                cowgolCompilerLabel(cowgolEm22BootRoutes().find(route => variant.routes?.includes(route.profile))?.profile ||
+                                    variant.compilerTarget),
                             ...(getMachines(variant).length ? getMachines(variant).map(machineLabel) :
                                 library.codeExampleSurfaces(variant).includes('stage') ? [this.L.noChips] : []),
                             ...library.codeExampleSurfaces(variant).filter(id => id !== 'stage').map(id => surfaceNames[id])
@@ -11977,12 +11979,22 @@ ${document.code}` : document.code;
                                 </button>}
                             </React.Fragment>;
                         })}
-                        {this.state.lang === 'cowgol' && !codeDevice && cowgolPcxtAvailable() &&
-                            <button type="button" data-code-action="run" data-testid={cowgolRunProfileFor(null, COWGOL_PCXT_PROFILE)}
-                                style={actionBtn} disabled={compilerActionDisabled}
-                                onClick={() => this.runNativeCowgol({compilerTarget: 'em22', surface: 'pcxt'})}>
-                                ▶ Cowgol · {cowgolCompilerLabel(COWGOL_PCXT_PROFILE)}
-                            </button>}
+                        {this.state.lang === 'cowgol' && !codeDevice && cowgolCompilerAvailable('em22') &&
+                            cowgolEm22BootRoutes().map(({profile, platform}) => (
+                                <React.Fragment key={profile}>
+                                    <button type="button" data-code-action="run" data-testid={cowgolRunProfileFor(null, profile)}
+                                        style={actionBtn} disabled={compilerActionDisabled}
+                                        onClick={() => this.runNativeCowgol({compilerTarget: 'em22', bootProfile: profile})}>
+                                        ▶ Cowgol · {cowgolCompilerLabel(profile)}
+                                    </button>
+                                    {profile === COWGOL_DOS_PROFILE && <button type="button" data-code-action="download"
+                                        data-code-action-id={`cowgol-${platform}-download`} style={actionBtn}
+                                        disabled={compilerActionDisabled}
+                                        onClick={() => this.runNativeCowgol({compilerTarget: 'em22', exportPlatform: platform, download: true})}>
+                                        .COM · DOS 8086 (Cowgol EM22)
+                                    </button>}
+                                </React.Fragment>
+                            ))}
                         {this.state.lang === 'cowgol' && cowgolNative && <React.Fragment>
                             <button type="button" data-code-action="run" data-testid={cowgolRunProfileFor(codeDevice, cowgolTarget)}
                                 style={actionBtn} disabled={compilerActionDisabled} onClick={() => this.runNativeCowgol()}>

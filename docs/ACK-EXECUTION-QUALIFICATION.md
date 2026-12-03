@@ -297,6 +297,13 @@ the current draft directly in Controller. The profile shares the 22
 console lessons with Cowgol EM22. Code Run and the green flag attach the
 floppy while keeping the Cowgol draft and project machine selection.
 
+Select **Cowgol · DOS 8086** on Scratch stage to compile the active draft
+into an 8086 DOS program and run it in the Controller's DOS Console.
+**.COM · DOS 8086 (Cowgol EM22)** downloads `program.com`. This profile
+uses the packaged Cowgol EM22 stages and the ACK package's external EM22
+DOS linker. Its 22 console lessons share the EM22 examples and exercise
+output and normal guest exit in Brickwright's 8086 bench.
+
 ## Stage a released compiler package
 
 ACK's **Brickwright ACK Wasm package** workflow builds the compiler with its
