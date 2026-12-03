@@ -282,6 +282,35 @@ for (const outcome of ['newer selection', 'current import']) {
     });
 }
 
+test('a refused Robot Lab file leaves the previous Reset source and import issues intact', async () => {
+    const importStart = source.indexOf('    async openImported (');
+    const textStart = source.indexOf('    async openText (', importStart);
+    const importer = source.slice(importStart, textStart);
+    const textLoader = source.slice(textStart, source.indexOf('\n    /**', textStart));
+    const methods = new Function('MODEL_TITLE', `return ({${importer}, ${textLoader}});`)('Robot Lab');
+    const originalIssues = [{message: 'Original issue'}];
+    const warnings = [{message: 'Unsupported new part'}];
+    const pane = Object.assign({
+        state: {issues: originalIssues}, lastText: 'original model',
+        lib: {
+            async openModelFile () { return {text: 'new model', name: 'new.ldr', refusals: warnings}; },
+            mergeImportIssues: (refusals, issues) => [...issues, ...refusals]
+        },
+        setState (update) { Object.assign(this.state, typeof update === 'function' ? update(this.state) : update); },
+        rememberMeasurementHistory () { throw new Error('Export a history first'); }
+    }, methods);
+    const file = {name: 'new.ldr', arrayBuffer: async () => new ArrayBuffer(0)};
+    await pane.openImported({target: {files: [file]}});
+    assert.equal(pane.lastText, 'original model');
+    assert.equal(pane.state.issues, originalIssues);
+    assert.equal(pane.state.message, 'Export a history first');
+
+    pane.openText = async () => { pane.loadToken = {}; };
+    await pane.openImported({target: {files: [file]}});
+    assert.equal(pane.lastText, 'new model');
+    assert.deepEqual(pane.state.issues, [...originalIssues, ...warnings]);
+});
+
 test('a later Robot Lab program request aborts an older response body', async () => {
     const start = source.indexOf('    async loadExample (');
     const loader = source.slice(start, source.indexOf('\n    /**', start));

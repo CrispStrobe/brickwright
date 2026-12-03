@@ -91,7 +91,7 @@ test('a running CP/M program yields to a cancellation request', async () => {
     await assert.rejects(pending, error => error === reason);
 });
 
-test('a buffered CP/M read echoes typed fragments and resumes only when the line ends', async () => {
+test('a buffered CP/M read echoes typed fragments and allows edits before Enter', async () => {
     const bytes = Uint8Array.of(
         0x11, 0x09, 0x01, // LD DE,0109h, the input buffer
         0x0e, 10,         // LD C,10
@@ -105,7 +105,11 @@ test('a buffered CP/M read echoes typed fragments and resumes only when the line
     };
     advance();
     assert.equal(bench.machine.cpu.pc, BDOS);
-    for (const [fragment, echo] of [['H', 'H'], ['I', 'HI']]) {
+    for (const [fragment, echo] of [
+        ['\x7fHX', 'HX'],
+        ['\x7fY', 'HX\b \bY'],
+        ['\bI', 'HX\b \bY\b \bI']
+    ]) {
         bench.sendKeys(fragment);
         advance();
         assert.equal(bench.machine.cpu.pc, BDOS);
@@ -115,8 +119,26 @@ test('a buffered CP/M read echoes typed fragments and resumes only when the line
     advance();
     assert.equal(bench.terminated, true);
     assert.deepEqual([...bench.machine.mem.subarray(0x10a, 0x10d)], [2, 72, 73]);
-    assert.equal(bench.report().stdout, 'HI\r\n');
+    assert.equal(bench.report().stdout, 'HX\b \bY\b \bI\r\n');
     assert.equal(bench.report().keyRequests, 1);
+});
+
+test('runCpmProgram reports when its screen reaches the CP/M console capture limit', async () => {
+    const bytes = new Uint8Array(13 + 4097 + 1).fill(0x41);
+    bytes.set([
+        0x06, 0x00,       // LD B,0 (256 iterations)
+        0x11, 0x0d, 0x01, // LD DE,010Dh (message)
+        0x0e, 9,         // LD C,9 (print string)
+        0xcd, 5, 0,      // CALL 5
+        0x10, 0xfb,      // DJNZ 0107h
+        0xc9              // RET
+    ]);
+    bytes[bytes.length - 1] = 0x24; // '$' terminates the message
+    const result = await runCpmProgram({bytes, maxSteps: 5000});
+    assert.ok(result.terminated);
+    assert.equal(result.screen.length, 1 << 20);
+    assert.equal(result.screenText[0], result.screen);
+    assert.equal(result.stdoutTruncated, true);
 });
 
 test('runCpmProgram runs a program that writes a file, and reads it back off the disk', async () => {

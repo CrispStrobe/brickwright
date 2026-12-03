@@ -5908,6 +5908,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         runToAddress(address) {
             if (!target || !session) return {accepted: false, code: 'run-to-unavailable',
                 reason: 'nothing is running yet'};
+            const denied = circuitMutationRefusal();
+            if (denied) return denied;
             // Already at the destination: do not create a new history branch for a no-op.
             if (target.state() !== 'halted' || target.regs().pc !== address) {
                 const forked = beginForwardBranch();

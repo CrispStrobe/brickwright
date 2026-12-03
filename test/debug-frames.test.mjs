@@ -128,11 +128,11 @@ test('no symbol table means no position, said plainly', () => {
 // ── the machine view ─────────────────────────────────────────────────────
 
 test('the 6502 stack walk reads return addresses, and fixes up the JSR off-by-one', () => {
-    // JSR pushes PC-1, HIGH byte first, and S descends. A call that should
-    // return to 0x8003 pushes 0x8002 as 80 02 at 0x01FE/0x01FF, leaving S=0xFD.
+    // JSR pushes 0x8002 high byte first at 0x01FF, then low at 0x01FE.
+    // The stack walker reads upward from 0x01FE after S drops to 0xFD.
     const mem = [];
-    mem[0x01FE] = 0x80; // high
-    mem[0x01FF] = 0x02; // low
+    mem[0x01FE] = 0x02; // low
+    mem[0x01FF] = 0x80; // high
     const r = machineRunner({pc: 0x8007, a: 0x42, x: 0, y: 0, sp: 0xFD, p: 0, cycles: 12}, mem);
 
     const view = deriveMachineStack(r, 'm6502');
@@ -147,7 +147,7 @@ test('the 6502 stack walk reads return addresses, and fixes up the JSR off-by-on
 });
 
 test('the 6502 walk still labels its entries as candidates, because nothing marks them', () => {
-    const mem = []; mem[0x01FE] = 0x80; mem[0x01FF] = 0x02;
+    const mem = []; mem[0x01FE] = 0x02; mem[0x01FF] = 0x80;
     const r = machineRunner({pc: 0x8007, a: 0, x: 0, y: 0, sp: 0xFD, p: 0}, mem);
     const view = deriveMachineStack(r, 'm6502');
     assert.match(view.why, /CANDIDATES/,
@@ -192,7 +192,7 @@ test('deriveFrames prefers the scheduler when there is one, whatever the engine'
 });
 
 test('deriveFrames identifies the machine by its REGISTERS, not by a kind string', () => {
-    const mem = []; mem[0x01FE] = 0x80; mem[0x01FF] = 0x02;
+    const mem = []; mem[0x01FE] = 0x02; mem[0x01FF] = 0x80;
     // x and y, no i/r -> 6502. No kind passed at all.
     const six = machineRunner({pc: 0x8007, a: 0, x: 1, y: 2, sp: 0xFD, p: 0}, mem);
     six.state = () => ({session: {tasks: []}});

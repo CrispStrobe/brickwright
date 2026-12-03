@@ -289,11 +289,16 @@ test('a retained AVR debugger cannot restart, step or reset while BASIC owns the
         const host = lease.createHost({signal: started.controller.signal}, SimulationError);
         host.pinMode(13, 'output'); host.digitalWrite(13, 1);
         const previousTime = debuggerRunner.timeMs();
+        const previousPhase = debuggerRunner.state().phase;
         for (const name of ['resume', 'step', 'stepCycle', 'stepInstruction', 'stepOver', 'stepOut',
             'resetCpu', 'wipe', 'restoreSnapshot', 'writeMem', 'writeReg', 'setPc']) {
             assert.equal(debuggerRunner[name]().code, 'circuit-owned', `${name} must refuse before mutating the retained target`);
         }
-        assert.equal(debuggerRunner.runToAddress(0).code, 'circuit-owned');
+        const pc = debuggerRunner.inspect().regs.pc;
+        assert.equal(debuggerRunner.runToAddress(pc).code, 'circuit-owned',
+            'Run To at the current PC must still respect canvas ownership');
+        assert.equal(debuggerRunner.runToAddress(pc + 2).code, 'circuit-owned');
+        assert.equal(debuggerRunner.state().phase, previousPhase);
         await assert.rejects(debuggerRunner.start(), /Stop BASIC/);
         await assert.rejects(startPicoSimRun({vm}), /Stop BASIC/);
         assert.equal(debuggerRunner.timeMs(), previousTime);
