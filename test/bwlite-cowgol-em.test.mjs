@@ -7,6 +7,7 @@ import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
+import {runDosProgram} from '../overlay/scratch-gui/src/lib/bw-debug/dos-compile.js';
 import {readAckEmImagePlatform} from '../overlay/scratch-gui/static/ack-em22/runtime.mjs';
 
 const cli = fileURLToPath(new URL('../bin/bwlite.mjs', import.meta.url));
@@ -27,8 +28,9 @@ test('Cowgol EM describes its local toolchain and rejects mismatched options', a
     assert.match(help.stdout, /em-build.*--cowgol-dir/);
     const invoke = (...flags) => call(cwd, 'cowgol', 'em-build', 'a.cow', '--cowgol-dir', cwd, '-o', 'a.em', ...flags);
     for (const [options, error] of [
-        [['--target', 'em24'], /em22, cpm or pc86 for EM22/],
-        [['--model', 'em22', '--target', 'linux386'], /em22, cpm or pc86 for EM22/],
+        [['--target', 'em24'], /em22, cpm, pc86 or msdos86 for EM22/],
+        [['--model', 'em22', '--target', 'linux386'], /em22, cpm, pc86 or msdos86 for EM22/],
+        [['--model', 'em44', '--target', 'msdos86'], /em22, cpm, pc86 or msdos86 for EM22/],
         [['--endpoint', 'https://example.invalid'], /local checkout/],
         [['--timeout-ms', '0'], /integer from 1 to 300000/]
     ]) {
@@ -62,6 +64,49 @@ test('Cowgol EM22 can build a PC/XT boot floppy', {
     assert.equal(image.length, 360 * 1024);
     assert.deepEqual([...image.subarray(510, 512)], [0x55, 0xaa]);
     assert.match(await readFile(join(cwd, 'pc.e'), 'utf8'), /^ mes 2,2,2\n/);
+});
+
+test('Cowgol EM22 compiles five workloads to DOS .COM and runs them in the 8086 bench', {
+    skip: !checkout && 'requires BW_COWGOL_EM_CHECKOUT with the Cowgol EM22 host stages'
+}, async t => {
+    const upstream = resolve(checkout);
+    const cases = [
+        {name: 'greeting', source: 'print("Hello, Cowgol!\\n");', output: 'Hello, Cowgol!\n'},
+        {name: 'wide integer', source: 'var n: uint32 := 65535; print_i32(n + 2); print_nl();', output: '65537\n'},
+        {name: 'keyboard', source: 'print_char(get_char());', keys: 'Q', output: 'Q'},
+        {name: 'edges', upstream: true},
+        {name: 'files', upstream: true}
+    ];
+    for (const item of cases) {
+        await t.test(item.name, async subtest => {
+            const cwd = await fixture(subtest);
+            const source = item.upstream ? join(upstream, 'tests', 'em', `${item.name}.test.cow`) : 'main.cow';
+            if (!item.upstream) await writeFile(join(cwd, source), `include "cowgol.coh";\n${item.source}\n`);
+            const expected = item.output ?? await readFile(join(upstream, 'tests', 'em', `${item.name}.good`), 'utf8');
+            const build = (...options) => call(cwd, 'cowgol', 'em-build', source, '--cowgol-dir', upstream,
+                '-I', upstream, '--target', 'msdos86', '--out', 'program.com', '--emit-em', 'program.e', ...options);
+            const optimized = item.upstream ? ['--optimize'] : [];
+            const linked = build(...optimized);
+            assert.equal(linked.status, 0, linked.stderr);
+            const module = await readFile(join(cwd, 'program.e'), 'utf8');
+            assert.match(module, /^ mes 2,2,2\n/);
+            const bytes = await readFile(join(cwd, 'program.com'));
+            const result = await runDosProgram({bytes, keys: item.keys, maxSteps: 1_000_000});
+            assert.equal(result.terminated, true);
+            assert.equal(result.exitCode, 0);
+            assert.equal(result.screen.replaceAll('\r\n', '\n'), expected);
+
+            if (item.name === 'files') {
+                const files = Array.from(result.files, ([name, data]) => [name.toUpperCase(), Buffer.from(data).toString()]);
+                assert.deepEqual(files, [['EM-EDGES.TMP', 'hello, file']]);
+                const failed = build('--package', 'missing-ack-package');
+                assert.equal(failed.status, 2, failed.stderr);
+                assert.match(failed.stderr, /ACK EM:/);
+                assert.deepEqual(await readFile(join(cwd, 'program.com')), bytes);
+                assert.equal(await readFile(join(cwd, 'program.e'), 'utf8'), module);
+            }
+        });
+    }
 });
 
 test('Cowgol EM22 reports when the selected checkout only has the older EM44 driver', async t => {
