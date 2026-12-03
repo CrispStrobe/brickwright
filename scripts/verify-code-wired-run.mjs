@@ -59,9 +59,19 @@ try {
             });
             throw new Error(`${action} did not start the STC89 siren: ${JSON.stringify({state, errors})}`, {cause: error});
         }
+        await page.locator('[class*="stop-all_stop-all"]:visible').first().click();
+        if (view === 'Debugger') {
+            await debugPanel.locator('xpath=self::*[@data-debug-phase="idle"]').waitFor();
+        } else {
+            await page.waitForFunction(() => {
+                const board = window.__circuit?.board;
+                const id = board?.getBuzzers()[0];
+                return id && !board.buzzerTone(id).on;
+            });
+        }
         assert.equal(await picker.inputValue(), 'stc89c52rc');
         assert.deepEqual(errors, []);
-        console.log(`${action} started the STC89 siren in ${view}.`);
+        console.log(`${action} started the STC89 siren in ${view}, and Stop ended the run.`);
         await page.close();
     }
 } finally {

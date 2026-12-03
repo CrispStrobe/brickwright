@@ -10,8 +10,10 @@ try {
     for (const {machine, language, title, source, part, compiler} of [
         {machine: 'stm32f030', language: '🧩 Pseudo', title: 'Automatic night light',
             source: /PIN led1 = PA0 OUTPUT/, part: 'LED_led1'},
-        {machine: 'eater6502', language: '🔧 C', title: 'Display an XOR checksum',
-            source: /LED_DDR/, part: 'led0', compiler: 'bw-run-direct-c'}
+        ...['eater6502', 'w65c02'].map(machine => ({
+            machine, language: '🔧 C', title: 'Display an XOR checksum',
+            source: /LED_DDR/, part: 'led0', compiler: 'bw-run-direct-c'
+        }))
     ]) {
         const page = await browser.newPage({viewport: {width: 1600, height: 980}, locale: 'en-US', serviceWorkers: 'block'});
         const errors = [];
@@ -65,6 +67,7 @@ try {
             });
         }
         assert.equal(await designer.isVisible(), true);
+        assert.equal(await picker.inputValue(), machine, 'running keeps the chosen machine');
         assert.deepEqual(errors, []);
         console.log(`${machine} loaded “${title}” with visible Code and the wired Circuit Designer.`);
         await page.close();
