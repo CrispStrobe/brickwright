@@ -19,9 +19,13 @@ qualification boundaries.
 
 The [documentation index](docs/README.md) links the authoritative contracts.
 
-The [ACK EM and shared toolchain roadmap](docs/ack-em-roadmap.md) scopes
-additional compiler backends and shared infrastructure. Its EM and ACK 64-bit
-work is planned; it does not change the implemented routes in this table.
+The compact EM44 pilot already passes generated C89 through ACK into a linked
+EM load image for its full interpreter. The
+[ACK EM and shared toolchain roadmap](docs/ack-em-roadmap.md) scopes completion
+of that route, richer direct EM output, ACK 64-bit adoption and shared
+infrastructure. Its [desktop delivery milestone](docs/ack-em-roadmap.md#em44-and-desktop-delivery-milestone)
+also qualifies and distributes existing C99/SDL routes independently of future
+ACK native 64-bit backends.
 
 The native process was the first executable vertical slice. It proves
 source preparation, genuine upstream execution, byte-oriented output,

@@ -49,6 +49,32 @@ static char *crisp_sdl_realpath(const char *name, char *output) {
 #define crisp_sdl_getenv(name) getenv(name)
 #define crisp_sdl_chdir(name) chdir(name)
 #endif
+/* Launch overrides apply to this process only. An IDE may start another
+ * BBCSDL program; it must not inherit the parent's source, cwd or lifetime.
+ * Call once, after consuming the values and before the interpreter starts. */
+static int crisp_sdl_clear_launch_environment(void) {
+#ifdef _WIN32
+    /* CRT getenv/_wgetenv and WinExec/CreateProcess have separate environment
+     * views. Clear both; _wputenv also maintains an initialized narrow view. */
+    const wchar_t *names[] = {L"CRISP_BASIC_SOURCE", L"CRISP_BASIC_PROGRAM_PATH",
+        L"CRISP_BASIC_CWD", L"CRISP_BASIC_BATCH"};
+    const wchar_t *assignments[] = {L"CRISP_BASIC_SOURCE=", L"CRISP_BASIC_PROGRAM_PATH=",
+        L"CRISP_BASIC_CWD=", L"CRISP_BASIC_BATCH="};
+    for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); ++i) {
+        if (_wputenv(assignments[i])) return -1;
+        if (!SetEnvironmentVariableW(names[i], NULL) && GetLastError() != ERROR_ENVVAR_NOT_FOUND) {
+            errno = EIO;
+            return -1;
+        }
+    }
+#else
+    const char *names[] = {"CRISP_BASIC_SOURCE", "CRISP_BASIC_PROGRAM_PATH",
+        "CRISP_BASIC_CWD", "CRISP_BASIC_BATCH"};
+    for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); ++i)
+        if (unsetenv(names[i])) return -1;
+#endif
+    return 0;
+}
 /* Bounded C99 line transport, including the final unterminated line. A full
  * buffer is returned and diagnosed by the existing 4096-byte line guard. */
 static ptrdiff_t crisp_sdl_read_line(char *line, size_t capacity, FILE *file) {
