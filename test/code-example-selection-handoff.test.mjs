@@ -155,6 +155,23 @@ test('a bundled pin example opens the Circuit Designer after successful compilat
         [{fullWidth: true, dock: 'off'}]);
 });
 
+test('a source pin example prepares its circuit declarations before revealing the designer', async () => {
+    const {editor, events, titles} = fixture();
+    editor.compile = async options => {
+        assert.deepEqual(options, {preserveHistory: true});
+        assert.match(editor.state.codeDocument.code, /PIN led = PA0 OUTPUT/);
+        assert.equal(events.some(event => event.type === 'circuit-view'), false);
+        return {isCurrent: () => true};
+    };
+    await editor.chooseCodeExample({
+        id: 'night-light', title: 'Night light', machine: 'stm32f030', language: 'pseudocode',
+        source: 'DEVICE STM32F030\nPIN led = PA0 OUTPUT'
+    });
+    assert.deepEqual(events.filter(event => event.type === 'circuit-view').map(event => event.detail),
+        [{fullWidth: true, dock: 'off'}]);
+    assert.deepEqual(titles, ['Night light']);
+});
+
 test('a stage-only source example keeps its current right pane', async () => {
     const {editor, events} = fixture();
     await editor.chooseCodeExample({id: 'hello', title: 'Hello', language: 'pseudocode', machine: 'z80',

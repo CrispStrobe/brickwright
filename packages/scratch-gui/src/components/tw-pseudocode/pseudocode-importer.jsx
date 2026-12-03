@@ -10174,6 +10174,8 @@ ${document.code}` : document.code;
                 kim1Active: false, microtronicActive: false, output: null, status: '', uploads: [],
                 langMenuOpen: false, emptyTabOffer: null, conversionReport: null
             })) return;
+            if (language === 'pseudocode' && /^[ 	]*(?:PIN|PART)\s+/im.test(source) &&
+                !await this.compileCodeExample(request, {preserveHistory: true})) return;
             this.revealCodeExampleCircuit(language, source, Boolean(example.circuitPath || example.circuitId));
             this.props.dispatch(setProjectTitle(title));
             recordDiagnostic('examples', 'source loaded', {operation, example: example.id, language,
