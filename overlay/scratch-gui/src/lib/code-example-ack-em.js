@@ -101,6 +101,19 @@ const moduleExamples = em44Route ? moduleLessons.map(([name, en, de, source]) =>
         routes: ['ack:em44'], runProfile: `${ackActionPrefix(em44Route, null)}-run`};
 }) : [];
 
+const em22Route = ackInAppRoutes('ack-em22')[0];
+if (em22Route) {
+    const id = 'ack-em22-module-add';
+    const source = [
+        ' mes 2,2,2', ' exp $main', ' exp $putchar', ' pro $main,0',
+        ' loc 3', ' loc 4', ' adu 2', ' loc 48', ' adu 2', ' cal $putchar', ' asp 2',
+        ' loc 10', ' cal $putchar', ' asp 2', ' loc 0', ' ret 2', ' end 0', ''
+    ].join('\n');
+    moduleExamples.push({id, key: `code:${id}`, title: {en: 'Add two values in EM22', de: 'Zwei Werte in EM22 addieren'},
+        language: 'ack-em22', kind: 'stage', origin: 'code', source, routes: ['ack:em22'],
+        runProfile: `${ackActionPrefix(em22Route, null)}-run`});
+}
+
 const frontendExamples = [...Object.keys(ACK_EM_MODELS), 'emvm'].flatMap(platform => {
     const label = platform.toUpperCase();
     const title = {en: `Print 42 in ${label}`, de: `42 in ${label} ausgeben`};

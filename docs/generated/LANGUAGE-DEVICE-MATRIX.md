@@ -78,6 +78,7 @@ question from whether the row agrees with the code.
 | ACK BASIC | None / In-app | EM22 console | Packaged ACK WASM compiler |
 | ACK Fortran | None / In-app | EM22 console | Packaged ACK WASM compiler |
 | ACK Occam | None / In-app | EM22 console | Packaged ACK WASM compiler |
+| ACK EM22 | None / In-app | EM22 console | Packaged ACK WASM compiler |
 | ACK C | None / In-app | EM24 console | Packaged ACK WASM compiler |
 | ACK Pascal | None / In-app | EM24 console | Packaged ACK WASM compiler |
 | ACK Modula-2 | None / In-app | EM24 console | Packaged ACK WASM compiler |

@@ -1,4 +1,6 @@
 /* Internal worker runtime. The ACK driver owns stage selection and flags. */
+import {EXTERNAL_EM} from './ack.mjs';
+
 const MAX_DIAGNOSTIC_BYTES = 64 * 1024;
 const MAX_ARTIFACT_BYTES = 16 * 1024 * 1024;
 const MAX_STAGES = 256;
@@ -86,17 +88,32 @@ export function compilerCapabilities(manifest) {
   let externalEm = null;
   if (caps.externalEm !== undefined) {
     const em = caps.externalEm;
-    if (!em || typeof em !== 'object' || Array.isArray(em) ||
-        JSON.stringify(Object.keys(em.models ?? {})) !== '["em44"]' ||
-        em.models.em44?.word !== 4 || em.models.em44?.pointer !== 4 ||
+    if (!em || typeof em !== 'object' || Array.isArray(em) || !em.models ||
+        typeof em.models !== 'object' || Array.isArray(em.models) || !Object.keys(em.models).length ||
         JSON.stringify(em.runtimes) !== '["c"]' ||
         !Array.isArray(em.targets) || !em.targets.length ||
-        em.targets.some(target => !['em44', 'linux386'].includes(target) || !caps.targets.includes(target)) ||
         new Set(em.targets).size !== em.targets.length ||
         !Object.hasOwn(manifest.stages, '/ack/lib/ack/em_encode')) {
       throw manifestError('Invalid external EM capability');
     }
-    externalEm = {models: {em44: {word: 4, pointer: 4}}, runtimes: ['c'], targets: [...em.targets]};
+    const models = {};
+    for (const [model, detail] of Object.entries(em.models)) {
+      const qualified = Object.hasOwn(EXTERNAL_EM.models, model) && EXTERNAL_EM.models[model];
+      // Older packages advertise only EM44 and put its targets at the top level.
+      const targets = detail?.targets ?? (model === 'em44' && Object.keys(em.models).length === 1 ? em.targets : null);
+      if (!qualified || detail?.word !== qualified.word || detail.pointer !== qualified.pointer ||
+          !Array.isArray(targets) || !targets.length || new Set(targets).size !== targets.length ||
+          targets.some(target => !qualified.targets.includes(target) ||
+            !targetDetails[target]?.stages.includes('/ack/lib/ack/em_encode'))) {
+        throw manifestError('Invalid external EM model: ' + model);
+      }
+      models[model] = {word: detail.word, pointer: detail.pointer, targets: [...targets]};
+    }
+    const targets = new Set(Object.values(models).flatMap(model => model.targets));
+    if (targets.size !== em.targets.length || em.targets.some(target => !targets.has(target))) {
+      throw manifestError('Invalid external EM target list');
+    }
+    externalEm = {models, runtimes: ['c'], targets: [...em.targets]};
   }
   return {languages: [...caps.languages], targets: [...caps.targets],
     optimization: [...caps.optimization], defaultTarget, targetDetails, externalEm};
@@ -141,7 +158,7 @@ function compilationTarget(manifest, request) {
   const detail = capabilities.targetDetails[target];
   if (request.language === 'em') {
     const em = capabilities.externalEm;
-    if (!em || !em.targets.includes(target) || !Object.hasOwn(em.models, request.model) ||
+    if (!em || !em.models[request.model]?.targets?.includes(target) ||
         !em.runtimes.includes(request.runtime)) {
       throw Object.assign(new Error('Compiler package does not support external ' + request.model +
         ' EM with the ' + request.runtime + ' runtime on ' + target),

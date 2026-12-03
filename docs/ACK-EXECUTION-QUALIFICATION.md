@@ -197,7 +197,7 @@ The profile supports signed 32-bit integers, static arrays, control flow and
 console output. The example gallery includes programs for each of these
 features.
 
-## Open an EM44 module in Code
+## Open an EM module in Code
 
 Choose **EM44** from the Code tab’s **+** menu, open a readable `.e` file, or
 select an EM44 module from Examples. The module starts with `mes 2,4,4` and
@@ -205,6 +205,13 @@ exports `$main`. **Run** links it with ACK’s C runtime and opens Controller
 for console output. **Stop** cancels the link or the interpreter.
 The Download menu offers the original source, the linked EM image and a Linux
 i386 executable.
+
+Opening a readable `.e` file selects its Code language from the leading
+model declaration. Choose **EM22** or open a module beginning with
+`mes 2,2,2` to run it in Controller and download the linked EM22 image.
+The [pinned ACK build](https://github.com/CrispStrobe/ack/actions/runs/47119040844)
+executed readable and compact EM22 modules in both the full interpreter and
+CP/M, and matched native ACK’s output bytes at both optimization settings.
 
 `Run linked EM image…` in the Code file menu opens a finished EM22, EM24
 or EM44 load image and runs it in Controller. Brickwright reads the model from
@@ -225,6 +232,11 @@ readable `.e` and compact `.k` modules in link order and uses ACK’s C runtime.
 Select `--target linux386` for a native Linux executable. Supply
 `--package DIRECTORY` if the bundled ACK revision predates external EM.
 The directory must contain the extracted, manifest-verified ACK Wasm release.
+
+With an ACK Wasm package that advertises external EM22, use `--model em22`
+to produce a linked EM22 image or `--target cpm` to produce an 8080 CP/M
+`.COM` from the same modules. The full EM22 interpreter in that package also
+supports `bwlite ack em-run IMAGE --stdin FILE`.
 
 ## Compile Cowgol source from the CLI
 
