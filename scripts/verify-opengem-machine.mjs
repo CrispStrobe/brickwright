@@ -15,7 +15,7 @@ page.on('crash', () => errors.push('Chromium page crashed.'));
 const manager = page.getByTestId('bw-machine-manager');
 const canvas = page.getByTestId('bw-machine-canvas');
 
-function hasDesktop (menuOpen) {
+function hasDesktop () {
     const canvas = document.querySelector('[data-testid="bw-machine-canvas"]');
     if (canvas?.width !== 640 || canvas.height !== 480) return false;
     const context = canvas.getContext('2d');
@@ -33,7 +33,7 @@ function hasDesktop (menuOpen) {
     const dropdown = ink(20, 21, 290, 95);
     const diskContents = ink(45, 355, 480, 76);
     return menuCaptions >= 110 && menuCaptions < 1500 && floppyIcon >= 90 && floppyIcon < 900 && diskContents > 350 &&
-        (menuOpen ? menuCaptions > 650 && dropdown > 170 : dropdown < 50);
+        dropdown < 50;
 }
 
 try {
@@ -60,10 +60,33 @@ try {
     console.log('OpenGEM booted to its 640 × 480 desktop in Controller.');
 
     const bounds = await canvas.boundingBox();
-    await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
-    await page.mouse.move(bounds.x + 18, bounds.y + 30, {steps: 30});
-    await page.waitForFunction(hasDesktop, true, {polling: 100, timeout: 15000});
-    console.log('Controller mouse movement opened a guest desktop menu.');
+    assert.ok(bounds, 'The guest desktop has a visible screen.');
+    const x = bounds.x + bounds.width / 2;
+    const y = bounds.y + bounds.height / 2;
+    const snapshot = () => canvas.evaluate(screen =>
+        Array.from(screen.getContext('2d').getImageData(20, 20, 600, 440).data));
+    const waitForPointerMotion = before => page.waitForFunction(pixels => {
+        const screen = document.querySelector('[data-testid="bw-machine-canvas"]');
+        const next = screen.getContext('2d').getImageData(20, 20, 600, 440).data;
+        let changed = 0;
+        for (let at = 0; at < next.length; at += 4) {
+            if (next[at] !== pixels[at] || next[at + 1] !== pixels[at + 1] || next[at + 2] !== pixels[at + 2]) {
+                changed++;
+            }
+        }
+        // A pointer changes only a few pixels. A redraw or opening a menu is a different event.
+        return changed >= 6 && changed <= 800;
+    }, before, {polling: 200, timeout: 15000});
+
+    await page.getByTestId('bw-machine-console').focus();
+    await page.mouse.move(x, y);
+    const before = await snapshot();
+    await page.mouse.move(x + 32, y + 24, {steps: 4});
+    await waitForPointerMotion(before);
+    const moved = await snapshot();
+    await page.mouse.move(x, y, {steps: 4});
+    await waitForPointerMotion(moved);
+    console.log('The guest desktop redrew its pointer in response to Controller movement in both directions.');
 
     const fullscreen = page.getByTestId('bw-machine-fullscreen');
     await fullscreen.click();

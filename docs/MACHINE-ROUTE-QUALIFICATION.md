@@ -39,9 +39,14 @@ mode, so the real app's pinned web downloader acquires its four guest sets (DOjS
 does not qualify the native IPC transport branch. The ALICE Pascal, OpenGEM,
 TPASM, GrafX2 and DOjS selections also use `--download` and continue through
 each guest's interactive acceptance checks. The scripts still accept manual
-media for local qualification. `pdos86-machine` uses the
+media for local qualification. Berkeley Logo, gifsicle, ImgEdit, lDebug and
+SQLite also acquire media in the app. Their verifiers cover drawing, animation
+export, saved bitmap edits, guest stepping and database persistence respectively.
+`pdos86-machine` uses the
 original `--download` route and its default XT profile; it does not claim the
-separate AT profile. The other verifiers receive their existing media arguments. A completed run
+separate AT profile. WDe, Sopwith, MikeOS, MikeOS BASIC and Floppy Bird also start directly from
+Machines. Their checks cover FAT12 edits and reopening the disk, CGA flight
+controls, the MikeOS shell and VGA demo, edited BASIC source and a saved disk, and the original boot game's palette and gameplay. A completed run
 qualifies its selected route at the recorded checkout.
 
 ## Local reproduction
@@ -55,7 +60,7 @@ node scripts/verify-dojs-machine.mjs http://127.0.0.1:8621/ --download
 ```
 
 The media output directory must be fresh. The workflow contains the exact arguments
-for each of the 26 choices. `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` is the original
+for each of the 29 choices. `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` is the original
 verifiers' optional local browser override; hosted execution uses the installed
 pinned Playwright browser. Some original guests download additional runtime
 assets through their existing app contracts, so their real network access is
@@ -73,3 +78,22 @@ gate passing. Its original output is retained with the production artifact.
 The existing broad Build/browser preparation does not stage CrispBASIC WASM on
 a clean checkout. Placing this proof in the dedicated production job supplies
 the actual runtime whose response and execution the verifier asserts.
+
+## Browser-free DOS checks
+
+With the locked root dependencies installed, run the five guests together or
+select individual routes.
+
+```sh
+node scripts/verify-dos-guests.mjs
+node scripts/verify-dos-guests.mjs tpasm sqlite
+```
+
+The CLI uses the Machines archive pins and boot configuration, then runs the
+original guests on the pinned FreeDOS VGA 386 with the bundled BIOS and VGA ROM.
+It verifies the Intel HEX from edited TPASM source, a live SQLite update and
+follow-up query, keyboard input at the lDebug breakpoint, the saved byte inside
+WDe's FAT12 image, and the edited DOjS VGA frame and bitmap export after Space.
+The downloaded media and guest disks stay in memory. All selected checks run
+before the command reports a failing exit status. The hosted browser workflow
+also covers the Machines dialog, Controller presentation and browser downloads.
