@@ -10,6 +10,17 @@ import {loadAckCompiler} from './helpers/ack-wasm-package.mjs';
 
 const gui = new URL('../overlay/scratch-gui/', import.meta.url);
 
+function installBrowserWorker (t, Worker) {
+    for (const [name, value] of Object.entries({document: {baseURI: gui.href}, Worker})) {
+        const previous = Object.getOwnPropertyDescriptor(globalThis, name);
+        Object.defineProperty(globalThis, name, {value, configurable: true});
+        t.after(() => {
+            if (previous) Object.defineProperty(globalThis, name, previous);
+            else delete globalThis[name];
+        });
+    }
+}
+
 test('the ACK EM console assets match the pinned interpreter and patch manifest', async () => {
     const directory = new URL('static/ack-em22/', gui);
     const manifest = JSON.parse(await readFile(new URL('manifest.json', directory), 'utf8'));
@@ -52,14 +63,7 @@ for (const [platform, target] of [['em24', 'ack-em22'], ['emvm', 'ack-emvm']]) {
                 return this.worker.terminate();
             }
         }
-        for (const [name, value] of Object.entries({document: {baseURI: gui.href}, Worker: BrowserWorker})) {
-            const previous = Object.getOwnPropertyDescriptor(globalThis, name);
-            Object.defineProperty(globalThis, name, {value, configurable: true});
-            t.after(() => {
-                if (previous) Object.defineProperty(globalThis, name, previous);
-                else delete globalThis[name];
-            });
-        }
+        installBrowserWorker(t, BrowserWorker);
         const chunks = [];
         const size = bytes.length;
         const status = await runAckEmWorker(platform, bytes, {onOutput: chunk => chunks.push(chunk)});
@@ -75,3 +79,58 @@ for (const [platform, target] of [['em24', 'ack-em22'], ['emvm', 'ack-emvm']]) {
         assert.equal(fixture[1].terminated, true);
     });
 }
+
+function mockEmWorker (t) {
+    const workers = [];
+    class BrowserWorker {
+        constructor () {
+            workers.push(this);
+        }
+
+        postMessage () {}
+
+        terminate () {
+            this.terminated = true;
+        }
+
+        receive (data) {
+            this.onmessage({data});
+        }
+    }
+    installBrowserWorker(t, BrowserWorker);
+    return workers;
+}
+
+test('aborting an ACK console rejects with any abort reason, including null', async t => {
+    const workers = mockEmWorker(t);
+    const controller = new AbortController();
+    const completion = runAckEmWorker('em24', new Uint8Array([0]), {signal: controller.signal});
+    controller.abort(null);
+    const result = await completion.then(
+        status => ({resolved: true, status}),
+        reason => ({resolved: false, reason})
+    );
+    assert.deepEqual(result, {resolved: false, reason: null});
+    assert.equal(workers[0].terminated, true);
+});
+
+test('an ACK console caller can wait for exit without subscribing to output', async t => {
+    const workers = mockEmWorker(t);
+    const completion = runAckEmWorker('emvm', new Uint8Array([0]));
+    workers[0].receive({type: 'output', bytes: new Uint8Array([65])});
+    workers[0].receive({type: 'done', status: 17});
+    assert.equal(await completion, 17);
+    assert.equal(workers[0].terminated, true);
+});
+
+test('an ACK console output callback failure cannot become a successful exit', async t => {
+    const workers = mockEmWorker(t);
+    const completion = runAckEmWorker('em24', new Uint8Array([0]), {onOutput: () => { throw 0; }});
+    workers[0].receive({type: 'output', bytes: new Uint8Array([65])});
+    const result = await completion.then(
+        status => ({resolved: true, status}),
+        reason => ({resolved: false, reason})
+    );
+    assert.deepEqual(result, {resolved: false, reason: 0});
+    assert.equal(workers[0].terminated, true);
+});

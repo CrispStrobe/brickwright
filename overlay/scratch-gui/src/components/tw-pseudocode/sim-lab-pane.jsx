@@ -968,13 +968,15 @@ class SimLabPane extends React.Component {
         this.shippedRequest?.abort();
         this.shippedRequest = null;
         this.programRequest?.abort();
+        this.programRequest = null;
         const token = this.loadToken = {};
         const current = () => !this.disposed && this.loadToken === token &&
             this.shippedRequest === null && this.state.mode === 'build';
         this.pause();
         this.teardown();
         this.teardownEditor();
-        this.setState({mode: 'build', status: 'loading', message: '', placing: null, selection: [], buildStatus: {kind: 'idle'}, gizmoMode: 'move', portPicker: null});
+        this.setState({mode: 'build', status: 'loading', programLoading: false, message: '', placing: null, selection: [],
+            buildStatus: {kind: 'idle'}, gizmoMode: 'move', portPicker: null});
         // Any palette part may be placed: the whole catalogue (its second piece is fetched the first
         // time Build opens, sim-lab.js loadFullCatalog), then its geometry, once.
         let read;
@@ -1300,16 +1302,21 @@ class SimLabPane extends React.Component {
     async exitBuild () {
         const {editor, opened} = this;
         const {shipped} = this.state;
-        const name = 'my-model.ldr';
-        const text = editor ? this.lib.serializeModel(editor.model, {name, title: MODEL_TITLE, precision: 12}) : null;
-        this.teardownEditor();
-        this.setState({mode: 'simulate', placing: null, selection: []});
+        const options = {measurements: this.measurements, openInSimulate: true};
         if (editor) {
-            this.lastText = text;
-            await this.openText(text, name, null, {measurements: this.measurements});
+            const name = 'my-model.ldr';
+            const text = this.lib.serializeModel(editor.model, {name, title: MODEL_TITLE, precision: 12});
+            const opening = this.openText(text, name, null, options);
+            const {loadToken, shippedRequest} = this;
+            const admitted = await opening;
+            if (admitted !== false && !this.disposed && this.loadToken === loadToken &&
+                this.shippedRequest === shippedRequest) this.lastText = text;
         } else if (opened) {
-            await this.openText(opened.text, opened.name, shipped, {measurements: this.measurements});
-        } else await this.openStored();
+            await this.openText(opened.text, opened.name, shipped, options);
+        } else {
+            this.setState({mode: 'simulate', placing: null, selection: []});
+            await this.openStored();
+        }
     }
 
     /** "Save as…": the model on show (built or simulated) as a .ldr, .mpd or .io file (lib/bw-sim/model/model-file.js). */
@@ -1375,6 +1382,7 @@ class SimLabPane extends React.Component {
         this.shippedRequest = request;
         this.programRequest?.abort();
         this.programRequest = null;
+        this.setState({programLoading: false});
         if (includeProgram && this.session) this.pause();
         const entry = this.lib.MODELS.find(m => modelKey(m) === key);
         if (!entry) return;
@@ -1386,15 +1394,13 @@ class SimLabPane extends React.Component {
         try {
             const response = await fetch(`${this.lib.MODELS_BASE}${file}`, {signal});
             if (!current()) return;
-            if (!response.ok) {
-                const message = this.t('failed', {error: `HTTP ${response.status}`});
-                this.setState(openInSimulate && (this.editor || this.session) ? {message} : {status: 'failed', message});
-                return false;
-            }
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
             text = await response.text();
         } catch (error) {
             if (!current()) return;
-            throw error;
+            const message = this.t('failed', {error: error?.message || String(error)});
+            this.setState(this.editor || this.session ? {message} : {status: 'failed', message});
+            return false;
         }
         if (!current()) return;
         // A dropdown selection loads its program automatically, just like the
@@ -1573,7 +1579,11 @@ class SimLabPane extends React.Component {
         event.target.value = '';
         if (!f) return;
         this.shippedRequest?.abort();
-        this.programRequest?.abort();
+        if (this.programRequest) {
+            this.programRequest.abort();
+            this.programRequest = null;
+            this.setState({programLoading: false});
+        }
         const request = this.shippedRequest = new AbortController();
         const current = () => !this.disposed && this.shippedRequest === request;
         let opened;
@@ -2657,8 +2667,8 @@ class SimLabPane extends React.Component {
         const opening = shipped ? this.openShipped(shipped) : this.lastText && this.openText(this.lastText, modelFile);
         if (!opening) return;
         const {loadToken, shippedRequest} = this;
-        await opening;
-        if (this.disposed || !this.session || this.state.challenge !== challenge || this.state.status === 'failed' ||
+        const admitted = await opening;
+        if (admitted === false || this.disposed || !this.session || this.state.challenge !== challenge || this.state.status === 'failed' ||
             this.shippedRequest !== shippedRequest || (!shipped && this.loadToken !== loadToken)) return;
         this.armChallenge();
     }

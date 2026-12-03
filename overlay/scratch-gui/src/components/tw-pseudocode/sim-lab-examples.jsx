@@ -40,6 +40,7 @@ const SimLabExamples = ({models, locale, selected, hidden, onChoose, onLesson, o
     const search = useRef(null);
     const dialog = useRef(null);
     const scrollArea = useRef(null);
+    const cardGrid = useRef(null);
     const loadSentinel = useRef(null);
     const mounted = useRef(true);
     const opening = useRef(false);
@@ -127,6 +128,8 @@ const SimLabExamples = ({models, locale, selected, hidden, onChoose, onLesson, o
             };
             const resizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(checkScroll) : null;
             resizeObserver?.observe(root);
+            // Images can change the grid height while the scrolling region keeps its size.
+            resizeObserver?.observe(cardGrid.current);
             root.addEventListener('scroll', checkScroll, {passive: true});
             window.addEventListener('resize', checkScroll);
             checkScroll();
@@ -189,7 +192,7 @@ const SimLabExamples = ({models, locale, selected, hidden, onChoose, onLesson, o
                 <div ref={scrollArea} data-testid="bw-sim-example-scroll" role="region" aria-label={T.results}
                     tabIndex={visible.length ? 0 : undefined} style={{overflow: 'auto', minHeight: 0, padding: '0 12px 12px'}}>
                     {!filtered.length && <p>{T.empty}</p>}
-                    <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))', gap: 12}}>
+                    <div ref={cardGrid} style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))', gap: 12}}>
                         {visible.map(entry => {
                             const key = entry.id || entry.file;
                             const d = EXAMPLE_DETAILS[key];

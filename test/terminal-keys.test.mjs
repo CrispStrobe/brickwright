@@ -245,3 +245,51 @@ test('a subscriber added during delivery receives the current output only throug
 
     assert.deepEqual(seen, ['A', 'B']);
 });
+
+test('unrecognized key names that match Object properties are ignored', () => {
+    for (const key of ['constructor', 'hasOwnProperty', 'toString', '__proto__']) {
+        assert.equal(k(key), null);
+        assert.equal(k(key, {ctrlKey: true}), null);
+    }
+});
+
+test('one terminal sink cannot change bytes in other views or in replay', () => {
+    const out = createTerminalOutput();
+    const seen = [];
+    out.subscribe(bytes => bytes.fill(0));
+    out.subscribe(bytes => seen.push(...bytes));
+    out.push(0x41);
+    out.deliver();
+    assert.deepEqual(seen, [0x41]);
+    assert.deepEqual([...out.replayed()], [0x41]);
+});
+
+test('a terminal sink requesting another delivery keeps the next frame in order', () => {
+    const out = createTerminalOutput();
+    const seen = [];
+    out.subscribe(bytes => {
+        if (bytes[0] !== 0x41) return;
+        out.push(0x42);
+        out.deliver();
+    });
+    out.subscribe(bytes => seen.push(...bytes));
+    out.push(0x41);
+    assert.equal(out.deliver(), 1);
+    assert.equal(out.deliver(), 1);
+    assert.deepEqual(seen, [0x41, 0x42]);
+});
+
+test('input enqueued by a serial callback follows the byte being sent', () => {
+    const sent = [];
+    const input = createReadyGatedInput({
+        isReady: () => true,
+        send: byte => {
+            sent.push(byte);
+            if (sent.length === 1) input.push(0x42);
+        }
+    });
+    input.push(0x41);
+    input.flush();
+    assert.deepEqual(sent, [0x41, 0x42]);
+    assert.equal(input.pending(), 0);
+});

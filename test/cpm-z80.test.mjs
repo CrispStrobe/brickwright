@@ -11,7 +11,7 @@ import {readFileSync} from 'node:fs';
 import {
     runCpmProgram, runAckCpmOutput
 } from '../overlay/scratch-gui/src/lib/bw-debug/cpm-compile.js';
-import {createCpm80, BDOS, cpmFileName} from '../overlay/scratch-gui/src/lib/bw-debug/cpm-z80.js';
+import {createCpm80, BDOS, TPA, cpmFileName} from '../overlay/scratch-gui/src/lib/bw-debug/cpm-z80.js';
 import {createCpmZ80Bench} from '../overlay/scratch-gui/src/lib/bw-debug/cpm-z80-bench.js';
 import {
     CPM_TOOLCHAINS, runCpmToolchain, DOS_TOOLCHAINS
@@ -90,6 +90,18 @@ test('runCpmProgram copies queued console input before loading the emulator', as
     const result = await pending;
     assert.ok(result.terminated);
     assert.equal(result.screen, 'A');
+});
+
+test('the CP/M loader keeps oversized programs out of the return stack and BDOS', async () => {
+    const limit = BDOS - TPA - 2;
+    const largest = new Uint8Array(limit);
+    largest.set(PRINT_HI);
+    const result = await runCpmProgram({bytes: largest, maxSteps: 32});
+    assert.equal(result.screen, 'HI');
+    assert.equal(result.terminated, true);
+
+    await assert.rejects(runCpmProgram({bytes: new Uint8Array(limit + 1), maxSteps: 32}),
+        /CP\/M .*image.*too large/i);
 });
 
 test('a running CP/M program yields to a cancellation request', async () => {
@@ -236,6 +248,127 @@ test('runCpmProgram mounts an input file a program can open and read', async () 
     });
     assert.ok(terminated, 'reader terminated');
     assert.equal(screen, 'Z', 'printed the first byte read from the mounted file');
+});
+
+function fileFcb(name) {
+    const fcb = new Uint8Array(36);
+    fcb.set(new TextEncoder().encode(name), 1);
+    return fcb;
+}
+
+async function runCpmFileCalls(functions, files, fcbData) {
+    const fcb = 0x0200;
+    const bytes = Uint8Array.from([
+        0x11, 0x00, 0x02,                               // LD DE,0200h (FCB)
+        ...functions.flatMap(fn => [0x0e, fn, 0xcd, 5, 0]), // LD C,fn; CALL 5
+        0xc9                                            // RET
+    ]);
+    const bench = await createCpmZ80Bench({bytes, files});
+    const {mem, cpu} = bench.machine;
+    mem.set(fcbData, fcb);
+    mem[0x0080] = 0x67; // payload for writes to the default DMA buffer
+    const result = bench.cpm.run(32);
+    assert.ok(result.terminated);
+    return {readback: mem[0x0080], status: cpu.a, fcb: mem.slice(fcb, fcb + 36)};
+}
+
+async function cpmFileCalls(functions, record, data) {
+    const files = new Map([['RANDOM.DAT', data]]);
+    const fcb = fileFcb('RANDOM  DAT');
+    fcb.set([record & 0xff, (record >> 8) & 0xff, record >> 16], 33);
+    const result = await runCpmFileCalls(functions, files, fcb);
+    return {...result, data: files.get('RANDOM.DAT')};
+}
+
+test('a CP/M random read positions the next sequential read across extent boundaries', async () => {
+    const record = 4098; // beyond the range of EX, requiring S2
+    const data = new Uint8Array((record + 1) * 128);
+    data[2 * 128] = 0x10;
+    data[record * 128] = 0x42;
+    const result = await cpmFileCalls([33, 20], record, data);
+    assert.equal(result.status, 0);
+    assert.equal(result.readback, 0x42);
+});
+
+test('a CP/M random write positions the next sequential read at the written record', async () => {
+    const record = 4098;
+    const data = new Uint8Array(128).fill(0x10);
+    const result = await cpmFileCalls([34, 20], record, data);
+    assert.equal(result.status, 0);
+    assert.equal(result.readback, 0x67);
+    assert.equal(result.data[record * 128], 0x67);
+});
+
+test('CP/M random I/O rejects records beyond the 8 MiB file limit', async t => {
+    const data = new Uint8Array(128).fill(0x10);
+    for (const [operation, fn] of [['read', 33], ['write', 34]]) {
+        await t.test(operation, async () => {
+            const result = await cpmFileCalls([fn], 65536, data);
+            assert.equal(result.status, 6, 'record out of range');
+            assert.equal(result.data.length, 128);
+            assert.equal(result.readback, 0x67);
+        });
+    }
+    const last = await cpmFileCalls([34], 65535, data);
+    assert.equal(last.status, 0);
+    assert.equal(last.data.length, 8 * 1024 * 1024);
+    assert.equal(last.data[65535 * 128], 0x67);
+});
+
+test('CP/M Set Random Record lets random reads continue from the sequential cursor', async () => {
+    const data = new Uint8Array(4097 * 128);
+    data[7 * 128] = 0x10;
+    data[4095 * 128] = 0x11;
+    data[4096 * 128] = 0x42;
+    const fcb = fileFcb('RANDOM  DAT');
+    fcb[12] = 31;  // EX: extent 31
+    fcb[32] = 127; // CR: reading the last record advances the cursor into S2
+    fcb[33] = 7;   // r0: an old random cursor that must be replaced
+
+    const files = new Map([['RANDOM.DAT', data]]);
+    const result = await runCpmFileCalls([20, 36, 33], files, fcb);
+    assert.equal(result.status, 0);
+    assert.deepEqual([...result.fcb.slice(33)], [0x00, 0x10, 0x00]);
+    assert.equal(result.readback, 0x42);
+});
+
+test('CP/M Rename moves data to the second FCB name and fails if the source is missing', async () => {
+    const data = Uint8Array.of(0x41, 0x42);
+    const files = new Map([['BEFORE.TXT', data], ['OTHER.TXT', Uint8Array.of(0x75)]]);
+    const fcb = fileFcb('BEFORE  TXT');
+    fcb.set(fileFcb('AFTER   TXT').subarray(0, 16), 16);
+
+    const renamed = await runCpmFileCalls([23], files, fcb);
+    assert.equal(renamed.status, 0);
+    assert.equal(files.has('BEFORE.TXT'), false);
+    assert.deepEqual(files.get('AFTER.TXT'), data);
+    assert.deepEqual(files.get('OTHER.TXT'), Uint8Array.of(0x75));
+
+    const missing = await runCpmFileCalls([23], files, fcb);
+    assert.equal(missing.status, 0xff);
+    assert.equal(files.has('BEFORE.TXT'), false);
+    assert.deepEqual(files.get('AFTER.TXT'), data);
+});
+
+test('CP/M Rename preserves files when the target name is already in use', async () => {
+    const source = Uint8Array.of(0x41);
+    const destination = Uint8Array.of(0x42);
+    const files = new Map([['BEFORE.TXT', source], ['AFTER.TXT', destination]]);
+    const fcb = fileFcb('BEFORE  TXT');
+    fcb.set(fileFcb('AFTER   TXT').subarray(0, 16), 16);
+
+    const renamed = await runCpmFileCalls([23], files, fcb);
+    assert.equal(renamed.status, 0xff);
+    assert.deepEqual(files.get('BEFORE.TXT'), source);
+    assert.deepEqual(files.get('AFTER.TXT'), destination);
+});
+
+test('CP/M Make preserves an existing file instead of truncating it', async () => {
+    const data = Uint8Array.of(0x42);
+    const files = new Map([['AFTER.TXT', data]]);
+    const made = await runCpmFileCalls([22], files, fileFcb('AFTER   TXT'));
+    assert.equal(made.status, 0xff);
+    assert.deepEqual(files.get('AFTER.TXT'), data);
 });
 
 test('runAckCpmOutput runs a produced .COM (the ACK stage-two shape)', async () => {
