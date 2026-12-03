@@ -23,11 +23,11 @@ const help = `Brickwright Lite CLI
   bwlite convert FILE.bw|.c|.py|.js|.bas|.cow|.cowgol|.sb3 --to pseudocode|sb3|c|host-c|python|javascript|micropython|basic|crispbasic|cowgol [--crispbasic] [--numbered] [--device DEVICE] [--out FILE]
   bwlite transpile PROGRAM.bw --to c|micropython|python|sb3|crispbasic|cowgol [--device DEVICE] [--out FILE]
   bwlite convert PROGRAM.bw|.sb3 --to cowgol --target TARGET [--out FILE]
-  bwlite ack em-build MODULE.e|MODULE.k [...] --out FILE [--target em44|linux386]
+  bwlite ack em-build MODULE.e|MODULE.k [...] --out FILE [--target em22|cpm|em44|linux386]
   bwlite ack em-run IMAGE [--stdin FILE]
   bwlite cowgol targets
   bwlite cowgol build PROGRAM.cow|.cowgol|.bw|.sb3 --target TARGET --out FILE [--endpoint URL]
-  bwlite cowgol em-build PROGRAM.cow|.cowgol --cowgol-dir DIRECTORY --out FILE
+  bwlite cowgol em-build PROGRAM.cow|.cowgol --cowgol-dir DIRECTORY --out FILE [--target em22|cpm|em44|linux386]
   bwlite read PROGRAM.bas --crispbasic [--out PORTABLE.bw]
   bwlite spike probe [--port USB_DEVICE]
   bwlite spike run PROGRAM.bw [--port USB_DEVICE]
@@ -123,7 +123,7 @@ const rejectPortableInputFiles = async (rest, target) => {
     // Delegated hardware tools must not become an escape around the source
     // requirement. Output paths are destinations, not source files to inspect.
     for (let index = 0; index < rest.length; index++) {
-        if (['--out', '-o', '--output', '--bw'].includes(rest[index])) { index++; continue; }
+        if (['--out', '-o', '--output', '--bw', '--emit-em'].includes(rest[index])) { index++; continue; }
         const candidate = rest[index];
         if (!candidate.startsWith('-') && /\.(bw|txt)$/i.test(candidate) && existsSync(candidate)) {
             requireSourceTarget(await readFile(candidate, 'utf8'), target);
