@@ -130,3 +130,20 @@ GrafX2 pointer.
 The downloaded media and guest disks stay in memory. All selected checks run
 before the command reports a failing exit status. The hosted browser workflow
 also covers the Machines dialog, Controller presentation and browser downloads.
+
+## Browser-free DOS language checks
+
+With the locked root dependencies installed, run the six catalog launches
+through the same media handoff and DOS Console runner used by Machines.
+
+```sh
+node scripts/verify-dos-languages.mjs
+node scripts/verify-dos-languages.mjs ubasic-dos f83 volksforth
+```
+
+fe Lisp and partcl Tcl exercise arithmetic and recursion in the mounted
+programs. zForth runs the published word definitions and countdown. uBASIC
+runs the catalog source, then runs an edited Code buffer in a separate guest
+session. F83 and VolksForth identify their own release banners, accept a new
+word through the console, and calculate 49. The script starts no browser and
+retains media in memory.
