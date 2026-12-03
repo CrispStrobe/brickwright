@@ -11,6 +11,7 @@ import {
     runCpmProgram, runAckCpmOutput
 } from '../overlay/scratch-gui/src/lib/bw-debug/cpm-compile.js';
 import {createCpm80, BDOS, cpmFileName} from '../overlay/scratch-gui/src/lib/bw-debug/cpm-z80.js';
+import {createCpmZ80Bench} from '../overlay/scratch-gui/src/lib/bw-debug/cpm-z80-bench.js';
 import {
     CPM_TOOLCHAINS, runCpmToolchain, DOS_TOOLCHAINS
 } from '../overlay/scratch-gui/src/lib/bw-debug/dos-toolchain-routes.js';
@@ -77,6 +78,34 @@ test('runCpmProgram runs a real Z80 CP/M .COM and captures its console output', 
     assert.equal(exitCode, 0);
     assert.equal(screen, 'HI');
     assert.equal(screenText[0], 'HI');
+});
+
+test('a buffered CP/M read echoes typed fragments and resumes only when the line ends', async () => {
+    const bytes = Uint8Array.of(
+        0x11, 0x09, 0x01, // LD DE,0109h, the input buffer
+        0x0e, 10,         // LD C,10
+        0xcd, 0x05, 0x00, // CALL 5
+        0xc9,             // RET
+        8, 0              // capacity, then returned character count
+    );
+    const bench = await createCpmZ80Bench({bytes});
+    const advance = () => {
+        for (let step = 0; step < 16 && !bench.terminated; step++) bench.step();
+    };
+    advance();
+    assert.equal(bench.machine.cpu.pc, BDOS);
+    for (const [fragment, echo] of [['H', 'H'], ['I', 'HI']]) {
+        bench.sendKeys(fragment);
+        advance();
+        assert.equal(bench.machine.cpu.pc, BDOS);
+        assert.equal(bench.report().stdout, echo);
+    }
+    bench.sendKeys('\r');
+    advance();
+    assert.equal(bench.terminated, true);
+    assert.deepEqual([...bench.machine.mem.subarray(0x10a, 0x10d)], [2, 72, 73]);
+    assert.equal(bench.report().stdout, 'HI\r\n');
+    assert.equal(bench.report().keyRequests, 1);
 });
 
 test('runCpmProgram runs a program that writes a file, and reads it back off the disk', async () => {
