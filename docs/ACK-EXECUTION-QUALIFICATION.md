@@ -61,6 +61,9 @@ match expected output. The rectangle lesson prints `ZZ` in Brickwright and
 executes 199 x87 instructions at 26 sites. The Brickwright 386 model has no
 coprocessor and treats those instructions as a decode with no arithmetic or
 writeback. Algol 68S FreeDOS profiles remain disabled pending x87 support.
+[bw-board #829](https://github.com/CrispStrobe/bw-board/pull/829) adds an
+opt-in diagnostic that stops both floating-point probes before they can
+produce the corrupt output.
 
 For an EM example, select **Scratch Stage** in Code and open **Print 42
 in EM22**, **EM24**, or **EM44** from Examples. The selected model compiles
