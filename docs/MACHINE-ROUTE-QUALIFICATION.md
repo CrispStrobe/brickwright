@@ -137,6 +137,19 @@ The downloaded media and guest disks stay in memory. All selected checks run
 before the command reports a failing exit status. The hosted browser workflow
 also covers the Machines dialog, Controller presentation and browser downloads.
 
+### 8086 ROM presets
+
+```sh
+node scripts/verify-8086-rom-presets.mjs
+node scripts/verify-8086-rom-presets.mjs cga-demo keyboard-demo
+```
+
+The CLI launches all ten functional 8086 ROM presets using the same preset
+configuration as Machines. It checks rendered CGA text and graphics, VGA,
+Hercules and EGA frames, live serial echo, keyboard scan codes, timer-driven
+updates and GPIO changes. The Machines render test also selects EGA and checks
+the ROM and display profile handed off by the Run button.
+
 ## Browser-free DOS language checks
 
 With the locked root dependencies installed, run the six catalog launches

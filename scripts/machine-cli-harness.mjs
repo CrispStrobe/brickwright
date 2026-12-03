@@ -49,7 +49,9 @@ export async function withMachine (config, exercise, launch = opts => runMachine
                 async function attach () {
                     const runtime = {targets: [], on () {}, off () {}, emit () {}};
                     runner = createDebugRunner({vm: {runtime}, targetKind: detail.kind, bootMedia: {
-                        ...detail, slot: detail.slotId
+                        ...detail, slot: detail.slotId,
+                        // The Debugger uses the virtual ROM map when no circuit is present.
+                        ...(config.machine === 'i8086' && detail.slotId === 'rom' && {i8086Hardware: 'virtual'})
                     }});
                     const started = await runner.start();
                     const state = runner.state();
@@ -59,7 +61,11 @@ export async function withMachine (config, exercise, launch = opts => runMachine
             }
         });
         assert.equal(mode, 'functional');
-        assert.equal(request.machineView, 'controller');
+        if (config.machine === 'i8086' && request.slotId === 'rom') {
+            assert.equal(request.machineView, undefined);
+        } else {
+            assert.equal(request.machineView, 'controller');
+        }
         const output = () => outputOf(runner);
         const wait = async (predicate, label) => {
             const deadline = performance.now() + timeout;
