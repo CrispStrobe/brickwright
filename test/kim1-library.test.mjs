@@ -4,6 +4,7 @@ import {test} from 'node:test';
 import {ControllerPanel} from 'bw-board';
 import {addKim1Face, addKim1VideoFace, isKim1VideoFace} from '../overlay/scratch-gui/src/lib/controller-machine-faces.js';
 import {libraryMedia, libraryLicenseUrl, readKim1LibraryTape} from '../overlay/scratch-gui/src/lib/bw-machines/library-media.js';
+import {startKim1ExpansionTape} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-expansion-tape.js';
 
 test('KIM-1 lesson tapes and licence are pinned to the same Media Lab revision', async context => {
     const entries = libraryMedia.filter(item => item.kim1Tape);
@@ -49,4 +50,17 @@ test('K-1008 is a separate, deduplicated Controller widget bound to its own KIM-
     assert.ok(screen.layout.y >= keypad.layout.y + keypad.layout.h);
     assert.equal(addKim1VideoFace(panel, 'trainer'), undefined);
     assert.deepEqual(panel.getWidgets().map(widget => widget.name), ['kim1', 'kim1-video']);
+});
+
+test('a refused disk mount leaves the paper-tape program stopped', () => {
+    const calls = [];
+    const board = {setDeviceControl (...args) {
+        calls.push(args);
+        return false;
+    }};
+    const image = new Uint8Array(512);
+    assert.throws(() => startKim1ExpansionTape(board, 'trainer', {preset: 'sd-read', image}), /could not start/);
+    assert.deepEqual(calls, [['trainer', 'mountSD', image]]);
+    assert.throws(() => startKim1ExpansionTape(board, 'trainer', {preset: 'constructor'}), /could not start/);
+    assert.equal(calls.length, 1);
 });
