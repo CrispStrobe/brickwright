@@ -47,6 +47,32 @@ test('selected cursor derives registers, disassembly and writes only from retain
     assert.equal(store.status().selectedCursor, 13);
 });
 
+test('selected memory events use registers and disassembly from their own CPU', () => {
+    const store = createSelectedEventInspectionStore();
+    const source = recording();
+    const [retire, , write] = source.events;
+    source.events = [
+        {...retire, cpuId: 'main'},
+        {...retire, seq: 11, cpuId: 'aux', registersAfter: {a: 99},
+            instruction: {address: 0x300, bytes: [0x00], text: 'NOP'},
+            changes: {registers: {a: {before: 98, after: 99}}}},
+        {...write, cpuId: 'main'},
+        {...write, seq: 13, cpuId: 'third'}
+    ];
+    store.load(source);
+
+    assert.deepEqual(store.select(12).registers.full.values, {a: 99});
+    const main = store.select(13);
+    assert.deepEqual(main.registers.full.values, {a: 4, pc: 0x102, flags: 0x40});
+    assert.deepEqual(main.registers.changes.values.a, {before: 1, after: 4});
+    assert.equal(main.disassembly.instruction.text, 'LD A,4');
+
+    const third = store.select(14);
+    assert.equal(third.registers.full.available, false);
+    assert.equal(third.registers.changes.available, false);
+    assert.equal(third.disassembly, null);
+});
+
 test('opaque checkpoint snapshots never fabricate a register diff', () => {
     const store = createSelectedEventInspectionStore();
     const source = recording();
