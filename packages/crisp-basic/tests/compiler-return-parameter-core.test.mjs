@@ -45,9 +45,9 @@ test('all 21 C99 targets emit scalar RETURN parameters through the shared compil
     }
 });
 
-test('all 14 compact targets keep the explicit PROC and FN definition boundary', () => {
+test('all 15 compact targets keep the explicit PROC and FN definition boundary', () => {
     const targets = listCompilerTargets().filter(target => target.numericProfile === 'portable-integer');
-    assert.equal(targets.length, 14);
+    assert.equal(targets.length, 15);
     for (const target of targets) {
         for (const source of [scalarSource,
             'a%=1\nPRINT ;FNchange(a%)\nEND\nDEF FNchange(RETURN x%)\nx%=3\n=x%\n']) {

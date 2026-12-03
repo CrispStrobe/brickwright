@@ -154,7 +154,7 @@ export function assertAckSourceProfile (source, route, {filename} = {}) {
     const [, standard, target] = marker;
     if (standard === '89' && route.language === 'c' &&
         ((target === 'cpm8080' && route.platform === 'cpm') ||
-            (target === 'em44' && route.platform === 'em44'))) return;
+            (['em22', 'em44'].includes(target) && route.platform === target))) return;
     const message = standard === '99' ?
         `CrispBASIC C99 target '${target}' requires its selected C99/numeric-profile toolchain. ACK BASIC and the ACK C89 route cannot build this output.` :
         `CrispBASIC C89 target '${target}' does not match this qualified ACK route. Choose its matching ACK C route, or build this target with crispbasic compile.`;

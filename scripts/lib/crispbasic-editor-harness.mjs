@@ -44,7 +44,7 @@ export function createCrispBasicEditorHarness(sourceText) {
         extract(sourceText, '    cancelLibraryProgramRun () {', '    runActiveCode = ') +
         extract(sourceText, '    genOpts (lang = this.state.lang) {', '    // The portable pin library is a preference');
     const controls = extract(sourceText,
-        "                        {this.state.lang === 'basic' && !this.selectedBasicProfile()?.compiled && this.activeCode().trim() ? (",
+        "                        {basicRunProfile && !basicRunProfile.compiled ? (",
         "                        {isAckSourceLanguage(this.state.lang) &&");
     const circuitControls = extract(sourceText,
         '                {this.usesCrispBasicInterpreter(basicProfile) && <>',
@@ -57,6 +57,7 @@ export function createCrispBasicEditorHarness(sourceText) {
         '                {this.state.codeRunLabel ? (');
     const output = [terminal, diagnostic, textOutput].join('\n');
     const browserBasic = extract(sourceText, '        const basicInBrowser = ', '\n');
+    const basicRun = extract(sourceText, '        const basicRunProfile = ', '        const basicMicrobitSource = ');
     const microbitBasic = extract(sourceText, '        const basicMicrobitSource = ', '\n');
     const guestBasicProfile = extract(sourceText, '        const guestBasic = ', '\n');
     const basicVduVisibility = extract(sourceText, '        const showBasicVdu = ', '        const codeInput = ');
@@ -64,7 +65,7 @@ export function createCrispBasicEditorHarness(sourceText) {
 import React from 'react';
 import {createRoot} from 'react-dom/client';
 import {createCrispBasicRunner} from '/adapter.js';
-import {prepareCompiledBasic, basicCompilerTarget, crispBasicAvrAvailable, crispBasicCpmAvailable} from '/test-gui/lib/crispbasic-compiler.js';
+import {prepareCompiledBasic, basicCompilerTarget, crispBasicAvrAvailable, crispBasicCpmAvailable, crispBasicEmAvailable} from '/test-gui/lib/crispbasic-compiler.js';
 import {ACK_SOURCE_LANGUAGES} from '/test-gui/lib/bw-lang/ack.js';
 import {recordDiagnostic} from '/test-gui/lib/bw-diagnostic-log.js';
 import {Icon} from '/test/toolbar/sim-lab-toolbar.js';
@@ -117,6 +118,7 @@ ${microbitBasic}
 ${basicVduVisibility}
         const basicProfile = this.selectedBasicProfile();
         const compilerActionDisabled = this.state.busy || this.state.running || !this.activeCode().trim();
+${basicRun}
         return <main>
             <h1>CrispBASIC editor integration qualification</h1>
             <textarea data-testid="bw-crispbasic-source" aria-label="BASIC source"

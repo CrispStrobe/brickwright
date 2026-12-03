@@ -72,11 +72,12 @@ after completion. The Download action saves the linked `.out` image. The
 console treats input as end-of-file and denies guest file access. **Stop**
 handles both compilation and execution.
 
-In the BASIC tab on Scratch Stage, select **CrispBASIC · EM44 (Controller)**.
+In the BASIC tab on Scratch Stage, select **CrispBASIC · EM44 (Controller)**
+or **CrispBASIC · EM22 (Controller)**. Each profile keeps its own BASIC draft.
 Run BASIC or use the green flag to compile and run the compact integer
 program offline. The BASIC source remains editable, and Controller displays
-its output. All seventeen examples are checked against their expected output.
-Download saves `crispbasic-em44.em`, which can be reopened through
+its output. The compact lessons include tests of arithmetic across the EM22 16-bit word boundary.
+Download saves `crispbasic-em44.em` or `crispbasic-em22.em`, which can be reopened through
 **Run linked EM image…**. The console sends end-of-file for input.
 
 **Compile BASIC for another target → ACK EM44 console** also opens the

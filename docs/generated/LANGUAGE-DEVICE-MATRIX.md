@@ -179,6 +179,7 @@ question from whether the row agrees with the code.
 | CrispBASIC | micro:bit project | Browser WASM interpreter | Runs in the app. Connect Circuit can let it drive the circuit model. |
 | CrispBASIC | Raspberry Pi Pico | PicoBB firmware and portable BASIC library | PicoBB machine image |
 | CrispBASIC · EM44 (Controller) | None / In-app | Compile and run from BASIC | Packaged CrispBASIC and ACK Wasm compilers |
+| CrispBASIC · EM22 (Controller) | None / In-app | Compile and run from BASIC | Packaged CrispBASIC and ACK Wasm compilers |
 | CrispBASIC → C99 | Native computer | Generate C for a native build | Built-in source compiler · crispbasic compile --target native |
 | CrispBASIC → C99 | Raspberry Pi Pico | Generate C for a native build | Built-in source compiler · crispbasic compile --target pico |
 | CrispBASIC → C99 | Arduino Uno / ATmega328P | Generate C for a native build | Built-in source compiler · crispbasic compile --target arduino-uno |
@@ -189,6 +190,8 @@ question from whether the row agrees with the code.
 | CrispBASIC → C99 | NodeMCU ESP8266 | Generate C for a native build | Built-in source compiler · crispbasic compile --target esp8266 |
 | CrispBASIC → C99 | Adafruit PyBadge | Generate C for a native build | Built-in source compiler · crispbasic compile --target pybadge |
 | CrispBASIC → C89 | CP/M (8080) | Generate C for a native build | Built-in source compiler · crispbasic compile --target cpm8080 |
+| CrispBASIC → C89 | ACK EM44 console | Generate C for a native build | Built-in source compiler · crispbasic compile --target em44 |
+| CrispBASIC → C89 | ACK EM22 console | Generate C for a native build | Built-in source compiler · crispbasic compile --target em22 |
 | CrispBASIC → C89 | CP/M (Z80) | Generate C for a native build | Built-in source compiler · crispbasic compile --target cpmz80 |
 | CrispBASIC → C89 | MS-DOS | Generate C for a native build | Built-in source compiler · crispbasic compile --target msdos |
 | CrispBASIC → C89 | Ben Eater 6502 | Generate C for a native build | Built-in source compiler · crispbasic compile --target eater6502 |
@@ -213,7 +216,6 @@ question from whether the row agrees with the code.
 | CrispBASIC → C89 | BK DX-DOS | Generate C for a native build | Built-in source compiler · crispbasic compile --target bk10dx |
 | CrispBASIC → C89 | Atari TOS | Generate C for a native build | Built-in source compiler · crispbasic compile --target ataritos |
 | CrispBASIC → C89 | Amiga CP/M-68K | Generate C for a native build | Built-in source compiler · crispbasic compile --target amigacpm |
-| CrispBASIC → C89 | ACK EM44 console | Generate C for a native build | Built-in source compiler · crispbasic compile --target em44 |
 | CrispBASIC → C89 | CP/M (8080) | Run native .COM | Packaged ACK WASM compiler |
 | CrispBASIC → C89 | None / In-app | 8080 CP/M console | Packaged ACK WASM compiler |
 | CrispBASIC → C99 | Arduino Uno / ATmega328P | Run AVR firmware | Binary64 AVR compiler (BW_CRISPBASIC_AVR_ENDPOINT) |

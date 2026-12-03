@@ -1,7 +1,7 @@
 import {cell, deviceById, DEVICES, LANGUAGES, STATUS} from './capabilities.js';
 import {PDP11_DEVICE} from '../bw-lang/ack-pdp11.js';
 import {ACK_8052_DEVICE} from '../bw-lang/ack-8052.js';
-import {ackAvailableRoutes, ackInAppRoutes, ackProfileLabel, ackRouteAvailable, ACK_SOURCE_LANGUAGES} from '../bw-lang/ack.js';
+import {ackAvailableRoutes, ackInAppRoutes, ackProfileLabel, ACK_SOURCE_LANGUAGES} from '../bw-lang/ack.js';
 import {cowgolApplicationAvailable, COWGOL_APPLICATION_TARGETS, cowgolCompilerLabel, cowgolCompilerAvailable, cowgolInAppAvailable, COWGOL_IN_APP_TARGETS, COWGOL_MACHINES} from '../bw-lang/cowgol-compile.js';
 
 import {asmRouteFor, asmTargetForDevice, cRouteFor} from '../bw-asm/assemble-route.js';
@@ -12,7 +12,8 @@ import {stcRunFor} from '../bw-asm/stc-image.js';
 import {sketchBoardFor} from '../bw-debug/arduino-sketch.js';
 import {machinePseudocodeProfileFor} from '../machine-pseudocode.js';
 import {pythonCodeProfiles, usesMicrobitPythonSimulator} from '../python-code-profiles.js';
-import {crispBasicAvrAvailable, crispBasicCpmAvailable, crispBasicSourceTargets} from '../crispbasic-compiler.js';
+import {crispBasicAvrAvailable, crispBasicCpmAvailable, crispBasicEmAvailable, crispBasicEmTargets,
+    crispBasicSourceTargets} from '../crispbasic-compiler.js';
 
 export const ACK_BASIC_PROFILE = 'ack-basic';
 
@@ -37,7 +38,8 @@ const basicProfiles = [
     // PicoBB runs the portable library as BASIC source on its original firmware.
     {id: 'pico-crispbasic', device: 'pico', dialect: 'bbc', media: 'picobb-rp2040', standalone: true, library: 'crispbasic'},
     {id: 'crispbasic-sdl', dialect: 'bbc', standalone: true, inApp: true},
-    {id: 'crispbasic-em44', dialect: 'bbc', standalone: true, inApp: true, ackTarget: 'em44'},
+    ...crispBasicEmTargets.map(ackTarget => ({id: `crispbasic-${ackTarget}`, dialect: 'bbc',
+        standalone: true, inApp: true, ackTarget})),
     {id: 'bbc-c99', device: 'pico', dialect: 'bbc', compiled: true},
     {id: 'bbc-c99', device: 'arduino-uno', dialect: 'bbc', compiled: true},
     {id: 'bbc-c99', device: 'atmega328p', dialect: 'bbc', compiled: true}
@@ -96,13 +98,14 @@ const basicLabels = {
     'gwbasic-dos': 'GW-BASIC (FreeDOS XT)', 'pico-bbcbasic': 'PicoBB BBC BASIC',
     'pico-piccolo': 'PiccoloBASIC', 'pico-stefan': 'Stefan’s BASIC', 'pico-crispbasic': 'CrispBASIC (PicoBB)',
     crispbasic: 'CrispBASIC (in app)', 'crispbasic-sdl': 'CrispBASIC · SDL (Controller)',
-    'crispbasic-em44': 'CrispBASIC · EM44 (Controller)', 'bbc-c99': 'BBC BASIC (compiled C99)'
+    ...Object.fromEntries(crispBasicEmTargets.map(target =>
+        [`crispbasic-${target}`, `CrispBASIC · ${target.toUpperCase()} (Controller)`])), 'bbc-c99': 'BBC BASIC (compiled C99)'
 };
 
 export const basicProfileName = id => basicLabels[id] || id;
 export const basicProfileAvailable = (profile, {remoteImages = true} = {}) =>
     Boolean(profile && (!(profile.media || profile.guestLibrary) || remoteImages) &&
-        (!profile.ackTarget || ackRouteAvailable('c', null, profile.ackTarget)));
+        (!profile.ackTarget || crispBasicEmAvailable(null, profile.ackTarget)));
 
 const profileRowsForBasic = ({device, remoteImages}) => {
     const rows = basicProfilesFor(device).filter(profile => basicProfileCompatible(profile, device))

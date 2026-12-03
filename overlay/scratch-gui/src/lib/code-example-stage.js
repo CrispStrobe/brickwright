@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
-import {basicEm44Lessons, basicSdlLessons, extraBasicConsoleLessons} from './code-example-crispbasic.js';
+import {basicEmLessons, basicSdlLessons, extraBasicConsoleLessons} from './code-example-crispbasic.js';
 import {codeLanguageRoutes, codeProfileMachines} from './bw-matrix/code-languages.js';
+import {crispBasicEmTargets, crispBasicEmAvailable} from './crispbasic-compiler.js';
 
 const lessons = [
     {
@@ -188,18 +189,20 @@ export const codeExampleStage = [
     ]),
     ...[...lessons, ...extraBasicConsoleLessons].flatMap(lesson => [
         entry(lesson, 'basic', lesson.basic + '\nEND', null, 'stage', {profile: 'bbc', engine: 'crispbasic'}),
-        entry(lesson, 'basic', lesson.basicNumbered || numbered(lesson.basic + '\nEND'), null, 'stage',
-            {profile: 'crispbasic-em44'}),
+        ...crispBasicEmTargets.filter(target => crispBasicEmAvailable(null, target)).map(target =>
+            entry(lesson, 'basic', lesson.basicNumbered || numbered(lesson.basic + '\nEND'), null, 'stage',
+                {profile: `crispbasic-${target}`})),
         entry(lesson, 'basic', lesson.basic + '\nEND', null, 'simulator', {
             id: `basic-crispbasic-host-${lesson.id}`, machines: browserBasicMachines, profile: 'crispbasic'
         }),
         entry(lesson, 'basic', lesson.basic + '\nEND', 'pico', 'simulator', {profile: 'bbc-c99'}),
         ...simulatorBasic.map(profile => basicSimulatorEntry(lesson, profile))
     ]),
-    ...(codeLanguageRoutes('basic', null).some(route => route.id === 'crispbasic-em44') ?
-        basicEm44Lessons.map(lesson => entry(lesson, 'basic', lesson.basic + '\n', null, 'stage', {
-            id: `basic-crispbasic-em44-${lesson.id}`, profile: 'crispbasic-em44', routes: ['crispbasic-em44']
-        })) : []),
+    ...crispBasicEmTargets.filter(target => crispBasicEmAvailable(null, target)).flatMap(target =>
+        basicEmLessons(target.toUpperCase()).map(lesson => entry(lesson, 'basic', lesson.basic + '\n', null, 'stage', {
+            id: `basic-crispbasic-${target}-${lesson.id}`, profile: `crispbasic-${target}`,
+            routes: [`crispbasic-${target}`]
+        }))),
     ...basicSdlLessons.map(lesson => entry(lesson, 'basic',
         numbered(lesson.basic + '\nEND'), null, 'stage',
         {profile: 'crispbasic-sdl'})),

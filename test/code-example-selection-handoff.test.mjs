@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
+import {crispBasicEmTargets} from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {machinePseudocodeProfileFor} from '../overlay/scratch-gui/src/lib/machine-pseudocode.js';
 
@@ -270,12 +271,31 @@ test('a wired example is cancelled if Code switches routes before Circuit reads 
     assert.deepEqual(changes, [{loadingExample: 'wired', examplesError: null}, {loadingExample: null}]);
 });
 
-test('a regular BASIC example leaves the compact EM44 Run action', async () => {
-    const {editor} = fixture();
-    editor.setState(editor.authoredCodeState('basic', 'PRINT ;42', null));
-    editor.setCodeActionPreference('run:basic:', 'bw-basic-em44-compiled-run');
-    const source = 'PRINT 1.5';
-    await editor.chooseCodeExample({id: 'fraction', title: 'Print a fraction', language: 'basic', source}, null);
-    assert.equal(editor.state.codeDocument.code, source);
-    assert.equal(editor.codeActionPreference('run:basic:'), 'bw-basic-run');
-});
+for (const target of crispBasicEmTargets) {
+    const runProfile = `bw-basic-${target}-compiled-run`;
+    test(`a regular BASIC example leaves the ${target} Run action`, async () => {
+        const {editor} = fixture();
+        editor.setState(editor.authoredCodeState('basic', 'PRINT ;42', null));
+        editor.setCodeActionPreference('run:basic:', runProfile);
+        const source = 'PRINT 1.5';
+        await editor.chooseCodeExample({id: 'fraction', title: 'Print a fraction', language: 'basic', source}, null);
+        assert.equal(editor.state.codeDocument.code, source);
+        assert.equal(editor.codeActionPreference('run:basic:'), 'bw-basic-run');
+    });
+
+    test(`a compiled ${target} example leaves the wired BASIC route for In-app`, async () => {
+        const prompts = [];
+        const {editor} = fixture({confirmAsync: async prompt => { prompts.push(prompt); return true; }});
+        editor.setState(editor.authoredCodeState('basic', 'PRINT 1.5', 'z80'));
+        editor.selectedBasicProfile = () => ({id: 'crispbasic', browser: true});
+        editor.state.codeExampleLibrary.codeExampleBasicProfile = () => 'crispbasic';
+        editor.state.codeExampleLibrary.resolveCodeExampleTarget = () => null;
+        const source = '10 PRINT ;42\n20 END\n';
+        assert.equal(editor.activeCodeMachine(), 'z80');
+        await editor.chooseCodeExample({id: target, title: target, language: 'basic', runProfile, source}, null);
+        assert.match(prompts[0], /switch from/);
+        assert.equal(editor.activeCodeMachine(), null);
+        assert.equal(editor.state.codeDocument.code, source);
+        assert.equal(editor.codeActionPreference('run:basic:'), runProfile);
+    });
+}

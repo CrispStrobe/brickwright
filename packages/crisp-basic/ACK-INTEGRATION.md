@@ -345,8 +345,9 @@ The existing C99 emitter and its default numeric profiles remain separate.
 | `unixv7` | ACK `pdpv7` | PDP-11 UNIX V7 `a.out` |
 | `bk10dx` | ACK PDP-11 plus original startup and packaging | BK DX-DOS console ABI; required EIS ROM contract |
 | `em44` | ACK C to exported readable EM, then ACK EM44 link of that EM | EM44 load image for ACK's `em_int` interpreter |
+| `em22` | ACK C to exported readable EM (`mes 2,2,2`), then ACK EM22 link of that EM | EM22 load image (16-bit `int` and pointers) for `em_int` |
 
-These are five of the fourteen compact targets. The other compact routes
+These are six of the fifteen compact targets. The other compact routes
 use their documented SDCC, cc65, FCC or 68000 C toolchains. None invoke
 another BASIC frontend or link a Cowgol runtime.
 
@@ -396,7 +397,26 @@ older C-target pin), so the four existing ACK targets are unaffected.
 Pilot limits: only the compact `portable-integer` subset; EM44 has no 64-bit
 integer arithmetic, so the richer binary64/x64 runtimes (exact wide
 intermediates, dynamic strings, PROC/FN, error handlers) are not ported. A
-direct CrispBASIC EM emitter, EM22 and browser EM ingestion are future work.
+direct CrispBASIC EM emitter and browser EM ingestion are future work.
+
+## EM22: the same route on ACK's 16-bit EM model
+
+`em22` uses the identical recipe with `-mem22` (2-byte words and pointers,
+16-bit C `int`, 32-bit `long`), following ACK's external-EM contract for that
+model. The exported EM must begin with `mes 2,2,2`. The EM22 load-image reader
+checks the eight 16-bit header fields, the eight 2-byte model fields,
+word-sized text padding and initializers, 2-byte pointer initializers and
+repetition counts, 2×2-byte procedure entries and em_int's 16-bit data address
+limit; EM44 images and EM text are refused for `em22` and vice versa. The
+generated C selects `long` for its checked signed-32 type, so
+[`tests/compiler-em22.test.mjs`](tests/compiler-em22.test.mjs) runs real
+programs on `em_int` with exact output and exit status, including values
+across the 16-bit boundaries, signed-32 overflow at both ends, minimum
+`DIV -1`, and a subscript whose low 16 bits would be valid. The same
+[`scripts/install-ack-em.sh`](scripts/install-ack-em.sh) pin builds `em22`.
+ACK's `cpm` destination for EM22 is not a separate CrispBASIC route here;
+`cpm8080` remains the direct ACK CP/M route. No 16-bit capacity or stack
+qualification beyond these programs is claimed.
 
 ## Further compatibility work
 
