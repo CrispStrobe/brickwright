@@ -364,7 +364,7 @@ test('a later Robot Lab program request aborts an older response body', async ()
     assert.equal(reads[1].signal?.aborted, false);
 });
 
-for (const outcome of ['model changed', 'sprite changed', 'extension failed', 'success']) {
+for (const outcome of ['model changed', 'VM changed', 'sprite changed', 'extension failed', 'success']) {
     test(`Robot Lab Blocks import handles ${outcome} during extension loading`, async () => {
         const methodSource = (name, next) => {
             const start = source.indexOf(`    async ${name} (`);
@@ -400,6 +400,14 @@ for (const outcome of ['model changed', 'sprite changed', 'extension failed', 's
         const pending = pane.loadExample();
         await started;
         if (outcome === 'model changed') pane.programRequest = {};
+        if (outcome === 'VM changed') {
+            const previousProps = pane.props;
+            pane.toolbarStarting = {};
+            pane.props = {vm: {editingTarget: {id: 'replacement'}}};
+            paneMethod('componentDidUpdate (', '\n    editorMenuActions (', {notifyEditorMenuActions () {}})
+                .call(pane, previousProps, {...pane.state});
+            assert.equal(pane.toolbarStarting, null);
+        }
         if (outcome === 'sprite changed') vm.editingTarget = {id: 'replacement'};
         finish();
         const loaded = await pending;
@@ -407,6 +415,7 @@ for (const outcome of ['model changed', 'sprite changed', 'extension failed', 's
         assert.equal(loaded, outcome === 'success');
         assert.equal(pane.state.info, outcome === 'success' ? 'Loaded' : undefined);
         assert.equal(pane.state.message, outcome === 'extension failed' ? 'Extension failed' : undefined);
+        if (outcome === 'VM changed') assert.equal(pane.state.programLoading, false);
     });
 }
 
@@ -453,7 +462,7 @@ test('a Robot Lab program fetch rejection without a reason clears program loadin
     assert.deepEqual(pane.state, {programLoading: false, message: 'No details'});
 });
 
-for (const outcome of ['compile failed', 'model changed', 'download superseded', 'success']) {
+for (const outcome of ['compile failed', 'model changed', 'VM changed', 'download superseded', 'success']) {
     test(`Code-triggered RCX example handles ${outcome}`, async () => {
         const requestStart = source.indexOf('    openRequestedCodeExample =');
         const requestBody = source.slice(requestStart, source.indexOf('\n    /**', requestStart));
@@ -474,7 +483,7 @@ for (const outcome of ['compile failed', 'model changed', 'download superseded',
                 return new Promise(resolve => { download = resolve; });
             }
         };
-        const hub = {status: 'ready'};
+        const hub = {status: 'idle'};
         const pane = Object.assign(new request(), {
             lib: {ROBOT_LAB_RCX_TARGET: 'robot-lab', selectRcxTarget() {}}, api: {}, session: {},
             props: {vm: {runtime}}, async openGalleryExample() { return true; }, rcxHub: () => hub,
@@ -485,6 +494,7 @@ for (const outcome of ['compile failed', 'model changed', 'download superseded',
         pane.openRequestedCodeExample({detail: {example: 'rcx-demo', source: 'task main() {}'}});
         await flush();
         if (outcome === 'model changed') pane.session = {};
+        if (outcome === 'VM changed') pane.props = {vm: {runtime: {}}};
         compile(outcome === 'compile failed' ? {ok: false, log: 'Invalid program'} : {ok: true, bytes: Uint8Array.of(1)});
         await flush();
         if (outcome === 'download superseded') pane.shippedRequest = {};
@@ -998,3 +1008,41 @@ for (const mat of ['wall', 'line-oval']) {
         assert.equal(pane.challengeRun, activeRun);
     });
 }
+
+test('an RCX compiler rejection without an error clears the bundled example busy state', async () => {
+    const loadStart = source.indexOf('    async loadExample (');
+    const example = source.slice(loadStart, source.indexOf('\n    /**', loadStart));
+    const loadExample = new Function('fetch', `return ({${example}}).loadExample;`)(async () => ({
+        ok: true, text: async () => 'task main() {}'
+    }));
+    const loadRcxExample = paneMethod('async loadRcxExample (', '\n    /**', {
+        window: {dispatchEvent () {}}, CustomEvent: class {}
+    });
+    const entry = {example: 'bot.nqc'};
+    const pane = {
+        state: {}, lib: {PROGRAMS_BASE: ''}, shippedModel: () => entry,
+        props: {vm: {runtime: {async nqcCompile () { throw null; }, rcxDownload () { assert.fail('failed compiler'); }}}},
+        loadExample, loadRcxExample, text: {exampleFailedUnknown: 'No details'}, t: (_key, {error}) => error,
+        setState (update) { Object.assign(this.state, update); }
+    };
+    assert.equal(await pane.loadExample(), false);
+    assert.deepEqual(pane.state, {programLoading: false, message: 'No details'});
+});
+
+test('a shipped Robot Lab model cannot import its program into a replacement VM', async () => {
+    const building = gate();
+    const {p, events} = make();
+    p.props.vm = {};
+    p.openText = async (_text, _name, _key, options) => {
+        p.state.programLoading = options.programLoading;
+        await building.promise;
+    };
+    const opening = openShipped.call(p, 'example.ldr', {includeProgram: true, updateTitle: true});
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(p.state.programLoading, true);
+    p.props.vm = {};
+    building.resolve();
+    assert.equal(await opening, false);
+    assert.equal(p.state.programLoading, false);
+    assert.deepEqual(events, ['pause']);
+});
