@@ -46,6 +46,8 @@ on:
       - 'scripts/verify-code-board-example-profiles.mjs'
       - 'scripts/verify-code-example-profile-picker.mjs'
       - 'scripts/verify-matrix-ui.mjs'
+      - 'scripts/verify-asm-profile-gallery.mjs'
+      - 'scripts/verify-code-stage-c-examples.mjs'
       - 'scripts/verify-code-wired-examples.mjs'
       - 'scripts/verify-code-compiled-wasm.mjs'
       - 'overlay/scratch-gui/static/crispbasic-sdl/**'
@@ -126,6 +128,8 @@ on:
       - 'scripts/verify-code-board-example-profiles.mjs'
       - 'scripts/verify-code-example-profile-picker.mjs'
       - 'scripts/verify-matrix-ui.mjs'
+      - 'scripts/verify-asm-profile-gallery.mjs'
+      - 'scripts/verify-code-stage-c-examples.mjs'
       - 'scripts/verify-code-wired-examples.mjs'
       - 'scripts/verify-code-compiled-wasm.mjs'
       - 'overlay/scratch-gui/static/crispbasic-sdl/**'
@@ -465,6 +469,8 @@ jobs:
           node scripts/verify-code-microbit-basic.mjs http://127.0.0.1:8619/ 2>&1 | tee artifacts/crispbasic-production/microbit-basic.log
           node scripts/verify-code-board-example-profiles.mjs http://127.0.0.1:8619/ 2>&1 | tee artifacts/crispbasic-production/board-example-profiles.log
           node scripts/verify-code-wired-examples.mjs http://127.0.0.1:8619/ 2>&1 | tee artifacts/crispbasic-production/wired-examples.log
+          node scripts/verify-code-stage-c-examples.mjs http://127.0.0.1:8619/ 2>&1 | tee artifacts/crispbasic-production/stage-c-examples.log
+          node scripts/verify-asm-profile-gallery.mjs http://127.0.0.1:8619/ 2>&1 | tee artifacts/crispbasic-production/asm-gallery.log
           node scripts/verify-code-example-profile-picker.mjs http://127.0.0.1:8619/ 2>&1 | tee artifacts/crispbasic-production/profile-picker.log
           PROOF_URL=http://127.0.0.1:8619/ node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-matrix-ui.mjs 2>&1 | tee artifacts/crispbasic-production/matrix.log
       - name: Restore this run's compiled graphics fixtures

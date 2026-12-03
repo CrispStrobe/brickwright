@@ -35,13 +35,13 @@ test('EMVM runtime matches its source receipt and imports only bytecode reads an
         ['env.em_getc:function', 'env.em_image:function', 'env.em_putc:function']);
 });
 
-test('each EMVM frontend has one in-app route and a matching runnable example', () => {
+test('each EMVM frontend has one in-app route and twelve matching runnable examples', () => {
     for (const language of languages) {
         assert.equal(codeLanguageRoutes(language, null).filter(route => route.id === 'ack:emvm').length, 1);
         assert.equal(codeLanguageRoutes(language, 'pdp11-v7').filter(route => route.id === 'ack:emvm').length, 0);
         const stage = examples.filter(example => matchesCodeExampleScope(example, {machine: 'stage', language}));
-        assert.equal(stage.length, 1);
-        assert.equal(stage[0].runProfile, 'bw-ack-in-app-emvm-run');
+        assert.equal(stage.length, 12);
+        assert.ok(stage.every(example => example.runProfile === 'bw-ack-in-app-emvm-run'));
     }
     for (const language of ['fortran', 'occam', 'algol68']) assert.equal(ackRouteFor(language, null, 'emvm'), null);
 });

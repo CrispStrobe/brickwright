@@ -11,6 +11,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseCondition } from '../overlay/scratch-gui/src/lib/bw-debug/condition.js';
+import {showConditionEditor} from '../overlay/scratch-gui/src/lib/bw-debug/condition-editor.js';
 
 const ok = (src) => {
     const c = parseCondition(src);
@@ -166,4 +167,75 @@ test('names are exposed so the UI can warn about a typo', () => {
 
 test('source is preserved verbatim for round-tripping into the project file', () => {
     assert.equal(ok('  counter > 10  ').source, 'counter > 10');
+});
+
+function mountConditionEditors (t) {
+    class Element extends EventTarget {
+        children = [];
+        style = {};
+        appendChild (child) {
+            child.parent = this;
+            this.children.push(child);
+            return child;
+        }
+        remove () {
+            if (this.parent) this.parent.children = this.parent.children.filter(child => child !== this);
+        }
+        set innerHTML (_) {
+            this.children = [];
+        }
+        getBoundingClientRect () {
+            return {height: 120, width: 260};
+        }
+    }
+
+    const document = Object.assign(new EventTarget(), {
+        head: new Element(),
+        body: new Element(),
+        createElement: () => new Element(),
+        querySelector: selector => document.body.children.find(child => `.${child.className}` === selector)
+    });
+    const previousWindow = globalThis.window;
+    const previousDocument = globalThis.document;
+    globalThis.document = document;
+    globalThis.window = {innerWidth: 800, innerHeight: 600};
+    t.after(() => {
+        if (previousDocument === undefined) delete globalThis.document;
+        else globalThis.document = previousDocument;
+        if (previousWindow === undefined) delete globalThis.window;
+        else globalThis.window = previousWindow;
+    });
+
+    return {
+        open (existing, onDone) {
+            showConditionEditor({x: 0, y: 0, variables: ['a', 'b', 'c'], existing, locale: 'en', onDone});
+        },
+        press (key) {
+            document.dispatchEvent(Object.assign(new Event('keydown'), {key}));
+        }
+    };
+}
+
+test('reopening and saving a mixed breakpoint condition preserves its joiners', t => {
+    const editor = mountConditionEditors(t);
+    const original = 'a > 1 OR b < 2 AND c = 3';
+    const saved = [];
+    editor.open(original, source => saved.push(source));
+    editor.press('Enter');
+
+    assert.deepEqual(saved, ['a > 1 or b < 2 and c = 3']);
+    const values = {a: 2, b: 3, c: 3};
+    assert.equal(ok(original).test(values), true);
+    assert.equal(ok(saved[0]).test(values), true);
+});
+
+test('keyboard commands act only on the latest breakpoint editor', t => {
+    const editor = mountConditionEditors(t);
+    const saved = [];
+    editor.open('a > 1', source => saved.push(['first', source]));
+    editor.open('b < 2', source => saved.push(['second', source]));
+    editor.press('Enter');
+    editor.press('Escape');
+
+    assert.deepEqual(saved, [['second', 'b < 2']]);
 });

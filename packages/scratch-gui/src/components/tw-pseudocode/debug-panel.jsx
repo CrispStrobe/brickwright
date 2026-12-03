@@ -728,12 +728,14 @@ class DebugPanel extends React.Component {
             // it through the ASM event so an older extracted circuit cannot
             // move the image or its console to different addresses.
             ...(e.detail?.machineConfig6502 ? {machineConfig6502: e.detail.machineConfig6502} : {}),
+            ...(e.detail?.wired6502Board ? {wired6502Board: e.detail.wired6502Board} : {}),
             ...(e.detail?.wiredZ80Board ? {
                 wiredZ80Board: e.detail.wiredZ80Board, machineConfigZ80: e.detail.machineConfigZ80
             } : {}),
             kind: target === 'z80' ? 'z80'
                 : target === 'i8086' ? 'i8086' : 'eater6502',
             name: 'assembled image', asmBlink: e.detail?.asmBlink, codeRoute: e.detail?.codeRoute,
+            keepCircuitView: e.detail?.keepCircuitView,
             bootCompletion: e.detail?.bootCompletion
         }});
     }

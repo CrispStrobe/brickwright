@@ -48,7 +48,7 @@ test('the actual Assemble & Run method publishes loadable STC firmware and opens
         setState (patch) { Object.assign(this.state, patch); }
     };
     const requests = [];
-    const methods = ['async assembleAndRun (chosenMachine) {', 'beginCodeBuild (readSource, {running = false} = {}) {',
+    const methods = ['async assembleAndRun (chosenMachine) {', 'beginCodeBuild (readSource, {running = false, allowLanguageSwitch = false} = {}) {',
         'deliverAssembly (detail, blink, status) {']
         .map(signature => codeEditorMethod(source, signature)).join('\n');
     const Compiler = new Function('requestAssembly', 'asmTargetForDevice', 'asmRouteFor', 'asmBenchLabel', 'stcRunFor',

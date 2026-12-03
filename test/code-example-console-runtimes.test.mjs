@@ -1,0 +1,99 @@
+// SPDX-License-Identifier: BSD-3-Clause
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
+import test from 'node:test';
+import {Worker} from 'node:worker_threads';
+import {examplesForCode, groupCodeExamples, matchesCodeExampleScope}
+    from '../overlay/scratch-gui/src/lib/code-example-library.js';
+import {codeLanguageRoutes, codeProfileMachines} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
+import {createPythonWorkerSource, JAVASCRIPT_WORKER_SOURCE}
+    from '../overlay/scratch-gui/src/lib/code-execution-workers.js';
+import {buildPseudocode8086} from '../overlay/scratch-gui/src/lib/bw-asm/pseudocode-8086.js';
+import {runDosProgram} from '../overlay/scratch-gui/src/lib/bw-debug/dos-compile.js';
+import SB3Creator from '../overlay/scratch-gui/src/lib/sb3-creator.js';
+
+const expectedNumericOutput = {
+    'rectangle-area': '42',
+    'count-up': '1 2 3 4 5',
+    sum: '15',
+    squares: '1 4 9 16 25',
+    coordinates: '11 12 13 21 22 23',
+    'powers-of-two': '1 2 4 8 16 32',
+    swap: '25 14',
+    'even-numbers': '2 4 6 8 10',
+    'running-total': '1 3 6 10 15'
+};
+const normalize = output => output.trim().replace(/\s+/g, ' ');
+const machineExamples = (machine, language) =>
+    examplesForCode.filter(example => matchesCodeExampleScope(example, {machine, language}));
+
+async function runWorker (source, code) {
+    const worker = new Worker(`const {parentPort} = require('node:worker_threads');
+        globalThis.self = globalThis;
+        globalThis.postMessage = value => parentPort.postMessage(value);
+        ${source}
+        parentPort.on('message', data => self.onmessage({data}));`, {eval: true, execArgv: []});
+    try {
+        return await new Promise((resolve, reject) => {
+            let output = '';
+            const timeout = setTimeout(() => reject(new Error('Example execution timed out')), 5000);
+            worker.once('error', error => {
+                clearTimeout(timeout);
+                reject(error);
+            });
+            worker.on('message', message => {
+                if (message.type === 'out') output += message.text;
+                else {
+                    clearTimeout(timeout);
+                    if (message.type === 'done') resolve(output);
+                    else reject(new Error(message.text || message.type));
+                }
+            });
+            worker.postMessage({type: 'run', runId: 'console-example', code, maxOutputChars: 65536});
+        });
+    } finally {
+        await worker.terminate();
+    }
+}
+
+for (const language of ['python', 'javascript']) {
+    test(`all twelve ${language} lessons execute in the host console used by the selected machine`, async () => {
+        const runtime = language === 'javascript' ? JAVASCRIPT_WORKER_SOURCE : (() => {
+            const requireGui = createRequire(new URL('../packages/scratch-gui/package.json', import.meta.url));
+            const readRuntime = path => readFileSync(requireGui.resolve(`skulpt/dist/${path}`), 'utf8');
+            return createPythonWorkerSource({core: readRuntime('skulpt.min.js'), stdlib: readRuntime('skulpt-stdlib.js')});
+        })();
+        const stage = machineExamples('stage', language);
+        assert.equal(stage.length, 12);
+        for (const {id, source} of stage) {
+            const name = id.replace(new RegExp(`^${language}-(stage-)?`), '');
+            const expected = {...expectedNumericOutput, greeting: 'Hello, Brickwright!',
+                'count-down': '5 4 3 2 1 Go!', 'choose-message': 'Level complete'};
+            assert.equal(normalize(await runWorker(runtime, source)), expected[name], id);
+        }
+        for (const {id: machine} of codeProfileMachines) {
+            if (!machine || !codeLanguageRoutes(language, machine).some(route => route.kind === 'browser')) continue;
+            const host = machineExamples(machine, language).filter(example => example.id.endsWith('-host'));
+            assert.equal(groupCodeExamples(host, example => example.title.en).length, 12, machine);
+            assert.deepEqual(host.map(example => example.source), stage.map(example => example.source), machine);
+        }
+    });
+}
+
+test('all twelve i8086 pseudocode examples produce their outputs in the DOS 8086 bench', async () => {
+    const examples = machineExamples('i8086', 'pseudocode');
+    assert.equal(examples.length, 12);
+    const expected = {...expectedNumericOutput, greeting: 'Hello, Brickwright!',
+        'count-down': '5 4 3 2 1 Go!', 'choose-message': 'Level complete'};
+    for (const {id, source} of examples) {
+        const creator = new SB3Creator();
+        creator.parse(source);
+        const artifact = await buildPseudocode8086({project: creator.project, source},
+            {hostedFetch: () => assert.fail('Expected the local pseudocode assembler')});
+        const result = await runDosProgram({bytes: artifact.bytes, format: artifact.format, maxSteps: 100_000});
+        assert.ok(result.terminated, id);
+        assert.equal(result.exitCode, 0, id);
+        assert.equal(normalize(result.screen), expected[id.replace(/^pseudocode-i8086-/, '')], id);
+    }
+});

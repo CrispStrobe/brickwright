@@ -110,15 +110,20 @@ const SimLabExamples = ({models, locale, selected, onChoose, onLesson, onClose})
         const root = scrollArea.current;
         if (!hasMore || !root) return;
         if (!canObserve) {
+            let active = true;
             const checkScroll = () => {
-                if (root.clientHeight > 0 && root.scrollHeight - root.scrollTop - root.clientHeight <= EXAMPLES_PREFETCH_PX) {
+                if (active && root.clientHeight > 0 && root.scrollHeight - root.scrollTop - root.clientHeight <= EXAMPLES_PREFETCH_PX) {
                     setLimit(nextLimit);
                 }
             };
+            const resizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(checkScroll) : null;
+            resizeObserver?.observe(root);
             root.addEventListener('scroll', checkScroll, {passive: true});
             window.addEventListener('resize', checkScroll);
             checkScroll();
             return () => {
+                active = false;
+                resizeObserver?.disconnect();
                 root.removeEventListener('scroll', checkScroll);
                 window.removeEventListener('resize', checkScroll);
             };

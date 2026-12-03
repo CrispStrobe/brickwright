@@ -35,9 +35,8 @@
  * or an IME composition (whose text arrives later as input, and goes through
  * `textToBytes`), bare modifiers.
  *
- * Framework-free and DOM-free: it reads only `key`, `code` and the four
- * modifier flags of a KeyboardEvent-shaped object, so the table is tested in
- * Node and the same function runs in the browser.
+ * Framework-free and DOM-free: it reads a KeyboardEvent-shaped object and
+ * can run both in Node tests and in the browser.
  *
  * @module
  */
@@ -85,13 +84,16 @@ const isPrintable = key => typeof key === 'string' && key.length > 0 &&
  * The bytes a terminal sends for one keydown, or null to leave it alone.
  *
  * @param {{key: string, code?: string, ctrlKey?: boolean, altKey?: boolean,
- *          shiftKey?: boolean, metaKey?: boolean}} ev a KeyboardEvent (or its shape)
+ *          shiftKey?: boolean, metaKey?: boolean, isComposing?: boolean,
+ *          keyCode?: number}} ev a KeyboardEvent (or its shape)
  * @param {{applicationCursor?: boolean}} [mode] DECCKM, as the guest last set it
  *   (xterm.js: `terminal.modes.applicationCursorKeysMode`); `less`/`vi` turn it on
  * @returns {number[]|null}
  */
 export function keyToBytes (ev, mode = {}) {
     if (!ev || typeof ev.key !== 'string') return null;
+    // Some IMEs still mark the final composition key with keyCode 229.
+    if (ev.isComposing || ev.keyCode === 229) return null;
     const {key} = ev;
     const ctrl = !!ev.ctrlKey, alt = !!ev.altKey, shift = !!ev.shiftKey;
     // Cmd/Meta belongs to the browser and the OS (copy, paste, tab switching).

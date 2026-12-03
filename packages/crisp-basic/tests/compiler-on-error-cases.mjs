@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {build, execute, workspace} from './compiler-regression-helpers.mjs';
 import {errorLineCases} from './compiler-error-line-cases.mjs';
+import {errorIdentityCases} from './compiler-error-identity-cases.mjs';
 
 export const onErrorCases = [
     {
@@ -639,15 +640,17 @@ export const onErrorUncaughtCases = [
     }
 ];
 
-export function registerCompilerOnError({name, createSession, numericProfile = 'native-bbcsdl', armv7Native = false}) {
-    for (const fixture of [...onErrorCases, ...onErrorScopeCases, ...errorLineCases]) {
+export function registerCompilerOnError({name, createSession, numericProfile = 'native-bbcsdl',
+    armv7Native = false, binary64Arithmetic = numericProfile === 'binary64'}) {
+    for (const fixture of [...onErrorCases, ...onErrorScopeCases, ...errorLineCases, ...errorIdentityCases]) {
         test(`compiler ON ERROR / BBCSDL ${name}: ${fixture.name}`, async t => {
             const session = createSession();
             t.after(() => session.dispose());
             const reference = await session.run(fixture.source, {filename: 'on-error.bas'});
             assert.equal(reference.status, 'completed', JSON.stringify(reference));
             const expected = armv7Native && fixture.nativeArmv7Output !== undefined
-                ? fixture.nativeArmv7Output : fixture.output;
+                ? fixture.nativeArmv7Output : binary64Arithmetic && fixture.binary64Output !== undefined
+                    ? fixture.binary64Output : fixture.output;
             if (expected !== undefined)
                 assert.deepEqual(Buffer.from(reference.output), Buffer.from(expected));
             const compiled = await execute(await build(await workspace(t), fixture.source, [], numericProfile));
