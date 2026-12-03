@@ -410,7 +410,7 @@ class SimLabPane extends React.Component {
             mixerOpen: (() => { try { return localStorage.getItem(MIXER_OPEN_KEY) === '1'; } catch { return false; } })(), mixer: {session: null, power: {}},
             // Simulate: sensor rays, the Readings panel, slow motion, and the replay position (null: live)
             measurementsOpen: false, showMeasurements: false, measurementTick: 0, showSensors: false, readings: false, showStats: false, timeScale: 1, replayAt: null, replayFrames: 0, readingsTick: 0,
-            examplesOpen: false, lessonKey: null, challengesOpen: false, challenge: null, challengeResult: null, challengeBest: readBest(),
+            examplesOpen: false, examplesLesson: false, lessonKey: null, challengesOpen: false, challenge: null, challengeResult: null, challengeBest: readBest(),
             paneWidth: 0, menu: null, drawer: false, paletteDragging: false, infoOpen: false, route: 'scratch',
             paletteOpen: true, paletteShare: null, propsShare: null, propsDocked: true,
             hidden: [], editGroup: null, pick: null, measurement: null, placeColor: null, propsOpen: false, shortcuts: false,
@@ -1251,7 +1251,7 @@ class SimLabPane extends React.Component {
         // Mount reads storage itself once the chunk is in.
         if (!this.lib || this.disposed) return;
         this.endChallenge();
-        this.setState({instructions: null, examplesOpen: false, lessonKey: null, challengesOpen: false});
+        this.setState({instructions: null, examplesOpen: false, examplesLesson: false, lessonKey: null, challengesOpen: false});
         if (this.state.status === 'running') this.pause();
         if (this.editor || this.state.mode === 'build') {
             this.teardownEditor();
@@ -1406,7 +1406,9 @@ class SimLabPane extends React.Component {
             await new Promise(resolve => this.setState({mat: entry.mat}, resolve));
             if (this.disposed || this.shippedRequest !== request) return;
         }
-        await this.openText(text, file, key, {programLoading: Boolean(includeProgram && entry.example), preserveProgram, shippedRequest: request});
+        const admitted = await this.openText(text, file, key,
+            {programLoading: Boolean(includeProgram && entry.example), preserveProgram, shippedRequest: request});
+        if (admitted === false) return false;
         if (this.disposed || this.shippedRequest !== request || this.state.status === 'failed') return;
         if (includeProgram && entry.example && !(await this.loadExample())) return false;
         if (this.disposed || this.shippedRequest !== request) return;
@@ -1446,10 +1448,26 @@ class SimLabPane extends React.Component {
     }
 
     closeExamples () {
-        if (!this.state.examplesOpen) return;
-        this.setState({examplesOpen: false}, () => {
-            this.root.current?.querySelector('[data-testid="bw-sim-lab-examples"]')?.focus();
+        const {examplesOpen, examplesLesson} = this.state;
+        if (!examplesOpen && !examplesLesson) return;
+        this.setState({examplesOpen: false, examplesLesson: false}, () => {
+            if (examplesOpen) this.root.current?.querySelector('[data-testid="bw-sim-lab-examples"]')?.focus();
         });
+    }
+
+    openExamples () {
+        if (this.state.status === 'running') this.pause();
+        this.setState(({examplesLesson}) => ({examplesOpen: true, examplesLesson: false, menu: null,
+            ...(examplesLesson ? {lessonKey: null} : {})}));
+    }
+
+    closeLesson () {
+        if (this.state.examplesLesson) {
+            this.setState({lessonKey: null, examplesLesson: false, examplesOpen: true});
+            return;
+        }
+        this.setState({lessonKey: null}, () => (this.root.current?.querySelector('[data-testid="bw-sim-lab-lesson"]') ||
+            this.root.current?.querySelector('[data-testid="bw-sim-lab-examples"]'))?.focus());
     }
 
     /** The MODELS entry of the model on show, or null for a built or imported one. */
@@ -1598,7 +1616,7 @@ class SimLabPane extends React.Component {
         this.shippedRequest = shippedRequest;
         try { this.rememberMeasurementHistory(); } catch (error) {
             this.setState({message: error.message});
-            return;
+            return false;
         }
         if (this.opened && this.measurementReader) this.measurementModels.set(this.opened.text, this.measurements);
         const savedMeasurements = measurements === undefined ? this.measurementModels.get(text) : measurements;
@@ -3491,7 +3509,7 @@ class SimLabPane extends React.Component {
                 {this.renderModeSwitch()}
                 <button type="button" data-testid="bw-sim-lab-examples" aria-label={TT.actions.examples} title={TT.actions.examples}
                     disabled={!this.lib || this.state.status === 'loading' || this.state.programLoading} style={{...s.button, display: 'inline-flex', gap: 5, alignItems: 'center', flexShrink: 0}}
-                    onClick={() => { if (this.state.status === 'running') this.pause(); this.setState({examplesOpen: true, menu: null}); }}>
+                    onClick={() => this.openExamples()}>
                     <Icon name="build" />{exampleWords ? <span>{TT.actions.examples}</span> : null}
                 </button>
                 {bar.map(g => (
@@ -3543,7 +3561,7 @@ class SimLabPane extends React.Component {
         const label = this.locale === 'de' ? 'Modell-Lektion' : 'Model lesson';
         return <button type="button" data-testid="bw-sim-lab-lesson" aria-label={label} title={label} aria-expanded={Boolean(this.state.lessonKey)}
             style={{minHeight: this.state.coarse ? 40 : 28, border: '1px solid #94a3b8', borderRadius: 6, background: '#fff', color: '#0f172a', padding: '3px 8px', flexShrink: 0}}
-            onClick={() => this.setState({lessonKey: this.state.lessonKey ? null : this.state.shipped})}>
+            onClick={() => this.state.lessonKey ? this.closeLesson() : this.setState({lessonKey: this.state.shipped})}>
             <Icon name="instructions" size={16} />
         </button>;
     }
@@ -3735,10 +3753,10 @@ class SimLabPane extends React.Component {
                 style={{position: 'relative', display: 'flex', flexDirection: 'column', gap: 6, padding: compact ? 6 : 8, height: '100%', width: '100%',
                     flex: '1 1 auto', boxSizing: 'border-box', minWidth: 0, minHeight: 0, background: '#f8fafc'}}>
                 {this.renderToolbar()}
-                {this.state.examplesOpen && this.lib && (
-                    <SimLabExamples models={this.lib.MODELS} locale={this.locale} selected={this.state.shipped}
+                {(this.state.examplesOpen || this.state.examplesLesson) && this.lib && (
+                    <SimLabExamples models={this.lib.MODELS} locale={this.locale} selected={this.state.shipped} hidden={!this.state.examplesOpen}
                         onChoose={(key, program) => this.openGalleryExample(key, program)}
-                        onLesson={key => this.setState({examplesOpen: false, lessonKey: key})}
+                        onLesson={key => this.setState({examplesOpen: false, examplesLesson: true, lessonKey: key})}
                         onClose={() => this.closeExamples()} />
                 )}
                 {this.state.instructions && (
@@ -3759,7 +3777,7 @@ class SimLabPane extends React.Component {
                                 data-testid="bw-sim-lab-load-and-run" onClick={() => this.runFromToolbar({loadExample: true})}>
                                 {this.text.runExample}
                             </button> :
-                            <button type="button" style={button} onClick={() => this.setState({examplesOpen: true})}>
+                            <button type="button" style={button} onClick={() => this.openExamples()}>
                                 {this.text.runExamples}
                             </button>}
                     </div>
@@ -3830,7 +3848,7 @@ class SimLabPane extends React.Component {
                         return entry && <SimLabLesson key={this.state.lessonKey} entry={entry} models={this.lib.MODELS} locale={this.locale}
                             overlay={this.state.paneWidth < 900} onLoad={(key, program) => this.openGalleryExample(key, program)}
                             onRelated={key => this.setState({lessonKey: key})}
-                            onClose={() => this.setState({lessonKey: null}, () => (this.root.current?.querySelector('[data-testid="bw-sim-lab-lesson"]') || this.root.current?.querySelector('[data-testid="bw-sim-lab-examples"]'))?.focus())} />;
+                            onClose={() => this.closeLesson()} />;
                     })()}
 
                 </div>

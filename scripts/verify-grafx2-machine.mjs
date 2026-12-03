@@ -5,9 +5,11 @@ import {chromium} from 'playwright';
 import {grafx2StarterBmp} from '../overlay/scratch-gui/src/lib/bw-machines/grafx2-dos.js';
 import {readDosFloppyFiles} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-xkim-fat.js';
 
-const [url, floppy, archive, extender, coprocessor, mouse, output] = process.argv.slice(2);
-assert.ok(url && floppy && archive && extender && coprocessor && mouse,
-    'Pass an app URL, FreeDOS, GrafX2 ZIP, CWSDPMI ZIP, DJGPP ZIP and CuteMouse ZIP.');
+const [url, floppy, archive, extender, coprocessor, mouse, localOutput] = process.argv.slice(2);
+const auto = floppy === '--download';
+const output = auto ? archive : localOutput;
+assert.ok(url && (auto || (floppy && archive && extender && coprocessor && mouse)),
+    'Pass the app URL and --download, or supply FreeDOS, GrafX2, CWSDPMI, DJGPP and CuteMouse ZIPs.');
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 const page = await browser.newPage({viewport: {width: 1550, height: 980}, locale: 'en-US', serviceWorkers: 'block'});
 page.setDefaultTimeout(90000);
@@ -26,11 +28,12 @@ const showLesson = async () => {
     return dialog.locator('[data-machine-media="grafx2-dos"]');
 };
 const setPackages = async row => {
-    await row.getByTestId('bw-mm-item-info').click();
+    if (auto) return;
     await row.getByTestId('bw-mm-freedos-guest-media').setInputFiles(floppy);
     await row.getByTestId('bw-mm-freedos-guest-package').setInputFiles(archive);
     await row.getByTestId('bw-mm-grafx2-cwsdpmi').setInputFiles(extender);
     await row.getByTestId('bw-mm-grafx2-djgpp').setInputFiles(coprocessor);
+    await row.getByTestId('bw-mm-grafx2-mouse').setInputFiles(mouse);
 };
 const waitEditor = () => page.waitForFunction(() => {
     const c = document.querySelector('[data-testid="bw-machine-canvas"]');
@@ -64,10 +67,12 @@ try {
     await page.goto(url, {waitUntil: 'domcontentloaded'});
     let row = await showLesson();
     let run = row.getByRole('button', {name: 'Run', exact: true});
-    assert.ok(await run.isEnabled());
     await setPackages(row);
-    await row.getByTestId('bw-mm-grafx2-mouse').setInputFiles(mouse);
+    assert.ok(await run.isEnabled());
+    const guestMedia = auto && page.waitForResponse(response =>
+        response.url().endsWith('/projects/dos-guest-media/grafx2.zip') && response.ok());
     await run.click();
+    if (guestMedia) await guestMedia;
     await dialog.waitFor({state: 'hidden'});
     await waitEditor();
     const originalDisplay = await crop();
@@ -167,8 +172,8 @@ try {
     const editedDisplay = await crop();
     row = await showLesson();
     run = row.getByRole('button', {name: 'Run', exact: true});
+    await row.getByTestId('bw-mm-item-info').click();
     await setPackages(row);
-    await row.getByTestId('bw-mm-grafx2-mouse').setInputFiles(mouse);
     await row.getByTestId('bw-mm-grafx2-tile').setInputFiles({name: 'TILE.BMP', mimeType: 'image/bmp', buffer: tile});
     await page.evaluate(() => { window.__grafxPrior = window.__benchTarget; });
     await run.click();

@@ -194,12 +194,52 @@ const galleryFixture = async ({models, onChoose = () => {}, onLesson = () => {},
     const Gallery = loadGallery(details);
     const box = document.createElement('div');
     document.body.appendChild(box);
-    await act(async () => { ReactDOM.render(React.createElement(Gallery, {models, locale, onChoose, onLesson, onClose}), box); });
-    return {box, close() {
+    const render = (hidden = false) => act(async () => {
+        ReactDOM.render(React.createElement(Gallery, {models, locale, onChoose, onLesson, onClose, hidden}), box);
+    });
+    await render();
+    return {box, render, close() {
         act(() => { ReactDOM.unmountComponentAtNode(box); });
         box.remove();
     }};
 };
+
+test('returning from a Robot Lab lesson resumes the filtered batch and restores its trigger', async () => {
+    const models = Array.from({length: 27}, (_, n) => ({
+        id: `model-${n}`, title: {en: n ? `Match ${n}` : 'Excluded'}
+    }));
+    const lessons = [];
+    const gallery = await galleryFixture({models, onLesson: key => lessons.push(key)});
+    try {
+        const search = gallery.box.querySelector('input[type="search"]');
+        const scroll = gallery.box.querySelector('[data-testid="bw-sim-example-scroll"]');
+        const cards = () => [...scroll.querySelectorAll('article')];
+        Object.defineProperties(scroll, {
+            clientHeight: {value: 300},
+            scrollHeight: {get: () => cards().length * 100}
+        });
+        act(() => { search.value = 'Match'; Simulate.change(search); });
+        act(() => {
+            scroll.scrollTop = 2100;
+            scroll.dispatchEvent(new window.Event('scroll'));
+        });
+        assert.equal(cards().length, 26);
+        const lesson = cards().at(-1).querySelector('button');
+        lesson.focus();
+        act(() => { Simulate.click(lesson); });
+        assert.deepEqual(lessons, ['model-26']);
+
+        await gallery.render(true);
+        assert.equal(gallery.box.firstElementChild.style.display, 'none');
+        scroll.scrollTop = 0;
+        document.activeElement?.blur();
+        await gallery.render();
+        assert.equal(search.value, 'Match');
+        assert.equal(cards().length, 26);
+        assert.equal(scroll.scrollTop, 2100);
+        assert.ok(document.activeElement === lesson, 'return focus to the lesson button');
+    } finally { gallery.close(); }
+});
 
 test('a gallery open is single-flight, keeps its trigger focus and permits retry', async () => {
     const models = [{id: 'first', title: {en: 'First'}}, {id: 'second', title: {en: 'Second'}, example: 'second.sb3'}];
