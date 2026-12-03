@@ -5,8 +5,9 @@ import {chromium} from 'playwright';
 const url = process.argv[2];
 assert.ok(url, 'Pass the assembled Brickwright URL.');
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
+const machines = ['stc89c52rc', 'stc12c5a60s2', 'stc15f2k60s2'];
 try {
-    for (const {action, view} of [
+    for (const machine of machines) for (const {action, view} of [
         {action: 'Code Run', view: 'Debugger'}, {action: 'green flag', view: 'Debugger'},
         {action: 'Code Run', view: 'Circuit Designer'}, {action: 'green flag', view: 'Circuit Designer'}
     ]) {
@@ -21,10 +22,10 @@ try {
         await page.goto(url, {waitUntil: 'domcontentloaded'});
         await page.getByRole('tab', {name: 'Code', exact: true}).click();
         const picker = page.getByTestId('bw-device-select');
-        await picker.selectOption('stc89c52rc');
+        await picker.selectOption(machine);
         await page.getByTestId('bw-code-examples-trigger').click();
         await page.getByTestId('bw-code-examples-picker').getByRole('button', {name: 'Two-tone siren', exact: true}).click();
-        await page.getByTestId('bw-code-editor').locator('.cm-content').getByText('DEVICE STC89C52RC').waitFor();
+        await page.getByTestId('bw-code-editor').locator('.cm-content').getByText(`DEVICE ${machine.toUpperCase()}`).waitFor();
         await page.waitForFunction(() => window.__circuit?.board?.getBuzzers().length > 0);
         await page.getByRole('button', {name: view, exact: true}).first().click();
         const debugPanel = page.locator('[data-debug-panel]:visible').first();
@@ -57,7 +58,7 @@ try {
                     title: document.querySelector('[data-testid="bw-code-primary-run"]')?.title
                 };
             });
-            throw new Error(`${action} did not start the STC89 siren: ${JSON.stringify({state, errors})}`, {cause: error});
+            throw new Error(`${action} did not start the ${machine} siren: ${JSON.stringify({state, errors})}`, {cause: error});
         }
         await page.locator('[class*="stop-all_stop-all"]:visible').first().click();
         if (view === 'Debugger') {
@@ -69,9 +70,9 @@ try {
                 return id && !board.buzzerTone(id).on;
             });
         }
-        assert.equal(await picker.inputValue(), 'stc89c52rc');
+        assert.equal(await picker.inputValue(), machine);
         assert.deepEqual(errors, []);
-        console.log(`${action} started the STC89 siren in ${view}, and Stop ended the run.`);
+        console.log(`${action} started the ${machine} siren in ${view}, and Stop ended the run.`);
         await page.close();
     }
 } finally {

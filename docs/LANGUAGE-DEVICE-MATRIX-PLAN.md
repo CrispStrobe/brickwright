@@ -27,7 +27,13 @@ distinct lesson count and the number still needed. Use the same hosted
 compiler settings as the intended build. The census includes the ASM
 starters and static Pseudocode catalog. It omits bundled legacy projects
 and sources discovered at runtime. Confirm a zero by checking the picker
-in the built app.
+in the built app. With the hosted Cowgol profiles enabled, 267 of 273
+source-run profiles now have at least twelve titles. The remaining census
+rows are Pseudocode conversion for Arduboy, Z80, RISC-V, CP1, and RCX,
+and direct C for ESP8266. For each Pseudocode row, verify a real display,
+pin, or actuator path and add twelve examples, or remove the run claim
+if the route only converts source. For ESP8266 use the hosted SDK-free
+compiler and GPIO/serial simulator; verify each example's output.
 
 The December 3 qualification brought all 103 runnable ACK profiles to
 twelve titles each. New guest executions covered Linux 68K, PC/XT, FreeDOS
@@ -35,16 +41,19 @@ twelve titles each. New guest executions covered Linux 68K, PC/XT, FreeDOS
 lesson because the `GOSUB` runtime exceeds that profile's RAM limit. Both
 RISC-V C profiles, SmallerC on 8086, the in-app and DOS SQLite profiles,
 and the fe, Forth, Tcl and Logo additions have executable oracles. The
-Spectrum ASM lessons boot independently authored ROMs in their respective
-48K/128K models and use the Controller display. Qualify new Spectrum C
-sources against the same display and keyboard before admitting the
-profile.
+Spectrum ASM and C lessons boot independently authored ROMs in their
+respective 48K/128K models. Each assembly and C gallery has twelve
+different programs qualified against the real ULA framebuffer. The
+keyboard lessons also check press and release. Hosted SDCC compiles C
+for the Spectrum's 16 KiB ROM and initializes RAM at 0x8000. Screen
+output uses the ULA framebuffer; the profile has no stdio screen driver.
 
 ### Code launch qualification
 
 Run `node scripts/verify-code-wired-run.mjs APP_URL` against the assembled
-app. With STC89 selected, load Two-tone siren from Code. Use Code Run and
-the green flag separately in Circuit Designer and in the Debugger. In
+app. Select STC89C52RC, STC12C5A60S2, or STC15F2K60S2, then load
+Two-tone siren from Code. Use Code Run and the green flag separately
+in Circuit Designer and in the Debugger. In
 each case observe approximately 440 Hz and 880 Hz on the active simulated
 board, then use Stop. In the Debugger case also require the running and
 idle phase transitions. The production browser gate in `crispbasic.yml`
@@ -52,11 +61,11 @@ runs this journey. Use the same single-runtime and Stop checks when
 qualifying another wired machine; ensure that machine, language, and
 profile survive both launch controls.
 
-Adopt the ATmega328P PDIP-28 and ESP8266 GPIO interface in the downstream
-app after [the circuit package fix](https://github.com/CrispStrobe/bw-circuit-ui/pull/192)
-passes and is pinned. Open each new Pseudocode lesson from Code with its
-machine already selected. Require the correct chip, rail voltage, and
-simulated LED transitions, and confirm the right pane shows the circuit
+The ATmega328P PDIP-28 and ESP8266 GPIO interface come from
+[bw-circuit-ui #192](https://github.com/CrispStrobe/bw-circuit-ui/pull/192).
+Each new Pseudocode lesson runs through the Scratch VM and the circuit
+solver with expected LED transitions. When opening a pin lesson in the
+app, require the correct chip, rail voltage, and visible Circuit Designer
 before Run.
 
 1. For each runnable pair, choose an example with a measurable outcome such
