@@ -72,7 +72,12 @@ function payloadReader (base, pin, {fetchImpl, cacheName} = {}) {
             if (bytes && !await check(bytes)) bytes = null; // corrupt cache entry: refetch
         }
         if (!bytes) {
-            bytes = await readUrl(url, fetchImpl);
+            try {
+                bytes = await readUrl(url, fetchImpl);
+            } catch (error) {
+                if (error instanceof CowgolWasmUnavailable) throw error;
+                throw new CowgolWasmUnavailable(`Offline Cowgol asset could not be read: ${path} (${error?.message || error})`);
+            }
             if (!await check(bytes)) throw new CowgolWasmUnavailable(`Offline Cowgol asset failed SHA-256 verification: ${path}`);
             if (cacheOpen) {
                 try { await (await cacheOpen()).put(url, new Response(bytes)); } catch { /* storage refused */ }
