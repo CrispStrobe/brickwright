@@ -207,9 +207,11 @@ The Download menu offers the original source, the linked EM image and a Linux
 i386 executable.
 
 Opening a readable `.e` file selects its Code language from the leading
-model declaration. With an EM22-enabled bundled ACK package, choose **EM22**
-or open a module beginning with `mes 2,2,2` to run it in Controller and
-download the linked EM22 image.
+model declaration. Choose **EM22** or open a module beginning with
+`mes 2,2,2` to run it in Controller and download the linked EM22 image.
+The [pinned ACK build](https://github.com/CrispStrobe/ack/actions/runs/47119040844)
+executed readable and compact EM22 modules in both the full interpreter and
+CP/M, and matched native ACK’s output bytes at both optimization settings.
 
 `Run linked EM image…` in the Code file menu opens a finished EM22, EM24
 or EM44 load image and runs it in Controller. Brickwright reads the model from
