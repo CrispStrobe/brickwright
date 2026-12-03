@@ -27,13 +27,14 @@ distinct lesson count and the number still needed. Use the same hosted
 compiler settings as the intended build. The census includes the ASM
 starters and static Pseudocode catalog. It omits bundled legacy projects
 and sources discovered at runtime. Confirm a zero by checking the picker
-in the built app. With the hosted Cowgol profiles enabled, 267 of 273
+in the built app. With the hosted Cowgol profiles enabled, 268 of 273
 source-run profiles now have at least twelve titles. The remaining census
-rows are Pseudocode conversion for Arduboy, Z80, RISC-V, CP1, and RCX,
-and direct C for ESP8266. For each Pseudocode row, verify a real display,
-pin, or actuator path and add twelve examples, or remove the run claim
-if the route only converts source. For ESP8266 use the hosted SDK-free
-compiler and GPIO/serial simulator; verify each example's output.
+rows are Pseudocode conversion for Arduboy, Z80, RISC-V, CP1, and RCX.
+For each, verify a real display, pin, or actuator path and add twelve
+examples, or remove the run claim if the route only converts source.
+The ESP8266 C examples compile on the hosted SDK-free toolchain and
+have exact UART tests. Supplemental circuit fixtures verify GPIO2 LED
+transitions, GPIO4 input pull-up behavior, and the shifted bits.
 
 The December 3 qualification brought all 103 runnable ACK profiles to
 twelve titles each. New guest executions covered Linux 68K, PC/XT, FreeDOS
