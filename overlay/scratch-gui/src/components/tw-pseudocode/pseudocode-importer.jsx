@@ -28,6 +28,7 @@ import {IMPORT_ACCEPT, isImportableArtefact} from '../../lib/bw-makecode/accept.
 // splitting.
 import {asmExamplesFor} from '../../lib/bw-asm/examples.js';
 import {isSpectrumAssemblyTarget, spectrumAssemblyMedia, SPECTRUM_C_PROFILE} from '../../lib/bw-asm/spectrum-assembly.js';
+import {M68K_SERIAL_LABEL, M68K_SERIAL_MACHINE} from '../../lib/bw-machines/m68k-terminal.js';
 import {blinkChoices, blinkMachineLabel, blinkFamily, blinkMachines, blinkProgramSource, blinkSource, blinkStarter} from '../../lib/bw-asm/blink-machines.js';
 import {isArduboySketch, requestSketchBuild, sketchBoardFor, sketchFirmware} from '../../lib/bw-debug/arduino-sketch.js';
 import {prepareCompiledBasic, compiledBasicTarget, basicCompilerTarget, assertCompiledBasicRoute,
@@ -6429,6 +6430,11 @@ ${pseudo}`;
     }
 
     chooseEditorMachine (device) {
+        if (device === M68K_SERIAL_MACHINE) {
+            this.setState({actionsOpen: false});
+            window.dispatchEvent(new CustomEvent('bw-open-machine-manager', {detail: {kind: device}}));
+            return;
+        }
         recordDiagnostic('code', 'machine selection requested', {from: this.codeDevice() || 'scratch-stage',
             machine: device || 'scratch-stage', language: this.state.lang});
         if (device === '__all_machines__') {
@@ -10708,6 +10714,8 @@ ${document.code}` : document.code;
                 {de ? 'Andere Maschinen zulassen' : 'Allow other machines'}
             </button>
             {item('', this.L.noChips)}
+            <button type="button" style={toolStyles(false).button} data-device-option={M68K_SERIAL_MACHINE}
+                onClick={() => choose(M68K_SERIAL_MACHINE)}>{M68K_SERIAL_LABEL}</button>
             {picoBasicMachine && <button type="button" role="menuitemradio" aria-checked="true"
                 data-device-option="pico-basic-machine" onClick={close}
                 style={{...toolStyles(false).button, display: 'block', width: '100%', textAlign: 'left'}}>
@@ -11447,6 +11455,7 @@ ${document.code}` : document.code;
                                 </option>
                             </optgroup>
                             <option value="cardiac" data-machine-launch="">CARDIAC</option>
+                            <option value={M68K_SERIAL_MACHINE} data-machine-launch="">{M68K_SERIAL_LABEL}</option>
                             {DEVICE_GROUPS.map(g => (
                                 <optgroup key={g.label} label={g.label}>
                                     {g.devices.map(d => <option key={d.id} value={d.id}
@@ -11466,6 +11475,9 @@ ${document.code}` : document.code;
         );
         const retroTarget = retroCodeTarget(codeDevice, Boolean(RISCV_CC_ENDPOINT) && remoteToolchainsAllowed());
         const basicInBrowser = this.state.lang === 'basic' && this.usesCrispBasicInterpreter();
+        const basicRunProfile = this.state.lang === 'basic' ? this.selectedBasicProfile() : null;
+        const basicRunDisabled = compilerActionDisabled || this.state.basicResetting ||
+            this.state.basicGenerationFailed || this.basicGenerationPlaceholder(this.state.buffers.basic);
         const basicMicrobitSource = basicInBrowser && codeDevice === 'microbit';
         const picoBasicHardware = this.state.lang === 'basic' && this.selectedBasicProfile()?.media
             ? this.selectedBasicProfile() : null;
@@ -11789,12 +11801,13 @@ ${document.code}` : document.code;
                                 ■ {this.L.stop}
                             </button>
                         ) : null}
-                        {this.state.lang === 'basic' && !this.selectedBasicProfile()?.compiled && this.activeCode().trim() ? (
-                            <button data-code-action="run" onClick={() => this.runBasic()} disabled={this.state.running || this.state.busy || this.state.basicResetting || this.state.basicGenerationFailed || this.basicGenerationPlaceholder(this.state.buffers.basic)}
+                        {basicRunProfile && !basicRunProfile.compiled ? (
+                            <button data-code-action="run" onClick={() => this.runBasic()} disabled={basicRunDisabled}
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}
                                 data-testid={menu ? "bw-basic-run-menu" : "bw-basic-run"}>
                                 {picoBasicMachine ? `▶ ${german ? 'Ausführen auf' : 'Run on'} ${machineLabel}` :
                                     guestBasic ? `▶ ${this.state.libraryProgram.title}` :
+                                    basicRunProfile.ackTarget === 'em44' ? '▶ CrispBASIC · EM44 (Controller)' :
                                         basicInBrowser ? (german ? '▶ BASIC in der App ausführen' : '▶ Run BASIC in app') :
                                             this.L.runBasic}
                             </button>

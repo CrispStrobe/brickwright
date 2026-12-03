@@ -244,6 +244,11 @@ try {
 
     await selectBasic();
     await profile.selectOption('crispbasic-em44');
+    await typeIntoEditor(page, '');
+    const basicRun = page.getByTestId('bw-basic-run');
+    await basicRun.waitFor({state: 'visible'});
+    await page.waitForFunction(() => document.querySelector('[data-testid=bw-basic-run]')?.disabled);
+
     const examples = page.getByTestId('bw-code-examples-picker');
     const pickExample = async (id, expression) => {
         await page.getByTestId('bw-code-examples-trigger').click();

@@ -3626,7 +3626,9 @@ jobs:
         id: bw_browser_code_machine_recovery
         timeout-minutes: 8  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
         if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
-        run: node scripts/verify-code-machine-recovery.mjs http://127.0.0.1:8617/
+        run: |
+          node scripts/verify-code-machine-recovery.mjs http://127.0.0.1:8617/
+          node scripts/verify-code-m68k-serial.mjs http://127.0.0.1:8617/
       - name: Browser gate — Machines example catalog handoffs
         id: bw_browser_machine_catalog_handoffs
         timeout-minutes: 8  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)

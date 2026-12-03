@@ -652,12 +652,12 @@ minimal Musashi 68000 machine at `66ca0fd8a217c2499059b3cc9de525199f8c5f01`.
 It has 64 KiB of ROM at address zero, 1 MiB of RAM at `0x100000`, and
 serial status and data registers at `0xf00000` and `0xf00002`. A ROM probe
 using Brickwright's packaged Musashi Wasm verified reset vectors and UART
-output across two resets. For the first Brickwright profile, pin that
-machine, load a licensed serial ROM through the existing media path, and
-run the bounded CPU in a worker. Surface UART output and input in
-Controller. Exercise Run, Stop, reset, invalid ROM handling, and machine
-switching in the assembled app. Treat MC6850 wiring and the generic
-debugger as further milestones.
+output across two resets. Brickwright's 68000 serial bench is available
+from the machine picker and Manage machines. The bundled serial echo demo
+and user-provided raw ROMs run in a worker. Controller supplies the UART
+terminal, reset, and return to the existing Code draft. The live browser
+gate checks both ROM sources, input, reset, invalid media and Stop.
+MC6850 wiring and the generic debugger remain further milestones.
 
 The outcome is accepted only when all of these are true:
 
