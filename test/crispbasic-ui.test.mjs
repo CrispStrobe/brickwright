@@ -59,7 +59,7 @@ function fixture({loadGate = null, disposeGate = null, runFailure = null, dispos
     };
     const editor = new Editor();
     Object.assign(editor, {
-        state: {lang: 'basic', basicProfile: 'bbc', basicEngine: 'crispbasic', basicFilename: 'lesson.bas',
+        state: {lang: 'basic', basicProfile: 'crispbasic', basicEngine: 'crispbasic', basicFilename: 'lesson.bas',
             basicOutputRunId: 0, basicInputMethod: null, basicInputValue: '', basicInputError: '',
             basicLineNumbers: false, basicPortableLibrary: false, basicWarnings: [],
             libraryTarget: null, authoredSources: {},
@@ -167,7 +167,9 @@ test('a successful external project replacement during Circuit loading cannot st
 test('the three 8086 BASIC routes retain their explicit selection', async () => {
     const routes = {i8086: 'runBasicOn8086', 'i8086-dos': 'runBasicOnRealDos', 'i8086-ubasic': 'runBasicOnDosInterp'};
     for (const [profile, method] of Object.entries(routes)) {
-        const f = fixture(); f.editor.state.basicProfile = profile;
+        const f = fixture();
+        Object.assign(f.editor.state, {libraryTarget: 'i8086', basicProfile: profile});
+        assert.equal(f.editor.selectedBasicProfile().id, profile);
         const seen = [];
         f.editor[method] = source => seen.push(source);
         await f.editor.runBasic();
@@ -250,7 +252,7 @@ test('standalone Pico BASIC edits and runs its own draft while retaining the BBC
     await f.editor.runBasic();
     assert.deepEqual(routed, [['print "new Piccolo"\n', 'pico-piccolo', 'piccolobasic-rp2040']]);
     assert.equal(f.created, 0);
-    Object.assign(f.editor.state, {libraryTarget: null, basicProfile: 'bbc'});
+    Object.assign(f.editor.state, {libraryTarget: null, basicProfile: 'crispbasic'});
     assert.equal(f.editor.activeCode(), original);
 });
 
@@ -269,7 +271,7 @@ test('editing BASIC preserves standalone and machine-hidden authored drafts', ()
     assert.equal(f.editor.state.buffers['pico-stefan'], '10 PRINT "retained Stefan"');
 });
 
-test('Z80 refuses unnumbered, mixed or malformed numbering before loading its ROM', async () => {
+test('Z80 refuses mixed or malformed numbering before loading its ROM', async () => {
     const originalFetch = globalThis.fetch;
     let fetched = 0;
     globalThis.fetch = async () => { fetched++; throw new Error('ROM fetch must not occur'); };
@@ -285,7 +287,8 @@ test('Z80 refuses unnumbered, mixed or malformed numbering before loading its RO
             ['9007199254740992 PRINT "unsafe integer"\n', 1]
         ]) {
             const f = fixture();
-            f.editor.state.basicEngine = 'z80';
+            Object.assign(f.editor.state, {libraryTarget: 'z80', basicProfile: 'bbc', basicEngine: 'z80'});
+            assert.equal(f.editor.selectedBasicProfile().id, 'bbc');
             f.editor.state.basicLineNumbers = true; // The actual buffer decides, not this preference.
             f.editor.state.buffers.basic = source;
             await f.editor.runBasic();
@@ -317,7 +320,8 @@ test('valid numbered source still routes to the selected Z80 runner without rewr
         Editor, loadZ80, fetchRom, callback => callback());
     const f = fixture(); Object.setPrototypeOf(f.editor, LegacyEditor.prototype);
     const source = '0 REM first\r\n 10PRINT "retro"\r\n\r\n20 END\r\n';
-    f.editor.state.basicEngine = 'z80';
+    Object.assign(f.editor.state, {libraryTarget: 'z80', basicProfile: 'bbc', basicEngine: 'z80'});
+    assert.equal(f.editor.selectedBasicProfile().id, 'bbc');
     f.editor.state.basicLineNumbers = false;
     f.editor.state.buffers.basic = source;
     await f.editor.runBasic();
@@ -367,8 +371,9 @@ test('BBC generation retains subset warnings and reports failed generation separ
 
 test('portable generation follows the resolved profile and selected engine', () => {
     for (const [libraryTarget, basicProfile, basicEngine, expected] of [
-        [null, 'bbc', 'crispbasic', {profile: 'bbc', lineNumbers: false, mode: 'crispbasic'}],
-        [null, 'bbc', 'z80', {profile: 'bbc', lineNumbers: false}],
+        [null, 'crispbasic', 'crispbasic', {profile: 'bbc', lineNumbers: false, mode: 'crispbasic'}],
+        [null, 'bbc', 'z80', {profile: 'bbc', lineNumbers: false, mode: 'crispbasic'}],
+        ['z80', 'bbc', 'z80', {profile: 'bbc', lineNumbers: false}],
         ['i8086', 'bbc', 'crispbasic', {profile: 'ms', lineNumbers: false}],
         ['pico', 'bbc', 'crispbasic', {profile: 'bbc', lineNumbers: false}]
     ]) {

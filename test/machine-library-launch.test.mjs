@@ -821,10 +821,15 @@ test('Code runs the GW-BASIC profile and discards an obsolete floppy download', 
         Object.assign(editor.state, typeof update === 'function' ? update(editor.state) : update);
         callback?.();
     };
-    editor.selectBasicProfile(gwBasicProfile.id);
+    editor.setDevice = async (target, options) => {
+        assert.equal(target, 'i8086');
+        assert.deepEqual(options, {basicEditor: 'basic'});
+        editor.state.buffers.pseudocode = 'DEVICE I8086';
+    };
+    await editor.selectBasicProfile(gwBasicProfile.id);
     assert.equal(editor.state.basicProfile, 'crispbasic');
-    editor.selectBasicProfile('__all_profiles__');
-    editor.selectBasicProfile(gwBasicProfile.id);
+    await editor.selectBasicProfile('__all_profiles__');
+    await editor.selectBasicProfile(gwBasicProfile.id);
     assert.equal(editor.selectedBasicProfile(), gwBasicProfile);
     assert.equal(editor.codeDevice(), 'i8086');
     let listing = '10 PRINT 140';

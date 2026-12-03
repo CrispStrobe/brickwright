@@ -120,3 +120,18 @@ session to fold into lite's overlay:
 | `out/fw-off.wasm` | `overlay/…/build/firmware.wasm` | Replace ancient vendored stock |
 | `out/firmware.js` | `overlay/…/build/firmware.js` | Replace ancient vendored glue |
 | `out/fw-on.wasm` | `overlay/…/build-debug/firmware.wasm` | Already matches vendored (no-op) |
+
+## Cowgol application compiler in release builds
+
+Set the optional GitHub repository variable `BW_COWGOL_APPLICATION_ENDPOINT`
+to the public HTTPS compile URL for desktop, mobile, and GitHub Pages builds.
+The value is included in the frontend bundle and is public. For Vercel, set
+the same name in the project's Production environment. The production workflow
+pulls those settings before building, so the Vercel value controls that bundle
+independently of the GitHub variable.
+
+An empty value leaves the dedicated service unconfigured.
+`BW_REMOTE_TOOLCHAINS_POLICY=deny` disables hosted Cowgol compilation.
+Once the endpoint is configured, run
+`node scripts/verify-code-cowgol-applications.mjs APP_URL COMPILE_URL` against
+the assembled frontend to verify both application profiles.

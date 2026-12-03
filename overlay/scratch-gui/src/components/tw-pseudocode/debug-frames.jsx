@@ -73,7 +73,7 @@ const hex = (n, w = 4) => `0x${(n >>> 0).toString(16).toUpperCase().padStart(w, 
 export default class DebugFrames extends React.Component {
     constructor (props) {
         super(props);
-        this.state = {open: true};
+        this.state = {open: false};
         this.toggle = this.toggle.bind(this);
     }
 
@@ -142,7 +142,7 @@ export default class DebugFrames extends React.Component {
                 <div
                     style={{display: 'flex', justifyContent: 'space-between', alignItems: 'baseline'}}
                 >
-                    <span style={LABEL}>{`${this.tx('title')} — ${heading}`}</span>
+                    <span style={LABEL}>{heading === this.tx('title') ? heading : `${this.tx('title')} — ${heading}`}</span>
                     <div style={{display: 'flex', alignItems: 'center'}}>
                     {view.why && <button type="button" aria-label={this.tx('reason')} title={view.why}
                         aria-expanded={!!this.state.showReason}
@@ -150,11 +150,14 @@ export default class DebugFrames extends React.Component {
                         style={{background: 'none', border: 0, color: '#5dade2', cursor: 'pointer'}}>ⓘ</button>}
                     <button
                         onClick={this.toggle}
+                        aria-expanded={this.state.open}
+                        aria-label={this.state.open ? this.tx('collapse') : this.tx('expand')}
+                        title={this.state.open ? this.tx('collapse') : this.tx('expand')}
                         style={{
                             background: 'none', border: 'none', color: '#5dade2',
                             cursor: 'pointer', fontSize: 11, fontFamily: 'monospace'
                         }}
-                    >{this.state.open ? this.tx('collapse') : this.tx('expand')}</button>
+                    >{this.state.open ? '▾' : '▸'}</button>
                     </div>
                 </div>
 

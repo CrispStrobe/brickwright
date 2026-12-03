@@ -73,16 +73,22 @@ export async function closeCodeActions (page, {timeout = 30000} = {}) {
 
 /** Select a visible Code language or find it in the + menu. */
 export async function selectCodeLanguage (page, label) {
+    const ackBasic = label === 'ACK BAS' || label === 'ACK BASIC';
+    const name = ackBasic ? '📺 BAS' : label;
     const row = page.getByTestId('bw-lang-row');
     await row.waitFor();
-    const tab = row.getByRole('button', {name: label, exact: true});
+    const tab = row.getByRole('button', {name, exact: true});
     if (await tab.isVisible()) {
         await tab.click();
-        return;
+    } else {
+        const menu = page.getByTestId('bw-lang-more-menu');
+        if (!(await menu.isVisible())) await row.getByTestId('bw-lang-more').click();
+        await menu.getByRole('menuitem', {name, exact: true}).click();
     }
-    const menu = page.getByTestId('bw-lang-more-menu');
-    if (!(await menu.isVisible())) await row.getByTestId('bw-lang-more').click();
-    await menu.getByRole('menuitem', {name: label, exact: true}).click();
+    if (ackBasic) {
+        const profile = page.getByTestId('bw-basic-profile');
+        if (await profile.inputValue() !== 'ack-basic') await profile.selectOption('ack-basic');
+    }
 }
 
 /** Open Code help the same way a user opens the unread status counter. */

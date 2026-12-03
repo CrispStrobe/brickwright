@@ -7,7 +7,7 @@ import {extname, join, normalize, resolve, dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import {openCodeActions} from './lib-code-actions.mjs';
-import {codeProfileMachines, codeProfileLanguages}
+import {ACK_BASIC_PROFILE, codeProfileMachines, codeProfileLanguages}
     from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -96,13 +96,18 @@ try {
     const machineFilter = panel.getByTestId('bw-matrix-machine-filter');
     const languageFilter = panel.getByTestId('bw-matrix-language-filter');
     const machines = codeProfileMachines.filter(machine => machine.programmable !== false);
+    const languages = codeProfileLanguages.filter(language => language.id !== ACK_BASIC_PROFILE);
     check('matrix opens on the project machine', await machineFilter.inputValue() === 'pico');
     const expectedMachines = ['', ...machines.map(machine => machine.id || 'stage')];
     check('registry machines appear in the matrix', JSON.stringify(await machineFilter.locator('option')
         .evaluateAll(options => options.map(option => option.value))) === JSON.stringify(expectedMachines));
     check('registry languages appear in the matrix', JSON.stringify(await languageFilter.locator('option')
-        .evaluateAll(options => options.map(option => option.value))) === JSON.stringify(['', ...codeProfileLanguages.map(language => language.id)]));
+        .evaluateAll(options => options.map(option => option.value))) === JSON.stringify(['', ...languages.map(language => language.id)]));
 
+    await machineFilter.selectOption('stage');
+    await languageFilter.selectOption('basic');
+    check('ACK BASIC is a profile under BASIC',
+        await panel.getByTestId('bw-matrix-cell-basic-stage').locator('[data-profile-id="ack:cpm"]').count() === 1);
     await machineFilter.selectOption('microbit');
     await languageFilter.selectOption('basic');
     const basic = panel.getByTestId('bw-matrix-cell-basic-microbit');
@@ -118,7 +123,7 @@ try {
 
     await machineFilter.selectOption('');
     await languageFilter.selectOption('');
-    const expected = machines.flatMap(machine => codeProfileLanguages.map(language =>
+    const expected = machines.flatMap(machine => languages.map(language =>
         `bw-matrix-cell-${language.id}-${machine.id || 'stage'}`));
     const rendered = await panel.locator('[data-testid^="bw-matrix-cell-"]').evaluateAll(rows => rows.map(row => row.dataset.testid));
     check('every registry machine × language pair was rendered', JSON.stringify(rendered) === JSON.stringify(expected),

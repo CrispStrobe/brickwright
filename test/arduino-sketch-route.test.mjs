@@ -136,16 +136,20 @@ test('a refusal is the sketch\'s; a dead network is not', async () => {
 
 test('the starters: Serial sketches only where there is a USART', () => {
     const uno = arduinoSketchExamplesFor('arduino-uno');
-    assert.ok(uno.length >= 4 && uno.some(e => e.serial));
+    assert.ok(uno.length >= 12 && uno.some(e => e.serial));
     for (const ex of uno) {
         assert.match(ex.source, /void setup\s*\(/, `${ex.id} has no setup()`);
         assert.match(ex.source, /void loop\s*\(/, `${ex.id} has no loop()`);
         assert.ok(ex.label && ex.labelDe, `${ex.id} is not in both locales`);
     }
     const tiny = arduinoSketchExamplesFor('attiny85');
-    assert.ok(tiny.length >= 1 && tiny.every(e => !e.serial && !/Serial\./.test(e.source)),
+    assert.ok(tiny.length >= 12 && tiny.every(e => !e.serial && !/Serial\./.test(e.source)),
         'an ATtiny has no hardware USART; its starters must not print');
     assert.deepEqual(arduinoSketchExamplesFor('stc12c5a60s2'), []);
+    for (const board of ['arduino-nano', 'arduino-mega', 'atmega328p', 'atmega168p', 'attiny88']) {
+        const examples = arduinoSketchExamplesFor(board);
+        assert.ok(new Set(examples.map(example => example.label)).size >= 12, board);
+    }
     assert.ok(arduinoSketchExamplesFor('arduino-mega').some(e => e.serial),
         'the Mega has a USART; it gets the Serial starters');
 });
@@ -222,10 +226,9 @@ test('a Mega sketch prints over Serial on the atmega2560 engine', async () => {
 
 test('the C tab ▶ is gated by the route table and uses the one hosted compile', () => {
     const src = read('components/tw-pseudocode/pseudocode-importer.jsx');
-    assert.match(src, /this\.state\.lang === 'c' && sketchBoardFor\(this\.currentDevice\(\)\) \?/,
-        'the button must be gated by the route\'s own table, not a device list in the JSX');
+    assert.match(src, /hasCProfile\('arduino'\) \? \(/);
     assert.match(src, /data-testid=\{menu \? "bw-run-arduino-sketch-menu" : "bw-run-arduino-sketch"\}/);
-    assert.match(src, /data-testid=\{menu \? "bw-arduino-sketch-examples-menu" : "bw-arduino-sketch-examples"\}/);
+    assert.doesNotMatch(src, /bw-arduino-sketch-examples/);
     const handler = src.slice(src.indexOf('async runSketchOnAvr ()'));
     const body = handler.slice(0, handler.indexOf('\n    /**'));
     assert.match(body, /await this\.hostedCompileC\(code, target, format, language, extra\)/,
@@ -234,7 +237,7 @@ test('the C tab ▶ is gated by the route table and uses the one hosted compile'
     assert.match(body, /format: 'avr-sketch'/);
     assert.match(body, /firmware: sketchFirmware\(built\)/);
     assert.match(body, /kind: built\.kind/);
-    assert.match(src, /async hostedCompileC \(code, target, format, language = 'c', extra = \{\}\)/);
+    assert.match(src, /async hostedCompileC \(code, target, format, language = 'c', extra = \{\}, signal\)/);
     assert.match(src, /body: JSON\.stringify\(\{code, language, target, format, \.\.\.extra\}\)/);
     for (const key of ['runSketch', 'runSketchTitle', 'runSketchBuilding', 'runSketchBuilt',
         'runSketchRefused', 'runSketchUnavailable', 'runSketchEmpty', 'runSketchClockMismatch']) {
@@ -245,6 +248,7 @@ test('the C tab ▶ is gated by the route table and uses the one hosted compile'
 test('the debug panel boots a sketch as firmware, on the engine the route named', async () => {
     const src = read('components/tw-pseudocode/debug-panel.jsx');
     const Panel = new Function(`return class {
+        _ownsCodeMedia(detail) ${scopeAfter(src, '_ownsCodeMedia (detail)')}
         _onAsmRomReady(e) ${scopeAfter(src, '_onAsmRomReady (e)')}
         _runSketch(detail) ${scopeAfter(src, '_runSketch (detail)')}
     }`)();
@@ -290,7 +294,7 @@ test('a sketch on the bare chip gets a calm note, not the red improvised-board a
     // bench could be mistaken for; firmware has no example to be mistaken for.
     assert.match(src, /const inferredBoard = this\.state\.boardSource === 'inferred' && !this\.state\.firmwareName;/);
     assert.match(src, /const bareChipFirmware = this\.state\.boardSource === 'inferred' && !!this\.state\.firmwareName;/);
-    assert.match(src, /\{bareChipFirmware \? \(\s*<div data-bare-chip-note role="note"/);
+    assert.match(src, /\{bareChipFirmware && <p data-bare-chip-note>/);
     assert.equal(src.split('firmwareBareChip:').length - 1, 2, 'the note is not in both locales');
 });
 
@@ -300,7 +304,7 @@ test('the way back from a running image is a labelled button, in both locales', 
     const block = chip.slice(0, chip.indexOf('</span>'));
     assert.match(block, /data-firmware-back/);
     assert.match(block, /onClick=\{\(\) => this\.onFirmwareClear\(\)\}/);
-    assert.match(block, /\{this\.tx\('firmwareBack'\)\}/, 'the button says where it goes, not just ✕');
+    assert.match(block, /aria-label=\{this\.tx\('firmwareBackTitle'\)\}/, 'the icon has a translated accessible name');
     assert.doesNotMatch(block, /title=\{'/, 'no hard-coded English tooltip');
     for (const key of ['firmwareRunning', 'firmwareBack', 'firmwareBackTitle']) {
         assert.equal(src.split(`${key}:`).length - 1, 2, `${key} is not in both locales`);

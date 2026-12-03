@@ -7,18 +7,21 @@ import {codeDocumentEditorClass} from './helpers/code-document-editor.mjs';
 import {createCodeDocument, addCodeProjection, selectCodeDocumentLanguage} from '../overlay/scratch-gui/src/lib/code-source-document.js';
 
 const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
-const body = scopeAfter(source, 'async loadAsmExample (id) {');
+const load = scopeAfter(source, 'async loadAsmExample (id) {');
+const body = scopeAfter(source, 'applyAsmExample (example, source, blinkMachine = null) {');
 const once = (text, anchor, replacement) => {
     assert.equal(text.split(anchor).length - 1, 1, `unique mutation anchor: ${anchor}`);
     return text.replace(anchor, replacement);
 };
 const setup = ({method = body, busy = false, current = 'owned source', confirm = async () => true, locale = 'en'} = {}) => {
     let prompts = 0;
-    const Editor = codeDocumentEditorClass(source, `async load (id) ${method}`, {
-        confirmAsync: async () => { prompts++; return confirm(); }, pickLocale: value => value
+    const Editor = codeDocumentEditorClass(source, `async load (id) ${load}
+        applyAsmExample (example, source, blinkMachine = null) ${method}`, {
+        confirmAsync: async () => { prompts++; return confirm(); }, pickLocale: value => value,
+        setProjectTitle: title => ({title})
     });
     const component = Object.assign(new Editor(), {
-        props: {locale}, state: {busy, lang: 'asm', buffers: {asm: current, pseudocode: 'prior projection'},
+        props: {locale, dispatch () {}}, state: {busy, lang: 'asm', buffers: {asm: current, pseudocode: 'prior projection'},
             asmMode: 'old', status: 'old', driverMode: 'shim', asyncMode: false,
             eventsMode: false, jsExecution: 'classic', basicProfile: 'bbc', basicLineNumbers: true},
         L: {asmExampleReplace: 'replace?', asmExampleLoaded: label => `loaded ${label}`},
@@ -102,30 +105,30 @@ test('ASM examples become available again after compilation finishes', async () 
 });
 test('dropping accepted buffer publication fails the ownership control', async () => {
     await assert.rejects(() => busyEntry(once(body,
-        "this.authoredCodeState('asm', source, this.currentDevice())",
-        "this.authoredCodeState('asm', this.state.buffers.asm, this.currentDevice())")),
+        "this.authoredCodeState('asm', source, device || this.currentDevice())",
+        "this.authoredCodeState('asm', this.state.buffers.asm, device || this.currentDevice())")),
         /accepted request must reserve/);
 });
 test('in-place buffer mutation fails captured editor ownership', async () => {
     await assert.rejects(() => busyEntry(once(body,
-        "this.authoredCodeState('asm', source, this.currentDevice())),",
-        "this.authoredCodeState('asm', source, this.currentDevice())),\n" +
-        "buffers: Object.assign(this.state.buffers, this.authoredCodeState('asm', source, this.currentDevice()).buffers),")),
+        "this.authoredCodeState('asm', source, device || this.currentDevice())),",
+        "this.authoredCodeState('asm', source, device || this.currentDevice())),\n" +
+        "buffers: Object.assign(this.state.buffers, this.authoredCodeState('asm', source, device || this.currentDevice()).buffers),")),
         /accepted request must replace the captured buffer object/);
 });
 test('losing the selected target or retaining an old program projection fails the ownership control', async () => {
     await assert.rejects(() => busyEntry(once(body,
-        "this.authoredCodeState('asm', source, this.currentDevice())",
+        "this.authoredCodeState('asm', source, device || this.currentDevice())",
         "this.authoredCodeState('asm', source)")), /accepted example must preserve the selected target/);
     await assert.rejects(() => busyEntry(once(body,
-        "this.authoredCodeState('asm', source, this.currentDevice())),",
-        "this.authoredCodeState('asm', source, this.currentDevice())),\n" +
+        "this.authoredCodeState('asm', source, device || this.currentDevice())),",
+        "this.authoredCodeState('asm', source, device || this.currentDevice())),\n" +
         "buffers: {...this.state.buffers, asm: source},")), /old program projection must be cleared/);
 });
-test('the ASM picker busy expression disables pending work, with omission negative', () => {
-    const picker = source.slice(source.indexOf("data-testid={menu ? 'bw-asm-examples-menu' : 'bw-asm-examples'}"));
-    // The <select> opening tag ends at its value attribute.
-    const opening = picker.slice(0, picker.indexOf('value="">') + 'value="">'.length);
+test('the shared Examples button disables pending work, with omission negative', () => {
+    const trigger = source.indexOf('data-testid="bw-code-examples-trigger"');
+    assert.ok(trigger >= 0);
+    const opening = source.slice(source.lastIndexOf('<button', trigger), trigger);
     const disabled = text => {
         const expression = text.match(/disabled=\{([^}]+)\}/);
         assert.ok(expression, 'ASM picker must have a disabled expression');

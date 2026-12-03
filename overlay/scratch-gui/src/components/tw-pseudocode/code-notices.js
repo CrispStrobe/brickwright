@@ -6,8 +6,10 @@
 export const collectCodeNotices = (state, visible) => {
     const status = state.busy && state.status !== state.noticedStatus ? '' : state.status;
     const report = state.conversionReport;
+    const warning = (state.basicWarnings || []).join('\n');
     const read = visible && state.showInfo;
     if (status === state.noticedStatus && report === state.noticedReport &&
+        warning === (state.noticedBasicWarning || '') &&
         (!read || !state.codeNotices.some(notice => notice.unread))) return null;
 
     let id = state.codeNoticeId;
@@ -18,9 +20,12 @@ export const collectCodeNotices = (state, visible) => {
     if (status && status !== state.noticedStatus && !merged) {
         notices.unshift({id: ++id, status, offer: state.emptyTabOffer, unread: !read});
     }
+    if (warning && warning !== state.noticedBasicWarning) {
+        notices.unshift({id: ++id, warning, unread: !read});
+    }
     if (report && report !== state.noticedReport &&
         !notices.some(notice => notice.report && JSON.stringify(notice.report) === JSON.stringify(report))) {
         notices.unshift({id: ++id, report, ...(merged && {status, offer: state.emptyTabOffer}), unread: !read});
     }
-    return {codeNotices: notices.slice(0, 100), codeNoticeId: id, noticedStatus: status, noticedReport: report};
+    return {codeNotices: notices.slice(0, 100), codeNoticeId: id, noticedStatus: status, noticedReport: report, noticedBasicWarning: warning};
 };

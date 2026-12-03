@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
+import {basicSdlLessons, extraBasicConsoleLessons} from './code-example-crispbasic.js';
+import {codeLanguageRoutes, codeProfileMachines} from './bw-matrix/code-languages.js';
+
 const lessons = [
     {
         id: 'greeting', title: {en: 'A first message', de: 'Eine erste Nachricht'},
@@ -149,42 +152,50 @@ const simulatorBasic = [
     {machine: 'i8086', profile: 'i8086'},
     {machine: 'i8086', profile: 'i8086-dos'},
     {machine: 'i8086', profile: 'i8086-ubasic'},
+    {machine: 'i8086', profile: 'gwbasic-dos'},
     {machine: 'pico', profile: 'pico-bbcbasic'},
     {machine: 'pico', profile: 'pico-piccolo'},
     {machine: 'pico', profile: 'pico-stefan'},
     {machine: 'pico', profile: 'pico-crispbasic'}
 ];
 
+const browserBasicMachines = codeProfileMachines.map(({id}) => id)
+    .filter(id => id && codeLanguageRoutes('basic', id).some(route => route.id === 'crispbasic'));
+
+const basicSimulatorEntry = (lesson, {machine, profile, engine}) => {
+    const compiled = ['i8086', 'i8086-dos'].includes(profile);
+    const body = ['i8086-ubasic', 'pico-piccolo'].includes(profile) && lesson.basicWithoutStep || lesson.basic;
+    const source = profile === 'pico-piccolo' ? piccoloBasic(body + '\nEND') :
+        (compiled && lesson.basic8086) || lesson.basicNumbered || numbered(body + '\nEND');
+    const example = compiled && lesson.id === 'greeting' ? {...lesson,
+        title: {en: 'Print your first number', de: 'Eine erste Zahl ausgeben'}} : lesson;
+    return entry(example, 'basic', source, machine, 'simulator', {profile, ...(engine ? {engine} : {})});
+};
+
 export const codeExampleStage = [
     ...lessons.flatMap(lesson => [
         ...(lesson.pseudocode ? [entry(lesson, 'pseudocode', stageScript(lesson.pseudocode))] : []),
         entry(lesson, 'python', lesson.python),
         entry(lesson, 'javascript', lesson.javascript),
-        entry(lesson, 'basic', lesson.basic + '\nEND', null, 'stage', {profile: 'bbc', engine: 'crispbasic'}),
         entry(lesson, 'pseudocode', 'DEVICE I8086\n\n' + stageScript(lesson.dos), 'i8086', 'simulator'),
         entry(lesson, 'python', lesson.python, 'pico', 'simulator'),
         ...[null, 'z80'].map(machine => entry(lesson, 'c', '#include <stdio.h>\n\n' + cRiscv(lesson.c),
             machine, machine ? 'simulator' : 'stage',
-            {runProfile: machine ? 'bw-ack-run' : 'bw-ack-in-app-cpm-run'})),
+            {routes: ['ack:cpm'], runProfile: machine ? 'bw-ack-run' : 'bw-ack-in-app-cpm-run'})),
         entry(lesson, 'c', c8086(lesson.c), 'i8086', 'simulator', {runProfile: 'bw-run-c-8086'}),
-        entry(lesson, 'c', cRiscv(lesson.c), 'riscv32', 'simulator', {runProfile: 'bw-run-c-riscv'}),
-        ...simulatorBasic.map(({machine, profile, engine}) => {
-            const compiled = ['i8086', 'i8086-dos'].includes(profile);
-            const source = profile === 'pico-piccolo' ? piccoloBasic(lesson.basic + '\nEND') :
-                (compiled && lesson.basic8086) || lesson.basicNumbered || numbered(lesson.basic + '\nEND');
-            const example = compiled && lesson.id === 'greeting' ? {...lesson,
-                title: {en: 'Print your first number', de: 'Eine erste Zahl ausgeben'}} : lesson;
-            return entry(example, 'basic', source, machine, 'simulator', {profile, ...(engine ? {engine} : {})});
-        })
+        entry(lesson, 'c', cRiscv(lesson.c), 'riscv32', 'simulator', {runProfile: 'bw-run-c-riscv'})
     ]),
-    entry({id: 'draw-colour-fan', title: {en: 'Draw a fan with SDL', de: 'Einen Fächer mit SDL zeichnen'}}, 'basic',
-        numbered(`MODE 1
-FOR N%=0 TO 420 STEP 35
-GCOL 0,1+(N% DIV 35) MOD 3
-MOVE 290,210
-DRAW 80+N%,340
-NEXT N%
-END`), null, 'stage', {profile: 'crispbasic-sdl'}),
+    ...[...lessons, ...extraBasicConsoleLessons].flatMap(lesson => [
+        entry(lesson, 'basic', lesson.basic + '\nEND', null, 'stage', {profile: 'bbc', engine: 'crispbasic'}),
+        entry(lesson, 'basic', lesson.basic + '\nEND', null, 'simulator', {
+            id: `basic-crispbasic-host-${lesson.id}`, machines: browserBasicMachines, profile: 'crispbasic'
+        }),
+        entry(lesson, 'basic', lesson.basic + '\nEND', 'pico', 'simulator', {profile: 'bbc-c99'}),
+        ...simulatorBasic.map(profile => basicSimulatorEntry(lesson, profile))
+    ]),
+    ...basicSdlLessons.map(lesson => entry(lesson, 'basic',
+        numbered(lesson.basic + '\nEND'), null, 'stage',
+        {profile: 'crispbasic-sdl'})),
     ...canvas.map(example => entry(example, 'pseudocode', example.source || sprite(example.body))),
     ...circuit.flatMap(example => [
         entry(example, 'pseudocode', example.pseudocode, 'pico', 'circuit'),

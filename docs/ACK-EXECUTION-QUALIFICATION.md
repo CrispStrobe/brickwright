@@ -133,7 +133,8 @@ The hosted compiler can still produce artifacts for some of the excluded pairs.
 
 ACK's **Brickwright ACK Wasm package** workflow builds the compiler with its
 pinned SDK. It verifies four CP/M source languages offline and checks recursive
-C firmware on all five 8051 targets at both optimization levels.
+C firmware on all five 8051 targets at both optimization levels. It also checks
+that MINIX68K programs using `execn` and `execnl` link at both levels.
 The prerelease tag is `brickwright-wasm-<full ACK revision>`. Download
 `ack-wasm.zip`, `manifest.json`, `build-receipt.json`, and `SHA256SUMS`
 from that release into one directory.
