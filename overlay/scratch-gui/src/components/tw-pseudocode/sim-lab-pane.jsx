@@ -1388,7 +1388,8 @@ class SimLabPane extends React.Component {
     }
 
     /** Opens a MODELS entry by its key (`id`, else its file): one model file may be listed twice, with different examples. */
-    async openShipped (key, {includeProgram = false, updateTitle = false, preserveProgram = false, mat, openInSimulate = false,
+    async openShipped (key, {includeProgram = false, updateTitle = false, preserveProgram = false, preserveRcxProgram = false,
+        mat, openInSimulate = false, challengeRequest,
         request = new AbortController()} = {}) {
         if (this.disposed) return;
         if (this.shippedRequest !== request) this.shippedRequest?.abort();
@@ -1422,6 +1423,8 @@ class SimLabPane extends React.Component {
         const modelMat = mat === undefined && includeProgram ? entry.mat || undefined : mat;
         const admitted = await this.openText(text, file, key,
             {programLoading: Boolean(includeProgram && entry.example), preserveProgram, shippedRequest: request,
+                ...(preserveRcxProgram ? {preserveRcxProgram} : {}),
+                ...(challengeRequest && {challengeRequest}),
                 ...(modelMat === undefined ? {} : {mat: modelMat}), ...(openInSimulate ? {openInSimulate} : {})});
         if (admitted === false) return false;
         if (this.disposed || this.shippedRequest !== request || this.state.status === 'failed') return;
@@ -1630,8 +1633,10 @@ class SimLabPane extends React.Component {
     }
 
     async openText (text, name, shipped = null, {programLoading = false, measurements, experiments, preserveProgram = false,
+        preserveRcxProgram = false, challengeRequest,
         shippedRequest = null, mat = this.state.mat, openInSimulate = false, route = this.state.route, programRequest} = {}) {
         if (shippedRequest !== null && this.shippedRequest !== shippedRequest) return;
+        if (challengeRequest && this.challengeStart !== challengeRequest) return false;
         // Inline/UI opens supersede pending shipped fetches. The owning shipped
         // loader retains its identity for its later program/title publication.
         if (shippedRequest === null) {
@@ -1650,7 +1655,7 @@ class SimLabPane extends React.Component {
         if (openInSimulate && this.editor) this.teardownEditor();
         if (mat !== this.state.mat && this.state.challenge) {
             const challenge = this.lib.CHALLENGES.find(c => c.id === this.state.challenge);
-            if (challenge && challenge.mat !== (mat || 'plain')) this.endChallenge();
+            if (challenge && challenge.mat !== (mat || 'plain')) this.endChallenge({preserveRequest: Boolean(challengeRequest)});
         }
         if (this.opened && this.measurementReader) this.measurementModels.set(this.opened.text, this.measurements);
         const savedMeasurements = measurements === undefined ? this.measurementModels.get(text) : measurements;
@@ -1658,6 +1663,8 @@ class SimLabPane extends React.Component {
         this.measurementPreview = null; this.measurementPreviewReader = null; this.measurementReader = null; this.measurementRows = []; this.measurementSampleTime = null; this.measurementRowsTime = null;
         const token = this.loadToken = {};
         const current = () => !this.disposed && this.loadToken === token && this.shippedRequest === shippedRequest;
+        // A reset or mat change rebuilds the same brick. A new model starts without its predecessor's program.
+        const rcxImage = preserveRcxProgram ? this.rcxHub()?.image : null;
         this.clearReplay();
         this.opened = {text, name};
         this.teardown({preserveProgram});
@@ -1743,8 +1750,7 @@ class SimLabPane extends React.Component {
         this.measurementPrecisionEnabled = false;
         this.measurementPrecisionOptions = {mode: 'oscillation', thresholdDegrees: 0};
         this.measurementSelection = experimentIssue ? [] : savedExperiments?.selection || this.measurementRecording.selectionFor(text, this.measurementContext.modelSha256);
-        // A real RCX keeps its program through a reset; the Lab's does too (a new scene, the same image).
-        if (this.rcxHub() && this.rcxImage) this.rcxHub().loadProgram(this.rcxImage);
+        if (rcxImage) this.rcxHub()?.loadProgram(rcxImage);
         if (this.api) this.api.sessionChanged();
         // The worker could not run the scene (no WebAssembly in workers, say): the physics runs
         // here, and later models do not try the worker again.
@@ -2166,8 +2172,7 @@ class SimLabPane extends React.Component {
         const runtime = this.props.vm && this.props.vm.runtime;
         if (!runtime || this.unregisterRcx) return;
         this.unregisterRcx = this.lib.registerRcxTarget(runtime, this.lib.robotLabRcxTarget(() => this.rcxHub(), {
-            onLoaded: (bytes, hub) => {
-                this.rcxImage = bytes.slice();
+            onLoaded: (_bytes, hub) => {
                 // A download that started the program (the NQC tab, the RCX blocks) runs the world too.
                 if (hub.status === 'running' && this.session && !this.session.lockstep && this.state.status !== 'running') {
                     this.startClock();
@@ -2498,7 +2503,7 @@ class SimLabPane extends React.Component {
         }
     }
     /** Puts the current model on another mat (its start pose, if the mat has one) and reloads it. */
-    async setMat (mat, {programRequest} = {}) {
+    async setMat (mat, {programRequest, challengeRequest} = {}) {
         const {session, loadToken, shippedRequest} = this;
         if (!session) return false;
         const {modelFile, shipped, mat: originalMat} = this.state;
@@ -2509,9 +2514,11 @@ class SimLabPane extends React.Component {
         await new Promise(resolve => this.setState({}, resolve));
         if (this.disposed || this.matRequest !== request || this.session !== session || this.loadToken !== loadToken ||
             this.shippedRequest !== shippedRequest || this.state.mat !== originalMat ||
+            (challengeRequest && this.challengeStart !== challengeRequest) ||
             (programRequest && (this.programRequest !== programRequest || programRequest.signal.aborted))) return false;
         // A bundled example owns its mat rebuild and still has to report readiness afterward.
-        const opening = this.openText(text, modelFile, shipped, {mat: nextMat, ...(programRequest && {programRequest})});
+        const opening = this.openText(text, modelFile, shipped, {mat: nextMat, preserveRcxProgram: true,
+            ...(programRequest && {programRequest}), ...(challengeRequest && {challengeRequest})});
         const {loadToken: rebuildToken, shippedRequest: rebuildRequest} = this;
         const admitted = await opening;
         return admitted !== false && !this.disposed && this.matRequest === request &&
@@ -2525,18 +2532,17 @@ class SimLabPane extends React.Component {
     async startChallenge (id) {
         if (!id) { this.endChallenge(); return; }
         const challenge = this.lib.CHALLENGES.find(c => c.id === id);
-        const {session, shippedRequest, loadToken} = this;
-        if (!challenge || !session) return;
+        if (!challenge || !this.session) return;
         const request = this.challengeStart = {};
+        const options = {challengeRequest: request};
+        const admitted = (this.state.mat || 'plain') === challenge.mat ?
+            await this.reset(options) : await this.setMat(challenge.mat, options);
+        if (!admitted || this.disposed || this.challengeStart !== request || !this.session) return;
+        const {session, shippedRequest, loadToken} = this;
         this.challengeRun = null;
         await new Promise(resolve => this.setState({challenge: id, challengeResult: null, challengesOpen: true}, resolve));
-        const current = () => !this.disposed && this.challengeStart === request && this.state.challenge === id;
-        if (!current() || this.session !== session || this.shippedRequest !== shippedRequest || this.loadToken !== loadToken) return;
-        if ((this.state.mat || 'plain') === challenge.mat) {
-            await this.reset();
-            return;
-        }
-        if (await this.setMat(challenge.mat) && current()) this.armChallenge();
+        if (!this.disposed && this.challengeStart === request && this.state.challenge === id &&
+            this.session === session && this.shippedRequest === shippedRequest && this.loadToken === loadToken) this.armChallenge();
     }
 
     /** A fresh judge for the challenge under way (after a start or a Reset: the robot is at the start). */
@@ -2548,8 +2554,8 @@ class SimLabPane extends React.Component {
         this.setState({challengeResult: null});
     }
 
-    endChallenge () {
-        this.challengeStart = null;
+    endChallenge ({preserveRequest = false} = {}) {
+        if (!preserveRequest) this.challengeStart = null;
         this.challengeRun = null;
         this.setState({challenge: null, challengeResult: null});
     }
@@ -2689,18 +2695,21 @@ class SimLabPane extends React.Component {
         this.setState({status: 'paused'});
     }
 
-    async reset () {
-        if (!this.session) return;
+    async reset ({challengeRequest} = {}) {
+        if (!this.session) return false;
         if (this.state.status === 'running') this.pause();
         this.hub.stopAll?.();
         const {modelFile, shipped, challenge} = this.state;
-        const opening = shipped ? this.openShipped(shipped) : this.lastText && this.openText(this.lastText, modelFile);
-        if (!opening) return;
+        const options = {preserveRcxProgram: true, ...(challengeRequest && {challengeRequest})};
+        const opening = shipped ? this.openShipped(shipped, options) : this.lastText && this.openText(this.lastText, modelFile, null, options);
+        if (!opening) return false;
         const {loadToken, shippedRequest} = this;
         const admitted = await opening;
         if (admitted === false || this.disposed || !this.session || this.state.challenge !== challenge || this.state.status === 'failed' ||
-            this.shippedRequest !== shippedRequest || (!shipped && this.loadToken !== loadToken)) return;
+            this.shippedRequest !== shippedRequest || (!shipped && this.loadToken !== loadToken)) return false;
+        if (challengeRequest) return this.challengeStart === challengeRequest;
         this.armChallenge();
+        return true;
     }
 
     setManualOverride (enabled) {

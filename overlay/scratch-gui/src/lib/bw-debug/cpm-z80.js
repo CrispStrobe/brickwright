@@ -169,26 +169,28 @@ export function createCpm80(machine, io = {}) {
     // Both the default drive (0) and explicit drive A (1) use the mounted Map.
     const mountedFileName = p => rd8(p) <= 1 ? fcbName(p) : null;
 
-    function* matchingFiles(p, allowAnyDrive = false) {
-        const drive = rd8(p);
-        if (drive > 1 && !(allowAnyDrive && drive === 0x3f)) return;
-        const pattern = Array.from({length: 11}, (_, i) =>
+    function* matchingFiles(p, scanAll = false) {
+        if (!scanAll && rd8(p) > 1) return;
+        const pattern = scanAll ? null : Array.from({length: 11}, (_, i) =>
             String.fromCharCode((rd8(p + i + 1) & 0x7f) || 0x20).toUpperCase());
         for (const [key, data] of files) {
             const [base, ext = '', extra] = key.toUpperCase().split('.');
             if (!base || base.length > 8 || ext.length > 3 || extra !== undefined) continue;
             const name = base.padEnd(8) + ext.padEnd(3);
-            if (pattern.every((char, i) => char === '?' || char === name[i])) yield {key, name, data};
+            if (!pattern || pattern.every((char, i) => char === '?' || char === name[i])) yield {key, name, data};
         }
     }
 
     function* directoryEntries(p) {
+        const scanAll = rd8(p) === 0x3f;
         const requestedExtent = rd8(p + 12);
-        for (const {name, data} of matchingFiles(p, true)) {
-            const records = Math.ceil(data.length / 128);
+        const allExtents = scanAll || requestedExtent === 0x3f;
+        if (!allExtents) wr8(p + 14, 0); // Search First resets the module for a definite extent.
+        for (const {name, data} of matchingFiles(p, scanAll)) {
+            const records = Math.min(MAX_FILE_RECORDS, Math.ceil(data.length / 128));
             const extents = Math.max(1, Math.ceil(records / 128));
             for (let extent = 0; extent < extents; extent++) {
-                if (requestedExtent !== 0x3f && (requestedExtent & 0x1f) !== (extent & 0x1f)) continue;
+                if (!allExtents && extent !== (requestedExtent & 0x1f)) continue;
                 yield {name, extent, records: Math.min(128, records - extent * 128)};
             }
         }
@@ -329,15 +331,23 @@ export function createCpm80(machine, io = {}) {
         case 14: setA(0); return;                                     // Select Disk
         case 15: {                                                    // Open File
             const p = cpu.de & 0xffff;
-            const data = files.get(mountedFileName(p));
-            if (!data) { setA(0xff); return; }
+            const fileName = mountedFileName(p);
+            const candidates = fileName?.includes('?') ? matchingFiles(p) : [{data: files.get(fileName)}];
             const extentStart = seqRecord(p) & ~0x7f;
-            const remainingRecords = Math.min(MAX_FILE_RECORDS, Math.ceil(data.length / 128)) - extentStart;
-            if (extentStart && remainingRecords <= 0) { setA(0xff); return; }
-            // Open describes the selected extent and leaves the caller's current record alone.
-            wr8(p + 13, 0); // S1 is reserved by BDOS.
-            wr8(p + 15, Math.min(128, remainingRecords));
-            setA(0);
+            for (const {name, data} of candidates) {
+                if (!data) continue;
+                const remainingRecords = Math.min(MAX_FILE_RECORDS, Math.ceil(data.length / 128)) - extentStart;
+                if (extentStart && remainingRecords <= 0) continue;
+                // Replace a wildcard name with the concrete match so later I/O opens the same file.
+                if (name) {
+                    for (let i = 0; i < name.length; i++) wr8(p + i + 1, name.charCodeAt(i));
+                }
+                wr8(p + 13, 0); // S1 is reserved by BDOS.
+                wr8(p + 15, Math.min(128, remainingRecords));
+                setA(0);
+                return;
+            }
+            setA(0xff);
             return;
         }
         case 16:                                                      // Close File (Map already holds it)

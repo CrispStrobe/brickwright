@@ -6,12 +6,13 @@ export default function useMachineExport (session) {
     const owner = React.useRef(null);
     const [exportBusy, setExportBusy] = React.useState(false);
     const [exportError, setExportError] = React.useState('');
-    React.useEffect(() => {
+    React.useLayoutEffect(() => {
         setExportBusy(false);
         setExportError('');
         return () => {
-            owner.current?.abort();
+            const request = owner.current;
             owner.current = null;
+            request?.abort();
         };
     }, [session]);
     const runExport = async action => {
@@ -24,7 +25,7 @@ export default function useMachineExport (session) {
         try {
             await action(current, request.signal);
         } catch (error) {
-            if (current()) setExportError(error.message || String(error));
+            if (current()) setExportError(error?.message || String(error ?? 'File operation failed.'));
         } finally {
             if (current()) {
                 owner.current = null;

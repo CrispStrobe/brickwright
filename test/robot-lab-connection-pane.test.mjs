@@ -769,3 +769,61 @@ test('pausing Robot Lab stops its RCX task and floats the motor until Run', asyn
     rcx.advanceTo(30);
     assert.ok(rcx.readDrives()[0].duty > 0);
 });
+
+for (const action of ['open a replacement model', 'reset the current model', 'move the current model to another mat']) {
+    test(`Robot Lab preserves the RCX program only when needed to ${action}`, async () => {
+        const {pane, session: rebuilt, openText} = modelLoaderFixture();
+        const original = {model: parseModel('0 Original RCX model\n').model};
+        const image = [0x12, 0x34];
+        const previousHub = {image};
+        const loaded = [];
+        const nextHub = {loadProgram: bytes => loaded.push([...bytes])};
+        Object.assign(pane, {
+            session: original, openText, hub: {}, rcxImage: Uint8Array.from(image),
+            lastText: '0 Original RCX model\n',
+            state: {status: 'ready', mat: 'plain', shipped: null, modelFile: 'original.ldr'},
+            rcxHub () { return this.session === original ? previousHub : nextHub; },
+            pause () {}, armChallenge () {},
+            setState(value, done) { Object.assign(this.state, value); done?.(); }
+        });
+        const start = source.indexOf(action.startsWith('reset') ? '    async reset (' : '    async setMat (');
+        const end = source.indexOf(action.startsWith('reset') ? '    setManualOverride (' : '    // ---- Challenges:', start);
+        const methods = new Function(`return ({${source.slice(start, end)}})`)();
+        if (action.startsWith('open')) await pane.openText('0 Replacement RCX model\n', 'replacement.ldr', 'replacement');
+        else if (action.startsWith('reset')) await methods.reset.call(pane);
+        else await methods.setMat.call(pane, 'wall');
+        assert.equal(pane.session, rebuilt);
+        assert.deepEqual(loaded, action.startsWith('open') ? [] : [image]);
+    });
+}
+
+test('an admitted Robot Lab challenge arms on the new mat after retiring the previous judge', async () => {
+    const {pane, session: rebuilt, openText} = modelLoaderFixture();
+    const matStart = source.indexOf('    async setMat (');
+    const matMethod = source.slice(matStart, source.indexOf('    // ---- Challenges:', matStart));
+    const challengeStart = source.indexOf('    async startChallenge (');
+    const challengeMethod = source.slice(challengeStart, source.indexOf('\n    /**', challengeStart));
+    const methods = new Function(`return ({${matMethod}, ${challengeMethod}})`)();
+    const originalRun = {id: 'original'};
+    const original = {model: parseModel('0 Original model\n').model};
+    const judges = [];
+    Object.assign(pane, methods, {
+        openText, session: original, challengeRun: originalRun,
+        state: {status: 'ready', mat: 'sumo', challenge: 'original', challengeResult: {status: 'done'}},
+        endChallenge: method('endChallenge', '    /** What the judge sees', {}, {}),
+        lib: {...pane.lib, CHALLENGES: [{id: 'original', mat: 'sumo'}, {id: 'replacement', mat: 'wall'}]},
+        pause () {}, armChallenge () { judges.push([this.state.challenge, this.session]); },
+        setState(value, done) { Object.assign(this.state, value); done?.(); }
+    });
+    const open = pane.lib.SimSession.fromText;
+    pane.lib.SimSession.fromText = (...args) => {
+        assert.equal(pane.state.challenge, null, 'the incompatible challenge has been retired');
+        assert.equal(pane.challengeRun, null);
+        assert.deepEqual(judges, []);
+        return open(...args);
+    };
+    await pane.startChallenge('replacement');
+    assert.equal(pane.state.mat, 'wall');
+    assert.equal(pane.state.challengeResult, null);
+    assert.deepEqual(judges, [['replacement', rebuilt]]);
+});
