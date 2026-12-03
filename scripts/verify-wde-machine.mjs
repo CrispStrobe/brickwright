@@ -58,7 +58,12 @@ try {
         await row.getByTestId('bw-mm-freedos-guest-media').setInputFiles(floppy);
         await row.getByTestId('bw-mm-freedos-guest-package').setInputFiles(archive);
     }
+    const downloads = auto && Promise.all([
+        page.waitForResponse(/\/freedos-1200[.]img$/),
+        page.waitForResponse(/\/tools\/wde-dos[.]zip$/)
+    ]);
     await run.click();
+    if (downloads) assert.ok((await downloads).every(response => response.ok()), 'The pinned WDe media downloaded.');
     await dialog.waitFor({state: 'hidden'});
     await canvas.waitFor();
     await waitText(/BRICKWRT/);
