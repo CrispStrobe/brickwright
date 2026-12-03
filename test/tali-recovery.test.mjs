@@ -7,6 +7,7 @@ import {codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {runCodeActionFromFlag} from '../overlay/scratch-gui/src/components/tw-pseudocode/code-toolbar-options.js';
 import {libraryMedia, readTaliRecovery} from '../overlay/scratch-gui/src/lib/bw-machines/library-media.js';
 import {sha256Hex} from '../overlay/scratch-gui/src/lib/bw-machines/activate.js';
+import {bindGrayFramebufferToCircuit} from '../overlay/scratch-gui/src/lib/bw-machines/gray-framebuffer.js';
 import {createTaliWorksheetCode, parseTaliRecovery, runTaliRecovery} from '../overlay/scratch-gui/src/lib/bw-machines/tali-recovery.js';
 
 test('Tali recovery reads the pinned worksheet and preserves command order and receipts', async t => {
@@ -164,3 +165,61 @@ test('Tali Code Run and green flag launch the edited worksheet on the selected 6
     assert.equal(launches[2].options.isCurrent(), false);
     assert.equal(editor.state.busy, false);
 });
+
+test('the wired Tali worksheet follows the extracted board and stops on a circuit replacement', () => {
+    const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/circuit-tab.jsx',
+        import.meta.url), 'utf8');
+    const method = codeEditorMethod(source, 'handleWiredBootReady = (data, board, result) => {');
+    const events = [];
+    const ownership = {current: true};
+    const host = {dispatchEvent: event => events.push(event)};
+    const {callback, fixture} = wiredTaliFixture();
+    const CircuitTab = new Function('window', 'bindGrayFramebufferToCircuit',
+        `return class {${method}}`)(host, bindGrayFramebufferToCircuit);
+    const editor = Object.assign(new CircuitTab(), fixture);
+    editor._wiredExample.isCurrent = () => ownership.current;
+    editor.handleWiredBootReady(editor.state.circuitData, fixture.board, callback);
+    assert.deepEqual(events.map(event => event.type), ['bw-board-ready', 'bw-machine-media-load']);
+    const media = events[1].detail;
+    assert.equal(media.wired6502Board, fixture.board);
+    assert.equal(media.machineConfig6502.pacedConsole, 'acia');
+    assert.equal(media.taliRecoveryIsCurrent(), true);
+    ownership.current = false;
+    assert.equal(media.taliRecoveryIsCurrent(), false);
+    ownership.current = true;
+    fixture.board.nets = [];
+    assert.equal(media.taliRecoveryIsCurrent(), false);
+    fixture.board.nets = fixture.originalNets;
+    assert.equal(media.taliRecoveryIsCurrent(), true);
+    editor.props.vm.runtime.circuitBoard = {};
+    assert.equal(media.taliRecoveryIsCurrent(), false);
+
+    const cancelled = wiredTaliFixture();
+    const replaced = Object.assign(new CircuitTab(), cancelled.fixture);
+    replaced._wiredExample.isCurrent = () => false;
+    replaced.handleWiredBootReady(replaced.state.circuitData, cancelled.fixture.board, cancelled.callback);
+    assert.equal(cancelled.fixture.cancelled(), true);
+    assert.equal(events.length, 2, 'a stale gallery request must never dispatch worksheet media');
+});
+
+function wiredTaliFixture () {
+    const data = {};
+    const originalNets = [];
+    const board = {parts: [{}], nets: originalNets, getNets () {return this.nets;}};
+    const regions = [{kind: 'ram', start: 0, end: 0x3fff}, {kind: 'rom', start: 0x8000, end: 0xffff}];
+    const chips = [{kind: 'via', name: 'via', at: 0x6000}, {kind: 'acia', name: 'acia', at: 0x5000}];
+    const machine = {
+        regions, chips: [...chips, {kind: 'framebuffer', name: 'screen', at: 0x3000, size: 2048}],
+        pacedConsole: 'acia', grayFramebuffer: {chip: 'screen', at: 0x3000, width: 64, height: 32, stride: 64, format: 'gray8'}
+    };
+    let cancelled = false;
+    return {
+        callback: {ok: true, regions, chips},
+        fixture: {
+            board, originalNets, cancelled: () => cancelled,
+            props: {vm: {runtime: {}}}, state: {circuitData: data},
+            _wiredExample: {data, media: {kind: 'eater6502', circuitVideo6502: machine,
+                taliRecovery: parseTaliRecovery('42 .'), bootCompletion: {cancel: () => {cancelled = true;}}}}
+        }
+    };
+}

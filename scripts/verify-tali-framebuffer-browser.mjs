@@ -114,6 +114,21 @@ try {
     await typeIntoEditor(page, edited(44));
     await page.getByTitle('Go', {exact: true}).click();
     await output.getByText('anchor . cr 44', {exact: false}).waitFor();
+    await page.getByTestId('bw-file-menu-trigger').click();
+    await page.getByRole('menuitem', {name: 'Machines…', exact: true}).click();
+    await dialog.getByRole('searchbox', {name: 'Search firmware'}).fill('Tali Forth');
+    await row.getByRole('button', {name: 'Run worksheet on circuit', exact: true}).click();
+    await dialog.waitFor({state: 'hidden'});
+    await output.getByText('anchor . cr 42', {exact: false}).waitFor();
+    assert.equal(await page.evaluate(() => Boolean(window.__bwMachineBoard?.board &&
+        window.__bwMachineBoard.board === window.__board)), true);
+    await command('85 12288 c!', / ok/);
+    await surface.selectOption('screen');
+    await page.waitForFunction(() => {
+        const node = document.querySelector('[data-testid="bw-machine-canvas"]');
+        return node?.width === 64 && node.height === 32 &&
+            node.getContext('2d').getImageData(0, 0, 1, 1).data[0] === 85;
+    });
     assert.deepEqual(errors, []);
     console.log('Tali Forth in Machines accepted definitions and VIA I/O, rendered all 2048 real framebuffer pixels, kept its dictionary across Controller views, and recovered from errors and a dictionary rollback.');
 } catch (error) {
