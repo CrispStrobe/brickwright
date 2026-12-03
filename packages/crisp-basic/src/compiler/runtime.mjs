@@ -445,10 +445,11 @@ static void cb_swap(cb_var *a,cb_var *b) {
     if(a->kind!=b->kind)cb_fail("type mismatch in SWAP");
     cb_set(a,vb);cb_set(b,va);
 }
-static void cb_swap_array(cb_array *a,cb_array *b) {
+static void cb_swap_array(cb_array *a,cb_array *b,int a_kind,int b_kind) {
     cb_array saved;
-    if(!a->dimensions||!b->dimensions)cb_fail("no such variable");
-    if(a->kind!=b->kind)cb_fail("type mismatch in SWAP");
+    /* Name lookup precedes this operation. Existing null bindings can be
+     * exchanged; their negative marker does not encode the declared type. */
+    if(a_kind!=b_kind)cb_fail("type mismatch in SWAP");
     saved=*a;*a=*b;*b=saved;
 }
 static int32_t cb_slice_parameter(cb_value value) {
@@ -810,6 +811,9 @@ static int cb_truth(cb_value value){
     yes=cb_as_int64(value)!=0;cb_release(value);return yes;
 }
 static cb_value cb_unary(const char *operation,cb_value value) {
+    /* Unary evaluation consumes its input. The numeric inspectors also serve
+     * borrowed/staged values, so rejected ownership must end here instead. */
+    if(value.string){cb_release(value);cb_fail("type mismatch: number required");}
     long double n=cb_number(value);
     if(!strcmp(operation,"NOT")){int64_t i=cb_as_int64(value);cb_release(value);return cb_integer_value(~i);}
     if(value.integer){int64_t i=value.whole;cb_release(value);if(!strcmp(operation,"+")||i==0)return cb_integer_value(i);if(i!=INT64_MIN)return cb_integer_value(-i);}
@@ -1829,7 +1833,7 @@ static void cb_try_trap_fail(const char *message) {
     else if (!strcmp(message, "Missing )")) { code = 27; }
     else if (!strcmp(message, "Syntax error")) { code = 16; }
     else if (!strcmp(message, "Bad DIM statement")) { code = 10; }
-    else if (!strncmp(message, "type mismatch", 13)) { code = 6; text = "Type mismatch"; }
+    else if (!strncmp(message, "type mismatch", 13) || !strcmp(message, "number required")) { code = 6; text = "Type mismatch"; }
     else if (!strncmp(message, "number too big", 14) || !strncmp(message, "integer overflow", 16)) { code = 20; text = "Number too big"; }
     else if (!strcmp(message, "array subscript out of range") || !strcmp(message, "subscript out of range") ||
              !strcmp(message, "array dimension out of range")) { code = 15; text = "Bad subscript"; }
