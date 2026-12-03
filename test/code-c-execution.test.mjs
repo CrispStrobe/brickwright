@@ -17,7 +17,7 @@ import {stcAssemblyFirmware, stcRunFor} from '../overlay/scratch-gui/src/lib/bw-
 
 const editorSource = readFileSync(new URL(
     '../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
-const methods = ['directCExecutionTarget () {', 'async runDirectC () {',
+const methods = ['directCExecutionTarget () {', 'async runDirectC () {', 'async wired6502FirmwareRoute () {',
     "beginCodeCBuild (readSource = () => this.state.buffers.c || '', options) {",
     'beginCodeBuild (readSource, {running = false, allowLanguageSwitch = false} = {}) {']
     .map(signature => codeEditorMethod(editorSource, signature)).join('\n');

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {ACK_8052_DEVICE} from './bw-lang/ack-8052.js';
-import {ackRouteAvailable} from './bw-lang/ack.js';
+import {ackActionPrefix, ackInAppRoutes, ackRouteAvailable} from './bw-lang/ack.js';
 
 const generic8052 = {
     id: 'check-8052-uart',
@@ -31,9 +31,99 @@ END Bench.`,
     }
 };
 
-export default Object.entries(generic8052.programs).flatMap(([language, source]) => {
+const generic8052Examples = Object.entries(generic8052.programs).flatMap(([language, source]) => {
     if (!ackRouteAvailable(language, ACK_8052_DEVICE, 'mcs51')) return [];
     const id = `${language}-ack-${generic8052.id}`;
     return [{id, key: `code:${id}`, title: generic8052.title, language, machine: ACK_8052_DEVICE, origin: 'code',
         kind: 'simulator', source, routes: ['ack:mcs51'], runProfile: 'bw-ack-run'}];
 });
+
+// ACK maps SFRs to offsets 0xFF80–0xFFFF. Its CRT configures the UART before main.
+const uart = `/* The ACK 8051 runtime has already initialized the UART. */
+#define SCON (*(volatile unsigned char *)0xFF98)
+#define SBUF (*(volatile unsigned char *)0xFF99)
+
+static void send_byte(unsigned char byte) {
+    while (!(SCON & 2)) {} /* Wait for the previous byte to finish. */
+    SCON &= 0xfd;
+    SBUF = byte;
+}`;
+const textOutput = `static void send_text(const char *text) {
+    while (*text) send_byte(*text++);
+}`;
+const numberOutput = `/* Send a small nonnegative number in decimal without the full stdio library. */
+static void send_number(unsigned char value) {
+    if (value >= 100) send_byte('0' + value / 100);
+    if (value >= 10) send_byte('0' + (value / 10) % 10);
+    send_byte('0' + value % 10);
+    send_byte('\\n');
+}`;
+const firmware = (body, helpers = textOutput) => `${uart}
+${helpers ? `\n${helpers}\n` : ''}
+int main(void) {
+${body}
+    return 0;
+}
+`;
+
+const portableC = [
+    ['message', 'Send a UART message', 'Eine UART-Nachricht senden', firmware(`    send_text("Hello, UART!\\n");`)],
+    ['count-up', 'Count up over UART', 'Über UART hochzählen', firmware(`    unsigned char count;
+    for (count = 1; count <= 5; ++count) send_number(count);`, numberOutput)],
+    ['count-down', 'Count down over UART', 'Über UART herunterzählen', firmware(`    unsigned char count;
+    for (count = 5; count != 0; --count) send_number(count);
+    send_text("Go!\\n");`, `${numberOutput}\n\n${textOutput}`)],
+    ['port-pin', 'Toggle P1.0 and report its state', 'P1.0 umschalten und den Zustand melden', firmware(`    /* Connect a probe to P1.0 to observe the output. */
+    P1 |= 1;
+    send_text("P1.0 high\\n");
+    P1 &= 0xfe;
+    send_text("P1.0 low\\n");
+    P1 |= 1;
+    send_text("P1.0 high\\n");`, `#define P1 (*(volatile unsigned char *)0xFF90)\n\n${textOutput}`)],
+    ['walk-bits', 'Walk a bit across a byte', 'Ein Bit durch ein Byte wandern lassen', firmware(`    unsigned char mask = 1;
+    do {
+        send_number(mask);
+        mask <<= 1;
+    } while (mask != 0);`, numberOutput)],
+    ['branch', 'Report whether a reading passes a threshold', 'Melden, ob ein Messwert einen Grenzwert erreicht', firmware(`    unsigned char reading = 42;
+    if (reading >= 50) send_text("above threshold\\n");
+    else send_text("below threshold\\n");`)],
+    ['sum', 'Sum five readings', 'Fünf Messwerte addieren', firmware(`    unsigned char reading, total = 0;
+    for (reading = 1; reading <= 5; ++reading) total += reading;
+    send_number(total);`, numberOutput)],
+    ['maximum', 'Find the highest stored reading', 'Den höchsten gespeicherten Messwert finden', firmware(`    unsigned char readings[4] = {23, 71, 16, 49};
+    unsigned char i, highest = readings[0];
+    for (i = 1; i < 4; ++i) {
+        if (readings[i] > highest) highest = readings[i];
+    }
+    send_number(highest);`, numberOutput)],
+    ['minutes', 'Split seconds into minutes and seconds', 'Sekunden in Minuten und Sekunden aufteilen', firmware(`    unsigned int seconds = 754;
+    send_number(seconds / 60);
+    send_number(seconds % 60);`, numberOutput)],
+    ['pack', 'Pack two four-bit values into a byte', 'Zwei Vierbitwerte in ein Byte packen', firmware(`    unsigned char high = 10, low = 5;
+    unsigned char packed = (high << 4) | low;
+    send_number(packed);
+    send_number(packed >> 4);
+    send_number(packed & 15);`, numberOutput)],
+    ['checksum', 'Calculate a byte checksum with XOR', 'Eine Byte-Prüfsumme mit XOR berechnen', firmware(`    unsigned char bytes[4] = {22, 38, 13, 57};
+    unsigned char i, checksum = 0;
+    for (i = 0; i < 4; ++i) checksum ^= bytes[i];
+    send_number(checksum);`, numberOutput)]
+];
+
+const stcCheck = ['uart-42', {en: 'Send 42 over the STC UART', de: '42 über den STC-UART senden'}, firmware(`    unsigned char side = 6;
+    send_number(side * 7);`, numberOutput)];
+const compactListings = portableC.map(([id, en, de, source]) => [id, {en, de}, source]);
+const cExample = (platform, machine, id, title, source, runProfile) => ({
+    id: `c-ack-${machine || 'in-app'}-${platform}-${id}`, title, language: 'c', machine, origin: 'code',
+    source, kind: machine ? 'simulator' : 'stage', routes: [`ack:${platform}`], runProfile
+});
+
+export default [
+    ...generic8052Examples,
+    ...(ackRouteAvailable('c', ACK_8052_DEVICE, 'mcs51') ? compactListings.map(([id, title, source]) =>
+        cExample('mcs51', ACK_8052_DEVICE, id, title, source, 'bw-ack-run')) : []),
+    ...ackInAppRoutes('c').filter(route => route.platform.startsWith('stc')).flatMap(route =>
+        [null, route.device].flatMap(machine => [stcCheck, ...compactListings].map(([id, title, source]) =>
+            cExample(route.platform, machine, id, title, source, `${ackActionPrefix(route, machine)}-run`))))
+];

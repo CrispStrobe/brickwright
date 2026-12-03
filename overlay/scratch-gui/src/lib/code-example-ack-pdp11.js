@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {PDP11_DEVICE} from './bw-lang/ack-pdp11.js';
 import {ackRouteAvailable} from './bw-lang/ack.js';
+import {ackClassicConsoleLessons} from './code-example-ack-frontends.js';
 
 const pdp11 = {
     id: 'check-v7-console',
@@ -31,9 +32,10 @@ END Bench.`,
     }
 };
 
-export default Object.entries(pdp11.programs).flatMap(([language, source]) => {
+const lessons = [pdp11, ...ackClassicConsoleLessons.filter(lesson => lesson.id !== 'rectangle-area')];
+export default lessons.flatMap(lesson => Object.entries(lesson.programs).flatMap(([language, source]) => {
     if (!ackRouteAvailable(language, PDP11_DEVICE, 'pdpv7')) return [];
-    const id = `${language}-ack-${pdp11.id}`;
-    return [{id, key: `code:${id}`, title: pdp11.title, language, machine: PDP11_DEVICE, origin: 'code',
+    const id = `${language}-ack-${lesson.id}`;
+    return [{id, key: `code:${id}`, title: lesson.title, language, machine: PDP11_DEVICE, origin: 'code',
         kind: 'simulator', source, routes: ['ack:pdpv7'], runProfile: 'bw-ack-run'}];
-});
+}));

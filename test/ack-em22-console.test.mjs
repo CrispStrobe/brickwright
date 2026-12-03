@@ -68,8 +68,8 @@ for (const platform of Object.keys(ACK_EM_MODELS)) {
             assert.equal(codeLanguageRoutes(language, 'pdp11-v7').filter(route => route.id === `ack:${platform}`).length, 0);
             const matching = examplesForCode.filter(example => matchesCodeExampleScope(example, {machine: 'stage', language}) &&
                 example.routes?.includes(`ack:${platform}`));
-            assert.equal(matching.length, 1);
-            assert.equal(matching[0].runProfile, `bw-ack-in-app-${platform}-run`);
+            assert.equal(matching.length, 12);
+            assert.ok(matching.every(example => example.runProfile === `bw-ack-in-app-${platform}-run`));
             const document = createCodeDocument({lang: language, code: matching[0].source});
             const saved = readCodeDocument(JSON.parse(serializeCodeDocument(document)));
             assert.equal(saved.lang, language);

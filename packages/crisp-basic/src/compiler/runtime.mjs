@@ -512,7 +512,7 @@ static void cb_free_array(cb_array *array) {
 }
 static int32_t cb_dimension_bound(cb_value value) {
     int32_t bound=cb_as_int32(value);cb_release(value);
-    if(bound<0)cb_fail("bad array bound");
+    if(bound<0)cb_fail("Bad DIM statement");
     return bound;
 }
 static void cb_dimension(cb_array *array,int kind,size_t dimensions,const int32_t *bounds) {
@@ -638,9 +638,9 @@ static void cb_capture_array(cb_scope_record **scope,cb_array *array) {
 #endif
 static void cb_local_array(cb_scope_record **scope,cb_array *array) {
     cb_scope_record *record=cb_allocate(sizeof *record);
-#ifdef CB_ARRAY_REFERENCES
+    /* LOCAL creates a present null name even when no shared-array references
+     * are needed. Returning restores that name, not a never-seen binding. */
     if(!array->dimensions && array->kind>=0)array->kind=-2;
-#endif
     record->array=1;record->address=array;record->saved.vector=*array;record->next=*scope;*scope=record;
     memset(array,0,sizeof *array);
     /* Mark a present but undimensioned LOCAL binding without another field.
@@ -1501,12 +1501,19 @@ static cb_value cb_builtin(const char *name,int count,cb_value a,cb_value b,cb_v
         start=n<=1?0:n>(long double)s->length?s->length:(size_t)n-1;
         if(needle->length&&needle->length<=s->length&&n<=(long double)s->length){for(i=start;i<=s->length-needle->length;i++)if(!memcmp(s->data+i,needle->data,needle->length)){result=cb_integer_value((int64_t)i+1);break;}}
     }
+    else if(!strcmp(name,"SQR")) {
+        /* SQR owns its argument, including a string rejected before the
+         * domain check. Release that value before a caught type error jumps. */
+        if(a.string){cb_release(a);cb_fail("type mismatch: number required");}
+        n=cb_number(a);
+        if(n<0)cb_fail("Negative root");
+        result=cb_number_value(sqrtl(n));
+    }
     else {
         long double x=cb_number(a);
         if(!strcmp(name,"ABS"))n=fabsl(x);
         else if(!strcmp(name,"INT"))n=floorl(x);
         else if(!strcmp(name,"SGN"))n=(x>0)-(x<0);
-        else if(!strcmp(name,"SQR"))n=sqrtl(x);
         else if(!strcmp(name,"SIN"))n=sinl(x);
         else if(!strcmp(name,"COS"))n=cosl(x);
         else if(!strcmp(name,"TAN"))n=tanl(x);
@@ -1807,10 +1814,13 @@ static void cb_try_trap_fail(const char *message) {
     if (!cb_err_top) return;
     if (!strcmp(message, "out of memory")) return;
     if (!strcmp(message, "division by zero")) { code = 18; text = "Division by zero"; }
+    else if (!strcmp(message, "Negative root")) { code = 21; }
     else if (!strcmp(message, "Bad DIM statement")) { code = 10; }
     else if (!strncmp(message, "type mismatch", 13)) { code = 6; text = "Type mismatch"; }
     else if (!strncmp(message, "number too big", 14) || !strncmp(message, "integer overflow", 16)) { code = 20; text = "Number too big"; }
-    else if (!strcmp(message, "array subscript out of range") || !strcmp(message, "subscript out of range")) { code = 15; text = "Bad subscript"; }
+    else if (!strcmp(message, "array subscript out of range") || !strcmp(message, "subscript out of range") ||
+             !strcmp(message, "array dimension out of range")) { code = 15; text = "Bad subscript"; }
+    else if (!strcmp(message, "too many array initializers")) { code = 16; text = "Syntax error"; }
     else if (!strcmp(message, "array not dimensioned") || !strncmp(message, "wrong number of array", 21) ||
              !strncmp(message, "negative array", 14) || !strncmp(message, "array already dimensioned", 25)) { code = 14; text = "Bad use of array"; }
     else if (!strcmp(message, "no such variable")) { code = 26; text = "No such variable"; }

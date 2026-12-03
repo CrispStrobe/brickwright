@@ -2,9 +2,9 @@
 // Independent numbered/unnumbered probes of continuation lookahead, error
 // order and DATA cursor movement. Fixed bytes are checked against both pinned
 // interpreter profiles by the existing ON ERROR parity suites.
-// Eight "cursor only" probes isolate source location. Preserved full probes
-// separately record existing SQR/DIM/initializer error-identity mismatches;
-// these cases do not establish parity for those error codes or messages.
+// Eight "cursor only" probes still isolate source location. Their preserved
+// full SQR/DIM/initializer counterparts now live in compiler-error-identity-cases
+// and check ERR/ERL/REPORT$ together; do not replace these original cursor tests.
 // Native ARMv7's qualified real-to-% assignment maps 1E100 to -1, including
 // READ and array initializer stores. Preserve the four original programs and
 // their default error anchors, but give that explicit target its own result.

@@ -674,6 +674,37 @@ END START
  */
 const OURS = [
     {
+        id: 'rep-copy',
+        label: 'Copy a string with REP MOVSB',
+        labelDe: 'Eine Zeichenfolge mit REP MOVSB kopieren',
+        expect: 'Copy: 8086',
+        warns: [],
+        source: `; Copy four bytes from DS:SI to ES:DI with one string instruction.
+; CX counts the bytes; CLD makes the indices advance after each byte.
+    .MODEL SMALL
+    .STACK 100H
+    .DATA
+text DB '8086'
+result DB 'Copy: ', '____', 13, 10, '$'
+    .CODE
+START:
+    MOV AX, @DATA
+    MOV DS, AX
+    MOV ES, AX
+    LEA SI, text
+    LEA DI, result + 6
+    MOV CX, 4
+    CLD
+    REP MOVSB
+    LEA DX, result
+    MOV AH, 09H
+    INT 21H
+    MOV AX, 4C00H
+    INT 21H
+    END START
+`
+    },
+    {
         id: 'pins',
         label: 'Blink an LED, read a switch (8255)',
         labelDe: 'LED blinken, Schalter lesen (8255)',
