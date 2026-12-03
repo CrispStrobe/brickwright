@@ -111,7 +111,7 @@ media. The inventory reads metadata. Record live outcomes independently.
 | C via Blocks | Twelve in-app lessons run through the Code toolbar. The live test checks exact Scratch speech and that compilation stays local. |
 | ACK interpreters and PDP-11 | Twenty-eight profiles have twelve examples each. The new interpreter sources and all 44 new PDP-11 programs executed with exact console output. |
 | ACK C on 8051 | Nine app and machine profile scopes have twelve lessons. Compile and execute with the exact packaged backend and target RAM, UART and SFR contracts. |
-| ASM | Fifteen qualified machine profiles have at least twelve titles. Compile and execute the additions, with a built-app check for the 6502 and 8086 galleries. ZX Spectrum still needs a Spectrum-specific launch path. |
+| ASM | Fifteen qualified machine profiles have at least twelve titles. Compile and execute the additions, with a built-app check for the 6502 and 8086 galleries. The two Spectrum assembly profiles boot their own ROMs and draw in Controller. |
 | Python, MicroPython and JavaScript | All scoped available run profiles have at least twelve titles. Worker checks verify output for Skulpt and JavaScript. |
 | Pseudocode | Twenty-four of 34 audited machine profiles have twelve titles. Arcade-family framebuffer tests and four wired machine profiles now check actual simulated output. |
 | Arduino AVR and RISC-V C | Starters use the shared Code picker. The RISC-V subset and hosted compiler each receive their own sources. |
@@ -131,12 +131,12 @@ routes beyond the live simulator probes. Use the per-profile census above
 to prioritize the next lessons, then qualify them through the app.
 
 The offline Cowgol CP/M pack is pinned to fork revision
-`a115c60bd8495308c2508253778ca4f2fce815ed`. All 37 vendored payload files
+`939b90d340ecc2e3f29662457124f70c87f45a6e`. All 37 vendored payload files
 match the previous pack byte for byte. The supplier's default package now
 contains only the owned compiler and assembler tools. Native Amiga CP/M images
 still need a Brickwright machine and execution check before they can appear as
 a runnable profile.
-[Supplier CP/M build](https://github.com/CrispStrobe/cowgol/actions/runs/47000938491) ·
+[Supplier CP/M build](https://github.com/CrispStrobe/cowgol/actions/runs/47008111771) ·
 [Amiga CP/M image producer](https://github.com/CrispStrobe/cowgol/pull/48)
 
 The CrispBASIC source and C99 compiler are pinned to fork main
