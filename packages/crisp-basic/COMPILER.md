@@ -683,7 +683,12 @@ The full error identity checks include these cases:
 | Negative array dimension bound | 10 | `Bad DIM statement` |
 | Too many array initializers | 16 | `Syntax error` |
 | Invalid `DIM` query axis | 15 | `Bad subscript` |
-| Reading an array name that has never been created, including numeric DATA text | 26 | `No such variable` |
+| String array bound, query axis or element subscript | 6 | `Type mismatch` |
+| Re-DIM with a different ordinary-array shape | 10 | `Bad DIM statement` |
+| Too few element subscripts | 5 | `Missing ,` |
+| Too many element subscripts | 27 | `Missing )` |
+| Scalar element read or DIM query of a never-created array, including numeric DATA reads | 26 | `No such variable` |
+| Empty numeric DATA or a malformed primary reached during numeric READ | 16 | `Syntax error` |
 
 Negative zero remains a valid `SQR` argument. Bounds and query axes retain
 their existing integer conversions and evaluation order. Excess initializer
@@ -692,9 +697,26 @@ already been committed when the capacity error is raised. Caught capacity
 errors release the retained expression destination, and a rejected string
 argument to `SQR` releases its temporary ownership before reporting type error 6.
 
-Other array-error identities and a continued undefined-array write location
-remain known compatibility gaps. Exact counterexamples, qualification scope
-and the remaining work are tracked in
+Array lookup preserves the surrounding grammar. An unknown first `SWAP`
+array operand reports `Missing ,`; an unknown second operand reports `No such
+variable`. An unknown bare `SUM`/`SUM LEN` operand reports `Type mismatch`,
+while bare `MOD` reports `No such variable`; wrapping these reductions in
+parentheses reports `Missing )`. These failed reads do not create the name.
+Existing null bindings retain their separate behavior. Supplied subscripts run
+before a missing-subscript error; extra subscripts are rejected before their
+expressions run. Incompatible re-DIM preserves the original shape and values.
+
+A continued undefined-array write creates a null name and advances to the
+first subscript token before raising error 14, without evaluating that
+subscript. Unknown reads fail at the name instead. Null DIM queries use the
+inner array close, and null reductions use the complete reduction close.
+Failed whole-array operand resolution releases staged values and the retained
+destination without committing a partial result; earlier operand effects
+remain observable. String bounds, axes and indexes release rejected ownership.
+
+Present-null whole-array SWAP and null dot operands remain separate gaps;
+the native reference faults for some right-null-dot programs. Exact
+counterexamples, qualification scope and remaining DATA parser limits are in
 [PLAN Priority 14](PLAN.md#priority-14-deferred-ack-c89-profile--next-wave-corpus-compatibility).
 
 Error transfer discards saved LOCAL and parameter bindings beyond the selected
@@ -825,6 +847,17 @@ the name after restoring an earlier null binding. Creating destinations and
 DIM declarations create that null name before a later bounds, index or storage
 failure. Failed reads do not create it. These rules also apply when the array
 spelling occurs in un-tokenized numeric DATA; it does not become a builtin call.
+
+Malformed numeric DATA is diagnosed when the failing portion is reached by
+`READ`. Empty items and invalid primaries raise `Syntax error`; a missing
+grouping close raises `Missing )`. Earlier variable, array, arithmetic and type
+errors retain precedence. An invalid separator is diagnosed at the next read
+position. Finished or unfinished string operands are released when a deferred
+parse error abandons the expression, including a READ inside a staged
+structure-array call. String READ behavior and later cursor restoration remain
+separate. Bare decimal points, incomplete exponent suffixes and malformed
+unclosed array operands retain the explicit residual limits in PLAN; this is
+not a claim of complete malformed-DATA compatibility.
 
 Relative `RESTORE +n`, `LOCAL DATA` and `RESTORE DATA` are not supported. Put
 fractional/exponent expressions or expressions beginning with literal zero in

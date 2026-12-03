@@ -11,6 +11,15 @@ and [VALIDATION.md](VALIDATION.md) for the exact scope of each gate.
 
 ### Next-wave compiler and host changes
 
+- **Array and DATA error parity**: preserve context-dependent missing-array
+  errors, string bound/axis/index type errors, re-DIM shape identity, missing
+  and excess subscript precedence, and continued undefined-write records.
+  Malformed numeric DATA keeps earlier evaluation failures and releases
+  unfinished string operands. Failed whole-array operands release staged
+  values and retained destinations before error transfer. Full original
+  counterexamples, native/WASM anchors and portable Windows coverage accompany
+  the changes; remaining null-array and DATA parser limits stay explicit in
+  [PLAN Priority 14](PLAN.md#priority-14-deferred-ack-c89-profile--next-wave-corpus-compatibility).
 - **BASIC-line debugger breakpoints**: the native session API accepts
   `setBreakpoints(lines, {lineKind: 'basic'})`, and the CLI accepts
   `--line-kind basic`. Both select BASIC source numbers while preserving
@@ -63,14 +72,13 @@ The original next-wave proposals are preserved in
 [PR #60](https://github.com/CrispStrobe/crispbasic/pull/60). The later CLI and
 package-check proposals, their repairs and the Windows error-unwind follow-up
 are reconciled in [PR #63](https://github.com/CrispStrobe/crispbasic/pull/63).
-The BASIC-line debugger continuation is stacked on that candidate in
-[PR #64](https://github.com/CrispStrobe/crispbasic/pull/64) and includes #63's
+The merged BASIC-line debugger continuation in
+[PR #64](https://github.com/CrispStrobe/crispbasic/pull/64) includes #63's
 follow-up for native ARM `RESTORE ERROR`: binary64 storage no longer selects
-the explicit WASM profile's catchable error semantics. Each current-head and
-current-base hosted gate governs its
-integration; the earlier qualification
-milestone below does not qualify this new combined tree. Release publication
-and downstream supplier adoption remain separate work.
+the explicit WASM profile's catchable error semantics. The subsequent #65 and
+#66 gates qualify their exact integration trees, as recorded in PLAN. Each
+new continuation requires its own current-head/current-base gate. Release
+publication and downstream supplier adoption remain separate work.
 
 ### Added — Independent C99 & Compact C89 Compiler
 - **`PRINT` tabulation and spacing**: `SPC(n)`, `TAB(x)`, and `TAB(x, y)` with

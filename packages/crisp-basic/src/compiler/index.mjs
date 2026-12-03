@@ -617,7 +617,7 @@ class Parser {
         if (this.take('(')) {
             const variable = this.arrayReductionOperand();
             this.expect(')');
-            return variable;
+            return {...variable, reductionWrapped: true};
         }
         return this.wholeArrayOperand();
     }
@@ -815,6 +815,8 @@ class Parser {
             return {kind: 'unary', op: t.value, value: this.primary(arrayInitializer), t};
         if (this.take('(')) {
             const inner = this.expression();
+            if (this.dataExpression && !this.is(')'))
+                return {kind: 'data-error', message: 'Missing )', before: [inner], t: this.token};
             this.expect(')');
             return inner;
         }
@@ -916,12 +918,17 @@ class Parser {
                 return node;
             }
             const hasArgs = !!this.take('('),
+                indexStartLine = hasArgs ? this.token.line : undefined,
                 args = hasArgs ? this.list(')', () => !this.dataExpression && t.value.startsWith('FN')
                     ? this.callArgument() : this.expression()) : [];
             if (!this.dataExpression && t.value.startsWith('FN'))
                 return {kind: 'call', name: t.value, args, endLine: this.tokens[this.i - 1].line, t};
-            return {kind: 'variable', name: t.value, indices: hasArgs ? args : null, t};
+            return {kind: 'variable', name: t.value, indices: hasArgs ? args : null, indexStartLine, t};
         }
+        // Numeric DATA is interpreted only when READ executes. Keep a
+        // malformed primary in the expression so earlier reads/arithmetic
+        // retain their observable failures before this syntax error.
+        if (this.dataExpression) return {kind: 'data-error', message: 'Syntax error', before: [], t};
         this.error(`unsupported expression ${t.value}`, t);
     }
     checkExpressionBoundary(left) {
@@ -1012,11 +1019,14 @@ class Parser {
                 this.error('whole structure-array reference is not valid here', t, 'syntax');
             return node;
         }
-        let indices = null;
-        if (this.take('(')) indices = this.list(')', () => this.expression());
+        let indices = null, indexStartLine;
+        if (this.take('(')) {
+            indexStartLine = this.token.line;
+            indices = this.list(')', () => this.expression());
+        }
         if (indices?.length === 0 && !localArray)
             this.error('whole-array and dynamic-variable operations are unsupported', t, 'forbidden-feature');
-        return {kind: 'variable', name: t.value, indices, t};
+        return {kind: 'variable', name: t.value, indices, indexStartLine, t};
     }
     sequence(stops = []) {
         const out = [];
@@ -1805,6 +1815,41 @@ function literalInteger(expression) {
 const variableKind = (name) =>
     name.endsWith('$') ? 2 : name.endsWith('%%') ? 4 : name.endsWith('%') ? 1 : name.endsWith('#') ? 3 : name.endsWith('&') ? 5 : 0;
 
+// A deferred DATA parse error has no result. Preserve earlier evaluation,
+// releasing each finished value before the inevitable error instead of
+// retaining a string in an abandoned C expression frame.
+function dataErrorOrder(node) {
+    if (node.kind === 'data-error') {
+        const before = [];
+        for (const expression of node.before) {
+            const value = dataErrorOrder(expression);
+            if (value.kind === 'data-error') return {...value, before: [...before, ...value.before]};
+            before.push(value);
+        }
+        return {...node, before};
+    }
+    if (node.kind === 'variable' && node.indices)
+        return {...node, indices: node.indices.map(dataErrorOrder)};
+    if (node.kind === 'unary') {
+        const value = dataErrorOrder(node.value);
+        return value.kind === 'data-error' ? value : {...node, value};
+    }
+    if (node.kind === 'binary') {
+        const left = dataErrorOrder(node.left);
+        if (left.kind === 'data-error') return left;
+        const right = dataErrorOrder(node.right);
+        if (right.kind === 'data-error') return {...right, before: [left, ...right.before]};
+        return {...node, left, right};
+    }
+    return node;
+}
+
+function hasDeferredDataError(node) {
+    if (!node || typeof node !== 'object') return false;
+    if (node.kind === 'data-error') return true;
+    return Object.entries(node).some(([key, value]) => key !== 't' && hasDeferredDataError(value));
+}
+
 // DATA is text until a READ chooses its interpretation. Build the possible
 // source cursor transitions now; generated C never parses BASIC at run time.
 function dataStates(parser) {
@@ -1859,7 +1904,7 @@ function dataStates(parser) {
             text: ' '.repeat(column - 1) + text.slice(state.offset)
         }]}, {dataExpression: true});
         try {
-            state.expression = expressionParser.expression();
+            state.expression = dataErrorOrder(expressionParser.expression());
             state.numericNext = after(state.record, expressionParser.token.column - record.column);
         } catch (error) {
             if (!(error instanceof CompileError) || error.code === 'forbidden-feature') throw error;
@@ -2063,7 +2108,31 @@ class Generator {
         // bounds/index failures. A null symbol survives the failed operation.
         this.emit(`if (!${name}.dimensions && ${name}.kind >= 0) ${name}.kind = -2;`);
     }
-    pointer(variable, {owners = null, onOwner = null, createArray = false, readArray = false} = {}) {
+    checkArrayName(name, message = 'no such variable') {
+        // A read must not create the null binding left by DIM, LOCAL or a
+        // failed destination. The surrounding grammar determines which error
+        // follows a lookup that consumed only the never-defined name.
+        this.emit(`if (!${name}.dimensions && ${name}.kind >= 0) cb_fail(${cstring(message)});`);
+    }
+    arrayExpressionOperand(variable, destination, values) {
+        const name = this.name(variable);
+        if (this.parser.hasContinuations) this.sourceLine(variable.t.line);
+        this.emit(`if (!${name}.dimensions) {`);
+        this.indent++;
+        // Earlier operands have already run. Release their staging values and
+        // the retained destination without committing them when this operand
+        // cannot be resolved; a caught error abandons the current C frame.
+        this.emit(`for (size_t cb_i = 0; cb_i < ${destination}.count; cb_i++) cb_release(${values}[cb_i].value);`);
+        this.emit(`free(${values}); cb_free_array(&${destination});`);
+        if (this.parser.hasContinuations)
+            this.sourceLine(variable.endLine, `${name}.kind < 0`);
+        this.emit(`cb_fail(${name}.kind >= 0 ? "no such variable" : "array not dimensioned");`);
+        this.indent--;
+        this.emit('}');
+        return name;
+    }
+    pointer(variable, {owners = null, onOwner = null, createArray = false, readArray = false,
+        missingArrayError = 'no such variable'} = {}) {
         if (variable.kind === 'struct-member') {
             const slot = this.structSlotPtr(variable);
             if (variable.indices === null) {
@@ -2086,9 +2155,14 @@ class Generator {
         const name = this.name(variable);
         if (variable.indices === null) return `&${name}`;
         if (!variable.indices.length) this.error('whole-array value is unsupported', variable.t);
+        if (this.parser.hasContinuations) this.sourceLine(variable.t.line);
         if (createArray) this.markArrayName(name);
-        if (readArray)
-            this.emit(`if (!${name}.dimensions && ${name}.kind >= 0) cb_fail("no such variable");`);
+        if (readArray) this.checkArrayName(name, missingArrayError);
+        // Unknown reads fail at the name. A present null binding, including a
+        // just-created destination, advances to the first subscript token but
+        // fails before evaluating it. Grouping parentheses are tokens too.
+        if (this.parser.hasContinuations)
+            this.sourceLine(variable.indexStartLine ?? variable.indices[0].t.line);
         // Resolve the array before evaluating subscripts. An index FN may
         // SWAP global arrays; its caller still addresses the original storage.
         const arr = this.fresh('array'), index = this.fresh('index');
@@ -2142,6 +2216,10 @@ class Generator {
     }
     expressionValue(e) {
         switch (e.kind) {
+            case 'data-error':
+                for (const expression of e.before) this.emit(`cb_release(${this.expression(expression)});`);
+                this.emit(`cb_fail(${cstring(e.message)});`);
+                return this.temp('cb_number_value(0)');
             case 'number': {
                 if (/[.Ee]/.test(e.value)) return this.temp(`cb_numeric_text(${cstring(e.value)})`);
                 const value = BigInt(e.value);
@@ -2240,11 +2318,9 @@ class Generator {
             }
             case 'array-query': {
                 const array = this.fresh('array'), name = this.name(e.variable);
-                if (this.parser.hasContinuations) {
-                    this.sourceLine(e.variable.t.line);
-                    this.emit(`if (!${name}.dimensions && ${name}.kind >= 0) cb_fail("array not dimensioned");`);
-                    this.sourceLine(e.variable.endLine);
-                }
+                if (this.parser.hasContinuations) this.sourceLine(e.variable.t.line);
+                this.checkArrayName(name);
+                if (this.parser.hasContinuations) this.sourceLine(e.variable.endLine);
                 // Axis evaluation can SWAP global arrays or temporarily
                 // localize the binding. Query the originally resolved shape.
                 this.emit(`cb_array ${array} = cb_array_snapshot(&${name});`);
@@ -2256,22 +2332,48 @@ class Generator {
             }
             case 'array-reduce': {
                 const array = this.fresh('array'), name = this.name(e.variable);
-                if (this.parser.hasContinuations) {
-                    this.sourceLine(e.variable.t.line);
-                    this.emit(`if (!${name}.dimensions && ${name}.kind >= 0) cb_fail("array not dimensioned");`);
-                    this.sourceLine(e.endLine);
-                }
+                if (this.parser.hasContinuations) this.sourceLine(e.variable.t.line);
+                this.checkArrayName(name, e.variable.reductionWrapped ? 'Missing )'
+                    : e.name === 'MOD' ? 'no such variable' : 'type mismatch');
+                if (this.parser.hasContinuations) this.sourceLine(e.endLine);
                 this.emit(`cb_array ${array} = cb_array_snapshot(&${name});`);
                 return this.temp(e.name === 'MOD' ? `cb_array_norm(&${array})`
                     : `cb_array_sum(&${array}, ${e.name === 'SUMLEN' ? 1 : 0})`);
             }
             case 'unary': {
                 const v = this.expression(e.value);
+                if (this.deferredDataErrors)
+                    this.emit(`if (${v}.string) { cb_release(${v}); cb_fail("type mismatch: number required"); }`);
                 return this.temp(`cb_unary(${cstring(e.op)}, ${v})`);
             }
             case 'binary': {
-                const left = this.expression(e.left),
-                    right = this.expression(e.right);
+                const left = this.expression(e.left);
+                let pending, owner;
+                if (this.deferredDataErrors) {
+                    // A later DATA primary can fail before cb_binary takes
+                    // ownership. Register this unfinished left value with the
+                    // existing error-checkpoint cleanup, including failures
+                    // earlier than the deferred syntax error itself.
+                    this.hasStagedStructCalls = true;
+                    pending = this.fresh('data_pending');
+                    owner = this.fresh('data_operand');
+                    this.emit(`cb_pending_argument ${owner} = {0}; ${owner}.kind = 1; ${owner}.value.scalar = ${left};`);
+                    this.emit(`cb_pending_call ${pending} = {cb_pending_top, NULL, &${owner}, 1u}; cb_pending_top = &${pending};`);
+                }
+                const right = this.expression(e.right);
+                if (pending) {
+                    // Hand both values to cb_binary exactly once. Catchable
+                    // string/type checks happen before that transfer so an
+                    // abandoned operation cannot retain either argument.
+                    const stringOperation = ['+', '=', '<>', '<', '>', '<=', '>='].includes(e.op);
+                    const typeError = stringOperation ? `${left}.string != ${right}.string`
+                        : `${left}.string || ${right}.string`;
+                    this.emit(`${owner}.kind = 0; cb_pending_top = ${pending}.prev;`);
+                    this.emit(`if (${typeError}) { cb_release(${left}); cb_release(${right}); cb_fail("type mismatch in DATA expression"); }`);
+                    if (e.op === '+') {
+                        this.emit(`if (${left}.string && (${left}.text->length + ${right}.text->length < ${left}.text->length || ${left}.text->length + ${right}.text->length > SIZE_MAX - sizeof(cb_string) - 1)) { cb_release(${left}); cb_release(${right}); cb_fail("string too long"); }`);
+                    }
+                }
                 return this.temp(`cb_binary(${cstring(e.op)}, ${left}, ${right})`);
             }
             case 'builtin': {
@@ -2736,16 +2838,17 @@ class Generator {
                 this.emit(`cb_var *${values} = cb_array_expression_start(&${array});`);
                 for (const operation of s.operations) {
                     if (operation.op === '.') {
-                        if (this.parser.hasContinuations) this.sourceLine(operation.left.t.line);
                         const lhs = this.fresh('array_lhs'), rhs = this.fresh('array_rhs');
-                        this.emit(`cb_array ${lhs} = cb_array_snapshot(&${this.name(operation.left)});`);
-                        this.emit(`cb_array ${rhs} = cb_array_snapshot(&${this.name(operation.right)});`);
+                        const left = this.arrayExpressionOperand(operation.left, array, values);
+                        this.emit(`cb_array ${lhs} = cb_array_snapshot(&${left});`);
+                        const right = this.arrayExpressionOperand(operation.right, array, values);
+                        this.emit(`cb_array ${rhs} = cb_array_snapshot(&${right});`);
                         if (this.parser.hasContinuations) this.sourceLine(operation.endLine);
                         this.emit(`cb_array_expression_dot(&${array}, ${values}, &${lhs}, &${rhs});`);
                     } else if (operation.array) {
-                        if (this.parser.hasContinuations) this.sourceLine(operation.array.t.line);
                         const rhs = this.fresh('array_rhs');
-                        this.emit(`cb_array ${rhs} = cb_array_snapshot(&${this.name(operation.array)});`);
+                        const name = this.arrayExpressionOperand(operation.array, array, values);
+                        this.emit(`cb_array ${rhs} = cb_array_snapshot(&${name});`);
                         if (this.parser.hasContinuations) this.sourceLine(operation.endLine);
                         this.emit(`cb_array_expression_array(&${array}, ${values}, &${rhs}, ${cstring(operation.op)});`);
                     } else {
@@ -2916,11 +3019,13 @@ class Generator {
                         this.error('whole-array SWAP of a LOCAL or PRIVATE array is outside the compiled subset', s.t, 'unsupported-array-swap');
                     if ([s.left, s.right].some(variable => this.parser.parameterArrays.has(variable.name)))
                         this.error('whole-array SWAP of an array parameter is outside the compiled subset', s.t, 'unsupported-array-swap');
+                    this.checkArrayName(this.name(s.left), 'Missing ,');
+                    this.checkArrayName(this.name(s.right));
                     this.emit(`cb_swap_array(&${this.name(s.left)}, &${this.name(s.right)});`);
                     break;
                 }
-                const p1 = this.pointer(s.left),
-                    p2 = this.pointer(s.right);
+                const p1 = this.pointer(s.left, {readArray: true, missingArrayError: 'Missing ,'}),
+                    p2 = this.pointer(s.right, {readArray: true});
                 this.emit(`cb_swap(${p1}, ${p2});`);
                 break;
             }
@@ -3557,7 +3662,7 @@ class Generator {
             this.emit(`case ${i}: {`);
             this.indent++;
             this.sourceLine(record.line);
-            if (state.invalid) this.emit('cb_fail("invalid DATA separator");');
+            if (state.invalid) this.emit('cb_fail("Syntax error");');
             else {
                 this.emit('if (target->kind == 2) {');
                 this.indent++;
@@ -3567,7 +3672,9 @@ class Generator {
                 this.emit('} else {');
                 this.indent++;
                 if (state.expression) {
+                    this.deferredDataErrors = this.parser.hasErrorTrapping && hasDeferredDataError(state.expression);
                     const value = this.expression(state.expression);
+                    this.deferredDataErrors = false;
                     this.emit(`cb_set(target, ${value});`);
                     this.emit(`cb_data_pos = ${state.numericNext < 0 ? 'SIZE_MAX' : state.numericNext};`);
                 } else this.emit('cb_fail("invalid numeric DATA expression");');
