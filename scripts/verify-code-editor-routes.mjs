@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
-import {selectCodeLanguage} from './lib-code-actions.mjs';
+import {openCodeActions, selectCodeLanguage} from './lib-code-actions.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
 
 const url = process.argv[2];
@@ -218,6 +218,27 @@ try {
     await source.waitFor();
     assert.equal((await source.innerText()).trim(), '');
     console.log('PASS Code target chooser, Python settings, BASIC numbering, Circuit options, WASM, conversion, native profiles, uBASIC, overlapping gallery filters, Reset Code and Hard Reload');
+
+    await selectBasic();
+    await typeIntoEditor(page, '10 FOR I=1 TO 5\n20 S=S+I\n30 NEXT I\n40 PRINT S\n50 END');
+    await openCodeActions(page);
+    await menu.getByTestId('bw-basic-compile-target').click();
+    const emTarget = page.getByTestId('bw-code-target-dialog');
+    await emTarget.getByRole('combobox').selectOption('em44');
+    await emTarget.getByRole('button', {name: 'Continue', exact: true}).click();
+    await waitSource('CrispBASIC C89 target: em44');
+    const remoteBuilds = [];
+    page.on('request', request => {
+        if (request.method() === 'POST' && /\/compile(?:\/|$)/.test(new URL(request.url()).pathname)) {
+            remoteBuilds.push(request.url());
+        }
+    });
+    await page.getByTestId('bw-code-primary-run-options').selectOption('bw-ack-in-app-em44-run');
+    await page.getByTestId('bw-ack-in-app-em44-run').click();
+    await page.locator('[data-bw-stage-dock=controller]').getByTestId('bw-serial-console')
+        .getByText(/^\s*15\s*$/).waitFor();
+    assert.deepEqual(remoteBuilds, []);
+    console.log('PASS compact CrispBASIC compiles through packaged ACK and prints 15 in the EM44 Controller');
 } catch (error) {
     console.error('Current editor', await picker.inputValue().catch(() => ''),
         await source.innerText().catch(() => ''), await page.getByTestId('bw-code-editor').getAttribute('data-code-operation-status').catch(() => ''));
