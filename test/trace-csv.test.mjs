@@ -35,6 +35,17 @@ test('variable union: late variables get empty early cells', () => {
     assert.ok(r1.endsWith('4,12'));
 });
 
+test('late variable names that match object prototype properties still have empty early cells', () => {
+    const csv = traceToCsv([
+        row({seq: 0, variables: {counter: 3}}),
+        row({seq: 1, variables: {counter: 4, constructor: 7, ['__proto__']: 8, toString: 9}})
+    ]);
+    const [header, before, after] = csv.trim().split('\n');
+    assert.ok(header.endsWith('var_counter,var_constructor,var___proto__,var_toString'));
+    assert.ok(before.endsWith('3,,,'), before);
+    assert.ok(after.endsWith('4,7,8,9'), after);
+});
+
 test('quoting: commas and quotes in assembly text survive', () => {
     const csv = traceToCsv([row({text: 'MOV   A,"x"'})]);
     assert.ok(csv.includes('"MOV   A,""x"""'), csv.split('\n')[1]);
