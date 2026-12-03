@@ -154,6 +154,40 @@ test('only an unavailable offline toolchain falls back, and only where hosted co
         /unavailable in this build/));
 });
 
+test('Cowgol drops late local results and skips hosted fallback after cancellation', async () => {
+    const endpoint = 'https://compiler.example/compile';
+    const reason = new Error('Cowgol run cancelled');
+    const stopped = new AbortController();
+    stopped.abort(reason);
+    await assert.rejects(compileCowgol('x', 'z80-cpm', {endpoint, signal: stopped.signal,
+        local: local(() => assert.fail('an already cancelled compile reached the worker')), fetcher: network}),
+    error => error === reason);
+
+    for (const offlineFailed of [false, true]) {
+        const controller = new AbortController();
+        await assert.rejects(compileCowgol('x', 'z80-cpm', {endpoint, signal: controller.signal, fetcher: network,
+            local: local(async () => {
+                controller.abort(reason);
+                if (offlineFailed) throw new CowgolLocalUnavailable('asset missing');
+                return reply();
+            })}), error => error === reason);
+    }
+});
+
+test('Cowgol keeps the cancellation reason while reading a hosted response', async () => {
+    const endpoint = 'https://compiler.example/compile';
+    for (const bodyFails of [false, true]) {
+        const controller = new AbortController();
+        const reason = new Error('Cowgol response cancelled');
+        await assert.rejects(compileCowgol('x', 'z80-cpm', {endpoint, local: null, signal: controller.signal,
+            fetcher: async () => ({ok: true, status: 200, json: async () => {
+                controller.abort(reason);
+                if (bodyFails) throw new DOMException('Aborted', 'AbortError');
+                return reply();
+            }})}), error => error === reason);
+    }
+});
+
 /** A minimal Worker stand-in driven by the test. */
 class FakeWorker extends EventTarget {
     constructor (handler) { super(); this.handler = handler; this.terminated = false; this.posted = []; }

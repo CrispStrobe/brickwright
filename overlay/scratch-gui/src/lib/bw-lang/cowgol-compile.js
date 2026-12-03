@@ -276,6 +276,7 @@ export const cowgolEaterDetail = bytes => ({
  */
 export async function compileCowgol (code, target, {fetcher = globalThis.fetch, signal,
     endpoint = hostedEndpointFor(target), local = defaultCowgolLocalCompiler()} = {}) {
+    signal?.throwIfAborted();
     const spec = Object.prototype.hasOwnProperty.call(COWGOL_COMPILE_TARGETS, target) ? COWGOL_COMPILE_TARGETS[target] : null;
     const useLocal = Boolean(spec && local && local.supports(target));
     if (!spec) throw new Error(`Unsupported Cowgol compiler target: ${target}`);
@@ -298,6 +299,7 @@ export async function compileCowgol (code, target, {fetcher = globalThis.fetch, 
             out = await local.compile(request, {signal});
             route = 'wasm';
         } catch (error) {
+            signal?.throwIfAborted();
             if (error?.name !== 'CowgolLocalUnavailable' || !hosted) throw error;
         }
     }
@@ -306,21 +308,27 @@ export async function compileCowgol (code, target, {fetcher = globalThis.fetch, 
             method: 'POST', headers: {'Content-Type': 'application/json'}, signal,
             body: JSON.stringify(request)
         });
-        try { out = await response.json(); } catch (error) {
+        signal?.throwIfAborted();
+        try { out = await response.json(); } catch {
+            signal?.throwIfAborted();
             throw new Error(`Cowgol compiler returned an invalid response (HTTP ${response.status}).`);
         }
+        signal?.throwIfAborted();
         if (!response.ok) {
             const error = new Error(out?.error || `Cowgol compiler HTTP ${response.status}`);
             error.log = out?.log || '';
             throw error;
         }
     }
+    signal?.throwIfAborted();
     if (!out?.success) {
         const error = new Error(out?.error || 'Cowgol compilation failed.');
         error.log = out?.log || '';
         throw error;
     }
-    return {...await validateCowgolReply(out, target, spec), route};
+    const artifact = await validateCowgolReply(out, target, spec);
+    signal?.throwIfAborted();
+    return {...artifact, route};
 }
 
 /** Every reply, hosted or offline, must name exactly the requested compiler. */
