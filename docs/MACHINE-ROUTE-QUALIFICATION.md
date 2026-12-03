@@ -81,8 +81,7 @@ the actual runtime whose response and execution the verifier asserts.
 
 ## Browser-free DOS checks
 
-With the locked root dependencies installed, run the five guests together or
-select individual routes.
+With the locked root dependencies installed, run all ten guests together or select individual routes.
 
 ```sh
 node scripts/verify-dos-guests.mjs
@@ -93,7 +92,9 @@ The CLI uses the Machines archive pins and boot configuration, then runs the
 original guests on the pinned FreeDOS VGA 386 with the bundled BIOS and VGA ROM.
 It verifies the Intel HEX from edited TPASM source, a live SQLite update and
 follow-up query, keyboard input at the lDebug breakpoint, the saved byte inside
-WDe's FAT12 image, and the edited DOjS VGA frame and bitmap export after Space.
+WDe's FAT12 image, the edited DOjS VGA frame and bitmap export after Space,
+the live OpenGEM pointer, ALICE Pascal's result after F1, the timing of the
+gifsicle animation, the pixel saved by ImgEdit, and the GrafX2 pointer.
 The downloaded media and guest disks stay in memory. All selected checks run
 before the command reports a failing exit status. The hosted browser workflow
 also covers the Machines dialog, Controller presentation and browser downloads.
