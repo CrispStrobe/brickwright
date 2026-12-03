@@ -29,9 +29,9 @@
  * console I/O, 10 buffered read, 11 status, 12 version) and the sequential
  * FCB file group against a `Map<name, Uint8Array>` disk (13 reset, 15 open,
  * 16 close, 17/18 search, 19 delete, 20 read, 21 write, 22 make, 23 rename,
- * 26 set-DMA, plus 33/34/40 random). The Map is drive A: mount inputs by putting
- * them in it, and read back the files a program WROTE the same way
- * i8086-dos.js's `files` Map lets a DOS compiler toolchain run in the browser.
+ * 26 set-DMA, 32 user code, plus 33/34/40 random). The supplied Map is user 0
+ * on drive A. Mount inputs and read back outputs there as with the `files` Map
+ * in i8086-dos.js. Other user areas stay local to this bench.
  *
  * @module
  */
@@ -103,8 +103,10 @@ export function createCpm80(machine, io = {}) {
     const blockOnKey = io.blockOnKey === true;
     /** Pending keystrokes as ASCII bytes; funcs 1/6/10 drink here. */
     const keys = io.keys ? [...io.keys] : [];
-    /** The virtual disk. A teaching sandbox has no business touching a real one. */
-    const files = io.files || new Map();
+    /** The host mount is user 0. Other user areas belong to this bench. */
+    const userZeroFiles = io.files || new Map();
+    const userDisks = new Map([[0, userZeroFiles]]);
+    let currentUser = 0;
 
     let terminated = false;
     let exitCode = 0;
@@ -166,32 +168,39 @@ export function createCpm80(machine, io = {}) {
         }
         return (ext ? `${name}.${ext}` : name).toUpperCase();
     };
-    // Both the default drive (0) and explicit drive A (1) use the mounted Map.
+    // Both the default drive (0) and explicit drive A (1) use the active user area.
     const mountedFileName = p => rd8(p) <= 1 ? fcbName(p) : null;
+    const recordCount = data => Math.min(MAX_FILE_RECORDS, Math.ceil(data.length / 128));
 
     function* matchingFiles(p, scanAll = false) {
         if (!scanAll && rd8(p) > 1) return;
         const pattern = scanAll ? null : Array.from({length: 11}, (_, i) =>
             String.fromCharCode((rd8(p + i + 1) & 0x7f) || 0x20).toUpperCase());
-        for (const [key, data] of files) {
-            const [base, ext = '', extra] = key.toUpperCase().split('.');
-            if (!base || base.length > 8 || ext.length > 3 || extra !== undefined) continue;
-            const name = base.padEnd(8) + ext.padEnd(3);
-            if (!pattern || pattern.every((char, i) => char === '?' || char === name[i])) yield {key, name, data};
+        const areas = scanAll ? userDisks : [[currentUser, userDisks.get(currentUser)]];
+        for (const [user, area] of areas) {
+            for (const [key, data] of area) {
+                const [base, ext = '', extra] = key.toUpperCase().split('.');
+                if (!base || base.length > 8 || ext.length > 3 || extra !== undefined) continue;
+                const name = base.padEnd(8) + ext.padEnd(3);
+                if (!pattern || pattern.every((char, i) => char === '?' || char === name[i])) yield {key, name, data, user};
+            }
         }
     }
+
+    const fileCandidates = (p, fileName, files) =>
+        fileName?.includes('?') ? matchingFiles(p) : [{data: files.get(fileName)}];
 
     function* directoryEntries(p) {
         const scanAll = rd8(p) === 0x3f;
         const requestedExtent = rd8(p + 12);
         const allExtents = scanAll || requestedExtent === 0x3f;
         if (!allExtents) wr8(p + 14, 0); // Search First resets the module for a definite extent.
-        for (const {name, data} of matchingFiles(p, scanAll)) {
-            const records = Math.min(MAX_FILE_RECORDS, Math.ceil(data.length / 128));
+        for (const {name, data, user} of matchingFiles(p, scanAll)) {
+            const records = recordCount(data);
             const extents = Math.max(1, Math.ceil(records / 128));
             for (let extent = 0; extent < extents; extent++) {
                 if (!allExtents && extent !== (requestedExtent & 0x1f)) continue;
-                yield {name, extent, records: Math.min(128, records - extent * 128)};
+                yield {name, extent, user, records: Math.min(128, records - extent * 128)};
             }
         }
     }
@@ -207,6 +216,7 @@ export function createCpm80(machine, io = {}) {
         // Return a synthetic DMA record with the match in slot 0 and three unused slots.
         for (let i = 0; i < 128; i++) wr8(dma + i, 0);
         for (let i = 32; i < 128; i += 32) wr8(dma + i, 0xe5);
+        wr8(dma, entry.user);
         for (let i = 0; i < 11; i++) wr8(dma + i + 1, entry.name.charCodeAt(i));
         wr8(dma + 12, entry.extent & 0x1f);
         wr8(dma + 14, (entry.extent >> 5) & 0x3f);
@@ -241,6 +251,7 @@ export function createCpm80(machine, io = {}) {
 
     /** BDOS dispatch. Return false to keep a buffered read pending at the trap. */
     const bdos = (fn) => {
+        const files = userDisks.get(currentUser);
         switch (fn) {
         case 0:  warmBoot(); return;                                  // System Reset
         case 1: {                                                      // Console Input (echo)
@@ -332,11 +343,10 @@ export function createCpm80(machine, io = {}) {
         case 15: {                                                    // Open File
             const p = cpu.de & 0xffff;
             const fileName = mountedFileName(p);
-            const candidates = fileName?.includes('?') ? matchingFiles(p) : [{data: files.get(fileName)}];
             const extentStart = seqRecord(p) & ~0x7f;
-            for (const {name, data} of candidates) {
+            for (const {name, data} of fileCandidates(p, fileName, files)) {
                 if (!data) continue;
-                const remainingRecords = Math.min(MAX_FILE_RECORDS, Math.ceil(data.length / 128)) - extentStart;
+                const remainingRecords = recordCount(data) - extentStart;
                 if (extentStart && remainingRecords <= 0) continue;
                 // Replace a wildcard name with the concrete match so later I/O opens the same file.
                 if (name) {
@@ -429,7 +439,12 @@ export function createCpm80(machine, io = {}) {
         case 24: cpu.hl = 0x0001; setA(0x01); return;                 // Login Vector (drive A)
         case 25: setA(0); return;                                     // Current Disk → A
         case 26: dma = cpu.de & 0xffff; return;                       // Set DMA Address
-        case 32: setA(0); return;                                     // Get/Set User → 0
+        case 32:                                                      // Get/Set User
+            if (cpu.e === 0xff) { setA(currentUser); return; }
+            currentUser = cpu.e & 0x0f;
+            if (!userDisks.has(currentUser)) userDisks.set(currentUser, new Map());
+            setA(0);
+            return;
         // CP/M 2.2 random I/O accepts records 0 through 65535.
         case 33: {                                                    // Read Random
             const p = cpu.de & 0xffff;
@@ -465,8 +480,10 @@ export function createCpm80(machine, io = {}) {
             const p = cpu.de & 0xffff;
             const name = mountedFileName(p);
             if (name === null) { setA(0xff); return; }
-            const data = files.get(name);
-            const recs = data ? Math.ceil(data.length / 128) : 0;
+            let recs = 0;
+            for (const {data} of fileCandidates(p, name, files)) {
+                if (data) recs = Math.max(recs, recordCount(data));
+            }
             setRandomRecord(p, recs);
             setA(0);
             return;
@@ -573,7 +590,7 @@ export function createCpm80(machine, io = {}) {
         get exitCode() { return exitCode; },
         get stdout() { return stdout; },
         get stdoutChars() { return stdoutChars; },
-        get files() { return files; },
+        get files() { return userZeroFiles; },
 
         /** The console stream as lines (CP/M is a teletype, not a text page). */
         screenText() {
