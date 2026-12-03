@@ -29,7 +29,7 @@
  * console I/O, 10 buffered read, 11 status, 12 version) and the sequential
  * FCB file group against a `Map<name, Uint8Array>` disk (13 reset, 15 open,
  * 16 close, 17/18 search, 19 delete, 20 read, 21 write, 22 make, 23 rename,
- * 26 set-DMA, plus 33/34 random). The Map is the disk: mount inputs by putting
+ * 26 set-DMA, plus 33/34/40 random). The Map is drive A: mount inputs by putting
  * them in it, and read back the files a program WROTE the same way
  * i8086-dos.js's `files` Map lets a DOS compiler toolchain run in the browser.
  *
@@ -142,6 +142,8 @@ export function createCpm80(machine, io = {}) {
         }
         return (ext ? `${name}.${ext}` : name).toUpperCase();
     };
+    // Both the default drive (0) and explicit drive A (1) use the mounted Map.
+    const mountedFileName = p => rd8(p) <= 1 ? fcbName(p) : null;
 
     function* matchingFiles(p, allowAnyDrive = false) {
         const drive = rd8(p);
@@ -292,11 +294,13 @@ export function createCpm80(machine, io = {}) {
         case 14: setA(0); return;                                     // Select Disk
         case 15: {                                                    // Open File
             const p = cpu.de & 0xffff;
-            if (files.has(fcbName(p))) { fcbResetRecords(p); setA(0); }
+            if (files.has(mountedFileName(p))) { fcbResetRecords(p); setA(0); }
             else setA(0xff);
             return;
         }
-        case 16: setA(0); return;                                     // Close File (Map already holds it)
+        case 16:                                                      // Close File (Map already holds it)
+            setA(files.has(mountedFileName(cpu.de & 0xffff)) ? 0 : 0xff);
+            return;
         case 17:                                                     // Search First
             directorySearch = directoryEntries(cpu.de & 0xffff);
             nextDirectoryEntry();
@@ -313,7 +317,7 @@ export function createCpm80(machine, io = {}) {
         }
         case 20: {                                                    // Read Sequential
             const p = cpu.de & 0xffff;
-            const data = files.get(fcbName(p));
+            const data = files.get(mountedFileName(p));
             if (!data) { setA(1); return; }
             const off = seqRecord(p) * 128;
             if (off >= data.length) { setA(1); return; }              // EOF
@@ -326,8 +330,9 @@ export function createCpm80(machine, io = {}) {
         }
         case 21: {                                                    // Write Sequential
             const p = cpu.de & 0xffff;
-            const name = fcbName(p);
-            let data = files.get(name) || new Uint8Array(0);
+            const name = mountedFileName(p);
+            let data = files.get(name);
+            if (!data) { setA(1); return; }
             const off = seqRecord(p) * 128;
             if (off + 128 > data.length) {
                 const grown = new Uint8Array(off + 128);
@@ -342,8 +347,8 @@ export function createCpm80(machine, io = {}) {
         }
         case 22: {                                                    // Make File
             const p = cpu.de & 0xffff;
-            const name = fcbName(p);
-            if (files.has(name)) { setA(0xff); return; }
+            const name = mountedFileName(p);
+            if (name === null || files.has(name)) { setA(0xff); return; }
             files.set(name, new Uint8Array(0));
             fcbResetRecords(p);
             setA(0);
@@ -351,7 +356,8 @@ export function createCpm80(machine, io = {}) {
         }
         case 23: {                                                    // Rename File
             const p = cpu.de & 0xffff;
-            const source = fcbName(p);
+            const source = mountedFileName(p);
+            // CP/M selects the drive from the first filename and ignores the second drive byte.
             const destination = fcbName(p + 16);
             const data = files.get(source);
             // The bench models a single directory entry per name.
@@ -374,7 +380,7 @@ export function createCpm80(machine, io = {}) {
         case 33: {                                                    // Read Random
             const p = cpu.de & 0xffff;
             if (rd8(p + 35) !== 0) { setA(6); return; }
-            const data = files.get(fcbName(p));
+            const data = files.get(mountedFileName(p));
             if (!data) { setA(1); return; }
             const rec = rd16(p + 33);
             const off = rec * 128;
@@ -384,13 +390,16 @@ export function createCpm80(machine, io = {}) {
             setA(0);
             return;
         }
-        case 34: {                                                    // Write Random
+        case 34:                                                      // Write Random
+        case 40: {                                                    // Write Random with Zero Fill
             const p = cpu.de & 0xffff;
             if (rd8(p + 35) !== 0) { setA(6); return; }
-            const name = fcbName(p);
-            let data = files.get(name) || new Uint8Array(0);
+            const name = mountedFileName(p);
+            let data = files.get(name);
+            if (!data) { setA(4); return; }
             const rec = rd16(p + 33);
             const off = rec * 128;
+            // Growing the Map-backed file already zero-fills newly allocated bytes.
             if (off + 128 > data.length) { const g = new Uint8Array(off + 128); g.set(data); data = g; }
             for (let i = 0; i < 128; i++) data[off + i] = rd8(dma + i);
             files.set(name, data);
@@ -400,7 +409,9 @@ export function createCpm80(machine, io = {}) {
         }
         case 35: {                                                    // Compute File Size
             const p = cpu.de & 0xffff;
-            const data = files.get(fcbName(p));
+            const name = mountedFileName(p);
+            if (name === null) { setA(0xff); return; }
+            const data = files.get(name);
             const recs = data ? Math.ceil(data.length / 128) : 0;
             setRandomRecord(p, recs);
             setA(0);

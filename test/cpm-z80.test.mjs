@@ -264,6 +264,17 @@ test('a CP/M random write positions the next sequential read at the written reco
     assert.equal(result.data[record * 128], 0x67);
 });
 
+test('CP/M random write with zero fill preserves existing data and fills the new gap', async () => {
+    const data = new Uint8Array(128).fill(0x10);
+    const result = await cpmFileCalls([15, 40, 20], 3, data);
+    assert.equal(result.status, 0);
+    assert.equal(result.readback, 0x67, 'sequential read starts at the written record');
+    assert.deepEqual(result.data.subarray(0, 128), data);
+    assert.deepEqual(result.data.subarray(128, 384), new Uint8Array(256));
+    assert.equal(result.data.length, 512);
+    assert.equal(result.data[384], 0x67);
+});
+
 test('CP/M random I/O rejects records beyond the 8 MiB file limit', async t => {
     const data = new Uint8Array(128).fill(0x10);
     for (const [operation, fn] of [['read', 33], ['write', 34]]) {
@@ -334,6 +345,48 @@ test('CP/M Make preserves an existing file instead of truncating it', async () =
     const made = await runCpmFileCalls([22], files, fileFcb('AFTER   TXT'));
     assert.equal(made.status, 0xff);
     assert.deepEqual(files.get('AFTER.TXT'), data);
+});
+
+test('CP/M Close and writes fail for a file that has not been created', async t => {
+    const fcb = fileFcb('MISSING DAT');
+    for (const [operation, fn, status] of [
+        ['close', 16, 0xff], ['sequential write', 21, 1], ['random write', 34, 4], ['random write with zero fill', 40, 4]
+    ]) {
+        await t.test(operation, async () => {
+            const files = new Map();
+            const result = await runCpmFileCalls([fn], files, fcb);
+            assert.equal(result.status, status);
+            assert.deepEqual(result.fcb, fcb, 'the original FCB stays intact');
+            assert.equal(files.size, 0, 'a failed operation cannot create a file');
+        });
+    }
+
+    const empty = new Map([['MISSING.DAT', new Uint8Array()]]);
+    assert.equal((await runCpmFileCalls([15, 16], empty, fcb)).status, 0);
+});
+
+test('CP/M file calls refuse an unmounted drive without touching the identically named A: file', async () => {
+    const fcb = fileFcb('DRIVE   DAT');
+    fcb[0] = 2;  // B:
+    fcb.set(fileFcb('RENAMED DAT').subarray(0, 16), 16);
+    const functions = [[15, 0xff], [16, 0xff], [20, 1], [21, 1], [23, 0xff], [33, 1], [34, 4], [35, 0xff], [40, 4]];
+    for (const [fn, status] of functions) {
+        const data = Uint8Array.of(0x41);
+        const files = new Map([['DRIVE.DAT', data]]);
+        const result = await runCpmFileCalls([fn], files, fcb);
+        assert.equal(result.status, status, `BDOS function ${fn}`);
+        assert.equal(result.readback, 0x67, 'the DMA contents stay intact');
+        assert.deepEqual(result.fcb, fcb);
+        assert.deepEqual([...files], [['DRIVE.DAT', Uint8Array.of(0x41)]]);
+    }
+
+    const empty = new Map();
+    assert.equal((await runCpmFileCalls([22], empty, fcb)).status, 0xff);
+    assert.equal(empty.size, 0);
+
+    fcb[0] = 1; // Explicit A: still selects the mounted drive.
+    assert.equal((await runCpmFileCalls([22], empty, fcb)).status, 0);
+    assert.deepEqual([...empty.keys()], ['DRIVE.DAT']);
 });
 
 async function runCpmDirectorySearch(files, pattern, functions = [17, 18, 18]) {
