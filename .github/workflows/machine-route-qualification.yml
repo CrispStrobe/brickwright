@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       route:
-        description: Exact original browser route to execute
+        description: Browser route to execute
         required: true
         type: choice
         options:
@@ -89,8 +89,7 @@ jobs:
           BW_ENABLE_CAD: '1'
         run: npm --prefix packages/scratch-gui run build 2>&1 | tee "$EVIDENCE/build.log"
       - name: Execute the selected original browser route
-        # The original verifier and its assertions are unchanged. This step has
-        # no synthetic browser, skip flag, tolerated failure or source rewrite.
+        # Run the selected verifier with the media transport recorded by its route.
         if: ${{ !cancelled() && steps.media.outcome == 'success' && steps.build_editor.outcome == 'success' }}
         timeout-minutes: 15
         run: |
@@ -103,7 +102,7 @@ jobs:
           curl -fsS "$PROOF_URL" >/dev/null
           case "$BW_MACHINE_ROUTE" in
             alice-pascal-machine)
-              node scripts/verify-alice-pascal-machine.mjs "$PROOF_URL" "$BW_MACHINE_MEDIA_DIR/freedos14.zip" 2>&1 | tee "$EVIDENCE/proof.log"
+              node scripts/verify-alice-pascal-machine.mjs "$PROOF_URL" --download 2>&1 | tee "$EVIDENCE/proof.log"
               ;;
             amb-reader)
               node scripts/verify-amb-reader.mjs "$PROOF_URL" "$BW_MACHINE_MEDIA_DIR/freedos14.zip" "$BW_MACHINE_MEDIA_DIR/amb.zip" "$BW_MACHINE_MEDIA_DIR/revised.amb" 2>&1 | tee "$EVIDENCE/proof.log"
@@ -112,7 +111,7 @@ jobs:
               node scripts/verify-berkeley-logo-machine.mjs "$PROOF_URL" "$BW_MACHINE_MEDIA_DIR/freedos14.zip" 2>&1 | tee "$EVIDENCE/proof.log"
               ;;
             dojs-machine)
-              node scripts/verify-dojs-machine.mjs "$PROOF_URL" "$BW_MACHINE_MEDIA_DIR/freedos14.zip" "$BW_MACHINE_MEDIA_DIR/dojs.zip" "$BW_MACHINE_MEDIA_DIR/djgpp205.zip" 2>&1 | tee "$EVIDENCE/proof.log"
+              node scripts/verify-dojs-machine.mjs "$PROOF_URL" --download 2>&1 | tee "$EVIDENCE/proof.log"
               ;;
             elks-basic)
               node scripts/verify-elks-basic.mjs "$PROOF_URL" 2>&1 | tee "$EVIDENCE/proof.log"
@@ -121,7 +120,7 @@ jobs:
               node scripts/verify-gifsicle-machine.mjs "$PROOF_URL" "$BW_MACHINE_MEDIA_DIR/freedos14.zip" "$BW_MACHINE_MEDIA_DIR/gifsicle.zip" "$BW_MACHINE_MEDIA_DIR/cwsdpmi.zip" 2>&1 | tee "$EVIDENCE/proof.log"
               ;;
             grafx2-machine)
-              node scripts/verify-grafx2-machine.mjs "$PROOF_URL" "$BW_MACHINE_MEDIA_DIR/freedos14.zip" "$BW_MACHINE_MEDIA_DIR/grafx2.zip" "$BW_MACHINE_MEDIA_DIR/cwsdpmi.zip" "$BW_MACHINE_MEDIA_DIR/djgpp205.zip" "$BW_MACHINE_MEDIA_DIR/cutemouse.zip" 2>&1 | tee "$EVIDENCE/proof.log"
+              node scripts/verify-grafx2-machine.mjs "$PROOF_URL" --download 2>&1 | tee "$EVIDENCE/proof.log"
               ;;
             gwbasic-machine)
               node scripts/verify-gwbasic-machine.mjs "$PROOF_URL" 2>&1 | tee "$EVIDENCE/proof.log"
@@ -151,7 +150,7 @@ jobs:
               node scripts/verify-msbasic-machine-paths.mjs "$PROOF_URL" 2>&1 | tee "$EVIDENCE/proof.log"
               ;;
             opengem-machine)
-              node scripts/verify-opengem-machine.mjs "$PROOF_URL" "$BW_MACHINE_MEDIA_DIR/freedos14.zip" 2>&1 | tee "$EVIDENCE/proof.log"
+              node scripts/verify-opengem-machine.mjs "$PROOF_URL" --download 2>&1 | tee "$EVIDENCE/proof.log"
               ;;
             pdos86-machine)
               node scripts/verify-pdos86-machine.mjs "$PROOF_URL" --download 2>&1 | tee "$EVIDENCE/proof.log"
@@ -172,7 +171,7 @@ jobs:
               node scripts/verify-tinyasm-machine.mjs "$PROOF_URL" "$BW_MACHINE_MEDIA_DIR/freedos14.zip" "$BW_MACHINE_MEDIA_DIR/tinyasm.zip" 2>&1 | tee "$EVIDENCE/proof.log"
               ;;
             tpasm-machine)
-              node scripts/verify-tpasm-machine.mjs "$PROOF_URL" "$BW_MACHINE_MEDIA_DIR/freedos14.zip" "$BW_MACHINE_MEDIA_DIR/tpasm.zip" "$BW_MACHINE_MEDIA_DIR/djgpp205.zip" 2>&1 | tee "$EVIDENCE/proof.log"
+              node scripts/verify-tpasm-machine.mjs "$PROOF_URL" --download 2>&1 | tee "$EVIDENCE/proof.log"
               ;;
             uhex-machine)
               node scripts/verify-uhex-machine.mjs "$PROOF_URL" "$BW_MACHINE_MEDIA_DIR/freedos14.zip" "$BW_MACHINE_MEDIA_DIR/uhex.zip" 2>&1 | tee "$EVIDENCE/proof.log"
