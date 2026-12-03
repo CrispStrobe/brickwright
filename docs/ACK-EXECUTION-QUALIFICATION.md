@@ -1,7 +1,7 @@
 # ACK execution in Brickwright
 
-Brickwright packages ACK Wasm from source revision
-`a6f6d90ae9cdfe495a9ea0954c16dcc2b5c7ffc2`. The
+Brickwright packages the [ACK Wasm release for `a6f6d90`](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-a6f6d90ae9cdfe495a9ea0954c16dcc2b5c7ffc2).
+The
 [hosted package job](https://github.com/CrispStrobe/ack/actions/runs/47097696574)
 qualified the archive with SHA-256
 `98fc5ca43400f968aec27edff4a7a20147c9ce9a52a710277cb47a08bc75dce0`.
@@ -246,6 +246,15 @@ BW_ACK_WASM_PACKAGE=/path/to/extracted-package BW_ACK_WASM_REVISION=FULL_ACK_REV
 ```
 
 ## Repeat the checks
+
+The linked-image browser check opens EM22, EM24 and EM44 files through
+Code's file menu, verifies Controller output and each guest exit status,
+and checks draft preservation and rejection of an unlinked image:
+
+```sh
+node scripts/verify-code-linked-ack-images.mjs http://localhost:8601/
+```
+
 
 Set `BW_ACK_FREEDOS_MEDIA` to a directory containing the pinned
 `freedos-1200.img` and `cwsdpmi.zip` from the machine media catalog, then run:
