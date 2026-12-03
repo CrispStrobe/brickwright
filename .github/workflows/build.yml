@@ -3564,6 +3564,11 @@ jobs:
         timeout-minutes: 3  # derived: p95 6 s × 3 → 3 min over 20 green runs to 36823340082; max 6 s in run 36099957738 (gen-gate-budgets.mjs)
         if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-example-selector.mjs
+      - name: Browser gate — Scratch game picker and Pseudocode notices
+        id: bw_browser_scratch_game_picker
+        timeout-minutes: 3  # PROVISIONAL — derive from hosted timings after five green runs.
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        run: node scripts/verify-scratch-game-picker.mjs http://127.0.0.1:8617/
       - name: Browser gate — both BASIC profiles execute on real machines
         id: bw_browser_audit_0148
         timeout-minutes: 3  # derived: p95 3 s × 3 → 3 min over 20 green runs to 36823340082; max 3 s in run 34117114146 (gen-gate-budgets.mjs)
