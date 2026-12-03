@@ -169,3 +169,26 @@ The Sieve checks Stop during native execution and checks the exact count
 and sum from a fresh run. TOPBENCH verifies the screen score and CGA query
 contract. Whetstone verifies its double-precision module results. The
 checks report guest completion and output.
+
+## Browser-free Z80 and 6502 machine checks
+
+With Node 22.15 or later and the locked root dependencies installed, run the
+production Machines media handoff and debug runner from the CLI.
+
+```sh
+node scripts/verify-8bit-machines.mjs
+node scripts/verify-8bit-machines.mjs cpm-bbc-vdp 6502-bbc-video
+```
+
+- CP/M Workbench lists the mounted files, reads its guide, and runs both
+  programs.
+- The serial and TMS9918 BBC BASIC lessons both evaluate an expression and
+  return to CP/M. The VDP check also verifies a changing 256×192 framebuffer.
+- CP/M zForth runs the edited Code worksheet and leaves it readable on drive A.
+- The virtual Z80 MC6850 echoes two complete serial lines.
+- The 6502 BBC-style video lesson draws in all seven modes after keyboard input.
+- The 6502 Microsoft BASIC lesson gets through both startup prompts and
+  evaluates an expression sent over the ACIA.
+
+These checks cover the guest output and framebuffer through the production
+runner. The hosted browser suite covers Controller layout and focus.
