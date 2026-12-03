@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {ackArtifactExportRoutes, ackArtifactFormat, ackDiskImage, ackExternalEmSourceLanguage, ackInAppRoutes,
-    ackAvailableRoutes, ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler, compileAck, isAckEm,
+    ackAvailableRoutes, ackMachineConfig, ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler, compileAck, isAckEm,
     validAckLinuxExport, validAckPc86Image}
     from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import {runAckExternalEm} from '../overlay/scratch-gui/src/lib/bw-lang/ack-em-console.js';
+import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
 import {codeLanguageRoutes, codeProfileMachineOptions} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {compilerMatrix} from '../overlay/scratch-gui/src/lib/bw-matrix/compiler-routes.js';
 import {createCodeDocument, readCodeDocument, serializeCodeDocument} from '../overlay/scratch-gui/src/lib/code-source-document.js';
@@ -137,17 +138,24 @@ test('opening .e source selects EM22 from its header and rejects unknown models 
     assert.equal(pane.state.codeDocument.code, source);
 });
 
-test('a bundled EM22 compiler exposes only the matching Code Run and linked download', async () => {
+test('EM22 keeps its interpreter Run and adds a separate PC/XT boot and download', async () => {
     const manifest = JSON.parse(readFileSync(new URL('../overlay/scratch-gui/static/ack-wasm-cpm/manifest.json',
         import.meta.url)));
     const enabled = manifest.capabilities.externalEm?.models?.em22?.targets?.includes('em22') === true;
     const [route] = ackInAppRoutes('ack-em22');
-    assert.deepEqual(codeLanguageRoutes('ack-em22', null).map(candidate => candidate.id), enabled ? ['ack:em22'] : []);
     const boot = manifest.capabilities.externalEm?.models?.em22?.targets?.includes('pc86');
+    assert.deepEqual(codeLanguageRoutes('ack-em22', null).map(candidate => candidate.id),
+        [...(enabled ? ['ack:em22'] : []), ...(boot ? ['ack:pc86'] : [])]);
+    assert.deepEqual(codeProfileMachineOptions('ack-em22').map(candidate => candidate.id), [null]);
     assert.deepEqual(ackArtifactExportRoutes('ack-em22').map(candidate => candidate.platform), boot ? ['pc86'] : []);
     assert.deepEqual(ackAvailableRoutes('ack-em22', 'i8086'), []);
     assert.deepEqual(compilerMatrix.filter(row => row.label === 'ACK EM22').map(row => row.execution),
-        [...(enabled ? ['EM22 console'] : []), ...(boot ? ['IBM PC 8086 boot image IMG download'] : [])]);
+        [...(enabled ? ['EM22 console'] : []), ...(boot ? ['PC/XT boot floppy', 'IBM PC 8086 boot image IMG download'] : [])]);
+    const bootExamples = examplesForCode.filter(example => matchesCodeExampleScope(example, {
+        machine: 'stage', language: 'ack-em22', runProfile: 'bw-ack-in-app-pc86-run'
+    }));
+    assert.equal(bootExamples.length, boot ? 5 : 0);
+    assert.ok(bootExamples.every(example => example.routes.includes('ack:pc86')));
     if (!enabled) return;
     const lessons = examplesForCode.filter(example => example.language === 'ack-em22');
     assert.equal(lessons.length, expected.size);
@@ -162,6 +170,72 @@ test('a bundled EM22 compiler exposes only the matching Code Run and linked down
         assert.equal(Buffer.from(run.stdout).toString(), output?.replace('EM44', 'EM22'), lesson.id);
         assert.equal(run.stderr.length, 0, lesson.id);
     }
+});
+
+for (const outcome of ['attach', 'cancel', 'fail']) {
+    test(`PC/XT Code Run handles ${outcome} while retaining the authored EM22 document`,
+        {timeout: 10000}, async () => {
+            const {promise: dispatched, resolve: dispatch} = Promise.withResolvers();
+            const lesson = examplesForCode.find(example => example.id === 'ack-em22-pc86-hello');
+            assert.ok(lesson);
+            const pane = editor({
+                ackArtifactExportRoutes, ackArtifactFormat, ackDiskImage, ackMachineConfig, ackAvailableRoutes,
+                ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler, isAckEm,
+                compileAck: (text, route, hooks) => compileAck(text, route, {...hooks, ...options}),
+                runMachineConfig: (config, hooks) => {
+                    assert.equal(hooks.awaitBoot, true);
+                    return runMachineConfig(config, {...hooks, dispatch});
+                }
+            });
+            pane.L = {...pane.L, ackLoading: 'Preparing ACK', stCompiling: 'Linking ACK'};
+            pane.activeCode = () => pane.state.buffers[pane.state.lang];
+            await pane.openAckEmSource({name: 'boot.e', size: lesson.source.length, text: async () => lesson.source});
+            const document = pane.state.codeDocument;
+            const codeRoute = {language: 'ack-em22', device: null};
+            pane._codeRunRoute = codeRoute;
+            const pending = pane.runAck(false, null, 'pc86');
+            const detail = await dispatched;
+            assert.equal(detail.slotId, 'disk');
+            assert.equal(detail.kind, 'i8086');
+            assert.equal(detail.bytes.length, 360 * 1024);
+            assert.deepEqual([...detail.bytes.subarray(510, 512)], [0x55, 0xaa]);
+            assert.equal(detail.codeRoute, codeRoute);
+            assert.equal(pane.state.busy, true);
+            assert.equal(detail.launchControl.isCurrent(), true);
+            if (outcome === 'attach') detail.bootCompletion.resolve();
+            else if (outcome === 'fail') detail.bootCompletion.reject(new Error('Floppy failed to attach.'));
+            else pane.cancelLibraryBuild();
+            await pending;
+            assert.equal(detail.launchControl.released, true);
+            assert.equal(detail.launchControl.cancelled, outcome !== 'attach');
+            assert.equal(pane.state.status, outcome === 'fail' ? 'Floppy failed to attach.' : '');
+            assert.equal(pane.state.busy, false);
+            assert.equal(pane.codeDevice(), null);
+            assert.equal(pane.state.codeDocument, document);
+        });
+}
+
+test('editing EM22 source during a PC/XT build discards the old floppy', {timeout: 10000}, async () => {
+    const {promise: linking, resolve: start} = Promise.withResolvers();
+    const {promise: image, resolve: finish} = Promise.withResolvers();
+    const source = examplesForCode.find(example => example.id === 'ack-em22-pc86-hello').source;
+    const pane = editor({
+        ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler,
+        compileAck: () => { start(); return image; },
+        runMachineConfig: () => assert.fail('superseded source started the machine')
+    });
+    pane.L = {...pane.L, ackLoading: 'Preparing ACK'};
+    pane.activeCode = () => pane.state.buffers[pane.state.lang];
+    await pane.openAckEmSource({name: 'boot.e', size: source.length, text: async () => source});
+    const pending = pane.runAck(false, null, 'pc86');
+    await linking;
+    const edited = `${source}\n mes 2,2,2\n`;
+    pane.setState(pane.authoredCodeState('ack-em22', edited, null));
+    finish(Uint8Array.of(42));
+    await pending;
+    assert.equal(pane.state.codeDocument.code, edited);
+    assert.equal(pane.state.busy, false);
+    assert.equal(pane.state.status, '');
 });
 
 test('external EM runner output mirrors to Controller and stays in Code on a trap', async () => {

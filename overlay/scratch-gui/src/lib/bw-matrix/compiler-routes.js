@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
-import {ackArtifactExportRoutes, ackRouteAvailable, ackUsesPackagedCompiler, ACK_PLATFORMS, ACK_SOURCE_LANGUAGES} from '../bw-lang/ack.js';
+import {ackArtifactExportRoutes, ackInAppRoutes, ackRouteAvailable, ackUsesPackagedCompiler, ACK_PLATFORMS,
+    ACK_SOURCE_LANGUAGES} from '../bw-lang/ack.js';
 import {cowgolCompilerAvailable, cowgolInAppAvailable, COWGOL_IN_APP_TARGETS, COWGOL_MACHINES} from '../bw-lang/cowgol-compile.js';
 
 import {crispBasicAvrAvailable, crispBasicCpmAvailable, crispBasicSourceTargets} from '../crispbasic-compiler.js';
@@ -47,6 +48,10 @@ const ackExports = ['c', ...Object.keys(ACK_SOURCE_LANGUAGES)].flatMap(lang =>
         available: () => true,
         requirement: 'Packaged ACK WASM compiler'
     })));
+const ackBoot = ackInAppRoutes('ack-em22').filter(route => route.bootDevice).map(route => ({
+    label: 'ACK EM22', machine: 'None / In-app', execution: route.label,
+    available: () => true, requirement: 'Packaged ACK WASM compiler and 8086 emulator'
+}));
 
 export const compilerMatrix = Object.freeze([
     {label: 'Cowgol', machine: 'Scratch stage', execution: 'Checked Blocks subset', available: () => true,
@@ -57,7 +62,7 @@ export const compilerMatrix = Object.freeze([
         available: () => cowgolInAppAvailable(target),
         requirement: target === 'em22' ? 'Packaged Cowgol and ACK WASM compilers' : 'Packaged WASM compiler'
     })),
-    ...cowgol, ...ack, ...ackExports,
+    ...cowgol, ...ack, ...ackBoot, ...ackExports,
     // The 8051 C compile routes, labelled and gated by their capability records.
     ...C8051_ROUTES.map(route => ({
         label: `C (${routeLabel(route.id)})`, machine: 'STC 8051 parts', device: 'stc12c5a60s2',

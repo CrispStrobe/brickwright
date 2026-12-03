@@ -112,7 +112,7 @@ const moduleLessons = word => {
 
 const moduleExamples = [['em44', 4], ['em22', 2]].flatMap(([platform, word]) => {
     const language = `ack-${platform}`;
-    const [route] = ackInAppRoutes(language);
+    const route = ackInAppRoutes(language).find(candidate => candidate.platform === platform);
     if (!route) return [];
     return moduleLessons(word).map(([name, en, de, source]) => {
         const id = `${language}-module-${name}`;
@@ -120,6 +120,16 @@ const moduleExamples = [['em44', 4], ['em22', 2]].flatMap(([platform, word]) => 
             routes: [`ack:${platform}`], runProfile: `${ackActionPrefix(route, null)}-run`};
     });
 });
+
+const pc86Route = ackInAppRoutes('ack-em22').find(route => route.bootDevice === 'i8086');
+if (pc86Route) {
+    for (const [name, en, de, source] of moduleLessons(2)) {
+        const id = `ack-em22-pc86-${name}`;
+        moduleExamples.push({id, key: `code:${id}`, title: {en: `${en} on the PC/XT`, de: `${de} (PC/XT)`},
+            language: 'ack-em22', kind: 'stage', origin: 'code', source, routes: ['ack:pc86'],
+            runProfile: `${ackActionPrefix(pc86Route, null)}-run`});
+    }
+}
 
 const frontendExamples = [...Object.keys(ACK_EM_MODELS), 'emvm'].flatMap(platform => {
     const label = platform.toUpperCase();

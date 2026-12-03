@@ -85,12 +85,18 @@ export const ackActionPrefix = (route, device) => {
 const ackRoutesFor = (lang, device = null) => {
     const meta = metaFor(lang);
     if (!meta) return [];
-    return Object.entries(ACK_PLATFORMS).filter(([platform, info]) => (!device || info.device === device) &&
+    const routes = Object.entries(ACK_PLATFORMS).filter(([platform, info]) => (!device || info.device === device) &&
         (!meta.targets || meta.targets.includes(platform)) &&
         (!meta.model || platform === meta.model) &&
         (!info.languages || info.languages.includes(meta.language)))
         .map(([platform, info]) => ({lang, language: meta.language, platform, ...info,
             ...(lang === 'fortran' && platform === 'msdos386' ? {label: 'FreeDOS 386 (integer and text)'} : {})}));
+    if (!device && meta.model === 'em22') {
+        const floppy = ackArtifactExportRoutes(lang).find(route => route.platform === 'pc86');
+        if (floppy) routes.push({...floppy, bootDevice: ACK_PLATFORMS.pc86.device, exportOnly: false,
+            label: ACK_PLATFORMS.pc86.label});
+    }
+    return routes;
 };
 
 export const ackRouteFor = (lang, device, platform) => {
@@ -210,10 +216,11 @@ export async function compileAck (source, route, options = {}) {
             }
             if (platform === 'emvm') validateEmvmImage(artifact);
             else if (isAckEm(platform)) validateAckEmImage(artifact, platform);
+            if (platform === 'pc86' && language === 'em' && !validAckPc86Image(artifact)) {
+                throw new Error('ACK returned an invalid PC/XT boot image.');
+            }
             if (expected.exportOnly) {
-                if (platform === 'pc86') {
-                    if (!validAckPc86Image(artifact)) throw new Error('ACK returned an invalid PC/XT boot image.');
-                } else if (!validAckLinuxExport(artifact, platform)) {
+                if (format === 'elf' && !validAckLinuxExport(artifact, platform)) {
                     throw new Error(`ACK returned an invalid ${expected.label} ELF executable.`);
                 }
                 return artifact;
@@ -292,10 +299,11 @@ export const ackMachineConfig = route => {
     const format = ackArtifactFormat(route);
     const slot = {bin: 'rom', com: 'com', img: 'disk'}[format];
     if (!slot) throw new Error('This ACK target requires the firmware runner.');
+    const machine = route.bootDevice ?? route.device;
     return {
         id: `ack-${route.language}-${route.platform}`, title: `ACK · ${route.label}`,
-        machine: route.device, executionMode: 'functional',
-        cpu: {variant: route.device === 'z80' ? 'z80' : '8086'},
+        machine, executionMode: 'functional',
+        cpu: {variant: machine === 'z80' ? 'z80' : '8086'},
         slots: {[slot]: {url: `local-media:ack.${format}`}}, bootOrder: [slot], widgets: [],
         ...(slot === 'rom' && {machineConfig: {
             clockHz: 4_000_000,
