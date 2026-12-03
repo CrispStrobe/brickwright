@@ -183,7 +183,8 @@ export const codeExampleStage = [
             machine, machine ? 'simulator' : 'stage',
             {routes: ['ack:cpm'], runProfile: machine ? 'bw-ack-run' : 'bw-ack-in-app-cpm-run'})),
         entry(lesson, 'c', c8086(lesson.c), 'i8086', 'simulator', {runProfile: 'bw-run-c-8086'}),
-        entry(lesson, 'c', cRiscv(lesson.c), 'riscv32', 'simulator', {runProfile: 'bw-run-c-riscv'})
+        entry(lesson, 'c', cRiscv(lesson.c), 'riscv32', 'simulator', {routes: ['shecc'],
+            runProfile: 'bw-run-c-riscv', riscvCompiler: 'browser'})
     ]),
     ...[...lessons, ...extraBasicConsoleLessons].flatMap(lesson => [
         entry(lesson, 'basic', lesson.basic + '\nEND', null, 'stage', {profile: 'bbc', engine: 'crispbasic'}),

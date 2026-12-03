@@ -37,6 +37,7 @@
 // the ASM tab, the gate and the local-assembly list all read this.
 import {sketchBoardFor} from '../bw-debug/arduino-sketch.js';
 import {avrGpioExamples} from '../code-example-avr-gpio.js';
+import {hostedRiscvCLessons} from '../code-example-riscv-c-hosted.js';
 import I8086_ALL, {I8086_EXAMPLES} from './examples-i8086.js';
 import AVR_TEACHING_EXAMPLES from './examples-avr.js';
 import STC8051_TEACHING_EXAMPLES from './examples-stc8051.js';
@@ -455,7 +456,8 @@ int main(void) {
     return 0;
 }
 `
-    }
+    },
+    ...hostedRiscvCLessons
 ];
 
 /** RISC-V C starter programs for a device, or [] for non-riscv devices. */
