@@ -20,7 +20,7 @@ import {CAD_ROBOT_EXAMPLES} from './bw-cad-robot-catalog.js';
 import {MODELS} from './bw-sim/model/library-models.js';
 import {normalizeDeviceId} from './example-bench.js';
 import {pythonCodeProfiles} from './python-code-profiles.js';
-import {isCrispBasicEmRunProfile} from './crispbasic-compiler.js';
+import {isCrispBasicConsoleRunProfile} from './crispbasic-compiler.js';
 
 export const codeExampleBasicProfile = example => example.language === 'basic' ?
     (example.profile === 'bbc' && example.engine === 'crispbasic' ? 'crispbasic' : example.profile) : undefined;
@@ -72,7 +72,7 @@ export function matchesCodeExampleScope (example, {machine, language, tags = [],
         (!language || codeExampleLanguagesForMachine(example, machine).includes(language)) &&
         tags.every(tag => surfaces.includes(tag)) &&
         (!basicProfile || !profile || profile === basicProfile) &&
-        (!runProfile || example.runProfile === runProfile || (!example.runProfile && !isCrispBasicEmRunProfile(runProfile))) &&
+        (!runProfile || example.runProfile === runProfile || (!example.runProfile && !isCrispBasicConsoleRunProfile(runProfile))) &&
         (!riscvCompiler || !example.riscvCompiler || example.riscvCompiler === riscvCompiler);
 }
 

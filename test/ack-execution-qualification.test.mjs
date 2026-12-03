@@ -6,7 +6,9 @@ import {ackArtifactExportRoutes, ackAvailableRoutes, ackDiskImage, ackFirmware, 
     from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import {createAckFreedosGuest} from '../overlay/scratch-gui/src/lib/bw-lang/ack-freedos.js';
 import {load8051Hex} from '../overlay/scratch-gui/src/lib/bw-asm/stc-image.js';
+import {runDosProgram} from '../overlay/scratch-gui/src/lib/bw-debug/dos-compile.js';
 import {createI8086DosBench} from '../overlay/scratch-gui/src/lib/bw-debug/i8086-dos-bench.js';
+import {examplesForCode} from '../overlay/scratch-gui/src/lib/code-example-library.js';
 import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
 import {importPackageSource, packageSourceFile} from './helpers/package-source.mjs';
 import {loadAckCompiler} from './helpers/ack-wasm-package.mjs';
@@ -32,25 +34,25 @@ const compactC = `#define SCON (*(volatile unsigned char *)0xFF98)
 static void send(unsigned char b) { while (!(SCON & 2)) {} SCON &= 253; SBUF=b; }
 int main(void) { volatile unsigned int x=21; send(x+x==42 ? 79 : 88); send(75); send(10); return 0; }`;
 
-async function bootPc86 (image, expected) {
-    const config = ackMachineConfig(ackRouteFor('c', 'i8086', 'pc86'));
+async function bootPc86 (route, image, expected) {
+    const config = ackMachineConfig(route);
     const {detail} = await runMachineConfig(config, {fetcher: () => ({bytes: image}), dispatch: () => {}});
     assert.equal(detail.slotId, 'disk');
     const guest = await createI8086DosBench({bytes: detail.bytes, variant: '8086', format: 'disk'});
     for (let step = 0; step < 300000; step++) {
         guest.step();
-        if (step % 1024 === 0 && guest.screenText().some(line => line.includes(expected))) break;
+        if (step % 1024 === 0 && guest.screenText().some(line => line.trim() === expected)) break;
     }
     const screen = guest.screenText().join('\n');
     assert.match(screen, /ACKBOOT/);
-    assert.ok(screen.includes(expected), screen);
+    assert.ok(guest.screenText().some(line => line.trim() === expected), screen);
 }
 
 test('ACK PC/XT artifacts boot through the production 8086 disk loader', async t => {
     for (const [language, source] of Object.entries(programs)) {
         await t.test(language, async () => {
             const route = ackRouteFor(language, 'i8086', 'pc86');
-            await bootPc86(ackDiskImage(await compile(source, route)), output);
+            await bootPc86(route, ackDiskImage(await compile(source, route)), output);
         });
     }
 });
@@ -64,7 +66,110 @@ test('external EM22 floppies boot through the production 8086 disk loader', {
         " rom 'EM22 boot fixture',0", ' pro $main,0', ' lae message', ' cal $puts',
         ' asp 2', ' loc 0', ' ret 2', ' end 0', ''
     ].join('\n');
-    await bootPc86(ackDiskImage(await compile(source, em22BootRoute)), 'EM22 boot fixture');
+    await bootPc86(ackRouteFor('ack-em22', null, 'pc86'),
+        ackDiskImage(await compile(source, em22BootRoute)), 'EM22 boot fixture');
+});
+
+const pc86Lessons = examplesForCode.filter(example => example.language === 'ack-em22' && example.routes?.includes('ack:pc86'));
+test('all five EM22 Code examples boot and print their result on the PC/XT', async t => {
+    const route = ackRouteFor('ack-em22', null, 'pc86');
+    const expected = new Map([['hello', 'Hello, EM22!'], ['add', '7'], ['multiply', '9'],
+        ['procedure', '8'], ['countdown', '321']]);
+    assert.equal(pc86Lessons.length, expected.size);
+    for (const lesson of pc86Lessons) {
+        await t.test(lesson.id, async () => {
+            const result = expected.get(lesson.id.replace('ack-em22-pc86-', ''));
+            assert.ok(result);
+            await bootPc86(route, ackDiskImage(await compile(lesson.source, route)), result);
+        });
+    }
+});
+
+const em22CpmRoute = ackRouteFor('ack-em22', null, 'cpm');
+
+async function bootCpm (source) {
+    const {createZ80Target} = await import(new URL('z80-target-factory.js',
+        pathToFileURL(packageSourceFile('bw-board/index.js'))));
+    const rom = name => readFile(new URL(`../overlay/scratch-gui/static/roms/${name}`, import.meta.url));
+    const [image, ccpBdos, bios] = await Promise.all([
+        compile(source, em22CpmRoute), rom('cpm22-64k.bin'), rom('cpm-bios.bin')
+    ]);
+    const {detail} = await runMachineConfig(ackMachineConfig(em22CpmRoute), {
+        fetcher: () => ({bytes: image}), dispatch: () => {}, controllerConsole: true
+    });
+    assert.equal(detail.slotId, 'cpmsys');
+    assert.equal(detail.kind, 'z80');
+    assert.equal(detail.machineView, 'controller');
+    assert.equal(detail.name, 'ACK.COM');
+    const {adapter} = await createZ80Target({cpmSystem: {
+        ccpBdos, bios, files: {...detail.cpmFiles, [detail.name]: detail.bytes}
+    }});
+    let transcript = '';
+    adapter.onSerial(byte => { transcript += String.fromCharCode(byte); });
+    const advance = until => {
+        for (let frame = 0; frame < 100; frame++) {
+            adapter.advanceNs(10_000_000);
+            if (until(transcript)) return;
+        }
+        assert.fail(`Expected CP/M to reach the next terminal prompt or output. Received ${JSON.stringify(transcript)}`);
+    };
+    const send = text => {
+        for (const char of text) assert.equal(adapter.sendSerial(char.charCodeAt(0)), true);
+    };
+    advance(text => text.endsWith('A>'));
+    send(`${detail.cpmLaunch}\r`);
+    return {advance, send, wait: () => adapter.advanceNs(100_000_000), transcript: () => transcript.replaceAll('\r\n', '\n')};
+}
+
+test('all five EM22 CP/M lessons print through the Z80 bench serial port', {skip: !em22CpmRoute}, async t => {
+    const lessons = examplesForCode.filter(example => example.language === 'ack-em22' &&
+        example.routes?.includes('ack:cpm') && example.id !== 'ack-em22-cpm-keyboard');
+    const expected = new Map([['hello', 'Hello, EM22!'], ['add', '7'], ['multiply', '9'],
+        ['procedure', '8'], ['countdown', '321']]);
+    assert.deepEqual(new Set(lessons.map(lesson => lesson.id.replace('ack-em22-cpm-', ''))), new Set(expected.keys()));
+    for (const lesson of lessons) {
+        await t.test(lesson.id, async () => {
+            const guest = await bootCpm(lesson.source);
+            guest.advance(text => text.endsWith('A>') && text.includes('A>ACK'));
+            const result = expected.get(lesson.id.replace('ack-em22-cpm-', ''));
+            assert.ok(guest.transcript().split('\n').includes(result), guest.transcript());
+        });
+    }
+});
+
+test('EM22 CP/M waits for terminal input and returns to a prompt', {skip: !em22CpmRoute}, async () => {
+    const lesson = examplesForCode.find(example => example.id === 'ack-em22-cpm-keyboard');
+    const guest = await bootCpm(lesson.source);
+    guest.advance(text => text.includes('Type a letter and press Enter'));
+    guest.wait();
+    assert.match(guest.transcript(), /Type a letter and press Enter\n$/);
+    guest.send('Q\r');
+    guest.advance(text => text.endsWith('A>') && text.includes('Type a letter and press Enter'));
+    assert.match(guest.transcript(), /R\n+[\s\S]*A>$/);
+});
+
+const em22DosRoute = ackRouteFor('ack-em22', null, 'msdos86');
+test('all five EM22 DOS examples run as .COM programs and exit normally', {skip: !em22DosRoute}, async t => {
+    const lessons = examplesForCode.filter(example => example.language === 'ack-em22' &&
+        example.routes?.includes('ack:msdos86'));
+    const expected = new Map([['hello', 'Hello, EM22!'], ['add', '7'], ['multiply', '9'],
+        ['procedure', '8'], ['countdown', '321']]);
+    assert.deepEqual(new Set(lessons.map(lesson => lesson.id.replace('ack-em22-msdos86-', ''))),
+        new Set(expected.keys()));
+    for (const lesson of lessons) {
+        await t.test(lesson.id, async () => {
+            const image = await compile(lesson.source, em22DosRoute);
+            const {detail} = await runMachineConfig(ackMachineConfig(em22DosRoute), {
+                fetcher: () => ({bytes: image}), dispatch: () => {}
+            });
+            assert.equal(detail.slotId, 'com');
+            assert.equal(detail.kind, 'i8086');
+            const result = await runDosProgram({bytes: detail.bytes, maxSteps: 300000});
+            assert.equal(result.terminated, true);
+            assert.equal(result.exitCode, 0);
+            assert.equal(result.screen, `${expected.get(lesson.id.replace('ack-em22-msdos86-', ''))}\r\n`);
+        });
+    }
 });
 
 test('ACK firmware executes in the exact STC part models', async t => {

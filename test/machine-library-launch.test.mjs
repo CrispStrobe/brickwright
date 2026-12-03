@@ -707,6 +707,7 @@ ${handoff};}`)(
         const program = {language: 'basic', machine: 'i80386', basicProfile: profile, text: 'PRINT 54\nEND\n'};
         const saved = {lang: 'basic', code: 'PRINT 42\nEND\n'};
         const pending = [];
+        let microbitSourcesSynced = 0;
         const editor = Object.assign(new Editor(), {
             props: {vm: {runtime: {on () {}, ...(withHandoff && {bwLibraryCode: program})}}},
             state: {revealed: false, buffers: {basic: '', pseudocode: ''}},
@@ -723,10 +724,11 @@ ${handoff};}`)(
             syncCodeRunRoute () {},
             updateCompactChrome () {},
             updateMicrotronicPart () {},
-            syncMicrobitSensorSource () {},
+            syncMicrobitSensorSource () { microbitSourcesSynced++; },
             invalidateArcadeReport () {}
         });
         editor.componentDidMount();
+        assert.equal(microbitSourcesSynced, 1);
         for (const update of pending) {
             Object.assign(editor.state, typeof update === 'function' ? update(editor.state) : update);
         }
@@ -765,7 +767,8 @@ test('opening DeSmet C from Arduboy retargets the document and keeps Run on the 
     const profileDeclarations = source.slice(start, end);
     const profiles = new Function('codeDevice', 'profileEnvironment', 'codeLanguageRoutes', 'compiledBasicTarget',
         'crispBasicEmTargets', `${profileDeclarations} return cProfiles;`);
-    const cProfiles = profiles.bind(editor, editor.codeDevice(), {}, codeLanguageRoutes, compiledBasicTarget, crispBasicEmTargets);
+    const cProfiles = (device = editor.codeDevice()) => profiles.call(editor, device, {}, codeLanguageRoutes,
+        compiledBasicTarget, crispBasicEmTargets);
     assert.deepEqual(cProfiles(), []);
     editor.setState({buffers: {...editor.state.buffers, c: 'int main() { return 7; }\n'}});
     await editor.runLibraryProgram();
@@ -773,6 +776,11 @@ test('opening DeSmet C from Arduboy retargets the document and keeps Run on the 
     assert.equal(editor.state.busy, false);
     editor.setState({libraryProgram: null});
     assert.ok(cProfiles().some(profile => profile.id === 'smallerc'));
+    for (const target of ['em22', 'em44']) {
+        const c = `/* CrispBASIC C89 target: ${target} */\nint main() { return 7; }\n`;
+        editor.setState({buffers: {...editor.state.buffers, c}});
+        assert.deepEqual(cProfiles(null).map(profile => profile.id), [`ack:${target}`]);
+    }
 });
 
 test('GW-BASIC opens a pinned 720 KiB PC/XT floppy with a Controller display', async t => {

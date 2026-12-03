@@ -145,6 +145,9 @@ question from whether the row agrees with the code.
 | ACK C | None / In-app | STC15W408AS (compact C) | Packaged ACK WASM compiler |
 | ACK C | STC89C52RC (compact C) | 8051 firmware | Packaged ACK WASM compiler |
 | ACK C | None / In-app | STC89C52RC (compact C) | Packaged ACK WASM compiler |
+| ACK EM22 | None / In-app | CP/M (8080) | Packaged ACK WASM compiler and Z80 CP/M bench |
+| ACK EM22 | None / In-app | PC/XT boot floppy | Packaged ACK WASM compiler and 8086 emulator |
+| ACK EM22 | None / In-app | DOS 8086 | Packaged ACK WASM compiler and 8086 emulator |
 | ACK C | None / In-app | Linux i386 ELF download | Packaged ACK WASM compiler |
 | ACK C | None / In-app | Linux MIPS ELF download | Packaged ACK WASM compiler |
 | ACK C | None / In-app | Linux PowerPC ELF download | Packaged ACK WASM compiler |
@@ -167,6 +170,7 @@ question from whether the row agrees with the code.
 | ACK Algol 68S | None / In-app | Linux MIPS ELF download | Packaged ACK WASM compiler |
 | ACK Algol 68S | None / In-app | Linux PowerPC ELF download | Packaged ACK WASM compiler |
 | ACK EM22 | None / In-app | IBM PC 8086 boot image IMG download | Packaged ACK WASM compiler |
+| ACK EM22 | None / In-app | DOS 8086 COM download | Packaged ACK WASM compiler |
 | ACK EM44 | None / In-app | Linux i386 ELF download | Packaged ACK WASM compiler |
 | C (SDCC · hosted compiler) | STC 8051 parts | 8051 firmware (Intel HEX) | Compiler service (default) |
 | C (SDCC · in-app WASM) | STC 8051 parts | 8051 firmware (Intel HEX) | SDCC toolchain downloaded on request from its own GPL origin |
@@ -215,6 +219,7 @@ question from whether the row agrees with the code.
 | CrispBASIC → C89 | None / In-app | 8080 CP/M console | Packaged ACK WASM compiler |
 | CrispBASIC → C89 | None / In-app | EM44 console | Packaged ACK WASM compiler and interpreter |
 | CrispBASIC → C89 | None / In-app | EM22 console | Packaged ACK WASM compiler and interpreter |
+| CrispBASIC → C89 | None / In-app | PC/XT boot floppy | Packaged ACK WASM compiler and 8086 emulator |
 | CrispBASIC → C99 | Arduino Uno / ATmega328P | Run AVR firmware | Binary64 AVR compiler (BW_CRISPBASIC_AVR_ENDPOINT) |
 
 The Code matrix reports availability for the running build. Hosted ACK profiles
@@ -354,7 +359,7 @@ service with `BW_COWGOL_COMPILE_ENDPOINT` and the target list with
 
 ## Oracles the tiers rest on (bw-board census at the pinned sha)
 
-Joined from `docs/generated/bw-board-census.json` (bw-board `cac5b9e2f`, read 2026-12-03).
+Joined from `docs/generated/bw-board-census.json` (bw-board `76669a253`, read 2026-12-03).
 **standing** = bw-board's CI runs the oracle on every push (the census reports bw-board's gates only — a cell whose
 standing check lives in lite's own CI, like the labwired heavy tier, says so in its row); **recorded** = measured once
 on the box the census was read on; **absent** = not present there; a **service** row is reachability, never probed.
