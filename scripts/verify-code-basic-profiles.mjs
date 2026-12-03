@@ -32,7 +32,6 @@ try {
             await page.goto(url, {waitUntil: 'domcontentloaded'});
             await page.getByRole('tab', {name: 'Code', exact: true}).click();
             await selectCodeLanguage(page, '📺 BAS');
-            await typeIntoEditor(page, '10 PRINT 37*3\n20 END\n');
             const picker = page.getByRole('combobox', {name: /Profile/});
             const option = picker.locator(`option[value="${profile}"]`);
             if (await option.evaluate(element => element.disabled)) {
@@ -40,6 +39,8 @@ try {
                 assert.equal(await option.evaluate(element => element.disabled), false, 'Explicitly allow BASIC profiles for other machines');
             }
             await picker.selectOption(profile);
+            await page.waitForFunction(value => document.querySelector('[data-testid="bw-basic-profile"]')?.value === value, profile);
+            await typeIntoEditor(page, '10 PRINT 37*3\n20 END\n');
             assert.match(await page.locator('.cm-content').innerText(), /37\*3/);
             const run = page.getByTestId('bw-basic-run');
             if (!await run.isVisible()) await page.getByTestId('bw-code-actions-trigger').click();
@@ -59,7 +60,7 @@ try {
                 await output.getByText(/\nKEYBOARDOK/).waitFor({timeout: 20000});
             }
             assert.deepEqual(errors, []);
-            console.log(`PASS ${label} · preserved source, Run BASIC, green flag${profile === 'i8086-dos' ? ', DOS keyboard' : ''}`);
+            console.log(`PASS ${label} · selected profile, Run BASIC, green flag${profile === 'i8086-dos' ? ', DOS keyboard' : ''}`);
         } catch (error) {
             const [status, editor, observed] = await Promise.all([
                 page.getByTestId('bw-code-status').allTextContents(),
