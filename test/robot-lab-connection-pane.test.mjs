@@ -456,6 +456,26 @@ const modelLoaderFixture = () => {
     return {pane, calls, session, openText};
 };
 
+test('the Robot Lab API rejects an unadmitted replacement without losing the Build editor or Reset source', async () => {
+    const begin = source.indexOf('    async apiLoadModel (');
+    const end = source.indexOf('    /** start from a block:', begin);
+    const load = new Function('modelKey', `return ({${source.slice(begin, end)}}).apiLoadModel`)(entry => entry.id);
+    const {pane, openText, session} = modelLoaderFixture();
+    const editor = {model: 'unsaved build'};
+    Object.assign(pane, {
+        openText, editor, session, lastText: 'previous model',
+        state: {status: 'ready', mode: 'build', issues: []},
+        teardownEditor () { this.editor = null; },
+        rememberMeasurementHistory () { throw new Error('Export a history first'); }
+    });
+    pane.lib.MODELS = [];
+    assert.deepEqual(await load.call(pane, '0 replacement'), {ok: false, status: 'ready', issues: 0});
+    assert.equal(pane.editor, editor);
+    assert.equal(pane.state.mode, 'build');
+    assert.equal(pane.lastText, 'previous model');
+    assert.equal(pane.session, session);
+});
+
 for (const preserveProgram of [true, false]) test(`actual model loader preserves caller=${preserveProgram} through async scene installation`, async () => {
     const {pane, calls, session, openText} = modelLoaderFixture();
     await openText.call(pane, '0 model', 'model.ldr', null, {preserveProgram});
