@@ -27,7 +27,7 @@ import {IMPORT_ACCEPT, isImportableArtefact} from '../../lib/bw-makecode/accept.
 // synchronous — and the module is a few KB of strings, not a chunk worth
 // splitting.
 import {asmExamplesFor} from '../../lib/bw-asm/examples.js';
-import {isSpectrumAssemblyTarget, spectrumAssemblyMedia} from '../../lib/bw-asm/spectrum-assembly.js';
+import {isSpectrumAssemblyTarget, spectrumAssemblyMedia, SPECTRUM_C_PROFILE} from '../../lib/bw-asm/spectrum-assembly.js';
 import {blinkChoices, blinkMachineLabel, blinkFamily, blinkMachines, blinkProgramSource, blinkSource, blinkStarter} from '../../lib/bw-asm/blink-machines.js';
 import {isArduboySketch, requestSketchBuild, sketchBoardFor, sketchFirmware} from '../../lib/bw-debug/arduino-sketch.js';
 import {prepareCompiledBasic, compiledBasicTarget, basicCompilerTarget, assertCompiledBasicRoute,
@@ -452,6 +452,8 @@ const L10N = {
         asmBuiltOnly: (n, r, t) => `Assembled OK (${n} bytes, ${r}). Auto-run from ASM is wired for the 6502/Z80/8086 benches; for ${t} use the compile path.`,
         asmBuiltArm: (n, r, t) => `Assembled ${n} bytes of Intel HEX ${r} — running it on the ${t} simulator.`,
         arduboySourceTarget: 'This sketch uses Arduboy2. Select Arduboy to run it, or open a C example for the selected machine.',
+        runCSpectrum: '▶ Run C on Spectrum',
+        runCSpectrumTitle: 'Compile a standalone ROM with hosted SDCC and run it on the selected ZX Spectrum. Video and keyboard use the ULA. Standard output has no screen driver.',
         runCZ80: '▶ Run C on Z80',
         runCZ80Title: 'Compile this C for the Z80 bench (sdcc -mz80 on the hosted service) and boot it: ROM at $0000, RAM at $8000, the OUT latch and IN buffer on port 0.',
         runCZ80Building: 'Compiling C for the Z80 (hosted sdcc -mz80)…',
@@ -859,6 +861,8 @@ const L10N = {
         asmBuiltOnly: (n, r, t) => `Assembliert (${n} Bytes, ${r}). Auto-Start aus ASM ist für die 6502-/Z80-/8086-Werkbänke verdrahtet; für ${t} den Compile-Pfad nutzen.`,
         asmBuiltArm: (n, r, t) => `${n} Bytes Intel-HEX assembliert ${r} — läuft jetzt auf dem ${t}-Simulator.`,
         arduboySourceTarget: 'Dieser Sketch verwendet Arduboy2. Wähle Arduboy zum Ausführen oder öffne ein C-Beispiel für das gewählte System.',
+        runCSpectrum: '▶ C auf dem Spectrum ausführen',
+        runCSpectrumTitle: 'Eigenständiges ROM mit gehostetem SDCC kompilieren und auf dem gewählten ZX Spectrum ausführen. Grafik und Tastatur nutzen die ULA. Die Standardausgabe hat keinen Bildschirmtreiber.',
         runCZ80: '▶ C auf Z80 ausführen',
         runCZ80Title: 'Dieses C für die Z80-Werkbank übersetzen (sdcc -mz80 auf dem gehosteten Dienst) und starten: ROM ab $0000, RAM ab $8000, OUT-Latch und IN-Puffer auf Port 0.',
         runCZ80Building: 'C wird für den Z80 übersetzt (gehosteter sdcc -mz80)…',
@@ -5850,10 +5854,22 @@ ${pseudo}`;
         if (!source.trim()) { this.setState({status: this.L.runCRiscvEmpty}); return; }
         const build = this.beginCodeCBuild();
         if (!build) return;
+        const device = this.codeDevice();
+        const spectrum = isSpectrumAssemblyTarget(device);
         this.setState({busy: true, status: this.L.runCZ80Building, output: null});
         let out, wiredZ80Board, machineConfigZ80;
         try {
             out = await this.hostedCompileC(source, 'z80', 'bin', 'c', {}, build.signal);
+            if (!build.current()) { build.finish(); return; }
+            if (spectrum) {
+                const bytes = Uint8Array.from(atob(out.base64), byte => byte.charCodeAt(0));
+                const {config, fetcher} = spectrumAssemblyMedia(device, {bytes});
+                setCircuitView({fullWidth: false, dock: 'controller'});
+                await runMachineConfig(config, {fetcher, isCurrent: build.current, signal: build.signal,
+                    codeRoute: this._codeRunRoute, awaitBoot: true});
+                if (build.finish()) this.setState({busy: false, status: ''});
+                return;
+            }
             const runtime = this.props.vm?.runtime;
             const board = runtime?.circuitBoard;
             if (build.current() && runtime?.circuitModel &&
@@ -6313,7 +6329,8 @@ ${pseudo}`;
         }
         this.setState({machineModeOverride: false, pythonProfileOverride: false});
         if (incompatible && device !== 'kosmos-cp1') {
-            return this.setDevice(device || null, {freshLanguage: ['i80386', ACK_8052_DEVICE, PDP11_DEVICE].includes(device) ? 'c' : 'pseudocode'});
+            const opensC = isSpectrumAssemblyTarget(device) || ['i80386', ACK_8052_DEVICE, PDP11_DEVICE].includes(device);
+            return this.setDevice(device || null, {freshLanguage: opensC ? 'c' : 'pseudocode'});
         }
         return this.setDevice(device);
     }
@@ -11391,14 +11408,14 @@ ${document.code}` : document.code;
                                     </button>}
                                 </span>
                             ) : null}
-                        {/* N1: the Z80 bench's C ▶, gated by the route function that
-                            decides what a Z80 is (asmTargetForDevice). */}
-                        {!this.state.libraryProgram && hasCProfile('sdcc-z80') ? (
+                        {!this.state.libraryProgram && (hasCProfile('sdcc-z80') || hasCProfile(SPECTRUM_C_PROFILE)) ? (
                                 <button data-code-action="run" onClick={this.runCOnZ80} disabled={this.state.busy}
-                                    data-testid={menu ? "bw-run-c-z80-menu" : "bw-run-c-z80"}
-                                    title={this.L.runCZ80Title}
+                                    data-testid={hasCProfile(SPECTRUM_C_PROFILE) ?
+                                        (menu ? "bw-run-c-spectrum-menu" : "bw-run-c-spectrum") :
+                                        (menu ? "bw-run-c-z80-menu" : "bw-run-c-z80")}
+                                    title={hasCProfile(SPECTRUM_C_PROFILE) ? this.L.runCSpectrumTitle : this.L.runCZ80Title}
                                     style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}>
-                                    {this.L.runCZ80}
+                                    {hasCProfile(SPECTRUM_C_PROFILE) ? this.L.runCSpectrum : this.L.runCZ80}
                                 </button>
                             ) : null}
                         {this.currentDevice() === 'stm32f030' && this.state.lang === 'pseudocode' ? (

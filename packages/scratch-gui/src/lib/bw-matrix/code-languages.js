@@ -6,6 +6,7 @@ import {cowgolApplicationAvailable, COWGOL_APPLICATION_TARGETS, cowgolCompilerLa
 
 import {asmRouteFor, asmTargetForDevice, cRouteFor} from '../bw-asm/assemble-route.js';
 import {DOS_SOURCE_LANGUAGES, OWNED_CONSOLE_EXECUTION} from '../code-source-document.js';
+import {isSpectrumAssemblyTarget, SPECTRUM_C_PROFILE} from '../bw-asm/spectrum-assembly.js';
 import {armRunFor} from '../bw-asm/arm-image.js';
 import {stcRunFor} from '../bw-asm/stc-image.js';
 import {sketchBoardFor} from '../bw-debug/arduino-sketch.js';
@@ -196,7 +197,11 @@ const cRows = context => {
         device ? 'simulator' : 'browser'));
     if (device && cRouteFor(device) === 'local') rows.push(run('smallerc', 'SmallerC · 8086'));
     if (device && asmTargetForDevice(device) === 'riscv32') rows.push(run('shecc', 'shecc · RISC-V'));
-    if (device && asmTargetForDevice(device) === 'z80') rows.push(run('sdcc-z80', 'SDCC · Z80', 'simulator', remoteToolchains));
+    if (isSpectrumAssemblyTarget(device)) {
+        rows.push(run(SPECTRUM_C_PROFILE, 'SDCC · Spectrum ROM', 'simulator', remoteToolchains));
+    } else if (device && asmTargetForDevice(device) === 'z80') {
+        rows.push(run('sdcc-z80', 'SDCC · Z80', 'simulator', remoteToolchains));
+    }
     if (device && sketchBoardFor(device)) rows.push(run('arduino', 'Arduino sketch', 'simulator', remoteToolchains));
     return rows;
 };
@@ -214,7 +219,7 @@ const trainerLanguages = {'kosmos-cp1': 'cp1', cardiac: 'cardiac', kim1: 'kim1',
 
 const definitions = {
     pseudocode: {
-        inApp: true, editor: device => device !== 'i80386', routes: ({device}) => usesMicrobitPythonSimulator(device) ?
+        inApp: true, editor: device => device !== 'i80386' && !isSpectrumAssemblyTarget(device), routes: ({device}) => usesMicrobitPythonSimulator(device) ?
             [run('microbit-pseudocode', 'MicroPython simulator')] :
             [device ? run('blocks-circuit', 'Blocks / circuit simulation', 'conversion') :
                 run('stage', 'Scratch stage', 'browser')]

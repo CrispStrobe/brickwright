@@ -212,6 +212,7 @@ export const DEVICE_GROUP_CORE = Object.freeze({
     'ESP8266': 'esp8266',
     '6502': 'w65c02',
     'Z80': 'z80',
+    'ZX Spectrum': 'z80',
     'RISC-V': 'riscv32',
     '8086': 'i8086',
     '80386': 'i80386',
@@ -354,6 +355,13 @@ export const DEVICES = Object.freeze([
         ],
         silicon: [tx('eeprom-programmer-webserial', ['hex', 'bin'], 'eeprom')]
     }),
+    ...[[48, 'ZX Spectrum 48K'], [128, 'ZX Spectrum 128K']].map(([model, label]) =>
+        dev(`zx${model}`, label, 'ZX Spectrum', 'zx-spectrum', {
+            pickerCompile: true,
+            pickerEmulator: 'z80',
+            sim: [eng('z80', ['bin'], {note: 'Standalone reset ROM with ULA video and keyboard'})],
+            silicon: []
+        })),
     // The RISC-V RV32IMA console bench (bw-board src/riscv32*.js): a full
     // standard SoC — RV32IMA + M-mode CSRs/interrupts + CLINT + PLIC + NS16550
     // UART — that boots real programs. It ships a clang "Hello" and two real
@@ -718,6 +726,13 @@ export const CELLS = Object.freeze({
             lowered: []
         },
         micropython: {native: MPY, lowered: [via('micropython')]}
+    },
+    'zx-spectrum': {
+        ...Object.fromEntries(LANGUAGES.map(({id}) => [
+            id, {native: no('no-port', 'The standalone Spectrum ROM profile has no runtime for this language'), lowered: []}
+        ])),
+        c: {native: shipped('bin', 'SDCC · Spectrum ROM', 'hosted'), lowered: []},
+        asm: {native: shipped('bin', 'sdasz80 · Spectrum ROM', 'hosted'), lowered: []}
     },
     w65c02: {
         pseudocode: {native: AST, lowered: [via('c'), via('basic')]},

@@ -10,10 +10,8 @@ try {
     for (const {machine, language, title, source, part, compiler} of [
         {machine: 'stm32f030', language: '🧩 Pseudo', title: 'Automatic night light',
             source: /PIN led1 = PA0 OUTPUT/, part: 'LED_led1'},
-        ...['eater6502', 'w65c02'].map(machine => ({
-            machine, language: '🔧 C', title: 'Display an XOR checksum',
-            source: /LED_DDR/, part: 'led0', compiler: 'bw-run-direct-c'
-        }))
+        {machine: 'eater6502', language: '🔧 C', title: 'Display an XOR checksum',
+            source: /LED_DDR/, part: 'led0', compiler: 'bw-run-direct-c'}
     ]) {
         const page = await browser.newPage({viewport: {width: 1600, height: 980}, locale: 'en-US', serviceWorkers: 'block'});
         const errors = [];

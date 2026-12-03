@@ -5,7 +5,10 @@ import test from 'node:test';
 import {asmExamplesFor} from '../overlay/scratch-gui/src/lib/bw-asm/examples.js';
 import {requestAssembly} from '../overlay/scratch-gui/src/lib/bw-asm/assemble-route.js';
 import {asmProfileEnabled, selectedAsmEditorProfile} from '../overlay/scratch-gui/src/lib/bw-asm/editor-profiles.js';
-import {spectrumAssemblyMedia} from '../overlay/scratch-gui/src/lib/bw-asm/spectrum-assembly.js';
+import spectrumC from '../overlay/scratch-gui/src/lib/code-example-spectrum-c.js';
+import {examplesForCode, matchesCodeExampleScope} from '../overlay/scratch-gui/src/lib/code-example-library.js';
+import {codeLanguageRoutes} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
+import {SPECTRUM_C_PROFILE, spectrumAssemblyMedia} from '../overlay/scratch-gui/src/lib/bw-asm/spectrum-assembly.js';
 import {createDebugRunner} from '../overlay/scratch-gui/src/lib/bw-debug/debug-runner.js';
 import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
 
@@ -54,6 +57,7 @@ async function runSpectrum (machine, out, observe) {
         await runner.start({paused: true});
         const target = window.__benchTarget;
         assert.ok(target, machine);
+        assert.equal(target.debugTime().hz, machine === 'zx48' ? 3500000 : 3546900);
         target.run();
         target.runFor(200_000_000);
         const frame = runner.video();
@@ -100,28 +104,83 @@ test('machine loader runs the reset ROM on both Spectrum ULA models without stoc
 
 test('the hosted assembler and shipping Spectrum runner execute all twelve sources on both models',
     {skip: process.env.BW_TEST_SPECTRUM_ASSEMBLER !== '1' ? 'set BW_TEST_SPECTRUM_ASSEMBLER=1 for the hosted toolchain' : false},
-    async () => {
-        const frameHashes = new Map(models.map(machine => [machine, new Set()]));
-        for (const {id, source} of sourceExamples) {
-            const out = await requestAssembly({source, device: 'zx48'}, {
-                hostedFetch: (url, options) => fetch(url, {...options, signal: AbortSignal.timeout(20000)})
+    async () => verifyGallery(sourceExamples, 'spectrum-', async (source, id) => {
+        const out = await requestAssembly({source, device: 'zx48'}, {
+            hostedFetch: (url, options) => fetch(url, {...options, signal: AbortSignal.timeout(20000)})
+        });
+        assert.equal(out.target, 'z80', id);
+        assert.equal(out.route, 'hosted', id);
+        return out;
+    }));
+
+async function verifyGallery (examples, idPrefix, compile) {
+    const frameHashes = new Map(models.map(machine => [machine, new Set()]));
+    for (const {id, source} of examples) {
+        const out = await compile(source, id);
+        const name = id.slice(idPrefix.length);
+        for (const machine of models) {
+            await runSpectrum(machine, out, (frame, target, runner) => {
+                for (const [x, y, color] of pixels[name]) assertColor(frame, x, y, color, id);
+                frameHashes.get(machine).add(createHash('sha256').update(frame.rgba).digest('hex'));
+                if (name !== 'keyboard') return;
+                assert.equal(runner.setSpectrumKeys(['z']), true);
+                target.runFor(500_000);
+                assertColor(runner.video(), 0, 0, 6, id + ' pressed');
+                assert.equal(runner.setSpectrumKeys([]), true);
+                target.runFor(500_000);
+                assertColor(runner.video(), 0, 0, 1, id + ' released');
             });
-            assert.equal(out.target, 'z80', id);
-            assert.equal(out.route, 'hosted', id);
-            const name = id.replace(/^spectrum-/, '');
-            for (const machine of models) {
-                await runSpectrum(machine, out, (frame, target, runner) => {
-                    for (const [x, y, color] of pixels[name]) assertColor(frame, x, y, color, id);
-                    frameHashes.get(machine).add(createHash('sha256').update(frame.rgba).digest('hex'));
-                    if (name !== 'keyboard') return;
-                    assert.equal(runner.setSpectrumKeys(['z']), true);
-                    target.runFor(500_000);
-                    assertColor(runner.video(), 0, 0, 6, id + ' pressed');
-                    assert.equal(runner.setSpectrumKeys([]), true);
-                    target.runFor(500_000);
-                    assertColor(runner.video(), 0, 0, 1, id + ' released');
-                });
-            }
         }
-        for (const machine of models) assert.equal(frameHashes.get(machine).size, 12, machine);
+    }
+    for (const machine of models) assert.equal(frameHashes.get(machine).size, 12, machine);
+}
+
+test('Spectrum C galleries are scoped to the Spectrum ROM profile on both machines', () => {
+    assert.equal(spectrumC.length, 12);
+    assert.equal(new Set(spectrumC.map(example => example.source)).size, 12);
+    for (const machine of models) {
+        const routes = codeLanguageRoutes('c', machine);
+        assert.ok(routes.some(route => route.id === SPECTRUM_C_PROFILE && route.available));
+        assert.ok(routes.every(route => route.id !== 'sdcc-z80'));
+        assert.equal(codeLanguageRoutes('c', machine, {remoteToolchains: false})
+            .find(route => route.id === SPECTRUM_C_PROFILE).available, false);
+        assert.ok(spectrumC.every(example => examplesForCode.includes(example) &&
+            matchesCodeExampleScope(example, {machine, language: 'c', runProfile: 'bw-run-c-spectrum'}) &&
+            !matchesCodeExampleScope(example, {machine: 'z80', language: 'c', runProfile: 'bw-run-c-z80'})));
+    }
+});
+
+async function compileSpectrumC (code, id) {
+    const response = await fetch('https://stc-compiler.vercel.app/compile', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({code, target: 'z80', format: 'bin', language: 'c'}),
+        signal: AbortSignal.timeout(20000)
     });
+    const result = await response.json();
+    assert.ok(response.ok && result.success, `${id}: ${result.error || result.log || response.status}`);
+    assert.equal(result.toolchain, 'sdcc-z80');
+    assert.equal(result.origin, 0);
+    const bytes = Buffer.from(result.base64, 'base64');
+    assert.equal(bytes.length, 0x8000);
+    assert.equal(bytes[0], 0xc3, `${id}: expected JP at reset`);
+    return {bytes};
+}
+
+const skipC = process.env.BW_TEST_SPECTRUM_C !== '1' ? 'set BW_TEST_SPECTRUM_C=1 for hosted SDCC' : false;
+test('hosted SDCC C programs draw twelve distinct frames and read the Spectrum keyboard', {skip: skipC}, async () => {
+    await verifyGallery(spectrumC, 'c-spectrum-', compileSpectrumC);
+});
+
+test('hosted SDCC crt0 initializes target RAM for initialized and BSS variables', {skip: skipC}, async () => {
+    const out = await compileSpectrumC(`
+        __sfr __at (0xfe) ula;
+        volatile unsigned char number = 2;
+        volatile unsigned char zero;
+        void main(void) {
+            ula = number + zero;
+            for (;;) { __asm halt __endasm; }
+        }`, 'initialized and BSS globals');
+    for (const machine of models) {
+        await runSpectrum(machine, out, frame => assertColor(frame, 0, 0, 2, machine));
+    }
+});

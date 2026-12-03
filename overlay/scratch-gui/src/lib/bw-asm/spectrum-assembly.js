@@ -8,6 +8,7 @@ const spectrumModels = {
 
 const romSize = 0x4000;
 const romUrl = 'local-media:spectrum-assembly';
+export const SPECTRUM_C_PROFILE = 'sdcc-spectrum';
 export const isSpectrumAssemblyTarget = machine => Object.hasOwn(spectrumModels, machine);
 
 /** Mount a standalone reset ROM using the same launch path as the Machine Manager. */
