@@ -6,9 +6,12 @@ does not invoke Cowgol, translate BASIC into Cowgol, or link a Cowgol runtime.
 The [pinned target reference](compiler-platforms/target-reference.json) records
 the application targets used to compare coverage.
 
-There are **34 canonical CrispBASIC targets**. They cover all 34 application
-routes in that reference: `cgen-host` and `cgen-console` both resolve to
-`native`, and CrispBASIC also retains its separate `pico` flash/UF2 route.
+There are **36 canonical CrispBASIC targets**, including the compact EM44
+pilot and its 16-bit EM22 sibling. The preceding 34 routes cover the application routes in the pinned
+reference: `cgen-host` and `cgen-console` both resolve to `native`, and
+CrispBASIC also retains its separate `pico` flash/UF2 route. The `em44` and `em22`
+routes have a separate qualification gate; earlier 34-target receipts do not
+qualify it.
 `wasm-tools` in the reference is a distribution of compiler tools, rather than
 an application target. CrispBASIC's existing JavaScript compiler modules run
 in browsers directly; no additional compiler-in-WASM process is needed to
@@ -75,6 +78,7 @@ a DOS, TOS, CP/M or bare-metal executable.
 | `fuzix6303` | FUZIX on 6303 | FCC C89 | FUZIX `.exe`, fixed load at `0x0100` |
 | `bk10dx` | BK DX-DOS console ABI | ACK PDP-11 C89 plus own startup | Load-address/length `.bin`, debug `.ack` |
 | `em44` | ACK EM44 interpreter (`em_int`) | ACK C89 exported to readable EM, linked as external EM with the C runtime | EM44 load image `.em`, exported EM `.e` |
+| `em22` | ACK EM22 interpreter (`em_int`), 16-bit `int` and pointers | Same route with `-mem22`; exported EM declares `mes 2,2,2` | EM22 load image `.em`, exported EM `.e` |
 | `ataritos` | Original 68000 Atari TOS / GEMDOS | GCC `-m68000`, C89, own runtime | Relocatable `.tos`, debug `.elf` |
 | `amigacpm` | Original 68000 CP/M-68K | GCC `-m68000`, C89, own runtime | Absolute CP/M `.68k`, debug `.elf` |
 
@@ -91,7 +95,7 @@ The `native` default remains `native-bbcsdl`. Other C99 targets default to
 procedures/functions, input, DATA/READ, maths and supported I/O; see
 [COMPILER.md](COMPILER.md). Resource limits still apply to every application.
 
-The 13 C89 targets default to **`portable-integer`**. This is an explicit,
+The 14 C89 targets default to **`portable-integer`**. This is an explicit,
 bounded subset implemented in `src/compiler/compact.mjs` over the same
 CrispBASIC parser. It does not package an interpreter or silently replace
 floating point with integer arithmetic.
@@ -148,7 +152,7 @@ board descriptors. `tests/fixtures/compiler-wasm-runner.mjs` retains Node's
 WASI as an independent execution reference. Neither path imports the
 reference language's host ABI.
 
-The shared browser catalog exposes all 34 compiler targets and aliases,
+The shared browser catalog exposes all 35 compiler targets and aliases,
 and the browser `compileSource` API emits their C99/C89 source. Final
 target-specific C compilation and linking still use the real toolchains
 listed above.

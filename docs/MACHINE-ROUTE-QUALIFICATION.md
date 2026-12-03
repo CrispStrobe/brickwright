@@ -137,6 +137,19 @@ The downloaded media and guest disks stay in memory. All selected checks run
 before the command reports a failing exit status. The hosted browser workflow
 also covers the Machines dialog, Controller presentation and browser downloads.
 
+### 8086 ROM presets
+
+```sh
+node scripts/verify-8086-rom-presets.mjs
+node scripts/verify-8086-rom-presets.mjs cga-demo keyboard-demo
+```
+
+The CLI launches all ten functional 8086 ROM presets using the same preset
+configuration as Machines. It checks rendered CGA text and graphics, VGA,
+Hercules and EGA frames, live serial echo, keyboard scan codes, timer-driven
+updates and GPIO changes. The Machines render test also selects EGA and checks
+the ROM and display profile handed off by the Run button.
+
 ## Browser-free DOS language checks
 
 With the locked root dependencies installed, run the six catalog launches
@@ -227,3 +240,22 @@ card check verifies both the guest write via the keypad and the unmapped reset
 vector. SPI SD and Corsham each return the expected 16 bytes from block 1 with
 only the intended device mounted. The hosted browser probe covers the
 Controller layout and painted canvas.
+
+## Browser-free CP/M-65 assembler and disk checks
+
+With the locked dependencies installed, run the three checksum-pinned hosted
+development archives. Each drive exercises an assembler route and a disk
+persistence route.
+
+```sh
+node scripts/verify-kim1-cpm65-code.mjs --hosted
+node scripts/verify-kim1-cpm65-code.mjs --hosted k1013
+```
+
+SPI SD, Corsham DSK, and K-1013 each assemble an edited worksheet in the guest
+and run the resulting COM file. In a separate session, each device renames
+`HELLO.ASM`, exports the image in memory, and reads the renamed file after
+reopening the saved bytes. The Corsham check also verifies that a bad opcode
+produces a diagnostic and that the terminal accepts a follow-up command.
+For assembler checks on the original local ZIPs, use their directory in place
+of `--hosted`.

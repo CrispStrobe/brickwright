@@ -30,7 +30,8 @@ import {asmExamplesFor} from '../../lib/bw-asm/examples.js';
 import {blinkChoices, blinkMachineLabel, blinkFamily, blinkMachines, blinkProgramSource, blinkSource, blinkStarter} from '../../lib/bw-asm/blink-machines.js';
 import {isArduboySketch, requestSketchBuild, sketchBoardFor, sketchFirmware} from '../../lib/bw-debug/arduino-sketch.js';
 import {prepareCompiledBasic, compiledBasicTarget, basicCompilerTarget, assertCompiledBasicRoute,
-    requestCompiledBasicBuild, crispBasicAvrAvailable, crispBasicAvrEndpoint, crispBasicSourceTargets, crispBasicCpmAvailable, crispBasicEm44Available} from '../../lib/crispbasic-compiler.js';
+    requestCompiledBasicBuild, crispBasicAvrAvailable, crispBasicAvrEndpoint, crispBasicSourceTargets,
+    crispBasicCpmAvailable, crispBasicEmAvailable, crispBasicEmTargets, isCrispBasicEmRunProfile} from '../../lib/crispbasic-compiler.js';
 import {armRunFor, imageFromIntelHex} from '../../lib/bw-asm/arm-image.js';
 import {asmEditorProfiles, selectedAsmEditorProfile, asmProfileEnabled, asmAvrFirmware}
     from '../../lib/bw-asm/editor-profiles.js';
@@ -58,7 +59,8 @@ import {recordProjectEdit} from '../../lib/bw-undo-coordinator.js';
 import {loadProjectPreservingHistory} from '../../lib/bw-project-history.js';
 import {planCircuitMachineSwitch} from '../../lib/circuit-machine-switch.js';
 import {ACK_SOURCE_LANGUAGES, ackRouteAvailable, ackRouteFor, ackInAppRoutes, ackAvailableRoutes, ackArtifactExportRoutes, ackArtifactFormat, ackProfileLabel, compileAck, ackMachineConfig,
-    ackDiskImage, ackFirmware, ackActionPrefix, ackUsesPackagedCompiler, isAckEm, isAckSourceLanguage} from '../../lib/bw-lang/ack.js';
+    ackDiskImage, ackFirmware, ackActionPrefix, ackExternalEmSourceLanguage,
+    ackUsesPackagedCompiler, isAckEm, isAckSourceLanguage} from '../../lib/bw-lang/ack.js';
 import {runAckEmWorker, runAckExternalEm} from '../../lib/bw-lang/ack-em-console.js';
 import {ACK_EM_MAX_IMAGE_BYTES, readAckEmImagePlatform} from '../../../static/ack-em22/runtime.mjs';
 import {PDP11_DEVICE, PDP11_LICENSE, downloadPdp11Disk, readPdp11Disk, runAckPdp11} from '../../lib/bw-lang/ack-pdp11.js';
@@ -297,8 +299,8 @@ const L10N = {
         run: 'Run', runBasic: '▶ Run BASIC', runFe: '▶ Run fe', runTcl: '▶ Run Tcl', runForth: '▶ Run Forth', animationLabel: 'Animation', runViaBlocks: d => `▶ ${d} via blocks`,
         basicC99Compile: 'Compile BASIC', basicC99Compiling: 'Compiling BASIC to C99…',
         basicC99Emulate: 'Build C and emulate',
-        basicEm44Compiling: 'Compiling BASIC for EM44…',
-        basicEm44Download: 'CrispBASIC · EM44 image',
+        basicEmCompiling: model => `Compiling BASIC for ${model}…`,
+        basicEmDownload: model => `CrispBASIC · ${model} image`,
         basicC99Native: 'Native C99 source is ready. Save the C file for gcc, or use crispbasic compile to build a native executable.',
         basicC99Ready: 'C99 source is ready. The original BASIC is retained. Use the C build, flash or firmware actions for the selected target.',
         basicC99Pico: 'Pico C99 source is ready. Build with crispbasic compile --target pico, then import its UF2/ELF. This requires the Pico SDK; the hosted SRAM compiler cannot build it.',
@@ -713,8 +715,8 @@ const L10N = {
         run: 'Ausführen', runBasic: '▶ BASIC ausführen', runFe: '▶ fe ausführen', runTcl: '▶ Tcl ausführen', runForth: '▶ Forth ausführen', animationLabel: 'Animation', runViaBlocks: d => `▶ ${d} über Blöcke`,
         basicC99Compile: 'BASIC kompilieren', basicC99Compiling: 'BASIC wird nach C99 übersetzt…',
         basicC99Emulate: 'C bauen und emulieren',
-        basicEm44Compiling: 'BASIC wird für EM44 kompiliert…',
-        basicEm44Download: 'CrispBASIC · EM44-Abbild',
+        basicEmCompiling: model => `BASIC wird für ${model} kompiliert…`,
+        basicEmDownload: model => `CrispBASIC · ${model}-Abbild`,
         basicC99Native: 'Nativer C99-Quelltext ist bereit. Als C-Datei für gcc speichern oder mit crispbasic compile eine ausführbare Datei bauen.',
         basicC99Ready: 'C99-Quelltext ist bereit. Das ursprüngliche BASIC bleibt erhalten. Die C-Aktionen zum Bauen, Flashen oder Laden der Firmware verwenden das gewählte Ziel.',
         basicC99Pico: 'Pico-C99-Quelltext ist bereit. Mit crispbasic compile --target pico bauen und UF2/ELF importieren. Dafür ist das Pico SDK nötig; der gehostete SRAM-Compiler kann es nicht bauen.',
@@ -1153,6 +1155,7 @@ const CODE_FILES = {
     occam:       {ext: 'ocm', mime: 'text/plain', base: 'program'},
     algol68:     {ext: 'a68', mime: 'text/plain', base: 'program'},
     'ack-em44':  {ext: 'e',   mime: 'text/plain', base: 'program'},
+    'ack-em22':  {ext: 'e',   mime: 'text/plain', base: 'program'},
     cowgol:      {ext: 'cow', mime: 'text/plain',      base: 'program'},
     tcl:         {ext: 'tcl', mime: 'text/plain',      base: 'program'}
 };
@@ -1168,7 +1171,8 @@ const CODE_ACCEPT = [...new Set(Object.values(CODE_FILES).map(f => `.${f.ext}`))
 const BW_OPTIONAL_LANGS = [['fe', 'λ fe', 'Lisp (fe: DOS, or any board via blocks)'], ['tcl', '○ Tcl', 'Tcl (Jim: DOS, or any board via blocks)'], ['forth', '🔺 Forth', 'Forth (zForth: DOS or CP/M, or via Blocks)'], ['cowgol', '🐄 Cowgol', 'Cowgol'],
     ['pascal', 'Pascal', 'ACK Pascal'], ['modula2', 'Modula-2', 'ACK Modula-2'],
     ['fortran', 'Fortran', 'ACK Fortran'], ['occam', 'Occam', 'ACK Occam'], ['algol68', 'Algol 68S', 'ACK Algol 68S'],
-    ['ack-em44', 'EM44', 'ACK EM44 modules'], ['nqc', 'NQC', 'NQC · LEGO RCX'], ['sql', 'SQL', 'SQLite (DOS)'], ['logo', 'Logo', 'Berkeley Logo (DOS)']];
+    ['ack-em22', 'EM22', 'ACK EM22 modules'], ['ack-em44', 'EM44', 'ACK EM44 modules'],
+    ['nqc', 'NQC', 'NQC · LEGO RCX'], ['sql', 'SQL', 'SQLite (DOS)'], ['logo', 'Logo', 'Berkeley Logo (DOS)']];
 const BW_EXTRA_LANGS_KEY = 'bw-code-extra-languages';
 const readExtraLangs = () => {
     try {
@@ -1279,9 +1283,9 @@ const representationNotice = (lang, asmMode, locale) => {
     if (lang === 'nqc') return de ?
         'Editierbarer NQC-Quelltext • lokal kompilieren und an den RCX senden • kein Rückweg zu Blöcken' :
         'Editable NQC source • compile locally and send to an RCX • no reverse conversion to Blocks';
-    if (lang === 'ack-em44') return de ?
-        'Editierbares EM44-Modul • ACK-C-Laufzeit • Ausführung im Controller' :
-        'Editable EM44 module • ACK C runtime • runs in Controller';
+    if (ACK_SOURCE_LANGUAGES[lang]?.model) return de ?
+        `Editierbares ${LANG_LABEL[lang]}-Modul • ACK-C-Laufzeit` :
+        `Editable ${LANG_LABEL[lang]} module • ACK C runtime`;
     if (lang === 'micropython') return de ?
         'Generierte schreibgeschützte Vorschau • Blöcke → micro:bit Python • kein Rückweg' :
         'Generated read-only preview • Blocks → micro:bit Python • no reverse conversion';
@@ -3019,7 +3023,7 @@ class PseudocodeImporter extends React.Component {
             this.setState({status: this.L.openBad(file.name)});
             return;
         }
-        if (lang === 'ack-em44') return this.openAckEmSource(file);
+        if (CODE_FILES[lang].ext === 'e') return this.openAckEmSource(file);
         const reader = new FileReader();
         reader.onload = () => {
             this._codeRestoreError = null;
@@ -3054,17 +3058,19 @@ class PseudocodeImporter extends React.Component {
             if (file.size > 512 * 1024) throw new Error('ACK source exceeds 512 KiB.');
             const code = await file.text();
             if (!this.ownsCodeExampleSelection(request)) return;
+            const lang = ackExternalEmSourceLanguage(code);
+            if (!lang) throw new Error('Open a readable EM22 or EM44 module starting with mes 2,2,2 or mes 2,4,4.');
             this._codeArtwork = null;
             this._animationImport = null;
             this._makeCodeRequest = null;
             this.leaveCp1();
             this.leaveCardiac();
             await this.applyCodeExamplePatch(request, {
-                ...this.authoredCodeState('ack-em44', code, null),
-                authoredSources: {'ack-em44': code}, uploads: [], output: null, codeExampleTitle: null,
+                ...this.authoredCodeState(lang, code, null),
+                authoredSources: {[lang]: code}, uploads: [], output: null, codeExampleTitle: null,
                 libraryTarget: null, libraryProgram: null, picoBasicMachine: null, basicProfileDevice: null,
                 asmRunDevice: null, cp1Active: false, cardiacActive: false, kim1Active: false, microtronicActive: false,
-                status: this.L.openDone(file.name, LANG_LABEL['ack-em44'])
+                status: this.L.openDone(file.name, LANG_LABEL[lang])
             });
         } catch (error) {
             if (this.ownsCodeExampleSelection(request)) this.setState({status: this.L.stError(error.message)});
@@ -8228,7 +8234,7 @@ ${pseudo}`;
             if (download) {
                 await downloadBlob(`ack-${route.platform}.${format}`, new Blob([image], {type: 'application/octet-stream'}));
             } else if (['mcs51', 'linux68k', 'pdpv7'].includes(route.platform) || isAckEm(route.platform)) {
-                const fullEm = route.platform === 'em44' && compiledBasicTarget(source) === 'em44';
+                const fullEm = crispBasicEmTargets.includes(route.platform) && compiledBasicTarget(source) === route.platform;
                 await this.runAckConsole(fullEm ? {...route, fullEm} : route, image, build.signal, current);
             } else if (route.guest) {
                 this.setState({status: `ACK · ${route.label}: preparing FreeDOS…`});
@@ -8253,7 +8259,8 @@ ${pseudo}`;
 
     async runAckConsole (route, image, signal, current) {
         const decoder = new TextDecoder();
-        const fullEm = route.platform === 'em44' && (route.language === 'em' || route.fullEm);
+        const fullEm = route.fullEm || (route.platform === 'em44' && route.language === 'em') ||
+            (route.platform === 'em22' && route.lang === 'ack-em22');
         const listeners = new Set();
         let output = '';
         const unmirror = window.bwMirrorMachineTerminal?.({
@@ -8500,14 +8507,15 @@ ${document.code}` : document.code;
         return !this._unmounted;
     }
 
-    async runCrispBasicEm44 (download = false) {
+    async runCrispBasicEm (target, download = false) {
         const {lang, buffers, basicFilename} = this.state;
-        if (lang !== 'basic' || !this.usesCrispBasicInterpreter() || !crispBasicEm44Available(this.codeDevice()) ||
+        if (lang !== 'basic' || !this.usesCrispBasicInterpreter() || !crispBasicEmAvailable(this.codeDevice(), target) ||
             this._unmounted || this.state.busy || this.state.running || this.state.basicResetting ||
             this.state.basicGenerationFailed) return;
         const source = this.activeCode();
         if (!source.trim() || this.basicGenerationPlaceholder(source)) return;
-        const route = ackRouteFor('c', null, 'em44');
+        const route = ackRouteFor('c', null, target);
+        const model = target.toUpperCase();
         const codeRoute = this._codeRunRoute;
         const vm = this.props.vm;
         const controller = new AbortController();
@@ -8517,18 +8525,18 @@ ${document.code}` : document.code;
         const current = (state = this.state) => !this._unmounted && !build.signal.aborted &&
             this._libraryBuild === build && this._codeRunRoute === codeRoute && !this.codeDevice() && matchesSource(state);
         const filename = basicFilename || 'editor.bas';
-        this.setState({busy: true, status: this.L.basicEm44Compiling, basicDiagnostic: null});
+        this.setState({busy: true, status: this.L.basicEmCompiling(model), basicDiagnostic: null});
         try {
-            const built = await prepareCompiledBasic({source, device: 'em44', filename});
+            const built = await prepareCompiledBasic({source, device: target, filename});
             if (!current()) return;
             const image = await compileAck(built.c, route, {signal: build.signal});
             if (!current()) return;
             if (download) {
-                await downloadBlob('crispbasic-em44.em', new Blob([image], {type: 'application/octet-stream'}));
+                await downloadBlob(`crispbasic-${target}.em`, new Blob([image], {type: 'application/octet-stream'}));
             } else {
                 this._ackConsoleUnmirror?.();
                 this.setState({output: null});
-                await this.runAckConsole({...route, label: 'CrispBASIC · EM44', fullEm: true}, image, build.signal, current);
+                await this.runAckConsole({...route, label: `CrispBASIC · ${model}`, fullEm: true}, image, build.signal, current);
             }
             if (current()) this.setState({status: ''});
         } catch (error) {
@@ -10143,7 +10151,8 @@ ${document.code}` : document.code;
         const title = typeof example.title === 'string' ? example.title : example.title?.[locale] || example.title?.en || example.id;
         const selectedProfile = this.state.lang === 'basic' && this.selectedBasicProfile();
         const exampleProfile = library.codeExampleBasicProfile(example);
-        const standaloneExample = example.language === 'basic' && !library.codeExampleMachines(example).length &&
+        const standaloneExample = example.language === 'basic' && !isCrispBasicEmRunProfile(example.runProfile) &&
+            !library.codeExampleMachines(example).length &&
             selectedProfile?.browser && (!exampleProfile || exampleProfile === selectedProfile.id);
         const exampleMachine = standaloneExample ? currentMachine :
             library.resolveCodeExampleTarget(example, selectedMachine, currentMachine);
@@ -10165,7 +10174,7 @@ ${document.code}` : document.code;
         const runKey = `run:${example.language}:${exampleMachine || ''}`;
         let nextRunProfile = example.runProfile;
         if (!nextRunProfile && example.language === 'basic' && !exampleMachine &&
-            this.codeActionPreference(runKey) === 'bw-basic-em44-compiled-run') nextRunProfile = 'bw-basic-run';
+            isCrispBasicEmRunProfile(this.codeActionPreference(runKey))) nextRunProfile = 'bw-basic-run';
         if (example.runProfile && this.state.lang === example.language && currentMachine === exampleMachine) {
             const committed = this._committedCodeRun;
             const choice = committed?.language === example.language && committed.device === exampleMachine ?
@@ -10365,7 +10374,7 @@ ${document.code}` : document.code;
             if (!full && language === 'asm' && !example.asmStarter &&
                 localAsmTitles.get(example.source) === title(example)) return false;
             const targets = getMachines(example);
-            const inAppBasic = quickBasic?.browser && quickRunProfile !== 'bw-basic-em44-compiled-run' &&
+            const inAppBasic = quickBasic?.browser && !isCrispBasicEmRunProfile(quickRunProfile) &&
                 library.matchesCodeExampleScope(example, {
                     machine: 'stage', language, tags, basicProfile: quickProfile
                 });
@@ -10765,13 +10774,17 @@ ${document.code}` : document.code;
                             'ACK profiles marked in-app WASM compile locally. Choose a Run profile to select the target machine and artifact format.',
                             'ACK-Profile mit der Kennzeichnung WASM in der App kompilieren lokal. Das Ausführungsprofil legt Zielsystem und Ausgabeformat fest.'
                         )}</p>}
-                        {lang === 'basic' && crispBasicEm44Available(device) && <p>{local(
-                            'CrispBASIC · EM44 compiles the portable-integer subset. Use signed 32-bit integers, static arrays, control flow and console output.',
-                            'CrispBASIC · EM44 kompiliert die portable Ganzzahl-Teilmenge. Verwende vorzeichenbehaftete 32-Bit-Ganzzahlen, statische Felder, Kontrollfluss und Konsolenausgabe.'
+                        {lang === 'basic' && crispBasicEmTargets.some(target => crispBasicEmAvailable(device, target)) && <p>{local(
+                            'CrispBASIC’s EM profiles compile signed 32-bit integers, static arrays, control flow and console output.',
+                            'Die EM-Profile von CrispBASIC kompilieren vorzeichenbehaftete 32-Bit-Ganzzahlen, statische Felder, Kontrollfluss und Konsolenausgabe.'
                         )}</p>}
                         {lang === 'ack-em44' && <p>{local(
                             'Open or paste a readable EM module that starts with mes 2,4,4 and exports $main. Run links it with the ACK C runtime and opens Controller. Downloads include a linked EM image and a Linux i386 executable.',
                             'Öffne oder füge ein lesbares EM-Modul ein, das mit mes 2,4,4 beginnt und $main exportiert. Ausführen bindet die ACK-C-Laufzeit ein und öffnet Controller. Als Download stehen ein EM-Abbild und ein Linux-i386-Programm bereit.'
+                        )}</p>}
+                        {lang === 'ack-em22' && <p>{local(
+                            'Open or paste a readable EM module that starts with mes 2,2,2 and exports $main. The EM22 profile links it with the ACK C runtime and runs it in Controller.',
+                            'Öffne oder füge ein lesbares EM-Modul ein, das mit mes 2,2,2 beginnt und $main exportiert. Das EM22-Profil bindet die ACK-C-Laufzeit ein und führt das Modul im Controller aus.'
                         )}</p>}
                         {lang === 'fortran' && <p>{local(
                             'The ACK Fortran profile uses fixed-form source. Start statements in column 7 and use columns 1–5 for labels.',
@@ -11641,15 +11654,16 @@ ${document.code}` : document.code;
                             <button type="button" data-code-action="run" data-testid="bw-basic-cpm-compiled-run"
                                 style={actionBtn} disabled={compilerActionDisabled}
                                 onClick={() => this.compileCrispBasic({runOnBoard: true})}>▶ CrispBASIC · CP/M (8080)</button>}
-                        {this.state.lang === 'basic' && this.usesCrispBasicInterpreter() && crispBasicEm44Available(codeDevice) &&
-                            <React.Fragment>
-                                <button type="button" data-code-action="run" data-testid="bw-basic-em44-compiled-run"
+                        {this.state.lang === 'basic' && this.usesCrispBasicInterpreter() &&
+                            crispBasicEmTargets.filter(target => crispBasicEmAvailable(codeDevice, target)).map(target => (
+                            <React.Fragment key={target}>
+                                <button type="button" data-code-action="run" data-testid={`bw-basic-${target}-compiled-run`}
                                     style={actionBtn} disabled={compilerActionDisabled || this.state.basicGenerationFailed}
-                                    onClick={() => this.runCrispBasicEm44()}>▶ CrispBASIC · EM44</button>
-                                <button type="button" data-code-action="download" data-testid="bw-basic-em44-download"
+                                    onClick={() => this.runCrispBasicEm(target)}>▶ CrispBASIC · {target.toUpperCase()}</button>
+                                <button type="button" data-code-action="download" data-testid={`bw-basic-${target}-download`}
                                     style={actionBtn} disabled={compilerActionDisabled || this.state.basicGenerationFailed}
-                                    onClick={() => this.runCrispBasicEm44(true)}>{this.L.basicEm44Download}</button>
-                            </React.Fragment>}
+                                    onClick={() => this.runCrispBasicEm(target, true)}>{this.L.basicEmDownload(target.toUpperCase())}</button>
+                            </React.Fragment>))}
                         {this.state.lang === 'basic' && (this.selectedBasicProfile()?.compiled ||
                             this.usesCrispBasicInterpreter()) && this.activeCode().trim() ? (
                             <button type="button" onClick={() => this.compileCrispBasic()}

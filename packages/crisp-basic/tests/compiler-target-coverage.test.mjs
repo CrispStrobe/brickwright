@@ -23,7 +23,7 @@ test('every pinned reference application target resolves to an independent Crisp
     assert.throws(() => resolveCompilerTarget('wasm-tools'), /Unknown compiler target/);
 });
 
-test('all 34 canonical routes compile the same BASIC source through the existing parser and own C generators', () => {
+test('all canonical routes compile the same BASIC source through the existing parser and own C generators', () => {
     for (const target of listCompilerTargets()) {
         const result = compileSource(source, {filename: 'target-coverage.bas', target: target.id});
         assert.equal(result.metadata.independentImplementation, true, target.id);

@@ -11,9 +11,9 @@ import {tabulationCases} from './compiler-tabulation-cases.mjs';
 
 const smoke = 'n%=2\nPRINT "a";SPCn%;TAB(6);TAB(13,10);COUNT\nEND\n';
 
-test('all 35 compiler targets emit PRINT spacing and both tabulation forms', () => {
+test('all 36 compiler targets emit PRINT spacing and both tabulation forms', () => {
     const targets = listCompilerTargets();
-    assert.equal(targets.length, 35);
+    assert.equal(targets.length, 36);
     for (const target of targets) {
         const result = compileSource(smoke, {target: target.id});
         assert.equal(result.metadata.target, target.id);

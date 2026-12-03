@@ -66,6 +66,8 @@ const ownershipCases = [
     ['staged-strings', 'LOCAL b$()\nDIM b$(3)\nb$()="x"', 'b$()=b$()+a$()'],
     ['owned-string', 'LOCAL b$()\nDIM b$(3)\nb$()="x"', 'b$()=b$()+(STRING$(32,"x"))+a$()'],
     ['dot-left', 'LOCAL b()\nDIM b(1,1)\nb()=1', 'b()=a().b()'],
+    ['dot-left-local-null', 'LOCAL a(),b()\nDIM b(1,1)\nb()=1', 'b()=a().b()'],
+    ['dot-left-local-null-strings', 'LOCAL a$(),b$()\nDIM b$(3)\nb$()=STRING$(32,"x")', 'b$()=a$().b$()'],
     ['dot-right', 'LOCAL b()\nDIM b(1,1)\nb()=1', 'b()=b().a()']
 ];
 for (const numericProfile of ['native-bbcsdl', 'binary64']) {
@@ -86,13 +88,40 @@ for (const numericProfile of ['native-bbcsdl', 'binary64']) {
     }
 }
 
+for (const numericProfile of ['native-bbcsdl', 'binary64']) {
+    for (const [suffix, bounds, value] of [['', '1,1', '1'], ['$', '3', 'STRING$(32,"x")']]) {
+        test(`caught present-null dot frees staging ${numericProfile}: ${suffix || 'numeric'}`, async t => {
+            const counts = [];
+            for (const repetitions of [1, 25]) {
+                const source = `10 ON ERROR GOTO 40\n20 DIM a${suffix}(-1)\n30 END\n40 ON ERROR OFF\n` +
+                    `50 FOR i%=1 TO ${repetitions}:PROCp:NEXT\n60 PRINT "done":END\n` +
+                    `100 DEF PROCp\n110 LOCAL b${suffix}()\n120 DIM b${suffix}(${bounds})\n` +
+                    `130 b${suffix}()=${value}\n140 ON ERROR LOCAL ENDPROC\n` +
+                    `150 b${suffix}()=a${suffix}().b${suffix}()\n160 ENDPROC\n`;
+                const run = await sanitized(t, source, numericProfile,
+                    {preamble: allocationPreamble, harness: allocationHarness});
+                assert.equal(run.stdout.toString('latin1'), 'done\r\n');
+                assert.match(run.stderr.toString(), /^\d+\n$/);
+                counts.push(Number(run.stderr.toString()));
+            }
+            assert.equal(counts[1], counts[0], 'present-null dot must release the complete pending array expression');
+        });
+    }
+}
+
 test('array lookup corrections retain all C99 and compact target boundaries', () => {
-    for (const id of ['original-swap-element-first', 'original-dim-query', 'original-copy-rhs']) {
+    for (const [id, code, line, column] of [
+        ['original-swap-element-first', 'target-profile', 1, 2],
+        ['original-dim-query', 'target-profile', 1, 2],
+        ['original-copy-rhs', 'target-profile', 1, 2],
+        ['swap-first-null-a', 'target-capacity', 2, 8],
+        ['dot-cursor-right-name-close', 'target-profile', 10, 2]
+    ]) {
         const fixture = arrayLookupCases.find(fixture => fixture.id === id);
         for (const target of listCompilerTargets()) {
             if (target.numericProfile === 'portable-integer') {
                 assert.throws(() => compileSource(fixture.source, {target: target.id}), error =>
-                    error instanceof CompileError && error.code === 'target-profile' && error.line === 1 && error.column === 2);
+                    error instanceof CompileError && error.code === code && error.line === line && error.column === column);
             } else assert.equal(compileSource(fixture.source, {target: target.id}).metadata.target, target.id);
         }
     }

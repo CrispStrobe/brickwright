@@ -187,15 +187,18 @@ and firmware loaders, and actual CPU emulators. The editor tests use the Code
 Run controls and read live serial or VGA text. Supplying the local DOS media
 makes the browser test repeatable while retaining production checksum checks.
 
-## Compile CrispBASIC for EM44
+## Compile CrispBASIC for EM22 or EM44
 
 In Code, choose **Scratch stage / In-app** and the **CrispBASIC** BASIC
-profile. Select **CrispBASIC · EM44** from Run to compile and execute the
-portable-integer program in Controller. The paired Download option saves
-`crispbasic-em44.em`, which can be reopened through **Run linked EM image…**.
-The profile supports signed 32-bit integers, static arrays, control flow and
-console output. The example gallery includes programs for each of these
-features.
+profile. Select **CrispBASIC · EM22** or **CrispBASIC · EM44** from Run to
+compile and execute the portable-integer program in Controller. The paired
+Download option saves `crispbasic-em22.em` or `crispbasic-em44.em`. Open the
+image again through **Run linked EM image…**.
+
+Both profiles support signed 32-bit integers, static arrays, control flow and
+console output. EM22 uses a 16-bit word and pointer model, and its gallery
+includes a program that calculates past the 16-bit boundary. The bundled
+compiler pins the tested EM22 implementation from [CrispBASIC #77](https://github.com/CrispStrobe/crispbasic/pull/77).
 
 ## Open an EM module in Code
 
@@ -241,11 +244,14 @@ supports `bwlite ack em-run IMAGE --stdin FILE`.
 ## Compile Cowgol source from the CLI
 
 In a trusted Cowgol checkout with the native build prerequisites installed,
-build the four EM compiler stages.
+build the stages for the model you want. EM22 requires Cowgol
+[`4737f60d` or later](https://github.com/CrispStrobe/cowgol/pull/66).
 
 ```sh
 python3 scripts/build-native.py -j2 bin/cowfe-for-em-with-ncgen \
   bin/cowbe-for-em-with-ncgen bin/cowlink-for-em-with-ncgen bin/cowwrap-with-ncgen
+python3 scripts/build-native.py -j2 bin/cowfe-for-em22-with-ncgen \
+  bin/cowbe-for-em22-with-ncgen bin/cowlink-for-em22-with-ncgen bin/cowwrap-with-ncgen
 ```
 
 From Brickwright, pass the checkout to the CLI. Brickwright uses Cowgol’s host
@@ -254,7 +260,13 @@ stages to compile the source and its bundled ACK Wasm package to link the image.
 ```sh
 bwlite cowgol em-build hello.cow --cowgol-dir /path/to/cowgol --out hello.em
 bwlite ack em-run hello.em
+bwlite cowgol em-build hello.cow --cowgol-dir /path/to/cowgol \
+  --target cpm --out hello.com --emit-em hello.e
 ```
+
+Use `--target em22` for a linked EM22 image. `--target cpm` compiles for the
+same EM22 model and links an 8080 CP/M `.COM`. If you pass `--emit-em`, you can
+open the generated `.e` in the Code tab.
 
 Use `-I DIRECTORY` for additional Cowgol include directories and
 `--bindir DIRECTORY` if the host stages are outside the checkout’s `bin`
