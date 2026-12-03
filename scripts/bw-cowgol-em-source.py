@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: BSD-3-Clause
-"""Use Cowgol's native EM44 source driver and Brickwright's bundled ACK linker."""
+"""Use Cowgol's native EM source driver and Brickwright's bundled ACK linker."""
 
 import json
 from pathlib import Path
@@ -10,19 +10,35 @@ import sys
 import tempfile
 
 
+def check_outputs(outputs, inputs, driver):
+    for index, output in enumerate(outputs):
+        driver["check_destination"](output, inputs + outputs[:index] + outputs[index + 1:])
+
+
 def build(plan, driver):
     source = Path(plan["source"])
     stages = Path(plan["bindir"])
-    inputs = [source, Path(plan["packageDir"]), *driver["protected_files"](stages)]
-    destination = driver["check_destination"](plan["out"], inputs)
+    model = plan["model"]
+    if model == "em22" and model not in driver.get("MODELS", {}):
+        raise driver["BuildError"]("EM22 requires the Cowgol EM22 backend (4737f60d or later)")
+    # Older Cowgol revisions accept no model parameter and default to EM44.
+    options = {"model": model} if model == "em22" else {}
+    inputs = [source, Path(plan["packageDir"]), *driver["protected_files"](stages, **options)]
+    destination = Path(plan["out"])
+    readable = Path(plan["emitEm"]) if plan["emitEm"] is not None else None
+    outputs = [destination] + ([readable] if readable is not None else [])
+    check_outputs(outputs, inputs, driver)
     with tempfile.TemporaryDirectory(prefix="bwlite-cowgol-em-") as work:
         module = Path(work) / "program.e"
         image = Path(work) / "program.out"
-        driver["compile_em"](source, module, stages, plan["includes"], dependencies=inputs)
-        driver["check_destination"](destination, inputs)
+        driver["compile_em"](source, module, stages, plan["includes"], dependencies=inputs, **options)
+        check_outputs(outputs, inputs, driver)
         subprocess.run([*plan["ack"], module, "--out", image], check=True)
         mode = 0o755 if plan["target"] == "linux386" else 0o644
-        driver["publish"]([(image, destination, mode)], inputs)
+        artifacts = [(image, destination, mode)]
+        if readable is not None:
+            artifacts.append((module, readable, 0o644))
+        driver["publish"](artifacts, inputs)
 
 
 def main():
