@@ -27,7 +27,7 @@ distinct lesson count and the number still needed. Use the same hosted
 compiler settings as the intended build. The census includes the ASM
 starters and static Pseudocode catalog. It omits bundled legacy projects
 and sources discovered at runtime. Confirm a zero by checking the picker
-in the built app. With the hosted Cowgol profiles enabled, all 270 source-run
+in the built app. With the hosted Cowgol profiles enabled, all 272 source-run
 profiles have at least twelve titles. Arduboy Pseudocode supports conversion
 to Scratch Blocks. The CP1 assembler and RCX NQC are the runnable source
 profiles for those trainers. Each Z80 Pseudocode lesson was compiled by
@@ -44,9 +44,9 @@ numeric DATA field through Open compiled Wasm and the Controller. Both
 cases preserve the compiler's diagnostic in Code.
 [Compiler qualification](https://github.com/CrispStrobe/crispbasic/pull/67)
 
-The December 3 qualification brought all 103 runnable ACK profiles to
+The December 3 qualification brought all 105 runnable ACK profiles to
 twelve titles each. New guest executions covered Linux 68K, PC/XT, FreeDOS
-386 DPMI, Z80 ROM, and the 8051 profiles. STC15 ACK BASIC uses a comparison
+386 DPMI, Z80 ROM, and the 8051 profiles. All twelve Occam lessons also executed on FreeDOS 386 with CWSDPMI. STC15 ACK BASIC uses a comparison
 lesson because the `GOSUB` runtime exceeds that profile's RAM limit. Both
 RISC-V C profiles, SmallerC on 8086, the in-app and DOS SQLite profiles,
 and the fe, Forth, Tcl and Logo additions have executable oracles. The

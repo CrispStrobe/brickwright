@@ -111,6 +111,8 @@ question from whether the row agrees with the code.
 | ACK Modula-2 | None / In-app | FreeDOS 386 (DPMI) | Packaged ACK WASM compiler · FreeDOS and CWSDPMI media |
 | ACK BASIC | FreeDOS 386 (DPMI) | DPMI .EXE | Packaged ACK WASM compiler · FreeDOS and CWSDPMI media |
 | ACK BASIC | None / In-app | FreeDOS 386 (DPMI) | Packaged ACK WASM compiler · FreeDOS and CWSDPMI media |
+| ACK Occam | FreeDOS 386 (DPMI) | DPMI .EXE | Packaged ACK WASM compiler · FreeDOS and CWSDPMI media |
+| ACK Occam | None / In-app | FreeDOS 386 (DPMI) | Packaged ACK WASM compiler · FreeDOS and CWSDPMI media |
 | ACK C | PC/XT boot floppy | Bootable floppy | Packaged ACK WASM compiler |
 | ACK C | None / In-app | PC/XT boot floppy | Packaged ACK WASM compiler |
 | ACK Pascal | PC/XT boot floppy | Bootable floppy | Packaged ACK WASM compiler |

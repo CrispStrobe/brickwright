@@ -35,7 +35,7 @@ to be qualified through Brickwright's own machine loaders and emulators.
 | `linux68k` | Scratch Stage console on Musashi with the 68K FPU | C, Pascal, Modula-2, ACK BASIC, Fortran, Occam, Algol 68S |
 | `z80bench` | Z80 ROM with a port-0 console | C, Pascal, Modula-2, ACK BASIC |
 | `pc86` | PC/XT BIOS-service bench booting the generated disk | C, Pascal, Modula-2, ACK BASIC |
-| `msdos386` | 386 AT/VGA booting FreeDOS with CWSDPMI | C, Pascal, Modula-2, ACK BASIC |
+| `msdos386` | 386 AT/VGA booting FreeDOS with CWSDPMI | C, Pascal, Modula-2, ACK BASIC, Occam |
 | `pdpv7` | PDP-11 UNIX V7 on Open SIMH using a local RL02 disk | C, Pascal, Modula-2, ACK BASIC |
 | `mcs51` | Generic 8052, 32 KiB XDATA and a UART output console | C, Pascal, Modula-2, ACK BASIC |
 | `stc12` | STC12C5A60S2 firmware and serial | Small C and Pascal programs |
@@ -46,6 +46,11 @@ to be qualified through Brickwright's own machine loaders and emulators.
 Choose Fortran or Occam from the Code tab’s **+** menu. The Examples
 gallery offers a greeting and a sum-of-squares program for both CP/M and
 DOS 8086. Their offline builds are exercised at optimization levels 0 and 1.
+
+Occam also has twelve lessons on **FreeDOS 386 (DPMI)**. Each lesson ran
+under Brickwright's FreeDOS and CWSDPMI loader with exact console output.
+The Fortran and Algol 68S FreeDOS profiles await qualification of ACK's
+DOS386 stack switching on the Brickwright 386 emulator.
 
 For an EM example, select **Scratch Stage** in Code and open **Print 42
 in EM22**, **EM24**, or **EM44** from Examples. The selected model compiles

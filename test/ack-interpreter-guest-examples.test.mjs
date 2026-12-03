@@ -136,7 +136,7 @@ const dosAssets = async () => {
     return {floppy: new Blob([diskBytes]), extender, bios, vgaRom};
 };
 
-for (const language of classic) {
+for (const language of [...classic, 'occam']) {
     test(`msdos386 ${language} gallery lists twelve scoped in-app and 386 examples`, () => {
         const matching = machine => examplesForCode.filter(example => example.routes?.includes('ack:msdos386') &&
             matchesCodeExampleScope(example, {machine, language}));
