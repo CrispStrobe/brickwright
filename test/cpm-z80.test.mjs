@@ -892,3 +892,52 @@ test('CP/M Console Output and Print String expand tabs without changing Direct C
     assert.equal(report.stdout, expected);
     assert.equal(report.stdoutChars, expected.length);
 });
+
+test('CP/M wildcard Open resolves the first matching file with the requested extent', async () => {
+    const first = new Uint8Array(128 * 128 + 1);
+    first[128 * 128] = 0x42;
+    const second = new Uint8Array(first.length);
+    second[128 * 128] = 0x43;
+    const files = new Map([
+        ['HELP0.TXT', Uint8Array.of(0x41)], // matches the name but has no second extent
+        ['HELP1.COM', second],             // matches the name but has the wrong type
+        ['HELP2.TXT', first],
+        ['HELP3.TXT', second]
+    ]);
+    const pattern = fileFcb('HELP?   TXT');
+    pattern[0] = 1;    // explicit drive A
+    pattern[12] = 1;   // second extent
+    const read = await runCpmFileCalls([15, 20], files, pattern);
+    assert.equal(read.status, 0);
+    assert.equal(read.fcb[0], 1, 'Open preserves the drive');
+    assert.equal(new TextDecoder().decode(read.fcb.subarray(1, 12)), 'HELP2   TXT');
+    assert.equal(read.readback, 0x42);
+    assert.equal(read.fcb[15], 1, 'Open reports the selected extent’s record count');
+
+    pattern[0] = 2;
+    const unmounted = await runCpmFileCalls([15], files, pattern);
+    assert.equal(unmounted.status, 0xff);
+    assert.deepEqual(unmounted.fcb, pattern);
+});
+
+test('CP/M Search First with a question-mark drive scans the mounted directory', async () => {
+    const files = new Map([
+        ['ONE.TXT', new Uint8Array(128 * 128 + 1)],
+        ['TWO.COM', Uint8Array.of(0x42)]
+    ]);
+    const pattern = fileFcb('MISSING BIN');
+    pattern[0] = 0x3f;
+    pattern[12] = 7; // ignored along with name and type
+    const entries = await runCpmDirectorySearch(files, pattern, [17, 18, 18, 18]);
+    assert.deepEqual(entries.map(entry => entry && [
+        new TextDecoder().decode(entry.subarray(1, 12)), entry[12]
+    ]), [['ONE     TXT', 0], ['ONE     TXT', 1], ['TWO     COM', 0], null]);
+});
+
+test('CP/M exact directory extents do not alias extents in higher modules', async () => {
+    const files = new Map([['LARGE.BIN', new Uint8Array(32 * 128 * 128 + 1)]]);
+    const pattern = fileFcb('LARGE   BIN');
+    pattern[14] = 1; // Search First resets S2 for a definite extent
+    const entries = await runCpmDirectorySearch(files, pattern, [17, 18]);
+    assert.deepEqual(entries.map(entry => entry && [entry[12], entry[14], entry[15]]), [[0, 0, 128], null]);
+});
