@@ -143,13 +143,19 @@ test('a bundled EM22 compiler exposes only the matching Code Run and linked down
     assert.deepEqual(codeLanguageRoutes('ack-em22', null).map(candidate => candidate.id), enabled ? ['ack:em22'] : []);
     assert.deepEqual(ackArtifactExportRoutes('ack-em22'), []);
     if (!enabled) return;
-    const lesson = examplesForCode.find(example => example.id === 'ack-em22-module-add');
-    assert.equal(lesson.runProfile, 'bw-ack-in-app-em22-run');
-    const artifact = await compileAck(lesson.source, route, options);
-    const run = await runAckExternalEm(artifact, {loadRunner});
-    assert.equal(run.model, 'em22');
-    assert.equal(run.exitCode, 0);
-    assert.equal(Buffer.from(run.stdout).toString(), '7\n');
+    const lessons = examplesForCode.filter(example => example.language === 'ack-em22');
+    assert.equal(lessons.length, expected.size);
+    for (const lesson of lessons) {
+        assert.equal(lesson.runProfile, 'bw-ack-in-app-em22-run');
+        assert.ok(matchesCodeExampleScope(lesson, {machine: 'stage', language: 'ack-em22'}));
+        const artifact = await compileAck(lesson.source, route, options);
+        const run = await runAckExternalEm(artifact, {loadRunner});
+        assert.equal(run.model, 'em22');
+        assert.equal(run.exitCode, 0, lesson.id);
+        const output = expected.get(lesson.id.replace('ack-em22-module-', ''));
+        assert.equal(Buffer.from(run.stdout).toString(), output?.replace('EM44', 'EM22'), lesson.id);
+        assert.equal(run.stderr.length, 0, lesson.id);
+    }
 });
 
 test('external EM runner output mirrors to Controller and stays in Code on a trap', async () => {

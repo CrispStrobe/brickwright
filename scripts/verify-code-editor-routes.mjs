@@ -295,6 +295,37 @@ try {
     assert.deepEqual(remoteBuilds, []);
     console.log('PASS CrispBASIC EM44 Examples, Code Run, green flag, Stop and download/reopen preserve the BASIC editor');
 
+    await selectCodeLanguage(page, 'EM22');
+    await page.getByTestId('bw-code-examples-trigger').click();
+    const em22Examples = examples.getByTestId('bw-catalog-item');
+    const em22Greeting = em22Examples.filter({hasText: 'Print from an EM22 module'});
+    await em22Greeting.waitFor();
+    assert.equal(await em22Examples.count(), 12);
+    await em22Greeting.click();
+    await waitSource('Hello, EM22!');
+    await page.getByTestId('bw-ack-in-app-em22-run').click();
+    await terminal.getByText('Hello, EM22!', {exact: false}).waitFor();
+    const em22Source = await source.innerText();
+    await downloadChoices.selectOption('ack-in-app-em22-download');
+    const [download22] = await Promise.all([
+        page.waitForEvent('download'), page.getByTestId('bw-code-primary-download').click()
+    ]);
+    const bytes22 = await readFile(await download22.path());
+    await openCodeActions(page);
+    const [chooser22] = await Promise.all([
+        page.waitForEvent('filechooser'), page.getByTestId('bw-run-linked-ack-image').click()
+    ]);
+    await chooser22.setFiles({name: download22.suggestedFilename(), mimeType: 'application/octet-stream', buffer: bytes22});
+    await page.waitForFunction(filename => document.querySelector('[data-testid=bw-code-editor]')
+        ?.getAttribute('data-code-operation-status')?.includes(filename + ' exited with status 0'), download22.suggestedFilename());
+    assert.equal(await source.innerText(), em22Source);
+    assert.deepEqual(remoteBuilds, []);
+    await typeIntoEditor(page, em22Source.replace('Hello, EM22!', 'World, EM22!'));
+    await page.getByTitle('Go', {exact: true}).click();
+    await terminal.getByText('World, EM22!', {exact: false}).waitFor();
+    assert.deepEqual(remoteBuilds, []);
+    console.log('PASS EM22 examples, Code Run, green flag and Download reopen offline with the source preserved');
+
 } catch (error) {
     console.error('Current editor', await picker.inputValue().catch(() => ''),
         await source.innerText().catch(() => ''), await page.getByTestId('bw-code-editor').getAttribute('data-code-operation-status').catch(() => ''));
