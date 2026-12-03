@@ -226,3 +226,22 @@ test('a late terminal subscriber receives the newest bytes across frame boundari
     out.subscribe(bytes => reopened.push(Buffer.from(bytes).toString()));
     assert.deepEqual(reopened, ['fghijklm']);
 });
+
+test('a subscriber added during delivery receives the current output only through replay', () => {
+    const out = createTerminalOutput();
+    const seen = [];
+    let subscribed = false;
+    out.subscribe(() => {
+        if (subscribed) return;
+        subscribed = true;
+        removed();
+        out.subscribe(bytes => seen.push(Buffer.from(bytes).toString()));
+    });
+    const removed = out.subscribe(() => assert.fail('an unsubscribed sink should not get this frame'));
+    out.push(0x41);
+    out.deliver();
+    out.push(0x42);
+    out.deliver();
+
+    assert.deepEqual(seen, ['A', 'B']);
+});

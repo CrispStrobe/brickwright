@@ -54,7 +54,8 @@ export function createTerminalOutput ({replayLimit = TERMINAL_REPLAY_LIMIT} = {}
                     logBytes -= discarded;
                 }
             }
-            for (const sink of sinks) sink(chunk);
+            // A subscriber added during delivery already received this frame through replay.
+            for (const sink of [...sinks]) if (sinks.has(sink)) sink(chunk);
             return chunk.length;
         },
 
