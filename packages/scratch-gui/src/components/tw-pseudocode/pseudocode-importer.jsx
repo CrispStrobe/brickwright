@@ -11341,12 +11341,13 @@ ${document.code}` : document.code;
             /_[a-z]+\.|Driver/.test(this.activeCode());
         const directC = this.state.lang === 'c' && !this.state.libraryProgram && this.directCExecutionTarget();
         const profileEnvironment = this.codeProfileEnvironment();
-        const em44BasicC = this.state.lang === 'c' && compiledBasicTarget(this.activeCode()) === 'em44';
+        const generatedBasicTarget = this.state.lang === 'c' && compiledBasicTarget(this.activeCode());
+        const emBasicC = crispBasicEmTargets.includes(generatedBasicTarget);
         const cProfiles = this.state.lang === 'c' && !this.state.libraryProgram?.rebuild
             ? codeLanguageRoutes('c', codeDevice, profileEnvironment)
-                .filter(profile => !em44BasicC || profile.id === 'ack:em44') : [];
+                .filter(profile => !emBasicC || profile.id === `ack:${generatedBasicTarget}`) : [];
         const ackCodeRoutes = (codeDevice ? ackAvailableRoutes(this.state.lang, codeDevice) : ackInAppRoutes(this.state.lang))
-            .filter(route => !em44BasicC || route.platform === 'em44');
+            .filter(route => !emBasicC || route.platform === generatedBasicTarget);
         const hasCProfile = id => cProfiles.some(profile => profile.id === id && profile.available !== false);
         const asmProfiles = this.state.lang === 'asm' ? codeLanguageRoutes('asm', this._asmDevice(), profileEnvironment) : [];
         const asmBuildOnly = asmProfiles.some(profile => profile.kind === 'build');
@@ -11719,7 +11720,7 @@ ${document.code}` : document.code;
                                 </button>
                             </React.Fragment>;
                         })}
-                        {!codeDevice && !em44BasicC && ackArtifactExportRoutes(this.state.lang).map(route => (
+                        {!codeDevice && !emBasicC && ackArtifactExportRoutes(this.state.lang).map(route => (
                             <button key={route.platform} type="button" data-code-action="download"
                                 data-testid={`bw-ack-export-${route.platform}`} style={actionBtn}
                                 disabled={compilerActionDisabled} onClick={() => this.runAck(true, null, route.platform)}>

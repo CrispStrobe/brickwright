@@ -238,8 +238,11 @@ The directory must contain the extracted, manifest-verified ACK Wasm release.
 
 With an ACK Wasm package that advertises external EM22, use `--model em22`
 to produce a linked EM22 image or `--target cpm` to produce an 8080 CP/M
-`.COM` from the same modules. The full EM22 interpreter in that package also
-supports `bwlite ack em-run IMAGE --stdin FILE`.
+`.COM` from the same modules. Use `--target pc86` to export a 360 KiB PC/XT
+boot floppy. In Code, open the readable EM22 module and choose the
+**ACK .IMG** download for the same destination. The [bundled ACK build](https://github.com/CrispStrobe/ack/actions/runs/47150158668)
+booted both readable and compact EM22 inputs on an 8086 emulator.
+The full EM22 interpreter also supports `bwlite ack em-run IMAGE --stdin FILE`.
 
 ## Compile Cowgol source from the CLI
 
@@ -267,6 +270,8 @@ bwlite cowgol em-build hello.cow --cowgol-dir /path/to/cowgol \
 Use `--target em22` for a linked EM22 image. `--target cpm` compiles for the
 same EM22 model and links an 8080 CP/M `.COM`. If you pass `--emit-em`, you can
 open the generated `.e` in the Code tab.
+`--target pc86` uses the same Cowgol EM22 stages to build a PC/XT floppy for
+the 8086 disk loader.
 
 Use `-I DIRECTORY` for additional Cowgol include directories and
 `--bindir DIRECTORY` if the host stages are outside the checkout’s `bin`
