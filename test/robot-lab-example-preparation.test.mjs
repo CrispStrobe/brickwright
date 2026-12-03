@@ -564,7 +564,7 @@ for (const stage of ['reload', 'start', 'stop']) {
 test('a stale Robot Lab reset does not arm a challenge for the replacement model', async () => {
     const pending = gate();
     let armed = 0;
-    const reset = paneMethod('async reset ()', '\n    setManualOverride');
+    const reset = paneMethod('async reset (', '\n    setManualOverride');
     const pane = {
         session: {}, state: {shipped: 'old', challenge: 'line'}, hub: {},
         openShipped() { this.shippedRequest = new AbortController(); return pending.promise; },
@@ -578,7 +578,7 @@ test('a stale Robot Lab reset does not arm a challenge for the replacement model
 });
 
 test('a refused Robot Lab reset does not arm a fresh challenge on the retained scene', async () => {
-    const reset = paneMethod('async reset ()', '\n    setManualOverride');
+    const reset = paneMethod('async reset (', '\n    setManualOverride');
     const scene = {};
     let armed = 0;
     const pane = {
@@ -604,6 +604,7 @@ test('an earlier Robot Lab challenge setup does not arm the newer challenge', as
     };
     const starting = startChallenge.call(pane, 'line');
     await Promise.resolve();
+    pane.challengeStart = {};
     pane.state.challenge = 'another';
     pending.resolve(true);
     await starting;
@@ -612,19 +613,21 @@ test('an earlier Robot Lab challenge setup does not arm the newer challenge', as
 
 test('a same-mat Robot Lab challenge arms once after its selection is committed', async () => {
     let armed = 0;
-    let commit;
+    const commit = gate();
     const startChallenge = paneMethod('async startChallenge (id)', '\n    /**');
-    const reset = paneMethod('async reset ()', '\n    setManualOverride');
+    const reset = paneMethod('async reset (', '\n    setManualOverride');
     const pane = {
         state: {mat: 'line-oval', shipped: 'example'}, session: {}, hub: {},
         lib: {CHALLENGES: [{id: 'line', mat: 'line-oval'}]},
-        setState(patch, callback) { commit = () => { applyState.call(this, patch); callback(); }; },
-        async openShipped() { assert.equal(this.state.challenge, 'line'); },
+        setState(patch, callback) { commit.resolve(() => { applyState.call(this, patch); callback(); }); },
+        async openShipped() { assert.equal(this.state.challenge, undefined); },
         armChallenge() { armed++; }, reset
     };
     const starting = startChallenge.call(pane, 'line');
     assert.equal(armed, 0);
-    commit();
+    const show = await commit.promise;
+    assert.equal(pane.state.challenge, undefined);
+    show();
     await starting;
     assert.equal(armed, 1);
 });
@@ -951,7 +954,7 @@ test('a Robot Lab firmware retry keeps stepping until the new START is answered'
 });
 
 test('Reset stops the current Robot Lab program before waiting for a model download', async () => {
-    const reset = paneMethod('async reset ()', '\n    setManualOverride');
+    const reset = paneMethod('async reset (', '\n    setManualOverride');
     const download = gate();
     const events = [];
     const original = {};
@@ -969,3 +972,29 @@ test('Reset stops the current Robot Lab program before waiting for a model downl
     assert.equal(pane.state.status, 'paused');
     assert.equal(pane.session, original);
 });
+
+for (const mat of ['wall', 'line-oval']) {
+    test(`a refused Robot Lab challenge ${mat === 'wall' ? 'mat change' : 'reset'} leaves the current result in place`, async () => {
+        const startChallenge = paneMethod('async startChallenge (id)', '\n    /**');
+        const admission = gate();
+        const activeRun = {};
+        const result = {status: 'done'};
+        const pane = {
+            session: {}, challengeRun: activeRun,
+            state: {mat, challenge: 'original', challengeResult: result},
+            lib: {CHALLENGES: [{id: 'replacement', mat: 'line-oval'}]},
+            reset: () => admission.promise, setMat: () => admission.promise,
+            armChallenge () { assert.fail('a refused challenge must not arm'); },
+            setState(value, done) { Object.assign(this.state, value); done?.(); }
+        };
+        const starting = startChallenge.call(pane, 'replacement');
+        await Promise.resolve();
+        const whileOpening = {challenge: pane.state.challenge, result: pane.state.challengeResult};
+        admission.resolve(false);
+        await starting;
+        assert.deepEqual(whileOpening, {challenge: 'original', result});
+        assert.equal(pane.state.challenge, 'original');
+        assert.equal(pane.state.challengeResult, result);
+        assert.equal(pane.challengeRun, activeRun);
+    });
+}

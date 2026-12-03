@@ -796,3 +796,34 @@ for (const action of ['open a replacement model', 'reset the current model', 'mo
         assert.deepEqual(loaded, action.startsWith('open') ? [] : [image]);
     });
 }
+
+test('an admitted Robot Lab challenge arms on the new mat after retiring the previous judge', async () => {
+    const {pane, session: rebuilt, openText} = modelLoaderFixture();
+    const matStart = source.indexOf('    async setMat (');
+    const matMethod = source.slice(matStart, source.indexOf('    // ---- Challenges:', matStart));
+    const challengeStart = source.indexOf('    async startChallenge (');
+    const challengeMethod = source.slice(challengeStart, source.indexOf('\n    /**', challengeStart));
+    const methods = new Function(`return ({${matMethod}, ${challengeMethod}})`)();
+    const originalRun = {id: 'original'};
+    const original = {model: parseModel('0 Original model\n').model};
+    const judges = [];
+    Object.assign(pane, methods, {
+        openText, session: original, challengeRun: originalRun,
+        state: {status: 'ready', mat: 'sumo', challenge: 'original', challengeResult: {status: 'done'}},
+        endChallenge: method('endChallenge', '    /** What the judge sees', {}, {}),
+        lib: {...pane.lib, CHALLENGES: [{id: 'original', mat: 'sumo'}, {id: 'replacement', mat: 'wall'}]},
+        pause () {}, armChallenge () { judges.push([this.state.challenge, this.session]); },
+        setState(value, done) { Object.assign(this.state, value); done?.(); }
+    });
+    const open = pane.lib.SimSession.fromText;
+    pane.lib.SimSession.fromText = (...args) => {
+        assert.equal(pane.state.challenge, null, 'the incompatible challenge has been retired');
+        assert.equal(pane.challengeRun, null);
+        assert.deepEqual(judges, []);
+        return open(...args);
+    };
+    await pane.startChallenge('replacement');
+    assert.equal(pane.state.mat, 'wall');
+    assert.equal(pane.state.challengeResult, null);
+    assert.deepEqual(judges, [['replacement', rebuilt]]);
+});
