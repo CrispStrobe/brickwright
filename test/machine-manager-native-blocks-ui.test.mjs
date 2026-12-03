@@ -846,3 +846,45 @@ test('Machines launches the selected 8086 graphics ROM with its matching display
         renderer.unmount();
     }
 });
+
+test('Machines lists the offline player under CHIP-8 and cancels its download on close', async t => {
+    const MachineManager = await loadManager();
+    const store = createMemoryMachineStore([]);
+    let finish;
+    let signal;
+    let closes = 0;
+    let renderer;
+    const fetch = t.mock.method(globalThis, 'fetch', (url, opts) => {
+        assert.match(url, /\/brickwright-media-lab\/[a-f0-9]{40}\/projects\/chip8-octo\/pulse-panel\.html$/);
+        signal = opts.signal;
+        return new Promise(resolve => { finish = resolve; });
+    });
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store, locale: 'en', preferredMachine: 'chip8',
+            onRun: () => assert.fail('an offline download must not boot a machine'),
+            onClose: () => { closes++; }
+        }));
+    });
+    try {
+        const row = renderer.root.findByProps({'data-machine-media': 'chip8-octo'});
+        const download = row.findAllByType('button').find(button => button.props.children === 'Download offline player');
+        assert.ok(download);
+        assert.equal(download.props.disabled, false);
+        assert.equal(fetch.mock.callCount(), 0);
+
+        let pending;
+        act(() => { pending = download.props.onClick(); });
+        assert.ok(signal && !signal.aborted);
+        act(() => renderer.root.findByProps({'data-testid': 'bw-mm-close'}).props.onClick());
+        assert.equal(signal.aborted, true);
+        await act(async () => {
+            finish(new Response(new Uint8Array(50465)));
+            await pending;
+        });
+        assert.equal(closes, 1);
+        assert.equal(fetch.mock.callCount(), 1);
+    } finally {
+        renderer.unmount();
+    }
+});
