@@ -832,14 +832,11 @@ export const CELLS = Object.freeze({
         },
         micropython: {native: no('no-port', 'no MicroPython for the 8086'), lowered: [via('asm'), via('c')]}
     },
-    // RISC-V: two local roads, both measured in bw-board (riscv-asm.test.mjs
-    // runs assembled programs on the core; riscv-cc-wasm.test.mjs compiles C
-    // with shecc in wasm and runs it), no network. Nothing lowers to it YET:
-    // sb3-creator's generateC has no RISC-V core, so the dialect (and every
-    // language read into it) has no road here. N12 is that road -- a RISC-V
-    // console profile in generateC whose C the same shecc compiles.
+    // Local Assembly and C and the hosted Pseudocode console subset share the RV32IMA simulator.
     riscv32: {
-        pseudocode: {native: AST, lowered: [viaOpen('c', 'N12')]},
+        pseudocode: {native: AST, lowered: [via('c', {
+            note: 'Console subset compiled with hosted GCC. Twelve lessons checked for exact output and exit status.'
+        })]},
         python: {native: no('no-port', 'no Python port wired for this RV32IMA SoC'), lowered: [viaOpen('c', 'N12')]},
         javascript: {native: no('no-port', 'no JavaScript engine wired for this RV32IMA SoC'), lowered: [viaOpen('c', 'N12')]},
         c: {

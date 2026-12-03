@@ -2,6 +2,7 @@ import stage from './code-example-stage.js';
 import stageConsole from './code-example-stage-console.js';
 import {stageCExamples} from './code-example-stage-c.js';
 import arcadePseudocode from './code-example-arcade-pseudocode.js';
+import machinePseudocode from './code-example-machine-pseudocode.js';
 import gpioPseudocode from './code-example-pseudocode-pins.js';
 import retro from './code-example-retro.js';
 import ackFrontends from './code-example-ack-frontends.js';
@@ -112,7 +113,7 @@ const riscvStarters = riscvCExamplesFor('riscv32').map(example => ({
 
 export const examplesForCode = [
     ...stage, ...stageConsole, ...stageCExamples, ...arcadePseudocode, ...gpioPseudocode, ...retro, ...ackFrontends, ...ackEm, ...ack8052, ...ackPdp11,
-    ...hardware, ...unoBasic, ...z80C, ...spectrumC, ...smallercExamples, ...eater6502C,
+    ...hardware, ...machinePseudocode, ...unoBasic, ...z80C, ...spectrumC, ...smallercExamples, ...eater6502C,
     ...picoC, ...stcC, ...esp8266C,
     ...arduinoStarters.values(), ...riscvStarters,
     ...(process.env.BW_ENABLE_CAD ? CAD_ROBOT_EXAMPLES.map(example => ({

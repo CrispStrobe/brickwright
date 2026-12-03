@@ -10,6 +10,7 @@ import {isSpectrumAssemblyTarget, SPECTRUM_C_PROFILE} from '../bw-asm/spectrum-a
 import {armRunFor} from '../bw-asm/arm-image.js';
 import {stcRunFor} from '../bw-asm/stc-image.js';
 import {sketchBoardFor} from '../bw-debug/arduino-sketch.js';
+import {machinePseudocodeProfileFor} from '../machine-pseudocode.js';
 import {pythonCodeProfiles, usesMicrobitPythonSimulator} from '../python-code-profiles.js';
 import {crispBasicAvrAvailable, crispBasicCpmAvailable, crispBasicSourceTargets} from '../crispbasic-compiler.js';
 
@@ -220,8 +221,11 @@ const trainerLanguages = {'kosmos-cp1': 'cp1', cardiac: 'cardiac', kim1: 'kim1',
 const definitions = {
     pseudocode: {
         inApp: true, editor: device => device !== 'i80386' && device !== 'rcx' && !isSpectrumAssemblyTarget(device),
-        routes: ({device}) => {
+        routes: ({device, remoteToolchains, riscvHosted}) => {
             if (device === 'arduboy') return [{...run('blocks', 'Scratch Blocks', 'conversion'), runnable: false}];
+            const profile = machinePseudocodeProfileFor(device);
+            if (profile) return [run(profile.id, profile.label, 'simulator',
+                remoteToolchains && (device !== 'riscv32' || riscvHosted))];
             if (usesMicrobitPythonSimulator(device)) return [run('microbit-pseudocode', 'MicroPython simulator')];
             return [device ? run('blocks-circuit', 'Blocks / circuit simulation', 'conversion') :
                 run('stage', 'Scratch stage', 'browser')];

@@ -27,11 +27,13 @@ distinct lesson count and the number still needed. Use the same hosted
 compiler settings as the intended build. The census includes the ASM
 starters and static Pseudocode catalog. It omits bundled legacy projects
 and sources discovered at runtime. Confirm a zero by checking the picker
-in the built app. With the hosted Cowgol profiles enabled, 268 of 273
-source-run profiles now have at least twelve titles. The remaining census
-rows are Pseudocode conversion for Arduboy, Z80, RISC-V, CP1, and RCX.
-For each, verify a real display, pin, or actuator path and add twelve
-examples, or remove the run claim if the route only converts source.
+in the built app. With the hosted Cowgol profiles enabled, all 270 source-run
+profiles have at least twelve titles. Arduboy Pseudocode supports conversion
+to Scratch Blocks. The CP1 assembler and RCX NQC are the runnable source
+profiles for those trainers. Each Z80 Pseudocode lesson was compiled by
+hosted SDCC and checked against the wired port-0 latch. Each RISC-V
+Pseudocode lesson was compiled by hosted GCC and checked for exact console
+output and exit status.
 The ESP8266 C examples compile on the hosted SDK-free toolchain and
 have exact UART tests. Supplemental circuit fixtures verify GPIO2 LED
 transitions, GPIO4 input pull-up behavior, and the shifted bits.
@@ -1053,18 +1055,14 @@ behind it and still wants its own lane.
 
 ### Lane L — lowered halves to add or complete
 
-**N12. RISC-V from the dialect. OPEN 2026-09-25, unclaimed.** The riscv32
-column joined the matrix on 2026-09-25 (it had been listed as a console while
-two local roads shipped: `riscv-asm.js` assembles RV32IM and shecc-in-wasm
-compiles C, both in the browser, both run on the RV32IMA SoC). Its other five
-rows are open on one road: sb3-creator's `generateC` has no RISC-V core, so the
-dialect -- and every language read into it -- cannot reach this device. N12 is a
-RISC-V *console* profile in `generateC` (print/say, variables, loops, waits;
-no pins, the SoC has none) whose C the same shecc compiles, so the ▶ Run C on
-RISC-V path carries it. Upstream first: sb3-creator is vendored.
-DoD: a dialect program round-trips to C that shecc compiles and the SoC runs,
-printing the expected console output; the five cells flip `viaOpen('c','N12')`
-→ `via('c')`.
+**N12. RISC-V from the dialect. PARTIAL 2026-12-03.** Pseudocode has a
+hosted GCC console profile for output, variables, comparisons and loops.
+The twelve fixtures compile and run on the RV32IMA SoC with exact console
+output and exit status. The remaining Python, JavaScript, BASIC and
+MicroPython cells require a supported reader and a verified RISC-V lowering.
+DoD: for each source dialect, qualify an edited program through Code Run
+and green flag with exact output, verify the reader refuses unsupported
+constructs, and promote the corresponding matrix path only after it passes.
 
 **N13. ESP8266 C on the hosted service. DONE 2026-10-15.** The esp8266
 column joined with sb3-creator's DEVICE ESP8266 back end and bw-board's

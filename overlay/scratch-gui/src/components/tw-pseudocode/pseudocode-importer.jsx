@@ -50,6 +50,7 @@ import {basicProfileFor, basicProfilesFor, basicProfileChoices, basicProfileComp
     picoBasicProfileForDialect, standaloneBasicDrafts, codeRunsInApp, gwBasicProfile, basicProfileName, basicProfileAvailable,
     codeProfileLanguages, codeProfileMachines, codeProfileMachineOptions, codeLanguageRoutes, compiledWasmDisplayFor,
     directCProfile, asmBenchLabel, javascriptProfiles, retroCodeTarget, ACK_BASIC_PROFILE, ackBasicAvailable, basicEditorLanguage} from '../../lib/bw-matrix/code-languages.js';
+import {lowerMachinePseudocode, machinePseudocodeProfileFor} from '../../lib/machine-pseudocode.js';
 import {libraryMedia, loadLibraryFloppy, loadPicoBasicFirmware, openLibraryMedia} from '../../lib/bw-machines/library-media.js';
 import {runCpmForth, runMachineConfig} from '../../lib/bw-machines/run-machine.js';
 import {resolveGuestDownloads} from '../../lib/bw-machines/guest-downloads.js';
@@ -5766,6 +5767,11 @@ ${pseudo}`;
         return this.runCOnRiscv('server', forthProgramToC(this.activeCode()));
     }
 
+    runPseudocodeOnRiscv () {
+        return this.runCOnRiscv('server', async source =>
+            lowerMachinePseudocode((await this.lib()).default, source, 'riscv32'));
+    }
+
     async runCOnRiscv (forceRoute, sourceOverride) {
         const readSource = sourceOverride === undefined ? () => this.state.buffers.c || '' : () => this.activeCode();
         const editorSource = readSource();
@@ -5851,26 +5857,17 @@ ${pseudo}`;
      * Hosted, and says so: SDCC is GPL and does not ship in the page.
      */
     async runCOnZ80 () {
-        const source = this.state.buffers.c || '';
-        if (!source.trim()) { this.setState({status: this.L.runCRiscvEmpty}); return; }
-        const build = this.beginCodeCBuild();
+        const pseudocode = this.state.lang === 'pseudocode';
+        const readSource = pseudocode ? () => this.activeCode() : () => this.state.buffers.c || '';
+        const editorSource = readSource();
+        if (!editorSource.trim()) { this.setState({status: this.L.runCRiscvEmpty}); return; }
+        const build = this.beginCodeCBuild(readSource);
         if (!build) return;
         const device = this.codeDevice();
         const spectrum = isSpectrumAssemblyTarget(device);
         this.setState({busy: true, status: this.L.runCZ80Building, output: null});
         let out, wiredZ80Board, machineConfigZ80;
         try {
-            out = await this.hostedCompileC(source, 'z80', 'bin', 'c', {}, build.signal);
-            if (!build.current()) { build.finish(); return; }
-            if (spectrum) {
-                const bytes = Uint8Array.from(atob(out.base64), byte => byte.charCodeAt(0));
-                const {config, fetcher} = spectrumAssemblyMedia(device, {bytes});
-                setCircuitView({fullWidth: false, dock: 'controller'});
-                await runMachineConfig(config, {fetcher, isCurrent: build.current, signal: build.signal,
-                    codeRoute: this._codeRunRoute, awaitBoot: true});
-                if (build.finish()) this.setState({busy: false, status: ''});
-                return;
-            }
             const runtime = this.props.vm?.runtime;
             const board = runtime?.circuitBoard;
             if (build.current() && runtime?.circuitModel &&
@@ -5880,6 +5877,30 @@ ${pseudo}`;
                     wiredZ80Board = board;
                     machineConfigZ80 = config;
                 }
+            }
+            if (pseudocode && !machineConfigZ80) {
+                throw new Error(pickLocale(this.props.locale) === 'de' ?
+                    'Öffne zuerst ein Z80-Steckbrett-Beispiel mit einem Ausgangslatch an Port 0.' :
+                    'Open a Z80 breadboard example with a port 0 output latch first.');
+            }
+            const source = pseudocode ? lowerMachinePseudocode((await this.lib()).default, editorSource, 'z80',
+                {z80Ports: machineConfigZ80.ports}) : editorSource;
+            if (!build.current()) { build.finish(); return; }
+            out = await this.hostedCompileC(source, 'z80', 'bin', 'c', {}, build.signal);
+            if (!build.current()) { build.finish(); return; }
+            if (pseudocode && runtime?.circuitBoard !== wiredZ80Board) {
+                throw new Error(pickLocale(this.props.locale) === 'de' ?
+                    'Die Schaltung hat sich geändert. Starte das Programm erneut.' :
+                    'The circuit changed. Run the program again.');
+            }
+            if (spectrum) {
+                const bytes = Uint8Array.from(atob(out.base64), byte => byte.charCodeAt(0));
+                const {config, fetcher} = spectrumAssemblyMedia(device, {bytes});
+                setCircuitView({fullWidth: false, dock: 'controller'});
+                await runMachineConfig(config, {fetcher, isCurrent: build.current, signal: build.signal,
+                    codeRoute: this._codeRunRoute, awaitBoot: true});
+                if (build.finish()) this.setState({busy: false, status: ''});
+                return;
             }
         } catch (e) {
             if (!build.finish()) return;
@@ -5892,8 +5913,9 @@ ${pseudo}`;
         if (!build.finish()) return;
         const rom = Uint8Array.from(atob(out.base64), c => c.charCodeAt(0));
         const detail = {rom, image: null, listing: null, target: 'z80', slotId: 'rom', profile: null, format: 'rom',
-            codeRoute: this._codeRunRoute, wiredZ80Board, machineConfigZ80};
-        showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
+            codeRoute: this._codeRunRoute, wiredZ80Board, machineConfigZ80, keepCircuitView: pseudocode};
+        if (pseudocode) setCircuitView({fullWidth: true, dock: 'off'});
+        else showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
             window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
         window.__bwPendingMedia = {type: 'asm', detail};
         window.dispatchEvent(new CustomEvent('bw-asm-rom-ready', {detail}));
@@ -10175,7 +10197,7 @@ ${document.code}` : document.code;
                 kim1Active: false, microtronicActive: false, output: null, status: '', uploads: [],
                 langMenuOpen: false, emptyTabOffer: null, conversionReport: null
             })) return;
-            if (language === 'pseudocode' && /^[ 	]*(?:PIN|PART)\s+/im.test(source) &&
+            if (language === 'pseudocode' && !(machinePseudocodeProfileFor(machine) && example.circuitId) && /^[ 	]*(?:PIN|PART)\s+/im.test(source) &&
                 !await this.compileCodeExample(request, {preserveHistory: true})) return;
             this.revealCodeExampleCircuit(language, source, Boolean(example.circuitPath || example.circuitId));
             this.props.dispatch(setProjectTitle(title));
@@ -11904,6 +11926,16 @@ ${document.code}` : document.code;
         if (arduboySourceMismatch) primary.run.forEach(option => { option.disabled = true; });
         const runStage = () => this.runStagePseudocode();
         if (!machine && this.state.lang === 'pseudocode') {
+            const nativeProfile = machinePseudocodeProfileFor(codeDevice);
+            if (nativeProfile && codeLanguageRoutes('pseudocode', codeDevice, profileEnvironment)
+                .some(profile => profile.id === nativeProfile.id && profile.available !== false)) {
+                primary.run.unshift({
+                    id: nativeProfile.id, testId: nativeProfile.testId,
+                    label: german ? nativeProfile.runLabelDe : nativeProfile.runLabel,
+                    action: () => codeDevice === 'z80' ? this.runCOnZ80() : this.runPseudocodeOnRiscv(),
+                    disabled: this.state.busy || !this.activeCode().trim()
+                });
+            }
             if (usesMicrobitPythonSimulator(codeDevice)) primary.run.unshift({
                 id: 'microbit-pseudocode', testId: 'bw-microbit-pseudocode-run',
                 label: german ? 'Im Simulator ausführen' : 'Run in simulator',
