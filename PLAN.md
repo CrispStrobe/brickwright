@@ -1,5 +1,18 @@
 # Brickwright improvement plan
 
+## Code profile and example execution qualification
+
+The [language and device qualification plan](docs/LANGUAGE-DEVICE-MATRIX-PLAN.md)
+tracks the remaining example and launch journeys. The Code Profile registry
+supplies the matrix, picker scope, and run-profile identity. For each
+advertised run path, verify an authored example on its intended engine
+using both Code Run and the green flag, then verify Stop and a machine or
+language switch. Check measurable output through the normal Controller,
+Circuit Designer, stage, or Debugger view. Admit examples for a new
+machine only after the compiler, runner, display or I/O, and source
+selection have passed together. Track pending supplier pins and unavailable
+media in the corresponding profile's qualification record.
+
 ## Bill Shen standalone retrocomputers — independent implementation — 2026-11-29
 
 Status: **planned, unclaimed; documentation only**. Owner decision: do what we

@@ -24,12 +24,40 @@ node --import ./scripts/lib/register-gui-scope.mjs scripts/audit-code-example-co
 
 Add `--json` for one row per machine, language, and profile, with the
 distinct lesson count and the number still needed. Use the same hosted
-compiler settings as the intended build. With the Cowgol hosted targets
-enabled, 206 of 278 available source-run profiles have at least twelve
-static catalog titles. The census includes ASM starters and the static
-Pseudocode catalog. Bundled legacy projects and sources discovered at
-runtime remain outside that count. Consult the built picker before treating
-a zero as a confirmed gap. The latest census found 55 zero-title profiles.
+compiler settings as the intended build. The census includes the ASM
+starters and static Pseudocode catalog. It omits bundled legacy projects
+and sources discovered at runtime. Confirm a zero by checking the picker
+in the built app.
+
+The December 3 qualification brought all 103 runnable ACK profiles to
+twelve titles each. New guest executions covered Linux 68K, PC/XT, FreeDOS
+386 DPMI, Z80 ROM, and the 8051 profiles. STC15 ACK BASIC uses a comparison
+lesson because the `GOSUB` runtime exceeds that profile's RAM limit. Both
+RISC-V C profiles, SmallerC on 8086, the in-app and DOS SQLite profiles,
+and the fe, Forth, Tcl and Logo additions have executable oracles. The
+Spectrum ASM lessons boot independently authored ROMs in their respective
+48K/128K models and use the Controller display. Qualify new Spectrum C
+sources against the same display and keyboard before admitting the
+profile.
+
+### Code launch qualification
+
+Run `node scripts/verify-code-wired-run.mjs APP_URL` against the assembled
+app. With STC89 selected, load Two-tone siren from Code. Use Code Run and
+the green flag separately in Circuit Designer and in the Debugger. In
+each case observe approximately 440 Hz and 880 Hz on the active simulated
+board, then use Stop. In the Debugger case also require the running and
+idle phase transitions. The production browser gate in `crispbasic.yml`
+runs this journey. Use the same single-runtime and Stop checks when
+qualifying another wired machine; ensure that machine, language, and
+profile survive both launch controls.
+
+Adopt the ATmega328P PDIP-28 and ESP8266 GPIO interface in the downstream
+app after [the circuit package fix](https://github.com/CrispStrobe/bw-circuit-ui/pull/192)
+passes and is pinned. Open each new Pseudocode lesson from Code with its
+machine already selected. Require the correct chip, rail voltage, and
+simulated LED transitions, and confirm the right pane shows the circuit
+before Run.
 
 1. For each runnable pair, choose an example with a measurable outcome such
    as exact console text, display pixels, a CPU stop state, or pin edges.
