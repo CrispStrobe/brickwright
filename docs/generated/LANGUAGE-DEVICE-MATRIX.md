@@ -188,7 +188,6 @@ question from whether the row agrees with the code.
 | CrispBASIC → C99 | NodeMCU ESP8266 | Generate C for a native build | Built-in source compiler · crispbasic compile --target esp8266 |
 | CrispBASIC → C99 | Adafruit PyBadge | Generate C for a native build | Built-in source compiler · crispbasic compile --target pybadge |
 | CrispBASIC → C89 | CP/M (8080) | Generate C for a native build | Built-in source compiler · crispbasic compile --target cpm8080 |
-| CrispBASIC → C89 | ACK EM44 | Generate C for a native build | Built-in source compiler · crispbasic compile --target em44 |
 | CrispBASIC → C89 | CP/M (Z80) | Generate C for a native build | Built-in source compiler · crispbasic compile --target cpmz80 |
 | CrispBASIC → C89 | MS-DOS | Generate C for a native build | Built-in source compiler · crispbasic compile --target msdos |
 | CrispBASIC → C89 | Ben Eater 6502 | Generate C for a native build | Built-in source compiler · crispbasic compile --target eater6502 |
