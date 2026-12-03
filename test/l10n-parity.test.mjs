@@ -132,7 +132,7 @@ function referenceFixture (src) {
     const bindings = {
         React, SUPPORTED: supported, SYNTAX: syntax, Popup: 'Popup', Icon: 'Icon',
         pickLocale: locale => locale, toolStyles: () => ({button: {}}),
-        representationNotice: () => '', TWO_WAY: new Set()
+        representationNotice: () => '', TWO_WAY: new Set(), PDP11_DEVICE: 'PDP11-V7', isAckSourceLanguage: () => false
     };
     const ReferenceView = new Function(...Object.keys(bindings),
         code + '; return ReferenceView;')(...Object.values(bindings));
@@ -147,9 +147,12 @@ function referenceFixture (src) {
         view.props = {locale: 'en', isVisible: true};
         view.L = {infoAria: 'Code help', reference: 'Reference', h: {}};
         view.currentDevice = () => null;
+        view.codeDevice = () => null;
+
         view.standaloneBasicProfile = () => standalone;
         view.selectedBasicProfile = () => null;
-        const references = descendants(view.renderCodeInfo(null), 'details');
+        const references = descendants(view.renderCodeInfo(null), 'details')
+            .filter(section => section.props['data-testid'] !== 'bw-language-profile-help');
         return {
             count: references.length,
             rows: references.flatMap(reference => descendants(reference, 'strong').map((heading, index) => [

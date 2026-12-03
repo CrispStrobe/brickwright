@@ -36,7 +36,9 @@
 // named export meant those shipped in the file and were offered NOWHERE --
 // the ASM tab, the gate and the local-assembly list all read this.
 import {sketchBoardFor} from '../bw-debug/arduino-sketch.js';
+import {avrGpioExamples} from '../code-example-avr-gpio.js';
 import I8086_ALL, {I8086_EXAMPLES} from './examples-i8086.js';
+import AVR_TEACHING_EXAMPLES from './examples-avr.js';
 import STC8051_TEACHING_EXAMPLES from './examples-stc8051.js';
 
 /**
@@ -236,7 +238,7 @@ delay:
     brne outer
     rjmp blink
 `
-}];
+}, ...AVR_TEACHING_EXAMPLES];
 
 /**
  * RV32IM examples for the RISC-V console, assembled by the LOCAL rv32 assembler
@@ -709,8 +711,8 @@ const NO_USART = new Set(['attiny85', 'attiny88']);
 export function arduinoSketchExamplesFor (device) {
     if (!sketchBoardFor(device)) return [];
     if (String(device).toLowerCase() === 'arduboy') return ARDUBOY_SKETCHES;
-    return NO_USART.has(String(device).toLowerCase())
-        ? ARDUINO_SKETCHES.filter(ex => !ex.serial) : ARDUINO_SKETCHES;
+    const examples = [...ARDUINO_SKETCHES, ...avrGpioExamples];
+    return NO_USART.has(String(device).toLowerCase()) ? examples.filter(ex => !ex.serial) : examples;
 }
 
 export default asmExamplesFor;

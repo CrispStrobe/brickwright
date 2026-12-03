@@ -1652,6 +1652,7 @@ class CircuitTab extends React.Component {
                 await this.loadExample(example, {
                     circuitOnly: journey.mode === 'circuit-only' || !!journey.kim1Tape || !!journey.circuitFirmware,
                     activateCircuit: !!journey.kim1Tape,
+                    keepCircuitView: journey.keepCircuitView === true,
                     kim1Tape: journey.kim1Tape,
                     circuitFirmware: journey.circuitFirmware, isCurrent: journey.isCurrent
                 });
@@ -2402,7 +2403,9 @@ class CircuitTab extends React.Component {
                     }
                     window.dispatchEvent(new CustomEvent('bw-microtronic-selected', {detail: {partId: microtronicPart.id}}));
                 }
-                if (applied || ex.files?.cp1 || kim1Part || microtronicPart) this.showControllerDock();
+                if (!opts?.keepCircuitView && (applied || ex.files?.cp1 || kim1Part || microtronicPart)) {
+                    this.showControllerDock();
+                }
             } catch (e) {
                 if (!isCurrent()) return cancelled;
                 controllerError = e.message;
@@ -2425,7 +2428,9 @@ class CircuitTab extends React.Component {
                         ...(startPaused ? {startPaused} : {}),
                         ...(wiredBoot && exampleMachine === 'i8086' ? {wiredExample: true} : {})};
                     if (wiredBoot) wiredMedia = media;
-                    else window.dispatchEvent(new CustomEvent('bw-machine-media-load', {detail: media}));
+                    else window.dispatchEvent(new CustomEvent('bw-machine-media-load', {
+                        detail: {...media, keepCircuitView: opts?.keepCircuitView === true}
+                    }));
                 } else if (!circuitFirmware && wiredBoot && ex.id === 'eater6502-full-build') {
                     const {make6502LcdHelloRom} = await import('bw-circuit-ui/model/m6502-lcd-preset.js');
                     wiredMedia = {slotId: 'rom', bytes: make6502LcdHelloRom(0x6000),
@@ -2444,6 +2449,7 @@ class CircuitTab extends React.Component {
             const circuitData = kim1Tape ? {vcc: data.vcc, parts: [kim1Part], wires: [], fileOnly: true}
                 : wiredBoot ? {...data, fileOnly: true, bootWiredExample: true}
                     : hasProgram ? data : {...data, fileOnly: true};
+            if (wiredMedia && opts?.keepCircuitView) wiredMedia = {...wiredMedia, keepCircuitView: true};
             const attachment = circuitFirmware && new Promise((resolve, reject) => {
                 const signal = circuitFirmware.taliRecoverySignal;
                 let settled = false;

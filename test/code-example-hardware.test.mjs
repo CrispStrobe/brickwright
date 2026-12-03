@@ -17,8 +17,8 @@ const shortId = example => example.id.split('-starter-')[1];
 test('Hardware starter collections match every advertised target and use distinct examples', () => {
     const groups = Map.groupBy(hardwareCodeExamples, example => example.machine);
     const expected = {
-        arduboy: 10, calliopemini: 10, cardiac: 10, kim1: 10, 'kosmos-cp1': 10,
-        microbit: 10, microtronic: 10, rcx: 10, stm32f030: 1
+        arduboy: 11, attiny85: 12, calliopemini: 24, cardiac: 12, kim1: 12, 'kosmos-cp1': 12,
+        microbit: 24, microtronic: 12, rcx: 12, stm32f030: 12
     };
     assert.deepEqual(Object.fromEntries([...groups].map(([machine, rows]) => [machine, rows.length])), expected);
     assert.equal(new Set(hardwareCodeExamples.map(example => example.id)).size, hardwareCodeExamples.length);
@@ -27,7 +27,7 @@ test('Hardware starter collections match every advertised target and use distinc
     }
 });
 
-test('NQC compile and all ten bytecode programs end with their motors off in the Robot Lab runtime', async () => {
+test('NQC starters compile and all bytecode programs end with their motors off in the Robot Lab runtime', async () => {
     const toolchain = await loadToolchain();
     for (const example of byLanguage('nqc')) {
         const compiled = await compileWithToolchain(example.source, 'RCX2', toolchain);
@@ -49,7 +49,7 @@ test('NQC compile and all ten bytecode programs end with their motors off in the
 test('CARDIAC assembles and produces the example outputs', () => {
     const expected = {'cardiac-echo': [42], 'cardiac-add': [42], 'cardiac-countdown': [3, 2, 1, 0],
         'cardiac-night-light': [1, 0, 0, 1], 'cardiac-bootstrap': [42], 'cardiac-self-modify': [11, 22, 33],
-        literal: [42], subtract: [42], scale: [40], positive: [0]};
+        literal: [42], subtract: [42], scale: [40], positive: [0], double: [42], 'rotate-digits': [4]};
     for (const example of byLanguage('cardiac')) {
         const assembly = assembleCardiac(example.source);
         assert.ok(assembly.ok, JSON.stringify(assembly.diagnostics));
@@ -64,7 +64,7 @@ test('CARDIAC assembles and produces the example outputs', () => {
 
 test('KIM-1 examples execute real 6502 opcodes and stop at BRK', () => {
     const scratchValues = {memory: 42, addition: 42, subtraction: 42, loop: 0, index: 42, stack: 42,
-        square: 42, subroutine: 42};
+        square: 42, subroutine: 42, mask: 10, increment: 42};
     for (const example of byLanguage('kim1')) {
         const machine = createKim1Machine(example.source);
         controlKim1Machine(machine, 'run');

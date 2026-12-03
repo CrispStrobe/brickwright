@@ -9,6 +9,7 @@ const read = file => readFileSync(new URL(`../overlay/scratch-gui/src/components
 const importer = read('pseudocode-importer');
 const methods = [
     'async chooseCodeExample (example, selectedMachine) {',
+    'revealCodeExampleCircuit (language, source, hasBench = false) {',
     'async loadCatalogExample (ex, deviceOverride, {useAuthoredTarget = false} = {}) {',
     'async applyCodeExampleController (example, request) {',
     'async loadExample (key, {useAuthoredTarget = false} = {}) {',
@@ -32,6 +33,7 @@ function fixture (bindings = {}) {
         setProjectTitle: title => ({title}), resolveExampleBench: example => ({path: example.files.circuit}),
         GROUPS: [{items: [['game', 'Game']]}],
         clearControllerPanel: panel => panel.clear(),
+        setCircuitView: detail => events.push({type: 'circuit-view', detail}),
         window, CustomEvent: class { constructor(type, {detail}) { Object.assign(this, {type, detail}); } },
         localStorage: {getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value)},
         ...bindings
@@ -140,8 +142,25 @@ for (const outcome of ['install', 'switch']) {
         await run;
         assert.deepEqual(widgets, outcome === 'switch' ? [] : ['cleared', 'new face', 'play']);
         assert.equal(editor.state.busy, false);
+        assert.deepEqual(events.filter(event => event.type === 'circuit-view').map(event => event.detail),
+            outcome === 'switch' ? [] : [{fullWidth: true, dock: 'off'}]);
     });
 }
+
+test('a bundled pin example opens the Circuit Designer after successful compilation', async () => {
+    const {editor, events} = fixture();
+    editor._loadBundledExamples = async () => ({'night-light': 'DEVICE STM32F030\nPIN led = PA0 OUTPUT'});
+    await editor.loadExample('night-light', {useAuthoredTarget: true});
+    assert.deepEqual(events.filter(event => event.type === 'circuit-view').map(event => event.detail),
+        [{fullWidth: true, dock: 'off'}]);
+});
+
+test('a stage-only source example keeps its current right pane', async () => {
+    const {editor, events} = fixture();
+    await editor.chooseCodeExample({id: 'hello', title: 'Hello', language: 'pseudocode', machine: 'z80',
+        source: 'DEVICE Z80\nprint "hello"'}, 'z80');
+    assert.equal(events.some(event => event.type === 'circuit-view'), false);
+});
 
 test('a delayed bundled example does not replace a newer catalog selection', async () => {
     const bundle = deferred();

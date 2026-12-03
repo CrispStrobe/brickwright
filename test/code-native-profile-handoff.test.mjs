@@ -15,8 +15,9 @@ const methods = [
     'disposeCodeRun () {',
     'async runAckConsole (route, image, signal, current) {',
     'setCodeActionPreference (key, selected) {',
+    'preparePdp11DiskRequest () {',
     'choosePdp11Disk () {',
-    'async loadPdp11Disk (file) {',
+    'async loadPdp11Disk (file, hosted = false) {',
     'async runAck (download = false, compilerDevice = this.codeDevice(), platform) {',
     "async runNativeCowgol ({download = false, surface = 'bench', compilerTarget} = {}) {",
     'async runForthOnCpm () {',
@@ -217,6 +218,7 @@ test('Code Stop revokes a CP/M Forth launch that is waiting for attachment', asy
 
 test('Cowgol revokes the first run after changing the Scratch Stage CP/M profile and back', async () => {
     const editor = editorFor(null, 'cowgol', 'include "cowgol.coh";', {
+        cowgolApplicationAvailable: () => false,
         cowgolInAppAvailable: target => ['z80-cpm', 'i8080-cpm'].includes(target),
         cowgolTargetForDevice,
         cowgolCompilerAvailable: Boolean

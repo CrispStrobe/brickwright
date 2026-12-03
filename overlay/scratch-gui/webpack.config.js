@@ -70,7 +70,6 @@ const preserveProofAssetInfo = ({filename}) =>
         filename.replace(/\\/g, '/').startsWith('static/musashi/') ||
         filename.replace(/\\/g, '/').startsWith('static/emu8052/') ||
         filename.replace(/\\/g, '/').startsWith('static/pdp11/') ||
-        filename.replace(/\\/g, '/').startsWith('static/cowgol-cpm/') ||
         filename.replace(/\\/g, '/').startsWith('static/cowgol-wasm/') ||
         filename.replace(/\\/g, '/').startsWith('static/cad-sdk/'))
         ? {minimized: true} : {};
@@ -317,14 +316,18 @@ const baseConfig = new ScratchWebpackConfigBuilder(
         // endpoint needed. This is only the FALLBACK the C route uses if the
         // in-browser compiler cannot load: stc-compiler's hosted /compile, which
         // riscv-compile.js tolerates. Override with BW_RISCV_CC_ENDPOINT.
-        // Optional GPL Cowgol assembler payload (djlink, 64tass) for offline DOS
-        // and Eater 6502. Null: those targets use the hosted compiler. Used only
-        // after explicit opt-in and when remote toolchains are allowed.
-        'process.env.BW_COWGOL_COMPILE_ENDPOINT': JSON.stringify(process.env.BW_COWGOL_COMPILE_ENDPOINT || null),
-        'process.env.BW_COWGOL_HOSTED_TARGETS': JSON.stringify(process.env.BW_COWGOL_HOSTED_TARGETS || ''),
+        // Production Cowgol service for the boards and DOS profiles qualified in Code.
+        // An explicitly empty override keeps a build on its packaged compilers.
+        'process.env.BW_COWGOL_COMPILE_ENDPOINT': JSON.stringify(distributionPolicy.executableToolchains === 'deny' ?
+            null : process.env.BW_COWGOL_COMPILE_ENDPOINT ?? 'https://stc-compiler.vercel.app/compile'),
+        'process.env.BW_COWGOL_APPLICATION_ENDPOINT': JSON.stringify(distributionPolicy.executableToolchains === 'deny' ?
+            null : process.env.BW_COWGOL_APPLICATION_ENDPOINT || null),
+        'process.env.BW_COWGOL_HOSTED_TARGETS': JSON.stringify(process.env.BW_COWGOL_HOSTED_TARGETS ??
+            'dos,riscv32,eater6502,atmega328p,arduino-nano,atmega168p'),
         'process.env.BW_CRISPBASIC_AVR_ENDPOINT': JSON.stringify(process.env.BW_CRISPBASIC_AVR_ENDPOINT || null),
         'process.env.BW_ACK_COMPILE_ENDPOINT': JSON.stringify(process.env.BW_ACK_COMPILE_ENDPOINT || null),
         'process.env.BW_ACK_COMPILE_PROFILES': JSON.stringify(process.env.BW_ACK_COMPILE_PROFILES || ''),
+        // Optional separately distributed GPL linkers, gated by an explicit opt-in.
         'process.env.BW_COWGOL_GPL_ORIGIN': JSON.stringify(process.env.BW_COWGOL_GPL_ORIGIN || null),
         'process.env.BW_RISCV_CC_ENDPOINT':
             JSON.stringify(process.env.BW_RISCV_CC_ENDPOINT || 'https://stc-compiler.vercel.app'),
@@ -390,11 +393,9 @@ const baseConfig = new ScratchWebpackConfigBuilder(
             },
             {
                 // Cowgol compiler stages as WASM — CP/M Z80/8080 offline, in a
-                // Web Worker. Only the PERMISSIVE payload (Cowgol BSD-2, zmac
-                // public domain, NASM BSD-2, runtime headers) is here; the GPL
-                // assemblers (djlink, 64tass) are an optional download from a
-                // separate origin and never enter this build. Every file is
-                // SHA-256 checked against src/lib/cowgol-wasm/pins.js before use.
+                // Web Worker. The Cowgol stages, assemblers and runtime files
+                // are checked against src/lib/cowgol-wasm/pins.js before use.
+                // Optional GPL tools are downloaded from a separate origin.
                 from: 'src/lib/cowgol-wasm/dist',
                 to: 'static/cowgol-wasm',
                 noErrorOnMissing: true
@@ -486,6 +487,7 @@ const buildConfig = baseConfig.clone()
                 to: 'static',
                 globOptions: {ignore: [
                     '**/gallery-artwork/manifest.json',
+                    '**/cowgol-cpm/**', // exclude stale copies of the retired CP/M payload
                     ...(process.env.BW_ENABLE_CAD === '1' ? [] : ['**/cad-sdk/**'])
                 ]},
                 info: preserveProofAssetInfo

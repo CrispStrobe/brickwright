@@ -43,6 +43,10 @@ on:
       - 'crispbasic-compiler.lock.json'
       - 'scripts/verify-crispbasic-*.mjs'
       - 'scripts/verify-code-editor-routes.mjs'
+      - 'scripts/verify-code-board-example-profiles.mjs'
+      - 'scripts/verify-code-example-profile-picker.mjs'
+      - 'scripts/verify-matrix-ui.mjs'
+      - 'scripts/verify-code-wired-examples.mjs'
       - 'scripts/verify-code-compiled-wasm.mjs'
       - 'overlay/scratch-gui/static/crispbasic-sdl/**'
       - 'overlay/scratch-gui/src/lib/compiled-wasi-display.js'
@@ -66,6 +70,7 @@ on:
       - 'scripts/apply-render-overlay.mjs'
       - 'vendor-pins.json'
       - 'bin/bwlite.mjs'
+      - 'test/basic-example-execution.test.mjs'
       - 'test/crispbasic-*.test.mjs'
       - 'test/crispbasic-integration/**'
       - 'test/crispbasic-wasm/**'
@@ -118,6 +123,10 @@ on:
       - 'crispbasic-compiler.lock.json'
       - 'scripts/verify-crispbasic-*.mjs'
       - 'scripts/verify-code-editor-routes.mjs'
+      - 'scripts/verify-code-board-example-profiles.mjs'
+      - 'scripts/verify-code-example-profile-picker.mjs'
+      - 'scripts/verify-matrix-ui.mjs'
+      - 'scripts/verify-code-wired-examples.mjs'
       - 'scripts/verify-code-compiled-wasm.mjs'
       - 'overlay/scratch-gui/static/crispbasic-sdl/**'
       - 'overlay/scratch-gui/src/lib/compiled-wasi-display.js'
@@ -141,6 +150,7 @@ on:
       - 'scripts/apply-render-overlay.mjs'
       - 'vendor-pins.json'
       - 'bin/bwlite.mjs'
+      - 'test/basic-example-execution.test.mjs'
       - 'test/crispbasic-*.test.mjs'
       - 'test/crispbasic-integration/**'
       - 'test/crispbasic-wasm/**'
@@ -398,6 +408,8 @@ jobs:
           node scripts/apply-vm-overlay.mjs
           node scripts/apply-paint-overlay.mjs
           node scripts/apply-render-overlay.mjs
+      - name: Execute the BASIC examples with bundled machine runners
+        run: node --test --import ./scripts/lib/register-gui-scope.mjs test/basic-example-execution.test.mjs
       - name: Verify the staged interpreter and production source prerequisites
         run: |
           npm run package:crispbasic:check
@@ -452,6 +464,9 @@ jobs:
           node scripts/verify-code-editor-routes.mjs http://127.0.0.1:8619/ 2>&1 | tee artifacts/crispbasic-production/editor-routes.log
           node scripts/verify-code-microbit-basic.mjs http://127.0.0.1:8619/ 2>&1 | tee artifacts/crispbasic-production/microbit-basic.log
           node scripts/verify-code-board-example-profiles.mjs http://127.0.0.1:8619/ 2>&1 | tee artifacts/crispbasic-production/board-example-profiles.log
+          node scripts/verify-code-wired-examples.mjs http://127.0.0.1:8619/ 2>&1 | tee artifacts/crispbasic-production/wired-examples.log
+          node scripts/verify-code-example-profile-picker.mjs http://127.0.0.1:8619/ 2>&1 | tee artifacts/crispbasic-production/profile-picker.log
+          PROOF_URL=http://127.0.0.1:8619/ node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-matrix-ui.mjs 2>&1 | tee artifacts/crispbasic-production/matrix.log
       - name: Restore this run's compiled graphics fixtures
         if: ${{ !cancelled() && steps.build_editor.outcome == 'success' }}
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0

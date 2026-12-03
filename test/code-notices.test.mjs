@@ -126,3 +126,13 @@ test('running Pseudocode reveals Scratch and starts only the applied draft', asy
     await editor.runStagePseudocode();
     assert.deepEqual(order, [{fullWidth: false, dock: 'top'}]);
 });
+
+test('BASIC generation warnings create a dismissible unread notice without replacing status', () => {
+    const update = editor();
+    const warning = 'DEVICE ARDUINO-UNO pin operations emitted as REM stubs';
+    const rows = update({basicWarnings: [warning]});
+    assert.deepEqual(rows, [{id: 1, warning, unread: true}]);
+    assert.deepEqual(update({basicWarnings: [warning]}), rows);
+    assert.deepEqual(update({showInfo: true}), [{id: 1, warning, unread: false}]);
+    assert.deepEqual(update({codeNotices: []}), []);
+});

@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import {ALL_ASM_EXAMPLES} from './bw-asm/examples.js';
-import {cowgolCompilerAvailable, cowgolTargetForDevice} from './bw-lang/cowgol-compile.js';
+import {cowgolAvrBoardLessons} from './code-example-cowgol-avr.js';
+import {cowgolHostedLessons} from './code-example-cowgol-hosted.js';
+import {cowgolCpmLessons} from './code-example-cowgol-cpm.js';
+import {cowgolApplicationLessons} from './code-example-cowgol-applications.js';
+import {
+    cowgolRunProfileFor, COWGOL_COMPILE_TARGETS, COWGOL_IN_APP_TARGETS, COWGOL_MACHINES
+} from './bw-lang/cowgol-compile.js';
 
 const example = (language, machine, kind, routes, machines = [machine]) =>
     ([id, en, de, source]) => ({
@@ -267,7 +273,7 @@ const asm = ALL_ASM_EXAMPLES.map(({id, label, labelDe, source, target}) => examp
     target === 'stc12c5a60s2' ? stcMachines : [target]
 )([`${target}-${id}`, label, labelDe, source]));
 
-const cowgolLessons = [
+export const cowgolLessons = [
     ['message', 'Say hello', 'Hallo sagen', 'bw_print_text("Hello from Cowgol");'],
     ['sum', 'Add two integers', 'Zwei ganze Zahlen addieren', 'bw_print_number(15 + 27);'],
     ['counter', 'Change a variable', 'Eine Variable ändern', 'var count: int32 := 5;\ncount := count + 3;\nbw_print_number(count);'],
@@ -279,17 +285,36 @@ const cowgolLessons = [
     ['accumulate', 'Accumulate a total', 'Eine Summe berechnen', 'var next: int32 := 1;\nvar total: int32 := 0;\nwhile next < 6 loop\n    total := total + next;\n    next := next + 1;\nend loop;\nbw_print_number(total);'],
     ['use-two-values', 'Exchange two values', 'Zwei Werte austauschen', 'var first: int32 := 6;\nvar second: int32 := 9;\nvar saved: int32 := first;\nfirst := second;\nsecond := saved;\nbw_print_number(first);\nbw_print_number(second);']
 ];
-const cowgolMachines = ['z80', 'arduino-uno', 'arduino-nano', 'atmega328p', 'atmega168p'];
-const cowgolTargets = cowgolMachines
-    .map(machine => [machine, cowgolTargetForDevice(machine)])
-    .filter(([, target]) => cowgolCompilerAvailable(target));
-const cowgol = cowgolLessons.flatMap(([id, en, de, body]) => {
-    const source = `include "cowgol.coh";\ninclude "brickwright.coh";\n\n${body}`;
-    return [
-        example('cowgol', null, 'stage', ['cowgol-cpm'])([id, en, de, source]),
-        ...cowgolTargets.map(([machine, target]) =>
-            example('cowgol', machine, 'simulator', [`cowgol-${target}`])([`${machine}-${id}`, en, de, source]))
-    ];
+const cowgolMachines = Object.keys(COWGOL_MACHINES);
+const cowgolTargets = [
+    ...COWGOL_IN_APP_TARGETS.map(target => [null, target]),
+    ...cowgolMachines.flatMap(machine => COWGOL_MACHINES[machine].targets.map(target => [machine, target]))
+];
+const cowgol = cowgolTargets.flatMap(([machine, compilerTarget]) => {
+    const additional = compilerTarget.endsWith('-cpm') ? cowgolCpmLessons :
+        COWGOL_COMPILE_TARGETS[compilerTarget].format === 'hex' ? [...cowgolCpmLessons, ...cowgolAvrBoardLessons] :
+            cowgolHostedLessons;
+    const lessons = [...cowgolLessons, ...additional];
+    return lessons.map(([id, en, de, body]) => {
+        const source = `include "cowgol.coh";\ninclude "brickwright.coh";\n\n${body.trim()}`;
+        const prefix = machine ? `${machine}-` : '';
+        const suffix = compilerTarget === 'i8080-cpm' ? '-8080' : '';
+        return {
+            ...example('cowgol', machine, machine ? 'simulator' : 'stage', [compilerTarget])([
+                `${prefix}${id}${suffix}`, en, de, source
+            ]),
+            compilerTarget, runProfile: cowgolRunProfileFor(machine, compilerTarget)
+        };
+    });
 });
 
-export default [...asm, ...portExamples, ...riscv, ...armExamples, ...stc, ...fe, ...tcl, ...forth, ...forthPins, ...cowgol, ...sql, ...logo];
+const cowgolApplications = Object.entries(cowgolApplicationLessons).flatMap(([compilerTarget, lessons]) => {
+    const headers = compilerTarget === 'wasm32-brickwright' ?
+        'include "cowgol.coh";\ninclude "brickwright.coh";' : 'include "cowgol.coh";';
+    return lessons.map(([id, en, de, body]) => ({
+        ...example('cowgol', null, 'stage', [compilerTarget])([id, en, de, headers + '\n\n' + body.trim()]),
+        compilerTarget, runProfile: cowgolRunProfileFor(null, compilerTarget)
+    }));
+});
+
+export default [...asm, ...portExamples, ...riscv, ...armExamples, ...stc, ...fe, ...tcl, ...forth, ...forthPins, ...cowgol, ...cowgolApplications, ...sql, ...logo];

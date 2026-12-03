@@ -61,7 +61,8 @@ const verify = async ([language, label]) => {
         await page.getByRole('tab', {name: 'Code', exact: true}).click();
         await selectCodeLanguage(page, label);
         const machine = page.getByTestId('bw-device-select');
-        const usesRetroExample = retroExamples.some(example => example.language === language);
+        const usesRetroExample = retroExamples.some(example =>
+            example.language === language && example.id.endsWith('-retro-console-greeting'));
         const newRoutes = ackAvailableRoutes(language).filter(route => (usesRetroExample || !separateProbes.has(route.platform)) &&
             (!targetFilter.size || targetFilter.has(route.platform)));
         for (const route of newRoutes) {

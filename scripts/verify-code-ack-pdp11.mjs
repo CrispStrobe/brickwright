@@ -2,8 +2,12 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
+import {readFileSync} from 'node:fs';
 import {selectCodeLanguage} from './lib-code-actions.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
+
+const PDP11_KIT_URL = readFileSync(new URL('../overlay/scratch-gui/src/lib/bw-lang/ack-pdp11.js', import.meta.url), 'utf8')
+    .match(/export const PDP11_KIT_URL = '([^']+)'/)[1];
 
 const [url, disk] = process.argv.slice(2);
 assert.ok(url && disk, 'Pass the assembled Brickwright URL and original unix_v7_rl.dsk');
@@ -14,7 +18,12 @@ try {
     page.on('dialog', dialog => dialog.accept());
     const origin = new URL(url).origin;
     const external = [];
+    let kitDownloads = 0;
     await page.route('**/*', route => {
+        if (route.request().url() === PDP11_KIT_URL) {
+            kitDownloads++;
+            return route.continue();
+        }
         if (new URL(route.request().url()).origin === origin) return route.continue();
         external.push(route.request().url());
         return route.abort();
@@ -72,7 +81,19 @@ try {
             await page.locator('[data-code-operation-status*="Load unix_v7_rl.dsk"]').waitFor();
             assert.equal(pickerOpenCount, 0);
             const diskButton = page.getByTestId('bw-pdp11-load-disk');
-            const chooseDisk = () => Promise.all([page.waitForEvent('filechooser'), diskButton.click()]);
+            const dialog = page.getByTestId('bw-pdp11-disk-dialog');
+            const chooseDisk = async () => {
+                await diskButton.click();
+                return Promise.all([page.waitForEvent('filechooser'), dialog.getByTestId('bw-pdp11-import-disk').click()]);
+            };
+            await diskButton.click();
+            await dialog.waitFor();
+            const fetchKit = dialog.getByTestId('bw-pdp11-download-disk');
+            await fetchKit.click();
+            assert.equal(kitDownloads, 0, 'consent gates the Media Lab request');
+            await dialog.getByRole('button', {name: 'Cancel', exact: true}).click();
+            assert.equal(pickerOpenCount, 0);
+
             const [invalid] = await chooseDisk();
             await invalid.setFiles({name: 'wrong.dsk', mimeType: 'application/octet-stream',
                 buffer: Buffer.alloc(32)});
@@ -82,6 +103,12 @@ try {
             const [choose] = await chooseDisk();
             await choose.setFiles(disk);
             await page.getByTestId('bw-pdp11-disk-loaded').waitFor();
+            await diskButton.click();
+            await dialog.getByRole('checkbox').check();
+            await fetchKit.click();
+            await page.waitForFunction(() => document.querySelector('[data-testid="bw-pdp11-load-disk"]')
+                ?.textContent.includes('Change UNIX V7 disk'));
+            assert.equal(kitDownloads, 1);
             assert.equal(await serial.count(), 0);
         }
         await run.click();

@@ -8,7 +8,7 @@ import {usesMicrobitPythonSimulator} from '../../overlay/scratch-gui/src/lib/pyt
 import * as documentApi from '../../overlay/scratch-gui/src/lib/code-source-document.js';
 import {balancedFrom} from './js-scope.mjs';
 import {
-    basicProfileFor, basicProfilesFor, basicProfileChoices, basicProfileAvailable,
+    basicProfileFor, basicProfilesFor, basicProfileChoices, basicProfileAvailable, ACK_BASIC_PROFILE,
     hiddenCodeDrafts, standaloneBasicDrafts, codeRunsInApp, codeProfileMachines
 } from '../../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {remoteMachineImagesAllowed} from '../../overlay/scratch-gui/src/lib/distribution-policy.js';
@@ -100,7 +100,7 @@ export const codeDocumentEditorClass = (source, methods, bindings = {}) => {
     const classifyConversionWarnings = classifier < 0 ? undefined : new Function(`return ${
         source.slice(source.indexOf('warnings =>', classifier), source.indexOf('\n};\n', classifier) + 2)};`)();
     const environment = {...documentApi, LANG_LABEL: codeDocumentLabels, basicProfileFor, basicProfilesFor,
-        basicProfileChoices, basicProfileAvailable,
+        basicProfileChoices, basicProfileAvailable, ACK_BASIC_PROFILE,
         ...(classifyConversionWarnings ? {classifyConversionWarnings} : {}),
         hiddenCodeDrafts, standaloneBasicDrafts, remoteMachineImagesAllowed, blinkFamily, blinkSource, blinkStarter,
         // The portable CrispBASIC source guard the conversion methods call (production module).

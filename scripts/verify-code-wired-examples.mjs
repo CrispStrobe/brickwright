@@ -1,0 +1,68 @@
+// SPDX-License-Identifier: BSD-3-Clause
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {selectCodeLanguage} from './lib-code-actions.mjs';
+
+const url = process.argv[2];
+assert.ok(url, 'Pass the assembled Brickwright URL.');
+const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
+try {
+    for (const {machine, language, title, source, part, compiler} of [
+        {machine: 'stm32f030', language: '🧩 Pseudo', title: 'Automatic night light',
+            source: /PIN led1 = PA0 OUTPUT/, part: 'LED_led1'},
+        {machine: 'eater6502', language: '🔧 C', title: 'Blink one VIA LED',
+            source: /LED_DDR/, part: 'led0', compiler: 'bw-run-direct-c'}
+    ]) {
+        const page = await browser.newPage({viewport: {width: 1600, height: 980}, locale: 'en-US', serviceWorkers: 'block'});
+        const errors = [];
+        page.on('pageerror', error => errors.push(error.message));
+        page.on('dialog', dialog => dialog.accept());
+        await page.addInitScript(() => {
+            localStorage.setItem('bw-starter-v1-complete', '1');
+            localStorage.setItem('bw-stage-circuit', '0');
+            localStorage.setItem('bw-right-pane-hidden', '0');
+        });
+        await page.goto(url, {waitUntil: 'domcontentloaded'});
+        await page.getByRole('tab', {name: 'Code', exact: true}).click();
+        const picker = page.getByTestId('bw-device-select');
+        await picker.selectOption(machine);
+        await picker.locator(`option[value="${machine}"]:checked`).waitFor({state: 'attached'});
+        await selectCodeLanguage(page, language);
+        const designer = page.locator('[data-bw-circuit-stage-slot]');
+        assert.equal(await designer.isVisible(), false, 'the right pane starts on Scratch stage');
+        if (compiler) {
+            await page.getByTestId('bw-c-profile').selectOption(compiler);
+            await page.evaluate(() => {
+                const mirror = window.bwMirrorMachineTerminal;
+                window.bwMirrorMachineTerminal = (session, focus) => {
+                    window.bwTestExampleTerminalFocus = focus;
+                    return mirror(session, focus);
+                };
+            });
+        }
+
+        await page.getByTestId('bw-code-examples-trigger').click();
+        const catalog = page.getByTestId('bw-code-examples-picker');
+        const example = catalog.getByRole('button', {name: title, exact: true});
+        await example.waitFor();
+        if (compiler) assert.equal(await catalog.getByTestId('bw-catalog-item').count(), 12);
+        await example.click();
+
+        const editor = page.getByTestId('bw-code-editor').locator('.cm-content');
+        await editor.getByText(source).first().waitFor();
+        await designer.waitFor();
+        await page.waitForFunction(id => window.__circuit?.board?.getParts()?.some(part => part.id === id), part);
+        assert.equal(await picker.inputValue(), machine);
+        if (compiler) {
+            await page.waitForFunction(() => typeof window.bwTestExampleTerminalFocus === 'boolean');
+            assert.equal(await page.evaluate(() => window.bwTestExampleTerminalFocus), false);
+            assert.equal(await page.getByTestId('bw-c-profile').inputValue(), compiler);
+        }
+        assert.equal(await designer.isVisible(), true);
+        assert.deepEqual(errors, []);
+        console.log(`${machine} loaded “${title}” with visible Code and the wired Circuit Designer.`);
+        await page.close();
+    }
+} finally {
+    await browser.close();
+}

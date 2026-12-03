@@ -28,6 +28,11 @@ async function showCircuitDesigner (page) {
     return page.getByRole('radio', {name: 'Sim mode'});
 }
 
+async function loadBlinkExample (page) {
+    await page.getByTestId('bw-code-examples-trigger').click();
+    await page.getByTestId('bw-code-examples-picker').getByRole('button', {name: 'Blink 0', exact: true}).click();
+}
+
 async function verifyBlink (machine, initialFlag) {
     const page = await codePage();
     const errors = [];
@@ -40,10 +45,10 @@ async function verifyBlink (machine, initialFlag) {
     try {
         await selectCodeLanguage(page, '🔩 ASM');
         assert.equal(await page.getByTestId('bw-stc-firmware-examples').count(), 0, 'Scratch stage has no fixed-chip firmware picker');
-        const examples = page.getByTestId('bw-asm-examples');
+        assert.equal(await page.getByTestId('bw-asm-examples').count(), 0);
         const draft = page.locator('.cm-content').first();
         const beforeLoad = await draft.innerText();
-        await examples.selectOption('blink0');
+        await loadBlinkExample(page);
         await picker.waitFor();
         const choice = picker.locator('select');
         assert.equal(await choice.inputValue(), '');
@@ -55,7 +60,7 @@ async function verifyBlink (machine, initialFlag) {
             await picker.waitFor({state: 'hidden'});
             assert.equal(await page.evaluate(() => Boolean(window.__bwPendingMedia)), false);
             assert.equal(await draft.innerText(), beforeLoad);
-            await examples.selectOption('blink0');
+            await loadBlinkExample(page);
         }
         await choice.selectOption(machine.id);
         await picker.getByRole('button', {name: 'Load example', exact: true}).click();
@@ -125,7 +130,7 @@ async function verifySelectedBlink (device, instruction) {
     try {
         await selectCodeLanguage(page, '🔩 ASM');
         await page.getByTestId('bw-device-select').selectOption(device);
-        await page.getByTestId('bw-asm-examples').selectOption('blink0');
+        await loadBlinkExample(page);
         const source = page.locator('.cm-content').first();
         await source.getByText(instruction).waitFor();
         assert.doesNotMatch(await source.innerText(), /Choose a machine when you run/);

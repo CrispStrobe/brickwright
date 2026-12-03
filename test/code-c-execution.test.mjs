@@ -18,8 +18,8 @@ import {stcAssemblyFirmware, stcRunFor} from '../overlay/scratch-gui/src/lib/bw-
 const editorSource = readFileSync(new URL(
     '../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
 const methods = ['directCExecutionTarget () {', 'async runDirectC () {',
-    "beginCodeCBuild (readSource = () => this.state.buffers.c || '') {",
-    'beginCodeBuild (readSource, {running = false} = {}) {']
+    "beginCodeCBuild (readSource = () => this.state.buffers.c || '', options) {",
+    'beginCodeBuild (readSource, {running = false, allowLanguageSwitch = false} = {}) {']
     .map(signature => codeEditorMethod(editorSource, signature)).join('\n');
 
 const fixture = ({source, device = null, remote = true, compile = () => assert.fail('unexpected stage build'),

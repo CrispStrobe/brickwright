@@ -111,10 +111,10 @@ test('Tali Code Run and green flag launch the edited worksheet on the selected 6
         launches.push({config, options});
         return {mode: 'functional'};
     };
-    const onRun = new Function('runMachineConfig', 'props', 'vm', 'window', 'CODE_TAB_INDEX',
+    const onRun = new Function('runMachineConfig', 'props', 'vm', 'window', 'CODE_TAB_INDEX', 'setStandaloneMachine',
         `return async (cfg, opts) => ${onRunBody}`)(
         runMachine, {paneLayout: {middle: {upper: 'code'}}, onActivateTab: tab => tabs.push(tab)}, vm,
-        {dispatchEvent () {}}, 3);
+        {dispatchEvent () {}}, 3, () => {});
     const config = {machine: 'eater6502'};
     const code = createTaliWorksheetCode(config, ': anchor 42 ;', 'Recovery worksheet');
     await onRun(config, {code});
