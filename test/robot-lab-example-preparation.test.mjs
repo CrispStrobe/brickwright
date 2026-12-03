@@ -633,12 +633,11 @@ test('Simulate restores the previous model after Robot Lab Build fails before cr
     const opened = [];
     const pane = {
         state: {mode: 'build', shipped: 'example'}, opened: {text: 'retained model', name: 'retained.ldr'},
-        measurements: [], teardownEditor() {}, setState: applyState,
+        measurements: [],
         openText: async (...args) => { opened.push(args); }
     };
     await exitBuild.call(pane);
-    assert.equal(pane.state.mode, 'simulate');
-    assert.deepEqual(opened, [['retained model', 'retained.ldr', 'example', {measurements: []}]]);
+    assert.deepEqual(opened, [['retained model', 'retained.ldr', 'example', {measurements: [], openInSimulate: true}]]);
 });
 
 test('Robot Lab reports a failed model export without starting a download', async () => {
@@ -799,4 +798,59 @@ test('running a prepared replacement scene retires an older Robot Lab toolbar st
     pending.resolve(true);
     await original;
     assert.equal(starts, 1);
+});
+
+test('a failed local Robot Lab file read releases the canceled program loading state', async () => {
+    const openImported = paneMethod('async openImported (event)', '    async openText (');
+    const oldProgram = new AbortController();
+    const session = {};
+    const pane = {
+        programRequest: oldProgram, session, state: {status: 'ready', programLoading: true},
+        text: {fileErrors: {}}, setState: applyState, t: (_key, {error}) => error
+    };
+    const file = {name: 'local.ldr', async arrayBuffer () { throw new Error('File unavailable'); }};
+    await openImported.call(pane, {target: {files: [file]}});
+    assert.equal(oldProgram.signal.aborted, true);
+    assert.equal(pane.state.programLoading, false);
+    assert.equal(pane.session, session);
+    assert.equal(pane.state.status, 'ready');
+    assert.equal(pane.state.message, 'File unavailable');
+});
+
+test('entering Robot Lab Build clears loading for the program request it cancels', async () => {
+    const ready = gate();
+    const enterBuild = paneMethod('async enterBuild ()', '\n    /**');
+    const oldProgram = new AbortController();
+    const pane = {
+        programRequest: oldProgram, session: {model: {}}, state: {programLoading: true},
+        lib: {loadFullCatalog: () => ready.promise}, pause () {}, teardown () {}, teardownEditor () {},
+        setState: applyState
+    };
+    const building = enterBuild.call(pane);
+    pane.disposed = true;
+    ready.resolve();
+    await building;
+    assert.equal(oldProgram.signal.aborted, true);
+    assert.equal(pane.state.mode, 'build');
+    assert.equal(pane.state.programLoading, false);
+});
+
+test('a refused switch to Simulate retains unsaved Robot Lab edits and their previous Reset source', async () => {
+    const exitBuild = paneMethod('async exitBuild ()', '\n    /**', {MODEL_TITLE: 'Robot Lab'});
+    const openText = paneMethod('async openText (', '\n    /**');
+    const editor = {model: 'unsaved build'};
+    const pane = {
+        editor, openText, lastText: 'original model',
+        state: {status: 'ready', mode: 'build', selection: ['brick'], placing: 'part.dat'},
+        lib: {serializeModel: model => model}, setState: applyState,
+        teardownEditor () { this.editor = null; },
+        rememberMeasurementHistory () { throw new Error('Export a history first'); }
+    };
+    await exitBuild.call(pane);
+    assert.equal(pane.editor, editor);
+    assert.equal(pane.state.mode, 'build');
+    assert.deepEqual(pane.state.selection, ['brick']);
+    assert.equal(pane.state.placing, 'part.dat');
+    assert.equal(pane.lastText, 'original model');
+    assert.equal(pane.state.message, 'Export a history first');
 });
