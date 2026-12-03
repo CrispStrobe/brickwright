@@ -1,9 +1,9 @@
 # ACK execution in Brickwright
 
-Brickwright packages the [ACK Wasm release for `0d9af5a`](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-0d9af5ac070f6d4703d237a88cc2c2785531b964).
-The [hosted package job](https://github.com/CrispStrobe/ack/actions/runs/47119040844)
-qualified external EM22 linking and execution. The package manifest lists the
-exact asset checksums and compiler capabilities. The earlier [ACK Wasm release](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-c0dd3410151a26ff5bafe4da09079b84b85b78c2)
+Brickwright packages the [ACK Wasm release for `a011667`](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-a0116678eae8a7dfea99457863688eafa372fdec).
+Its 150 payload files and capability table match the prior qualified
+`0d9af5ac070f6d4703d237a88cc2c2785531b964` release. The package manifest lists
+the exact asset checksums and compiler capabilities. The earlier [ACK Wasm release](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-c0dd3410151a26ff5bafe4da09079b84b85b78c2)
 has archive SHA-256 `68b85c5753d5d9d68d524e22896bb90eb2d81433008643e9d60684d4fa48b2fa`
 and carries the same 145 compiler payload assets as its predecessor.
 The merge at
@@ -221,8 +221,11 @@ Cowgol [PR #66](https://github.com/CrispStrobe/cowgol/pull/66) added a
 16-bit EM backend. At `4737f60d9bdb94f4f327dc59a61d391e324a98e4`,
 its native host stages compile Cowgol to EM22. Brickwright's bundled ACK
 package links the resulting module to either the full EM22 interpreter
-image or an 8080 CP/M `.COM`. The CLI qualification runs the upstream
-arithmetic and file workload on both destinations. Use `--emit-em` to
+image or an 8080 CP/M `.COM`. The CLI qualification pins Cowgol
+`ed7ba7e5b5a5087ea5d204488daf9baaacfeedc2` and runs its separate arithmetic
+and file workloads on both destinations. Cowgol also qualifies a native
+`pc86` link upstream. The packaged ACK capability table currently advertises
+EM22 interpreter images and CP/M for external EM22 source. Use `--emit-em` to
 open the same readable module in Code. The EM22 profile includes twelve
 programs with checked console output.
 

@@ -144,8 +144,22 @@ test('Cowgol EM22 runs its arithmetic and file workload in the full interpreter 
     const runner = createCpmRunner({baseURL});
     t.after(() => runner.dispose());
     const result = await runner.run({artifact: await readFile(join(cwd, 'edges.com'))});
-    const expectedCpm = await readFile(join(upstream, 'tests/em/edges.cpm.good'), 'utf8');
+    const expectedCpm = expected;
     assert.equal(Buffer.from(result.stdout).toString('utf8'), expectedCpm.replaceAll('\n', '\r\n'));
+
+    const fileSource = join(upstream, 'tests/em/files.test.cow');
+    const buildFiles = (out, ...options) => call(cwd, 'cowgol', 'em-build', fileSource,
+        '--cowgol-dir', upstream, '-I', upstream, '--out', out, ...options);
+    const filesImage = buildFiles('files.em', '--model', 'em22');
+    assert.equal(filesImage.status, 0, filesImage.stderr);
+    const filesRun = call(cwd, 'ack', 'em-run', 'files.em');
+    assert.equal(filesRun.status, 0, filesRun.stderr);
+    assert.equal(filesRun.stdout, await readFile(join(upstream, 'tests/em/files.good'), 'utf8'));
+    const filesCom = buildFiles('files.com', '--target', 'cpm', '--optimize');
+    assert.equal(filesCom.status, 0, filesCom.stderr);
+    const filesResult = await runner.run({artifact: await readFile(join(cwd, 'files.com'))});
+    const expectedFiles = await readFile(join(upstream, 'tests/em/files.cpm.good'), 'utf8');
+    assert.equal(Buffer.from(filesResult.stdout).toString('utf8'), expectedFiles.replaceAll('\n', '\r\n'));
 
     const collision = build('edges.em', '--model', 'em22', '--emit-em', 'edges.em');
     assert.equal(collision.status, 2, collision.stderr);

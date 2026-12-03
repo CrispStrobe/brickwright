@@ -299,3 +299,20 @@ for (const target of crispBasicEmTargets) {
         assert.equal(editor.codeActionPreference('run:basic:'), runProfile);
     });
 }
+
+test('loading an EM22 example keeps the separate EM44 BASIC draft', async () => {
+    const {editor} = fixture();
+    const em44Draft = '10 PRINT "EM44 draft"';
+    const em22Example = '10 PRINT "EM22 example"';
+    editor.setState({...editor.authoredCodeState('basic', '', null), basicProfile: 'crispbasic-em22'});
+    editor.setState(state => ({buffers: {...state.buffers, 'crispbasic-em44': em44Draft}}));
+    editor.selectedBasicProfile = () => ({id: 'crispbasic-em22'});
+    editor.state.codeExampleLibrary.codeExampleBasicProfile = example => example.profile;
+    editor.state.codeExampleLibrary.resolveCodeExampleTarget = () => null;
+    await editor.chooseCodeExample({
+        id: 'em22', title: 'EM22', language: 'basic', profile: 'crispbasic-em22', source: em22Example
+    }, 'stage');
+    assert.equal(editor.state.codeDocument.code, em22Example);
+    assert.equal(editor.state.buffers['crispbasic-em22'], em22Example);
+    assert.equal(editor.state.buffers['crispbasic-em44'], em44Draft);
+});

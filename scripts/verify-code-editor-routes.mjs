@@ -300,6 +300,20 @@ try {
     assert.deepEqual(remoteBuilds, []);
     console.log('PASS CrispBASIC EM44 Examples, Code Run, green flag, Stop and download/reopen preserve the BASIC editor');
 
+    await profile.selectOption('crispbasic-em22');
+    await page.getByTestId('bw-code-examples-trigger').click();
+    const wordBoundary = examples.locator('[data-testid=bw-catalog-item][title="basic-crispbasic-em22-word-boundary"]');
+    await wordBoundary.waitFor();
+    assert.equal(await examples.getByTestId('bw-catalog-item').count(), 18);
+    await wordBoundary.click();
+    await page.getByTestId('bw-basic-run').click();
+    await terminal.getByText('65536,10000', {exact: false}).waitFor();
+    assert.equal(await profile.inputValue(), 'crispbasic-em22');
+    await profile.selectOption('crispbasic-em44');
+    await waitSource('DOWNLOADED EM44');
+    assert.deepEqual(remoteBuilds, []);
+    console.log('PASS CrispBASIC EM22 compiles its word-boundary example and retains the EM44 draft');
+
     await selectCodeLanguage(page, 'EM22');
     await page.getByTestId('bw-code-examples-trigger').click();
     const em22Examples = examples.getByTestId('bw-catalog-item');

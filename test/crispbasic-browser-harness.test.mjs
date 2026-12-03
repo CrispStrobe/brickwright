@@ -63,7 +63,8 @@ test('the browser server preserves prefixed packages and refuses unrelated stati
     const origin = await browserServer(t);
     for (const [pathname, file] of [
         ['/workbench/static/crispbasic/browser.mjs', '../packages/crisp-basic/browser.mjs'],
-        ['/workbench/static/crispbasic-compiler/src/compiler/index.mjs', '../packages/crisp-basic/src/compiler/index.mjs']
+        ['/workbench/static/crispbasic-compiler/src/compiler/index.mjs', '../packages/crisp-basic/src/compiler/index.mjs'],
+        ['/packages/crisp-basic/src/compiler/compact-platforms.mjs', '../packages/crisp-basic/src/compiler/compact-platforms.mjs']
     ]) {
         const response = await fetch(new URL(pathname, origin));
         assert.equal(response.status, 200);

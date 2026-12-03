@@ -10411,7 +10411,7 @@ ${document.code}` : document.code;
             const options = {basicProfile: profileId, basicLineNumbers: /^\s*\d+\s/m.test(source)};
             const document = createCodeDocument({lang: language, code: source, target: machine,
                 runtime: this.codeRuntimeFor(language, machine), generationOptions: options});
-            const editor = this.codeDocumentState(document);
+            const editor = this.withRetainedDrafts(this.codeDocumentState(document), this.state, language, machine);
             if (!await this.applyCodeExamplePatch(request, {
                 ...editor, codeExampleTitle: title, ...(standalone && {buffers: {...editor.buffers, [profileId]: source}}),
                 authoredSources: {[language]: source}, libraryTarget: machine, libraryProgram,

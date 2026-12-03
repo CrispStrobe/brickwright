@@ -57,7 +57,8 @@ export function createCrispBasicEditorHarness(sourceText) {
         '                {this.state.codeRunLabel ? (');
     const output = [terminal, diagnostic, textOutput].join('\n');
     const browserBasic = extract(sourceText, '        const basicInBrowser = ', '\n');
-    const basicRun = extract(sourceText, '        const basicRunProfile = ', '        const basicMicrobitSource = ');
+    const basicRun = extract(sourceText, '        const basicRunProfile = ',
+        'this.basicGenerationPlaceholder(this.state.buffers.basic);') + 'this.basicGenerationPlaceholder(this.state.buffers.basic);';
     const microbitBasic = extract(sourceText, '        const basicMicrobitSource = ', '\n');
     const guestBasicProfile = extract(sourceText, '        const guestBasic = ', '\n');
     const basicVduVisibility = extract(sourceText, '        const showBasicVdu = ', '        const codeInput = ');
