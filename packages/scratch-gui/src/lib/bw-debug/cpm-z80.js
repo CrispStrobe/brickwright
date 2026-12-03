@@ -28,10 +28,10 @@
  * WHAT IT ANSWERS. The console group a CP/M program needs for output (1/2/6/9
  * console I/O, 10 buffered read, 11 status, 12 version) and the sequential
  * FCB file group against a `Map<name, Uint8Array>` disk (13 reset, 15 open,
- * 16 close, 19 delete, 20 read, 21 write, 22 make, 26 set-DMA, plus 33/34
- * random). The Map is the disk: mount inputs by putting them in it, and read
- * back the files a program WROTE the same way i8086-dos.js's `files` Map lets
- * a DOS compiler toolchain run in the browser.
+ * 16 close, 17/18 search, 19 delete, 20 read, 21 write, 22 make, 23 rename,
+ * 26 set-DMA, plus 33/34 random). The Map is the disk: mount inputs by putting
+ * them in it, and read back the files a program WROTE the same way
+ * i8086-dos.js's `files` Map lets a DOS compiler toolchain run in the browser.
  *
  * @module
  */
@@ -107,6 +107,7 @@ export function createCpm80(machine, io = {}) {
     let terminated = false;
     let exitCode = 0;
     let dma = DEFAULT_DMA;
+    let directorySearch = null;
     let stdout = '';
     let stdoutChars = 0;
     let keyRequests = 0;
@@ -140,6 +141,49 @@ export function createCpm80(machine, io = {}) {
             if (c !== 0x20 && c !== 0) ext += String.fromCharCode(c);
         }
         return (ext ? `${name}.${ext}` : name).toUpperCase();
+    };
+
+    function* matchingFiles(p, allowAnyDrive = false) {
+        const drive = rd8(p);
+        if (drive > 1 && !(allowAnyDrive && drive === 0x3f)) return;
+        const pattern = Array.from({length: 11}, (_, i) =>
+            String.fromCharCode((rd8(p + i + 1) & 0x7f) || 0x20).toUpperCase());
+        for (const [key, data] of files) {
+            const [base, ext = '', extra] = key.toUpperCase().split('.');
+            if (!base || base.length > 8 || ext.length > 3 || extra !== undefined) continue;
+            const name = base.padEnd(8) + ext.padEnd(3);
+            if (pattern.every((char, i) => char === '?' || char === name[i])) yield {key, name, data};
+        }
+    }
+
+    function* directoryEntries(p) {
+        const requestedExtent = rd8(p + 12);
+        for (const {name, data} of matchingFiles(p, true)) {
+            const records = Math.ceil(data.length / 128);
+            const extents = Math.max(1, Math.ceil(records / 128));
+            for (let extent = 0; extent < extents; extent++) {
+                if (requestedExtent !== 0x3f && (requestedExtent & 0x1f) !== (extent & 0x1f)) continue;
+                yield {name, extent, records: Math.min(128, records - extent * 128)};
+            }
+        }
+    }
+
+    const nextDirectoryEntry = () => {
+        const entry = directorySearch?.next().value;
+        if (!entry) {
+            directorySearch = null;
+            setA(0xff);
+            return;
+        }
+        // The Map has no physical directory sectors or allocation blocks.
+        // Return a synthetic DMA record with the match in slot 0 and three unused slots.
+        for (let i = 0; i < 128; i++) wr8(dma + i, 0);
+        for (let i = 32; i < 128; i += 32) wr8(dma + i, 0xe5);
+        for (let i = 0; i < 11; i++) wr8(dma + i + 1, entry.name.charCodeAt(i));
+        wr8(dma + 12, entry.extent & 0x1f);
+        wr8(dma + 14, (entry.extent >> 5) & 0x3f);
+        wr8(dma + 15, entry.records);
+        setA(0);
     };
 
     /** Record number encoded as extent (S2:EX) and current record (CR). */
@@ -240,7 +284,11 @@ export function createCpm80(machine, io = {}) {
         }
         case 11: setA(keys.length ? 0xff : 0); return;                // Console Status
         case 12: cpu.h = 0; cpu.l = 0x22; cpu.b = 0; cpu.a = 0x22; return; // Version → CP/M 2.2
-        case 13: dma = DEFAULT_DMA; setA(0); return;                  // Reset Disk System
+        case 13:                                                     // Reset Disk System
+            dma = DEFAULT_DMA;
+            directorySearch = null;
+            setA(0);
+            return;
         case 14: setA(0); return;                                     // Select Disk
         case 15: {                                                    // Open File
             const p = cpu.de & 0xffff;
@@ -249,15 +297,18 @@ export function createCpm80(machine, io = {}) {
             return;
         }
         case 16: setA(0); return;                                     // Close File (Map already holds it)
-        case 17: {                                                    // Search First
-            const p = cpu.de & 0xffff;
-            setA(files.has(fcbName(p)) ? 0 : 0xff);
+        case 17:                                                     // Search First
+            directorySearch = directoryEntries(cpu.de & 0xffff);
+            nextDirectoryEntry();
             return;
-        }
-        case 18: setA(0xff); return;                                  // Search Next (single-match model)
+        case 18: nextDirectoryEntry(); return;                        // Search Next
         case 19: {                                                    // Delete File
-            const p = cpu.de & 0xffff;
-            setA(files.delete(fcbName(p)) ? 0 : 0xff);
+            let result = 0xff;
+            for (const {key} of matchingFiles(cpu.de & 0xffff)) {
+                files.delete(key);
+                result = 0;
+            }
+            setA(result);
             return;
         }
         case 20: {                                                    // Read Sequential
@@ -403,6 +454,7 @@ export function createCpm80(machine, io = {}) {
             // Default FCBs (0x005C/0x006C) and the DMA buffer (0x0080) start clear.
             for (let i = 0x005c; i < 0x0100; i++) wr8(i, 0);
             dma = DEFAULT_DMA;
+            directorySearch = null;
             lineCount = 0;
             cpu.pc = TPA;
             cpu.sp = BDOS & 0xffff;                  // top of the transient stack, just under BDOS

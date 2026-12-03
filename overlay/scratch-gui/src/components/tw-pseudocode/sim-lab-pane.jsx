@@ -1280,19 +1280,20 @@ class SimLabPane extends React.Component {
             stored = {record: null, refusals: []}; // storage disabled: nothing was restored
         }
         const {record, refusals} = stored;
-        this.setState({mat: record && record.mat ? record.mat : null});
+        const mat = record?.mat || null;
         if (record) {
-            this.lastText = record.ldraw;
-            const opening = this.openText(record.ldraw, record.name || 'my-model.ldr', null, {measurements: record.measurements, experiments: record.experiments});
+            const opening = this.openText(record.ldraw, record.name || 'my-model.ldr', null,
+                {mat, measurements: record.measurements, experiments: record.experiments});
             const token = this.loadToken;
             const request = this.shippedRequest;
-            await opening;
-            if (token !== this.loadToken || request !== this.shippedRequest || this.disposed) return;
+            const admitted = await opening;
+            if (admitted === false || token !== this.loadToken || request !== this.shippedRequest || this.disposed) return;
+            this.lastText = record.ldraw;
         } else {
-            const opening = this.openShipped(modelKey(this.lib.MODELS[0]));
+            const opening = this.openShipped(modelKey(this.lib.MODELS[0]), {mat});
             const request = this.shippedRequest;
-            await opening;
-            if (request !== this.shippedRequest || this.disposed) return;
+            const admitted = await opening;
+            if (admitted === false || request !== this.shippedRequest || this.disposed) return;
         }
         if (pendingSave && !this.disposed) { this.measurementSaveError = pendingSave; this.setState({message: pendingSave}); }
         if (refusals.length && !this.disposed) this.setState(s => ({issues: [...refusals, ...s.issues]}));
@@ -1617,13 +1618,17 @@ class SimLabPane extends React.Component {
     }
 
     async openText (text, name, shipped = null, {programLoading = false, measurements, experiments, preserveProgram = false,
-        shippedRequest = null, mat = this.state.mat, openInSimulate = false} = {}) {
+        shippedRequest = null, mat = this.state.mat, openInSimulate = false, route = this.state.route} = {}) {
         if (shippedRequest !== null && this.shippedRequest !== shippedRequest) return;
         // Inline/UI opens supersede pending shipped fetches. The owning shipped
         // loader retains its identity for its later program/title publication.
         if (shippedRequest === null) {
             this.shippedRequest?.abort();
-            this.programRequest?.abort();
+            if (this.programRequest) {
+                this.programRequest.abort();
+                this.programRequest = null;
+                this.setState({programLoading: false});
+            }
         }
         this.shippedRequest = shippedRequest;
         try { this.rememberMeasurementHistory(); } catch (error) {
@@ -1644,7 +1649,7 @@ class SimLabPane extends React.Component {
         this.clearReplay();
         this.opened = {text, name};
         this.teardown({preserveProgram});
-        this.setState({status: 'loading', instructions: null, manualOverride: false, programLoading, runNeedsProgram: false, message: '', issues: [], blockers: [], modelFile: name, shipped, mat, simMs: 0, rtf: null, view3d: 'loading',
+        this.setState({status: 'loading', instructions: null, manualOverride: false, programLoading, runNeedsProgram: false, message: '', issues: [], blockers: [], modelFile: name, shipped, mat, route, simMs: 0, rtf: null, view3d: 'loading',
             ...(openInSimulate ? {mode: 'simulate', placing: null, selection: []} : {})});
         const {SimSession, fetchModelDrawing, createSimView3D, CATALOG} = this.lib;
         // The SPIKE firmware route (desktop): the emulated hub starts first; the scene then runs
@@ -1652,7 +1657,7 @@ class SimLabPane extends React.Component {
         let firmware = null;
         let refusal = null;
         this.firmware = null;
-        if (this.state.route === 'firmware') {
+        if (route === 'firmware') {
             // The program the emulated hub runs: the Code tab's blocks, compiled by the SPIKE
             // arena's firmware compiler and uploaded before lockstep. A block it cannot express
             // is named in the pane; the route still opens, with no program (the robot stands).
@@ -1804,14 +1809,16 @@ class SimLabPane extends React.Component {
 
     /** Switches the program route and reloads the model on it (the firmware route starts the emulator). */
     setRoute (route) {
-        if (route === this.state.route) return;
+        const request = this.routeRequest = {};
+        const {shipped, route: previousRoute} = this.state;
+        if (route === previousRoute) return;
         const {opened, shippedRequest} = this;
-        const {shipped} = this.state;
         if (this.state.status === 'running') this.pause();
-        this.setState({route}, () => {
-            if (!opened || this.disposed || this.opened !== opened ||
-                this.shippedRequest !== shippedRequest || this.state.route !== route) return;
-            this.openText(opened.text, opened.name, shipped);
+        if (!opened) { this.setState({route}); return; }
+        this.setState({}, () => {
+            if (this.disposed || this.routeRequest !== request || this.opened !== opened ||
+                this.shippedRequest !== shippedRequest || this.state.route !== previousRoute) return;
+            this.openText(opened.text, opened.name, shipped, {route});
         });
     }
 

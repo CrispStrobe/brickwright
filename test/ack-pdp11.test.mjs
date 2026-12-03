@@ -10,6 +10,7 @@ import {codeLanguageRoutes} from '../overlay/scratch-gui/src/lib/bw-matrix/code-
 import examples from '../overlay/scratch-gui/src/lib/code-example-ack-pdp11.js';
 import {createCompiler} from '../overlay/scratch-gui/static/ack-wasm-cpm/ack.mjs';
 import {runV7} from '../overlay/scratch-gui/static/pdp11/v7.mjs';
+import {runV7InWorker} from '../overlay/scratch-gui/static/pdp11/v7-browser.mjs';
 
 const directory = new URL('../overlay/scratch-gui/static/pdp11/', import.meta.url);
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -50,6 +51,32 @@ test('V7 loader rejects incorrect media and staging rejects executable overflow'
 });
 
 const diskPath = process.env.BW_PDP11_V7_DISK;
+
+for (const [label, complete, expected] of [
+    ['preserves a null cancellation reason', (_worker, controller) => controller.abort(null), reason => reason === null],
+    ['rejects a reply without a result', worker => worker.onmessage({data: {}}), /invalid response/]
+]) {
+    test(`the PDP-11 worker ${label}`, async t => {
+        const workers = [];
+        class WorkerStub {
+            constructor () { workers.push(this); }
+            postMessage () {}
+            terminate () { this.stopped = true; }
+        }
+        const previous = Object.getOwnPropertyDescriptor(globalThis, 'Worker');
+        Object.defineProperty(globalThis, 'Worker', {value: WorkerStub, configurable: true});
+        t.after(() => {
+            if (previous) Object.defineProperty(globalThis, 'Worker', previous);
+            else delete globalThis.Worker;
+        });
+        const controller = new AbortController();
+        const pending = runV7InWorker(new Uint8Array(), 'bwrun', {signal: controller.signal});
+        complete(workers[0], controller);
+        await assert.rejects(pending, expected);
+        assert.equal(workers[0].stopped, true);
+    });
+}
+
 for (const lang of languages) {
     test(`ACK ${lang} Code example boots on the original UNIX V7 RL02 image at -O0 and -O1`,
         {skip: !diskPath && 'Set BW_PDP11_V7_DISK to the original unix_v7_rl.dsk'}, async () => {
