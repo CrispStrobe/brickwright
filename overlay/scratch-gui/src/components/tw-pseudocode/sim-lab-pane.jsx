@@ -759,6 +759,7 @@ class SimLabPane extends React.Component {
     /** stop from a block: pause the world, leave the program running (it may start it again). */
     apiStop () {
         if (!this.session) return;
+        this.runConnection = null;
         this.connections?.pauseRun();
         if (this.session.lockstep) { this.pauseFirmware(); return; }
         this.stopClock();
@@ -1893,15 +1894,20 @@ class SimLabPane extends React.Component {
     /** The emulated hub's program changed state (lib/bw-sim/routes/renode-lockstep/program.js onChange). */
     onFirmwareProgram (control) {
         if (this.disposed || this.firmware?.program !== control) return;
+        const {status} = this.state;
+        const settled = !control.running && control.idle;
+        const active = status === 'running' || status === 'stopping';
         if (control.failed) {
-            this.setState({status: this.state.status === 'stopping' ? 'paused' : this.state.status,
+            this.setState({status: status === 'stopping' || (active && settled) ? 'paused' : status,
                 message: this.t('firmwareControlFailed', {error: control.failed.message})});
             return;
         }
-        if (control.fault !== null && control.stateName === 'fault') {
-            this.setState({message: this.t('firmwareFault', {error: control.fault})});
+        if (control.stateName === 'fault' && (control.fault !== null || settled)) {
+            this.setState({status: active && settled ? 'paused' : status,
+                message: this.t('firmwareFault', {error: control.fault ?? this.text.exampleFailedUnknown})});
+            return;
         }
-        if (this.state.status === 'stopping' && !control.running && control.idle) this.setState({status: 'paused'});
+        if (status === 'stopping' && settled) this.setState({status: 'paused'});
     }
 
     frame (now) {

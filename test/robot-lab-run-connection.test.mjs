@@ -204,3 +204,23 @@ test('a replaced stock radio run cannot connect a pad discovered by its old scan
     assert.deepEqual(devices, []);
     assert.equal(runtime.listenerCount('PERIPHERAL_LIST_UPDATE'), 0);
 });
+
+for (const kind of ['bt', 'radio', 'spike']) {
+    test(`${kind}: a block API stop retires a connection before the paused commit`, async () => {
+        const apiStop = method('    apiStop (', '    /** A motor was told', 'apiStop');
+        const connection = deferred();
+        const {p, events, run} = fixture(kind, () => connection.promise);
+        const running = run();
+        await tick();
+        assert.equal(p.state.status, 'running');
+        assert.ok(events.includes('connect'));
+        apiStop.call(p);
+        assert.equal(p.state.status, 'running', 'React has queued the pause but has not committed it');
+        connection.resolve();
+        await running;
+        await tick();
+        assert.equal(p.state.status, 'paused');
+        assert.ok(!events.includes('startClock'));
+        assert.ok(!events.includes('greenFlag'));
+    });
+}
