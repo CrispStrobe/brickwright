@@ -193,12 +193,14 @@ try {
     await actions.click();
     await menu.getByTestId('bw-examples-library').click();
     const gallery = page.getByRole('dialog', {name: 'Examples library'});
+    await gallery.getByText('Targets', {exact: true}).click();
     const circuit = gallery.getByRole('checkbox', {name: 'Circuit', exact: true});
     const robots = gallery.getByRole('checkbox', {name: 'Robots', exact: true});
     await circuit.check();
     await robots.check();
     assert.equal(await circuit.isChecked(), true);
     assert.equal(await robots.isChecked(), true);
+    await gallery.getByTestId('bw-catalog-search').fill('Scout TT rover');
     await gallery.getByTestId('bw-catalog-item').filter({hasText: 'Scout TT rover'}).waitFor();
     await gallery.getByRole('button', {name: 'Close', exact: true}).click();
 
