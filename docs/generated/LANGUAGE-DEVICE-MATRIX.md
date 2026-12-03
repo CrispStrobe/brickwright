@@ -175,6 +175,7 @@ question from whether the row agrees with the code.
 | CrispBASIC | Browser / Scratch stage | WASM interpreter | Built in |
 | CrispBASIC | micro:bit project | Browser WASM interpreter | Runs in the app. Connect Circuit can let it drive the circuit model. |
 | CrispBASIC | Raspberry Pi Pico | PicoBB firmware and portable BASIC library | PicoBB machine image |
+| CrispBASIC · EM44 (Controller) | None / In-app | Compile and run from BASIC | Packaged CrispBASIC and ACK Wasm compilers |
 | CrispBASIC → C99 | Native computer | Generate C for a native build | Built-in source compiler · crispbasic compile --target native |
 | CrispBASIC → C99 | Raspberry Pi Pico | Generate C for a native build | Built-in source compiler · crispbasic compile --target pico |
 | CrispBASIC → C99 | Arduino Uno / ATmega328P | Generate C for a native build | Built-in source compiler · crispbasic compile --target arduino-uno |

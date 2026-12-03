@@ -27,7 +27,7 @@ distinct lesson count and the number still needed. Use the same hosted
 compiler settings as the intended build. The census includes the ASM
 starters and static Pseudocode catalog. It omits bundled legacy projects
 and sources discovered at runtime. Confirm a zero by checking the picker
-in the built app. With the hosted Cowgol profiles enabled, all 274 source-run
+in the built app. With the hosted Cowgol profiles enabled, all 275 source-run
 profiles have at least twelve titles. Arduboy Pseudocode supports conversion
 to Scratch Blocks. The CP1 assembler and RCX NQC are the runnable source
 profiles for those trainers. Each Z80 Pseudocode lesson was compiled by

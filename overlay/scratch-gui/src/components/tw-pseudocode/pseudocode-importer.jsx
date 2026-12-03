@@ -9192,6 +9192,41 @@ ${document.code}` : document.code;
         }
     }
 
+    async runCompactBasicConsole (source, target) {
+        const route = ackRouteFor('c', null, target);
+        if (!route || this.codeDevice() || !ackRouteAvailable('c', null, target)) return;
+        this._ackConsoleUnmirror?.();
+        const codeRoute = this._codeRunRoute;
+        const {buffers, basicProfile} = this.state;
+        const vm = this.props.vm;
+        const filename = this.state.basicFilename || 'editor.bas';
+        const controller = new AbortController();
+        const matchesSource = () => this.state.buffers === buffers && this.state.lang === 'basic' &&
+            this.state.basicProfile === basicProfile && this.props.vm === vm && !this.codeDevice() &&
+            this._codeRunRoute === codeRoute;
+        const build = {signal: controller.signal, abort: () => controller.abort(), matchesSource, stopOnCodeStop: true};
+        this._libraryBuild = build;
+        const current = () => !this._unmounted && !build.signal.aborted && matchesSource();
+        const title = this.basicProfileLabel(this.state.basicProfile);
+        this.setState({busy: true, output: null, basicRawOutput: '', status: title, basicDiagnostic: null});
+        try {
+            const compiled = await prepareCompiledBasic({source, device: target, filename});
+            if (!current()) return;
+            const image = await compileAck(compiled.c, route, {signal: build.signal});
+            if (!current()) return;
+            await this.runAckConsole({...route, label: title}, image, build.signal, current);
+            if (current()) this.setState({status: ''});
+        } catch (error) {
+            if (current()) {
+                const diagnostic = this.crispBasicDiagnostic(error, filename);
+                this.setState({status: diagnostic.message, basicDiagnostic: diagnostic});
+                if (diagnostic.line) this.setHighlightedLine(diagnostic.line);
+            }
+        } finally {
+            this.finishLibraryBuild(build, current);
+        }
+    }
+
     async runBasic () {
         const selection = this.selectedBasicProfile();
         if (selection?.compiled) return this.compileCrispBasic({runOnBoard: crispBasicAvrAvailable(this.codeDevice())});
@@ -9204,6 +9239,7 @@ ${document.code}` : document.code;
         }
         if (this.state.basicGenerationFailed || this.basicGenerationPlaceholder(code)) return;
         if (profile === 'crispbasic-sdl') return this.runCrispBasicSdl(code);
+        if (selection.ackTarget) return this.runCompactBasicConsole(code, selection.ackTarget);
         if (this.usesCrispBasicInterpreter(selection)) {
             recordDiagnostic('code', 'BASIC execution resolved', {profile, machine: this.codeDevice() || 'scratch-stage',
                 execution: 'browser-wasm', circuitConnected: Boolean(this.state.basicConnectCircuit)});
@@ -10629,6 +10665,9 @@ ${document.code}` : document.code;
         const languageNote = sqlSetup || logoSetup || (basicProfile?.compiled ? local(
             'Compile BASIC creates C99 for the selected board while retaining your BASIC source. Unsupported statements are refused with source lines. Build the generated C with the documented toolchain; a build does not establish simulator or physical-device behavior.',
             'BASIC kompilieren erzeugt C99 für das gewählte Board und behält den BASIC-Quelltext. Nicht unterstützte Anweisungen werden mit Quellzeilen abgelehnt. Das erzeugte C benötigt die dokumentierte Toolchain; ein Build belegt keine Simulator- oder Hardwarefunktion.'
+        ) : standalone?.ackTarget ? local(
+            'Run compiles the compact integer BASIC program offline and shows its output in Controller. INPUT sees end-of-file.',
+            'Ausführen kompiliert das kompakte Ganzzahl-BASIC-Programm offline und zeigt die Ausgabe im Controller. INPUT erreicht sofort das Eingabeende.'
         ) : standalone?.id === 'crispbasic-sdl' ? local(
             'Run shows graphics in Controller Widgets. On an isolated host, press Start in the display to enable SDL keyboard input and audio. Other hosts show the VDU preview.',
             'Ausführen zeigt Grafik in den Controller-Widgets. Auf einem isolierten Host aktiviert Start in der Anzeige SDL-Tastatureingabe und Ton. Andere Hosts zeigen die VDU-Vorschau.'

@@ -72,12 +72,16 @@ after completion. The Download action saves the linked `.out` image. The
 console treats input as end-of-file and denies guest file access. **Stop**
 handles both compilation and execution.
 
-For compact CrispBASIC, choose **Compile BASIC for… → ACK EM44 console**.
-The generated C opens in Code. Select **ACK · EM44** and run it to send
-console output to Controller. The offline qualification compiles the
-generated C with the packaged ACK compiler and checks exact output from
-the same EM44 interpreter used by the app. The C source is tied to the
-EM44 ABI and is refused by the EM22 and EM24 routes.
+In the BASIC tab on Scratch Stage, select **CrispBASIC · EM44 (Controller)**.
+Run BASIC or use the green flag to compile and run the compact integer
+program offline. The BASIC source remains editable, and Controller displays
+its output. The profile includes twelve examples, each verified against
+its expected output. The console sends end-of-file for input.
+
+**Compile BASIC for another target → ACK EM44 console** also opens the
+generated C for inspection. Select **ACK · EM44** from the C tab to run it.
+The generated C is tied to the EM44 ABI and is refused by the EM22 and EM24
+routes.
 
 The EM console interpreter is built from ACK revision
 `919090f403c49f2df89ef40c3eafe16fbccf7ced` with the console patch in this repo.

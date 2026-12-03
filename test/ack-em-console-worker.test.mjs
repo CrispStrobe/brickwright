@@ -6,6 +6,7 @@ import {test} from 'node:test';
 import {Worker as NodeWorker} from 'node:worker_threads';
 import {runAckEmWorker} from '../overlay/scratch-gui/src/lib/bw-lang/ack-em-console.js';
 import {ackRouteFor, compileAck} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
+import codeExampleStage from '../overlay/scratch-gui/src/lib/code-example-stage.js';
 import {prepareCompiledBasic} from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
 import {executeAckEm} from '../overlay/scratch-gui/static/ack-em22/runtime.mjs';
 import createEmInterpreter from '../overlay/scratch-gui/static/ack-em22/stage-em-int.mjs';
@@ -138,18 +139,31 @@ test('an ACK console output callback failure cannot become a successful exit', a
     assert.equal(workers[0].terminated, true);
 });
 
-test('compact CrispBASIC compiles offline and prints through the Brickwright EM44 interpreter', async () => {
-    const built = await prepareCompiledBasic({
-        source: '10 FOR I=1 TO 5\n20 S=S+I\n30 NEXT I\n40 PRINT S\n50 END\n',
-        device: 'em44',
-        baseURL: new URL('../packages/crisp-basic/', import.meta.url)
-    });
-    assert.equal(built.standard, 'C89');
+test('every compact CrispBASIC EM44 example compiles and prints offline', async t => {
+    const expected = {
+        greeting: 'HELLO, BRICKWRIGHT!', 'rectangle-area': '42', 'count-up': '1|2|3|4|5',
+        'count-down': '5|4|3|2|1|GO!', 'choose-message': 'LEVEL COMPLETE', sum: '15',
+        squares: '1|4|9|16|25', coordinates: '11|12|13|21|22|23',
+        'powers-of-two': '1|2|4|8|16|32', swap: '2514',
+        'reading-average': '24', 'account-balance': '39|37|34|30'
+    };
+    const prefix = 'basic-crispbasic-em44-';
+    const examples = codeExampleStage.filter(example => example.profile === 'crispbasic-em44');
+    assert.deepEqual(examples.map(example => example.id.slice(prefix.length)).sort(), Object.keys(expected).sort());
+    const route = ackRouteFor('c', null, 'em44');
     const options = {loadCompiler: loadAckCompiler, fetcher: () => assert.fail('Unexpected hosted compilation')};
-    const image = await compileAck(built.c, ackRouteFor('c', null, 'em44'), options);
     const wasm = await readFile(new URL('static/ack-em22/stage-em-int.wasm', gui));
-    const chunks = [];
-    assert.equal(await executeAckEm(createEmInterpreter, wasm, image, 'em44', bytes => chunks.push(bytes)), 0);
-    assert.equal(Buffer.concat(chunks).toString().trim(), '15');
-    await assert.rejects(compileAck(built.c, ackRouteFor('c', null, 'em24'), options), {code: 'ack-crispbasic-profile'});
+    for (const {id, source} of examples) await t.test(id, async () => {
+        const built = await prepareCompiledBasic({source, device: 'em44',
+            baseURL: new URL('../packages/crisp-basic/', import.meta.url)});
+        assert.equal(built.standard, 'C89');
+        const image = await compileAck(built.c, route, options);
+        const chunks = [];
+        assert.equal(await executeAckEm(createEmInterpreter, wasm, image, 'em44', bytes => chunks.push(bytes)), 0);
+        const output = Buffer.concat(chunks).toString().trim().split(/\r?\n/).map(line => line.trim().replace(/ +/g, ' '));
+        assert.equal(output.join('|'), expected[id.slice(prefix.length)]);
+        if (id === `${prefix}sum`) {
+            await assert.rejects(compileAck(built.c, ackRouteFor('c', null, 'em24'), options), {code: 'ack-crispbasic-profile'});
+        }
+    });
 });

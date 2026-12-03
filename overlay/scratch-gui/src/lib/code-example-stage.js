@@ -188,6 +188,8 @@ export const codeExampleStage = [
     ]),
     ...[...lessons, ...extraBasicConsoleLessons].flatMap(lesson => [
         entry(lesson, 'basic', lesson.basic + '\nEND', null, 'stage', {profile: 'bbc', engine: 'crispbasic'}),
+        entry(lesson, 'basic', lesson.basicNumbered || numbered(lesson.basic + '\nEND'), null, 'stage',
+            {profile: 'crispbasic-em44'}),
         entry(lesson, 'basic', lesson.basic + '\nEND', null, 'simulator', {
             id: `basic-crispbasic-host-${lesson.id}`, machines: browserBasicMachines, profile: 'crispbasic'
         }),

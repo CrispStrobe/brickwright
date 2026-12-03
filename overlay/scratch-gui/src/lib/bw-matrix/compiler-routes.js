@@ -3,6 +3,7 @@ import {ackArtifactExportRoutes, ackRouteAvailable, ackUsesPackagedCompiler, ACK
 import {cowgolCompilerAvailable, cowgolInAppAvailable, COWGOL_IN_APP_TARGETS, COWGOL_MACHINES} from '../bw-lang/cowgol-compile.js';
 
 import {crispBasicAvrAvailable, crispBasicCpmAvailable, crispBasicSourceTargets} from '../crispbasic-compiler.js';
+import {basicProfileAvailable, basicProfileName, basicProfilesFor} from './code-languages.js';
 import {C8051_PARTS, C8051_ROUTES, routeLabel, routeRequirement, routeReadiness} from './c8051-routes.js';
 
 const cowgol = Object.entries(COWGOL_MACHINES).map(([device, {label, targets}]) => ({
@@ -71,6 +72,11 @@ export const compilerMatrix = Object.freeze([
         requirement: 'Runs in the app. Connect Circuit can let it drive the circuit model.'},
     {label: 'CrispBASIC', machine: 'Raspberry Pi Pico', device: 'pico', execution: 'PicoBB firmware and portable BASIC library',
         available: ({remoteImages}) => remoteImages, requirement: 'PicoBB machine image'},
+    ...basicProfilesFor(null).filter(profile => profile.ackTarget).map(profile => ({
+        label: basicProfileName(profile.id), machine: 'None / In-app',
+        execution: 'Compile and run from BASIC', available: () => basicProfileAvailable(profile),
+        requirement: 'Packaged CrispBASIC and ACK Wasm compilers'
+    })),
     ...crispBasicSourceTargets.map(route => ({
         label: route.compact ? 'CrispBASIC → C89' : 'CrispBASIC → C99', machine: route.label,
         device: route.devices[0], execution: 'Generate C for a native build', available: () => true,

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
+import {once} from 'node:events';
 import {chromium} from 'playwright';
 import {openCodeActions, selectCodeLanguage} from './lib-code-actions.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
@@ -239,6 +240,43 @@ try {
         .getByText(/^\s*15\s*$/).waitFor();
     assert.deepEqual(remoteBuilds, []);
     console.log('PASS compact CrispBASIC compiles through packaged ACK and prints 15 in the EM44 Controller');
+
+    await selectBasic();
+    await profile.selectOption('crispbasic-em44');
+    const examples = page.getByTestId('bw-code-examples-picker');
+    const pickExample = async (id, expression) => {
+        await page.getByTestId('bw-code-examples-trigger').click();
+        const example = examples.locator(`[data-testid=bw-catalog-item][title="basic-crispbasic-em44-${id}"]`);
+        await example.waitFor();
+        assert.equal(await examples.getByTestId('bw-catalog-item').count(), 12);
+        await example.click();
+        await waitSource(expression);
+    };
+    const terminal = page.locator('[data-bw-stage-dock=controller]').getByTestId('bw-serial-console');
+    await pickExample('greeting', 'HELLO, BRICKWRIGHT!');
+    await page.getByTestId('bw-basic-run').click();
+    await terminal.getByText('HELLO, BRICKWRIGHT!', {exact: false}).waitFor();
+    await pickExample('sum', 'S = S + I');
+    await page.getByTitle('Go', {exact: true}).click();
+    await terminal.getByText(/^\s*15\s*$/).waitFor();
+    assert.equal(await profile.inputValue(), 'crispbasic-em44');
+    assert.equal(await picker.inputValue(), '');
+    assert.equal(await page.locator('[data-code-language-tab=basic]').getAttribute('aria-pressed'), 'true');
+    assert.deepEqual(remoteBuilds, []);
+    await typeIntoEditor(page, '10 GOTO 10');
+    const workerReady = page.waitForEvent('worker', {predicate: worker => worker.url().endsWith('/ack-em22/worker.mjs')});
+    await page.getByTestId('bw-basic-run').click();
+    const loopingWorker = await workerReady;
+    await Promise.all([
+        once(loopingWorker, 'close', {signal: AbortSignal.timeout(5000)}),
+        page.locator('[class*="stop-all_stop-all"]:visible').first().click()
+    ]);
+    await typeIntoEditor(page, '10 PRINT "STOP RECOVERED"\n20 END');
+    await page.getByTestId('bw-basic-run').click();
+    await terminal.getByText('STOP RECOVERED', {exact: false}).waitFor();
+    assert.deepEqual(remoteBuilds, []);
+    console.log('PASS CrispBASIC EM44 Examples, Code Run, green flag and Stop preserve the BASIC editor');
+
 } catch (error) {
     console.error('Current editor', await picker.inputValue().catch(() => ''),
         await source.innerText().catch(() => ''), await page.getByTestId('bw-code-editor').getAttribute('data-code-operation-status').catch(() => ''));

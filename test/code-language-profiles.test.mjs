@@ -33,6 +33,20 @@ test('micro:bit BASIC has a browser runtime and an SDK source export; its Python
     assert.ok(codeLanguageRoutes('asm', 'microbit').every(route => route.kind !== 'simulator'));
 });
 
+test('CrispBASIC EM44 runs in app and remains discoverable from a hardware project', () => {
+    const id = 'crispbasic-em44';
+    assert.deepEqual(codeLanguageRoutes('basic', null).find(route => route.id === id), {
+        id, label: 'CrispBASIC · EM44 (Controller)', kind: 'simulator', available: true
+    });
+    for (const {id: machine} of codeProfileMachines.filter(profile => profile.id)) {
+        assert.ok(!codeLanguageRoutes('basic', machine).some(route => route.id === id), machine);
+    }
+    const option = basicProfileChoices('z80').find(profile => profile.id === id);
+    assert.ok(option);
+    assert.equal(basicProfileCompatible(option, 'z80'), false);
+    assert.equal(basicProfileCompatible(option, null), true);
+});
+
 test('library and trainer machines also participate in the matrix', () => {
     assert.ok(codeProfileMachines.some(machine => machine.id === 'i80386'));
     assert.deepEqual(codeLanguageRoutes('sql', 'i80386').map(route => route.kind), ['guest']);
