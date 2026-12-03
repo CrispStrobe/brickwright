@@ -370,11 +370,18 @@ try {
         if (step % 1024 === 0 && printed()) break;
     }
     assert.ok(printed(), pc.screenText().join('\n'));
+    await page.evaluate(() => window.addEventListener('bw-machine-media-load', ({detail}) => {
+        document.body.dataset.pcxtTestBoot = `${detail.kind}:${detail.slotId}:${detail.bytes.length}`;
+    }, {once: true}));
+    await page.getByTestId('bw-basic-run').click();
+    await page.waitForFunction(() => document.body.dataset.pcxtTestBoot === 'i8086:disk:368640');
+    await page.waitForFunction(() => document.querySelector('[data-testid=bw-basic-run]')?.disabled === false);
+    await page.locator('[data-bw-stage-dock=controller]').waitFor();
     assert.equal(await source.innerText(), floppySource);
     assert.equal(await picker.inputValue(), '');
     assert.equal(await profile.inputValue(), 'crispbasic-pc86');
     assert.deepEqual(remoteBuilds, []);
-    console.log('PASS dedicated CrispBASIC PC/XT profile, all 18 gallery entries and offline bootable IMG download');
+    console.log('PASS dedicated CrispBASIC PC/XT profile, all 18 gallery entries, Code Run attachment and offline bootable IMG download');
 
 } catch (error) {
     console.error('Current editor', await picker.inputValue().catch(() => ''),
