@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Native Cowgol artifacts use the same compiler client and image validation as
-// the Code tab. Source conversion stays in bwlite convert/compile.
+// the Code tab. Source conversion stays in brickwright convert/compile.
 import {createRequire} from 'node:module';
 import {spawnSync} from 'node:child_process';
 import {readFile, writeFile, mkdtemp, rename, rm, realpath} from 'node:fs/promises';
@@ -15,10 +15,10 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const guiRequire = createRequire(join(root, 'packages/scratch-gui/package.json'));
 const help = `Native Cowgol builds
 
-  bwlite cowgol targets
-  bwlite cowgol build PROGRAM.cow|.cowgol|.bw|.sb3 --target TARGET --out FILE
+  brickwright cowgol targets
+  brickwright cowgol build PROGRAM.cow|.cowgol|.bw|.sb3 --target TARGET --out FILE
       [--endpoint URL] [--timeout-ms MILLISECONDS]
-  bwlite cowgol em-build PROGRAM.cow|.cowgol --cowgol-dir DIRECTORY --out FILE
+  brickwright cowgol em-build PROGRAM.cow|.cowgol --cowgol-dir DIRECTORY --out FILE
       [--model em22|em44] [--target em22|cpm|pc86|msdos86|em44|linux386] [--emit-em FILE]
       [--bindir DIRECTORY] [-I DIRECTORY] [--optimize] [--package DIRECTORY]
       [--timeout-ms MILLISECONDS]
@@ -86,7 +86,7 @@ async function saveArtifact (destination, bytes) {
 
 function buildEm (file, values) {
     if (!/\.(cow|cowgol)$/i.test(file) || !values.out || !values['cowgol-dir']) {
-        throw new Error('Use bwlite cowgol em-build PROGRAM.cow --cowgol-dir DIRECTORY --out FILE');
+        throw new Error('Use brickwright cowgol em-build PROGRAM.cow --cowgol-dir DIRECTORY --out FILE');
     }
     const destinations = {em22: ['em22', 'cpm', 'pc86', 'msdos86'], em44: ['em44', 'linux386']};
     const model = values.model ?? (destinations.em22.includes(values.target) ? 'em22' : 'em44');
@@ -132,21 +132,21 @@ try {
     if (values.help || !command) {
         console.log(help);
     } else if (command === 'targets') {
-        if (positionals.length !== 1 || Object.keys(values).length) throw new Error('Use bwlite cowgol targets without build options');
+        if (positionals.length !== 1 || Object.keys(values).length) throw new Error('Use brickwright cowgol targets without build options');
         for (const [target, spec] of Object.entries(COWGOL_COMPILE_TARGETS)) {
             console.log(`${target.padEnd(16)} ${spec.format.padEnd(4)} ${spec.filename}`);
         }
     } else if (command === 'em-build' && positionals.length === 2) {
         buildEm(file, values);
     } else if (command !== 'build' || positionals.length !== 2) {
-        throw new Error('Use bwlite cowgol --help for build commands');
+        throw new Error('Use brickwright cowgol --help for build commands');
     } else {
         if (['cowgol-dir', 'bindir', 'include', 'package', 'optimize', 'model', 'emit-em']
             .some(option => Object.hasOwn(values, option))) {
             throw new Error('Native Cowgol builds use --target, --out, --endpoint and --timeout-ms');
         }
         if (!values.target || !Object.hasOwn(COWGOL_COMPILE_TARGETS, values.target)) {
-            throw new Error('Choose a supported --target; see bwlite cowgol targets');
+            throw new Error('Choose a supported --target; see brickwright cowgol targets');
         }
         if (!values.out) throw new Error('Cowgol build requires --out FILE');
         const input = resolve(file), destination = resolve(values.out);

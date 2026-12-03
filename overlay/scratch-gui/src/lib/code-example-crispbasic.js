@@ -41,7 +41,7 @@ export const basicEmLessons = model => [
 40 END
 100 N%=N%+22
 110 RETURN`),
-    ...(['EM22', 'PC/XT'].includes(model) ? [lesson('word-boundary', 'Calculate across a 16-bit boundary', 'Über eine 16-Bit-Grenze rechnen',
+    ...(['EM22', 'PC/XT', 'DOS'].includes(model) ? [lesson('word-boundary', 'Calculate across a 16-bit boundary', 'Über eine 16-Bit-Grenze rechnen',
         '10 A%=65535\n20 PRINT ;A%+1;",";~(A%+1)\n30 END')] : [])
 ];
 
