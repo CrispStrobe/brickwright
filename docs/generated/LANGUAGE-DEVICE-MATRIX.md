@@ -217,6 +217,7 @@ question from whether the row agrees with the code.
 | CrispBASIC → C89 | None / In-app | 8080 CP/M console | Packaged ACK WASM compiler |
 | CrispBASIC → C89 | None / In-app | EM44 console | Packaged ACK WASM compiler and interpreter |
 | CrispBASIC → C89 | None / In-app | EM22 console | Packaged ACK WASM compiler and interpreter |
+| CrispBASIC → C89 | None / In-app | PC/XT boot floppy | Packaged ACK WASM compiler and 8086 emulator |
 | CrispBASIC → C99 | Arduino Uno / ATmega328P | Run AVR firmware | Binary64 AVR compiler (BW_CRISPBASIC_AVR_ENDPOINT) |
 
 The Code matrix reports availability for the running build. Hosted ACK profiles
