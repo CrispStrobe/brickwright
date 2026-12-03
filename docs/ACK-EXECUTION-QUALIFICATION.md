@@ -217,6 +217,36 @@ Controller output through Code Run and the green flag, cancellation during
 compilation and execution, draft and profile retention, and twelve
 compatible examples with expected output before enabling the profile.
 
+## Cowgol EM22 compiler integration
+
+Cowgol [PR #66](https://github.com/CrispStrobe/cowgol/pull/66) added a
+16-bit EM backend. At `4737f60d9bdb94f4f327dc59a61d391e324a98e4`,
+its native host stages emit EM22 and qualify it on the ACK interpreter and
+8080 CP/M. Brickwright can already open a linked EM22 image. Its bundled ACK
+Wasm manifest currently accepts external source modules in the EM44 model.
+
+- **ACK package.** Extend the external-EM Wasm API to declare `em22` with
+  two-byte words and pointers, the C runtime, and the `em22` and `cpm`
+  link targets. Feed the pinned Cowgol EM22 interop and integer edge
+  fixtures through the native and Wasm linkers at both optimization
+  levels. Require matching artifacts and expected guest outputs. Reject
+  EM44 modules in an EM22 request. Publish the exact qualified package.
+- **Brickwright CLI.** Derive link targets from the verified package
+  capabilities in `scripts/bw-ack-em.mjs`. Accept an explicit EM model and
+  preserve existing EM44 defaults. In `scripts/bw-cowgol.mjs`, add EM22
+  host-stage selection and pass the model to the linker. Validate the
+  linked image or CP/M size before publication. Extend
+  `test/bwlite-cowgol-em.test.mjs` to execute both positive outputs and
+  prove that model mismatches and build failures leave the prior output
+  intact.
+- **Code and matrix.** Package or deploy the pinned Cowgol EM22 source
+  stages before adding an editor profile. Require Code Run and the green
+  flag to produce verified output in Controller, Download to produce the
+  same bytes, and Stop to cancel pending work without changing a draft.
+  Derive the available profiles from the qualified compiler and runner
+  contracts, regenerate the matrix, and give each profile twelve
+  compiler-verified examples.
+
 ## Stage a released compiler package
 
 ACK's **Brickwright ACK Wasm package** workflow builds the compiler with its
