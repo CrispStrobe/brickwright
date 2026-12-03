@@ -949,3 +949,23 @@ test('a Robot Lab firmware retry keeps stepping until the new START is answered'
     publish.call(pane, control);
     assert.deepEqual(pane.state, {status: 'running', message: ''});
 });
+
+test('Reset stops the current Robot Lab program before waiting for a model download', async () => {
+    const reset = paneMethod('async reset ()', '\n    setManualOverride');
+    const download = gate();
+    const events = [];
+    const original = {};
+    const pane = {
+        session: original, state: {status: 'running', shipped: 'example'}, hub: {},
+        pause () { events.push('pause'); this.state.status = 'paused'; },
+        openShipped () { events.push('download'); return download.promise; },
+        armChallenge () { assert.fail('a failed download must not rearm the scene'); }
+    };
+    const resetting = reset.call(pane);
+    const ordered = [...events];
+    download.resolve(false);
+    await resetting;
+    assert.deepEqual(ordered, ['pause', 'download']);
+    assert.equal(pane.state.status, 'paused');
+    assert.equal(pane.session, original);
+});

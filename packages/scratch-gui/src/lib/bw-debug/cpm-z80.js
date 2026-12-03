@@ -113,19 +113,34 @@ export function createCpm80(machine, io = {}) {
     let stdout = '';
     let stdoutChars = 0;
     let keyRequests = 0;
+    let consoleColumn = 0;
     let lineCount = 0;
+    let lineStartColumn = null;
     const unsupported = new Map();           // "fn" -> count
 
     const rd8 = (a) => mem[a & 0xffff];
     const wr8 = (a, v) => { mem[a & 0xffff] = v & 0xff; };
     const rd16 = (a) => rd8(a) | (rd8(a + 1) << 8);
 
-    const emit = (b) => {
-        const ch = String.fromCharCode(b & 0xff);
+    const toTabStop = () => 8 - (consoleColumn % 8);
+    const emit = (byte) => {
+        const b = byte & 0xff;
+        // The BDOS column counter is a byte and resets on line feed.
+        if (b === 10) consoleColumn = 0;
+        else if (b === 8) consoleColumn = Math.max(0, consoleColumn - 1);
+        else if (b === 9) consoleColumn = (consoleColumn + toTabStop()) & 0xff;
+        else if (b >= 0x20 && b !== 0x7f) consoleColumn = (consoleColumn + 1) & 0xff;
+        const ch = String.fromCharCode(b);
         stdoutChars++;
         if (stdout.length < MAX_STDOUT) stdout += ch;
         if (onChar) onChar(ch);
     };
+    const emitConsole = (byte) => {
+        if (byte !== 9) { emit(byte); return; }
+        const spaces = toTabStop();
+        for (let i = 0; i < spaces; i++) emit(0x20);
+    };
+    const consoleNewline = () => { emit(13); emit(10); };
     /** CP/M returns a byte result in A, and (for compatibility) mirrors it in L. */
     const setA = (v) => { cpu.a = v & 0xff; cpu.l = v & 0xff; };
     const note = (fn) => unsupported.set(String(fn), (unsupported.get(String(fn)) || 0) + 1);
@@ -229,11 +244,11 @@ export function createCpm80(machine, io = {}) {
         case 1: {                                                      // Console Input (echo)
             keyRequests++;
             const c = keys.length ? keys.shift() : 0;
-            if (c) emit(c);
+            if (c) emitConsole(c);
             setA(c);
             return;
         }
-        case 2:  emit(cpu.e); return;                                  // Console Output
+        case 2:  emitConsole(cpu.e); return;                           // Console Output
         case 3:  setA(0x1a); return;                                  // Reader In → EOF
         case 4:  return;                                              // Punch Out → sink
         case 5:  emit(cpu.e); return;                                  // List Out → console
@@ -252,7 +267,7 @@ export function createCpm80(machine, io = {}) {
             for (let i = 0; i < 0x10000; i++) {
                 const ch = rd8(a);
                 if (ch === 0x24) break;                               // '$'
-                emit(ch);
+                emitConsole(ch);
                 a = (a + 1) & 0xffff;
             }
             return;
@@ -260,6 +275,7 @@ export function createCpm80(machine, io = {}) {
         case 10: {                                                    // Read Console Buffer
             const buf = cpu.de & 0xffff;
             const max = rd8(buf);
+            lineStartColumn ??= consoleColumn;
             let ended = false;
             while (lineCount < max && keys.length) {
                 const ch = keys.shift();
@@ -271,12 +287,24 @@ export function createCpm80(machine, io = {}) {
                     warmBoot();
                     return;
                 }
+                if (ch === 0x05) {                                    // Ctrl-E moves the display only
+                    consoleNewline();
+                    lineStartColumn = 0;
+                    continue;
+                }
                 if (ch === 0x15 || ch === 0x18) {                      // Ctrl-U / Ctrl-X clear the line
                     eraseInput(lineCount);
                     continue;
                 }
                 if (ch === 0x08 || ch === 0x7f) {
                     if (lineCount > 0) eraseInput(1);
+                    continue;
+                }
+                if (ch === 0x12) {                                    // Ctrl-R retypes the current buffer
+                    emit(0x23);
+                    consoleNewline();
+                    for (let i = 0; i < lineStartColumn; i++) emit(0x20);
+                    for (let i = 0; i < lineCount; i++) emit(rd8(buf + 2 + i));
                     continue;
                 }
                 wr8(buf + 2 + lineCount, ch);
@@ -286,8 +314,9 @@ export function createCpm80(machine, io = {}) {
             if (blockOnKey && !ended && lineCount < max) return false;
             wr8(buf + 1, lineCount);
             lineCount = 0;
+            lineStartColumn = null;
             keyRequests++;
-            emit(13); emit(10);
+            consoleNewline();
             return;
         }
         case 11: setA(keys.length ? 0xff : 0); return;                // Console Status
@@ -483,6 +512,7 @@ export function createCpm80(machine, io = {}) {
             dma = DEFAULT_DMA;
             directorySearch = null;
             lineCount = 0;
+            lineStartColumn = null;
             cpu.pc = TPA;
             cpu.sp = BDOS & 0xffff;                  // top of the transient stack, just under BDOS
             cpu._push16(0x0000);                     // RET-to-0000 trapdoor (warm boot → terminate)
