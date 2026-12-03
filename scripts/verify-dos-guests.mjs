@@ -2,14 +2,14 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {applyMedia, createDebugTarget} from 'bw-board';
-import {PCXT8086} from 'bw-board/i8086-machine.js';
+import {PCXT8086, PCXT8086_FIRMWARE} from 'bw-board/i8086-machine.js';
 import {installFloppyDriveType} from 'bw-board/machine-media-i8086.js';
 import nativeArtifacts from '../overlay/scratch-gui/src/lib/bw-machines/guest-downloads.json' with {type: 'json'};
-import {activateConfig, defaultImageFetcher} from '../overlay/scratch-gui/src/lib/bw-machines/activate.js';
+import {activateConfig, defaultImageFetcher, sha256Hex} from '../overlay/scratch-gui/src/lib/bw-machines/activate.js';
 import {resolveGuestDownloads, canDownloadGuestOnWeb} from '../overlay/scratch-gui/src/lib/bw-machines/guest-downloads.js';
 import {localFreedosVgaMachine} from '../overlay/scratch-gui/src/lib/bw-machines/local-freedos-vga.js';
 import {localFloppyMedia, readLocalXtFloppy} from '../overlay/scratch-gui/src/lib/bw-machines/local-floppy.js';
-import {libraryMedia, loadLibraryFloppy} from '../overlay/scratch-gui/src/lib/bw-machines/library-media.js';
+import {libraryMedia, loadLibraryFloppy, openLibraryMedia} from '../overlay/scratch-gui/src/lib/bw-machines/library-media.js';
 import {asciiToScancodes} from '../overlay/scratch-gui/src/lib/bw-machines/keyboard-steer.js';
 import {readDosFloppyFiles, readXkimFatImage} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-xkim-fat.js';
 import {runLiveSqlite} from '../overlay/scratch-gui/src/lib/bw-machines/sqlite-live.js';
@@ -29,6 +29,9 @@ async function loadGuest (id, signal, {savedFloppy, editSource, guestFile}) {
         const launch = await loadLibraryFloppy(entry, file, signal);
         return {launch, code: entry.codeFromFloppy?.(launch)};
     }
+    if (entry.xtFirmware) {
+        return {launch: {config: await openLibraryMedia(entry, {signal})}};
+    }
     const web = canDownloadGuestOnWeb(id);
     // Use the native artifact table for entries whose publisher download is not
     // exposed to the web app. The CLI has no browser CORS restrictions.
@@ -45,9 +48,11 @@ async function loadGuest (id, signal, {savedFloppy, editSource, guestFile}) {
 
 async function startMachine (media, profile) {
     if (media.targetKind === 'i8086') {
-        assert.equal(profile, 'PCXT8086');
-        const rom = await readRom('i8086-xt-bios.bin');
-        const result = await createDebugTarget('i8086', {config: PCXT8086, rom, romAt: 0x100000 - rom.length});
+        const externalBios = profile === 'PCXT8086_FIRMWARE';
+        if (!externalBios) assert.equal(profile, 'PCXT8086');
+        const rom = externalBios ? media.media.bios.bytes : await readRom('i8086-xt-bios.bin');
+        const config = externalBios ? PCXT8086_FIRMWARE : PCXT8086;
+        const result = await createDebugTarget('i8086', {config, rom, romAt: 0x100000 - rom.length});
         const {machine} = result.adapter;
         installFloppyDriveType(machine);
         machine.chips.fdc1.insert(0, new Uint8Array(media.bootMedia.bytes), media.bootMedia.geometry);
@@ -342,7 +347,97 @@ async function verifyEdrDos (id) {
     return 'the EDR-DOS shell wrote a file and read it again from the reopened library floppy';
 }
 
+function waitForPrompt (bench, prompt, label, {text, seconds = 20} = {}) {
+    bench.wait(() => {
+        const screen = bench.screen();
+        return screen.trimEnd().endsWith(prompt) && (!text || text.test(screen));
+    }, label, seconds);
+}
+
+async function verifyDosSystem (id, kind, {prompt, banner, marker, listedFile = 'COMMAND.COM'}) {
+    const bench = await bootGuest(id);
+    const externalFirmware = libraryMedia.find(item => item.id === id)?.xtFirmware;
+    waitForPrompt(bench, prompt, 'the DOS startup prompt', {text: banner, seconds: 180});
+    assert.doesNotMatch(bench.screen(), /POST Error|Press the Any Key/i);
+    if (externalFirmware) {
+        const rom = bench.target.readMem('mem', 0xfe000, 8192);
+        assert.equal(await sha256Hex(rom), externalFirmware.sha256, 'The machine mapped the catalog XT firmware.');
+    }
+
+    bench.send(`dir ${listedFile.toLowerCase()}\r`);
+    const [name, extension] = listedFile.split('.');
+    const listing = new RegExp(`^ *${name} +${extension} +[0-9]`, 'im');
+    waitForPrompt(bench, prompt, `the ${listedFile} directory listing`, {text: listing});
+    bench.send(`echo ${marker}>PROBE.TXT\r`);
+    bench.wait(() => bench.disk().some(file => file.name === 'PROBE.TXT' && file.bytes.length === marker.length + 2),
+        'the DOS shell write', 20);
+    const saved = bench.disk().find(file => file.name === 'PROBE.TXT');
+    assert.equal(decoder.decode(saved.bytes), marker + '\r\n');
+
+    const reader = externalFirmware ? bench : await reopenDosFloppy(`${id}-reopen`, kind, bench.captureFloppy());
+    waitForPrompt(reader, prompt, 'the shell ready for the file read', {text: banner, seconds: 180});
+    reader.send('type PROBE.TXT\r');
+    reader.wait(() => reader.screen().split('\n').includes(marker) && reader.screen().trimEnd().endsWith(prompt),
+        'the exact file contents from DOS', 20);
+    return externalFirmware ?
+        'the pinned GLaBIOS ROM booted MS-DOS, listed COMMAND.COM, and wrote and read an exact file' :
+        `the shell listed ${listedFile} and read the exact file back after the locally reopened floppy booted`;
+}
+
+function enterMinixShell (bench) {
+    waitForGuestText(bench, 'Minix boot monitor', 120);
+    bench.send('\x1b');
+    waitForPrompt(bench, 'fd0>', 'the MINIX boot monitor prompt');
+    bench.send('rootdev=fd0\r');
+    waitForPrompt(bench, 'fd0>', 'the floppy root device setting', {text: /rootdev=fd0/});
+    bench.send('boot\r');
+    bench.wait(() => /please enter date/i.test(bench.screen()), 'the filesystem and date prompt', 120);
+    assert.match(bench.screen(), /Executing in real mode/);
+    assert.match(bench.screen(), /Memory size =\s+640K.*RAM disk =\s+0K/);
+    bench.send('010196120000\r');
+    waitForPrompt(bench, 'noname login:', 'the MINIX login prompt');
+    bench.send('root\r');
+    waitForPrompt(bench, '#', 'the MINIX root shell');
+}
+
 const guests = new Map([
+    ['msdos4-xt', () => verifyDosSystem('ms-dos-4.00', 'i8086', {
+        prompt: 'A>', banner: /MS-DOS Version 4\.00/i, marker: 'MSDOS-XT'
+    })],
+    ['msdos4-at', () => verifyDosSystem('ms-dos-4.00-at', 'i80386', {
+        prompt: 'A>', banner: /MS-DOS Version 4\.00/i, marker: 'MSDOS-AT'
+    })],
+    ['glabios-xt', () => verifyDosSystem('glabios-dos-xt', 'i8086', {
+        prompt: 'A>', banner: /MS-DOS Version 4\.00/i, marker: 'GLABIOS-XT'
+    })],
+    ['freedos-xt', () => verifyDosSystem('freedos-xt', 'i8086', {
+        prompt: 'A:\\>', banner: /FreeCom version 0\.86/i, marker: 'FREEDOS-XT', listedFile: 'FDAUTO.BAT'
+    })],
+    ['minix17-xt', async () => {
+        const original = await bootGuest('minix-1.7');
+        enterMinixShell(original);
+        const marker = 'MINIX-XT PERSISTED';
+        original.send(`echo ${marker} > /bwprobe.txt; sync; echo disk-ready\r`);
+        waitForPrompt(original, '#', 'the flushed MINIX disk write', {text: /^disk-ready$/m});
+        const reopened = await reopenDosFloppy('minix17-reopen', 'i8086', original.captureFloppy());
+        enterMinixShell(reopened);
+        reopened.send('cat /bwprobe.txt\r');
+        waitForPrompt(reopened, '#', 'the file read from the reopened MINIX filesystem', {text: /^MINIX-XT PERSISTED$/m});
+        return 'MINIX booted from the XT floppy, logged in as root, and recovered a synced file after reboot';
+    }],
+    ['pdos-at', async () => {
+        const bench = await bootGuest('pdos86-at');
+        const prompt = 'A:\\]';
+        waitForPrompt(bench, prompt, 'the AT PCOMM prompt', {text: /Welcome to PCOMM/, seconds: 240});
+        bench.send('copy readme.txt check.txt\r');
+        waitForPrompt(bench, prompt, 'the 728-byte copy', {text: /Copied 728 bytes/i});
+        const files = new Map(bench.disk().map(file => [file.name, file.bytes]));
+        assert.equal(files.get('CHECK.TXT')?.length, 728);
+        assert.deepEqual(files.get('CHECK.TXT'), files.get('README.TXT'));
+        bench.send('type check.txt\r');
+        waitForPrompt(bench, prompt, 'the copied file read in PCOMM', {text: /If this scrolled by too fast, try:/});
+        return 'the real PCOMM shell copied a 728-byte file and displayed the byte-exact copy on the AT';
+    }],
     ['gwbasic', async () => {
         const worksheet = await bootGuest('gwbasic-dos');
         worksheet.wait(() => /GW-BASIC RESULT +91\b/.test(worksheet.screen()), 'the original BASIC worksheet');

@@ -81,11 +81,11 @@ the actual runtime whose response and execution the verifier asserts.
 
 ## Browser-free PC/XT and 386 checks
 
-With the locked root dependencies installed, run all twenty-seven routes together or select individual routes.
+With the locked root dependencies installed, run all thirty-three routes together or select individual routes.
 
 ```sh
 node scripts/verify-dos-guests.mjs
-node scripts/verify-dos-guests.mjs gwbasic amb microweb relay-room edrdos-xt edrdos-at
+node scripts/verify-dos-guests.mjs msdos4-xt msdos4-at glabios-xt freedos-xt minix17-xt pdos-at
 ```
 
 The CLI uses the Machines archive pins and boot configuration, then runs the
@@ -109,6 +109,13 @@ and a revised local copy. MicroWeb follows both offline links and verifies
 the decoded GIF on the CGA screen. Relay Room restores a Quetzal story save
 after a reboot. EDR-DOS writes a file and reads it after reopening the saved
 floppy on both XT and AT.
+
+The system checks exercise MS-DOS 4 on XT and AT and FreeDOS on XT. They
+list a file from the original boot image, write a file, and read it after reopening the
+saved floppy. The GLaBIOS launch checks the mapped ROM against the catalog
+digest and exercises MS-DOS file commands under that firmware. MINIX 1.7
+boots from the floppy, accepts the date and root login, and reads a synced
+file after reboot. PDOS/86 on the AT verifies a 728-byte copy in PCOMM.
 
 The CLI uses the app's native artifact pins for archives downloadable by the
 desktop app. The original guest loaders still validate the downloaded files.
