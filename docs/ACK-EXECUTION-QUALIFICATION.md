@@ -1,9 +1,13 @@
 # ACK execution in Brickwright
 
 Brickwright packages ACK Wasm from source revision
-`4dd50ab9ad4d7674fbc9211ce984bfaf31220c38` for the external EM44 CLI.
-The package manifest lists the exact asset checksums and compiler
-capabilities. The preceding [ACK Wasm release](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-c0dd3410151a26ff5bafe4da09079b84b85b78c2)
+`a6f6d90ae9cdfe495a9ea0954c16dcc2b5c7ffc2`. The
+[hosted package job](https://github.com/CrispStrobe/ack/actions/runs/47097696574)
+qualified the archive with SHA-256
+`98fc5ca43400f968aec27edff4a7a20147c9ce9a52a710277cb47a08bc75dce0`.
+All 150 payload files and the capability table match the previous
+`4dd50ab9ad4d7674fbc9211ce984bfaf31220c38` pin. The package manifest lists
+the exact asset checksums and compiler capabilities. The earlier [ACK Wasm release](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-c0dd3410151a26ff5bafe4da09079b84b85b78c2)
 has archive SHA-256 `68b85c5753d5d9d68d524e22896bb90eb2d81433008643e9d60684d4fa48b2fa`
 and carries the same 145 compiler payload assets as its predecessor.
 The merge at
