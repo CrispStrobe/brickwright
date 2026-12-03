@@ -22,8 +22,8 @@ FOR D = 1 TO 4
 NEXT D`)
 ];
 
-export const basicEm44Lessons = [
-    lesson('greeting', 'Print from compact BASIC', 'Aus kompaktem BASIC ausgeben', '10 PRINT "HELLO, EM44"\n20 END'),
+export const basicEmLessons = model => [
+    lesson('greeting', 'Print from compact BASIC', 'Aus kompaktem BASIC ausgeben', `10 PRINT "HELLO, ${model}"\n20 END`),
     lesson('array-total', 'Add two values from a static array', 'Zwei Werte aus einem statischen Feld addieren', `10 DIM A%(2)
 20 A%(0)=17:A%(1)=25
 30 PRINT ;A%(0)+A%(1)
@@ -40,7 +40,9 @@ export const basicEm44Lessons = [
 30 PRINT ;N%
 40 END
 100 N%=N%+22
-110 RETURN`)
+110 RETURN`),
+    ...(model === 'EM22' ? [lesson('word-boundary', 'Calculate across a 16-bit boundary', 'Über eine 16-Bit-Grenze rechnen',
+        '10 A%=65535\n20 PRINT ;A%+1;",";~(A%+1)\n30 END')] : [])
 ];
 
 export const basicSdlLessons = [
