@@ -78,12 +78,15 @@ export function createSelectedEventInspectionStore ({maxMemoryChanges = 256, max
         if (!anchor) return refusal('inspection-anchor-missing', 'no checkpoint precedes the selected cursor');
         const baseline = exact && previous ? previous : anchor;
         const prefix = events.filter(event => event.seq >= baseline.eventCursor && event.seq < eventCursor);
-        const latestFirst = [...prefix].reverse();
+        // Register state and disassembly belong to the CPU at the selected boundary.
+        const cpuId = prefix.at(-1)?.cpuId;
+        const latestFirst = prefix.filter(event => event.cpuId === cpuId).reverse();
         const instructionEvent = latestFirst.find(event => event.kind === 'instruction');
         const retiredInstruction = latestFirst.find(event => event.kind === 'instruction' && event.phase === 'retire');
 
         const registerChanges = new Map();
         for (const event of prefix) {
+            if (event.cpuId !== cpuId) continue;
             const changes = event.changes?.registers;
             if (!changes || typeof changes !== 'object' || Array.isArray(changes)) continue;
             for (const [name, raw] of Object.entries(changes)) {

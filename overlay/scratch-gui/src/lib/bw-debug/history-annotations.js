@@ -41,6 +41,10 @@ const checkpointView = (checkpoint, cursor) => {
     const inspection = checkpoint.inspection === undefined ? null : publicInspection(checkpoint.inspection);
     return immutable({cursor, id: checkpoint.id ?? null, time: checkpoint.time, inspection});
 };
+const fieldPath = (path, key) => {
+    if (!key || key === '$' || /[.[\]]/.test(key)) return `${path}[${JSON.stringify(key)}]`;
+    return path ? `${path}.${key}` : key;
+};
 const flatten = (value, maxFields) => {
     const fields = new Map();
     let truncated = false;
@@ -56,7 +60,7 @@ const flatten = (value, maxFields) => {
         }
         const keys = Array.isArray(item) ? item.map((_, index) => String(index)) : Object.keys(item).sort();
         if (!keys.length) fields.set(path || '$', hashReplayValues(item));
-        for (const key of keys) visit(item[key], path ? `${path}.${key}` : key, depth + 1);
+        for (const key of keys) visit(item[key], fieldPath(path, key), depth + 1);
     };
     visit(value, '', 0);
     return {fields, truncated};

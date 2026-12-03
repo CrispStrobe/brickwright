@@ -20,10 +20,10 @@ test('dropdown prepares the example mat before one model build and program impor
 test('model-only API load preserves the caller mat and leaves its program alone',async()=>{
  const{p,builds,events}=make('line-oval');await openShipped.call(p,'example.ldr');assert.deepEqual(builds,['line-oval']);assert.deepEqual(events,[]);
 });
-test('an automatic example mat change ends the challenge on the previous mat',async()=>{
+test('an automatic example mat change leaves the challenge attached until scene admission',async()=>{
  const {p,builds}=make('sumo');p.state.challenge='sumo-stay';p.lib.CHALLENGES=[{id:'sumo-stay',mat:'sumo'}];let ended=0;
  p.endChallenge=()=>{ended++;p.state.challenge=null;};
- await openShipped.call(p,'example.ldr',{includeProgram:true});assert.equal(ended,1);assert.equal(p.state.challenge,null);assert.deepEqual(builds,['wall']);
+ await openShipped.call(p,'example.ldr',{includeProgram:true});assert.equal(ended,0);assert.equal(p.state.challenge,'sumo-stay');assert.deepEqual(builds,['wall']);
 });
 
 for (const outcome of ['success', 'failure']) {
@@ -180,20 +180,20 @@ for (const outcome of ['newer selection', 'newer model', 'newer route', 'current
     });
 }
 
-for (const outcome of ['newer selection', 'newer scene', 'newer mat', 'current scene']) {
+for (const outcome of ['newer selection', 'newer scene', 'newer mat', 'newer request', 'current scene']) {
     test(`a Robot Lab mat change keeps a ${outcome} intact`, async () => {
         const start = source.indexOf('    async setMat (');
         const code = source.slice(start, source.indexOf('    // ---- Challenges:', start));
         const setMat = new Function(`return ({${code}}).setMat;`)();
         const opened = [];
-        let finish;
+        const finishes = [];
         const pane = {
             session: {model: 'original model'},
             state: {modelFile: 'original.ldr', shipped: 'original'},
             lib: {serializeModel: model => model},
             pause() {},
-            setState(update, callback) { Object.assign(this.state, update); finish = callback; },
-            openText: async (...args) => { opened.push(args); }
+            setState(update, callback) { Object.assign(this.state, update); finishes.push(callback); },
+            async openText (...args) { opened.push(args); this.state.mat = args[3].mat; }
         };
         const pending = setMat.call(pane, 'line-oval');
         if (outcome === 'newer selection') pane.shippedRequest = new AbortController();
@@ -202,11 +202,35 @@ for (const outcome of ['newer selection', 'newer scene', 'newer mat', 'current s
             Object.assign(pane.state, {modelFile: 'new.ldr', shipped: 'new'});
         }
         if (outcome === 'newer mat') pane.state.mat = 'wall';
-        finish();
-        await pending;
-        assert.deepEqual(opened, outcome === 'current scene' ? [['original model', 'original.ldr', 'original']] : []);
+        const successor = outcome === 'newer request' && setMat.call(pane, 'wall');
+        finishes.forEach(finish => finish());
+        assert.equal(await pending, outcome === 'current scene');
+        if (successor) assert.equal(await successor, true);
+        const openedMat = outcome === 'current scene' ? 'line-oval' : outcome === 'newer request' ? 'wall' : null;
+        assert.deepEqual(opened, openedMat ? [['original model', 'original.ldr', 'original', {mat: openedMat}]] : []);
     });
 }
+
+test('a refused mat rebuild keeps the existing scene, mat, and challenge', async () => {
+    const textStart = source.indexOf('    async openText (');
+    const openText = source.slice(textStart, source.indexOf('\n    /**', textStart));
+    const matStart = source.indexOf('    async setMat (');
+    const setMat = source.slice(matStart, source.indexOf('    // ---- Challenges:', matStart));
+    const methods = new Function(`return ({${openText}, ${setMat}});`)();
+    const session = {model: 'original'};
+    const pane = Object.assign({
+        session, state: {status: 'ready', mat: 'sumo', challenge: 'sumo-stay'},
+        lib: {serializeModel: model => model, CHALLENGES: [{id: 'sumo-stay', mat: 'sumo'}]},
+        pause () {}, endChallenge () { this.state.challenge = null; },
+        setState (update, done) { Object.assign(this.state, update); done?.(); },
+        rememberMeasurementHistory () { throw new Error('Export a history first'); }
+    }, methods);
+    assert.equal(await pane.setMat('wall'), false);
+    assert.equal(pane.session, session);
+    assert.equal(pane.state.mat, 'sumo');
+    assert.equal(pane.state.challenge, 'sumo-stay');
+    assert.equal(pane.state.message, 'Export a history first');
+});
 
 for (const outcome of ['newer selection', 'current import']) {
     test(`a Robot Lab file read handles a ${outcome}`, async () => {

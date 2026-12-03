@@ -481,6 +481,21 @@ test('the model loader opens the supplied gallery mat as part of the new scene',
     assert.equal(pane.state.mat, null);
 });
 
+test('an admitted mat closes an incompatible challenge before building the new scene', async () => {
+    const {pane, openText} = modelLoaderFixture();
+    pane.state.mat = 'sumo';
+    pane.state.challenge = 'sumo-stay';
+    pane.lib.CHALLENGES = [{id: 'sumo-stay', mat: 'sumo'}];
+    pane.endChallenge = () => { pane.state.challenge = null; };
+    const build = pane.lib.SimSession.fromText;
+    pane.lib.SimSession.fromText = (...args) => {
+        assert.equal(pane.state.challenge, null);
+        return build(...args);
+    };
+    await openText.call(pane, '0 model', 'model.ldr', null, {mat: 'wall'});
+    assert.equal(pane.state.mat, 'wall');
+});
+
 test('model replacement dismisses instructions before the new model finishes loading', async () => {
     const {pane, openText} = modelLoaderFixture();
     const pending = deferred();

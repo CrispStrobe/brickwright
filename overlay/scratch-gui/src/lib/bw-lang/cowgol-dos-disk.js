@@ -31,7 +31,7 @@ export async function prepareCowgolDosDisk (exeBytes, {
     if (exeBytes.length > COWGOL_DOS_MAX_EXE_BYTES) {
         throw new Error(`Cowgol DOS executable exceeds the boot disk's ${COWGOL_DOS_MAX_EXE_BYTES}-byte program capacity.`);
     }
-    const program = exeBytes.slice();
+    const program = new Uint8Array(exeBytes);
     const response = await fetcher(COWGOL_DOS_BASE_IMAGE.url, {signal});
     cancelled(signal);
     if (!response.ok) throw new Error(`Cowgol DOS base image HTTP ${response.status}`);

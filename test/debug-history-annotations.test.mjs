@@ -45,6 +45,19 @@ test('checkpoint comparison uses public inspection only and never traverses opaq
     assert.throws(() => { result.left.inspection.registers.a = 99; }, TypeError);
 });
 
+test('checkpoint comparison distinguishes nested fields from literal dotted names', () => {
+    const store = createHistoryAnnotationStore({resolveCheckpoint: cursor => ({
+        eventCursor: cursor.eventCursor,
+        time: {domain: 'cpu', ticks: cursor.eventCursor},
+        inspection: {registers: {a: cursor.eventCursor}, 'registers.a': cursor.eventCursor + 10}
+    })});
+    const result = store.compareCheckpoints(at('main', 1), at('main', 2));
+
+    assert.equal(result.accepted, true);
+    assert.equal(result.identical, false);
+    assert.deepEqual(result.differences.map(item => item.path), ['["registers.a"]', 'registers.a']);
+});
+
 test('comparison refuses wrong checkpoint boundaries and caps reported fields', () => {
     const resolveCheckpoint = cursor => ({eventCursor: cursor.eventCursor === 3 ? 2 : cursor.eventCursor,
         time: {domain: 'cpu', ticks: 0}, inspection: {a: 1, b: 2, c: 3}});
