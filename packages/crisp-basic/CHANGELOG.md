@@ -9,6 +9,30 @@ and [VALIDATION.md](VALIDATION.md) for the exact scope of each gate.
 
 ## [Unreleased]
 
+### IDE launch and build qualification
+
+- **Tokenized IDE input**: the direct native SDL runner reads `.bbc` bytes and
+  decodes them through the interpreter input path before source preparation.
+  Text/BOM handling, arguments, working directory, child exit and temporary
+  cleanup are covered by subprocess regressions. Compiler input remains
+  independent of the interpreter decoder.
+- **IDE child processes**: native SDL startup consumes and clears its four
+  launch-only environment overrides before BASIC executes. A program launched
+  by the IDE now loads its own source and directory, while the parent retains
+  its requested batch lifetime. Real-runtime regressions run in every selected
+  Linux, macOS and Windows SDL host job.
+- **Public desktop build routing**: `build:sdl:native` selects the declared SDL
+  target and routes supported Linux-to-Windows cross-builds to the desktop
+  builder. Missing cross compilers and unsupported host/target combinations
+  fail before source acquisition. Bundle help lists all seven native targets
+  and the web route.
+- **Reproducible whole-IDE audit**: `audit:ide` verifies unchanged pinned SDLIDE
+  and TouchIDE blobs, then records source preparation and independent C-emission
+  results for all 35 catalog targets plus native binary64. Both IDEs currently
+  stop at explicit compiler refusals. The [IDE guide](docs/ide-build-status.md)
+  records the actual Linux build/launch/Run result and remaining asset,
+  interaction, distribution and compilation work.
+
 ### Next-wave compiler and host changes
 
 - **EM22 compact target**: `em22` mirrors `em44` on ACK's 16-bit EM model

@@ -36,7 +36,7 @@
   },
   "scripts": {
     "build:native": "node scripts/build-native.mjs",
-    "test": "node --test tests/source.test.mjs tests/detokenize.test.mjs tests/file-source.test.mjs tests/cli-options.test.mjs tests/simulation-host.test.mjs tests/simulation-bridge.test.mjs tests/native-targets.test.mjs tests/board-targets.test.mjs tests/board-target-cli.test.mjs tests/board-target-pins.test.mjs tests/stage-release.test.mjs tests/bundle.test.mjs tests/serve-bundle.test.mjs tests/bundle-sdl-web.test.mjs tests/corpus-audit.test.mjs tests/picobb-library.test.mjs tests/external-corpus-audit.test.mjs tests/vdu-replay.test.mjs tests/toolchain-command.test.mjs tests/compiler-browser-catalog.test.mjs tests/compiled-wasm-host.test.mjs tests/compiled-wasm-session.test.mjs tests/compiled-wasm-adversarial.test.mjs tests/sdl-stream.test.mjs tests/compiled-wasm-streaming.test.mjs tests/compiled-graphics.test.mjs tests/compiler-graphics-core.test.mjs tests/sdl-desktop.test.mjs tests/sdl-launcher-signal.test.mjs tests/release-verify.test.mjs",
+    "test": "node --test tests/source.test.mjs tests/detokenize.test.mjs tests/file-source.test.mjs tests/cli-options.test.mjs tests/simulation-host.test.mjs tests/simulation-bridge.test.mjs tests/native-targets.test.mjs tests/board-targets.test.mjs tests/board-target-cli.test.mjs tests/board-target-pins.test.mjs tests/stage-release.test.mjs tests/bundle.test.mjs tests/serve-bundle.test.mjs tests/bundle-sdl-web.test.mjs tests/corpus-audit.test.mjs tests/picobb-library.test.mjs tests/external-corpus-audit.test.mjs tests/vdu-replay.test.mjs tests/toolchain-command.test.mjs tests/compiler-browser-catalog.test.mjs tests/compiled-wasm-host.test.mjs tests/compiled-wasm-session.test.mjs tests/compiled-wasm-adversarial.test.mjs tests/sdl-stream.test.mjs tests/compiled-wasm-streaming.test.mjs tests/compiled-graphics.test.mjs tests/compiler-graphics-core.test.mjs tests/sdl-desktop.test.mjs tests/sdl-launcher-signal.test.mjs tests/release-verify.test.mjs tests/run-sdl-native.test.mjs tests/sdl-build-routing.test.mjs",
     "test:native": "node --test tests/runtime.test.mjs tests/cli.test.mjs tests/file-source-native.test.mjs tests/native-corpus.test.mjs tests/bundle-native.test.mjs tests/parser-native.test.mjs",
     "test:all": "npm test && npm run test:native && npm run test:wasm && npm run test:parity && npm run test:compiler && npm run test:compiler:parity && npm run test:compiler:wasm-parity && npm run test:external-corpus:parity && npm run audit:corpus",
     "start": "node bin/crispbasic.mjs",
@@ -52,7 +52,7 @@
     "build:sdl:native": "node scripts/build-sdl-native.mjs",
     "build:sdl:web": "node scripts/build-sdl-web.mjs",
     "run:sdl": "node scripts/run-sdl-native.mjs",
-    "test:bundle:sdl-native": "node --test tests/bundle-sdl.test.mjs tests/vdu-replay-sdl.test.mjs",
+    "test:bundle:sdl-native": "node --test tests/bundle-sdl.test.mjs tests/vdu-replay-sdl.test.mjs tests/sdl-child-launch.test.mjs",
     "test:bundle:sdl-web": "node scripts/test-sdl-web-browser.mjs",
     "test:external-corpus:parity": "CRISPBASIC_TEST_EXTERNAL_ORACLES=1 node --test tests/external-corpus-audit.test.mjs",
     "audit:external": "node scripts/audit-external-corpus.mjs",
@@ -69,7 +69,8 @@
     "test:compiler:graphics-native": "node --test tests/compiler-native-graphics-options.test.mjs tests/compiler-native-graphics-host.test.mjs",
     "test:compiler:sdl-native": "node --test tests/native-sdl-graphics.test.mjs tests/compiled-native-sdl.test.mjs tests/sdl-launcher-signal.test.mjs",
     "run:compiled:sdl": "node scripts/run-compiled-sdl-native.mjs",
-    "verify:release": "node scripts/verify-release.mjs"
+    "verify:release": "node scripts/verify-release.mjs",
+    "audit:ide": "node scripts/audit-ide.mjs"
   },
   "devDependencies": {
     "esbuild": "0.25.12",
