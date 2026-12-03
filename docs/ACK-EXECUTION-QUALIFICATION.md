@@ -1,10 +1,10 @@
 # ACK execution in Brickwright
 
-Brickwright ships the [ACK Wasm release](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-13eee468bcae3f8374efb3413ed8f4cd4b340a1b)
-for `13eee468bcae3f8374efb3413ed8f4cd4b340a1b`. The archive SHA-256 is
-`b2a61a490ea49e204615bd808923789ca8fc1c941ddfa76227385db75b980ac5`.
+Brickwright ships the [ACK Wasm release](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-c0dd3410151a26ff5bafe4da09079b84b85b78c2)
+for `c0dd3410151a26ff5bafe4da09079b84b85b78c2`. The archive SHA-256 is
+`68b85c5753d5d9d68d524e22896bb90eb2d81433008643e9d60684d4fa48b2fa`.
 The build receipt identifies the SDK and source tree. The package manifest lists
-supported compilation targets and languages. The merge at
+supported compilation targets and languages. The refreshed release has the same 145 payload assets and capability manifest as the preceding release. The source revision and release metadata changed. The merge at
 `5c3d21e91a821032a0a7f1e466c75d4f1248a9a7` landed DOS 8086
 execution tests. ACK #125 checked 24 existing DOS 8086 cells per host across
 six languages, two fixtures and optimization levels 0 and 1. Its package
