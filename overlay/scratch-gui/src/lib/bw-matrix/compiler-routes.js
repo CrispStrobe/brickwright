@@ -90,7 +90,7 @@ export const compilerMatrix = Object.freeze([
     ...crispBasicConsoleTargets.map(target => ({label: 'CrispBASIC → C89', machine: 'None / In-app',
         execution: target === 'pc86' ? crispBasicConsoleLabel(target) : `${crispBasicConsoleLabel(target)} console`,
         available: () => Boolean(crispBasicConsoleRoute(null, target)),
-        requirement: target === 'pc86' ? 'Packaged ACK WASM compiler and 8086 emulator' :
+        requirement: ['pc86', 'msdos86'].includes(target) ? 'Packaged ACK WASM compiler and 8086 emulator' :
             'Packaged ACK WASM compiler and interpreter'})),
     {label: 'CrispBASIC → C99', machine: 'Arduino Uno / ATmega328P', device: 'arduino-uno', execution: 'Run AVR firmware',
         available: () => crispBasicAvrAvailable('arduino-uno'), requirement: 'Binary64 AVR compiler (BW_CRISPBASIC_AVR_ENDPOINT)'}

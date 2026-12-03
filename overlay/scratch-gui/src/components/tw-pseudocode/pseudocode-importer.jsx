@@ -8517,7 +8517,7 @@ ${document.code}` : document.code;
             this.state.basicGenerationFailed) return;
         const source = this.activeCode();
         if (!source.trim() || this.basicGenerationPlaceholder(source)) return;
-        const floppy = target === 'pc86';
+        const format = route.device ? ackArtifactFormat(route) : 'em';
         const label = crispBasicConsoleLabel(target);
         const codeRoute = this._codeRunRoute;
         const vm = this.props.vm;
@@ -8530,23 +8530,22 @@ ${document.code}` : document.code;
         const filename = basicFilename || 'editor.bas';
         this.setState({busy: true, status: this.L.basicEmCompiling(label), basicDiagnostic: null});
         try {
-            const built = await prepareCompiledBasic({source, device: floppy ? 'em22' : target, filename});
+            const built = await prepareCompiledBasic({source, device: route.sourceTarget ?? target, filename});
             if (!current()) return;
             const binary = await compileAck(built.c, route, {signal: build.signal});
             if (!current()) return;
-            const image = floppy ? ackDiskImage(binary) : binary;
+            const image = format === 'img' ? ackDiskImage(binary) : binary;
             if (download) {
-                await downloadBlob(`crispbasic-${target}.${floppy ? 'img' : 'em'}`,
-                    new Blob([image], {type: 'application/octet-stream'}));
-            } else if (floppy) {
-                this._ackConsoleUnmirror?.();
-                this.setState({output: null});
-                await runMachineConfig(ackMachineConfig(route), {fetcher: () => ({bytes: image}), isCurrent: current,
-                    signal: build.signal, codeRoute, awaitBoot: true});
+                await downloadBlob(`crispbasic-${target}.${format}`, new Blob([image], {type: 'application/octet-stream'}));
             } else {
                 this._ackConsoleUnmirror?.();
                 this.setState({output: null});
-                await this.runAckConsole({...route, label: `CrispBASIC · ${label}`, fullEm: true}, image, build.signal, current);
+                if (route.device) {
+                    await runMachineConfig(ackMachineConfig(route), {fetcher: () => ({bytes: image}), isCurrent: current,
+                        signal: build.signal, codeRoute, awaitBoot: true});
+                } else {
+                    await this.runAckConsole({...route, label: `CrispBASIC · ${label}`, fullEm: true}, image, build.signal, current);
+                }
             }
             if (current()) this.setState({status: ''});
         } catch (error) {
@@ -10792,6 +10791,10 @@ ${document.code}` : document.code;
                             'The CrispBASIC PC/XT boot floppy profile runs compact BASIC on the virtual 8086 and opens its screen in Controller. The matching download saves a bootable .IMG.',
                             'Das CrispBASIC-PC/XT-Startdiskettenprofil führt kompaktes BASIC auf dem virtuellen 8086 aus und öffnet den Bildschirm im Controller. Der passende Download speichert ein startfähiges .IMG-Abbild.'
                         )}</p>}
+                        {lang === 'basic' && crispBasicConsoleRoute(device, 'msdos86') && <p>{local(
+                            'The CrispBASIC DOS 8086 profile runs compact BASIC in the DOS console in Controller. The matching download saves a DOS .COM file.',
+                            'Das CrispBASIC-Profil DOS 8086 führt kompaktes BASIC in der DOS-Konsole im Controller aus. Der passende Download speichert eine DOS-.COM-Datei.'
+                        )}</p>}
                         {lang === 'ack-em44' && <p>{local(
                             'Open or paste a readable EM module that starts with mes 2,4,4 and exports $main. Run links it with the ACK C runtime and opens Controller. Downloads include a linked EM image and a Linux i386 executable.',
                             'Öffne oder füge ein lesbares EM-Modul ein, das mit mes 2,4,4 beginnt und $main exportiert. Ausführen bindet die ACK-C-Laufzeit ein und öffnet Controller. Als Download stehen ein EM-Abbild und ein Linux-i386-Programm bereit.'
@@ -11690,7 +11693,8 @@ ${document.code}` : document.code;
                                 <button type="button" data-code-action="download" data-testid={`bw-basic-${target}-download`}
                                     style={actionBtn} disabled={compilerActionDisabled || this.state.basicGenerationFailed}
                                     onClick={() => this.runCrispBasicConsole(target, true)}>
-                                    {target === 'pc86' ? 'CrispBASIC · PC/XT .IMG' : this.L.basicEmDownload(target.toUpperCase())}
+                                    {({pc86: 'CrispBASIC · PC/XT .IMG', msdos86: 'CrispBASIC · DOS .COM'})[target] ||
+                                        this.L.basicEmDownload(target.toUpperCase())}
                                 </button>
                             </React.Fragment>))}
                         {this.state.lang === 'basic' && (this.selectedBasicProfile()?.compiled ||
