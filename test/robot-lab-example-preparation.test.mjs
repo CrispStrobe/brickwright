@@ -178,6 +178,31 @@ for (const failure of ['download', 'admission']) test(`a failed gallery ${failur
     assert.equal(p.state.placing, 'brick.dat');
 });
 
+for (const failure of ['network', 'HTTP', 'response body']) {
+    test(`a Robot Lab dropdown ${failure} failure leaves the existing model available`, async () => {
+        const open = new Function('fetch', 'modelKey', `return ({${method}}).openShipped;`)(
+            async () => {
+                if (failure === 'network') throw new Error('Offline');
+                if (failure === 'HTTP') return {ok: false, status: 404};
+                return {ok: true, text: async () => { throw new Error('Connection interrupted'); }};
+            }, entry => entry.file);
+        const {p, builds, events} = make();
+        const previousSession = p.session;
+        const oldProgram = p.programRequest = new AbortController();
+        p.state.programLoading = true;
+        p.t = (_key, {error}) => error;
+
+        assert.equal(await open.call(p, 'example.ldr', {includeProgram: true, updateTitle: true}), false);
+        assert.match(p.state.message, /Offline|HTTP 404|Connection interrupted/);
+        assert.equal(oldProgram.signal.aborted, true);
+        assert.equal(p.state.programLoading, false);
+        assert.equal(p.state.status, 'ready');
+        assert.equal(p.session, previousSession);
+        assert.deepEqual(builds, []);
+        assert.deepEqual(events, ['pause']);
+    });
+}
+
 for (const outcome of ['newer selection', 'newer model', 'newer route', 'current model']) {
     test(`a Robot Lab route change preserves the ${outcome}`, () => {
         const start = source.indexOf('    setRoute (');
@@ -548,6 +573,21 @@ test('a stale Robot Lab reset does not arm a challenge for the replacement model
     pane.shippedRequest = new AbortController();
     pending.resolve();
     await resetting;
+    assert.equal(armed, 0);
+});
+
+test('a refused Robot Lab reset does not arm a fresh challenge on the retained scene', async () => {
+    const reset = paneMethod('async reset ()', '\n    setManualOverride');
+    const scene = {};
+    let armed = 0;
+    const pane = {
+        state: {status: 'ready', shipped: 'example', challenge: 'line'},
+        session: scene, hub: {},
+        async openShipped() { return false; },
+        armChallenge() { armed++; }
+    };
+    await reset.call(pane);
+    assert.equal(pane.session, scene);
     assert.equal(armed, 0);
 });
 

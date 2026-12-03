@@ -1375,6 +1375,7 @@ class SimLabPane extends React.Component {
         this.shippedRequest = request;
         this.programRequest?.abort();
         this.programRequest = null;
+        this.setState({programLoading: false});
         if (includeProgram && this.session) this.pause();
         const entry = this.lib.MODELS.find(m => modelKey(m) === key);
         if (!entry) return;
@@ -1386,15 +1387,13 @@ class SimLabPane extends React.Component {
         try {
             const response = await fetch(`${this.lib.MODELS_BASE}${file}`, {signal});
             if (!current()) return;
-            if (!response.ok) {
-                const message = this.t('failed', {error: `HTTP ${response.status}`});
-                this.setState(openInSimulate && (this.editor || this.session) ? {message} : {status: 'failed', message});
-                return false;
-            }
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
             text = await response.text();
         } catch (error) {
             if (!current()) return;
-            throw error;
+            const message = this.t('failed', {error: error?.message || String(error)});
+            this.setState(this.editor || this.session ? {message} : {status: 'failed', message});
+            return false;
         }
         if (!current()) return;
         // A dropdown selection loads its program automatically, just like the
@@ -2657,8 +2656,8 @@ class SimLabPane extends React.Component {
         const opening = shipped ? this.openShipped(shipped) : this.lastText && this.openText(this.lastText, modelFile);
         if (!opening) return;
         const {loadToken, shippedRequest} = this;
-        await opening;
-        if (this.disposed || !this.session || this.state.challenge !== challenge || this.state.status === 'failed' ||
+        const admitted = await opening;
+        if (admitted === false || this.disposed || !this.session || this.state.challenge !== challenge || this.state.status === 'failed' ||
             this.shippedRequest !== shippedRequest || (!shipped && this.loadToken !== loadToken)) return;
         this.armChallenge();
     }

@@ -44,6 +44,7 @@ export const BDOS = 0xfe00;
 export const TPA = 0x0100;
 /** Default DMA (disk transfer) address CP/M sets at cold start. */
 export const DEFAULT_DMA = 0x0080;
+const MAX_COM_BYTES = BDOS - TPA - 2;  // leave the initial return address on the stack
 /**
  * A human name — a machine title, an upload's filename — as a CP/M 8.3 key.
  *
@@ -141,22 +142,17 @@ export function createCpm80(machine, io = {}) {
         return (ext ? `${name}.${ext}` : name).toUpperCase();
     };
 
-    /** Absolute byte offset a sequential FCB currently points at (extent*128 + cr, ×128 bytes). */
-    const seqOffset = (p) => {
-        const ex = mem[(p + 12) & 0xffff] & 0x1f;
-        const s2 = mem[(p + 14) & 0xffff] & 0x3f;   // high extent bits
-        const cr = mem[(p + 32) & 0xffff] & 0x7f;
-        return (((s2 << 5) | ex) * 128 + cr) * 128;
+    /** Record number encoded as extent (S2:EX) and current record (CR). */
+    const seqRecord = (p) => {
+        const ex = rd8(p + 12) & 0x1f;
+        const s2 = rd8(p + 14) & 0x3f;
+        const cr = rd8(p + 32) & 0x7f;
+        return (s2 << 12) | (ex << 7) | cr;
     };
-    /** Advance the FCB's current record after a sequential read/write. */
-    const seqAdvance = (p) => {
-        let cr = (mem[(p + 32) & 0xffff] & 0x7f) + 1;
-        let ex = mem[(p + 12) & 0xffff] & 0x1f;
-        let s2 = mem[(p + 14) & 0xffff] & 0x3f;
-        if (cr > 127) { cr = 0; ex += 1; if (ex > 31) { ex = 0; s2 += 1; } }
-        mem[(p + 32) & 0xffff] = cr;
-        mem[(p + 12) & 0xffff] = ex & 0x1f;
-        mem[(p + 14) & 0xffff] = s2 & 0x3f;
+    const setSeqRecord = (p, rec) => {
+        wr8(p + 32, rec & 0x7f);
+        wr8(p + 12, (rec >> 7) & 0x1f);
+        wr8(p + 14, (rec >> 12) & 0x3f);
     };
     /** Zero the FCB fields an open/make resets so a following sequential op starts clean. */
     const fcbResetRecords = (p) => {
@@ -263,12 +259,12 @@ export function createCpm80(machine, io = {}) {
             const p = cpu.de & 0xffff;
             const data = files.get(fcbName(p));
             if (!data) { setA(1); return; }
-            const off = seqOffset(p);
+            const off = seqRecord(p) * 128;
             if (off >= data.length) { setA(1); return; }              // EOF
             for (let i = 0; i < 128; i++) {
                 wr8(dma + i, (off + i) < data.length ? data[off + i] : 0x1a);
             }
-            seqAdvance(p);
+            setSeqRecord(p, seqRecord(p) + 1);
             setA(0);
             return;
         }
@@ -276,7 +272,7 @@ export function createCpm80(machine, io = {}) {
             const p = cpu.de & 0xffff;
             const name = fcbName(p);
             let data = files.get(name) || new Uint8Array(0);
-            const off = seqOffset(p);
+            const off = seqRecord(p) * 128;
             if (off + 128 > data.length) {
                 const grown = new Uint8Array(off + 128);
                 grown.set(data);
@@ -284,7 +280,7 @@ export function createCpm80(machine, io = {}) {
             }
             for (let i = 0; i < 128; i++) data[off + i] = rd8(dma + i);
             files.set(name, data);
-            seqAdvance(p);
+            setSeqRecord(p, seqRecord(p) + 1);
             setA(0);
             return;
         }
@@ -300,29 +296,31 @@ export function createCpm80(machine, io = {}) {
         case 25: setA(0); return;                                     // Current Disk → A
         case 26: dma = cpu.de & 0xffff; return;                       // Set DMA Address
         case 32: setA(0); return;                                     // Get/Set User → 0
+        // CP/M 2.2 random I/O accepts records 0 through 65535.
         case 33: {                                                    // Read Random
             const p = cpu.de & 0xffff;
+            if (rd8(p + 35) !== 0) { setA(6); return; }
             const data = files.get(fcbName(p));
             if (!data) { setA(1); return; }
-            const rec = rd8(p + 33) | (rd8(p + 34) << 8) | (rd8(p + 35) << 16);
+            const rec = rd16(p + 33);
             const off = rec * 128;
             if (off >= data.length) { setA(1); return; }
             for (let i = 0; i < 128; i++) wr8(dma + i, (off + i) < data.length ? data[off + i] : 0x1a);
-            // random read seeds the sequential cursor at this record
-            mem[(p + 32) & 0xffff] = rec & 0x7f;
-            mem[(p + 12) & 0xffff] = (rec >> 7) & 0x1f;
+            setSeqRecord(p, rec);
             setA(0);
             return;
         }
         case 34: {                                                    // Write Random
             const p = cpu.de & 0xffff;
+            if (rd8(p + 35) !== 0) { setA(6); return; }
             const name = fcbName(p);
             let data = files.get(name) || new Uint8Array(0);
-            const rec = rd8(p + 33) | (rd8(p + 34) << 8) | (rd8(p + 35) << 16);
+            const rec = rd16(p + 33);
             const off = rec * 128;
             if (off + 128 > data.length) { const g = new Uint8Array(off + 128); g.set(data); data = g; }
             for (let i = 0; i < 128; i++) data[off + i] = rd8(dma + i);
             files.set(name, data);
+            setSeqRecord(p, rec);
             setA(0);
             return;
         }
@@ -372,6 +370,9 @@ export function createCpm80(machine, io = {}) {
          * (0x0000) pushed so a bare `RET` returns to CP/M and terminates.
          */
         loadCom(bytes) {
+            if (bytes.length > MAX_COM_BYTES) {
+                throw new Error(`CP/M .COM image too large for the transient program area (maximum ${MAX_COM_BYTES} bytes)`);
+            }
             for (let i = 0; i < bytes.length; i++) wr8(TPA + i, bytes[i]);
             // Default FCBs (0x005C/0x006C) and the DMA buffer (0x0080) start clear.
             for (let i = 0x005c; i < 0x0100; i++) wr8(i, 0);
