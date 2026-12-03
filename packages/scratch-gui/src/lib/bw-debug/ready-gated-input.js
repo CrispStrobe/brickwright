@@ -55,19 +55,25 @@ export function createReadyGatedInput ({isReady, send, canAccept = null,
     // shift() off the hot path of a 4 KB paste.
     let queue = [];
     let head = 0;
+    let flushing = false;
     const pending = () => queue.length - head;
     const flush = () => {
-        if (!pending() || !isReady()) return 0;
-        if (canAccept && !canAccept()) return 0;
-        const n = canAccept ? Math.min(burst, pending()) : pending();
-        let delivered = 0;
-        while (delivered < n) {
-            if (send(queue[head]) === false) break;
-            head++;
-            delivered++;
+        if (flushing || !pending()) return 0;
+        flushing = true;
+        try {
+            if (!isReady() || (canAccept && !canAccept())) return 0;
+            const n = canAccept ? Math.min(burst, pending()) : pending();
+            let delivered = 0;
+            while (delivered < n) {
+                if (send(queue[head]) === false) break;
+                head++;
+                delivered++;
+            }
+            if (head === queue.length) { queue = []; head = 0; }
+            return delivered;
+        } finally {
+            flushing = false;
         }
-        if (head === queue.length) { queue = []; head = 0; }
-        return delivered;
     };
     const write = bytes => {
         const n = bytes.length;
