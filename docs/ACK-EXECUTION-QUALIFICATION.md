@@ -210,6 +210,16 @@ console in Controller. The matching download saves `crispbasic-msdos86.com`.
 The DOS profile has six examples, including a calculation across the 16-bit
 boundary.
 
+The same bundled compilers are available from the terminal.
+
+```sh
+brickwright crispbasic build hello.bas --target msdos86 --out hello.com
+```
+
+Choose `cpm` for a CP/M `.COM`, `pc86` for a 360 KiB boot floppy,
+or `em22` or `em44` for a linked image that `brickwright ack em-run` can execute.
+
+
 ## Open an EM module in Code
 
 Choose **EM44** from the Code tab’s **+** menu, open a readable `.e` file, or
