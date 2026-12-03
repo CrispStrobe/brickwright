@@ -12,7 +12,7 @@ const revision = 'a'.repeat(40);
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 
 async function releaseFixture (t, {zipEntry = 'worker.mjs', receiptRevision = revision,
-    alteredPayload = false} = {}) {
+    alteredPayload = false, externalEm} = {}) {
     const directory = await mkdtemp(join(tmpdir(), 'ack-release-fixture-'));
     t.after(() => rm(directory, {recursive: true, force: true}));
     const release = join(directory, 'release');
@@ -24,7 +24,8 @@ async function releaseFixture (t, {zipEntry = 'worker.mjs', receiptRevision = re
     const source = {revision, dirty: false, repository: 'https://github.com/CrispStrobe/ack'};
     const payload = 'test worker';
     const manifest = {source, files: [{path: 'worker.mjs', bytes: payload.length, sha256: digest(payload)}],
-        capabilities: {targets: ['cpm'], languages: ['c'], targetDetails: {
+        capabilities: {targets: ['cpm', 'em22'], languages: ['c'], externalEm, targetDetails: {
+            em22: {languages: ['c']},
             cpm: {languages: ['c'], label: 'CP/M (Intel 8080)', extension: '.com', maxArtifactBytes: 65536}
         }}};
     const manifestText = JSON.stringify(manifest);
@@ -60,6 +61,19 @@ test('an intact ACK release installs its package and updates the generated profi
     const profiles = await readFile(profile, 'utf8');
     assert.match(profiles, /"cpm":\["c"\]/);
     assert.ok(profiles.includes('"cpm":{"label":"CP/M (Intel 8080)","extension":".com","maxBytes":65536}'));
+    assert.match(profiles, /ackWasmExternalEm22Targets = Object.freeze\(\[\]\)/);
+});
+
+test('release staging publishes the EM22 Code route from its per-model target declaration', async t => {
+    const {profile, stage} = await releaseFixture(t, {
+        externalEm: {models: {em22: {word: 2, pointer: 2, targets: ['em22', 'cpm']}},
+            runtimes: ['c'], targets: ['em22', 'cpm']}
+    });
+    const result = stage();
+    assert.equal(result.status, 0, result.stderr);
+    const profiles = await readFile(profile, 'utf8');
+    assert.match(profiles, /ackWasmExternalEm22Targets = Object.freeze\(\["em22"\]\)/);
+    assert.match(profiles, /ackWasmExternalEm44Targets = Object.freeze\(\[\]\)/);
 });
 
 test('release staging restores the previous package if profile publication fails', async t => {

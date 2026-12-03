@@ -108,3 +108,58 @@ test('external EM links and runs offline through a qualified package', async t =
     assert.deepEqual(await readFile(join(cwd, 'program.out')), linked);
     assert.ok(!(await readdir(cwd)).some(name => name.startsWith('.bwlite-ack-em-')));
 });
+
+test('external EM22 links for the full interpreter and CP/M from the public CLI', async t => {
+    const cwd = await fixture(t);
+    const directory = fileURLToPath(ackWasmBundle);
+    const manifest = JSON.parse(await readFile(join(directory, 'manifest.json'), 'utf8'));
+    const packageArgs = ['--package', directory];
+    const module = [
+        ' mes 2,2,2', ' exp $main', ' exp $putchar', ' pro $main,0',
+        ' loc 81', ' cal $putchar', ' asp 2', ' loc 42', ' ret 2', ' end 0', ''
+    ].join('\n');
+    await writeFile(join(cwd, 'main.e'), module);
+    await writeFile(join(cwd, 'program.out'), 'previous artifact');
+    const build = (...args) => call(cwd, 'em-build', 'main.e', '-o', 'program.out', ...packageArgs, ...args);
+    const linked = build('--model', 'em22');
+    if (!manifest.capabilities.externalEm?.models?.em22) {
+        assert.equal(linked.status, 2, linked.stderr);
+        assert.match(linked.stderr, /does not support external EM22/);
+        assert.equal(await readFile(join(cwd, 'program.out'), 'utf8'), 'previous artifact');
+        return;
+    }
+
+    assert.equal(linked.status, 0, linked.stderr);
+    const image = await readFile(join(cwd, 'program.out'));
+    const run = call(cwd, 'em-run', 'program.out', ...packageArgs);
+    assert.equal(run.status, 42, run.stderr);
+    assert.equal(run.stdout, 'Q');
+    const wrongTarget = build('--model', 'em22', '--target', 'linux386');
+    assert.equal(wrongTarget.status, 2, wrongTarget.stderr);
+    assert.match(wrongTarget.stderr, /EM22 module for em22 or cpm/);
+    await writeFile(join(cwd, 'main.e'), module.replace('mes 2,2,2', 'mes 2,4,4'));
+    const wrongSource = build('--target', 'em22');
+    assert.equal(wrongSource.status, 2, wrongSource.stderr);
+    assert.match(wrongSource.stderr, /declares word\/pointer 4\/4 but em22 requires 2\/2/);
+    assert.deepEqual(await readFile(join(cwd, 'program.out')), image);
+
+    await writeFile(join(cwd, 'main.e'), module);
+    const cpm = call(cwd, 'em-build', 'main.e', '-o', 'program.com', '--target', 'cpm', '--optimize', ...packageArgs);
+    assert.equal(cpm.status, 0, cpm.stderr);
+    const {createCpmRunner} = await import(new URL('cpm.mjs', ackWasmBundle));
+    const runner = createCpmRunner({baseURL: ackWasmBundle});
+    t.after(() => runner.dispose());
+    const result = await runner.run({artifact: await readFile(join(cwd, 'program.com'))});
+    assert.equal(Buffer.from(result.stdout).toString('utf8'), 'Q');
+
+    const {createCompiler} = await loadAckCompiler();
+    const compiler = createCompiler({baseURL: ackWasmBundle, timeoutMs: 90000});
+    t.after(() => compiler.dispose());
+    const echo = await compileC(compiler, 'em22',
+        '#include <stdio.h>\nint main(void) { int c; while ((c = getchar()) != EOF) putchar(c); return 0; }\n');
+    await writeFile(join(cwd, 'echo.out'), echo);
+    await writeFile(join(cwd, 'input.txt'), 'hello\n');
+    const echoed = call(cwd, 'em-run', 'echo.out', ...packageArgs, '--stdin', 'input.txt');
+    assert.equal(echoed.status, 0, echoed.stderr);
+    assert.equal(echoed.stdout, 'hello\n');
+});

@@ -4,7 +4,8 @@ There is no single universal support level. CrispBASIC has an interpreter,
 an independent compiler, SDL application bundles, and logical simulation
 adapters. A target in one route does not automatically exist in the others.
 
-The compiler catalog contains **34 canonical application targets** and covers
+The compiler catalog contains **35 canonical application targets**, including
+the compact EM44 pilot with its separate qualification gate, and covers
 the application routes in the [pinned target reference](compiler-platforms/target-reference.json).
 The full target names, formats, CPU requirements and language profiles are in
 [COMPILATION-TARGETS.md](COMPILATION-TARGETS.md). This page records the host and
@@ -21,7 +22,7 @@ graphics distinctions that a target count alone cannot describe.
 | macOS x86-64 | `native`, dedicated Intel Mach-O compiler execution gate | No headless native CLI backend | Native `.app` ZIP and replay viewer; dedicated Intel execution gate | Dedicated Intel Node CLI gate |
 | Windows x86-64 | `native`, MinGW C99; real PE execution gate | No headless native CLI backend | Native self-extracting `.exe` and replay viewer; dedicated native execution gate | Node CLI plus fresh Windows Emscripten interpreter/application build gates |
 | Windows ARM64 | `native`, pinned native LLVM-MinGW; dedicated ARM64 PE execution gate | No | Native self-extracting ARM64 `.exe`; dedicated native execution gate, with results recorded separately | Dedicated ARM64 Node CLI execution gate |
-| Browser with required WASM features | Portable compiled WASI/Brickwright application host, page or disposable worker; C generation for all 34 targets | Not applicable | Full SDL WASM pack, captured replay and live VDU stream | Interpreter worker runtime; separate compiled-application browser gate |
+| Browser with required WASM features | Portable compiled WASI/Brickwright application host, page or disposable worker; C generation for all 35 targets | Not applicable | Full SDL WASM pack, captured replay and live VDU stream | Interpreter worker runtime; separate compiled-application browser gate |
 
 Windows native compiled programs use binary C standard streams, preserving
 VDU bytes and byte `0x1a` input. Staging uses `program.exe`; CLI output defaults
@@ -216,7 +217,7 @@ deliberate parts of the catalog, not interchangeable architecture names.
 
 The [compiled-WASM API](COMPILED-WASM.md) exposes the shared target catalog,
 browser BASIC-to-C compilation, closed-stdio WASI execution and a disposable
-worker lifecycle. All 34 application targets are available for C generation;
+worker lifecycle. All 35 application targets are available for C generation;
 firmware and historical-system binaries still require their external C
 toolchains. Both compiled WASM targets can execute through the portable host.
 Logical board descriptors cover all 18 profiles and remain separate from

@@ -8,7 +8,7 @@ dispatch loop.
 
 The established C99 profile is described below. Small systems also have an
 explicit checked-integer C89 profile. The [compilation target guide](COMPILATION-TARGETS.md)
-lists all 34 targets, toolchains, formats, numeric profiles and boundaries.
+lists all 35 targets, toolchains, formats, numeric profiles and boundaries.
 Both code generators belong to CrispBASIC and share its parser; compilation
 does not pass through another language compiler.
 
@@ -52,6 +52,23 @@ silently reduce its precision. The Uno link checks flash and static RAM usage
 and reserves 512 bytes for stack; that
 reservation is not proof that an arbitrary recursive or allocation-heavy
 program fits the board.
+
+### Standalone WebAssembly error handlers
+
+For `wasm32-wasi` and `wasm32-brickwright`, Emscripten builds of generated
+programs using BASIC error trapping select native Wasm exceptions and
+`SUPPORT_LONGJMP=wasm`. This keeps `ON ERROR` and `ON ERROR LOCAL` transfers
+inside the standalone module, without JavaScript `invoke_*` imports.
+Nontrapping builds retain their existing flags and import contract.
+
+`npm run verify:compiled-wasm` and `npm run test:compiled-wasm:browser` require
+the local/global handler program on both targets alongside all 28 earlier
+applications. The existing direct/worker, five-host artifact-reuse and
+Chromium/Firefox/WebKit gates execute the resulting 30-application matrix.
+The separate direct clang/WASI qualification retains its 28 nontrapping
+applications; this change does not add a clang setjmp/longjmp implementation.
+Current-candidate hosted qualification with pinned Emscripten 3.1.64 remains
+required; local execution with another toolchain version is separate evidence.
 
 ## Source debugging
 
@@ -560,7 +577,10 @@ error behavior.
 `LOCAL items{()}` saves the caller's binding and creates an undimensioned local
 binding. A subsequent `DIM` can allocate a different shape; returning restores
 the saved binding. Calls evaluate actuals from left to right and bind formals
-in reverse order. A trapped failure during argument evaluation or binding
+in reverse order. When error trapping is present, all nonempty user-defined
+parameter lists retain their saved bindings and evaluated actuals in the pending
+call cleanup until binding completes. This includes ordinary scalars, arrays,
+RETURN destinations and structures. A trapped failure during argument evaluation or binding
 releases staged ownership while retaining the side effects and partial
 bindings that BBCSDL exposes. Successfully bound calls restore saved formal
 bindings on normal return. A trapped error discards saves beyond its handler
@@ -650,8 +670,30 @@ copy-back operations. A string/numeric argument mismatch stops during argument
 evaluation, before later side effects. FN result values and staged strings
 retain their ownership through local restoration and copy-back.
 
-Whole-array RETURN, expression or parenthesized actuals, `TIME` destinations,
-and duplicate formal names remain explicit refusals. Argument functions that
+A function's result expression still runs under its own active error handler.
+Once that expression completes and body LOCAL bindings restore, the callee's
+handlers expire before copy-back. A copy-back conversion error therefore
+reaches the caller's handler. Completed reverse-order destination writes and
+the current formal values remain observable, while saved formal bindings,
+untransferred RETURN values and an abandoned FN result release their ownership.
+Normal return transfers all results and restores the saved caller bindings.
+
+In trapping programs, earlier binary operands and multi-argument builtin
+values retain explicit pending ownership until the operation consumes them.
+A later failing FN or conversion releases those values before error transfer;
+a nested LOCAL handler that recovers preserves the outer expression's values.
+Aliases retain and release their individual references. Existing result-type
+analysis avoids binary staging only when both operands are proven numeric.
+Potentially owning single-argument builtin values and ordinary assignment
+results use that chain until consumption as well. Compound stores protect both
+operands; rejected unary values are released by the consuming runtime helper.
+The existing SQR cleanup and non-owning numeric inspectors keep their own
+contracts, preserving staged calls and RETURN copyback. Statement-level
+numeric consumers such as COLOUR retain a separately documented ownership
+limitation under [Priority 14](PLAN.md#priority-14-deferred-ack-c89-profile--next-wave-corpus-compatibility).
+
+Whole-array actuals in scalar RETURN positions, expression or parenthesized
+actuals, `TIME` destinations, and duplicate formal names remain explicit refusals. Argument functions that
 write a scalar string formal's name are also refused for a call containing
 RETURN parameters: the reference's saved string descriptors have
 pointer-sensitive behavior that this increment does not qualify. Ordinary
@@ -714,8 +756,19 @@ Failed whole-array operand resolution releases staged values and the retained
 destination without committing a partial result; earlier operand effects
 remain observable. String bounds, axes and indexes release rejected ownership.
 
-Present-null whole-array SWAP and null dot operands remain separate gaps;
-the native reference faults for some right-null-dot programs. Exact
+Whole-array `SWAP` can exchange an existing empty binding with a dimensioned
+array, another empty binding or itself. Declared element types must match;
+a type error leaves both bindings unchanged. Failed lookup still does not
+create a missing name. The existing LOCAL/PRIVATE/formal-array SWAP refusals
+remain in force.
+
+An existing empty binding on the left of matrix `.` reports error 16
+(`Syntax error`), retaining the right operand's closing BASIC record without
+evaluating later operands or changing the destination. This covers bindings
+created by failed declaration/write, PRIVATE and RETURN destinations. A bare
+LOCAL marker has different reference behavior and is outside this correction;
+native crashes and WASM disagreements for LOCAL or right-null dot operands
+remain diagnostic evidence, not successful parity anchors. Exact
 counterexamples, qualification scope and remaining DATA parser limits are in
 [PLAN Priority 14](PLAN.md#priority-14-deferred-ack-c89-profile--next-wave-corpus-compatibility).
 
@@ -853,8 +906,8 @@ Malformed numeric DATA is diagnosed when the failing portion is reached by
 grouping close raises `Missing )`. Earlier variable, array, arithmetic and type
 errors retain precedence. An invalid separator is diagnosed at the next read
 position. Finished or unfinished string operands are released when a deferred
-parse error abandons the expression, including a READ inside a staged
-structure-array call. String READ behavior and later cursor restoration remain
+parse error abandons the expression, including a READ inside a staged scalar
+structure or structure-array call. String READ behavior and later cursor restoration remain
 separate. Bare decimal points, incomplete exponent suffixes and malformed
 unclosed array operands retain the explicit residual limits in PLAN; this is
 not a claim of complete malformed-DATA compatibility.

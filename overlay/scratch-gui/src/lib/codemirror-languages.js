@@ -19,6 +19,7 @@ export const immediateCodeMirrorLanguage = language => {
     case 'micropython':
     case 'javascript':
         return undefined;
+    case 'ack-em22':
     case 'ack-em44': return plainTextLanguage;
     case 'cowgol': return cowgolLang();
     case 'basic': return basicLang();

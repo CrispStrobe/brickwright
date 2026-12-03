@@ -225,3 +225,41 @@ through stack underflow and an undefined word to the new expected result.
 The KIM-1 Tiny BASIC route runs Total, edits a listing line, and handles
 numeric input. ACE KIM verifies both ROMs, an LCD boot and reset, and keypad
 writes that change guest RAM and remain visible when revisiting the address.
+
+## Browser-free KIM-1 expansion checks
+
+Run the five published Machines tapes on the KIM-1 circuit device with the
+locked dependencies installed.
+
+```sh
+node scripts/verify-kim1-expansions.mjs
+node scripts/verify-kim1-expansions.mjs video sd-read corsham-read
+```
+
+The CLI verifies the downloaded tapes and expansion images against their pins.
+The shared launch routine mounts each expansion and presses GO on the circuit
+device at 1 MHz. The RAM check exercises three backplane modules. The video
+check compares all 8,000 visible K-1008 bytes with the checkerboard. The memory
+card check verifies both the guest write via the keypad and the unmapped reset
+vector. SPI SD and Corsham each return the expected 16 bytes from block 1 with
+only the intended device mounted. The hosted browser probe covers the
+Controller layout and painted canvas.
+
+## Browser-free CP/M-65 assembler and disk checks
+
+With the locked dependencies installed, run the three checksum-pinned hosted
+development archives. Each drive exercises an assembler route and a disk
+persistence route.
+
+```sh
+node scripts/verify-kim1-cpm65-code.mjs --hosted
+node scripts/verify-kim1-cpm65-code.mjs --hosted k1013
+```
+
+SPI SD, Corsham DSK, and K-1013 each assemble an edited worksheet in the guest
+and run the resulting COM file. In a separate session, each device renames
+`HELLO.ASM`, exports the image in memory, and reads the renamed file after
+reopening the saved bytes. The Corsham check also verifies that a bad opcode
+produces a diagnostic and that the terminal accepts a follow-up command.
+For assembler checks on the original local ZIPs, use their directory in place
+of `--hosted`.
