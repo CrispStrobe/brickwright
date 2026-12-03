@@ -6,9 +6,12 @@ does not invoke Cowgol, translate BASIC into Cowgol, or link a Cowgol runtime.
 The [pinned target reference](compiler-platforms/target-reference.json) records
 the application targets used to compare coverage.
 
-There are **34 canonical CrispBASIC targets**. They cover all 34 application
-routes in that reference: `cgen-host` and `cgen-console` both resolve to
-`native`, and CrispBASIC also retains its separate `pico` flash/UF2 route.
+There are **36 canonical CrispBASIC targets**, including the compact EM44
+pilot and its 16-bit EM22 sibling. The preceding 34 routes cover the application routes in the pinned
+reference: `cgen-host` and `cgen-console` both resolve to `native`, and
+CrispBASIC also retains its separate `pico` flash/UF2 route. The `em44` and `em22`
+routes have a separate qualification gate; earlier 34-target receipts do not
+qualify it.
 `wasm-tools` in the reference is a distribution of compiler tools, rather than
 an application target. CrispBASIC's existing JavaScript compiler modules run
 in browsers directly; no additional compiler-in-WASM process is needed to
@@ -75,6 +78,7 @@ a DOS, TOS, CP/M or bare-metal executable.
 | `fuzix6303` | FUZIX on 6303 | FCC C89 | FUZIX `.exe`, fixed load at `0x0100` |
 | `bk10dx` | BK DX-DOS console ABI | ACK PDP-11 C89 plus own startup | Load-address/length `.bin`, debug `.ack` |
 | `em44` | ACK EM44 interpreter (`em_int`) | ACK C89 exported to readable EM, linked as external EM with the C runtime | EM44 load image `.em`, exported EM `.e` |
+| `em22` | ACK EM22 interpreter (`em_int`), 16-bit `int` and pointers | Same route with `-mem22`; exported EM declares `mes 2,2,2` | EM22 load image `.em`, exported EM `.e` |
 | `ataritos` | Original 68000 Atari TOS / GEMDOS | GCC `-m68000`, C89, own runtime | Relocatable `.tos`, debug `.elf` |
 | `amigacpm` | Original 68000 CP/M-68K | GCC `-m68000`, C89, own runtime | Absolute CP/M `.68k`, debug `.elf` |
 
@@ -91,7 +95,7 @@ The `native` default remains `native-bbcsdl`. Other C99 targets default to
 procedures/functions, input, DATA/READ, maths and supported I/O; see
 [COMPILER.md](COMPILER.md). Resource limits still apply to every application.
 
-The 13 C89 targets default to **`portable-integer`**. This is an explicit,
+The 14 C89 targets default to **`portable-integer`**. This is an explicit,
 bounded subset implemented in `src/compiler/compact.mjs` over the same
 CrispBASIC parser. It does not package an interpreter or silently replace
 floating point with integer arithmetic.
@@ -148,7 +152,7 @@ board descriptors. `tests/fixtures/compiler-wasm-runner.mjs` retains Node's
 WASI as an independent execution reference. Neither path imports the
 reference language's host ABI.
 
-The shared browser catalog exposes all 34 compiler targets and aliases,
+The shared browser catalog exposes all 35 compiler targets and aliases,
 and the browser `compileSource` API emits their C99/C89 source. Final
 target-specific C compilation and linking still use the real toolchains
 listed above.
@@ -182,6 +186,13 @@ the standard C headers even though CP/M-68K and Atari binaries do not link
 glibc. The [compact CI workflow](.github/workflows/compact-targets.yml)
 contains the complete tested package-install command.
 
+These are the current build dependencies, not a declaration that every
+default-production dependency meets the agreed licence policy. The
+[SC05 inventory](docs/ack-em-roadmap.md#sc05) must identify the selected
+compiler, SDK, linked libraries and redistributed tools, qualify permissive
+default replacements, and keep GPL routes explicitly optional/reference.
+All actual notices remain attached to their components.
+
 The pinned installers build the remaining small C toolchains into a chosen
 prefix:
 
@@ -197,6 +208,35 @@ ACK and FCC are used as **C compilers**. Their BASIC frontends are not part of
 the pipeline. FCC's pinned 6303 support archive is augmented with its upstream
 generic 6800 long-add helper, which that upstream archive's Makefile omits.
 The installer records that adjustment and the exact source revisions.
+
+### Compile and run compact EM44
+
+On a Linux host with the ACK build prerequisites above, install the separately
+pinned EM toolchain and compile a compact program:
+
+```sh
+sh scripts/install-ack-em.sh "$PWD/.build/toolchains/ack-em"
+export ACK_EM="$PWD/.build/toolchains/ack-em/bin/ack"
+export ACK_EM_ROOT="$PWD/.build/toolchains/ack-em"
+node bin/crispbasic.mjs compile tests/fixtures/compact-cross.bas --target em44 -o .build/compact.em
+"$ACK_EM_ROOT/lib/ack/em_int" .build/compact.em
+```
+
+The build exports readable EM as `.build/compact.e`, then assembles and links
+that same module with ACK's C runtime into `.build/compact.em`. The full
+`em_int` executes the linked load image. This is the checked signed32 compact
+profile, with literal bytes and bounded static arrays; it does not add rich
+BBC strings, floating arithmetic, PROC/FN or error handlers. The installer
+keeps its ACK revision separate from the older native-C target installer.
+
+The [EM44 suite](tests/compiler-em44.test.mjs) compares actual interpreter
+execution with the same exported module through ACK's `linux386` backend and
+with the host compact C build. Full corpus/provider/map/package qualification
+is still [EM03 work](docs/ack-em-roadmap.md#em03). EM22 needs its own capacity
+and runtime qualification. Other hosted EM tool distributions, the complete
+browser producer chain and richer EM output remain separate milestones.
+
+### Other toolchain overrides
 
 `SDCC`, `CL65`, `M68K_CC`, `AVR_CC`, `ARM_CC`, `RISCV_CC`, `CROSS_CC`,
 `WASI_CC`, `WASI_SYSROOT` and `WASM_LD` select the corresponding tools.

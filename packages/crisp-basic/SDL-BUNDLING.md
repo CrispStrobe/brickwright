@@ -14,7 +14,8 @@ input and display output are not the headless session's line-input protocol.
 
 ## Native macOS and Windows packs
 
-The desktop builder supplies `macos-arm64`, `macos-x64`, and `windows-x64`.
+The desktop builder supplies `macos-arm64`, `macos-x64`, `windows-x64` and
+`windows-arm64`.
 It builds the pinned BBCSDL sources with static SDL2, SDL2_ttf, SDL2_net,
 FreeType and zlib dependencies. The exact upstream commits and license choices
 are in [desktop-dependencies.lock.json](sdl/desktop-dependencies.lock.json).
@@ -23,7 +24,9 @@ attribution and the additional BSD/MIT/zlib notices. Optional HarfBuzz is
 disabled, so complex text shaping is outside this initial static pack.
 
 Install Git, Node 22+, CMake 3.24+, Ninja, and NASM for x64. macOS uses the
-Apple command-line Clang toolchain; Windows x64 uses MinGW GCC. Then run:
+Apple command-line Clang toolchain; Windows x64 uses MinGW GCC, and Windows
+ARM64 uses the pinned native LLVM-MinGW toolchain described in
+[PLATFORM-SUPPORT.md](PLATFORM-SUPPORT.md). Then run:
 
 ```sh
 npm run build:sdl:native
@@ -93,14 +96,43 @@ characters and case-folding collisions before packaging. The original source
 and embedded assets are not needed after packaging. Both desktop formats
 preserve the caller's working directory for external files.
 
-The `Full native SDL` CI jobs build and actually run both macOS architectures
-and Windows x64. Each requires nine fixtures covering graphics and `POINT` /
+The `Full native SDL` CI jobs build and actually run both macOS and both
+Windows architectures. Each requires nine fixtures covering graphics and `POINT` /
 `TINT`, sound/envelopes, native SDL system calls, raw byte output, mouse state,
 error traps, resources, caller-directory files, exit status, and inline machine
 code. Each fixture executes directly and twice after package relocation.
 Those hosted results establish the corresponding native execution; structural
 checks and the local Linux/Windows cross-build alone do not. See the
-[qualification record](validation/native-desktop-sdl-20261130/README.md).
+[initial desktop qualification record](validation/native-desktop-sdl-20261130/README.md)
+and the later [Windows ARM64 receipts](PLATFORM-SUPPORT.md#desktop-and-browser-hosts).
+
+Windows ARM64 requires actual ARM64 runtime and launcher PE files; executing
+x64 files under emulation does not qualify this route. Its native `SYS`
+argument handling and inline ARM64 assembly have separate execution checks.
+
+## Versioned desktop delivery
+
+These builders produce runtime packs and application bundles from source.
+The [six-cell delivery milestone](docs/ack-em-roadmap.md#em44-and-desktop-delivery-milestone)
+covers Linux, macOS and Windows on x86-64 and ARM64 with durable versioned
+assets, declared host requirements, source/tool identities, hashes and complete
+notices. Release qualification must download the published pack, install it
+in a fresh location, package an application, then relocate and execute that
+application without the original source or build tree. Existing relocation
+tests are useful evidence, but do not by themselves establish a downloadable
+release or a fresh installation of its SDK.
+
+Keep the interpreter, launcher, font/network libraries and system dependencies
+explicit. BBCSDL's zlib licence and FreeType's FTL option retain their actual
+notices; SC05 records their disposition against the agreed default-production
+policy. C99 compiled applications, hosted ACK tools/EM runners and SDL bundles
+are separate release assets with separate execution receipts.
+
+macOS ad-hoc signing and native execution do not establish credentialed
+Developer ID/notarization. The implemented
+[optional distribution workflow](PLATFORM-SUPPORT.md#optional-macos-distribution-signing)
+needs its own successful credentialed receipt. Windows SDL bundles also do
+not close the separate Windows compiled-graphics transport gap.
 
 ## Build a Linux native runtime pack
 

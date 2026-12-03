@@ -29,3 +29,10 @@ The DeSmet C test now includes the real EM44 declaration required by the
 profile filter. After merging main through #2172, all 122 focused tests
 passed without skips, including the Spectrum picker, BASIC shell, ACK Code
 runs and the DeSmet C guest retarget. The generated matrix is current.
+
+## EM22 and EM44 reconciliation
+
+Merged main through #2177 with the exact machine filter retained and the
+compact BASIC run-profile handoff preserved. The hosted BASIC harness now
+imports both compact-action dependencies. All 130 focused checks passed,
+including a mutation that removes the availability binding.

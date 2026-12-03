@@ -19,7 +19,7 @@ import {
     fromMediaManifest, fromDosboxConf
 } from '../../lib/bw-machines/importers.js';
 import {
-    newMachineConfig, usesWiredCircuit, validateMachineConfig
+    newMachineConfig, usesWiredCircuit, validateMachineConfig, i8086RomPreset, virtual8086Presets, graphics8086Presets
 } from '../../lib/bw-machines/machine-config.js';
 import {localDosboxMachine} from '../../lib/bw-machines/local-dosbox.js';
 import {readDosPackageZip, DOS_PACKAGE_LIMITS} from '../../lib/bw-machines/dos-package-zip.js';
@@ -186,18 +186,6 @@ const T = {
     }
 };
 const tr = makeT(T);
-
-const virtual8086Presets = [
-    ['Serial Shell', 'serial-monitor', 'serialshell'], ['Keyboard Echo', 'keyboard-demo', 'kbddemo'],
-    ['Timer + Keyboard', 'desk-demo', 'deskdemo'], ['Blink (GPIO)', 'blink-demo', 'blink'],
-    ['Timer Tick', 'timer-demo', 'timerdemo']
-];
-
-const graphics8086Presets = [
-    ['CGA Text Demo', 'cga-demo', 'cgademo'], ['CGA Graphics', 'cga-gfx-demo', 'cgademo'],
-    ['VGA 256-colour', 'vga-demo', 'vgademo'], ['Hercules Mono', 'hercules-demo', 'hercdemo'],
-    ['EGA 16-colour', 'ega-demo', 'egademo']
-];
 
 const modeBadge = m => (m === 'wired' ? '🔌 wired' : m === 'auto' ? '◐ auto' : '⚙ functional');
 
@@ -439,10 +427,10 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
             }});
         } catch (error) { setStatus(error.message); }
     };
-    const runVirtual8086 = (title, name, profile) => run(newMachineConfig({
-        title, machine: 'i8086', executionMode: 'functional',
-        slots: {rom: {url: `static/roms/i8086-${name}.bin`}}, bootOrder: ['rom']
-    }), {i8086RomProfile: profile});
+    const runVirtual8086 = (...preset) => {
+        const {config, options} = i8086RomPreset(...preset);
+        return run(config, options);
+    };
     const runFree386 = () => launch('freedos-vga', async () => {
         const build = new AbortController();
         mediaLaunch.current = build;

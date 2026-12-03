@@ -8,7 +8,7 @@ export function patchSDLSource(path, original, {platform} = {}) {
         source = source.split(before).join(after);
     };
     if (path === 'src/bbcsdl.c') {
-        replace('#include "bbcsdl.h"', '#include "bbcsdl.h"\n#include "source-loader.h"');
+        replace('#include "bbcsdl.h"', '#include "bbcsdl.h"\n#include "source-loader.h"\nint crisp_sdl_batch_mode = 0;');
         if (platform === 'win32') replace('#define realpath(N,R) _fullpath((R),(N),_MAX_PATH)',
             '#define realpath(N,R) crisp_sdl_realpath((N),(R))');
         replace('if (*szAutoRun && (NULL != (ProgFile = SDL_RWFromFile (szAutoRun, "rb"))))',
@@ -32,6 +32,16 @@ if (crisp_cwd && *crisp_cwd && crisp_sdl_chdir(crisp_cwd))
 {
     perror("CrispBASIC SDL working directory");
     return 66;
+}
+/* Snapshot lifetime before clearing launch-only state. SDL_CreateThread below
+ * publishes this value to the interpreter; descendant programs use their own
+ * arguments and ordinary upstream lifetime unless their launcher opts in. */
+const char *crisp_batch = crisp_sdl_getenv("CRISP_BASIC_BATCH");
+crisp_sdl_batch_mode = crisp_batch && strcmp(crisp_batch, "1") == 0;
+if (crisp_sdl_clear_launch_environment())
+{
+    perror("CrispBASIC SDL launch environment");
+    return 67;
 }`);
     } else if (path === 'src/bbcmos.c') {
         replace('void oswrch (unsigned char vdu)\n{',
@@ -42,9 +52,9 @@ if (crisp_cwd && *crisp_cwd && crisp_sdl_chdir(crisp_cwd))
     if (crisp_capture && strcmp(crisp_capture, "1") == 0) fputc(vdu, stdout);`);
         replace('pushev (EVT_QUIT, NULL, (void *)(intptr_t) basic (progRAM, userTOP, immediate)) ;',
 `/* Batch lifetime is opt-in; ordinary BBCSDL REPL startup remains intact. */
-    const char *crisp_batch = getenv("CRISP_BASIC_BATCH");
+    extern int crisp_sdl_batch_mode;
     int crisp_result = basic(progRAM, userTOP,
-        crisp_batch && strcmp(crisp_batch, "1") == 0 ? (void *)-1 : immediate);
+        crisp_sdl_batch_mode ? (void *)-1 : immediate);
     fflush(stdout);
     pushev(EVT_QUIT, NULL, (void *)(intptr_t)(crisp_result == 256 ? 0 : crisp_result));`);
     } else if (path === 'src/bbmain.c') {

@@ -209,6 +209,21 @@ test('the generated browser control uses the active BASIC interpreter label bind
         /CrispBASIC editor harness boundary changed: const basicInBrowser =/);
 });
 
+test('both compact BASIC actions resolve their compiler bindings in the generated browser shell', () => {
+    const imports = source => source.match(/import \{([^}]+)\} from '\/test-gui\/lib\/crispbasic-compiler\.js';/)[1]
+        .split(',').map(name => name.trim());
+    const expression = generated.match(/crispBasicEmTargets\.filter\(target => crispBasicEmAvailable\(codeDevice, target\)\)/)[0];
+    const targetsFor = (source, device) => {
+        const names = imports(source);
+        return new Function('codeDevice', ...names, `return ${expression};`)(
+            device, ...names.map(name => compilerApi[name]));
+    };
+    assert.deepEqual(new Set(targetsFor(generated, null)), new Set(['em22', 'em44']));
+    assert.deepEqual(targetsFor(generated, 'zx48'), []);
+    assert.throws(() => targetsFor(generated.replace('crispBasicEmTargets, crispBasicEmAvailable}', 'crispBasicEmTargets}'), null),
+        /crispBasicEmAvailable is not defined/);
+});
+
 test('the browser render can select the BASIC source download label for micro:bit', () => {
     const editor = shell();
     assert.equal(initialRenderBindings(editor).basicMicrobitSource, false);

@@ -7,9 +7,11 @@ import path from 'node:path';
 import test from 'node:test';
 import {compileSource} from '../src/compiler/index.mjs';
 import {compilerPlatform} from '../src/compiler/platform.mjs';
-import {resolveToolCommand} from '../src/toolchain-command.mjs';
+import {isEmscriptenCommand, resolveToolCommand} from '../src/toolchain-command.mjs';
 import {extendedCompilerPlatform} from '../src/compiler/extended-platforms.mjs';
 import {buildExtendedCompiledC, listExtendedCompilerTargets, resolveExtendedCompilerTarget, verifyCompiledWasm} from '../src/compiler-extended-targets.mjs';
+import {runCompiledWasm} from '../src/compiled-wasm.mjs';
+import {createCompiledWasmSession} from '../src/compiled-wasm-session.mjs';
 
 const wasmCompiler = process.env.WASI_CC || (process.env.WASI_SDK_PATH && path.join(process.env.WASI_SDK_PATH, 'bin', 'clang')) || process.env.EMCC || 'emcc';
 const avrCompiler = process.env.AVR_CC || 'avr-gcc';
@@ -115,6 +117,8 @@ for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
         assert.equal(result.validation.status, 'build-only');
         assert.equal(result.artifacts[0].format, 'wasm');
         assert.equal(result.resources.memoryGrowth, false);
+        assert.ok(!result.commands[0].args.includes('-fwasm-exceptions'));
+        assert.ok(!result.commands[0].args.includes('-sSUPPORT_LONGJMP=wasm'));
         const run = spawnSync(process.execPath, ['--disable-warning=ExperimentalWarning', 'tests/fixtures/compiler-wasm-runner.mjs', output],
             {encoding: 'utf8', timeout: 10000});
         assert.equal(run.status, 0, run.stderr);
@@ -123,6 +127,45 @@ for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
         assert.equal(report.status, 0);
         assert.equal(report.memoryBytes, 16 * 1024 * 1024);
         assert.deepEqual(report.events, []);
+    });
+
+    test(`real ${target} command handles BASIC ON ERROR with standalone Emscripten Wasm`, {
+        skip: wasmOptions.skip || (!isEmscriptenCommand(wasmCompiler) && 'Wasm longjmp qualification uses Emscripten')
+    }, async t => {
+        assert.equal(wasmAvailable, true, 'An Emscripten compiler is required');
+        const directory = await workspace(t), sourcePath = path.join(directory, 'program.c'), output = path.join(directory, 'program.wasm');
+        const source = [
+            '10 ON ERROR PRINT ;ERR;":";ERL;":";REPORT$:END',
+            '15 PROCcheck',
+            '20 DIM a%("bad")',
+            '100 END',
+            '110 DEF PROCcheck',
+            '120 ON ERROR LOCAL PRINT ;ERR;":";ERL;":";REPORT$:ENDPROC',
+            '130 DIM b%("bad")',
+            '140 ENDPROC'
+        ].join('\n') + '\n';
+        await writeFile(sourcePath, generated(source, target));
+        const result = await buildExtendedCompiledC({sourcePath, target, output, cc: wasmCompiler});
+        assert.ok(result.commands[0].args.includes('-fwasm-exceptions'));
+        assert.ok(result.commands[0].args.includes('-sSUPPORT_LONGJMP=wasm'));
+        assert.deepEqual([...new Set(result.abi.imports.map(item => item.module))], ['wasi_snapshot_preview1']);
+        const run = spawnSync(process.execPath, ['--disable-warning=ExperimentalWarning', 'tests/fixtures/compiler-wasm-runner.mjs', output],
+            {encoding: 'utf8', timeout: 10000});
+        assert.equal(run.status, 0, run.stderr);
+        assert.equal(JSON.parse(run.stderr).status, 0);
+        assert.equal(run.stdout, '6:130:Type mismatch\r\n6:20:Type mismatch\r\n');
+        const application = await readFile(output);
+        const session = createCompiledWasmSession({timeoutMs: 10000});
+        t.after(() => session.dispose());
+        for (let boot = 0; boot < 2; ++boot) {
+            for (const result of [await runCompiledWasm(application), await session.run(application)]) {
+                assert.equal(result.exitCode, 0);
+                assert.equal(result.text, '6:130:Type mismatch\r\n6:20:Type mismatch\r\n');
+                assert.deepEqual([...result.stderr], []);
+                assert.equal(result.memoryBytes, 16 * 1024 * 1024);
+            }
+            assert.equal(session.state, 'idle');
+        }
     });
 }
 

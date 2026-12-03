@@ -64,7 +64,8 @@ export function createCrispBasicEditorHarness(sourceText) {
 import React from 'react';
 import {createRoot} from 'react-dom/client';
 import {createCrispBasicRunner} from '/adapter.js';
-import {prepareCompiledBasic, basicCompilerTarget, crispBasicAvrAvailable, crispBasicCpmAvailable} from '/test-gui/lib/crispbasic-compiler.js';
+import {prepareCompiledBasic, basicCompilerTarget, crispBasicAvrAvailable, crispBasicCpmAvailable,
+    crispBasicEmTargets, crispBasicEmAvailable} from '/test-gui/lib/crispbasic-compiler.js';
 import {ACK_SOURCE_LANGUAGES} from '/test-gui/lib/bw-lang/ack.js';
 import {recordDiagnostic} from '/test-gui/lib/bw-diagnostic-log.js';
 import {Icon} from '/test/toolbar/sim-lab-toolbar.js';

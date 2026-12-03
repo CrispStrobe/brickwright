@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
-import {basicEm44Lessons, basicSdlLessons, extraBasicConsoleLessons} from './code-example-crispbasic.js';
+import {basicEmLessons, basicSdlLessons, extraBasicConsoleLessons} from './code-example-crispbasic.js';
 import {codeLanguageRoutes, codeProfileMachines} from './bw-matrix/code-languages.js';
+import {crispBasicEmTargets, crispBasicEmAvailable} from './crispbasic-compiler.js';
 
 const lessons = [
     {
@@ -193,11 +194,11 @@ export const codeExampleStage = [
         entry(lesson, 'basic', lesson.basic + '\nEND', 'pico', 'simulator', {profile: 'bbc-c99'}),
         ...simulatorBasic.map(profile => basicSimulatorEntry(lesson, profile))
     ]),
-    ...(codeLanguageRoutes('basic', null).some(route => route.id === 'crispbasic-em44') ?
-        basicEm44Lessons.map(lesson => entry(lesson, 'basic', lesson.basic + '\n', null, 'stage', {
-            id: `basic-crispbasic-em44-${lesson.id}`, profile: 'crispbasic',
-            routes: ['crispbasic-em44'], runProfile: 'bw-basic-em44-compiled-run'
-        })) : []),
+    ...crispBasicEmTargets.filter(target => crispBasicEmAvailable(null, target)).flatMap(target =>
+        basicEmLessons(target.toUpperCase()).map(lesson => entry(lesson, 'basic', lesson.basic + '\n', null, 'stage', {
+            id: `basic-crispbasic-${target}-${lesson.id}`, profile: 'crispbasic',
+            routes: [`crispbasic-${target}`], runProfile: `bw-basic-${target}-compiled-run`
+        }))),
     ...basicSdlLessons.map(lesson => entry(lesson, 'basic',
         numbered(lesson.basic + '\nEND'), null, 'stage',
         {profile: 'crispbasic-sdl'})),

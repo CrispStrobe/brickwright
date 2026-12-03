@@ -1,6 +1,6 @@
 # Compiled WASM applications in browsers and Node
 
-CrispBASIC exposes its independent BASIC-to-C compiler and all **34 canonical
+CrispBASIC exposes its independent BASIC-to-C compiler and all **35 canonical
 compiler targets** to browser code. It also supplies a portable execution host
 for applications built as `wasm32-wasi` or `wasm32-brickwright`. The host runs
 the compiled application's machine code; it does not embed the BASIC
@@ -8,7 +8,7 @@ interpreter or Node's WASI implementation.
 
 | Stage | Browser API | What it produces |
 | --- | --- | --- |
-| Target discovery | `listCompilerTargets`, `resolveCompilerTarget` | The shared 34-target catalog, aliases, formats and numeric profiles |
+| Target discovery | `listCompilerTargets`, `resolveCompilerTarget` | The shared 35-target catalog, aliases, formats and numeric profiles |
 | BASIC compilation | `compileSource` | Independent C99 or compact C89 source and metadata |
 | C compilation and linking | External documented toolchain | WASM, host application, firmware or historical-system application |
 | WASM application execution | `runCompiledWasm` or `createCompiledWasmSession` | Exact console bytes, exit status, optional logical GPIO trace and interactive graphics requests |
@@ -42,7 +42,7 @@ selects `.exe`. The existing Node builder at `./compiler/targets` continues to
 use `process.platform`. Browser callers can import the pure catalog through
 the package's `./compiler/catalog` export.
 
-The fourteen compact targets retain `portable-integer`; the other targets
+The fifteen compact targets retain `portable-integer`; the other targets
 retain their documented C99 numeric profile. Discovering a target does not
 expand that profile's language or memory limits.
 
@@ -73,6 +73,8 @@ every admitted operation and its exact `i32` argument/result contract.
 Workers provide an external execution deadline, including for a BASIC loop
 that never writes output or calls a host function. Each invocation gets a
 fresh worker, WASM instance, memory, input position and standard descriptors.
+The deadline terminates the worker by elapsed time. It does not count EM
+instructions or preserve a paused machine for resumable stepping.
 
 ```js
 import {createCompiledWasmSession} from './browser.mjs';
@@ -270,24 +272,32 @@ npm run test:compiler:graphics
 npm run test:sdl-interaction:browser
 ```
 
-The application verifier builds 28 real modules: five console fixtures for
+The package's application verifier includes `--error-trapping` and builds
+38 real modules: ten console fixtures for
 both targets, plus one independently anchored GPIO/input/time fixture for
-each of the 18 logical profiles. It compares ten console executions with
+each of the 18 logical profiles. The console fixtures include the unchanged
+ABS, unary, CHR$ and numeric-assignment ownership counterexamples alongside
+the earlier local/global error-handler program. It compares twenty console executions with
 Node's independent WASI host, checks fixed expected bytes and complete board
 traces, and executes each application twice in both production direct and
-worker hosts. The browser verifier repeats those 112 executions in each of
+worker hosts. The browser verifier repeats those 152 executions in each of
 Chromium, Firefox and Linux WebKit, and checks browser C generation against
-Node for all 34 compiler targets. Linux WebKit is separate from the macOS
+Node for all 35 compiler targets. Linux WebKit is separate from the macOS
 Safari application and iOS. Independent
 small WASM fixtures test malformed ABI, bounds, EOF, limits, traps and worker
 cancellation. These counts describe the verifier's contract; observed passing
 results and source/artifact hashes are retained in its JSON receipts.
 
+Calling the scripts directly without `--error-trapping` selects the separate
+nontrapping contract: 28 modules, ten Node-WASI comparisons and 112 direct/worker
+executions per host. A toolchain that does not support the trapping route must
+not treat that smaller run as qualification for BASIC error handlers.
+
 To execute the exact saved modules on another supported Node host without a
 C toolchain, copy `.build/compiled-wasm-applications/` and run:
 
 ```sh
-node scripts/verify-compiled-wasm.mjs --reuse
+npm run verify:compiled-wasm -- --reuse
 ```
 
 Reuse validates the original BASIC and generated C against the current
@@ -297,3 +307,36 @@ Emscripten application builds on Linux and Windows, and an independent Clang
 WASI build in direct-target qualification. See
 [PLATFORM-SUPPORT.md](PLATFORM-SUPPORT.md) and the committed validation report
 for observed qualification and remaining host/device boundaries.
+
+## Planned EM execution path
+
+The APIs above execute already-built WASI/Brickwright applications. Selecting
+`em44` in the browser catalog currently generates compact C89; it does not
+run ACK's C frontend, assemble or link EM, or execute an EM load image in this
+application host.
+
+ACK already supplies an EM44 full-interpreter WASM runner and Node
+qualification work in [#133](https://github.com/CrispStrobe/ack/pull/133) and
+[#135](https://github.com/CrispStrobe/ack/pull/135). EM05 will adopt a qualified
+supplier pin and package the complete CrispBASIC producer chain: frontend,
+ACK C bridge or later direct emitter, required optimizer/assembler/linker,
+runtime libraries and runner. A fresh browser worker must build, link and
+execute the retained artifacts without an undeclared host tool or network
+dependency. Real-browser execution is a separate gate from the supplier's
+Node qualification.
+
+The full EM runner checks intermediate-code behavior against native backend
+output. BBCSDL remains the independent BBC BASIC language reference. ACK's
+compact EMVM is a separate integer-only engine that rejects unsupported
+floating operations; it cannot substitute for full-runtime qualification.
+EM03 closes the compact EM44 corpus and packaging first, EM22 has a separate
+memory-model gate, and EM04 adds rich BBC runtime semantics only with the
+exact-integer helpers and owned-call cleanup contract they require.
+
+SC02/SC06 will define deterministic EM instruction budgets and resumable
+run/step hooks, with physical/BASIC line maps, frames, exact values and
+cancellation cleanup. Those hooks are distinct from the current worker
+deadline above. Mixed-language calls require the explicit EM06 scalar/buffer
+ABI and ownership wrappers; sharing an EM format does not make language
+strings or arrays interchangeable. Owners, dependencies and negative
+controls are in the [delivery roadmap](docs/ack-em-roadmap.md#em44-and-desktop-delivery-milestone).

@@ -1,6 +1,6 @@
 # CrispBASIC documentation
 
-CrispBASIC combines an embeddable BBCSDL-based interpreter, an independent BASIC-to-C99 compiler, standalone application bundlers and portable physical-computing interfaces. The root-level manuals remain the authoritative specifications; this directory groups the reading paths and documents routes that did not previously have their own guide.
+CrispBASIC combines an embeddable BBCSDL-based interpreter, independent BASIC-to-C99/compact-C89 compilation, standalone application bundlers and portable physical-computing interfaces. The root-level manuals remain the authoritative specifications; this directory groups the reading paths and documents routes that did not previously have their own guide.
 
 All standalone shell commands below and in the linked manuals are relative to the CrispBASIC checkout unless a guide explicitly calls for the Brickwright checkout or another dependency.
 
@@ -13,14 +13,18 @@ All standalone shell commands below and in the linked manuals are relative to th
 | Write programs that compile independently of BBCSDL | [Compiler language and API](../COMPILER.md) |
 | Step through a compiled native program and inspect scalars | [Native source debug protocol](debug-protocol.md), [debugger architecture](../ARCHITECTURE.md#2-source-debugger) |
 | Verify the source package before a release | [Package inventory and release gates](../.github/README.md#verify-the-source-package-before-a-release) |
-| Package a graphical BASIC application | [Linux SDL bundles](../SDL-BUNDLING.md), [offline HTML bundles](../SDL-WEB.md) |
+| Package a graphical BASIC application | [Linux/macOS/Windows SDL bundles](../SDL-BUNDLING.md), [offline HTML bundles](../SDL-WEB.md) |
+| Build the graphical runtime, run SDLIDE or investigate whole-IDE compilation | [IDE build and compilation status](ide-build-status.md) |
+| Build a native desktop executable or assess release readiness | [C99 compilation](../README.md#compile-to-c-and-native-code), [platform matrix](../PLATFORM-SUPPORT.md), [versioned delivery milestone](ack-em-roadmap.md#em44-and-desktop-delivery-milestone) |
 | Package a console application | [Headless bundles](../BUNDLING.md) |
 | Cross-build or execute on an emulated Linux CPU | [Host portability](../PORTABILITY.md), [CPU emulation](../CPU-EMULATION.md) |
-| Compile real MCU firmware | [Pico and Uno compiler targets](../COMPILING-BOARDS.md) |
+| Compile real MCU firmware | [All compiler targets and SDK routes](../COMPILATION-TARGETS.md), [selected firmware execution gates](../COMPILING-BOARDS.md) |
 | Run BASIC on the PicoBB interpreter on RP2040 | [PicoBB interpreter route](picobb.md) |
 | Control simulated digital devices without the GUI | [Simulation contract](../SIMULATION.md), [named board targets](../BOARD-TARGETS.md) |
 | Connect BASIC to an electrical circuit, canvas or robot | [Brickwright integration](../BRICKWRIGHT.md), [board solver adapter](../BOARD-SIMULATION.md), [CAD robot example](../examples/cad-robot/README.md) |
 | Translate between portable BASIC and pseudocode | [Generator contract](../GENERATOR.md) |
+| Compile and execute the compact EM44 profile | [EM44 build and run](../COMPILATION-TARGETS.md#compile-and-run-compact-em44), [ACK integration boundary](../ACK-INTEGRATION.md) |
+| Extend EM output, shared 64-bit support or browser toolchains | [Detailed shared roadmap](ack-em-roadmap.md), [active work plan](../PLAN.md), [browser EM boundary](../COMPILED-WASM.md#planned-em-execution-path) |
 
 ## Architecture and compatibility
 
@@ -34,7 +38,8 @@ The compiler's supported language, numeric profiles and diagnostic behavior are 
 - [Validation records](../VALIDATION.md): historical runs, exact source identities and observed results.
 - [MCU execution evidence](../COMPILING-BOARDS.md): firmware vs reference output, cold boots, pins, timing and memory limitations.
 - [Repository CI and release workflow](../.github/README.md): baseline checks, opt-in qualification, immutable supplier adoption and release staging.
-- [ACK integration boundary](../ACK-INTEGRATION.md): separate dialects and deferred C compatibility work.
+- [ACK integration boundary](../ACK-INTEGRATION.md): existing compact C89/EM44 routes, separate dialects and planned rich-runtime adoption.
+- [ACK EM and shared toolchain roadmap](ack-em-roadmap.md): current pilot versus remaining SC01–SC08, EM01–EM06 and W64-1–W64-4 work, owners, prerequisites, completion evidence and negative controls; includes six-cell desktop delivery and selective platform follow-ons.
 - [Third-party notices](../THIRD-PARTY-NOTICES.md): upstream and toolchain provenance.
 
 For a new feature, first identify the route that owns it. Add a language fixture or source-mapped refusal test when semantics change; add host tests for capabilities and lifecycle changes; qualify the actual artifact for a new platform. Record source and toolchain identities, output and exit status, and explicit limitations. Do not equate source preparation, C generation, linking, logical simulation, CPU execution and physical hardware testing.

@@ -4,7 +4,8 @@ There is no single universal support level. CrispBASIC has an interpreter,
 an independent compiler, SDL application bundles, and logical simulation
 adapters. A target in one route does not automatically exist in the others.
 
-The compiler catalog contains **34 canonical application targets** and covers
+The compiler catalog contains **35 canonical application targets**, including
+the compact EM44 pilot with its separate qualification gate, and covers
 the application routes in the [pinned target reference](compiler-platforms/target-reference.json).
 The full target names, formats, CPU requirements and language profiles are in
 [COMPILATION-TARGETS.md](COMPILATION-TARGETS.md). This page records the host and
@@ -14,21 +15,21 @@ graphics distinctions that a target count alone cannot describe.
 
 | Host / architecture | Independent compiled application | `--backend native` CLI | Full SDL application | Restricted WASM interpreter |
 | --- | --- | --- | --- | --- |
-| Linux x86-64 | `native`, actual executable tests | Yes | Native pack and replay viewer | Node and browser |
-| Linux ARM64 | `native`, actual ARM64 CI and CPU-emulation comparisons | Yes | Native pack and replay viewer | Node; browser uses the common restricted WASM artifact |
+| Linux x86-64 | `native`, actual ELF executable tests | Yes | Native pack and replay viewer | Node and browser |
+| Linux ARM64 | `native`, actual ARM64 ELF CI and CPU-emulation comparisons | Yes | Native pack and replay viewer | Node; browser uses the common restricted WASM artifact |
 | Linux ARMv7 hard-float | `native` / `lxthumb2`, CPU-emulated execution | Yes, VFPv3-D16 | Native pack, requires NEON; CPU-emulated qualification | Common WASM artifact; no separate ARMv7 Node/browser qualification claim |
 | macOS ARM64 | `native`, actual Mach-O compiler CI | No headless native CLI backend | Native `.app` ZIP and replay viewer; dedicated native execution gate | Actual macOS Node CLI CI |
 | macOS x86-64 | `native`, dedicated Intel Mach-O compiler execution gate | No headless native CLI backend | Native `.app` ZIP and replay viewer; dedicated Intel execution gate | Dedicated Intel Node CLI gate |
 | Windows x86-64 | `native`, MinGW C99; real PE execution gate | No headless native CLI backend | Native self-extracting `.exe` and replay viewer; dedicated native execution gate | Node CLI plus fresh Windows Emscripten interpreter/application build gates |
 | Windows ARM64 | `native`, pinned native LLVM-MinGW; dedicated ARM64 PE execution gate | No | Native self-extracting ARM64 `.exe`; dedicated native execution gate, with results recorded separately | Dedicated ARM64 Node CLI execution gate |
-| Browser with required WASM features | Portable compiled WASI/Brickwright application host, page or disposable worker; C generation for all 34 targets | Not applicable | Full SDL WASM pack, captured replay and live VDU stream | Interpreter worker runtime; separate compiled-application browser gate |
+| Browser with required WASM features | Portable compiled WASI/Brickwright application host, page or disposable worker; C generation for all 35 targets | Not applicable | Full SDL WASM pack, captured replay and live VDU stream | Interpreter worker runtime; separate compiled-application browser gate |
 
 Windows native compiled programs use binary C standard streams, preserving
 VDU bytes and byte `0x1a` input. Staging uses `program.exe`; CLI output defaults
 to `.exe` on Windows. The new gate checks actual PE machine identity, two
 fresh executions per fixture, fixed expected bytes and an independent pinned
 WASM interpreter. Read the
-[current qualification record](validation/shared-graphics-platforms-20261130/README.md)
+[Windows qualification record](validation/shared-graphics-platforms-20261130/README.md)
 for that job's observed result; the presence of a job is not a passing result.
 
 `native` uses the host C toolchain; it is not a cross-OS alias. The SDL package
@@ -62,7 +63,7 @@ These Windows ARM64 jobs also passed in the full 26-job qualification for
 `6c6b2921d5e7175fd5ea1d3d6cf42bb0fb9442fc`, merged as supplier
 `944b88cc20b0e32944dd66f010fce2d395cec4c1` with tree
 `ce9400d9578710b80895956d70e28199deff3509`. The
-[latest immutable evidence](https://github.com/CrispStrobe/crispbasic/blob/0b0259565094326597d8c99f7612d9b635db4324/validation/matrix-destinations-20261202/README.md)
+[#53 immutable evidence](https://github.com/CrispStrobe/crispbasic/blob/0b0259565094326597d8c99f7612d9b635db4324/validation/matrix-destinations-20261202/README.md)
 records every job and its actual execution steps, including the two Linux
 setup retries that recovered from Ubuntu package-index mismatches.
 
@@ -74,6 +75,39 @@ superseded for native execution by the combined qualification above.
 SDL web qualification runs Chromium, Firefox and Linux WebKit. Android/iOS
 packaging, credentialed Developer ID/notarization qualification, and actual
 Safari/device qualification remain separate work.
+
+## From implemented hosts to downloadable releases
+
+Linux, macOS and Windows each have x86-64 and ARM64 C99 application and full
+SDL package routes. A source build, execution of its exact artifact, and a
+versioned release installed by another user are separate states. The records
+above preserve their original tested revisions; a later source change does
+not inherit that qualification automatically. The
+[active plan](PLAN.md#em44-and-desktop-delivery-follow-up) records the current
+source snapshot and the gates still needed for it.
+
+The next [desktop delivery milestone](docs/ack-em-roadmap.md#em44-and-desktop-delivery-milestone)
+covers all six OS/architecture cells. It requires durable SDK/tool/runtime
+and application assets, a declared OS/libc floor, exact source and provider
+identities, hashes and licence notices, and clean installation and execution
+after relocation. Checks must use the downloaded assets without the original
+build tree or an undeclared compiler/runtime. CI artifact retention alone
+does not satisfy that delivery gate. Published C99, SDL and hosted-EM packages
+must report their own status and prerequisites.
+
+Existing C99 desktop delivery proceeds independently of ACK's future native
+64-bit backends. Hosting ACK's tools or an EM44 interpreter in a 64-bit process
+also does not establish a 64-bit EM word/pointer model. Full EM reference
+execution, the integer-only compact EMVM and BBCSDL interpretation have
+different language/runtime contracts; see the
+[runtime roles](docs/ack-em-roadmap.md#em44-and-desktop-delivery-milestone).
+
+SC05 applies to the actual compiler, linked runtime, SDK and redistributed
+libraries. The default-production dependency goal is MIT/BSD/Apache, with GPL
+tools limited to explicitly optional/reference routes. Existing BBCSDL and
+PicoBB zlib notices and FreeType's FTL option retain their real names and
+obligations; their disposition is part of that inventory, not an assertion
+that the goal is already closed.
 
 ## Optional macOS distribution signing
 
@@ -212,11 +246,19 @@ Debian libc requires i686. Linux m68k uses a 68020/68881 ABI, while TOS and
 CP/M-68K use 68000-only startup/arithmetic. These CPU/OS requirements are
 deliberate parts of the catalog, not interchangeable architecture names.
 
+Planned additions are selective: Linux RISC-V64 needs an explicit ISA/ABI and
+native or CPU/OS execution gate; FreeBSD needs its own OS/libc and packaging
+contract; RP2350/Pico 2 needs a pinned board/SDK, a selected ARM or RISC-V CPU
+mode, resource checks and real firmware execution. Existing ELF-header
+recognition or a logical board profile qualifies none of those routes. Their
+[owners and entry gates](docs/ack-em-roadmap.md#selective-follow-on-platforms)
+follow the desktop delivery work; they are not current target promises.
+
 ## Browser compilation and compiled application execution
 
 The [compiled-WASM API](COMPILED-WASM.md) exposes the shared target catalog,
 browser BASIC-to-C compilation, closed-stdio WASI execution and a disposable
-worker lifecycle. All 34 application targets are available for C generation;
+worker lifecycle. All 35 application targets are available for C generation;
 firmware and historical-system binaries still require their external C
 toolchains. Both compiled WASM targets can execute through the portable host.
 Logical board descriptors cover all 18 profiles and remain separate from
@@ -260,6 +302,9 @@ also remains a separate consumer.
 
 ## Work still needed for broader parity
 
+- Complete versioned six-cell desktop delivery and hosted-EM package
+  qualification under SC04/SC05/SC07, keeping implemented, executed,
+  distributed and consumer-adopted status separate.
 - Perform credentialed qualification of optional Developer ID/notarized macOS
   distributions. The native SDL packages, including Windows ARM64, passed the
   recorded #53 hosted gate; those executions do not establish a publicly

@@ -185,7 +185,8 @@ export async function buildExtendedCompiledC({sourcePath, target: targetName, ou
     const run = (executable, args) => runTool(executable, args, runOptions, commands, BuildError);
     let resources, abi;
     try {
-        await copyFile(source, path.join(work, 'program.c'));
+        const stagedSource = path.join(work, 'program.c');
+        await copyFile(source, stagedSource);
         if (!wasm) {
             try {
                 await run(cc || process.env.AVR_CC || 'avr-gcc', ['-std=c99', '-Os', `-mmcu=${target.mcu}`, '-DF_CPU=16000000UL',
@@ -213,9 +214,14 @@ export async function buildExtendedCompiledC({sourcePath, target: targetName, ou
             const compiler = cc || process.env.WASI_CC || (wasiSdkPath && path.join(wasiSdkPath, 'bin', 'clang')) || process.env.EMCC || 'emcc';
             const emscripten = isEmscriptenCommand(compiler);
             const flags = ['-std=c99', '-Os', '-ffunction-sections', '-fdata-sections'];
-            if (emscripten) flags.push('-sSTANDALONE_WASM=1', '-sALLOW_MEMORY_GROWTH=0', '-sABORTING_MALLOC=0',
-                `-sINITIAL_MEMORY=${memoryBytes}`, `-sSTACK_SIZE=${stackBytes}`, '-sERROR_ON_UNDEFINED_SYMBOLS=0', '-sWARN_ON_UNDEFINED_SYMBOLS=0');
-            else flags.push('--target=wasm32-wasi',
+            if (emscripten) {
+                flags.push('-sSTANDALONE_WASM=1', '-sALLOW_MEMORY_GROWTH=0', '-sABORTING_MALLOC=0',
+                    `-sINITIAL_MEMORY=${memoryBytes}`, `-sSTACK_SIZE=${stackBytes}`, '-sERROR_ON_UNDEFINED_SYMBOLS=0', '-sWARN_ON_UNDEFINED_SYMBOLS=0');
+                // Standalone Wasm commands have no JavaScript wrappers for setjmp/longjmp.
+                if (/^#define CB_HAS_ERROR_TRAPPING 1\r?$/m.test(await readFile(stagedSource, 'utf8'))) {
+                    flags.push('-fwasm-exceptions', '-sSUPPORT_LONGJMP=wasm');
+                }
+            } else flags.push('--target=wasm32-wasi',
                 ...((wasiSysroot || wasiSdkPath) ? [`--sysroot=${path.resolve(wasiSysroot || path.join(wasiSdkPath, 'share', 'wasi-sysroot'))}`] : []),
                 ...(wasmLd ? [`-fuse-ld=${await linkerPath(wasmLd, BuildError)}`] : []),
                 '-Wl,--allow-undefined', '-Wl,--export-memory', `-Wl,--initial-memory=${memoryBytes}`, `-Wl,--max-memory=${memoryBytes}`, `-Wl,-z,stack-size=${stackBytes}`);

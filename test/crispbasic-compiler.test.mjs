@@ -164,10 +164,10 @@ test('Uno uses the existing C compiler seam with binary64 requirements and uncha
 
 test('checked-in editor and compiler adapter mirrors remain exact', () => {
     for (const name of ['src/components/tw-pseudocode/pseudocode-importer.jsx', 'src/lib/crispbasic-compiler.js',
-        'src/lib/bw-matrix/code-languages.js']) {
+        'src/lib/bw-matrix/code-languages.js', 'src/lib/codemirror-languages.js']) {
         const canonical = readFileSync(new URL(`../overlay/scratch-gui/${name}`, import.meta.url));
         const mirror = readFileSync(new URL(`../packages/scratch-gui/${name}`, import.meta.url));
-        assert.deepEqual(mirror, canonical, name);
+        assert.ok(mirror.equals(canonical), `Package mirror differs from overlay: ${name}`);
     }
     assert.match(source, /data-testid=\{menu \? 'bw-basic-compile-menu' : 'bw-basic-compile'\}/);
 });
