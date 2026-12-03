@@ -7,9 +7,13 @@ const url = process.argv[2];
 assert.ok(url, 'Pass the assembled Brickwright URL.');
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 try {
-    for (const {machine, language, title, source, part, compiler} of [
+    for (const {machine, language, title, source, part, compiler, expectLight} of [
         {machine: 'stm32f030', language: '🧩 Pseudo', title: 'Automatic night light',
             source: /PIN led1 = PA0 OUTPUT/, part: 'LED_led1'},
+        {machine: 'atmega328p', language: '🧩 Pseudo', title: 'Light a status LED',
+            source: /PIN led1 = D13 OUTPUT/, part: 'LED_led1', expectLight: true},
+        {machine: 'esp8266', language: '🧩 Pseudo', title: 'Light a status LED',
+            source: /PIN led1 = GP2 OUTPUT/, part: 'LED_led1', expectLight: true},
         {machine: 'eater6502', language: '🔧 C', title: 'Display an XOR checksum',
             source: /LED_DDR/, part: 'led0', compiler: 'bw-run-direct-c'}
     ]) {
@@ -63,6 +67,10 @@ try {
                 return board?.getLeds().filter(id => board.ledBrightnessNow(id) > 0.02).sort().join() ===
                     'led0,led3,led5,led7';
             });
+        }
+        if (expectLight) {
+            await page.getByTestId('bw-code-primary-run').click();
+            await page.waitForFunction(id => window.__circuit?.board?.ledBrightnessNow(id) > 0.02, part);
         }
         assert.equal(await designer.isVisible(), true);
         assert.equal(await picker.inputValue(), machine, 'running keeps the chosen machine');

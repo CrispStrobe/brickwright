@@ -1,0 +1,58 @@
+// SPDX-License-Identifier: BSD-3-Clause
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {selectCodeLanguage} from './lib-code-actions.mjs';
+
+const url = process.argv[2];
+assert.ok(url, 'Pass the assembled Brickwright URL.');
+const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
+try {
+    for (const machine of ['zx48', 'zx128']) {
+        for (const language of ['🔧 C', '🔩 ASM']) {
+            const page = await browser.newPage({viewport: {width: 1600, height: 980}, locale: 'en-US', serviceWorkers: 'block'});
+            const errors = [];
+            page.on('pageerror', error => errors.push(error.message));
+            page.on('dialog', dialog => dialog.accept());
+            await page.addInitScript(() => localStorage.setItem('bw-starter-v1-complete', '1'));
+            await page.goto(url, {waitUntil: 'domcontentloaded'});
+            await page.getByRole('tab', {name: 'Code', exact: true}).click();
+            await selectCodeLanguage(page, language);
+            const picker = page.getByTestId('bw-device-select');
+            await picker.selectOption(machine);
+            await picker.locator(`option[value="${machine}"]:checked`).waitFor();
+            if (language === '🔧 C') {
+                assert.equal(await page.getByTestId('bw-c-profile').inputValue(), 'bw-run-c-spectrum');
+            }
+            await page.waitForFunction(() => typeof window.bwMirrorMachineVideo === 'function');
+            await page.evaluate(() => {
+                const mirror = window.bwMirrorMachineVideo;
+                window.bwMirrorMachineVideo = options => {
+                    window.__bwSpectrumProofVideo = options.videoFn;
+                    return mirror(options);
+                };
+            });
+            await page.getByTestId('bw-code-examples-trigger').click();
+            const examples = page.getByTestId('bw-code-examples-picker');
+            const title = language === '🔧 C' ? 'Set the border to red' : 'Set the border color';
+            await examples.getByRole('button', {name: title, exact: true}).click();
+            const code = page.getByTestId('bw-code-editor').locator('.cm-content');
+            await code.getByText(language === '🔧 C' ? /ula = 2/ : /out \(0xfe\), a/).waitFor();
+            assert.equal(await picker.inputValue(), machine);
+            const trigger = language === '🔧 C' ? page.getByTestId('bw-code-primary-run') :
+                page.locator('[class*="green-flag_green-flag"]:visible').first();
+            await trigger.click();
+            await page.waitForFunction(() => {
+                const frame = window.__bwSpectrumProofVideo?.();
+                return frame?.width === 288 && frame?.height === 224 &&
+                    [205, 0, 0, 255].every((value, index) => frame.rgba[index] === value);
+            }, null, {timeout: 30000});
+            await page.getByText('Controller', {exact: true}).filter({visible: true}).first().waitFor();
+            assert.equal(await picker.inputValue(), machine);
+            assert.deepEqual(errors, []);
+            console.log(`${machine} ${language} drew the expected red ULA border in Controller.`);
+            await page.close();
+        }
+    }
+} finally {
+    await browser.close();
+}
