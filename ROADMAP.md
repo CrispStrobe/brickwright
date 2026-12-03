@@ -1,5 +1,37 @@
 # Brickwright roadmap
 
+## Permissive Logo runtime and compiler programme — 2026-12-03
+
+See the [Logo language plan](docs/LOGO-LANGUAGE-PLAN.md) and
+[owning runtime fork](https://github.com/CrispStrobe/pico-logo). The scope is
+approved; completion is recorded per supplier/consumer profile with linked
+execution evidence. Existing Code IDE, language/device and Academy owners
+retain their contracts, and the optional Berkeley Logo guest remains separate.
+
+| Item | Priority and owner | Deliverable and acceptance |
+| --- | --- | --- |
+| CL00 | P0; runtime supplier and consumer admission owners | Pin upstream inputs, review each shipped file/dependency and preserve notices; define dialect/capability metadata and independently curate corpus language/license selection. No whole-repository license inference. |
+| CL01 | P0; pico-logo | Native CLI: file/eval/source-stream modes, separate program input, deterministic startup, nonzero failures and actual-process semantic/error tests; source-bound build receipts. |
+| CL02 | P1; pico-logo | Portable host/session lifecycle with explicit callbacks, stop and limits; repeated runs and error recovery without stale state. Global core state is not advertised as reentrant. |
+| CL03 | P1; pico-logo | C runtime to WASM with explicit imports and worker-safe lifecycle; Node and browser execution, bounded output, cancellation, recovery, offline loading and declared memory use. |
+| CL04 | P0 consumer; Brickwright | Exact authored Logo in Code, console/turtle adapter and preserved save/reopen; integrate a qualified supplier without block conversion, stale output or regressions to existing guest launch. |
+| CL05 | P1; supplier plus shared IDE adapter | Real source pause/continue/step, current line, frames/variables and breakpoints where supported; source/revision ownership, stale-state refusal, Stop/reset and nested-procedure checks. |
+| CL06 | P1; pico-logo | SDL desktop turtle, keyboard and supported sound; first native host, then each declared OS/architecture with graphics/input/close and clean-session evidence. |
+| CL07 | P1; supplier plus existing simulator/device owners | Versioned clock/GPIO/sensor/motor callbacks, deterministic simulation and safe Stop/reset; independently qualify each board/transport and physical execution claim. |
+| CL08 | P0/P1; pico-logo qualification | Curated corpus language/license selection, pinned jslogo reference and original/permissive fixtures; compare supported semantic cases and turtle command traces, report intentional dialect differences and unsupported cases. |
+| CL09 | P1; supplier and Brickwright exporters | Console/SDL executable bundles and offline web/PWA packages with source/runtime/assets/notices, integrity checks, clean extraction/relocation and launch; distinguish bundled interpretation from compiled Logo. |
+| CL10 | P2; pico-logo compiler | Explicit supported Logo-to-JavaScript profile; independent semantic comparisons, source diagnostics and rejection of unsupported dynamic behavior; host API and execution limits retained. |
+| CL11 | P2; pico-logo compiler | Logo-to-C99 profile and native output through declared toolchains; recursion/scope/value/error semantics and exact compile/run tests, with no silent interpreter fallback presented as compilation. |
+| CL12 | P3; pico-logo and board owners | Compact bytecode/VM and selected MCU/retro profiles after measured capacity studies; validate image/version/instruction limits and real destination execution before advertising a target. |
+| CL13 | P1 after CL04; Academy/content owners | Original EN/DE turtle, arithmetic, procedures, recursion, lists and robotics lessons on the existing curriculum engine; provenance, accessible editor journeys, meaningful assessment and saved progress. |
+
+Start CL00/CL01 and the first CL08 fixtures in the fork after the plans land;
+publish incremental remote checkpoints, then establish CL02 and admit the
+first qualified browser package through CL03/CL04. CL05/CL06/CL07/CL09 can
+proceed as separately claimed slices on that host contract. CL10/CL11/CL12
+do not block useful interpreted products. A planned device cell, successful
+cross-build or firmware artifact is not a physical execution result.
+
 ## Bill Shen retrocomputers — independent compatibility — 2026-11-29
 
 **Planned, implementation unclaimed.** Owner scope: independently implement
