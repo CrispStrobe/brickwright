@@ -227,6 +227,10 @@ program and open its serial terminal in Controller on the Z80 bench. The
 matching **ACK .COM** download saves the native CP/M program. The CP/M
 profile covers the same EM22 instructions and adds a keyboard exercise.
 The terminal returns to the CP/M 2.2 prompt when the program exits.
+With an ACK package that advertises `msdos86` for EM22, choose
+**ACK (in-app WASM) · DOS 8086** to run an EM22 module in the DOS console.
+The matching download saves `ack-msdos86.com`. Five examples exercise the
+DOS profile.
 The [pinned ACK build](https://github.com/CrispStrobe/ack/actions/runs/47119040844)
 executed readable and compact EM22 modules in both the full interpreter and
 CP/M, and matched native ACK’s output bytes at both optimization settings.
@@ -257,6 +261,8 @@ to produce a linked EM22 image or `--target cpm` to produce an 8080 CP/M
 boot floppy. In Code, open the readable EM22 module and choose the
 **ACK .IMG** download for the same destination. The [bundled ACK build](https://github.com/CrispStrobe/ack/actions/runs/47150158668)
 booted both readable and compact EM22 inputs on an 8086 emulator.
+Use `bwlite ack em-build MODULE.e --target msdos86 --out MODULE.COM`
+for a DOS 8086 executable. The same target accepts compact `.k` modules.
 The full EM22 interpreter also supports `bwlite ack em-run IMAGE --stdin FILE`.
 
 ## Compile Cowgol source from the CLI

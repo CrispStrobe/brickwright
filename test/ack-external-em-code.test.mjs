@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {ackArtifactExportRoutes, ackArtifactFormat, ackDiskImage, ackExternalEmSourceLanguage, ackInAppRoutes,
     ackAvailableRoutes, ackMachineConfig, ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler, compileAck, isAckEm,
-    validAckLinuxExport, validAckPc86Image}
+    validAckDosCom, validAckLinuxExport, validAckPc86Image}
     from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import {runAckExternalEm} from '../overlay/scratch-gui/src/lib/bw-lang/ack-em-console.js';
 import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
@@ -15,6 +15,16 @@ import {examplesForCode, matchesCodeExampleScope} from '../overlay/scratch-gui/s
 import {ackWasmBundle, loadAckCompiler} from './helpers/ack-wasm-package.mjs';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {scopeAfter} from './helpers/js-scope.mjs';
+
+test('DOS .COM validation enforces its single-segment size and rejects executable headers', () => {
+    assert.equal(validAckDosCom(Uint8Array.of(0xc3)), true);
+    assert.equal(validAckDosCom(new Uint8Array(0xff00)), true);
+    assert.equal(validAckDosCom(new Uint8Array(0xff01)), false);
+    assert.equal(validAckDosCom(new Uint8Array()), false);
+    for (const header of ['MZ', 'ZM', '\x7fELF']) {
+        assert.equal(validAckDosCom(new TextEncoder().encode(header)), false);
+    }
+});
 
 const language = 'ack-em44';
 const examples = examplesForCode.filter(example => example.language === language);
@@ -137,22 +147,24 @@ test('opening .e source selects EM22 from its header and rejects unknown models 
 });
 
 test('EM22 keeps its interpreter Run and adds a separate PC/XT boot and download', async () => {
-    const manifest = JSON.parse(readFileSync(new URL('../overlay/scratch-gui/static/ack-wasm-cpm/manifest.json',
-        import.meta.url)));
+    const manifest = JSON.parse(readFileSync(new URL('manifest.json', ackWasmBundle)));
     const enabled = manifest.capabilities.externalEm?.models?.em22?.targets?.includes('em22') === true;
     const [route] = ackInAppRoutes('ack-em22');
     const targets = manifest.capabilities.externalEm?.models?.em22?.targets ?? [];
     const cpm = targets.includes('cpm');
     const boot = targets.includes('pc86');
+    const dos = targets.includes('msdos86');
     assert.deepEqual(codeLanguageRoutes('ack-em22', null).map(candidate => candidate.id),
-        [...(enabled ? ['ack:em22'] : []), ...(cpm ? ['ack:cpm'] : []), ...(boot ? ['ack:pc86'] : [])]);
+        [...(enabled ? ['ack:em22'] : []), ...(cpm ? ['ack:cpm'] : []), ...(boot ? ['ack:pc86'] : []), ...(dos ? ['ack:msdos86'] : [])]);
     assert.deepEqual(codeProfileMachineOptions('ack-em22').map(candidate => candidate.id), [null]);
-    assert.deepEqual(ackArtifactExportRoutes('ack-em22').map(candidate => candidate.platform), boot ? ['pc86'] : []);
+    assert.deepEqual(ackArtifactExportRoutes('ack-em22').map(candidate => candidate.platform), [...(boot ? ['pc86'] : []), ...(dos ? ['msdos86'] : [])]);
     assert.deepEqual(ackAvailableRoutes('ack-em22', 'i8086'), []);
     assert.deepEqual(ackAvailableRoutes('ack-em22', 'z80'), []);
     assert.deepEqual(compilerMatrix.filter(row => row.label === 'ACK EM22').map(row => row.execution),
-        [...(enabled ? ['EM22 console'] : []), ...(cpm ? ['CP/M (8080)'] : []), ...(boot ? ['PC/XT boot floppy', 'IBM PC 8086 boot image IMG download'] : [])]);
-    for (const [platform, available, count] of [['cpm', cpm, 6], ['pc86', boot, 5]]) {
+        [...(enabled ? ['EM22 console'] : []), ...(cpm ? ['CP/M (8080)'] : []), ...(boot ? ['PC/XT boot floppy'] : []),
+            ...(dos ? ['DOS 8086'] : []), ...(boot ? ['IBM PC 8086 boot image IMG download'] : []),
+            ...(dos ? ['DOS 8086 COM download'] : [])]);
+    for (const [platform, available, count] of [['cpm', cpm, 6], ['pc86', boot, 5], ['msdos86', dos, 5]]) {
         const bootExamples = examplesForCode.filter(example => matchesCodeExampleScope(example, {
             machine: 'stage', language: 'ack-em22', runProfile: `bw-ack-in-app-${platform}-run`
         }));
@@ -169,7 +181,7 @@ test('EM22 keeps its interpreter Run and adds a separate PC/XT boot and download
     assert.equal(Buffer.from(run.stdout).toString(), '7\n');
 });
 
-for (const [platform, label] of [['pc86', 'PC/XT'], ['cpm', 'CP/M']]) {
+for (const [platform, label] of [['pc86', 'PC/XT'], ['cpm', 'CP/M'], ['msdos86', 'DOS 8086']]) {
     const route = ackRouteFor('ack-em22', null, platform);
     for (const outcome of ['attach', 'cancel', 'fail']) {
         test(`${label} Code Run handles ${outcome} while retaining the authored EM22 document`,
@@ -200,6 +212,10 @@ for (const [platform, label] of [['pc86', 'PC/XT'], ['cpm', 'CP/M']]) {
                     assert.equal(detail.name, 'ACK.COM');
                     assert.equal(detail.kind, 'z80');
                     assert.equal(detail.machineView, 'controller');
+                    assert.deepEqual(detail.bytes, await compileAck(lesson.source, route, options));
+                } else if (platform === 'msdos86') {
+                    assert.equal(detail.slotId, 'com');
+                    assert.equal(detail.kind, 'i8086');
                     assert.deepEqual(detail.bytes, await compileAck(lesson.source, route, options));
                 } else {
                     assert.equal(detail.slotId, 'disk');
@@ -301,8 +317,14 @@ test('the EM22 Code Run and Download handlers use the full interpreter', {
     assert.equal(transcript.at(-1), '7\n');
     const boot = ackArtifactExportRoutes('ack-em22').some(route => route.platform === 'pc86');
     const cpm = ackRouteFor('ack-em22', null, 'cpm');
+    const dos = ackRouteFor('ack-em22', null, 'msdos86');
     assert.deepEqual(downloads.map(([name]) => name),
-        ['ack-em22.out', ...(boot ? ['ack-pc86.img'] : []), ...(cpm ? ['ack-cpm.com'] : [])]);
+        ['ack-em22.out', ...(boot ? ['ack-pc86.img'] : []), ...(dos ? ['ack-msdos86.com'] : []),
+            ...(cpm ? ['ack-cpm.com'] : [])]);
+    if (dos) {
+        const [, image] = downloads.find(([name]) => name === 'ack-msdos86.com');
+        assert.deepEqual(image, await compileAck(lesson.source, dos, options));
+    }
     if (cpm) assert.deepEqual(downloads.at(-1)[1], await compileAck(lesson.source, cpm, options));
     if (boot) {
         assert.equal(downloads[1][1].length, 360 * 1024);
