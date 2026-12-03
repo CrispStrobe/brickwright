@@ -21,3 +21,11 @@ Merged main through #2165. The quick picker uses the normal machine scope
 and the EM44 run profile's exact example match. All 56 catalog, handoff and
 EM44 tests passed, including compiling and executing the five shipped EM44
 lessons. The Code and route mirrors agree.
+
+## Hosted harness follow-up
+
+Updated the browser shell to extract the same BASIC Run guard as Code.
+The DeSmet C test now includes the real EM44 declaration required by the
+profile filter. After merging main through #2172, all 122 focused tests
+passed without skips, including the Spectrum picker, BASIC shell, ACK Code
+runs and the DeSmet C guest retarget. The generated matrix is current.
