@@ -51,4 +51,6 @@ PLAN/ROADMAP content after the Logo sections is byte-identical to the base.
 Complete-tree checks preserve every existing entry and mode, changing exactly
 the four claimed files. No runtime, package pin or executable path changes;
 no consumer runtime tests were added or rerun for this documentation handoff.
-The supplier PR #4 merge is checked before this consumer candidate lands.
+Supplier [PR #4](https://github.com/CrispStrobe/pico-logo/pull/4) was verified
+merged at `7d003e4c94a6b28f3afb0c526c623d51e3ba6b91` before this handoff
+was marked ready; its head is the immutable evidence checkpoint above.

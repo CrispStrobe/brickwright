@@ -34,8 +34,9 @@ compiler and Brickwright execution remain unqualified by this host receipt.
 
 ## CL02 serial session supplier checkpoint — 3 December 2026
 
-Supplier [PR #4](https://github.com/CrispStrobe/pico-logo/pull/4) contains the
-locally qualified Linux x86-64 serial host-session implementation
+Supplier [PR #4](https://github.com/CrispStrobe/pico-logo/pull/4) is merged at
+`7d003e4c94a6b28f3afb0c526c623d51e3ba6b91`. It preserves the locally qualified
+Linux x86-64 serial host-session implementation
 `85c19ea8342c0f9b31285ab151e50d611fc4b50a`, tree
 `e6bd5fdb71d090b4009d1fcabcaf14e1471d6350`. The immutable
 [API declaration](https://github.com/CrispStrobe/pico-logo/blob/85c19ea8342c0f9b31285ab151e50d611fc4b50a/devices/host/host_session.h) and
