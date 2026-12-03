@@ -256,7 +256,7 @@ for (const outcome of ['newer selection', 'newer scene', 'newer mat', 'newer req
         assert.equal(await pending, outcome === 'current scene');
         if (successor) assert.equal(await successor, true);
         const openedMat = outcome === 'current scene' ? 'line-oval' : outcome === 'newer request' ? 'wall' : null;
-        assert.deepEqual(opened, openedMat ? [['original model', 'original.ldr', 'original', {mat: openedMat}]] : []);
+        assert.deepEqual(opened, openedMat ? [['original model', 'original.ldr', 'original', {mat: openedMat, preserveRcxProgram: true}]] : []);
     });
 }
 

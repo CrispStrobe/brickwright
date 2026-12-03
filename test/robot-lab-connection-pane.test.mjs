@@ -769,3 +769,30 @@ test('pausing Robot Lab stops its RCX task and floats the motor until Run', asyn
     rcx.advanceTo(30);
     assert.ok(rcx.readDrives()[0].duty > 0);
 });
+
+for (const action of ['open a replacement model', 'reset the current model', 'move the current model to another mat']) {
+    test(`Robot Lab preserves the RCX program only when needed to ${action}`, async () => {
+        const {pane, session: rebuilt, openText} = modelLoaderFixture();
+        const original = {model: parseModel('0 Original RCX model\n').model};
+        const image = [0x12, 0x34];
+        const previousHub = {image};
+        const loaded = [];
+        const nextHub = {loadProgram: bytes => loaded.push([...bytes])};
+        Object.assign(pane, {
+            session: original, openText, hub: {}, rcxImage: Uint8Array.from(image),
+            lastText: '0 Original RCX model\n',
+            state: {status: 'ready', mat: 'plain', shipped: null, modelFile: 'original.ldr'},
+            rcxHub () { return this.session === original ? previousHub : nextHub; },
+            pause () {}, armChallenge () {},
+            setState(value, done) { Object.assign(this.state, value); done?.(); }
+        });
+        const start = source.indexOf(action.startsWith('reset') ? '    async reset (' : '    async setMat (');
+        const end = source.indexOf(action.startsWith('reset') ? '    setManualOverride (' : '    // ---- Challenges:', start);
+        const methods = new Function(`return ({${source.slice(start, end)}})`)();
+        if (action.startsWith('open')) await pane.openText('0 Replacement RCX model\n', 'replacement.ldr', 'replacement');
+        else if (action.startsWith('reset')) await methods.reset.call(pane);
+        else await methods.setMat.call(pane, 'wall');
+        assert.equal(pane.session, rebuilt);
+        assert.deepEqual(loaded, action.startsWith('open') ? [] : [image]);
+    });
+}

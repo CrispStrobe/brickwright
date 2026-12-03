@@ -1388,7 +1388,8 @@ class SimLabPane extends React.Component {
     }
 
     /** Opens a MODELS entry by its key (`id`, else its file): one model file may be listed twice, with different examples. */
-    async openShipped (key, {includeProgram = false, updateTitle = false, preserveProgram = false, mat, openInSimulate = false,
+    async openShipped (key, {includeProgram = false, updateTitle = false, preserveProgram = false, preserveRcxProgram = false,
+        mat, openInSimulate = false,
         request = new AbortController()} = {}) {
         if (this.disposed) return;
         if (this.shippedRequest !== request) this.shippedRequest?.abort();
@@ -1422,6 +1423,7 @@ class SimLabPane extends React.Component {
         const modelMat = mat === undefined && includeProgram ? entry.mat || undefined : mat;
         const admitted = await this.openText(text, file, key,
             {programLoading: Boolean(includeProgram && entry.example), preserveProgram, shippedRequest: request,
+                ...(preserveRcxProgram ? {preserveRcxProgram} : {}),
                 ...(modelMat === undefined ? {} : {mat: modelMat}), ...(openInSimulate ? {openInSimulate} : {})});
         if (admitted === false) return false;
         if (this.disposed || this.shippedRequest !== request || this.state.status === 'failed') return;
@@ -1630,6 +1632,7 @@ class SimLabPane extends React.Component {
     }
 
     async openText (text, name, shipped = null, {programLoading = false, measurements, experiments, preserveProgram = false,
+        preserveRcxProgram = false,
         shippedRequest = null, mat = this.state.mat, openInSimulate = false, route = this.state.route, programRequest} = {}) {
         if (shippedRequest !== null && this.shippedRequest !== shippedRequest) return;
         // Inline/UI opens supersede pending shipped fetches. The owning shipped
@@ -1658,6 +1661,8 @@ class SimLabPane extends React.Component {
         this.measurementPreview = null; this.measurementPreviewReader = null; this.measurementReader = null; this.measurementRows = []; this.measurementSampleTime = null; this.measurementRowsTime = null;
         const token = this.loadToken = {};
         const current = () => !this.disposed && this.loadToken === token && this.shippedRequest === shippedRequest;
+        // A reset or mat change rebuilds the same brick. A new model starts without its predecessor's program.
+        const rcxImage = preserveRcxProgram ? this.rcxHub()?.image : null;
         this.clearReplay();
         this.opened = {text, name};
         this.teardown({preserveProgram});
@@ -1743,8 +1748,7 @@ class SimLabPane extends React.Component {
         this.measurementPrecisionEnabled = false;
         this.measurementPrecisionOptions = {mode: 'oscillation', thresholdDegrees: 0};
         this.measurementSelection = experimentIssue ? [] : savedExperiments?.selection || this.measurementRecording.selectionFor(text, this.measurementContext.modelSha256);
-        // A real RCX keeps its program through a reset; the Lab's does too (a new scene, the same image).
-        if (this.rcxHub() && this.rcxImage) this.rcxHub().loadProgram(this.rcxImage);
+        if (rcxImage) this.rcxHub()?.loadProgram(rcxImage);
         if (this.api) this.api.sessionChanged();
         // The worker could not run the scene (no WebAssembly in workers, say): the physics runs
         // here, and later models do not try the worker again.
@@ -2166,8 +2170,7 @@ class SimLabPane extends React.Component {
         const runtime = this.props.vm && this.props.vm.runtime;
         if (!runtime || this.unregisterRcx) return;
         this.unregisterRcx = this.lib.registerRcxTarget(runtime, this.lib.robotLabRcxTarget(() => this.rcxHub(), {
-            onLoaded: (bytes, hub) => {
-                this.rcxImage = bytes.slice();
+            onLoaded: (_bytes, hub) => {
                 // A download that started the program (the NQC tab, the RCX blocks) runs the world too.
                 if (hub.status === 'running' && this.session && !this.session.lockstep && this.state.status !== 'running') {
                     this.startClock();
@@ -2511,7 +2514,8 @@ class SimLabPane extends React.Component {
             this.shippedRequest !== shippedRequest || this.state.mat !== originalMat ||
             (programRequest && (this.programRequest !== programRequest || programRequest.signal.aborted))) return false;
         // A bundled example owns its mat rebuild and still has to report readiness afterward.
-        const opening = this.openText(text, modelFile, shipped, {mat: nextMat, ...(programRequest && {programRequest})});
+        const opening = this.openText(text, modelFile, shipped, {mat: nextMat, preserveRcxProgram: true,
+            ...(programRequest && {programRequest})});
         const {loadToken: rebuildToken, shippedRequest: rebuildRequest} = this;
         const admitted = await opening;
         return admitted !== false && !this.disposed && this.matRequest === request &&
@@ -2694,7 +2698,8 @@ class SimLabPane extends React.Component {
         if (this.state.status === 'running') this.pause();
         this.hub.stopAll?.();
         const {modelFile, shipped, challenge} = this.state;
-        const opening = shipped ? this.openShipped(shipped) : this.lastText && this.openText(this.lastText, modelFile);
+        const options = {preserveRcxProgram: true};
+        const opening = shipped ? this.openShipped(shipped, options) : this.lastText && this.openText(this.lastText, modelFile, null, options);
         if (!opening) return;
         const {loadToken, shippedRequest} = this;
         const admitted = await opening;
