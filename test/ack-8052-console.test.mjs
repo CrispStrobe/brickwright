@@ -238,4 +238,14 @@ test('the 8052 worker streams UART bytes, reports status and terminates on Abort
     abort.abort();
     await assert.rejects(pending, {name: 'AbortError'});
     assert.equal(workers[1].stopped, true);
+
+    const cancelWithZero = new AbortController();
+    const canceled = runAck8052Worker(bytes, {signal: cancelWithZero.signal});
+    cancelWithZero.abort(0);
+    await assert.rejects(canceled, reason => reason === 0);
+    assert.equal(workers[2].stopped, true);
+
+    await assert.rejects(runAck8052Worker(bytes, {onOutput: () => { throw null; }}),
+        reason => reason === null);
+    assert.equal(workers[3].stopped, true);
 });

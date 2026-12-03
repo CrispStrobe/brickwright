@@ -142,4 +142,10 @@ test('the production Linux 68K worker completes and terminates on Abort', async 
     abort.abort();
     await assert.rejects(pending, {name: 'AbortError'});
     assert.equal(workers[1].stopped, true);
+
+    const cancelWithNull = new AbortController();
+    const canceled = runLinux68kWorker(bytes, {signal: cancelWithNull.signal});
+    cancelWithNull.abort(null);
+    await assert.rejects(canceled, reason => reason === null);
+    assert.equal(workers[2].stopped, true);
 });
