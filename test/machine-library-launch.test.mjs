@@ -9,10 +9,11 @@ import {readFileSync} from 'node:fs';
 import {balancedFrom} from './helpers/js-scope.mjs';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {basicProfileCompatible, codeLanguageRoutes, gwBasicProfile} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
+import {compiledBasicTarget} from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
 import {fromMediaManifest} from '../overlay/scratch-gui/src/lib/bw-machines/importers.js';
 import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
 import {createAlicePascalMachine} from '../overlay/scratch-gui/src/lib/bw-machines/alice-pascal.js';
-import {libraryLicenseUrl, libraryMedia, loadLibraryFloppy, localizedMedia, openLibraryMedia}
+import {libraryLicenseUrl, libraryMedia, loadLibraryFloppy, localizedMedia, openLibraryMedia, saveLibraryPlayer}
     from '../overlay/scratch-gui/src/lib/bw-machines/library-media.js';
 import {localAtBiosMachine} from '../overlay/scratch-gui/src/lib/bw-machines/local-freedos-vga.js';
 
@@ -722,6 +723,7 @@ ${handoff};}`)(
             syncCodeRunRoute () {},
             updateCompactChrome () {},
             updateMicrotronicPart () {},
+            syncMicrobitSensorSource () {},
             invalidateArcadeReport () {}
         });
         editor.componentDidMount();
@@ -757,9 +759,10 @@ test('opening DeSmet C from Arduboy retargets the document and keeps Run on the 
     assert.equal(editor.codeDevice(), 'i8086');
     assert.equal(editor.activeCode(), program.text);
 
-    const profileExpression = source.match(/const cProfiles = ([^;]+);/)[1];
-    const profiles = new Function('codeDevice', 'profileEnvironment', 'codeLanguageRoutes', `return ${profileExpression}`);
-    const cProfiles = profiles.bind(editor, editor.codeDevice(), {}, codeLanguageRoutes);
+    const profileDeclarations = source.match(/const em44BasicC = [^;]+;\s+const cProfiles = [^;]+;/)[0];
+    const profiles = new Function('codeDevice', 'profileEnvironment', 'codeLanguageRoutes', 'compiledBasicTarget',
+        `${profileDeclarations} return cProfiles;`);
+    const cProfiles = profiles.bind(editor, editor.codeDevice(), {}, codeLanguageRoutes, compiledBasicTarget);
     assert.deepEqual(cProfiles(), []);
     editor.setState({buffers: {...editor.state.buffers, c: 'int main() { return 7; }\n'}});
     await editor.runLibraryProgram();
@@ -902,4 +905,46 @@ test('CP/M Workbench catalog boots the shared disk shell and preserves the separ
     assert.deepEqual(Object.keys(detail.cpmFiles).sort(), ['GUIDE.TXT', 'SIEVE.COM']);
     bytes[0] = 0xff;
     await assert.rejects(runMachineConfig(config, {dispatch: assert.fail}), /sha256 mismatch/);
+});
+
+test('the CHIP-8 offline player verifies its exact bytes before reaching native Save', async t => {
+    const item = libraryMedia.find(entry => entry.id === 'chip8-octo');
+    assert.equal(item.machine, 'chip8');
+    assert.equal(item.license, 'MIT');
+    assert.match(item.revision, /^[a-f0-9]{40}$/);
+    const bytes = new TextEncoder().encode('<!doctype html><title>Offline player test</title>');
+    const offlinePlayer = {...item.offlinePlayer, size: bytes.length, sha256: await sha256Hex(bytes)};
+    const sample = {...item, offlinePlayer};
+    let responseBytes = bytes;
+    const fetch = t.mock.method(globalThis, 'fetch', async url => {
+        assert.equal(url, `https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${item.revision}/projects/chip8-octo/pulse-panel.html`);
+        return new Response(responseBytes);
+    });
+    const commands = [];
+    const saves = [];
+    const priorWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
+    Object.defineProperty(globalThis, 'window', {configurable: true, value: {
+        __TAURI__: {core: {invoke: async (command, args) => {
+            commands.push(command);
+            if (command === 'write_temp_project') return '/tmp/offline-player-test.html';
+            if (command === 'save_project') saves.push(args);
+            return false;
+        }}}
+    }});
+    t.after(() => priorWindow ? Object.defineProperty(globalThis, 'window', priorWindow) : delete globalThis.window);
+
+    await saveLibraryPlayer(sample);
+    assert.deepEqual(saves, [{filename: 'pulse-panel.html', bytes: [...bytes]}]);
+    assert.deepEqual(commands, ['is_mobile', 'write_temp_project', 'share_file_native', 'save_project']);
+
+    responseBytes = bytes.slice();
+    responseBytes[0] ^= 1;
+    await assert.rejects(saveLibraryPlayer(sample), /sha256 mismatch/);
+    responseBytes = bytes;
+    await assert.rejects(saveLibraryPlayer({...sample, offlinePlayer: {...offlinePlayer, size: bytes.length + 1}}),
+        /Download size differs/);
+    await assert.rejects(saveLibraryPlayer(sample, AbortSignal.abort()), {name: 'AbortError'});
+    assert.equal(fetch.mock.callCount(), 3);
+    assert.equal(saves.length, 1);
+    assert.equal(commands.length, 4);
 });

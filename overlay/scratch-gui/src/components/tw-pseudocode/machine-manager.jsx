@@ -35,7 +35,7 @@ import {CIRCUIT_LIBRARY_MACHINES, libraryCircuitPrograms} from '../../lib/bw-mac
 import {
     createLibraryKim1TinyBasic, libraryMedia, libraryLicenseUrl, loadLibraryFloppy, localizedMedia, openLibraryMedia,
     openLibraryXv6, readKim1LibraryTape, readKim1TinyBasicSample, readLibraryCode, readMediaManifest,
-    readTaliRecovery, readTaliRecoverySource
+    readTaliRecovery, readTaliRecoverySource, saveLibraryPlayer
 } from '../../lib/bw-machines/library-media.js';
 import {createTaliWorksheetCode} from '../../lib/bw-machines/tali-recovery.js';
 import {aceKimLicenses, createLibraryAceKim} from '../../lib/bw-machines/ace-kim-library.js';
@@ -107,6 +107,7 @@ const T = {
         zipFile: 'ZIP file',
         floppy: 'Floppy',
         title: 'Machines', empty: 'No machines yet — import one below.',
+        downloadPlayer: 'Download offline player', downloadingPlayer: 'Downloading player…',
         run: 'Run', dup: 'Duplicate', del: 'Delete', close: 'Close',
         importL: 'Import a manifest URL, machine JSON, or DOSBox .conf',
         importB: 'Import', exportB: 'Export all',
@@ -177,6 +178,7 @@ const T = {
         zipFile: 'ZIP-Datei',
         floppy: 'Diskette',
         title: 'Maschinen', empty: 'Noch keine Maschinen vorhanden.',
+        downloadPlayer: 'Offline-Player herunterladen', downloadingPlayer: 'Player wird heruntergeladen…',
         run: 'Starten', dup: 'Duplizieren', del: 'Löschen', close: 'Schließen',
         importL: 'Manifest-URL, Maschinen-JSON oder DOSBox-Konfiguration importieren',
         importB: 'Importieren', exportB: 'Alle exportieren',
@@ -191,7 +193,7 @@ const modeBadge = m => (m === 'wired' ? '🔌 wired' : m === 'auto' ? '◐ auto'
 
 const machineLabels = {i8086: '8086', i80286: '80286', i80386: '80386',
     eater6502: '6502', kim1: 'KIM-1 (6502)', z80: 'Z80',
-    cp1: 'Kosmos CP1 (8049)', microtronic: 'Busch Microtronic (TMS1600)', cardiac: 'CARDIAC',
+    cp1: 'Kosmos CP1 (8049)', microtronic: 'Busch Microtronic (TMS1600)', cardiac: 'CARDIAC', chip8: 'CHIP-8',
     riscv32: 'RISC-V (RV32IMA)', rp2040js: 'Raspberry Pi Pico (RP2040)'};
 const machineOrder = Object.keys(machineLabels);
 const machineRank = kind => {
@@ -490,10 +492,10 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
         return () => { current = false; };
     }, [canOpenExample]);
     const matchingCircuits = circuits?.filter(example => matchesType(example.machine) && matchesTitle(circuitTitle(example))) || [];
-    const launch = async (id, action) => {
+    const launch = async (id, action, status = /^de/i.test(locale) ? 'Wird gestartet…' : 'Starting…') => {
         invalidateDosPackage();
         setLaunching(id);
-        setStatus(/^de/i.test(locale) ? 'Wird gestartet…' : 'Starting…');
+        setStatus(status);
         try {
             if (await action() !== false) onClose?.();
         } catch (error) {
@@ -528,7 +530,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
             }
         }
     };
-    const launchWithMedia = (id, action) => launch(id, async () => {
+    const launchWithMedia = (id, action, status) => launch(id, async () => {
         const request = new AbortController();
         mediaLaunch.current = request;
         const {signal} = request;
@@ -541,7 +543,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
         } finally {
             if (mediaLaunch.current === request) mediaLaunch.current = null;
         }
-    });
+    }, status);
     const runKim1Basic = async (item, signal, runSample = false) => {
         const session = await createLibraryKim1TinyBasic(item, locale, signal, {runSample});
         if (signal.aborted) {
@@ -850,6 +852,21 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                     ))}
                                     {group.media.length > 0 && <div data-testid="bw-mm-downloadable-media">
                                         {group.media.map(item => {
+                                            if (item.offlinePlayer) return <MachineEntry key={item.id} title={item.title}
+                                                infoPrefix={infoPrefix} rowAttributes={{'data-machine-media': item.id}}
+                                                info={<>
+                                                    <div>{item.summary}</div>
+                                                    <a href={libraryLicenseUrl(item)} target="_blank" rel="noopener noreferrer">
+                                                        {item.license}
+                                                    </a>
+                                                </>}
+                                                actions={<button type="button" style={btn} disabled={launching !== null}
+                                                    onClick={() => launchWithMedia(item.id, async signal => {
+                                                        await saveLibraryPlayer(item, signal);
+                                                        signal.throwIfAborted();
+                                                        setStatus('');
+                                                        return false;
+                                                    }, t('downloadingPlayer'))}>{t('downloadPlayer')}</button>} />;
                                             const inputs = item.guestFiles || (item.guestFile ? [item.guestFile] : []);
                                             const selectedFiles = inputs.map(input => guestFiles[`${item.id}/${input.testId}`]);
                                             const nativeFloppy = mediaAllowed && nativeGuestDownloads && Boolean(item.localFloppy?.nativeArtifact);
