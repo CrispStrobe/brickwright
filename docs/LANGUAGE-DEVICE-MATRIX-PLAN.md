@@ -64,6 +64,17 @@ runs this journey. Use the same single-runtime and Stop checks when
 qualifying another wired machine; ensure that machine, language, and
 profile survive both launch controls.
 
+Use `node scripts/verify-code-pseudocode-roms.mjs APP_URL` to check both
+launch controls for the hosted Z80 ROM and RISC-V console profiles.
+The Z80 oracle reads the wired LED. The RISC-V oracle checks the Controller
+terminal. The guest suite checks all twenty-four lessons and the Z80 input
+buffer with the same hosted compilers:
+
+```sh
+BW_VERIFY_PSEUDOCODE_Z80_HOSTED=1 BW_VERIFY_PSEUDOCODE_RISCV_HOSTED=1 \
+  node --test --import ./scripts/lib/register-gui-scope.mjs test/machine-pseudocode-profiles.test.mjs
+```
+
 The ATmega328P PDIP-28 and ESP8266 GPIO interface come from
 [bw-circuit-ui #192](https://github.com/CrispStrobe/bw-circuit-ui/pull/192).
 Each new Pseudocode lesson runs through the Scratch VM and the circuit

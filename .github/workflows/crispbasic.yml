@@ -50,6 +50,9 @@ on:
       - 'scripts/verify-code-stage-c-examples.mjs'
       - 'scripts/verify-code-wired-examples.mjs'
       - 'scripts/verify-code-wired-run.mjs'
+      - 'scripts/verify-code-pseudocode-roms.mjs'
+      - 'scripts/verify-code-arduboy-python.mjs'
+      - 'test/machine-pseudocode-profiles.test.mjs'
       - 'scripts/verify-code-spectrum-examples.mjs'
       - 'scripts/verify-code-compiled-wasm.mjs'
       - 'overlay/scratch-gui/static/crispbasic-sdl/**'
@@ -134,6 +137,9 @@ on:
       - 'scripts/verify-code-stage-c-examples.mjs'
       - 'scripts/verify-code-wired-examples.mjs'
       - 'scripts/verify-code-wired-run.mjs'
+      - 'scripts/verify-code-pseudocode-roms.mjs'
+      - 'scripts/verify-code-arduboy-python.mjs'
+      - 'test/machine-pseudocode-profiles.test.mjs'
       - 'scripts/verify-code-spectrum-examples.mjs'
       - 'scripts/verify-code-compiled-wasm.mjs'
       - 'overlay/scratch-gui/static/crispbasic-sdl/**'
@@ -418,6 +424,11 @@ jobs:
           node scripts/apply-render-overlay.mjs
       - name: Execute the BASIC examples with bundled machine runners
         run: node --test --import ./scripts/lib/register-gui-scope.mjs test/basic-example-execution.test.mjs
+      - name: Check Pseudocode profile registration and source validation
+        run: >-
+          node --test --import ./scripts/lib/register-gui-scope.mjs
+          --test-name-pattern 'Pseudocode profiles expose|Z80 refuses source'
+          test/machine-pseudocode-profiles.test.mjs
       - name: Verify the staged interpreter and production source prerequisites
         run: |
           npm run package:crispbasic:check
@@ -474,6 +485,8 @@ jobs:
           node scripts/verify-code-board-example-profiles.mjs http://127.0.0.1:8619/ 2>&1 | tee artifacts/crispbasic-production/board-example-profiles.log
           node scripts/verify-code-wired-examples.mjs http://127.0.0.1:8619/ 2>&1 | tee artifacts/crispbasic-production/wired-examples.log
           node scripts/verify-code-wired-run.mjs http://127.0.0.1:8619/ 2>&1 | tee artifacts/crispbasic-production/wired-run.log
+          node scripts/verify-code-pseudocode-roms.mjs http://127.0.0.1:8619/ 2>&1 | tee artifacts/crispbasic-production/pseudocode-roms.log
+          node scripts/verify-code-arduboy-python.mjs http://127.0.0.1:8619/ 2>&1 | tee artifacts/crispbasic-production/arduboy-python.log
           node scripts/verify-code-spectrum-examples.mjs http://127.0.0.1:8619/ 2>&1 | tee artifacts/crispbasic-production/spectrum-examples.log
           node scripts/verify-code-stage-c-examples.mjs http://127.0.0.1:8619/ 2>&1 | tee artifacts/crispbasic-production/stage-c-examples.log
           node scripts/verify-asm-profile-gallery.mjs http://127.0.0.1:8619/ 2>&1 | tee artifacts/crispbasic-production/asm-gallery.log
