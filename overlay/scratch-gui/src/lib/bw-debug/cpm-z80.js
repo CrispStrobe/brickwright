@@ -154,6 +154,11 @@ export function createCpm80(machine, io = {}) {
         wr8(p + 12, (rec >> 7) & 0x1f);
         wr8(p + 14, (rec >> 12) & 0x3f);
     };
+    const setRandomRecord = (p, rec) => {
+        wr8(p + 33, rec);
+        wr8(p + 34, rec >> 8);
+        wr8(p + 35, rec >> 16);
+    };
     /** Zero the FCB fields an open/make resets so a following sequential op starts clean. */
     const fcbResetRecords = (p) => {
         mem[(p + 12) & 0xffff] = 0;   // ex
@@ -286,12 +291,30 @@ export function createCpm80(machine, io = {}) {
         }
         case 22: {                                                    // Make File
             const p = cpu.de & 0xffff;
-            files.set(fcbName(p), new Uint8Array(0));
+            const name = fcbName(p);
+            if (files.has(name)) { setA(0xff); return; }
+            files.set(name, new Uint8Array(0));
             fcbResetRecords(p);
             setA(0);
             return;
         }
-        case 23: setA(0); return;                                     // Rename (minimal)
+        case 23: {                                                    // Rename File
+            const p = cpu.de & 0xffff;
+            const source = fcbName(p);
+            const destination = fcbName(p + 16);
+            const data = files.get(source);
+            // The bench models a single directory entry per name.
+            if (!data || (destination !== source && files.has(destination))) {
+                setA(0xff);
+                return;
+            }
+            if (destination !== source) {
+                files.set(destination, data);
+                files.delete(source);
+            }
+            setA(0);
+            return;
+        }
         case 24: cpu.hl = 0x0001; setA(0x01); return;                 // Login Vector (drive A)
         case 25: setA(0); return;                                     // Current Disk → A
         case 26: dma = cpu.de & 0xffff; return;                       // Set DMA Address
@@ -328,13 +351,16 @@ export function createCpm80(machine, io = {}) {
             const p = cpu.de & 0xffff;
             const data = files.get(fcbName(p));
             const recs = data ? Math.ceil(data.length / 128) : 0;
-            wr8(p + 33, recs & 0xff);
-            wr8(p + 34, (recs >> 8) & 0xff);
-            wr8(p + 35, (recs >> 16) & 0xff);
+            setRandomRecord(p, recs);
             setA(0);
             return;
         }
-        case 36: setA(0); return;                                     // Set Random Record (no-op stub)
+        case 36: {                                                    // Set Random Record
+            const p = cpu.de & 0xffff;
+            setRandomRecord(p, seqRecord(p));
+            setA(0);
+            return;
+        }
         case 37: setA(0); return;                                     // Reset Drive
         default: note(fn); setA(0xff); return;                        // unimplemented: fail, and say so
         }
