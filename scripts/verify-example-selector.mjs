@@ -89,6 +89,53 @@ try {
     console.log(`Code kept the examples chunk cold, surfaced all ${Object.keys(games).length} games and loaded Skyline Swoop into editable source and the VM.`);
 
     if (!process.argv.includes('--auto-blocks-only')) {
+        await page.setViewportSize({width: 1600, height: 560});
+        await openExamples();
+        await picker.getByTestId('bw-open-full-example-library').click();
+        const library = page.getByRole('dialog', {name: 'Examples library'});
+        const results = library.getByTestId('bw-catalog-results');
+        const libraryItems = results.getByTestId('bw-catalog-item');
+        const targets = library.locator('summary').filter({hasText: 'Targets'});
+        await libraryItems.nth(47).waitFor();
+        assert.equal(await libraryItems.count(), 48, 'the full library starts with one batch');
+        assert.equal(await library.getByRole('button', {name: 'Show more examples'}).count(), 0);
+        await results.evaluate(node => { node.scrollTop = node.scrollHeight; });
+        await libraryItems.nth(95).waitFor();
+        await results.focus();
+        await page.keyboard.press('End');
+        await libraryItems.nth(143).waitFor();
+
+        assert.equal(await library.getByRole('checkbox').count(), 0, 'target choices start collapsed');
+        const machineFilter = library.getByTestId('bw-catalog-machine-filter');
+        const languageFilter = library.getByTestId('bw-catalog-language-filter');
+        const filterPositions = await Promise.all([machineFilter, languageFilter, targets].map(control => control.boundingBox()));
+        assert.ok(Math.max(...filterPositions.map(position => position.y)) -
+            Math.min(...filterPositions.map(position => position.y)) < 12, 'all three filters share a row');
+        await targets.click();
+        const scratch = library.getByRole('checkbox', {name: 'Scratch stage'});
+        const circuit = library.getByRole('checkbox', {name: 'Circuit', exact: true});
+        assert.equal(await library.getByRole('checkbox').count(), 5);
+        await scratch.check();
+        await circuit.check();
+        assert.equal(await scratch.isChecked(), true);
+        assert.equal(await circuit.isChecked(), true);
+        await circuit.uncheck();
+        await page.keyboard.press('Escape');
+        assert.equal(await library.isVisible(), true);
+        assert.equal(await library.getByRole('checkbox').count(), 0);
+        await machineFilter.selectOption('stage');
+        await languageFilter.selectOption('pseudocode');
+        await page.waitForFunction(() => document.querySelector('[data-testid=bw-catalog-results]').scrollTop === 0);
+        assert.equal(await libraryItems.count(), 48);
+        await results.evaluate(node => { node.scrollTop = node.scrollHeight; });
+        await libraryItems.nth(48).waitFor();
+        await library.getByTestId('bw-catalog-search').fill('Triple Bingo');
+        await libraryItems.filter({hasText: 'Triple Bingo'}).waitFor();
+        assert.equal(await libraryItems.count(), 1);
+        await library.getByRole('button', {name: 'Close', exact: true}).click();
+        console.log('The full library appended successive batches by scrolling and reset them when its filters changed.');
+        await page.setViewportSize({width: 1600, height: 1000});
+
         await openCode();
         await selectDevice('arduino-uno');
         await openExamples();

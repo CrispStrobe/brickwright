@@ -986,6 +986,39 @@ const L10N = {
 };
 const pickLocale = loc => (loc && L10N[String(loc).slice(0, 2)] ? String(loc).slice(0, 2) : 'en');
 
+const CATALOG_BATCH_SIZE = 48;
+const CATALOG_PREFETCH_PX = 120;
+
+const CatalogScrollEnd = ({onReach}) => {
+    const sentinel = React.useRef(null);
+    React.useLayoutEffect(() => {
+        const node = sentinel.current;
+        const root = node.parentElement;
+        if (typeof IntersectionObserver !== 'function') {
+            const check = () => {
+                if (root.scrollHeight - root.clientHeight - root.scrollTop <= CATALOG_PREFETCH_PX) onReach();
+            };
+            root.addEventListener('scroll', check, {passive: true});
+            window.addEventListener('resize', check);
+            check();
+            return () => {
+                root.removeEventListener('scroll', check);
+                window.removeEventListener('resize', check);
+            };
+        }
+        let active = true;
+        const observer = new IntersectionObserver(entries => {
+            if (active && entries.some(entry => entry.isIntersecting)) onReach();
+        }, {root, rootMargin: `0px 0px ${CATALOG_PREFETCH_PX}px 0px`});
+        observer.observe(node);
+        return () => {
+            active = false;
+            observer.disconnect();
+        };
+    }, [onReach]);
+    return <div ref={sentinel} aria-hidden="true" style={{gridColumn: '1 / -1', height: 1}} />;
+};
+
 /**
  * "Pseudocode" editor tab: the full SB3 Creator tool inside the editor.
  *  - load a built-in example
@@ -10303,8 +10336,14 @@ ${document.code}` : document.code;
                     .some(value => String(value).toLowerCase().includes(query)));
         });
         const rows = library ? library.groupCodeExamples(candidates, title) : [];
-        const visibleRows = full ? rows.slice(0, catalogLimit || 48) : rows;
+        const visibleRows = full ? rows.slice(0, catalogLimit || CATALOG_BATCH_SIZE) : rows;
         const close = () => this.setState({showCatalogFull: false});
+        const filterCatalog = filters => {
+            if (full && this.catalogScrollArea) this.catalogScrollArea.scrollTop = 0;
+            this.setState({...filters, catalogLimit: CATALOG_BATCH_SIZE, catalogVariantKey: null});
+        };
+        const appendRows = () => this.setState(state => state.catalogLimit === catalogLimit ?
+            {catalogLimit: Math.min(visibleRows.length + CATALOG_BATCH_SIZE, rows.length)} : null);
         const button = {...toolStyles(false).button, justifyContent: 'flex-start'};
         const field = {minWidth: 0, padding: '6px 8px', border: '1px solid #cbd5e1', borderRadius: 6, font: 'inherit'};
         const list = <div data-testid="bw-catalog-panel" data-device={activeMachine || ''}
@@ -10318,38 +10357,56 @@ ${document.code}` : document.code;
                 {local('Examples for', 'Beispiele für')} {this.basicProfileLabel(quickProfile)}
             </small>}
             <input type="search" autoFocus={full} value={exampleFilter || ''}
-                onChange={event => this.setState({exampleFilter: event.target.value, catalogLimit: 48, catalogVariantKey: null})}
+                onChange={event => filterCatalog({exampleFilter: event.target.value})}
                 placeholder={this.L.searchExamples} aria-label={this.L.searchExamples}
                 style={field} data-testid="bw-catalog-search" />
-            {full && <>
-                <div style={{display: 'flex', flexWrap: 'wrap', gap: 12}}>
-                    <label>{local('Machine', 'Maschine')}{' '}
-                        <select value={machine} data-testid="bw-catalog-machine-filter" style={field}
-                            onChange={event => this.setState({catalogMachineFilter: event.target.value, catalogLimit: 48, catalogVariantKey: null})}>
-                            <option value="">{local('All machines', 'Alle Maschinen')}</option>
-                            <option value="stage">{this.L.noChips}</option>
-                            {machines.map(id => <option key={id} value={id}>{machineLabel(id)}</option>)}
-                        </select>
-                    </label>
-                    <label>{local('Language', 'Sprache')}{' '}
-                        <select value={language || ''} data-testid="bw-catalog-language-filter" style={field}
-                            onChange={event => this.setState({catalogLanguageFilter: event.target.value, catalogLimit: 48, catalogVariantKey: null})}>
-                            <option value="">{local('All languages', 'Alle Sprachen')}</option>
-                            {languages.map(id => <option key={id} value={id}>{languageLabel(id)}</option>)}
-                        </select>
-                    </label>
-                </div>
-                <fieldset style={{border: 0, margin: 0, padding: 0, display: 'flex', flexWrap: 'wrap', gap: 12}}>
-                    <legend>{local('Targets', 'Bereiche')}</legend>
-                    {Object.entries(surfaceNames).map(([id, name]) => <label key={id}>
-                        <input type="checkbox" checked={tags.includes(id)} onChange={event => {
-                            this.setState({catalogLimit: 48, catalogVariantKey: null, catalogSurfaceFilters: event.target.checked ?
-                                [...tags, id] : tags.filter(tag => tag !== id)});
-                        }} />{' '}{name}
-                    </label>)}
-                </fieldset>
-            </>}
-            <div style={{overflowY: 'auto', minHeight: 0, scrollbarWidth: 'thin', display: 'grid',
+            {full && <div style={{display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12}}>
+                <label>{local('Machine', 'Maschine')}{' '}
+                    <select value={machine} data-testid="bw-catalog-machine-filter" style={field}
+                        onChange={event => filterCatalog({catalogMachineFilter: event.target.value})}>
+                        <option value="">{local('All machines', 'Alle Maschinen')}</option>
+                        <option value="stage">{this.L.noChips}</option>
+                        {machines.map(id => <option key={id} value={id}>{machineLabel(id)}</option>)}
+                    </select>
+                </label>
+                <label>{local('Language', 'Sprache')}{' '}
+                    <select value={language || ''} data-testid="bw-catalog-language-filter" style={field}
+                        onChange={event => filterCatalog({catalogLanguageFilter: event.target.value})}>
+                        <option value="">{local('All languages', 'Alle Sprachen')}</option>
+                        {languages.map(id => <option key={id} value={id}>{languageLabel(id)}</option>)}
+                    </select>
+                </label>
+                <details ref={node => { this.catalogTargets = node; }} style={{position: 'relative', minWidth: 132}}
+                    onBlur={event => {
+                        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
+                            event.currentTarget.open = false;
+                        }
+                    }} onKeyDown={event => {
+                        if (event.key === 'Escape' && event.currentTarget.open) {
+                            event.preventDefault();
+                            event.currentTarget.open = false;
+                            event.currentTarget.firstElementChild.focus();
+                        }
+                    }}>
+                    <summary style={{...field, cursor: 'pointer'}}>
+                        {local('Targets', 'Bereiche')}{tags.length > 0 && ` (${tags.length})`}
+                    </summary>
+                    <div role="group" aria-label={local('Targets', 'Bereiche')}
+                        style={{...field, position: 'absolute', insetInline: 0, top: '100%', zIndex: 1,
+                            background: '#fff', boxShadow: '0 4px 12px #0f172a26', display: 'grid', gap: 4}}>
+                        {Object.entries(surfaceNames).map(([id, name]) => <label key={id}>
+                            <input type="checkbox" checked={tags.includes(id)} onChange={event =>
+                                filterCatalog({catalogSurfaceFilters: event.target.checked ?
+                                    [...tags, id] : tags.filter(tag => tag !== id)})} />{' '}{name}
+                        </label>)}
+                    </div>
+                </details>
+            </div>}
+            <div ref={full ? node => { this.catalogScrollArea = node; } : undefined}
+                role={full ? 'region' : undefined}
+                tabIndex={full ? 0 : undefined} aria-label={full ? local('Example results', 'Beispielergebnisse') : undefined}
+                data-testid={full ? 'bw-catalog-results' : undefined}
+                style={{overflowY: 'auto', minHeight: 0, scrollbarWidth: 'thin', display: 'grid',
                 maxHeight: full ? undefined : 370,
                 gridTemplateColumns: full ? 'repeat(auto-fill, minmax(min(100%, 230px), 1fr))' : '1fr',
                 gap: 6, alignContent: 'start'}}>
@@ -10410,15 +10467,15 @@ ${document.code}` : document.code;
                             </div>}
                         </div>;
                     }) : this.L.catalogNoMatch}
-                {full && rows.length > visibleRows.length && <button type="button" style={button}
-                    onClick={() => this.setState({catalogLimit: visibleRows.length + 48})}>
-                    {local('Show more examples', 'Mehr Beispiele anzeigen')}
-                </button>}
+                {full && rows.length > visibleRows.length && <CatalogScrollEnd onReach={appendRows} />}
             </div>
             {full && catalogError && <span role="status">{this.L.catalogUnavailable(catalogError)}</span>}
         </div>;
         if (!full) return list;
         return createPortal(<dialog ref={node => { if (node && !node.open) node.showModal(); }} onClose={close} aria-label={label}
+            onPointerDownCapture={event => {
+                if (this.catalogTargets?.open && !this.catalogTargets.contains(event.target)) this.catalogTargets.open = false;
+            }}
             style={{width: 'min(1000px, calc(100vw - 32px))', height: 'min(720px, calc(100dvh - 32px))',
                 boxSizing: 'border-box', border: '1px solid #94a3b8', borderRadius: 10, padding: 14, color: '#1e293b'}}>
             <div style={{height: '100%', display: 'flex', flexDirection: 'column', gap: 8}}>
@@ -10435,7 +10492,8 @@ ${document.code}` : document.code;
     openFullCatalog () {
         this.loadCodeExampleLibrary();
         this.setState({showCatalogFull: true, catalogMachineFilter: '', catalogLanguageFilter: '',
-            catalogSurfaceFilters: [], catalogLimit: 48, exampleFilter: '', catalogVariantKey: null, actionsOpen: false, quickExamplesOpen: false});
+            catalogSurfaceFilters: [], catalogLimit: CATALOG_BATCH_SIZE, exampleFilter: '', catalogVariantKey: null,
+            actionsOpen: false, quickExamplesOpen: false});
     }
 
     renderMacDevicePicker (current, picoBasicMachine) {
