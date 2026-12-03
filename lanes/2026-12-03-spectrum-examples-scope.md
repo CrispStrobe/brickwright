@@ -36,3 +36,9 @@ Merged main through #2177 with the exact machine filter retained and the
 compact BASIC run-profile handoff preserved. The hosted BASIC harness now
 imports both compact-action dependencies. All 130 focused checks passed,
 including a mutation that removes the availability binding.
+
+The combined tree keeps the new CrispBASIC DOS and PC/XT run profiles and
+the strict machine scope for the quick picker. The actual picker and
+Machine launch fixtures, the 12 packaged ACK CP/M examples, and the
+CrispBASIC EM22, EM44, DOS and PC/XT checks passed together. All 152 focused
+tests passed. The Code JSX parses and the affected tracked mirrors match.

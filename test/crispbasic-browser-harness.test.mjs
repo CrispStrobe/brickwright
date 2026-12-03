@@ -209,19 +209,29 @@ test('the generated browser control uses the active BASIC interpreter label bind
         /CrispBASIC editor harness boundary changed: const basicInBrowser =/);
 });
 
-test('both compact BASIC actions resolve their compiler bindings in the generated browser shell', () => {
+test('BASIC console controls resolve the current compiler routes and labels in the generated browser shell', () => {
     const imports = source => source.match(/import \{([^}]+)\} from '\/test-gui\/lib\/crispbasic-compiler\.js';/)[1]
         .split(',').map(name => name.trim());
-    const expression = generated.match(/crispBasicEmTargets\.filter\(target => crispBasicEmAvailable\(codeDevice, target\)\)/)[0];
+    const expression = generated.match(/crispBasicConsoleTargets\.filter\(target => crispBasicConsoleRoute\(codeDevice, target\)\)/)?.[0];
+    assert.ok(expression, 'the shell must use the same console route filter as the editor');
+    assert.match(generated, /CrispBASIC · \{crispBasicConsoleLabel\(target\)\}/);
     const targetsFor = (source, device) => {
         const names = imports(source);
-        return new Function('codeDevice', ...names, `return ${expression};`)(
+        return new Function('codeDevice', ...names, `return ${expression}.map(target => [target, crispBasicConsoleLabel(target)]);`)(
             device, ...names.map(name => compilerApi[name]));
     };
-    assert.deepEqual(new Set(targetsFor(generated, null)), new Set(['em22', 'em44']));
+    const consoleTargets = Object.fromEntries(targetsFor(generated, null));
+    const expected = compilerApi.crispBasicConsoleTargets.filter(target => compilerApi.crispBasicConsoleRoute(null, target));
+    assert.deepEqual(Object.keys(consoleTargets), expected);
+    assert.equal(consoleTargets.em22, 'EM22');
+    assert.equal(consoleTargets.em44, 'EM44');
+    assert.equal(consoleTargets.pc86, 'PC/XT boot floppy');
+    assert.equal(consoleTargets.msdos86, 'DOS 8086');
     assert.deepEqual(targetsFor(generated, 'zx48'), []);
-    assert.throws(() => targetsFor(generated.replace('crispBasicEmTargets, crispBasicEmAvailable}', 'crispBasicEmTargets}'), null),
-        /crispBasicEmAvailable is not defined/);
+    for (const binding of ['crispBasicConsoleRoute', 'crispBasicConsoleLabel']) {
+        assert.throws(() => targetsFor(generated.replace(new RegExp(`, ${binding}\\b`), ''), null),
+            {name: 'ReferenceError', message: `${binding} is not defined`});
+    }
 });
 
 test('the browser render can select the BASIC source download label for micro:bit', () => {
@@ -415,4 +425,22 @@ test('Run BASIC reaches the browser interpreter after recording the production d
     editor.setActiveCode('PRINT "browser run"\n');
     await editor.runBasic();
     assert.equal(source, 'PRINT "browser run"\n');
+});
+
+test('the browser server serves the exact compact profile dependency at its resolved URL', async t => {
+    const origin = await browserServer(t);
+    const moduleUrl = new URL('/test-gui/lib/crispbasic-compiler.js', origin);
+    const moduleResponse = await fetch(moduleUrl);
+    assert.equal(moduleResponse.status, 200);
+    const source = await moduleResponse.text();
+    const [specifier] = [...source.matchAll(/from ['"]([^'"]*\/compact-platforms\.mjs)['"]/g)].map(match => match[1]);
+    assert.ok(specifier, 'the production compiler module must import its compact profile catalog');
+    const url = new URL(specifier, moduleUrl);
+    assert.equal(url.pathname, '/packages/crisp-basic/src/compiler/compact-platforms.mjs');
+    const response = await fetch(url);
+    assert.equal(response.status, 200, 'the browser must be able to link the production module');
+    assert.equal(response.headers.get('content-type'), 'text/javascript');
+    const sourcePath = new URL('../overlay/scratch-gui/src/lib/crispbasic-compiler.js', import.meta.url);
+    assert.equal(await response.text(), readFileSync(new URL(specifier, sourcePath), 'utf8'));
+    assert.equal((await fetch(new URL('/packages/crisp-basic/package.json', origin))).status, 404);
 });
