@@ -144,20 +144,24 @@ export function createCowgolWasmToolchain ({bundledBase, gplBase = null, pins = 
         }
         return tools.get(tool);
     };
-    let runtimeFiles = null;
-    const loadRuntimeFiles = () => {
-        runtimeFiles ||= (async () => {
-            const entries = Object.keys(pins.bundled.files).filter(path => path.startsWith('rt/'));
-            const files = {};
-            await Promise.all(entries.map(async path => { files[`${BUNDLE}/${path}`] = await readers.bundled(path); }));
-            return files;
-        })();
-        runtimeFiles.catch(() => { runtimeFiles = null; });
-        return runtimeFiles;
+    const runtimeFiles = new Map();
+    const loadRuntimeFiles = em22 => {
+        if (!runtimeFiles.has(em22)) {
+            const pending = (async () => {
+                const entries = Object.keys(pins.bundled.files).filter(path =>
+                    path.startsWith('rt/') && path.startsWith('rt/em22/') === em22);
+                const files = {};
+                await Promise.all(entries.map(async path => { files[`${BUNDLE}/${path}`] = await readers.bundled(path); }));
+                return files;
+            })();
+            pending.catch(() => runtimeFiles.delete(em22));
+            runtimeFiles.set(em22, pending);
+        }
+        return runtimeFiles.get(em22);
     };
 
     const runTool = async (tool, argv, files, outputs) => {
-        const [{factory, compiled, explicitMain}, rt] = await Promise.all([loadTool(tool), loadRuntimeFiles()]);
+        const [{factory, compiled, explicitMain}, rt] = await Promise.all([loadTool(tool), loadRuntimeFiles(tool.endsWith('-em22'))]);
         const stdout = [];
         const stderr = [];
         let status = 0;
@@ -220,7 +224,8 @@ export function createCowgolWasmToolchain ({bundledBase, gplBase = null, pins = 
             if (!supports(req.target)) {
                 throw new CowgolWasmUnavailable(`Offline Cowgol does not build ${req.target} in this installation.`);
             }
-            return buildCowgolNative(req, {runTool, commit: pins.bundled.cowgolCommit});
+            const commit = req.target === 'em22' ? pins.bundled.em22Commit : pins.bundled.cowgolCommit;
+            return buildCowgolNative(req, {runTool, commit});
         }
     };
 }

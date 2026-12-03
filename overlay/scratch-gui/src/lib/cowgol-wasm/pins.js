@@ -8,6 +8,7 @@ export const COWGOL_WASM_PINS = Object.freeze({
     "serviceCommit": "b6eb7a33298c79c550a5ac50fefcd632e0bf7144",
     "compiler": "Emscripten 3.1.64",
     "stageApi": "callMain",
+    "em22Commit": "ed7ba7e5b5a5087ea5d204488daf9baaacfeedc2",
     "tools": {
       "cowasm-8080": {
         "module": "cowasm-8080.mjs",
@@ -24,6 +25,11 @@ export const COWGOL_WASM_PINS = Object.freeze({
         "wasm": "cowbe-8080.wasm",
         "license": "BSD-2-Clause"
       },
+      "cowbe-em22": {
+        "module": "em22/cowbe-em22.mjs",
+        "wasm": "em22/cowbe-em22.wasm",
+        "license": "BSD-2-Clause"
+      },
       "cowbe-z80": {
         "module": "cowbe-z80.mjs",
         "wasm": "cowbe-z80.wasm",
@@ -32,6 +38,16 @@ export const COWGOL_WASM_PINS = Object.freeze({
       "cowfe-16bit": {
         "module": "cowfe-16bit.mjs",
         "wasm": "cowfe-16bit.wasm",
+        "license": "BSD-2-Clause"
+      },
+      "cowfe-em22": {
+        "module": "em22/cowfe-em22.mjs",
+        "wasm": "em22/cowfe-em22.wasm",
+        "license": "BSD-2-Clause"
+      },
+      "cowlink-em22": {
+        "module": "em22/cowlink-em22.mjs",
+        "wasm": "em22/cowlink-em22.wasm",
         "license": "BSD-2-Clause"
       },
       "cowlink-ncpm": {
@@ -101,6 +117,50 @@ export const COWGOL_WASM_PINS = Object.freeze({
       "cowlink-ncpmz.wasm": {
         "bytes": 33015,
         "sha256": "fd106c86f17f6cdfa30fbb0062296562a60a1cb04518c78985fc5da102f6aa32"
+      },
+      "em22/build.json": {
+        "bytes": 1204,
+        "sha256": "8870626afe6dcb3f27eab915d16cb9118bf68a7cd0bb6a36d01105703576e77c"
+      },
+      "em22/cowbe-em22.mjs": {
+        "bytes": 56415,
+        "sha256": "b752ab8a3af0e9c929b727b150bdc7dddd793c941289ddc70b4b5f73464e3139"
+      },
+      "em22/cowbe-em22.wasm": {
+        "bytes": 69782,
+        "sha256": "e345787520882adecd948f069e302a8cffd7487a1a54014818422001d8c88d9d"
+      },
+      "em22/cowfe-em22.mjs": {
+        "bytes": 56415,
+        "sha256": "c5564da3f406082aa8e022c869ccccca002e2d0b898ff45fd668429b97a03300"
+      },
+      "em22/cowfe-em22.wasm": {
+        "bytes": 130969,
+        "sha256": "1d409dfdd12d31559c25695dc72efe7824efd5360fc12fde085900405c397be1"
+      },
+      "em22/cowlink-em22.mjs": {
+        "bytes": 56419,
+        "sha256": "bc6c14089af679aac99c6c1dfee53fe94084a91b87d50b0ac5026839e92aa968"
+      },
+      "em22/cowlink-em22.wasm": {
+        "bytes": 36262,
+        "sha256": "6afd45332cfc62ff9c1d61fc3f9423ab4e200bbed1fc9038a18c7e95ee08f6c4"
+      },
+      "em22/licenses/COMPILER-RT-LICENSE.txt": {
+        "bytes": 16708,
+        "sha256": "1a8f1058753f1ba890de984e48f0242a3a5c29a6a8f2ed9fd813f36985387e8d"
+      },
+      "em22/licenses/Cowgol-BSD-2-Clause.txt": {
+        "bytes": 1301,
+        "sha256": "d078e4ca270267d3e9354fdcf86ab72bc87ec5fb6aa8206754e31a557833c8b4"
+      },
+      "em22/licenses/EMSCRIPTEN-LICENSE.txt": {
+        "bytes": 5093,
+        "sha256": "620a78084fc7ca97c0b5dea9abf891f3ffcadfdbf305276f099c9c4e12fc1d86"
+      },
+      "em22/licenses/MUSL-COPYRIGHT.txt": {
+        "bytes": 6196,
+        "sha256": "b870108ec5e7790e9f9919064f1b9421d62d5f9b0e6c230c6adf7ea2da62e97b"
       },
       "licenses/COMPILER-RT-LICENSE.txt": {
         "bytes": 16708,
@@ -181,6 +241,50 @@ export const COWGOL_WASM_PINS = Object.freeze({
       "rt/cpmz/file.coh": {
         "bytes": 4667,
         "sha256": "d43c380c9cef454ca26b2bf232f8c2bdb0182b04fac2baf2520144ddab843fde"
+      },
+      "rt/em22/argv.coh": {
+        "bytes": 498,
+        "sha256": "8c2b651c996355cbaaed134572a0583f2a5866d0240cc4db7e1e42553e979106"
+      },
+      "rt/em22/brickwright.coh": {
+        "bytes": 105,
+        "sha256": "5d6370f46c01817160a914bbeac19b976c2126b67e91e25906420d1e37b23342"
+      },
+      "rt/em22/common/brickwright-console.coh": {
+        "bytes": 669,
+        "sha256": "5b31698b5e23a0760d75e711a5ba85fd73d8766242286d3d58f7216d4cfae59e"
+      },
+      "rt/em22/common/common-file.coh": {
+        "bytes": 538,
+        "sha256": "10f38cc9a1204a06eecf043e364dffe444dc0088585cb140bb20a4947a03816d"
+      },
+      "rt/em22/common/common.coh": {
+        "bytes": 2848,
+        "sha256": "a4ae20c8872543dd99c8136e3547d10ad021059bb21805bbfd6e785e995f2d4a"
+      },
+      "rt/em22/common/fileio.coh": {
+        "bytes": 2769,
+        "sha256": "9d8f18c0c2959ffaa709da3c22a941f1a61471981328cc5eee4bd514d2bbea20"
+      },
+      "rt/em22/common/malloc.coh": {
+        "bytes": 5417,
+        "sha256": "21e3de260f2beb9794f2b62089b0d5077553884006ce715e433eb0b28376402c"
+      },
+      "rt/em22/common/strings.coh": {
+        "bytes": 1334,
+        "sha256": "a756df674763e8481c3e211b3c23bfd330ac970d4f7b59477e63ba7e041cd287"
+      },
+      "rt/em22/cowgol.coh": {
+        "bytes": 1309,
+        "sha256": "93b88b41d07a337aabed1415d6071bff78197f2533cb2cb18a99d0e9a5524d88"
+      },
+      "rt/em22/cowgol.coo": {
+        "bytes": 3,
+        "sha256": "3d87203e3aeb1dd0d6239be4aac634a573e12026d4f99ce30a296e64eabbf59a"
+      },
+      "rt/em22/file.coh": {
+        "bytes": 3191,
+        "sha256": "ff99c575261427085adc1c2dffd7d91130c58f01247b0c6923eb72226a78ab10"
       },
       "rt/fileio.coh": {
         "bytes": 2769,

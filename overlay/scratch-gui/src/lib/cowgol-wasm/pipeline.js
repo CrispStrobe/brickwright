@@ -21,6 +21,7 @@ export const BUNDLE = '/bundle';
 
 /** Native targets only. cgen/RV32/AVR need a C cross toolchain (see BUILD-INFO.md). */
 export const NATIVE_TARGETS = Object.freeze({
+    em22: {family: 'em22', format: 'em', extension: 'e'},
     'z80-cpm': {family: 'cpmz', format: 'bin', extension: 'com', origin: 0x100},
     'i8080-cpm': {family: 'cpm', format: 'bin', extension: 'com', origin: 0x100},
     dos: {family: 'msdos', format: 'bin', extension: 'exe'},
@@ -30,6 +31,7 @@ const ALIASES = {'cowgol-z80-cpm': 'z80-cpm', '8080-cpm': 'i8080-cpm', 'cowgol-8
 const INCLUDES = ['cowgol.coh', 'strings.coh', 'malloc.coh', 'file.coh', 'argv.coh', 'brickwright.coh'];
 /** Tools per family; names match the service bundle's bin/ entries. */
 export const FAMILY_TOOLS = Object.freeze({
+    em22: {cowfe: 'cowfe-em22', cowbe: 'cowbe-em22', cowlink: 'cowlink-em22', assemblers: []},
     cpmz: {cowfe: 'cowfe-16bit', cowbe: 'cowbe-z80', cowlink: 'cowlink-ncpmz', assemblers: ['cowasm-z80']},
     cpm: {cowfe: 'cowfe-16bit', cowbe: 'cowbe-8080', cowlink: 'cowlink-ncpm', assemblers: ['cowasm-8080']},
     msdos: {cowfe: 'cowfe-16bit', cowbe: 'cowbe-8086', cowlink: 'cowlink-msdos', assemblers: ['nasm', 'djlink']},
@@ -200,17 +202,27 @@ export async function buildCowgolNative (req, toolchain) {
     const source = utf8.encode(req.code);
     const work = name => `${WORK}/${name}`;
     try {
-        const includePaths = [`-I${BUNDLE}/rt/`, `-I${BUNDLE}/rt/${family}/`];
+        const common = family === 'em22' ? 'em22/common/' : '';
+        const includePaths = [`-I${BUNDLE}/rt/${common}`, `-I${BUNDLE}/rt/${family}/`];
         let out = await run(tools.cowfe, `cowfe-${family}`, [...includePaths, work('main.cow'), work('main.cob')],
             {[work('main.cow')]: source}, [work('main.cob')]);
         out = await run(tools.cowbe, `cowbe-${family}`, [work('main.cob'), work('main.coo')],
             {[work('main.cob')]: out.get(work('main.cob'))}, [work('main.coo')]);
-        const assembly = work(family === 'msdos' || family === 'eater6502' ? 'main.asm' : 'main.z80');
+        const assembly = work(family === 'em22' ? 'main.e' :
+            (family === 'msdos' || family === 'eater6502' ? 'main.asm' : 'main.z80'));
         out = await run(tools.cowlink, `cowlink-${family}`,
             ['-o', assembly, work('main.coo'), `${BUNDLE}/rt/${family}/cowgol.coo`],
             // rt/ (headers and cowgol.coo) is mounted read-only in every instance.
             {[work('main.coo')]: out.get(work('main.coo'))}, [assembly]);
         const asmBytes = out.get(assembly);
+        if (family === 'em22') {
+            if (asmBytes.length > MAX_ARTIFACT_BYTES || !strictText(asmBytes).startsWith(' mes 2,2,2\n')) {
+                throw new CompileError('Cowgol EM22 linker returned an invalid module.');
+            }
+            return {success: true, base64: base64(asmBytes), filename: 'main.e', bytes: asmBytes.length,
+                log: logs.join(''), language: 'cowgol', target, format: spec.format,
+                toolchain: 'cowgol-em22', compiler_commit: toolchain.commit, artifact_kind: 'source'};
+        }
         const output = work(`main.${spec.extension}`);
         let artifact = null;
         let memoryLayout = null;

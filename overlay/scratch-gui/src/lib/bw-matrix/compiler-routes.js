@@ -53,8 +53,9 @@ export const compilerMatrix = Object.freeze([
         requirement: 'Built in'},
     ...COWGOL_IN_APP_TARGETS.map(target => ({
         label: 'Cowgol', machine: 'None / In-app',
-        execution: target === 'z80-cpm' ? 'Z80 CP/M console' : '8080 CP/M console',
-        available: () => cowgolInAppAvailable(target), requirement: 'Packaged WASM compiler'
+        execution: {em22: 'EM22 console', 'z80-cpm': 'Z80 CP/M console', 'i8080-cpm': '8080 CP/M console'}[target],
+        available: () => cowgolInAppAvailable(target),
+        requirement: target === 'em22' ? 'Packaged Cowgol and ACK WASM compilers' : 'Packaged WASM compiler'
     })),
     ...cowgol, ...ack, ...ackExports,
     // The 8051 C compile routes, labelled and gated by their capability records.

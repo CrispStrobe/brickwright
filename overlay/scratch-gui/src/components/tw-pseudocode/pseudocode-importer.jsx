@@ -8461,7 +8461,17 @@ ${pseudo}`;
             const artifact = await compiler.compileCowgol(source, target, {signal: build.signal});
             if (!current()) return;
             recordDiagnostic('cowgol', 'artifact ready', {operation, bytes: artifact.bytes.length});
-            if (download) {
+            if (target === 'em22') {
+                const emRoute = ackRouteFor('ack-em22', null, 'em22');
+                const module = new TextDecoder('utf-8', {fatal: true}).decode(artifact.bytes);
+                const image = await compileAck(module, emRoute, {signal: build.signal});
+                if (!current()) return;
+                if (download) {
+                    await downloadBlob('program.em', new Blob([image], {type: 'application/octet-stream'}));
+                } else {
+                    await this.runAckConsole({...emRoute, label: 'Cowgol · EM22', fullEm: true}, image, build.signal, current);
+                }
+            } else if (download) {
                 await downloadBlob(artifact.filename, new Blob([artifact.bytes], {type: application ? 'application/wasm' : 'application/octet-stream'}));
             } else if (application) {
                 this.mountCompiledWasmApplication(artifact.bytes, {mode: 'console', name: artifact.filename, source});
@@ -11895,7 +11905,7 @@ ${document.code}` : document.code;
                             ...COWGOL_APPLICATION_TARGETS.filter(cowgolApplicationAvailable)
                         ].map(compilerTarget => {
                             const label = cowgolCompilerLabel(compilerTarget);
-                            const extension = compilerTarget.startsWith('wasm32-') ? '.WASM' : '.COM';
+                            const extension = compilerTarget === 'em22' ? '.EM' : compilerTarget.startsWith('wasm32-') ? '.WASM' : '.COM';
                             return <React.Fragment key={compilerTarget}>
                                 <button type="button" data-code-action="run" data-testid={cowgolRunProfileFor(null, compilerTarget)}
                                     style={actionBtn} disabled={compilerActionDisabled}

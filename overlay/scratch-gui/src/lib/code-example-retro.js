@@ -276,14 +276,14 @@ const cowgolTargets = [
     ...cowgolMachines.flatMap(machine => COWGOL_MACHINES[machine].targets.map(target => [machine, target]))
 ];
 const cowgol = cowgolTargets.flatMap(([machine, compilerTarget]) => {
-    const additional = compilerTarget.endsWith('-cpm') ? cowgolCpmLessons :
+    const additional = compilerTarget.endsWith('-cpm') || compilerTarget === 'em22' ? cowgolCpmLessons :
         COWGOL_COMPILE_TARGETS[compilerTarget].format === 'hex' ? [...cowgolCpmLessons, ...cowgolAvrBoardLessons] :
             cowgolHostedLessons;
     const lessons = [...cowgolLessons, ...additional];
     return lessons.map(([id, en, de, body]) => {
         const source = `include "cowgol.coh";\ninclude "brickwright.coh";\n\n${body.trim()}`;
         const prefix = machine ? `${machine}-` : '';
-        const suffix = compilerTarget === 'i8080-cpm' ? '-8080' : '';
+        const suffix = compilerTarget === 'em22' ? '-em22' : compilerTarget === 'i8080-cpm' ? '-8080' : '';
         return {
             ...example('cowgol', machine, machine ? 'simulator' : 'stage', [compilerTarget])([
                 `${prefix}${id}${suffix}`, en, de, source
