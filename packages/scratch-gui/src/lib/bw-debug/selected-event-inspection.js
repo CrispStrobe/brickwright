@@ -78,7 +78,9 @@ export function createSelectedEventInspectionStore ({maxMemoryChanges = 256, max
         if (!anchor) return refusal('inspection-anchor-missing', 'no checkpoint precedes the selected cursor');
         const baseline = exact && previous ? previous : anchor;
         const prefix = events.filter(event => event.seq >= baseline.eventCursor && event.seq < eventCursor);
-        const instructionEvent = [...prefix].reverse().find(event => event.kind === 'instruction') ?? null;
+        const latestFirst = [...prefix].reverse();
+        const instructionEvent = latestFirst.find(event => event.kind === 'instruction');
+        const retiredInstruction = latestFirst.find(event => event.kind === 'instruction' && event.phase === 'retire');
 
         const registerChanges = new Map();
         for (const event of prefix) {
@@ -97,13 +99,13 @@ export function createSelectedEventInspectionStore ({maxMemoryChanges = 256, max
             time: clone(event.time), memory: clone(event.memory), fidelity: event.fidelity ?? null}));
         const truncatedMemoryChanges = Math.max(0, writes.length - maxMemoryChanges);
         const memoryChanges = writes.slice(-maxMemoryChanges);
-        const rawRegisters = instructionEvent?.registersAfter;
+        const rawRegisters = retiredInstruction?.registersAfter;
         const registerNames = rawRegisters && typeof rawRegisters === 'object' && !Array.isArray(rawRegisters) ?
             Object.keys(rawRegisters) : [];
         const fullRegisters = registerNames.length > 0 && registerNames.length <= maxRegisters ?
             freezeView({available: true, refusal: null, values: freezeView(clone(rawRegisters)),
-                provenance: freezeView({eventSeq: instructionEvent.seq,
-                    fidelity: instructionEvent.fidelity ?? null})}) :
+                provenance: freezeView({eventSeq: retiredInstruction.seq,
+                    fidelity: retiredInstruction.fidelity ?? null})}) :
             freezeView({available: false,
                 refusal: registerNames.length > maxRegisters ?
                     `canonical register snapshot exceeds ${maxRegisters} entries` :
