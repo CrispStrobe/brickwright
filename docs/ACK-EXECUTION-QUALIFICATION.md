@@ -229,16 +229,39 @@ EM22 interpreter images and CP/M for external EM22 source. Use `--emit-em` to
 open the same readable module in Code. The EM22 profile includes twelve
 programs with checked console output.
 
-**Cowgol source in Code.** Package or deploy the pinned Cowgol EM22
-source stages and expose a build operation that returns a readable EM22
-module and compiler diagnostics. Validate the model header and hand the
-module to the existing external ACK linker. Advertise the profile only
-when both the source compiler and matching ACK route are available.
-Qualify all twelve examples against expected console output. Cover Code
-Run, the green flag, Download and reopen, Stop during source compilation
-and ACK linking, source errors, and switching profiles while a run is
-pending. Keep the Cowgol draft and selected machine intact, and regenerate
-the language/device matrix from the enabled route.
+**Cowgol source in Code.** The offline compiler pilot builds Cowgol's
+`cowfe-for-em22-with-ncgen`, `cowbe-for-em22-with-ncgen`, and
+`cowlink-for-em22-with-ncgen` as fixed-memory Emscripten modules. Use the
+generated C from the pinned Cowgol build and the runtime headers from the
+same checkout. Precompute the wrapped `rt/em22/cowgol.cos` with that
+checkout's `cowwrap-with-ncgen`. Each stage receives only its declared
+inputs in a fresh MEMFS and copies out its declared output.
+
+The pilot produced byte-identical modules in a Node host, a Chromium
+worker, and the Linux native stages. Both modules linked using the
+shipped ACK Wasm package and matched their upstream expected output in
+the full EM22 interpreter and the 8080 CP/M runner.
+
+| Cowgol fixture | Readable module SHA-256 |
+|---|---|
+| `tests/em/edges.test.cow` | `c5696c2b647c955e8168a18662300e3529c3d2ec448802e7dd42258cb1442d35` |
+| `tests/em/files.test.cow` | `9a93525ca85c89529fd25d16f909266af50ec4b7de14fc56d4bc3804f3bd2b57` |
+
+A missing include produced the frontend diagnostic in both Node and
+Chromium. A fresh worker successfully compiled the arithmetic fixture
+again after that error.
+
+To ship the profile, publish reproducible Cowgol stages with a source
+receipt, runtime notices, and a per-file integrity manifest. Wire the
+stages through the existing offline Cowgol worker and its cancellation
+boundary. Validate the `mes 2,2,2` model header and hand the module to
+the existing ACK linker. Advertise the profile when both packages
+declare the matching route and regenerate the language/device matrix
+from it. Check all twelve example outputs. Exercise Code Run, green
+flag, Download and reopen, timeout, Stop during each compilation or
+link phase, source errors, recovery, and a profile switch while Run is
+pending. Check that the selected machine and Cowgol draft survive the
+switch. Run the same Code flows in the packaged desktop app.
 
 ## Stage a released compiler package
 
