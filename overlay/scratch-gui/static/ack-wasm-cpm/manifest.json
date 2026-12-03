@@ -1776,55 +1776,55 @@
     },
     {
       "bytes": 42370,
-      "nativeSha256": "55d49365623263c815b0795b8654191935ceabfc6c706872f82a2ce59e001a33",
+      "nativeSha256": "4e5130fe7ba2ad96f5bbc21ab8fea890a9e2d184d4dcf8aa1e4304af5528d6c9",
       "path": "/ack/share/ack/cpm/libbasic.a",
       "sha256": "dea7f3f610fa274c60a2a85e2d1852e2e7de7de6dc6368ccec160529bf59c920"
     },
     {
       "bytes": 247242,
-      "nativeSha256": "51b14092932f65a8caee4c9d4c9f8f7be386fdf774c655867cb3a5e28cce26ee",
+      "nativeSha256": "06ebedd83a1c1a7318ebedfd31745a543340db8e0b44ce25f688932a1c2fdf6f",
       "path": "/ack/share/ack/cpm/libc.a",
       "sha256": "4ed2b806db49181665486706f7a948666eaac9ab1dae0a4b34326d46fc34c4ab"
     },
     {
       "bytes": 205734,
-      "nativeSha256": "332ab1687efe1c4279eb156aa9ce348542e33c2621eb47e642c5b73c7045db10",
+      "nativeSha256": "caef0a9422fa1dc7abf7c777aaa99c82c0affe01cb182f5cc73a5a58f7ee3f3c",
       "path": "/ack/share/ack/cpm/libem.a",
       "sha256": "b8a55cb2119d008d847a87ca7f6386afc343bd4d135929e2113867979b5687de"
     },
     {
       "bytes": 1168,
-      "nativeSha256": "bdd3bdf39631ba88fe670f389fa0cfa63669bd4fa9c35fc09079bc38ac44eaf3",
+      "nativeSha256": "e316844f05f24205eba1b084088d90f342014439611552cb5fb378f32b78486c",
       "path": "/ack/share/ack/cpm/libend.a",
       "sha256": "62aaf0edd325aa639d7d46e8a133395a809e723e2fd788f90fc04857115291eb"
     },
     {
       "bytes": 261136,
-      "nativeSha256": "b5ce07f4c55318f21273114de6d3e737d8b181887193daac06d5df43ba01b6d0",
+      "nativeSha256": "c905b8a1e2702908fc673f02d0fbe541ae73ce44e3a4d61844491b90c170a118",
       "path": "/ack/share/ack/cpm/libfortran.a",
       "sha256": "cb858ac11f772d2135b585ac5f8babb3bb5025c4268fa083bd16e17914a4d56f"
     },
     {
       "bytes": 211016,
-      "nativeSha256": "7e2de78639d6fb4c6cceb6933453a9b0afebca44f0fe49afd5d361110432a23b",
+      "nativeSha256": "829cb3d1026d614280c1b234f415fad8abda7fbbeb60a5c84ae49d8794062425",
       "path": "/ack/share/ack/cpm/libmodula2.a",
       "sha256": "a83633a433d716d6681c8e15620ce8191c8567d86f7b4fe8bbaeb887b3da5153"
     },
     {
       "bytes": 19112,
-      "nativeSha256": "e61db891fc11c677f089f6f8fcfe9c8f600cdda0ce1affc02aa35964af5c293d",
+      "nativeSha256": "a99a6d448f3a7c23be32f8c206857a1a01aab6a55f67eb409abe4e2c7c6663f1",
       "path": "/ack/share/ack/cpm/liboccam.a",
       "sha256": "039240d3a0252499742e7bec38554cd57df6a20606d97d1d891474efaa06c88f"
     },
     {
       "bytes": 74820,
-      "nativeSha256": "91841843e6b6db6da783c1ca821923c9fa47bd2399dd026911a7138553fe7a52",
+      "nativeSha256": "cd8c8f56901aca5c2012b6523ff9370572b01b6d2337b30a90a6075b607ed62e",
       "path": "/ack/share/ack/cpm/libpascal.a",
       "sha256": "d07548932d0e9883d0c9219f7c8406b047eae203e11bec6a82b2e18129bb11ef"
     },
     {
       "bytes": 39306,
-      "nativeSha256": "64969ed6e0cb73e8680fbe71319f48e2ad2d1cc771f6b60d3eac8d9cb0d343f5",
+      "nativeSha256": "138ca7c649085bcdc28bf6d64fb12f680926ff0ae205bd2eba41928b859e5ca1",
       "path": "/ack/share/ack/cpm/libsys.a",
       "sha256": "ca4588d70ef697f0853aa94e3435abcc43fcdd8a87e26ceded1ad84ed60a4c46"
     },
@@ -2112,49 +2112,49 @@
     },
     {
       "bytes": 18216,
-      "nativeSha256": "d14eb13ac7de4fc26540c57ac31b3b8ffefb51fc184695f3a25ad2245e46d7ab",
+      "nativeSha256": "17cedbfc9725a039e0633d493d78c824e2c782838160b2d9d446c813e48df0f7",
       "path": "/ack/share/ack/em22/libbasic.a",
       "sha256": "2161352d267058980f473c02f742fa76ee787f6b268afc2d94a6a88d3157ada9"
     },
     {
       "bytes": 93082,
-      "nativeSha256": "31fcdd736e1ca590d201bf58f1fd38e3f4abcf6addef2d0d167f3fce30f1bd7e",
+      "nativeSha256": "6c8b179f6b5a828deda95606e787a764d1e2cee09f8a583b012335a97da4810e",
       "path": "/ack/share/ack/em22/libc.a",
       "sha256": "a00e89615df259b9d5d0b08b17bd730e0536b82c286951804ef9b9f9905e6ecd"
     },
     {
       "bytes": 246,
-      "nativeSha256": "3a0cfd7d8935fd1a568d4dd4b894d6245c9ce253ecd87124bf86ef454e5636ad",
+      "nativeSha256": "74d33ac7532f68bd733f2f7ad0f901628a27fea11d9d9f8a984f741b45cf66b6",
       "path": "/ack/share/ack/em22/libend.a",
       "sha256": "9c01afef9b847cd8092dd3900ba31ea74636e21b193ee548a90f9e5fd90503dc"
     },
     {
       "bytes": 87480,
-      "nativeSha256": "89b110e1febf7fc5df73f7984e75875933cefc50853038546cbb28ca747cfd67",
+      "nativeSha256": "003f78584be02c7c59b65bb1d39cb81f26c6f30d9fdef9a270654f20a4c71868",
       "path": "/ack/share/ack/em22/libfortran.a",
       "sha256": "d2a3c478ac887279e7f82b7c9fbfc84f5e7ea616bf9bbea4abcff27382ddd865"
     },
     {
       "bytes": 74094,
-      "nativeSha256": "f2f7bfb3194a5c601005b4a6adc9c1a5fb54c60d44e94cb330db9464696dc75c",
+      "nativeSha256": "56ff98bed5a4419e36629523fb62a126afed93b6768549964e1a3710208a4e02",
       "path": "/ack/share/ack/em22/libmodula2.a",
       "sha256": "72d8b24f726485122669a724315084a5dcda358fe37b056189e31273214015ad"
     },
     {
       "bytes": 8134,
-      "nativeSha256": "71908f7c62eea7212fbd51596b90f3f4eace19ea12fca18273298cc8c13fc058",
+      "nativeSha256": "dc6524915baaad498cbc34933c8d0158b0ffcf8da722365e0d90422f75c2c8b9",
       "path": "/ack/share/ack/em22/liboccam.a",
       "sha256": "134b5e431737154ddefd918f0c7aac78c66f1adcc4cafa35ba8c7f91d87d322f"
     },
     {
       "bytes": 23884,
-      "nativeSha256": "623cf0316f3942a7d18300ef5f28ec934861196de3c82cb58445b21694c6512a",
+      "nativeSha256": "c61e18cd65306932d95416cb75c9d77b200a8476c4390adba276792ac4a8b5da",
       "path": "/ack/share/ack/em22/libpascal.a",
       "sha256": "18b5211f3e0c65b77afc8bdb0cb3d0489b56d02b2adf4d84838eadbd8d2e0850"
     },
     {
       "bytes": 7258,
-      "nativeSha256": "309bf64fd22f8890ce462bfc4aa106a90bddcff8c6471d493ba1df1b2b97f484",
+      "nativeSha256": "ffa926ba79ceec787b63242fbac2e996006e80a7978b9aeac16d4d00974fa811",
       "path": "/ack/share/ack/em22/libsys.a",
       "sha256": "ff817879805b5a927c061dcd649443c4eb1308078336f6cd27d029a3368533aa"
     },
@@ -2178,55 +2178,55 @@
     },
     {
       "bytes": 95926,
-      "nativeSha256": "ca5fa8c11166736cb13ca4a2035e9e56aa9821dc94ded6a4ad3298b4e1d882a8",
+      "nativeSha256": "aa3c11e9f3f661937c77c21ebc87d6cd3236ecf5737693504039b6f5516b64b6",
       "path": "/ack/share/ack/em24/liba68s.a",
       "sha256": "4454543632bd1c86e258c43b81391579df40fc5ed4e560d8deb10886d4dbd4a9"
     },
     {
       "bytes": 19518,
-      "nativeSha256": "eb2355e1588c2b2ef3317817e64f876420a246276d466e7e8ab1f5c16ee886bb",
+      "nativeSha256": "8467972357d3c38751611427d136b1d3bf3f526ff790d8efd6319f7f87ba08e4",
       "path": "/ack/share/ack/em24/libbasic.a",
       "sha256": "a6a1fadd2634a69eee2cdf82b7d49e272c39a971d97382e19633a8abee840937"
     },
     {
       "bytes": 95014,
-      "nativeSha256": "9b5322d2eec2252f82ed76b6c5b04271ea29db11364b1cb7f2c569f59db2b674",
+      "nativeSha256": "0912401f280b414877ad3c6591cbe39d0f5fb88d726e805d40f8d599855784af",
       "path": "/ack/share/ack/em24/libc.a",
       "sha256": "1f48f4b9e376e4b8f70d8ec952dd2fb92ff95e6ded485362d072757ddaf7762f"
     },
     {
       "bytes": 246,
-      "nativeSha256": "e4b56d271e358a47092677d8c98031ee2bef09037879fa3928f93ab90360c745",
+      "nativeSha256": "374ec9348743ca9f3172045321a0740e3eff5f12ced872989e43384fac8091cf",
       "path": "/ack/share/ack/em24/libend.a",
       "sha256": "663fed8562ba8278df9905649e810e9e32017993d9f8cdb0ff821db5c58f6902"
     },
     {
       "bytes": 88672,
-      "nativeSha256": "cb4bc46cbe5e611041d9490e1bfddf3d25283c840921cddfdb0acccb7f2d7ef9",
+      "nativeSha256": "2f0c993c1f4c870229aa535f4fe43a0c537681d930188b9fac6d78e463224ea9",
       "path": "/ack/share/ack/em24/libfortran.a",
       "sha256": "c21ee48871351f223b9766945bf984ab41531e9faf24ff566bba5b27e6416cab"
     },
     {
       "bytes": 74842,
-      "nativeSha256": "0a24dd8334ab46b184e44885d4c97863551805d10f1e824fe70b4453861ec89d",
+      "nativeSha256": "ada5fbae26bd6b806468a7f0797e76a3d8a0ddcf18ee9d34c3f37a61eed716f3",
       "path": "/ack/share/ack/em24/libmodula2.a",
       "sha256": "a9b769010fdf15e8e273a50660ff93e77d954b12244ada55921ecae7e1a0dc7a"
     },
     {
       "bytes": 8368,
-      "nativeSha256": "c914bd35f592bb8619d7ae49a030ee356fddab7983676477c14477dc5844ecf9",
+      "nativeSha256": "973c19fd31b33b57f2803a7302a12e767d8c8752b898dbed8340938c8f7e6821",
       "path": "/ack/share/ack/em24/liboccam.a",
       "sha256": "32f0072a2abf0cd55c37594584f9916405573f87a3fe076f667453b020adabf8"
     },
     {
       "bytes": 24194,
-      "nativeSha256": "1638dd19e0b1b79e877ece2d27b92f6e0cb5f71aadbc0e016c28da837e2ac1f2",
+      "nativeSha256": "e5bed44a9811e05f34d254f7991bc89ff40700a123c7fda3d6340a3ab36fc04f",
       "path": "/ack/share/ack/em24/libpascal.a",
       "sha256": "1eaa2f8a6c4ec0edec8fe7b3027926dc92ad05cf6ee503338b4a0e9e937c50d9"
     },
     {
       "bytes": 7326,
-      "nativeSha256": "9d2d403ae07a1f85f6751156bfbbe75433b348796be5980e8c491ba9ad71e3b5",
+      "nativeSha256": "4e8645dea3678f52fa5005b57f5eab4906e00b7e28316ba24836031cfee79a22",
       "path": "/ack/share/ack/em24/libsys.a",
       "sha256": "ddb06f196dc6cdfd27764466bdd1c773147ffb8fc90672b54a81f78f88869f4d"
     },
@@ -2250,55 +2250,55 @@
     },
     {
       "bytes": 96490,
-      "nativeSha256": "53022d32b4bf0dd034d89e06beb8bbed86bb623c66ff683eacf9940fdd3aa593",
+      "nativeSha256": "77de0a9886ddf65b8e9ead627984418b01770e8f08ba2ffdf240cee79cba0e7b",
       "path": "/ack/share/ack/em44/liba68s.a",
       "sha256": "00b3f1c9c808a29c1119492d31b90c4b55424de72908138b7ffd3a691943db5b"
     },
     {
       "bytes": 18254,
-      "nativeSha256": "11d8efe218260f4a355ae678f41dfafdb194e41f14c24312cb045f50ca0c826d",
+      "nativeSha256": "6d1b842b5e9eafa08da22db4d624917114cee48a4979e1947ce81e52b7365967",
       "path": "/ack/share/ack/em44/libbasic.a",
       "sha256": "fe56324c904160267070957920affce7b3ffd884fb805140692f75a3f13bc612"
     },
     {
       "bytes": 92500,
-      "nativeSha256": "9bbc0e8ec4fb68b06eeba03a0bee6123cb8e4aa5540130f5b479742da2c79c30",
+      "nativeSha256": "4c3c0f1c45f0005331f0dfd980ce41ccbcba1569118e584c3e9eec89c1026c2a",
       "path": "/ack/share/ack/em44/libc.a",
       "sha256": "f8af9e20a0790df545ebacccf3b0a4d70fa0eebcf91028260183ebe1b901f18d"
     },
     {
       "bytes": 246,
-      "nativeSha256": "df4e36af785fd429d88dc33fd2078c82073649f36c0f5d56cf5b7251a6f97e91",
+      "nativeSha256": "d51625bbb90250a1a9b35809b2e0eabcc0b6bef3b8921db99edf9361102eeec3",
       "path": "/ack/share/ack/em44/libend.a",
       "sha256": "94e1ddad93f7887effbd2203ccb5d7309f71ec5700714471069c93ae439fd4ff"
     },
     {
       "bytes": 84332,
-      "nativeSha256": "76b4f6db06e916d38ba55b273787dba17a84adb120b823d3e27c859efdd10673",
+      "nativeSha256": "80a4f87cce28de01c44acd0a07902c738d602ae566dd430d04f8a7df7dbbba56",
       "path": "/ack/share/ack/em44/libfortran.a",
       "sha256": "b5eb108d0479d5eaa772c4c19b3713d85ed9f08dd95e99985985c31993baf2cd"
     },
     {
       "bytes": 72974,
-      "nativeSha256": "152f5ea5ab32652ce5be21ae7b1beed67b3c235634caa47915459ddbff4515b8",
+      "nativeSha256": "13e2e59e1f192da23529488c6397c44998003f0b0c7f0134ea575dad55bacb44",
       "path": "/ack/share/ack/em44/libmodula2.a",
       "sha256": "7ed71aca98e7a160aef25bdfd43ab17698fc89776708364820dc08624990c5c9"
     },
     {
       "bytes": 8028,
-      "nativeSha256": "95b1bbc60f62895c4d1fbf4866cf677a0460fe2cbd968d113518d6c226a61fda",
+      "nativeSha256": "5ff78a953170ebf2efe7c65b7c5744cc0a6cf060d1017c78bcbf87f4b5e0c915",
       "path": "/ack/share/ack/em44/liboccam.a",
       "sha256": "650b309f4165c43c74db35406348f01651f49aad076a92f3ce682f52ca615339"
     },
     {
       "bytes": 23500,
-      "nativeSha256": "51af35a10133302fa8e4321e5b2ccebee26f78a72c2f4fef517afacb56af3aa5",
+      "nativeSha256": "91feaba6836bee2bb66eaa41a4d69318a5026feddd3f7ab447566d1b6c18373d",
       "path": "/ack/share/ack/em44/libpascal.a",
       "sha256": "45bd0901d375a518dc429aec94d32ef62442edcc2cbc05bc42493192ed9fc2fb"
     },
     {
       "bytes": 7254,
-      "nativeSha256": "803588c9f2847fdad41ee7d3950da219dabfc8896e277a64d7687f57b296fcbd",
+      "nativeSha256": "ff1eee96ea142d0c377d1b08c98ff918a26ebc7c76eb34bbdf5a595ded1b6a3b",
       "path": "/ack/share/ack/em44/libsys.a",
       "sha256": "1f877cfaae86c47745f01c7e24c5ce3e0b4e90eea4beea1306c335a4eb44e3f5"
     },
@@ -2358,49 +2358,49 @@
     },
     {
       "bytes": 16654,
-      "nativeSha256": "10b37b9b23b8d73983baeafc37cd48c456891ccee4cea7cd27c7395c548883b0",
+      "nativeSha256": "58451cff465a6651d1ad1b6368a81a9d4ca0282f30e167f7e530c9a5696819a6",
       "path": "/ack/share/ack/emvm/libbasic.a",
       "sha256": "a0f90eb97e5aa0c9975ccca00b4be9975f6c39c0ebf8fa0767023a3ba2cc79b4"
     },
     {
       "bytes": 88762,
-      "nativeSha256": "0dd7c80e2c3cccd66712c8520181318d1452170c03099c9ff7e74247a12bd3ad",
+      "nativeSha256": "901c965f06df633e291fc0041d5b4a7c8ab868a3d8de876f61cec2d2f5e3a3c0",
       "path": "/ack/share/ack/emvm/libc.a",
       "sha256": "10cc57825d78e43d9bda61c8efd020e601d979daec8d68abcb0381f02d4fac74"
     },
     {
       "bytes": 246,
-      "nativeSha256": "3088751646d62bb821f33b0182a085e3bff6c65c37ab9d2f5be81e5bb64ce02a",
+      "nativeSha256": "b1a20b809f23a32b45af380b11d6e14aa1d630b0079265a28a0f0feb5e9021ec",
       "path": "/ack/share/ack/emvm/libend.a",
       "sha256": "9c01afef9b847cd8092dd3900ba31ea74636e21b193ee548a90f9e5fd90503dc"
     },
     {
       "bytes": 87266,
-      "nativeSha256": "fe23ca32409b8dd0e5ac191cbf52044ac6f6254abfc2f0411b2fe1210190c770",
+      "nativeSha256": "a7e21ff2734d35ad9882cc76d11cab5c5c6f265dd6ea1aee046f608ab412c256",
       "path": "/ack/share/ack/emvm/libfortran.a",
       "sha256": "16082376ce9d63576fbf63b6e8f8a78f77b45369c40979709123dc63df279ede"
     },
     {
       "bytes": 73118,
-      "nativeSha256": "9f15bacd72f338323ec13259537805b9e2888d0eb1326975df8f4eb9c0b8f6c8",
+      "nativeSha256": "84bb7d6b506f1a8f3b04418824c1d2a898de5b453d843fba3975e80818dcfee8",
       "path": "/ack/share/ack/emvm/libmodula2.a",
       "sha256": "a9f3a7d59237edb63d98a9db571839ee271728dd321aedae0080d1b63bb7d95d"
     },
     {
       "bytes": 8134,
-      "nativeSha256": "b1a17b8f9920d50695d56f26d36c5d1a499eeef81cff273e941e36d6153b2e76",
+      "nativeSha256": "302b95f6992c47e0ef35418966ae0b46835a03afb81d9951e4ad170af21d371e",
       "path": "/ack/share/ack/emvm/liboccam.a",
       "sha256": "134b5e431737154ddefd918f0c7aac78c66f1adcc4cafa35ba8c7f91d87d322f"
     },
     {
       "bytes": 22244,
-      "nativeSha256": "fd6117e19308bcde5912c020e43883a6bc28bd4231451d0a06fc5cfae09a4882",
+      "nativeSha256": "93b52af41c2a20ce28953e17488bf3960598a9631b1d16f43dfc0cd551e1123c",
       "path": "/ack/share/ack/emvm/libpascal.a",
       "sha256": "47ee7c6f49ead613cca3c3c8c22b901f6b852dc528a14579d76ed22d7373b96d"
     },
     {
       "bytes": 7382,
-      "nativeSha256": "547d69050b64d46209014737b5ec3881af2ce26af84cec6551f9528494d7dcf4",
+      "nativeSha256": "512bc91e80877cc509902d37c4f1a60d7de5d4953ca329548ca5e91c7bee3463",
       "path": "/ack/share/ack/emvm/libsys.a",
       "sha256": "d5c570b19b320d2f77c5f0e1cc1c1398b3fd9c7552f5173b3ef33112a1e1f355"
     },
@@ -2820,61 +2820,61 @@
     },
     {
       "bytes": 184330,
-      "nativeSha256": "d36fb4b52bbbce1347b7a4325e1da2c09ef346e87993f1f83572699b8bce247d",
+      "nativeSha256": "958b128b1444d7262c7b204a2fcbe95d47017a45cf2f0e21e3a8c4c3858c1d1e",
       "path": "/ack/share/ack/linux386/liba68s.a",
       "sha256": "cd8e10e9ee30d5e57f8aa2e92360be203aba037a4354e7e7ee348dee3b6d0478"
     },
     {
       "bytes": 27554,
-      "nativeSha256": "fa7f988bcc49281b38bf556b4d6c934c55673d3f5143dd786eb152af4f300b35",
+      "nativeSha256": "1b31ec2dbc5db3a4f4381235d41790d8bde7d70a70d8ff8be2d21c2e0355ee32",
       "path": "/ack/share/ack/linux386/libbasic.a",
       "sha256": "9669f8f78ca0a45bd5e89ea88d4b858c81540c783023225852f58a33a5cf6c60"
     },
     {
       "bytes": 131316,
-      "nativeSha256": "41df4d49fdce6af5619b468175238573b4a01eb3adb0a6cab06a67325be9cc52",
+      "nativeSha256": "cdaeefcef11c541546043e291c735f6583ef564120d030d74255688ba2010ef8",
       "path": "/ack/share/ack/linux386/libc.a",
       "sha256": "91a978c03d6b39eb13e2270a8c4d1aba00fc2aa74000cd57e573c27b27bf0650"
     },
     {
       "bytes": 17934,
-      "nativeSha256": "45e4a41b91e6bf459179fbea7e4c7e5785ba98dd09cea7cfe2650123e7297da6",
+      "nativeSha256": "c83db5354cf27326f43fec40efb0e1db7974934b152e1d2fb0b657879dd40677",
       "path": "/ack/share/ack/linux386/libem.a",
       "sha256": "e67e89c4453dbcea00dd213ec48ecdf41b1c64d51b17a32970c19dc6b7d33bb2"
     },
     {
       "bytes": 1168,
-      "nativeSha256": "029a86cf650d31e33fdb062a8eeabc4cad275eaf39a63401c39ac12fd327787d",
+      "nativeSha256": "8229382df172be75c8f167489d3bc8326b1bc842b417b142d5817b4bdf5713a9",
       "path": "/ack/share/ack/linux386/libend.a",
       "sha256": "cc8c55071025059eecb585bce6bab38a32c61c1461697bdc8a767e0bc0da2a18"
     },
     {
       "bytes": 139106,
-      "nativeSha256": "84ef76c5c8e853f2fdb84e1dd4eda01b16fcf99d65bdcc7d4c52a98e91fcac37",
+      "nativeSha256": "68b910446b6dd3fe85124ac802ec3685c5d4973338ba15eb7c3584c0d7351e47",
       "path": "/ack/share/ack/linux386/libfortran.a",
       "sha256": "e4f6f9ef311864469d58f7e105a256e4dbac02af7e706624fc47c6ec64e62fc0"
     },
     {
       "bytes": 129916,
-      "nativeSha256": "e9b9c01e8a8050cfdaa8582a26f92b9991fbe299ee4c48b2e977f235853dfb27",
+      "nativeSha256": "a1c5aa3ca570c532a01b6b4c2483abed6641d63975721af5791c09771e8d42ec",
       "path": "/ack/share/ack/linux386/libmodula2.a",
       "sha256": "b2b3cfc888659ee7dbdadf45240b0a0a441b790966e398c45580f0ce194c66ee"
     },
     {
       "bytes": 11936,
-      "nativeSha256": "ebbafa5d568c761deef26190c1e680a6cd8598cbec5a9f00e9cd1aa9c928b4a6",
+      "nativeSha256": "18f5fa02c5b1023375074906a19347ca9b3364764e097c68c1880730a1a2716a",
       "path": "/ack/share/ack/linux386/liboccam.a",
       "sha256": "c1a238d0fbbe2f2d562a611b98c4c73bb1737e41782d7326f9aa9cb0c8fb5064"
     },
     {
       "bytes": 42600,
-      "nativeSha256": "e19a0d01da7a350a5528ab32a1e39625d8416f79b540f0285c9b5119c0dcdccd",
+      "nativeSha256": "6ce852379fabd5483c9b333ad815f6f0f74c3b93d810812c78c99d9f466063ce",
       "path": "/ack/share/ack/linux386/libpascal.a",
       "sha256": "9f125818a6b8c99e8b8fcc051d4f1cc50b71ab5b3c25f096976ac727f67296e5"
     },
     {
       "bytes": 9806,
-      "nativeSha256": "426629b49488b562bacbbaa0a8791526880c4fd48cf1e0745961f175dde1837c",
+      "nativeSha256": "5ec178d63f329616b052f41e7a35bb7ee07e7c0edcb9c1afb20be998455c1dcc",
       "path": "/ack/share/ack/linux386/libsys.a",
       "sha256": "6fc3b61d2e291d5272622bff468c99e11654a6ee4b966dac569f0a585fc6d937"
     },
@@ -2958,61 +2958,61 @@
     },
     {
       "bytes": 186892,
-      "nativeSha256": "e84d8a1f546a3f438f56d624fcb0d897c27118644f30fda69c0085f7b20cdcdb",
+      "nativeSha256": "b2f434dc49e834d7234bd1597f456a8c3b44f1832391d34eb173874095bd7279",
       "path": "/ack/share/ack/linux68k/liba68s.a",
       "sha256": "3550ae8f0b346623cca4a98dad671f84c747f0da872841f64f7d429061ce0e21"
     },
     {
       "bytes": 28398,
-      "nativeSha256": "94b91a167db030c26c4d6e50dd5ec6ba4230d0eb9e4967c1d9431be6ceefafb3",
+      "nativeSha256": "d719128526181905411e2e6820788cd5893fbfde8eacc08b5c2cc1f28504c346",
       "path": "/ack/share/ack/linux68k/libbasic.a",
       "sha256": "09af87cd03012a2988fb60f3452befc4dbff8049a4c6ef2af2207151d98bd590"
     },
     {
       "bytes": 130612,
-      "nativeSha256": "2db258ad97c0934f4ee085bdbe7b851942417db326185827fd60943dff18fed5",
+      "nativeSha256": "ea8740b1b26e10ccb5b622c102cf61c322493c338fe24faba13baaf82ecd2910",
       "path": "/ack/share/ack/linux68k/libc.a",
       "sha256": "3a8117f7672f713630ccc5df80a90f855254b30c3d6348b383dfadb72c3f9a28"
     },
     {
       "bytes": 15062,
-      "nativeSha256": "2c57029e64e34a52279b247f2bdf0022dda95b82cb5ddc4ee1561b96f5e333c8",
+      "nativeSha256": "1da643627e16d9953206503bd4ba6f9107fe7077f1f9f9256a7779a0613e32d7",
       "path": "/ack/share/ack/linux68k/libem.a",
       "sha256": "b26734b04c74650508108a15049b1a16a5f08ebba8d1c6a6cb73b5e8c4a7e284"
     },
     {
       "bytes": 1168,
-      "nativeSha256": "9d7b83fa03af7e7a2e5af400bc948d7a0ff8e4f3c55d9cd4791c12e84a56fa7f",
+      "nativeSha256": "add467f4608b98f8242322fb38c10cfa16def1ac8a4b8d4cc3629fe1f71065c9",
       "path": "/ack/share/ack/linux68k/libend.a",
       "sha256": "507cb773314c5ce8907b2a7c82f02799640265e14b55b1664c34602bd3498d4e"
     },
     {
       "bytes": 137164,
-      "nativeSha256": "390f4fdb18ecd41a53d5ea2183a256eaa2eccf4ba3de9fc2824def0294451cdf",
+      "nativeSha256": "408813b0627fb5be7e8c290bf96afd22c536df55c50764dd1870d9cfdff49da0",
       "path": "/ack/share/ack/linux68k/libfortran.a",
       "sha256": "5c354be18a8984572919a14ea78d84e9cc57953b4e286c2fb304139af3df0757"
     },
     {
       "bytes": 134354,
-      "nativeSha256": "6bada48aa784376061b64fca8bce218cec9f88ae57bc055fecaf88deca18ed8f",
+      "nativeSha256": "b36e4048d801a6b504e5eef6cc642af1416c1968cf668240b69f8e2ea485fbe6",
       "path": "/ack/share/ack/linux68k/libmodula2.a",
       "sha256": "8837c70ae2963d82fdb1e9ab20abba47d84251330923faf2f64521c29ae661f8"
     },
     {
       "bytes": 12424,
-      "nativeSha256": "b212f9a66b78d6f2d89addd9ec74f6089367ba8a728592619070897e6b7b975b",
+      "nativeSha256": "d28705264bfbacd958b277cb916fda9d60a02e6369226ebbe009d67294a770cb",
       "path": "/ack/share/ack/linux68k/liboccam.a",
       "sha256": "d2bfa02bec0521f623386285c718d20f27df5f7bdad8bd536fb1543ad04e21f8"
     },
     {
       "bytes": 42816,
-      "nativeSha256": "d838d637ffbd9ac25c6c3199c7df512173970bc4aa3b5b070849a724da59c487",
+      "nativeSha256": "188eb3386aaa0c409da23363afb631642c120072851448cb6ec589ad4b3b0ca3",
       "path": "/ack/share/ack/linux68k/libpascal.a",
       "sha256": "634609c55714ab835cc5678086839037c9a83006d44c87e9dc9a5d116c258d48"
     },
     {
       "bytes": 9592,
-      "nativeSha256": "b24fcd9e05cc05c692af70f2973d38a129a315b4e72879d46658699d369c7047",
+      "nativeSha256": "125d609c392e8aa42692297bf05bb7ecb21509abc36a4abb986b02283bf1b3ba",
       "path": "/ack/share/ack/linux68k/libsys.a",
       "sha256": "8aaeaacdd300fa7998d9cf091b04b955642328501fac095bcda3a0dc6ba109fb"
     },
@@ -3096,61 +3096,61 @@
     },
     {
       "bytes": 373392,
-      "nativeSha256": "14c9a65f86838b621fa1f643ee5e121930ecdb6b6ba08fb6201ad9d4b5e02516",
+      "nativeSha256": "2800310eadf7ab5793322c02e81d038790d201167cb8964166ee85bf9ec9f093",
       "path": "/ack/share/ack/linuxmips/liba68s.a",
       "sha256": "a01509fbdb7db2db586102dea66b3f0f05345867f6ca80f01ae0cdabd1c8c634"
     },
     {
       "bytes": 57014,
-      "nativeSha256": "926ed8a37e661688977f98ce17605e4b766da4ab8029ef0a4d5bb493cfe0217e",
+      "nativeSha256": "8ddbae6e84837a87112c851cb9c05baa365c48f2c12e3a871f7fc586b2da152c",
       "path": "/ack/share/ack/linuxmips/libbasic.a",
       "sha256": "c92d72c6681e51df2135f554ef90187a764525137cdda911bc2984ebded32241"
     },
     {
       "bytes": 301630,
-      "nativeSha256": "ed5b832de44ae38ebec236e98bcee2e0d4e76c560888dd23e99a118e813dcf93",
+      "nativeSha256": "e9252c85c305be376d3b2076e827919a303018ac53a69d81453fe108dadeb8c3",
       "path": "/ack/share/ack/linuxmips/libc.a",
       "sha256": "3322e17c16f5c0edc8865e36c5504bb1fbf4cde5435d3a0c5fbee6112c4ad878"
     },
     {
       "bytes": 9480,
-      "nativeSha256": "360e3e862bb49bb59f87f5077f7c536a33d501cf9d3d1bc1441df021636d67d0",
+      "nativeSha256": "887356f7a039452668cbd494aae9d3b1fb24fe3de980757ae56c69cd651e95c7",
       "path": "/ack/share/ack/linuxmips/libem.a",
       "sha256": "5c9ea4e3c2083187808ed9a2cba91c5a23f65e6900af7e58801437a1f6093045"
     },
     {
       "bytes": 1168,
-      "nativeSha256": "b803d301a8adcb260d263b4aa52668c72bfb5a1ca9075020737f17a210c22fbc",
+      "nativeSha256": "879d200bd804666544de77d3d9bdb9dd2eded7b861202f4dd9797393c0942b32",
       "path": "/ack/share/ack/linuxmips/libend.a",
       "sha256": "cc8c55071025059eecb585bce6bab38a32c61c1461697bdc8a767e0bc0da2a18"
     },
     {
       "bytes": 329684,
-      "nativeSha256": "3fd22df9a6cfbe34d5dd824c981529a862fdbc93db149d09c9ea1c165a12ef5b",
+      "nativeSha256": "968a9633f1da3e9bca5b4f24a9f1c26cde50ddfe57a0fa4e22104aaf2bf77367",
       "path": "/ack/share/ack/linuxmips/libfortran.a",
       "sha256": "a7bfb3f3ba9c6dd14bb670d609e8cc62c5f21f773172aceb86f05bae69250533"
     },
     {
       "bytes": 206258,
-      "nativeSha256": "8996acb2963f863ac3cef3b1dd51482a7a4333d03cf5f4cf1223c7cbc4d34df4",
+      "nativeSha256": "0cda02e8bc22a2035d28fab97b675b1b6c162ff0e367274303a3483a8443d5a3",
       "path": "/ack/share/ack/linuxmips/libmodula2.a",
       "sha256": "3de5a7fa252361ff2953bad19db3ae288436bbc56a62bcb632fa733c2f0ade24"
     },
     {
       "bytes": 27530,
-      "nativeSha256": "ebc3d1af1e477c24bbc1b29f7ed24353102abc92ab99e817e567c6b9c81133de",
+      "nativeSha256": "623359cadf6a050e4079dddc53b64dc8afe9f1b56014a174fc8762eaec05f9de",
       "path": "/ack/share/ack/linuxmips/liboccam.a",
       "sha256": "d00679f5ce61f25d6125cc33ab5427ede1448e6a2a01c963be5c6c4477a19c79"
     },
     {
       "bytes": 78294,
-      "nativeSha256": "a701e2e654486f7c93a1e6df4259080585a562dee74a2307bd6cdace3f3413fc",
+      "nativeSha256": "9ac4d12d1f4ecce7ca1c3ec3f9d517096cf45a0c308abe3c4e8026e4f30a3cd3",
       "path": "/ack/share/ack/linuxmips/libpascal.a",
       "sha256": "91fe173bff99e268b0a5e544aadb5a85de2ba337b07867c5896a0461b2ff2140"
     },
     {
       "bytes": 14604,
-      "nativeSha256": "e5590a8f7bd4158dbbbd12f9d3134fcd9774a905642859207663ea5536f2a055",
+      "nativeSha256": "97c9f5cf156d37d871c5e08f58b128aa62e7ff991b7de31e640cb8882805a743",
       "path": "/ack/share/ack/linuxmips/libsys.a",
       "sha256": "4df23f4500e7219a50937501ffae6119c825ccd783da3c2e821ad9afefb2cfa3"
     },
@@ -3234,61 +3234,61 @@
     },
     {
       "bytes": 232062,
-      "nativeSha256": "fe7cc5c15a1f29e36751c63b8d0a2dd637665e550b25477f861cc8b0d7d69ab7",
+      "nativeSha256": "71923d06b2ee852c6dd37583e50d8b5cf24d60f140ba77d91f22845dbede3dca",
       "path": "/ack/share/ack/linuxppc/liba68s.a",
       "sha256": "4e14f4ea38265768cdc683034bc5b389f8b3ef43e273b8843842e4ff64ec1fac"
     },
     {
       "bytes": 36744,
-      "nativeSha256": "e8846789ad88d632fcf20be5435813acc18d3ac98446e09c03eddaff74ef1e03",
+      "nativeSha256": "dcdd757b5c9f835ba553fbae4e0dce585b5af1f389410e5c6a8485a3e85df8a7",
       "path": "/ack/share/ack/linuxppc/libbasic.a",
       "sha256": "af5a5be43cb1ef3589f37aa2e0cbadb8019f5e2947bf2fdda64deaaac425e794"
     },
     {
       "bytes": 153714,
-      "nativeSha256": "ff23057ae7146ddeb7ef767f28dd6c7132cbc10917588ec25889ad8e5a7ed83c",
+      "nativeSha256": "6df962e57b0303e60236aef145b45538524794ea559ebd50d8cdc6f6cfa760e6",
       "path": "/ack/share/ack/linuxppc/libc.a",
       "sha256": "7cd9e27b28d452c25d6744abbe64c18bf8804bb27630d430ef7b894e73641f3b"
     },
     {
       "bytes": 6330,
-      "nativeSha256": "4fc88940f2265adab13def16ea055497b60eb7755718ba4131d21accf5b57a80",
+      "nativeSha256": "78b7ad5aaf12c1ef2edb1c0d961a903ae16882dd1c69c3b82dbc1bd74bda8e29",
       "path": "/ack/share/ack/linuxppc/libem.a",
       "sha256": "c33f061968eeb722d46953c782fc4f420e6a881791b509bf5cebf8793bbe35b7"
     },
     {
       "bytes": 1168,
-      "nativeSha256": "1fcf02fbc9cfdf2ca1406be3514c16153fd48047705ace1bd5aba51fe2584de8",
+      "nativeSha256": "cf6d2c9c448dd7fc267c18dd887f2fe26110b38888461d888921272cae08e5ac",
       "path": "/ack/share/ack/linuxppc/libend.a",
       "sha256": "cc8c55071025059eecb585bce6bab38a32c61c1461697bdc8a767e0bc0da2a18"
     },
     {
       "bytes": 182278,
-      "nativeSha256": "e4801b7c87d1c9745326fd7929d72598272e2d187c45bf443a05ce1f96b0e911",
+      "nativeSha256": "6e956760f96a80ab392bc53646ab0fcacedac0ee409131be93165dc4931ff978",
       "path": "/ack/share/ack/linuxppc/libfortran.a",
       "sha256": "37d16759ed3e51aaed9ca471ef355d560278e3cbdf0ac591bb38634acdb3542c"
     },
     {
       "bytes": 194882,
-      "nativeSha256": "314de410d2818ded8a180cb7ab0269364756d7ae2a6c6bded07431cca094a4ee",
+      "nativeSha256": "3bc4b67643169a4b75c59c0227a588dd72054aba50cb23d228c3c9181fbe0e5b",
       "path": "/ack/share/ack/linuxppc/libmodula2.a",
       "sha256": "61253f785eea47510921813a6307ece4940110d25dcb2bb5f483e134a129371a"
     },
     {
       "bytes": 16848,
-      "nativeSha256": "76f203770daf7e1d96b407bf12eff003d7e4c6b6f505285c5cb19eebb2f42282",
+      "nativeSha256": "b7debb0d2d6fd9e990efd2529d2968f6533d341eb73d90307295a0e692642792",
       "path": "/ack/share/ack/linuxppc/liboccam.a",
       "sha256": "6ed42206fcc07f1ea9ec83b21528c451c6bdb0db28edac14251f92757e540815"
     },
     {
       "bytes": 49730,
-      "nativeSha256": "97da002cd14f5e8e09d8d62d8058b0dc7a1dcdcd6970e8805f1a8fe9d3aa1cb2",
+      "nativeSha256": "07a76ba2916edaee2084df5be046b3d502ad33046dd415bd7fec806a16b3e18a",
       "path": "/ack/share/ack/linuxppc/libpascal.a",
       "sha256": "01b5f6f136afe96d9cbf562e34e6c5a58b4f0da5c23838f79e94ddb2a2dee87a"
     },
     {
       "bytes": 12312,
-      "nativeSha256": "af4f5eea8da082ae0e1eea1c90be4a51b975f9f7552e06a285dc4526ef30c24f",
+      "nativeSha256": "3008d5429b5a2e58c71e28219141ecf7b2286406843bb0179780b697c0f7f42a",
       "path": "/ack/share/ack/linuxppc/libsys.a",
       "sha256": "4665e6040a9dcd828b159abe599a47f3d38f57fe25fb80c2aaec88d9edc91264"
     },
@@ -3360,61 +3360,61 @@
     },
     {
       "bytes": 111170,
-      "nativeSha256": "529e5382a97790a1c1a7eea7a056a6e5ad1184919ef5aaa6a7af8ef9b8210d92",
+      "nativeSha256": "fba36421cc69c24ff7899c3e7e1a987fdbc8af4cd70b0f0d612cef3ca9cc1f60",
       "path": "/ack/share/ack/mcs51/libbasic.a",
       "sha256": "4fcfe649b6374821e97de652989babb6018127f458dab4155a2a0e84f85393c8"
     },
     {
       "bytes": 566870,
-      "nativeSha256": "fdaec4880c6963676ece79f70a0baadf2832669d93c96e3a578e126692040c22",
+      "nativeSha256": "e203ccc67017e8bbafd15e153c0e49d98adefaf79f15938f5127f89451119d9e",
       "path": "/ack/share/ack/mcs51/libc.a",
       "sha256": "6307ceb7090cbda68e27671b1c2bfede56349f7efebe3ae52e421b081b06456f"
     },
     {
       "bytes": 280264,
-      "nativeSha256": "b75df3b12cd99f50720999beeb63a3e1deb4b2e5b6cae39f72c8aeb7cc0260b7",
+      "nativeSha256": "742fb198936afbb1e035564e7b9a04095c7f1e633a0911dd5d0e3096952ba2d8",
       "path": "/ack/share/ack/mcs51/libem.a",
       "sha256": "e4fc79cd2d5522cfabc3599b397184bb4fdc32cdf45cd6107c5ac2e2e2ad62c6"
     },
     {
       "bytes": 1318,
-      "nativeSha256": "d95dbefb1f0ecf900ce23b0e2570a547f1696b7a287c693f2d90bdc1adf5fc27",
+      "nativeSha256": "58aca87e1878e51fd4328c41e4b0c65c86afc6599a26332d92d333c1d67bf913",
       "path": "/ack/share/ack/mcs51/libend.a",
       "sha256": "62ca56e5dcc7e10c3352413eb013812555c62a75870565a5991eb17e6c3f92ea"
     },
     {
       "bytes": 659144,
-      "nativeSha256": "5baae2ce7d76545b1442f4561d4fe055a1bfe89b8d9f0d101aab3cdce821bead",
+      "nativeSha256": "7bb8f597ad5593898370c339c735c99bbc8a476ee46a2e0de91c7af9c8fc0611",
       "path": "/ack/share/ack/mcs51/libfortran.a",
       "sha256": "add2a9ace6c5dc33c816ed7de3662b66d3317aafa47ab03e60e0dc42de9337fe"
     },
     {
       "bytes": 104344,
-      "nativeSha256": "36b396bd666ed18f04f93cef9e184a4dfeb53dc6a11e43e4b9701fa9ebb44f95",
+      "nativeSha256": "700ec79218ac03e248433245cf8ca0968c61e0131d1bbb145dc7f5808201a13e",
       "path": "/ack/share/ack/mcs51/libfp.a",
       "sha256": "83453486e414efd09d2485a2a3946f4911113d8e614723d887c9f13b5d046f09"
     },
     {
       "bytes": 347270,
-      "nativeSha256": "a02dc30d4333ecb17bd91ad0be962a8f6f226fe80a4b72c753d8c066c0d5dd3b",
+      "nativeSha256": "92602e86142508be341c83e36461bff8ac03b548db23e8e4c7d49f2ceca1eb9a",
       "path": "/ack/share/ack/mcs51/libmodula2.a",
       "sha256": "7e47b9dc9064fad53b723e785589dba084ec2ed288655c1e68967ed904161d44"
     },
     {
       "bytes": 45410,
-      "nativeSha256": "426d1027d66cb599779e9c576f53418994034cedacc48171f4a5a0952b77c2ac",
+      "nativeSha256": "e3d6780707677b1f28306836eb4e111c7d0df35546025ef1f715c40d012d2fa0",
       "path": "/ack/share/ack/mcs51/liboccam.a",
       "sha256": "041ca49e518f77b2ab18d192d37c9a529dffd2a89dce5effcfd0e5dc2333c934"
     },
     {
       "bytes": 179292,
-      "nativeSha256": "65fc85de257ee63ee76fc223eb3d88d8ba342474305366eeda8930171b984dc6",
+      "nativeSha256": "b897056368b4645b3fb2ca969bf9c06490c7c6e1084d0f6dab81f59692368c7b",
       "path": "/ack/share/ack/mcs51/libpascal.a",
       "sha256": "8bbf0cbac2beaf8b7fea1f47dc1162d96fc372a4e0f991a498d6898f410a6d22"
     },
     {
       "bytes": 48432,
-      "nativeSha256": "28218423fa137c35dd9557f40d38611b3a97e236e36d74ff9f4d1b3add2f1d2f",
+      "nativeSha256": "f459cc4db77d99767f101e777c530bab1349a6f362047cf0fb706f7655a09c30",
       "path": "/ack/share/ack/mcs51/libsys.a",
       "sha256": "11330270c87072540bac8e42d1fae9e7558f819c044174d6b55decbfc1ea0270"
     },
@@ -3630,61 +3630,61 @@
     },
     {
       "bytes": 187122,
-      "nativeSha256": "915c912dd93cfe5bd940fd5e5f0224588c5f0acc6bd05f6aca553dccad510cfd",
+      "nativeSha256": "26994ac346cc134aae0424eccfbd0f69a289c717aa29e67a6b7a997f0d66c433",
       "path": "/ack/share/ack/minix68k/liba68s.a",
       "sha256": "aa5d076efd3eda140af4229adb1e9a70bbec7dd2b088405f7c14ebc4254d850e"
     },
     {
       "bytes": 28990,
-      "nativeSha256": "3b07e982608fbf3941ba6d99930c5129733476b4d6add12c82947242a108b85a",
+      "nativeSha256": "bbcef734fad9c821e9a087f8c3258bfabc0894e4c115d575344b3f52c01999be",
       "path": "/ack/share/ack/minix68k/libbasic.a",
       "sha256": "1fdc2fe4d124bdbabd88eb6a7e23662bf032855ec9c104010ed174d9310d2866"
     },
     {
       "bytes": 130034,
-      "nativeSha256": "2fe2edbae5fd4daab5496ec30175f5df8c3f80e4216b6ff8b3d1e126c94995e5",
+      "nativeSha256": "17bbbb0b700442811731214539a6b989d72807b6e60e855dcfae3b81a8356b72",
       "path": "/ack/share/ack/minix68k/libc.a",
       "sha256": "54f0709fdccc77aa2f3451b8317a39192c40fba7fd62b6c055c7bbe730dd9dd6"
     },
     {
       "bytes": 13460,
-      "nativeSha256": "460c43e7910208c4a379a2a8087422a19f82e51d8dcf09a801f62e8cb595d0b8",
+      "nativeSha256": "697b95d85b657d500447b82e0d4bc51e55ccae5225b5118aed6616ce06a091e5",
       "path": "/ack/share/ack/minix68k/libem.a",
       "sha256": "e5befbcffbb48515a172f6704328261278a02a9a05730f0918861dfe374de96a"
     },
     {
       "bytes": 1132,
-      "nativeSha256": "cafa562f6f8f23de6b0aa0832d40388be20fbf5bcc83c6bb9b48761ac979c1eb",
+      "nativeSha256": "48869dbdba5e4bb23d34753a7e9db9cdcd364885da1ca12c71d6f335d8415004",
       "path": "/ack/share/ack/minix68k/libend.a",
       "sha256": "8e8808870243e05ac6bae59bcb462510db668c49a58a0a17704174ed495ffde6"
     },
     {
       "bytes": 143890,
-      "nativeSha256": "385e29e7cd2ffc19e4e4373b133fbaa2ddf15808decc3f3b178b9e866874ab4f",
+      "nativeSha256": "e945736ea27a396b663352ae63630e48011112481977161652b7e644f35b593c",
       "path": "/ack/share/ack/minix68k/libfortran.a",
       "sha256": "258508cdeb9aaf7e4c4874cd94b75f6ca2df8a4c7f69e1e7577fe3d28ed8f8bd"
     },
     {
       "bytes": 135808,
-      "nativeSha256": "d6807e684d25d10cae91f4f168d34b02fcf5cb2060c55a7359baa5de968c449e",
+      "nativeSha256": "be579db4e6920850490d1f1f383ac7fd51fb913208d2570fd6c57c64688faf1d",
       "path": "/ack/share/ack/minix68k/libmodula2.a",
       "sha256": "ea63513df457cb572ee1cec9840d6164f6664c20f27bc8fc4784d67bb1be10ff"
     },
     {
       "bytes": 12498,
-      "nativeSha256": "8cfe8df4bbd712f25339e90bd48a279bb9478aec9db10aacc7e2370446761263",
+      "nativeSha256": "6575e4d683de3578c07d1db756aa5b76df0bda07bcc72d27451b1d03c34a3a9c",
       "path": "/ack/share/ack/minix68k/liboccam.a",
       "sha256": "d3c9327d0adfde789cb48b191f128301c85d610a2c4f8b82229060dabb1b1d3e"
     },
     {
       "bytes": 44942,
-      "nativeSha256": "e3b4add49e3affdc0d5eb4795c035becaef813ee6d5693613a033c1d6c769d54",
+      "nativeSha256": "81f294e6347f4810d48bb26410bb8809f1437372d44fef6eeda0c831d72c3a7c",
       "path": "/ack/share/ack/minix68k/libpascal.a",
       "sha256": "c34b710cf14c03dfba407e10aba90e6cd6600a50fd03c98d0e0d66a93b0c1f9e"
     },
     {
       "bytes": 45292,
-      "nativeSha256": "d79eb4ff49773c6da769af0f63cb7904aedd6d01b6dcae7c5901db40539059c1",
+      "nativeSha256": "8767aa519b018f124ad82f6655c409b27cd4d4102158364da6b698b2417b5c3c",
       "path": "/ack/share/ack/minix68k/libsys.a",
       "sha256": "a58164826ae286266dfafdfa9c666582bec7714dba49b88172d17c764a552a18"
     },
@@ -3738,61 +3738,61 @@
     },
     {
       "bytes": 184314,
-      "nativeSha256": "4a387ad776eb62ca287ce9ccf4889cf11f5a797308e589ea53c525ca890b1612",
+      "nativeSha256": "7cc28b54f69a287432aca8f48985204e9eec44b019ee737a8792094f3100701e",
       "path": "/ack/share/ack/msdos386/liba68s.a",
       "sha256": "de843ff8aa1b6ff76f3057e0c991a632b63089d9874e1ad29ca5eec7821b92f8"
     },
     {
       "bytes": 27502,
-      "nativeSha256": "17d2f7d077f14c83b093d2e5d8fd0bf4463a7f04575cdca6d5065df37d35c781",
+      "nativeSha256": "201f6ae0873e70e50e8df816a3cfca299f0f9791e3a60ff68df7716c82c5b406",
       "path": "/ack/share/ack/msdos386/libbasic.a",
       "sha256": "1694090ba643d89a75091b524cc2fcf445eaf1930ad27b2b20a7d8d6ea6ee4b9"
     },
     {
       "bytes": 130956,
-      "nativeSha256": "31a0cc92b637a3a8170c3f103cf8fe8654f0c2013b313c01e6f4c5a4b0ce5b57",
+      "nativeSha256": "e2aabb97c6764d894d6aef7cb73d3c5b960b0a981f1057607522b1a6dc437257",
       "path": "/ack/share/ack/msdos386/libc.a",
       "sha256": "3aa64107c3fa8c24c703df3cf5014749dc2d4760914f866ae3d336d99e49f0a2"
     },
     {
       "bytes": 17934,
-      "nativeSha256": "cf63fbd30beea83f8e982ebc085cfa11f73f166d8c9f2352635393590090792e",
+      "nativeSha256": "e6a37c01b1a1b2ebdc6384a767c562ad4896ba5897189a3561b0987413b44954",
       "path": "/ack/share/ack/msdos386/libem.a",
       "sha256": "e67e89c4453dbcea00dd213ec48ecdf41b1c64d51b17a32970c19dc6b7d33bb2"
     },
     {
       "bytes": 1168,
-      "nativeSha256": "d61c2c6f2524021823ad9e92e8a116f08c00ec31a87170c746573503582b836e",
+      "nativeSha256": "dc6b44c72eefb1ed8874094062415b2961d73d1d0110ca7c48647a7f220f5dc3",
       "path": "/ack/share/ack/msdos386/libend.a",
       "sha256": "cc8c55071025059eecb585bce6bab38a32c61c1461697bdc8a767e0bc0da2a18"
     },
     {
       "bytes": 138306,
-      "nativeSha256": "65ebb79ba85d9982c9435e2eed32b8b8fec110b38616092f8e62e3bef58a601e",
+      "nativeSha256": "7936692b29449cf3aaa551602597e845c0e59fbfec6a506dedc15f3c161e524f",
       "path": "/ack/share/ack/msdos386/libfortran.a",
       "sha256": "ba72025c2ab60819f6e4d8d2ee7b19073a3b52c52a93046d98a0bd409ecd033c"
     },
     {
       "bytes": 129876,
-      "nativeSha256": "4560039a9366cbfb618c8f9ebbac48d2b3499db40e4033931b6655b934d2c10f",
+      "nativeSha256": "a5dd035f8291a691bf1dd5f21117ee474f72e64ea55f94e1c65d1c4b960589d5",
       "path": "/ack/share/ack/msdos386/libmodula2.a",
       "sha256": "39d9f8a0e810ad3c9d4786f7e02773dc785e2a651f9160f507f3d08415a07f4c"
     },
     {
       "bytes": 14486,
-      "nativeSha256": "d02842bf7b3edd01e817fdf48cfe02f92293baa4122e5aa7553f19ba6036e0cf",
+      "nativeSha256": "0f083cfb8262117c7f52c5b2623d1d941058962c6b2534bfc289b6f8265cf7c0",
       "path": "/ack/share/ack/msdos386/liboccam.a",
       "sha256": "b37bbac62a4048f432d49b8d9f1844339ad5e2de45f930ae394ca9b81c109dfb"
     },
     {
       "bytes": 42486,
-      "nativeSha256": "426581c33c7bccfd669cd3f94204477b806340a0c37268cdbf2f1475ac6a6d25",
+      "nativeSha256": "daa62bb0258d71286ea6605a1fc267162509396685f7fd2501a860905a790c9d",
       "path": "/ack/share/ack/msdos386/libpascal.a",
       "sha256": "e32f22299f2b83afa56f02a98ac1df225495a41bd4893c053b0421b8007ec6d5"
     },
     {
       "bytes": 17578,
-      "nativeSha256": "4b07b152be3581ad403635916e32423f404dd2b3c0348d58e6cd80235e692658",
+      "nativeSha256": "6474d039ae545e98f380e886c6f7a8eb68b24664947a11a1788b6a08934563fd",
       "path": "/ack/share/ack/msdos386/libsys.a",
       "sha256": "502eae8c5d380db0b6fa60fdbfc0bfdce6069249b94730676696a2c984f0bd3d"
     },
@@ -3840,55 +3840,55 @@
     },
     {
       "bytes": 29726,
-      "nativeSha256": "66311a43773da5d97d48b312dace37d514d2729cf0538228ebb75b7460a46605",
+      "nativeSha256": "ab2a2f9c7fe43f873fac90bcb5ebee64280e19cbad5f133ed4fec2235cd08a7d",
       "path": "/ack/share/ack/msdos86/libbasic.a",
       "sha256": "5ccd4f03f6d4248d6147cc13241edc262dba2a96df213c70cfad43995c2b5886"
     },
     {
       "bytes": 138806,
-      "nativeSha256": "5cb264377f8eadffe5ca9d78dbe2f9fa3bea316e46abd86bac5354ad0d2892dd",
+      "nativeSha256": "1b19149cda37f4c465f4c42889e7d09802a054ba52afc044f207472b3e169c45",
       "path": "/ack/share/ack/msdos86/libc.a",
       "sha256": "e83398194f84ffca8e70f60f11f1b65d591b3e38a105ec21503772a824ae40f9"
     },
     {
       "bytes": 19766,
-      "nativeSha256": "c99d7599cb1fbe6bd9887d9f23aac72fd6f340518d1395753f28b93e8594ffa5",
+      "nativeSha256": "596430d847a840900408c49a240ba9666030732229debda4e8f4a115fae8a60f",
       "path": "/ack/share/ack/msdos86/libem.a",
       "sha256": "b4853914a9fac5f92ae8954c1d8db4da7788c8454fb5d2ad7ddb0ebde8e5b0e1"
     },
     {
       "bytes": 1168,
-      "nativeSha256": "e95c942e5708a66e297fb6b9df20ee53e7f77548c7a3272b1a46fef67efe2882",
+      "nativeSha256": "9fdb2fc549bd36e3d1819d4eb1c328ef99aa1e994299d3f6e37194f788047b78",
       "path": "/ack/share/ack/msdos86/libend.a",
       "sha256": "f5c2d641a889c0d5ea234a1e75d2a394819b7d7250609d82426e3570cdb9bd82"
     },
     {
       "bytes": 153056,
-      "nativeSha256": "e1e76707e576aa523d62aee1207d2aa0f2fe2a897e90a6db9e05a8f1781bfd12",
+      "nativeSha256": "ba5dff05b72bd10e158b741276ff0723b3432da2dfc9b7976b8fd62fd43699e3",
       "path": "/ack/share/ack/msdos86/libfortran.a",
       "sha256": "5a58088214187d7c790625022ce032a0f0da99bc3139d58f897ce6ef136a63e9"
     },
     {
       "bytes": 129524,
-      "nativeSha256": "526c61e45d1ba885233836281760e8cdec58f104b668ff0b5a996bb956113c73",
+      "nativeSha256": "6f6d01bddfd11841a983ac79406f4ef23632b0b321fe7daaf6506a4d0ff658b4",
       "path": "/ack/share/ack/msdos86/libmodula2.a",
       "sha256": "7bb788e4b02f6af1a5da891f5173ffd319c2315c2ec4c6a6b882fd5ab3642d7d"
     },
     {
       "bytes": 14642,
-      "nativeSha256": "93d26a701c8ce378c3622aeec6fe7b2f7cfd187817fa7f7e6fe37241685cf8b2",
+      "nativeSha256": "96ac28186a186fc338a0602ace8be0e76e409e89c39e6acde71fc5bdb601bf93",
       "path": "/ack/share/ack/msdos86/liboccam.a",
       "sha256": "30f2c25315faa15f6097c3145c690876699fa87ba4f46949126a1d8c12ffd60e"
     },
     {
       "bytes": 47730,
-      "nativeSha256": "8285243e06fd0e06efd51ea013c1be8006922efaf57da438f43baeba9ce4be3c",
+      "nativeSha256": "b245660299a89c5ff714239af688477eda56ceab6a2e16ea7a91fae301690801",
       "path": "/ack/share/ack/msdos86/libpascal.a",
       "sha256": "ee524d93b0c05beb502d7c5c61b63aeac690fea143c94a7e80661496cfc34f81"
     },
     {
       "bytes": 13866,
-      "nativeSha256": "a288de953ef35f60c9c287970ca8d8f7f65a6e411a2bdcc666e51b246139f233",
+      "nativeSha256": "52fd825eb87eb09bcecabf084da6a735a9f9e531034691523676bb3e6e2681dc",
       "path": "/ack/share/ack/msdos86/libsys.a",
       "sha256": "050f42ef0295ba586050df3b3739d000ef8303f6eb350e2e5fe92c4531efe2e2"
     },
@@ -3966,61 +3966,61 @@
     },
     {
       "bytes": 184314,
-      "nativeSha256": "b107fc1d782642ffeb57421fb2677058b11ad1aca2d4074d2dd3e7fc75982811",
+      "nativeSha256": "8910409c40e46a4bc6f956ecca2e8c56f0c403100f05498a17919adea39ab112",
       "path": "/ack/share/ack/osx386/liba68s.a",
       "sha256": "361c69016c3dc99e9dea97cb2d588fbc235771c32090a0937db3492d7291deef"
     },
     {
       "bytes": 27502,
-      "nativeSha256": "f8a0da030ad3d579c451c5cba50844d3d721371afe30f14c13e15fe4a4d74cf4",
+      "nativeSha256": "71bbaa27f7200bd5a385dd27a52f4c79e831b5be4ab4aad6599751c1c32666da",
       "path": "/ack/share/ack/osx386/libbasic.a",
       "sha256": "86f4b7090cbe77a59d1997072862d19652ec67fcbf323e43ff3cb25858bade64"
     },
     {
       "bytes": 131098,
-      "nativeSha256": "ab51acf5604bba9f00768185d4b1105be47f71004023e5b96121c7812f76ecab",
+      "nativeSha256": "10b8cba9025e32e29a23a9938fb3cfc4ecb05a2781bbcf2794827449f372f938",
       "path": "/ack/share/ack/osx386/libc.a",
       "sha256": "7d5476d72e6e33c39c97b13e81b1150bf8c0690dcafe090b91c4b5de570c0a88"
     },
     {
       "bytes": 17934,
-      "nativeSha256": "aebe62d457df1e47e0478c49793978f3af877288af3bc29879f786a4f1fa00f4",
+      "nativeSha256": "3013e496f22b8615d455b02bae8bae5415b2281b96498ebaf388554ad1c26225",
       "path": "/ack/share/ack/osx386/libem.a",
       "sha256": "e67e89c4453dbcea00dd213ec48ecdf41b1c64d51b17a32970c19dc6b7d33bb2"
     },
     {
       "bytes": 1168,
-      "nativeSha256": "b90e1d3331f19d9ba1284522e054158b925790b578c1d51a48dfae5c9d782673",
+      "nativeSha256": "7ae9b2dbda3bad475304956ac51fa45f53569ca0ed88de44aa72ee1639c9bbc6",
       "path": "/ack/share/ack/osx386/libend.a",
       "sha256": "cc8c55071025059eecb585bce6bab38a32c61c1461697bdc8a767e0bc0da2a18"
     },
     {
       "bytes": 138572,
-      "nativeSha256": "3915db5e976ab4c247099a61fcf9d3e2f6245409182367d160f434aedd0f16a7",
+      "nativeSha256": "6973c6105ff82effc55a7006bbd61023cd95b0eec43d58c1bc6ec5b2ee9b3d48",
       "path": "/ack/share/ack/osx386/libfortran.a",
       "sha256": "5f074fa1b1f6835ba63946f5e0851ff26e9583f87bb983b0180821ef177dabcb"
     },
     {
       "bytes": 129906,
-      "nativeSha256": "0f418c623fe277c52c75b780249c27c69bfb860f71b99e4186defefe6452133a",
+      "nativeSha256": "847831e63f0a865acddd8dc2145d4286f8d9c0be12ae981e63d9290f656be3fe",
       "path": "/ack/share/ack/osx386/libmodula2.a",
       "sha256": "fd0c8554d4243ad65ff971a05706959d3884da60043b12d26645582ac4f1797c"
     },
     {
       "bytes": 11930,
-      "nativeSha256": "178bbe0893180bc8df6d311ee259f8509464e4c4c674cfaaf7c182a9be1228f1",
+      "nativeSha256": "de335e2c7adec8e1075468a8c953bb87d142ba5043db1c4c9f7ccd12c59f4392",
       "path": "/ack/share/ack/osx386/liboccam.a",
       "sha256": "4d263596dd55c90c1436df67e11dd5569ad681b301b6dc5b67de9b2c4f59f315"
     },
     {
       "bytes": 42514,
-      "nativeSha256": "2f750ba0e25b23d9941dc26d3dc426b67c08ea3c9918e7f205f86c0f2bba20f0",
+      "nativeSha256": "793d96e6319a3f71500a1017f62a4dc8cf4ca8fa4debe68c6bf454c3376977a8",
       "path": "/ack/share/ack/osx386/libpascal.a",
       "sha256": "3003f0cd200b1f0c5c7cda3076723321bf0ec5c41fe7cb2ab526e05cbcab99e4"
     },
     {
       "bytes": 5854,
-      "nativeSha256": "bb04c02dd08f99b8828a352d474f330a61d992342a27e8f1f25ef3ad1eddc35a",
+      "nativeSha256": "d35f24842b6146805dfbd7802d665ca9f625fd545a64cf82394c3850f0911270",
       "path": "/ack/share/ack/osx386/libsys.a",
       "sha256": "02dfd0bd33e941ebe761641ab7ae35bf0a5fe1c293cdc57159adce853cf501e8"
     },
@@ -4050,61 +4050,61 @@
     },
     {
       "bytes": 232062,
-      "nativeSha256": "ce4f038a22aa75cd07436f23e0996bbf7b72993d530920a0d00d1475ead4065e",
+      "nativeSha256": "ee3066b6e3a4ea4b18175129150d83c8da04a685ef4b7ca173f0db178c8c5afa",
       "path": "/ack/share/ack/osxppc/liba68s.a",
       "sha256": "88d680dff1e3f5e70d4caf7bec36566da7766f5be1a3557182e0ffc2b18d4ea4"
     },
     {
       "bytes": 36744,
-      "nativeSha256": "c3aa25ee75eeb356b222ad57a58a619a92e98ea1e2798f8b5361c6372005a5d1",
+      "nativeSha256": "1e6e0e82a7608319643056258da2b5bec47fae73a5061731124572cd02d8fb33",
       "path": "/ack/share/ack/osxppc/libbasic.a",
       "sha256": "af5a5be43cb1ef3589f37aa2e0cbadb8019f5e2947bf2fdda64deaaac425e794"
     },
     {
       "bytes": 153714,
-      "nativeSha256": "a285904359cb6975be1fdb65363fb2f75a6ea06ff4abfa46e09ae263ba99ba30",
+      "nativeSha256": "57402fd96d0001091fb61ff7b2c795cd46119c7623123cfda301f620935e1f02",
       "path": "/ack/share/ack/osxppc/libc.a",
       "sha256": "3464775bce3abeba83fec8e77aa956b69a10161caebf3bced600e1f341f757d9"
     },
     {
       "bytes": 6330,
-      "nativeSha256": "c5732107a0a2ed5c4fb8ae7fb200e07115bc0705b761cb341c11bc6544f56f91",
+      "nativeSha256": "9d43af8768b3e03e959c323a84256ed3780a2b678ad90b5f69d1c5427d89f258",
       "path": "/ack/share/ack/osxppc/libem.a",
       "sha256": "c33f061968eeb722d46953c782fc4f420e6a881791b509bf5cebf8793bbe35b7"
     },
     {
       "bytes": 1168,
-      "nativeSha256": "ba23780cde5a7e944518bbb1a053050c56cb96f689b71d2cc2ef12d66f579d90",
+      "nativeSha256": "87bf32812be186b1751c38545996505270f5b449635e8728ed8fefd40526c532",
       "path": "/ack/share/ack/osxppc/libend.a",
       "sha256": "cc8c55071025059eecb585bce6bab38a32c61c1461697bdc8a767e0bc0da2a18"
     },
     {
       "bytes": 181912,
-      "nativeSha256": "c206d6a6aff28a3690a7093b3fc760331b24ab6cabacc87ffcdbc9390eec2a70",
+      "nativeSha256": "535babc10f8eb19ab96199f2ce58bbe4012af944da3d05432104c4c1349300f6",
       "path": "/ack/share/ack/osxppc/libfortran.a",
       "sha256": "300fc7d4830b4292a75657c4560d781b2a5e599ce11cb559bcb34a9370587291"
     },
     {
       "bytes": 194882,
-      "nativeSha256": "54717b023fb1871be7424a2e48f9ec658d7e3b70d1d1861c69e0de30730ebc03",
+      "nativeSha256": "52432cab43c0bcb91fa3341827d21c19be04246b0d1c68415244144900cd8f72",
       "path": "/ack/share/ack/osxppc/libmodula2.a",
       "sha256": "b3fbc4e1b6b0b1db42baca4061ac6683a7b2788c472c7ae6529ed3f9130ea5e7"
     },
     {
       "bytes": 16820,
-      "nativeSha256": "20b6c4cdcc44726ad2c9662125698110afc2e08c4caf84a5ad0da202764ae6a7",
+      "nativeSha256": "1e46752337e27cf390c7cc5fae6eb9ba62351a332e5cca6862443a241274e026",
       "path": "/ack/share/ack/osxppc/liboccam.a",
       "sha256": "2ab4da7b1d81c1abc989728a754f4231d40cd16eb0bbdfb81f012a5fd3d9e24d"
     },
     {
       "bytes": 49702,
-      "nativeSha256": "50883af2bc5e213a01cef489832702dfa5654b43b10a3d749e9675de9c6c2564",
+      "nativeSha256": "e4bf56a3e7c436e84c274ad9e94ccafa9d5b3229f35a837a5d9f9824a397eeac",
       "path": "/ack/share/ack/osxppc/libpascal.a",
       "sha256": "fa859b63781f5046e0560847306c00a59b5b9652c976128386b02d462c70f15e"
     },
     {
       "bytes": 6314,
-      "nativeSha256": "da9d8e824eaf082b28551a0c0fb3a66ee66e23f4bf5d96776cc304283b897e01",
+      "nativeSha256": "4a80f7d9bc02c6f69b4e36acdca9fdf9cdbfbeeb90f1ebed059380c4dd85a9a4",
       "path": "/ack/share/ack/osxppc/libsys.a",
       "sha256": "0edf67b02bb448f9b67d1f14ab65725c3d865d822873b69a284a9f4effcd12b3"
     },
@@ -4146,55 +4146,55 @@
     },
     {
       "bytes": 29726,
-      "nativeSha256": "4ed52dc693df509ed3ca0ab5198cd5a39399251c2a11874a4cbc5df776505646",
+      "nativeSha256": "34704881bcd46bddf88f261ac04d7eb6892ddf72b077f72ed641d27615f5c06f",
       "path": "/ack/share/ack/pc86/libbasic.a",
       "sha256": "5ccd4f03f6d4248d6147cc13241edc262dba2a96df213c70cfad43995c2b5886"
     },
     {
       "bytes": 138764,
-      "nativeSha256": "49b3390164fa49394b0c2dfb7822fb70f6961ab4b589e01a117cc3b74906aa77",
+      "nativeSha256": "b4df09d5477a47adf54ebc58d0ca395ee2e5c835f6aadce95d0cc44ce92b741c",
       "path": "/ack/share/ack/pc86/libc.a",
       "sha256": "feef3e6f7c056373baac8aa1b56cdd6edf74601632c64ee25c5f7ec97c94580a"
     },
     {
       "bytes": 19766,
-      "nativeSha256": "e5f17eebc8f23d83a7781fe5a2a50baf4eda84c02d8aa20834cc4cd3d31d1951",
+      "nativeSha256": "ea611385127fb057a57f1c908fb5d9a2bfff544071b015121d089d87f7bc7842",
       "path": "/ack/share/ack/pc86/libem.a",
       "sha256": "b4853914a9fac5f92ae8954c1d8db4da7788c8454fb5d2ad7ddb0ebde8e5b0e1"
     },
     {
       "bytes": 1168,
-      "nativeSha256": "4e356676529ee500b3be45def702633b717b737d48ace312c896a96239118027",
+      "nativeSha256": "be67b7163d81498410500fd0a69ba759c889d70b3caae656f51e809dbd0f311e",
       "path": "/ack/share/ack/pc86/libend.a",
       "sha256": "f5c2d641a889c0d5ea234a1e75d2a394819b7d7250609d82426e3570cdb9bd82"
     },
     {
       "bytes": 153038,
-      "nativeSha256": "0e1dcdabe718f44382d024518f59ca57f7320c32d07a5ab282f3fce6761460da",
+      "nativeSha256": "aa742857a1a453ac5b0ebcebd3dccc7125b34c89c4deb10f80ff5c15e7f6e92c",
       "path": "/ack/share/ack/pc86/libfortran.a",
       "sha256": "07a282e69f554ed7920d8717fde47a952e01a55652288c59a4d32120e55e49b1"
     },
     {
       "bytes": 129522,
-      "nativeSha256": "47cfc6e38f1a90076fed451b11bfc741fd16922ecc649d106188ce28b986c71c",
+      "nativeSha256": "718cbb6427ea99f1879dc5f6f9208b22d30d52565283054a118a86e4a7db4978",
       "path": "/ack/share/ack/pc86/libmodula2.a",
       "sha256": "06c9e8c9fbd161392dc28a68b6ae8ce30ef4304161412dbf428bd294b6bed6d3"
     },
     {
       "bytes": 12892,
-      "nativeSha256": "f349df3ee9b433a8d41b301724d743a3efae6b0be5bdc354b3cb0b945bc67f27",
+      "nativeSha256": "950cb4136de28b498faecce86eed072a7eda671fa1054bcdca31fc9430e77c1e",
       "path": "/ack/share/ack/pc86/liboccam.a",
       "sha256": "d6b8a748ae9212571cdfbce7942ccbd1a147ea3dc3c50e868eb6435649e07015"
     },
     {
       "bytes": 47730,
-      "nativeSha256": "df3670dcd67b966128ed018a233b761c577f86e3cbbf740831c35c42b0c11b26",
+      "nativeSha256": "2a2d9037fd7e4d968b807d14faff9dcdafc621e13dc39eb31655a720f3219717",
       "path": "/ack/share/ack/pc86/libpascal.a",
       "sha256": "ee524d93b0c05beb502d7c5c61b63aeac690fea143c94a7e80661496cfc34f81"
     },
     {
       "bytes": 5716,
-      "nativeSha256": "4b62a7cfd6ab0e52217236cc033e353dceed6cdd1e03dac13ff18e638b441558",
+      "nativeSha256": "21d6b0065b60ae96b1d4ba456de930da7aaf866d6fef6efbdc3a1e49467aa228",
       "path": "/ack/share/ack/pc86/libsys.a",
       "sha256": "05ba00944113b43da03cbb4c58be3554d6f3804fb131eaf2d52e83af61be5e6d"
     },
@@ -4248,55 +4248,55 @@
     },
     {
       "bytes": 29694,
-      "nativeSha256": "3162be35a9b3cbe1e1a5e3c04ad44fdc19e566848606dab5da25ee79b5440e94",
+      "nativeSha256": "c19985273a5cd294e871c4b0704f48a37d7d1fb72ba50f7521e7bc9d3374a36c",
       "path": "/ack/share/ack/pdpv7/libbasic.a",
       "sha256": "8f8ec68ee19d88b2059609136a0e8a9f45216ab6d57c83f99837c6e1671e17bf"
     },
     {
       "bytes": 135310,
-      "nativeSha256": "83f40c36677d8b72bf9acf848083c3c9f121d101a089b05862df9c65d71a8210",
+      "nativeSha256": "088c96e782ce659f5bd3f64ef7daa2de3d2cbe0f0029f970b27d1c227ae59cbd",
       "path": "/ack/share/ack/pdpv7/libc.a",
       "sha256": "2a213e4971ac54310ab5909bcba485f0b803156e54a3439733d25d78fc0d83c9"
     },
     {
       "bytes": 23248,
-      "nativeSha256": "e82584d211885e78f9f47b97334d1d227c858583f94bc1bb5e6a3a1e4aeac912",
+      "nativeSha256": "c2b2122eda2ed5af988038ba79c6f735bc4b666d3c3f32794094557dff6b9d85",
       "path": "/ack/share/ack/pdpv7/libem.a",
       "sha256": "4a9d66935fd98e6ba79a49be2025e710965c7a67a4c642acb6e9c868cd035b7b"
     },
     {
       "bytes": 1132,
-      "nativeSha256": "4385a625beaffbed3f4620305a542d0bb7f0490935aa589ae69ffceda15f8a4c",
+      "nativeSha256": "d3f93ecda92e0227d527e516ec26bdeac081d584e04bf05cd02f8b4854be62ee",
       "path": "/ack/share/ack/pdpv7/libend.a",
       "sha256": "8e8808870243e05ac6bae59bcb462510db668c49a58a0a17704174ed495ffde6"
     },
     {
       "bytes": 151710,
-      "nativeSha256": "979b7c0bdb864f700ca4e1bfe6c389e50ae5feb4fe3578e9979d646414eb44c6",
+      "nativeSha256": "26ac2e6be7c9dff30d488dca902ef875cc86d529e471e5bfeea976e3be864c4f",
       "path": "/ack/share/ack/pdpv7/libfortran.a",
       "sha256": "13b3f75befb998b18d84826a1ba0761753785eea4f15f57650c611c46f06c00c"
     },
     {
       "bytes": 128552,
-      "nativeSha256": "210923ac548b16905da4daacb282522c3aaf3badc340861c5320618b440b7d89",
+      "nativeSha256": "629e4c38ae93c3fce322c9bbe76b1763918ed55f5f22f3348a81ed9b70f675f9",
       "path": "/ack/share/ack/pdpv7/libmodula2.a",
       "sha256": "f683be108e9067d90af95e190adc1c4c32855ebdc79c8df255e7d9db94d28412"
     },
     {
       "bytes": 13606,
-      "nativeSha256": "b01049de77d2b6886f9156ca9cb71a773c7d4fb01b5273e18829c8dbe4f6d5d7",
+      "nativeSha256": "10777ca7e591c4c39e60876763c7858322b87221b29c481ca35e68cb4b967ba1",
       "path": "/ack/share/ack/pdpv7/liboccam.a",
       "sha256": "c5e8d820528ea52442c57a6bafdb30dd0da912f4d5fff5723fe6ceaccc9223c0"
     },
     {
       "bytes": 43360,
-      "nativeSha256": "802fa9d24e121bcccd284a47d30875cc8da372f466942ef19440780d2585c4e4",
+      "nativeSha256": "1f69e7ae1f7cde412efb021798314a87c7f0b9581707b57fa22aba901b307ef2",
       "path": "/ack/share/ack/pdpv7/libpascal.a",
       "sha256": "5fc1f4d7b78c6225042ebaff0bb25bcf2ec6e96d211d83cc591b9115b182ab3c"
     },
     {
       "bytes": 25508,
-      "nativeSha256": "4bb51ef5ae55ba47b6a1730477e06622bde180b574c304e6e493603d7e73ada8",
+      "nativeSha256": "3c6c646cc7aa3ce02f4e27de880fe8012ee87dda402f35ae0cd5ba142c6e4976",
       "path": "/ack/share/ack/pdpv7/libsys.a",
       "sha256": "b43a032ae5717ce9863b9d92d7aaf7769279f0700677052cd93a68ecc9bea28f"
     },
@@ -4356,55 +4356,55 @@
     },
     {
       "bytes": 31742,
-      "nativeSha256": "086f5c75582c95f59c8d3b217aad00c7640fde4c97b5135a80ea7284ea266fc9",
+      "nativeSha256": "c63606287179c8765bd2fc07b48b5489be57b3dc144548a2f060630494c1cf2b",
       "path": "/ack/share/ack/rpi/libbasic.a",
       "sha256": "9bdb4c317f1177f3450538f56f7ca5b0532bba8d8589627f3e89687194f06e94"
     },
     {
       "bytes": 147690,
-      "nativeSha256": "71f0c3ba0521b8a130c41eed39a0160b55f534af533fd8f1a5b37422b9db1ccd",
+      "nativeSha256": "0b933c1a9855dd42d395bfba2edbc4b29ff0531aea25978ab811c722b3c2cdf4",
       "path": "/ack/share/ack/rpi/libc.a",
       "sha256": "9e5871342de12d53ae43b77a028fd3472b284f6fa3806be942e0509d21b7b151"
     },
     {
       "bytes": 4188,
-      "nativeSha256": "f537137744bb6aae0478fac191c65fbe525608d70b2a78340fb2ac00889f9978",
+      "nativeSha256": "85786e393eef3d2c972555c6c14b96e0412a029e8482fc6effa695cae3f3d249",
       "path": "/ack/share/ack/rpi/libem.a",
       "sha256": "a020f3de0d2df0360316e5a17e5e23d4b7a866996bca433d95501b6c66afc5b2"
     },
     {
       "bytes": 1168,
-      "nativeSha256": "4fc1d69fede6120aef2257281212c4f5563f3aae2b1ee1a89671c5b6e3626d4d",
+      "nativeSha256": "9b9b15c59ef1afd313293206e3c8c0db310d19b43eb30a5fff56f523fb6521f7",
       "path": "/ack/share/ack/rpi/libend.a",
       "sha256": "cc8c55071025059eecb585bce6bab38a32c61c1461697bdc8a767e0bc0da2a18"
     },
     {
       "bytes": 160008,
-      "nativeSha256": "be63177aaedf68d5498ecd7a97552912a4d8ab209bbc6e8a67507f9d02e570fd",
+      "nativeSha256": "8bf4fd5432aaf88b047e62f8e979e2b0ee65c00803040ac996f3530659dab807",
       "path": "/ack/share/ack/rpi/libfortran.a",
       "sha256": "e2d264e4b320d319781c461e27c3f98850f1b9ec55feb531febaaf4ffd85971e"
     },
     {
       "bytes": 165402,
-      "nativeSha256": "990bbf7f8cfa64a59b408810ef9a91c6d686f951e797636ce3a64ac04645fab2",
+      "nativeSha256": "ee45cc1803130a6f0cba30f5f1e92839d5a9e145588c4435bf0bcbfd141cc4d4",
       "path": "/ack/share/ack/rpi/libmodula2.a",
       "sha256": "95e995df8fffe131862c3bcf38a2528bc89fa06629d8d77dfd50b1632c3ed6db"
     },
     {
       "bytes": 14754,
-      "nativeSha256": "6bf9d24a0099f8e620b7b37611482181582d83ff6c235ddfb2d3f88e376b2db2",
+      "nativeSha256": "00fb13add9558c3578bc3f87a4d30bdbefccbf6920d476f7426ed822f8c26ab8",
       "path": "/ack/share/ack/rpi/liboccam.a",
       "sha256": "91231304b57dd1555c9fd544ceaa234a3293db0c32084ff9a3f500a40a0116d8"
     },
     {
       "bytes": 44660,
-      "nativeSha256": "aff0b39b8f0772fcdb8b71295fad6856ed2635d96fdc13880f3db651472db045",
+      "nativeSha256": "9eb54a6d81ebeeff81b28ddc71422dc320e12d237202e7af0f84307441d894a1",
       "path": "/ack/share/ack/rpi/libpascal.a",
       "sha256": "05200501f143263ac5f6f9e46b93a516a17163a7e9a0c41438f1ba839e9581fb"
     },
     {
       "bytes": 8748,
-      "nativeSha256": "527b2ddc9d98b10da6b62434f990101238b82bbc3f3cdcd0c2d5d0366a9b03e2",
+      "nativeSha256": "56853d902ed2b380427ba2f328d8a14f79768c9a1a16ac29e575a46a9487fc43",
       "path": "/ack/share/ack/rpi/libsys.a",
       "sha256": "01f027a15f1c9123fb2febd396bc9f121a0b8e549cf73b70e437431387e33837"
     },
@@ -4476,61 +4476,61 @@
     },
     {
       "bytes": 111170,
-      "nativeSha256": "8b0800c2875412e67763767e221ef7fea305d091571e3fe6ef9b709ef53e2dac",
+      "nativeSha256": "713cd6d86f1f6251922917aa18e57d02fb4231cfbfa109e2fed38fa37d777ed0",
       "path": "/ack/share/ack/stc12/libbasic.a",
       "sha256": "4fcfe649b6374821e97de652989babb6018127f458dab4155a2a0e84f85393c8"
     },
     {
       "bytes": 566870,
-      "nativeSha256": "c32af241c35190f9c0cc608b688bf7d46c067ec0db803c2563b3ce659433ca0d",
+      "nativeSha256": "6d1f59f6c0efa6d91c6d0d7628cb8022a445d10ccd8669ae3f2937406d496c18",
       "path": "/ack/share/ack/stc12/libc.a",
       "sha256": "6307ceb7090cbda68e27671b1c2bfede56349f7efebe3ae52e421b081b06456f"
     },
     {
       "bytes": 280264,
-      "nativeSha256": "11342e07c47eadfb549e6932dba157661cafaf12ee56e9a691ea5683f9ff1a2a",
+      "nativeSha256": "31ce95eff2970fd53cbc6b2b2d01f2c1dac602196775262bf7fa15645dfd7d93",
       "path": "/ack/share/ack/stc12/libem.a",
       "sha256": "e4fc79cd2d5522cfabc3599b397184bb4fdc32cdf45cd6107c5ac2e2e2ad62c6"
     },
     {
       "bytes": 1318,
-      "nativeSha256": "ea013fc9ac4826c291ac6d91e8f95b9e474d7c6363d9e758df8cb247a6fe6561",
+      "nativeSha256": "b58d820f5f5422d2c52fde9047a6d3a14bd0e54beca333db2e7780dde2783a60",
       "path": "/ack/share/ack/stc12/libend.a",
       "sha256": "62ca56e5dcc7e10c3352413eb013812555c62a75870565a5991eb17e6c3f92ea"
     },
     {
       "bytes": 659144,
-      "nativeSha256": "d2d2e3b58a6edfe64bea95a63c4b9266b7543b7b6d0a872ca4eaabdc2614b5a9",
+      "nativeSha256": "1f320e72c6322640a470f4cead5f000d974975b3ff2f046d706824f7d64449b2",
       "path": "/ack/share/ack/stc12/libfortran.a",
       "sha256": "add2a9ace6c5dc33c816ed7de3662b66d3317aafa47ab03e60e0dc42de9337fe"
     },
     {
       "bytes": 104344,
-      "nativeSha256": "260a6ecce877b97da2461fdb5e4727acac59f7ae4b0f68b73cbfb8aef7a0054b",
+      "nativeSha256": "ed56cfd74512504550af981663d58de13e1366c0178f1bf855c4023b42ee2563",
       "path": "/ack/share/ack/stc12/libfp.a",
       "sha256": "83453486e414efd09d2485a2a3946f4911113d8e614723d887c9f13b5d046f09"
     },
     {
       "bytes": 347270,
-      "nativeSha256": "748b8cf0bbae3c5c93a08540e198c9d2db1a40ef6e26e05fb86762704a6eee46",
+      "nativeSha256": "64c72e05295a005cadc3988b76324c7c657ea3408c852ef5cce7479b390d99b9",
       "path": "/ack/share/ack/stc12/libmodula2.a",
       "sha256": "7e47b9dc9064fad53b723e785589dba084ec2ed288655c1e68967ed904161d44"
     },
     {
       "bytes": 45410,
-      "nativeSha256": "a3fd899eac40cd162052a138326a5c1040c99db4d4c1b07824c7984fde5fda84",
+      "nativeSha256": "d772a571be686749882b988bfe7ca53f5c657c58840ffdff16837ef5c6fb4527",
       "path": "/ack/share/ack/stc12/liboccam.a",
       "sha256": "041ca49e518f77b2ab18d192d37c9a529dffd2a89dce5effcfd0e5dc2333c934"
     },
     {
       "bytes": 179292,
-      "nativeSha256": "1d89b4a171eb2628d655d047743c1c7ff26f7e9beff486dfa01368d95c8f21ce",
+      "nativeSha256": "4c3c08457def67d796cc24a37e7c4ac4bde85cc38a1a9b6ec4ec2769146dcd15",
       "path": "/ack/share/ack/stc12/libpascal.a",
       "sha256": "8bbf0cbac2beaf8b7fea1f47dc1162d96fc372a4e0f991a498d6898f410a6d22"
     },
     {
       "bytes": 48432,
-      "nativeSha256": "34c20df74aaad4b7388ba57d1b6e0c3f84c2c00eca72b0fca2ec429aedf7cb33",
+      "nativeSha256": "b72b8980e9fdedf7ed45992912b20155314b5912af56ca3fea7ed76da6363d76",
       "path": "/ack/share/ack/stc12/libsys.a",
       "sha256": "11330270c87072540bac8e42d1fae9e7558f819c044174d6b55decbfc1ea0270"
     },
@@ -4602,61 +4602,61 @@
     },
     {
       "bytes": 111170,
-      "nativeSha256": "5e92a3c50ab66f361c4a0f4e695a5951f76d62e52039a7ffcc446fc9c90aa6e1",
+      "nativeSha256": "5827ffb20eb360a66afb0f49de34248009e52240353ab3a120c23de42606a03d",
       "path": "/ack/share/ack/stc15/libbasic.a",
       "sha256": "4fcfe649b6374821e97de652989babb6018127f458dab4155a2a0e84f85393c8"
     },
     {
       "bytes": 566870,
-      "nativeSha256": "571b9bbd935e63f29fa2b89ebed90304d7312cb441871c0e5b3fdd3f02c87779",
+      "nativeSha256": "d5d56e4a6edbd841672c241b94c1a4367f0b1f12f1f856d479a2ba2821e7161d",
       "path": "/ack/share/ack/stc15/libc.a",
       "sha256": "6307ceb7090cbda68e27671b1c2bfede56349f7efebe3ae52e421b081b06456f"
     },
     {
       "bytes": 280264,
-      "nativeSha256": "c59fc77df6f61bb356c756afa7894c7737b7d13ed12afdf91a77f224bf26766d",
+      "nativeSha256": "f3649a34a8b225725377575e31a9435e5003f0fcd73aa94bb27810f145e51939",
       "path": "/ack/share/ack/stc15/libem.a",
       "sha256": "e4fc79cd2d5522cfabc3599b397184bb4fdc32cdf45cd6107c5ac2e2e2ad62c6"
     },
     {
       "bytes": 1318,
-      "nativeSha256": "150531bea744573268c4abd1211efd84fd956c16dd0c7a561455c8070da246ff",
+      "nativeSha256": "dc38597c62b2ddf2674afe1b61b37afc13b972578733621bc5d5a92b0272ec01",
       "path": "/ack/share/ack/stc15/libend.a",
       "sha256": "62ca56e5dcc7e10c3352413eb013812555c62a75870565a5991eb17e6c3f92ea"
     },
     {
       "bytes": 659144,
-      "nativeSha256": "719104135dd1d7f783aad3c6890fd6192e2e17fce2c334d5fb3ceb570ebbcf0e",
+      "nativeSha256": "482894c038feea7dd908813b902122518fb55959ba19264fa5726f632e91ea72",
       "path": "/ack/share/ack/stc15/libfortran.a",
       "sha256": "add2a9ace6c5dc33c816ed7de3662b66d3317aafa47ab03e60e0dc42de9337fe"
     },
     {
       "bytes": 104344,
-      "nativeSha256": "64972f29fc92246d0f47ca6dc3d56d54f9f515bf0136ba93b7af2a1c7e66d91e",
+      "nativeSha256": "93746ae131f50799b1e213d4ea3726a8cb26458c47c4b6bcbf280a3045087c66",
       "path": "/ack/share/ack/stc15/libfp.a",
       "sha256": "83453486e414efd09d2485a2a3946f4911113d8e614723d887c9f13b5d046f09"
     },
     {
       "bytes": 347270,
-      "nativeSha256": "c1b6642b4845783a6847875adf451a89f9707ea48ebeb2e5c62745124842a984",
+      "nativeSha256": "5d200293dda56b993a58f2d6cfe1d3e52cba9755cefc0f36adb9ebb380537a5c",
       "path": "/ack/share/ack/stc15/libmodula2.a",
       "sha256": "7e47b9dc9064fad53b723e785589dba084ec2ed288655c1e68967ed904161d44"
     },
     {
       "bytes": 45410,
-      "nativeSha256": "d9b6b82a12f283d823023f0c4e63b8a20e95740c74ddb2e638544d0fcb4f70c5",
+      "nativeSha256": "c633114018240df4161133a590aae9f3a916627503d5e758734f530fbebf7be6",
       "path": "/ack/share/ack/stc15/liboccam.a",
       "sha256": "041ca49e518f77b2ab18d192d37c9a529dffd2a89dce5effcfd0e5dc2333c934"
     },
     {
       "bytes": 179292,
-      "nativeSha256": "1da7d1d53ae039cd2dfcede61150b293e1797e9cddab47fe52bb85a7d86c23ef",
+      "nativeSha256": "0e5ae11a098f974f4909183054e23e8e91c19f832976f62d1d7b9def5dcd7e71",
       "path": "/ack/share/ack/stc15/libpascal.a",
       "sha256": "8bbf0cbac2beaf8b7fea1f47dc1162d96fc372a4e0f991a498d6898f410a6d22"
     },
     {
       "bytes": 48432,
-      "nativeSha256": "dcf1b7b9c516972c54b2c1ac50b45f963c7fdbca4db7567829af4f95c2497adc",
+      "nativeSha256": "f48b71bd0ac73020631b6dfb83b760b1f148f083ba3bab8bafa8b5bc9fddfc99",
       "path": "/ack/share/ack/stc15/libsys.a",
       "sha256": "11330270c87072540bac8e42d1fae9e7558f819c044174d6b55decbfc1ea0270"
     },
@@ -4728,61 +4728,61 @@
     },
     {
       "bytes": 114426,
-      "nativeSha256": "6f641806459d3e9fb0798cad0292e0bc33cd698052de6e28f0a1701c8ae5cc84",
+      "nativeSha256": "3a4b31c0d7837afc9b54a238cc7289464962a20013a42452d15cd94c46de0d66",
       "path": "/ack/share/ack/stc15w/libbasic.a",
       "sha256": "c1131d0dd328a393a7cb5ab0e740a166db7e205b378d63124301c706bf45d563"
     },
     {
       "bytes": 582126,
-      "nativeSha256": "09024cdbd9088ea3f3b1c7bc964cb4f2d1a611440c602e21b0a60d2aac6bda1a",
+      "nativeSha256": "ef05407ab7fb6a0d2c9fa6b67ee73461571d75b3e9a8174193b3bb2111709c06",
       "path": "/ack/share/ack/stc15w/libc.a",
       "sha256": "68aa485e46100bf84bee676ccd75d8d83f687fa0aebcabb354620462f362f063"
     },
     {
       "bytes": 280428,
-      "nativeSha256": "36cbab9e603d4fb5efb73490ffb2e6a3da780bf000200067d7f4516ec1e8c181",
+      "nativeSha256": "6cea9280ef963582b629e39657908923c8b9985f21c62c38623e8c41beca659d",
       "path": "/ack/share/ack/stc15w/libem.a",
       "sha256": "9f5e52d78a4345ab9ab67ea37fc2c5e28ebb49f4ca189a6253ba96f42cf5ac2d"
     },
     {
       "bytes": 1318,
-      "nativeSha256": "0806e04d0d74721895d6bbccfdf0fc4a33071bdf5e197ce2cf177c61570f893f",
+      "nativeSha256": "9792269372222c36a92e5bbd7a4354585211294a47c4e51a7542bb7bd0000ead",
       "path": "/ack/share/ack/stc15w/libend.a",
       "sha256": "62ca56e5dcc7e10c3352413eb013812555c62a75870565a5991eb17e6c3f92ea"
     },
     {
       "bytes": 671042,
-      "nativeSha256": "3779094bab555287ffeaefb14f5b0aafacca3aacea47211e5d068d6811a73b0d",
+      "nativeSha256": "09c73282896e5a2b962f5aa46706f5865b7531460961b1e2cbd656794076ee85",
       "path": "/ack/share/ack/stc15w/libfortran.a",
       "sha256": "a4e01503761143992c41a9cda90d68c9c0bcc107fddb8e39a7df2e84331706a1"
     },
     {
       "bytes": 106530,
-      "nativeSha256": "e7320fcd37b2ba9bb2b641fae9d44038f3da5cb504cbdf3cfc8177915304d5e2",
+      "nativeSha256": "5c9e80dc1c39d81f225e421b82a89d10cce8f54957a53af99b6931a8552faa82",
       "path": "/ack/share/ack/stc15w/libfp.a",
       "sha256": "8802e4c05265cf7c58358c699e8dccd0e278abc442741687d1d08697dce32056"
     },
     {
       "bytes": 350232,
-      "nativeSha256": "c2ffee8bfc0f352008fcea81592442a5fdba20d845454ed8d0e56882ea40e51d",
+      "nativeSha256": "a58fcd441508f944316bfbafcad7cec44c6247ccd5f1e29bb3c05e3e5cc19e7f",
       "path": "/ack/share/ack/stc15w/libmodula2.a",
       "sha256": "38c5d57e8fc9993bc7c080c7e0cb7747620f51b70641d55d3c2e47e024d8149b"
     },
     {
       "bytes": 46672,
-      "nativeSha256": "24521e48153564aa13c8854421c9bd8907d3beed2a0fa6fe3efc723625e4d75f",
+      "nativeSha256": "081ce476a347a977af7dde8d3b6b07f106493ac920dced6808ff1d2fe80483c4",
       "path": "/ack/share/ack/stc15w/liboccam.a",
       "sha256": "52ea09b8dbd2f8e72f0e1e5b7d8f7604c3313284aa9f3aa4ce9dfd3b571991e7"
     },
     {
       "bytes": 184372,
-      "nativeSha256": "6aa645be4144707893ba6aa8be5d41a050a537873ef2b0c16ba875b660af5904",
+      "nativeSha256": "5a2c2c6234492c455d81528f7fb94695fa23acde7b199a2e75a96b864dbd5515",
       "path": "/ack/share/ack/stc15w/libpascal.a",
       "sha256": "cfecda947c63f8abdb1227169db5dd3b6b745a5b7bd641740610ab9ddd6e052d"
     },
     {
       "bytes": 48862,
-      "nativeSha256": "ed609f85fa3f7d0cc6bc449f0241657aebb78943e08d97e649b32f504fbbe69c",
+      "nativeSha256": "029d2e2fb88dfe429c3cf9bde475f0d0a344de65365d368b72099aec77992f7f",
       "path": "/ack/share/ack/stc15w/libsys.a",
       "sha256": "e78547967cb11df94ccdb06fe91e3cc6ffa90d95770f58f545344307c775215b"
     },
@@ -4854,61 +4854,61 @@
     },
     {
       "bytes": 114426,
-      "nativeSha256": "2c650d52575da5844c4260aec9e778e94c0cabd676b950b85e55907c3848c246",
+      "nativeSha256": "8a3927f9337a0ab77f4e02d9659ff57be769128c336cbde76e61e5e548eb0211",
       "path": "/ack/share/ack/stc89/libbasic.a",
       "sha256": "c1131d0dd328a393a7cb5ab0e740a166db7e205b378d63124301c706bf45d563"
     },
     {
       "bytes": 582126,
-      "nativeSha256": "304b051cbae79ab247dfa1fb5d6813efdc15d9934da638bfb8f9229bf7489b3c",
+      "nativeSha256": "820b462daf01d1b5e49b1e8630bd26aed1ba81b8caf77c063115eba220d673ab",
       "path": "/ack/share/ack/stc89/libc.a",
       "sha256": "68aa485e46100bf84bee676ccd75d8d83f687fa0aebcabb354620462f362f063"
     },
     {
       "bytes": 280428,
-      "nativeSha256": "e73db119efa1c1373565fb2847be0780499c946edcdd8d5aa6f714f6d9937a0d",
+      "nativeSha256": "2d04ad90d81d112ada178b93dbff07cf847237738ab37526d46e12471da74cf9",
       "path": "/ack/share/ack/stc89/libem.a",
       "sha256": "9f5e52d78a4345ab9ab67ea37fc2c5e28ebb49f4ca189a6253ba96f42cf5ac2d"
     },
     {
       "bytes": 1318,
-      "nativeSha256": "184c5499931b7217edb135703b3b30319cc4171f10e54cbba2701a9d6596f60b",
+      "nativeSha256": "a1c739af9d612003ff7f08d01d2a4a4aa3481c1ac698b8808f2d3c8358933f5a",
       "path": "/ack/share/ack/stc89/libend.a",
       "sha256": "62ca56e5dcc7e10c3352413eb013812555c62a75870565a5991eb17e6c3f92ea"
     },
     {
       "bytes": 671042,
-      "nativeSha256": "bd7924b562ca36dcfb34e552db2f1b0a0846a022903829b9710c1bcf872d0e30",
+      "nativeSha256": "0b0d941b4bb961b14ad280d76bb49146752ea393b349daff392b90951924d5e4",
       "path": "/ack/share/ack/stc89/libfortran.a",
       "sha256": "a4e01503761143992c41a9cda90d68c9c0bcc107fddb8e39a7df2e84331706a1"
     },
     {
       "bytes": 106530,
-      "nativeSha256": "d0b4e175160dc04fbefadf3c15dafd6742dbb4e63423d06e03291e06483f3d85",
+      "nativeSha256": "ef755280972ac108eacfc8668aae5cc1a5cc78b1ccec3c6817de0ebc58f516e1",
       "path": "/ack/share/ack/stc89/libfp.a",
       "sha256": "8802e4c05265cf7c58358c699e8dccd0e278abc442741687d1d08697dce32056"
     },
     {
       "bytes": 350232,
-      "nativeSha256": "f726df655e42f87802bc71756e9accb1c750f1d9e21637c629fca8033ae87f73",
+      "nativeSha256": "8dced20d6094de011a51aec1d84e63b97dc04540a995248a3dc1042dbf39db4a",
       "path": "/ack/share/ack/stc89/libmodula2.a",
       "sha256": "38c5d57e8fc9993bc7c080c7e0cb7747620f51b70641d55d3c2e47e024d8149b"
     },
     {
       "bytes": 46672,
-      "nativeSha256": "26c073b83562b97f0ce26d55c8f37a9d751ad9bb1cdbeaf776db06a8f5ae7389",
+      "nativeSha256": "a495fbaaae101f849f35981be022419b6d61b570e4e2c1ac1cf4b7c0a10a2142",
       "path": "/ack/share/ack/stc89/liboccam.a",
       "sha256": "52ea09b8dbd2f8e72f0e1e5b7d8f7604c3313284aa9f3aa4ce9dfd3b571991e7"
     },
     {
       "bytes": 184372,
-      "nativeSha256": "b522368c0c4ac079fc4f48235f78d88bd476c09a9e9bfa761afe3ff7cd862d90",
+      "nativeSha256": "14edb2e913c2b00676247448baaf64d2e5acadc9a5d702f6deabb1bdd1c8ccd5",
       "path": "/ack/share/ack/stc89/libpascal.a",
       "sha256": "cfecda947c63f8abdb1227169db5dd3b6b745a5b7bd641740610ab9ddd6e052d"
     },
     {
       "bytes": 48862,
-      "nativeSha256": "b2beca9f68c77d1de707c40e12e9c145e57c401a86d299f41625708c51a0e858",
+      "nativeSha256": "03cf590f5f7f250d29601a1b17af7a4b64c26dedb2cf560c256cc4dd2085a1aa",
       "path": "/ack/share/ack/stc89/libsys.a",
       "sha256": "e78547967cb11df94ccdb06fe91e3cc6ffa90d95770f58f545344307c775215b"
     },
@@ -4956,55 +4956,55 @@
     },
     {
       "bytes": 47316,
-      "nativeSha256": "35b93afbf42c69ce1c78e8628f5f826dbcb6139cdefcf1ccd5a706d3e1ad0133",
+      "nativeSha256": "6445acfec73e2230f17e13112ea185c73df12f82a6d8464b68f1170c03dd4cb7",
       "path": "/ack/share/ack/z80bench/libbasic.a",
       "sha256": "b15f7e84c611907ed21172644d0b29eb727d2d977c4fe715a25bc1128ce6900d"
     },
     {
       "bytes": 277334,
-      "nativeSha256": "64e043a373eaa0cd62f6a2ffd0ad5a2acc42eeb4c8b812b24dbb8e5dfe06b68c",
+      "nativeSha256": "7719abb43d4b78e5de66be395bf0cb13618eb1498f015ebe58a025ffee76d231",
       "path": "/ack/share/ack/z80bench/libc.a",
       "sha256": "fc92364f45a867355e3e18622b29b1b7b0ce94739aa40bb6c18ebfb8550e2aca"
     },
     {
       "bytes": 205734,
-      "nativeSha256": "931915f8083ef7b0ceb867a4c4a82e38f20e3279a3b8de971dca07cb95a32b80",
+      "nativeSha256": "be503c4752a42ac90dba43dc25f37b9e7bb1e310d70b84ac3f702c529a764a78",
       "path": "/ack/share/ack/z80bench/libem.a",
       "sha256": "b8a55cb2119d008d847a87ca7f6386afc343bd4d135929e2113867979b5687de"
     },
     {
       "bytes": 1168,
-      "nativeSha256": "1786f4875942b47881a5c1902d3803de08c5fc98964f94436173e004e62bb2ca",
+      "nativeSha256": "9d541af9fffc1edf1c25358f74821bbce74185a05dfdee53fd5f44391ce76d25",
       "path": "/ack/share/ack/z80bench/libend.a",
       "sha256": "62aaf0edd325aa639d7d46e8a133395a809e723e2fd788f90fc04857115291eb"
     },
     {
       "bytes": 283940,
-      "nativeSha256": "dfc3d913f19d2ccbc2df7be6f818a531756820beac9e4664064dbecc7fddfab9",
+      "nativeSha256": "f41c73ab192d36a4a258e6ae1e9b9a553ac422756e9669e8140db4bde4548db7",
       "path": "/ack/share/ack/z80bench/libfortran.a",
       "sha256": "9639fc06fb14d9e81dad737f4edae7f6d37857b8fd211431671422b75f4b81e3"
     },
     {
       "bytes": 228128,
-      "nativeSha256": "59c04c4773038978201852199ceb0f149169e163055bbe3f0df799b0d8d438ac",
+      "nativeSha256": "8d53222ffc959c9caf4764d7a7783fa5822b33b02f46810763493a1c9c43c22c",
       "path": "/ack/share/ack/z80bench/libmodula2.a",
       "sha256": "a6e251fe3851e457de491e24cf65b4386695b11287c26cc8c02429e1ec5d38cf"
     },
     {
       "bytes": 20598,
-      "nativeSha256": "e376dc03397ba1399125ed2e2bcee1fdb8b2783ad6e5f364d0cb7f8951de1516",
+      "nativeSha256": "4fd2a4f095963c0d2b8fb736e112b5cf70128028ff90c1d235561e02e61f4b8f",
       "path": "/ack/share/ack/z80bench/liboccam.a",
       "sha256": "f2532f5be6a860d8a910e907b91010f05fafe16826ef15af83ac61b6205056a8"
     },
     {
       "bytes": 84266,
-      "nativeSha256": "0615eed43c709a82e07661fb4d22ecf8b61ef3a79eceb95cf070369be3e7862f",
+      "nativeSha256": "c84bffa196189f845fda684937d58bd9fce3268151140b25a6a5190c5fdd19fd",
       "path": "/ack/share/ack/z80bench/libpascal.a",
       "sha256": "724df016463bd662c67a278ef7a76f290255366c13864a0de6481ef5c81eb347"
     },
     {
       "bytes": 16360,
-      "nativeSha256": "f2e2d3b16d419d9823e79865cca7cc29a2a9d52d5e284f64c79aef5728395cce",
+      "nativeSha256": "a53773a5f8582f4d99d35008303763e82b3ee7a0f6f0b3ac65377e3808defda0",
       "path": "/ack/share/ack/z80bench/libsys.a",
       "sha256": "0a789cf374526ff887bfe45f87bc8e4e73171cac1938d2478875512e06ee559c"
     },
@@ -5030,7 +5030,7 @@
     "ackSha256": "0575d4211cd04d430fbcd8bb757109ff09f8b06e909f3275d4dc5a8ea16b4d2e",
     "emuSha256": "8ff95e2649421206eb245f1df79b42ea9887ca18347658eb1e4437be79cb7a97",
     "toolchainFileCount": 647,
-    "toolchainSha256": "5938a3c4f9523f7e97215798469a1b816fd3e5b44a0fceb53fc18ce7922e5e33"
+    "toolchainSha256": "01add133367ccd7e4e3c1e841fdb3e894361a48e0658c57d30bcd6f3782476d2"
   },
   "runner": {
     "apiVersion": 1,
@@ -5048,9 +5048,9 @@
     "changedPaths": [],
     "dirty": false,
     "repository": "https://github.com/CrispStrobe/ack",
-    "revision": "4c9ee7a2d19df66f12568a034bdc3f3c14e91806",
-    "sourceFileCount": 9148,
-    "sourceTreeSha256": "1bc60c269ef3cad9f8eb7508af450d0ed7270e028ddb377a0da440235b6f180c"
+    "revision": "ea20570b4f8c89230c24812a943c06126b7b3759",
+    "sourceFileCount": 9618,
+    "sourceTreeSha256": "d29a64811d19b3fe910e35dd525ee0e9a3cfbc65f6c1e29a4109f4b1f43dff27"
   },
   "sourceExcludedPaths": [
     ".obj",
