@@ -3,7 +3,7 @@ import {ackArtifactExportRoutes, ackInAppRoutes, ackRouteAvailable, ackUsesPacka
     ACK_SOURCE_LANGUAGES} from '../bw-lang/ack.js';
 import {cowgolCompilerAvailable, cowgolInAppAvailable, COWGOL_IN_APP_TARGETS, COWGOL_MACHINES} from '../bw-lang/cowgol-compile.js';
 
-import {crispBasicAvrAvailable, crispBasicCpmAvailable, crispBasicEmAvailable, crispBasicEmTargets,
+import {crispBasicAvrAvailable, crispBasicCpmAvailable, crispBasicConsoleLabel, crispBasicConsoleRoute, crispBasicConsoleTargets,
     crispBasicSourceTargets} from '../crispbasic-compiler.js';
 import {C8051_PARTS, C8051_ROUTES, routeLabel, routeRequirement, routeReadiness} from './c8051-routes.js';
 
@@ -87,9 +87,11 @@ export const compilerMatrix = Object.freeze([
         available: () => crispBasicCpmAvailable('z80'), requirement: 'Packaged ACK WASM compiler'},
     {label: 'CrispBASIC → C89', machine: 'None / In-app', execution: '8080 CP/M console',
         available: () => crispBasicCpmAvailable(null), requirement: 'Packaged ACK WASM compiler'},
-    ...crispBasicEmTargets.map(target => ({label: 'CrispBASIC → C89', machine: 'None / In-app',
-        execution: `${target.toUpperCase()} console`, available: () => crispBasicEmAvailable(null, target),
-        requirement: 'Packaged ACK WASM compiler and interpreter'})),
+    ...crispBasicConsoleTargets.map(target => ({label: 'CrispBASIC → C89', machine: 'None / In-app',
+        execution: target === 'pc86' ? crispBasicConsoleLabel(target) : `${crispBasicConsoleLabel(target)} console`,
+        available: () => Boolean(crispBasicConsoleRoute(null, target)),
+        requirement: target === 'pc86' ? 'Packaged ACK WASM compiler and 8086 emulator' :
+            'Packaged ACK WASM compiler and interpreter'})),
     {label: 'CrispBASIC → C99', machine: 'Arduino Uno / ATmega328P', device: 'arduino-uno', execution: 'Run AVR firmware',
         available: () => crispBasicAvrAvailable('arduino-uno'), requirement: 'Binary64 AVR compiler (BW_CRISPBASIC_AVR_ENDPOINT)'}
 ]);

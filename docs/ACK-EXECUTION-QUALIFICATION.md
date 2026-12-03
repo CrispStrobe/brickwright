@@ -200,6 +200,11 @@ console output. EM22 uses a 16-bit word and pointer model, and its gallery
 includes a program that calculates past the 16-bit boundary. The bundled
 compiler pins the tested EM22 implementation from [CrispBASIC #77](https://github.com/CrispStrobe/crispbasic/pull/77).
 
+Choose **CrispBASIC · PC/XT boot floppy** to compile the same compact BASIC
+profile for the virtual 8086 and open its screen in Controller. The matching
+download saves a 360 KiB bootable floppy as `crispbasic-pc86.img`. The BASIC
+source stays in Code, and the PC/XT profile has six examples of its own.
+
 ## Open an EM module in Code
 
 Choose **EM44** from the Code tab’s **+** menu, open a readable `.e` file, or
