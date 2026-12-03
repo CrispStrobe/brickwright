@@ -27,7 +27,7 @@ distinct lesson count and the number still needed. Use the same hosted
 compiler settings as the intended build. The census includes the ASM
 starters and static Pseudocode catalog. It omits bundled legacy projects
 and sources discovered at runtime. Confirm a zero by checking the picker
-in the built app. With the hosted Cowgol profiles enabled, all 272 source-run
+in the built app. With the hosted Cowgol profiles enabled, all 274 source-run
 profiles have at least twelve titles. Arduboy Pseudocode supports conversion
 to Scratch Blocks. The CP1 assembler and RCX NQC are the runnable source
 profiles for those trainers. Each Z80 Pseudocode lesson was compiled by
@@ -46,7 +46,10 @@ cases preserve the compiler's diagnostic in Code.
 
 The December 3 qualification brought all 105 runnable ACK profiles to
 twelve titles each. New guest executions covered Linux 68K, PC/XT, FreeDOS
-386 DPMI, Z80 ROM, and the 8051 profiles. All twelve Occam lessons also executed on FreeDOS 386 with CWSDPMI. STC15 ACK BASIC uses a comparison
+386 DPMI, Z80 ROM, and the 8051 profiles. All twelve Occam and all twelve integer
+and text Fortran lessons executed on FreeDOS 386 with CWSDPMI. The FreeDOS
+runner's x87 guard stops an unsupported floating-point instruction and lets a
+subsequent integer program run. STC15 ACK BASIC uses a comparison
 lesson because the `GOSUB` runtime exceeds that profile's RAM limit. Both
 RISC-V C profiles, SmallerC on 8086, the in-app and DOS SQLite profiles,
 and the fe, Forth, Tcl and Logo additions have executable oracles. The
@@ -158,8 +161,7 @@ a runnable profile.
 [Supplier CP/M build](https://github.com/CrispStrobe/cowgol/actions/runs/47008111771) ·
 [Amiga CP/M image producer](https://github.com/CrispStrobe/cowgol/pull/48)
 
-The CrispBASIC source and C99 compiler are pinned to fork main
-`327213a483cbf32cc7450bca300b26ceae20a1de`. The update brings the compiler
+The earlier CrispBASIC update at `327213a483cbf32cc7450bca300b26ceae20a1de` brought the compiler
 structure and PRIVATE binding fixes, native BASIC line breakpoints, and
 physical source line diagnostics across continued expressions, and runtime
 error identity and DATA array lifecycle fixes.

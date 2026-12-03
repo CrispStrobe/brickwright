@@ -161,6 +161,31 @@ The hosted compiler can still produce artifacts for some of the excluded pairs.
 | `osx386`, `osxppc` | A compatible Darwin guest for each architecture. |
 | `rpi` | A VideoCore IV runner. Brickwright's Raspberry Pi Pico engine simulates RP2040. |
 
+## EM44 compiler and runner qualification
+
+The supplier candidates cover ACK's explicit external-EM input contract,
+Cowgol's direct EM44 emitter, and CrispBASIC's compact C89-to-EM44 route.
+Their native reference checks use ACK's EM interpreter and i386 Linux. Keep
+the current in-app EM packages pinned until an EM44 package and its normal
+Code-to-Controller path pass the following checks.
+See [ACK #130](https://github.com/CrispStrobe/ack/pull/130),
+[Cowgol #61](https://github.com/CrispStrobe/cowgol/pull/61), and
+[CrispBASIC #73](https://github.com/CrispStrobe/crispbasic/pull/73).
+
+1. Qualify an immutable compiler package that accepts external EM44 and returns
+   an EM44 load image with a 32-bit word and pointer model. Require an explicit
+   runtime and reject an incompatible model, malformed module and undeclared
+   runtime. Pin compiler stages, runtime files, notices and package hashes.
+2. Qualify a bounded EM44 runner with exact console bytes and exit status
+   against the native interpreter. Exercise stdin, Stop, reset and restart.
+   Include integer boundaries and a deliberately malformed image that the
+   runner rejects before execution.
+3. Use a candidate from step 1 to run an authored Cowgol and a compact
+   CrispBASIC example through both Code Run and the green flag. Verify source,
+   machine and profile retention, exact Controller output, and a switch to an
+   existing profile after completion. Add user-facing profiles only when
+   these checks pass for the intended distribution.
+
 ## Stage a released compiler package
 
 ACK's **Brickwright ACK Wasm package** workflow builds the compiler with its
