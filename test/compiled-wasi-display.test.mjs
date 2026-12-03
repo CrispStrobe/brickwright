@@ -47,6 +47,84 @@ test('compiled graphics retain the original VDU bytes in Controller', async () =
     assert.equal(closed, true);
 });
 
+test('a compiled application failure retains its output and diagnostics', async () => {
+    for (const vdu of [false, true]) {
+        const output = [];
+        const notices = [];
+        const worker = {postMessage () {}, terminate () {}};
+        const session = mountCompiledWasiDisplay(new Uint8Array(), {vdu,
+            mount: () => ({update: update => output.push(update.output), close () {}}),
+            launch: () => worker, onFinish: message => notices.push(message)});
+        try {
+            await Promise.resolve();
+            worker.onmessage({data: {type: 'stdout', bytes: Uint8Array.of(0xc3)}});
+            worker.onmessage({data: {type: 'stderr', bytes: new TextEncoder().encode('Guest diagnostic')}});
+            worker.onmessage({data: {type: 'error', message: 'Execution stopped'}});
+            if (vdu) {
+                assert.deepEqual(output, ['Ã']);
+                assert.deepEqual(notices, ['Execution stopped\nGuest diagnostic']);
+            } else {
+                assert.equal(output.at(-1), 'Guest diagnostic\ufffd');
+                assert.deepEqual(notices, ['Execution stopped']);
+            }
+        } finally {
+            session.dispose();
+        }
+    }
+});
+
+test('an unavailable Cowgol canvas stops the worker with a Controller error', async () => {
+    const previousDocument = globalThis.document;
+    globalThis.document = {createElement: () => ({getContext: () => null, setAttribute () {}, style: {}})};
+    const notices = [];
+    let terminated = 0;
+    const worker = {postMessage () {}, terminate () { terminated++; }};
+    const session = mountCompiledWasiDisplay(new Uint8Array(), {cowgol: true, vdu: false,
+        mount: () => ({update: assert.fail, close () {}}), launch: () => worker,
+        onFinish: message => notices.push(message)});
+    try {
+        await Promise.resolve();
+        assert.doesNotThrow(() => worker.onmessage({data: {type: 'draw', operation: 'clear', args: [0]}}));
+        assert.deepEqual(notices, ['The Cowgol canvas is unavailable.']);
+        assert.equal(terminated, 1);
+    } finally {
+        session.dispose();
+        if (previousDocument === undefined) delete globalThis.document;
+        else globalThis.document = previousDocument;
+    }
+});
+
+test('a Cowgol canvas presents its final frame when the worker completes', async () => {
+    const previousDocument = globalThis.document;
+    const calls = [];
+    const canvases = [];
+    globalThis.document = {createElement: () => {
+        const canvas = {setAttribute () {}, style: {}, getContext: () => ({
+            fillRect: (...args) => calls.push(['clear', ...args]),
+            drawImage: (...args) => calls.push(['present', ...args])
+        })};
+        canvases.push(canvas);
+        return canvas;
+    }};
+    const worker = {postMessage () {}, terminate () { calls.push(['terminate']); }};
+    const session = mountCompiledWasiDisplay(new Uint8Array(), {cowgol: true, vdu: false,
+        mount: () => ({update: ({canvas}) => calls.push(['canvas', canvas]), close () {}}),
+        launch: () => worker, onFinish: message => calls.push(['finish', message])});
+    try {
+        await Promise.resolve();
+        worker.onmessage({data: {type: 'draw', operation: 'clear', args: [0]}});
+        worker.onmessage({data: {type: 'done', exitCode: 0}});
+        assert.deepEqual(calls, [
+            ['canvas', canvases[0]], ['clear', 0, 0, 480, 360], ['present', canvases[1], 0, 0],
+            ['terminate'], ['finish', 'Wasm application finished (exit 0).']
+        ]);
+    } finally {
+        session.dispose();
+        if (previousDocument === undefined) delete globalThis.document;
+        else globalThis.document = previousDocument;
+    }
+});
+
 test('Stop before Worker launch revokes the Controller run', async () => {
     const notices = [];
     let closed = 0;
