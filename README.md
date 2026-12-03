@@ -236,14 +236,14 @@ can open a cartridge and recover the **project**, not just the machine code.
   appear as it runs. The V2's serial output is not shown yet.
 - Anything with no equivalent here is listed, not quietly discarded.
 
-Both directions are also available from the command line — `bwlite makecode …`
-and `bwlite convert` — using the same readers as the in-app Code tab.
+Both directions are also available from the command line — `brickwright makecode …`
+and `brickwright convert` — using the same readers as the in-app Code tab.
 
 ### Program real hardware
 
 - **Flash a real STC 8051 board:** choose or retarget the part — **STC89C52RC**,
-  **STC12** (e.g. STC12C5A60S2) or **STC15** (STC15F2K60S2) — with `bwlite
-  devices` / `bwlite retarget`; the installed SDCC compiler turns your
+  **STC12** (e.g. STC12C5A60S2) or **STC15** (STC15F2K60S2) — with `brickwright
+  devices` / `brickwright retarget`; the installed SDCC compiler turns your
   pseudocode or C into Intel HEX and `stcgal` flashes it over a serial port. The
   toolchain models each part's own timers and second UART baud source, and the
   1-clock STC12/STC15 cores run far faster than the classic 12-clock STC89.
@@ -295,24 +295,26 @@ Bluetooth transports above.
 
 ### Command line
 
-`bwlite` is this repository's CLI (the older `bw` command belongs to the
-separate `sb3-creator` compiler repo). A `.bw` file is Brickwright pseudocode.
-After the web-build setup has populated `packages/`, run `npm link` once to put
-`bwlite` on your PATH (or use `npm run cli --`).
+`brickwright` runs the Brickwright CLI. After the web-build setup has populated
+`packages/`, run `npm link` to install the command or use `npm run cli --` from
+this checkout. Existing scripts can still invoke `bwlite`. The separate
+`sb3-creator` compiler provides the `bw` command, and `.bw` is the Brickwright
+pseudocode file extension. If you linked this checkout as `brickwright-lite`,
+run `npm unlink -g brickwright-lite` before relinking.
 
 ```bash
-bwlite --help
-bwlite spike probe
-bwlite spike run scripts/spike/example-usb-stream.bw
-bwlite convert program.bw --to sb3 --out program.sb3
-bwlite convert program.bw --to c   --out program.c
-bwlite read program.c --out recovered.bw
-bwlite 8051 build program.bw --out program.ihx
-bwlite 8051 flash program.ihx --port /dev/cu.usbserial-XXXX
-bwlite toolchain status
-bwlite machine validate machine.json
-bwlite circuit test 05-counter --device stc12c5a60s2
-bwlite circuit test --json > circuit-report.json
+brickwright --help
+brickwright spike probe
+brickwright spike run scripts/spike/example-usb-stream.bw
+brickwright convert program.bw --to sb3 --out program.sb3
+brickwright convert program.bw --to c   --out program.c
+brickwright read program.c --out recovered.bw
+brickwright 8051 build program.bw --out program.ihx
+brickwright 8051 flash program.ihx --port /dev/cu.usbserial-XXXX
+brickwright toolchain status
+brickwright machine validate machine.json
+brickwright circuit test 05-counter --device stc12c5a60s2
+brickwright circuit test --json > circuit-report.json
 ```
 
 `convert` reads `.bw`, `.sb3`, `.c`, `.py`, `.js` and `.bas`, and writes

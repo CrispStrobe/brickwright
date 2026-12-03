@@ -1,4 +1,4 @@
-// Merge incremental runs from `bwlite circuit test --json` into the full ledger.
+// Merge incremental runs from `brickwright circuit test --json` into the full ledger.
 import {readFile} from 'node:fs/promises';
 import {basename} from 'node:path';
 
