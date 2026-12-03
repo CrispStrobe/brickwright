@@ -67,35 +67,38 @@ END Bench.`,
 30 END`
 };
 
-const newline = [' loc 10', ' cal $putchar', ' asp 4'];
-const numericExample = (ops, {locals = 0, procedures = []} = {}) => [
-    ' mes 2,4,4', ' exp $main', ' exp $putchar', ...procedures,
-    ` pro $main,${locals}`, ...ops, ...newline, ' loc 0', ' ret 4', ` end ${locals}`, ''
-].join('\n');
+const moduleLessons = word => {
+    const model = `EM${word}${word}`;
+    const putchar = [' cal $putchar', ` asp ${word}`];
+    const numericExample = (ops, {locals = 0, procedures = []} = {}) => [
+        ` mes 2,${word},${word}`, ' exp $main', ' exp $putchar', ...procedures,
+        ` pro $main,${locals}`, ...ops, ' loc 10', ...putchar, ' loc 0', ` ret ${word}`, ` end ${locals}`, ''
+    ].join('\n');
 
-const moduleLessons = [
-    ['hello', 'Print from an EM44 module', 'Aus einem EM44-Modul ausgeben', [
-        ' mes 2,4,4', ' exp $main', ' exp $write', 'greeting', " rom 'Hello, EM44!',10U1",
-        ' pro $main,0', ' loc 13', ' lae greeting', ' loc 1', ' cal $write', ' asp 12',
-        ' loc 0', ' ret 4', ' end 0', ''
-    ].join('\n')],
-    ['add', 'Add two values on the EM stack', 'Zwei Werte auf dem EM-Stack addieren', numericExample([
-        ' loc 3', ' loc 4', ' adu 4', ' loc 48', ' adu 4', ' cal $putchar', ' asp 4'
-    ])],
-    ['multiply', 'Multiply two values on the EM stack', 'Zwei Werte auf dem EM-Stack multiplizieren', numericExample([
-        ' loc 3', ' loc 3', ' mlu 4', ' loc 48', ' adu 4', ' cal $putchar', ' asp 4'
-    ])],
-    ['procedure', 'Call an EM44 procedure', 'Eine EM44-Prozedur aufrufen', numericExample([
-        ' loc 4', ' cal $double', ' asp 4', ' lfr 4', ' loc 48', ' adu 4', ' cal $putchar', ' asp 4'
-    ], {procedures: [' pro $double,0', ' lol 0', ' loc 2', ' mlu 4', ' ret 4', ' end 0']})],
-    ['countdown', 'Count down with an EM44 branch', 'Mit einem EM44-Sprung herunterzählen', numericExample([
-        ' loc 3', ' stl -4', '1', ' lol -4', ' loc 48', ' adu 4', ' cal $putchar', ' asp 4',
-        ' lol -4', ' loc 1', ' sbu 4', ' dup 4', ' stl -4', ' zne *1'
-    ], {locals: 4})]
-];
+    return [
+        ['hello', `Print from an ${model} module`, `Aus einem ${model}-Modul ausgeben`, [
+            ` mes 2,${word},${word}`, ' exp $main', ' exp $write', 'greeting', ` rom 'Hello, ${model}!',10U1`,
+            ' pro $main,0', ' loc 13', ' lae greeting', ' loc 1', ' cal $write', ` asp ${3 * word}`,
+            ' loc 0', ` ret ${word}`, ' end 0', ''
+        ].join('\n')],
+        ['add', 'Add two values on the EM stack', 'Zwei Werte auf dem EM-Stack addieren', numericExample([
+            ' loc 3', ' loc 4', ` adu ${word}`, ' loc 48', ` adu ${word}`, ...putchar
+        ])],
+        ['multiply', 'Multiply two values on the EM stack', 'Zwei Werte auf dem EM-Stack multiplizieren', numericExample([
+            ' loc 3', ' loc 3', ` mlu ${word}`, ' loc 48', ` adu ${word}`, ...putchar
+        ])],
+        ['procedure', `Call an ${model} procedure`, `Eine ${model}-Prozedur aufrufen`, numericExample([
+            ' loc 4', ' cal $double', ` asp ${word}`, ` lfr ${word}`, ' loc 48', ` adu ${word}`, ...putchar
+        ], {procedures: [' pro $double,0', ' lol 0', ' loc 2', ` mlu ${word}`, ` ret ${word}`, ' end 0']})],
+        ['countdown', `Count down with an ${model} branch`, `Mit einem ${model}-Sprung herunterzählen`, numericExample([
+            ' loc 3', ` stl -${word}`, '1', ` lol -${word}`, ' loc 48', ` adu ${word}`, ...putchar,
+            ` lol -${word}`, ' loc 1', ` sbu ${word}`, ` dup ${word}`, ` stl -${word}`, ' zne *1'
+        ], {locals: word})]
+    ];
+};
 
 const em44Route = ackInAppRoutes('ack-em44')[0];
-const moduleExamples = em44Route ? moduleLessons.map(([name, en, de, source]) => {
+const moduleExamples = em44Route ? moduleLessons(4).map(([name, en, de, source]) => {
     const id = `ack-em44-module-${name}`;
     return {id, key: `code:${id}`, title: {en, de}, language: 'ack-em44', kind: 'stage', origin: 'code', source,
         routes: ['ack:em44'], runProfile: `${ackActionPrefix(em44Route, null)}-run`};
@@ -112,6 +115,16 @@ if (em22Route) {
     moduleExamples.push({id, key: `code:${id}`, title: {en: 'Add two values in EM22', de: 'Zwei Werte in EM22 addieren'},
         language: 'ack-em22', kind: 'stage', origin: 'code', source, routes: ['ack:em22'],
         runProfile: `${ackActionPrefix(em22Route, null)}-run`});
+}
+
+const pc86Route = ackInAppRoutes('ack-em22').find(route => route.bootDevice === 'i8086');
+if (pc86Route) {
+    for (const [name, en, de, source] of moduleLessons(2)) {
+        const id = `ack-em22-pc86-${name}`;
+        moduleExamples.push({id, key: `code:${id}`, title: {en: `${en} on the PC/XT`, de: `${de} (PC/XT)`},
+            language: 'ack-em22', kind: 'stage', origin: 'code', source, routes: ['ack:pc86'],
+            runProfile: `${ackActionPrefix(pc86Route, null)}-run`});
+    }
 }
 
 const frontendExamples = [...Object.keys(ACK_EM_MODELS), 'emvm'].flatMap(platform => {

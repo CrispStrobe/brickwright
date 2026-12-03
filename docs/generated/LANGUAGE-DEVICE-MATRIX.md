@@ -145,6 +145,7 @@ question from whether the row agrees with the code.
 | ACK C | None / In-app | STC15W408AS (compact C) | Packaged ACK WASM compiler |
 | ACK C | STC89C52RC (compact C) | 8051 firmware | Packaged ACK WASM compiler |
 | ACK C | None / In-app | STC89C52RC (compact C) | Packaged ACK WASM compiler |
+| ACK EM22 | None / In-app | PC/XT boot floppy | Packaged ACK WASM compiler and 8086 emulator |
 | ACK C | None / In-app | Linux i386 ELF download | Packaged ACK WASM compiler |
 | ACK C | None / In-app | Linux MIPS ELF download | Packaged ACK WASM compiler |
 | ACK C | None / In-app | Linux PowerPC ELF download | Packaged ACK WASM compiler |

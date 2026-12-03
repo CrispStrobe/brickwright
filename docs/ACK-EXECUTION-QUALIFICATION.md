@@ -212,6 +212,11 @@ i386 executable.
 Opening a readable `.e` file selects its Code language from the leading
 model declaration. Choose **EM22** or open a module beginning with
 `mes 2,2,2` to run it in Controller and download the linked EM22 image.
+To boot the same source on the virtual 8086, choose **ACK (in-app WASM) ·
+PC/XT boot floppy** from Run. This opens the PC screen in Controller while
+keeping the EM22 document in Code. **ACK .IMG** downloads the boot floppy.
+Five PC/XT examples cover console output, addition, multiplication, a
+procedure call, and a countdown branch.
 The [pinned ACK build](https://github.com/CrispStrobe/ack/actions/runs/47119040844)
 executed readable and compact EM22 modules in both the full interpreter and
 CP/M, and matched native ACK’s output bytes at both optimization settings.

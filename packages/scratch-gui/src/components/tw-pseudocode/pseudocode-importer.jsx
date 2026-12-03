@@ -8247,7 +8247,7 @@ ${pseudo}`;
                 this.deliverAssembly(ackFirmware(route, image, this.currentStc()), null, '');
             } else {
                 await runMachineConfig(ackMachineConfig(route), {fetcher: () => ({bytes: image}), isCurrent: current,
-                    signal: build.signal, codeRoute: selection});
+                    signal: build.signal, codeRoute: selection, ...(route.bootDevice && {awaitBoot: true})});
             }
             if (current()) this.setState({status: ''});
         } catch (error) {
@@ -10786,6 +10786,10 @@ ${document.code}` : document.code;
                             'Open or paste a readable EM module that starts with mes 2,2,2 and exports $main. The EM22 profile links it with the ACK C runtime and runs it in Controller.',
                             'Öffne oder füge ein lesbares EM-Modul ein, das mit mes 2,2,2 beginnt und $main exportiert. Das EM22-Profil bindet die ACK-C-Laufzeit ein und führt das Modul im Controller aus.'
                         )}</p>}
+                        {lang === 'ack-em22' && ackRouteAvailable(lang, null, 'pc86') && <p>{local(
+                            'Choose the PC/XT boot floppy Run profile to boot the program on the virtual 8086 and view its screen in Controller.',
+                            'Wähle das PC/XT-Startdiskettenprofil zum Ausführen. Das Programm startet auf dem virtuellen 8086 und der Bildschirm erscheint im Controller.'
+                        )}</p>}
                         {lang === 'fortran' && <p>{local(
                             'The ACK Fortran profile uses fixed-form source. Start statements in column 7 and use columns 1–5 for labels.',
                             'ACK-Fortran verwendet das Festformat. Anweisungen beginnen in Spalte 7, Sprungmarken stehen in den Spalten 1–5.'
@@ -11713,14 +11717,16 @@ ${document.code}` : document.code;
                                     ▶ {ackProfileLabel(route, german ? 'de' : 'en')}
                                 </button>
                                 <button type="button" data-code-action="download" data-code-action-id={`${id.slice(3)}-download`}
-                                    data-testid={codeDevice ? `${id}-download` : undefined}
+                                    data-testid={route.bootDevice ? `bw-ack-export-${route.platform}` :
+                                        codeDevice ? `${id}-download` : undefined}
                                     style={actionBtn} disabled={compilerActionDisabled}
                                     onClick={() => this.runAck(true, route.device, route.platform)}>
                                     ACK .{ackArtifactFormat(route).toUpperCase()} · {route.label}
                                 </button>
                             </React.Fragment>;
                         })}
-                        {!codeDevice && !emBasicC && ackArtifactExportRoutes(this.state.lang).map(route => (
+                        {!codeDevice && !emBasicC && ackArtifactExportRoutes(this.state.lang)
+                            .filter(route => !ackCodeRoutes.some(candidate => candidate.platform === route.platform)).map(route => (
                             <button key={route.platform} type="button" data-code-action="download"
                                 data-testid={`bw-ack-export-${route.platform}`} style={actionBtn}
                                 disabled={compilerActionDisabled} onClick={() => this.runAck(true, null, route.platform)}>
