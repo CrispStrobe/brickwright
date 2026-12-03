@@ -208,3 +208,22 @@ run a Code worksheet and then run it again from the live UART prompt. The
 PicoBB checks also reject LittleFS startup errors. Linux restores the
 published snapshot and runs `uname -a`. The two-disk xv6 machine boots to
 its shell and sends a pipeline result over COM1.
+
+## Browser-free KIM-1 expansion checks
+
+Run the five published Machines tapes on the KIM-1 circuit device with the
+locked dependencies installed.
+
+```sh
+node scripts/verify-kim1-expansions.mjs
+node scripts/verify-kim1-expansions.mjs video sd-read corsham-read
+```
+
+The CLI verifies the downloaded tapes and expansion images against their pins.
+The shared launch routine mounts each expansion and presses GO on the circuit
+device at 1 MHz. The RAM check exercises three backplane modules. The video
+check compares all 8,000 visible K-1008 bytes with the checkerboard. The memory
+card check verifies both the guest write via the keypad and the unmapped reset
+vector. SPI SD and Corsham each return the expected 16 bytes from block 1 with
+only the intended device mounted. The hosted browser probe covers the
+Controller layout and painted canvas.

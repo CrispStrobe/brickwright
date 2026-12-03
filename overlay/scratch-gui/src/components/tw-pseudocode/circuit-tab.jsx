@@ -1,4 +1,5 @@
 import {releaseCircuitProgramPins} from '../../lib/circuit-program-pins.js';
+import {startKim1ExpansionTape} from '../../lib/bw-machines/kim1-expansion-tape.js';
 import {bindGrayFramebufferToCircuit} from '../../lib/bw-machines/gray-framebuffer.js';
 import {setCircuitView, showCircuitDebugger} from '../../lib/bw-debug/debug-view.js';
 import {addCardiacFace, isCardiacFace, addMicrotronicFace, addKim1Face, addKim1VideoFace} from '../../lib/controller-machine-faces.js';
@@ -2213,21 +2214,8 @@ class CircuitTab extends React.Component {
                         reject(new Error('The KIM-1 circuit was replaced before launch.'));
                         return;
                     }
-                    const setup = {
-                        'ram-check': ['setBackplane', [
-                            {kind: 'kim-2', address: 0x2000}, {kind: 'kim-3', address: 0x4000},
-                            {kind: 'kim-3b', address: 0x6000}
-                        ]],
-                        video: ['setK1008', 0x2000],
-                        'memory-map': ['setMemoryCard', tape.image],
-                        'sd-read': ['mountSD', tape.image],
-                        'corsham-read': ['mountCorshamDisk', tape.image]
-                    }[tape.preset];
                     try {
-                        if (!setup || !board.setDeviceControl(partId, ...setup) ||
-                            !board.setDeviceControl(partId, 'key', 'GO')) {
-                            throw new Error('The KIM-1 could not start the paper-tape program.');
-                        }
+                        startKim1ExpansionTape(board, partId, tape);
                         window.dispatchEvent(new CustomEvent('bw-kim1-control', {detail: {board, partId, run: true}}));
                         resolve();
                     } catch (error) {
