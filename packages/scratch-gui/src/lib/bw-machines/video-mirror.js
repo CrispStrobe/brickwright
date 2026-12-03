@@ -141,11 +141,11 @@ export function createMachineVideoMirror(opts = {}) {
         stop() {
             running = false;
             if (handle != null) { cancel(handle); handle = null; }
+            lastFrame = null;
             if (ownsWidget && attached()) {
                 const nameToRemove = widget.name;
                 widget = null;
                 ownsWidget = false;
-                lastFrame = null;
                 panel.removeWidget(nameToRemove);
             }
         }

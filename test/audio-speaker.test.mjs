@@ -22,16 +22,26 @@ function manualScheduler() {
 function fakeAudioContext() {
     const oscillators = [];
     const gains = [];
-    const param = () => { let v = 0; return {get value() { return v; }, set value(x) { v = x; }}; };
+    const param = () => {
+        let value = 0;
+        return {get value() { return value; }, set value(next) {
+            assert.ok(Number.isFinite(next), 'AudioParam values must be finite');
+            value = next;
+        }};
+    };
     return {
         state: 'running',
         destination: {},
         createOscillator() {
             const o = {type: '', frequency: param(), started: false,
-                connect() {}, start() { this.started = true; }, stop() {}};
+                connect() {}, disconnect() { this.disconnected = true; },
+                start() { this.started = true; }, stop() { this.stopped = true; }};
             oscillators.push(o); return o;
         },
-        createGain() { const g = {gain: param(), connect() {}}; gains.push(g); return g; },
+        createGain() {
+            const g = {gain: param(), connect() {}, disconnect() { this.disconnected = true; }};
+            gains.push(g); return g;
+        },
         oscillators, gains
     };
 }
@@ -134,3 +144,82 @@ test('an unavailable PC speaker report silences active voices and recovers on th
     assert.deepEqual(ctx.gains.map(v => v.gain.value), [0.1, 0.1]);
     spk.stop();
 });
+
+test('a suspended speaker makes one resume attempt at a time and retries after rejection', async () => {
+    const ctx = fakeAudioContext();
+    ctx.state = 'suspended';
+    let rejectResume;
+    let attempts = 0;
+    const blocked = new Promise((resolve, reject) => { rejectResume = reject; });
+    // The test can observe the simulated device refusal even on an earlier implementation.
+    blocked.catch(() => {});
+    ctx.resume = () => {
+        if (++attempts === 1) return blocked;
+        ctx.state = 'running';
+        return Promise.resolve();
+    };
+    const sched = manualScheduler();
+    const speaker = createMachineAudioSpeaker({audioFn: () => [{hz: 440, on: true}],
+        ctx, schedule: sched.schedule, cancel: sched.cancel});
+    speaker.start();
+    sched.flush();
+    sched.flush();
+    assert.equal(attempts, 1);
+    rejectResume(new Error('Audio device unavailable'));
+    await new Promise(resolve => setImmediate(resolve));
+    sched.flush();
+    assert.equal(attempts, 2);
+    assert.equal(ctx.state, 'running');
+    assert.equal(ctx.oscillators.length, 1);
+    speaker.stop();
+});
+
+test('a nonfinite speaker frequency silences its voice and leaves polling active', () => {
+    const ctx = fakeAudioContext();
+    let hz = 440;
+    const sched = manualScheduler();
+    const speaker = createMachineAudioSpeaker({audioFn: () => [{hz, on: true}],
+        ctx, schedule: sched.schedule, cancel: sched.cancel});
+    speaker.start();
+    sched.flush();
+    hz = Infinity;
+    sched.flush();
+    assert.equal(ctx.gains[0].gain.value, 0);
+    hz = 220;
+    sched.flush();
+    assert.equal(ctx.oscillators[0].frequency.value, 220);
+    assert.ok(ctx.gains[0].gain.value > 0);
+    speaker.stop();
+});
+
+for (const ownsContext of [true, false]) {
+    test(`disposing a speaker releases its audio graph with an ${ownsContext ? 'owned' : 'injected'} context`, t => {
+        const ctx = fakeAudioContext();
+        let closes = 0;
+        ctx.close = () => { closes++; return Promise.resolve(); };
+        if (ownsContext) {
+            const previous = Object.getOwnPropertyDescriptor(globalThis, 'AudioContext');
+            Object.defineProperty(globalThis, 'AudioContext', {configurable: true, value: function () { return ctx; }});
+            t.after(() => {
+                if (previous) Object.defineProperty(globalThis, 'AudioContext', previous);
+                else delete globalThis.AudioContext;
+            });
+        }
+        const sched = manualScheduler();
+        const speaker = createMachineAudioSpeaker({audioFn: () => [{hz: 440, on: true}],
+            ...(ownsContext ? {} : {ctx}), schedule: sched.schedule, cancel: sched.cancel});
+        speaker.start();
+        sched.flush();
+        speaker.dispose();
+        speaker.dispose();
+        speaker.start();
+        speaker.tick();
+        sched.flush();
+        assert.equal(speaker.running, false);
+        assert.equal(speaker.voiceCount, 0);
+        assert.equal(closes, ownsContext ? 1 : 0);
+        assert.equal(ctx.oscillators[0].stopped, true);
+        assert.equal(ctx.oscillators[0].disconnected, true);
+        assert.equal(ctx.gains[0].disconnected, true);
+    });
+}

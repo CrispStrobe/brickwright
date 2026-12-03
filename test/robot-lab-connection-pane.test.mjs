@@ -407,8 +407,12 @@ test('actual pane teardown forwards caller preservation and still disposes old w
     pane.api = {sessionChanged: () => events.push('api-changed')};
     pane.manualJogs.set('A', 20);
     pane.manualPolicy = {session: pane.session, available: true};
+    pane.driving = 'forward';
+    pane.drivePointer = 3;
     pane.teardown({preserveProgram: true});
     assert.equal(pane.manualJogs.size, 0);
+    assert.equal(pane.driving, null);
+    assert.equal(pane.drivePointer, null);
     assert.equal(pane.manualPolicy, null);
     assert.equal(pane.runConnection, null);
     assert.deepEqual(events, [[null, {preserveProgram: true}], 'unregister', 'clock-stop',
@@ -691,4 +695,135 @@ test('a stale shipped handoff is refused before any model or teardown effect', a
     assert.equal(pane.session, undefined);
     assert.deepEqual(calls, []);
     assert.deepEqual(pane.state, {});
+});
+
+for (const superseded of [false, true]) {
+    test(`a Robot Lab example's mat rebuild ${superseded ? 'leaves a newer download alone' : 'retains its own download'}`, async () => {
+        const {pane, session: rebuilt, openText} = modelLoaderFixture();
+        const matStart = source.indexOf('    async setMat (');
+        const matMethod = source.slice(matStart, source.indexOf('    // ---- Challenges:', matStart));
+        const loadStart = source.indexOf('    async loadExample (');
+        const loadMethod = source.slice(loadStart, source.indexOf('\n    /**', loadStart));
+        const methods = new Function('fetch', `return ({${matMethod}, ${loadMethod}})`)(
+            async () => ({ok: true, text: async () => '{}'}));
+        const entry = {example: 'bot.blocks.json', mat: 'wall'};
+        const original = {model: parseModel('0 Original model\n').model};
+        const matQueued = deferred();
+        const ready = [];
+        Object.assign(pane, methods, {
+            openText, session: original, props: {vm: {editingTarget: {}}},
+            shippedModel: () => entry, pause () {}, loadBlocksExample: async () => true,
+            text: {exampleGoal: {}, exampleLoaded: 'Loaded'}, withIntro: text => text,
+            state: {status: 'ready', mat: 'plain', shipped: 'bot', modelFile: 'bot.ldr'},
+            setState (value, done) {
+                Object.assign(this.state, value);
+                if (Object.keys(value).length) done?.();
+                else matQueued.resolve(done);
+            }
+        });
+        const pending = pane.loadExample({onReady: context => ready.push(context)});
+        const releaseMat = await matQueued.promise;
+        const originalProgram = pane.programRequest;
+        if (superseded) {
+            originalProgram.abort();
+            pane.programRequest = new AbortController();
+            pane.state.programLoading = true;
+        }
+        releaseMat();
+        assert.equal(await pending, !superseded);
+        assert.equal(pane.state.mat, superseded ? 'plain' : 'wall');
+        assert.equal(pane.session, superseded ? original : rebuilt);
+        assert.equal(pane.programRequest.signal.aborted, false);
+        assert.equal(pane.state.programLoading, superseded);
+        assert.deepEqual(ready, superseded ? [] : [{session: rebuilt, loadToken: pane.loadToken,
+            shippedRequest: pane.shippedRequest, programRequest: originalProgram}]);
+    });
+}
+
+
+test('pausing Robot Lab stops its RCX task and floats the motor until Run', async () => {
+    const pause = method('pause', '    async reset (', {}, {});
+    const {RcxVirtualHub} = await import('../overlay/scratch-gui/src/lib/bw-sim/hubs/rcx/rcx-virtual-hub.js');
+    const {loadToolchain, compileWithToolchain} = await import('../overlay/scratch-gui/src/lib/nqc-wasm/compiler.js');
+    const compiled = await compileWithToolchain('task main() { while (true) { OnFwd(OUT_A); Wait(1000); } }', 'RCX2', await loadToolchain());
+    assert.equal(compiled.ok, true, compiled.log);
+    const rcx = new RcxVirtualHub({id: 'rcx'});
+    rcx.plug([{port: 'A', class: 'motor', ids: {}, device: 'technic-minimotor-71427'}]);
+    assert.equal(rcx.loadProgram(compiled.bytes).ok, true);
+    rcx.run();
+    rcx.advanceTo(10);
+    assert.equal(rcx.status, 'running');
+    assert.ok(rcx.readDrives()[0].duty > 0);
+    const pane = {
+        session: {}, state: {status: 'running'}, rcxHub: () => rcx,
+        spikeLoaded: () => false, robotLabLoaded: () => false, hubExtension: () => null,
+        hub: {backend: {cancel () {}}}, stopClock () {}, setState: update => Object.assign(pane.state, update)
+    };
+    pause.call(pane);
+    assert.equal(pane.state.status, 'paused');
+    assert.equal(rcx.status, 'idle');
+    assert.equal(rcx.readDrives()[0].duty, 0);
+    rcx.advanceTo(20);
+    assert.equal(rcx.readDrives()[0].duty, 0);
+    assert.equal(rcx.run(), true, 'the downloaded task is still available');
+    rcx.advanceTo(30);
+    assert.ok(rcx.readDrives()[0].duty > 0);
+});
+
+for (const action of ['open a replacement model', 'reset the current model', 'move the current model to another mat']) {
+    test(`Robot Lab preserves the RCX program only when needed to ${action}`, async () => {
+        const {pane, session: rebuilt, openText} = modelLoaderFixture();
+        const original = {model: parseModel('0 Original RCX model\n').model};
+        const image = [0x12, 0x34];
+        const previousHub = {image};
+        const loaded = [];
+        const nextHub = {loadProgram: bytes => loaded.push([...bytes])};
+        Object.assign(pane, {
+            session: original, openText, hub: {}, rcxImage: Uint8Array.from(image),
+            lastText: '0 Original RCX model\n',
+            state: {status: 'ready', mat: 'plain', shipped: null, modelFile: 'original.ldr'},
+            rcxHub () { return this.session === original ? previousHub : nextHub; },
+            pause () {}, armChallenge () {},
+            setState(value, done) { Object.assign(this.state, value); done?.(); }
+        });
+        const start = source.indexOf(action.startsWith('reset') ? '    async reset (' : '    async setMat (');
+        const end = source.indexOf(action.startsWith('reset') ? '    setManualOverride (' : '    // ---- Challenges:', start);
+        const methods = new Function(`return ({${source.slice(start, end)}})`)();
+        if (action.startsWith('open')) await pane.openText('0 Replacement RCX model\n', 'replacement.ldr', 'replacement');
+        else if (action.startsWith('reset')) await methods.reset.call(pane);
+        else await methods.setMat.call(pane, 'wall');
+        assert.equal(pane.session, rebuilt);
+        assert.deepEqual(loaded, action.startsWith('open') ? [] : [image]);
+    });
+}
+
+test('an admitted Robot Lab challenge arms on the new mat after retiring the previous judge', async () => {
+    const {pane, session: rebuilt, openText} = modelLoaderFixture();
+    const matStart = source.indexOf('    async setMat (');
+    const matMethod = source.slice(matStart, source.indexOf('    // ---- Challenges:', matStart));
+    const challengeStart = source.indexOf('    async startChallenge (');
+    const challengeMethod = source.slice(challengeStart, source.indexOf('\n    /**', challengeStart));
+    const methods = new Function(`return ({${matMethod}, ${challengeMethod}})`)();
+    const originalRun = {id: 'original'};
+    const original = {model: parseModel('0 Original model\n').model};
+    const judges = [];
+    Object.assign(pane, methods, {
+        openText, session: original, challengeRun: originalRun,
+        state: {status: 'ready', mat: 'sumo', challenge: 'original', challengeResult: {status: 'done'}},
+        endChallenge: method('endChallenge', '    /** What the judge sees', {}, {}),
+        lib: {...pane.lib, CHALLENGES: [{id: 'original', mat: 'sumo'}, {id: 'replacement', mat: 'wall'}]},
+        pause () {}, armChallenge () { judges.push([this.state.challenge, this.session]); },
+        setState(value, done) { Object.assign(this.state, value); done?.(); }
+    });
+    const open = pane.lib.SimSession.fromText;
+    pane.lib.SimSession.fromText = (...args) => {
+        assert.equal(pane.state.challenge, null, 'the incompatible challenge has been retired');
+        assert.equal(pane.challengeRun, null);
+        assert.deepEqual(judges, []);
+        return open(...args);
+    };
+    await pane.startChallenge('replacement');
+    assert.equal(pane.state.mat, 'wall');
+    assert.equal(pane.state.challengeResult, null);
+    assert.deepEqual(judges, [['replacement', rebuilt]]);
 });

@@ -3,10 +3,11 @@ import downloadBlob from '../download-blob.js';
 
 const chunkSize = 192 * 1024;
 
-export async function saveDiskImage (filename, bytes, isOpen) {
+export async function saveDiskImage (filename, bytes, isOpen = () => true, {allowBrowserShare = false} = {}) {
+    if (!isOpen()) return;
     const invoke = window.__TAURI__?.core?.invoke;
     if (!invoke) {
-        return downloadBlob(filename, new Blob([bytes], {type: 'application/octet-stream'}), {allowBrowserShare: false});
+        return downloadBlob(filename, new Blob([bytes], {type: 'application/octet-stream'}), {allowBrowserShare});
     }
 
     const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
@@ -26,7 +27,10 @@ export async function saveDiskImage (filename, bytes, isOpen) {
         }
         if (!isOpen()) return;
         const path = await invoke('finish_fat_image_export', {id, filename, size: image.size});
-        if (path) await invoke('plugin:share|share_file', {path, mime: 'application/octet-stream'});
+        if (path) {
+            if (!isOpen()) return;
+            await invoke('plugin:share|share_file', {path, mime: 'application/octet-stream'});
+        }
         finished = true;
     } finally {
         if (!finished) await invoke('discard_fat_image_export', {id}).catch(() => {});

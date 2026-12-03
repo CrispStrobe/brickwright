@@ -27,7 +27,7 @@ function defaultCancel(handle) {
 
 /**
  * Create a speaker that polls `audioFn()` and drives Web Audio per voice.
- * Returns `{start, stop, tick, running, voiceCount}`. `tick` runs one poll (the
+ * Returns `{start, stop, dispose, tick, running, voiceCount}`. `tick` runs one poll (the
  * unit a Node test drives). A browser starts audio on a user gesture — call
  * `start()` from the Run/boot click.
  *
@@ -52,19 +52,23 @@ export function createMachineAudioSpeaker(opts = {}) {
     let ctx = null;
     const voices = [];   // per index: {osc, gain}
     let running = false;
+    let disposed = false;
+    let resuming = false;
     let handle = null;
 
     function ensureCtx() {
         if (!ctx) ctx = makeCtx();
-        if (ctx && ctx.state === 'suspended' && typeof ctx.resume === 'function') {
-            try { ctx.resume(); } catch { /* gesture needed; a later tick retries */ }
+        if (ctx?.state === 'suspended' && typeof ctx.resume === 'function' && !resuming) {
+            const settled = () => { resuming = false; };
+            resuming = true;
+            try { Promise.resolve(ctx.resume()).then(settled, settled); }
+            catch { settled(); }
         }
         return ctx;
     }
 
-    function ensureVoice(i) {
+    function ensureVoice(i, c) {
         if (voices[i]) return voices[i];
-        const c = ensureCtx();
         if (!c) return null;
         const osc = c.createOscillator();
         osc.type = 'square';                 // beeper / PC speaker are square waves
@@ -77,7 +81,7 @@ export function createMachineAudioSpeaker(opts = {}) {
     }
 
     function tick() {
-        if (typeof audioFn !== 'function') return;
+        if (disposed || typeof audioFn !== 'function') return;
         let arr;
         // A runner can disappear/reset while its audio report is read. Treat
         // that frame as silence rather than leaving the last PC speaker tone on.
@@ -87,13 +91,15 @@ export function createMachineAudioSpeaker(opts = {}) {
         for (let i = arr.length; i < voices.length; i++) {
             if (voices[i]) voices[i].gain.gain.value = 0;
         }
+        const context = arr.length ? ensureCtx() : ctx;
         for (let i = 0; i < arr.length; i++) {
             const v = arr[i] || {};
-            const on = !!v.on && Number(v.hz) > 0;
-            const voice = ensureVoice(i);
+            const frequency = Number(v.hz);
+            const on = v.on && Number.isFinite(frequency) && frequency > 0;
+            const voice = ensureVoice(i, context);
             if (!voice) continue;
             if (on) {
-                voice.osc.frequency.value = Number(v.hz);
+                voice.osc.frequency.value = frequency;
                 voice.gain.gain.value = gain;
             } else {
                 voice.gain.gain.value = 0;
@@ -107,20 +113,38 @@ export function createMachineAudioSpeaker(opts = {}) {
         handle = schedule(loop);
     }
 
+    function stop() {
+        running = false;
+        if (handle != null) { cancel(handle); handle = null; }
+        for (const voice of voices) voice.gain.gain.value = 0;
+    }
+
     return {
         get running() { return running; },
         get voiceCount() { return voices.length; },
         tick,
         start() {
-            if (running) return;
+            if (disposed || running) return;
             ensureCtx();
             running = true;
             handle = schedule(loop);
         },
-        stop() {
-            running = false;
-            if (handle != null) { cancel(handle); handle = null; }
-            for (const v of voices) if (v) v.gain.gain.value = 0;
+        stop,
+        dispose() {
+            if (disposed) return;
+            disposed = true;
+            stop();
+            for (const {osc, gain: voiceGain} of voices) {
+                try { osc.stop(); } catch { /* the oscillator may already be stopped */ }
+                osc.disconnect();
+                voiceGain.disconnect();
+            }
+            voices.length = 0;
+            if (!opts.ctx && typeof ctx?.close === 'function') {
+                try { Promise.resolve(ctx.close()).catch(() => {}); }
+                catch { /* the audio context may already be closed */ }
+            }
+            ctx = null;
         }
     };
 }

@@ -19,3 +19,19 @@ test('holding Drive while Run is active reinstalls the clock after entering manu
  assert.deepEqual(queued,[{manualOverride:true,status:'paused'},{status:'running'}]);
  drive.call(pane,'stop');assert.equal(pane.driving,null);assert.deepEqual(commands.slice(-2),[['A',0],['B',0]]);
 });
+
+test('releasing a held Robot Lab drive arrow after Pause leaves the world paused', () => {
+    const stopped = [];
+    const pane = {
+        state: {status: 'paused', manualOverride: true, driveSpeed: 25},
+        session: {bridge: {}}, driving: 'forward', spikeScene: () => true,
+        manualControlPolicy: () => ({available: true, manualJog: null}),
+        startClock () { assert.fail('a release must not restart the clock'); },
+        hub: {movementPair: ['A', 'B'], setSimulationEnabled () { assert.fail('a release must not enable the hub'); },
+            motors: {stop: port => stopped.push(port)}}
+    };
+    drive.call(pane, 'stop');
+    assert.equal(pane.state.status, 'paused');
+    assert.equal(pane.driving, null);
+    assert.deepEqual(stopped, ['A', 'B']);
+});
