@@ -220,7 +220,13 @@ test('BASIC console controls resolve the current compiler routes and labels in t
         return new Function('codeDevice', ...names, `return ${expression}.map(target => [target, crispBasicConsoleLabel(target)]);`)(
             device, ...names.map(name => compilerApi[name]));
     };
-    assert.deepEqual(Object.fromEntries(targetsFor(generated, null)), {em22: 'EM22', em44: 'EM44', pc86: 'PC/XT boot floppy'});
+    const consoleTargets = Object.fromEntries(targetsFor(generated, null));
+    const expected = compilerApi.crispBasicConsoleTargets.filter(target => compilerApi.crispBasicConsoleRoute(null, target));
+    assert.deepEqual(Object.keys(consoleTargets), expected);
+    assert.equal(consoleTargets.em22, 'EM22');
+    assert.equal(consoleTargets.em44, 'EM44');
+    assert.equal(consoleTargets.pc86, 'PC/XT boot floppy');
+    assert.equal(consoleTargets.msdos86, 'DOS 8086');
     assert.deepEqual(targetsFor(generated, 'zx48'), []);
     for (const binding of ['crispBasicConsoleRoute', 'crispBasicConsoleLabel']) {
         assert.throws(() => targetsFor(generated.replace(new RegExp(`, ${binding}\\b`), ''), null),
