@@ -8,7 +8,8 @@ import {cowgolHostedLessons} from './code-example-cowgol-hosted.js';
 import {cowgolCpmLessons} from './code-example-cowgol-cpm.js';
 import {cowgolApplicationLessons} from './code-example-cowgol-applications.js';
 import {
-    cowgolRunProfileFor, isCowgolEmTarget, COWGOL_COMPILE_TARGETS, COWGOL_IN_APP_TARGETS, COWGOL_MACHINES
+    cowgolRunProfileFor, isCowgolEmTarget, cowgolPcxtRoute, COWGOL_COMPILE_TARGETS,
+    COWGOL_IN_APP_TARGETS, COWGOL_MACHINES, COWGOL_PCXT_PROFILE
 } from './bw-lang/cowgol-compile.js';
 
 const example = (language, machine, kind, routes, machines = [machine]) =>
@@ -273,9 +274,10 @@ export const cowgolLessons = [
 const cowgolMachines = Object.keys(COWGOL_MACHINES);
 const cowgolTargets = [
     ...COWGOL_IN_APP_TARGETS.map(target => [null, target]),
+    ...(cowgolPcxtRoute() ? [[null, 'em22', COWGOL_PCXT_PROFILE]] : []),
     ...cowgolMachines.flatMap(machine => COWGOL_MACHINES[machine].targets.map(target => [machine, target]))
 ];
-const cowgol = cowgolTargets.flatMap(([machine, compilerTarget]) => {
+const cowgol = cowgolTargets.flatMap(([machine, compilerTarget, profile = compilerTarget]) => {
     const isEm = isCowgolEmTarget(compilerTarget);
     const additional = compilerTarget.endsWith('-cpm') || isEm ? cowgolCpmLessons :
         COWGOL_COMPILE_TARGETS[compilerTarget].format === 'hex' ? [...cowgolCpmLessons, ...cowgolAvrBoardLessons] :
@@ -284,12 +286,12 @@ const cowgol = cowgolTargets.flatMap(([machine, compilerTarget]) => {
     return lessons.map(([id, en, de, body]) => {
         const source = `include "cowgol.coh";\ninclude "brickwright.coh";\n\n${body.trim()}`;
         const prefix = machine ? `${machine}-` : '';
-        const suffix = isEm ? `-${compilerTarget}` : compilerTarget === 'i8080-cpm' ? '-8080' : '';
+        const suffix = isEm ? `-${profile}` : compilerTarget === 'i8080-cpm' ? '-8080' : '';
         return {
-            ...example('cowgol', machine, machine ? 'simulator' : 'stage', [compilerTarget])([
+            ...example('cowgol', machine, machine ? 'simulator' : 'stage', [profile])([
                 `${prefix}${id}${suffix}`, en, de, source
             ]),
-            compilerTarget, runProfile: cowgolRunProfileFor(machine, compilerTarget)
+            compilerTarget, runProfile: cowgolRunProfileFor(machine, profile)
         };
     });
 });

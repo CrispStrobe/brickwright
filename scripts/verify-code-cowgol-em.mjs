@@ -134,6 +134,35 @@ try {
     assert.equal(await profile.inputValue(), profileId);
     assert.equal((await editor.innerText()).trim(), source.replace('FLAG', 'RECOVERY'));
     assert.equal(await page.getByTestId('bw-device-select').inputValue(), '');
+    if (model === 'em22') {
+        const bootProfile = 'bw-cowgol-in-app-em22-pc86';
+        await profile.selectOption(bootProfile);
+        await page.getByTestId('bw-code-examples-trigger').click();
+        await examples.locator('[data-catalog=ready]').waitFor();
+        assert.equal(await examples.getByTestId('bw-catalog-item').count(), 22);
+        await examples.getByRole('button', {name: 'Say hello', exact: true}).click();
+        const bootSource = (await editor.innerText()).trim();
+        assert.match(bootSource, /Hello from Cowgol/);
+        await page.evaluate(() => {
+            document.body.dataset.cowgolPcxtBoots = '0';
+            window.addEventListener('bw-machine-media-load', ({detail}) => {
+                if (detail.kind === 'i8086' && detail.slotId === 'disk' && detail.bytes.length === 360 * 1024) {
+                    document.body.dataset.cowgolPcxtBoots = String(Number(document.body.dataset.cowgolPcxtBoots) + 1);
+                }
+            });
+        });
+        await run.click();
+        await page.waitForFunction(() => document.body.dataset.cowgolPcxtBoots === '1');
+        await page.locator('[data-bw-stage-dock=controller]').waitFor();
+        await page.waitForFunction(() => document.querySelector('[data-testid=bw-code-primary-run-options]')
+            ?.closest('[data-code-split-action]')?.querySelector('button')?.disabled === false);
+        await page.getByTitle('Go', {exact: true}).click();
+        await page.waitForFunction(() => document.body.dataset.cowgolPcxtBoots === '2');
+        assert.equal(await profile.inputValue(), bootProfile);
+        assert.equal((await editor.innerText()).trim(), bootSource);
+        assert.equal(await page.getByTestId('bw-device-select').inputValue(), '');
+        console.log('PASS Cowgol PC/XT gallery, Code Run and green flag attachment offline');
+    }
     assert.deepEqual(remoteBuilds, []);
     assert.deepEqual(errors, []);
     console.log(`PASS Cowgol ${label} gallery, Run, green flag, Stop, Controller, download/reopen, ${extension.toUpperCase()} export, error recovery and navigation offline`);

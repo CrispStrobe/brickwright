@@ -35,6 +35,7 @@ question from whether the row agrees with the code.
 | Cowgol | None / In-app | EM44 console | Packaged Cowgol and ACK WASM compilers |
 | Cowgol EM22 | None / In-app | IBM PC 8086 boot image IMG download | Packaged Cowgol and ACK WASM compilers |
 | Cowgol EM44 | None / In-app | Linux i386 ELF download | Packaged Cowgol and ACK WASM compilers |
+| Cowgol EM22 | None / In-app | PC/XT boot floppy | Packaged Cowgol and ACK WASM compilers and 8086 emulator |
 | Cowgol | Z80 bench | Z80 CP/M / 8080 CP/M | Packaged WASM or configured Cowgol compiler |
 | Cowgol | 8086 | DOS MZ | Packaged WASM or configured Cowgol compiler |
 | Cowgol | 80386 AT | DOS MZ | Packaged WASM or configured Cowgol compiler |

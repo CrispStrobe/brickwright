@@ -292,6 +292,11 @@ ACK package capability is present. Both compile the active Cowgol draft
 offline. The floppy boots in Brickwright's 8086 disk loader. The ELF
 is a download for an i386 Linux runtime.
 
+Select **Cowgol · PC/XT boot floppy** on Scratch stage to compile and boot
+the current draft directly in Controller. The profile shares the 22
+console lessons with Cowgol EM22. Code Run and the green flag attach the
+floppy while keeping the Cowgol draft and project machine selection.
+
 ## Stage a released compiler package
 
 ACK's **Brickwright ACK Wasm package** workflow builds the compiler with its

@@ -12,7 +12,7 @@ import {buildCowgolNative, rejectSource, cpmMemory, eaterMemory, toolsForTarget}
     from '../overlay/scratch-gui/src/lib/cowgol-wasm/pipeline.js';
 import {createCowgolWorkerCompiler, CowgolLocalUnavailable}
     from '../overlay/scratch-gui/src/lib/cowgol-wasm/client.js';
-import {compileCowgol} from '../overlay/scratch-gui/src/lib/bw-lang/cowgol-compile.js';
+import {compileCowgol, COWGOL_PCXT_PROFILE, linkCowgolEm} from '../overlay/scratch-gui/src/lib/bw-lang/cowgol-compile.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const enc = new TextEncoder();
@@ -366,6 +366,8 @@ for (const model of ['em22', 'em44']) {
         assert.equal(lessons.length, Object.keys(expected).length);
         assert.deepEqual(new Set(lessons.map(lesson => lesson.id)), new Set(
             Object.keys(expected).map(id => `cowgol-${id}-${model}`)));
+        const pcLessons = examples.filter(example => example.runProfile === `bw-cowgol-in-app-${COWGOL_PCXT_PROFILE}`);
+        if (model === 'em22') assert.equal(pcLessons.length, lessons.length);
         for (const {id, source} of lessons) {
             await t.test(id, async () => {
                 const module = await compileCowgol(source, model, {local, fetcher: network});
@@ -375,6 +377,25 @@ for (const model of ['em22', 'em44']) {
                 const result = await runner.run({artifact});
                 assert.equal(result.exitCode, 0, new TextDecoder().decode(result.stderr));
                 assert.equal(new TextDecoder().decode(result.stdout).trim(), expected[id.slice(7, -5)]);
+            });
+            if (model === 'em22') await t.test(`${id} boots on PC/XT`, async () => {
+                const pcLesson = pcLessons.find(example => example.id === `${id}-pc86`);
+                assert.equal(pcLesson?.source, source);
+                const {createI8086DosBench} = await import('../overlay/scratch-gui/src/lib/bw-debug/i8086-dos-bench.js');
+                const module = await compileCowgol(pcLesson.source, model, {local, fetcher: network});
+                const {bytes} = await linkCowgolEm(module, {exportPlatform: 'pc86', loadCompiler: loadAckCompiler});
+                const guest = await createI8086DosBench({bytes, variant: '8086', format: 'disk'});
+                const output = expected[id.slice(7, -5)].split('\n');
+                const printed = () => {
+                    const screen = guest.screenText().map(line => line.trim());
+                    return screen.some((line, start) => line === output[0] &&
+                        output.every((text, offset) => screen[start + offset] === text));
+                };
+                for (let step = 0; step < 300000; step++) {
+                    guest.step();
+                    if (step % 1024 === 0 && printed()) break;
+                }
+                assert.ok(printed(), guest.screenText().join('\n'));
             });
         }
         await assert.rejects(compileCowgol('include "cowgol.coh"; var x: uint8 := ;', model, {local, fetcher: network}),

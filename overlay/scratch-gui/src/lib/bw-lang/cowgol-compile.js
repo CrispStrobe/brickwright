@@ -38,6 +38,10 @@ const emExportPlatforms = {em22: 'pc86', em44: 'linux386'};
 export const cowgolEmExportRoute = target => isCowgolEmTarget(target) ?
     ackArtifactExportRoutes(`ack-${target}`).find(route => route.platform === emExportPlatforms[target]) : undefined;
 
+export const COWGOL_PCXT_PROFILE = 'em22-pc86';
+export const cowgolPcxtRoute = () => ackRouteFor('ack-em22', null, 'pc86');
+export const cowgolPcxtAvailable = () => cowgolCompilerAvailable('em22') && Boolean(cowgolPcxtRoute());
+
 export async function linkCowgolEm (artifact, {exportPlatform, ...options} = {}) {
     const {target, bytes} = artifact;
     const route = exportPlatform ? cowgolEmExportRoute(target) : ackRouteFor(`ack-${target}`, null, target);
@@ -113,6 +117,7 @@ export const cowgolExampleRunProfile = profile =>
 export const cowgolCompilerLabel = target => ({
     em22: 'EM22 (Controller)',
     em44: 'EM44 (Controller)',
+    [COWGOL_PCXT_PROFILE]: 'PC/XT boot floppy',
     'z80-cpm': 'CP/M (Z80)',
     'i8080-cpm': 'CP/M (8080)',
     'wasm32-wasi': 'WASI console',
