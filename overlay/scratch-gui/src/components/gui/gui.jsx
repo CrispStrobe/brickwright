@@ -862,6 +862,8 @@ const GUIComponent = props => {
             if (focus) {
                 controllerPanel.setMode('play');
                 window.dispatchEvent(new CustomEvent('bw-settings-change',
+                    {detail: {key: 'bw-right-pane-hidden', value: '0'}}));
+                window.dispatchEvent(new CustomEvent('bw-settings-change',
                     {detail: {key: 'bw-debug-dock', value: 'controller'}}));
             }
             return () => setMachineTerminal(active => active === session ? null : active);
