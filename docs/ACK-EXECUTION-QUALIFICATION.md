@@ -187,7 +187,7 @@ and firmware loaders, and actual CPU emulators. The editor tests use the Code
 Run controls and read live serial or VGA text. Supplying the local DOS media
 makes the browser test repeatable while retaining production checksum checks.
 
-## Compile CrispBASIC for EM22 or EM44
+## Run compiled CrispBASIC in Code
 
 In Code, choose **Scratch stage / In-app** and the **CrispBASIC** BASIC
 profile. Select **CrispBASIC · EM22** or **CrispBASIC · EM44** from Run to
@@ -204,6 +204,11 @@ Choose **CrispBASIC · PC/XT boot floppy** to compile the same compact BASIC
 profile for the virtual 8086 and open its screen in Controller. The matching
 download saves a 360 KiB bootable floppy as `crispbasic-pc86.img`. The BASIC
 source stays in Code, and the PC/XT profile has six examples of its own.
+
+Choose **CrispBASIC · DOS 8086** to run a compact BASIC program in the DOS
+console in Controller. The matching download saves `crispbasic-msdos86.com`.
+The DOS profile has six examples, including a calculation across the 16-bit
+boundary.
 
 ## Open an EM module in Code
 
