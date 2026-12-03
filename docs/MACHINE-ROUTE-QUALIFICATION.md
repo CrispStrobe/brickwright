@@ -8,7 +8,7 @@ push, pull request, `ci:build`, or CrispBASIC production selection.
 Choose the exact route in the workflow's required `route` input. The job installs
 the locked dependencies, vendors and integrates the pinned app, applies the
 ordinary overlays, builds the app, and drives it with Chromium. Its original
-verifier receives the actual served URL and the original media files it expects.
+verifier receives the actual served URL and the media files it expects for local-upload routes. Download routes fetch the pinned media in the app.
 Each run retains its source SHA, selected route, Node version, input identities,
 build log, server log and complete proof output. A failed download, checksum,
 build or browser assertion fails that run. Different requests do not cancel one
@@ -36,12 +36,13 @@ to open both the original article and the revised book.
 
 The `machine-guest-downloads` selection uses the original verifier's `--web`
 mode, so the real app's pinned web downloader acquires its four guest sets (DOjS, SQLite, TPASM and GrafX2). It
-does not qualify the native IPC transport branch. `pdos86-machine` uses the
+does not qualify the native IPC transport branch. The ALICE Pascal, OpenGEM,
+TPASM, GrafX2 and DOjS selections also use `--download` and continue through
+each guest's interactive acceptance checks. The scripts still accept manual
+media for local qualification. `pdos86-machine` uses the
 original `--download` route and its default XT profile; it does not claim the
-separate AT profile. The other verifiers receive their existing media argv
-without skip flags or assertion changes. A source wiring test is not a browser
-or guest execution verdict; actual acceptance belongs to a completed run of the
-selected route at its recorded checkout.
+separate AT profile. The other verifiers receive their existing media arguments. A completed run
+qualifies its selected route at the recorded checkout.
 
 ## Local reproduction
 
@@ -50,12 +51,10 @@ overlay and webpack preparation as the workflow. Serve that build on loopback
 and install the root's pinned Playwright Chromium. Then, for example:
 
 ```sh
-node scripts/prepare-machine-route-media.mjs dojs-machine .build/dojs-media
-node scripts/verify-dojs-machine.mjs http://127.0.0.1:8621/ \
-  .build/dojs-media/freedos14.zip .build/dojs-media/dojs.zip .build/dojs-media/djgpp205.zip
+node scripts/verify-dojs-machine.mjs http://127.0.0.1:8621/ --download
 ```
 
-The media output directory must be fresh. The workflow contains the exact argv
+The media output directory must be fresh. The workflow contains the exact arguments
 for each of the 26 choices. `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` is the original
 verifiers' optional local browser override; hosted execution uses the installed
 pinned Playwright browser. Some original guests download additional runtime

@@ -7,7 +7,9 @@ import {tpasmOutput, tpasmSample} from '../overlay/scratch-gui/src/lib/bw-machin
 import {readDosFloppyFiles} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-xkim-fat.js';
 
 const [url, floppy, archive, runtime] = process.argv.slice(2);
-assert.ok(url && floppy && archive && runtime, 'Pass the app URL, official FreeDOS, TPASM DOS ZIP and DJGPP 2.05 ZIP.');
+const auto = floppy === '--download';
+assert.ok(url && (auto || (floppy && archive && runtime)),
+    'Pass the app URL and --download, or supply FreeDOS, TPASM and DJGPP ZIPs.');
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 const page = await browser.newPage({viewport: {width: 1550, height: 980}, locale: 'en-US', serviceWorkers: 'block'});
 page.setDefaultTimeout(120000);
@@ -41,11 +43,16 @@ try {
     const row = dialog.locator('[data-machine-media="tpasm-dos"]');
     const run = row.getByRole('button', {name: 'Run', exact: true});
     assert.ok(await run.isEnabled());
-    await row.getByTestId('bw-mm-item-info').click();
-    await row.getByTestId('bw-mm-freedos-guest-media').setInputFiles(floppy);
-    await row.getByTestId('bw-mm-freedos-guest-package').setInputFiles(archive);
-    await row.getByTestId('bw-mm-tpasm-runtime').setInputFiles(runtime);
+    if (!auto) {
+        await row.getByTestId('bw-mm-item-info').click();
+        await row.getByTestId('bw-mm-freedos-guest-media').setInputFiles(floppy);
+        await row.getByTestId('bw-mm-freedos-guest-package').setInputFiles(archive);
+        await row.getByTestId('bw-mm-tpasm-runtime').setInputFiles(runtime);
+    }
+    const guestMedia = auto && page.waitForResponse(response =>
+        response.url().endsWith('/projects/dos-guest-media/tpasm-dos.zip') && response.ok());
     await run.click();
+    if (guestMedia) await guestMedia;
     await dialog.waitFor({state: 'hidden'});
     await canvas.waitFor();
     const editor = page.locator('.cm-content').first();

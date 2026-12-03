@@ -34,13 +34,13 @@ test('media inputs come from literal app bindings, with executable and ambiguous
     assert.throws(() => get('unknown'), /Declared/);
 });
 
-test('all 28 routes resolve their 20 app media contracts without a copied payload pin', async () => {
+test('all 28 routes resolve their 17 preflight media contracts without a copied payload pin', async () => {
     assert.equal(Object.keys(MACHINE_ROUTES).length, 28);
     assert.deepEqual(routeInputs('elks-basic'), [], 'the app downloads its pinned floppy at launch');
     assert.deepEqual(routeInputs('gwbasic-machine'), [], 'the app downloads its pinned floppy at launch');
     const names = [...new Set(Object.values(MACHINE_ROUTES).flat())]
         .filter(name => !name.startsWith('--') && name !== 'revised-amb');
-    assert.equal(names.length, 20);
+    assert.equal(names.length, 17);
     for (const name of names) {
         const pin = await mediaPin(name);
         assert.equal(hash(await readFile(path.join(root, pin.sourceFile))), pin.sourceSha256);
@@ -102,10 +102,10 @@ test('one exact route acquires only its own media; unknown routes fail before I/
     }));
     const requests = [], out = path.join(directory, 'out');
     const options = {sourceRoot: directory, fetchImpl: async url => { requests.push(url); return new Response(bytes); }};
-    const receipt = await prepareMachineRouteMedia('alice-pascal-machine', out, options);
+    const receipt = await prepareMachineRouteMedia('i80386-data-disk', out, options);
     assert.deepEqual(requests, ['https://example.invalid/freedos.zip']);
     assert.deepEqual(await readdir(out), ['freedos14.zip']);
-    assert.equal(receipt.route, 'alice-pascal-machine');
+    assert.equal(receipt.route, 'i80386-data-disk');
     assert.equal(receipt.inputs[0].sha256, hash(bytes));
     for (const bad of ['all', '../alice-pascal-machine', '', 'toString']) {
         assert.throws(() => routeInputs(bad), /Unknown qualification route/);
@@ -116,6 +116,13 @@ test('one exact route acquires only its own media; unknown routes fail before I/
     assert.deepEqual(browserOwned.inputs, []);
     assert.deepEqual(routeInputs('machine-guest-downloads'), ['--web']);
     assert.equal(requests.length, 1, 'the original browser proof must drive its actual pinned web downloader');
+    for (const route of ['alice-pascal', 'opengem', 'tpasm', 'grafx2', 'dojs']) {
+        const name = `${route}-machine`;
+        assert.deepEqual(routeInputs(name), ['--download']);
+        const guest = await prepareMachineRouteMedia(name, path.join(directory, route), options);
+        assert.deepEqual(guest.inputs, [], `${name} must acquire media in the app`);
+    }
+    assert.equal(requests.length, 1, 'no preflight fetch bypasses the five browser download paths');
 });
 
 test('the retained original AMB book is rebuilt with only its workshop article changed and valid original checksums', async () => {
