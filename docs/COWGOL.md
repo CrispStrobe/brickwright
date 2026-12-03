@@ -46,7 +46,7 @@ The bundled compiler comes from Cowgol revision
 [Supplier qualification run](https://github.com/CrispStrobe/cowgol/actions/runs/47008111771)
 
 The [native Linux i386 LLVM update](https://github.com/CrispStrobe/cowgol/pull/55)
-is a step toward browser-hosted i386 builds. The [candidate CP/M package](https://github.com/CrispStrobe/cowgol/actions/runs/47040011550)
+landed at `6c50cbb71a1d06813c8eb0a1098c5043a5cd9787` as a step toward browser-hosted i386 builds. The [qualified CP/M package](https://github.com/CrispStrobe/cowgol/actions/runs/47040011550)
 matched all 37 files in the shipped CP/M package byte for byte.
 
 The staging script accepts the original Actions ZIP and the supplier's wrapped
