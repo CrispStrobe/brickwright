@@ -8,6 +8,7 @@ import {ackArtifactExportRoutes, ackArtifactFormat, ackDiskImage, ackExternalEmS
     from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import {runAckExternalEm} from '../overlay/scratch-gui/src/lib/bw-lang/ack-em-console.js';
 import {codeLanguageRoutes, codeProfileMachineOptions} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
+import {compilerMatrix} from '../overlay/scratch-gui/src/lib/bw-matrix/compiler-routes.js';
 import {createCodeDocument, readCodeDocument, serializeCodeDocument} from '../overlay/scratch-gui/src/lib/code-source-document.js';
 import {examplesForCode, matchesCodeExampleScope} from '../overlay/scratch-gui/src/lib/code-example-library.js';
 import {ackWasmBundle, loadAckCompiler} from './helpers/ack-wasm-package.mjs';
@@ -143,6 +144,8 @@ test('a bundled EM22 compiler exposes only the matching Code Run and linked down
     const boot = manifest.capabilities.externalEm?.models?.em22?.targets?.includes('pc86');
     assert.deepEqual(ackArtifactExportRoutes('ack-em22').map(candidate => candidate.platform), boot ? ['pc86'] : []);
     assert.deepEqual(ackAvailableRoutes('ack-em22', 'i8086'), []);
+    assert.deepEqual(compilerMatrix.filter(row => row.label === 'ACK EM22').map(row => row.execution),
+        [...(enabled ? ['EM22 console'] : []), ...(boot ? ['IBM PC 8086 boot image IMG download'] : [])]);
     if (!enabled) return;
     const lesson = examplesForCode.find(example => example.id === 'ack-em22-module-add');
     assert.equal(lesson.runProfile, 'bw-ack-in-app-em22-run');

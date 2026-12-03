@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {pathToFileURL} from 'node:url';
 import test from 'node:test';
 import {ackArtifactExportRoutes, ackAvailableRoutes, ackDiskImage, ackFirmware, ackMachineConfig, ackRouteFor, compileAck}
     from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
@@ -7,7 +8,7 @@ import {createAckFreedosGuest} from '../overlay/scratch-gui/src/lib/bw-lang/ack-
 import {load8051Hex} from '../overlay/scratch-gui/src/lib/bw-asm/stc-image.js';
 import {createI8086DosBench} from '../overlay/scratch-gui/src/lib/bw-debug/i8086-dos-bench.js';
 import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
-import {importPackageSource} from './helpers/package-source.mjs';
+import {importPackageSource, packageSourceFile} from './helpers/package-source.mjs';
 import {loadAckCompiler} from './helpers/ack-wasm-package.mjs';
 
 const compile = (source, route) => compileAck(source, route, {
@@ -67,7 +68,11 @@ test('external EM22 floppies boot through the production 8086 disk loader', {
 });
 
 test('ACK firmware executes in the exact STC part models', async t => {
-    const {createEmu8051Adapter, createEmu8051DebugTarget, BoardImpl} = await importPackageSource('bw-board/index.js');
+    const [{createEmu8051Adapter}, {createEmu8051DebugTarget}, {BoardImpl}] = await Promise.all([
+        importPackageSource('bw-board/emu8051-adapter'),
+        importPackageSource('bw-board/emu8051-debug'),
+        import(new URL('board.js', pathToFileURL(packageSourceFile('bw-board/index.js'))))
+    ]);
     const {default: emu} = await import('../overlay/scratch-gui/src/lib/emu8051/emu8051.js');
     for (const [part, languages] of Object.entries({
         stc12c5a60s2: ['c', 'pascal'],

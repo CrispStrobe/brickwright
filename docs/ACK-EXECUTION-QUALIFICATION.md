@@ -240,9 +240,9 @@ With an ACK Wasm package that advertises external EM22, use `--model em22`
 to produce a linked EM22 image or `--target cpm` to produce an 8080 CP/M
 `.COM` from the same modules. Use `--target pc86` to export a 360 KiB PC/XT
 boot floppy. In Code, open the readable EM22 module and choose the
-**ACK .IMG** download for the same destination.
-The full EM22 interpreter also
-supports `bwlite ack em-run IMAGE --stdin FILE`.
+**ACK .IMG** download for the same destination. The [bundled ACK build](https://github.com/CrispStrobe/ack/actions/runs/47150158668)
+booted both readable and compact EM22 inputs on an 8086 emulator.
+The full EM22 interpreter also supports `bwlite ack em-run IMAGE --stdin FILE`.
 
 ## Compile Cowgol source from the CLI
 
