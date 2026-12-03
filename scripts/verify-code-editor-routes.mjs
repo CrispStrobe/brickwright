@@ -265,7 +265,7 @@ try {
     assert.equal(await page.locator('[data-code-language-tab=basic]').getAttribute('aria-pressed'), 'true');
     assert.deepEqual(remoteBuilds, []);
     await typeIntoEditor(page, '10 GOTO 10');
-    const workerReady = page.waitForEvent('worker', {predicate: worker => worker.url().endsWith('/ack-em22/worker.mjs')});
+    const workerReady = page.waitForEvent('worker', {predicate: worker => worker.url().endsWith('/ack-wasm-cpm/em-worker.mjs')});
     await page.getByTestId('bw-basic-run').click();
     const loopingWorker = await workerReady;
     await Promise.all([
