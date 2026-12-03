@@ -84,6 +84,21 @@ test('a hosted ACK response preserves cancellation during body decoding', async 
     }
 });
 
+test('hosted ACK displays available diagnostics when the response schema varies', async () => {
+    const route = ackRouteFor('c', 'z80', 'cpm');
+    for (const [body, message] of [
+        [{errors: [null, {line: 7, message: 'Unexpected token'}, {}, 'No output']}, 'Line 7: Unexpected token\nNo output'],
+        [{errors: 'Compiler restarting'}, 'Compiler restarting'],
+        [{errors: {retryAfter: 30}, error: 'Compiler busy'}, 'Compiler busy'],
+        [{errors: {retryAfter: 30}, error: {status: 'unavailable'}}, 'ACK compiler HTTP 503']
+    ]) {
+        await assert.rejects(compileAck('int main(void) { return 0; }', route, {
+            url: 'http://127.0.0.1/compile',
+            fetcher: async () => ({ok: false, status: 503, json: async () => body})
+        }), {message});
+    }
+});
+
 test('ACK requests identify language and ABI and run exact bytes in their matching guest', async () => {
     for (const [device, platform, cpu, abi, kind] of [
         ['i8086', 'msdos86', 'i8086', 'dos', 'i8086'], ['z80', 'cpm', 'i8080', 'cpm', 'z80']
