@@ -1,0 +1,113 @@
+/* Internal isolated worker host for ACK's full checked EM interpreter. */
+import {EM_FILE_NAME, EM_LIMITS} from './em.mjs';
+import {assetURL, loadFactory, readBytes, sha256, verifiedAsset} from './cpm-runtime.mjs';
+
+const INTERPRETER = '/ack/lib/ack/em_int';
+const IMAGE = 'program.out';
+
+function failure(code, message, details = {}) {
+  return Object.assign(new Error(message), {name: 'EmHostError', code}, details);
+}
+
+function snapshotFiles(FS) {
+  const files = Object.create(null);
+  let total = 0;
+  const names = FS.readdir('/work').filter(name => name !== '.' && name !== '..' && name !== IMAGE).sort();
+  if (names.length > EM_LIMITS.files + 1) throw failure('FILE_LIMIT', 'EM working directory exceeds 128 files');
+  for (const name of names) {
+    const path = '/work/' + name;
+    if (!FS.isFile(FS.stat(path).mode)) throw failure('FILE_PATH', 'EM program created a non-regular file');
+    if (!EM_FILE_NAME.test(name)) throw failure('FILE_PATH', 'EM program created an unsupported filename');
+    files[name] = FS.readFile(path);
+    total += files[name].length;
+    if (total > EM_LIMITS.fileBytes + EM_LIMITS.maximumOutputBytes) {
+      throw failure('FILE_LIMIT', 'EM working directory exceeds its storage limit');
+    }
+  }
+  return files;
+}
+
+/* onFatal reports a host limit immediately, so the parent can terminate the
+ * worker even if the guest ignores the resulting write error. */
+export async function runEm(base, request, onProgress = () => {}, onFatal = () => {}) {
+  const started = performance.now();
+  const baseURL = new URL(base);
+  const manifestBytes = await readBytes(new URL('manifest.json', baseURL));
+  let manifest;
+  try { manifest = JSON.parse(new TextDecoder().decode(manifestBytes)); }
+  catch { throw failure('PACKAGE_ERROR', 'Invalid runner package manifest'); }
+  const stage = manifest?.stages?.[INTERPRETER];
+  if (manifest?.schemaVersion !== 1 || !stage || !Array.isArray(manifest.files)) {
+    throw failure('PACKAGE_ERROR', 'Package does not provide the full EM interpreter');
+  }
+  onProgress({event: 'loading', stage: 'em_int'});
+  const [moduleBytes, wasmBinary, manifestSha256] = await Promise.all([
+    verifiedAsset(stage.module, manifest, baseURL),
+    verifiedAsset(stage.wasm, manifest, baseURL),
+    sha256(manifestBytes),
+  ]);
+  const factory = await loadFactory(moduleBytes);
+  const stdout = [];
+  const stderr = [];
+  let outputBytes = 0;
+  let inputPosition = 0;
+  let trapped = null;
+  const capture = destination => byte => {
+    if (byte === undefined || byte === null) return;
+    if (outputBytes === request.maxOutputBytes) {
+      if (!trapped) {
+        trapped = failure('OUTPUT_LIMIT', `EM console output exceeded ${request.maxOutputBytes} bytes`);
+        onFatal(trapped);
+      }
+      throw trapped;
+    }
+    outputBytes++;
+    destination.push(byte & 255);
+  };
+  let initialized = false;
+  const module = await factory({
+    noInitialRun: true, wasmBinary,
+    locateFile: name => assetURL(name, baseURL).href,
+    thisProgram: 'em_int',
+    stdin: () => inputPosition < request.stdin.length ? request.stdin[inputPosition++] : null,
+    stdout: capture(stdout), stderr: capture(stderr),
+    onRuntimeInitialized() { initialized = true; },
+    preRun: [instance => {
+      // Do not expose host environment values to the guest program.
+      for (const key of Object.keys(instance.ENV)) instance.ENV[key] = undefined;
+      Object.assign(instance.ENV, {PATH: '/', HOME: '/work', LANG: 'C'});
+    }],
+  });
+  if (!initialized) throw failure('PACKAGE_ERROR', 'EM interpreter did not initialize');
+  module.FS.mkdir('/work');
+  module.FS.chdir('/work');
+  module.FS.writeFile('/work/' + IMAGE, request.artifact);
+  for (const [name, bytes] of Object.entries(request.files)) module.FS.writeFile('/work/' + name, bytes);
+  let exitCode = 1;
+  const details = () => ({stdout: Uint8Array.from(stdout), stderr: Uint8Array.from(stderr), exitCode});
+  onProgress({event: 'start', stage: 'em_int'});
+  try {
+    try {
+      const status = module.callMain([IMAGE, ...request.args]);
+      exitCode = Number.isInteger(status) ? status : 0;
+    } catch (error) {
+      if (error?.name === 'ExitStatus' && Number.isInteger(error.status)) exitCode = error.status;
+      else throw error;
+    }
+    if (trapped) throw trapped;
+    const files = snapshotFiles(module.FS);
+    const messages = files['int.mess'] ?? new Uint8Array();
+    delete files['int.mess'];
+    onProgress({event: 'end', stage: 'em_int', exitCode});
+    return {...details(), files, messages, elapsedMs: performance.now() - started,
+      model: 'em44', target: 'em44', manifestSha256, source: manifest.source,
+      runner: {moduleSha256: await sha256(moduleBytes), wasmSha256: await sha256(wasmBinary)}};
+  } catch (error) {
+    if (trapped) error = trapped;
+    if (!error.code) {
+      error = failure(error instanceof WebAssembly.RuntimeError ? 'RUNTIME_TRAP' : 'HOST_ERROR',
+        error.message || String(error));
+    }
+    throw Object.assign(error, details());
+  }
+}

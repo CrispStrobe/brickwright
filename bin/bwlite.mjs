@@ -23,6 +23,8 @@ const help = `Brickwright Lite CLI
   bwlite convert FILE.bw|.c|.py|.js|.bas|.cow|.cowgol|.sb3 --to pseudocode|sb3|c|host-c|python|javascript|micropython|basic|crispbasic|cowgol [--crispbasic] [--numbered] [--device DEVICE] [--out FILE]
   bwlite transpile PROGRAM.bw --to c|micropython|python|sb3|crispbasic|cowgol [--device DEVICE] [--out FILE]
   bwlite convert PROGRAM.bw|.sb3 --to cowgol --target TARGET [--out FILE]
+  bwlite ack em-build MODULE.e|MODULE.k [...] --out FILE [--target em44|linux386]
+  bwlite ack em-run IMAGE [--stdin FILE]
   bwlite cowgol targets
   bwlite cowgol build PROGRAM.cow|.cowgol|.bw|.sb3 --target TARGET --out FILE [--endpoint URL]
   bwlite read PROGRAM.bas --crispbasic [--out PORTABLE.bw]
@@ -133,12 +135,12 @@ const runScript = (script, rest) => {
     else process.exitCode = result.status ?? 1;
 };
 
-if (!args.length || (args.includes('--help') && !['circuit', 'cowgol'].includes(args[0])) || args[0] === 'help') {
+if (!args.length || (args.includes('--help') && !['ack', 'circuit', 'cowgol'].includes(args[0])) || args[0] === 'help') {
     console.log(help);
-} else if (['toolchain', 'machine', 'fpga', 'makecode', 'circuit', 'cowgol'].includes(args[0])) {
+} else if (['toolchain', 'machine', 'fpga', 'makecode', 'circuit', 'cowgol', 'ack'].includes(args[0])) {
     const scripts = {toolchain: 'scripts/bw-toolchain.mjs', machine: 'scripts/machine-manager.mjs',
         fpga: 'scripts/bw-fpga.mjs', makecode: 'scripts/makecode.mjs', circuit: 'scripts/circuit-examples.mjs',
-        cowgol: 'scripts/bw-cowgol.mjs'};
+        cowgol: 'scripts/bw-cowgol.mjs', ack: 'scripts/bw-ack-em.mjs'};
     try {
         await rejectPortableInputFiles(args.slice(1), `${args[0]} tool execution`);
         runScript(scripts[args[0]], args.slice(1));

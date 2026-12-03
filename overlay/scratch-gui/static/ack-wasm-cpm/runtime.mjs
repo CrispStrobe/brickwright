@@ -82,8 +82,24 @@ export function compilerCapabilities(manifest) {
   }
   const defaultTarget = caps.defaultTarget ?? (caps.targets.includes('cpm') ? 'cpm' : caps.targets[0]);
   if (!caps.targets.includes(defaultTarget)) throw manifestError('Invalid default compiler target');
+  // Optional external-EM ingress declaration (doc/EXTERNAL-EM.md).
+  let externalEm = null;
+  if (caps.externalEm !== undefined) {
+    const em = caps.externalEm;
+    if (!em || typeof em !== 'object' || Array.isArray(em) ||
+        JSON.stringify(Object.keys(em.models ?? {})) !== '["em44"]' ||
+        em.models.em44?.word !== 4 || em.models.em44?.pointer !== 4 ||
+        JSON.stringify(em.runtimes) !== '["c"]' ||
+        !Array.isArray(em.targets) || !em.targets.length ||
+        em.targets.some(target => !['em44', 'linux386'].includes(target) || !caps.targets.includes(target)) ||
+        new Set(em.targets).size !== em.targets.length ||
+        !Object.hasOwn(manifest.stages, '/ack/lib/ack/em_encode')) {
+      throw manifestError('Invalid external EM capability');
+    }
+    externalEm = {models: {em44: {word: 4, pointer: 4}}, runtimes: ['c'], targets: [...em.targets]};
+  }
   return {languages: [...caps.languages], targets: [...caps.targets],
-    optimization: [...caps.optimization], defaultTarget, targetDetails};
+    optimization: [...caps.optimization], defaultTarget, targetDetails, externalEm};
 }
 
 export async function readCompilerCapabilities(base) {
@@ -123,7 +139,15 @@ function compilationTarget(manifest, request) {
       {name: 'CompileError', code: 'UNSUPPORTED_TARGET', target, language: request.language});
   }
   const detail = capabilities.targetDetails[target];
-  if (!detail.languages.includes(request.language)) {
+  if (request.language === 'em') {
+    const em = capabilities.externalEm;
+    if (!em || !em.targets.includes(target) || !Object.hasOwn(em.models, request.model) ||
+        !em.runtimes.includes(request.runtime)) {
+      throw Object.assign(new Error('Compiler package does not support external ' + request.model +
+        ' EM with the ' + request.runtime + ' runtime on ' + target),
+        {name: 'CompileError', code: 'UNSUPPORTED_LANGUAGE', target, language: request.language});
+    }
+  } else if (!detail.languages.includes(request.language)) {
     throw Object.assign(new Error('Compiler package does not support ' + request.language + ' on ' + target),
       {name: 'CompileError', code: 'UNSUPPORTED_LANGUAGE', target, language: request.language});
   }
@@ -327,7 +351,10 @@ export async function runCompilation(base, request, onProgress = () => {}) {
     // The driver already runs in /work. Keep the caller's logical filenames:
     // Pascal embeds its source name, and C's __FILE__ must match the same
     // relative invocation used by the native compiler oracle.
+    // External EM names its runtime explicitly: ACK otherwise selects startup
+    // code and libraries only from a source-language suffix.
     exitCode = runMain(driver, ['-m' + target, '-O' + request.optimize,
+      ...(request.language === 'em' ? ['-.' + request.runtime] : []),
       ...Object.entries(request.defines ?? {}).map(([name, value]) =>
         '-D' + name + (value === null ? '' : '=' + value)),
       ...request.entrypoints, '-o', outputName]);
