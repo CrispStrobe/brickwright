@@ -95,7 +95,7 @@ const expectedEmissions = catalog.map(target => {
     return {id: target.id, cSha256: digest(result.c), metadata: result.metadata};
 });
 assert.deepEqual(catalog.map(target => target.id).sort(), [...CANONICAL_COMPILER_TARGETS].sort(),
-    'all canonical compiler targets are required, including the compact EM44 route');
+    'all canonical compiler targets are required, including the compact EM44 and EM22 routes');
 
 async function moduleFingerprints() {
     const found = new Map();
