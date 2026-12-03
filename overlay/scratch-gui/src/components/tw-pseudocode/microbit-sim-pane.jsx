@@ -2,6 +2,7 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import {connect} from 'react-redux';
 
+import {usesMicrobitSensors} from '../../lib/microbit-sensor-use.js';
 import {createMicrobitDebugController} from '../../lib/bw-debug/microbit-debug.js';
 
 const L10N = {
@@ -16,7 +17,7 @@ const L10N = {
         vars: 'Variables', board: 'Board', trace: 'Trace', stack: 'Stack',
         topLevel: '(top level)',
         noVars: '(no variables)', pauseToInspect: 'Pause to inspect state',
-        sensors: 'Sensors', sensorsHide: 'Hide', sensorsShow: 'Show',
+        sensors: 'Sensors',
         sensorsReset: '↺ Defaults',
         sensorsHint: 'Range and default come from the simulator, not from this panel.'
     },
@@ -31,7 +32,7 @@ const L10N = {
         vars: 'Variablen', board: 'Board', trace: 'Verlauf', stack: 'Stapel',
         topLevel: '(oberste Ebene)',
         noVars: '(keine Variablen)', pauseToInspect: 'Zum Inspizieren anhalten',
-        sensors: 'Sensoren', sensorsHide: 'Ausblenden', sensorsShow: 'Anzeigen',
+        sensors: 'Sensoren',
         sensorsReset: '↺ Standardwerte',
         sensorsHint: 'Bereich und Standardwert kommen vom Simulator, nicht von diesem Panel.'
     }
@@ -127,6 +128,9 @@ const SIM_DEBUG_URL = 'static/microbit-sim/simulator-debug.html';
 class MicrobitSimPane extends React.Component {
     constructor (props) {
         super(props);
+        const runtime = props.vm?.runtime;
+        this._sensorProgram = runtime?.bwMicrobitSensorSource || '';
+        this._device = runtime?.bwCodeRunRoute?.device || runtime?.bwDeviceId || runtime?.stc?.device || 'microbit';
         this.state = {
             serial: '',
             simReady: false,
@@ -137,8 +141,8 @@ class MicrobitSimPane extends React.Component {
             // {type, id, min, max, unit, value} for a range, {choices} for an
             // enum. Empty until the first `ready` frame arrives.
             sensors: {},
-            sensorsOpen: true,
-            device: props.vm?.runtime?.bwDeviceId || props.vm?.runtime?.stc?.device || 'microbit',
+            sensorsOpen: usesMicrobitSensors(this._sensorProgram),
+            device: this._device,
             // Mirror of the debug controller, for the render.
             dbg: {active: false, running: false, halted: false, block: null, index: null,
                 vars: null, board: null, trace: [], stack: []}
@@ -177,6 +181,7 @@ class MicrobitSimPane extends React.Component {
         window.addEventListener('bw-microbit-flash', this._onFlashEvent);
         window.addEventListener('bw-microbit-unload', this._onUnload);
         window.addEventListener('bw-settings-change', this._onSettingsChange);
+        window.addEventListener('bw-microbit-sensor-source', this._onSensorSource);
         // Mount race: the importer opens the dock (mounting THIS pane) and
         // dispatches the flash in the SAME tick — before this listener exists,
         // so the event is lost and only a second Debug click worked. The
@@ -193,6 +198,7 @@ class MicrobitSimPane extends React.Component {
         window.removeEventListener('bw-microbit-flash', this._onFlashEvent);
         window.removeEventListener('bw-microbit-unload', this._onUnload);
         window.removeEventListener('bw-settings-change', this._onSettingsChange);
+        window.removeEventListener('bw-microbit-sensor-source', this._onSensorSource);
         // Clear any lingering block highlight when the pane goes away.
         this._dbg.stop();
     }
@@ -202,8 +208,36 @@ class MicrobitSimPane extends React.Component {
     _onSettingsChange (event) {
         const detail = (event && event.detail) || {};
         if (detail.key === 'bw-device-id' && ['microbit', 'calliopemini'].includes(detail.value)) {
-            this.setState({device: detail.value});
+            this._selectDevice(detail.value);
         }
+    }
+
+    _onSensorSource = event => {
+        if (event.detail === this.props.vm?.runtime) {
+            this._showProgramSensors(event.detail.bwMicrobitSensorSource);
+        }
+    };
+
+    _showProgramSensors (source) {
+        if (this._sensorProgram === source) return;
+        this._sensorProgram = source;
+        this.setState({sensorsOpen: usesMicrobitSensors(source)});
+    }
+
+    _selectDevice (device) {
+        if (!['microbit', 'calliopemini'].includes(device) || device === this._device) return;
+        this._device = device;
+        this._activeFlash = null;
+        this._pendingCode = null;
+        this._pendingDebug = null;
+        this._autostart = false;
+        this._dbg.stop();
+        this._retiredFrame = this._iframeRef.current?.contentWindow;
+        this._retiredFrame?.postMessage({kind: 'stop'}, '*');
+        this._sensorDefaults = null;
+        this.setState(state => ({
+            device, simReady: false, running: false, serial: '', sensors: {}, frameId: state.frameId + 1
+        }));
     }
 
     _ownsFlash (detail) {
@@ -226,6 +260,9 @@ class MicrobitSimPane extends React.Component {
         if (window.__bwMicrobitPendingFlash === detail) delete window.__bwMicrobitPendingFlash;
         const code = detail.code;
         if (!code || !this._ownsFlash(detail) || this._activeFlash === detail) return;
+        const previousDevice = this._device;
+        this._selectDevice(detail.codeRoute?.device);
+        this._showProgramSensors(code);
         this._activeFlash = detail;
         const debug = detail.trace
             ? {trace: true, lineMap: detail.lineMap || {}}
@@ -247,7 +284,8 @@ class MicrobitSimPane extends React.Component {
         this._pendingCode = code;
         this._pendingDebug = debug;
         this._autostart = Boolean(detail.autostart);
-        if (samePage && this._autostart && this.state.simReady) this._flushPendingFlash();
+        if (samePage && previousDevice === this._device && this._autostart && this.state.simReady &&
+            this._iframeRef.current?.contentWindow !== this._retiredFrame) this._flushPendingFlash();
     }
 
     _flushPendingFlash () {
@@ -434,7 +472,10 @@ class MicrobitSimPane extends React.Component {
     render () {
         const t = L10N[pickLocale()];
         const simTitle = this.state.device === 'calliopemini' ? t.calliopeTitle : t.simTitle;
-        const {dbg} = this.state;
+        const calliope = this.state.device === 'calliopemini';
+        const {dbg, sensorsOpen} = this.state;
+        const hasSensors = Object.keys(this.state.sensors).length > 0;
+        const faceUrl = this.state.simUrl + (calliope ? '?board=calliopemini' : '');
         const btn = {
             padding: '4px 12px', borderRadius: 6, border: 'none',
             cursor: 'pointer', fontWeight: 600, fontSize: 12, color: '#fff'
@@ -451,19 +492,19 @@ class MicrobitSimPane extends React.Component {
         const inspChip = {background: '#e2e8f0', color: '#334155', borderRadius: 4,
             padding: '1px 5px', fontFamily: 'ui-monospace,Menlo,monospace', fontSize: 10};
         return (
-            <div style={{display: 'flex', flexDirection: 'column', height: '100%', background: '#f8fafc'}}
+            <div style={{display: 'flex', flexDirection: 'column', height: '100%', overflowY: 'auto', background: '#f8fafc'}}
                 data-testid="bw-microbit-sim-pane">
                 {/* Simulator iframe */}
-                <div style={{flex: '1 1 auto', minHeight: 200, position: 'relative'}}>
+                <div style={{flex: '0 0 auto', alignSelf: 'center', width: '100%', maxWidth: calliope ? 224 : 240,
+                    aspectRatio: calliope ? '581 / 511' : '191.27 / 155.77', position: 'relative'}}>
                     <iframe
                         key={this.state.frameId}
                         ref={this._iframeRef}
-                        src={this.state.simUrl}
+                        src={faceUrl}
                         title={simTitle}
                         data-testid="bw-microbit-iframe"
                         style={{
-                            width: '100%', height: '100%', border: 'none',
-                            background: '#fff', borderRadius: 8
+                            position: 'absolute', inset: 0, width: '100%', height: '100%', border: 'none'
                         }}
                         sandbox="allow-scripts allow-same-origin"
                     />
@@ -590,111 +631,96 @@ class MicrobitSimPane extends React.Component {
                         </div>
                     </div>
                 ) : null}
-                {/* Simulated sensors. The bundled simulator models each one
-                    with a range, a unit and a default and accepts a
-                    `set_value` message to move it; until this strip existed
-                    lite sent that message from nowhere, so the temperature was
-                    21 °C and the light level 127 for ever and
-                    `interactive-sensor-capability` had no input to vary.
-                    Ranges and defaults are read off the simulator's own `ready`
-                    frame, never declared here. */}
-                {Object.keys(this.state.sensors).length > 0 ? (
-                    <div style={{flexShrink: 0, borderTop: '1px solid #e5e7eb', background: '#fff'}}
-                        data-testid="bw-microbit-sensors">
-                        <div style={{display: 'flex', alignItems: 'center', gap: 8,
-                            padding: '4px 8px'}}>
-                            <span style={{...inspHead, marginBottom: 0}}>{t.sensors}</span>
-                            <button type="button"
-                                onClick={() => this._resetSensors()}
-                                disabled={!this._sensorDefaults}
-                                data-testid="bw-microbit-sensors-reset"
-                                style={{...btn, background: '#64748b', padding: '2px 8px', fontSize: 11}}>
-                                {t.sensorsReset}
-                            </button>
-                            <span style={{flex: 1}} />
-                            <button type="button"
-                                onClick={() => this.setState(st => ({sensorsOpen: !st.sensorsOpen}))}
-                                data-testid="bw-microbit-sensors-toggle"
-                                style={{...btn, background: '#94a3b8', padding: '2px 8px', fontSize: 11}}>
-                                {this.state.sensorsOpen ? t.sensorsHide : t.sensorsShow}
-                            </button>
-                        </div>
-                        {this.state.sensorsOpen ? (
-                            <div style={{maxHeight: 150, overflow: 'auto', padding: '0 8px 6px'}}>
-                                {SENSOR_IDS.filter(id => this.state.sensors[id]).map(id => {
-                                    const sensor = this.state.sensors[id];
-                                    const label = SENSOR_LABELS[id] || id;
-                                    return (
-                                        <div key={id} style={{display: 'flex', alignItems: 'center',
-                                            gap: 6, fontSize: 11, padding: '1px 0'}}>
-                                            <span style={{width: 56, flexShrink: 0, color: '#475569',
-                                                fontWeight: 600}}>{label}</span>
-                                            {sensor.type === 'range' ? (
-                                                <React.Fragment>
-                                                    <span style={{width: 34, textAlign: 'right', color: '#94a3b8',
-                                                        fontFamily: 'ui-monospace,Menlo,monospace'}}>
-                                                        {sensor.min}
-                                                    </span>
-                                                    <input type="range"
-                                                        min={sensor.min} max={sensor.max} step={1}
-                                                        value={sensor.value}
-                                                        data-testid={`bw-microbit-sensor-${id}`}
-                                                        onChange={ev => this._setSensor(id, ev.target.value)}
-                                                        style={{flex: 1, minWidth: 60}} />
-                                                    <span style={{width: 34, color: '#94a3b8',
-                                                        fontFamily: 'ui-monospace,Menlo,monospace'}}>
-                                                        {sensor.max}
-                                                    </span>
-                                                    <span style={{width: 62, textAlign: 'right', color: '#0f172a',
-                                                        fontWeight: 700,
-                                                        fontFamily: 'ui-monospace,Menlo,monospace'}}>
-                                                        {sensor.value}{sensor.unit || ''}
-                                                    </span>
-                                                </React.Fragment>
-                                            ) : (
-                                                <select value={sensor.value}
-                                                    data-testid={`bw-microbit-sensor-${id}`}
-                                                    onChange={ev => this._setSensor(id, ev.target.value)}
-                                                    style={{flex: 1, minWidth: 60, fontSize: 11}}>
-                                                    {(sensor.choices || []).map(choice => (
-                                                        <option key={choice} value={choice}>{choice}</option>
-                                                    ))}
-                                                </select>
-                                            )}
-                                        </div>
-                                    );
-                                })}
-                                <div style={{...inspHint, fontSize: 10, paddingTop: 2}}>{t.sensorsHint}</div>
-                            </div>
-                        ) : null}
-                    </div>
-                ) : null}
-                {/* Controls */}
-                <div style={{display: 'flex', gap: 8, padding: '6px 8px', alignItems: 'center', flexShrink: 0}}>
+                <div style={{display: 'flex', flexWrap: 'wrap', gap: 4, padding: '6px 8px',
+                    alignItems: 'center', flexShrink: 0}} data-testid="bw-microbit-run-controls">
                     <button type="button" onClick={() => this._stop()}
                         disabled={!this.state.running}
-                        style={{...btn, background: this.state.running ? '#dc2626' : '#94a3b8'}}
+                        style={{...btn, padding: '4px 6px', background: this.state.running ? '#dc2626' : '#94a3b8'}}
                         data-testid="bw-microbit-stop">
                         {t.stop}
                     </button>
                     <button type="button" onClick={() => this._reset()}
-                        style={{...btn, background: '#2563eb'}}
+                        style={{...btn, padding: '4px 6px', background: '#2563eb'}}
                         data-testid="bw-microbit-reset">
                         {t.reset}
                     </button>
                     <button type="button" onClick={() => this.setState({serial: ''})}
-                        style={{...btn, background: '#6b7280'}}
+                        style={{...btn, padding: '4px 6px', background: '#6b7280'}}
                         data-testid="bw-microbit-clear-serial">
                         {t.clear}
                     </button>
-                    <span style={{flex: 1}} />
-                    <span style={{fontSize: 11, color: '#64748b'}}>
+                    {hasSensors && (
+                        <button type="button" aria-expanded={sensorsOpen}
+                            onClick={() => this.setState(st => ({sensorsOpen: !st.sensorsOpen}))}
+                            data-testid="bw-microbit-sensors-toggle"
+                            style={{...btn, padding: '4px 6px', background: '#475569'}}>
+                            {sensorsOpen ? '▾' : '▸'} {t.sensors}
+                        </button>
+                    )}
+                    <span style={{marginLeft: 'auto', fontSize: 11, color: '#64748b'}}>
                         {this.state.simReady ? (this.state.running ? t.running : t.ready) : t.loading}
                     </span>
                 </div>
+                {hasSensors && sensorsOpen && (
+                    <div style={{flexShrink: 0, maxHeight: 150, overflow: 'auto', padding: '4px 8px 6px',
+                        borderTop: '1px solid #e5e7eb', background: '#fff'}}
+                        data-testid="bw-microbit-sensors">
+                        <button type="button"
+                            onClick={() => this._resetSensors()}
+                            disabled={!this._sensorDefaults}
+                            data-testid="bw-microbit-sensors-reset"
+                            style={{...btn, background: '#64748b', padding: '2px 8px', fontSize: 11}}>
+                            {t.sensorsReset}
+                        </button>
+                        {SENSOR_IDS.filter(id => this.state.sensors[id]).map(id => {
+                            const sensor = this.state.sensors[id];
+                            const label = SENSOR_LABELS[id] || id;
+                            return (
+                                <div key={id} style={{display: 'flex', alignItems: 'center',
+                                    gap: 6, fontSize: 11, padding: '1px 0'}}>
+                                    <span style={{width: 56, flexShrink: 0, color: '#475569',
+                                        fontWeight: 600}}>{label}</span>
+                                    {sensor.type === 'range' ? (
+                                        <React.Fragment>
+                                            <span style={{width: 34, textAlign: 'right', color: '#94a3b8',
+                                                fontFamily: 'ui-monospace,Menlo,monospace'}}>
+                                                {sensor.min}
+                                            </span>
+                                            <input type="range"
+                                                min={sensor.min} max={sensor.max} step={1}
+                                                value={sensor.value}
+                                                data-testid={`bw-microbit-sensor-${id}`}
+                                                onChange={ev => this._setSensor(id, ev.target.value)}
+                                                style={{flex: 1, minWidth: 60}} />
+                                            <span style={{width: 34, color: '#94a3b8',
+                                                fontFamily: 'ui-monospace,Menlo,monospace'}}>
+                                                {sensor.max}
+                                            </span>
+                                            <span style={{width: 62, textAlign: 'right', color: '#0f172a',
+                                                fontWeight: 700,
+                                                fontFamily: 'ui-monospace,Menlo,monospace'}}>
+                                                {sensor.value}{sensor.unit || ''}
+                                            </span>
+                                        </React.Fragment>
+                                    ) : (
+                                        <select value={sensor.value}
+                                            data-testid={`bw-microbit-sensor-${id}`}
+                                            onChange={ev => this._setSensor(id, ev.target.value)}
+                                            style={{flex: 1, minWidth: 60, fontSize: 11}}>
+                                            {(sensor.choices || []).map(choice => (
+                                                <option key={choice} value={choice}>{choice}</option>
+                                            ))}
+                                        </select>
+                                    )}
+                                </div>
+                            );
+                        })}
+                        <div style={{...inspHint, fontSize: 10, paddingTop: 2}}>{t.sensorsHint}</div>
+                    </div>
+                )}
                 {/* Serial terminal */}
                 <div style={{
-                    flex: '0 0 auto', maxHeight: 160, minHeight: 60, overflow: 'auto',
+                    flex: '1 1 0', minHeight: 96, overflow: 'auto',
                     padding: '6px 8px', background: '#1e293b', color: '#e2e8f0',
                     fontFamily: 'ui-monospace,SFMono-Regular,Menlo,monospace',
                     fontSize: 12, lineHeight: 1.4, borderTop: '1px solid #334155',

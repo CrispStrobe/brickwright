@@ -1910,6 +1910,7 @@ class PseudocodeImporter extends React.Component {
         this.bindCodeStopRuntime();
         this._unmounted = false;
         this.syncCodeRunRoute();
+        this.syncMicrobitSensorSource();
         window.addEventListener('bw-hardware-state', this.onHardwareState);
         window.addEventListener('bw-library-code', this.openLibraryCode);
         window.addEventListener('bw-code-machine-selected', this.onLibraryMachineSelected);
@@ -2261,6 +2262,7 @@ class PseudocodeImporter extends React.Component {
             this._lastBasicEditor = this.state.lang;
         }
         this.syncCodeRunRoute();
+        this.syncMicrobitSensorSource();
         if (this.props.academyRequest && this.props.academyRequest !== prevProps.academyRequest) {
             this.openAcademyRequest(this.props.academyRequest);
         }
@@ -7946,6 +7948,18 @@ ${pseudo}`;
 
     stopSpike3 () {
         this._spike3Stop?.();
+    }
+
+    syncMicrobitSensorSource () {
+        const runtime = this.props.vm?.runtime;
+        if (!runtime) return;
+        const {device, lang} = this._codeRunRoute || {};
+        const isBoardPython = ['microbit', 'calliopemini'].includes(device) &&
+            ['pseudocode', 'python', 'micropython'].includes(lang);
+        const source = (isBoardPython && this.state.buffers[lang === 'pseudocode' ? 'micropython' : lang]) || '';
+        if (source === (runtime.bwMicrobitSensorSource || '')) return;
+        runtime.bwMicrobitSensorSource = source;
+        window.dispatchEvent(new CustomEvent('bw-microbit-sensor-source', {detail: runtime}));
     }
 
     _onMicrobitRunRequest (event) {

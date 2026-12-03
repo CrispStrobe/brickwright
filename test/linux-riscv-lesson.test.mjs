@@ -26,7 +26,7 @@ import {LINUX_BOOT_PHASES} from 'bw-board/riscv32-linux-session.js';
 import {assembleRiscv} from 'bw-board/riscv-asm.js';
 
 const sha = b => createHash('sha256').update(b).digest('hex');
-const lesson = () => lessonMachines('en')[0];
+const lesson = (locale = 'en') => lessonMachines(locale).find(row => row.config.id === 'lesson-linux-riscv32');
 
 test('the lesson is a valid riscv32 machine whose three slots are pinned media-lab URLs', () => {
     const {config, coldConfig} = lesson();
@@ -57,7 +57,7 @@ test('the lesson is a valid riscv32 machine whose three slots are pinned media-l
 
 test('the offer travels with the binary: GPL/LGPL licence line and the source link, in EN and DE', () => {
     for (const loc of ['en', 'de']) {
-        const row = lessonMachines(loc)[0];
+        const row = lesson(loc);
         assert.match(row.licence, /GPL-2\.0/);
         assert.match(row.licence, /LGPL-2\.1/);
         assert.match(row.licence, /brickwright-media-lab/);
@@ -67,11 +67,11 @@ test('the offer travels with the binary: GPL/LGPL licence line and the source li
         assert.equal(row.source, 'https://github.com/CrispStrobe/brickwright-media-lab/releases/tag/riscv32-linux-v1');
     }
     assert.deepEqual(Object.keys(LESSON_STRINGS.de).sort(), Object.keys(LESSON_STRINGS.en).sort());
-    for (const k of Object.keys(LESSON_STRINGS.en)) {
+    for (const k of Object.keys(LESSON_STRINGS.en).filter(key => key.startsWith('linux.'))) {
         assert.notEqual(lessonT('de', k, {title: 'x', size: 'y', reason: 'z'}),
             lessonT('en', k, {title: 'x', size: 'y', reason: 'z'}), `${k} is translated`);
     }
-    assert.equal(lessonMachines('de')[0].config.title, 'Linux auf RISC-V');
+    assert.equal(lesson('de').config.title, 'Linux auf RISC-V');
 });
 
 test('activate hands the kernel, the initramfs and the snapshot to the boot path', async () => {
