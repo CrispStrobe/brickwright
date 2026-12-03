@@ -10,6 +10,7 @@ const browser = process.env.BW_BROWSER_ENGINE === 'webkit' ?
     await webkit.launch() : await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 const app = async () => {
     const page = await browser.newPage({viewport: {width: 1600, height: 1000}, locale: 'en-US', serviceWorkers: 'block'});
+    page.on('dialog', dialog => dialog.accept());
     await page.addInitScript(() => {
         localStorage.setItem('bw-starter-v1-complete', '1');
         localStorage.setItem('bw-right-pane-hidden', '1');
