@@ -1,8 +1,8 @@
 # ACK execution in Brickwright
 
-Brickwright packages the [ACK Wasm release for `b98cfca`](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-b98cfcae083977f92fdeff0f493d6de2cf898d13).
-Its manifest records the 150 payload files, their checksums, and the
-qualified external EM22 PC/XT export. The earlier [ACK Wasm release](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-c0dd3410151a26ff5bafe4da09079b84b85b78c2)
+Brickwright packages the [qualified ACK Wasm build for `649ced4`](https://github.com/CrispStrobe/ack/actions/runs/47169706660).
+Its manifest records the payload checksums and the external EM22
+interpreter, CP/M, PC/XT and DOS 8086 link capabilities. The earlier [ACK Wasm release](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-c0dd3410151a26ff5bafe4da09079b84b85b78c2)
 has archive SHA-256 `68b85c5753d5d9d68d524e22896bb90eb2d81433008643e9d60684d4fa48b2fa`
 and carries the same 145 compiler payload assets as its predecessor.
 The merge at

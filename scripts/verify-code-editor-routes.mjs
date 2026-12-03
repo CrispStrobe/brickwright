@@ -4,6 +4,7 @@ import {once} from 'node:events';
 import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
 import {createI8086DosBench} from '../overlay/scratch-gui/src/lib/bw-debug/i8086-dos-bench.js';
+import {runDosProgram} from '../overlay/scratch-gui/src/lib/bw-debug/dos-compile.js';
 import {openCodeActions, selectCodeLanguage} from './lib-code-actions.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
 
@@ -345,6 +346,60 @@ try {
     await terminal.getByText('World, EM22!', {exact: false}).waitFor();
     assert.deepEqual(remoteBuilds, []);
     console.log('PASS EM22 examples, Code Run, green flag and Download reopen offline with the source preserved');
+
+    const ackManifest = await page.request.get(new URL('static/ack-wasm-cpm/manifest.json', url).href);
+    assert.ok(ackManifest.ok(), 'The packaged ACK capability manifest is available');
+    const dosAvailable = (await ackManifest.json()).capabilities.externalEm?.models?.em22?.targets?.includes('msdos86');
+    const emProfile = page.getByTestId('bw-ack-em22-profile');
+    const dosProfile = 'bw-ack-in-app-msdos86-run';
+    const dosOption = emProfile.locator(`option[value="${dosProfile}"]`);
+    if (dosAvailable) {
+        await emProfile.selectOption(dosProfile);
+        await page.getByTestId('bw-code-examples-trigger').click();
+        const dosExamples = examples.getByTestId('bw-catalog-item');
+        const dosGreeting = dosExamples.filter({hasText: 'Print from an EM22 module on DOS'});
+        await dosGreeting.waitFor();
+        assert.equal(await dosExamples.count(), 12);
+        await dosGreeting.click();
+        await waitSource('Hello, EM22!');
+        const dosSource = await source.innerText();
+        await downloadChoices.selectOption('ack-in-app-msdos86-download');
+        const [comDownload] = await Promise.all([
+            page.waitForEvent('download'), page.getByTestId('bw-code-primary-download').click()
+        ]);
+        assert.equal(comDownload.suggestedFilename(), 'ack-msdos86.com');
+        const comBytes = await readFile(await comDownload.path());
+        const dos = await runDosProgram({bytes: comBytes, maxSteps: 300000});
+        assert.equal(dos.terminated, true);
+        assert.equal(dos.exitCode, 0);
+        assert.equal(dos.screen, 'Hello, EM22!\r\n');
+
+        await page.evaluate(() => {
+            document.body.dataset.ackEm22DosBoots = '0';
+            window.addEventListener('bw-machine-media-load', ({detail}) => {
+                if (detail.kind === 'i8086' && detail.slotId === 'com') {
+                    document.body.dataset.ackEm22DosBoots = String(Number(document.body.dataset.ackEm22DosBoots) + 1);
+                }
+            });
+        });
+        const dosRun = page.getByTestId('bw-ack-in-app-msdos86-run');
+        const waitForDosBoot = count => page.waitForFunction(count =>
+            document.body.dataset.ackEm22DosBoots === String(count) &&
+            document.querySelector('[data-testid=bw-ack-in-app-msdos86-run]')?.disabled === false, count);
+        await dosRun.click();
+        await waitForDosBoot(1);
+        await page.locator('[data-bw-stage-dock=controller]').waitFor();
+        await page.getByTitle('Go', {exact: true}).click();
+        await waitForDosBoot(2);
+        assert.equal(await source.innerText(), dosSource);
+        assert.equal(await emProfile.inputValue(), dosProfile);
+        assert.equal(await picker.inputValue(), '');
+        assert.deepEqual(remoteBuilds, []);
+        console.log('PASS EM22 DOS gallery, offline COM execution, Code Run and green flag attachment');
+    } else {
+        assert.equal(await dosOption.count(), 0, 'EM22 DOS stays hidden until the packaged compiler supports it');
+        console.log('PASS EM22 DOS profile availability follows the packaged ACK manifest');
+    }
 
     await selectBasic();
     await profile.selectOption('crispbasic-pc86');
