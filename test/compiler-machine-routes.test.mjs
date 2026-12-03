@@ -40,6 +40,50 @@ test('packaged ACK gets a bounded initialization budget and forwards progress an
     assert.equal(disposed, true);
 });
 
+test('ACK cancellation prevents loading and discards late packaged results', async () => {
+    const route = ackRouteFor('c', 'z80', 'cpm');
+    const source = 'int main(void) { return 0; }';
+    const cancelled = new Error('ACK compile cancelled');
+    const stopped = new AbortController();
+    stopped.abort(cancelled);
+    await assert.rejects(compileAck(source, route, {
+        signal: stopped.signal,
+        loadCompiler: () => assert.fail('an already cancelled compile loaded the compiler')
+    }), error => error === cancelled);
+
+    const running = new AbortController();
+    let disposed = false;
+    await assert.rejects(compileAck(source, route, {
+        signal: running.signal,
+        loadCompiler: async () => ({createCompiler: () => ({
+            compile: async () => {
+                running.abort(cancelled);
+                return {target: 'cpm', filename: 'program.com', language: 'c', artifact: Uint8Array.of(0xc9)};
+            },
+            dispose: () => { disposed = true; }
+        })})
+    }), error => error === cancelled);
+    assert.equal(disposed, true);
+});
+
+test('a hosted ACK response preserves cancellation during body decoding', async () => {
+    const route = ackRouteFor('c', 'z80', 'cpm');
+    for (const bodyFails of [false, true]) {
+        const controller = new AbortController();
+        const cancelled = new Error('ACK response cancelled');
+        await assert.rejects(compileAck('int main(void) { return 0; }', route, {
+            signal: controller.signal,
+            url: 'http://127.0.0.1/compile',
+            fetcher: async () => ({ok: true, status: 200, json: async () => {
+                controller.abort(cancelled);
+                if (bodyFails) throw new DOMException('Aborted', 'AbortError');
+                return {success: true, language: 'c', platform: 'cpm', cpu: 'i8080', abi: 'cpm',
+                    stage: 'compile', format: 'com', bytes: 1, base64: 'yQ=='};
+            }})
+        }), error => error === cancelled);
+    }
+});
+
 test('ACK requests identify language and ABI and run exact bytes in their matching guest', async () => {
     for (const [device, platform, cpu, abi, kind] of [
         ['i8086', 'msdos86', 'i8086', 'dos', 'i8086'], ['z80', 'cpm', 'i8080', 'cpm', 'z80']

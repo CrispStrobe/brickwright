@@ -3,12 +3,14 @@
 import test from 'node:test';import assert from 'node:assert/strict';import{readFileSync}from'node:fs';
 const source=readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/sim-lab-pane.jsx',import.meta.url),'utf8');
 const method=source.slice(source.indexOf('    async openShipped ('),source.indexOf('    /** The gallery uses'));
+const galleryStart = source.indexOf('    async openGalleryExample (');
+const galleryMethod = source.slice(galleryStart, source.indexOf('    closeExamples ()', galleryStart));
 const openShipped=new Function('fetch','modelKey',`return ({${method}}).openShipped;`)(async()=>({ok:true,text:async()=> 'model text'}),m=>m.file);
 const make=(mat=null)=>{
  const builds=[],events=[],busy=[],entry={file:'example.ldr',mat:'wall',example:'example.bw',title:{en:'Example'}};
  const p={lib:{MODELS:[entry]},state:{mat,status:'ready'},session:{worker:true},locale:'en',props:{onSetProjectTitle:t=>events.push(t)},pause(){events.push('pause');},setState(next,done){Object.assign(this.state,next);queueMicrotask(()=>done?.());},
   async openText(_text,_name,_key,options){busy.push(Boolean(options?.programLoading));builds.push(this.state.mat);this.session={worker:true};this.state.status='ready';},
-  async loadExample(){events.push('program');if(this.state.mat!==entry.mat){this.state.mat=entry.mat;await this.openText();}},text:{exampleOffer:'offer'},withIntro:x=>x,shippedModel:()=>entry,spikeLoaded:()=>true};
+  async loadExample(){events.push('program');if(this.state.mat!==entry.mat){this.state.mat=entry.mat;await this.openText();}return true;},text:{exampleOffer:'offer'},withIntro:x=>x,shippedModel:()=>entry,spikeLoaded:()=>true};
  return{p,builds,events,busy};
 };
 test('dropdown prepares the example mat before one model build and program import',async()=>{
@@ -25,8 +27,6 @@ test('an automatic example mat change ends the challenge on the previous mat',as
 
 for (const outcome of ['success', 'failure']) {
     test(`a superseded Robot Lab gallery ${outcome} leaves the newer open alone`, async () => {
-        const start = source.indexOf('    async openGalleryExample (');
-        const galleryMethod = source.slice(start, source.indexOf('    closeExamples ()', start));
         const requests = new Map();
         const methods = new Function('fetch', 'modelKey', `return ({${method}, ${galleryMethod}});`)(
             (file, options) => new Promise((resolve, reject) => {
@@ -53,6 +53,69 @@ for (const outcome of ['success', 'failure']) {
         assert.deepEqual(events, ['New model', 'close']);
     });
 }
+
+test('a Robot Lab model-plus-program open can be retried after its sprite changes', async () => {
+    const loadStart = source.indexOf('    async loadExample (');
+    const loadExample = source.slice(loadStart, source.indexOf('\n    /**', loadStart));
+    const blocksStart = source.indexOf('    async loadBlocksExample (');
+    const loadBlocksExample = source.slice(blocksStart, source.indexOf('\n    spikeLoaded', blocksStart));
+    const methods = new Function('fetch', 'modelKey', `return ({${method}, ${galleryMethod}, ${loadExample}, ${loadBlocksExample}});`)(
+        async path => ({ok: true, text: async () => path.endsWith('.ldr') ? 'model text' : '{"extensions":["legonxt"],"blocks":[]}'}),
+        entry => entry.file);
+    const {p, events} = make();
+    p.lib.MODELS[0].example = 'example.blocks.json';
+    p.lib.vmBlocksOf = blocks => blocks;
+    p.text.exampleGoal = {};
+    p.text.exampleLoaded = 'Loaded';
+    let startExtension;
+    const extensionStarted = new Promise(resolve => { startExtension = resolve; });
+    let finishExtension;
+    let extensionLoaded = false;
+    const vm = {
+        editingTarget: {id: 'original'},
+        extensionManager: {
+            isExtensionLoaded: () => extensionLoaded,
+            loadExtensionURL: () => new Promise(resolve => {
+                finishExtension = () => { extensionLoaded = true; resolve(); };
+                startExtension();
+            })
+        },
+        shareBlocksToTarget: async (_blocks, target) => { events.push(target); },
+        emitWorkspaceUpdate () {}
+    };
+    p.props.vm = vm;
+    Object.assign(p, methods, {closeExamples: () => events.push('close')});
+
+    const opening = p.openGalleryExample('example.ldr', true);
+    await extensionStarted;
+    vm.editingTarget = {id: 'replacement'};
+    finishExtension();
+    await assert.rejects(opening, Error);
+    assert.deepEqual(events, ['pause']);
+    assert.equal(p.state.programLoading, false);
+
+    assert.equal(await p.openGalleryExample('example.ldr', true), true);
+    assert.deepEqual(events, ['pause', 'pause', 'replacement', 'Example', 'close']);
+});
+
+test('opening a Robot Lab model from a lesson leaves focus in the lesson', async () => {
+    const closeStart = source.indexOf('    closeExamples ()');
+    const closeExamples = source.slice(closeStart, source.indexOf('\n    /**', closeStart));
+    const methods = new Function('fetch', 'modelKey', `return ({${method}, ${galleryMethod}, ${closeExamples}});`)(
+        async () => ({ok: true, text: async () => 'model text'}), entry => entry.file);
+    const {p, events} = make();
+    p.state.lessonKey = 'example.ldr';
+    p.state.examplesOpen = false;
+    p.root = {current: {querySelector: () => ({focus: () => events.push('focus-gallery')})}};
+    Object.assign(p, methods);
+
+    assert.equal(await p.openGalleryExample('example.ldr', false), true);
+    assert.deepEqual(events, ['Example']);
+    p.state.examplesOpen = true;
+    assert.equal(await p.openGalleryExample('example.ldr', false), true);
+    assert.deepEqual(events, ['Example', 'Example', 'focus-gallery']);
+    assert.equal(p.state.examplesOpen, false);
+});
 
 for (const outcome of ['newer selection', 'newer model', 'newer route', 'current model']) {
     test(`a Robot Lab route change preserves the ${outcome}`, () => {

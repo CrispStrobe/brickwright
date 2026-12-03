@@ -1408,7 +1408,7 @@ class SimLabPane extends React.Component {
         }
         await this.openText(text, file, key, {programLoading: Boolean(includeProgram && entry.example), preserveProgram, shippedRequest: request});
         if (this.disposed || this.shippedRequest !== request || this.state.status === 'failed') return;
-        if (includeProgram && entry.example) await this.loadExample();
+        if (includeProgram && entry.example && !(await this.loadExample())) return false;
         if (this.disposed || this.shippedRequest !== request) return;
         if (updateTitle) this.props.onSetProjectTitle?.(entry.title[this.locale] || entry.title.en);
         // A model that comes with an example offers it while the Code tab has no SPIKE program.
@@ -1431,12 +1431,12 @@ class SimLabPane extends React.Component {
             await new Promise(resolve => this.setState({mode: 'simulate', placing: null, selection: [],
                 mat: entry.mat || null, message: ''}, resolve));
             if (!current()) return false;
-            await this.openShipped(key, {includeProgram, updateTitle: true, request});
+            const opened = await this.openShipped(key, {includeProgram, updateTitle: true, request});
             if (!current()) return false;
             if (!this.session || this.state.status === 'failed') throw new Error(this.state.message || this.text.failed);
             await new Promise(resolve => this.setState({}, resolve));
             if (!current()) return false;
-            if (this.state.message) throw new Error(this.state.message);
+            if (this.state.message || opened === false) throw new Error(this.state.message || this.text.failed);
             this.closeExamples();
             return true;
         } catch (error) {
@@ -1446,6 +1446,7 @@ class SimLabPane extends React.Component {
     }
 
     closeExamples () {
+        if (!this.state.examplesOpen) return;
         this.setState({examplesOpen: false}, () => {
             this.root.current?.querySelector('[data-testid="bw-sim-lab-examples"]')?.focus();
         });

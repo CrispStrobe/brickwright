@@ -256,6 +256,18 @@ test('cancelling a queued Cowgol compile leaves the running request active', asy
     }
 });
 
+test('unreadable offline Cowgol assets report toolchain availability failures', async () => {
+    const {createCowgolWasmToolchain, CowgolWasmUnavailable} =
+        await import('../overlay/scratch-gui/src/lib/cowgol-wasm/runtime.js');
+    const request = {code: 'include "cowgol.coh";', target: 'z80-cpm', format: 'bin'};
+    const offline = async () => { throw new TypeError('Connection interrupted'); };
+    for (const fetchImpl of [offline, async () => ({ok: true, arrayBuffer: offline})]) {
+        const toolchain = createCowgolWasmToolchain({bundledBase: 'https://app.example/cowgol/', fetchImpl});
+        await assert.rejects(toolchain.compile(request), error => error instanceof CowgolWasmUnavailable &&
+            /Cowgol asset.*Connection interrupted/.test(error.message));
+    }
+});
+
 const dist = path.join(ROOT, 'overlay/scratch-gui/src/lib/cowgol-wasm/dist');
 test('the vendored assemblers build the checked Stage Cowgol lessons for both CP/M targets', async t => {
     const [{createCowgolWasmToolchain}, {Z80Machine, CPM64K}, {createCpm80}] = await Promise.all([
