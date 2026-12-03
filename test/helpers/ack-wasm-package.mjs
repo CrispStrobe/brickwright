@@ -8,7 +8,7 @@ const candidate = process.env.BW_ACK_WASM_PACKAGE;
 const candidateRevision = process.env.BW_ACK_WASM_REVISION;
 assert.equal(Boolean(candidate), Boolean(candidateRevision),
     'Set BW_ACK_WASM_PACKAGE and BW_ACK_WASM_REVISION together');
-const revision = candidateRevision || '0d9af5ac070f6d4703d237a88cc2c2785531b964';
+const revision = candidateRevision || '649ced4135eb152b899a38c39b55dff2416b86af';
 assert.match(revision, /^[a-f0-9]{40}$/);
 
 export const ackWasmBundle = candidate ? pathToFileURL(resolve(candidate) + sep) :

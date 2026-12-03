@@ -96,6 +96,7 @@ const T = {
         autoGuestBoot: 'Run downloads the FreeDOS boot floppy if you leave its field empty.',
         nativeFloppy: 'Run downloads the verified publisher ZIP. You can also use a local copy.',
         autoFloppy: 'Run downloads the verified image from Media Lab. You can also use a local copy.',
+        berkeleyLogo53Help: 'Choose the publisher archive, then use the Logo prompt in Controller. Try PRINT SUM 40 2.',
         berkeleyLogoHelp: 'Edit the square in Code and choose Run Logo. The turtle draws in Controller.',
         sopwithHelp: 'Click the Controller screen. X and Z adjust throttle. Comma and slash pitch up and down. The DOS binary contains a separately licensed Microsoft runtime.',
         zmiyHelp: 'In Controller, use the arrows to steer, P to pause and Esc to quit.',
@@ -166,6 +167,7 @@ const T = {
         autoGuestBoot: 'Wenn das Diskettenfeld leer bleibt, lädt Starten die FreeDOS-Startdiskette herunter.',
         nativeFloppy: 'Starten lädt die geprüfte ZIP-Datei des Herausgebers. Du kannst auch eine lokale Kopie verwenden.',
         autoFloppy: 'Starten lädt das geprüfte Abbild aus dem Media Lab. Du kannst auch eine lokale Kopie verwenden.',
+        berkeleyLogo53Help: 'Wähle das Originalarchiv und nutze die Logo-Eingabe im Controller. Probiere PRINT SUM 40 2.',
         berkeleyLogoHelp: 'Bearbeite das Quadrat im Code-Tab und wähle Logo ausführen. Die Turtle zeichnet im Controller.',
         sopwithHelp: 'Klicke auf den Controller-Bildschirm. X und Z regeln den Schub. Komma und Schrägstrich steuern die Neigung. Die DOS-Datei enthält eine separat lizenzierte Microsoft-Laufzeitbibliothek.',
         zmiyHelp: 'Im Controller steuern die Pfeiltasten, P pausiert und Esc beendet das Spiel.',
@@ -893,7 +895,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                         }} />
                                                 </label>}
                                                 {item.guestPackage && <label style={fieldsStyle}>{item.guestPackage.title}{' '}
-                                                    <input type="file" accept=".zip" data-testid="bw-mm-freedos-guest-package"
+                                                    <input type="file" accept={item.guestPackage.accept || '.zip'} data-testid="bw-mm-freedos-guest-package"
                                                         disabled={launching !== null}
                                                         onChange={event => {
                                                             const selected = event.target.files?.[0] || null;

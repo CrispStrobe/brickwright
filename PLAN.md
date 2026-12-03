@@ -1,5 +1,50 @@
 # Brickwright improvement plan
 
+## Permissive Logo runtime and compiler programme — 2026-12-03
+
+Approved scope: develop a portable Logo implementation in the existing
+[CrispStrobe/pico-logo fork](https://github.com/CrispStrobe/pico-logo), with
+Brickwright as a consumer. The [Logo language plan](docs/LOGO-LANGUAGE-PLAN.md)
+defines ownership, priorities, supported-profile decisions and acceptance.
+The fork owns the C runtime, native CLI, portable host API, WASM/SDL ports,
+standalone packaging and future compiler work. Brickwright owns exact-source
+Code integration, turtle rendering, the shared IDE/stepper adapter, simulator
+connections and Academy content. Use jslogo as a separately pinned Apache-2.0
+reference and evaluate its browser adapter; do not assume both dialects agree.
+
+The initial CL01 Linux x86-64 text CLI and CL00 six-file host package slices
+are complete in the supplier; the [qualification receipt](https://github.com/CrispStrobe/pico-logo/blob/568ef32a4381db487248fb53e86aaf9c9a2d1c0b/docs/qualification/2026-12-03-portable-host.md)
+records local execution and the remaining system-library license boundary.
+Next establish CL02 session lifecycle and cancellation, then qualify browser
+WASM and an owned Code session through CL03/CL04 with editable source,
+console and turtle graphics, followed by source stepping, native SDL graphics,
+GPIO/robotics and executable/offline-web bundling. Reuse existing Code/IDE,
+runtime-package, simulator and curriculum contracts; land supplier work before
+adopting a reviewed immutable package identity. Keep language execution,
+firmware compilation, emulation and physical-device results separate.
+
+The later compiler track specifies supported semantics before implementing
+Logo-to-JavaScript, Logo-to-C99 and a compact bytecode runtime. Interpreter
+bundling is a separate deliverable. Runtime procedure definitions, dynamic
+scope and lists evaluated as code must be implemented or explicitly refused
+by each declared compiler profile. Larger 32-bit boards are port candidates;
+AVR, 8051 and historical 8/16-bit machines require separately measured reduced
+profiles, not an assumed port of the full Pico runtime.
+
+Production inputs must satisfy the owner's permissive, non-NC/non-copyleft
+policy file by file, including libraries, SDK components, fonts, examples and
+generated packages. Curate the existing private Logo research corpus before
+using it as a compatibility denominator; its tiers do not authorize a bulk
+product import. Original and reviewed permissive fixtures can start the work.
+The existing optional Berkeley Logo DOS guest and its active 5.3 continuation
+remain independently owned and qualified. This new programme does not replace
+their machine/media routes or change their distribution policy.
+
+Status: **initial CL01/CL00 supplier slices qualified; consumer adoption
+remains planned**. The matching [roadmap](ROADMAP.md) records CL00 through
+CL13. This documentation handoff adds no runtime payload, package pin,
+compiler claim, board capability or completed Academy course.
+
 ## Bill Shen standalone retrocomputers — independent implementation — 2026-11-29
 
 Status: **planned, unclaimed; documentation only**. Owner decision: do what we

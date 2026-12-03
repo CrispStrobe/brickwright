@@ -3,7 +3,7 @@
 // adapter owns only editor target selection and existing C-route handoff.
 import {hexImageBytes} from './bw-debug/arduino-sketch.js';
 import {remoteToolchainsAllowed} from './distribution-policy.js';
-import {ackRouteAvailable} from './bw-lang/ack.js';
+import {ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler} from './bw-lang/ack.js';
 import {isCompactTarget} from '../../../../packages/crisp-basic/src/compiler/compact-platforms.mjs';
 
 const emModels = ['em44', 'em22'];
@@ -49,7 +49,23 @@ const targetIds = new Set(crispBasicSourceTargets.map(route => route.id));
 export const crispBasicCpmAvailable = device => (!device || device === 'z80') && ackRouteAvailable('c', 'z80', 'cpm');
 export const crispBasicEmAvailable = (device, target) => !device && crispBasicEmTargets.includes(target) &&
     ackRouteAvailable('c', null, target);
-export const isCrispBasicEmRunProfile = id => emModels.some(target => id === `bw-basic-${target}-compiled-run`);
+const nativeConsoleProfiles = Object.freeze({
+    pc86: {sourceTarget: 'em22', label: 'PC/XT boot floppy'},
+    msdos86: {sourceTarget: 'msdos', label: 'DOS 8086'}
+});
+export const crispBasicConsoleTargets = Object.freeze([...crispBasicEmTargets, ...Object.keys(nativeConsoleProfiles)]);
+export const crispBasicConsoleLabel = target => nativeConsoleProfiles[target]?.label ?? target.toUpperCase();
+export function crispBasicConsoleRoute (device, target) {
+    if (device) return null;
+    const profile = nativeConsoleProfiles[target];
+    if (profile && isCompactTarget(profile.sourceTarget)) {
+        const route = ackRouteFor('c', 'i8086', target);
+        return route && ackUsesPackagedCompiler(route) ? {...route, sourceTarget: profile.sourceTarget} : null;
+    }
+    return crispBasicEmAvailable(device, target) ? ackRouteFor('c', null, target) : null;
+}
+export const isCrispBasicConsoleRunProfile = id => crispBasicConsoleTargets.some(
+    target => id === `bw-basic-${target}-compiled-run`);
 
 let avrEndpoint = null;
 try { avrEndpoint = process.env.BW_CRISPBASIC_AVR_ENDPOINT || null; } catch { /* Unbundled browser. */ }

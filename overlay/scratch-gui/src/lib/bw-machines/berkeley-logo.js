@@ -20,11 +20,20 @@ const members = [
         sha256: '020f258870dcd87fd58a7cee23ca14370e9d0475c6478a01bc8fe2859fbadef0'}
 ];
 
-async function readLogoFiles (signal) {
-    const [{bytes}, {default: JSZip}] = await Promise.all([defaultImageFetcher(release, {signal}), import('jszip')]);
+const extendedMembers = [
+    {name: 'UCBLOGO.EXE', offset: 15561, packed: 122240, size: 252430, flags: 0,
+        sha256: '6d0ac14561cdbc5456d7449b3f8ef178fa347fb5b0bb8acf12445126b75c38f7'},
+    {name: 'ZPM.EXE', offset: 255313, packed: 58326, size: 93142, flags: 0,
+        sha256: '5981ef33a313907f6e2c47bfab3a4eb7dd8f1816d2e702b03a897d8de913ea9c'},
+    {name: 'MESSAGES', offset: 1055240, packed: 1490, size: 2581, flags: 0,
+        sha256: '314bd6339b415a8afaadf25459e89fc18a4d319a54187dbeb1112415e2b135ec'}
+];
+
+async function unpackLogoFiles (bytes, entries) {
+    const {default: JSZip} = await import('jszip');
     const outer = await JSZip.loadAsync(bytes);
     const installer = await outer.file('INSTALLU.EXE').async('uint8array');
-    return Promise.all(members.map(async ({name, offset, packed, size, flags, sha256}) => {
+    return Promise.all(entries.map(async ({name, offset, packed, size, flags, sha256}) => {
         const contents = decodeZipImplode(installer.subarray(offset, offset + packed), size, flags);
         if (await sha256Hex(contents) !== sha256) throw new Error(`Berkeley Logo ${name} checksum differs.`);
         return {name, bytes: contents};
@@ -48,7 +57,10 @@ export async function createBerkeleyLogoMachine (floppy, signal, source) {
         title: 'Berkeley Logo 3.6',
         machine: 'i8086',
         floppyFormat: '120m',
-        readFiles: async () => [...await readLogoFiles(signal), {name: sourceFile, bytes: dosText(lines)}],
+        readFiles: async () => {
+            const {bytes} = await defaultImageFetcher(release, {signal});
+            return [...await unpackLogoFiles(bytes, members), {name: sourceFile, bytes: dosText(lines)}];
+        },
         startup: ['SET FG_DISPLAY=CGAHIRES', source === undefined ? 'BL' : `BL ${sourceFile}`]
     }, signal);
     media.config.widgets[0].config.floppyExportFile = sourceFile;
@@ -60,4 +72,18 @@ export function readBerkeleyLogoCode (floppy) {
         language: 'logo', machine: 'i8086', title: 'Berkeley Logo (DOS)', text: logoStarter,
         rebuild: (source, signal) => createBerkeleyLogoMachine(floppy, signal, source)
     };
+}
+
+export async function createBerkeleyLogo53Machine (floppy, signal, archive) {
+    signal?.throwIfAborted();
+    if (archive?.size !== 1116327) throw new Error('Choose the official Berkeley Logo DOS blogo.exe archive.');
+    const bytes = new Uint8Array(await archive.arrayBuffer());
+    if (await sha256Hex(bytes) !== release.sha256) {
+        throw new Error('The Berkeley Logo DOS archive checksum differs.');
+    }
+    return createFreedosGuest(floppy, {
+        title: 'Berkeley Logo 5.3',
+        readFiles: () => unpackLogoFiles(bytes, extendedMembers),
+        startup: ['PATH A:\\', 'SET LOGOLIB=A:\\', 'SET FG_DISPLAY=VGA13', 'UCBLOGO']
+    }, signal);
 }

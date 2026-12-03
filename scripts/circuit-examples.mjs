@@ -4,7 +4,7 @@ import {parseArgs} from 'node:util';
 import {Worker} from 'node:worker_threads';
 import {normalizeDeviceId} from '../overlay/scratch-gui/src/lib/example-bench.js';
 
-const help = `bwlite circuit test [EXAMPLE_ID] [--device DEVICE] [--smoke-only] [--jobs N] [--timeout-ms MS] [--behavior-timeout-ms MS] [--json]
+const help = `brickwright circuit test [EXAMPLE_ID] [--device DEVICE] [--smoke-only] [--jobs N] [--timeout-ms MS] [--behavior-timeout-ms MS] [--json]
 
 Without an ID test every circuit and device variant listed in the gallery.
 Every bench is loaded, powered on and advanced 1 ms in the circuit engine.

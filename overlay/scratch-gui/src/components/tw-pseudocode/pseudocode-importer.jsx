@@ -31,7 +31,8 @@ import {blinkChoices, blinkMachineLabel, blinkFamily, blinkMachines, blinkProgra
 import {isArduboySketch, requestSketchBuild, sketchBoardFor, sketchFirmware} from '../../lib/bw-debug/arduino-sketch.js';
 import {prepareCompiledBasic, compiledBasicTarget, basicCompilerTarget, assertCompiledBasicRoute,
     requestCompiledBasicBuild, crispBasicAvrAvailable, crispBasicAvrEndpoint, crispBasicSourceTargets,
-    crispBasicCpmAvailable, crispBasicEmAvailable, crispBasicEmTargets, isCrispBasicEmRunProfile} from '../../lib/crispbasic-compiler.js';
+    crispBasicCpmAvailable, crispBasicEmAvailable, crispBasicEmTargets, crispBasicConsoleTargets, crispBasicConsoleRoute,
+    crispBasicConsoleLabel, isCrispBasicConsoleRunProfile} from '../../lib/crispbasic-compiler.js';
 import {armRunFor, imageFromIntelHex} from '../../lib/bw-asm/arm-image.js';
 import {asmEditorProfiles, selectedAsmEditorProfile, asmProfileEnabled, asmAvrFirmware}
     from '../../lib/bw-asm/editor-profiles.js';
@@ -8262,7 +8263,8 @@ ${pseudo}`;
                 this.deliverAssembly(ackFirmware(route, image, this.currentStc()), null, '');
             } else {
                 await runMachineConfig(ackMachineConfig(route), {fetcher: () => ({bytes: image}), isCurrent: current,
-                    signal: build.signal, codeRoute: selection});
+                    signal: build.signal, codeRoute: selection, ...(route.bootDevice && {awaitBoot: true}),
+                    ...(route.platform === 'cpm' && route.bootDevice && {controllerConsole: true})});
             }
             if (current()) this.setState({status: ''});
         } catch (error) {
@@ -8522,15 +8524,16 @@ ${document.code}` : document.code;
         return !this._unmounted;
     }
 
-    async runCrispBasicEm (target, download = false) {
+    async runCrispBasicConsole (target, download = false) {
         const {lang, buffers, basicFilename} = this.state;
-        if (lang !== 'basic' || !this.usesCrispBasicInterpreter() || !crispBasicEmAvailable(this.codeDevice(), target) ||
+        const route = crispBasicConsoleRoute(this.codeDevice(), target);
+        if (lang !== 'basic' || !this.usesCrispBasicInterpreter() || !route ||
             this._unmounted || this.state.busy || this.state.running || this.state.basicResetting ||
             this.state.basicGenerationFailed) return;
         const source = this.activeCode();
         if (!source.trim() || this.basicGenerationPlaceholder(source)) return;
-        const route = ackRouteFor('c', null, target);
-        const model = target.toUpperCase();
+        const format = route.device ? ackArtifactFormat(route) : 'em';
+        const label = crispBasicConsoleLabel(target);
         const codeRoute = this._codeRunRoute;
         const vm = this.props.vm;
         const controller = new AbortController();
@@ -8540,18 +8543,24 @@ ${document.code}` : document.code;
         const current = (state = this.state) => !this._unmounted && !build.signal.aborted &&
             this._libraryBuild === build && this._codeRunRoute === codeRoute && !this.codeDevice() && matchesSource(state);
         const filename = basicFilename || 'editor.bas';
-        this.setState({busy: true, status: this.L.basicEmCompiling(model), basicDiagnostic: null});
+        this.setState({busy: true, status: this.L.basicEmCompiling(label), basicDiagnostic: null});
         try {
-            const built = await prepareCompiledBasic({source, device: target, filename});
+            const built = await prepareCompiledBasic({source, device: route.sourceTarget ?? target, filename});
             if (!current()) return;
-            const image = await compileAck(built.c, route, {signal: build.signal});
+            const binary = await compileAck(built.c, route, {signal: build.signal});
             if (!current()) return;
+            const image = format === 'img' ? ackDiskImage(binary) : binary;
             if (download) {
-                await downloadBlob(`crispbasic-${target}.em`, new Blob([image], {type: 'application/octet-stream'}));
+                await downloadBlob(`crispbasic-${target}.${format}`, new Blob([image], {type: 'application/octet-stream'}));
             } else {
                 this._ackConsoleUnmirror?.();
                 this.setState({output: null});
-                await this.runAckConsole({...route, label: `CrispBASIC · ${model}`, fullEm: true}, image, build.signal, current);
+                if (route.device) {
+                    await runMachineConfig(ackMachineConfig(route), {fetcher: () => ({bytes: image}), isCurrent: current,
+                        signal: build.signal, codeRoute, awaitBoot: true});
+                } else {
+                    await this.runAckConsole({...route, label: `CrispBASIC · ${label}`, fullEm: true}, image, build.signal, current);
+                }
             }
             if (current()) this.setState({status: ''});
         } catch (error) {
@@ -10186,7 +10195,7 @@ ${document.code}` : document.code;
         const runKey = `run:${example.language}:${exampleMachine || ''}`;
         let nextRunProfile = example.runProfile;
         if (!nextRunProfile && example.language === 'basic' && !exampleMachine &&
-            isCrispBasicEmRunProfile(this.codeActionPreference(runKey))) nextRunProfile = 'bw-basic-run';
+            isCrispBasicConsoleRunProfile(this.codeActionPreference(runKey))) nextRunProfile = 'bw-basic-run';
         if (example.runProfile && this.state.lang === example.language && currentMachine === exampleMachine) {
             const committed = this._committedCodeRun;
             const choice = committed?.language === example.language && committed.device === exampleMachine ?
@@ -10796,6 +10805,14 @@ ${document.code}` : document.code;
                             'CrispBASIC’s EM profiles compile signed 32-bit integers, static arrays, control flow and console output.',
                             'Die EM-Profile von CrispBASIC kompilieren vorzeichenbehaftete 32-Bit-Ganzzahlen, statische Felder, Kontrollfluss und Konsolenausgabe.'
                         )}</p>}
+                        {lang === 'basic' && crispBasicConsoleRoute(device, 'pc86') && <p>{local(
+                            'The CrispBASIC PC/XT boot floppy profile runs compact BASIC on the virtual 8086 and opens its screen in Controller. The matching download saves a bootable .IMG.',
+                            'Das CrispBASIC-PC/XT-Startdiskettenprofil führt kompaktes BASIC auf dem virtuellen 8086 aus und öffnet den Bildschirm im Controller. Der passende Download speichert ein startfähiges .IMG-Abbild.'
+                        )}</p>}
+                        {lang === 'basic' && crispBasicConsoleRoute(device, 'msdos86') && <p>{local(
+                            'The CrispBASIC DOS 8086 profile runs compact BASIC in the DOS console in Controller. The matching download saves a DOS .COM file.',
+                            'Das CrispBASIC-Profil DOS 8086 führt kompaktes BASIC in der DOS-Konsole im Controller aus. Der passende Download speichert eine DOS-.COM-Datei.'
+                        )}</p>}
                         {lang === 'ack-em44' && <p>{local(
                             'Open or paste a readable EM module that starts with mes 2,4,4 and exports $main. Run links it with the ACK C runtime and opens Controller. Downloads include a linked EM image and a Linux i386 executable.',
                             'Öffne oder füge ein lesbares EM-Modul ein, das mit mes 2,4,4 beginnt und $main exportiert. Ausführen bindet die ACK-C-Laufzeit ein und öffnet Controller. Als Download stehen ein EM-Abbild und ein Linux-i386-Programm bereit.'
@@ -10803,6 +10820,18 @@ ${document.code}` : document.code;
                         {lang === 'ack-em22' && <p>{local(
                             'Open or paste a readable EM module that starts with mes 2,2,2 and exports $main. The EM22 profile links it with the ACK C runtime and runs it in Controller.',
                             'Öffne oder füge ein lesbares EM-Modul ein, das mit mes 2,2,2 beginnt und $main exportiert. Das EM22-Profil bindet die ACK-C-Laufzeit ein und führt das Modul im Controller aus.'
+                        )}</p>}
+                        {lang === 'ack-em22' && ackRouteAvailable(lang, null, 'cpm') && <p>{local(
+                            'Choose CP/M (8080) in Run to launch the program in the Z80 bench and open its terminal in Controller. The matching download saves a CP/M .COM file.',
+                            'Wähle CP/M (8080) unter Ausführen, um das Programm auf der virtuellen Z80-Maschine zu starten und das Terminal im Controller zu öffnen. Der passende Download speichert eine CP/M-.COM-Datei.'
+                        )}</p>}
+                        {lang === 'ack-em22' && ackRouteAvailable(lang, null, 'msdos86') && <p>{local(
+                            'Choose DOS 8086 in Run to launch the program in the DOS console in Controller. The matching download saves a DOS .COM file.',
+                            'Wähle DOS 8086 unter Ausführen, um das Programm in der DOS-Konsole im Controller zu starten. Der passende Download speichert eine DOS-.COM-Datei.'
+                        )}</p>}
+                        {lang === 'ack-em22' && ackRouteAvailable(lang, null, 'pc86') && <p>{local(
+                            'Choose the PC/XT boot floppy Run profile to boot the program on the virtual 8086 and view its screen in Controller.',
+                            'Wähle das PC/XT-Startdiskettenprofil zum Ausführen. Das Programm startet auf dem virtuellen 8086 und der Bildschirm erscheint im Controller.'
                         )}</p>}
                         {lang === 'fortran' && <p>{local(
                             'The ACK Fortran profile uses fixed-form source. Start statements in column 7 and use columns 1–5 for labels.',
@@ -11360,12 +11389,13 @@ ${document.code}` : document.code;
             /_[a-z]+\.|Driver/.test(this.activeCode());
         const directC = this.state.lang === 'c' && !this.state.libraryProgram && this.directCExecutionTarget();
         const profileEnvironment = this.codeProfileEnvironment();
-        const em44BasicC = this.state.lang === 'c' && compiledBasicTarget(this.activeCode()) === 'em44';
+        const generatedBasicTarget = this.state.lang === 'c' && compiledBasicTarget(this.activeCode());
+        const emBasicC = crispBasicEmTargets.includes(generatedBasicTarget);
         const cProfiles = this.state.lang === 'c' && !this.state.libraryProgram?.rebuild
             ? codeLanguageRoutes('c', codeDevice, profileEnvironment)
-                .filter(profile => !em44BasicC || profile.id === 'ack:em44') : [];
+                .filter(profile => !emBasicC || profile.id === `ack:${generatedBasicTarget}`) : [];
         const ackCodeRoutes = (codeDevice ? ackAvailableRoutes(this.state.lang, codeDevice) : ackInAppRoutes(this.state.lang))
-            .filter(route => !em44BasicC || route.platform === 'em44');
+            .filter(route => !emBasicC || route.platform === generatedBasicTarget);
         const hasCProfile = id => cProfiles.some(profile => profile.id === id && profile.available !== false);
         const asmProfiles = this.state.lang === 'asm' ? codeLanguageRoutes('asm', this._asmDevice(), profileEnvironment) : [];
         const asmBuildOnly = asmProfiles.some(profile => profile.kind === 'build');
@@ -11674,14 +11704,17 @@ ${document.code}` : document.code;
                                 style={actionBtn} disabled={compilerActionDisabled}
                                 onClick={() => this.compileCrispBasic({runOnBoard: true})}>▶ CrispBASIC · CP/M (8080)</button>}
                         {this.state.lang === 'basic' && this.usesCrispBasicInterpreter() &&
-                            crispBasicEmTargets.filter(target => crispBasicEmAvailable(codeDevice, target)).map(target => (
+                            crispBasicConsoleTargets.filter(target => crispBasicConsoleRoute(codeDevice, target)).map(target => (
                             <React.Fragment key={target}>
                                 <button type="button" data-code-action="run" data-testid={`bw-basic-${target}-compiled-run`}
                                     style={actionBtn} disabled={compilerActionDisabled || this.state.basicGenerationFailed}
-                                    onClick={() => this.runCrispBasicEm(target)}>▶ CrispBASIC · {target.toUpperCase()}</button>
+                                    onClick={() => this.runCrispBasicConsole(target)}>▶ CrispBASIC · {crispBasicConsoleLabel(target)}</button>
                                 <button type="button" data-code-action="download" data-testid={`bw-basic-${target}-download`}
                                     style={actionBtn} disabled={compilerActionDisabled || this.state.basicGenerationFailed}
-                                    onClick={() => this.runCrispBasicEm(target, true)}>{this.L.basicEmDownload(target.toUpperCase())}</button>
+                                    onClick={() => this.runCrispBasicConsole(target, true)}>
+                                    {({pc86: 'CrispBASIC · PC/XT .IMG', msdos86: 'CrispBASIC · DOS .COM'})[target] ||
+                                        this.L.basicEmDownload(target.toUpperCase())}
+                                </button>
                             </React.Fragment>))}
                         {this.state.lang === 'basic' && (this.selectedBasicProfile()?.compiled ||
                             this.usesCrispBasicInterpreter()) && this.activeCode().trim() ? (
@@ -11731,14 +11764,16 @@ ${document.code}` : document.code;
                                     ▶ {ackProfileLabel(route, german ? 'de' : 'en')}
                                 </button>
                                 <button type="button" data-code-action="download" data-code-action-id={`${id.slice(3)}-download`}
-                                    data-testid={codeDevice ? `${id}-download` : undefined}
+                                    data-testid={route.bootDevice ? `bw-ack-export-${route.platform}` :
+                                        codeDevice ? `${id}-download` : undefined}
                                     style={actionBtn} disabled={compilerActionDisabled}
                                     onClick={() => this.runAck(true, route.device, route.platform)}>
                                     ACK .{ackArtifactFormat(route).toUpperCase()} · {route.label}
                                 </button>
                             </React.Fragment>;
                         })}
-                        {!codeDevice && !em44BasicC && ackArtifactExportRoutes(this.state.lang).map(route => (
+                        {!codeDevice && !emBasicC && ackArtifactExportRoutes(this.state.lang)
+                            .filter(route => !ackCodeRoutes.some(candidate => candidate.platform === route.platform)).map(route => (
                             <button key={route.platform} type="button" data-code-action="download"
                                 data-testid={`bw-ack-export-${route.platform}`} style={actionBtn}
                                 disabled={compilerActionDisabled} onClick={() => this.runAck(true, null, route.platform)}>

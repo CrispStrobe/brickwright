@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
+import {existsSync} from 'node:fs';
 import {link, mkdir, mkdtemp, readFile, readdir, rm, stat, symlink, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
+import {runDosProgram} from '../overlay/scratch-gui/src/lib/bw-debug/dos-compile.js';
 import {readAckEmImagePlatform} from '../overlay/scratch-gui/static/ack-em22/runtime.mjs';
 
 const cli = fileURLToPath(new URL('../bin/bwlite.mjs', import.meta.url));
+const checkout = process.env.BW_COWGOL_EM_CHECKOUT;
 const call = (cwd, ...args) => spawnSync(process.execPath, [cli, ...args], {
     cwd, encoding: 'utf8', env: {...process.env, NODE_NO_WARNINGS: '1'}, timeout: 120000
 });
@@ -25,8 +28,9 @@ test('Cowgol EM describes its local toolchain and rejects mismatched options', a
     assert.match(help.stdout, /em-build.*--cowgol-dir/);
     const invoke = (...flags) => call(cwd, 'cowgol', 'em-build', 'a.cow', '--cowgol-dir', cwd, '-o', 'a.em', ...flags);
     for (const [options, error] of [
-        [['--target', 'em24'], /em22 or cpm for EM22/],
-        [['--model', 'em22', '--target', 'linux386'], /em22 or cpm for EM22/],
+        [['--target', 'em24'], /em22, cpm, pc86 or msdos86 for EM22/],
+        [['--model', 'em22', '--target', 'linux386'], /em22, cpm, pc86 or msdos86 for EM22/],
+        [['--model', 'em44', '--target', 'msdos86'], /em22, cpm, pc86 or msdos86 for EM22/],
         [['--endpoint', 'https://example.invalid'], /local checkout/],
         [['--timeout-ms', '0'], /integer from 1 to 300000/]
     ]) {
@@ -38,6 +42,71 @@ test('Cowgol EM describes its local toolchain and rejects mismatched options', a
     assert.equal(native.status, 2, native.stderr);
     assert.match(native.stderr, /Native Cowgol builds use/);
     assert.deepEqual(await readdir(cwd), []);
+});
+
+test('Cowgol EM22 can build a PC/XT boot floppy', {
+    skip: !checkout && 'requires BW_COWGOL_EM_CHECKOUT with the Cowgol EM22 host stages'
+}, async t => {
+    const cwd = await fixture(t);
+    await writeFile(join(cwd, 'main.cow'), 'include "cowgol.coh";\nprint("Cowgol PC/XT\\n");\n');
+    const result = call(cwd, 'cowgol', 'em-build', 'main.cow', '--cowgol-dir', resolve(checkout),
+        '--target', 'pc86', '--out', 'pc.img', '--emit-em', 'pc.e');
+    const bundled = new URL('../overlay/scratch-gui/static/ack-wasm-cpm/manifest.json', import.meta.url);
+    const manifest = JSON.parse(await readFile(bundled, 'utf8'));
+    if (!manifest.capabilities.externalEm?.models?.em22?.targets.includes('pc86')) {
+        assert.equal(result.status, 2, result.stderr);
+        assert.match(result.stderr, /does not support external EM22 for pc86/);
+        assert.deepEqual(await readdir(cwd), ['main.cow']);
+        return;
+    }
+    assert.equal(result.status, 0, result.stderr);
+    const image = await readFile(join(cwd, 'pc.img'));
+    assert.equal(image.length, 360 * 1024);
+    assert.deepEqual([...image.subarray(510, 512)], [0x55, 0xaa]);
+    assert.match(await readFile(join(cwd, 'pc.e'), 'utf8'), /^ mes 2,2,2\n/);
+});
+
+test('Cowgol EM22 compiles five workloads to DOS .COM and runs them in the 8086 bench', {
+    skip: !checkout && 'requires BW_COWGOL_EM_CHECKOUT with the Cowgol EM22 host stages'
+}, async t => {
+    const upstream = resolve(checkout);
+    const cases = [
+        {name: 'greeting', source: 'print("Hello, Cowgol!\\n");', output: 'Hello, Cowgol!\n'},
+        {name: 'wide integer', source: 'var n: uint32 := 65535; print_i32(n + 2); print_nl();', output: '65537\n'},
+        {name: 'keyboard', source: 'print_char(get_char());', keys: 'Q', output: 'Q'},
+        {name: 'edges', upstream: true},
+        {name: 'files', upstream: true}
+    ];
+    for (const item of cases) {
+        await t.test(item.name, async subtest => {
+            const cwd = await fixture(subtest);
+            const source = item.upstream ? join(upstream, 'tests', 'em', `${item.name}.test.cow`) : 'main.cow';
+            if (!item.upstream) await writeFile(join(cwd, source), `include "cowgol.coh";\n${item.source}\n`);
+            const expected = item.output ?? await readFile(join(upstream, 'tests', 'em', `${item.name}.good`), 'utf8');
+            const build = (...options) => call(cwd, 'cowgol', 'em-build', source, '--cowgol-dir', upstream,
+                '-I', upstream, '--target', 'msdos86', '--out', 'program.com', '--emit-em', 'program.e', ...options);
+            const optimized = item.upstream ? ['--optimize'] : [];
+            const linked = build(...optimized);
+            assert.equal(linked.status, 0, linked.stderr);
+            const module = await readFile(join(cwd, 'program.e'), 'utf8');
+            assert.match(module, /^ mes 2,2,2\n/);
+            const bytes = await readFile(join(cwd, 'program.com'));
+            const result = await runDosProgram({bytes, keys: item.keys, maxSteps: 1_000_000});
+            assert.equal(result.terminated, true);
+            assert.equal(result.exitCode, 0);
+            assert.equal(result.screen.replaceAll('\r\n', '\n'), expected);
+
+            if (item.name === 'files') {
+                const files = Array.from(result.files, ([name, data]) => [name.toUpperCase(), Buffer.from(data).toString()]);
+                assert.deepEqual(files, [['EM-EDGES.TMP', 'hello, file']]);
+                const failed = build('--package', 'missing-ack-package');
+                assert.equal(failed.status, 2, failed.stderr);
+                assert.match(failed.stderr, /ACK EM:/);
+                assert.deepEqual(await readFile(join(cwd, 'program.com')), bytes);
+                assert.equal(await readFile(join(cwd, 'program.e'), 'utf8'), module);
+            }
+        });
+    }
 });
 
 test('Cowgol EM22 reports when the selected checkout only has the older EM44 driver', async t => {
@@ -56,7 +125,6 @@ test('Cowgol EM22 reports when the selected checkout only has the older EM44 dri
     assert.equal(await readFile(join(cwd, 'main.em'), 'utf8'), 'previous artifact');
 });
 
-const checkout = process.env.BW_COWGOL_EM_CHECKOUT;
 test('Cowgol EM builds and runs with the native stages and bundled ACK', {
     skip: !checkout && 'requires BW_COWGOL_EM_CHECKOUT with the Cowgol EM host stages'
 }, async t => {
@@ -118,41 +186,46 @@ test('Cowgol EM builds and runs with the native stages and bundled ACK', {
     assert.deepEqual(await readFile(join(cwd, out)), image);
 });
 
-test('Cowgol EM22 runs its arithmetic and file workload in the full interpreter and on CP/M', {
-    skip: !checkout && 'requires BW_COWGOL_EM_CHECKOUT with the Cowgol EM22 host stages'
-}, async t => {
-    const cwd = await fixture(t);
-    const upstream = resolve(checkout);
-    const source = join(upstream, 'tests/em/edges.test.cow');
-    const build = (out, ...options) => call(cwd, 'cowgol', 'em-build', source,
-        '--cowgol-dir', upstream, '-I', upstream, '--out', out, ...options);
-    const linked = build('edges.em', '--model', 'em22', '--emit-em', 'edges.e');
-    assert.equal(linked.status, 0, linked.stderr);
-    const module = await readFile(join(cwd, 'edges.e'), 'utf8');
-    const image = await readFile(join(cwd, 'edges.em'));
-    assert.match(module, /^ mes 2,2,2\n/);
-    assert.equal(readAckEmImagePlatform(image), 'em22');
-    const expected = await readFile(join(upstream, 'tests/em/edges.good'), 'utf8');
-    const run = call(cwd, 'ack', 'em-run', 'edges.em');
-    assert.equal(run.status, 0, run.stderr);
-    assert.equal(run.stdout, expected);
+for (const name of ['edges', 'files']) {
+    const source = checkout && join(resolve(checkout), `tests/em/${name}.test.cow`);
+    test(`Cowgol EM22 runs the ${name} workload in the full interpreter and on CP/M`, {
+        skip: (!source || !existsSync(source)) && `requires the Cowgol EM22 ${name} fixture and host stages`
+    }, async t => {
+        const cwd = await fixture(t);
+        const upstream = resolve(checkout);
+        const build = (out, ...options) => call(cwd, 'cowgol', 'em-build', source,
+            '--cowgol-dir', upstream, '-I', upstream, '--out', out, ...options);
+        const linked = build('program.em', '--model', 'em22', '--emit-em', 'program.e');
+        assert.equal(linked.status, 0, linked.stderr);
+        const module = await readFile(join(cwd, 'program.e'), 'utf8');
+        const image = await readFile(join(cwd, 'program.em'));
+        assert.match(module, /^ mes 2,2,2\n/);
+        assert.equal(readAckEmImagePlatform(image), 'em22');
+        const expected = await readFile(join(upstream, `tests/em/${name}.good`), 'utf8');
+        const run = call(cwd, 'ack', 'em-run', 'program.em');
+        assert.equal(run.status, 0, run.stderr);
+        assert.equal(run.stdout, expected);
 
-    const cpm = build('edges.com', '--target', 'cpm', '--optimize');
-    assert.equal(cpm.status, 0, cpm.stderr);
-    const baseURL = new URL('../overlay/scratch-gui/static/ack-wasm-cpm/', import.meta.url);
-    const {createCpmRunner} = await import(new URL('cpm.mjs', baseURL));
-    const runner = createCpmRunner({baseURL});
-    t.after(() => runner.dispose());
-    const result = await runner.run({artifact: await readFile(join(cwd, 'edges.com'))});
-    const expectedCpm = await readFile(join(upstream, 'tests/em/edges.cpm.good'), 'utf8');
-    assert.equal(Buffer.from(result.stdout).toString('utf8'), expectedCpm.replaceAll('\n', '\r\n'));
+        const cpm = build('program.com', '--target', 'cpm', '--optimize');
+        assert.equal(cpm.status, 0, cpm.stderr);
+        const baseURL = new URL('../overlay/scratch-gui/static/ack-wasm-cpm/', import.meta.url);
+        const {createCpmRunner} = await import(new URL('cpm.mjs', baseURL));
+        const runner = createCpmRunner({baseURL});
+        t.after(() => runner.dispose());
+        const result = await runner.run({artifact: await readFile(join(cwd, 'program.com'))});
+        const expectedCpm = await readFile(join(upstream, `tests/em/${name}.cpm.good`), 'utf8').catch(error => {
+            if (error.code !== 'ENOENT') throw error;
+            return expected;
+        });
+        assert.equal(Buffer.from(result.stdout).toString('utf8'), expectedCpm.replaceAll('\n', '\r\n'));
 
-    const collision = build('edges.em', '--model', 'em22', '--emit-em', 'edges.em');
-    assert.equal(collision.status, 2, collision.stderr);
-    assert.match(collision.stderr, /another output/);
-    const linkFailure = build('edges.em', '--target', 'em22', '--emit-em', 'edges.e', '--package', 'missing');
-    assert.equal(linkFailure.status, 2, linkFailure.stderr);
-    assert.match(linkFailure.stderr, /ACK EM:/);
-    assert.deepEqual(await readFile(join(cwd, 'edges.em')), image);
-    assert.equal(await readFile(join(cwd, 'edges.e'), 'utf8'), module);
-});
+        const collision = build('program.em', '--model', 'em22', '--emit-em', 'program.em');
+        assert.equal(collision.status, 2, collision.stderr);
+        assert.match(collision.stderr, /another output/);
+        const linkFailure = build('program.em', '--target', 'em22', '--emit-em', 'program.e', '--package', 'missing');
+        assert.equal(linkFailure.status, 2, linkFailure.stderr);
+        assert.match(linkFailure.stderr, /ACK EM:/);
+        assert.deepEqual(await readFile(join(cwd, 'program.em')), image);
+        assert.equal(await readFile(join(cwd, 'program.e'), 'utf8'), module);
+    });
+}
