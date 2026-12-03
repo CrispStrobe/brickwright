@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
+import {machinePseudocodeProfileFor} from '../overlay/scratch-gui/src/lib/machine-pseudocode.js';
 
 const read = file => readFileSync(new URL(`../overlay/scratch-gui/src/components/tw-pseudocode/${file}.jsx`,
     import.meta.url), 'utf8');
@@ -29,7 +30,7 @@ function fixture (bindings = {}) {
     const storage = new Map();
     const window = {dispatchEvent: event => { events.push(event); return true; }};
     const Editor = codeDocumentEditorClass(importer, methods, {
-        pickLocale: () => 'en', confirmAsync: async () => true,
+        pickLocale: () => 'en', confirmAsync: async () => true, machinePseudocodeProfileFor,
         setProjectTitle: title => ({title}), resolveExampleBench: example => ({path: example.files.circuit}),
         GROUPS: [{items: [['game', 'Game']]}],
         clearControllerPanel: panel => panel.clear(),

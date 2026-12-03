@@ -22,11 +22,13 @@ try {
     await quick.getByRole('button', {name: /Triple Bingo/}).click();
     const editor = page.getByTestId('bw-code-editor');
     await editor.locator('.cm-content').getByText(/Triple Bingo/).waitFor();
-    const run = page.getByTestId('bw-code-run');
+    const run = page.getByRole('button', {name: 'Run on Scratch stage', exact: true});
     await run.click();
     await page.waitForFunction(() => {
-        const stage = window.__brickwrightStore?.getState().scratchGui.vm.runtime.getTargetForStage();
-        return stage?.lookupVariableByNameAndType('started', '')?.value === 1;
+        const runtime = window.__brickwrightStore?.getState().scratchGui.vm.runtime;
+        const started = runtime?.getTargetForStage()?.lookupVariableByNameAndType('started', '')?.value;
+        return Number(started) === 1 &&
+            runtime.targets.some(target => target.getName() === 'Caller' && target.blocks.getScripts().length > 0);
     });
     await page.getByTestId('bw-code-info').click();
     const info = page.getByTestId('bw-code-info-popover');

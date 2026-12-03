@@ -178,7 +178,7 @@ test('wired Pseudocode delegates the applied source once when the Debugger owns 
 test('BASIC generation warnings create a dismissible unread notice without replacing status', () => {
     const update = editor();
     const warning = 'DEVICE ARDUINO-UNO pin operations emitted as REM stubs';
-    const rows = update({basicWarnings: [warning]});
+    const rows = update({lang: 'basic', basicWarnings: [warning]});
     assert.deepEqual(rows, [{id: 1, warning, unread: true}]);
     assert.deepEqual(update({basicWarnings: [warning]}), rows);
     assert.deepEqual(update({showInfo: true}), [{id: 1, warning, unread: false}]);
