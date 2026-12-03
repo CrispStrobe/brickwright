@@ -393,6 +393,7 @@ const L10N = {
         jsGenerationHint: 'Choose the JavaScript generated from blocks or Pseudo. This setting preserves authored JavaScript.',
         jsConsoleHint: 'Console programs support input and waits. Keep editing and running this JavaScript; conversion back to blocks is unavailable.',
         codeStopped: 'Stopped.', codeNoOutput: '(no output)',
+        cpmOutputTruncated: 'The console output was truncated.',
         codeTimeout: 'Stopped after 4 seconds of execution. Time spent waiting for input does not count.',
         codeOutputLimit: 'Stopped: the console output limit (65,536 characters) was reached.',
         codeLegacySimulator: 'Legacy simulator preview; worker Stop is not available for this route.',
@@ -807,6 +808,7 @@ const L10N = {
         jsGenerationHint: 'Wählt die JavaScript-Erzeugung aus Blöcken oder Pseudo. Selbst bearbeitetes JavaScript bleibt erhalten.',
         jsConsoleHint: 'Konsolenprogramme unterstützen Eingaben und Wartezeiten. JavaScript kann bearbeitet und ausgeführt, aber nicht zurück in Blöcke umgewandelt werden.',
         codeStopped: 'Gestoppt.', codeNoOutput: '(keine Ausgabe)',
+        cpmOutputTruncated: 'Die Konsolenausgabe wurde gekürzt.',
         codeTimeout: 'Nach 4 Sekunden Ausführung gestoppt. Wartezeit auf Eingaben zählt nicht mit.',
         codeOutputLimit: 'Gestoppt: Das Ausgabelimit der Konsole (65.536 Zeichen) wurde erreicht.',
         codeLegacySimulator: 'Bisherige Simulator-Vorschau; Worker-Stopp ist für diesen Weg nicht verfügbar.',
@@ -8341,7 +8343,8 @@ ${pseudo}`;
                 if (!current()) return;
                 const result = await runCpmProgram({bytes: artifact.bytes, maxSteps: 8_000_000, signal: build.signal});
                 if (!current()) return;
-                this.setState({output: result.screen || this.L.codeNoOutput});
+                const output = result.stdoutTruncated ? `${result.screen}\n${this.L.cpmOutputTruncated}` : result.screen;
+                this.setState({output: output || this.L.codeNoOutput});
                 if (!result.terminated || result.exitCode !== 0) {
                     const de = pickLocale(this.props.locale) === 'de';
                     throw new Error(result.exhausted ? (de ? 'Cowgol-Ausführungslimit erreicht.' : 'Cowgol execution limit reached.') :
