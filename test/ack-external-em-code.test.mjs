@@ -154,7 +154,7 @@ test('EM22 keeps its interpreter Run and adds a separate PC/XT boot and download
     assert.deepEqual(ackAvailableRoutes('ack-em22', 'z80'), []);
     assert.deepEqual(compilerMatrix.filter(row => row.label === 'ACK EM22').map(row => row.execution),
         [...(enabled ? ['EM22 console'] : []), ...(cpm ? ['CP/M (8080)'] : []), ...(boot ? ['PC/XT boot floppy', 'IBM PC 8086 boot image IMG download'] : [])]);
-    for (const [platform, available, count] of [['cpm', cpm, 6], ['pc86', boot, expected.size]]) {
+    for (const [platform, available, count] of [['cpm', cpm, expected.size + 1], ['pc86', boot, expected.size]]) {
         const bootExamples = examplesForCode.filter(example => matchesCodeExampleScope(example, {
             machine: 'stage', language: 'ack-em22', runProfile: `bw-ack-in-app-${platform}-run`
         }));

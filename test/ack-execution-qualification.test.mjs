@@ -91,15 +91,15 @@ test('external EM22 floppies boot through the production 8086 disk loader', {
 });
 
 const pc86Lessons = examplesForCode.filter(example => example.language === 'ack-em22' && example.routes?.includes('ack:pc86'));
+const em22LessonOutput = new Map([['hello', 'Hello, EM22!'], ['add', '7'], ['multiply', '9'],
+    ['procedure', '8'], ['countdown', '321'], ['subtract', '5'], ['divide', '4'],
+    ['remainder', '2'], ['mask', '5'], ['shift', '8'], ['local', '7'], ['branch', '6']]);
 test('all EM22 Code examples boot and print their result on the PC/XT', async t => {
     const route = ackRouteFor('ack-em22', null, 'pc86');
-    const expected = new Map([['hello', 'Hello, EM22!'], ['add', '7'], ['multiply', '9'],
-        ['procedure', '8'], ['countdown', '321'], ['subtract', '5'], ['divide', '4'],
-        ['remainder', '2'], ['mask', '5'], ['shift', '8'], ['local', '7'], ['branch', '6']]);
-    assert.equal(pc86Lessons.length, expected.size);
+    assert.equal(pc86Lessons.length, em22LessonOutput.size);
     for (const lesson of pc86Lessons) {
         await t.test(lesson.id, async () => {
-            const result = expected.get(lesson.id.replace('ack-em22-pc86-', ''));
+            const result = em22LessonOutput.get(lesson.id.replace('ack-em22-pc86-', ''));
             assert.ok(result);
             await bootPc86(route, ackDiskImage(await compile(lesson.source, route)), result);
         });
@@ -142,17 +142,15 @@ async function bootCpm (source) {
     return {advance, send, wait: () => adapter.advanceNs(100_000_000), transcript: () => transcript.replaceAll('\r\n', '\n')};
 }
 
-test('all five EM22 CP/M lessons print through the Z80 bench serial port', {skip: !em22CpmRoute}, async t => {
+test('all EM22 CP/M console lessons print through the Z80 bench serial port', {skip: !em22CpmRoute}, async t => {
     const lessons = examplesForCode.filter(example => example.language === 'ack-em22' &&
         example.routes?.includes('ack:cpm') && example.id !== 'ack-em22-cpm-keyboard');
-    const expected = new Map([['hello', 'Hello, EM22!'], ['add', '7'], ['multiply', '9'],
-        ['procedure', '8'], ['countdown', '321']]);
-    assert.deepEqual(new Set(lessons.map(lesson => lesson.id.replace('ack-em22-cpm-', ''))), new Set(expected.keys()));
+    assert.deepEqual(new Set(lessons.map(lesson => lesson.id.replace('ack-em22-cpm-', ''))), new Set(em22LessonOutput.keys()));
     for (const lesson of lessons) {
         await t.test(lesson.id, async () => {
             const guest = await bootCpm(lesson.source);
             guest.advance(text => text.endsWith('A>') && text.includes('A>ACK'));
-            const result = expected.get(lesson.id.replace('ack-em22-cpm-', ''));
+            const result = em22LessonOutput.get(lesson.id.replace('ack-em22-cpm-', ''));
             assert.ok(guest.transcript().split('\n').includes(result), guest.transcript());
         });
     }
