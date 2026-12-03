@@ -20,3 +20,7 @@ extracted editor harness. The harness now includes the editor identity method
 and follows the same highlight invalidation as Code. The focused run on the
 combined 8051 and Code profile tree passed all 156 checks, including the new
 source-revision regression, the BASIC CLI conversion and the application mirror.
+
+The follow-up merge with the Code gallery and Cowgol worker changes passed
+214 focused tests on the combined tree. This run covers BASIC execution and
+VDU, compiler diagnostics, Code target handoff and the application mirror.
