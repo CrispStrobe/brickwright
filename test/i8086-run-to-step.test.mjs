@@ -38,6 +38,22 @@ test('8086 run-to-address stops before execution and cleans its temporary breakp
         'the owned breakpoint is removed after success rather than leaking into forward execution');
 });
 
+test('8086 run-to at an existing breakpoint leaves the current instruction unexecuted', () => {
+    const target = createI8086DebugTarget({machine: machineAt([0xb0, 0x2a, 0xeb, 0xfe])});
+    target.setBreakpoint({kind: 'code', addr: 0x100});
+    target.run();
+    target.runFor(100);
+    assert.equal(target.state(), 'halted');
+    const before = target.regs();
+
+    const runTo = createRunToCoordinator({target, maxSlices: 1, sliceBudgetNs: 100});
+    assert.deepEqual(runTo.runToAddress(0x100), {
+        accepted: true, reason: 'address', address: 0x100, generation: 1, slices: 0
+    });
+    assert.equal(target.state(), 'halted');
+    assert.deepEqual(target.regs(), before);
+});
+
 test('run-to-address classifies unrelated halts and exhausts bounds paused', () => {
     const interruptedMachine = machineAt([0x90, 0x90, 0x90]);
     const interruptedTarget = createI8086DebugTarget({machine: interruptedMachine});
@@ -93,6 +109,7 @@ test('address run-to requires its explicit descriptor and reports cleanup failur
         'run-to-address-unsupported');
 
     let listener;
+    let pc = 0;
     const brokenCleanup = {
         capabilities: () => ({runTo: [{kind: 'address', space: 'code',
             addressMin: 0, addressMax: 0xfffff,
@@ -100,11 +117,11 @@ test('address run-to requires its explicit descriptor and reports cleanup failur
         setBreakpoint: () => 7,
         clearBreakpoint: () => { throw new Error('remove failed'); },
         onHalt: cb => { listener = cb; return () => {}; },
-        run: () => { listener({cause: 'breakpoint', bp: 7}); },
+        run: () => { pc = 1; listener({cause: 'breakpoint', bp: 7}); },
         runFor: () => 'halted',
         state: () => 'halted',
         halt: () => {},
-        regs: () => ({pc: 1})
+        regs: () => ({pc})
     };
     const result = createRunToCoordinator({target: brokenCleanup}).runToAddress(1);
     assert.equal(result.code, 'run-to-cleanup-failed');
