@@ -1,6 +1,6 @@
 # CrispBASIC documentation
 
-CrispBASIC combines an embeddable BBCSDL-based interpreter, an independent BASIC-to-C99 compiler, standalone application bundlers and portable physical-computing interfaces. The root-level manuals remain the authoritative specifications; this directory groups the reading paths and documents routes that did not previously have their own guide.
+CrispBASIC combines an embeddable BBCSDL-based interpreter, independent BASIC-to-C99/compact-C89 compilation, standalone application bundlers and portable physical-computing interfaces. The root-level manuals remain the authoritative specifications; this directory groups the reading paths and documents routes that did not previously have their own guide.
 
 All standalone shell commands below and in the linked manuals are relative to the CrispBASIC checkout unless a guide explicitly calls for the Brickwright checkout or another dependency.
 
@@ -16,11 +16,12 @@ All standalone shell commands below and in the linked manuals are relative to th
 | Package a graphical BASIC application | [Linux SDL bundles](../SDL-BUNDLING.md), [offline HTML bundles](../SDL-WEB.md) |
 | Package a console application | [Headless bundles](../BUNDLING.md) |
 | Cross-build or execute on an emulated Linux CPU | [Host portability](../PORTABILITY.md), [CPU emulation](../CPU-EMULATION.md) |
-| Compile real MCU firmware | [Pico and Uno compiler targets](../COMPILING-BOARDS.md) |
+| Compile real MCU firmware | [All compiler targets and SDK routes](../COMPILATION-TARGETS.md), [selected firmware execution gates](../COMPILING-BOARDS.md) |
 | Run BASIC on the PicoBB interpreter on RP2040 | [PicoBB interpreter route](picobb.md) |
 | Control simulated digital devices without the GUI | [Simulation contract](../SIMULATION.md), [named board targets](../BOARD-TARGETS.md) |
 | Connect BASIC to an electrical circuit, canvas or robot | [Brickwright integration](../BRICKWRIGHT.md), [board solver adapter](../BOARD-SIMULATION.md), [CAD robot example](../examples/cad-robot/README.md) |
 | Translate between portable BASIC and pseudocode | [Generator contract](../GENERATOR.md) |
+| Work on planned ACK EM output and shared 64-bit support | [Detailed shared roadmap](ack-em-roadmap.md), [active work plan](../PLAN.md), [ACK integration boundary](../ACK-INTEGRATION.md) |
 
 ## Architecture and compatibility
 
@@ -34,7 +35,8 @@ The compiler's supported language, numeric profiles and diagnostic behavior are 
 - [Validation records](../VALIDATION.md): historical runs, exact source identities and observed results.
 - [MCU execution evidence](../COMPILING-BOARDS.md): firmware vs reference output, cold boots, pins, timing and memory limitations.
 - [Repository CI and release workflow](../.github/README.md): baseline checks, opt-in qualification, immutable supplier adoption and release staging.
-- [ACK integration boundary](../ACK-INTEGRATION.md): separate dialects and deferred C compatibility work.
+- [ACK integration boundary](../ACK-INTEGRATION.md): existing compact C89 routes, separate dialects and planned EM/runtime adoption.
+- [ACK EM and shared toolchain roadmap](ack-em-roadmap.md): scoped SC01–SC08, EM01–EM06 and W64-1–W64-4 work, owners, prerequisites, completion evidence and negative controls; these are planned capabilities.
 - [Third-party notices](../THIRD-PARTY-NOTICES.md): upstream and toolchain provenance.
 
 For a new feature, first identify the route that owns it. Add a language fixture or source-mapped refusal test when semantics change; add host tests for capabilities and lifecycle changes; qualify the actual artifact for a new platform. Record source and toolchain identities, output and exit status, and explicit limitations. Do not equate source preparation, C generation, linking, logical simulation, CPU execution and physical hardware testing.

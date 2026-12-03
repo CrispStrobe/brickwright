@@ -347,6 +347,242 @@ export const arrayLookupCases = [
         "name": "grouped unknown read name",
         "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 x=a((\\\n70 \\0))\n100 END\n",
         "output": "26:20:No such variable\r\n"
+    },
+    // Present-null bindings: original #67 review sources and independently
+    // observed value/type/continuation companions. Both references agree.
+    {
+        "id": "swap-first-null-a",
+        "name": "swap first null a",
+        "source": "10 ON ERROR GOTO 40\n20 DIM a(-1)\n30 END\n40 DIM b(1,1),c(1,1)\n50 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n60 SWAP a(),b()\n70 PRINT \"no-error\"\n80 END\n",
+        "output": "no-error\r\n"
+    },
+    {
+        "id": "swap-second-null-a",
+        "name": "swap second null a",
+        "source": "10 ON ERROR GOTO 40\n20 DIM a(-1)\n30 END\n40 DIM b(1,1),c(1,1)\n50 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n60 SWAP b(),a()\n70 PRINT \"no-error\"\n80 END\n",
+        "output": "no-error\r\n"
+    },
+    {
+        "id": "dot-left-null-a",
+        "name": "dot left null a",
+        "source": "10 ON ERROR GOTO 40\n20 DIM a(-1)\n30 END\n40 DIM b(1,1),c(1,1)\n50 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n60 c()=a().b()\n70 PRINT \"no-error\"\n80 END\n",
+        "output": "16:60:Syntax error\r\n"
+    },
+    {
+        "id": "swap-first-null-b",
+        "name": "swap first null b",
+        "source": "10 ON ERROR GOTO 40\n20 DIM b(-1)\n30 END\n40 DIM a(1,1),c(1,1)\n50 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n60 SWAP a(),b()\n70 PRINT \"no-error\"\n80 END\n",
+        "output": "no-error\r\n"
+    },
+    {
+        "id": "swap-second-null-b",
+        "name": "swap second null b",
+        "source": "10 ON ERROR GOTO 40\n20 DIM b(-1)\n30 END\n40 DIM a(1,1),c(1,1)\n50 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n60 SWAP b(),a()\n70 PRINT \"no-error\"\n80 END\n",
+        "output": "no-error\r\n"
+    },
+    {
+        "id": "dot-right-null-b",
+        "name": "dot right null b",
+        "source": "10 ON ERROR GOTO 40\n20 DIM b(-1)\n30 END\n40 DIM a(1,1),c(1,1)\n50 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n60 c()=b().a()\n70 PRINT \"no-error\"\n80 END\n",
+        "output": "16:60:Syntax error\r\n"
+    },
+    {
+        "id": "swap-number-null-first-values",
+        "name": "swap number null first values",
+        "source": "10 ON ERROR GOTO 40\n20 DIM a(-1)\n30 END\n40 DIM b(1):b()=2.5\n50 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n60 SWAP a(),b()\n70 PRINT ;DIM(a());\":\";a(0);\":\";a(1)\n80 DIM b(0):b(0)=2.5\n90 PRINT ;DIM(b());\":\";b(0)\n100 END\n",
+        "output": "1:2.5:2.5\r\n1:2.5\r\n"
+    },
+    {
+        "id": "swap-number-null-second-values",
+        "name": "swap number null second values",
+        "source": "10 ON ERROR GOTO 40\n20 DIM a(-1)\n30 END\n40 DIM b(1):b()=2.5\n50 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n60 SWAP b(),a()\n70 PRINT ;DIM(a());\":\";a(0);\":\";a(1)\n80 DIM b(0):b(0)=2.5\n90 PRINT ;DIM(b());\":\";b(0)\n100 END\n",
+        "output": "1:2.5:2.5\r\n1:2.5\r\n"
+    },
+    {
+        "id": "swap-integer-null-first-values",
+        "name": "swap integer null first values",
+        "source": "10 ON ERROR GOTO 40\n20 DIM a%(-1)\n30 END\n40 DIM b%(1):b%()=7\n50 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n60 SWAP a%(),b%()\n70 PRINT ;DIM(a%());\":\";a%(0);\":\";a%(1)\n80 DIM b%(0):b%(0)=7\n90 PRINT ;DIM(b%());\":\";b%(0)\n100 END\n",
+        "output": "1:7:7\r\n1:7\r\n"
+    },
+    {
+        "id": "swap-integer-null-second-values",
+        "name": "swap integer null second values",
+        "source": "10 ON ERROR GOTO 40\n20 DIM a%(-1)\n30 END\n40 DIM b%(1):b%()=7\n50 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n60 SWAP b%(),a%()\n70 PRINT ;DIM(a%());\":\";a%(0);\":\";a%(1)\n80 DIM b%(0):b%(0)=7\n90 PRINT ;DIM(b%());\":\";b%(0)\n100 END\n",
+        "output": "1:7:7\r\n1:7\r\n"
+    },
+    {
+        "id": "swap-string-null-first-values",
+        "name": "swap string null first values",
+        "source": "10 ON ERROR GOTO 40\n20 DIM a$(-1)\n30 END\n40 DIM b$(1):b$()=\"owned\"\n50 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n60 SWAP a$(),b$()\n70 PRINT ;DIM(a$());\":\";a$(0);\":\";a$(1)\n80 DIM b$(0):b$(0)=\"owned\"\n90 PRINT ;DIM(b$());\":\";b$(0)\n100 END\n",
+        "output": "1:owned:owned\r\n1:owned\r\n"
+    },
+    {
+        "id": "swap-string-null-second-values",
+        "name": "swap string null second values",
+        "source": "10 ON ERROR GOTO 40\n20 DIM a$(-1)\n30 END\n40 DIM b$(1):b$()=\"owned\"\n50 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n60 SWAP b$(),a$()\n70 PRINT ;DIM(a$());\":\";a$(0);\":\";a$(1)\n80 DIM b$(0):b$(0)=\"owned\"\n90 PRINT ;DIM(b$());\":\";b$(0)\n100 END\n",
+        "output": "1:owned:owned\r\n1:owned\r\n"
+    },
+    {
+        "id": "swap-double-null-first-values",
+        "name": "swap double null first values",
+        "source": "10 ON ERROR GOTO 40\n20 DIM a#(-1)\n30 END\n40 DIM b#(1):b#()=3.5\n50 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n60 SWAP a#(),b#()\n70 PRINT ;DIM(a#());\":\";a#(0);\":\";a#(1)\n80 DIM b#(0):b#(0)=3.5\n90 PRINT ;DIM(b#());\":\";b#(0)\n100 END\n",
+        "output": "1:3.5:3.5\r\n1:3.5\r\n"
+    },
+    {
+        "id": "swap-double-null-second-values",
+        "name": "swap double null second values",
+        "source": "10 ON ERROR GOTO 40\n20 DIM a#(-1)\n30 END\n40 DIM b#(1):b#()=3.5\n50 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n60 SWAP b#(),a#()\n70 PRINT ;DIM(a#());\":\";a#(0);\":\";a#(1)\n80 DIM b#(0):b#(0)=3.5\n90 PRINT ;DIM(b#());\":\";b#(0)\n100 END\n",
+        "output": "1:3.5:3.5\r\n1:3.5\r\n"
+    },
+    {
+        "id": "swap-byte-null-first-values",
+        "name": "swap byte null first values",
+        "source": "10 ON ERROR GOTO 40\n20 DIM a&(-1)\n30 END\n40 DIM b&(1):b&()=255\n50 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n60 SWAP a&(),b&()\n70 PRINT ;DIM(a&());\":\";a&(0);\":\";a&(1)\n80 DIM b&(0):b&(0)=255\n90 PRINT ;DIM(b&());\":\";b&(0)\n100 END\n",
+        "output": "1:255:255\r\n1:255\r\n"
+    },
+    {
+        "id": "swap-byte-null-second-values",
+        "name": "swap byte null second values",
+        "source": "10 ON ERROR GOTO 40\n20 DIM a&(-1)\n30 END\n40 DIM b&(1):b&()=255\n50 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n60 SWAP b&(),a&()\n70 PRINT ;DIM(a&());\":\";a&(0);\":\";a&(1)\n80 DIM b&(0):b&(0)=255\n90 PRINT ;DIM(b&());\":\";b&(0)\n100 END\n",
+        "output": "1:255:255\r\n1:255\r\n"
+    },
+    {
+        "id": "swap-null-mismatch-18",
+        "name": "swap null mismatch 18",
+        "source": "10 ON ERROR GOTO 40\n20 DIM a(-1)\n30 END\n40 DIM b%(1)\n50 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n60 SWAP a(),b%()\n70 PRINT \"no-error\"\n80 END\n",
+        "output": "6:60:Type mismatch\r\n"
+    },
+    {
+        "id": "swap-null-mismatch-19",
+        "name": "swap null mismatch 19",
+        "source": "10 ON ERROR GOTO 40\n20 DIM a$(-1)\n30 END\n40 DIM b%(1)\n50 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n60 SWAP a$(),b%()\n70 PRINT \"no-error\"\n80 END\n",
+        "output": "6:60:Type mismatch\r\n"
+    },
+    {
+        "id": "swap-null-mismatch-20",
+        "name": "swap null mismatch 20",
+        "source": "10 ON ERROR GOTO 40\n20 DIM a%(-1)\n30 END\n40 DIM b$(1)\n50 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n60 SWAP a%(),b$()\n70 PRINT \"no-error\"\n80 END\n",
+        "output": "6:60:Type mismatch\r\n"
+    },
+    {
+        "id": "swap-null-mismatch-21",
+        "name": "swap null mismatch 21",
+        "source": "10 ON ERROR GOTO 40\n20 DIM a#(-1)\n30 END\n40 DIM b(1)\n50 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n60 SWAP a#(),b()\n70 PRINT \"no-error\"\n80 END\n",
+        "output": "6:60:Type mismatch\r\n"
+    },
+    {
+        "id": "swap-two-null-same",
+        "name": "swap two null same",
+        "source": "10 ON ERROR GOTO 40\n20 DIM a(-1)\n30 END\n40 ON ERROR GOTO 70\n50 DIM b(-1)\n60 END\n70 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n80 SWAP a(),b()\n90 DIM a(0),b(1):a(0)=3:b()=4\n100 PRINT ;a(0);\":\";DIM(b());\":\";b(1)\n110 END\n",
+        "output": "3:1:4\r\n"
+    },
+    {
+        "id": "swap-null-self",
+        "name": "swap null self",
+        "source": "10 ON ERROR GOTO 40\n20 DIM a(-1)\n30 END\n40 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n50 SWAP a(),a()\n60 DIM a(0):a(0)=5:PRINT ;a(0)\n70 END\n",
+        "output": "5\r\n"
+    },
+    {
+        "id": "dot-null-before-unknown",
+        "name": "dot null before unknown",
+        "source": "10 ON ERROR GOTO 40\n20 DIM a(-1)\n30 END\n40 DIM b(1,1),c(1,1)\n50 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n60 c()=a().z()\n70 PRINT \"no-error\"\n80 END\n",
+        "output": "16:60:Syntax error\r\n"
+    },
+    {
+        "id": "dot-null-string",
+        "name": "dot null string",
+        "source": "10 ON ERROR GOTO 40\n20 DIM a$(-1)\n30 END\n40 DIM b$(1,1),c(1,1)\n50 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n60 c()=a$( ).b$()\n70 PRINT \"no-error\"\n80 END\n",
+        "output": "16:60:Syntax error\r\n"
+    },
+    {
+        "id": "dot-continued-right",
+        "name": "dot continued right",
+        "source": "10 ON ERROR GOTO 40\n20 DIM a(-1)\n30 END\n40 DIM b(1,1),c(1,1)\n50 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n60 c()=a().\\\n65 \\b()\n70 PRINT \"no-error\"\n80 END\n",
+        "output": "16:65:Syntax error\r\n"
+    },
+    {
+        "id": "dot-continued-left-close",
+        "name": "dot continued left close",
+        "source": "10 ON ERROR GOTO 40\n20 DIM a(-1)\n30 END\n40 DIM b(1,1),c(1,1)\n50 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n60 c()=a(\\\n65 \\).b()\n70 PRINT \"no-error\"\n80 END\n",
+        "output": "16:65:Syntax error\r\n"
+    },
+    {
+        "id": "dot-cursor-right-close",
+        "name": "dot cursor right close",
+        "source": "10 ON ERROR GOTO 40\n20 DIM a(-1)\n30 END\n40 DIM b(1,1),c(1,1)\n50 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n60 c()=a().b(\\\n65 \\)\n80 END\n100 DEF FNside\n110 PRINT \"side\"\n120 =1\n",
+        "output": "16:65:Syntax error\r\n"
+    },
+    {
+        "id": "dot-cursor-right-name-close",
+        "name": "dot cursor right name close",
+        "source": "10 ON ERROR GOTO 40\n20 DIM a(-1)\n30 END\n40 DIM b(1,1),c(1,1)\n50 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n60 c()=a().\\\n65 \\b(\\\n70 \\)\n80 END\n100 DEF FNside\n110 PRINT \"side\"\n120 =1\n",
+        "output": "16:70:Syntax error\r\n"
+    },
+    {
+        "id": "dot-cursor-before-dot",
+        "name": "dot cursor before dot",
+        "source": "10 ON ERROR GOTO 40\n20 DIM a(-1)\n30 END\n40 DIM b(1,1),c(1,1)\n50 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n60 c()=a()\\\n65 \\.b()\n80 END\n100 DEF FNside\n110 PRINT \"side\"\n120 =1\n",
+        "output": "16:65:Syntax error\r\n"
+    },
+    {
+        "id": "dot-cursor-before-dot-and-name",
+        "name": "dot cursor before dot and name",
+        "source": "10 ON ERROR GOTO 40\n20 DIM a(-1)\n30 END\n40 DIM b(1,1),c(1,1)\n50 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n60 c()=a()\\\n65 \\.\\\n70 \\b()\n80 END\n100 DEF FNside\n110 PRINT \"side\"\n120 =1\n",
+        "output": "16:70:Syntax error\r\n"
+    },
+    {
+        "id": "dot-cursor-close-and-name",
+        "name": "dot cursor close and name",
+        "source": "10 ON ERROR GOTO 40\n20 DIM a(-1)\n30 END\n40 DIM b(1,1),c(1,1)\n50 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n60 c()=a(\\\n65 \\).\\\n70 \\z()\n80 END\n100 DEF FNside\n110 PRINT \"side\"\n120 =1\n",
+        "output": "16:70:Syntax error\r\n"
+    },
+    {
+        "id": "dot-cursor-with-addition",
+        "name": "dot cursor with addition",
+        "source": "10 ON ERROR GOTO 40\n20 DIM a(-1)\n30 END\n40 DIM b(1,1),c(1,1)\n50 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n60 c()=a().b()+1\n80 END\n100 DEF FNside\n110 PRINT \"side\"\n120 =1\n",
+        "output": "16:60:Syntax error\r\n"
+    },
+    {
+        "id": "dot-cursor-addition-continued",
+        "name": "dot cursor addition continued",
+        "source": "10 ON ERROR GOTO 40\n20 DIM a(-1)\n30 END\n40 DIM b(1,1),c(1,1)\n50 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n60 c()=a().b()+\\\n65 \\1\n80 END\n100 DEF FNside\n110 PRINT \"side\"\n120 =1\n",
+        "output": "16:60:Syntax error\r\n"
+    },
+    {
+        "id": "swap-two-null-type-error",
+        "name": "swap two null type error",
+        "source": "10 ON ERROR GOTO 40\n20 DIM a$(-1)\n30 END\n40 ON ERROR GOTO 70\n50 DIM b%(-1)\n60 END\n70 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n80 SWAP a$(),b%()\n90 PRINT \"no-error\"\n100 END\n",
+        "output": "6:80:Type mismatch\r\n"
+    },
+    {
+        "id": "swap-null-type-error-preserves-value",
+        "name": "swap null type error preserves value",
+        "source": "10 ON ERROR GOTO 40\n20 DIM a%(-1)\n30 END\n40 DIM b$(1):b$()=\"owned\"\n50 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:GOTO 80\n60 SWAP a%(),b$()\n70 END\n80 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n90 PRINT ;DIM(b$());\":\";b$(0);\":\";b$(1)\n100 PRINT ;DIM(a%())\n110 END\n",
+        "output": "6:60:Type mismatch\r\n1:owned:owned\r\n14:100:Bad use of array\r\n"
+    },
+    {
+        "id": "dot-cursor-after-right-close",
+        "name": "dot cursor after right close",
+        "source": "10 ON ERROR GOTO 40\n20 DIM a(-1)\n30 END\n40 DIM b(1,1),c(1,1)\n50 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n60 c()=a().b()\\\n65 \\+1\n80 END\n",
+        "output": "16:60:Syntax error\r\n"
+    },
+    {
+        "id": "swap-null-roundtrip-strings",
+        "name": "swap null roundtrip strings",
+        "source": "10 ON ERROR GOTO 40\n20 DIM a$(-1)\n30 END\n40 DIM b$(1):b$()=STRING$(8,\"x\")\n50 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n60 FOR i%=1 TO 25\n70 SWAP a$(),b$()\n80 SWAP a$(),b$()\n90 NEXT\n100 PRINT ;b$(0);\":\";b$(1)\n110 PRINT ;DIM(a$())\n120 END\n",
+        "output": "xxxxxxxx:xxxxxxxx\r\n14:110:Bad use of array\r\n"
+    },
+    {
+        "id": "private-left-null-dot",
+        "name": "private left null dot",
+        "source": "PROCtest\nEND\nDEF PROCtest\nPRIVATE a()\nDIM b(0),c(0)\nON ERROR LOCAL PRINT ;ERR;\":\";REPORT$:ENDPROC\nc()=a().b()\nENDPROC\n",
+        "output": "16:Syntax error\r\n"
+    },
+    {
+        "id": "return-created-left-null-dot",
+        "name": "return created left null dot",
+        "source": "PROCtest(a())\nDIM b(0),c(0)\nON ERROR PRINT ;ERR;\":\";REPORT$:END\nc()=a().b()\nEND\nDEF PROCtest(RETURN x())\nENDPROC\n",
+        "output": "16:Syntax error\r\n"
     }
 ];
 

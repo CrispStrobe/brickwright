@@ -79,8 +79,9 @@ handles both compilation and execution.
 In the BASIC tab on Scratch Stage, select **CrispBASIC · EM44 (Controller)**.
 Run BASIC or use the green flag to compile and run the compact integer
 program offline. The BASIC source remains editable, and Controller displays
-its output. The profile includes twelve examples, each verified against
-its expected output. The console sends end-of-file for input.
+its output. All seventeen examples are checked against their expected output.
+Download saves `crispbasic-em44.em`, which can be reopened through
+**Run linked EM image…**. The console sends end-of-file for input.
 
 **Compile BASIC for another target → ACK EM44 console** also opens the
 generated C for inspection. Select **ACK · EM44** from the C tab to run it.

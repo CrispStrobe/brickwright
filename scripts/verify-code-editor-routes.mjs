@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {once} from 'node:events';
+import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
 import {openCodeActions, selectCodeLanguage} from './lib-code-actions.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
@@ -275,7 +276,24 @@ try {
     await page.getByTestId('bw-basic-run').click();
     await terminal.getByText('STOP RECOVERED', {exact: false}).waitFor();
     assert.deepEqual(remoteBuilds, []);
-    console.log('PASS CrispBASIC EM44 Examples, Code Run, green flag and Stop preserve the BASIC editor');
+    const downloadSource = '10 PRINT "DOWNLOADED EM44"\n20 END';
+    await typeIntoEditor(page, downloadSource);
+    const downloadChoices = page.getByTestId('bw-code-primary-download-options');
+    if (await downloadChoices.isVisible()) await downloadChoices.selectOption('bw-basic-em44-download');
+    const [download] = await Promise.all([
+        page.waitForEvent('download'), page.getByTestId('bw-code-primary-download').click()
+    ]);
+    assert.equal(download.suggestedFilename(), 'crispbasic-em44.em');
+    const image = await readFile(await download.path());
+    await openCodeActions(page);
+    const [chooser] = await Promise.all([
+        page.waitForEvent('filechooser'), page.getByTestId('bw-run-linked-ack-image').click()
+    ]);
+    await chooser.setFiles({name: download.suggestedFilename(), mimeType: 'application/octet-stream', buffer: image});
+    await terminal.getByText('DOWNLOADED EM44', {exact: false}).waitFor();
+    assert.equal((await source.innerText()).trim(), downloadSource);
+    assert.deepEqual(remoteBuilds, []);
+    console.log('PASS CrispBASIC EM44 Examples, Code Run, green flag, Stop and download/reopen preserve the BASIC editor');
 
 } catch (error) {
     console.error('Current editor', await picker.inputValue().catch(() => ''),

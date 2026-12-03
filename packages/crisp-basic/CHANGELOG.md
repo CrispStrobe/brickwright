@@ -11,6 +11,36 @@ and [VALIDATION.md](VALIDATION.md) for the exact scope of each gate.
 
 ### Next-wave compiler and host changes
 
+- **Consuming-value cleanup**: rejected unary strings, potentially owning
+  single-argument builtin inputs and ordinary/compound stores release their
+  values before caught-error transfer. Existing SQR, call and RETURN ownership
+  contracts, aliases and source records remain intact. Four original failures
+  also run as compiled WASM applications; statement-level conversion residuals
+  remain explicit in the active plan.
+- **Browser target qualification**: source and real-browser checks share an
+  independent complete target-ID inventory, including EM44. This corrects the
+  stale 34-target browser assertion while retaining exact C, metadata and alias
+  comparisons across all 35 routes.
+- **Standalone Wasm error handlers**: preserves PR #69's conditional native
+  Wasm longjmp support for Emscripten builds. The original local/global handler
+  program now runs through production direct/worker hosts and is required in
+  the existing portable and browser qualification matrices. Nontrapping builds
+  and the separate direct clang/WASI contract remain unchanged.
+- **Existing empty array bindings**: whole-array `SWAP` preserves matching
+  declared types, descriptor/string ownership and null bindings. A present-null
+  left matrix operand reports `Syntax error` at the correct continued record,
+  releasing pending values without committing the destination. Thirty-nine
+  independently anchored programs preserve the original counterexamples and
+  distinguish these bindings from unqualified bare LOCAL markers.
+- **Scalar-structure call cleanup**: trapped errors during argument evaluation
+  or reverse parameter binding release saved formals and evaluated actuals for
+  calls with scalar structure parameters. The original repeated DATA failure
+  remains unchanged; normal return, RETURN copyback, partial bindings and
+  nested handlers retain their reference behavior.
+- **Unexecuted release placeholders**: automatic integration ignores only a
+  verified optional PR release cancellation with no runner, no steps and a
+  zero-duration execution record. Selected jobs, earlier executed failures,
+  malformed metadata and independent checks retain their full requirements.
 - **Array and DATA error parity**: preserve context-dependent missing-array
   errors, string bound/axis/index type errors, re-DIM shape identity, missing
   and excess subscript precedence, and continued undefined-write records.
@@ -76,8 +106,12 @@ The merged BASIC-line debugger continuation in
 [PR #64](https://github.com/CrispStrobe/crispbasic/pull/64) includes #63's
 follow-up for native ARM `RESTORE ERROR`: binary64 storage no longer selects
 the explicit WASM profile's catchable error semantics. The subsequent #65 and
-#66 gates qualify their exact integration trees, as recorded in PLAN. Each
-new continuation requires its own current-head/current-base gate. Release
+#66 gates qualify their exact integration trees, as recorded in PLAN. The array
+and DATA continuation #67 merged as `d9d2bca` with its exact tested tree. Its
+actual merge ancestry, scalar-structure cleanup and narrowly reviewed
+release-placeholder policy repair are preserved in
+[PR #68](https://github.com/CrispStrobe/crispbasic/pull/68). Its complete
+current-head/current-base qualification remains required. Release
 publication and downstream supplier adoption remain separate work.
 
 ### Added — Independent C99 & Compact C89 Compiler
