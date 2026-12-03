@@ -12,35 +12,35 @@ export function runAck8052Worker (bytes, {signal, onOutput, timeoutMs = 15000} =
     return new Promise((resolve, reject) => {
         let settled = false;
         let outputSize = 0;
-        function finish (error, result) {
+        function finish (complete, value) {
             if (settled) return;
             settled = true;
             clearTimeout(timeout);
             signal?.removeEventListener('abort', abort);
             worker.terminate();
-            if (error) reject(error);
-            else resolve(result);
+            complete(value);
         }
-        const abort = () => finish(signal.reason);
-        const timeout = setTimeout(() => finish(new Error('8052 execution timed out.')), timeoutMs);
+        const fail = reason => finish(reject, reason);
+        const abort = () => fail(signal.reason);
+        const timeout = setTimeout(() => fail(new Error('8052 execution timed out.')), timeoutMs);
         signal?.addEventListener('abort', abort, {once: true});
-        worker.onerror = event => finish(new Error(event.message || 'The 8052 worker failed.'));
-        worker.onmessageerror = () => finish(new Error('The 8052 worker returned an invalid response.'));
+        worker.onerror = event => fail(new Error(event.message || 'The 8052 worker failed.'));
+        worker.onmessageerror = () => fail(new Error('The 8052 worker returned an invalid response.'));
         worker.onmessage = ({data}) => {
             if (settled) return;
             if (data?.type === 'uart' && data.bytes instanceof Uint8Array) {
                 outputSize += data.bytes.length;
-                if (outputSize > 256 * 1024) return finish(new Error('8052 serial output limit reached.'));
-                try { onOutput?.(data.bytes); } catch (error) { finish(error); }
+                if (outputSize > 256 * 1024) return fail(new Error('8052 serial output limit reached.'));
+                try { onOutput?.(data.bytes); } catch (error) { fail(error); }
             } else if (data?.type === 'done' && Number.isInteger(data.status) && data.status >= 0 && data.status <= 255) {
-                finish(null, data.status);
+                finish(resolve, data.status);
             } else {
-                finish(new Error(data?.type === 'error' ? data.message : 'Unexpected 8052 worker message.'));
+                fail(new Error(data?.type === 'error' ? data.message : 'Unexpected 8052 worker message.'));
             }
         };
         try {
             const image = bytes.slice();
             worker.postMessage(image, [image.buffer]);
-        } catch (error) { finish(error); }
+        } catch (error) { fail(error); }
     });
 }

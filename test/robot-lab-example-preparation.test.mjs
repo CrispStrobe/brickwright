@@ -222,9 +222,10 @@ for (const outcome of ['newer selection', 'newer model', 'newer route', 'current
             pane.opened = {text: 'new model', name: 'new.ldr'};
             pane.state.shipped = 'new';
         }
-        if (outcome === 'newer route') pane.state.route = 'scratch';
+        if (outcome === 'newer route') setRoute.call(pane, 'scratch');
         finish();
-        assert.deepEqual(reloaded, outcome === 'current model' ? [['original model', 'original.ldr', 'original']] : []);
+        assert.deepEqual(reloaded, outcome === 'current model'
+            ? [['original model', 'original.ldr', 'original', {route: 'firmware'}]] : []);
     });
 }
 
@@ -852,5 +853,63 @@ test('a refused switch to Simulate retains unsaved Robot Lab edits and their pre
     assert.deepEqual(pane.state.selection, ['brick']);
     assert.equal(pane.state.placing, 'part.dat');
     assert.equal(pane.lastText, 'original model');
+    assert.equal(pane.state.message, 'Export a history first');
+});
+
+test('a refused stored Robot Lab model preserves the active mat, Reset source and notes', async () => {
+    const record = {ldraw: 'replacement', name: 'replacement.ldr', mat: 'wall'};
+    const openStored = paneMethod('async openStored ()', '\n    /**', {
+        simLabSaveFailure: () => null,
+        readSimLabStorage: () => ({record, refusals: [{message: 'Replacement note'}]}),
+        SIM_LAB_STORAGE_KEY: 'test-model',
+        localStorage: {getItem: () => null}
+    });
+    const pane = {
+        state: {status: 'ready', mat: 'sumo', issues: [{message: 'Active note'}]}, lastText: 'original',
+        setState (update) { Object.assign(this.state, typeof update === 'function' ? update(this.state) : update); },
+        openText: paneMethod('async openText (', '\n    /**'),
+        rememberMeasurementHistory () { throw new Error('Export a history first'); }
+    };
+    await openStored.call(pane);
+    assert.equal(pane.state.mat, 'sumo');
+    assert.equal(pane.lastText, 'original');
+    assert.deepEqual(pane.state.issues, [{message: 'Active note'}]);
+    assert.equal(pane.state.message, 'Export a history first');
+
+    pane.openText = async (_text, _name, _shipped, {mat}) => { pane.state.mat = mat; };
+    await openStored.call(pane);
+    assert.equal(pane.state.mat, 'wall');
+    assert.equal(pane.lastText, 'replacement');
+    assert.deepEqual(pane.state.issues, [{message: 'Replacement note'}, {message: 'Active note'}]);
+});
+
+test('a refused inline Robot Lab model releases the canceled program loading state', async () => {
+    const openText = paneMethod('async openText (', '\n    /**');
+    const oldProgram = new AbortController();
+    const session = {};
+    const pane = {
+        state: {status: 'ready', programLoading: true}, session, programRequest: oldProgram,
+        setState: applyState, rememberMeasurementHistory () { throw new Error('Export a history first'); }
+    };
+    assert.equal(await openText.call(pane, 'replacement', 'replacement.ldr'), false);
+    assert.equal(oldProgram.signal.aborted, true);
+    assert.equal(pane.state.programLoading, false);
+    assert.equal(pane.programRequest, null);
+    assert.equal(pane.session, session);
+});
+
+test('a refused Robot Lab route change preserves the retained scene and its route', async () => {
+    const setRoute = paneMethod('setRoute (route)', '\n    /**');
+    const session = {};
+    const pane = {
+        state: {status: 'ready', route: 'scratch', shipped: 'original'},
+        opened: {text: 'original model', name: 'original.ldr'}, session,
+        setState (update, done) { Object.assign(this.state, update); done?.(); },
+        openText: paneMethod('async openText (', '\n    /**'),
+        rememberMeasurementHistory () { throw new Error('Export a history first'); }
+    };
+    setRoute.call(pane, 'firmware');
+    assert.equal(pane.state.route, 'scratch');
+    assert.equal(pane.session, session);
     assert.equal(pane.state.message, 'Export a history first');
 });

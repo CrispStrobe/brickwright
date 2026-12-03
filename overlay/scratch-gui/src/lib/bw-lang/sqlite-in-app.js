@@ -9,33 +9,33 @@ export function requestSqlite ({operation, source, database}, {
     const worker = new WorkerImpl(new URL('static/sqlite-in-app/worker.js', base));
     return new Promise((resolve, reject) => {
         let settled = false;
-        const finish = (error, result) => {
+        const finish = (complete, value) => {
             if (settled) return;
             settled = true;
             clearTimeout(timer);
             signal?.removeEventListener('abort', abort);
             worker.terminate();
-            if (error) reject(error);
-            else resolve(result);
+            complete(value);
         };
-        const abort = () => finish(signal.reason);
-        const timer = setTimeout(() => finish(new Error('SQLite execution timed out.')), timeoutMs);
+        const fail = reason => finish(reject, reason);
+        const abort = () => fail(signal.reason);
+        const timer = setTimeout(() => fail(new Error('SQLite execution timed out.')), timeoutMs);
         signal?.addEventListener('abort', abort, {once: true});
-        worker.onerror = event => finish(new Error(event.message || 'SQLite worker failed.'));
-        worker.onmessageerror = () => finish(new Error('SQLite worker returned an invalid response.'));
+        worker.onerror = event => fail(new Error(event.message || 'SQLite worker failed.'));
+        worker.onmessageerror = () => fail(new Error('SQLite worker returned an invalid response.'));
         worker.onmessage = ({data}) => {
             if (data?.type === 'done' && data.database instanceof Uint8Array &&
                 data.database.byteLength <= SQLITE_DB_BYTES && Array.isArray(data.tables)) {
-                finish(null, data);
+                finish(resolve, data);
             } else {
-                finish(new Error(data?.message || 'SQLite worker returned an invalid result.'));
+                fail(new Error(data?.message || 'SQLite worker returned an invalid result.'));
             }
         };
         try {
             const copy = database == null ? null : new Uint8Array(database);
             worker.postMessage({operation, source, database: copy}, copy ? [copy.buffer] : []);
         } catch (error) {
-            finish(error);
+            fail(error);
         }
     });
 }
