@@ -225,3 +225,27 @@ readable `.e` and compact `.k` modules in link order and uses ACK’s C runtime.
 Select `--target linux386` for a native Linux executable. Supply
 `--package DIRECTORY` if the bundled ACK revision predates external EM.
 The directory must contain the extracted, manifest-verified ACK Wasm release.
+
+## Compile Cowgol source from the CLI
+
+In a trusted Cowgol checkout with the native build prerequisites installed,
+build the four EM compiler stages.
+
+```sh
+python3 scripts/build-native.py -j2 bin/cowfe-for-em-with-ncgen \
+  bin/cowbe-for-em-with-ncgen bin/cowlink-for-em-with-ncgen bin/cowwrap-with-ncgen
+```
+
+From Brickwright, pass the checkout to the CLI. Brickwright uses Cowgol’s host
+stages to compile the source and its bundled ACK Wasm package to link the image.
+
+```sh
+bwlite cowgol em-build hello.cow --cowgol-dir /path/to/cowgol --out hello.em
+bwlite ack em-run hello.em
+```
+
+Use `-I DIRECTORY` for additional Cowgol include directories and
+`--bindir DIRECTORY` if the host stages are outside the checkout’s `bin`
+directory. With `--target linux386`, the command exports an executable Linux
+i386 ELF. The Code tab can open the linked EM44 image from **File → Run linked
+EM image…**.
