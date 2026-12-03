@@ -219,8 +219,12 @@ node scripts/verify-pico-linux-machines.mjs stefan linux-riscv xv6
 PicoBB BBC BASIC, CrispBASIC on PicoBB, PiccoloBASIC, and Stefan’s BASIC each
 run a Code worksheet and then run it again from the live UART prompt. The
 PicoBB checks also reject LittleFS startup errors. Linux restores the
-published snapshot and runs `uname -a`. The two-disk xv6 machine boots to
-its shell and sends a pipeline result over COM1.
+published snapshot and runs `uname -a`. The two-disk xv6 guest runs the
+published fork-and-pipe lesson and a shell pipeline over COM1. It also
+creates a directory and file, exports the writable filesystem, reopens it
+with the reviewed boot disk, and reads and removes the file. The probe
+checks that the stock filesystem stays intact and that the previous session's
+export becomes unavailable after shutdown.
 
 ## Browser-free KIM-1 expansion checks
 
