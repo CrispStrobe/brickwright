@@ -1400,10 +1400,6 @@ class SimLabPane extends React.Component {
         // A dropdown selection loads its program automatically, just like the
         // gallery. Prepare its mat first, so importing Blocks cannot trigger a
         // second model build and replace the worker after it appeared ready.
-        if (includeProgram && this.state.challenge) {
-            const challenge = this.lib.CHALLENGES.find(c => c.id === this.state.challenge);
-            if (challenge && challenge.mat !== (entry.mat || 'plain')) this.endChallenge();
-        }
         const modelMat = mat === undefined && includeProgram ? entry.mat || undefined : mat;
         const admitted = await this.openText(text, file, key,
             {programLoading: Boolean(includeProgram && entry.example), preserveProgram, shippedRequest: request,
@@ -1622,6 +1618,10 @@ class SimLabPane extends React.Component {
         try { this.rememberMeasurementHistory(); } catch (error) {
             this.setState({message: error.message});
             return false;
+        }
+        if (mat !== this.state.mat && this.state.challenge) {
+            const challenge = this.lib.CHALLENGES.find(c => c.id === this.state.challenge);
+            if (challenge && challenge.mat !== (mat || 'plain')) this.endChallenge();
         }
         if (this.opened && this.measurementReader) this.measurementModels.set(this.opened.text, this.measurements);
         const savedMeasurements = measurements === undefined ? this.measurementModels.get(text) : measurements;
@@ -2462,19 +2462,19 @@ class SimLabPane extends React.Component {
     async setMat (mat) {
         const {session, loadToken, shippedRequest} = this;
         if (!session) return false;
-        const {modelFile, shipped} = this.state;
+        const {modelFile, shipped, mat: originalMat} = this.state;
         const text = this.lib.serializeModel(session.model, {name: modelFile || 'model.ldr', precision: 12});
+        const request = this.matRequest = {};
         this.pause();
-        const challenge = this.state.challenge && this.lib.CHALLENGES.find(c => c.id === this.state.challenge);
-        if (challenge && challenge.mat !== (mat || 'plain')) this.endChallenge();
         const nextMat = mat || null;
-        await new Promise(resolve => this.setState({mat: nextMat}, resolve));
-        if (this.disposed || this.session !== session || this.loadToken !== loadToken ||
-            this.shippedRequest !== shippedRequest || this.state.mat !== nextMat) return false;
-        const opening = this.openText(text, modelFile, shipped);
+        await new Promise(resolve => this.setState({}, resolve));
+        if (this.disposed || this.matRequest !== request || this.session !== session || this.loadToken !== loadToken ||
+            this.shippedRequest !== shippedRequest || this.state.mat !== originalMat) return false;
+        const opening = this.openText(text, modelFile, shipped, {mat: nextMat});
         const {loadToken: rebuildToken, shippedRequest: rebuildRequest} = this;
-        await opening;
-        return !this.disposed && this.loadToken === rebuildToken && this.shippedRequest === rebuildRequest &&
+        const admitted = await opening;
+        return admitted !== false && !this.disposed && this.matRequest === request &&
+            this.loadToken === rebuildToken && this.shippedRequest === rebuildRequest &&
             this.state.mat === nextMat && this.state.status !== 'failed';
     }
 
