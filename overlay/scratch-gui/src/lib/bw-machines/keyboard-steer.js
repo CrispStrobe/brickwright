@@ -17,6 +17,7 @@
 
 const SHIFT_MAKE = 0x2a;
 const BREAK = 0x80; // OR with a make code to get its break (key-up) code.
+const MAX_PENDING_SCANS = 256;
 
 // Unshifted char → XT set-1 make code.
 const MAKE = Object.freeze({
@@ -60,7 +61,7 @@ const CONTROL = Object.freeze({
  */
 export function asciiToScancodes(code) {
     const n = Number(code);
-    if (!Number.isFinite(n) || n <= 0) return [];
+    if (!Number.isInteger(n) || n <= 0 || n > 127) return [];
     if (CONTROL[n]) { const m = CONTROL[n]; return [m, m | BREAK]; }
     const ch = String.fromCharCode(n);
     // Uppercase letter → shift + its lowercase make.
@@ -92,14 +93,15 @@ function defaultCancel(handle) {
 /**
  * Feed the machine from a Controller keyboard or keypad. A keypad sends the
  * printable characters of its label (or its numeric index if unlabelled).
- * Returns `{start, stop, tick, running, keysSent}`; `tick` drains the keyboard FIFO once.
+ * Returns `{start, stop, tick, running, keysSent}`.
+ * `tick` retries pending scancodes before taking another key from the FIFO.
  *
  * @param {object} opts
  * @param {object} opts.panel a bw-board ControllerPanel
  * @param {string} [opts.widgetName] name of an existing input widget
  * @param {object} [opts.widget] input widget declaration to place if missing
  * @param {boolean} [opts.transient] remove a widget created by this steerer on stop
- * @param {(sc: number) => void} opts.keyIn the machine's keyIn (one scancode)
+ * @param {(sc: number) => (boolean|void)} opts.keyIn returns false when the guest queue is full
  * @param {(cb: Function) => any} [opts.schedule]
  * @param {(h: any) => void} [opts.cancel]
  */
@@ -122,11 +124,15 @@ export function createKeyboardSteer(opts = {}) {
     let running = false;
     let handle = null;
     let keysSent = 0;
+    const pending = [];
 
-    function sendCode(code) {
+    function drainPending() {
         let sent = 0;
-        for (const sc of asciiToScancodes(code)) {
-            try { keyIn(sc); sent += 1; } catch { /* runner mid-teardown */ }
+        while (pending.length && attached()) {
+            try { if (keyIn(pending[0]) === false) break; }
+            catch { break; } // the runner can be temporarily unavailable during a reset
+            pending.shift();
+            sent++;
         }
         keysSent += sent;
         return sent;
@@ -135,27 +141,35 @@ export function createKeyboardSteer(opts = {}) {
     function onKeypadInput(kind, event) {
         if (!running || kind !== 'input' || event.name !== widget.name ||
             !Number.isInteger(event.index) || !attached()) return;
+        const scans = [];
         for (const char of String(event.value ?? '')) {
-            sendCode(char.charCodeAt(0));
+            scans.push(...asciiToScancodes(char.charCodeAt(0)));
+            if (pending.length + scans.length > MAX_PENDING_SCANS) return;
         }
+        pending.push(...scans);
+        drainPending();
+        if (running && pending.length && handle == null) handle = schedule(loop);
     }
 
     function tick() {
-        if (!isKeyboard || typeof keyIn !== 'function') return 0;
-        let sent = 0;
+        if ((!isKeyboard && !isKeypad) || typeof keyIn !== 'function') return 0;
+        let sent = drainPending();
+        if (!isKeyboard) return sent;
         // readKeyboardKey consumes and returns 0 when the FIFO is empty.
-        for (let guard = 0; guard < 256 && attached(); guard += 1) {
+        for (let guard = 0; guard < 256 && !pending.length && attached(); guard += 1) {
             const code = panel.readKeyboardKey(widget.name);
             if (!code) break;
-            sent += sendCode(code);
+            pending.push(...asciiToScancodes(code));
+            sent += drainPending();
         }
         return sent;
     }
 
     function loop() {
+        handle = null;
         if (!running) return;
         tick();
-        if (running) handle = schedule(loop);
+        if (running && (isKeyboard || pending.length)) handle = schedule(loop);
     }
 
     return {
@@ -166,7 +180,7 @@ export function createKeyboardSteer(opts = {}) {
             if (running || (!isKeyboard && !isKeypad) || !attached() || typeof keyIn !== 'function') return;
             running = true;
             if (isKeypad) panel.addListener(onKeypadInput);
-            else handle = schedule(loop);
+            if (isKeyboard || pending.length) handle = schedule(loop);
         },
         stop() {
             running = false;
