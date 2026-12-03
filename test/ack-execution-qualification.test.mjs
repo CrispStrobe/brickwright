@@ -84,6 +84,69 @@ test('all five EM22 Code examples boot and print their result on the PC/XT', asy
     }
 });
 
+const em22CpmRoute = ackRouteFor('ack-em22', null, 'cpm');
+
+async function bootCpm (source) {
+    const {createZ80Target} = await import(new URL('z80-target-factory.js',
+        pathToFileURL(packageSourceFile('bw-board/index.js'))));
+    const rom = name => readFile(new URL(`../overlay/scratch-gui/static/roms/${name}`, import.meta.url));
+    const [image, ccpBdos, bios] = await Promise.all([
+        compile(source, em22CpmRoute), rom('cpm22-64k.bin'), rom('cpm-bios.bin')
+    ]);
+    const {detail} = await runMachineConfig(ackMachineConfig(em22CpmRoute), {
+        fetcher: () => ({bytes: image}), dispatch: () => {}, controllerConsole: true
+    });
+    assert.equal(detail.slotId, 'cpmsys');
+    assert.equal(detail.kind, 'z80');
+    assert.equal(detail.machineView, 'controller');
+    assert.equal(detail.name, 'ACK.COM');
+    const {adapter} = await createZ80Target({cpmSystem: {
+        ccpBdos, bios, files: {...detail.cpmFiles, [detail.name]: detail.bytes}
+    }});
+    let transcript = '';
+    adapter.onSerial(byte => { transcript += String.fromCharCode(byte); });
+    const advance = until => {
+        for (let frame = 0; frame < 100; frame++) {
+            adapter.advanceNs(10_000_000);
+            if (until(transcript)) return;
+        }
+        assert.fail(`Expected CP/M to reach the next terminal prompt or output. Received ${JSON.stringify(transcript)}`);
+    };
+    const send = text => {
+        for (const char of text) assert.equal(adapter.sendSerial(char.charCodeAt(0)), true);
+    };
+    advance(text => text.endsWith('A>'));
+    send(`${detail.cpmLaunch}\r`);
+    return {advance, send, wait: () => adapter.advanceNs(100_000_000), transcript: () => transcript.replaceAll('\r\n', '\n')};
+}
+
+test('all five EM22 CP/M lessons print through the Z80 bench serial port', {skip: !em22CpmRoute}, async t => {
+    const lessons = examplesForCode.filter(example => example.language === 'ack-em22' &&
+        example.routes?.includes('ack:cpm') && example.id !== 'ack-em22-cpm-keyboard');
+    const expected = new Map([['hello', 'Hello, EM22!'], ['add', '7'], ['multiply', '9'],
+        ['procedure', '8'], ['countdown', '321']]);
+    assert.deepEqual(new Set(lessons.map(lesson => lesson.id.replace('ack-em22-cpm-', ''))), new Set(expected.keys()));
+    for (const lesson of lessons) {
+        await t.test(lesson.id, async () => {
+            const guest = await bootCpm(lesson.source);
+            guest.advance(text => text.endsWith('A>') && text.includes('A>ACK'));
+            const result = expected.get(lesson.id.replace('ack-em22-cpm-', ''));
+            assert.ok(guest.transcript().split('\n').includes(result), guest.transcript());
+        });
+    }
+});
+
+test('EM22 CP/M waits for terminal input and returns to a prompt', {skip: !em22CpmRoute}, async () => {
+    const lesson = examplesForCode.find(example => example.id === 'ack-em22-cpm-keyboard');
+    const guest = await bootCpm(lesson.source);
+    guest.advance(text => text.includes('Type a letter and press Enter'));
+    guest.wait();
+    assert.match(guest.transcript(), /Type a letter and press Enter\n$/);
+    guest.send('Q\r');
+    guest.advance(text => text.endsWith('A>') && text.includes('Type a letter and press Enter'));
+    assert.match(guest.transcript(), /R\n+[\s\S]*A>$/);
+});
+
 test('ACK firmware executes in the exact STC part models', async t => {
     const [{createEmu8051Adapter}, {createEmu8051DebugTarget}, {BoardImpl}] = await Promise.all([
         importPackageSource('bw-board/emu8051-adapter'),

@@ -72,7 +72,7 @@ test('release staging publishes the EM22 Code route from its per-model target de
     const result = stage();
     assert.equal(result.status, 0, result.stderr);
     const profiles = await readFile(profile, 'utf8');
-    assert.match(profiles, /ackWasmExternalEm22Targets = Object.freeze\(\["em22"\]\)/);
+    assert.match(profiles, /ackWasmExternalEm22Targets = Object.freeze\(\["em22","cpm"\]\)/);
     assert.match(profiles, /ackWasmExternalEm44Targets = Object.freeze\(\[\]\)/);
 });
 

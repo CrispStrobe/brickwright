@@ -217,6 +217,11 @@ PC/XT boot floppy** from Run. This opens the PC screen in Controller while
 keeping the EM22 document in Code. **ACK .IMG** downloads the boot floppy.
 Five PC/XT examples cover console output, addition, multiplication, a
 procedure call, and a countdown branch.
+Choose **ACK (in-app WASM) · CP/M (8080)** from Run to link a CP/M
+program and open its serial terminal in Controller on the Z80 bench. The
+matching **ACK .COM** download saves the native CP/M program. The CP/M
+profile covers the same EM22 instructions and adds a keyboard exercise.
+The terminal returns to the CP/M 2.2 prompt when the program exits.
 The [pinned ACK build](https://github.com/CrispStrobe/ack/actions/runs/47119040844)
 executed readable and compact EM22 modules in both the full interpreter and
 CP/M, and matched native ACK’s output bytes at both optimization settings.
