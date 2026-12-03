@@ -143,19 +143,24 @@ test('EM22 keeps its interpreter Run and adds a separate PC/XT boot and download
         import.meta.url)));
     const enabled = manifest.capabilities.externalEm?.models?.em22?.targets?.includes('em22') === true;
     const [route] = ackInAppRoutes('ack-em22');
-    const boot = manifest.capabilities.externalEm?.models?.em22?.targets?.includes('pc86');
+    const targets = manifest.capabilities.externalEm?.models?.em22?.targets ?? [];
+    const cpm = targets.includes('cpm');
+    const boot = targets.includes('pc86');
     assert.deepEqual(codeLanguageRoutes('ack-em22', null).map(candidate => candidate.id),
-        [...(enabled ? ['ack:em22'] : []), ...(boot ? ['ack:pc86'] : [])]);
+        [...(enabled ? ['ack:em22'] : []), ...(cpm ? ['ack:cpm'] : []), ...(boot ? ['ack:pc86'] : [])]);
     assert.deepEqual(codeProfileMachineOptions('ack-em22').map(candidate => candidate.id), [null]);
     assert.deepEqual(ackArtifactExportRoutes('ack-em22').map(candidate => candidate.platform), boot ? ['pc86'] : []);
     assert.deepEqual(ackAvailableRoutes('ack-em22', 'i8086'), []);
+    assert.deepEqual(ackAvailableRoutes('ack-em22', 'z80'), []);
     assert.deepEqual(compilerMatrix.filter(row => row.label === 'ACK EM22').map(row => row.execution),
-        [...(enabled ? ['EM22 console'] : []), ...(boot ? ['PC/XT boot floppy', 'IBM PC 8086 boot image IMG download'] : [])]);
-    const bootExamples = examplesForCode.filter(example => matchesCodeExampleScope(example, {
-        machine: 'stage', language: 'ack-em22', runProfile: 'bw-ack-in-app-pc86-run'
-    }));
-    assert.equal(bootExamples.length, boot ? expected.size : 0);
-    assert.ok(bootExamples.every(example => example.routes.includes('ack:pc86')));
+        [...(enabled ? ['EM22 console'] : []), ...(cpm ? ['CP/M (8080)'] : []), ...(boot ? ['PC/XT boot floppy', 'IBM PC 8086 boot image IMG download'] : [])]);
+    for (const [platform, available, count] of [['cpm', cpm, 6], ['pc86', boot, expected.size]]) {
+        const bootExamples = examplesForCode.filter(example => matchesCodeExampleScope(example, {
+            machine: 'stage', language: 'ack-em22', runProfile: `bw-ack-in-app-${platform}-run`
+        }));
+        assert.equal(bootExamples.length, available ? count : 0);
+        assert.ok(bootExamples.every(example => example.routes.includes(`ack:${platform}`)));
+    }
     if (!enabled) return;
     const lessons = examplesForCode.filter(example => matchesCodeExampleScope(example, {
         machine: 'stage', language: 'ack-em22', runProfile: 'bw-ack-in-app-em22-run'
@@ -174,47 +179,59 @@ test('EM22 keeps its interpreter Run and adds a separate PC/XT boot and download
     }
 });
 
-for (const outcome of ['attach', 'cancel', 'fail']) {
-    test(`PC/XT Code Run handles ${outcome} while retaining the authored EM22 document`,
-        {timeout: 10000}, async () => {
-            const {promise: dispatched, resolve: dispatch} = Promise.withResolvers();
-            const lesson = examplesForCode.find(example => example.id === 'ack-em22-pc86-hello');
-            assert.ok(lesson);
-            const pane = editor({
-                ackArtifactExportRoutes, ackArtifactFormat, ackDiskImage, ackMachineConfig, ackAvailableRoutes,
-                ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler, isAckEm,
-                compileAck: (text, route, hooks) => compileAck(text, route, {...hooks, ...options}),
-                runMachineConfig: (config, hooks) => {
-                    assert.equal(hooks.awaitBoot, true);
-                    return runMachineConfig(config, {...hooks, dispatch});
+for (const [platform, label] of [['pc86', 'PC/XT'], ['cpm', 'CP/M']]) {
+    const route = ackRouteFor('ack-em22', null, platform);
+    for (const outcome of ['attach', 'cancel', 'fail']) {
+        test(`${label} Code Run handles ${outcome} while retaining the authored EM22 document`,
+            {timeout: 10000, skip: !route}, async () => {
+                const {promise: dispatched, resolve: dispatch} = Promise.withResolvers();
+                const lesson = examplesForCode.find(example => example.id === `ack-em22-${platform}-hello`);
+                assert.ok(lesson);
+                const pane = editor({
+                    ackArtifactExportRoutes, ackArtifactFormat, ackDiskImage, ackMachineConfig, ackAvailableRoutes,
+                    ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler, isAckEm,
+                    compileAck: (text, route, hooks) => compileAck(text, route, {...hooks, ...options}),
+                    runMachineConfig: (config, hooks) => {
+                        assert.equal(hooks.awaitBoot, true);
+                        return runMachineConfig(config, {...hooks, dispatch});
+                    }
+                });
+                pane.L = {...pane.L, ackLoading: 'Preparing ACK', stCompiling: 'Linking ACK'};
+                pane.activeCode = () => pane.state.buffers[pane.state.lang];
+                await pane.openAckEmSource({name: 'boot.e', size: lesson.source.length, text: async () => lesson.source});
+                const document = pane.state.codeDocument;
+                const codeRoute = {language: 'ack-em22', device: null};
+                pane._codeRunRoute = codeRoute;
+                const pending = pane.runAck(false, null, platform);
+                const detail = await dispatched;
+                if (platform === 'cpm') {
+                    assert.equal(detail.slotId, 'cpmsys');
+                    assert.equal(detail.cpmLaunch, 'ACK');
+                    assert.equal(detail.name, 'ACK.COM');
+                    assert.equal(detail.kind, 'z80');
+                    assert.equal(detail.machineView, 'controller');
+                    assert.deepEqual(detail.bytes, await compileAck(lesson.source, route, options));
+                } else {
+                    assert.equal(detail.slotId, 'disk');
+                    assert.equal(detail.kind, 'i8086');
+                    assert.equal(detail.bytes.length, 360 * 1024);
+                    assert.deepEqual([...detail.bytes.subarray(510, 512)], [0x55, 0xaa]);
                 }
+                assert.equal(detail.codeRoute, codeRoute);
+                assert.equal(pane.state.busy, true);
+                assert.equal(detail.launchControl.isCurrent(), true);
+                if (outcome === 'attach') detail.bootCompletion.resolve();
+                else if (outcome === 'fail') detail.bootCompletion.reject(new Error('Program failed to attach.'));
+                else pane.cancelLibraryBuild();
+                await pending;
+                assert.equal(detail.launchControl.released, true);
+                assert.equal(detail.launchControl.cancelled, outcome !== 'attach');
+                assert.equal(pane.state.status, outcome === 'fail' ? 'Program failed to attach.' : '');
+                assert.equal(pane.state.busy, false);
+                assert.equal(pane.codeDevice(), null);
+                assert.equal(pane.state.codeDocument, document);
             });
-            pane.L = {...pane.L, ackLoading: 'Preparing ACK', stCompiling: 'Linking ACK'};
-            pane.activeCode = () => pane.state.buffers[pane.state.lang];
-            await pane.openAckEmSource({name: 'boot.e', size: lesson.source.length, text: async () => lesson.source});
-            const document = pane.state.codeDocument;
-            const codeRoute = {language: 'ack-em22', device: null};
-            pane._codeRunRoute = codeRoute;
-            const pending = pane.runAck(false, null, 'pc86');
-            const detail = await dispatched;
-            assert.equal(detail.slotId, 'disk');
-            assert.equal(detail.kind, 'i8086');
-            assert.equal(detail.bytes.length, 360 * 1024);
-            assert.deepEqual([...detail.bytes.subarray(510, 512)], [0x55, 0xaa]);
-            assert.equal(detail.codeRoute, codeRoute);
-            assert.equal(pane.state.busy, true);
-            assert.equal(detail.launchControl.isCurrent(), true);
-            if (outcome === 'attach') detail.bootCompletion.resolve();
-            else if (outcome === 'fail') detail.bootCompletion.reject(new Error('Floppy failed to attach.'));
-            else pane.cancelLibraryBuild();
-            await pending;
-            assert.equal(detail.launchControl.released, true);
-            assert.equal(detail.launchControl.cancelled, outcome !== 'attach');
-            assert.equal(pane.state.status, outcome === 'fail' ? 'Floppy failed to attach.' : '');
-            assert.equal(pane.state.busy, false);
-            assert.equal(pane.codeDevice(), null);
-            assert.equal(pane.state.codeDocument, document);
-        });
+    }
 }
 
 test('editing EM22 source during a PC/XT build discards the old floppy', {timeout: 10000}, async () => {
@@ -273,6 +290,7 @@ async function exerciseEditorEm (source, platform) {
     assert.equal(transcript.at(-1), pane.state.output);
     await pane.runAck(true, null, platform);
     for (const route of ackArtifactExportRoutes(pane.state.lang)) await pane.runAck(true, null, route.platform);
+    if (ackRouteFor(pane.state.lang, null, 'cpm')) await pane.runAck(true, null, 'cpm');
     assert.equal(pane.state.busy, false);
     return {downloads, transcript};
 }
@@ -292,7 +310,10 @@ test('the EM22 Code Run and Download handlers use the full interpreter', {
     const {downloads, transcript} = await exerciseEditorEm(lesson.source, 'em22');
     assert.equal(transcript.at(-1), '7\n');
     const boot = ackArtifactExportRoutes('ack-em22').some(route => route.platform === 'pc86');
-    assert.deepEqual(downloads.map(([name]) => name), boot ? ['ack-em22.out', 'ack-pc86.img'] : ['ack-em22.out']);
+    const cpm = ackRouteFor('ack-em22', null, 'cpm');
+    assert.deepEqual(downloads.map(([name]) => name),
+        ['ack-em22.out', ...(boot ? ['ack-pc86.img'] : []), ...(cpm ? ['ack-cpm.com'] : [])]);
+    if (cpm) assert.deepEqual(downloads.at(-1)[1], await compileAck(lesson.source, cpm, options));
     if (boot) {
         assert.equal(downloads[1][1].length, 360 * 1024);
         assert.deepEqual([...downloads[1][1].subarray(510, 512)], [0x55, 0xaa]);
