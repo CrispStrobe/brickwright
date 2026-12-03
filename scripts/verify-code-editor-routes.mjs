@@ -363,7 +363,7 @@ try {
         await dosGreeting.click();
         await waitSource('Hello, EM22!');
         const dosSource = await source.innerText();
-        await downloadChoices.selectOption('ack-in-app-msdos86-download');
+        await downloadChoices.selectOption({label: 'ACK .COM · DOS 8086'});
         const [comDownload] = await Promise.all([
             page.waitForEvent('download'), page.getByTestId('bw-code-primary-download').click()
         ]);
@@ -374,28 +374,20 @@ try {
         assert.equal(dos.exitCode, 0);
         assert.equal(dos.screen, 'Hello, EM22!\r\n');
 
-        await page.evaluate(() => {
-            document.body.dataset.ackEm22DosBoots = '0';
-            window.addEventListener('bw-machine-media-load', ({detail}) => {
-                if (detail.kind === 'i8086' && detail.slotId === 'com') {
-                    document.body.dataset.ackEm22DosBoots = String(Number(document.body.dataset.ackEm22DosBoots) + 1);
-                }
-            });
-        });
         const dosRun = page.getByTestId('bw-ack-in-app-msdos86-run');
-        const waitForDosBoot = count => page.waitForFunction(count =>
-            document.body.dataset.ackEm22DosBoots === String(count) &&
-            document.querySelector('[data-testid=bw-ack-in-app-msdos86-run]')?.disabled === false, count);
         await dosRun.click();
-        await waitForDosBoot(1);
-        await page.locator('[data-bw-stage-dock=controller]').waitFor();
+        const dosTerminal = terminal.and(page.locator('[aria-label="DOS Console"]'));
+        await dosTerminal.getByText('Hello, EM22!', {exact: false}).waitFor();
+        await page.waitForFunction(() => document.querySelector('[data-testid=bw-ack-in-app-msdos86-run]')?.disabled === false);
+        const editedDosSource = dosSource.replace('Hello, EM22!', 'World, EM22!');
+        await typeIntoEditor(page, editedDosSource);
         await page.getByTitle('Go', {exact: true}).click();
-        await waitForDosBoot(2);
-        assert.equal(await source.innerText(), dosSource);
+        await dosTerminal.getByText('World, EM22!', {exact: false}).waitFor();
+        assert.equal((await source.innerText()).trim(), editedDosSource.trim());
         assert.equal(await emProfile.inputValue(), dosProfile);
         assert.equal(await picker.inputValue(), '');
         assert.deepEqual(remoteBuilds, []);
-        console.log('PASS EM22 DOS gallery, offline COM execution, Code Run and green flag attachment');
+        console.log('PASS EM22 DOS gallery, offline COM execution, and DOS Console output from Code Run and green flag');
     } else {
         assert.equal(await dosOption.count(), 0, 'EM22 DOS stays hidden until the packaged compiler supports it');
         console.log('PASS EM22 DOS profile availability follows the packaged ACK manifest');
