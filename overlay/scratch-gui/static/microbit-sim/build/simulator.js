@@ -2215,7 +2215,7 @@
   };
   var stoppedOpactity = "0.5";
   function createBoard(notifications, fs2) {
-    document.body.insertAdjacentHTML("afterbegin", microbit_drawing_default);
+    document.body.insertAdjacentHTML("afterbegin", window.BW_SIMULATOR_BOARD_FACE || microbit_drawing_default);
     const svg = document.querySelector("svg");
     if (!svg) {
       throw new Error("No SVG");

@@ -1703,6 +1703,8 @@ makecode.com. Copyright (c) Microsoft Corporation. All rights reserved.
   packages ship none — the two firmware bases MakeCode's own CDN serves for their
   default package sets (`cdn.makecode.com/compile/<sha>.hex`, content-addressed by
   the package set, pinned here by sha256; the request names no user program).
+  The Calliope mini Controller uses the board drawing from pxt-calliope 3.0.30
+  (`built/sim.js`), also used by the Circuit palette.
   From the same CDN, the two micro:bit bases for the {core, radio} package set,
   which pxt-microbit's hexcache lacks: the V1 {core, radio} base (f7b3cfda…, DAL on
   nRF51822, with Nordic's S110 v8 SoftDevice) and the V2 {core, radio} base

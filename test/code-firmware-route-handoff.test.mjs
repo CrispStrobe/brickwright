@@ -2,13 +2,14 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
+import {usesMicrobitSensors} from '../overlay/scratch-gui/src/lib/microbit-sensor-use.js';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 
 const read = file => readFileSync(new URL(`../overlay/scratch-gui/src/components/tw-pseudocode/${file}.jsx`,
     import.meta.url), 'utf8');
 const importer = read('pseudocode-importer');
 const methods = [
-    'beginCodeBuild (readSource, {running = false} = {}) {',
+    'beginCodeBuild (readSource, {running = false, allowLanguageSwitch = false} = {}) {',
     'syncCodeRunRoute () {',
     'async downloadMicrobitHex () {',
     'async flashMicrobitViaSwd () {',
@@ -226,10 +227,10 @@ test('an obsolete micro:bit debug compile cannot open the simulator; its replace
 
 function paneFixture () {
     const source = read('microbit-sim-pane');
-    const methods = source.slice(source.indexOf('    _ownsFlash (detail)'), source.indexOf('    /**\n     * Wire conditional'));
+    const methods = source.slice(source.indexOf('    _showProgramSensors (source)'), source.indexOf('    /**\n     * Wire conditional'));
     const window = {};
-    const Pane = new Function('window', 'SIM_URL', 'SIM_DEBUG_URL', 'readSensors',
-        `return class {${methods}}`)(window, 'plain', 'trace', () => ({}));
+    const Pane = new Function('window', 'SIM_URL', 'SIM_DEBUG_URL', 'readSensors', 'usesMicrobitSensors',
+        `return class {${methods}}`)(window, 'plain', 'trace', () => ({}), usesMicrobitSensors);
     const pane = new Pane();
     const posts = [];
     const frame = {postMessage: message => posts.push(message)};
