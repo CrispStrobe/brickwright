@@ -40,26 +40,32 @@ locally qualified Linux x86-64 serial host-session implementation
 `e6bd5fdb71d090b4009d1fcabcaf14e1471d6350`. The immutable
 [API declaration](https://github.com/CrispStrobe/pico-logo/blob/85c19ea8342c0f9b31285ab151e50d611fc4b50a/devices/host/host_session.h) and
 [implementation](https://github.com/CrispStrobe/pico-logo/blob/85c19ea8342c0f9b31285ab151e50d611fc4b50a/devices/host/host_session.c)
-define the boundary. The supplier guide and qualification receipt are awaiting
-their final evidence checkpoint; this consumer draft must not land before the
-supplier PR and immutable evidence links are confirmed.
+define the boundary. The [session guide](https://github.com/CrispStrobe/pico-logo/blob/fc6e8dd4334b1566dfaefd77afb87ba67511590a/docs/HOST-SESSIONS.md)
+and [qualification receipt](https://github.com/CrispStrobe/pico-logo/blob/fc6e8dd4334b1566dfaefd77afb87ba67511590a/docs/qualification/2026-12-03-host-sessions.md)
+at evidence commit `fc6e8dd4334b1566dfaefd77afb87ba67511590a` preserve the
+executed checks, failure controls, package identities and remaining limits.
+The evidence checkpoint changes no qualified implementation input.
 
 Each run starts with fresh interpreter globals. The API borrows console,
 hardware and optional storage devices; input, time, randomness and optional
 turtle operations use their existing interfaces. Explicit begin/end callbacks
 let the host reset and retire its own device work. Output and errors carry a
-run ID, and stale or retired Stop requests are refused. Explicit CLI
-file/eval/batch modes use this session path; the existing interactive REPL
+run ID, and stale or retired Stop requests are refused. Asynchronous consumers
+must pair that run ID with its session identity. Explicit CLI file/eval/batch
+modes use this session path; the existing interactive REPL
 retains its own behavior.
 
 Stop is cooperative and latched through Logo `CATCH "error`. The limits count
 cooperative polls, elapsed milliseconds and accepted console bytes; a poll is
-not an instruction. All session calls belong to the owning thread, and a
-running session refuses nested execution or destruction. External hosts may
+not an instruction. These budgets do not cap total heap use or file output.
+All session calls belong to the owning thread, and a running session refuses
+nested execution or destruction. External hosts may
 expose an atomic stop flag through the polling callback. Blocking source or
 input/device callbacks must themselves be interruptible; this API does not
 implement asynchronous input suspension or concurrent/reentrant interpretation.
-Storage must be supplied explicitly, with no implicit host filesystem.
+Fresh language state does not imply full heap teardown: core arenas and caches
+retain process lifetime. Storage must be supplied explicitly, with no implicit
+host filesystem.
 The existing C11/32-bit-float and board-memory boundaries remain.
 
 | Local supplier check | Observed result |
@@ -69,12 +75,15 @@ The existing C11/32-bit-float and board-memory boundaries remain.
 | Actual-process CLI suite | 39/39 cases passed |
 | Package suite and REPL golden cases | 11/11 package cases and 4/4 golden cases passed |
 | AddressSanitizer and UndefinedBehaviorSanitizer | Four targets, 158 cases passed |
-| Empty-loop cancellation regression controls | Two new tests fail on the baseline; all 31 evaluator cases pass with the fix |
+| Supplier reference links and API-guide example | Links resolve across 455 headings; the example passes C11 syntax checks with `-Wall -Wextra -Werror` |
+| Empty-loop cancellation regression controls | Two new tests fail on the baseline; all 31 debug-control cases pass with the fix |
 | READCHARS error-path control | Baseline AddressSanitizer heap underrun reproduced; patched path passes |
+| Session review regression controls | Clock-before-begin and rejected-output byte-count assertions fail before their fixes and pass in the final suite |
 
 LeakSanitizer could not run under the environment's ptrace constraint; these
-results make no leak-safety claim. They are local qualification, not hosted CI
-or rendered consumer evidence. The verified six-file host package now contains
+results make no leak-safety claim. GitHub reported zero supplier Actions runs
+when the receipt was captured; these are local results, with no hosted CI or
+rendered consumer qualification. The verified six-file host package now contains
 a 662,392-byte executable; its archive is 267,745 bytes. The fixed package
 inventory and MIT/BSD notices are unchanged. The loader, libc and libm remain
 external dependencies, with the previous system-library and portability limits.

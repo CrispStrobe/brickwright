@@ -42,7 +42,7 @@ policy file by file, including libraries, SDK components, fonts, examples and
 generated packages. Curate the existing private Logo research corpus before
 using it as a compatibility denominator; its tiers do not authorize a bulk
 product import. Original and reviewed permissive fixtures can start the work.
-The existing optional Berkeley Logo DOS guest and its active 5.3 continuation
+The existing optional Berkeley Logo DOS guest and its 5.3 AT route
 remain independently owned and qualified. This new programme does not replace
 their machine/media routes or change their distribution policy.
 
