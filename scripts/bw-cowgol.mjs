@@ -2,6 +2,7 @@
 // Native Cowgol artifacts use the same compiler client and image validation as
 // the Code tab. Source conversion stays in bwlite convert/compile.
 import {createRequire} from 'node:module';
+import {spawnSync} from 'node:child_process';
 import {readFile, writeFile, mkdtemp, rename, rm, realpath} from 'node:fs/promises';
 import {basename, dirname, extname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -17,6 +18,9 @@ const help = `Native Cowgol builds
   bwlite cowgol targets
   bwlite cowgol build PROGRAM.cow|.cowgol|.bw|.sb3 --target TARGET --out FILE
       [--endpoint URL] [--timeout-ms MILLISECONDS]
+  bwlite cowgol em-build PROGRAM.cow|.cowgol --cowgol-dir DIRECTORY --out FILE
+      [--bindir DIRECTORY] [-I DIRECTORY] [--target em44|linux386] [--optimize]
+      [--package DIRECTORY] [--timeout-ms MILLISECONDS]
 
 Full .cow/.cowgol source is compiled directly, including language features
 outside the Blocks reader. .bw and .sb3 inputs use the checked native generator.
@@ -24,6 +28,9 @@ The cowgol-cgen target exports C and requires .cow/.cowgol input.
 
 CP/M uses the bundled offline compiler unless an endpoint is explicitly configured.
 Other targets require --endpoint or BWLITE_COWGOL_ENDPOINT.
+em-build uses host EM stages from a trusted Cowgol checkout and ACK Wasm to link
+an EM44 image (the default) or a Linux i386 executable. --timeout-ms sets the ACK
+link deadline for this command (90000 by default).
 --timeout-ms defaults to 120000 (1..300000). -o is an alias for --out.
 An output path is required. Refused or invalid builds preserve an existing file.
 This command builds an artifact; it does not flash a board or launch a machine.
@@ -75,10 +82,45 @@ async function saveArtifact (destination, bytes) {
     }
 }
 
+function buildEm (file, values) {
+    if (!/\.(cow|cowgol)$/i.test(file) || !values.out || !values['cowgol-dir']) {
+        throw new Error('Use bwlite cowgol em-build PROGRAM.cow --cowgol-dir DIRECTORY --out FILE');
+    }
+    const target = values.target ?? 'em44';
+    if (!['em44', 'linux386'].includes(target) || values.endpoint !== undefined) {
+        throw new Error('Cowgol EM builds use a local checkout and a target of em44 or linux386');
+    }
+    const limit = values['timeout-ms'] ?? '90000';
+    if (!Number.isSafeInteger(Number(limit)) || Number(limit) < 1 || Number(limit) > 300000) {
+        throw new Error('--timeout-ms must be an integer from 1 to 300000');
+    }
+    const checkout = resolve(values['cowgol-dir']);
+    const driver = join(checkout, 'scripts', 'build-em.py');
+    const bindir = resolve(values.bindir ?? join(checkout, 'bin'));
+    const ack = [process.execPath, join(root, 'scripts', 'bw-ack-em.mjs'), 'em-build',
+        '--target', target, '--timeout-ms', limit];
+    if (values.package !== undefined) ack.push('--package', resolve(values.package));
+    if (values.optimize) ack.push('--optimize');
+    const plan = {
+        driver, bindir, source: resolve(file), out: resolve(values.out), target, ack,
+        includes: (values.include ?? []).map(path => resolve(path)),
+        packageDir: resolve(values.package ?? join(root, 'overlay/scratch-gui/static/ack-wasm-cpm'))
+    };
+    const result = spawnSync('python3', ['-B', join(root, 'scripts', 'bw-cowgol-em-source.py')], {
+        input: JSON.stringify(plan), stdio: ['pipe', 'inherit', 'inherit']
+    });
+    if (result.error) throw result.error;
+    if (result.signal) throw new Error(`Cowgol EM build terminated by ${result.signal}`);
+    process.exitCode = result.status;
+    if (result.status === 0) console.log(`Wrote ${values.out} (${target})`);
+}
+
 try {
     const {values, positionals} = parseArgs({allowPositionals: true, options: {
         target: {type: 'string'}, out: {type: 'string', short: 'o'},
         endpoint: {type: 'string'}, 'timeout-ms': {type: 'string'},
+        'cowgol-dir': {type: 'string'}, bindir: {type: 'string'}, package: {type: 'string'},
+        include: {type: 'string', short: 'I', multiple: true}, optimize: {type: 'boolean'},
         help: {type: 'boolean', short: 'h'}
     }});
     const [command, file] = positionals;
@@ -89,9 +131,14 @@ try {
         for (const [target, spec] of Object.entries(COWGOL_COMPILE_TARGETS)) {
             console.log(`${target.padEnd(16)} ${spec.format.padEnd(4)} ${spec.filename}`);
         }
+    } else if (command === 'em-build' && positionals.length === 2) {
+        buildEm(file, values);
     } else if (command !== 'build' || positionals.length !== 2) {
-        throw new Error('Use bwlite cowgol targets or bwlite cowgol build FILE --target TARGET --out FILE');
+        throw new Error('Use bwlite cowgol --help for build commands');
     } else {
+        if (['cowgol-dir', 'bindir', 'include', 'package', 'optimize'].some(option => Object.hasOwn(values, option))) {
+            throw new Error('Native Cowgol builds use --target, --out, --endpoint and --timeout-ms');
+        }
         if (!values.target || !Object.hasOwn(COWGOL_COMPILE_TARGETS, values.target)) {
             throw new Error('Choose a supported --target; see bwlite cowgol targets');
         }
