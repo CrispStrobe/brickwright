@@ -1,6 +1,6 @@
 # Compiled WASM applications in browsers and Node
 
-CrispBASIC exposes its independent BASIC-to-C compiler and all **34 canonical
+CrispBASIC exposes its independent BASIC-to-C compiler and all **35 canonical
 compiler targets** to browser code. It also supplies a portable execution host
 for applications built as `wasm32-wasi` or `wasm32-brickwright`. The host runs
 the compiled application's machine code; it does not embed the BASIC
@@ -8,7 +8,7 @@ interpreter or Node's WASI implementation.
 
 | Stage | Browser API | What it produces |
 | --- | --- | --- |
-| Target discovery | `listCompilerTargets`, `resolveCompilerTarget` | The shared 34-target catalog, aliases, formats and numeric profiles |
+| Target discovery | `listCompilerTargets`, `resolveCompilerTarget` | The shared 35-target catalog, aliases, formats and numeric profiles |
 | BASIC compilation | `compileSource` | Independent C99 or compact C89 source and metadata |
 | C compilation and linking | External documented toolchain | WASM, host application, firmware or historical-system application |
 | WASM application execution | `runCompiledWasm` or `createCompiledWasmSession` | Exact console bytes, exit status, optional logical GPIO trace and interactive graphics requests |
@@ -42,7 +42,7 @@ selects `.exe`. The existing Node builder at `./compiler/targets` continues to
 use `process.platform`. Browser callers can import the pure catalog through
 the package's `./compiler/catalog` export.
 
-The thirteen compact targets retain `portable-integer`; the other targets
+The fourteen compact targets retain `portable-integer`; the other targets
 retain their documented C99 numeric profile. Discovering a target does not
 expand that profile's language or memory limits.
 
@@ -270,24 +270,32 @@ npm run test:compiler:graphics
 npm run test:sdl-interaction:browser
 ```
 
-The application verifier builds 28 real modules: five console fixtures for
+The package's application verifier includes `--error-trapping` and builds
+38 real modules: ten console fixtures for
 both targets, plus one independently anchored GPIO/input/time fixture for
-each of the 18 logical profiles. It compares ten console executions with
+each of the 18 logical profiles. The console fixtures include the unchanged
+ABS, unary, CHR$ and numeric-assignment ownership counterexamples alongside
+the earlier local/global error-handler program. It compares twenty console executions with
 Node's independent WASI host, checks fixed expected bytes and complete board
 traces, and executes each application twice in both production direct and
-worker hosts. The browser verifier repeats those 112 executions in each of
+worker hosts. The browser verifier repeats those 152 executions in each of
 Chromium, Firefox and Linux WebKit, and checks browser C generation against
-Node for all 34 compiler targets. Linux WebKit is separate from the macOS
+Node for all 35 compiler targets. Linux WebKit is separate from the macOS
 Safari application and iOS. Independent
 small WASM fixtures test malformed ABI, bounds, EOF, limits, traps and worker
 cancellation. These counts describe the verifier's contract; observed passing
 results and source/artifact hashes are retained in its JSON receipts.
 
+Calling the scripts directly without `--error-trapping` selects the separate
+nontrapping contract: 28 modules, ten Node-WASI comparisons and 112 direct/worker
+executions per host. A toolchain that does not support the trapping route must
+not treat that smaller run as qualification for BASIC error handlers.
+
 To execute the exact saved modules on another supported Node host without a
 C toolchain, copy `.build/compiled-wasm-applications/` and run:
 
 ```sh
-node scripts/verify-compiled-wasm.mjs --reuse
+npm run verify:compiled-wasm -- --reuse
 ```
 
 Reuse validates the original BASIC and generated C against the current

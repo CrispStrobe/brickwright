@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
-import {ackWasmArtifactProfiles, ackWasmLanguagesByTarget, ackWasmSupportsTargets} from './ack-packaged-profiles.js';
+import {ackWasmArtifactProfiles, ackWasmExternalEm22Targets, ackWasmExternalEm44Targets,
+    ackWasmLanguagesByTarget, ackWasmSupportsTargets} from './ack-packaged-profiles.js';
 import {ACK_EM_MAX_IMAGE_BYTES, ACK_EM_MODELS, validateAckEmImage} from '../../../static/ack-em22/runtime.mjs';
 import {EMVM_MAX_IMAGE_BYTES, validateEmvmImage} from '../../../static/ack-emvm/runtime.mjs';
 import {PDP11_DEVICE, PDP11_LABEL, PDP11_PROGRAM_MAX_BYTES, validatePdp11Program} from './ack-pdp11.js';
@@ -17,8 +18,19 @@ export const ACK_SOURCE_LANGUAGES = Object.freeze({
     'ack-basic': {label: 'ACK BASIC', suffix: 'bas', language: 'basic'},
     fortran: {label: 'Fortran', suffix: 'f', language: 'fortran', targets: ['cpm', 'msdos86', ...emTargets, 'linux68k']},
     occam: {label: 'Occam', suffix: 'ocm', language: 'occam', targets: ['cpm', 'msdos86', ...emTargets, 'linux68k']},
-    algol68: {label: 'Algol 68S', suffix: 'a68', language: 'algol68', targets: ['em24', 'em44', 'linux68k']}
+    algol68: {label: 'Algol 68S', suffix: 'a68', language: 'algol68', targets: ['em24', 'em44', 'linux68k']},
+    'ack-em22': {label: 'EM22', suffix: 'e', language: 'em', model: 'em22', targets: ackWasmExternalEm22Targets},
+    'ack-em44': {label: 'EM44', suffix: 'e', language: 'em', model: 'em44', targets: ackWasmExternalEm44Targets}
 });
+
+export const ackExternalEmSourceLanguage = source => {
+    const header = source.slice(0, 4096).split('\n').map(line => line.trim())
+        .find(line => line && !line.startsWith('#'));
+    const sizes = /^mes[ \t]+2[ \t]*,[ \t]*(\d+)[ \t]*,[ \t]*(\d+)$/.exec(header || '');
+    if (!sizes) return null;
+    return Object.entries(ACK_SOURCE_LANGUAGES).find(([, profile]) =>
+        profile.model === `em${Number(sizes[1])}${Number(sizes[2])}`)?.[0] ?? null;
+};
 
 const stcPlatform = (device, label, flashBytes, languages) => ({
     device, label, format: 'ihx', execution: '8051 firmware', flashBytes, languages
@@ -30,7 +42,9 @@ export const ACK_PLATFORMS = Object.freeze({
     z80bench: {device: 'z80', cpu: 'i8080', abi: 'z80bench', label: 'Z80 bench ROM', format: 'bin', execution: 'Native ROM'},
     ...Object.fromEntries(emTargets.map(platform => [platform, {
         device: null, label: `${platform.toUpperCase()} console`, format: 'out', maxBytes: ACK_EM_MAX_IMAGE_BYTES,
-        execution: 'ACK EM interpreter with floating point', languages: ackWasmLanguagesByTarget[platform]
+        execution: 'ACK EM interpreter with floating point',
+        languages: ACK_SOURCE_LANGUAGES[`ack-${platform}`]?.targets.includes(platform) ?
+            [...ackWasmLanguagesByTarget[platform], 'em'] : ackWasmLanguagesByTarget[platform]
     }])),
     emvm: {device: null, label: 'EMVM console', format: 'out', maxBytes: EMVM_MAX_IMAGE_BYTES,
         execution: 'EMVM · 16-bit integer bytecode console', languages: ['c', 'pascal', 'modula2', 'basic']},
@@ -49,6 +63,8 @@ export const ACK_PLATFORMS = Object.freeze({
 });
 
 const metaFor = lang => lang === 'c' ? {language: 'c', label: 'C', suffix: 'c'} : ACK_SOURCE_LANGUAGES[lang];
+const packagedLanguageAvailable = (platform, meta) => meta.model ?
+    meta.targets.includes(platform) : ackWasmLanguagesByTarget[platform]?.includes(meta.language) === true;
 let endpoint = null;
 let profiles = '';
 try {
@@ -91,7 +107,7 @@ export const ackArtifactExportRoutes = lang => {
     if (!meta) return [];
     return Object.keys(linuxExportTargets).flatMap(platform => {
         const profile = ackWasmArtifactProfiles[platform];
-        return profile && ackWasmLanguagesByTarget[platform]?.includes(meta.language) ? [{
+        return profile && packagedLanguageAvailable(platform, meta) ? [{
             lang, language: meta.language, platform, device: null, format: 'elf', label: profile.label,
             compilerSuffix: profile.extension.slice(1), maxBytes: profile.maxBytes, exportOnly: true
         }] : [];
@@ -121,8 +137,10 @@ export function validAckLinuxExport (bytes, platform) {
     return executableEntry;
 }
 
-export const ackUsesPackagedCompiler = route => ackWasmLanguagesByTarget[route.platform]?.includes(route.language) === true &&
-    metaFor(route.lang)?.language === route.language;
+export const ackUsesPackagedCompiler = route => {
+    const meta = metaFor(route.lang);
+    return Boolean(meta && meta.language === route.language && packagedLanguageAvailable(route.platform, meta));
+};
 
 export const ackProfileLabel = (route, locale = 'en') => {
     const compiler = ackUsesPackagedCompiler(route) ?
@@ -173,7 +191,8 @@ export async function compileAck (source, route, options = {}) {
         try {
             const entry = `main.${metaFor(expected.lang).suffix}`;
             const output = `program.${expected.compilerSuffix || format}`;
-            const result = await compiler.compile({language, files: {[entry]: text}, entrypoints: [entry],
+            const model = language === 'em' ? {model: metaFor(expected.lang).model, runtime: 'c'} : {};
+            const result = await compiler.compile({language, ...model, files: {[entry]: text}, entrypoints: [entry],
                 output, optimize, ...(ackWasmSupportsTargets && {target: platform})}, {signal, onProgress});
             signal?.throwIfAborted();
             const {artifact} = result;

@@ -78,6 +78,7 @@ question from whether the row agrees with the code.
 | ACK BASIC | None / In-app | EM22 console | Packaged ACK WASM compiler |
 | ACK Fortran | None / In-app | EM22 console | Packaged ACK WASM compiler |
 | ACK Occam | None / In-app | EM22 console | Packaged ACK WASM compiler |
+| ACK EM22 | None / In-app | EM22 console | Packaged ACK WASM compiler |
 | ACK C | None / In-app | EM24 console | Packaged ACK WASM compiler |
 | ACK Pascal | None / In-app | EM24 console | Packaged ACK WASM compiler |
 | ACK Modula-2 | None / In-app | EM24 console | Packaged ACK WASM compiler |
@@ -92,6 +93,7 @@ question from whether the row agrees with the code.
 | ACK Fortran | None / In-app | EM44 console | Packaged ACK WASM compiler |
 | ACK Occam | None / In-app | EM44 console | Packaged ACK WASM compiler |
 | ACK Algol 68S | None / In-app | EM44 console | Packaged ACK WASM compiler |
+| ACK EM44 | None / In-app | EM44 console | Packaged ACK WASM compiler |
 | ACK C | None / In-app | EMVM console | Packaged ACK WASM compiler |
 | ACK Pascal | None / In-app | EMVM console | Packaged ACK WASM compiler |
 | ACK Modula-2 | None / In-app | EMVM console | Packaged ACK WASM compiler |
@@ -164,6 +166,7 @@ question from whether the row agrees with the code.
 | ACK Algol 68S | None / In-app | Linux i386 ELF download | Packaged ACK WASM compiler |
 | ACK Algol 68S | None / In-app | Linux MIPS ELF download | Packaged ACK WASM compiler |
 | ACK Algol 68S | None / In-app | Linux PowerPC ELF download | Packaged ACK WASM compiler |
+| ACK EM44 | None / In-app | Linux i386 ELF download | Packaged ACK WASM compiler |
 | C (SDCC · hosted compiler) | STC 8051 parts | 8051 firmware (Intel HEX) | Compiler service (default) |
 | C (SDCC · in-app WASM) | STC 8051 parts | 8051 firmware (Intel HEX) | SDCC toolchain downloaded on request from its own GPL origin |
 | C (ACK · in-app WASM) | STC 8051 parts | 8051 firmware (Intel HEX) | Packaged ACK WASM compiler · evidence level 5 (hardware) per part; C reached: stc12 4, stc15 3, stc15w 3, stc89 3 |
@@ -181,6 +184,7 @@ question from whether the row agrees with the code.
 | CrispBASIC → C99 | NodeMCU ESP8266 | Generate C for a native build | Built-in source compiler · crispbasic compile --target esp8266 |
 | CrispBASIC → C99 | Adafruit PyBadge | Generate C for a native build | Built-in source compiler · crispbasic compile --target pybadge |
 | CrispBASIC → C89 | CP/M (8080) | Generate C for a native build | Built-in source compiler · crispbasic compile --target cpm8080 |
+| CrispBASIC → C89 | ACK EM44 | Generate C for a native build | Built-in source compiler · crispbasic compile --target em44 |
 | CrispBASIC → C89 | CP/M (Z80) | Generate C for a native build | Built-in source compiler · crispbasic compile --target cpmz80 |
 | CrispBASIC → C89 | MS-DOS | Generate C for a native build | Built-in source compiler · crispbasic compile --target msdos |
 | CrispBASIC → C89 | Ben Eater 6502 | Generate C for a native build | Built-in source compiler · crispbasic compile --target eater6502 |
@@ -207,6 +211,7 @@ question from whether the row agrees with the code.
 | CrispBASIC → C89 | Amiga CP/M-68K | Generate C for a native build | Built-in source compiler · crispbasic compile --target amigacpm |
 | CrispBASIC → C89 | CP/M (8080) | Run native .COM | Packaged ACK WASM compiler |
 | CrispBASIC → C89 | None / In-app | 8080 CP/M console | Packaged ACK WASM compiler |
+| CrispBASIC → C89 | None / In-app | EM44 console | Packaged ACK WASM compiler and interpreter |
 | CrispBASIC → C99 | Arduino Uno / ATmega328P | Run AVR firmware | Binary64 AVR compiler (BW_CRISPBASIC_AVR_ENDPOINT) |
 
 The Code matrix reports availability for the running build. Hosted ACK profiles

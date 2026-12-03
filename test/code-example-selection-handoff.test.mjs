@@ -251,3 +251,13 @@ test('a wired example is cancelled if Code switches routes before Circuit reads 
     assert.deepEqual(await run, {ok: false, cancelled: true});
     assert.deepEqual(changes, [{loadingExample: 'wired', examplesError: null}, {loadingExample: null}]);
 });
+
+test('a regular BASIC example leaves the compact EM44 Run action', async () => {
+    const {editor} = fixture();
+    editor.setState(editor.authoredCodeState('basic', 'PRINT ;42', null));
+    editor.setCodeActionPreference('run:basic:', 'bw-basic-em44-compiled-run');
+    const source = 'PRINT 1.5';
+    await editor.chooseCodeExample({id: 'fraction', title: 'Print a fraction', language: 'basic', source}, null);
+    assert.equal(editor.state.codeDocument.code, source);
+    assert.equal(editor.codeActionPreference('run:basic:'), 'bw-basic-run');
+});

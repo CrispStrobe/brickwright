@@ -187,6 +187,37 @@ and firmware loaders, and actual CPU emulators. The editor tests use the Code
 Run controls and read live serial or VGA text. Supplying the local DOS media
 makes the browser test repeatable while retaining production checksum checks.
 
+## Compile CrispBASIC for EM44
+
+In Code, choose **Scratch stage / In-app** and the **CrispBASIC** BASIC
+profile. Select **CrispBASIC · EM44** from Run to compile and execute the
+portable-integer program in Controller. The paired Download option saves
+`crispbasic-em44.em`, which can be reopened through **Run linked EM image…**.
+The profile supports signed 32-bit integers, static arrays, control flow and
+console output. The example gallery includes programs for each of these
+features.
+
+## Open an EM module in Code
+
+Choose **EM44** from the Code tab’s **+** menu, open a readable `.e` file, or
+select an EM44 module from Examples. The module starts with `mes 2,4,4` and
+exports `$main`. **Run** links it with ACK’s C runtime and opens Controller
+for console output. **Stop** cancels the link or the interpreter.
+The Download menu offers the original source, the linked EM image and a Linux
+i386 executable.
+
+Opening a readable `.e` file selects its Code language from the leading
+model declaration. Choose **EM22** or open a module beginning with
+`mes 2,2,2` to run it in Controller and download the linked EM22 image.
+The [pinned ACK build](https://github.com/CrispStrobe/ack/actions/runs/47119040844)
+executed readable and compact EM22 modules in both the full interpreter and
+CP/M, and matched native ACK’s output bytes at both optimization settings.
+
+`Run linked EM image…` in the Code file menu opens a finished EM22, EM24
+or EM44 load image and runs it in Controller. Brickwright reads the model from
+the image header and shows the guest exit status in Code. The open source and
+selected machine remain available, and Stop cancels a pending read or run.
+
 ## Run linked EM from the CLI
 
 Use the same bundled interpreter outside the Code tab with
@@ -201,3 +232,41 @@ readable `.e` and compact `.k` modules in link order and uses ACK’s C runtime.
 Select `--target linux386` for a native Linux executable. Supply
 `--package DIRECTORY` if the bundled ACK revision predates external EM.
 The directory must contain the extracted, manifest-verified ACK Wasm release.
+
+With an ACK Wasm package that advertises external EM22, use `--model em22`
+to produce a linked EM22 image or `--target cpm` to produce an 8080 CP/M
+`.COM` from the same modules. The full EM22 interpreter in that package also
+supports `bwlite ack em-run IMAGE --stdin FILE`.
+
+## Compile Cowgol source from the CLI
+
+In a trusted Cowgol checkout with the native build prerequisites installed,
+build the stages for the model you want. EM22 requires Cowgol
+[`4737f60d` or later](https://github.com/CrispStrobe/cowgol/pull/66).
+
+```sh
+python3 scripts/build-native.py -j2 bin/cowfe-for-em-with-ncgen \
+  bin/cowbe-for-em-with-ncgen bin/cowlink-for-em-with-ncgen bin/cowwrap-with-ncgen
+python3 scripts/build-native.py -j2 bin/cowfe-for-em22-with-ncgen \
+  bin/cowbe-for-em22-with-ncgen bin/cowlink-for-em22-with-ncgen bin/cowwrap-with-ncgen
+```
+
+From Brickwright, pass the checkout to the CLI. Brickwright uses Cowgol’s host
+stages to compile the source and its bundled ACK Wasm package to link the image.
+
+```sh
+bwlite cowgol em-build hello.cow --cowgol-dir /path/to/cowgol --out hello.em
+bwlite ack em-run hello.em
+bwlite cowgol em-build hello.cow --cowgol-dir /path/to/cowgol \
+  --target cpm --out hello.com --emit-em hello.e
+```
+
+Use `--target em22` for a linked EM22 image. `--target cpm` compiles for the
+same EM22 model and links an 8080 CP/M `.COM`. If you pass `--emit-em`, you can
+open the generated `.e` in the Code tab.
+
+Use `-I DIRECTORY` for additional Cowgol include directories and
+`--bindir DIRECTORY` if the host stages are outside the checkout’s `bin`
+directory. With `--target linux386`, the command exports an executable Linux
+i386 ELF. The Code tab can open the linked EM44 image from **File → Run linked
+EM image…**.

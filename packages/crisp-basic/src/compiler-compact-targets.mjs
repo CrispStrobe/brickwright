@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {createHash, randomUUID} from 'node:crypto';
-import {copyFile, mkdir, mkdtemp, readFile, realpath, rename, rm, stat, writeFile} from 'node:fs/promises';
+import {chmod, copyFile, lstat, mkdir, mkdtemp, readFile, realpath, rename, rm, stat, writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {COMPACT_COMPILER_TARGETS} from './compiler/compact-platforms.mjs';
@@ -95,6 +95,96 @@ export function decodeIntelHex(text, {minimum = 0, maximum = 0x10000} = {}) {
     return memory;
 }
 
+/** Readable EM exported by ACK's C frontend: the first statement declares the model. */
+export function validateExportedEm(bytes, {word = 4, pointer = 4} = {}) {
+    const text = Buffer.from(bytes).toString('latin1');
+    const first = text.split('\n').find(line => line.trim() && !line.trim().startsWith('#'));
+    const match = first && first.match(/^\s*mes\s+2\s*,\s*(\d+)\s*,\s*(\d+)\s*$/);
+    assert.ok(match, 'Exported EM must start with mes 2,<word>,<pointer>');
+    assert.deepEqual([Number(match[1]), Number(match[2])], [word, pointer], 'Exported EM has the wrong word/pointer model');
+    assert.match(text, /^ exp \$main$/m, 'Exported EM must export $main');
+    return {format: 'em-text', bytes: bytes.length, sha256: digest(bytes), emModel: 'em' + word + pointer};
+}
+
+// Original structural reader for the pinned ACK load-file v3 contract
+// (13eee468: util/ass/assrl.c, util/int/read.c and util/int/proctab.c).
+// This validates encoded sections and their sizes, not executable opcodes or
+// runtime behavior; those require the independent em_int execution gate.
+function validateEm44Image(bytes) {
+    assert.ok(bytes.length >= 48, 'EM44 image has a truncated load-file header');
+    assert.equal(bytes.readUInt16LE(0), 0x0ead, 'EM44 image lacks the EM load-file magic');
+    const flags = bytes.readUInt16LE(2);
+    assert.equal(flags & ~0x3f, 0, 'EM44 image has unsupported header flags');
+    assert.equal(bytes.readUInt16LE(4), 0, 'EM44 image contains unresolved references');
+    assert.equal(bytes.readUInt16LE(6), 3, 'EM44 image has an unsupported load-file version');
+    assert.equal(bytes.readUInt16LE(8), 4, 'EM44 image must use 4-byte words');
+    assert.equal(bytes.readUInt16LE(10), 4, 'EM44 image must use 4-byte pointers');
+    for (const offset of [12, 14]) assert.equal(bytes.readUInt16LE(offset), 0, 'EM44 image has nonzero reserved header fields');
+    for (const offset of [40, 44]) assert.equal(bytes.readUInt32LE(offset), 0, 'EM44 image has nonzero reserved model fields');
+    const textBytes = bytes.readUInt32LE(16), dataDescriptors = bytes.readUInt32LE(20);
+    const procedures = bytes.readUInt32LE(24), entryProcedure = bytes.readUInt32LE(28);
+    const sourceLines = bytes.readUInt32LE(32), dataBytes = bytes.readUInt32LE(36);
+    assert.ok(textBytes > 0 && textBytes % 4 === 0 && textBytes <= bytes.length - 48,
+        'EM44 image has invalid or truncated text');
+    assert.ok(dataBytes <= 0x7fffffff, 'EM44 data exceeds the interpreter address space');
+    assert.ok(procedures > 0 && procedures <= Math.floor((bytes.length - 48 - textBytes) / 8),
+        'EM44 image has an invalid or truncated procedure table');
+    assert.ok(entryProcedure < procedures, 'EM44 image has an invalid entry procedure');
+    const tableOffset = bytes.length - procedures * 8;
+    assert.ok(dataDescriptors <= Math.floor((tableOffset - 48 - textBytes) / 2),
+        'EM44 image has truncated data descriptors');
+    let cursor = 48 + textBytes, initialized = 0, previousSize = null;
+    const need = length => assert.ok(length <= tableOffset - cursor, 'EM44 image has truncated data initializers');
+    const extend = length => {
+        assert.ok(length <= dataBytes - initialized, 'EM44 data initializers exceed the declared data size');
+        initialized += length;
+    };
+    for (let index = 0; index < dataDescriptors; index++) {
+        need(1);
+        const type = bytes[cursor++];
+        if (type === 0) {
+            need(4);
+            const count = bytes.readUInt32LE(cursor); cursor += 4;
+            assert.notEqual(previousSize, null, 'EM44 repetition requires a preceding non-repetition initializer');
+            // Bound before multiplication: an untrusted count must never
+            // expand data or overflow JavaScript's exact integer range.
+            assert.ok(previousSize === 0 || count <= Math.floor((dataBytes - initialized) / previousSize),
+                'EM44 repeated data exceeds the declared data size');
+            extend(count * previousSize);
+            previousSize = null;
+            continue;
+        }
+        need(1);
+        const count = bytes[cursor++];
+        let payload = 0, size = 0;
+        if (type === 1) size = count * 4;
+        else if (type === 2) payload = size = count;
+        else if (type >= 3 && type <= 5) payload = size = count * 4;
+        else if (type === 6 || type === 7) {
+            assert.ok([1, 2, 4].includes(count), 'EM44 integer initializer has an unsupported width');
+            payload = size = count;
+        } else if (type === 8) {
+            assert.ok(count === 4 || count === 8, 'EM44 float initializer has an unsupported width');
+            const end = bytes.indexOf(0, cursor);
+            assert.ok(end >= cursor && end < tableOffset && end - cursor < 128,
+                'EM44 float initializer is unterminated or too long');
+            payload = end - cursor + 1; size = count;
+        } else assert.fail('EM44 image has an unknown data initializer type');
+        need(payload); cursor += payload;
+        extend(size); previousSize = size;
+    }
+    assert.equal(initialized, dataBytes, 'EM44 initialized data disagrees with the declared data size');
+    assert.equal(cursor, tableOffset, 'EM44 image has trailing data or an inconsistent section length');
+    for (let index = 0; index < procedures; index++) {
+        const locals = bytes.readUInt32LE(cursor), address = bytes.readUInt32LE(cursor + 4);
+        assert.ok(locals <= 0x7fffffff, 'EM44 procedure locals exceed the interpreter address space');
+        assert.ok(address < textBytes, 'EM44 procedure entry is outside the text section');
+        cursor += 8;
+    }
+    return {emModel: 'em44', emVersion: 3, wordBytes: 4, pointerBytes: 4,
+        flags, textBytes, dataBytes, dataDescriptors, procedures, entryProcedure, sourceLines};
+}
+
 export function validateCompactArtifact(targetName, bytes) {
     const target = resolveCompactCompilerTarget(targetName);
     assert.ok(bytes.length > 0, 'Toolchain produced an empty artifact');
@@ -134,6 +224,8 @@ export function validateCompactArtifact(targetName, bytes) {
         assert.ok(bytes[12] >= 18 && bytes[12] < textBytes, 'FUZIX entry offset outside text');
         assert.ok(0x100 + textBytes + dataBytes + bssBytes <= 0xf000, 'FUZIX image leaves no stack/kernel space');
         return {...info, loadAddress: 0x100, executionAddress: 0x100 + bytes[12], textBytes, dataBytes, bssBytes};
+    } else if (target.format === 'em-load') {
+        return {...info, ...validateEm44Image(bytes)};
     } else if (target.format === 'bk-load-image') {
         assert.ok(bytes.length >= 6 && bytes.readUInt16LE(2) === bytes.length - 4, 'Invalid BK load-image length');
     }
@@ -150,6 +242,70 @@ async function protectSource(source, output) {
     catch (error) { if (error.code !== 'ENOENT') throw error; }
 }
 
+async function outputState(file) {
+    try {
+        const current = await lstat(file);
+        assert.ok(current.isFile(), 'Compact output must be a regular file: ' + file);
+        return current;
+    } catch (error) { if (error.code !== 'ENOENT') throw error; return null; }
+}
+
+// Two pathnames cannot be replaced by one filesystem rename. Stage both files
+// first, keep the exact originals until both replacements succeed, and restore
+// them on a publication failure. Publish the primary image last. This is a
+// rollback transaction, not a crash-safe or concurrent-writer filesystem lock.
+async function publishCompanions(published, signal) {
+    const records = published.map(([source, destination]) => ({source, destination,
+        staged: destination + '.' + randomUUID() + '.tmp', backup: destination + '.' + randomUUID() + '.bak'}));
+    const cancelled = () => {
+        if (signal?.aborted) throw failure('build-cancelled', 'Build cancelled before output publication completed');
+    };
+    try {
+        for (const item of records) {
+            cancelled();
+            item.original = await outputState(item.destination);
+            await copyFile(item.source, item.staged);
+            if (item.original) await chmod(item.staged, item.original.mode & 0o777);
+        }
+        for (const item of [...records.slice(1), records[0]]) {
+            cancelled();
+            // Repeat the type check after staging and before changing outputs.
+            await outputState(item.destination);
+            if (item.original) {
+                await rename(item.destination, item.backup);
+                item.backedUp = true;
+            }
+            await rename(item.staged, item.destination);
+            item.published = true;
+        }
+        cancelled();
+    } catch (error) {
+        const rollbackErrors = [];
+        for (const item of [...records].reverse()) {
+            try {
+                if (item.backedUp) {
+                    await rename(item.backup, item.destination);
+                    item.backedUp = false;
+                } else if (item.published) await rm(item.destination);
+            } catch (cause) { rollbackErrors.push({path: item.destination, backup: item.backup, message: cause.message}); }
+        }
+        if (rollbackErrors.length) throw failure('output-rollback-failed',
+            'Output publication failed and some originals could not be restored; backup files were retained',
+            {cause: error, rollbackErrors});
+        throw error;
+    } finally {
+        for (const item of records) await rm(item.staged, {force: true}).catch(() => {});
+    }
+    // Cleanup failure does not turn a successfully committed pair into a failed
+    // build. Retain the backup and report its path for explicit later cleanup.
+    const retainedBackups = [];
+    for (const item of records) if (item.backedUp) {
+        try { await rm(item.backup); }
+        catch { retainedBackups.push(item.backup); }
+    }
+    return retainedBackups;
+}
+
 export async function buildCompactC({sourcePath, target: name, output, cc, buildDirectory, ackRoot,
     timeoutMs = 120000, signal, assembler} = {}) {
     const target = resolveCompactCompilerTarget(typeof name === 'string' ? name : name?.id);
@@ -161,11 +317,16 @@ export async function buildCompactC({sourcePath, target: name, output, cc, build
     const source = path.resolve(sourcePath), destination = path.resolve(output);
     await protectSource(source, destination);
     assert.ok(destination.endsWith(target.extension), target.id + ' output must use ' + target.extension);
+    if (target.id === 'em44') {
+        const companion = destination.slice(0, -target.extension.length) + '.e';
+        await protectSource(source, companion);
+        await outputState(destination); await outputState(companion);
+    }
     await mkdir(path.dirname(destination), {recursive: true});
     const parent = buildDirectory ? path.resolve(buildDirectory) : path.dirname(destination);
     await mkdir(parent, {recursive: true});
     const work = await mkdtemp(path.join(parent, '.crispbasic-compact-'));
-    const commands = [], options = {cwd: work, timeoutMs, signal};
+    const commands = [], companions = [], options = {cwd: work, timeoutMs, signal};
     const cfile = path.join(work, 'program.c'), binary = path.join(work, 'program' + target.extension);
     cc = executable(cc);
     try {
@@ -225,6 +386,14 @@ export async function buildCompactC({sourcePath, target: name, output, cc, build
             const platform = {cpm8080: 'cpm', unixv7: 'pdpv7'}[target.id];
             await run(cc || executable(process.env.ACK) || 'ack', ['-m' + platform, '-ansi', '-O',
                 cfile, '-o', binary], options, commands);
+        } else if (target.id === 'em44') {
+            // Export readable EM first, then link that exported module as external EM
+            // with an explicitly selected C runtime (ACK doc/EXTERNAL-EM.md).
+            const ack = cc || executable(process.env.ACK_EM) || executable(process.env.ACK) || 'ack';
+            const exported = path.join(work, 'program.e');
+            await run(ack, ['-mem44', '-ansi', '-O', '-c.e', cfile, '-o', exported], options, commands);
+            companions.push([exported, '.e', validateExportedEm(await readFile(exported))]);
+            await run(ack, ['-mem44', '-.c', exported, '-o', binary], options, commands);
         } else if (target.id === 'fuzix6303') {
             const startup = path.join(work, 'crt0.s');
             await copyFile(path.join(support, 'fuzix6303-crt0.s'), startup);
@@ -250,12 +419,20 @@ export async function buildCompactC({sourcePath, target: name, output, cc, build
             throw failure('toolchain-unavailable', 'No direct C toolchain recipe exists for ' + target.id);
         }
         const bytes = await readFile(binary), resources = validateCompactArtifact(target.id, bytes);
-        const temporary = destination + '.' + randomUUID() + '.tmp';
-        try { await copyFile(binary, temporary); await rename(temporary, destination); }
-        finally { await rm(temporary, {force: true}); }
+        const published = [[binary, destination, resources],
+            ...companions.map(([file, extension, info]) => [file, destination.slice(0, -target.extension.length) + extension, info])];
+        for (const [, file] of published.slice(1)) await protectSource(source, file);
+        let retainedBackups = [];
+        if (companions.length) retainedBackups = await publishCompanions(published, signal);
+        else {
+            const temporary = destination + '.' + randomUUID() + '.tmp';
+            try { await copyFile(binary, temporary); await rename(temporary, destination); }
+            finally { await rm(temporary, {force: true}); }
+        }
         return {schemaVersion: 1, status: 'built', target: target.id, backend: 'crispbasic-c89',
             numericProfile: 'portable-integer', toolchain: target.toolchain,
-            artifacts: [{path: destination, ...resources}], commands,
+            artifacts: published.map(([, file, info]) => ({path: file, ...info})), commands,
+            ...(retainedBackups.length ? {retainedOutputBackups: retainedBackups} : {}),
             ...(buildDirectory ? {buildDirectory: work} : {}),
             validation: {status: 'build-only', simulator: 'not-run', hardware: 'not-run'}};
     } finally { if (!buildDirectory) await rm(work, {recursive: true, force: true}); }

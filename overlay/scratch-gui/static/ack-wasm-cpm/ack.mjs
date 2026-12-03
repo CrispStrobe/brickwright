@@ -17,9 +17,12 @@ const LANGUAGES = new Set(SOURCE_LANGUAGES.values());
 // producer. The model and runtime are explicit request fields, never inferred.
 export const EXTERNAL_EM = Object.freeze({
   suffixes: Object.freeze(['.e', '.k']),
-  models: Object.freeze({em44: Object.freeze({word: 4, pointer: 4})}),
+  models: Object.freeze({
+    em22: Object.freeze({word: 2, pointer: 2, targets: Object.freeze(['em22', 'cpm'])}),
+    em44: Object.freeze({word: 4, pointer: 4, targets: Object.freeze(['em44', 'linux386'])}),
+  }),
   runtimes: Object.freeze(['c']),
-  targets: Object.freeze(['em44', 'linux386']),
+  targets: Object.freeze(['em22', 'cpm', 'em44', 'linux386']),
 });
 const emSuffix = path => typeof path === 'string' && EXTERNAL_EM.suffixes.includes(path.slice(path.lastIndexOf('.')));
 const COMPACT_EM_MAGIC = [0xad, 0x00];
@@ -45,14 +48,14 @@ function normalizeExternalEm(request, files, entrypoints, target) {
     throw failure('RangeError', 'UNSUPPORTED_OPTION',
       'External EM requires an explicit runtime: ' + EXTERNAL_EM.runtimes.join(', '));
   }
-  if (!EXTERNAL_EM.targets.includes(target)) {
+  const {word, pointer, targets} = EXTERNAL_EM.models[request.model];
+  if (!targets.includes(target)) {
     throw failure('RangeError', 'UNSUPPORTED_TARGET',
-      `External ${request.model} EM is qualified only for ${EXTERNAL_EM.targets.join(', ')}`);
+      `External ${request.model} EM is qualified only for ${targets.join(', ')}`);
   }
   if (request.defines !== undefined && Reflect.ownKeys(request.defines ?? {}).length) {
     throw failure('TypeError', 'UNSUPPORTED_OPTION', 'External EM is not preprocessed; defines are not accepted');
   }
-  const {word, pointer} = EXTERNAL_EM.models[request.model];
   for (const path of entrypoints) {
     const bytes = files[path];
     if (path.endsWith('.e')) {

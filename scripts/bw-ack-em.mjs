@@ -7,20 +7,23 @@ import {parseArgs} from 'node:util';
 import {Worker} from 'node:worker_threads';
 import {verifyAckPackage} from './package-ack-wasm.mjs';
 import {validAckLinuxExport} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
-import {ACK_EM_MAX_IMAGE_BYTES, ACK_EM_MODELS, validateAckEmImage}
+import {ACK_EM_MAX_IMAGE_BYTES, readAckEmImagePlatform, validateAckEmImage}
     from '../overlay/scratch-gui/static/ack-em22/runtime.mjs';
 
 const bundled = new URL('../overlay/scratch-gui/static/ack-wasm-cpm/', import.meta.url);
 const mib = 1024 * 1024;
+const emTargets = {em22: ['em22', 'cpm'], em44: ['em44', 'linux386']};
 const help = `ACK external EM
 
-  bwlite ack em-build MODULE.e|MODULE.k [...] --out FILE [--target em44|linux386] [--optimize]
+  bwlite ack em-build MODULE.e|MODULE.k [...] --out FILE
+      [--model em22|em44] [--target em22|cpm|em44|linux386] [--optimize]
   bwlite ack em-run IMAGE [--stdin FILE]
 
 Both commands accept --package DIRECTORY and --timeout-ms MILLISECONDS.
-em-build links EM44 modules against ACK's C runtime (EM44 is the default output target).
+em-build links EM22 or EM44 modules against ACK's C runtime. The default is EM44.
+EM22 can produce an EM22 image or an 8080 CP/M .COM with a qualified ACK package.
 em-run executes linked EM22, EM24 or EM44 images and returns the guest exit status.
-Buffered stdin requires an ACK Wasm package with the full EM44 interpreter.
+Buffered stdin is available for images supported by the package's full EM interpreter.
 `;
 
 async function readInput (path, limit) {
@@ -52,9 +55,22 @@ async function writeArtifact (path, bytes, executable) {
     }
 }
 
-async function build (paths, {out, target = 'em44', optimize, package: directory}, timeoutMs) {
-    if (!out || !paths.length || paths.length > 32 || !['em44', 'linux386'].includes(target)) {
-        throw new Error('Supply 1–32 EM44 modules, --out FILE, and a target of em44 or linux386.');
+function supportsExternalEm (manifest, model, target) {
+    const external = manifest.capabilities?.externalEm;
+    const profile = external?.models?.[model];
+    const size = model === 'em22' ? 2 : 4;
+    return profile?.word === size && profile.pointer === size && external.runtimes?.includes('c') &&
+        (profile.targets ?? (model === 'em44' ? external.targets : []))?.includes(target);
+}
+
+async function build (paths, {out, target: requestedTarget, model: requestedModel, optimize, package: directory}, timeoutMs) {
+    if (!out || !paths.length || paths.length > 32) {
+        throw new Error('Supply 1–32 .e or .k modules and --out FILE.');
+    }
+    const model = requestedModel ?? (emTargets.em22.includes(requestedTarget) ? 'em22' : 'em44');
+    const target = requestedTarget ?? model;
+    if (!Object.hasOwn(emTargets, model) || !emTargets[model].includes(target)) {
+        throw new Error('Use an EM22 module for em22 or cpm, or an EM44 module for em44 or linux386.');
     }
     const inputs = await Promise.all(paths.map(path => realpath(path)));
     const destination = resolve(out);
@@ -79,21 +95,22 @@ async function build (paths, {out, target = 'em44', optimize, package: directory
         entrypoints.push(entry);
     }
     const {url, manifest} = await packageFor(directory);
-    const capability = manifest.capabilities?.externalEm;
-    if (capability?.models?.em44?.word !== 4 || capability.models.em44.pointer !== 4 ||
-        !capability.runtimes?.includes('c') || !capability.targets?.includes(target)) {
-        throw new Error(`The ACK Wasm package does not support external EM44 for ${target}. Use --package with a qualified ACK release.`);
+    if (!supportsExternalEm(manifest, model, target)) {
+        throw new Error(`The ACK Wasm package does not support external ${model.toUpperCase()} for ${target}. Use --package with a qualified ACK release.`);
     }
     const {createCompiler} = await import(new URL('ack.mjs', url));
     const compiler = createCompiler({baseURL: url, timeoutMs});
     try {
-        const {artifact, target: compiledTarget} = await compiler.compile({language: 'em', model: 'em44', runtime: 'c', target,
-            files, entrypoints, optimize: optimize ? 1 : 0});
+        const {artifact, target: compiledTarget} = await compiler.compile({language: 'em', model, runtime: 'c',
+            target, files, entrypoints, optimize: optimize ? 1 : 0});
         if (!(artifact instanceof Uint8Array) || !artifact.length || compiledTarget !== target) {
             throw new Error('ACK returned an invalid artifact for this target.');
         }
-        if (target === 'em44') validateAckEmImage(artifact, target);
-        else if (!validAckLinuxExport(artifact, target)) throw new Error('ACK returned an invalid Linux i386 executable.');
+        if (target === model) validateAckEmImage(artifact, target);
+        else if (target === 'cpm' && artifact.length > 0xff00) throw new Error('ACK returned an oversized CP/M .COM.');
+        else if (target === 'linux386' && !validAckLinuxExport(artifact, target)) {
+            throw new Error('ACK returned an invalid Linux i386 executable.');
+        }
         await writeArtifact(destination, artifact, target === 'linux386');
     } finally {
         compiler.dispose();
@@ -127,14 +144,12 @@ function legacyRun (image, platform, timeoutMs) {
 
 async function run (path, {stdin, package: directory}, timeoutMs) {
     const image = await readInput(path, ACK_EM_MAX_IMAGE_BYTES);
-    const platform = image.length >= 12 && Object.keys(ACK_EM_MODELS).find(name =>
-        ACK_EM_MODELS[name].word === image.readUInt16LE(8) && ACK_EM_MODELS[name].pointer === image.readUInt16LE(10));
-    if (!platform) throw new Error('Expected a linked ACK EM22, EM24 or EM44 image.');
-    validateAckEmImage(image, platform);
+    const platform = readAckEmImagePlatform(image);
     const {url, manifest} = await packageFor(directory);
     const fullEm = manifest.stages?.['/ack/lib/ack/em_int'] && manifest.files.some(file => file.path === 'em.mjs');
-    if (platform !== 'em44' || !fullEm) {
-        if (stdin !== undefined) throw new Error('Buffered stdin requires the full EM44 interpreter in an ACK Wasm package.');
+    const fullModel = platform === 'em44' || (platform === 'em22' && supportsExternalEm(manifest, platform, platform));
+    if (!fullModel || !fullEm) {
+        if (stdin !== undefined) throw new Error(`Buffered stdin requires a full ${platform.toUpperCase()} interpreter in an ACK Wasm package.`);
         return legacyRun(image, platform, timeoutMs);
     }
     const {createEmRunner} = await import(new URL('em.mjs', url));
@@ -156,7 +171,7 @@ async function run (path, {stdin, package: directory}, timeoutMs) {
 
 try {
     const {values, positionals} = parseArgs({allowPositionals: true, options: {
-        out: {type: 'string', short: 'o'}, target: {type: 'string'}, optimize: {type: 'boolean'},
+        out: {type: 'string', short: 'o'}, model: {type: 'string'}, target: {type: 'string'}, optimize: {type: 'boolean'},
         stdin: {type: 'string'}, package: {type: 'string'}, 'timeout-ms': {type: 'string'},
         help: {type: 'boolean', short: 'h'}
     }});
@@ -172,7 +187,7 @@ try {
         if (command === 'em-build' && values.stdin === undefined) {
             await build(paths, values, timeoutMs);
         } else if (command === 'em-run' && paths.length === 1 &&
-            !['out', 'target', 'optimize'].some(name => Object.hasOwn(values, name))) {
+            !['out', 'model', 'target', 'optimize'].some(name => Object.hasOwn(values, name))) {
             const status = await run(paths[0], values, timeoutMs);
             if (!Number.isInteger(status)) throw new Error('ACK returned an invalid guest exit status.');
             process.exitCode = status & 255;

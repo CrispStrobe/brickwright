@@ -15,5 +15,5 @@
     "lxthumb2", "lxppc", "lx68k", "ataritos", "amigacpm"
   ],
   "hostAliases": {"cgen-host": "native", "cgen-console": "native"},
-  "additionalCrispBasicTargets": ["pico"]
+  "additionalCrispBasicTargets": ["pico", "em44"]
 }
