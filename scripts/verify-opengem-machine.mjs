@@ -57,6 +57,11 @@ try {
     await page.waitForFunction(hasDesktop, false, {polling: 250});
     const startNs = await page.evaluate(() => Number(window.__benchTarget.timeNs()));
     await page.waitForFunction(start => Number(window.__benchTarget.timeNs()) >= start + 7_000_000_000, startNs);
+    const liveFrame = await page.evaluate(() => {
+        const {width, height, unsupported} = window.__benchTarget?.video?.() || {};
+        return {width, height, unsupported};
+    });
+    assert.deepEqual([liveFrame.width, liveFrame.height], [640, 480], liveFrame.unsupported || 'OpenGEM live VGA frame');
     console.log('OpenGEM booted to its 640 × 480 desktop in Controller.');
 
     const bounds = await canvas.boundingBox();
