@@ -85,3 +85,22 @@ test('the extracted payload must still match the per-file hash in the manifest',
     assert.notEqual(stage().status, 0);
     assert.deepEqual(await readdir(bundle), ['previous.txt']);
 });
+
+test('release staging can restore a missing package directory', async t => {
+    const {bundle, profile, payload, stage} = await releaseFixture(t);
+    await rm(bundle, {recursive: true});
+    const result = stage();
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(await readFile(join(bundle, 'worker.mjs'), 'utf8'), payload);
+    assert.match(await readFile(profile, 'utf8'), /"cpm":\["c"\]/);
+});
+
+test('profile publication failure leaves a previously absent package uninstalled', async t => {
+    const {bundle, profile, stage} = await releaseFixture(t);
+    await rm(bundle, {recursive: true});
+    await mkdir(profile);
+    const result = stage();
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /rename.*profiles.js.*ack-packaged-profiles.js/);
+    await assert.rejects(readdir(bundle), {code: 'ENOENT'});
+});

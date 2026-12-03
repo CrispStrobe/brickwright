@@ -112,16 +112,22 @@ async function stageRelease (release, revision) {
     try {
         const manifest = await extractAckRelease(release, revision, extracted);
         await writeFile(profile, codeProfiles(manifest));
-        await rename(bundle, previous);
-        preserveBackup = true;
+        try {
+            await rename(bundle, previous);
+            preserveBackup = true;
+        } catch (error) {
+            if (error.code !== 'ENOENT') throw error;
+        }
         try {
             await rename(extracted, bundle);
             installed = true;
             await rename(profile, profileFile);
         } catch (error) {
             if (installed) await rename(bundle, extracted);
-            await rename(previous, bundle);
-            preserveBackup = false;
+            if (preserveBackup) {
+                await rename(previous, bundle);
+                preserveBackup = false;
+            }
             throw error;
         }
         preserveBackup = false;
