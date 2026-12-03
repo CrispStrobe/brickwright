@@ -81,11 +81,11 @@ the actual runtime whose response and execution the verifier asserts.
 
 ## Browser-free PC/XT and 386 checks
 
-With the locked root dependencies installed, run all fifteen guests together or select individual routes.
+With the locked root dependencies installed, run all twenty-one routes together or select individual routes.
 
 ```sh
 node scripts/verify-dos-guests.mjs
-node scripts/verify-dos-guests.mjs logo sopwith floppybird mikeos mikeos-basic
+node scripts/verify-dos-guests.mjs tinyasm uhex-xt uhex-at zmiy sudoku86 pdos-xt
 ```
 
 The CLI uses the Machines archive pins and boot configuration, then runs the
@@ -96,6 +96,15 @@ lifting the plane. Floppy Bird changes its palette and enters gameplay.
 MikeOS verifies a file after rebooting a guest-saved floppy. MikeOS BASIC
 checks the original and edited results, then reloads the edited source from
 the saved floppy and runs it again.
+
+TinyASM checks the exact COM produced from edited Assembly and runs it from
+the reopened XT floppy. uHex saves a one-byte edit and verifies it after reboot
+on both the XT and AT profiles. Zmiy exercises CGA movement, pause, resume, and
+return to DOS. Sudoku86 verifies selection on the VGA display and the saved
+81-cell puzzle. PDOS/86 checks interactive directory and file reads in PCOMM.
+
+The CLI uses the app's native artifact pins for archives downloadable by the
+desktop app. The original guest loaders still validate the downloaded files.
 
 The other checks verify the Intel HEX from edited TPASM source, a live
 SQLite update and follow-up query, keyboard input at the lDebug breakpoint,

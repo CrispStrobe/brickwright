@@ -4,8 +4,11 @@ import {readFile} from 'node:fs/promises';
 import {applyMedia, createDebugTarget} from 'bw-board';
 import {PCXT8086} from 'bw-board/i8086-machine.js';
 import {installFloppyDriveType} from 'bw-board/machine-media-i8086.js';
-import {activateConfig} from '../overlay/scratch-gui/src/lib/bw-machines/activate.js';
+import nativeArtifacts from '../overlay/scratch-gui/src/lib/bw-machines/guest-downloads.json' with {type: 'json'};
+import {activateConfig, defaultImageFetcher} from '../overlay/scratch-gui/src/lib/bw-machines/activate.js';
 import {resolveGuestDownloads, canDownloadGuestOnWeb} from '../overlay/scratch-gui/src/lib/bw-machines/guest-downloads.js';
+import {localFreedosVgaMachine} from '../overlay/scratch-gui/src/lib/bw-machines/local-freedos-vga.js';
+import {localFloppyMedia, readLocalXtFloppy} from '../overlay/scratch-gui/src/lib/bw-machines/local-floppy.js';
 import {libraryMedia, loadLibraryFloppy} from '../overlay/scratch-gui/src/lib/bw-machines/library-media.js';
 import {asciiToScancodes} from '../overlay/scratch-gui/src/lib/bw-machines/keyboard-steer.js';
 import {readDosFloppyFiles, readXkimFatImage} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-xkim-fat.js';
@@ -23,8 +26,16 @@ async function loadGuest (id, signal, savedFloppy, needsCode) {
         const launch = await loadLibraryFloppy(entry, file, signal);
         return {launch, code: entry.codeFromFloppy?.(launch)};
     }
-    assert.ok(canDownloadGuestOnWeb(id), `Missing hosted media for ${id}`);
-    const [floppy, ...files] = await resolveGuestDownloads(id, [], {signal, web: true});
+    const web = canDownloadGuestOnWeb(id);
+    // Use the native artifact table for entries whose publisher download is not
+    // exposed to the web app. The CLI has no browser CORS restrictions.
+    const invoke = async (command, {artifactId}) => {
+        assert.equal(command, 'download_machine_media');
+        const {bytes} = await defaultImageFetcher(nativeArtifacts[artifactId], {signal});
+        return bytes;
+    };
+    const [floppy, ...files] = await resolveGuestDownloads(id, [], {signal, web, invoke, artifacts: nativeArtifacts});
+    assert.ok(floppy, `Missing download inputs for ${id}`);
     if (needsCode && entry.readGuestCode) return {code: await entry.readGuestCode(floppy, ...files)};
     return {launch: await entry.freedosGuest(floppy, signal, ...files)};
 }
@@ -64,6 +75,18 @@ async function bootGuest (id, editSource, savedFloppy) {
     const source = editSource ? editSource(code.text) : code?.text;
     if (editSource) assert.notEqual(source, code.text, 'The fixture must exercise edited Code text.');
     if (code) launch = await code.rebuild(source, signal);
+    return bootMedia(id, launch, signal, source);
+}
+
+async function reopenDosFloppy (id, kind, bytes) {
+    const signal = AbortSignal.timeout(120_000);
+    const image = new Blob([bytes]);
+    const launch = kind === 'i8086' ? await readLocalXtFloppy(image, signal) :
+        localFloppyMedia(localFreedosVgaMachine({floppy: {size: image.size, name: id}}), bytes);
+    return bootMedia(id, launch, signal);
+}
+
+async function bootMedia (id, launch, signal, source) {
     const media = await activateConfig(launch.config, {fetcher: launch.fetcher, signal});
     const {adapter, target} = await startMachine(media, launch.config.machineConfig);
 
@@ -94,7 +117,12 @@ async function bootGuest (id, editSource, savedFloppy) {
     const send = text => {
         for (const char of text) scan(...asciiToScancodes(char.charCodeAt(0)));
     };
-    const captureFloppy = () => adapter.captureFloppy();
+    const captureFloppy = () => {
+        const image = media.targetKind === 'i8086' ? adapter.machine.chips.fdc1.drives[0]?.image :
+            adapter.captureFloppy();
+        assert.ok(image?.length, `${id} has no boot floppy to capture.`);
+        return image.slice();
+    };
     const disk = () => readDosFloppyFiles(captureFloppy());
     const mouse = (dx, dy, buttons = 0) => {
         assert.ok(adapter.mouseIn({dx, dy, buttons}), `${id} rejected PS/2 mouse input.`);
@@ -240,7 +268,113 @@ function enterMikeosShell ({wait, screen, scan}) {
     wait(() => screen().trimEnd().endsWith('>'), 'the MikeOS command prompt', 10);
 }
 
+async function verifyUhex (id, kind, kib) {
+    const bench = await bootGuest(id);
+    bench.wait(() => bench.screen().includes('BRICKWRIGHT HEX'), 'the starter bytes in uHex');
+    bench.send('43');
+    bench.wait(() => bench.screen().includes('CRICKWRIGHT HEX'), 'the edited byte in uHex', 10);
+    bench.scan(0x38, 0x1f, 0x9f, 0xb8);
+    bench.wait(() => bench.screen().includes('File saved.'), 'the saved uHex file', 10);
+    bench.scan(0x01, 0x81);
+    bench.wait(() => bench.screen().includes('A:\\>'), 'the returning DOS prompt', 10);
+    const bytes = bench.captureFloppy();
+    assert.equal(bytes.length, kib * 1024);
+    const sample = bench.disk().find(file => file.name === 'SAMPLE.BIN');
+    assert.ok(sample, 'The boot floppy retained SAMPLE.BIN.');
+    assert.equal(decoder.decode(sample.bytes), 'CRICKWRIGHT HEX LAB\r\n');
+    const reopened = await reopenDosFloppy(`${id}-reopen`, kind, bytes);
+    reopened.wait(() => reopened.screen().includes('CRICKWRIGHT HEX'), 'the edit after reboot');
+    return `uHex saved byte $43 and reopened it from the ${kib} KiB floppy`;
+}
+
+function snakeRows (frame) {
+    if (frame?.width !== 720 || frame.height !== 400) return [];
+    const rows = [];
+    for (let y = 2; y < 22; y++) {
+        for (let x = 2; x < 78; x++) {
+            const [r, g, b] = colorAt(frame, x * 9 + 4, y * 16 + 8);
+            if (r > 120 && g > 40 && b < 110) rows.push(y);
+        }
+    }
+    return rows;
+}
+
 const guests = new Map([
+    ['tinyasm', async () => {
+        const message = 'Assembled by TinyASM in DOS!';
+        const bench = await bootGuest('tinyasm-dos', source => source.replace('Hello from the XT!', message));
+        bench.wait(() => bench.screen().includes(message) && bench.screen().includes('A:\\>'), 'the assembled COM output');
+        const files = new Map(bench.disk().map(file => [file.name, Buffer.from(file.bytes)]));
+        for (const name of ['HELLO.ASM', 'HELLO.LST']) assert.ok(files.get(name)?.includes(message), name);
+        const expected = Buffer.concat([Buffer.from('ba0c01b409cd21b8004ccd21', 'hex'), Buffer.from(message + '\r\n$')]);
+        assert.deepEqual(files.get('HELLO.COM'), expected);
+        const reopened = await reopenDosFloppy('tinyasm-reopen', 'i8086', bench.captureFloppy());
+        reopened.wait(() => reopened.screen().includes(message) && reopened.screen().includes('A:\\>'), 'the rebuilt COM after reboot');
+        return 'edited Assembly produced the exact COM file and ran again on the reopened XT floppy';
+    }],
+    ['uhex-xt', () => verifyUhex('uhex-dos-xt', 'i8086', 720)],
+    ['uhex-at', () => verifyUhex('uhex-dos', 'i80386', 1200)],
+    ['zmiy', async () => {
+        const {target, wait, scan, screen, advance} = await bootGuest('zmiy');
+        let rows;
+        wait(() => (rows = snakeRows(target.video())).length >= 3, 'the CGA snake');
+        const before = Math.max(...rows);
+        scan(0xe0, 0x50, 0xe0, 0xd0);
+        wait(() => {
+            const next = snakeRows(target.video());
+            return next.length >= 3 && Math.max(...next) > before;
+        }, 'the snake turning down', 15);
+        const hasPauseDialog = expected => {
+            const frame = target.video();
+            return frame?.width === 720 && frame.height === 400 &&
+                (countPixels(frame, 245, 110, 230, 85, (r, g, b) => r > 120 && g > 120 && b > 120) > 500) === expected;
+        };
+        scan(0x19, 0x99);
+        wait(() => hasPauseDialog(true), 'the pause dialog', 15);
+        advance(800);
+        assert.ok(hasPauseDialog(true));
+        scan(0x1c, 0x9c);
+        wait(() => hasPauseDialog(false), 'the resumed game', 15);
+        scan(0x01, 0x81);
+        wait(() => screen().includes('Zmiy v0.85.2') && screen().includes('A:\\>'), 'the returning DOS prompt', 25);
+        return 'the original CGA game turned, paused, resumed and returned to FreeDOS';
+    }],
+    ['sudoku86', async () => {
+        const {target, wait, scan, disk} = await bootGuest('sudoku86');
+        wait(() => {
+            const frame = target.video();
+            return frame?.width === 320 && frame.height === 200 &&
+                countPixels(frame, 90, 17, 189, 162, (r, g, b) => r + g + b > 200) > 1000;
+        }, 'the VGA puzzle grid');
+        scan(0x08, 0x88);
+        wait(() => {
+            const frame = target.video();
+            if (frame?.width !== 320 || frame.height !== 200) return false;
+            const [r, g, b] = colorAt(frame, 37, 131);
+            return r > 95 && r > g && b < 55;
+        }, 'the highlighted digit 7', 12);
+        scan(0x3f, 0xbf);
+        let saved;
+        wait(() => {
+            saved = disk().find(file => file.name === 'SUDOKU86.SAV')?.bytes;
+            return saved?.length === 163;
+        }, 'the saved Sudoku puzzle', 10);
+        assert.equal(saved[0], 7);
+        const cells = Buffer.from(saved).subarray(1);
+        assert.equal(cells.length, 81 * 2);
+        assert.ok(cells.some(byte => byte !== 0), 'The save holds a populated grid.');
+        return 'digit 7 was selected on VGA and F5 wrote the 81-cell guest save';
+    }],
+    ['pdos-xt', async () => {
+        const {wait, screen, send} = await bootGuest('pdos86');
+        const prompt = () => /A:\\\]\s*$/.test(screen());
+        wait(() => /Welcome to PCOMM/.test(screen()) && prompt(), 'the PCOMM prompt', 240);
+        send('dir\r');
+        wait(() => /README[.]TXT +728/i.test(screen()) && prompt(), 'the PDOS directory listing', 20);
+        send('type readme.txt\r');
+        wait(() => screen().includes('If this scrolled by too fast, try:') && prompt(), 'the file contents and shell prompt', 20);
+        return 'the original PCOMM guest listed and read its 728-byte README from the XT floppy';
+    }],
     ['logo', async () => {
         const {target, wait} = await bootGuest('berkeley-logo-dos', source => source.replace('square 60', 'square 45'));
         wait(() => logoSquare(target), 'the edited 45-unit square on CGA');
