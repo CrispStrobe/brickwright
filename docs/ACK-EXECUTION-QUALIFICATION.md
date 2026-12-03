@@ -1,25 +1,23 @@
 # ACK execution in Brickwright
 
-Brickwright ships the [ACK Wasm release](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-4c9ee7a2d19df66f12568a034bdc3f3c14e91806)
-for `4c9ee7a2d19df66f12568a034bdc3f3c14e91806`. The archive SHA-256 is
-`d38c9d6e9d2343f1a72b3b8725b26b3538d28ee7866f4c0d7593b01d6a9dbc11`.
+Brickwright ships the [ACK Wasm release](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-ea20570b4f8c89230c24812a943c06126b7b3759)
+for `ea20570b4f8c89230c24812a943c06126b7b3759`. The archive SHA-256 is
+`4f05be68ed1f2e0d0b04290f7df8c9a7b022680cb6092c3538bb9cf50193cf77`.
 The build receipt identifies the SDK and source tree. The package manifest lists
 supported compilation targets and languages. The merge at
 `5c3d21e91a821032a0a7f1e466c75d4f1248a9a7` landed DOS 8086
 execution tests. ACK #125 checked 24 existing DOS 8086 cells per host across
 six languages, two fixtures and optimization levels 0 and 1. Its package
 audit found all 145 assets and 551 decoded filesystem payloads unchanged
-from the release above. Brickwright retains that published release and its
-original source identity.
+from the previous `4c9ee7a2d19df66f12568a034bdc3f3c14e91806` release.
 [ACK DOS 8086 qualification](https://github.com/CrispStrobe/ack/pull/125) ·
 [Package comparison](https://github.com/CrispStrobe/ack/blob/5c3d21e91a821032a0a7f1e466c75d4f1248a9a7/doc/audit/2026-12-03/dos86-matrix/package-comparison/comparison.json)
-ACK main and default now point to
-`ea20570b4f8c89230c24812a943c06126b7b3759`, which includes the
+The current Brickwright compiler release includes the
 [DOS386 qualification](https://github.com/CrispStrobe/ack/pull/126). It covers 28 existing cells per host across seven languages. An independent
 audit of the [retained CI evidence](https://github.com/CrispStrobe/ack/actions/runs/47036602915)
 verified 364 DOS86 and DOS386 execution observations, including repeated
-native runs, plus the separate Occam gate. Its package matches the published release for all
-145 assets and 551 decoded filesystem payloads. Application profiles continue
+native runs, plus the separate Occam gate. All 145 assets and 551 decoded
+filesystem payloads match the preceding release. Application profiles continue
 to be qualified through Brickwright's own machine loaders and emulators.
 
 ## Runnable profiles
