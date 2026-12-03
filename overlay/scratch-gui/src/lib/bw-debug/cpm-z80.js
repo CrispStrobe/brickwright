@@ -44,6 +44,7 @@ export const BDOS = 0xfe00;
 export const TPA = 0x0100;
 /** Default DMA (disk transfer) address CP/M sets at cold start. */
 export const DEFAULT_DMA = 0x0080;
+const IOBYTE = 0x0003;                // page-zero byte exposed by BDOS 7/8
 const MAX_COM_BYTES = BDOS - TPA - 2;  // leave the initial return address on the stack
 const MAX_FILE_RECORDS = 0x10000; // CP/M 2.2 addresses up to 8 MiB in 128-byte records
 /**
@@ -213,14 +214,6 @@ export function createCpm80(machine, io = {}) {
         wr8(p + 34, rec >> 8);
         wr8(p + 35, rec >> 16);
     };
-    /** Zero the FCB fields an open/make resets so a following sequential op starts clean. */
-    const fcbResetRecords = (p) => {
-        mem[(p + 12) & 0xffff] = 0;   // ex
-        mem[(p + 13) & 0xffff] = 0;   // s1
-        mem[(p + 14) & 0xffff] = 0;   // s2
-        mem[(p + 32) & 0xffff] = 0;   // cr
-    };
-
     /** A blocking call with nothing to give it — declined in service() so the JR $ can spin. */
     const waitingForKey = (fn) => {
         if (keys.length) return false;
@@ -252,8 +245,8 @@ export function createCpm80(machine, io = {}) {
             else emit(e);
             return;
         }
-        case 7:  setA(0); return;                                     // Get IOBYTE
-        case 8:  return;                                              // Set IOBYTE
+        case 7:  setA(rd8(IOBYTE)); return;                           // Get IOBYTE
+        case 8:  wr8(IOBYTE, cpu.e); return;                          // Set IOBYTE
         case 9: {                                                     // Print $-terminated String
             let a = cpu.de;
             for (let i = 0; i < 0x10000; i++) {
@@ -307,8 +300,15 @@ export function createCpm80(machine, io = {}) {
         case 14: setA(0); return;                                     // Select Disk
         case 15: {                                                    // Open File
             const p = cpu.de & 0xffff;
-            if (files.has(mountedFileName(p))) { fcbResetRecords(p); setA(0); }
-            else setA(0xff);
+            const data = files.get(mountedFileName(p));
+            if (!data) { setA(0xff); return; }
+            const extentStart = seqRecord(p) & ~0x7f;
+            const remainingRecords = Math.min(MAX_FILE_RECORDS, Math.ceil(data.length / 128)) - extentStart;
+            if (extentStart && remainingRecords <= 0) { setA(0xff); return; }
+            // Open describes the selected extent and leaves the caller's current record alone.
+            wr8(p + 13, 0); // S1 is reserved by BDOS.
+            wr8(p + 15, Math.min(128, remainingRecords));
+            setA(0);
             return;
         }
         case 16:                                                      // Close File (Map already holds it)
@@ -364,7 +364,8 @@ export function createCpm80(machine, io = {}) {
             const name = mountedFileName(p);
             if (name === null || files.has(name)) { setA(0xff); return; }
             files.set(name, new Uint8Array(0));
-            fcbResetRecords(p);
+            // The new extent has no records or allocation blocks.
+            for (let i = 12; i <= 32; i++) wr8(p + i, 0);
             setA(0);
             return;
         }
@@ -453,6 +454,7 @@ export function createCpm80(machine, io = {}) {
          */
         install() {
             wr8(0x0000, 0x76);                       // warm boot → HALT (also trapped as terminate)
+            wr8(IOBYTE, 0);                          // default logical device assignments
             wr8(0x0005, 0xc3);                       // JP BDOS
             wr8(0x0006, BDOS & 0xff);
             wr8(0x0007, (BDOS >> 8) & 0xff);

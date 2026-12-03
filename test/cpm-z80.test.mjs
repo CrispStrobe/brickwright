@@ -777,3 +777,62 @@ test('CP/M sequential I/O cannot cross the 8 MiB random-record boundary', async 
     assert.equal(oversized.status, 1, 'the guest cannot read past the limit in an oversized host file');
     assert.equal(oversized.readback, 0x67, 'a failed read leaves DMA unchanged');
 });
+
+test('CP/M Open preserves the requested extent and record and reports its record count', async () => {
+    const data = new Uint8Array(129 * 128 + 1);
+    data[0] = 0x11;
+    data[129 * 128] = 0x42;
+    const files = new Map([['RESUME.DAT', data]]);
+    const fcb = fileFcb('RESUME  DAT');
+    fcb[12] = 1;    // extent starting at record 128
+    fcb[15] = 99;   // stale extent count
+    fcb[32] = 1;    // second record of the extent
+
+    const opened = await runCpmFileCalls([15], files, fcb);
+    assert.equal(opened.status, 0);
+    assert.equal(opened.fcb[12], 1);
+    assert.equal(opened.fcb[15], 2);
+    assert.equal(opened.fcb[32], 1);
+
+    const read = await runCpmFileCalls([15, 20], files, fcb);
+    assert.equal(read.status, 0);
+    assert.equal(read.readback, 0x42);
+    assert.equal(read.fcb[32], 2);
+
+    fcb[12] = 2;  // no directory entry for this extent
+    const missing = await runCpmFileCalls([15], files, fcb);
+    assert.equal(missing.status, 0xff);
+    assert.deepEqual(missing.fcb, fcb);
+});
+
+test('CP/M Make initializes the extent and allocation fields of an empty file', async () => {
+    const files = new Map();
+    const fcb = fileFcb('NEW     DAT');
+    fcb.fill(0x55, 12, 33);
+    fcb.set([1, 2, 3], 33);
+    const made = await runCpmFileCalls([22], files, fcb);
+    assert.equal(made.status, 0);
+    assert.deepEqual(made.fcb.subarray(12, 33), new Uint8Array(21));
+    assert.deepEqual(made.fcb.subarray(33), fcb.subarray(33), 'the random record is caller-owned');
+    assert.deepEqual(files.get('NEW.DAT'), new Uint8Array());
+});
+
+test('CP/M Get and Set IOBYTE share the page-zero byte with the guest', async () => {
+    const bytes = Uint8Array.of(
+        0x1e, 0xa5,        // LD E,A5h
+        0x0e, 8,           // LD C,8 (Set IOBYTE)
+        0xcd, 5, 0,        // CALL 5
+        0x3a, 3, 0,        // LD A,(0003h)
+        0x32, 0, 2,        // LD (0200h),A
+        0x3e, 0x12,        // LD A,12h
+        0x32, 3, 0,        // LD (0003h),A
+        0x0e, 7,           // LD C,7 (Get IOBYTE)
+        0xcd, 5, 0,        // CALL 5
+        0xc9               // RET
+    );
+    const bench = await createCpmZ80Bench({bytes});
+    assert.equal(bench.cpm.run(32).terminated, true);
+    assert.equal(bench.machine.mem[0x0200], 0xa5, 'Set updates the guest byte');
+    assert.equal(bench.machine.cpu.a, 0x12, 'Get observes the guest write');
+    assert.equal(bench.machine.cpu.l, 0x12, 'BDOS also returns the byte in L');
+});
