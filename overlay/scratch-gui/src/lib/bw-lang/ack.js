@@ -222,9 +222,15 @@ export async function compileAck (source, route, options = {}) {
     }
     signal?.throwIfAborted();
     if (!response.ok || !result?.success) {
-        const diagnostics = (result?.errors || []).map(item => typeof item === 'string' ? item :
-            [item.line && `Line ${item.line}`, item.message].filter(Boolean).join(': ')).filter(Boolean);
-        throw new Error(diagnostics.join('\n') || result?.error || `ACK compiler HTTP ${response.status}`);
+        const reported = result?.errors;
+        const items = Array.isArray(reported) ? reported : [reported];
+        const diagnostics = items.map(item => {
+            if (typeof item === 'string') return item;
+            if (typeof item?.message !== 'string' || !item.message) return '';
+            return item.line ? `Line ${item.line}: ${item.message}` : item.message;
+        }).filter(Boolean);
+        const summary = typeof result?.error === 'string' ? result.error : '';
+        throw new Error(diagnostics.join('\n') || summary || `ACK compiler HTTP ${response.status}`);
     }
     if (result.language !== language || result.platform !== platform || result.cpu !== cpu || result.abi !== abi ||
         result.format !== format || result.stage !== 'compile' || !Number.isInteger(result.bytes) ||
