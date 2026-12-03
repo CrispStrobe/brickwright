@@ -197,7 +197,7 @@ The profile supports signed 32-bit integers, static arrays, control flow and
 console output. The example gallery includes programs for each of these
 features.
 
-## Open an EM44 module in Code
+## Open an EM module in Code
 
 Choose **EM44** from the Code tab’s **+** menu, open a readable `.e` file, or
 select an EM44 module from Examples. The module starts with `mes 2,4,4` and
@@ -205,6 +205,11 @@ exports `$main`. **Run** links it with ACK’s C runtime and opens Controller
 for console output. **Stop** cancels the link or the interpreter.
 The Download menu offers the original source, the linked EM image and a Linux
 i386 executable.
+
+Opening a readable `.e` file selects its Code language from the leading
+model declaration. With an EM22-enabled bundled ACK package, choose **EM22**
+or open a module beginning with `mes 2,2,2` to run it in Controller and
+download the linked EM22 image.
 
 `Run linked EM image…` in the Code file menu opens a finished EM22, EM24
 or EM44 load image and runs it in Controller. Brickwright reads the model from

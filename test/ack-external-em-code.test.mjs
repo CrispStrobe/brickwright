@@ -163,8 +163,7 @@ test('external EM runner output mirrors to Controller and stays in Code on a tra
     assert.equal(pane.state.output, 'AB');
 });
 
-test('the Code Run and Download handlers use the offline package and publish the selected format', async () => {
-    const source = examples[0].source;
+async function exerciseEditorEm (source, platform) {
     const transcript = [];
     const downloads = [];
     const pane = editor({
@@ -179,14 +178,31 @@ test('the Code Run and Download handlers use the offline package and publish the
         codeNoOutput: '(no output)', stError: message => `Error: ${message}`};
     pane.activeCode = () => pane.state.buffers[pane.state.lang];
     await pane.openAckEmSource({name: 'external.e', size: source.length, text: async () => source});
-    await pane.runAck(false, null, 'em44');
+    await pane.runAck(false, null, platform);
     assert.equal(pane.state.busy, false);
-    assert.equal(pane.state.output, 'Hello, EM44!\n');
     assert.equal(transcript.at(-1), pane.state.output);
-    await pane.runAck(true, null, 'em44');
-    await pane.runAck(true, null, 'linux386');
+    await pane.runAck(true, null, platform);
+    if (platform === 'em44') await pane.runAck(true, null, 'linux386');
     assert.equal(pane.state.busy, false);
+    return {downloads, transcript};
+}
+
+test('the EM44 Code Run and Download handlers publish the selected format', async () => {
+    const {downloads, transcript} = await exerciseEditorEm(examples[0].source, 'em44');
+    assert.equal(transcript.at(-1), 'Hello, EM44!\n');
     assert.deepEqual(downloads.map(([name]) => name), ['ack-em44.out', 'ack-linux386.elf']);
     assert.deepEqual([...downloads[0][1].subarray(0, 2)], [0xad, 0x0e]);
     assert.ok(validAckLinuxExport(downloads[1][1], 'linux386'));
+});
+
+test('the EM22 Code Run and Download handlers use the full interpreter', {
+    skip: !ackInAppRoutes('ack-em22').length && 'requires the EM22-enabled bundled ACK package'
+}, async () => {
+    const lesson = examplesForCode.find(example => example.id === 'ack-em22-module-add');
+    const {downloads, transcript} = await exerciseEditorEm(lesson.source, 'em22');
+    assert.equal(transcript.at(-1), '7\n');
+    assert.deepEqual(downloads.map(([name]) => name), ['ack-em22.out']);
+    const run = await runAckExternalEm(downloads[0][1], {loadRunner});
+    assert.equal(run.model, 'em22');
+    assert.equal(Buffer.from(run.stdout).toString(), '7\n');
 });
