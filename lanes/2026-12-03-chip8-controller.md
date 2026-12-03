@@ -6,3 +6,4 @@
 - Status: DONE
 - Scope: Run verified Pulse Panel media in an independent CHIP-8 Controller widget. Machines launch, keypad, frame rendering, reset, full screen and focused qualification.
 - Evidence: All 97 focused tests passed. The browser-free CLI downloaded the final pinned WASM and ROM and verified complete frames after boot, keypad input, shared keyboard input and reset. Rendered component checks exercised canvas drawing, keyboard/pointer routing and cleanup. The three changed dual-tracked GUI files are identical. Media Lab artifact PR #123 supplies the checksum-pinned bytes and notices.
+- Hosted follow-up: Added an optional production browser route for pinned download, complete pixel checks, keyboard and keypad input, fullscreen, widget removal and re-addition, and reset. The browser-free workflow contract and Controller suites passed all 14 checks.
