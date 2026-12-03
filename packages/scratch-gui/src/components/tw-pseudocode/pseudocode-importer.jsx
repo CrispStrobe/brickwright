@@ -62,6 +62,7 @@ import {planCircuitMachineSwitch} from '../../lib/circuit-machine-switch.js';
 import {ACK_SOURCE_LANGUAGES, ackRouteAvailable, ackRouteFor, ackInAppRoutes, ackAvailableRoutes, ackArtifactExportRoutes, ackArtifactFormat, ackProfileLabel, compileAck, ackMachineConfig,
     ackDiskImage, ackFirmware, ackActionPrefix, ackUsesPackagedCompiler, isAckEm, isAckSourceLanguage} from '../../lib/bw-lang/ack.js';
 import {runAckEmWorker, runAckExternalEm} from '../../lib/bw-lang/ack-em-console.js';
+import {ACK_EM_MAX_IMAGE_BYTES, readAckEmImagePlatform} from '../../../static/ack-em22/runtime.mjs';
 import {PDP11_DEVICE, PDP11_LICENSE, downloadPdp11Disk, readPdp11Disk, runAckPdp11} from '../../lib/bw-lang/ack-pdp11.js';
 import {ACK_8052_DEVICE, runAck8052Worker} from '../../lib/bw-lang/ack-8052.js';
 import {runLinux68kWorker} from '../../lib/bw-lang/musashi.js';
@@ -376,6 +377,9 @@ const L10N = {
         stOpenUnconvertedTab: to => `Opened ${to} as a separate draft. The conversion report has the details.`,
         openEmptyTab: to => `Open an empty ${to} editor`,
         ackLoading: 'Preparing the compiler…',
+        ackOpenLinked: 'Run linked EM image…',
+        ackReadingLinked: 'Reading the EM image…',
+        ackLinkedExited: (label, status) => `${label} exited with status ${status}.`,
         stRegen: 'Regenerating…', stCompiling: 'Compiling…', stReading: 'Reading current project…',
         stLoadingPy: 'Loading Python (Skulpt)…', stError: e => `Error: ${e}`,
         deployPico: '🔌 Deploy to Pico',
@@ -791,6 +795,9 @@ const L10N = {
         stOpenUnconvertedTab: to => `${to} wurde als separater Entwurf geöffnet. Details stehen im Umwandlungsbericht.`,
         openEmptyTab: to => `Leeren ${to}-Editor öffnen`,
         ackLoading: 'Compiler wird vorbereitet…',
+        ackOpenLinked: 'Verknüpftes EM-Abbild ausführen…',
+        ackReadingLinked: 'EM-Abbild wird gelesen…',
+        ackLinkedExited: (label, status) => `${label} wurde mit Status ${status} beendet.`,
         stRegen: 'Wird neu erzeugt…', stCompiling: 'Wird kompiliert…', stReading: 'Aktuelles Projekt wird gelesen…',
         stLoadingPy: 'Python wird geladen (Skulpt)…', stError: e => `Fehler: ${e}`,
         deployPico: '🔌 Auf Pico übertragen',
@@ -8345,6 +8352,7 @@ ${pseudo}`;
 
     async runAckConsole (route, image, signal, current) {
         const decoder = new TextDecoder();
+        const fullEm = route.language === 'em' && route.platform === 'em44';
         const listeners = new Set();
         let output = '';
         const unmirror = window.bwMirrorMachineTerminal?.({
@@ -8381,7 +8389,7 @@ ${pseudo}`;
                 publish(stdout);
                 publish(stderr);
                 status = exitCode;
-            } else if (route.language === 'em') {
+            } else if (fullEm) {
                 const result = await runAckExternalEm(image, {signal});
                 publish(decoder.decode(result.stdout));
                 publish(decoder.decode(result.stderr));
@@ -8393,10 +8401,11 @@ ${pseudo}`;
                 publish(decoder.decode());
             }
             if (!current()) return;
-            if (status !== 0) throw new Error(`${route.label} exited with status ${status}.`);
+            if (status !== 0 && !route.reportExit) throw new Error(`${route.label} exited with status ${status}.`);
             this.setState({output: output || this.L.codeNoOutput});
+            return status;
         } catch (error) {
-            if (route.language === 'em') {
+            if (fullEm) {
                 if (error.stdout instanceof Uint8Array) publish(decoder.decode(error.stdout));
                 if (error.stderr instanceof Uint8Array) publish(decoder.decode(error.stderr));
             }
@@ -8775,6 +8784,45 @@ ${document.code}` : document.code;
             }
         }
         return result;
+    }
+
+    pickLinkedAckImage () {
+        if (!this.linkedAckImagePicker || this.state.busy || this.state.running || this.activeTrainer()) return;
+        this._compiledFileRequest = {kind: 'ack-em', route: this._codeRunRoute, vm: this.props.vm,
+            buffers: this.state.buffers, language: this.state.lang};
+        this.linkedAckImagePicker.click();
+    }
+
+    async openLinkedAckImage (file) {
+        const request = this._compiledFileRequest;
+        if (request?.kind !== 'ack-em') return;
+        this._compiledFileRequest = null;
+        const matchesSource = (state = this.state) => this.props.vm === request.vm &&
+            state.buffers === request.buffers && state.lang === request.language;
+        if (!file || this._unmounted || this.state.busy || this.state.running ||
+            this._codeRunRoute !== request.route || !matchesSource()) return;
+        const controller = new AbortController();
+        const build = {signal: controller.signal, abort: () => controller.abort(), matchesSource, stopOnCodeStop: true};
+        this._libraryBuild = build;
+        const current = () => !this._unmounted && !build.signal.aborted && this._libraryBuild === build &&
+            this._codeRunRoute === request.route && matchesSource();
+        this.setState({busy: true, status: this.L.ackReadingLinked});
+        try {
+            if (file.size > ACK_EM_MAX_IMAGE_BYTES) throw new Error('The EM image exceeds 16 MiB.');
+            const image = new Uint8Array(await file.arrayBuffer());
+            if (!current()) return;
+            const platform = readAckEmImagePlatform(image);
+            const label = `${platform.toUpperCase()} · ${file.name}`;
+            this._ackConsoleUnmirror?.();
+            this.setState({output: null});
+            const status = await this.runAckConsole({platform, label, language: 'em', reportExit: true}, image,
+                build.signal, current);
+            if (current()) this.setState({status: this.L.ackLinkedExited(label, status)});
+        } catch (error) {
+            if (current()) this.setState({status: this.L.stError(error.message)});
+        } finally {
+            this.finishLibraryBuild(build, current);
+        }
     }
 
     compiledWasmDisplay () {
@@ -11103,6 +11151,12 @@ ${document.code}` : document.code;
                             disabled={this.state.busy}
                             onChange={event => { this.setState({actionsOpen: false}); this.openCodeFile(event); }} />
                     </label>
+                    <button type="button" data-overflow-action style={item}
+                        disabled={this.state.busy || this.state.running}
+                        onClick={() => { this.setState({actionsOpen: false}); this.pickLinkedAckImage(); }}
+                        data-testid="bw-run-linked-ack-image">
+                        <Icon name="open" />{this.L.ackOpenLinked}
+                    </button>
                     <button type="button" onClick={this.saveCodeFile} data-code-action="download" data-overflow-action style={item}
                         title={this.L.saveFileTitle(this.saveFileName())} data-testid="bw-save-file">
                         <Icon name="save" />{this.L.saveFile}
@@ -12505,6 +12559,13 @@ ${document.code}` : document.code;
                     this._committedCodeRun = node ? {language, device: codeDevice, choice: actionChoice(runChoiceKey, primary.run)} : null;
                 }}
                 data-code-operation-status={this.state.status || undefined} data-code-editor-maximized={max || undefined}>
+                {!machine && <input type="file" hidden accept=".out,.em,.em22,.em24,.em44,application/octet-stream"
+                    data-testid="bw-linked-ack-image-file" ref={input => { this.linkedAckImagePicker = input; }}
+                    onChange={event => {
+                        const file = event.target.files[0];
+                        event.target.value = '';
+                        this.openLinkedAckImage(file);
+                    }} />}
                 {this.compiledWasmDisplay() && <input type="file" hidden accept=".wasm,application/wasm"
                     data-testid="bw-compiled-wasm-file" ref={input => { this.compiledWasmPicker = input; }}
                     onChange={event => {

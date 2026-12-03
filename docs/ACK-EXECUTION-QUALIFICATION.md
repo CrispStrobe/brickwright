@@ -284,6 +284,11 @@ for console output. **Stop** cancels the link or the interpreter.
 The Download menu offers the original source, the linked EM image and a Linux
 i386 executable.
 
+`Run linked EM image…` in the Code file menu opens a finished EM22, EM24
+or EM44 load image and runs it in Controller. Brickwright reads the model from
+the image header and shows the guest exit status in Code. The open source and
+selected machine remain available, and Stop cancels a pending read or run.
+
 ## Run linked EM from the CLI
 
 Use the same bundled interpreter outside the Code tab with
