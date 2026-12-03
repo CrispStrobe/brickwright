@@ -8,8 +8,12 @@ EM22, browser stages or a 64-bit machine model.
 The latest inspected main is
 [`929b813348cb180917da95a5babfbf533310119c`](https://github.com/CrispStrobe/crispbasic/commit/929b813348cb180917da95a5babfbf533310119c),
 the merge of [#73](https://github.com/CrispStrobe/crispbasic/pull/73), preserving
-the earlier #67 implementation baseline. The `483704f` consuming-value
-continuation is a saved candidate requiring its own complete hosted gate.
+the earlier #67 implementation baseline. This documentation follow-up starts
+from the held [#74](https://github.com/CrispStrobe/crispbasic/pull/74) head
+`06916c43c14a6f7cad9b49851004e494b53ff34f`, tree
+`fca09783f101906497b8fcba89bd6a2c485b688c`. Its `483704f` implementation and
+subsequent documentation remain a candidate requiring the complete hosted
+gate; this follow-up does not change or requalify that tested head.
 The separately qualified external-corpus and Brickwright supplier remains
 `944b88cc20b0e32944dd66f010fce2d395cec4c1`. Re-read live refs and PRs before
 implementation; these recorded identities are an intake snapshot.
@@ -17,11 +21,11 @@ implementation; these recorded identities are an intake snapshot.
 ## Ownership and the shared task IDs
 
 The canonical cross-repository task IDs are shared with
-[ACK's roadmap](https://github.com/CrispStrobe/ack/blob/docs/shared-em-64bit-roadmap-20261203/doc/SHARED-TOOLCHAIN-ROADMAP.md)
-and [Cowgol's roadmap](https://github.com/CrispStrobe/cowgol/blob/work/shared-em-64bit-roadmap-20261203/doc/ack-em-roadmap.md).
-The linked branch records the coordinated planning change. Each repository
-owns its implementation and qualification; a checked item in another
-repository does not establish support here.
+[ACK's roadmap](https://github.com/CrispStrobe/ack/blob/2612c9cf4bfbfa1fa141f4253556fedfd5f61237/doc/SHARED-TOOLCHAIN-ROADMAP.md)
+and [Cowgol's roadmap](https://github.com/CrispStrobe/cowgol/blob/d10f5e7b98b9cf56972b0c9b218be891e17881ae/doc/ack-em-roadmap.md).
+These immutable checkpoints record the coordinated delivery scope. Each
+repository keeps later implementation and qualification state in its current
+PLAN; a checked item in another repository does not establish support here.
 
 | Work | Owning implementation | CrispBASIC responsibility |
 | --- | --- | --- |
@@ -60,10 +64,11 @@ and C99/compact language contracts without explicit qualification.
    Inspect its live state and preserve these
    histories; a candidate is not completed current-base qualification.
    Agree EM01, SC01 and receipt fields first.
-2. **P1: deliver the bounded EM03 vertical slice.** Emit, assemble/link and
-   execute compact EM44 with the real ACK tools and runtime. Establish exact
-   artifact execution, source maps and output-preserving failure before
-   extending language coverage. Run the independent SC03/SC07 anchors.
+2. **P1: complete EM03 and desktop delivery in parallel.** Close the remaining
+   compact EM44 corpus, provider, source-map and package gates. Deliver the
+   already implemented C99 and SDL routes on the six desktop cells below
+   through SC04/SC05/SC07. Desktop C99 distribution does not wait for ACK's
+   future native 64-bit backends. Run the independent SC03/SC07 anchors.
 3. **P2: qualify EM22, distribution and consumers.** Complete the smaller
    memory model separately, SC04/SC05 package and dependency work, and EM05
    browser stages. SC02/SC06 host/debug contracts may proceed independently.
@@ -81,6 +86,140 @@ Release preparation and existing Priority 14 semantic repairs in
 [PLAN.md](../PLAN.md) continue independently. These tasks do not weaken the
 current merge policy, reinterpret old receipts or repin a consumer merely
 because a new supplier revision exists.
+
+## EM44 and desktop delivery milestone
+
+**Priority: P1/P2. Owners:** CrispBASIC compiler, runtime and release
+maintainers own their artifacts; ACK owns its compiler stages, libraries and
+EM runners; Brickwright and the external corpus own their adoption gates.
+**Prerequisites:** current semantic integration, SC01 contracts, SC03 anchors,
+SC05 dependency dispositions and SC07 exact-source evidence. This milestone
+coordinates the existing task IDs; it adds no replacement language or backend.
+
+### Six desktop cells and two delivery tracks
+
+| Host cell | Existing independent C99 output | Existing full SDL bundle | Release acceptance still required |
+| --- | --- | --- | --- |
+| Linux x86-64 | ELF executable | Native executable pack | Versioned tool/SDK and runtime assets, fresh-install execution and declared libc/OS floor |
+| Linux AArch64 | ELF executable | Native executable pack | Native ARM64 package execution and the same dependency/relocation gates |
+| macOS ARM64 | Mach-O executable | `.app.zip` | Relocated apps and declared minimum macOS; credentialed signing/notarization is a separate distribution result |
+| macOS x86-64 | Mach-O executable | `.app.zip` | Intel execution and distribution checks independent of ARM64 results |
+| Windows x86-64 | PE `.exe` | Self-extracting `.exe` | Actual x64 tool/runtime/app execution, DLL inventory and Windows path/stream behavior |
+| Windows ARM64 | PE `.exe` | Self-extracting ARM64 `.exe` | Native ARM64 execution and DLL/ABI checks; x64 emulation cannot supply this result |
+
+The host C compiler supplies these current native applications. ACK W64-3
+is a separate native-code-generation track and is not their prerequisite.
+Headless `--backend native` BBCSDL remains Linux x64/ARM64/ARMv7 only;
+macOS/Windows SDL packages do not establish that headless session backend.
+Current compiled graphics use SDL on Linux/macOS; Windows compiled graphics
+transport remains a separate SC02 task.
+
+The recorded #67 desktop executions cover its exact merged tree, and the
+#73 EM44 gate covers its own exact tree. Successful candidate #74 jobs are
+candidate evidence until the complete integration gate passes. At this intake
+there is no published GitHub Release, and `package.json` remains private at
+`0.1.0-dev.8`. Expiring CI artifacts are useful evidence, not durable releases.
+The [active plan](../PLAN.md#active-intake-and-next-work) owns the dated source
+snapshot; [platform support](../PLATFORM-SUPPORT.md) owns route boundaries.
+
+- [ ] **SC04/SC05/SC07 — release maintainers:** publish immutable, versioned
+      packages for all six cells. Separate the BASIC frontend/SDK, selected
+      external C toolchain, runtime libraries, optional EM tools/runner,
+      sample native apps and SDL packs in a manifest; record exactly which
+      components each package contains. Include hashes, versions, notices,
+      source/build inputs and supported OS/CPU/numeric profiles.
+- [ ] **EM01/EM03/SC04 — ACK and CrispBASIC packagers:** qualify the hosted
+      EM compiler/linker/library and full-runner package on each of the six
+      cells, then run the same compact source and published `.e`/`.em` from
+      that installation. Hosting these tools on a 64-bit OS is independent
+      of emitting native 64-bit ACK applications. C99/SDL releases can ship
+      first; mark any missing EM host package explicitly until its gate closes.
+- [ ] **SC04 — package maintainers:** extract into a clean machine or isolated
+      installation, relocate the directory, and compile/link/run an unchanged
+      source using only declared installed dependencies. Also run distributed
+      sample binaries without the source checkout or build tree. Cover spaces,
+      non-ASCII paths, permissions, absent helpers, corrupt archives and wrong
+      architecture; a failed upgrade preserves the previous installation.
+- [ ] **SC03/SC07 — qualification owners:** execute representative numeric,
+      byte-I/O, arrays/calls, caught errors and graphics fixtures for each
+      advertised route. Record compiler/runtime/runner identities and tested
+      source, head/base/tree, package bytes, stdout/stderr/exit and limits.
+      Download and authenticate the exact release assets before acceptance.
+- [ ] **SC02/SC06 — host/debug maintainers:** close Windows compiled-graphics
+      transport, additional debugger hosts and array/structure inspection as
+      separately advertised capabilities. Preserve current native scalar
+      debugging; qualify combined graphics/debug transport and fresh state
+      after cancellation rather than infer either from run/stop support.
+- [ ] **SC07/SC08 — release and consumer owners:** document implemented,
+      executed, distributed and adopted states independently. Refresh corpus
+      and Brickwright pins only after their own package/editor tests; retain
+      the prior supplier and every historical receipt unchanged.
+
+### Runtime roles and shared EM acceptance
+
+| Engine | Role in this programme | Admission boundary |
+| --- | --- | --- |
+| BBCSDL native/WASM | BBC language oracle and existing interpreter route | Its own numeric and host profiles; it does not execute EM |
+| Full ACK `em_int` on a native host | Execute EM before target-backend effects; compare the same module with native ACK output | Exact EM model, runtime and host-call contract; current EM44 does not supply rich signed64 support |
+| Full EM reference runner in WASM | Consume ACK's existing EM44 public-runner/Node qualification work in [#133](https://github.com/CrispStrobe/ack/pull/133) and [#135](https://github.com/CrispStrobe/ack/pull/135) | Pin the qualified supplier; CrispBASIC's complete producer chain and dedicated real-browser gates still require EM05 work |
+| Compact EMVM | Separately bounded, integer-only execution/embedding option | Unsupported floating operations are rejected; admit only implemented opcodes, widths and host calls, without inferring full-runner parity |
+| Existing C99 applications | Independent native/WASM application execution | Keep their semantics and distribution working while EM support develops |
+
+EM03 closes only after the actual published `.e` is assembled/linked and its
+`.em` executes across the declared corpus, including failure/resource controls,
+provider identity, source mapping and package relocation. Its linux386
+comparison is an existing native-backend pilot, not all-target qualification.
+EM22 follows with separate address/stack/helper and capacity evidence.
+
+EM04 first extracts owned/borrowed values, evaluation order, scope/error
+cleanup and source locations into shared lowering. Exact W64-1 arithmetic or
+qualified software helpers and the rich BBC runtime are prerequisites for
+claiming full strings/arrays/calls/errors and binary64 semantics through EM.
+Keep the original COLOUR, VAL and DATA residuals visible while closing those
+semantics; a new emitter cannot redefine them away.
+
+- [ ] **EM05 — each producer plus ACK/browser maintainers:** ship and test a
+      complete browser chain: CrispBASIC frontend, ACK C bridge or qualified
+      direct emitter, required optimizer/assembler/linker, runtime archives
+      and a declared full or compact runner. Run from installed assets in real
+      workers without undeclared host tools or network access. Preserve source
+      drafts, byte I/O, cancellation and fresh state across target changes.
+- [ ] **EM06 — language/runtime owners:** link modules from CrispBASIC, Cowgol
+      and a selected ACK frontend under one declared EM model. Start with
+      fixed-width scalars and explicit buffer lengths, then add wrappers for
+      owned strings/arrays. Test both call directions, alignment, symbol/result
+      conventions, nested failures and cleanup. An external `.e` link alone
+      does not establish a mixed-language ABI.
+- [ ] **SC06 — producer/runner/editor owners:** carry original physical/BASIC
+      source positions through emission, linking and execution; qualify
+      breakpoints, step/next/out, frame identity and exact values in each
+      runner. EM disassembly and C line numbers cannot substitute for BASIC
+      source stepping.
+- [ ] **SC02/SC06 — runner owners:** specify deterministic EM instruction
+      budgets and resumable run/step hooks, with exact pause/cancel/reset
+      semantics and equivalent native/WASM tests. Current worker wall-clock
+      termination is a host deadline, not proof of deterministic instruction
+      accounting or a resumable source stepper.
+
+### Selective follow-on platforms
+
+Do not broaden the catalog to close this milestone. Add a follow-on only with
+a concrete program/use case, a maintained provider, an SC05 disposition and
+an independently executable acceptance cell. Source generation and header
+recognition are not platform qualification.
+
+| Candidate | Owner / prerequisite | Required first acceptance |
+| --- | --- | --- |
+| Linux RISC-V64 | CrispBASIC native/runtime owners after the six-cell release baseline; ACK owns any later native ACK backend | Named ISA/ABI and numeric profile, real ELF linking plus actual native or CPU/OS execution, runtime/stack/error checks and relocated SDK/app package |
+| FreeBSD x86-64, then a separately justified ARM64 cell | CrispBASIC host/package owners; explicit libc/OS/ELF and toolchain contract | Fresh FreeBSD build/run, host calls and process cleanup, C99 semantic anchors and package dependency inspection; Linux ELF checks alone do not qualify it |
+| RP2350 / Pico 2 | CrispBASIC board/runtime owners with the board consumer; pin SDK, board and selected CPU mode | Explicit flash/RAM/startup/console/GPIO contract, full firmware artifacts and real CPU or physical-board execution; qualify ARM and RISC-V modes separately |
+
+For ACK-generated native64 output, retain the W64-3 sequence: Linux x86-64
+and AArch64 first; macOS ARM64 is the first Apple ABI priority, followed by
+Intel macOS qualification; Windows x64 and ARM64 have separate PE/startup/ABI
+gates. Existing C99 desktop release work proceeds independently. Android/iOS
+packaging and actual Safari/mobile-device behavior remain later, explicit
+host/input/distribution projects rather than automatic browser support claims.
 
 ## EM03
 
@@ -263,7 +402,7 @@ Brickwright owns consumer adoption. Priority: P3/P4.**
 | --- | --- |
 | W64-1: exact 64-bit values on existing models | Consume qualified arithmetic/helper and frontend support; test signed minimum/maximum, unsigned high bit, shifts 0/31/32/63, divide/remainder boundaries, parsing, formatting, constant folding and integer/real conversions. Preserve exact values in descriptors and debugger/session transports. |
 | W64-2: 64-bit word/pointer/address models | Define a separately named profile and versioned artifacts; validate layout/alignment/relocations, size/address overflow and memory limits. Reject cross-model objects/runtime archives before execution. Exact 64-bit values alone do not enable 64-bit pointers. |
-| W64-3: native 64-bit outputs | Adopt ACK's qualified Linux x86-64 and AArch64 routes after startup, libc/runtime, objects and ABI are delivered. macOS Mach-O/signing and Windows PE/ABI/package execution require their own gates. Running a 32-bit compiler on a 64-bit host is not native 64-bit output. |
+| W64-3: native 64-bit outputs | Adopt ACK's qualified Linux x86-64 and AArch64 routes after startup, libc/runtime, objects and ABI are delivered. Prioritize macOS ARM64 for the Apple ABI, then qualify Intel macOS; Windows x64 and ARM64 have separate PE/startup/ABI/package gates. Existing C99 desktop binaries do not wait for these backends. Running a 32-bit compiler on a 64-bit host is not native 64-bit output. |
 
 - [ ] Freeze the language contract for each wider profile before enabling it;
       preserve `portable-integer` signed32 and existing C99 numeric behavior.
@@ -360,9 +499,17 @@ CrispBASIC build/runtime maintainers. Priority: P0 inventory, P2 replacement.**
       runtime archive and shipped payload by source/version/license and role:
       default production, explicit optional build, test/reference or distributed.
 - [ ] Apply the requested policy: normal production paths use permitted
-      permissive components; GPL/copyleft tools remain explicit optional
+      permissive components, with MIT/BSD/Apache as the default choices;
+      GPL/copyleft tools remain explicit optional
       build/reference paths. Record and replace remaining default dependencies
       with proven alternatives before declaring the policy complete.
+- [ ] Record the actual licences and disposition of existing components,
+      including BBCSDL/PicoBB zlib and the desktop FreeType FTL notices.
+      Preserve those notices without relabelling them MIT/BSD/Apache. Qualify
+      Clang/LLVM-based production paths where suitable, including linked
+      support/runtime libraries; external installation does not remove a
+      default tool from the inventory. Keep GCC/other comparison paths
+      explicit where retained for optional build or reference use.
 - [ ] Audit current external GCC/AVR GCC, SDCC, FCC, cc65, ACK, PlatformIO SDK
       and Emscripten/Clang routes individually, including linked support and
       redistribution terms. Original BSD source and a non-vendored tool do

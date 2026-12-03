@@ -7,6 +7,87 @@ checkout of this repository without prior session context.
 
 ## Current Status — 2026-12-03
 
+### IDE execution and compilation continuation
+
+The recent PR composition [#74](https://github.com/CrispStrobe/crispbasic/pull/74)
+has merged as
+[`a46472e6835824469250a5584f7e8c3cb4f4f70a`](https://github.com/CrispStrobe/crispbasic/commit/a46472e6835824469250a5584f7e8c3cb4f4f70a).
+Its ordered parents are `929b813348cb180917da95a5babfbf533310119c` and
+`06916c43c14a6f7cad9b49851004e494b53ff34f`; its tree is the exact qualified
+`fca09783f101906497b8fcba89bd6a2c485b688c`. All 27 selected jobs passed on the
+matching integration checkout. The later desktop/EM documentation history
+from [#75](https://github.com/CrispStrobe/crispbasic/pull/75), through
+`1b193be130b792b56c66687eaa3975d7d26f1493`, is preserved in the IDE continuation.
+The earlier intake sections below remain historical snapshots.
+
+[#76](https://github.com/CrispStrobe/crispbasic/pull/76) repairs direct tokenized
+SDL input, target-based desktop build dispatch and inherited launch overrides
+that made an IDE child reload its parent. Fresh Linux x64 headless and full SDL
+builds succeed. The unchanged pinned SDLIDE displays its editor and executes
+an authored BASIC program through its original Run path. This is bounded
+startup/Run evidence; open/edit/save/reopen, interactive menus and complete IDE
+distribution are not yet qualified. The local SDL dependency prefix combines
+locked headers with authenticated CI shared libraries and is a diagnostic
+setup, not a same-source release qualification.
+
+The reproducible `audit:ide` harness verifies exact upstream source blobs and
+keeps detokenization outside the independent compiler. Both IDE sources pass
+interpreter preparation; all 72 C-emission attempts (two IDEs, 35 catalog
+targets plus native binary64) refuse. SDLIDE first reaches the anonymous
+numeric structure layout `DIM pal{0%(15)}`; TouchIDE first reaches continued
+`ON CLOSE` control. SYS/raw memory, dynamic loading, OS and GUI event/resource
+contracts also need explicit design and qualification before whole-IDE AOT
+support can be claimed. These refusals do not change the supported compiler
+profiles or the shared SC/EM/W64 roadmap.
+
+Local validation passes 417 source tests, 107 workflow tests and 21 real SDL
+regressions without skips. Native compiler parity passes all 1,433 checks.
+The compiler suite reports 2,091 passes, 38 explicit
+toolchain/platform skips and one LeakSanitizer/ptrace host failure in unchanged
+debug-session code. Sanitizers remain enabled; the hosted compiler gate must
+resolve that local limitation. Static corpus checks report 97 preparations,
+340 emissions, 48 expected refusals and zero unexpected failures, with no
+execution claim. The changed continuation requires its own current-head and
+current-main hosted qualification before integration. See the
+[IDE build guide](docs/ide-build-status.md),
+[immutable local evidence](https://github.com/CrispStrobe/crispbasic/tree/5d526889e163ea1c1f049a817dc59b22a51220a8/validation/ide-build-audit-20261203)
+and Priority 20 for its remaining
+bounded work; Priority 19 retains ownership of versioned desktop delivery.
+
+### EM44 and desktop delivery follow-up
+
+This documentation-only continuation is based on the held #74 head
+[`06916c43c14a6f7cad9b49851004e494b53ff34f`](https://github.com/CrispStrobe/crispbasic/commit/06916c43c14a6f7cad9b49851004e494b53ff34f),
+tree `fca09783f101906497b8fcba89bd6a2c485b688c`. At intake, main remains
+`929b813348cb180917da95a5babfbf533310119c`; #74 is open and requires its full
+current-head/current-base gate. It already contains #68–#73, including the
+exact #71 documentation history. Preserve that composition and its tested
+head; this follow-up neither merges components nor changes their evidence.
+
+The approved next milestone is
+[EM44 and desktop delivery](docs/ack-em-roadmap.md#em44-and-desktop-delivery-milestone),
+indexed under Priority 19. It completes compact EM44 qualification and turns
+the existing six desktop C99/SDL cells into durable, versioned distributions.
+That C99 delivery proceeds independently of future ACK native64 backends.
+The shared SC/EM/W64 IDs, owners and acceptance gates remain in force.
+
+The #67 [native compiler run](https://github.com/CrispStrobe/crispbasic/actions/runs/47038016127)
+and [SDL run](https://github.com/CrispStrobe/crispbasic/actions/runs/47038015988)
+executed their exact #67 test-merge tree, subsequently merged as `d9d2bca`.
+The #73 [compact run](https://github.com/CrispStrobe/crispbasic/actions/runs/47072098009)
+executed `c07063c6d2b857dbd7405fa1cf2a9eaf3acf7ee1`, whose tree equals main
+`929b813`. These receipts establish their recorded scopes, not a new all-host
+qualification of the later composition. Candidate #74 successes remain
+candidate evidence until its complete gate passes. Re-read live state before
+implementation; historical snapshots below remain unchanged.
+
+At this intake, the GitHub Releases inventory is empty and `package.json`
+is private at `0.1.0-dev.8`. CI runtime/sample artifacts are available under
+their recorded runs, with retention limits; they are not published releases.
+Source support, qualified source, package publication and consumer adoption
+are separate milestones. COLOUR ownership, VAL numeric-profile and DATA/null
+residuals below remain open during this delivery work.
+
 ### Active intake and next work
 
 The current intake main is
@@ -1586,7 +1667,7 @@ claims about current packages.
 word/pointer/address models (W64-2) and native backends (W64-3); CrispBASIC owns
 its language/runtime and consumer-facing adoption (W64-4). See
 [the local adoption scope](docs/ack-em-roadmap.md#w64-4) and the
-[canonical ACK roadmap](https://github.com/CrispStrobe/ack/blob/docs/shared-em-64bit-roadmap-20261203/doc/SHARED-TOOLCHAIN-ROADMAP.md).
+[canonical ACK roadmap](https://github.com/CrispStrobe/ack/blob/2612c9cf4bfbfa1fa141f4253556fedfd5f61237/doc/SHARED-TOOLCHAIN-ROADMAP.md).
 
 - [ ] Adopt exact signed/unsigned64 arithmetic, constants, conversions and
       formatting without narrowing BBC values or changing the compact signed32
@@ -1596,6 +1677,105 @@ its language/runtime and consumer-facing adoption (W64-4). See
       and qualify descriptor layout, alignment, overflow and memory limits.
 - [ ] Qualify ACK's delivered Linux x86-64/AArch64 output first; macOS and
       Windows formats, startup, ABI and distribution remain separate gates.
+      Prioritize macOS ARM64 for Apple support, then Intel macOS; Windows
+      x64 and ARM64 each need their own PE/runtime qualification. Existing
+      C99 desktop release work does not depend on these new ACK backends.
 - [ ] Repeat semantic/artifact/debugger/package/editor checks on each adopted
       model. Do not advertise all-target 64-bit support from a hosted compiler
       build or from an existing 64-bit C99 value alone.
+
+## Priority 19: Integrated EM44 and desktop delivery milestone
+
+**Owners:** CrispBASIC compiler/runtime/release maintainers; ACK owns its
+toolchain and runners; each corpus/editor consumer owns adoption.
+**Prerequisites:** current #74 integration and preserved semantic regressions,
+SC01 capability contracts, SC03 anchors, SC05 dependency dispositions and
+SC07 exact-source qualification. The
+[detailed milestone](docs/ack-em-roadmap.md#em44-and-desktop-delivery-milestone)
+is the acceptance contract; reuse its existing canonical IDs.
+
+- [ ] **EM03:** complete EM44 corpus, actual exported-EM link/run, source-map,
+      provider identity and failure/output-preservation gates. Package and
+      execute the exact ACK/runtime pin from a relocated installation. Add
+      EM22 only with separate address/stack/helper and capacity evidence.
+- [ ] **SC04/SC05/SC07:** deliver versioned SDK/tool/runtime/sample-app assets
+      for Linux x64/ARM64, macOS ARM64/x64 and Windows x64/ARM64. Qualify fresh
+      installation, relocation, declared dependencies, exact binary identity,
+      compile/link/run and archived notices; authenticate downloaded release
+      bytes. Expiring CI artifacts and source-package verification alone do
+      not close publication. This extends Priority 11 release preparation.
+- [ ] **SC05:** use MIT/BSD/Apache as default production choices and retain
+      GPL/copyleft tools only on explicit optional/reference routes. Inventory
+      actual linked support and distribution terms; preserve existing zlib
+      and FTL notices under their real names. Qualify replacement providers
+      before declaring a path policy-complete.
+- [ ] **SC02/SC06:** separately qualify Windows compiled graphics, additional
+      debugger hosts and exact arrays/structures, combined graphics/debug
+      transport, macOS credentialed distribution and actual browser/device
+      coverage. Existing Linux/macOS graphics and native scalar debugging
+      retain their own implemented scopes.
+- [ ] **EM04/W64-1/W64-4:** extract shared lowering and implement rich EM
+      semantics only with exact signed64 helpers/runtime support and the
+      independent BBC anchors. Preserve COLOUR/VAL/DATA and all ownership
+      counterexamples; do not broaden the compact profile to hide a gap.
+- [ ] **EM05/EM06:** deliver complete producer/ACK/assembler/linker/library/
+      runner browser packages and a small bidirectional mixed-language ABI
+      corpus. Qualify full native/WASM EM reference runners and compact EMVM
+      separately; BBCSDL remains the BBC language reference. Source stepping
+      must use original BASIC locations through the executed pipeline.
+- [ ] **SC01/SC03/SC08:** after the six-cell baseline, evaluate Linux RISC-V64,
+      FreeBSD and RP2350 as separate named follow-ons with concrete use cases,
+      providers, ABIs/resource limits and actual execution. An existing ELF
+      recognizer, logical board descriptor or generated C file is insufficient.
+- [ ] **SC07/SC08:** publish current capability/qualification/distribution
+      status from catalogs and receipts, then qualify deliberate corpus and
+      Brickwright pin changes. Keep earlier tested heads, failures, budgets
+      and release/deployment boundaries intact.
+
+## Priority 20: Full IDE execution, packaging and compilation boundaries
+
+**Owners:** CrispBASIC SDL/runtime maintainers for interpreter packaging;
+compiler maintainers for independent lowering; Brickwright for its own editor.
+**Prerequisites:** the exact #74 integration, preserved #75 delivery roadmap,
+fresh #76 host qualification, and the unchanged upstream identities in
+`ide/upstream.lock.json`. Reuse SC01/SC03/SC05/SC07/SC08 and Priority 19 rather
+than invent a second release or qualification contract.
+
+- [x] Repair the direct runner's tokenized `.bbc` input without coupling the
+      independent compiler to the interpreter decoder. Preserve malformed
+      input, text precedence, arguments, status and cleanup regressions.
+- [x] Route native SDL builds by validated target and host, including supported
+      Linux-to-Windows desktop cross-builds, with early compiler/target errors.
+- [x] Reproduce and repair inherited launch overrides that make an IDE reload
+      itself when starting a program. Keep child source/cwd, user environment,
+      parent exit and batch-lifetime checks in every SDL host gate. Local Linux
+      execution passes; cross-host qualification remains a separate checkbox.
+- [x] Pin and audit unchanged SDLIDE/TouchIDE blobs against every compiler
+      catalog target and native binary64. Record first refusals as diagnostic
+      evidence, not a complete feature inventory or linked IDE build.
+- [ ] Qualify the exact changed native SDL sources on all seven supported host
+      targets and the layered web build. Reuse existing hosted jobs and retain
+      immutable checkout, output and failure receipts. Existing #74 runtime
+      successes do not qualify the new child-environment behavior.
+- [ ] Define a versioned IDE resource manifest: editor/helper programs, BASIC
+      libraries, toolbar/help/keyword assets, chosen font providers and their
+      real notices. Preserve original source hashes and required relative
+      layouts; do not treat the audit-only source lock as a packaging manifest.
+- [ ] Qualify unmodified IDE open/edit/save/reopen/run/return/quit behavior,
+      including paths with spaces, child errors, multiple invocations and
+      relocated installations on each intended OS. Retain the actual GUI
+      outputs. Decide and qualify the upstream chooser's source-encoding path
+      separately from direct SDLIDE launch.
+- [ ] Deliver interpreter-backed IDE packages through Priority 19 only after
+      resource closure and installed execution pass. Qualify browser file and
+      process behavior separately; native mobile build support and real mobile
+      browser coverage need their own evidence.
+- [ ] Scope independent whole-IDE compilation from the preserved originals:
+      anonymous/raw structure layout, continued ON/events, SYS/ABI and pointer
+      semantics, dynamic INSTALL/RUN/CHAIN/EVAL, libraries and host services.
+      Add original clean-room implementation and independent anchors per
+      construct, or preserve clear source-mapped target refusals. Removing
+      unsupported IDE code does not establish support for the original IDE.
+- [ ] Let Brickwright adopt an immutable qualified supplier revision and run
+      its own production editor build and GUI checks; CrispBASIC runtime builds
+      alone do not qualify the Brickwright web/PWA/Tauri application.

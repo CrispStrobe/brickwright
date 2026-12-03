@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "purpose": "Unmodified upstream IDE compiler probes; not a distributable IDE asset manifest",
+  "bbcSDL": {
+    "repository": "https://github.com/rtrussell/BBCSDL.git",
+    "commit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+    "files": [
+      {
+        "name": "SDLIDE",
+        "path": "examples/tools/SDLIDE.bbc",
+        "bytes": 137727,
+        "sha256": "9544c4d7e03d287c3c01914ec1b1404bff39eb5bdafdfc9892cddf92ddcb56dc"
+      },
+      {
+        "name": "TouchIDE",
+        "path": "examples/tools/touchide.bbc",
+        "bytes": 62738,
+        "sha256": "f9b65fb3e93d5fb468de7a7ac5d872de9a1d39ffbce1dbdfd3fba1f74c065fa3"
+      }
+    ]
+  }
+}

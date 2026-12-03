@@ -6,17 +6,20 @@ import {tmpdir} from 'node:os';
 import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {prepareSource} from '../src/source.mjs';
+import {sourceFromFileBytes} from '../src/file-source.mjs';
+import {decodeInterpreterSource} from '../src/detokenize.mjs';
 import {hostSDLTarget, sdlNativeTarget} from './sdl-native-targets.mjs';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 if (!args.length || args[0] === '--help') {
-    console.log('Usage: node scripts/run-sdl-native.mjs PROGRAM.bas [program arguments...]\n' +
+    console.log('Usage: node scripts/run-sdl-native.mjs PROGRAM.bas|PROGRAM.bbc [program arguments...]\n' +
         'Set CRISP_BASIC_SDL_RUNTIME_PACK to select a built runtime pack.\n' +
         'PRINT renders in the SDL window. Set CRISP_BASIC_VDU_STDOUT=1 for byte-exact stdout capture.');
     process.exitCode = args.length ? 0 : 2;
 } else {
     const filename = resolve(args.shift());
-    const source = prepareSource(await readFile(filename, 'utf8'), {filename});
+    const input = sourceFromFileBytes(await readFile(filename));
+    const source = prepareSource(decodeInterpreterSource(input, {filename}), {filename});
     const pack = resolve(process.env.CRISP_BASIC_SDL_RUNTIME_PACK || join(root, '.build/sdl/native', process.env.CRISP_BASIC_TARGET || hostSDLTarget(), 'runtime'));
     const runner = process.env.CRISP_BASIC_SDL_RUNNER ? JSON.parse(process.env.CRISP_BASIC_SDL_RUNNER) : undefined;
     if (runner && (typeof runner.executable !== 'string' || !runner.executable ||

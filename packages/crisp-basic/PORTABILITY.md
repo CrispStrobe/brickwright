@@ -1,10 +1,10 @@
 # Where CrispBASIC runs, and what it can control
 
 CrispBASIC executes BBC BASIC source through the pinned BBCSDL interpreter
-and independently compiles a documented subset to C99. It has native Linux
-process hosts, full SDL application packages for Linux, macOS ARM64/x64 and
-Windows x64, a shared browser/Node WebAssembly runtime, standalone application
-bundles, real Pico/Uno firmware builds, a separate PicoBB interpreter route
+and independently compiles documented profiles to C99 or compact C89. It has
+native Linux process hosts, full SDL application packages for Linux, macOS
+ARM64/x64 and Windows ARM64/x64, a shared browser/Node WebAssembly runtime,
+standalone compiled applications, MCU firmware builds, a separate PicoBB interpreter route
 and a Brickwright adapter that drives verified electrical controller models.
 The portable source converter can also translate a qualified subset between
 BASIC and pseudocode while preserving its CrispBASIC runtime requirement.
@@ -14,11 +14,19 @@ does not install it on a Pico or micro:bit. Driving a controller's Circuit
 model does not execute BASIC on that controller's emulated CPU.
 
 For the current host/architecture matrix, native Windows and macOS compilation,
-all 35 compiler routes and remaining SDL ports, see [PLATFORM-SUPPORT.md](PLATFORM-SUPPORT.md).
+all 35 compiler routes and remaining host/distribution gaps, see [PLATFORM-SUPPORT.md](PLATFORM-SUPPORT.md).
 The [shared SDL interface](GRAPHICS.md) renders captured VDU output from
 compiled programs or restricted sessions and supports live two-way graphics
 for both compiled WASM targets. This guide's Brickwright preview and logical
 device adapters remain separate routes.
+
+Native C99 builds already produce ELF, Mach-O and PE applications on the six
+Linux/macOS/Windows x86-64/ARM64 cells; `native` selects the current host.
+The [desktop delivery milestone](docs/ack-em-roadmap.md#em44-and-desktop-delivery-milestone)
+adds durable versioned SDK/runtime/application releases and fresh-install
+qualification. It does not wait for ACK native 64-bit backends. Compact EM44
+is a different route through ACK's full interpreter, and the complete
+browser EM producer chain remains planned.
 
 ## Choose an execution route
 
@@ -30,9 +38,10 @@ device adapters remain separate routes.
 | ARMv7 / ARM64 through QEMU | Both CPU jobs passed at `00d05d03` | Real guest instructions on Cortex-A7/A53 user-mode emulation with a matching Linux sysroot; no guest board or kernel boot |
 | WASM in Node on Linux x64 and Linux ARM64 | Qualified runtime/CLI routes | A new worker and restricted interpreter instance per run; optional deterministic logical-pin host; ARM64 consumes the same built artifact |
 | WASM in the browser | Focused Chromium 158 qualification passed; browser and Brickwright gates exercise this route | The same restricted interpreter, interactive input, Stop/Reset, raw VDU output and a partial canvas preview |
-| WASM CLI on macOS ARM64 and Windows x64 | Qualified at the runtime checkpoint linked below | Real Node CLI execution of the same downloaded WASM artifact used on Linux; no native BASIC executable is needed |
+| WASM CLI on macOS and Windows, x64 and ARM64 | Dedicated portable-host execution gates; exact receipts in the platform guide | Real Node CLI execution of the same downloaded WASM artifact used on Linux; no native BASIC executable is needed |
 | Full SDL native / offline web bundles | Separate graphical application qualification | Original source and complete upstream SDL host; see [SDL-BUNDLING.md](SDL-BUNDLING.md) and [SDL-WEB.md](SDL-WEB.md) |
-| Independent C99 compiler | Qualified subset; native and binary64 differential tests | Generated C and runtime, without the interpreter; see [COMPILER.md](COMPILER.md) |
+| Independent C99 compiler | Qualified subset; native and binary64 differential tests, separate actual-artifact gates | Generated C and runtime, without the interpreter; six desktop cells plus the target catalog; see [COMPILER.md](COMPILER.md) |
+| Compact C89 / EM44 | Bounded signed32 profile; separate target and EM execution gates | Static arrays, literal byte output and checked arithmetic; [target guide](COMPILATION-TARGETS.md), with EM44 executed by ACK's full `em_int` |
 | Pico / Uno compiled firmware | Actual MCU cross-build and emulator execution fixtures | Real SDK/AVR images, not host logical simulation; see [COMPILING-BOARDS.md](COMPILING-BOARDS.md) |
 | PicoBB on RP2040 | Separate interpreter, source/firmware and machine qualification | Unmodified pinned console firmware plus portable BASIC library; see [docs/picobb.md](docs/picobb.md) |
 | Other bare-metal MCU or retro CPU interpreter ports | Not implied by the routes above | Require their own runtime and execution qualification |
@@ -44,7 +53,7 @@ compatible 32-bit Linux userspace on ARMv7-or-newer CPUs; ARMv6 and soft-float
 targets remain unsupported.
 `build:native` supplies that Linux process backend. The separate
 `build:sdl:native` builder supplies full SDL interpreters and application packs
-for Linux, macOS ARM64/x64 and Windows x64; it does not add a headless macOS or
+for Linux, macOS ARM64/x64 and Windows ARM64/x64; it does not add a headless macOS or
 Windows `--backend native` process backend.
 Native execution retains host access and is intended for trusted local programs.
 The pinned interpreter uses `long double` on native x64 and `double` on native
