@@ -155,6 +155,29 @@ test('a refused gallery model leaves the existing program and title alone', asyn
     assert.equal(p.state.mat, 'line-oval', 'the original scene still owns the original mat');
 });
 
+for (const failure of ['download', 'admission']) test(`a failed gallery ${failure} leaves the active Build editor intact`, async () => {
+    const textStart = source.indexOf('    async openText (');
+    const openText = source.slice(textStart, source.indexOf('\n    /**', textStart));
+    const methods = new Function('fetch', 'modelKey', `return ({${method}, ${galleryMethod}, ${openText}});`)(
+        async () => ({ok: failure !== 'download', status: 404, text: async () => 'new model'}), entry => entry.file);
+    const {p} = make();
+    const editor = {model: 'unsaved build'};
+    const selection = ['selected part'];
+    Object.assign(p, methods, {
+        editor, session: null,
+        teardownEditor () { this.editor = null; },
+        rememberMeasurementHistory () { throw new Error('Export a history first'); },
+        t: (_key, {error}) => error
+    });
+    Object.assign(p.state, {mode: 'build', selection, placing: 'brick.dat'});
+    await assert.rejects(p.openGalleryExample('example.ldr', false), /HTTP 404|Export a history first/);
+    assert.equal(p.editor, editor);
+    assert.equal(p.state.mode, 'build');
+    assert.equal(p.state.status, 'ready');
+    assert.equal(p.state.selection, selection);
+    assert.equal(p.state.placing, 'brick.dat');
+});
+
 for (const outcome of ['newer selection', 'newer model', 'newer route', 'current model']) {
     test(`a Robot Lab route change preserves the ${outcome}`, () => {
         const start = source.indexOf('    setRoute (');
@@ -654,3 +677,57 @@ for (const outcome of ['replacement', 'current scene']) {
         assert.equal(starts, outcome === 'current scene' ? 1 : 0);
     });
 }
+
+test('a replaced Robot Lab scene can start its example before the old example settles', async () => {
+    const run = paneMethod('async runFromToolbar', '\n    /**');
+    const sessions = [{id: 'original'}, {id: 'replacement'}];
+    const entry = {example: 'bot.blocks.json'};
+    const loads = [];
+    const starts = [];
+    const pane = {
+        state: {}, session: sessions[0], props: {vm: {}}, shippedModel: () => entry, setState: applyState,
+        loadExample (options) {
+            const pending = gate();
+            options.onReady({session: this.session});
+            loads.push(pending);
+            return pending.promise;
+        },
+        hasRobotProgram: () => true,
+        async run () { starts.push(this.session.id); }
+    };
+    const original = run.call(pane, {loadExample: true});
+    pane.session = sessions[1];
+    const current = run.call(pane, {loadExample: true});
+    assert.equal(loads.length, 2);
+    loads[0].resolve(true);
+    await original;
+    const duplicate = run.call(pane, {loadExample: true});
+    assert.equal(loads.length, 2, 'late completion cannot remove the replacement lock');
+    await duplicate;
+    loads[1].resolve(true);
+    await current;
+    assert.deepEqual(starts, ['replacement']);
+});
+
+test('running a prepared replacement scene retires an older Robot Lab toolbar start', async () => {
+    const run = paneMethod('async runFromToolbar', '\n    /**');
+    const pending = gate();
+    const entry = {example: 'bot.blocks.json'};
+    let ready;
+    let starts = 0;
+    const pane = {
+        state: {}, session: {}, props: {vm: {}}, shippedModel: () => entry, setState: applyState,
+        loadExample (options) { ready = options.onReady; return pending.promise; },
+        hasRobotProgram: () => true,
+        async run () { starts++; }
+    };
+    const original = run.call(pane, {loadExample: true});
+    // The first import can rebuild the scene for its preferred mat before acknowledging readiness.
+    pane.session = {};
+    await run.call(pane);
+    assert.equal(starts, 1, 'the replacement runs before the old example reports readiness');
+    ready({session: pane.session});
+    pending.resolve(true);
+    await original;
+    assert.equal(starts, 1);
+});
