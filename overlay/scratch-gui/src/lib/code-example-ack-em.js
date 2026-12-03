@@ -67,7 +67,54 @@ END Bench.`,
 30 END`
 };
 
-export default [...Object.keys(ACK_EM_MODELS), 'emvm'].flatMap(platform => {
+const newline = [' loc 10', ' cal $putchar', ' asp 4'];
+const numericExample = (ops, {locals = 0, procedures = []} = {}) => [
+    ' mes 2,4,4', ' exp $main', ' exp $putchar', ...procedures,
+    ` pro $main,${locals}`, ...ops, ...newline, ' loc 0', ' ret 4', ` end ${locals}`, ''
+].join('\n');
+
+const moduleLessons = [
+    ['hello', 'Print from an EM44 module', 'Aus einem EM44-Modul ausgeben', [
+        ' mes 2,4,4', ' exp $main', ' exp $write', 'greeting', " rom 'Hello, EM44!',10U1",
+        ' pro $main,0', ' loc 13', ' lae greeting', ' loc 1', ' cal $write', ' asp 12',
+        ' loc 0', ' ret 4', ' end 0', ''
+    ].join('\n')],
+    ['add', 'Add two values on the EM stack', 'Zwei Werte auf dem EM-Stack addieren', numericExample([
+        ' loc 3', ' loc 4', ' adu 4', ' loc 48', ' adu 4', ' cal $putchar', ' asp 4'
+    ])],
+    ['multiply', 'Multiply two values on the EM stack', 'Zwei Werte auf dem EM-Stack multiplizieren', numericExample([
+        ' loc 3', ' loc 3', ' mlu 4', ' loc 48', ' adu 4', ' cal $putchar', ' asp 4'
+    ])],
+    ['procedure', 'Call an EM44 procedure', 'Eine EM44-Prozedur aufrufen', numericExample([
+        ' loc 4', ' cal $double', ' asp 4', ' lfr 4', ' loc 48', ' adu 4', ' cal $putchar', ' asp 4'
+    ], {procedures: [' pro $double,0', ' lol 0', ' loc 2', ' mlu 4', ' ret 4', ' end 0']})],
+    ['countdown', 'Count down with an EM44 branch', 'Mit einem EM44-Sprung herunterzählen', numericExample([
+        ' loc 3', ' stl -4', '1', ' lol -4', ' loc 48', ' adu 4', ' cal $putchar', ' asp 4',
+        ' lol -4', ' loc 1', ' sbu 4', ' dup 4', ' stl -4', ' zne *1'
+    ], {locals: 4})],
+    ...[
+        ['subtract', 'Subtract two stack values', 'Zwei Stackwerte subtrahieren', [' loc 9', ' loc 4', ' sbu 4']],
+        ['divide', 'Take the integer quotient', 'Den ganzzahligen Quotienten bilden', [' loc 17', ' loc 4', ' dvu 4']],
+        ['remainder', 'Find the remainder on the EM stack', 'Den Rest auf dem EM-Stack berechnen', [' loc 17', ' loc 5', ' rmu 4']],
+        ['mask', 'Mask the low bits of a value', 'Die unteren Bits eines Werts maskieren', [' loc 13', ' loc 7', ' and 4']],
+        ['shift', 'Shift a value left', 'Einen Wert nach links verschieben', [' loc 2', ' loc 2', ' slu 4']],
+        ['local', 'Store and reload a local value', 'Einen lokalen Wert speichern und wieder laden',
+            [' loc 7', ' stl -4', ' lol -4'], {locals: 4}],
+        ['branch', 'Choose a value with an EM44 branch', 'Mit einem EM44-Sprung einen Wert auswählen',
+            [' loc 0', ' zeq *1', ' loc 9', ' bra *2', '1', ' loc 6', '2']]
+    ].map(([id, en, de, ops, options]) => [id, en, de, numericExample(
+        [...ops, ' loc 48', ' adu 4', ' cal $putchar', ' asp 4'], options
+    )])
+];
+
+const em44Route = ackInAppRoutes('ack-em44')[0];
+const moduleExamples = em44Route ? moduleLessons.map(([name, en, de, source]) => {
+    const id = `ack-em44-module-${name}`;
+    return {id, key: `code:${id}`, title: {en, de}, language: 'ack-em44', kind: 'stage', origin: 'code', source,
+        routes: ['ack:em44'], runProfile: `${ackActionPrefix(em44Route, null)}-run`};
+}) : [];
+
+const frontendExamples = [...Object.keys(ACK_EM_MODELS), 'emvm'].flatMap(platform => {
     const label = platform.toUpperCase();
     const title = {en: `Print 42 in ${label}`, de: `42 in ${label} ausgeben`};
     const programs = platform === 'emvm' ? emvmPrograms : {
@@ -85,3 +132,5 @@ export default [...Object.keys(ACK_EM_MODELS), 'emvm'].flatMap(platform => {
             routes: [`ack:${platform}`], runProfile: `${ackActionPrefix(route, null)}-run`}];
     }));
 });
+
+export default [...frontendExamples, ...moduleExamples];

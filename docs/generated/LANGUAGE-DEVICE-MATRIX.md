@@ -92,6 +92,7 @@ question from whether the row agrees with the code.
 | ACK Fortran | None / In-app | EM44 console | Packaged ACK WASM compiler |
 | ACK Occam | None / In-app | EM44 console | Packaged ACK WASM compiler |
 | ACK Algol 68S | None / In-app | EM44 console | Packaged ACK WASM compiler |
+| ACK EM44 | None / In-app | EM44 console | Packaged ACK WASM compiler |
 | ACK C | None / In-app | EMVM console | Packaged ACK WASM compiler |
 | ACK Pascal | None / In-app | EMVM console | Packaged ACK WASM compiler |
 | ACK Modula-2 | None / In-app | EMVM console | Packaged ACK WASM compiler |
@@ -168,6 +169,7 @@ question from whether the row agrees with the code.
 | ACK Algol 68S | None / In-app | Linux i386 ELF download | Packaged ACK WASM compiler |
 | ACK Algol 68S | None / In-app | Linux MIPS ELF download | Packaged ACK WASM compiler |
 | ACK Algol 68S | None / In-app | Linux PowerPC ELF download | Packaged ACK WASM compiler |
+| ACK EM44 | None / In-app | Linux i386 ELF download | Packaged ACK WASM compiler |
 | C (SDCC · hosted compiler) | STC 8051 parts | 8051 firmware (Intel HEX) | Compiler service (default) |
 | C (SDCC · in-app WASM) | STC 8051 parts | 8051 firmware (Intel HEX) | SDCC toolchain downloaded on request from its own GPL origin |
 | C (ACK · in-app WASM) | STC 8051 parts | 8051 firmware (Intel HEX) | Packaged ACK WASM compiler · evidence level 5 (hardware) per part; C reached: stc12 4, stc15 3, stc15w 3, stc89 3 |
