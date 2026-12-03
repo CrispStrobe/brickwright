@@ -11,6 +11,7 @@ export function createCowgolControllerCanvas () {
     const back = makeCanvas();
     const context = back.getContext('2d', {alpha: false});
     const front = canvas.getContext('2d', {alpha: false});
+    if (!context || !front) throw new Error('The Cowgol canvas is unavailable.');
     canvas.setAttribute('aria-label', 'Cowgol canvas');
     canvas.style.display = 'block';
     canvas.style.maxWidth = '100%';

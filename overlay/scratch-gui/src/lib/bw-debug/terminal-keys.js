@@ -85,7 +85,7 @@ const isPrintable = key => typeof key === 'string' && key.length > 0 &&
  *
  * @param {{key: string, code?: string, ctrlKey?: boolean, altKey?: boolean,
  *          shiftKey?: boolean, metaKey?: boolean, isComposing?: boolean,
- *          keyCode?: number}} ev a KeyboardEvent (or its shape)
+ *          keyCode?: number, getModifierState?: (key: string) => boolean}} ev a KeyboardEvent (or its shape)
  * @param {{applicationCursor?: boolean}} [mode] DECCKM, as the guest last set it
  *   (xterm.js: `terminal.modes.applicationCursorKeysMode`); `less`/`vi` turn it on
  * @returns {number[]|null}
@@ -98,6 +98,8 @@ export function keyToBytes (ev, mode = {}) {
     const ctrl = !!ev.ctrlKey, alt = !!ev.altKey, shift = !!ev.shiftKey;
     // Cmd/Meta belongs to the browser and the OS (copy, paste, tab switching).
     if (ev.metaKey) return null;
+    // AltGraph produces text even on keyboards that report it through Alt or Ctrl+Alt.
+    if (isPrintable(key) && ev.getModifierState?.('AltGraph')) return textToBytes(key);
     // Ctrl-Shift-C / Ctrl-Shift-V are a terminal's copy and paste.
     if (ctrl && shift && /^[cv]$/i.test(key)) return null;
     const mods = (shift ? 1 : 0) + (alt ? 2 : 0) + (ctrl ? 4 : 0);
