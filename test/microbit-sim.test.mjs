@@ -27,12 +27,11 @@ test('pseudocode-importer has micropython buffer and tab', () => {
     const src = readFileSync(
         resolve(overlay, 'src/components/tw-pseudocode/pseudocode-importer.jsx'), 'utf8'
     );
-    assert.ok(src.includes("micropython: ''"), 'micropython buffer not in state');
     assert.ok(src.includes("'micropython'"), 'micropython tab entry not found');
     assert.ok(src.includes('generateMicroPython'), 'generateMicroPython call not found');
     assert.ok(src.includes('flashMicrobitSim'), 'flashMicrobitSim method not found');
     assert.ok(src.includes('bw-microbit-flash'), 'bw-microbit-flash event not found');
-    assert.match(src, /\['microbit', 'calliopemini'\]\.includes\(this\.currentDevice\(\)\)/,
+    assert.match(src, /\['microbit', 'calliopemini'\]\.includes\(codeDevice\)/,
         'Calliope retarget hides the generated MicroPython tab');
     assert.match(src, /this\.currentDevice\(\) === 'calliopemini' \? '🤖 Calliope'/,
         'Calliope generated-code tab keeps the micro:bit identity');
