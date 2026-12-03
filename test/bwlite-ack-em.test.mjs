@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
+import {runDosProgram} from '../overlay/scratch-gui/src/lib/bw-debug/dos-compile.js';
 import {spawnSync} from 'node:child_process';
 import {mkdtemp, readFile, readdir, rm, symlink, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -136,7 +137,7 @@ test('external EM22 links for the full interpreter and CP/M from the public CLI'
     assert.equal(run.stdout, 'Q');
     const wrongTarget = build('--model', 'em22', '--target', 'linux386');
     assert.equal(wrongTarget.status, 2, wrongTarget.stderr);
-    assert.match(wrongTarget.stderr, /EM22 module for em22, cpm or pc86/);
+    assert.match(wrongTarget.stderr, /EM22 module for em22, cpm, pc86 or msdos86/);
     await writeFile(join(cwd, 'main.e'), module.replace('mes 2,2,2', 'mes 2,4,4'));
     const wrongSource = build('--target', 'em22');
     assert.equal(wrongSource.status, 2, wrongSource.stderr);
@@ -192,4 +193,37 @@ test('external EM22 can export a PC/XT boot floppy and protects it from incompat
     assert.equal(wrongSource.status, 2, wrongSource.stderr);
     assert.match(wrongSource.stderr, /declares word\/pointer 4\/4/);
     assert.deepEqual(await readFile(floppy), image);
+});
+
+
+test('external EM22 can export a DOS .COM that preserves output and exit status', async t => {
+    const cwd = await fixture(t);
+    const directory = fileURLToPath(ackWasmBundle);
+    const manifest = JSON.parse(await readFile(join(directory, 'manifest.json'), 'utf8'));
+    const source = ' mes 2,2,2\n exp $main\n exp $putchar\n pro $main,0\n loc 81\n cal $putchar\n asp 2\n loc 42\n ret 2\n end 0\n';
+    await writeFile(join(cwd, 'main.e'), source);
+    const file = join(cwd, 'program.com');
+    await writeFile(file, 'previous artifact');
+    const build = (...args) => call(cwd, 'em-build', 'main.e', '-o', 'program.com', '--target', 'msdos86',
+        '--package', directory, ...args);
+    const linked = build();
+    if (!manifest.capabilities.externalEm?.models?.em22?.targets.includes('msdos86')) {
+        assert.equal(linked.status, 2, linked.stderr);
+        assert.match(linked.stderr, /does not support external EM22 for msdos86/);
+        assert.equal(await readFile(file, 'utf8'), 'previous artifact');
+        return;
+    }
+    assert.equal(linked.status, 0, linked.stderr);
+    for (const options of [[], ['--optimize']]) {
+        if (options.length) {
+            const optimized = build(...options);
+            assert.equal(optimized.status, 0, optimized.stderr);
+        }
+        const result = await runDosProgram({bytes: await readFile(file), maxSteps: 300000});
+        assert.deepEqual([result.terminated, result.exitCode, result.screen], [true, 42, 'Q']);
+    }
+    const last = await readFile(file);
+    const incompatible = build('--model', 'em44');
+    assert.equal(incompatible.status, 2, incompatible.stderr);
+    assert.deepEqual(await readFile(file), last);
 });

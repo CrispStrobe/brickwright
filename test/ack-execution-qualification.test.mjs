@@ -9,6 +9,7 @@ import {compileCowgol, cowgolEmExportRoute, linkCowgolEm} from '../overlay/scrat
 import {createCowgolWasmToolchain} from '../overlay/scratch-gui/src/lib/cowgol-wasm/runtime.js';
 import {createAckFreedosGuest} from '../overlay/scratch-gui/src/lib/bw-lang/ack-freedos.js';
 import {load8051Hex} from '../overlay/scratch-gui/src/lib/bw-asm/stc-image.js';
+import {runDosProgram} from '../overlay/scratch-gui/src/lib/bw-debug/dos-compile.js';
 import {createI8086DosBench} from '../overlay/scratch-gui/src/lib/bw-debug/i8086-dos-bench.js';
 import {examplesForCode} from '../overlay/scratch-gui/src/lib/code-example-library.js';
 import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
@@ -165,6 +166,28 @@ test('EM22 CP/M waits for terminal input and returns to a prompt', {skip: !em22C
     guest.send('Q\r');
     guest.advance(text => text.endsWith('A>') && text.includes('Type a letter and press Enter'));
     assert.match(guest.transcript(), /R\n+[\s\S]*A>$/);
+});
+
+const em22DosRoute = ackRouteFor('ack-em22', null, 'msdos86');
+test('all EM22 DOS examples run as .COM programs and exit normally', {skip: !em22DosRoute}, async t => {
+    const lessons = examplesForCode.filter(example => example.language === 'ack-em22' &&
+        example.routes?.includes('ack:msdos86'));
+    assert.deepEqual(new Set(lessons.map(lesson => lesson.id.replace('ack-em22-msdos86-', ''))),
+        new Set(em22LessonOutput.keys()));
+    for (const lesson of lessons) {
+        await t.test(lesson.id, async () => {
+            const image = await compile(lesson.source, em22DosRoute);
+            const {detail} = await runMachineConfig(ackMachineConfig(em22DosRoute), {
+                fetcher: () => ({bytes: image}), dispatch: () => {}
+            });
+            assert.equal(detail.slotId, 'com');
+            assert.equal(detail.kind, 'i8086');
+            const result = await runDosProgram({bytes: detail.bytes, maxSteps: 300000});
+            assert.equal(result.terminated, true);
+            assert.equal(result.exitCode, 0);
+            assert.equal(result.screen, `${em22LessonOutput.get(lesson.id.replace('ack-em22-msdos86-', ''))}\r\n`);
+        });
+    }
 });
 
 test('ACK firmware executes in the exact STC part models', async t => {

@@ -10996,6 +10996,10 @@ ${document.code}` : document.code;
                             'Choose CP/M (8080) in Run to launch the program in the Z80 bench and open its terminal in Controller. The matching download saves a CP/M .COM file.',
                             'Wähle CP/M (8080) unter Ausführen, um das Programm auf der virtuellen Z80-Maschine zu starten und das Terminal im Controller zu öffnen. Der passende Download speichert eine CP/M-.COM-Datei.'
                         )}</p>}
+                        {lang === 'ack-em22' && ackRouteAvailable(lang, null, 'msdos86') && <p>{local(
+                            'Choose DOS 8086 in Run to launch the program in the DOS console in Controller. The matching download saves a DOS .COM file.',
+                            'Wähle DOS 8086 unter Ausführen, um das Programm in der DOS-Konsole im Controller zu starten. Der passende Download speichert eine DOS-.COM-Datei.'
+                        )}</p>}
                         {lang === 'ack-em22' && ackRouteAvailable(lang, null, 'pc86') && <p>{local(
                             'Choose the PC/XT boot floppy Run profile to boot the program on the virtual 8086 and view its screen in Controller.',
                             'Wähle das PC/XT-Startdiskettenprofil zum Ausführen. Das Programm startet auf dem virtuellen 8086 und der Bildschirm erscheint im Controller.'
