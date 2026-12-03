@@ -81,11 +81,11 @@ the actual runtime whose response and execution the verifier asserts.
 
 ## Browser-free PC/XT and 386 checks
 
-With the locked root dependencies installed, run all twenty-one routes together or select individual routes.
+With the locked root dependencies installed, run all twenty-seven routes together or select individual routes.
 
 ```sh
 node scripts/verify-dos-guests.mjs
-node scripts/verify-dos-guests.mjs tinyasm uhex-xt uhex-at zmiy sudoku86 pdos-xt
+node scripts/verify-dos-guests.mjs gwbasic amb microweb relay-room edrdos-xt edrdos-at
 ```
 
 The CLI uses the Machines archive pins and boot configuration, then runs the
@@ -102,6 +102,13 @@ the reopened XT floppy. uHex saves a one-byte edit and verifies it after reboot
 on both the XT and AT profiles. Zmiy exercises CGA movement, pause, resume, and
 return to DOS. Sudoku86 verifies selection on the VGA display and the saved
 81-cell puzzle. PDOS/86 checks interactive directory and file reads in PCOMM.
+
+GW-BASIC rebuilds an edited worksheet, checks its output file, and runs it
+after a reboot. AMB Reader opens the linked article from the original book
+and a revised local copy. MicroWeb follows both offline links and verifies
+the decoded GIF on the CGA screen. Relay Room restores a Quetzal story save
+after a reboot. EDR-DOS writes a file and reads it after reopening the saved
+floppy on both XT and AT.
 
 The CLI uses the app's native artifact pins for archives downloadable by the
 desktop app. The original guest loaders still validate the downloaded files.

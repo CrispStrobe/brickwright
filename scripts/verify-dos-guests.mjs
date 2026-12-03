@@ -15,10 +15,13 @@ import {readDosFloppyFiles, readXkimFatImage} from '../overlay/scratch-gui/src/l
 import {runLiveSqlite} from '../overlay/scratch-gui/src/lib/bw-machines/sqlite-live.js';
 import {imgEditStarterBmp} from '../overlay/scratch-gui/src/lib/bw-machines/imgedit-dos.js';
 
+import {mapPattern, textPattern} from './lib/microweb-glyphs.mjs';
+import {reviseAmbBook} from './prepare-machine-route-media.mjs';
+
 const decoder = new TextDecoder();
 const readRom = name => readFile(new URL(`../overlay/scratch-gui/static/roms/${name}`, import.meta.url));
 
-async function loadGuest (id, signal, savedFloppy, needsCode) {
+async function loadGuest (id, signal, {savedFloppy, editSource, guestFile}) {
     const entry = libraryMedia.find(item => item.id === id);
     assert.ok(entry, `Missing Machines entry for ${id}`);
     if (entry.localFloppy) {
@@ -36,8 +39,8 @@ async function loadGuest (id, signal, savedFloppy, needsCode) {
     };
     const [floppy, ...files] = await resolveGuestDownloads(id, [], {signal, web, invoke, artifacts: nativeArtifacts});
     assert.ok(floppy, `Missing download inputs for ${id}`);
-    if (needsCode && entry.readGuestCode) return {code: await entry.readGuestCode(floppy, ...files)};
-    return {launch: await entry.freedosGuest(floppy, signal, ...files)};
+    if (editSource && entry.readGuestCode) return {code: await entry.readGuestCode(floppy, ...files)};
+    return {launch: await entry.freedosGuest(floppy, signal, ...files, guestFile)};
 }
 
 async function startMachine (media, profile) {
@@ -68,9 +71,10 @@ async function startMachine (media, profile) {
     return result;
 }
 
-async function bootGuest (id, editSource, savedFloppy) {
+async function bootGuest (id, options = {}) {
+    const {editSource} = options;
     const signal = AbortSignal.timeout(120_000);
-    let {launch, code} = await loadGuest(id, signal, savedFloppy, Boolean(editSource));
+    let {launch, code} = await loadGuest(id, signal, options);
     if (editSource) assert.ok(code, `Missing editable source for ${id}`);
     const source = editSource ? editSource(code.text) : code?.text;
     if (editSource) assert.notEqual(source, code.text, 'The fixture must exercise edited Code text.');
@@ -299,10 +303,135 @@ function snakeRows (frame) {
     return rows;
 }
 
+function cgaHasPattern (frame, pattern, minY, maxY) {
+    if (frame?.width !== 640 || frame.height !== 200) return false;
+    for (let y = minY; y <= maxY; y++) {
+        for (let x = 0; x <= 24; x++) {
+            const matched = pattern.every((line, row) => line.every((ink, col) =>
+                (frame.rgba[((y + row) * frame.width + x + col) * 4] < 128) === ink));
+            if (matched) return true;
+        }
+    }
+    return false;
+}
+
+function waitForGuestText ({wait, screen}, text, seconds = 12) {
+    wait(() => screen().replace(/\s+/g, ' ').includes(text), text, seconds);
+}
+
+async function verifyEdrDos (id) {
+    const prompt = 'A:\\>';
+    const ready = bench => bench.screen().includes('Enhanced DR-DOS kernel 20260309') &&
+        bench.screen().trimEnd().endsWith(prompt);
+    const original = await bootGuest(id);
+    original.wait(() => ready(original), 'the Enhanced DR-DOS shell', 240);
+    const marker = 'CATALOG-WORKS';
+    original.send(`echo ${marker}>PROBE.TXT\r`);
+    let saved;
+    original.wait(() => {
+        saved = original.disk().find(file => file.name === 'PROBE.TXT')?.bytes;
+        return saved?.length === marker.length + 2 && original.screen().trimEnd().endsWith(prompt);
+    }, 'the file written by the shell', 20);
+    assert.equal(decoder.decode(saved), marker + '\r\n');
+
+    const reopened = await bootGuest(id, {savedFloppy: original.captureFloppy()});
+    reopened.wait(() => ready(reopened), 'the shell on the reopened disk', 240);
+    reopened.send('type PROBE.TXT\r');
+    reopened.wait(() => reopened.screen().split('\n').includes(marker) &&
+        reopened.screen().trimEnd().endsWith(prompt), 'the contents of the restored file', 20);
+    return 'the EDR-DOS shell wrote a file and read it again from the reopened library floppy';
+}
+
 const guests = new Map([
+    ['gwbasic', async () => {
+        const worksheet = await bootGuest('gwbasic-dos');
+        worksheet.wait(() => /GW-BASIC RESULT +91\b/.test(worksheet.screen()), 'the original BASIC worksheet');
+        const editSource = source => source.replace('20 FOR I=1 TO 6', '20 FOR I=1 TO 7');
+        const edited = await bootGuest('gwbasic-dos', {editSource});
+        edited.wait(() => /GW-BASIC RESULT +140\b/.test(edited.screen()), 'the edited BASIC worksheet');
+        let files;
+        edited.wait(() => {
+            files = new Map(edited.disk().map(file => [file.name, decoder.decode(file.bytes)]));
+            return files.get('RESULT.TXT')?.split('\x1a')[0].trim() === '140';
+        }, 'the worksheet output file', 10);
+        assert.equal(files.get('PROG.BAS').replace(/\r\n/g, '\n'), edited.source);
+        const reopened = await reopenDosFloppy('gwbasic-reopen', 'i8086', edited.captureFloppy());
+        reopened.wait(() => /GW-BASIC RESULT +140\b/.test(reopened.screen()), 'the edited worksheet after reboot');
+        return 'changing the loop changed 91 to 140, saved the result, and reran the edited worksheet after reboot';
+    }],
+    ['amb', async () => {
+        const book = await readRom('brickwright-manual.amb');
+        const visitArticle = async (bytes, heading) => {
+            const bench = await bootGuest('amb-reader', {guestFile: new Blob([bytes])});
+            bench.wait(() => bench.screen().includes('Disks and saved work'), 'the help index');
+            bench.send('\t\r');
+            bench.wait(() => bench.screen().includes(heading), 'the linked workshop article', 10);
+            bench.send('\x1b');
+            bench.wait(() => bench.screen().includes('Disks and saved work') &&
+                !bench.screen().includes(heading), 'the help index after Escape', 10);
+        };
+        await visitArticle(book, 'Floppy Workshop');
+        await visitArticle(reviseAmbBook(book), 'Floppy Workshop Revised');
+        return 'the real AMB reader navigated the original and revised books, then returned to each index';
+    }],
+    ['microweb', async () => {
+        const {target, wait, send, screen} = await bootGuest('microweb-dos');
+        const waitPattern = (pattern, label, minY = 22, maxY = 100, seconds = 12) =>
+            wait(() => cgaHasPattern(target.video(), pattern, minY, maxY), label, seconds);
+        waitPattern(textPattern('OFFLINE ATLAS', 2, true), 'the rendered offline index', 22, 100, 120);
+        send('\t');
+        waitPattern(textPattern('file://A:/MAP.HTM', 1), 'the selected map link', 184, 192);
+        send('\r');
+        waitPattern(textPattern('FLOPPY MAP', 2, true), 'the map heading');
+        waitPattern(mapPattern, 'the three blocks inside the decoded GIF', 35, 125);
+        send('\t');
+        waitPattern(textPattern('file://A:/INDEX.HTM', 1), 'the selected backlink', 184, 192);
+        send('\r');
+        waitPattern(textPattern('OFFLINE ATLAS', 2, true), 'the index after following the backlink');
+        send('\x1b');
+        wait(() => target.video()?.mode === 3 && screen().includes('A:\\>'), 'the returning DOS prompt', 12);
+        return 'the guest rendered two linked local pages and their GIF in CGA before returning to DOS';
+    }],
+    ['relay-room', async () => {
+        const bench = await bootGuest('relay-room-dos');
+        waitForGuestText(bench, 'Read the lamp', 120);
+        for (const [command, response] of [
+            ['take jumper', 'Taken.'],
+            ['north', 'Two test posts'],
+            ['examine relay', 'The lamp is dark.'],
+            ['put jumper in relay', 'The relay clicks.'],
+            ['save', 'Default is'],
+            ['', 'Ok.']
+        ]) {
+            bench.send(command + '\r');
+            waitForGuestText(bench, response);
+        }
+        let saved;
+        bench.wait(() => {
+            saved = bench.disk().find(file => file.name === 'RELAY.QZL')?.bytes;
+            return saved?.length > 12;
+        }, 'the story save file', 10);
+        assert.equal(decoder.decode(saved.subarray(0, 4)), 'FORM');
+        assert.equal(decoder.decode(saved.subarray(8, 12)), 'IFZS');
+
+        const reopened = await reopenDosFloppy('relay-reopen', 'i8086', bench.captureFloppy());
+        waitForGuestText(reopened, 'Read the lamp', 120);
+        for (const [command, response] of [
+            ['restore', 'Default is'],
+            ['', 'Ok.'],
+            ['examine relay', 'The relay is closed.'],
+            ['inventory', 'empty handed.']
+        ]) {
+            reopened.send(command + '\r');
+            waitForGuestText(reopened, response);
+        }
+        return 'Frotz wrote a Quetzal save and restored the closed relay and inventory after reboot';
+    }],
+    ['edrdos-xt', () => verifyEdrDos('edr-dos-xt')],
+    ['edrdos-at', () => verifyEdrDos('edr-dos-at')],
     ['tinyasm', async () => {
         const message = 'Assembled by TinyASM in DOS!';
-        const bench = await bootGuest('tinyasm-dos', source => source.replace('Hello from the XT!', message));
+        const bench = await bootGuest('tinyasm-dos', {editSource: source => source.replace('Hello from the XT!', message)});
         bench.wait(() => bench.screen().includes(message) && bench.screen().includes('A:\\>'), 'the assembled COM output');
         const files = new Map(bench.disk().map(file => [file.name, Buffer.from(file.bytes)]));
         for (const name of ['HELLO.ASM', 'HELLO.LST']) assert.ok(files.get(name)?.includes(message), name);
@@ -376,7 +505,7 @@ const guests = new Map([
         return 'the original PCOMM guest listed and read its 728-byte README from the XT floppy';
     }],
     ['logo', async () => {
-        const {target, wait} = await bootGuest('berkeley-logo-dos', source => source.replace('square 60', 'square 45'));
+        const {target, wait} = await bootGuest('berkeley-logo-dos', {editSource: source => source.replace('square 60', 'square 45')});
         wait(() => logoSquare(target), 'the edited 45-unit square on CGA');
         return 'edited Logo source drew a four-sided 45-unit square with a blank center';
     }],
@@ -420,7 +549,7 @@ const guests = new Map([
         const saved = files.find(file => file.name === 'SAVED.BIN');
         assert.equal(saved?.bytes.length, 179);
         assert.deepEqual(saved.bytes, files.find(file => file.name === 'LINES.BIN')?.bytes);
-        const reopened = await bootGuest('mikeos-4.7', undefined, original.captureFloppy());
+        const reopened = await bootGuest('mikeos-4.7', {savedFloppy: original.captureFloppy()});
         enterMikeosShell(reopened);
         reopened.send('size saved.bin\r');
         reopened.wait(() => reopened.screen().includes('Size (in bytes) is: 179'), 'the saved file after reboot', 10);
@@ -433,18 +562,18 @@ const guests = new Map([
             bench.wait(() => bench.screen().includes(`Total tiles: ${total}`), 'the BASIC result', 10);
         };
         runLesson(await bootGuest('mikeos-basic'), 42);
-        const edited = await bootGuest('mikeos-basic', source => source.replace('A * 7', 'A * 9'));
+        const edited = await bootGuest('mikeos-basic', {editSource: source => source.replace('A * 7', 'A * 9')});
         runLesson(edited, 54);
         const saved = edited.disk().find(file => file.name === 'AUTORUN.BAS');
         assert.ok(saved, 'The boot floppy retained AUTORUN.BAS.');
         assert.equal(decoder.decode(saved.bytes), edited.source);
-        const reopened = await bootGuest('mikeos-basic', undefined, edited.captureFloppy());
+        const reopened = await bootGuest('mikeos-basic', {savedFloppy: edited.captureFloppy()});
         assert.equal(reopened.source, edited.source);
         runLesson(reopened, 54);
         return 'the edited worksheet changed 42 to 54 and retained its source and behavior after reopening';
     }],
     ['tpasm', async () => {
-        const {wait, screen, disk} = await bootGuest('tpasm-dos', source => source.replace('#$2A', '#$2B'));
+        const {wait, screen, disk} = await bootGuest('tpasm-dos', {editSource: source => source.replace('#$2A', '#$2B')});
         wait(() => /^PROG\.HEX ready$/m.test(screen()), 'the assembler completion');
         const hex = disk().find(file => file.name === 'PROG.HEX');
         assert.ok(hex, 'The guest wrote PROG.HEX.');
@@ -501,7 +630,7 @@ const guests = new Map([
         return 'the nested FAT12 file contains the exact saved edit';
     }],
     ['dojs', async () => {
-        const {target, wait, scan, disk} = await bootGuest('dojs-dos', source => source.replace('var squareX = 32;', 'var squareX = 88;'));
+        const {target, wait, scan, disk} = await bootGuest('dojs-dos', {editSource: source => source.replace('var squareX = 32;', 'var squareX = 88;')});
         const square = (present, absent) => {
             const frame = target.video();
             if (frame?.width !== 320 || frame.height !== 240) return false;
