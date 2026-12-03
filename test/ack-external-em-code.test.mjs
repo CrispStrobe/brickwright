@@ -154,10 +154,12 @@ test('EM22 keeps its interpreter Run and adds a separate PC/XT boot and download
     const bootExamples = examplesForCode.filter(example => matchesCodeExampleScope(example, {
         machine: 'stage', language: 'ack-em22', runProfile: 'bw-ack-in-app-pc86-run'
     }));
-    assert.equal(bootExamples.length, boot ? 5 : 0);
+    assert.equal(bootExamples.length, boot ? expected.size : 0);
     assert.ok(bootExamples.every(example => example.routes.includes('ack:pc86')));
     if (!enabled) return;
-    const lessons = examplesForCode.filter(example => example.language === 'ack-em22');
+    const lessons = examplesForCode.filter(example => matchesCodeExampleScope(example, {
+        machine: 'stage', language: 'ack-em22', runProfile: 'bw-ack-in-app-em22-run'
+    }));
     assert.equal(lessons.length, expected.size);
     for (const lesson of lessons) {
         assert.equal(lesson.runProfile, 'bw-ack-in-app-em22-run');

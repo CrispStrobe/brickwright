@@ -70,10 +70,11 @@ test('external EM22 floppies boot through the production 8086 disk loader', {
 });
 
 const pc86Lessons = examplesForCode.filter(example => example.language === 'ack-em22' && example.routes?.includes('ack:pc86'));
-test('all five EM22 Code examples boot and print their result on the PC/XT', async t => {
+test('all EM22 Code examples boot and print their result on the PC/XT', async t => {
     const route = ackRouteFor('ack-em22', null, 'pc86');
     const expected = new Map([['hello', 'Hello, EM22!'], ['add', '7'], ['multiply', '9'],
-        ['procedure', '8'], ['countdown', '321']]);
+        ['procedure', '8'], ['countdown', '321'], ['subtract', '5'], ['divide', '4'],
+        ['remainder', '2'], ['mask', '5'], ['shift', '8'], ['local', '7'], ['branch', '6']]);
     assert.equal(pc86Lessons.length, expected.size);
     for (const lesson of pc86Lessons) {
         await t.test(lesson.id, async () => {
