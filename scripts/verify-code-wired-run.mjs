@@ -37,14 +37,17 @@ try {
         try {
             if (view === 'Debugger') {
                 await debugPanel.locator('xpath=self::*[@data-debug-phase="running"]').waitFor({timeout: 20000});
-            } else await page.waitForFunction(() => {
-                const board = window.__circuit?.board;
+            }
+            await page.waitForFunction(debugging => {
+                const board = debugging ? window.__activeBoard : window.__circuit?.board;
                 const id = board?.getBuzzers()[0];
                 if (!id) return false;
                 const tone = board.buzzerTone(id);
-                if (tone.on) (window.__bwTestSirenTones ||= new Set()).add(tone.hz);
-                return window.__bwTestSirenTones?.has(440) && window.__bwTestSirenTones?.has(880);
-            }, null, {timeout: 15000});
+                const tones = window.__bwTestSirenTones ||= new Set();
+                if (tone.on) tones.add(tone.hz);
+                const near = expected => [...tones].some(hz => Math.abs(hz - expected) <= (debugging ? expected * 0.08 : 0));
+                return near(440) && near(880);
+            }, view === 'Debugger', {timeout: 15000});
         } catch (error) {
             const state = await page.evaluate(() => {
                 const board = window.__circuit?.board;
