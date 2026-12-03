@@ -166,7 +166,7 @@
         "@xterm/xterm": "6.0.0",
         "acorn": "8.14.0",
         "bw-board": "github:CrispStrobe/bw-board#17e4db8b3bfe3171a1571e184f84c8033642ce71",
-        "bw-circuit-ui": "github:CrispStrobe/bw-circuit-ui#a1f737d362e90371f43415544d0c44de6038e01c",
+        "bw-circuit-ui": "github:CrispStrobe/bw-circuit-ui#652b7bfada21b94b7c6b1de41fb2a205a7723925",
         "digitaljs": "^0.14.2",
         "jszip": "3.10.1",
         "playwright": "^1.62.1",

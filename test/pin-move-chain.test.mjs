@@ -122,6 +122,9 @@ export const SEALED_STUDY_FILES = Object.freeze({
     'scripts/lib/reference-qualified-circuits.mjs': '6efaeccdcb7aa855715020420dc9714f56c6f023a277f34a373aaf8f640bc341',
     'scripts/read-reference-qualified-instruments.py': 'b4fda49432bfc5cea9ad6ee81fea413c2acaa0dd551aeb48f959e0f35b2c491c',
     'docs/receipts/reference-qualified-v2-ui-package.json': 'aa2e7cdd01c31f9622339ebccf16fcd5c3728d497903b4230fbd1842fd1ddc16',
+    // The fixed instrument campaign retains its audited source contract.
+    '.github/workflows/circuit-instrument-regression.yml': '6867a45eb20e57a58c1147a0e8bd0048e63e47f2c38c4627701368b2b87fc35f',
+    'scripts/lib/instrument-regression-cases.mjs': '65dc44631dbd244bd51b6ecc53d91bb614da76783514b74b30bf9f87e053dbac',
     // Completed supplier audit attached to the original compiler composition.
     'docs/validation/crispbasic-composed-compiler-20261128/supplier-audit.json': 'd784a4d255d4c0c059712957aa4ecfffefa938e1dec03c2f30875e73d09ec9b2'
 });
@@ -134,7 +137,7 @@ const HISTORICAL_X86_CUI_V5_V7 = '91d8434a79d373cef2837c137ab356356f1a3b44';
 const HISTORICAL_X86_V8_CUI = '1bc233c9297e03abb9b7eb603e045b4e92b0bb40';
 const CURRENT_X86_CUI = 'a5860b9cf6cb0e7f652130ce987d51dc42651b8b';
 // CURRENT_X86_CUI retains the F9 epoch meaning; only these F10 values are live.
-const LIVE_X86_CUI = 'a1f737d362e90371f43415544d0c44de6038e01c';
+const LIVE_X86_CUI = '652b7bfada21b94b7c6b1de41fb2a205a7723925';
 // The CUI the consumed, whole-file-sealed F10 controllers were shipped at. Like
 // HISTORICAL_X86_F10_SB3, it stays in their exact F10 map field after the live
 // pin moves on (to LIVE_X86_CUI); no other position may carry it.

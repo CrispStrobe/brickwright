@@ -52,6 +52,14 @@ for (const [machine, lessons] of Map.groupBy(examples, example => example.machin
                 `../overlay/scratch-gui/examples/${circuitId}/circuit.json`, import.meta.url), 'utf8'))) : new Circuit(5);
             if (!circuitId) buildSeatedFromDeclarations(circuit, creator.project.stc);
             assert.equal(circuit.netlistError, null, id);
+            if (machine === 'atmega328p' || machine === 'esp8266') {
+                const controller = circuit.parts.find(part => part.params?.device === machine);
+                assert.ok(controller, id);
+                assert.equal(circuit.board.getVcc(), machine === 'esp8266' ? 3.3 : 5, id);
+                assert.equal(Boolean(controller.seat), machine === 'atmega328p', id);
+                assert.ok(creator.project.stc.pins.every(pin =>
+                    controller.terminals.includes(pin.where.toLowerCase())), id);
+            }
             circuit.board.setPower(true);
             const count = creator.project.stc.pins.length;
             const leds = circuit.parts.filter(part => part.kind === 'led').slice(0, count);

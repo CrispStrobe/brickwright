@@ -3,6 +3,8 @@ const boards = [
     {machine: 'stc12c5a16s2', pins: ['P1.0', 'P1.1', 'P1.2'], activeLow: true},
     {machine: 'stc15w408as', pins: ['P1.0', 'P1.1', 'P1.2'], activeLow: true},
     {machine: 'stc89c52', pins: ['P1.0', 'P1.1', 'P1.2'], activeLow: true},
+    {machine: 'atmega328p', pins: ['D13', 'D12', 'D11']},
+    {machine: 'esp8266', pins: ['GP2', 'GP4', 'GP5'], activeLow: true},
     {machine: 'eater6502', machines: ['eater6502', 'w65c02'], pins: ['PB0', 'PB1', 'PB2'], circuitId: 'eater6502-blink'}
 ];
 
