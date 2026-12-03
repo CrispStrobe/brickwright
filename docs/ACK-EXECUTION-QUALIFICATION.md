@@ -226,6 +226,11 @@ Select `--target linux386` for a native Linux executable. Supply
 `--package DIRECTORY` if the bundled ACK revision predates external EM.
 The directory must contain the extracted, manifest-verified ACK Wasm release.
 
+With an ACK Wasm package that advertises external EM22, use `--model em22`
+to produce a linked EM22 image or `--target cpm` to produce an 8080 CP/M
+`.COM` from the same modules. The full EM22 interpreter in that package also
+supports `bwlite ack em-run IMAGE --stdin FILE`.
+
 ## Compile Cowgol source from the CLI
 
 In a trusted Cowgol checkout with the native build prerequisites installed,

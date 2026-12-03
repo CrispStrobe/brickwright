@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
-import {ackArtifactExportRoutes, ackArtifactFormat, ackInAppRoutes, ackAvailableRoutes, ackRouteAvailable, ackRouteFor,
-    ackUsesPackagedCompiler, compileAck, isAckEm, validAckLinuxExport}
+import {ackArtifactExportRoutes, ackArtifactFormat, ackExternalEmSourceLanguage, ackInAppRoutes, ackAvailableRoutes,
+    ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler, compileAck, isAckEm, validAckLinuxExport}
     from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import {runAckExternalEm} from '../overlay/scratch-gui/src/lib/bw-lang/ack-em-console.js';
 import {codeLanguageRoutes, codeProfileMachineOptions} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
@@ -78,7 +78,7 @@ const methods = ['langForFile (name) {', 'openCodeFile (e) {', 'async openAckEmS
 
 function editor (bindings = {}) {
     const Editor = codeDocumentEditorClass(importer, methods, {
-        CODE_FILES: readCodeFiles(), isImportableArtefact: () => false, ...bindings
+        CODE_FILES: readCodeFiles(), ackExternalEmSourceLanguage, isImportableArtefact: () => false, ...bindings
     });
     const pane = new Editor();
     pane.props = {vm: {runtime: {}}};
@@ -117,6 +117,37 @@ test('a late EM44 file read leaves a newer Code edit intact', async () => {
     await pending;
     assert.equal(pane.state.lang, 'pascal');
     assert.equal(pane.state.buffers.pascal, 'newer edit');
+});
+
+test('opening .e source selects EM22 from its header and rejects unknown models without replacing the draft', async () => {
+    const pane = editor();
+    const source = '# module\n\n mes 2, 2, 2\n exp $main\n';
+    const input = text => ({target: {files: [{name: 'program.e', size: text.length, text: async () => text}]}});
+    await pane.openCodeFile(input(source));
+    assert.equal(pane.state.lang, 'ack-em22');
+    assert.equal(pane.codeDevice(), null);
+    assert.equal(pane.state.codeDocument.code, source);
+    assert.equal(pane.state.buffers['ack-em22'], source);
+    await pane.openCodeFile(input(' mes 2,2,4\n'));
+    assert.match(pane.state.status, /readable EM22 or EM44/);
+    assert.equal(pane.state.codeDocument.code, source);
+});
+
+test('a bundled EM22 compiler exposes only the matching Code Run and linked download', async () => {
+    const manifest = JSON.parse(readFileSync(new URL('../overlay/scratch-gui/static/ack-wasm-cpm/manifest.json',
+        import.meta.url)));
+    const enabled = manifest.capabilities.externalEm?.models?.em22?.targets?.includes('em22') === true;
+    const [route] = ackInAppRoutes('ack-em22');
+    assert.deepEqual(codeLanguageRoutes('ack-em22', null).map(candidate => candidate.id), enabled ? ['ack:em22'] : []);
+    assert.deepEqual(ackArtifactExportRoutes('ack-em22'), []);
+    if (!enabled) return;
+    const lesson = examplesForCode.find(example => example.id === 'ack-em22-module-add');
+    assert.equal(lesson.runProfile, 'bw-ack-in-app-em22-run');
+    const artifact = await compileAck(lesson.source, route, options);
+    const run = await runAckExternalEm(artifact, {loadRunner});
+    assert.equal(run.model, 'em22');
+    assert.equal(run.exitCode, 0);
+    assert.equal(Buffer.from(run.stdout).toString(), '7\n');
 });
 
 test('external EM runner output mirrors to Controller and stays in Code on a trap', async () => {

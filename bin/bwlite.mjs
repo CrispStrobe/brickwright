@@ -23,7 +23,7 @@ const help = `Brickwright Lite CLI
   bwlite convert FILE.bw|.c|.py|.js|.bas|.cow|.cowgol|.sb3 --to pseudocode|sb3|c|host-c|python|javascript|micropython|basic|crispbasic|cowgol [--crispbasic] [--numbered] [--device DEVICE] [--out FILE]
   bwlite transpile PROGRAM.bw --to c|micropython|python|sb3|crispbasic|cowgol [--device DEVICE] [--out FILE]
   bwlite convert PROGRAM.bw|.sb3 --to cowgol --target TARGET [--out FILE]
-  bwlite ack em-build MODULE.e|MODULE.k [...] --out FILE [--target em44|linux386]
+  bwlite ack em-build MODULE.e|MODULE.k [...] --out FILE [--target em22|cpm|em44|linux386]
   bwlite ack em-run IMAGE [--stdin FILE]
   bwlite cowgol targets
   bwlite cowgol build PROGRAM.cow|.cowgol|.bw|.sb3 --target TARGET --out FILE [--endpoint URL]
