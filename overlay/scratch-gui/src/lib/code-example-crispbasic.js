@@ -22,6 +22,27 @@ FOR D = 1 TO 4
 NEXT D`)
 ];
 
+export const basicEm44Lessons = [
+    lesson('greeting', 'Print from compact BASIC', 'Aus kompaktem BASIC ausgeben', '10 PRINT "HELLO, EM44"\n20 END'),
+    lesson('array-total', 'Add two values from a static array', 'Zwei Werte aus einem statischen Feld addieren', `10 DIM A%(2)
+20 A%(0)=17:A%(1)=25
+30 PRINT ;A%(0)+A%(1)
+40 END`),
+    lesson('signed-division', 'Compare signed quotient and remainder', 'Vorzeichen bei Quotient und Rest vergleichen', `10 A%=-7:B%=2
+20 PRINT ;A% DIV B%;",";A% MOD B%
+30 END`),
+    lesson('loop-total', 'Sum an integer sequence', 'Eine Ganzzahlfolge summieren', `10 S%=0
+20 FOR I%=1 TO 5:S%=S%+I%:NEXT I%
+30 PRINT ;S%
+40 END`),
+    lesson('subroutine', 'Call a numbered BASIC subroutine', 'Ein nummeriertes BASIC-Unterprogramm aufrufen', `10 N%=20
+20 GOSUB 100
+30 PRINT ;N%
+40 END
+100 N%=N%+22
+110 RETURN`)
+];
+
 export const basicSdlLessons = [
     lesson('draw-colour-fan', 'Draw a fan with SDL', 'Einen Fächer mit SDL zeichnen', `MODE 1
 FOR N%=0 TO 420 STEP 35

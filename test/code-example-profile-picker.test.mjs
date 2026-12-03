@@ -149,6 +149,16 @@ test('Spectrum does not inherit CrispBASIC or the Z80 BBC BASIC catalog', async 
     assert.equal(basicProfileFor('z80').id, 'bbc');
 });
 
+test('the CrispBASIC EM44 run profile keeps its own in-app examples', () => {
+    const runProfile = 'bw-basic-em44-compiled-run';
+    const examples = machine => examplesForCode.filter(example => matchesCodeExampleScope(example, {
+        machine, language: 'basic', basicProfile: 'crispbasic', runProfile
+    }));
+    assert.ok(examples('stage').length > 0);
+    assert.ok(examples('stage').every(example => example.runProfile === runProfile));
+    for (const machine of ['zx48', 'zx128', 'pico', 'z80']) assert.deepEqual(examples(machine), []);
+});
+
 test('the C gallery scopes Z80 and RISC-V sources to their selected compiler', () => {
     const scoped = (machine, options) => examplesForCode.filter(example => matchesCodeExampleScope(example, {
         machine, language: 'c', ...options

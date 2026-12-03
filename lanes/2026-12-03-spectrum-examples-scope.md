@@ -14,3 +14,10 @@ refreshing a stale Calliope fixture. The catalog checks reject the former
 Scratch-stage fallback and a lost machine or language filter. The checked-in
 Code and route mirrors agree. The hosted probe exercises separate 48K and
 128K handoffs through the rendered Code picker. No browser was started locally.
+
+## CrispBASIC EM44 integration
+
+Merged main through #2165. The quick picker uses the normal machine scope
+and the EM44 run profile's exact example match. All 56 catalog, handoff and
+EM44 tests passed, including compiling and executing the five shipped EM44
+lessons. The Code and route mirrors agree.

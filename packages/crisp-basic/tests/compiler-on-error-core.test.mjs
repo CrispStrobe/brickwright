@@ -52,7 +52,7 @@ for (const numericProfile of ['native-bbcsdl', 'binary64']) {
     });
 }
 
-test('ON ERROR emits on all 21 C99 targets and explicitly refuses all 13 compact targets', () => {
+test('ON ERROR emits on all 21 C99 targets and explicitly refuses all 14 compact targets', () => {
     for (const target of listCompilerTargets()) {
         if (target.numericProfile === 'portable-integer') {
             assert.throws(() => compileSource(smoke, {target: target.id, filename: 'on-error.bas'}), error =>

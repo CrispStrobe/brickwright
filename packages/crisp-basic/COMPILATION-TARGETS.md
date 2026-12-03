@@ -74,6 +74,7 @@ a DOS, TOS, CP/M or bare-metal executable.
 | `stc89c52rc` | 8052-compatible STC, 11.0592 MHz, 12T | SDCC C89, large model | Intel HEX `.ihx`, 8 KiB flash limit |
 | `fuzix6303` | FUZIX on 6303 | FCC C89 | FUZIX `.exe`, fixed load at `0x0100` |
 | `bk10dx` | BK DX-DOS console ABI | ACK PDP-11 C89 plus own startup | Load-address/length `.bin`, debug `.ack` |
+| `em44` | ACK EM44 interpreter (`em_int`) | ACK C89 exported to readable EM, linked as external EM with the C runtime | EM44 load image `.em`, exported EM `.e` |
 | `ataritos` | Original 68000 Atari TOS / GEMDOS | GCC `-m68000`, C89, own runtime | Relocatable `.tos`, debug `.elf` |
 | `amigacpm` | Original 68000 CP/M-68K | GCC `-m68000`, C89, own runtime | Absolute CP/M `.68k`, debug `.elf` |
 

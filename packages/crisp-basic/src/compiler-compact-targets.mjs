@@ -95,6 +95,17 @@ export function decodeIntelHex(text, {minimum = 0, maximum = 0x10000} = {}) {
     return memory;
 }
 
+/** Readable EM exported by ACK's C frontend: the first statement declares the model. */
+export function validateExportedEm(bytes, {word = 4, pointer = 4} = {}) {
+    const text = Buffer.from(bytes).toString('latin1');
+    const first = text.split('\n').find(line => line.trim() && !line.trim().startsWith('#'));
+    const match = first && first.match(/^\s*mes\s+2\s*,\s*(\d+)\s*,\s*(\d+)\s*$/);
+    assert.ok(match, 'Exported EM must start with mes 2,<word>,<pointer>');
+    assert.deepEqual([Number(match[1]), Number(match[2])], [word, pointer], 'Exported EM has the wrong word/pointer model');
+    assert.match(text, /^ exp \$main$/m, 'Exported EM must export $main');
+    return {format: 'em-text', bytes: bytes.length, sha256: digest(bytes), emModel: 'em' + word + pointer};
+}
+
 export function validateCompactArtifact(targetName, bytes) {
     const target = resolveCompactCompilerTarget(targetName);
     assert.ok(bytes.length > 0, 'Toolchain produced an empty artifact');
@@ -134,6 +145,12 @@ export function validateCompactArtifact(targetName, bytes) {
         assert.ok(bytes[12] >= 18 && bytes[12] < textBytes, 'FUZIX entry offset outside text');
         assert.ok(0x100 + textBytes + dataBytes + bssBytes <= 0xf000, 'FUZIX image leaves no stack/kernel space');
         return {...info, loadAddress: 0x100, executionAddress: 0x100 + bytes[12], textBytes, dataBytes, bssBytes};
+    } else if (target.format === 'em-load') {
+        // ACK em_ass load image: magic 0x0EAD, then version, word and pointer sizes.
+        assert.ok(bytes.length >= 12 && bytes.readUInt16LE(0) === 0x0ead, 'EM44 image lacks the EM load-file magic');
+        assert.equal(bytes.readUInt16LE(8), 4, 'EM44 image must use 4-byte words');
+        assert.equal(bytes.readUInt16LE(10), 4, 'EM44 image must use 4-byte pointers');
+        return {...info, emModel: 'em44', wordBytes: 4, pointerBytes: 4};
     } else if (target.format === 'bk-load-image') {
         assert.ok(bytes.length >= 6 && bytes.readUInt16LE(2) === bytes.length - 4, 'Invalid BK load-image length');
     }
@@ -165,7 +182,7 @@ export async function buildCompactC({sourcePath, target: name, output, cc, build
     const parent = buildDirectory ? path.resolve(buildDirectory) : path.dirname(destination);
     await mkdir(parent, {recursive: true});
     const work = await mkdtemp(path.join(parent, '.crispbasic-compact-'));
-    const commands = [], options = {cwd: work, timeoutMs, signal};
+    const commands = [], companions = [], options = {cwd: work, timeoutMs, signal};
     const cfile = path.join(work, 'program.c'), binary = path.join(work, 'program' + target.extension);
     cc = executable(cc);
     try {
@@ -225,6 +242,14 @@ export async function buildCompactC({sourcePath, target: name, output, cc, build
             const platform = {cpm8080: 'cpm', unixv7: 'pdpv7'}[target.id];
             await run(cc || executable(process.env.ACK) || 'ack', ['-m' + platform, '-ansi', '-O',
                 cfile, '-o', binary], options, commands);
+        } else if (target.id === 'em44') {
+            // Export readable EM first, then link that exported module as external EM
+            // with an explicitly selected C runtime (ACK doc/EXTERNAL-EM.md).
+            const ack = cc || executable(process.env.ACK_EM) || executable(process.env.ACK) || 'ack';
+            const exported = path.join(work, 'program.e');
+            await run(ack, ['-mem44', '-ansi', '-O', '-c.e', cfile, '-o', exported], options, commands);
+            companions.push([exported, '.e', validateExportedEm(await readFile(exported))]);
+            await run(ack, ['-mem44', '-.c', exported, '-o', binary], options, commands);
         } else if (target.id === 'fuzix6303') {
             const startup = path.join(work, 'crt0.s');
             await copyFile(path.join(support, 'fuzix6303-crt0.s'), startup);
@@ -250,12 +275,17 @@ export async function buildCompactC({sourcePath, target: name, output, cc, build
             throw failure('toolchain-unavailable', 'No direct C toolchain recipe exists for ' + target.id);
         }
         const bytes = await readFile(binary), resources = validateCompactArtifact(target.id, bytes);
-        const temporary = destination + '.' + randomUUID() + '.tmp';
-        try { await copyFile(binary, temporary); await rename(temporary, destination); }
-        finally { await rm(temporary, {force: true}); }
+        const published = [[binary, destination, resources],
+            ...companions.map(([file, extension, info]) => [file, destination.slice(0, -target.extension.length) + extension, info])];
+        for (const [, file] of published.slice(1)) await protectSource(source, file);
+        for (const [file, target_path] of published) {
+            const temporary = target_path + '.' + randomUUID() + '.tmp';
+            try { await copyFile(file, temporary); await rename(temporary, target_path); }
+            finally { await rm(temporary, {force: true}); }
+        }
         return {schemaVersion: 1, status: 'built', target: target.id, backend: 'crispbasic-c89',
             numericProfile: 'portable-integer', toolchain: target.toolchain,
-            artifacts: [{path: destination, ...resources}], commands,
+            artifacts: published.map(([, file, info]) => ({path: file, ...info})), commands,
             ...(buildDirectory ? {buildDirectory: work} : {}),
             validation: {status: 'build-only', simulator: 'not-run', hardware: 'not-run'}};
     } finally { if (!buildDirectory) await rm(work, {recursive: true, force: true}); }
