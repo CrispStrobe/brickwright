@@ -721,23 +721,22 @@ class SimLabPane extends React.Component {
         const entry = this.lib.MODELS.find(m => modelKey(m).replace(/\.ldr$/i, '') === spec);
         if (entry?.blocked) return {ok: false, code: 'experimental-blocked', message: entry.intro[this.locale] || entry.intro.en};
         if (this.state.status === 'running') this.apiStop();
-        if (this.editor || this.state.mode === 'build') {
-            this.teardownEditor();
-            this.setState({mode: 'simulate', placing: null, selection: []});
-        }
-        if (!entry) this.lastText = spec;
-        const opening = entry ? this.openShipped(modelKey(entry), {preserveProgram: true}) :
-            this.openText(spec, 'my-model.ldr', null, {preserveProgram: true});
+        const options = {preserveProgram: true};
+        if (this.editor || this.state.mode === 'build') options.openInSimulate = true;
+        const opening = entry ? this.openShipped(modelKey(entry), options) :
+            this.openText(spec, 'my-model.ldr', null, options);
         const {shippedRequest, loadToken} = this;
         const current = () => !this.disposed && this.shippedRequest === shippedRequest &&
             (Boolean(entry) || this.loadToken === loadToken);
+        let admitted;
         try {
-            await opening;
+            admitted = await opening;
         } catch (error) {
             if (current()) throw error;
         }
         if (!current()) return {ok: false, code: 'superseded'};
-        return {ok: Boolean(this.session), status: this.state.status, issues: this.state.issues.length};
+        if (admitted !== false && !entry) this.lastText = spec;
+        return {ok: admitted !== false && Boolean(this.session), status: this.state.status, issues: this.state.issues.length};
     }
 
     /** start from a block: run the world (never the green flag: the program asking is already running). */
@@ -1597,11 +1596,12 @@ class SimLabPane extends React.Component {
             return;
         }
         if (!current()) return;
-        this.lastText = opened.text;
         const opening = this.openText(opened.text, opened.name, null, {shippedRequest: request});
         const token = this.loadToken;
-        await opening;
-        if (opened.refusals.length && current() && token === this.loadToken) {
+        const admitted = await opening;
+        if (admitted === false || !current() || token !== this.loadToken) return;
+        this.lastText = opened.text;
+        if (opened.refusals.length) {
             this.setState(s => ({issues: this.lib.mergeImportIssues(opened.refusals, s.issues)}));
         }
     }

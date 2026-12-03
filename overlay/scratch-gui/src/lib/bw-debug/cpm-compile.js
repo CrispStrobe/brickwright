@@ -26,7 +26,7 @@ const asFileBytes = d => typeof d === 'string' ? new TextEncoder().encode(d) : n
  * @param {string|number[]} [opts.keys] keystrokes fed to the program (console input)
  * @param {number} [opts.maxSteps=20000000] a bound so a runaway program cannot hang the tab
  * @param {AbortSignal} [opts.signal] allows a running program to be stopped between CPU batches
- * @returns {Promise<{files: Map, screen: string, screenText: string[], exitCode: number,
+ * @returns {Promise<{files: Map, screen: string, screenText: string[], stdoutTruncated: boolean, exitCode: number,
  *                    terminated: boolean, exhausted: boolean, steps: number}>}
  */
 export async function runCpmProgram(opts = {}) {
@@ -42,12 +42,10 @@ export async function runCpmProgram(opts = {}) {
     const src = opts.files instanceof Map ? opts.files.entries() : Object.entries(opts.files || {});
     for (const [name, data] of src) files.set(String(name).toUpperCase(), asFileBytes(data));
 
-    const chars = [];
     const bench = await createCpmZ80Bench({
         bytes,
         files,
-        keys: asKeyBytes(opts.keys),
-        onChar: ch => chars.push(ch)
+        keys: asKeyBytes(opts.keys)
     });
     const max = opts.maxSteps || 20_000_000;
     const batch = signal ? 100_000 : max;
@@ -60,10 +58,12 @@ export async function runCpmProgram(opts = {}) {
     }
     let screenText = [];
     try { screenText = bench.screenText(); } catch { /* renderer optional */ }
+    const {stdout, stdoutTruncated} = bench.report();
     return {
         files,
-        screen: chars.join(''),
+        screen: stdout,
         screenText,
+        stdoutTruncated,
         exitCode: bench.exitCode,
         terminated: bench.terminated,
         exhausted: !bench.terminated && steps >= max,
