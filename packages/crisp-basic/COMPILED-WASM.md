@@ -42,7 +42,7 @@ selects `.exe`. The existing Node builder at `./compiler/targets` continues to
 use `process.platform`. Browser callers can import the pure catalog through
 the package's `./compiler/catalog` export.
 
-The thirteen compact targets retain `portable-integer`; the other targets
+The fourteen compact targets retain `portable-integer`; the other targets
 retain their documented C99 numeric profile. Discovering a target does not
 expand that profile's language or memory limits.
 
