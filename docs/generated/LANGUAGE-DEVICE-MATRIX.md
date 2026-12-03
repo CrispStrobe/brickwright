@@ -147,6 +147,7 @@ question from whether the row agrees with the code.
 | ACK C | None / In-app | STC89C52RC (compact C) | Packaged ACK WASM compiler |
 | ACK EM22 | None / In-app | CP/M (8080) | Packaged ACK WASM compiler and Z80 CP/M bench |
 | ACK EM22 | None / In-app | PC/XT boot floppy | Packaged ACK WASM compiler and 8086 emulator |
+| ACK EM22 | None / In-app | DOS 8086 | Packaged ACK WASM compiler and 8086 emulator |
 | ACK C | None / In-app | Linux i386 ELF download | Packaged ACK WASM compiler |
 | ACK C | None / In-app | Linux MIPS ELF download | Packaged ACK WASM compiler |
 | ACK C | None / In-app | Linux PowerPC ELF download | Packaged ACK WASM compiler |
@@ -169,6 +170,7 @@ question from whether the row agrees with the code.
 | ACK Algol 68S | None / In-app | Linux MIPS ELF download | Packaged ACK WASM compiler |
 | ACK Algol 68S | None / In-app | Linux PowerPC ELF download | Packaged ACK WASM compiler |
 | ACK EM22 | None / In-app | IBM PC 8086 boot image IMG download | Packaged ACK WASM compiler |
+| ACK EM22 | None / In-app | DOS 8086 COM download | Packaged ACK WASM compiler |
 | ACK EM44 | None / In-app | Linux i386 ELF download | Packaged ACK WASM compiler |
 | C (SDCC · hosted compiler) | STC 8051 parts | 8051 firmware (Intel HEX) | Compiler service (default) |
 | C (SDCC · in-app WASM) | STC 8051 parts | 8051 firmware (Intel HEX) | SDCC toolchain downloaded on request from its own GPL origin |

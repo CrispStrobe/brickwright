@@ -154,6 +154,7 @@ test('EM22 keeps its interpreter Run and adds a separate PC/XT boot and download
     const cpm = targets.includes('cpm');
     const boot = targets.includes('pc86');
     const dos = targets.includes('msdos86');
+    if (!process.env.BW_ACK_WASM_PACKAGE) assert.ok(dos, 'The bundled compiler must link EM22 for DOS 8086.');
     assert.deepEqual(codeLanguageRoutes('ack-em22', null).map(candidate => candidate.id),
         [...(enabled ? ['ack:em22'] : []), ...(cpm ? ['ack:cpm'] : []), ...(boot ? ['ack:pc86'] : []), ...(dos ? ['ack:msdos86'] : [])]);
     assert.deepEqual(codeProfileMachineOptions('ack-em22').map(candidate => candidate.id), [null]);
