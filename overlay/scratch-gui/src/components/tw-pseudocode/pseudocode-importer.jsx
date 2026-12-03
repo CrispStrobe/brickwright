@@ -8216,6 +8216,14 @@ ${pseudo}`;
             this._codeRunRoute === selection && this.codeDevice() === device && matchesSource(state);
         const status = `ACK · ${route.label}`;
         const starting = ackUsesPackagedCompiler(route) ? this.L.ackLoading : this.L.stCompiling;
+        const ackDos386 = route.guest && !download ? {
+            onError: message => {
+                if (!this._unmounted && this._ackDos386 === ackDos386 && this._codeRunRoute === selection) {
+                    this.setState({status: this.L.stError(message)});
+                }
+            }
+        } : null;
+        this._ackDos386 = ackDos386;
         this.setState({busy: true, output: null, status: `${status} · ${starting}`});
         try {
             const bytes = await compileAck(source, route, {signal: build.signal, onProgress: progress => {
@@ -8236,7 +8244,7 @@ ${pseudo}`;
                 if (!current()) return;
                 const {config, fetcher} = await downloadAckFreedosGuest(image, build.signal);
                 if (!current()) return;
-                await runMachineConfig(config, {fetcher, isCurrent: current, signal: build.signal, codeRoute: selection});
+                await runMachineConfig(config, {fetcher, isCurrent: current, signal: build.signal, codeRoute: selection, ackDos386});
             } else if (format === 'ihx') {
                 this.deliverAssembly(ackFirmware(route, image, this.currentStc()), null, '');
             } else {

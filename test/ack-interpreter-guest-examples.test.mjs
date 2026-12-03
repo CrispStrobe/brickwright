@@ -136,7 +136,7 @@ const dosAssets = async () => {
     return {floppy: new Blob([diskBytes]), extender, bios, vgaRom};
 };
 
-for (const language of [...classic, 'occam']) {
+for (const language of [...classic, 'fortran', 'occam']) {
     test(`msdos386 ${language} gallery lists twelve scoped in-app and 386 examples`, () => {
         const matching = machine => examplesForCode.filter(example => example.routes?.includes('ack:msdos386') &&
             matchesCodeExampleScope(example, {machine, language}));
@@ -179,7 +179,7 @@ for (const language of [...classic, 'occam']) {
         const {detail} = await runMachineConfig(config, {fetcher, dispatch: () => {}});
         assert.equal(detail.machinePreset, 'freedos-vga');
         const {createDebugTarget, applyMedia} = await importPackageSource('bw-board/index.js');
-        const result = await createDebugTarget('i80386', {profile: detail.machinePreset});
+        const result = await createDebugTarget('i80386', {profile: detail.machinePreset, rejectUnsupportedX87: true});
         const {machine} = result.adapter;
         const applied = applyMedia({kind: 'i80386', adapter: result.adapter, machine}, {
             bios: assets.bios, 'vga-rom': assets.vgaRom, floppy: detail.bytes

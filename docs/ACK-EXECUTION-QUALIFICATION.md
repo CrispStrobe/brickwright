@@ -1,8 +1,8 @@
 # ACK execution in Brickwright
 
-Brickwright ships the [ACK Wasm release](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-ea20570b4f8c89230c24812a943c06126b7b3759)
-for `ea20570b4f8c89230c24812a943c06126b7b3759`. The archive SHA-256 is
-`4f05be68ed1f2e0d0b04290f7df8c9a7b022680cb6092c3538bb9cf50193cf77`.
+Brickwright ships the [ACK Wasm release](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-13eee468bcae3f8374efb3413ed8f4cd4b340a1b)
+for `13eee468bcae3f8374efb3413ed8f4cd4b340a1b`. The archive SHA-256 is
+`b2a61a490ea49e204615bd808923789ca8fc1c941ddfa76227385db75b980ac5`.
 The build receipt identifies the SDK and source tree. The package manifest lists
 supported compilation targets and languages. The merge at
 `5c3d21e91a821032a0a7f1e466c75d4f1248a9a7` landed DOS 8086
@@ -16,9 +16,9 @@ The current Brickwright compiler release includes the
 [DOS386 qualification](https://github.com/CrispStrobe/ack/pull/126). It covers 28 existing cells per host across seven languages. An independent
 audit of the [retained CI evidence](https://github.com/CrispStrobe/ack/actions/runs/47036602915)
 verified 364 DOS86 and DOS386 execution observations, including repeated
-native runs, plus the separate Occam gate. All 145 assets and 551 decoded
-filesystem payloads match the preceding release. Application profiles continue
-to be qualified through Brickwright's own machine loaders and emulators.
+native runs, plus the separate Occam gate. Compared with the `ea20570`
+release, only the DOS386 loader changed among the 551 decoded files. Its
+SHA-256 matches the independently reassembled loader from ACK #128.
 
 ## Runnable profiles
 
@@ -33,7 +33,7 @@ to be qualified through Brickwright's own machine loaders and emulators.
 | `linux68k` | Scratch Stage console on Musashi with the 68K FPU | C, Pascal, Modula-2, ACK BASIC, Fortran, Occam, Algol 68S |
 | `z80bench` | Z80 ROM with a port-0 console | C, Pascal, Modula-2, ACK BASIC |
 | `pc86` | PC/XT BIOS-service bench booting the generated disk | C, Pascal, Modula-2, ACK BASIC |
-| `msdos386` | 386 AT/VGA booting FreeDOS with CWSDPMI | C, Pascal, Modula-2, ACK BASIC, Occam |
+| `msdos386` | 386 AT/VGA booting FreeDOS with CWSDPMI | C, Pascal, Modula-2, ACK BASIC, Occam, integer and text Fortran |
 | `pdpv7` | PDP-11 UNIX V7 on Open SIMH using a local RL02 disk | C, Pascal, Modula-2, ACK BASIC |
 | `mcs51` | Generic 8052, 32 KiB XDATA and a UART output console | C, Pascal, Modula-2, ACK BASIC |
 | `stc12` | STC12C5A60S2 firmware and serial | Small C and Pascal programs |
@@ -47,12 +47,12 @@ DOS 8086. Their offline builds are exercised at optimization levels 0 and 1.
 
 Occam also has twelve lessons on **FreeDOS 386 (DPMI)**. Each lesson ran
 under Brickwright's FreeDOS and CWSDPMI loader with exact console output.
-All twelve integer and text Fortran lessons also produce exact output in
-Brickwright with the reassembled stack loader from
+The **FreeDOS 386 (integer and text)** Fortran profile has twelve lessons
+that produce exact output with the released stack loader from
 [ACK #128](https://github.com/CrispStrobe/ack/pull/128). A separate Fortran
-`REAL` probe prints `-inf` and `NO` for `1.5 + 2.25` instead of `3.75` and
-`YES`. The Fortran profiles await the source-addressed release and the
-floating-point execution gate.
+`REAL` probe reproduced incorrect output on the previous emulator path.
+The in-app and selected-machine Run entries now stop with an x87 diagnostic
+when an ACK guest first attempts floating-point execution.
 The same loader allows all twelve Algol 68S lessons to exit, but only three
 match expected output. The rectangle lesson prints `ZZ` in Brickwright and
 `42` in DOSBox 0.74-2 with the same executable and CWSDPMI build. That lesson

@@ -15,7 +15,7 @@ export const ACK_SOURCE_LANGUAGES = Object.freeze({
     pascal: {label: 'Pascal', suffix: 'pas', language: 'pascal'},
     modula2: {label: 'Modula-2', suffix: 'mod', language: 'modula2'},
     'ack-basic': {label: 'ACK BASIC', suffix: 'bas', language: 'basic'},
-    fortran: {label: 'Fortran', suffix: 'f', language: 'fortran', targets: ['cpm', 'msdos86', ...emTargets, 'linux68k']},
+    fortran: {label: 'Fortran', suffix: 'f', language: 'fortran', targets: ['cpm', 'msdos86', 'msdos386', ...emTargets, 'linux68k']},
     occam: {label: 'Occam', suffix: 'ocm', language: 'occam', targets: ['cpm', 'msdos86', 'msdos386', ...emTargets, 'linux68k']},
     algol68: {label: 'Algol 68S', suffix: 'a68', language: 'algol68', targets: ['em24', 'em44', 'linux68k']}
 });
@@ -72,7 +72,8 @@ const ackRoutesFor = (lang, device = null) => {
     return Object.entries(ACK_PLATFORMS).filter(([platform, info]) => (!device || info.device === device) &&
         (!meta.targets || meta.targets.includes(platform)) &&
         (!info.languages || info.languages.includes(meta.language)))
-        .map(([platform, info]) => ({lang, language: meta.language, platform, ...info}));
+        .map(([platform, info]) => ({lang, language: meta.language, platform, ...info,
+            ...(lang === 'fortran' && platform === 'msdos386' ? {label: 'FreeDOS 386 (integer and text)'} : {})}));
 };
 
 export const ackRouteFor = (lang, device, platform) => {

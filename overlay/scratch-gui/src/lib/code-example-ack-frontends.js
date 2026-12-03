@@ -315,7 +315,7 @@ export default [
     ...retroFrontendLessons.flatMap(({id, title, programs}) => Object.entries(programs).flatMap(([language, source]) =>
         routedExamples(id, title, language, source, ['cpm', 'msdos86', 'linux68k']))),
     ...[retroFrontendLessons[0], ...ackRetroConsoleLessons].flatMap(({id, title, programs}) =>
-        routedExamples(id, title, 'occam', programs.occam, ['msdos386'])),
+        ['fortran', 'occam'].flatMap(language => routedExamples(id, title, language, programs[language], ['msdos386']))),
     ...classicExamples,
     ...codeExampleZ80C.filter(example => example.routes.includes('ack:z80bench')).flatMap(example =>
         routedExamples(example.id, example.title, 'c', example.source, ['z80bench']).filter(variant => !variant.machine)),

@@ -15,7 +15,7 @@ const run = args => spawnSync(process.execPath, [cli, ...args],
 
 test('installed ideal ADC helper has the selected supplier and exact threshold/zero authority', async () => {
     const pins = JSON.parse(readFileSync(path.join(root, 'vendor-pins.json'), 'utf8'));
-    assert.equal(pins['bw-board'], 'ad0682117785f39916ece3a7a5f969e3d0093688');
+    assert.equal(pins['bw-board'], 'a913f7364b3aa0120dde10792e47836566a589cf');
     assert.equal(pins['bw-circuit-ui'], '652b7bfada21b94b7c6b1de41fb2a205a7723925');
     const {createScopeDigitizer} = await import(path.join(root,
         'node_modules/bw-circuit-ui/src/model/scope-digitizer.js'));
