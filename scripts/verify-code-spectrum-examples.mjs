@@ -38,8 +38,8 @@ try {
             const code = page.getByTestId('bw-code-editor').locator('.cm-content');
             await code.getByText(language === '🔧 C' ? /ula = 2/ : /out \(0xfe\), a/).waitFor();
             assert.equal(await picker.inputValue(), machine);
-            const trigger = language === '🔧 C' ? page.getByTestId('bw-code-primary-run') :
-                page.locator('[class*="green-flag_green-flag"]:visible').first();
+            const trigger = language === '🔧 C' ? page.getByTestId('bw-run-c-spectrum') :
+                page.getByTestId('bw-asm-assemble');
             await trigger.click();
             await page.waitForFunction(() => {
                 const frame = window.__bwSpectrumProofVideo?.();

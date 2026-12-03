@@ -11,9 +11,9 @@ try {
         {machine: 'stm32f030', language: '🧩 Pseudo', title: 'Automatic night light',
             source: /PIN led1 = PA0 OUTPUT/, part: 'LED_led1'},
         {machine: 'atmega328p', language: '🧩 Pseudo', title: 'Light a status LED',
-            source: /PIN led1 = D13 OUTPUT/, part: 'LED_led1', expectLight: true},
+            source: /PIN led1 = D13 OUTPUT/, expectLight: true},
         {machine: 'esp8266', language: '🧩 Pseudo', title: 'Light a status LED',
-            source: /PIN led1 = GP2 OUTPUT/, part: 'LED_led1', expectLight: true},
+            source: /PIN led1 = GP2 OUTPUT/, expectLight: true},
         {machine: 'eater6502', language: '🔧 C', title: 'Display an XOR checksum',
             source: /LED_DDR/, part: 'led0', compiler: 'bw-run-direct-c'}
     ]) {
@@ -55,7 +55,13 @@ try {
         const editor = page.getByTestId('bw-code-editor').locator('.cm-content');
         await editor.getByText(source).first().waitFor();
         await designer.waitFor();
-        await page.waitForFunction(id => window.__circuit?.board?.getParts()?.some(part => part.id === id), part);
+        await page.waitForFunction(({id, expectedDevice}) => {
+            const board = window.__circuit?.board;
+            const parts = board?.getParts() || [];
+            return id ? parts.some(part => part.id === id) :
+                parts.some(part => String(part.params?.device).toLowerCase() === expectedDevice) &&
+                    board.getLeds().length === 1;
+        }, {id: part, expectedDevice: machine});
         assert.equal(await picker.inputValue(), machine);
         if (compiler) {
             await page.waitForFunction(() => typeof window.bwTestExampleTerminalFocus === 'boolean');
@@ -70,7 +76,11 @@ try {
         }
         if (expectLight) {
             await page.getByTestId('bw-code-primary-run').click();
-            await page.waitForFunction(id => window.__circuit?.board?.ledBrightnessNow(id) > 0.02, part);
+            await page.waitForFunction(() => {
+                const board = window.__circuit?.board;
+                const led = board?.getLeds()[0];
+                return led && board.ledBrightnessNow(led) > 0.02;
+            });
         }
         assert.equal(await designer.isVisible(), true);
         assert.equal(await picker.inputValue(), machine, 'running keeps the chosen machine');
