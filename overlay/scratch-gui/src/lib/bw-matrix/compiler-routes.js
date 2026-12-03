@@ -50,7 +50,8 @@ const ackExports = ['c', ...Object.keys(ACK_SOURCE_LANGUAGES)].flatMap(lang =>
     })));
 const ackBoot = ackInAppRoutes('ack-em22').filter(route => route.bootDevice).map(route => ({
     label: 'ACK EM22', machine: 'None / In-app', execution: route.label,
-    available: () => true, requirement: 'Packaged ACK WASM compiler and 8086 emulator'
+    available: () => true, requirement: route.platform === 'cpm' ?
+        'Packaged ACK WASM compiler and Z80 CP/M bench' : 'Packaged ACK WASM compiler and 8086 emulator'
 }));
 
 export const compilerMatrix = Object.freeze([

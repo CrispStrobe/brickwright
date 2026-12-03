@@ -8247,7 +8247,8 @@ ${pseudo}`;
                 this.deliverAssembly(ackFirmware(route, image, this.currentStc()), null, '');
             } else {
                 await runMachineConfig(ackMachineConfig(route), {fetcher: () => ({bytes: image}), isCurrent: current,
-                    signal: build.signal, codeRoute: selection, ...(route.bootDevice && {awaitBoot: true})});
+                    signal: build.signal, codeRoute: selection, ...(route.bootDevice && {awaitBoot: true}),
+                    ...(route.platform === 'cpm' && route.bootDevice && {controllerConsole: true})});
             }
             if (current()) this.setState({status: ''});
         } catch (error) {
@@ -10785,6 +10786,10 @@ ${document.code}` : document.code;
                         {lang === 'ack-em22' && <p>{local(
                             'Open or paste a readable EM module that starts with mes 2,2,2 and exports $main. The EM22 profile links it with the ACK C runtime and runs it in Controller.',
                             'Öffne oder füge ein lesbares EM-Modul ein, das mit mes 2,2,2 beginnt und $main exportiert. Das EM22-Profil bindet die ACK-C-Laufzeit ein und führt das Modul im Controller aus.'
+                        )}</p>}
+                        {lang === 'ack-em22' && ackRouteAvailable(lang, null, 'cpm') && <p>{local(
+                            'Choose CP/M (8080) in Run to launch the program in the Z80 bench and open its terminal in Controller. The matching download saves a CP/M .COM file.',
+                            'Wähle CP/M (8080) unter Ausführen, um das Programm auf der virtuellen Z80-Maschine zu starten und das Terminal im Controller zu öffnen. Der passende Download speichert eine CP/M-.COM-Datei.'
                         )}</p>}
                         {lang === 'ack-em22' && ackRouteAvailable(lang, null, 'pc86') && <p>{local(
                             'Choose the PC/XT boot floppy Run profile to boot the program on the virtual 8086 and view its screen in Controller.',
