@@ -81,7 +81,7 @@ the actual runtime whose response and execution the verifier asserts.
 
 ## Browser-free PC/XT and 386 checks
 
-With the locked root dependencies installed, run all thirty-six disk routes together or select individual routes.
+With the locked root dependencies installed, run all thirty-seven disk routes together or select individual routes.
 
 ```sh
 node scripts/verify-dos-guests.mjs
@@ -115,7 +115,9 @@ list a file from the original boot image, write a file, and read it after reopen
 saved floppy. The GLaBIOS launch checks the mapped ROM against the catalog
 digest and exercises MS-DOS file commands under that firmware. MINIX 1.7
 boots from the floppy, accepts the date and root login, and reads a synced
-file after reboot. PDOS/86 on the AT verifies a 728-byte copy in PCOMM.
+file after reboot. MINIX 2 boots in protected mode on the 386, accepts a root
+login, and completes a shell pipeline on its 80×50 text console. PDOS/86 on the AT verifies a 728-byte copy in
+PCOMM.
 
 The ELKS BASIC lesson checks original, edited, and reopened worksheets.
 The ELKS DeSmet route builds a work floppy from the publisher images,
@@ -139,11 +141,12 @@ also covers the Machines dialog, Controller presentation and browser downloads.
 
 ## Browser-free DOS language checks
 
-With the locked root dependencies installed, run the six catalog launches
+With the locked root dependencies installed, run the ten catalog launches
 through the same media handoff and DOS Console runner used by Machines.
 
 ```sh
 node scripts/verify-dos-languages.mjs
+node scripts/verify-dos-languages.mjs ack-pascal ack-c ack-modula2 small-c
 node scripts/verify-dos-languages.mjs ubasic-dos f83 volksforth
 ```
 
@@ -151,8 +154,11 @@ fe Lisp and partcl Tcl exercise arithmetic and recursion in the mounted
 programs. zForth runs the published word definitions and countdown. uBASIC
 runs the catalog source, then runs an edited Code buffer in a separate guest
 session. F83 and VolksForth identify their own release banners, accept a new
-word through the console, and calculate 49. The script starts no browser and
-retains media in memory.
+word through the console, and calculate 49. The published ACK Pascal and
+Modula-2 samples print the primes through 47. The ACK C sample prints every
+factorial from 1! to 8!. Small-C builds the original and an edited worksheet
+inside DOS and reports the missing header from a deliberately broken source.
+The script starts no browser and retains media in memory.
 
 
 ## Browser-free native 386 benchmarks
