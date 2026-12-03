@@ -26,6 +26,7 @@ fixed expected results, including exact bytes, numeric behavior and errors.
 | Embed the compiler or run compiled WASM | `compileSource` / `createCompiledWasmSession` | C generation for every target; execution of built WASI and Brickwright WASM applications in Node/browser workers |
 | Use digital pins and simulated time | Simulation host or compiled firmware | 18 logical controller profiles; separately qualified MCU compiler/execution routes |
 | Run an interpreter on RP2040 | [PicoBB](docs/picobb.md) | Pinned console firmware plus the portable BASIC library |
+| Run the upstream BASIC IDE or check whether it compiles | [IDE build and compilation status](docs/ide-build-status.md) | Full SDL runtime route; original SDLIDE launch and Run checked on Linux x64; independent compilation still refuses both full IDE sources |
 
 The compiler catalog covers modern hosts, AVR/RP2040 and SDK board families,
 WASM, Linux cross targets, thirteen compact historical-machine routes and
@@ -34,6 +35,13 @@ Each target has its own language, memory, peripheral and toolchain contract.
 Logical GPIO simulation, artifact builds, CPU execution and physical hardware
 are separate qualification stages. See [platform support](PLATFORM-SUPPORT.md),
 [portability](PORTABILITY.md) and the [compiler specification](COMPILER.md).
+
+The commands below build from source. Versioned desktop SDKs, tools, runtime
+packs and sample applications are the next
+[delivery milestone](docs/ack-em-roadmap.md#em44-and-desktop-delivery-milestone).
+CI artifacts and successful test runs do not establish that a durable release
+is available; the [active plan](PLAN.md) records the current release and
+qualification state.
 
 ## Try it
 
@@ -120,6 +128,14 @@ node bin/crispbasic.mjs compile examples/structured.bas -o .build/structured
 node bin/crispbasic.mjs compile examples/structured.bas --emit-c -o .build/structured.c
 gcc -std=c99 -O2 .build/structured.c -lm -o .build/structured
 ```
+
+With the host toolchain, `native` produces real Linux ELF, macOS Mach-O or
+Windows PE applications on x86-64 and ARM64. These are compiled programs,
+separate from the SDL packages that embed a BASIC interpreter. `native`
+selects the current host; it is not a cross-OS target. See the
+[desktop matrix and toolchain contracts](PLATFORM-SUPPORT.md) before building
+on another host. This existing C99 route does not depend on planned ACK
+native 64-bit backends.
 
 The C99 profile supports typed numbers and byte strings; arrays and structures;
 recursive PROC/FN calls with dynamic `LOCAL`, persistent `PRIVATE` and `RETURN`
@@ -351,10 +367,16 @@ pilot exports readable EM and links that same module with ACK's C runtime
 for execution in the full `em_int` interpreter. It keeps the checked signed32
 compact language profile. Its compiler/compact qualification remains separate
 from the earlier 34-target receipts and from downstream adoption.
+The [EM44 build-and-run example](COMPILATION-TARGETS.md#compile-and-run-compact-em44)
+uses the separately pinned ACK tools and the full EM interpreter.
 
 Further EM and wide-model work has scoped owners, dependencies and acceptance tests in the
 [shared roadmap](docs/ack-em-roadmap.md) and [PLAN.md](PLAN.md):
 
+- **Desktop delivery (SC04/SC05/SC07):** publish durable, versioned packages
+  for Linux, macOS and Windows on x86-64 and ARM64, with tool/runtime licences,
+  hashes, fresh-install and relocation checks, and exact execution receipts.
+  Each C99, SDL and hosted-EM route retains its own qualification status.
 - **Compact EM (EM03):** complete EM44 artifact, corpus, provider and packaging
   qualification. Qualify EM22 separately with its smaller memory model.
 - **Rich EM later (EM04):** share semantic lowering with the C backend and
@@ -369,6 +391,14 @@ Further EM and wide-model work has scoped owners, dependencies and acceptance te
   and debugger contracts, semantic vectors/benchmarks, provider identity,
   reproducible and relocated packages, dependency policy, exact-artifact
   receipts, complete browser toolchains and qualified native/foreign calls.
+
+The full EM runner provides an intermediate-code reference for compiler
+comparisons; BBCSDL remains the BBC BASIC language reference. ACK's smaller
+EMVM is an integer-only runtime with a separate supported-operation contract.
+Browser producer-chain integration, deterministic EM instruction budgets and
+resumable source stepping remain planned work. After the desktop delivery
+gates, Linux RISC-V64, FreeBSD and RP2350/Pico 2 are selective follow-ons with
+their own ABI, SDK and execution requirements.
 
 The [ACK integration plan](ACK-INTEGRATION.md) records current consumer pins
 and dialect/source-preservation boundaries. The EM44 pilot does not deliver
