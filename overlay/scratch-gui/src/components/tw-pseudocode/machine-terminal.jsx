@@ -44,7 +44,7 @@ export default function MachineTerminal({session, isFullScreen, onToggleFullScre
             {session.raw ? (
                 <div style={{flex: 1, minHeight: 0, overflow: 'auto'}}>
                     <React.Suspense fallback={<div data-testid="bw-linux-terminal-loading">…</div>}>
-                        <LinuxTerminal key={session.raw.id} terminal={session.raw} />
+                        <LinuxTerminal key={session.raw.id} terminal={session.raw} locale={locale} />
                     </React.Suspense>
                 </div>
             ) : (
