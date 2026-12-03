@@ -48,6 +48,21 @@ try {
         await page.close();
     }
 
+    const esp = await open('esp8266', '🔧 C');
+    await esp.page.getByTestId('bw-c-profile').selectOption('bw-run-direct-c');
+    await esp.page.getByTestId('bw-code-examples-trigger').click();
+    const espExamples = esp.page.getByTestId('bw-code-examples-picker');
+    const greeting = espExamples.getByRole('button', {name: 'Send a message on ESP8266 UART0', exact: true});
+    await greeting.waitFor();
+    assert.equal(await espExamples.getByTestId('bw-catalog-item').count(), 12);
+    await greeting.click();
+    await esp.page.locator('.cm-content').getByText(/Hello from ESP8266!/).waitFor();
+    await esp.page.getByTestId('bw-run-direct-c').click();
+    await esp.page.locator('[data-debug-panel]:visible').getByText('Hello from ESP8266!', {exact: false}).first().waitFor();
+    assert.equal(await esp.machine.inputValue(), 'esp8266');
+    await esp.page.close();
+    console.log('ESP8266 direct C ran from Examples and printed the expected UART text.');
+
     const {page, machine} = await open('z80', '🔧 C');
     await page.getByTestId('bw-c-profile').selectOption('bw-ack-run');
     await page.getByTestId('bw-code-examples-trigger').click();
