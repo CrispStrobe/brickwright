@@ -187,7 +187,7 @@ and firmware loaders, and actual CPU emulators. The editor tests use the Code
 Run controls and read live serial or VGA text. Supplying the local DOS media
 makes the browser test repeatable while retaining production checksum checks.
 
-## Compile CrispBASIC for EM22 or EM44
+## Run compiled CrispBASIC in Code
 
 In Code, choose **Scratch stage / In-app** and the **CrispBASIC** BASIC
 profile. Select **CrispBASIC · EM22** or **CrispBASIC · EM44** from Run to
@@ -204,6 +204,11 @@ Choose **CrispBASIC · PC/XT boot floppy** to compile the same compact BASIC
 profile for the virtual 8086 and open its screen in Controller. The matching
 download saves a 360 KiB bootable floppy as `crispbasic-pc86.img`. The BASIC
 source stays in Code, and the PC/XT profile has six examples of its own.
+
+Choose **CrispBASIC · DOS 8086** to run a compact BASIC program in the DOS
+console in Controller. The matching download saves `crispbasic-msdos86.com`.
+The DOS profile has six examples, including a calculation across the 16-bit
+boundary.
 
 ## Open an EM module in Code
 
@@ -243,13 +248,13 @@ selected machine remain available, and Stop cancels a pending read or run.
 ## Run linked EM from the CLI
 
 Use the same bundled interpreter outside the Code tab with
-`bwlite ack em-run program.out`. It selects the model from the linked image
+`brickwright ack em-run program.out`. It selects the model from the linked image
 header, supports EM22, EM24 and EM44, and returns the guest’s exit status.
 Execution uses an isolated worker with a deadline. An ACK Wasm package
 containing the full EM44 interpreter also supports `--stdin FILE`.
 
 To link an EM44 module emitted by Cowgol or another producer, use
-`bwlite ack em-build program.e --out program.out`. The command accepts
+`brickwright ack em-build program.e --out program.out`. The command accepts
 readable `.e` and compact `.k` modules in link order and uses ACK’s C runtime.
 Select `--target linux386` for a native Linux executable. Supply
 `--package DIRECTORY` if the bundled ACK revision predates external EM.
@@ -261,9 +266,9 @@ to produce a linked EM22 image or `--target cpm` to produce an 8080 CP/M
 boot floppy. In Code, open the readable EM22 module and choose the
 **ACK .IMG** download for the same destination. The [bundled ACK build](https://github.com/CrispStrobe/ack/actions/runs/47150158668)
 booted both readable and compact EM22 inputs on an 8086 emulator.
-Use `bwlite ack em-build MODULE.e --target msdos86 --out MODULE.COM`
+Use `brickwright ack em-build MODULE.e --target msdos86 --out MODULE.COM`
 for a DOS 8086 executable. The same target accepts compact `.k` modules.
-The full EM22 interpreter also supports `bwlite ack em-run IMAGE --stdin FILE`.
+The full EM22 interpreter also supports `brickwright ack em-run IMAGE --stdin FILE`.
 
 ## Compile Cowgol source from the CLI
 
@@ -282,9 +287,9 @@ From Brickwright, pass the checkout to the CLI. Brickwright uses Cowgol’s host
 stages to compile the source and its bundled ACK Wasm package to link the image.
 
 ```sh
-bwlite cowgol em-build hello.cow --cowgol-dir /path/to/cowgol --out hello.em
-bwlite ack em-run hello.em
-bwlite cowgol em-build hello.cow --cowgol-dir /path/to/cowgol \
+brickwright cowgol em-build hello.cow --cowgol-dir /path/to/cowgol --out hello.em
+brickwright ack em-run hello.em
+brickwright cowgol em-build hello.cow --cowgol-dir /path/to/cowgol \
   --target cpm --out hello.com --emit-em hello.e
 ```
 

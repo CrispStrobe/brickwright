@@ -47,7 +47,7 @@ block independently.
 **DoD**
 
 - `bw transpile ... --to sb3 --device spikeprime` (the separate `sb3-creator`
-  CLI used for this historical checkpoint; Lite now offers `bwlite transpile`,
+  CLI used for this historical checkpoint; Brickwright now offers `brickwright transpile`,
   described in the [CLI guide](CLI.md)) produces a real ZIP whose
   `project.json` carries the canonical extension id and only valid block/input
   shapes; the command works from outside the repository working directory.

@@ -142,6 +142,6 @@ test('unsupported Blocks and unparsed pseudocode cannot become successful Cowgol
 test('CLI help names the Cowgol reader and exporter', () => {
     const result = run('--help');
     succeeded(result);
-    assert.match(result.stdout, /bwlite read .*\.cow\|\.cowgol/);
+    assert.match(result.stdout, /brickwright read .*\.cow\|\.cowgol/);
     assert.match(result.stdout, /--to .*\|cowgol/);
 });
