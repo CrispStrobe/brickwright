@@ -5,7 +5,7 @@ import test from 'node:test';
 import {buildSeatedFromDeclarations} from 'bw-circuit-ui/model/infer-seated.js';
 import {loadCircuitModel} from '../scripts/lib/polarity-oracle.mjs';
 import examples from '../overlay/scratch-gui/src/lib/code-example-pseudocode-pins.js';
-import {examplesForCode, matchesCodeExampleScope} from '../overlay/scratch-gui/src/lib/code-example-library.js';
+import {examplesForCode, matchesCodeExampleScope, resolveCodeExampleTarget} from '../overlay/scratch-gui/src/lib/code-example-library.js';
 import {INTEGRATED, SB3Creator, runCreatedProgram, stepFrames} from './helpers/bw-vm.mjs';
 
 const expectedLedMasks = {
@@ -23,9 +23,22 @@ const expectedLedMasks = {
     accelerate: [1, 0, 1, 0, 1, 0]
 };
 
-test('all twelve GPIO programs exercise their actual seated or shipped circuit on each supported machine', async () => {
-    const {Circuit} = await loadCircuitModel(INTEGRATED);
-    for (const [machine, lessons] of Map.groupBy(examples, example => example.machine)) {
+test('W65C02 selects the same twelve verified Eater circuit programs under the W65C02 machine', () => {
+    const scope = machine => examplesForCode.filter(example => examples.includes(example) &&
+        matchesCodeExampleScope(example, {language: 'pseudocode', machine}));
+    const alias = scope('w65c02');
+    assert.equal(alias.length, 12);
+    assert.deepEqual(alias, scope('eater6502'));
+    for (const lesson of alias) {
+        assert.equal(resolveCodeExampleTarget(lesson, null, 'w65c02'), 'w65c02', lesson.id);
+        assert.equal(lesson.circuitId, 'eater6502-blink', lesson.id);
+        assert.match(lesson.source, /^DEVICE EATER6502\n/);
+    }
+});
+
+for (const [machine, lessons] of Map.groupBy(examples, example => example.machine)) {
+    test(`${machine}: all twelve GPIO programs drive their actual seated or shipped circuit`, async () => {
+        const {Circuit} = await loadCircuitModel(INTEGRATED);
         assert.equal(lessons.length, 12, machine);
         for (const example of lessons) {
             const {id, source, circuitId} = example;
@@ -73,5 +86,5 @@ test('all twelve GPIO programs exercise their actual seated or shipped circuit o
                 run.vm.quit();
             }
         }
-    }
-});
+    });
+}
