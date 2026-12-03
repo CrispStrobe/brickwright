@@ -913,3 +913,39 @@ test('a refused Robot Lab route change preserves the retained scene and its rout
     assert.equal(pane.session, session);
     assert.equal(pane.state.message, 'Export a history first');
 });
+
+for (const failure of ['refused start', 'fault', 'fault without a code']) {
+    test(`a current Robot Lab firmware ${failure} makes Run available again`, () => {
+        const publish = paneMethod('onFirmwareProgram (control)', '\n    frame (');
+        const control = {
+            running: false,
+            idle: true,
+            failed: failure === 'refused start' ? new Error('START refused') : null,
+            stateName: failure === 'refused start' ? 'ready' : 'fault',
+            fault: failure === 'fault' ? 7 : null
+        };
+        const pane = {
+            firmware: {program: control}, state: {status: 'running'}, setState: applyState,
+            text: {exampleFailedUnknown: 'no details'}, t: (key, {error}) => `${key}: ${error}`
+        };
+        publish.call(pane, control);
+        assert.equal(pane.state.status, 'paused');
+        assert.equal(pane.state.message, failure === 'refused start' ? 'firmwareControlFailed: START refused' :
+            `firmwareFault: ${control.fault ?? 'no details'}`);
+    });
+}
+
+test('a stale Robot Lab firmware fault cannot change the active program', () => {
+    const publish = paneMethod('onFirmwareProgram (control)', '\n    frame (');
+    const pane = {firmware: {program: {}}, state: {status: 'running'}, setState: applyState};
+    publish.call(pane, {stateName: 'fault', fault: 7, idle: true});
+    assert.deepEqual(pane.state, {status: 'running'});
+});
+
+test('a Robot Lab firmware retry keeps stepping until the new START is answered', () => {
+    const publish = paneMethod('onFirmwareProgram (control)', '\n    frame (');
+    const control = {stateName: 'fault', fault: null, idle: false, running: false};
+    const pane = {firmware: {program: control}, state: {status: 'running', message: ''}, setState: applyState};
+    publish.call(pane, control);
+    assert.deepEqual(pane.state, {status: 'running', message: ''});
+});

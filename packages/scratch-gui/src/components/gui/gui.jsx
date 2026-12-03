@@ -777,7 +777,7 @@ const GUIComponent = props => {
             setMachineConsole(null);
         };
         const stopKbd = () => { if (steer) { steer.stop(); steer = null; } };
-        const stopAudio = () => { if (speaker) { speaker.stop(); speaker = null; } };
+        const stopAudio = () => { if (speaker) { speaker.dispose(); speaker = null; } };
         // Play a machine's audio() (an array of {hz,on} voices) through Web Audio
         // — the machine's sound through the attached speakers (design §4.5). A run
         // path calls window.bwPlayMachineAudio({audioFn}) after the runner exists;
