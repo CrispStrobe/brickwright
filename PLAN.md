@@ -12,9 +12,11 @@ Code integration, turtle rendering, the shared IDE/stepper adapter, simulator
 connections and Academy content. Use jslogo as a separately pinned Apache-2.0
 reference and evaluate its browser adapter; do not assume both dialects agree.
 
-First audit the exact source/dependency/license closure and establish a native
-CLI with reproducible language, diagnostic, input, failure and recovery tests.
-Then qualify browser WASM and an owned Code session with editable source,
+The initial CL01 Linux x86-64 text CLI and CL00 six-file host package slices
+are complete in the supplier; the [qualification receipt](https://github.com/CrispStrobe/pico-logo/blob/568ef32a4381db487248fb53e86aaf9c9a2d1c0b/docs/qualification/2026-12-03-portable-host.md)
+records local execution and the remaining system-library license boundary.
+Next establish CL02 session lifecycle and cancellation, then qualify browser
+WASM and an owned Code session through CL03/CL04 with editable source,
 console and turtle graphics, followed by source stepping, native SDL graphics,
 GPIO/robotics and executable/offline-web bundling. Reuse existing Code/IDE,
 runtime-package, simulator and curriculum contracts; land supplier work before
@@ -38,10 +40,10 @@ The existing optional Berkeley Logo DOS guest and its active 5.3 continuation
 remain independently owned and qualified. This new programme does not replace
 their machine/media routes or change their distribution policy.
 
-Status: **scoped; supplier implementation and each consumer route require
-their own linked evidence**. The matching [roadmap](ROADMAP.md) records
-CL00 through CL13. This planning change adds no runtime payload, package
-pin, compiler claim, board capability or completed Academy course.
+Status: **initial CL01/CL00 supplier slices qualified; consumer adoption
+remains planned**. The matching [roadmap](ROADMAP.md) records CL00 through
+CL13. This documentation handoff adds no runtime payload, package pin,
+compiler claim, board capability or completed Academy course.
 
 ## Bill Shen standalone retrocomputers — independent implementation — 2026-11-29
 
