@@ -44,6 +44,11 @@ const expected = new Map([
     ['array-total', '42\r\n'], ['signed-division', '-3,-1\r\n'], ['loop-total', '15\r\n'],
     ['subroutine', '42\r\n'], ['word-boundary', '65536,10000\r\n']
 ]);
+test('the locked CrispBASIC compiler and ACK provide both EM models', () => {
+    assert.deepEqual(crispBasicEmTargets, ['em44', 'em22']);
+    assert.ok(crispBasicEmTargets.every(target => crispBasicEmAvailable(null, target)));
+});
+
 for (const target of crispBasicEmTargets) {
     const model = target.toUpperCase();
     const route = `crispbasic-${target}`;
@@ -138,14 +143,16 @@ for (const target of crispBasicEmTargets) {
     });
 }
 
-test('the compact program reports checked integer overflow through Controller', async () => {
-    const {pane, transcript} = editor('10 A%=50000\n20 PRINT ;A%*A%\n30 END\n');
-    await pane.runCrispBasicEm('em44');
-    assert.match(transcript.at(-1), /BASIC line 2: portable-integer overflow/);
-    assert.match(pane.state.status, /exited with status 1/);
-    assert.equal(pane.state.output, transcript.at(-1));
-    assert.equal(pane.state.busy, false);
-});
+for (const target of crispBasicEmTargets) {
+    test(`the ${target} program reports checked 32-bit overflow through Controller`, async () => {
+        const {pane, transcript} = editor('10 A%=50000\n20 PRINT ;A%*A%\n30 END\n');
+        await pane.runCrispBasicEm(target);
+        assert.match(transcript.at(-1), /BASIC line 2: portable-integer overflow/);
+        assert.match(pane.state.status, /exited with status 1/);
+        assert.equal(pane.state.output, transcript.at(-1));
+        assert.equal(pane.state.busy, false);
+    });
+}
 
 test('Stop cancels the link and a superseded binary never opens Controller', async () => {
     let entered;
@@ -165,20 +172,24 @@ test('Stop cancels the link and a superseded binary never opens Controller', asy
     assert.equal(pane.state.busy, false);
 });
 
-test('running exported EM44 C from Code uses the full EM44 interpreter', async () => {
-    const {c} = await makeC('10 PRINT 42\n20 END\n');
-    const chosen = [];
-    const {pane} = editor('', {
-        compileAck: async (_source, route) => {
-            assert.equal(route.platform, 'em44');
-            return Uint8Array.of(42);
-        }
+for (const target of crispBasicEmTargets) {
+    test(`running exported ${target} C from Code selects the full interpreter for that model`, async () => {
+        const {c} = await makeC('10 PRINT 42\n20 END\n', 'example.bas', target);
+        assert.throws(() => assertAckSourceProfile(c, ackRouteFor('c', 'z80', 'cpm')),
+            {code: 'ack-crispbasic-profile'});
+        const chosen = [];
+        const {pane} = editor('', {
+            compileAck: async (_source, route) => {
+                assert.equal(route.platform, target);
+                return Uint8Array.of(42);
+            }
+        });
+        pane.L = {...pane.L, ackLoading: 'Loading ACK', stCompiling: 'Compiling ACK', stError: message => message};
+        pane.runAckConsole = async (route, image) => { chosen.push({route, image}); };
+        pane.setState({lang: 'c', buffers: {c}, codeDocument: createCodeDocument({lang: 'c', code: c})});
+        await pane.runAck(false, null, target);
+        assert.equal(chosen.length, 1, pane.state.status);
+        assert.equal(chosen[0].route.fullEm, true);
+        assert.deepEqual(chosen[0].image, Uint8Array.of(42));
     });
-    pane.L = {...pane.L, ackLoading: 'Loading ACK', stCompiling: 'Compiling ACK', stError: message => message};
-    pane.runAckConsole = async (route, image) => { chosen.push({route, image}); };
-    pane.setState({lang: 'c', buffers: {c}, codeDocument: createCodeDocument({lang: 'c', code: c})});
-    await pane.runAck(false, null, 'em44');
-    assert.equal(chosen.length, 1, pane.state.status);
-    assert.equal(chosen[0].route.fullEm, true);
-    assert.deepEqual(chosen[0].image, Uint8Array.of(42));
-});
+}

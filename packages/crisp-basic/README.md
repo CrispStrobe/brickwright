@@ -22,7 +22,7 @@ fixed expected results, including exact bytes, numeric behavior and errors.
 | Run BASIC in a bounded worker | `--backend wasm` or WASM session API | Restricted BBCSDL in browsers and Node; portable CLI on Linux, macOS and Windows |
 | Distribute a graphical application | `bundle` | Source plus full SDL interpreter: Linux executables, macOS ARM64/x64 `.app` ZIPs, Windows x64/ARM64 executables, or a single offline HTML application |
 | Distribute a console application | `bundle --profile headless` | Source plus a console interpreter, or a restricted single-file web page |
-| Compile an independent program | `compile` / `compile --target NAME` | Generated C99 or compact C89 plus a selected external toolchain; [35 target routes](COMPILATION-TARGETS.md), including the EM44 pilot |
+| Compile an independent program | `compile` / `compile --target NAME` | Generated C99 or compact C89 plus a selected external toolchain; [36 target routes](COMPILATION-TARGETS.md), including the EM44 pilot and EM22 |
 | Embed the compiler or run compiled WASM | `compileSource` / `createCompiledWasmSession` | C generation for every target; execution of built WASI and Brickwright WASM applications in Node/browser workers |
 | Use digital pins and simulated time | Simulation host or compiled firmware | 18 logical controller profiles; separately qualified MCU compiler/execution routes |
 | Run an interpreter on RP2040 | [PicoBB](docs/picobb.md) | Pinned console firmware plus the portable BASIC library |

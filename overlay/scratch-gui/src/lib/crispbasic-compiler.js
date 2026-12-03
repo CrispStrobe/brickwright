@@ -6,7 +6,8 @@ import {remoteToolchainsAllowed} from './distribution-policy.js';
 import {ackRouteAvailable} from './bw-lang/ack.js';
 import {isCompactTarget} from '../../../../packages/crisp-basic/src/compiler/compact-platforms.mjs';
 
-export const crispBasicEmTargets = Object.freeze(['em44', 'em22'].filter(isCompactTarget));
+const emModels = ['em44', 'em22'];
+export const crispBasicEmTargets = Object.freeze(emModels.filter(isCompactTarget));
 export const crispBasicSourceTargets = Object.freeze([
     {id: 'native', label: 'Native computer', devices: ['native']},
     {id: 'pico', label: 'Raspberry Pi Pico', devices: ['pico', 'pi_pico', 'rp2040']},
@@ -48,7 +49,7 @@ const targetIds = new Set(crispBasicSourceTargets.map(route => route.id));
 export const crispBasicCpmAvailable = device => (!device || device === 'z80') && ackRouteAvailable('c', 'z80', 'cpm');
 export const crispBasicEmAvailable = (device, target) => !device && crispBasicEmTargets.includes(target) &&
     ackRouteAvailable('c', null, target);
-export const isCrispBasicEmRunProfile = id => crispBasicEmTargets.some(target => id === `bw-basic-${target}-compiled-run`);
+export const isCrispBasicEmRunProfile = id => emModels.some(target => id === `bw-basic-${target}-compiled-run`);
 
 let avrEndpoint = null;
 try { avrEndpoint = process.env.BW_CRISPBASIC_AVR_ENDPOINT || null; } catch { /* Unbundled browser. */ }

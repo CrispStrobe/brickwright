@@ -27,9 +27,9 @@ async function sanitized(t, source, numericProfile) {
     return result;
 }
 
-test('all 35 targets emit whole-array fills and staged lists through the shared parser', () => {
+test('all 36 targets emit whole-array fills and staged lists through the shared parser', () => {
     const targets = listCompilerTargets();
-    assert.equal(targets.length, 35);
+    assert.equal(targets.length, 36);
     for (const target of targets) {
         const result = compileSource(integerSource, {target: target.id});
         assert.equal(result.metadata.target, target.id);

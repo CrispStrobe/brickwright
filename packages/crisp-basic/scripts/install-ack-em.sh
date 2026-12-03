@@ -1,7 +1,7 @@
 #!/bin/sh
 # SPDX-License-Identifier: BSD-3-Clause
-# Build the separately pinned ACK EM44 toolchain for CrispBASIC's em44 pilot:
-# the em44 and linux386 platforms plus the em_int EM interpreter. The C targets
+# Build the separately pinned ACK EM toolchain for CrispBASIC's em44 and em22 routes:
+# the em44, em22 and linux386 platforms plus the em_int EM interpreter. The C targets
 # keep their own pin in install-ack-c.sh.
 set -eu
 prefix=${1:?Usage: install-ack-em.sh ABSOLUTE_PREFIX}
@@ -21,12 +21,12 @@ fi
     printf '%s\n' "ACK source must be at pinned commit $revision: $source_dir" >&2; exit 2;
 }
 # The upstream Makefile explicitly requires editing PLATS instead of passing
-# it as a command-line variable. Only select the two required platforms.
+# it as a command-line variable. Only select the three required platforms.
 python3 - "$source_dir" <<'PY'
 import pathlib, re, subprocess, sys
 root = pathlib.Path(sys.argv[1])
 original = subprocess.check_output(['git', '-C', str(root), 'show', 'HEAD:Makefile']).decode()
-configured, count = re.subn(r'^PLATS = .+$', 'PLATS = em44 linux386', original, count=1, flags=re.M)
+configured, count = re.subn(r'^PLATS = .+$', 'PLATS = em44 em22 linux386', original, count=1, flags=re.M)
 if count != 1:
     raise SystemExit('Pinned ACK Makefile no longer has its expected PLATS setting')
 current = (root / 'Makefile').read_text()
@@ -37,7 +37,7 @@ PY
 make -C "$source_dir" -j "${JOBS:-2}" OBJ="$prefix/build" PREFIX="$prefix" +compiler +em-interpreter
 cp -R "$prefix/build/staging/." "$prefix/"
 cat >"$prefix/toolchain-provenance.json" <<EOF
-{"repository":"CrispStrobe/ack","commit":"$revision","platforms":["em44","linux386"],"interpreter":"lib/ack/em_int","sourceAdjustment":"Makefile PLATS selects em44 and linux386"}
+{"repository":"CrispStrobe/ack","commit":"$revision","platforms":["em44","em22","linux386"],"interpreter":"lib/ack/em_int","sourceAdjustment":"Makefile PLATS selects em44, em22 and linux386"}
 EOF
 test -x "$prefix/lib/ack/em_int"
 printf '%s\n' "ACK_EM=$prefix/bin/ack" "ACK_EM_ROOT=$prefix"
