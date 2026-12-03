@@ -39,7 +39,10 @@ mode, so the real app's pinned web downloader acquires its four guest sets (DOjS
 does not qualify the native IPC transport branch. The ALICE Pascal, OpenGEM,
 TPASM, GrafX2 and DOjS selections also use `--download` and continue through
 each guest's interactive acceptance checks. The scripts still accept manual
-media for local qualification. `pdos86-machine` uses the
+media for local qualification. Berkeley Logo, gifsicle, ImgEdit, lDebug and
+SQLite also acquire media in the app. Their verifiers cover drawing, animation
+export, saved bitmap edits, guest stepping and database persistence respectively.
+`pdos86-machine` uses the
 original `--download` route and its default XT profile; it does not claim the
 separate AT profile. The other verifiers receive their existing media arguments. A completed run
 qualifies its selected route at the recorded checkout.
@@ -55,7 +58,7 @@ node scripts/verify-dojs-machine.mjs http://127.0.0.1:8621/ --download
 ```
 
 The media output directory must be fresh. The workflow contains the exact arguments
-for each of the 26 choices. `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` is the original
+for each of the 28 choices. `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` is the original
 verifiers' optional local browser override; hosted execution uses the installed
 pinned Playwright browser. Some original guests download additional runtime
 assets through their existing app contracts, so their real network access is
