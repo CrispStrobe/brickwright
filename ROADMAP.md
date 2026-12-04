@@ -19,7 +19,7 @@ records the separate lifecycle, cancellation and limit evidence.
 
 The initial standalone CL03 slice is now qualified in merged supplier #5:
 [13/13 real Chromium scenarios and permanent artifact evidence](https://github.com/CrispStrobe/pico-logo/blob/e4c554af58c61159e67309e115a082230eaaf053/docs/qualification/2026-12-04-browser.md).
-The [CL04 package-admission candidate](docs/LOGO-WASM.md) stages the exact hosted
+The [CL04 package-admission slice](docs/LOGO-WASM.md) stages the exact hosted
 archive with no supplier byte changes. Shared Code integration remains open.
 
 | Item | Priority and owner | Deliverable and acceptance |
@@ -39,8 +39,8 @@ archive with no supplier byte changes. Shared Code integration remains open.
 | CL12 | P3; pico-logo and board owners | Compact bytecode/VM and selected MCU/retro profiles after measured capacity studies; validate image/version/instruction limits and real destination execution before advertising a target. |
 | CL13 | P1 after CL04; Academy/content owners | Original EN/DE turtle, arithmetic, procedures, recursion, lists and robotics lessons on the existing curriculum engine; provenance, accessible editor journeys, meaningful assessment and saved progress. |
 
-With the standalone CL03 slice qualified and its package admission candidate
-prepared, next qualify the CL04 Code/Controller route after reconciling active
+With the standalone CL03 slice qualified and package admission implemented,
+next qualify the CL04 Code/Controller route after reconciling active
 shared Code work. Publish
 incremental remote checkpoints. CL05/CL06/CL07/CL09 can
 proceed as separately claimed slices on that host contract. CL10/CL11/CL12

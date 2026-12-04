@@ -1,6 +1,6 @@
 # Pico Logo browser package admission — 4 December 2026
 
-## Candidate boundary
+## Qualification scope
 
 This receipt covers the first CL04 consumer slice: admission of the exact
 qualified supplier package and preservation of its static assets. It does not
@@ -31,25 +31,33 @@ original manifest and build receipt. The earlier `4b0c613` archive has identical
 loader/WASM bytes but different source metadata and archive identity. It is not
 the selected input.
 
-## Local results available at the first implementation checkpoint
+## Local qualification
 
 All runs below used Node 24.22.3. The repository's default PR source job also
-selects Node 24. Raw TAP records preserve the actual assertion counts.
+selects Node 24. Raw test output preserves the actual assertion counts.
 
 | Check | Result | Receipt |
 | --- | --- | --- |
 | Pre-change default source suite | 259 passed, zero failed/skipped | [`source-baseline.tap`](source-baseline.tap) |
+| Expanded default source suite on the saved implementation | 275 passed, zero failed/skipped | [`source-candidate.tap`](source-candidate.tap) |
 | Initial package suite | 13 passed, zero failed/skipped | [`package-initial.tap`](package-initial.tap) |
 | Destination preservation negative control, before guard | 14 passed, two expected failures | [`destination-negative.tap`](destination-negative.tap) |
 | Package suite with destination guard | 16 passed, zero failed/skipped | [`package-focused.tap`](package-focused.tap) |
 | Lane validator before inherited path correction | One failure among six tests | [`inherited-lane-failure.tap`](inherited-lane-failure.tap) |
 | Lane validator after the correction | Six passed, zero failed/skipped | [`lane-validation.tap`](lane-validation.tap) |
+| Lane validator with the final DONE entry | Six passed, zero failed/skipped | [`lane-final.tap`](lane-final.tap) |
 | Actual production copy/optimizer plus removed-clause control | Both cases passed; all 21 admitted files retained exact bytes | [`emitted-assets.json`](emitted-assets.json) |
 | Existing integration script and generated package verification | Passed; tracked source and generated copy each match all 21 archive files | [`integration.log`](integration.log), [`integrated-package.json`](integrated-package.json) |
 
-The post-change default source run and final implementation qualification will
-be recorded after the coherent implementation checkpoint is saved. The lane
-remains CLAIMED at this intermediate checkpoint.
+The expanded source suite ran on clean implementation checkpoint
+[`334568564c11182db704c3e7f69aaf2bd0e2b266`](https://github.com/CrispStrobe/brickwright/commit/334568564c11182db704c3e7f69aaf2bd0e2b266),
+tree `ec436cf2cf27364ad60d19164ce7afc61f3ca4dc`. The final candidate adds only
+these result records, documentation status and the lane's DONE entry; its
+package, importer, tests and webpack code are unchanged. The machine-readable
+[`qualification.json`](qualification.json) binds the source run, package and
+supplemental proof inputs. [`SHA256SUMS`](SHA256SUMS) covers the retained files.
+Hosted implementation results were not yet available when this candidate was
+prepared; the implementation PR's checks carry that verdict.
 
 ## Behavior and failure controls
 

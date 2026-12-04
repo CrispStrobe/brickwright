@@ -52,7 +52,7 @@ remain independently owned and qualified. This new programme does not replace
 their machine/media routes or change their distribution policy.
 
 Status: **initial CL01/CL00, native serial CL02 and standalone CL03 supplier
-slices qualified; CL04 package admission implemented as a separate candidate,
+slices qualified; CL04 package admission implemented and locally verified,
 Code/Controller integration remains open**. The matching [roadmap](ROADMAP.md) records CL00 through
 CL13. The staged browser package does not enable a Code profile or add a compiler,
 board capability or completed Academy course.
