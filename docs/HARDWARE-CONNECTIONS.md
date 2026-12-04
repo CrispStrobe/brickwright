@@ -44,6 +44,8 @@ availability note if a choice is disabled.
    **Copy** to capture the report and recent connection events. If clipboard
    access is unavailable, the panel selects the report for manual copying.
    Review the log for local identifiers or connection details before sharing.
+   The panel keeps the latest 1,000 connection events. Copy soon after
+   reproducing a problem to retain the start of the attempt.
 
 Report the hub model, host and app version, extension route, selected Scratch
 Link carrier, and the step where it stopped. For issues in Code, Controller,
