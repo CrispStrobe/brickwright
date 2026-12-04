@@ -25,6 +25,7 @@ on:
           - microweb-machine
           - mikeos-basic
           - mikeos-machine
+          - minix-native-cc-browser
           - msbasic-machine-paths
           - opengem-machine
           - pdos86-machine
@@ -155,6 +156,9 @@ jobs:
               ;;
             mikeos-machine)
               node scripts/verify-mikeos-machine.mjs "$PROOF_URL" --hosted 2>&1 | tee "$EVIDENCE/proof.log"
+              ;;
+            minix-native-cc-browser)
+              node scripts/verify-minix-native-cc-browser.mjs "$PROOF_URL" "$BW_MACHINE_MEDIA_DIR/hd-64MB.img.gz" 2>&1 | tee "$EVIDENCE/proof.log"
               ;;
             msbasic-machine-paths)
               node scripts/verify-msbasic-machine-paths.mjs "$PROOF_URL" 2>&1 | tee "$EVIDENCE/proof.log"
