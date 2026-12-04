@@ -29,6 +29,7 @@ stores, what its Run control starts, and where to look for output.
 | Wire a board and measure it | [Circuit and instruments](docs/CIRCUIT-WORKFLOWS.md) |
 | Exchange a circuit design or edit project artwork | [Design and costume workflows](docs/WORKFLOWS.md#exchange-a-design-or-edit-a-costume) |
 | Write code or convert it to blocks | [Code, source, and profiles](docs/CODE-WORKFLOWS.md) |
+| Use a board face or build an interactive widget panel | [Controller workflows](docs/CONTROLLER-WORKFLOWS.md) |
 | Boot a computer, load a ROM, or open a compiled program | [Working with emulated machines](docs/MACHINES.md) |
 | Pause a program, inspect the CPU, or replay a recording | [Debugger workflows](docs/DEBUGGER-WORKFLOWS.md) |
 | Build, run, and measure a robot | [Robot Lab](docs/ROBOT-LAB-WORKFLOWS.md) |

@@ -49,6 +49,8 @@ format-specific steps.
    used. For example, check the Code text and target, the Circuit layout,
    and the saved Controller widgets. For Robot Lab, check the model, mat,
    and any saved measurements.
+   Use [Controller → Play](CONTROLLER-WORKFLOWS.md#connect-a-slider-to-a-gauge)
+   to try a saved widget binding.
 4. Start the intended example or program again with its original profile.
    Reattach any required external media.
 
