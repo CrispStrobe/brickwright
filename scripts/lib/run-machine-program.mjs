@@ -66,12 +66,12 @@ async function readMountedFiles (mappings) {
 }
 
 async function extractFile (files, {name, path}) {
-    const bytes = files.get(name);
-    if (bytes === undefined) throw new Error(`Guest file ${name} was not present at exit.`);
+    const savedName = files.has(name) ? name : [...files.keys()].find(key => key.toUpperCase() === name);
+    if (savedName === undefined) throw new Error(`Guest file ${name} was not present at exit.`);
     const work = await mkdtemp(join(dirname(path), '.brickwright-extract-'));
     try {
         const staged = join(work, 'output');
-        await writeFile(staged, bytes);
+        await writeFile(staged, files.get(savedName));
         // Publish the completed file with a single operation that preserves existing destinations.
         await link(staged, path).catch(error => {
             if (error.code === 'EEXIST') throw new Error(`Extraction destination already exists: ${path}`);
