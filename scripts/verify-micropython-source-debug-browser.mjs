@@ -15,7 +15,7 @@ import {typeIntoEditor} from './lib/type-into-editor.mjs';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const build = join(root, 'packages/scratch-gui/build');
 const artifacts = resolve(process.env.BW_MICROPYTHON_DEBUG_ARTIFACTS || join(root, 'artifacts/micropython-source-debug-browser'));
-const mime = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
+const mime = {'.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
     '.wasm': 'application/wasm', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff': 'font/woff', '.woff2': 'font/woff2'};
 
 // Editor lines are the lines the debugger reports.
@@ -108,6 +108,11 @@ try {
     const runOptions = page.getByTestId('bw-code-primary-run-options');
     await runOptions.selectOption('bw-microbit-python-debug');
     await page.getByTestId('bw-microbit-python-debug').click();
+    // The simulator flashes on its own Play gesture (audio needs a user event),
+    // exactly as for the generated-program debugger.
+    const boardPlay = page.frameLocator('[data-testid="bw-microbit-iframe"]').locator('.play-button').first();
+    await boardPlay.waitFor({timeout: 60000});
+    await boardPlay.click();
     await phase('paused', 120000);
     await page.getByTestId('bw-code-ide-stop-reason').waitFor();
     let stop = {text: await stopText(), lines: await highlighted()};
@@ -122,7 +127,14 @@ try {
     stop = await command('bw-code-ide-continue');
     check('Continue runs the loop and stops at the breakpoint again', /Ln 4\b/.test(stop.text) && /breakpoint/.test(stop.text), stop);
     await page.getByTestId('bw-code-ide-stop').click();
-    await phase('idle');
+    // The micro:bit pane releases its session on Stop: Code is then idle or
+    // no longer connected to any machine.
+    await page.waitForFunction(() => {
+        const phase = document.querySelector('[data-testid="bw-code-ide"]')?.getAttribute('data-debug-phase');
+        return !phase || phase === 'idle';
+    });
+    check('Stop ends the simulator session and its stop location',
+        await page.locator('.cm-bw-highlighted-line').count() === 0);
     check('the production GUI has no uncaught JavaScript error', pageErrors.length === 0, pageErrors);
 } catch (error) {
     checks.push({name: 'complete MicroPython source-debug journey', passed: false, detail: error.stack || String(error)});

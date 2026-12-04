@@ -170,6 +170,15 @@
       "passed": true
     },
     {
+      "name": "the Debugger names the same source line and stop as Code",
+      "passed": true,
+      "detail": {
+        "debuggerStop": "Source: main.c line 16 \u00b7 reached",
+        "debuggerId": "7",
+        "codeStopId": "7"
+      }
+    },
+    {
       "name": "opening the Debugger does not move the program counter",
       "passed": true,
       "detail": {

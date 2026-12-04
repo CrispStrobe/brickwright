@@ -86,5 +86,12 @@ Requested by the repository owner in the same session.
   swallowed (a missing header produced an empty "successful" image); single
   instruction steps on 12T parts lost the step; the STC89's default BASIC
   profile is preserved.
-- Remaining: browser journeys for both routes (scripts written for BASIC),
-  merge and publication of the supplier PR, then hosted CI.
+- Production browser, one build: C 20/20, BASIC 9/9, MicroPython 7/7. The
+  journeys found and fixed four more defects: the compiled-BASIC Run button
+  was gated on AVR only; the typed-MicroPython debug action read its JSON
+  helper from a module that does not export it; typed Python on the micro:bit
+  had no gutter or debug action (it is the Python tab, not the generated
+  MicroPython view); and the journey server lacked the `.mjs` MIME type.
+- Open: where an 8051 image's serial output is shown (Controller mirror not
+  visible in the journey); merge and publication of CrispStrobe/sdcc-wasm#2;
+  hosted CI.

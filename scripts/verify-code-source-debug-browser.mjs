@@ -24,7 +24,7 @@ const build = join(root, 'packages/scratch-gui/build');
 const toolchain = resolve(process.env.BW_SDCC_DIST || join(root, 'overlay/scratch-gui/src/lib/sdcc-wasm/dist'));
 const artifacts = resolve(process.env.BW_SOURCE_DEBUG_ARTIFACTS || join(root, 'artifacts/code-source-debug-browser'));
 const GPL_ORIGIN = 'https://crispstrobe.github.io/sdcc-wasm/';
-const mime = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
+const mime = {'.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
     '.wasm': 'application/wasm', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff': 'font/woff', '.woff2': 'font/woff2'};
 
 // Line numbers are part of the journey; keep them aligned with the comments.

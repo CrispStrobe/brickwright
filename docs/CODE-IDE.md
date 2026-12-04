@@ -156,14 +156,22 @@ The text is embedded verbatim and `exec()`'d in a fresh globals dictionary,
 because a tracer never sees the frame that installed it. Every reported line
 is the editor's own, and stops are published on the authored source. Gutter
 breakpoints are applied at the next Debug run; a stop shows plain user values
-and the call chain. The protocol is executed under CPython in the
-[tests](../test/micropython-source-trace.test.mjs). It still needs a check
-against the simulator firmware in a browser.
+and the call chain. Choose **Debug in simulator** beside Run on the Python tab,
+then press the board's Play button: the simulator flashes on that gesture. The
+protocol is executed under CPython in the [tests](../test/micropython-source-trace.test.mjs),
+and in the production browser on the bundled simulator firmware.
+
+Production-browser journeys for all three routes pass on one build: C 20/20,
+BASIC 9/9 and MicroPython 7/7 ([receipt](receipts/code-source-debug-20261204/README.md)).
+One open question is outside these routes: an 8051 image that can receive
+serial has its console routed to a Controller mirror. In the journey setup
+that mirror was not visible, so PRINT output did not appear in the UI. The
+output itself is verified on the emulator.
 
 Still to do: locals and frames for C, separate sites for several statements
 on one BASIC line, live breakpoint changes for MicroPython, CP1 and the other
 CrispBASIC targets. The [production-browser journey](../scripts/verify-code-source-debug-browser.mjs)
-for the 8051 lesson passes all 19 checks in Chromium on macOS
+for the 8051 lesson passes all 20 checks in Chromium on macOS
 ([receipt](receipts/code-source-debug-20261204/README.md)). It is not yet a CI
 gate, because it needs the opt-in GPL toolchain files staged locally.
 
