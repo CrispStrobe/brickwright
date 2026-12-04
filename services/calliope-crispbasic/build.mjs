@@ -13,9 +13,10 @@ const host = fileURLToPath(new URL('.', import.meta.url));
 /** Link a generated C99 unit against the Calliope mini 1.x LabWired host. */
 export async function buildCalliopeMiniV1({c, work, signal, prefix = process.env.ARM_GNU_PREFIX || 'arm-none-eabi-'}) {
     const directory = resolve(work);
+    const toolchainPrefix = /[\\/]/.test(prefix) ? resolve(prefix) : prefix;
     const invoke = async (tool, args) => {
         try {
-            return await exec(prefix + tool, args, {cwd: directory, signal, timeout: 60_000,
+            return await exec(toolchainPrefix + tool, args, {cwd: directory, signal, timeout: 60_000,
                 maxBuffer: 1024 * 1024, killSignal: 'SIGKILL'});
         } catch (error) {
             signal?.throwIfAborted();
