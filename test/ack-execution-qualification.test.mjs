@@ -16,8 +16,8 @@ import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-m
 import {importPackageSource, packageSourceFile} from './helpers/package-source.mjs';
 import {loadAckCompiler} from './helpers/ack-wasm-package.mjs';
 
-const compile = (source, route) => compileAck(source, route, {
-    loadCompiler: loadAckCompiler, fetcher: () => assert.fail('ACK source must compile locally')
+const compile = (source, route, options) => compileAck(source, route, {
+    ...options, loadCompiler: loadAckCompiler, fetcher: () => assert.fail('ACK source must compile locally')
 });
 const output = 'ACK execution 42';
 const programs = {
@@ -74,6 +74,32 @@ test('ACK PC/XT artifacts boot through the production 8086 disk loader', async t
         await t.test(language, async () => {
             const route = ackRouteFor(language, 'i8086', 'pc86');
             await bootPc86(route, ackDiskImage(await compile(source, route)), output);
+        });
+    }
+});
+
+test('ACK 8086 programs divide signed minima by one at both optimization levels', async t => {
+    const source = `#include <limits.h>
+#include <stdio.h>
+volatile int min_word = INT_MIN, one_word = 1;
+volatile long min_long = LONG_MIN, one_long = 1;
+int main(void) {
+    if (min_word / one_word != INT_MIN || min_word % one_word != 0) return 1;
+    if (min_word / 1 != INT_MIN || min_word % 1 != 0) return 2;
+    if (min_long / one_long != LONG_MIN || min_long % one_long != 0) return 3;
+    puts("Signed division passed");
+    return 0;
+}
+`;
+    for (const optimize of [0, 1]) {
+        await t.test(`DOS 8086 O${optimize}`, async () => {
+            const bytes = await compile(source, ackRouteFor('c', 'i8086', 'msdos86'), {optimize});
+            const run = await runDosProgram({bytes, maxSteps: 300000});
+            assert.deepEqual([run.terminated, run.exitCode, run.screen], [true, 0, 'Signed division passed\r\n']);
+        });
+        await t.test(`PC/XT O${optimize}`, async () => {
+            const route = ackRouteFor('c', 'i8086', 'pc86');
+            await bootPc86(route, ackDiskImage(await compile(source, route, {optimize})), 'Signed division passed');
         });
     }
 });

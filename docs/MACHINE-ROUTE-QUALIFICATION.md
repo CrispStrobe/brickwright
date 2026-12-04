@@ -226,6 +226,23 @@ with the reviewed boot disk, and reads and removes the file. The probe
 checks that the stock filesystem stays intact and that the previous session's
 export becomes unavailable after shutdown.
 
+## Browser-free 6502 firmware workloads
+
+Run the published firmware from the Machines catalog through the CLI.
+
+```sh
+node scripts/verify-6502-firmware.mjs
+node scripts/verify-6502-firmware.mjs tali-recovery kim1-tiny-basic ace-kim
+```
+
+The Animation Lab check compares every pixel across two complete loops.
+Tali Forth accepts new and redefined words over the ACIA, then draws a
+grayscale checkerboard. Its separate recovery route runs an edited worksheet
+through stack underflow and an undefined word to the new expected result.
+The KIM-1 Tiny BASIC route runs Total, edits a listing line, and handles
+numeric input. ACE KIM verifies both ROMs, an LCD boot and reset, and keypad
+writes that change guest RAM and remain visible when revisiting the address.
+
 ## Browser-free KIM-1 expansion checks
 
 Run the five published Machines tapes on the KIM-1 circuit device with the

@@ -298,7 +298,14 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const [guestPackages, setGuestPackages] = React.useState({});
     const [guestFiles, setGuestFiles] = React.useState({});
     const mediaLaunch = React.useRef(null);
-    React.useEffect(() => () => mediaLaunch.current?.abort(), []);
+    const launchOwner = React.useRef(null);
+    const cancelLaunch = React.useCallback(() => {
+        launchOwner.current = null;
+        const request = mediaLaunch.current;
+        mediaLaunch.current = null;
+        request?.abort();
+    }, []);
+    React.useEffect(() => cancelLaunch, [cancelLaunch]);
     const dosPackageOwner = React.useRef({mounted:true,epoch:{},file:null,busy:false,request:null});
     React.useEffect(() => {
         const owner = dosPackageOwner.current; owner.mounted = true;
@@ -343,8 +350,10 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const closeManager = event => {
         invalidateDosPackage();
         textRequest.current?.abort();
-        mediaLaunch.current?.abort();
+        cancelLaunch();
         controllerRequest.current = null;
+        setLaunching(null);
+        setLessonBusy(null);
         if (onClose) onClose(event);
     };
     const run = async (cfg, opts) => {
@@ -497,15 +506,23 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const matchingCircuits = circuits?.filter(example => matchesType(example.machine) && matchesTitle(circuitTitle(example))) || [];
     const launch = async (id, action) => {
         invalidateDosPackage();
+        const owner = {};
+        launchOwner.current = owner;
         setLaunching(id);
         setStatus(/^de/i.test(locale) ? 'Wird gestartet…' : 'Starting…');
         try {
-            if (await action() !== false) onClose?.();
+            const result = await action();
+            if (launchOwner.current !== owner || result === false || result?.mode === 'cancelled') return;
         } catch (error) {
-            setStatus(error.message);
+            if (launchOwner.current === owner) setStatus(error.message);
+            return;
         } finally {
-            setLaunching(null);
+            if (launchOwner.current === owner) {
+                launchOwner.current = null;
+                setLaunching(null);
+            }
         }
+        onClose?.();
     };
     const [lessonBusy, setLessonBusy] = React.useState(null);
     const lessonFloppyInput = React.useRef(null);
@@ -523,15 +540,17 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
             signal.throwIfAborted();
             const started = await onRun?.(media?.config || (cold ? lesson.coldConfig : lesson.config),
                 {signal, ...(media && {code: media.code, fetcher: media.fetcher})});
-            if (!signal.aborted && started !== false) onClose?.();
+            if (signal.aborted || started === false || started?.mode === 'cancelled') return;
         } catch (error) {
             if (!signal.aborted) setStatus(lessonT(locale, 'lessons.failed', {title, reason: error.message || String(error)}));
+            return;
         } finally {
             if (mediaLaunch.current === request) {
                 mediaLaunch.current = null;
-                if (!signal.aborted) setLessonBusy(null);
+                setLessonBusy(null);
             }
         }
+        onClose?.();
     };
     const launchWithMedia = (id, action) => launch(id, async () => {
         const request = new AbortController();

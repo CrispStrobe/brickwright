@@ -66,7 +66,7 @@ test('Machine Manager checkbox persists and runs the 386 native opt-in', async (
     const row = renderer.root.findAllByProps({'data-testid': 'bw-mm-row'})
         .find(r => r.findAllByProps({'data-testid': 'bw-mm-native-blocks'}).length === 1);
     assert.ok(row, 'the 386 row remains visible after saving');
-    row.findByProps({'data-testid': 'bw-mm-run'}).props.onClick();
+    await act(async () => row.findByProps({'data-testid': 'bw-mm-run'}).props.onClick());
     assert.equal(selected.nativeBlocks, true, 'Run receives the persisted setting');
     renderer.unmount();
 });
@@ -869,4 +869,82 @@ test('MINIX native C exposes its local image picker and rejects an invalid disk 
     } finally {
         renderer.unmount();
     }
+});
+
+test('unmounting Machines cancels a saved boot and discards late state updates', async t => {
+    const MachineManager = await loadManager();
+    const completion = Promise.withResolvers();
+    const errors = t.mock.method(console, 'error', () => {});
+    const store = createMemoryMachineStore([config('i8086', 'Saved DOS')]);
+    let signal;
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store, locale: 'en', preferredMachine: 'i8086',
+            onRun: (_config, options) => {
+                signal = options.signal;
+                return completion.promise;
+            },
+            onClose: assert.fail
+        }));
+    });
+    let pending;
+    act(() => { pending = renderer.root.findByProps({'data-testid': 'bw-mm-run'}).props.onClick(); });
+    await act(async () => renderer.unmount());
+    assert.equal(signal.aborted, true);
+    await act(async () => { completion.resolve(true); await pending; });
+    assert.equal(errors.mock.callCount(), 0, 'React received a state update after unmount');
+});
+
+for (const outcome of ['success', 'failure', 'cancelled']) {
+    test(`dismissing Machines discards a late circuit-open ${outcome}`, async t => {
+        const MachineManager = await loadManager();
+        const completion = Promise.withResolvers();
+        const errors = t.mock.method(console, 'error', () => {});
+        const store = createMemoryMachineStore();
+        let closes = 0;
+        let renderer;
+        await act(async () => {
+            renderer = create(React.createElement(MachineManager, {
+                store, locale: 'en', preferredMachine: 'eater6502',
+                wiredPresets: [{id: 'wired-demo', title: 'Wired demo', run: () => completion.promise}],
+                onClose: () => { closes++; renderer.unmount(); }
+            }));
+        });
+        let pending;
+        const run = renderer.root.findByProps({'data-testid': 'bw-mm-wired-wired-demo'});
+        act(() => { pending = run.props.onClick(); });
+        await act(async () => renderer.root.findByProps({'data-testid': 'bw-mm-close'}).props.onClick());
+        await act(async () => {
+            if (outcome === 'failure') completion.reject(new Error('late failure'));
+            else completion.resolve(outcome === 'cancelled' ? {mode: 'cancelled'} : true);
+            await pending;
+        });
+        assert.equal(closes, 1, 'a stale result cannot dismiss another view');
+        assert.equal(errors.mock.callCount(), 0, 'React received a state update after dismissal');
+    });
+}
+
+test('a cancelled circuit-open leaves Machines available for another run', async t => {
+    const MachineManager = await loadManager();
+    const errors = t.mock.method(console, 'error', () => {});
+    const store = createMemoryMachineStore();
+    let result = {mode: 'cancelled'};
+    let closes = 0;
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store, locale: 'en', preferredMachine: 'eater6502',
+            wiredPresets: [{id: 'wired-demo', title: 'Wired demo', run: () => result}],
+            onClose: () => { closes++; renderer.unmount(); }
+        }));
+    });
+    const button = () => renderer.root.findByProps({'data-testid': 'bw-mm-wired-wired-demo'});
+    await act(async () => button().props.onClick());
+    assert.equal(closes, 0);
+    assert.equal(button().props.disabled, false);
+    result = true;
+    await act(async () => button().props.onClick());
+    assert.equal(closes, 1);
+    assert.equal(errors.mock.callCount(), 0, 'successful dismissal should end state updates');
 });
