@@ -3391,9 +3391,9 @@ class PseudocodeImporter extends React.Component {
     /** Starter programs for the selected device, or none. */
     _asmExamples () {
         const device = this.codeDevice();
-        if (isSpectrumDevice(device)) return [];
-        const target = device && asmTargetForDevice(device);
         const examples = asmExamplesFor(device);
+        if (isSpectrumDevice(device)) return examples;
+        const target = device && asmTargetForDevice(device);
         const machine = blinkMachines.find(item => item.device === device || item.device === target);
         const blink = examples.find(item => item.id === 'blink');
         const source = machine ? blinkSource(machine.family) : blink?.source;
@@ -8188,10 +8188,8 @@ ${pseudo}`;
         this.setState({busy: true});
         let status;
         try {
-            // The serializer lives in sb3-creator.js itself; this.lib() loads a
-            // registering wrapper that re-exports only the default class.
             const [{BW_JSON_PY}, {withAuthoredTrace}] = await Promise.all([
-                import(/* webpackChunkName: "sb3-creator" */ '../../lib/sb3-creator.js'),
+                this.lib(),
                 import('../../lib/micropython-source-trace.js')]);
             if (!build.current()) return;
             const traced = withAuthoredTrace(source, {breakpoints: this.state.ideBreakpoints, jsonHelper: BW_JSON_PY});

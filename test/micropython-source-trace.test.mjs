@@ -75,8 +75,8 @@ test('Debug on a typed MicroPython document traces the editor text, not regenera
             buffers: {micropython: typed}, ideBreakpoints: [4]},
         setState: patch => Object.assign(editor.state, typeof patch === 'function' ? patch(editor.state) : patch),
         beginCodeBuild: () => ({current: () => true, finish: () => true}),
-        // The real modules are imported; a lib() that regenerates blocks must not be used.
-        lib: async () => ({default: class { generateMicroPython () { throw new Error('blocks were regenerated'); } }}),
+        lib: async () => ({BW_JSON_PY: jsonHelper,
+            default: class { generateMicroPython () { throw new Error('blocks were regenerated'); } }}),
         publishMicrobitFlash: request => flashes.push(request)
     });
     await editor.flashMicrobitSimDebug();

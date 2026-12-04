@@ -3,5 +3,12 @@
 - Owner: Codex Media Lab continuation
 - Worktree: /private/tmp/bw-batch-proof.KcDlPg
 - Base: fd70c67d063d9f133da51bd5b43685b259543385
-- Status: ACTIVE
+- Status: DONE in candidate
 - Scope: Fix batch PR #2250's production Spectrum ASM Examples journey and route the authored MicroPython serializer through the existing registered compiler module. Touch only the tests or mirrored Code modules directly responsible for those observed gate failures.
+
+The Spectrum test reproduced an empty lesson list before the fix. Both models
+now expose the Spectrum-only list, with no generic Z80 breadboard starter.
+The authored MicroPython and registered compiler tests passed (8 checks).
+The [source gate](https://github.com/CrispStrobe/brickwright/actions/runs/47348797665/job/145100179662)
+and [production journey](https://github.com/CrispStrobe/brickwright/actions/runs/47348798063/job/145099963591)
+record the previous failures.

@@ -22,7 +22,7 @@
 // at all three call sites, so the compiler is emitted ONCE (importing it from a second
 // async chunk would have duplicated 886 kB) and the 149 kB of art rides in that same
 // lazily-loaded chunk. Nothing here is in the initial bundle.
-import SB3Creator from './sb3-creator.js';
+import SB3Creator, {BW_JSON_PY} from './sb3-creator.js';
 import art from './sb3-creator-vector-art.js';
 import spikeRuntimeOps from './spike-runtime-ops.js';
 import {LEGACY_IDS as SPIKE_LEGACY_IDS} from './spike-legacy-migration.js';
@@ -84,3 +84,4 @@ const Layered = process.env.BW_ENABLE_PEERS === true ?
 const Creator = withMenuShapes(Layered);
 
 export default Creator;
+export {BW_JSON_PY};

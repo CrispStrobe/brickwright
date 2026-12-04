@@ -34,10 +34,23 @@ import {fileURLToPath} from 'node:url';
 import {scopeAfter} from './helpers/js-scope.mjs';
 import {normalizeDeviceId} from '../overlay/scratch-gui/src/lib/example-bench.js';
 import {pythonCodeProfiles} from '../overlay/scratch-gui/src/lib/python-code-profiles.js';
+import {asmExamplesFor} from '../overlay/scratch-gui/src/lib/bw-asm/examples.js';
+import {isSpectrumDevice} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const gui = join(repo, 'overlay/scratch-gui/src');
 const read = p => readFileSync(p.startsWith('bw-circuit-ui/') ? packageSourceFile(p) : join(gui, p), 'utf8');
+
+test('the Code picker offers the Spectrum assembly lessons on both Spectrum models', () => {
+    const body = scopeAfter(read('components/tw-pseudocode/pseudocode-importer.jsx'), '_asmExamples ()');
+    const select = new Function('isSpectrumDevice', 'asmExamplesFor', 'asmTargetForDevice', 'blinkMachines', body);
+    for (const device of ['zx48', 'zx128']) {
+        const examples = select.call({codeDevice: () => device}, isSpectrumDevice, asmExamplesFor,
+            () => 'z80', [{device: 'z80', family: 'z80'}]);
+        assert.deepEqual(examples.map(example => example.id), asmExamplesFor(device).map(example => example.id), device);
+        assert.match(examples.find(example => example.id === 'spectrum-border').source, /out \(0xfe\), a/i);
+    }
+});
 const code = text => text
     .replace(/\/\*[\s\S]*?\*\//g, ' ')
     .split('\n').map(l => l.replace(/(^|[^:])\/\/.*$/, '$1')).join('\n');
