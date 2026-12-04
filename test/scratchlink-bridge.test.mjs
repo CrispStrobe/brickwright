@@ -432,6 +432,59 @@ describe('native cancellation and reconnect ownership', () => {
         assert.deepEqual(calls, ['scratchlink_bridge_open', 'scratchlink_bridge_send', 'scratchlink_bridge_close']);
     });
 
+    test('a native peripheral drop closes the socket and queues teardown before reconnect', async () => {
+        const closing = deferred();
+        const calls = [];
+        const handlers = new Map();
+        const {BridgedSocket} = await freshBridge(async (name, args) => {
+            calls.push([name, args]);
+            if (name === 'scratchlink_bridge_close') await closing.promise;
+        }, async (name, handler) => {
+            handlers.set(name, handler);
+            return () => handlers.delete(name);
+        });
+
+        const socket = new BridgedSocket();
+        const next = new BridgedSocket();
+        const messages = [];
+        const events = [];
+        socket.onmessage = event => messages.push(event.data);
+        socket.onerror = event => events.push(event);
+        let reconnect;
+        socket.onclose = event => {
+            events.push(event);
+            reconnect = next._start();
+        };
+        await socket._start();
+        const sessionId = calls[0][1].sessionId;
+        const eventName = `scratchlink://message/${sessionId}`;
+        const receive = handlers.get(eventName);
+        assert.equal(typeof receive, 'function');
+        socket.send('request');
+        assert.deepEqual(calls[1], ['scratchlink_bridge_send', {frame: 'request', sessionId}]);
+        receive({payload: '{"jsonrpc":"2.0","id":1,"result":42}'});
+        const drop = {code: 1001, reason: 'Bluetooth peripheral disconnected'};
+        receive({payload: drop});
+        receive({payload: drop});
+        assert.deepEqual(messages, ['{"jsonrpc":"2.0","id":1,"result":42}']);
+        assert.deepEqual(events, [{...drop, wasClean: true}]);
+        assert.equal(socket.readyState, 3);
+        assert.equal(handlers.has(eventName), false);
+
+        await flush();
+        assert.deepEqual(calls.slice(2), [['scratchlink_bridge_close', {sessionId}]]);
+        assert.equal(next.readyState, 0);
+        closing.resolve();
+        await reconnect;
+        assert.equal(next.readyState, 1);
+        assert.notEqual(calls[3][1].sessionId, sessionId);
+        assert.equal(handlers.has(`scratchlink://message/${calls[3][1].sessionId}`), true);
+        receive({payload: drop});
+        assert.equal(next.readyState, 1);
+        next.close();
+        await flush();
+    });
+
     test('late real-socket opening cannot replace a bridge which already took over', async () => {
         const calls = [];
         const bridge = await freshBridge(async name => calls.push(name));

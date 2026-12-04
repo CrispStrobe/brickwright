@@ -98,6 +98,7 @@ class BridgedSocket {
      */
     constructor (kind = 'ble') {
         this._kind = kind;
+        this._sessionId = null;
         this.readyState = 0;                 // CONNECTING
         this.onopen = null;
         this.onclose = null;
@@ -145,7 +146,7 @@ class BridgedSocket {
                 if (nativeOwner !== this) return;
                 const t = tauri();
                 if (!t) throw new Error('the native bridge is unavailable during close');
-                await t.invoke('scratchlink_bridge_close');
+                await t.invoke('scratchlink_bridge_close', {sessionId: this._sessionId});
                 nativeOwner = null;
             });
         }
@@ -172,9 +173,15 @@ class BridgedSocket {
         try {
             const t = tauri();
             if (!t) throw new Error('the native bridge is unavailable');
-            const unlisten = await t.listen('scratchlink://message', event => {
-                if (!this._closed && this.readyState === 1 && nativeOwner === this) {
-                    this._emit('message', {data: event.payload});
+            const sessionId = crypto.getRandomValues(new Uint32Array(4)).join('-');
+            this._sessionId = sessionId;
+            const unlisten = await t.listen(`scratchlink://message/${sessionId}`, event => {
+                if (this._closed || this.readyState !== 1 || nativeOwner !== this) return;
+                const payload = event.payload;
+                if (typeof payload === 'string') {
+                    this._emit('message', {data: payload});
+                } else if (payload && typeof payload.code === 'number') {
+                    this._close({code: payload.code, reason: payload.reason, wasClean: true});
                 }
             });
             // A missing unsubscribe function means the receive channel did not
@@ -193,7 +200,7 @@ class BridgedSocket {
                 // Retain ownership even if open rejects: it may have partially
                 // initialized native state, which must close before reuse.
                 nativeOwner = this;
-                await t.invoke('scratchlink_bridge_open', {kind: this._kind});
+                await t.invoke('scratchlink_bridge_open', {kind: this._kind, sessionId});
                 return true;
             });
             if (opened && !this._closed) {
@@ -210,13 +217,17 @@ class BridgedSocket {
         try {
             const t = tauri();
             if (!t) throw new Error('the native bridge is unavailable');
-            t.invoke('scratchlink_bridge_send', {frame: String(data)}).catch(e => this._fail(e));
+            t.invoke('scratchlink_bridge_send', {frame: String(data), sessionId: this._sessionId}).catch(e => this._fail(e));
         } catch (e) {
             this._fail(e);
         }
     }
 
     close () {
+        this._close({code: 1000, wasClean: true});
+    }
+
+    _close (event) {
         if (this._closed) return;
         this._closed = true;
         this.readyState = 3;
@@ -226,7 +237,7 @@ class BridgedSocket {
             // than race a session whose teardown has not been acknowledged.
             this._emit('error', new Event('error'));
         });
-        this._emit('close', {code: 1000, wasClean: true});
+        this._emit('close', event);
     }
 }
 
