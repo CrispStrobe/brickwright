@@ -65,7 +65,7 @@ pub enum Transport {
 #[tauri::command]
 pub async fn scratchlink_bridge_open(
     app: AppHandle,
-    state: State<BridgeState>,
+    state: State<'_, BridgeState>,
     kind: Option<String>,
     session_id: Option<String>,
 ) -> Result<(), String> {
