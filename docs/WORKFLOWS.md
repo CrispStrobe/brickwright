@@ -92,12 +92,13 @@ Open **Robots**, select a Robot Lab example, and run it once before changing
 its parts, connections, or program. To study motion, change one motor command
 or one mechanical setting at a time and compare the result.
 
-For an editable CAD model with a circuit, enable **Settings → Workspace →
-CAD Editor** and open the CAD **Program** controls. Start with Scout to trace
-motor current from the circuit through a joint and encoder feedback back to
-the program. The [robot builder guide](ROBOT-LAB-MODEL-BUILDER.md) explains
-editing and the [co-simulation guide](CIRCUIT-CAD-CO-SIMULATION.md) describes
-model coverage and limits.
+## Build and simulate a CAD design
+
+Enable **Settings → Workspace → CAD Editor** to model parts, preview motion,
+or run a mechanism from its attached circuit. The [CAD guide](CAD-WORKFLOWS.md)
+walks through the four-bar physics preview and the Scout rover circuit. It
+also explains when to save editable CAD geometry or the whole Brickwright
+project.
 
 ## Run on real hardware
 
