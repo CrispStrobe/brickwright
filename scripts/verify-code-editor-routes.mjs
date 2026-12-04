@@ -459,6 +459,24 @@ try {
     assert.deepEqual(remoteBuilds, []);
     console.log('PASS dedicated CrispBASIC DOS profile, 18 gallery entries, both Run controls and offline COM download');
 
+    await typeIntoEditor(page, '10 PRINT "CURRENT DRAFT"\n20 END');
+    const currentDraft = await source.innerText();
+    await basicRun.click();
+    await basicDosTerminal.getByText('CURRENT DRAFT', {exact: false}).waitFor();
+    await page.waitForFunction(() => document.querySelector('[data-testid=bw-basic-run]')?.disabled === false);
+    await openCodeActions(page);
+    const [localDos] = await Promise.all([
+        page.waitForEvent('filechooser'), page.getByTestId('bw-run-local-msdos86').click()
+    ]);
+    await localDos.setFiles({name: basicCom.suggestedFilename(), mimeType: 'application/octet-stream',
+        buffer: await readFile(await basicCom.path())});
+    await basicDosTerminal.getByText('DOS FLAG', {exact: false}).waitFor();
+    assert.equal(await source.innerText(), currentDraft);
+    assert.equal(await profile.inputValue(), 'crispbasic-msdos86');
+    assert.equal(await picker.inputValue(), '');
+    assert.deepEqual(remoteBuilds, []);
+    console.log('PASS reopening a downloaded DOS program runs its bytes and preserves the current BASIC draft');
+
 } catch (error) {
     console.error('Current editor', await picker.inputValue().catch(() => ''),
         await source.innerText().catch(() => ''), await page.getByTestId('bw-code-editor').getAttribute('data-code-operation-status').catch(() => ''));
