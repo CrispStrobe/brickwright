@@ -18,3 +18,11 @@ ran the 48K C example through the Controller and reached the Assembly
 example picker. The verifier now selects the intended example by ID when
 its title opens a group of variants. The source and red ULA pixel checks
 still verify the actual loaded program and resulting frame.
+
+[The combined production run](https://github.com/CrispStrobe/brickwright/actions/runs/47389791605/job/145256198683)
+passed the ESP8266 wired LED check and 48K C rendering. It reached the
+Assembly lesson, then timed out waiting for a source text locator. The
+standalone loader regression now exercises cancel and accept on both models.
+The browser probe observes the project title and the editor's complete text
+across syntax spans, and records the editor state, confirmations and page
+errors on failure. The red ULA pixel still establishes successful execution.

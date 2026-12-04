@@ -11,8 +11,12 @@ try {
         for (const language of ['🔧 C', '🔩 ASM']) {
             const page = await browser.newPage({viewport: {width: 1600, height: 980}, locale: 'en-US', serviceWorkers: 'block'});
             const errors = [];
+            const dialogs = [];
             page.on('pageerror', error => errors.push(error.message));
-            page.on('dialog', dialog => dialog.accept());
+            page.on('dialog', async dialog => {
+                dialogs.push(dialog.message());
+                await dialog.accept();
+            });
             await page.addInitScript(() => localStorage.setItem('bw-starter-v1-complete', '1'));
             await page.goto(url, {waitUntil: 'domcontentloaded'});
             await page.getByRole('tab', {name: 'Code', exact: true}).click();
@@ -42,9 +46,22 @@ try {
             if (grouped) {
                 await examples.getByTestId('bw-catalog-variant').and(examples.getByTitle(id, {exact: true})).click();
             }
-            const code = page.getByTestId('bw-code-editor').locator('.cm-content');
-            // gate-shapes-allow (EVENT-AS-STATE): the clicked example's own source appearing IS the verdict that it loaded.
-            await code.getByText(language === '🔧 C' ? /ula = 2/ : /out \(0xfe\), a/).waitFor();
+            const source = language === '🔧 C' ? 'ula = 2' : 'out (0xfe), a';
+            try {
+                // Observe the editor text across syntax-highlighted spans.
+                await page.waitForFunction(({expectedTitle, expectedSource}) => {
+                    const editor = document.querySelector('[data-testid="bw-code-editor"] .cm-content');
+                    return window.__brickwrightStore?.getState().scratchGui.projectTitle === expectedTitle &&
+                        editor?.textContent.includes(expectedSource);
+                }, {expectedTitle: title, expectedSource: source});
+            } catch (error) {
+                const state = await page.evaluate(() => ({
+                    title: window.__brickwrightStore?.getState().scratchGui.projectTitle,
+                    language: document.querySelector('[data-code-language-tab][aria-pressed="true"]')?.dataset.codeLanguageTab,
+                    editor: document.querySelector('[data-testid="bw-code-editor"] .cm-content')?.textContent.slice(0, 500)
+                }));
+                throw new Error(`${machine} ${language} did not load ${id}: ${JSON.stringify({state, dialogs, errors})}`, {cause: error});
+            }
             assert.equal(await picker.inputValue(), machine);
             const trigger = language === '🔧 C' ? page.getByTestId('bw-run-c-spectrum') :
                 page.getByTestId('bw-asm-assemble');

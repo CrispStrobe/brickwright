@@ -35,6 +35,7 @@ import {scopeAfter} from './helpers/js-scope.mjs';
 import {normalizeDeviceId} from '../overlay/scratch-gui/src/lib/example-bench.js';
 import {pythonCodeProfiles} from '../overlay/scratch-gui/src/lib/python-code-profiles.js';
 import {asmExamplesFor} from '../overlay/scratch-gui/src/lib/bw-asm/examples.js';
+import {blinkChoices, blinkFamily, blinkSource} from '../overlay/scratch-gui/src/lib/bw-asm/blink-machines.js';
 import {isSpectrumDevice} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -49,6 +50,30 @@ test('the Code picker offers the Spectrum assembly lessons on both Spectrum mode
             () => 'z80', [{device: 'z80', family: 'z80'}]);
         assert.deepEqual(examples.map(example => example.id), asmExamplesFor(device).map(example => example.id), device);
         assert.match(examples.find(example => example.id === 'spectrum-border').source, /out \(0xfe\), a/i);
+    }
+});
+
+test('a Spectrum assembly starter replaces the confirmed draft for either model', async () => {
+    const source = read('components/tw-pseudocode/pseudocode-importer.jsx');
+    const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
+    const load = new AsyncFunction('id', 'blinkFamily', 'blinkChoices', 'blinkSource', 'confirmAsync',
+        scopeAfter(source, 'async loadAsmExample (id)'));
+    for (const device of ['zx48', 'zx128']) {
+        const applied = [];
+        const context = {
+            state: {lang: 'asm', buffers: {asm: 'prior assembly draft'}},
+            L: {asmExampleReplace: 'Replace assembly draft?'},
+            codeDevice: () => device,
+            _asmExamples: () => asmExamplesFor(device),
+            applyAsmExample: (...args) => applied.push(args)
+        };
+        await load.call(context, 'spectrum-border', blinkFamily, blinkChoices, blinkSource, async () => false);
+        assert.deepEqual(applied, []);
+        await load.call(context, 'spectrum-border', blinkFamily, blinkChoices, blinkSource, async () => true);
+        assert.equal(applied.length, 1);
+        assert.equal(applied[0][0].id, 'spectrum-border');
+        assert.match(applied[0][1], /out \(0xfe\), a/);
+        assert.equal(applied[0][2], null);
     }
 });
 const code = text => text
