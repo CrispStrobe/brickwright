@@ -19,7 +19,7 @@ assert.equal(git('rev-parse', 'HEAD'), pin);
 assert.equal(git('status', '--porcelain', '--', 'firmware', 'tools'), '');
 
 const firmware = join(runtime, 'firmware');
-const host = fileURLToPath(new URL('../test/fixtures/esp8266-crispbasic/host.c', import.meta.url));
+const abi = fileURLToPath(new URL('../services/esp8266-crispbasic/', import.meta.url));
 const buildDir = await mkdtemp(join(tmpdir(), 'esp8266-crispbasic-'));
 const invoke = (exe, args) => execFileSync(exe, args, {cwd: buildDir, encoding: 'utf8', timeout: 30000}).trim();
 const flags = ['-Os', '-ffreestanding', '-mlongcalls', '-mtext-section-literals', '-ffunction-sections', '-fdata-sections'];
@@ -34,6 +34,15 @@ PRINT "HIGH"
 PROCdelay(20)
 PROCdigitalWrite(2,0)
 PRINT "LOW"
+INPUT LINE "Type a line";A$
+PRINT ;LEN(A$);":";LEFT$(A$,5);":";RIGHT$(A$,5)
+FOR I%=1 TO 2400
+    B$=STRING$(128+I% MOD 509,"X")
+    C$=LEFT$(B$,LEN(B$)-17)
+NEXT I%
+PRINT "HEAP OK"
+B$=STRING$(100000,"X")
+PRINT "UNEXPECTED"
 END
 `;
     await mkdir(join(buildDir, 'irom-obj'));
@@ -42,18 +51,35 @@ END
     invoke(cc, [...flags, '-c', join(firmware, 'runtime.c'), '-o', 'runtime.o']);
     invoke(cc, [...flags, ...includes, '-Dmain=unused_sketch_main', '-c', join(firmware, 'arduino/arduino.c'),
         '-o', 'irom-obj/io.o']);
-    invoke(cc, [...flags, ...includes, '-c', host, '-o', 'irom-obj/host.o']);
+    const hostFlags = [...flags, '-Wall', '-Wextra', '-Werror'];
+    invoke(cc, [...hostFlags, ...includes, '-c', join(abi, 'host.c'), '-o', 'irom-obj/host.o']);
+    invoke(cc, [...hostFlags, '-c', join(abi, 'heap.c'), '-o', 'irom-obj/heap.o']);
     invoke(cc, [...flags, '-c', 'program.c', '-o', 'irom-obj/program.o']);
-    const objects = ['runtime.o', 'irom-obj/host.o', 'irom-obj/io.o', 'irom-obj/program.o'];
+    const heapTest = fileURLToPath(new URL('../test/fixtures/esp8266-crispbasic/heap-contract.c', import.meta.url));
+    invoke(cc, [...hostFlags, ...includes, '-c', heapTest, '-o', 'irom-obj/heap-contract.o']);
+    const objects = ['runtime.o', 'irom-obj/heap.o', 'irom-obj/host.o', 'irom-obj/io.o', 'irom-obj/program.o',
+        'irom-obj/heap-contract.o'];
+    // Keep the fork's boot and interrupt code in IRAM. With UART input and
+    // binary64 formatting the C library's code exceeds that 32 KiB region.
+    const linkerScript = await readFile(join(firmware, 'bw8266.ld'), 'utf8');
+    const flashSection = '    *(.irom.literal .irom.text .irom.text.*)';
+    assert.ok(linkerScript.includes(flashSection));
+    const flashLibraries = ['libc.a', 'libm.a', 'libgcc.a'].map(lib => `    *${lib}:*(.literal .literal.* .text .text.*)`);
+    await writeFile(join(buildDir, 'basic.ld'), linkerScript.replace(flashSection,
+        [flashSection, ...flashLibraries].join('\n')));
     invoke(cc, [...flags, '-nostartfiles', '-nostdlib', '-Wl,--gc-sections,-u,_printf_float,-Map=program.map',
-        '-L', firmware, '-T', join(firmware, 'bw8266.ld'), ...objects,
+        '-Wl,--wrap=crispbasic_sdk_main', '-L', firmware, '-T', 'basic.ld', ...objects,
         '-Wl,--start-group', '-lc', '-lm', '-lgcc', '-Wl,--end-group', '-o', 'program.elf']);
     const libraries = await Promise.all(['libc.a', 'libm.a', 'libgcc.a'].map(name =>
         realpath(invoke(cc, [`-print-file-name=${name}`]))));
     const map = await readFile(join(buildDir, 'program.map'), 'utf8');
     const inputs = await Promise.all([...map.matchAll(/^LOAD (.+)$/gm)].map(([, path]) => realpath(resolve(buildDir, path))));
     assert.deepEqual(new Set(inputs), new Set([...libraries, ...objects.map(path => join(buildDir, path))]),
-        'Only the open runtime, generated program, test host and toolchain libraries may link.');
+        'Only the open runtime, host ABI, generated program, heap test and toolchain libraries may link.');
+    const nm = invoke(cc, ['-print-prog-name=nm']);
+    const symbols = invoke(nm, ['program.elf']);
+    const bssEnd = Number.parseInt(/^([0-9a-f]+) [A-Za-z] _bss_end$/m.exec(symbols)?.[1], 16);
+    assert.ok(bssEnd <= 0x3fffe000, 'Static RAM crosses the reserved stack boundary.');
     invoke(process.execPath, [join(runtime, 'tools/elf2image.js'), 'program.elf', 'program.bin']);
 
     const image = new Uint8Array(await readFile(join(buildDir, 'program.bin')));
@@ -69,16 +95,40 @@ END
     const {adapter} = await createDebugTarget('esp8266', {board, image});
     let serial = '';
     adapter.onSerial(byte => { serial += String.fromCharCode(byte); });
-    adapter.advanceNs(10_000_000);
-    assert.deepEqual(serial.trim().split(/\r?\n/).map(line => line.trim()), ['42', '4.25', 'HIGH']);
+    const serialLines = () => serial.trim().split(/\r?\n/).map(line => line.trim());
+    const bootSerial = ['42', '4.25', 'HIGH', 'LOW', 'Type a line?'];
+    const advanceToOutput = (text, slices) => {
+        for (let i = 0; i < slices && !serial.includes(text); ++i) adapter.advanceNs(1_000_000);
+        assert.ok(serial.includes(text), `Expected ${JSON.stringify(text)} in ${JSON.stringify(serial)}`);
+    };
+    advanceToOutput('HIGH\r\n', 40);
+    assert.deepEqual(serialLines(), bootSerial.slice(0, 3));
     assert.equal(edges.at(-1).high, true);
-    adapter.advanceNs(30_000_000);
-    assert.deepEqual(serial.trim().split(/\r?\n/).map(line => line.trim()), ['42', '4.25', 'HIGH', 'LOW']);
+    advanceToOutput('Type a line? ', 40);
+    assert.deepEqual(serialLines(), bootSerial);
     assert.deepEqual(edges.map(edge => edge.high), [false, true, false]);
     const pulseMs = Number(edges[2].at - edges[1].at) / 1e6;
     assert.ok(pulseMs >= 19.9 && pulseMs <= 20.2, `GPIO2 pulse lasted ${pulseMs} ms`);
+    const type = line => adapter.sendSerial(Buffer.from(line + '\r\n', 'ascii'));
+    type('alpha ' + 'x'.repeat(49) + ' omega');
+    for (let i = 0; i < 80 && !serial.includes('out of memory'); ++i) adapter.advanceNs(10_000_000);
+    assert.equal(adapter.fault, null);
+    assert.deepEqual(serialLines().slice(5, 7), ['61:alpha:omega', 'HEAP OK']);
+    assert.match(serialLines().at(-1), /^BASIC line \d+: out of memory$/);
+    assert.doesNotMatch(serial, /UNEXPECTED/);
+    const firstRun = serialLines();
+
+    serial = '';
+    edges.length = 0;
+    adapter.resetToProgram();
+    advanceToOutput('Type a line? ', 80);
+    assert.deepEqual(serialLines(), bootSerial);
+    type('again');
+    advanceToOutput('5:again:again\r\n', 10);
+    assert.equal(adapter.fault, null);
+    assert.equal(serialLines()[5], '5:again:again');
     console.log(JSON.stringify({runtime: pin, compiler: invoke(cc, ['--version']).split('\n')[0],
-        serial: serial.trim().split(/\r?\n/).map(line => line.trim()), gpio2: edges.map(edge => edge.high), pulseMs,
+        serial: firstRun, gpio2: edges.map(edge => edge.high), pulseMs, restarted: true,
         bytes: image.length, sha256: createHash('sha256').update(image).digest('hex')}, null, 2));
 } finally {
     await rm(buildDir, {recursive: true, force: true});

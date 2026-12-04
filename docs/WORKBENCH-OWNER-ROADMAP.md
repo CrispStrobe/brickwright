@@ -131,12 +131,18 @@ has no board-run receipt. SDK terms restrict use to ESP8266 hardware.
 
 The simulator proof uses Brickwright's pinned
 [esp8266js runtime](https://github.com/CrispStrobe/esp8266js/tree/a241f9555b4666baed200efd7a2b42fd598648af/firmware).
-The link map checks that the only link inputs are the fork's runtime and GPIO
-adapter, generated BASIC, the test host, and GCC's C, math and support
-libraries. The UART printed `42`, `4.25`, `HIGH`, and `LOW`. The program
-drove GPIO2 low, high, and low, with a 19.933 ms high pulse for
-`PROCdelay(20)`. The 76,104-byte probe image had SHA-256
-`bdbde2ad0d80f6e86f8d2f1f2e5516c9907fd9d8a1465b3c365ca45e68de5d11`.
+The linker keeps startup and interrupts in instruction RAM and maps the
+C library's code into flash. It checks the permitted link inputs and
+reserves the top 8 KiB of data RAM for the stack. The host heap splits and
+coalesces free blocks. The probe verifies realloc data preservation,
+calloc zeroing and overflow, and recovery of a 64,000-byte span.
+
+The same image printed `42` and `4.25`, produced a 19.929 ms GPIO2 pulse for
+`PROCdelay(20)`, read a 61-character UART line, and ran 2,400 string
+allocation cycles. A 100,000-byte allocation produced a BASIC error.
+After reset the program booted and accepted a different input. The
+119,624-byte probe image had SHA-256
+`96aa8c4960ba8c4da9f7cab52d43d8cd2a4bae49575093b520b27aa7ce53c15d`.
 
 With dependencies integrated, run the proof using the above runtime commit
 and the Xtensa LX106 GCC 10.3.0 compiler supplied by the PlatformIO toolchain.
@@ -145,13 +151,13 @@ and the Xtensa LX106 GCC 10.3.0 compiler supplied by the PlatformIO toolchain.
 node scripts/probe-esp8266-crispbasic.mjs /path/to/esp8266js /path/to/xtensa-lx106-elf-gcc
 ```
 
-**Work.** Package the open runtime and a production BASIC host ABI. Replace
-the probe's non-coalescing allocator, bound heap and stack use, and verify
-newlib allocation, strings, UART input and error paths. Advertise the
-simulator's GPIO contract separately from the SDK target because GPIO16 is
-outside the current simulator circuit adapter. Connect the compiler receipt
-to the existing ESP8266 runtime and serial widget. Preserve hardware C99
-export and the SDK licensing boundary.
+**Work.** Package the qualified host ABI with the open-runtime builder and
+expose a source-only compiler endpoint. Account for the simulator UART's
+finite FIFO when sending Controller input. Advertise the simulator's GPIO
+contract separately from the SDK target because GPIO16 is outside the
+current simulator circuit adapter. Connect the compiler receipt to the
+existing ESP8266 runtime and serial widget. Preserve hardware C99 export
+and the SDK licensing boundary.
 
 **Done when.** Twelve real ESP8266 BASIC examples compile and execute on the
 pinned model. A build audit checks the link inputs against the permitted open
