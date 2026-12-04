@@ -1227,7 +1227,7 @@ class DebugPanel extends React.Component {
                     if (this._guestTerminal?.runner === runner && this._guestTerminal.raw === runner.terminal) {
                         this._guestTerminal.update(ui);
                     }
-                    else if (runner.terminal || ui.serialOutput?.length) this._mountGuestTerminal(runner, ui);
+                    else if (runner.terminal || runner.pybadgeGpio || ui.serialOutput?.length) this._mountGuestTerminal(runner, ui);
                     this.setState({ui});
                     // The board only exists after attach, and the tab has to be told:
                     // until it is, the designer is showing a board of its own that
@@ -1383,11 +1383,22 @@ class DebugPanel extends React.Component {
         if (!raw && (!writable && !ui.serialOutput?.length ||
             pc && !runner.i8086MediaIo?.serial)) return;
         const sink = new Set();
+        const gpio = runner.pybadgeGpio;
+        const gpioSink = new Set();
         const getText = snapshot => {
             const serial = (snapshot.serialOutput || []).join('\n');
             return serial.trim() ? serial : runner.dosScreenText?.().join('\n').trimEnd() || serial;
         };
         let text = getText(ui);
+        let phase = ui.phase;
+        let pins = gpio?.snapshot(phase === 'running');
+        const updatePins = () => {
+            if (!gpio) return;
+            const next = gpio.snapshot(phase === 'running');
+            if (Object.keys(next).every(key => next[key] === pins[key])) return;
+            pins = next;
+            for (const listener of gpioSink) listener(pins);
+        };
         const session = {
             raw,
             focusOnOpen,
@@ -1400,6 +1411,18 @@ class DebugPanel extends React.Component {
                 exportImage: () => downloadBlob('xv6-filesystem.img',
                     new Blob([captureFilesystem()], {type: 'application/octet-stream'}))
             }),
+            ...(gpio && {gpio: {
+                subscribe: listener => {
+                    gpioSink.add(listener);
+                    listener(pins);
+                    return () => gpioSink.delete(listener);
+                },
+                setPressed: pressed => {
+                    if (pressed && phase !== 'running') return;
+                    gpio.setPressed(pressed);
+                    if (phase !== 'closed') updatePins();
+                }
+            }}),
             inputLabel: this.tx('serialSend'),
             send: writable ? line => sendConsoleLine(runner, line) : null,
             subscribe: listener => {
@@ -1420,7 +1443,13 @@ class DebugPanel extends React.Component {
                 release = null;
             }
         };
-        this._guestTerminal = {runner, raw, route, close: () => route(false), update: snapshot => {
+        this._guestTerminal = {runner, raw, route, close: () => {
+            phase = 'closed';
+            gpio?.release();
+            route(false);
+        }, update: snapshot => {
+            phase = snapshot.phase;
+            updatePins();
             if (raw) return;
             const next = getText(snapshot);
             if (next === text) return;

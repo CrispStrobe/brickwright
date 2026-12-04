@@ -34,6 +34,7 @@
  * @module
  */
 
+import {createPybadgeGpio} from './pybadge-gpio.js';
 import {PYBADGE_UART_SIM} from './pybadge-compile.js';
 import {createBasicStartup, isBundledMicrosoftBasic, microsoftBasicLine} from './basic-startup.js';
 import {boardAtClockOrigin} from './board-clock-origin.js';
@@ -2591,18 +2592,25 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         });
         board = null;
         if (pybadgeUart) {
+            const gpio = createPybadgeGpio(() => lwAdapter.sim);
             const releaseTarget = lwTarget.destroy.bind(lwTarget);
             let released = false;
             lwTarget.destroy = () => {
                 if (released) return;
                 released = true;
-                try { releaseTarget(); }
-                finally { lwAdapter.sim.free(); }
+                try {
+                    gpio.release();
+                } finally {
+                    try { releaseTarget(); }
+                    finally { lwAdapter.sim.free(); }
+                }
             };
             if (destroyed) { lwTarget.destroy(); return; }
             enablePybadgeIdleSkipping(lwAdapter.sim);
+            runner.pybadgeGpio = gpio;
             const reset = lwAdapter.resetToProgram.bind(lwAdapter);
             lwAdapter.resetToProgram = () => {
+                gpio.release();
                 const previous = lwAdapter.sim;
                 try {
                     reset();

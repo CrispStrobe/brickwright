@@ -6,6 +6,50 @@ const LinuxTerminal = React.lazy(() =>
     import(/* webpackChunkName: "bw-xterm" */ './linux-terminal.jsx')
 );
 
+function PybadgePins({gpio}) {
+    const [pins, setPins] = React.useState(null);
+    React.useEffect(() => {
+        const unsubscribe = gpio.subscribe(setPins);
+        const release = () => gpio.setPressed(false);
+        window.addEventListener('blur', release);
+        return () => {
+            unsubscribe();
+            window.removeEventListener('blur', release);
+            release();
+        };
+    }, [gpio]);
+    if (!pins) return null;
+    const keyPress = (event, pressed) => {
+        if (event.key !== ' ' && event.key !== 'Enter') return;
+        event.preventDefault();
+        gpio.setPressed(pressed);
+    };
+    return (
+        <div role="group" aria-label="PyBadge GPIO" style={{display: 'flex', flexWrap: 'wrap',
+            alignItems: 'center', gap: '6px 12px', padding: '6px 8px', background: '#161d29'}}>
+            <button type="button" disabled={!pins.canPress} aria-pressed={pins.pressed}
+                title="Hold to pull D5 low"
+                onPointerDown={event => {
+                    if (event.button !== 0 || !event.isPrimary) return;
+                    event.currentTarget.setPointerCapture(event.pointerId);
+                    gpio.setPressed(true);
+                }}
+                onPointerUp={() => gpio.setPressed(false)}
+                onPointerCancel={() => gpio.setPressed(false)}
+                onLostPointerCapture={() => gpio.setPressed(false)}
+                onKeyDown={event => keyPress(event, true)}
+                onKeyUp={event => keyPress(event, false)}
+                onBlur={() => gpio.setPressed(false)}>D5 button</button>
+            {['d5', 'd13'].map(pin => (
+                <span key={pin} data-testid={`bw-pybadge-${pin}-output`}>
+                    <span aria-hidden="true" style={{color: pins[pin] ? '#ff6363' : '#8291a4'}}>● </span>
+                    {pin.toUpperCase()} {pins[pin] === null ? 'input' : pins[pin] ? 'on' : 'off'}
+                </span>
+            ))}
+        </div>
+    );
+}
+
 export default function MachineTerminal({session, isFullScreen, onToggleFullScreen, locale}) {
     const [text, setText] = React.useState('');
     const [line, setLine] = React.useState('');
@@ -29,6 +73,7 @@ export default function MachineTerminal({session, isFullScreen, onToggleFullScre
                 onExportFiles={session.exportFiles && (() => runExport(session.exportFiles))}
                 exportImageLabel={session.exportImageLabel}
                 onExportImage={session.exportImage && (() => runExport(session.exportImage))} exportBusy={exportBusy} />
+            {session.gpio && <PybadgePins gpio={session.gpio} />}
             {session.importFile && (
                 <input hidden ref={fileInput} type="file" accept=".bas,.txt,text/plain"
                     aria-label={session.importFileLabel} onChange={event => {

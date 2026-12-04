@@ -46,7 +46,7 @@ try {
         const {elf} = await response.json();
         const binding = createHash('sha256').update(source).digest('hex');
         assert.ok(Buffer.from(elf, 'base64').includes(`bw-pybadge-source:${binding}`));
-        await serial.filter({hasText: text}).waitFor({timeout});
+        if (text) await serial.filter({hasText: text}).waitFor({timeout});
     };
     await run(page.getByTestId('bw-basic-run-pybadge'), 'HELLO, PYBADGE!');
     const view = page.getByTestId('bw-right-pane-view');
@@ -62,11 +62,36 @@ try {
     assert.equal(await serial.filter({hasText: 'HELLO, PYBADGE!'}).count(), 0);
     assert.equal(requests.length, 2);
     assert.match(requests[1], /PROCdelay\(200\)/);
+    await typeIntoEditor(page, [
+        'PROCpinMode(5, "input-pullup")',
+        'PROCpinMode(13, "output")',
+        'REPEAT',
+        'PROCdigitalWrite(13, 1 - FNdigitalRead(5))',
+        'PROCdelay(10)',
+        'UNTIL FALSE'
+    ].join('\n'));
+    await run(page.getByTestId('bw-basic-run-pybadge'));
+    const pins = page.locator('[data-bw-stage-dock=controller]').getByRole('group', {name: 'PyBadge GPIO'});
+    const button = pins.getByRole('button', {name: 'D5 button'});
+    const d13 = pins.getByTestId('bw-pybadge-d13-output');
+    await d13.getByText('D13 off').waitFor();
+    await button.focus();
+    await page.keyboard.down('Space');
+    await d13.getByText('D13 on').waitFor();
+    await page.keyboard.up('Space');
+    await d13.getByText('D13 off').waitFor();
+    await button.hover();
+    await page.mouse.down();
+    await d13.getByText('D13 on').waitFor();
+    await button.dispatchEvent('pointercancel');
+    await d13.getByText('D13 off').waitFor();
+    await page.mouse.up();
     await machine.selectOption('riscv32');
     await serial.waitFor({state: 'detached'});
     await firmware.waitFor({state: 'detached'});
+    await pins.waitFor({state: 'detached'});
     assert.equal(pickers, 0);
-    console.log('PyBadge CrispBASIC passed Code Run, the timed green-flag countdown, Stop, and target change.');
+    console.log('PyBadge CrispBASIC passed Code Run, the timed green-flag countdown, GPIO, Stop, and target change.');
 } finally {
     await browser.close();
 }
