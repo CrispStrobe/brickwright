@@ -40,7 +40,7 @@ async function runGuest (binary) {
     globalThis.document = {baseURI: new URL('../overlay/scratch-gui/', import.meta.url).href};
     globalThis.Worker = Pdp11NodeWorker;
     try {
-        return await runAckPdp11(disk, binary, {timeoutMs: 45000});
+        return await runAckPdp11(disk, binary);
     } finally {
         delete globalThis.Worker;
         delete globalThis.document;

@@ -88,6 +88,15 @@ const ALLOWED = new Map([
             '`import(/* webpackIgnore: true */ resolve(\'nqc.js\'))` — a computed specifier. ' +
             'Its caller is wired: nqc-runtime-hook.js installs runtime.nqcCompile from ' +
             'vm-manager-hoc.jsx. Executed by test/nqc-wasm.test.mjs. Verified 2026-09-21.'}],
+    // The offline Cowgol stages (§4.12). Named only as `module` strings in the
+    // generated cowgol-wasm/pins.js; runtime.js fetches each, checks its SHA-256 and
+    // length against that pin, then imports the verified bytes from a blob: URL.
+    ...['cowfe-16bit.mjs', 'cowbe-8080.mjs', 'cowbe-z80.mjs', 'cowasm-8080.mjs', 'cowasm-z80.mjs', 'cowlink-ncpm.mjs', 'cowlink-ncpmz.mjs',
+        'em22/cowfe-em22.mjs', 'em22/cowbe-em22.mjs', 'em22/cowlink-em22.mjs', 'em44/cowfe-em44.mjs', 'em44/cowbe-em44.mjs', 'em44/cowlink-em44.mjs']
+        .map(file => [`lib/cowgol-wasm/dist/${file}`, {roadmap: '4.12',
+            reason: 'Emscripten output, loaded by cowgol-wasm/runtime.js importGlue() from the ' +
+                'pins.js module path after SHA-256 verification — a computed blob: URL that no ' +
+                'static scan can follow. Caller wired via bw-lang/cowgol-compile.js. Verified 2026-12-04.'}]),
 ]);
 
 /**
