@@ -25,8 +25,9 @@ hosted CI are not covered by it.
   5), and the Debugger reports `editor.bas` lines at the matching PCs. The
   local SDCC and the large-model supplement came through the opt-in download
   path, with zero hosted requests.
-- `micropython/`: `scripts/verify-micropython-source-debug-browser.mjs`, 7/7
-  checks on the bundled settrace simulator firmware. It stops on the typed
+- `micropython/`: `scripts/verify-micropython-source-debug-browser.mjs`, 8/8
+  checks on the bundled settrace simulator firmware (latest build, including
+  a breakpoint moved while paused). It stops on the typed
   breakpoint line, a line step moves to the next typed line, Continue stops at
   the breakpoint again, and Stop clears the location.
 
@@ -35,3 +36,8 @@ passes it shows exactly `1 3`, the PRINT output so far.
 
 Rerun on a later build that includes the console focus and the 12T step
 settle: C 20/20, BASIC 10/10, MicroPython 7/7.
+
+A breakpoint moved while paused (line 4 off, line 5 on) takes effect on
+Continue. The first attempt showed the simulator does not deliver the `\x1e`
+command marker to `input()`; the halted tracer now reads the command letter
+without it.
