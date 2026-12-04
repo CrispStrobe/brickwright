@@ -30,6 +30,7 @@ stores, what its Run control starts, and where to look for output.
 | Exchange a circuit design or edit project artwork | [Design and costume workflows](docs/WORKFLOWS.md#exchange-a-design-or-edit-a-costume) |
 | Write code or convert it to blocks | [Code, source, and profiles](docs/CODE-WORKFLOWS.md) |
 | Boot a computer, load a ROM, or open a compiled program | [Working with emulated machines](docs/MACHINES.md) |
+| Pause a program, inspect the CPU, or replay a recording | [Debugger workflows](docs/DEBUGGER-WORKFLOWS.md) |
 | Build a robot or couple a circuit to CAD | [Robot Lab and CAD](docs/ROBOT-LAB-WORKFLOWS.md) |
 | Connect a real board or LEGO controller | [Hardware workflows](docs/HARDWARE-WORKFLOWS.md) |
 | Run a classroom exercise | [Lessons, Logikus, and CARDIAC](docs/WORKFLOWS.md#work-through-a-lesson) |
