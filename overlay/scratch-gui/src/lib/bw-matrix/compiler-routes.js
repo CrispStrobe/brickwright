@@ -8,6 +8,7 @@ import {cowgolCompilerAvailable, cowgolInAppAvailable, isCowgolEmTarget, cowgolE
 import {basicProfileAvailable, basicProfileName, basicProfilesFor, codeLanguageRoutes,
     pybadgeBasicSimulatorProfile} from './code-languages.js';
 import {crispBasicAvrAvailable, crispBasicCpmAvailable, crispBasicSourceTargets, CRISPBASIC_RISCV_PROFILE, crispBasicSpectrumProfile} from '../crispbasic-compiler.js';
+import {MICROBIT_BASIC_FIRMWARE_ACTION} from '../bw-debug/microbit-basic-firmware.js';
 import {C8051_PARTS, C8051_ROUTES, routeLabel, routeRequirement, routeReadiness} from './c8051-routes.js';
 
 const cowgol = Object.entries(COWGOL_MACHINES).map(([device, {label, targets}]) => ({
@@ -105,6 +106,11 @@ export const compilerMatrix = Object.freeze([
         execution: 'Compile and run on the SAMD51 simulator with serial and GPIO in Controller',
         available: environment => codeLanguageRoutes('basic', pybadgeBasicSimulatorProfile.device, environment)
             .some(route => route.id === pybadgeBasicSimulatorProfile.id && route.available)},
+    {id: MICROBIT_BASIC_FIRMWARE_ACTION, label: 'CrispBASIC → Intel HEX', machine: 'micro:bit V2', device: 'microbit',
+        execution: 'Compile and download flashable firmware',
+        available: environment => codeLanguageRoutes('basic', 'microbit', environment)
+            .some(route => route.id === MICROBIT_BASIC_FIRMWARE_ACTION && route.available),
+        requirement: 'Configured PlatformIO SDK compiler and toolchain access'},
     ...[['zx48', 'ZX Spectrum 48K'], ['zx128', 'ZX Spectrum 128K']].map(([device, machine]) => ({
         label: basicProfileName(crispBasicSpectrumProfile(device)), machine, device,
         execution: 'Compile, run in Controller or download a 16 KiB ROM',

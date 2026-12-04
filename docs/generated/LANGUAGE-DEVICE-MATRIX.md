@@ -230,6 +230,7 @@ question from whether the row agrees with the code.
 | CrispBASIC → C89 | Atari TOS | Generate C for a native build | Built-in source compiler · crispbasic compile --target ataritos |
 | CrispBASIC → C89 | Amiga CP/M-68K | Generate C for a native build | Built-in source compiler · crispbasic compile --target amigacpm |
 | CrispBASIC · PyBadge simulator | Adafruit PyBadge | Compile and run on the SAMD51 simulator with serial and GPIO in Controller | Configured PyBadge BASIC compiler, bundled LabWired assets and toolchain access |
+| CrispBASIC → Intel HEX | micro:bit V2 | Compile and download flashable firmware | Configured PlatformIO SDK compiler and toolchain access |
 | CrispBASIC · Spectrum 48K ROM | ZX Spectrum 48K | Compile, run in Controller or download a 16 KiB ROM | Bundled CrispBASIC compiler and hosted SDCC Z80 |
 | CrispBASIC · Spectrum 128K ROM | ZX Spectrum 128K | Compile, run in Controller or download a 16 KiB ROM | Bundled CrispBASIC compiler and hosted SDCC Z80 |
 | CrispBASIC · RISC-V | RISC-V console | Compile and run on the RV32 emulator | Hosted RISC-V GCC · serial output in Debugger |

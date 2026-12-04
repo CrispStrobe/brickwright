@@ -329,6 +329,8 @@ const baseConfig = new ScratchWebpackConfigBuilder(
             ['labwired_wasm.js', 'labwired_wasm_bg.wasm', 'samd-no-asf-profile.json'].every(asset =>
                 existsSync(path.join(__dirname, 'static/labwired', asset))) ? process.env.BW_CRISPBASIC_PYBADGE_ENDPOINT || null : null),
         'process.env.BW_CRISPBASIC_AVR_ENDPOINT': JSON.stringify(process.env.BW_CRISPBASIC_AVR_ENDPOINT || null),
+        'process.env.BW_CRISPBASIC_MICROBIT_ENDPOINT': JSON.stringify(distributionPolicy.executableToolchains === 'deny' ?
+            null : process.env.BW_CRISPBASIC_MICROBIT_ENDPOINT || null),
         'process.env.BW_ACK_COMPILE_ENDPOINT': JSON.stringify(process.env.BW_ACK_COMPILE_ENDPOINT || null),
         'process.env.BW_ACK_COMPILE_PROFILES': JSON.stringify(process.env.BW_ACK_COMPILE_PROFILES || ''),
         // Optional separately distributed GPL linkers, gated by an explicit opt-in.

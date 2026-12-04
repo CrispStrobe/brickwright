@@ -1,0 +1,63 @@
+// SPDX-License-Identifier: BSD-3-Clause
+import {remoteToolchainsAllowed} from '../distribution-policy.js';
+
+export const MICROBIT_BASIC_SOURCE_PROFILE = 'source:microbit-v2';
+export const MICROBIT_BASIC_FIRMWARE_ACTION = 'bw-basic-microbit-hex';
+let endpoint = null;
+try { endpoint = process.env.BW_CRISPBASIC_MICROBIT_ENDPOINT || null; } catch { /* Unbundled browser. */ }
+
+export const microbitBasicFirmwareAvailable = (device, toolchains = remoteToolchainsAllowed()) =>
+    device === 'microbit' && Boolean(endpoint) && toolchains;
+
+export function validateMicrobitBasicHex (hex) {
+    const invalid = () => { throw new Error('The compiler did not return valid micro:bit V2 Intel HEX.'); };
+    if (typeof hex !== 'string' || hex.length > 2 * 1024 * 1024) invalid();
+    const flash = new Int16Array(0x80000).fill(-1);
+    let upper = 0;
+    let ended = false;
+    for (const line of hex.trim().split(/\r?\n/)) {
+        if (ended || !/^:(?:[\da-f]{2}){5,260}$/i.test(line)) invalid();
+        const record = Uint8Array.from(line.slice(1).match(/../g), octet => parseInt(octet, 16));
+        const [count, high, low, type] = record;
+        if (record.length !== count + 5 || (record.reduce((sum, octet) => sum + octet, 0) & 255)) invalid();
+        const address = high * 256 + low;
+        if (type === 0) {
+            const start = upper + address;
+            if (address + count > 0x10000 || start + count > flash.length) invalid();
+            for (let i = 0; i < count; i++) {
+                if (flash[start + i] !== -1) invalid();
+                flash[start + i] = record[4 + i];
+            }
+        } else if (type === 1 && count === 0 && address === 0) ended = true;
+        else if (type === 4 && count === 2 && address === 0) upper = (record[4] * 256 + record[5]) * 65536;
+        else if (type !== 5 || count !== 4 || address !== 0) invalid();
+    }
+    const vector = flash.subarray(0, 8);
+    if (!ended || vector.includes(-1)) invalid();
+    const resetTable = new DataView(Uint8Array.from(vector).buffer);
+    const sp = resetTable.getUint32(0, true);
+    const reset = resetTable.getUint32(4, true);
+    if ((sp & 7) || sp <= 0x20000000 || sp > 0x20020000 || !(reset & 1) ||
+        reset < 9 || reset >= flash.length || flash[reset - 1] < 0 || flash[reset] < 0) invalid();
+    return hex;
+}
+
+export async function buildMicrobitBasicHex (source, signal) {
+    signal.throwIfAborted();
+    const controller = new AbortController();
+    const cancel = () => controller.abort(signal.reason);
+    signal.addEventListener('abort', cancel, {once: true});
+    const timer = setTimeout(() => controller.abort(new Error('The micro:bit compiler timed out.')), 310_000);
+    try {
+        const response = await fetch(endpoint, {method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({source, contract: 1}), signal: controller.signal});
+        const result = await response.json();
+        if (!response.ok) throw Object.assign(new Error(result.error || `micro:bit compiler HTTP ${response.status}`),
+            {line: result.line, column: result.column});
+        if (result.contract !== 1 || result.target !== 'microbit-v2') throw new Error('The compiler returned the wrong firmware target.');
+        return validateMicrobitBasicHex(result.hex);
+    } finally {
+        clearTimeout(timer);
+        signal.removeEventListener('abort', cancel);
+    }
+}

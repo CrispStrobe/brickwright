@@ -10,10 +10,10 @@ import {buildSdkC} from '../../packages/crisp-basic/src/compiler-sdk-targets.mjs
 
 const sdkFixture = fileURLToPath(new URL('./simulation-startup.cpp', import.meta.url));
 
-function runPlatformio (platformio, project, signal) {
+function runCompilerProcess (command, args, label, signal) {
     signal?.throwIfAborted();
     return new Promise((resolve, reject) => {
-        const child = spawn(platformio, ['run', '--project-dir', project, '-j', '2'], {
+        const child = spawn(command, args, {
             detached: true, stdio: ['ignore', 'pipe', 'pipe']
         });
         let log = '';
@@ -27,7 +27,7 @@ function runPlatformio (platformio, project, signal) {
             }
         };
         const abort = () => stop(signal.reason);
-        const timer = setTimeout(() => stop(new Error('PlatformIO build timed out')), 300_000);
+        const timer = setTimeout(() => stop(new Error(`${label} timed out`)), 300_000);
         signal?.addEventListener('abort', abort, {once: true});
         child.stdout.on('data', collect);
         child.stderr.on('data', collect);
@@ -36,7 +36,7 @@ function runPlatformio (platformio, project, signal) {
             clearTimeout(timer);
             signal?.removeEventListener('abort', abort);
             if (failure) reject(failure);
-            else if (code !== 0) reject(new Error(`PyBadge SDK build failed. ${log.trim().split('\n').slice(-5).join('\n')}`));
+            else if (code !== 0) reject(new Error(`${label} failed. ${log.trim().split('\n').slice(-5).join('\n')}`));
             else resolve();
         });
     });
@@ -89,8 +89,19 @@ export async function buildPybadgeFirmware ({source, work, name = 'program', uar
         await writeFile(hostPath, simulatedHost);
         await copyFile(sdkFixture, join(project, 'src/simulation-startup.cpp'));
     }
-    await runPlatformio(platformio, project, signal);
+    await runCompilerProcess(platformio, ['run', '--project-dir', project, '-j', '2'], 'PyBadge SDK build', signal);
     const elf = await readFile(join(project, '.pio/build/crispbasic/firmware.elf'));
     if (binding && !elf.includes(binding)) throw new Error('The PyBadge ELF does not match the requested BASIC source.');
     return elf;
+}
+
+export async function buildMicrobitFirmware ({source, work, signal}) {
+    const target = 'microbit-v2';
+    const sourcePath = join(work, 'program.c');
+    const archive = join(work, 'firmware.zip');
+    await writeFile(sourcePath, compileSource(source, {target, filename: 'editor.bas'}).c);
+    const builder = fileURLToPath(new URL('../../packages/crisp-basic/scripts/build-sdk-target.py', import.meta.url));
+    await runCompilerProcess(process.env.PYTHON || 'python3', [builder, sourcePath, '--target', target,
+        '-o', archive, '--timeout-ms', '290000', '--platformio', process.env.PLATFORMIO || 'pio'], 'micro:bit SDK build', signal);
+    return execFileSync('unzip', ['-p', archive, 'firmware.hex'], {encoding: 'utf8', maxBuffer: 2 * 1024 * 1024});
 }

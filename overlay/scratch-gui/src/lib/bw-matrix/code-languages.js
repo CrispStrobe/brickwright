@@ -11,6 +11,8 @@ import {asmRouteFor, asmTargetForDevice, cRouteFor} from '../bw-asm/assemble-rou
 import {DOS_SOURCE_LANGUAGES, OWNED_CONSOLE_EXECUTION} from '../code-source-document.js';
 import {isSpectrumAssemblyTarget, SPECTRUM_C_PROFILE} from '../bw-asm/spectrum-assembly.js';
 import {pybadgeBasicRunAvailable, PYBADGE_BASIC_PROFILE} from '../bw-debug/pybadge-compile.js';
+import {microbitBasicFirmwareAvailable, MICROBIT_BASIC_SOURCE_PROFILE, MICROBIT_BASIC_FIRMWARE_ACTION}
+    from '../bw-debug/microbit-basic-firmware.js';
 import {armRunFor} from '../bw-asm/arm-image.js';
 import {stcRunFor} from '../bw-asm/stc-image.js';
 import {sketchBoardFor} from '../bw-debug/arduino-sketch.js';
@@ -55,7 +57,7 @@ const basicProfiles = [
         standalone: true, inApp: true, ackTarget})),
     {id: CRISPBASIC_RISCV_PROFILE, device: 'riscv32', dialect: 'bbc', compiled: true, sourceTarget: 'riscv32'},
     {id: PYBADGE_BASIC_PROFILE, device: 'pybadge', dialect: 'bbc', compiled: true, sourceTarget: 'pybadge'},
-    {id: 'source:microbit-v2', device: 'microbit', dialect: 'bbc', compiled: true, sourceTarget: 'microbit-v2'},
+    {id: MICROBIT_BASIC_SOURCE_PROFILE, device: 'microbit', dialect: 'bbc', compiled: true, sourceTarget: 'microbit-v2'},
     ...['zx48', 'zx128'].map(device => ({id: crispBasicSpectrumProfile(device), device, dialect: 'bbc', compiled: true,
         sourceTarget: CRISPBASIC_SPECTRUM_TARGET})),
     {id: 'bbc-c99', device: 'pico', dialect: 'bbc', compiled: true},
@@ -135,7 +137,7 @@ const basicLabels = {
     'pico-piccolo': 'PiccoloBASIC', 'pico-stefan': 'Stefan’s BASIC', 'pico-crispbasic': 'CrispBASIC (PicoBB)',
     [CRISPBASIC_RISCV_PROFILE]: 'CrispBASIC · RISC-V',
     'source:pybadge': 'CrispBASIC · PyBadge (C99 source)',
-    'source:microbit-v2': 'CrispBASIC · micro:bit V2 (C99 source)',
+    [MICROBIT_BASIC_SOURCE_PROFILE]: 'CrispBASIC · micro:bit V2',
     [crispBasicSpectrumProfile('zx48')]: 'CrispBASIC · Spectrum 48K ROM',
     [crispBasicSpectrumProfile('zx128')]: 'CrispBASIC · Spectrum 128K ROM',
     crispbasic: 'CrispBASIC (in app)', 'crispbasic-sdl': 'CrispBASIC · SDL (Controller)',
@@ -161,6 +163,10 @@ const profileRowsForBasic = ({device, remoteImages, remoteToolchains, riscvHoste
             basicProfileAvailable(profile, {remoteImages})));
     if (device === pybadgeBasicSimulatorProfile.device) {
         rows.push({...pybadgeBasicSimulatorProfile, available: pybadgeBasicRunAvailable(device, remoteToolchains)});
+    }
+    if (device === 'microbit') {
+        rows.push({...run(MICROBIT_BASIC_FIRMWARE_ACTION, 'Build and download micro:bit V2 HEX', 'build',
+            microbitBasicFirmwareAvailable(device, remoteToolchains)), runnable: false});
     }
     const target = device ? sourceTargets.get(device) : crispBasicSourceTargets[0];
     if (target && !rows.some(row => row.id === `source:${target.id}`)) rows.push(run(`source:${target.id}`, `${target.compact ? 'C89' : 'C99'} source · ${target.label}`, 'export'));

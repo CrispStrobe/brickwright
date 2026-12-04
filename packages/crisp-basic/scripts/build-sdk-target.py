@@ -41,9 +41,9 @@ def project_files(source, board):
     flags = ["-fno-strict-aliasing", "-ffunction-sections", "-fdata-sections"]
     if board['id'].startswith('esp32'):
         flags += ["-DARDUINO_USB_CDC_ON_BOOT=0"]
-    # STM32's newlib-nano needs floating output, but BASIC INPUT uses our own
-    # parser. Forcing the unused scanf engine wastes several KiB of 64-KiB flash.
-    if board['id'] == 'stm32':
+    # These SDKs link newlib-nano. BASIC's number formatting needs its
+    # opt-in floating output, while INPUT uses CrispBASIC's own parser.
+    if board['id'] in ('stm32', 'microbit-v2'):
         flags += ["-Wl,-u,_printf_float"]
     config = ("[platformio]\ndefault_envs = crispbasic\n\n[env:crispbasic]\n"
               f"platform = {board['platform']}\nboard = {board['board']}\nframework = arduino\n"

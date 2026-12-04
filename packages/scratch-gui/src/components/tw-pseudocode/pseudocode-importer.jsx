@@ -38,6 +38,8 @@ import {prepareCompiledBasic, compiledBasicTarget, basicCompilerTarget, assertCo
     crispBasicSpectrumProfile, CRISPBASIC_SPECTRUM_TARGET, buildCrispBasicSpectrumRom} from '../../lib/crispbasic-compiler.js';
 import {buildPybadgeBasic, pybadgeBasicRunAvailable, PYBADGE_BASIC_PROFILE, PYBADGE_UART_SIM}
     from '../../lib/bw-debug/pybadge-compile.js';
+import {buildMicrobitBasicHex, microbitBasicFirmwareAvailable, MICROBIT_BASIC_SOURCE_PROFILE, MICROBIT_BASIC_FIRMWARE_ACTION}
+    from '../../lib/bw-debug/microbit-basic-firmware.js';
 import {loadLabwired} from '../../lib/labwired-engine.js';
 import {armRunFor, imageFromIntelHex} from '../../lib/bw-asm/arm-image.js';
 import {asmEditorProfiles, selectedAsmEditorProfile, asmProfileEnabled, asmAvrFirmware}
@@ -9463,6 +9465,27 @@ ${document.code}` : document.code;
         }
     }
 
+    async downloadMicrobitBasicFirmware () {
+        const source = this.activeCode();
+        if (this.state.lang !== 'basic' || this.selectedBasicProfile()?.id !== MICROBIT_BASIC_SOURCE_PROFILE ||
+            !microbitBasicFirmwareAvailable(this.codeDevice()) || !source.trim() || this.state.basicGenerationFailed ||
+            this.basicGenerationPlaceholder(source)) return;
+        const build = this.beginCodeBuild(() => this.activeCode());
+        if (!build) return;
+        this._codeBuild.stopOnCodeStop = true;
+        this.setState({busy: true, status: this.L.basicC99Compiling, basicDiagnostic: null});
+        try {
+            const hex = await buildMicrobitBasicHex(source, build.signal);
+            if (build.current()) await this.saveBlob(hex, 'microbit-v2-basic.hex', 'text/plain', {allowBrowserShare: false});
+            if (build.finish()) this.setState({busy: false, status: ''});
+        } catch (error) {
+            if (!build.finish()) return;
+            const diagnostic = this.crispBasicDiagnostic(error, this.state.basicFilename || 'editor.bas');
+            this.setState({busy: false, status: diagnostic.message, basicDiagnostic: diagnostic});
+            this.setHighlightedLine(diagnostic.line);
+        }
+    }
+
     async runSpectrumBasic ({download = false} = {}) {
         const source = this.activeCode();
         const device = this.codeDevice();
@@ -12075,6 +12098,12 @@ ${document.code}` : document.code;
                             <button type="button" data-code-action="run" data-testid="bw-basic-run-pybadge"
                                 style={actionBtn} disabled={basicRunDisabled} onClick={() => this.runBasic()}>
                                 {german ? '▶ CrispBASIC im PyBadge-Simulator ausführen' : '▶ Run CrispBASIC in the PyBadge simulator'}
+                            </button>}
+                        {basicRunProfile?.id === MICROBIT_BASIC_SOURCE_PROFILE && microbitBasicFirmwareAvailable(codeDevice) &&
+                            <button type="button" data-code-action="download"
+                                data-testid={menu ? `${MICROBIT_BASIC_FIRMWARE_ACTION}-menu` : MICROBIT_BASIC_FIRMWARE_ACTION}
+                                style={actionBtn} disabled={basicRunDisabled} onClick={() => this.downloadMicrobitBasicFirmware()}>
+                                {german ? 'micro:bit-V2-HEX bauen und herunterladen' : 'Build and download micro:bit V2 HEX'}
                             </button>}
                         {basicRunProfile?.id === crispBasicSpectrumProfile(codeDevice) && remoteToolchainsAllowed() &&
                             <>

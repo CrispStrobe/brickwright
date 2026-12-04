@@ -5,11 +5,11 @@ import {mkdtemp, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {buildPybadgeFirmware} from './build.mjs';
+import {buildMicrobitFirmware, buildPybadgeFirmware} from './build.mjs';
 
 const LIMIT = 64 * 1024;
 
-export function createPybadgeCompilerServer ({origins, build = buildPybadgeFirmware}) {
+export function createPybadgeCompilerServer ({origins, build = buildPybadgeFirmware, buildMicrobit = null}) {
     const allowed = new Set(origins);
     let building = false;
     return createServer(async (req, res) => {
@@ -22,7 +22,8 @@ export function createPybadgeCompilerServer ({origins, build = buildPybadgeFirmw
         if (!allowed.has(origin)) return send(403, {error: 'This editor origin is not allowed.'});
         res.setHeader('access-control-allow-origin', origin);
         res.setHeader('vary', 'Origin');
-        if (req.url !== '/compile') return send(404, {error: 'Unknown PyBadge compiler route.'});
+        const microbit = req.url === '/compile/microbit-v2' && buildMicrobit;
+        if (req.url !== '/compile' && !microbit) return send(404, {error: 'Unknown compiler route.'});
         if (req.method === 'OPTIONS') {
             res.setHeader('access-control-allow-methods', 'POST');
             res.setHeader('access-control-allow-headers', 'content-type');
@@ -50,7 +51,7 @@ export function createPybadgeCompilerServer ({origins, build = buildPybadgeFirmw
             typeof body.source !== 'string' || !body.source.trim()) {
             return send(400, {error: 'Expected non-empty CrispBASIC source and contract 1.'});
         }
-        if (building) return send(409, {error: 'The PyBadge compiler is busy.'});
+        if (building) return send(409, {error: 'The compiler is busy.'});
         building = true;
         const controller = new AbortController();
         res.once('close', () => controller.abort());
@@ -58,9 +59,14 @@ export function createPybadgeCompilerServer ({origins, build = buildPybadgeFirmw
         let status, payload;
         try {
             work = await mkdtemp(join(tmpdir(), 'bw-pybadge-'));
-            const elf = await build({source: body.source, work, signal: controller.signal});
+            const request = {source: body.source, work, signal: controller.signal};
+            if (microbit) {
+                payload = {contract: 1, target: 'microbit-v2', hex: await buildMicrobit(request)};
+            } else {
+                const elf = await build(request);
+                payload = {contract: 1, elf: elf.toString('base64')};
+            }
             status = 200;
-            payload = {contract: 1, elf: elf.toString('base64')};
         } catch (error) {
             status = 422;
             payload = {error: error.message, line: error.line, column: error.column};
@@ -82,7 +88,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         throw new Error('Set BW_PYBADGE_EDITOR_ORIGINS to explicit editor origins.');
     }
     const port = Number(process.env.BW_PYBADGE_PORT || 8788);
-    createPybadgeCompilerServer({origins}).listen(port, '127.0.0.1', () => {
-        console.log(`PyBadge compiler listening at http://127.0.0.1:${port}/compile`);
+    const buildMicrobit = process.env.BW_ENABLE_MICROBIT_BASIC === '1' ? buildMicrobitFirmware : null;
+    createPybadgeCompilerServer({origins, buildMicrobit}).listen(port, '127.0.0.1', () => {
+        console.log(`CrispBASIC compiler listening on http://127.0.0.1:${port}`);
     });
 }
