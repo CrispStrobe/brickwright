@@ -1,0 +1,7 @@
+native broker proof package is current: 2 aliases, 109b38c17406
+native broker host and worker assets are current
+  overlaid scratch-gui delta (Code tab, SoundFX, de-brand, webpack, extension picker)
+Packaged 11 C99 compiler assets at 8f705a6630ce8d3eb77e12cefaecfeae9452aefa.
+  wrote src/generated/microbit-hex-url.cjs stub
+  ensured deps (skulpt, jszip, lit + wokwi elements, codemirror, digitaljs + yosys2digitaljs, bw-board + bw-circuit-ui at vendor-pins.json) + avr8js at the bw-board fork commit, rp2040js@1.3.3, scratch-vm@4.8.115, scratch-paint@2.2.518
+Integration applied. `cd packages/scratch-gui && npm install --ignore-scripts && npm run build`.

@@ -2,7 +2,7 @@
 
 Status: DONE for the documentation candidate (documentation only).
 Owner: portable Logo continuation, branch `docs/logo-session-receipt-20261203`.
-Isolated checkout: `/home/agent/logo-work-8871ef9a1848/brickwright-session-handoff`.
+Isolated checkout: dedicated Brickwright clone for the Logo session handoff.
 Base: `b29936b684b2b0353eaefbe056f3cfb64234dfe8`.
 
 ## Scope

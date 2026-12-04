@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; object-src 'none'; base-uri 'none'">
+  <title>Pico Logo · standalone browser harness</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./harness.mjs"></script>
+</head>
+<body>
+  <header>
+    <div><p class="eyebrow">Pico Logo / CL03</p><h1>A small canvas for big ideas.</h1></div>
+    <a href="#about" id="about-link">About this harness</a>
+  </header>
+  <main id="workspace">
+    <section class="editor" aria-label="Logo program">
+      <div class="section-title"><h2>Program</h2><span class="badge">Logo interpreter</span></div>
+      <label class="sr-only" for="source">Logo source</label>
+      <textarea id="source" spellcheck="false" wrap="off">clearscreen
+hideturtle
+repeat 4 [forward 80 right 90]
+print [Square complete]
+</textarea>
+      <div class="actions">
+        <button id="run" type="button">Run</button>
+        <button id="stop" type="button" disabled>Stop</button>
+        <button id="square" type="button">Load square</button>
+        <span id="status" role="status" data-state="idle">Ready</span>
+      </div>
+      <details>
+        <summary>Program input</summary>
+        <label for="input">Text supplied to READWORD / READLIST before Run</label>
+        <textarea id="input" rows="3" spellcheck="false"></textarea>
+        <p>Each run receives a fresh copy. The end of this text is end-of-input.</p>
+      </details>
+    </section>
+    <section class="drawing" aria-label="Turtle drawing">
+      <div class="section-title"><h2>Turtle</h2><span class="coordinate-note">0° north · one unit = one pixel</span></div>
+      <div class="canvas-stack">
+        <canvas id="canvas" width="640" height="480" aria-label="Turtle drawing canvas"></canvas>
+        <canvas id="turtle" width="640" height="480" aria-hidden="true"></canvas>
+      </div>
+      <p class="caption">The origin is at the center. Drawing can extend beyond the canvas.</p>
+    </section>
+    <section class="console-panel">
+      <div class="section-title"><h2>Output</h2><button id="clear-output" type="button">Clear output</button></div>
+      <pre id="output" aria-label="Program output"></pre>
+      <pre id="errors" aria-label="Program errors"></pre>
+    </section>
+  </main>
+  <main id="about" hidden>
+    <h2>Standalone runtime qualification</h2>
+    <p>This harness runs the C interpreter in an owned Web Worker. Stop ends the
+      worker immediately; the next Run starts a fresh worker. Completed runs
+      also start with fresh Logo variables and procedures.</p>
+    <p>The initial drawing profile supports one turtle, basic movement, heading,
+      pen and color operations in window mode. Unsupported graphics commands
+      report an error. Storage, audio and live input are not available.</p>
+    <p>All runtime files are local. Serve the extracted package from localhost
+      or HTTPS; opening index.html through a file URL is unsupported.</p>
+    <p><a href="#run">Return to the canvas</a></p>
+  </main>
+  <footer>Original example · MIT · Pico Logo by Blair Leduc and contributors</footer>
+</body>
+</html>
