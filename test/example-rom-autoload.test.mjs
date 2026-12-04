@@ -203,11 +203,13 @@ describe('an example that declares a ROM loads it', () => {
 
 test('replacing a queued wired 6502 or Z80 launch cancels it and clears its timeout', async () => {
     const source = readFileSync(TAB, 'utf8');
-    const start = source.indexOf('            const attachment = circuitFirmware && new Promise');
+    const start = source.indexOf('            const attachment = (circuitFirmware || prepareWiredSource) && new Promise');
     const end = source.indexOf('            const nextState =', start);
     assert.ok(start >= 0 && end > start);
+    // The firmware path: no wired source to prepare (16e78a228 added that second path), no abort signal.
     const install = new Function('circuitFirmware', 'wiredMedia', 'circuitData', 'wiredBoot', 'setTimeout', 'clearTimeout',
-        `${source.slice(start, end)} return attachment;`);
+        `const prepareWiredSource = null, opts = undefined, isCurrent = () => true; let sourceAttachment = null;
+        ${source.slice(start, end)} return attachment;`);
     const host = {};
     const timers = new Map();
     const first = {kind: 'eater6502'};

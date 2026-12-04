@@ -27,6 +27,9 @@ test('the Forth tab runs zForth on RISC-V through the hosted C route', () => {
 
 test('the Tcl tab runs Jim Tcl on RISC-V with the pinned source fetched on demand', () => {
     assert.match(source, /data-testid=\{menu \? "bw-tcl-run-riscv-menu" : "bw-tcl-run-riscv"\}/);
-    assert.match(source, /source = await fetchTclProgramC\(this\.activeCode\(\)\);/);
-    assert.match(source, /return this\.runCOnRiscv\('server', source\);/);
+    // Since 2626b54d3 the fetch is handed to runCOnRiscv, which calls it with the editor's code
+    // when the build starts (its function sourceOverride), so it still runs only on demand.
+    assert.match(source, /return this\.runCOnRiscv\('server', fetchTclProgramC\);/);
+    assert.match(source, /const readSource = sourceOverride === undefined \? \(\) => this\.state\.buffers\.c \|\| '' : \(\) => this\.activeCode\(\);/);
+    assert.match(source, /typeof sourceOverride === 'function' \? await sourceOverride\(editorSource\)/);
 });

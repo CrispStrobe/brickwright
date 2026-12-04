@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import test from 'node:test';
+import {boardAtClockOrigin} from '../overlay/scratch-gui/src/lib/bw-debug/board-clock-origin.js';
 
 const runnerPath = join(import.meta.dirname, '..', 'overlay', 'scratch-gui', 'src',
     'lib', 'bw-debug', 'debug-runner.js');
@@ -19,11 +20,24 @@ test('machine runners publish the real designer board they drive', () => {
     const z80 = functionBody('attachZ80', '/**\n     * Should this halt');
 
     for (const [name, body] of [['6502', eater], ['Z80', z80]]) {
-        assert.match(body, /targetOpts\.board = db\.board;/,
+        // Through boardAtClockOrigin (af75587eb): the same board, its pin times on the circuit's clock.
+        assert.match(body, /targetOpts\.board = (?:db\.board|boardAtClockOrigin\(db\.board\));/,
             `${name} target must attach the designer board`);
         assert.match(body, /board = db\.board;/,
             `${name} runner.board() must expose that same active board`);
     }
     assert.match(source, /board: \(\) => board/,
         'the shared runner board contract must remain public');
+});
+
+test('boardAtClockOrigin hands the target the designer board itself, only its clock moved', () => {
+    const fresh = {timeNs: 0n, advanceTo () {}};
+    assert.equal(boardAtClockOrigin(fresh), fresh, 'a board at time zero is passed as it is');
+    const advanced = [];
+    const lived = {timeNs: 500n, parts: ['led'], advanceTo (t) { advanced.push(t); }, pin () { return this; }};
+    const view = boardAtClockOrigin(lived);
+    assert.equal(view.parts, lived.parts, 'the same parts, not a copy');
+    assert.equal(view.pin(), lived, 'its methods act on the designer board');
+    view.advanceTo(20n);
+    assert.deepEqual(advanced, [520n], 'CPU time is moved to the circuit clock');
 });
