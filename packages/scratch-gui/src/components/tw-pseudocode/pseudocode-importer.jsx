@@ -8173,13 +8173,9 @@ ${pseudo}`;
         this.setState({busy: true});
         let status;
         try {
-            // The serializer lives in sb3-creator.js itself; this.lib() loads a
-            // registering wrapper that re-exports only the default class.
-            const [{BW_JSON_PY}, {withAuthoredTrace}] = await Promise.all([
-                import(/* webpackChunkName: "sb3-creator" */ '../../lib/sb3-creator.js'),
-                import('../../lib/micropython-source-trace.js')]);
+            const {withAuthoredTrace} = await import('../../lib/micropython-source-trace.js');
             if (!build.current()) return;
-            const traced = withAuthoredTrace(source, {breakpoints: this.state.ideBreakpoints, jsonHelper: BW_JSON_PY});
+            const traced = withAuthoredTrace(source, {breakpoints: this.state.ideBreakpoints});
             if (!build.current()) return;
             this.publishMicrobitFlash({code: traced.code, trace: true, lineMap: traced.lineMap,
                 authoredSource: this.codeSourceDebugIdentity(source, lang)});

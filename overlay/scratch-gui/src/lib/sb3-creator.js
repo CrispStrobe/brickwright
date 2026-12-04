@@ -23346,5 +23346,3 @@ SB3Creator.escapeTextLiteral = escapeTextLiteral;
 SB3Creator.unescapeTextLiteral = unescapeTextLiteral;
 
 export default SB3Creator;
-/** The serializer the MicroPython debug dumps use (no `json` module on the sim). */
-export {BW_JSON_PY};

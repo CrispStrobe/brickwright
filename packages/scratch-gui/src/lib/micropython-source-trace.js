@@ -14,7 +14,45 @@
 // While halted, `\x1eb<line>,<line>` replaces the breakpoint set; the tracer
 // never reads serial input while the program runs (its own input() owns it).
 
-export function withAuthoredTrace (source, {breakpoints = [], jsonHelper}) {
+// A copy of the serializer the generated-program debugger uses (sb3-creator's
+// BW_JSON_PY): the simulator firmware ships no `json` module. Kept here
+// because sb3-creator.js is vendored from its pinned upstream.
+const JSON_HELPER = Object.freeze([
+    "def _bw_json(o):",
+    "    # The sim firmware ships no `json` module (measured 2026-08-19),",
+    "    # so the dumps serialize themselves. Output is strict JSON for the",
+    "    # plain shapes state actually takes; anything exotic goes through",
+    "    # repr as a string.",
+    "    if o is None:",
+    "        return 'null'",
+    "    if o is True:",
+    "        return 'true'",
+    "    if o is False:",
+    "        return 'false'",
+    "    if isinstance(o, int) or isinstance(o, float):",
+    "        return str(o)",
+    "    if isinstance(o, str):",
+    "        r = '\"'",
+    "        for ch in o:",
+    "            if ch == '\"' or ch == '\\\\':",
+    "                r += '\\\\' + ch",
+    "            elif ch == '\\n':",
+    "                r += '\\\\n'",
+    "            elif ch == '\\r':",
+    "                r += '\\\\r'",
+    "            elif ch == '\\t':",
+    "                r += '\\\\t'",
+    "            else:",
+    "                r += ch",
+    "        return r + '\"'",
+    "    if isinstance(o, list) or isinstance(o, tuple):",
+    "        return '[' + ','.join([_bw_json(x) for x in o]) + ']'",
+    "    if isinstance(o, dict):",
+    "        return '{' + ','.join([_bw_json(str(k)) + ':' + _bw_json(o[k]) for k in o]) + '}'",
+    "    return _bw_json(repr(o))"
+]);
+
+export function withAuthoredTrace (source, {breakpoints = [], jsonHelper = JSON_HELPER} = {}) {
     if (!Array.isArray(jsonHelper) || !jsonHelper.length) throw new TypeError('the trace needs its JSON helper');
     const text = String(source).replace(/\r\n?/g, '\n');
     const authoredLines = text.split('\n').length;

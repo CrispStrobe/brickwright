@@ -28,6 +28,8 @@ test('the editor text runs verbatim and is traced with its own line numbers', ()
     assert.deepEqual(traced.breakpoints, [2], 'out-of-range and duplicate lines are dropped');
     assert.match(traced.code, /_bw_src = "a = 1\\nprint\(a\)\\n"\nexec\(_bw_src, _bw_g\)\n$/);
     assert.throws(() => withAuthoredTrace('x', {jsonHelper: []}), /JSON helper/);
+    // The module's own serializer is the generated-program debugger's, verbatim.
+    assert.deepEqual(withAuthoredTrace('x').code, withAuthoredTrace('x', {jsonHelper}).code);
 });
 
 test('top-level and function lines stop with user variables and the call chain', {skip}, () => {
