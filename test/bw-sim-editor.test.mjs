@@ -10,6 +10,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createEditor} from '../overlay/scratch-gui/src/lib/bw-sim/editor/editor-state.js';
 import {paletteFrom, PALETTE_CATEGORIES, SOLID_COLORS, getSolidColors} from '../overlay/scratch-gui/src/lib/bw-sim/editor/palette.js';
+import {PALETTE_HIDDEN, PART_UNITS} from '../overlay/scratch-gui/src/lib/bw-sim/editor/units.js';
 import {parseLDConfig} from '../overlay/scratch-gui/src/lib/bw-sim/view/ldraw-colors.js';
 import {serializeModel} from '../overlay/scratch-gui/src/lib/bw-sim/model/ldraw-model.js';
 
@@ -129,8 +130,10 @@ test('6. palette categories, DE labels, SOLID_COLORS', () => {
     const paletteDe = paletteFrom(CATALOG, {locale: 'de'});
     const allPartsEn = paletteEn.flatMap(g => g.parts.map(p => p.part));
     const allPartsDe = paletteDe.flatMap(g => g.parts.map(p => p.part));
-    assert.deepEqual(new Set(allPartsEn), new Set([...CATALOG.keys()]));
-    assert.deepEqual(new Set(allPartsDe), new Set([...CATALOG.keys()]));
+    // Every part, but those offered only inside a unit or a hub; every unit once (editor/units.js).
+    const offered = new Set([...[...CATALOG.keys()].filter(p => !PALETTE_HIDDEN.has(p)), ...PART_UNITS.map(u => u.id)]);
+    assert.deepEqual(new Set(allPartsEn), offered);
+    assert.deepEqual(new Set(allPartsDe), offered);
     // Every category the shipped catalogue fills is shown, in order. `decoration` is only for parts
     // added from the LDraw catalogue (part-meta/catalog-parts.js), so the shipped palette has none.
     const shipped = PALETTE_CATEGORIES.filter(c => c.id !== 'decoration');

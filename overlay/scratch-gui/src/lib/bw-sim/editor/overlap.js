@@ -432,8 +432,16 @@ const extentAlong = (prim, k) => {
  * @param {{meta: object, rotation: number[], point: number[], grid: number}} args
  * @returns {number[]} the part's position
  */
-export const restingPosition = ({meta, rotation, point, grid}) => {
-    const prims = collidersOf({position: [0, 0, 0], rotation}, meta);
+export const restingPosition = ({meta, rotation, point, grid}) => restingPositionOfSet({parts: [{meta, position: [0, 0, 0], rotation}], point, grid});
+
+/**
+ * restingPosition for parts carried together (a palette unit: units.js): `parts` are posed in the
+ * set's own frame; the set's offset is returned, its colliders' lowest point on the surface.
+ * @param {{parts: {meta: object, position: number[], rotation: number[]}[], point: number[], grid: number}} args
+ * @returns {number[]} the set's offset
+ */
+export const restingPositionOfSet = ({parts, point, grid}) => {
+    const prims = parts.flatMap(p => (p.meta ? collidersOf({position: p.position, rotation: p.rotation}, p.meta) : []));
     const lo = [Infinity, Infinity, Infinity];
     const hi = [-Infinity, -Infinity, -Infinity];
     for (const prim of prims) {

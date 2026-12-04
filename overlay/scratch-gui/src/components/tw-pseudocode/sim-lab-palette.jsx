@@ -346,7 +346,7 @@ class SimLabPalette extends React.Component {
             );
         }
         const item = part => {
-            const m = lib.CATALOG.get(part);
+            const m = (lib.unitOf && lib.unitOf(part)) || lib.CATALOG.get(part);
             return {part, name: (locale === 'de' && m?.nameDe) || m?.name || part, number: lib.partNumber(part)};
         };
         const searching = query.trim().length > 0;
