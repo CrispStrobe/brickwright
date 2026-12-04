@@ -45,6 +45,7 @@ const fixture = ({source, device = null, remote = true, compile = () => assert.f
         codeDevice: () => device,
         currentStc: () => ({clock: 11059200}),
         arduboySourceMismatch: () => false,
+        installLocalCompilerRouting: async () => events.push('local compiler routing'),
         leaveCardiac: () => events.push('CARDIAC cleanup'),
         deliverAssembly: detail => {
             launched.push(detail);
@@ -108,6 +109,8 @@ test('Direct C runs deliver the exact target artifact in the existing simulator 
         }});
         await f.editor.runDirectC();
         const [detail] = f.launched;
+        assert.equal(f.events.includes('local compiler routing'), kind === 'emulator',
+            'only the 8051 route installs the in-page SDCC routing');
         assert.equal(detail.target, target);
         assert.equal(detail.kind || null, kind);
         assert.equal(Boolean(detail.firmware?.focusController), device === 'esp8266');

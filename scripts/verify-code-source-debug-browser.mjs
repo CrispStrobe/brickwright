@@ -16,7 +16,6 @@ import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {dirname, extname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
-import {selectCodeLanguage} from './lib-code-actions.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
 import {isHostedCompilerRequest} from './lib/offline-compiler-policy.mjs';
 
@@ -112,9 +111,13 @@ try {
                 const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
                 const file = resolve(build, `.${pathname.endsWith('/') ? `${pathname}index.html` : pathname}`);
                 if (!file.startsWith(`${build}/`)) throw new Error('path outside build');
+                const body = await readFile(file);
                 res.writeHead(200, {'content-type': mime[extname(file)] || 'application/octet-stream'});
-                res.end(await readFile(file));
-            } catch { res.writeHead(404); res.end('not found'); }
+                res.end(body);
+            } catch {
+                if (!res.headersSent) res.writeHead(404);
+                res.end('not found');
+            }
         });
         await new Promise((done, reject) => server.once('error', reject).listen(0, '127.0.0.1', done));
         url = `http://127.0.0.1:${server.address().port}/`;
@@ -155,7 +158,9 @@ try {
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
     await ide().waitFor();
     await page.getByTestId('bw-device-select').selectOption('stc12c5a60s2');
-    await selectCodeLanguage(page, '🔧 C');
+    // The button carries both its wide and narrow labels; its accessible
+    // label is exact. A locator click waits for the lazily rendered row.
+    await page.getByTestId('bw-lang-row').locator('button[aria-label="🔧 C"]').click();
     await typeIntoEditor(page, LESSON);
 
     // A breakpoint set BEFORE Run, on the port write, from the keyboard.
@@ -165,8 +170,9 @@ try {
         await page.locator('.cm-bw-breakpoint').count() === 1);
 
     const runOptions = page.getByTestId('bw-code-primary-run-options');
-    if (await runOptions.count()) await runOptions.selectOption('bw-run-direct-c-menu');
-    await page.getByTestId('bw-code-primary-run').click();
+    // The direct SDCC route, not ACK: only SDCC's listing is read as a map.
+    await runOptions.selectOption('bw-run-direct-c');
+    await page.getByTestId('bw-run-direct-c').click();
     await phase('paused', 180000);
     let stop = {text: await stopText(), lines: await highlighted()};
     check('the breakpoint stops the real 8051 before the port write runs',

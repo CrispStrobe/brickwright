@@ -5761,6 +5761,12 @@ ${pseudo}`;
         }
     }
 
+    async installLocalCompilerRouting () {
+        const {installWasmCompilerIntercept} = await import(
+            /* webpackChunkName: "sdcc-wasm" */ '../../lib/sdcc-wasm/intercept.js');
+        installWasmCompilerIntercept();
+    }
+
     directCExecutionTarget () {
         const route = directCProfile(this.codeDevice(), remoteToolchainsAllowed());
         return route?.kind === 'stage' ? {...route, label: this.L.noChips} : route;
@@ -5797,7 +5803,14 @@ ${pseudo}`;
                 {options: ['-Wno-error=implicit-fallthrough']} : {};
             // The 8051 route asks for the relocated listing WITH the image, so
             // the source map describes exactly the bytes the Debugger loads.
-            if (route.kind === 'emulator') options.disassemble = true;
+            if (route.kind === 'emulator') {
+                options.disassemble = true;
+                // The in-page SDCC route answers this request only through the
+                // compiler intercept, which the Debugger used to install only for
+                // block builds. It still applies the user's toolchain setting per
+                // request, so installing it here sends nothing new anywhere.
+                await this.installLocalCompilerRouting();
+            }
             const built = await this.hostedCompileC(source, route.target, route.format, 'c', options, build.signal);
             if (!build.current()) { build.finish(); return; }
             const bytes = Uint8Array.from(atob(built.base64), character => character.charCodeAt(0));
