@@ -190,7 +190,7 @@ export const openPanel = () => {
 
     const envBox = el('div', 'padding:8px 12px;background:#161b22;border-bottom:1px solid #2a323d;' +
         'flex:0 0 auto;white-space:pre-wrap;color:#9aa5b1;max-height:32vh;overflow:auto;');
-    const list = el('div', 'flex:1 1 auto;overflow:auto;padding:8px 12px;-webkit-overflow-scrolling:touch;');
+    const list = el('div', 'flex:1 1 auto;overflow:auto;overflow-anchor:none;padding:8px 12px;-webkit-overflow-scrolling:touch;');
 
     const paintEnv = extra => {
         envBox.textContent = reportLines(environmentReport()).concat(extra || []).join('\n');
@@ -254,10 +254,7 @@ export const openPanel = () => {
             ta.select();
         }
     });
-    button('Clear', () => {
-        clearEntries();
-        repaint();
-    });
+    button('Clear', clearEntries);
     button('Close', closePanel);
 
     paintEnv();
@@ -272,9 +269,14 @@ export const openPanel = () => {
             repaint();
             return;
         }
-        const atBottom = list.scrollTop + list.clientHeight >= list.scrollHeight - 24;
+        const scrollTop = list.scrollTop;
+        const atBottom = scrollTop + list.clientHeight >= list.scrollHeight - 24;
+        const oldest = list.childElementCount >= MAX_ENTRIES ? list.firstElementChild : null;
+        const removedHeight = !atBottom && oldest ? oldest.offsetHeight : 0;
+        oldest?.remove();
         list.appendChild(renderRow(entry));
         if (atBottom) list.scrollTop = list.scrollHeight;
+        else if (removedHeight) list.scrollTop = Math.max(0, scrollTop - removedHeight);
     });
     return panel;
 };
