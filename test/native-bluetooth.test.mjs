@@ -1115,6 +1115,90 @@ describe('a hub connection, end to end', () => {
         assert.deepEqual(message.params.filters, []);
     });
 
+    test('manufacturer filter prefixes and masks preserve the selected bytes of buffer views', async t => {
+        t.after(closeTestChoosers);
+        const bytes = new Uint8Array([0xcc, 0x00, 0x40, 0xdd]);
+        const masks = new Uint8Array([0xaa, 0x00, 0xff, 0xbb]);
+        const filters = [{
+            namePrefix: 'LEGO',
+            services: [BOOST_SERVICE],
+            manufacturerData: [{
+                companyIdentifier: 0x0397,
+                dataPrefix: new DataView(bytes.buffer, 1, 2),
+                mask: masks.subarray(1, 3)
+            }]
+        }, {name: 'Other hub'}];
+        const chosen = await within(pick(requestWith(filters), 'LEGO Move Hub'), 1500, 'manufacturer filter');
+        assert.equal(chosen.id, 'A1B2');
+        assert.deepEqual((await waitForDiscover()).params.filters, [{
+            namePrefix: 'LEGO',
+            services: [BOOST_SERVICE],
+            manufacturerData: {'919': {dataPrefix: [0x00, 0x40], mask: [0x00, 0xff]}}
+        }, {name: 'Other hub'}]);
+    });
+
+    test('manufacturer-only discovery can match the presence of company data', async t => {
+        t.after(closeTestChoosers);
+        const request = navigator.bluetooth.requestDevice({
+            filters: [{manufacturerData: [
+                {companyIdentifier: 0},
+                {companyIdentifier: 0xffff, dataPrefix: new Uint8Array([0x42]).buffer}
+            ]}],
+            optionalServices: [BOOST_SERVICE]
+        });
+        await within(pick(request, 'LEGO Move Hub'), 1500, 'manufacturer presence filter');
+        const {params} = await waitForDiscover();
+        assert.deepEqual(params.filters, [{
+            manufacturerData: {'0': {dataPrefix: []}, '65535': {dataPrefix: [0x42]}}
+        }]);
+        assert.deepEqual(params.optionalServices, [BOOST_SERVICE]);
+    });
+
+    test('invalid manufacturer identifiers, duplicates and masks fail before scanning', async () => {
+        const cases = [
+            [{companyIdentifier: 0x10000}],
+            [{companyIdentifier: -1}],
+            [{companyIdentifier: 7}, {companyIdentifier: 7}],
+            [{companyIdentifier: 7, mask: new Uint8Array(0)}],
+            [{companyIdentifier: 7, dataPrefix: new Uint8Array(2), mask: new Uint8Array(1)}],
+            [{companyIdentifier: 7, dataPrefix: [0, 1]}]
+        ];
+        for (const manufacturerData of cases) {
+            await assert.rejects(requestWith([{manufacturerData}]), TypeError);
+        }
+        assert.equal(native.sent.length, 0);
+        assert.equal(body.children.length, 0);
+    });
+
+    test('conflicting or empty filter options fail before opening the chooser', async () => {
+        for (const options of [{}, {filters: []}, {filters: [{}]}, {
+            filters: [{name: 'LEGO Move Hub'}], acceptAllDevices: true
+        }]) {
+            await assert.rejects(navigator.bluetooth.requestDevice(options), TypeError);
+        }
+        assert.equal(native.sent.length, 0);
+        assert.equal(body.children.length, 0);
+    });
+
+    test('unsupported advertisement filters are reported before the adapter starts scanning', async () => {
+        for (const options of [
+            {filters: [{name: 'LEGO Move Hub', serviceData: [{service: BOOST_SERVICE}]}]},
+            {filters: [{namePrefix: 'LEGO'}], exclusionFilters: [{name: 'LEGO Move Hub'}]}
+        ]) {
+            await assert.rejects(navigator.bluetooth.requestDevice(options), {name: 'NotSupportedError'});
+        }
+        assert.equal(native.sent.length, 0);
+        assert.equal(body.children.length, 0);
+    });
+
+    test('a completed scan with no visible matches closes the chooser', async t => {
+        t.after(closeTestChoosers);
+        const missing = assert.rejects(requestWith([{name: 'Unavailable hub'}]), {name: 'NotFoundError'});
+        await within(missing, 1000, 'scan completed with no matching chooser results');
+        assert.equal(body.children.length, 0);
+        assert.equal((await within(pickHub(), 1500, 'repeat the chooser after an empty scan')).id, 'A1B2');
+    });
+
     test('a switched-off radio is reported, not scanned past', async () => {
         native.status.usable = false;
         native.status.powerState = 'poweredOff';
