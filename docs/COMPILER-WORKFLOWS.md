@@ -1,0 +1,96 @@
+# Build and run with ACK, Cowgol, or CrispBASIC
+
+Start with the program's language and the environment where you want it to
+run. For a first console program in **Code**, select **Scratch Stage**, choose
+the language, then select an EM run profile for that compiler. Use
+**Examples** to load a matching program and **Run** to see its output in
+**Controller**. The [Code editor guide](CODE-WORKFLOWS.md) covers machine and
+profile switches.
+
+| Source | Compiler route | Example to try |
+| --- | --- | --- |
+| C or another supported ACK frontend | ACK with an EM22, EM24, or EM44 profile supported for the language | **Print 42 in EM44** in C |
+| `.cow` or `.cowgol` | **Cowgol · EM22 (Controller)** or the corresponding EM44 profile | **Say hello** |
+| Portable-integer BBC BASIC | **CrispBASIC · EM22 (Controller)** or the corresponding EM44 profile | **Add two values from a static array** |
+
+BASIC has separate ACK BASIC and CrispBASIC routes. In Code, confirm the
+compiler in the profile. On the command line, use `ack build` for ACK BASIC
+and `crispbasic build` for portable-integer BBC BASIC.
+
+## Compile a program from the terminal
+
+Install the `brickwright` command with the [CLI setup](CLI.md), or use
+`npm run cli --` from the checkout in place of `brickwright`.
+
+Save this as `hello.c`.
+
+```c
+#include <stdio.h>
+int main(void) {
+    puts("42");
+    return 0;
+}
+```
+
+```sh
+brickwright ack build hello.c --target em44 --out hello.em
+brickwright ack em-run hello.em
+```
+
+The program prints `42`. Use `--target em24` to build the same C program
+for EM24.
+
+For CrispBASIC, save this as `lesson.bas`.
+
+```basic
+10 DIM A%(2)
+20 A%(0)=17:A%(1)=25
+30 PRINT ;A%(0)+A%(1)
+40 END
+```
+
+```sh
+brickwright crispbasic build lesson.bas --target em22 --out lesson.em
+brickwright ack em-run lesson.em
+```
+
+This prints `42` as well. The compact profile supports signed 32-bit integer
+arithmetic, static arrays, control flow, and console output.
+
+## Compile and link a Cowgol EM module
+
+Save this as `greeting.cow`.
+
+```text
+include "cowgol.coh";
+include "brickwright.coh";
+
+bw_print_text("Hello from Cowgol");
+```
+
+```sh
+brickwright cowgol build greeting.cow --target em22 --out greeting.e
+brickwright ack em-build greeting.e --model em22 --out greeting.em
+brickwright ack em-run greeting.em
+```
+
+The first command produces readable EM source. The second links it with the
+matching ACK runtime. The last prints `Hello from Cowgol`. To use EM44, select
+`--target em44` in the first command and `--model em44` in the second.
+The [native Cowgol checkout workflow](ACK-EXECUTION-QUALIFICATION.md#compile-cowgol-source-from-the-cli)
+covers using Cowgol's host stages and linking directly for a guest machine.
+
+## Open the right output in Brickwright
+
+| Artifact | Where to open it |
+| --- | --- |
+| Readable EM22 or EM44 module (`.e`) | Open it as source in **Code**, then choose the matching EM profile to link and run it |
+| Linked EM22, EM24, or EM44 image | **Run linked EM image…** in the Code file menu, or `brickwright ack em-run IMAGE` |
+| DOS or CP/M `.COM` | **Run DOS .COM…** or **Run CP/M .COM…** in the Code file menu, using the system chosen at build time |
+| PC/XT 360 KiB boot floppy (`.img`) | **Boot PC/XT .IMG…** in the Code file menu |
+
+EM22 uses 16-bit words and pointers. EM24 uses 16-bit words and 32-bit
+pointers. EM44 uses 32-bit words and pointers. Use the same model for
+each module and the linker. The runner reads the model from the linked image
+header. See the [package and route reference](ACK-EXECUTION-QUALIFICATION.md)
+for supported languages, compiler packages, and other export targets.
