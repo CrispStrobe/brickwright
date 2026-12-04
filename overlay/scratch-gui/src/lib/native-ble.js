@@ -49,8 +49,12 @@ class BleSession {
      * @returns {Promise} resolves with this session; concurrent callers share one attempt.
      */
     open () {
-        if (this._ws && this._ws.readyState === WebSocket.OPEN) return Promise.resolve(this);
+        if (this._ws && !this._opening && !this.isOpen) {
+            // A reconnect can start before the closing socket dispatches its close event.
+            this._retireSocket(1006);
+        }
         if (this._opening) return this._opening;
+        if (this.isOpen) return Promise.resolve(this);
         const url = bleEndpoint();
         bleLog('info', 'ble', 'opening', url);
         let ws;
@@ -60,22 +64,22 @@ class BleSession {
             bleLog('error', 'ble', 'WebSocket constructor threw', e);
             return Promise.reject(new Error(`cannot reach the built-in Bluetooth service: ${e.message}`));
         }
+        this._ws = ws;
         this._opening = new Promise((resolve, reject) => {
             const timer = setTimeout(() => {
+                if (this._ws !== ws) return;
                 bleLog('error', 'ble', 'connect timed out', url);
-                try {
-                    ws.close();
-                } catch (e) { /* already dead */ }
-                this._opening = null;
                 reject(new Error(
                     'the built-in Bluetooth service did not answer. ' +
                     'It runs inside the Brickwright app — this will not work in a web browser.'
                 ));
+                this._retireSocket(1006);
+                try { ws.close(); } catch (e) { /* already dead */ }
             }, OPEN_TIMEOUT_MS);
 
             ws.onopen = () => {
+                if (this._ws !== ws) return;
                 clearTimeout(timer);
-                this._ws = ws;
                 this._opening = null;
                 bleLog('info', 'ble', 'connected to the built-in Bluetooth service');
                 resolve(this);
@@ -83,26 +87,32 @@ class BleSession {
             ws.onerror = () => {
                 // `onerror` carries no detail by design; `onclose` follows and
                 // the timeout above covers the case where it does not.
-                bleLog('error', 'ble', 'socket error', url);
+                if (this._ws === ws) bleLog('error', 'ble', 'socket error', url);
             };
             ws.onclose = event => {
                 clearTimeout(timer);
-                const wasOpen = this._ws === ws;
-                this._ws = null;
-                this._opening = null;
+                if (this._ws !== ws) return;
+                const wasOpen = !this._opening;
                 bleLog(wasOpen ? 'warn' : 'error', 'ble',
                     'socket closed', `code=${event.code} reason=${event.reason || '(none)'}`);
-                // Fail every request still in flight, or their callers hang.
-                this._pending.forEach(p => p.reject(new Error('Bluetooth connection closed')));
-                this._pending.clear();
-                this._emit('sessionDidClose', {code: event.code});
                 if (!wasOpen) {
                     reject(new Error('the built-in Bluetooth service refused the connection'));
                 }
+                this._retireSocket(event.code);
             };
-            ws.onmessage = event => this._onMessage(event.data);
+            ws.onmessage = event => {
+                if (this._ws === ws) this._onMessage(event.data);
+            };
         });
         return this._opening;
+    }
+
+    _retireSocket (code) {
+        this._ws = null;
+        this._opening = null;
+        this._pending.forEach(request => request.reject(new Error('Bluetooth connection closed')));
+        this._pending.clear();
+        this._emit('sessionDidClose', {code});
     }
 
     _onMessage (data) {
@@ -168,7 +178,10 @@ class BleSession {
     }
 
     async request (method, params) {
-        await this.open();
+        const opening = this.open();
+        const ws = this._ws;
+        await opening;
+        if (this._ws !== ws || ws?.readyState !== WebSocket.OPEN) throw new Error('Bluetooth connection closed');
         const id = this._nextId++;
         bleLog('debug', 'ble', `▶ ${method}`, params);
         return new Promise((resolve, reject) => {
@@ -188,7 +201,7 @@ class BleSession {
                 }
             });
             try {
-                this._ws.send(JSON.stringify({jsonrpc: '2.0', id, method, params}));
+                ws.send(JSON.stringify({jsonrpc: '2.0', id, method, params}));
             } catch (e) {
                 clearTimeout(timer);
                 this._pending.delete(id);

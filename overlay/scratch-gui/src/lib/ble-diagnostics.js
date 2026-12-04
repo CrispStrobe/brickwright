@@ -37,7 +37,7 @@ const formatArg = arg => {
             const view = new Uint8Array(arg.buffer || arg);
             return formatArg(view);
         }
-        return JSON.stringify(arg);
+        return JSON.stringify(arg) ?? String(arg);
     } catch (e) {
         return String(arg);
     }
