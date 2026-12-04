@@ -14,6 +14,7 @@
 | Update a package or verify an installed pin | [Dependency updates](DEPENDENCY-UPDATES.md) |
 | Add a circuit example or update its expected readings | [Circuit example authoring](CIRCUIT-EXAMPLE-AUTHORING.md) |
 | Pause execution, inspect a target, or replay a trace | [Debugger workflows](DEBUGGER-WORKFLOWS.md) |
+| Capture logs and document a failure | [Diagnostic workflows](DIAGNOSTIC-WORKFLOWS.md) |
 | Find out what a machine models | [Emulator target matrix](TARGET-EMULATOR-PERFORMANCE.md) |
 | Switch machines, choose a profile, or work with source | [Code editor workflows](CODE-WORKFLOWS.md), [language and device matrix](generated/LANGUAGE-DEVICE-MATRIX.md) |
 | Find a display or connect a widget to a program | [Controller workflows](CONTROLLER-WORKFLOWS.md) |

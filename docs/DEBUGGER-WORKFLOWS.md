@@ -4,6 +4,8 @@ Open **Debugger** in the right pane for the selected machine. In the Circuit
 workspace, **Settings → Workspace → Debugger** controls where the panel
 appears. Use [Controller](CONTROLLER-WORKFLOWS.md) for the guest display and
 input, and **Circuit** for signals and components on the attached bench.
+For example loading, profile changes, or failed launches, use the
+[app diagnostic log](DIAGNOSTIC-WORKFLOWS.md).
 
 ## Pause a running program
 

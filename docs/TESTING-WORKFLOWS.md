@@ -66,3 +66,5 @@ feature still fails in the app, reproduce the actual route and record the
 machine, profile, and artifact. Use the
 [browser verification reference](BROWSER-VERIFICATION.md) for editor
 interaction checks that require a running app.
+Use the [diagnostic log](DIAGNOSTIC-WORKFLOWS.md) to capture the app's
+actions during a reproduction.
