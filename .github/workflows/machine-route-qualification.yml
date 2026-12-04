@@ -82,6 +82,8 @@ jobs:
         id: media
         timeout-minutes: 10
         run: node scripts/prepare-machine-route-media.mjs "$BW_MACHINE_ROUTE" "$BW_MACHINE_MEDIA_DIR" | tee "$EVIDENCE/inputs.json"
+      - name: Prepare official Ubuntu package mirror
+        run: sudo env "PATH=$PATH" node scripts/prepare-ubuntu-mirror-fallback.mjs
       - name: Install Chromium
         run: ./node_modules/.bin/playwright install --with-deps chromium
       - name: Build the complete app for this checkout

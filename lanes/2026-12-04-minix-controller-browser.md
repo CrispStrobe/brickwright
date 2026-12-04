@@ -25,3 +25,9 @@ batch revision passed all 299 source checks.
 reached the shell and passed the live-save refusal check. It stopped when
 synthetic text typing sent the base keys instead of shifted shell punctuation.
 The verifier now sends physical key chords through the focused Controller.
+
+[The next run](https://github.com/CrispStrobe/brickwright/actions/runs/47371468743)
+stopped at Chromium system dependency installation because APT could not
+resolve several Ubuntu fonts. The workflow now prepares the Ubuntu archive
+using the same mirror fallback as the production Build workflow before
+installing the pinned Playwright Chromium.
