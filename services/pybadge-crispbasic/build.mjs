@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {execFileSync, spawn} from 'node:child_process';
+import {createHash} from 'node:crypto';
 import {mkdir, readFile, writeFile, copyFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -43,13 +44,24 @@ function runPlatformio (platformio, project, signal) {
 
 export async function buildPybadgeFirmware ({source, work, name = 'program', uart = true, platformio = process.env.PLATFORMIO || 'pio', signal}) {
     const sourcePath = join(work, `${name}.c`);
-    await writeFile(sourcePath, compileSource(source, {target: 'pybadge', filename: `${name}.bas`}).c);
+    const compiled = compileSource(source, {target: 'pybadge', filename: `${name}.bas`}).c;
+    await writeFile(sourcePath, compiled);
     const archive = join(work, `${name}.zip`);
     await buildSdkC({sourcePath, target: 'pybadge', output: archive, emitProject: true, signal});
     const project = join(work, name);
     await mkdir(project);
     execFileSync('unzip', ['-q', archive, '-d', project]);
+    const binding = uart ? `bw-pybadge-source:${createHash('sha256').update(source).digest('hex')}` : null;
     if (uart) {
+        // ZIP members have reproducible historical mtimes. A shared SCons
+        // cache can treat a different program at that mtime as unchanged.
+        await writeFile(join(project, 'src/program.c'),
+            `${compiled}\nconst char bw_pybadge_source_binding[] = "${binding}";\n`);
+        const configPath = join(project, 'platformio.ini');
+        const config = await readFile(configPath, 'utf8');
+        assert.match(config, /^build_flags =$/m);
+        await writeFile(configPath, config.replace(/^build_flags =$/m,
+            'build_flags =\n    -Wl,--undefined=bw_pybadge_source_binding'));
         const hostPath = join(project, 'src/host.cpp');
         const host = await readFile(hostPath, 'utf8');
         const usbWait = /#if CRISPBASIC_USB_CONSOLE\n[\s\S]*?^#endif\n/m;
@@ -65,5 +77,7 @@ export async function buildPybadgeFirmware ({source, work, name = 'program', uar
         await copyFile(sdkFixture, join(project, 'src/simulation-startup.cpp'));
     }
     await runPlatformio(platformio, project, signal);
-    return readFile(join(project, '.pio/build/crispbasic/firmware.elf'));
+    const elf = await readFile(join(project, '.pio/build/crispbasic/firmware.elf'));
+    if (binding && !elf.includes(binding)) throw new Error('The PyBadge ELF does not match the requested BASIC source.');
+    return elf;
 }
