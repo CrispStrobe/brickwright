@@ -70,7 +70,7 @@ try {
         await page.getByText('Controller', {exact: true}).filter({visible: true}).first().waitFor();
         await page.getByTestId('bw-code-primary-download-options').selectOption('bw-basic-spectrum-rom');
         const [download] = await Promise.all([
-            page.waitForEvent('download'), page.getByTestId('bw-basic-spectrum-rom').click()
+            page.waitForEvent('download'), page.getByRole('button', {name: 'Download Spectrum ROM', exact: true}).click()
         ]).catch(async error => {
             const info = page.getByTestId('bw-code-info');
             await info.click();

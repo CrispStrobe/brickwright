@@ -735,6 +735,7 @@ export const CELLS = Object.freeze({
             }
         ])),
         c: {native: shipped('bin', 'SDCC · Spectrum ROM', 'hosted'), lowered: []},
+        basic: {native: shipped('bin', 'CrispBASIC + SDCC · Spectrum ROM', 'hosted'), lowered: []},
         asm: {native: shipped('bin', 'sdasz80 · Spectrum ROM', 'hosted'), lowered: []}
     },
     w65c02: {

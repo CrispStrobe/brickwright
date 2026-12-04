@@ -62,16 +62,17 @@ KIM comparison references include schematics, ROMs, documentation, and independe
 
 ### CrispBASIC on the Spectrum models
 
-The compact CrispBASIC ROM uses the SDCC Z80 toolchain and the Spectrum reset
-layout. Its guest console adapter writes ASCII character pixels to ULA screen
-RAM. The profile covers integer arithmetic, control flow and text output. The current Spectrum console boots a standalone 16 KiB
-ROM. The CP/M BASIC artifacts depend on BDOS, and a stock Sinclair ROM would
-provide a different BASIC dialect.
+Code offers a compiled CrispBASIC profile and twelve examples on each Spectrum
+model. The bundled compiler generates C89 for hosted SDCC Z80. The standalone
+16 KiB ROM covers integer arithmetic, control flow and text output through ULA
+screen RAM. C89 source export remains available with remote toolchains disabled.
 
-Qualify the same freshly built ROM on both 48K and 128K simulators. Check its
-reset vector and memory bounds, render the output of a greeting and counting
-loop in Controller, and exercise rerun, Stop and ROM download in Code. Add the
-profile and machine-scoped examples to the shared registry after those gates.
+`test/spectrum-asm-examples.test.mjs` verifies the ROM reset vector, image bounds
+and exact screen text for all twelve examples on both simulated machines.
+`scripts/verify-code-spectrum-basic.mjs` exercises Code Run on 48K and the green
+flag on 128K, checks the greeting in Controller and verifies the ROM download on
+both models. Stop and rerun, keyboard input and physical hardware qualification
+remain open.
 
 ## Workbench UI and circuit examples
 
