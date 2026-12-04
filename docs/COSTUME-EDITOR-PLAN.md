@@ -1,5 +1,7 @@
 # Costume editor: editable source and Scratch rendering
 
+For editor steps and export formats, see [Artwork and sound workflows](ARTWORK-WORKFLOWS.md).
+
 Brickwright projects remain ordinary `.sb3` archives. `project.json` names the
 SVG/PNG costume assets that Scratch, TurboWarp, and older Brickwright read and
 render. Brickwright also stores editable source in
@@ -130,7 +132,8 @@ selection transforms and masks remain ahead.
   version 3 artwork document and reopen with their individual layers. A
   horizontal transparent PNG sprite sheet can be exported. A PNG sheet can be
   previewed as rows of frames and imported into the editable timeline after
-  palette matching. Exporting frames as separate costumes remains future work.
+  palette matching. **Add frames as costumes** creates separate Scratch
+  costumes with their own editable pixel layers and keeps the original timeline.
 - Archive tests cover round-trip preservation, stale source rejection and
   future-version pass-through. A browser gate checks layer visibility and
   persistence across SB3 save/reopen, lasso and wand selection, plus mouse,

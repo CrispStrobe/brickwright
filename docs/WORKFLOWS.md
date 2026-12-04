@@ -34,9 +34,9 @@ Save the Brickwright workspace as an `.sb3`. Use the Circuit import and export
 controls to exchange supported designs with KiCad, EasyEDA, EAGLE, or LTspice.
 Check the converted components and their connections before running the circuit.
 
-Open **Costumes** or **Backdrops** to edit the project's artwork. In vector
-mode, use the objects and properties panels to select, order, and align shapes.
-In bitmap mode, use layers and the selection tools to edit pixels.
+Open **Costumes**, **Backdrops**, or **Sounds** to edit project assets.
+The [artwork and sound guide](ARTWORK-WORKFLOWS.md) covers vector paths,
+bitmap layers, pixel animation, and audio editing.
 
 ## Write and run programs
 
