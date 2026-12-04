@@ -18,6 +18,8 @@ Look for application source under `overlay/`. Tests that exercise the
 assembled workspace or packaged assets need the integrated GUI setup below.
 See the [vendoring guide](VENDORING-REGIME.md) for the boundary between
 owned source, installed packages, and prepared GUI files.
+The [testing guide](TESTING-WORKFLOWS.md) covers focused runs, test sets,
+and how to audit a shard's results.
 
 ### Check Code editor changes
 
@@ -25,7 +27,8 @@ After the source-only setup, run the focused Node tests for source drafts,
 example selection, and console lifecycle.
 
 ```sh
-node --test test/code-source-document.test.mjs test/code-source-document-bundle.test.mjs \
+node --import ./scripts/lib/register-gui-scope.mjs --test \
+  test/code-source-document.test.mjs test/code-source-document-bundle.test.mjs \
   test/code-machine-picker.test.mjs test/code-example-selection-handoff.test.mjs \
   test/code-document-editor-integration.test.mjs test/code-runtime-source-ownership.test.mjs
 ```

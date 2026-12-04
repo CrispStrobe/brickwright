@@ -41,6 +41,7 @@
  */
 import {existsSync, readFileSync} from 'node:fs';
 import path from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {listTests} from './list-tests.mjs';
 import {tapOutcomes} from './lib/tap-outcomes.mjs';
 import {parsePointers, judgeSkips, skipsFromCensus, tapSkips, HEADING, POINTERS_FILE} from './lib/skip-pointers.mjs';
@@ -75,7 +76,7 @@ const tapTodos = outcomes.filter(row => row.directive === 'TODO');
 // the existing docs entry that tracks it. Parse the directive first: a name
 // containing an escaped hash or a docs path cannot hide an ordinary failure.
 const TODO_DOC = /\b(docs\/[A-Za-z0-9._/-]+\.md)\b/;
-const repoRoot = path.join(path.dirname(new URL(import.meta.url).pathname), '..');
+const repoRoot = fileURLToPath(new URL('../', import.meta.url));
 const todoWithDoc = row => {
     const match = row.reason.match(TODO_DOC);
     return Boolean(match) && existsSync(path.join(repoRoot, match[1]));
@@ -135,9 +136,9 @@ if (!args.census) {
         const inTap = tapSkips(tap);
         check('the census records every skip the TAP printed', skips.length === inTap.length,
             `TAP # SKIP lines ${inTap.length}, census skips ${skips.length}` + (skips.length !== inTap.length ? ' — the reporter lost skips, or the TAP and the census are from different runs' : ''));
-        const lanesPath = path.join(path.dirname(new URL(import.meta.url).pathname), '..', POINTERS_FILE);
+        const lanesPath = path.join(repoRoot, POINTERS_FILE);
         const pointers = existsSync(lanesPath) ? parsePointers(readFileSync(lanesPath, 'utf8')) : [];
-        const verdict = judgeSkips(skips, pointers, {root: path.join(path.dirname(new URL(import.meta.url).pathname), '..')});
+        const verdict = judgeSkips(skips, pointers, {root: repoRoot});
         const problems = [...verdict.unpointed, ...verdict.moved, ...verdict.undated, ...verdict.deadWorkflow];
         check(`every skipped test (${skips.length}) points at the place it executes ("${HEADING}", ${pointers.length} pointer(s))`, problems.length === 0,
             problems.length ? '\n      ' + problems.join('\n      ') : (skips.length ? skips.map(s => `${path.basename(s.file)}: ${s.name.slice(0, 50)}`).join('; ') : 'nothing skipped'));

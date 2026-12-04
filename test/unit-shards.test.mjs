@@ -63,10 +63,17 @@ test('unit shards retain exact integrated build prerequisites and hard deploymen
         "        if: ${{ !cancelled() && steps.overlays.outcome == 'success' }}\n"+
         '        run: node scripts/admit-arrays-number-value-test-source.mjs';
     const fullUnitPrep=unit.slice(unit.indexOf('    runs-on:'),unit.indexOf('      - name: Run unit tests\n')).trimEnd();
-    assert.equal(fullUnitPrep.split(arraysAdmission).length,2,'exactly one complete unit-only Arrays admission follows production preparation');
-    assert.ok(fullUnitPrep.endsWith(arraysAdmission),'no unreviewed step may follow the unit-only source admission');
+    const prepSections = fullUnitPrep.split(arraysAdmission);
+    assert.equal(prepSections.length, 2, 'exactly one complete unit-only Arrays admission follows production preparation');
+    const [sharedPrep, toolchainsPrep] = prepSections;
+    const nativeStep = "Install the native AVR and SDCC toolchains this shard's example tests compile with";
+    assert.deepEqual([...toolchainsPrep.matchAll(/^      - name: (.+)$/gm)].map(match => match[1]), [nativeStep]);
+    assert.ok(toolchainsPrep.includes('node scripts/list-tests.mjs fast --shard "${{ matrix.shard }}/8"'));
+    assert.match(toolchainsPrep, /attiny85-c-examples\.test\.mjs.*avr-asm-examples\.test\.mjs.*gcc-avr binutils-avr avr-libc/);
+    assert.match(toolchainsPrep, /z80-c-examples\.test\.mjs.*machine-pseudocode-profiles\.test\.mjs.*sdcc/);
     assert.doesNotMatch(build,/Admit the pinned Arrays source for native unit inputs/);
-    const unitPrep=fullUnitPrep.slice(0,-arraysAdmission.length).trimEnd();
+    assert.ok(!build.includes(nativeStep));
+    const unitPrep=sharedPrep.trimEnd();
     const buildPrep=build.slice(build.indexOf('    runs-on:'),build.indexOf('      # A green suite says')).trimEnd();
     // The Pages producer uses Node 24 while unit shards cover the Node 22 floor.
     // Admit only that exact runtime difference; every other prerequisite stays identical.
@@ -78,6 +85,7 @@ test('unit shards retain exact integrated build prerequisites and hard deploymen
     assert.ok(unitPrep.includes('steps.stc_flasher_pin.outputs.sha'));
     assert.match(unit,/BW_TEST_SHARD: \$\{\{ matrix.shard \}\}\/8/);
     assert.match(unit,/steps\.arrays_number_value_source\.outcome == 'success'/);
+    assert.match(unit,/BW_REQUIRE_NATIVE_TOOLCHAINS: ['"]?1['"]?/);
     assert.match(unit,/BW_ARRAY_NUMBER_VALUE_SOURCE: \$\{\{ github\.workspace \}\}\/test-results\/arrays-number-value-input\/arrays\.js/);
     assert.match(unit,/npm run test:fast:shard 2>&1 \| tee \/tmp\/unit.tap/);
     assert.match(unit,/check-test-run.mjs --set fast --shard "\$BW_TEST_SHARD" --tap/);

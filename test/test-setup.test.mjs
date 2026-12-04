@@ -42,6 +42,7 @@ test('source setup needs no GUI; a partial tracked GUI is insufficient for integ
     assert.equal(errors.length, 5);
     assert.match(errors.join('\n'), /scratch-vm\/src\/index.js/);
     assert.match(errors.join('\n'), /vendor, integrate, GUI install, overlays/);
+    assert.match(errors.join('\n'), /docs\/DEVELOPMENT\.md#build-the-web-editor/);
 });
 
 test('source helper always imports this checkout even with an explicit external GUI', t => {
