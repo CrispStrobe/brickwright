@@ -14,7 +14,7 @@ import {stcRunFor} from '../bw-asm/stc-image.js';
 import {sketchBoardFor} from '../bw-debug/arduino-sketch.js';
 import {machinePseudocodeProfileFor} from '../machine-pseudocode.js';
 import {pythonCodeProfiles, usesMicrobitPythonSimulator} from '../python-code-profiles.js';
-import {crispBasicAvrAvailable, crispBasicCpmAvailable, crispBasicConsoleLabel, crispBasicConsoleRoute, crispBasicConsoleTargets,
+import {crispBasicAvrAvailable, crispBasicStcAvailable, crispBasicCpmAvailable, crispBasicConsoleLabel, crispBasicConsoleRoute, crispBasicConsoleTargets,
     crispBasicSourceTargets} from '../crispbasic-compiler.js';
 
 export const ACK_BASIC_PROFILE = 'ack-basic';
@@ -112,7 +112,8 @@ export const basicProfileAvailable = (profile, {remoteImages = true} = {}) =>
 const profileRowsForBasic = ({device, remoteImages}) => {
     const rows = basicProfilesFor(device).filter(profile => basicProfileCompatible(profile, device))
         .map(profile => run(profile.id, basicProfileName(profile.id),
-            profile.compiled && !crispBasicAvrAvailable(device) ? 'build' : profile.ackTarget ? 'simulator' :
+            profile.compiled && !crispBasicAvrAvailable(device) && !crispBasicStcAvailable(device) ? 'build' :
+                profile.ackTarget ? 'simulator' :
                 (profile.browser || profile.inApp) ? 'browser' : 'simulator',
             basicProfileAvailable(profile, {remoteImages})));
     const target = device ? sourceTargets.get(device) : crispBasicSourceTargets[0];

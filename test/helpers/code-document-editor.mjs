@@ -20,7 +20,7 @@ import {portableBasicConsoleSource} from '../../overlay/scratch-gui/src/lib/cris
 // Machine-mode hooks the importer calls around retargeting (CP1, CARDIAC,
 // maximized chrome). Fixtures that observe them define their own; otherwise
 // they are neutral here, as they are for an editor with no machine attached.
-import {basicCompilerTarget, compiledBasicTarget, crispBasicAvrAvailable, crispBasicEmTargets, isCrispBasicConsoleRunProfile}
+import {basicCompilerTarget, compiledBasicTarget, crispBasicAvrAvailable, crispBasicStcAvailable, crispBasicEmTargets, isCrispBasicConsoleRunProfile}
     from '../../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
 import {editBasicLineNumbers} from '../../overlay/scratch-gui/src/lib/basic-line-numbers.js';
 
@@ -106,7 +106,7 @@ export const codeDocumentEditorClass = (source, methods, bindings = {}) => {
         hiddenCodeDrafts, standaloneBasicDrafts, remoteMachineImagesAllowed, blinkFamily, blinkSource, blinkStarter,
         // The portable CrispBASIC source guard the conversion methods call (production module).
         validateCrispBasicPseudocode, crispBasicModeError, portableBasicConsoleSource, isDosSourceLanguage,
-        basicCompilerTarget, compiledBasicTarget, crispBasicAvrAvailable, editBasicLineNumbers, ACK_SOURCE_LANGUAGES, isAckSourceLanguage, codeRunsInApp, codeProfileMachines, usesMicrobitPythonSimulator,
+        basicCompilerTarget, compiledBasicTarget, crispBasicAvrAvailable, crispBasicStcAvailable, editBasicLineNumbers, ACK_SOURCE_LANGUAGES, isAckSourceLanguage, codeRunsInApp, codeProfileMachines, usesMicrobitPythonSimulator,
         crispBasicEmTargets, isCrispBasicConsoleRunProfile, diagnosticErrorFields, recordDiagnostic,
         TWO_WAY: twoWay ? new Function(`return ${twoWay[1]};`)() : new Set(), ...bindings};
     const adapters = adapterSignatures.map(signature => codeEditorMethod(source, signature)).join('\n');

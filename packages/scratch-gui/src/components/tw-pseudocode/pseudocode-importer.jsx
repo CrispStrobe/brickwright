@@ -37,6 +37,7 @@ import {blinkChoices, blinkMachineLabel, blinkFamily, blinkMachines, blinkProgra
 import {isArduboySketch, requestSketchBuild, sketchBoardFor, sketchFirmware} from '../../lib/bw-debug/arduino-sketch.js';
 import {prepareCompiledBasic, compiledBasicTarget, basicCompilerTarget, assertCompiledBasicRoute,
     requestCompiledBasicBuild, crispBasicAvrAvailable, crispBasicAvrEndpoint, crispBasicSourceTargets,
+    crispBasicStcAvailable, requestCompiledBasicStcBuild,
     crispBasicCpmAvailable, crispBasicEmAvailable, crispBasicEmTargets, crispBasicConsoleRoute,
     crispBasicConsoleLabel, isCrispBasicConsoleRunProfile} from '../../lib/crispbasic-compiler.js';
 import {armRunFor, imageFromIntelHex} from '../../lib/bw-asm/arm-image.js';
@@ -5735,11 +5736,17 @@ ${pseudo}`;
     }
 
     /** The identity a source map is bound to: language plus exact text. */
-    codeSourceDebugIdentity (text = this.activeCode()) {
+    codeSourceDebugIdentity (text = this.activeCode(), lang = 'c') {
         if (this._sourceDebugIdentity?.text !== text) {
             this._sourceDebugIdentity = {text, digest: sourceDigest(text)};
         }
-        return {id: `c-source:${this._sourceDebugIdentity.digest}`, digest: this._sourceDebugIdentity.digest};
+        return {id: `${lang}-source:${this._sourceDebugIdentity.digest}`, digest: this._sourceDebugIdentity.digest};
+    }
+
+    /** Languages whose editor can show a running image's source map here. */
+    codeSourceDebugLanguage () {
+        if (this.state.lang === 'c') return 'c';
+        return this.state.lang === 'basic' && this.codeDevice() === 'stc89c52rc' ? 'basic' : null;
     }
 
     /**
@@ -5748,11 +5755,11 @@ ${pseudo}`;
      * listing that cannot be read leaves the image runnable and unmapped:
      * instruction stepping still works, source lines are not invented.
      */
-    withSourceDebugInfo (detail, listing, source) {
+    withSourceDebugInfo (detail, listing, source, {authoredFile = 'main.c', lang = 'c'} = {}) {
         if (!listing || listing.format !== 'sdcc') return detail;
         try {
-            const debugInfo = sdccSourceDebugInfo(listing, {source: this.codeSourceDebugIdentity(source),
-                imageText: detail.firmware.text});
+            const debugInfo = sdccSourceDebugInfo(listing, {source: this.codeSourceDebugIdentity(source, lang),
+                imageText: detail.firmware.text, authoredFile});
             return {...detail, firmware: {...detail.firmware, debugInfo,
                 sourceBreakpoints: [...this.state.ideBreakpoints]}};
         } catch (error) {
@@ -8824,6 +8831,21 @@ ${document.code}` : document.code;
                 if (current()) this.setState({status: ''});
                 return;
             }
+            if (runOnBoard && built.target === 'stc89c52rc') {
+                // The editor stays on the authored BASIC: the image carries a
+                // source map whose lines are BASIC lines, plus the breakpoints.
+                await this.installLocalCompilerRouting();
+                const image = await requestCompiledBasicStcBuild({c: built.c, basicSource: source,
+                    compile: (...args) => this.hostedCompileC(...args)});
+                if (!current()) return;
+                const detail = this.withSourceDebugInfo(
+                    stcAssemblyFirmware({target: 'stc89c52rc', bytes: image.bytes}, image.fCpu),
+                    image.listing, source, {authoredFile: 'editor.bas', lang: 'basic'});
+                showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
+                    window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
+                this.deliverAssembly(detail, null, this.L.basicC99Ready);
+                return;
+            }
             if (runOnBoard) {
                 const firmware = await requestCompiledBasicBuild({source: built.c, device,
                     compile: (...args) => this.hostedCompileC(...args)});
@@ -9464,7 +9486,10 @@ ${document.code}` : document.code;
 
     async runBasic () {
         const selection = this.selectedBasicProfile();
-        if (selection?.compiled) return this.compileCrispBasic({runOnBoard: crispBasicAvrAvailable(this.codeDevice())});
+        if (selection?.compiled) {
+            return this.compileCrispBasic({runOnBoard: crispBasicAvrAvailable(this.codeDevice()) ||
+                crispBasicStcAvailable(this.codeDevice())});
+        }
         const profile = selection?.id;
         if (!profile || this.state.busy || this.state.running || this.state.basicResetting) return;
         const code = this.activeCode();
@@ -10464,8 +10489,9 @@ ${document.code}` : document.code;
 
     /** The connected session's map describes the text now in the C editor. */
     codeIdeSourceMatches (snapshot = this.state.ideSnapshot) {
-        return Boolean(snapshot?.source && this.state.lang === 'c' &&
-            snapshot.source === this.codeSourceDebugIdentity().id && this.codeIdeConnected(snapshot));
+        const lang = this.codeSourceDebugLanguage();
+        return Boolean(snapshot?.source && lang &&
+            snapshot.source === this.codeSourceDebugIdentity(this.activeCode(), lang).id && this.codeIdeConnected(snapshot));
     }
 
     onCodeIdeBreakpoints = lines => {
@@ -13254,7 +13280,7 @@ ${document.code}` : document.code;
                             highlightedLine={this.codeIdeSourceMatches() && this.state.ideSnapshot.line ? this.state.ideSnapshot.line :
                                 this.state.ideHighlightIdentity === this.ideEditorIdentity() ? this.state.ideHighlightedLine : null}
                             onCursorChange={this.onCodeIdeCursor}
-                            {...(this.state.lang === 'c' && !this.state.libraryProgram ? {
+                            {...(this.codeSourceDebugLanguage() && !this.state.libraryProgram ? {
                                 breakpoints: this.state.ideBreakpoints,
                                 breakpointBindings: this.codeIdeSourceMatches() ? this.state.ideSnapshot.breakpoints : undefined,
                                 onBreakpointsChange: this.onCodeIdeBreakpoints
