@@ -10478,7 +10478,7 @@ ${document.code}` : document.code;
         const debugActive = connected && (snapshot.pending ||
             ['building', 'attaching', 'running', 'stepping', 'paused'].includes(snapshot.phase));
         const step = snapshot?.steps.includes(this.state.ideStepKind) ? this.state.ideStepKind :
-            ['line', 'statement', 'block', 'insn', 'cycle'].find(kind => snapshot?.steps.includes(kind));
+            ['line', 'statement', 'cp1', 'block', 'insn', 'cycle'].find(kind => snapshot?.steps.includes(kind));
         let command;
         if (event.key === 'F5' && event.shiftKey) {
             if (this.codeIdeHostRunLabel()) {
