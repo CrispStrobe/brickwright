@@ -278,6 +278,7 @@ export const scratchLinkRouteReport = ({signal} = {}) => new Promise(resolve => 
     const out = {};
     const url = bleEndpoint();
     if (signal?.aborted) return resolve(out);
+    const devices = new Map();
     let ws;
     let done = false;
     let discoverTimeout;
@@ -296,21 +297,21 @@ export const scratchLinkRouteReport = ({signal} = {}) => new Promise(resolve => 
         }
         resolve(out);
     };
-    // Whole-probe cap. A step that never answers is the finding, so the timer
-    // must report rather than hang: an unresolved promise here would freeze the
-    // diagnostics panel, which is the one thing that must keep working.
-    // SHORT on purpose. This runs inside the self-test, which a person is
-    // watching a button for — and the CI gate waits on that report too, which
-    // is how a 15s cap here was caught: the whole self-test stopped rendering
-    // within the time anyone waits for it.
-    //
-    // The diagnosis needs "did the socket open and was discover answered",
-    // which a local service answers in milliseconds. Finding a hub is a bonus,
-    // and the chooser is where someone actually looks for one.
-    const overall = setTimeout(() => {
-        out['second socket'] = out['second socket'] || 'TIMED OUT before it opened';
+
+    const timedOut = deadline => {
+        if (!out['second socket']) {
+            out['second socket'] = 'TIMED OUT before it opened';
+        } else {
+            if (!out['discover reply']) out['discover reply'] = `NO REPLY ${deadline}`;
+            if (!out['devices seen'] && !out['scan failed']) {
+                out['devices seen'] = 'none yet (scan still in progress)';
+            }
+        }
         finish();
-    }, 5000);
+    };
+    // Bound the handshake and the observation window independently. The
+    // overall timer also covers a socket that opens just before the deadline.
+    const overall = setTimeout(() => timedOut('before probe deadline'), 5000);
     signal?.addEventListener('abort', finish, {once: true});
 
     try {
@@ -320,42 +321,70 @@ export const scratchLinkRouteReport = ({signal} = {}) => new Promise(resolve => 
         return finish();
     }
 
-    ws.onerror = () => { out['second socket'] = out['second socket'] || 'ERROR before open'; };
+    ws.onerror = () => {
+        if (out['second socket']) {
+            out['socket error'] = 'Bluetooth connection interrupted';
+            if (!out['discover reply']) out['discover reply'] = 'socket error before the reply';
+        } else {
+            out['second socket'] = 'ERROR before open';
+        }
+        finish();
+    };
     ws.onclose = event => {
-        if (!out['second socket']) out['second socket'] = `closed before open (code ${event.code})`;
+        if (out['second socket']) {
+            out['socket closed'] = event.reason ? `code ${event.code} — ${event.reason}` : `code ${event.code}`;
+            if (!out['discover reply']) out['discover reply'] = 'socket closed before the reply';
+        } else {
+            out['second socket'] = `closed before open (code ${event.code})`;
+        }
         finish();
     };
     ws.onopen = () => {
         out['second socket'] = 'open — a concurrent client is accepted';
-        ws.send(JSON.stringify({
-            jsonrpc: '2.0', id: 1, method: 'discover',
-            params: {filters: [{services: [BOOST_SERVICE]}]}
-        }));
         out['discover request'] = 'sent';
-        // The extension waits for didDiscoverPeripheral notifications, not for
-        // discover's reply — which is null by design. Both are reported, because
-        // "which of the two never arrived" is the whole diagnosis.
-        discoverTimeout = setTimeout(() => {
-            out['discover reply'] = out['discover reply'] || 'NO REPLY within 3s';
-            out['devices seen'] = out['devices seen'] ||
-                'none yet (3s is long enough to prove the route works, not to find a hub)';
+        discoverTimeout = setTimeout(() => timedOut('within 3s'), 3000);
+        try {
+            ws.send(JSON.stringify({
+                jsonrpc: '2.0', id: 1, method: 'discover',
+                params: {filters: [{services: [BOOST_SERVICE]}]}
+            }));
+        } catch (e) {
+            out['discover request'] = `FAILED — ${e.message}`;
             finish();
-        }, 3000);
+        }
     };
     ws.onmessage = event => {
         let msg;
         try { msg = JSON.parse(event.data); } catch (e) { return; }
-        if (msg.id === 1) {
-            out['discover reply'] = msg.error
-                ? `ERROR — ${msg.error.message || JSON.stringify(msg.error)}`
-                : 'accepted (result is null by design)';
+        if (!msg || typeof msg !== 'object') return;
+
+        if (msg.error && (msg.id === 1 || msg.id === null)) {
+            const details = typeof msg.error.data === 'string' && msg.error.data;
+            const reason = details || msg.error.message || JSON.stringify(msg.error);
+            if (msg.id === 1) {
+                out['discover reply'] = `ERROR — ${reason}`;
+                return finish();
+            }
+            // Stock Scratch Link can send a session error without a request ID.
+            out['scan failed'] = reason;
+        } else if (msg.id === 1 && Object.prototype.hasOwnProperty.call(msg, 'result')) {
+            out['discover reply'] = 'accepted (result is null by design)';
         } else if (msg.method === 'didDiscoverPeripheral') {
-            const n = (msg.params && msg.params.name) || 'unnamed';
-            out['devices seen'] = out['devices seen'] === undefined || String(out['devices seen']).startsWith('none')
-                ? n : `${out['devices seen']}, ${n}`;
-        } else if (msg.method === 'discoverDidFinish') {
-            out['scan finished'] = `${(msg.params && msg.params.count) || 0} device(s)`;
+            const name = msg.params?.name || 'unnamed';
+            devices.set(msg.params?.peripheralId ?? name, name);
+            out['devices seen'] = [...devices.values()].join(', ');
+        } else if (msg.method === 'discoverDidFail') {
+            out['scan failed'] = msg.params?.message || 'Bluetooth discovery failed';
+        } else if (msg.method === 'discoverDidFinish' || msg.method === 'userDidNotPickPeripheral') {
+            if (!out['scan failed'] && !out['scan finished']) {
+                const count = Number.isInteger(msg.params?.count) ? msg.params.count : devices.size;
+                out['scan finished'] = `${count} device(s)`;
+                if (!out['devices seen']) out['devices seen'] = count ? 'no device details received' : 'none';
+            }
         }
+
+        // Scan notifications can arrive before the JSON-RPC acknowledgement.
+        if (out['discover reply'] && (out['scan finished'] || out['scan failed'])) finish();
     };
 });
 
