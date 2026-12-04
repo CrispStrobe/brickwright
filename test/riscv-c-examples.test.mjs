@@ -85,7 +85,7 @@ for (const route of ['browser', 'server']) {
     for (const example of scope(route)) {
         const endpoint = route === 'server' ? hostedEndpoint : null;
         test(`${example.id} executes with the expected guest output`, {
-            skip: route === 'server' && !endpoint
+            skip: route === 'server' && !endpoint && 'set BW_VERIFY_RISCV_HOSTED=1 to compile on the hosted full-C service'
         }, async () => {
             const artifact = await requestRiscvCBuild({source: example.source, route, endpoint});
             assert.equal(artifact.route, route === 'server' ? 'hosted' : 'local-wasm');
