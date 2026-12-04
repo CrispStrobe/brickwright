@@ -34,7 +34,14 @@ try {
             await page.getByTestId('bw-code-examples-trigger').click();
             const examples = page.getByTestId('bw-code-examples-picker');
             const title = language === '🔧 C' ? 'Set the border to red' : 'Set the border color';
-            await examples.getByRole('button', {name: title, exact: true}).click();
+            const id = language === '🔧 C' ? 'c-spectrum-border' : 'spectrum-border';
+            const example = examples.getByRole('button', {name: title, exact: true});
+            const grouped = await example.getAttribute('aria-expanded') !== null;
+            if (!grouped) assert.equal(await example.getAttribute('title'), id);
+            await example.click();
+            if (grouped) {
+                await examples.getByTestId('bw-catalog-variant').and(examples.getByTitle(id, {exact: true})).click();
+            }
             const code = page.getByTestId('bw-code-editor').locator('.cm-content');
             // gate-shapes-allow (EVENT-AS-STATE): the clicked example's own source appearing IS the verdict that it loaded.
             await code.getByText(language === '🔧 C' ? /ula = 2/ : /out \(0xfe\), a/).waitFor();

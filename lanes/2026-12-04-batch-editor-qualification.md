@@ -12,3 +12,9 @@ The authored MicroPython and registered compiler tests passed (8 checks).
 The [source gate](https://github.com/CrispStrobe/brickwright/actions/runs/47348797665/job/145100179662)
 and [production journey](https://github.com/CrispStrobe/brickwright/actions/runs/47348798063/job/145099963591)
 record the previous failures.
+
+[The next production journey](https://github.com/CrispStrobe/brickwright/actions/runs/47359605192/job/145201673517)
+ran the 48K C example through the Controller and reached the Assembly
+example picker. The verifier now selects the intended example by ID when
+its title opens a group of variants. The source and red ULA pixel checks
+still verify the actual loaded program and resulting frame.
