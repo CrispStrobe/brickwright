@@ -4,18 +4,10 @@
 //! Web → native requests:  discover / connect / write / read / startNotifications / ping
 //! Native → web notifications: didDiscoverPeripheral / characteristicDidChange
 //!
-//! Two methods here are NOT part of Scratch Link's protocol and are only ever
-//! called by Brickwright's own web side (`native-ble.js`):
-//!
-//!   getStatus    — adapter permission/power, so a failure to find anything can
-//!                  be explained instead of just timing out. See ble_state.rs.
-//!   getServices  — the connected peripheral's services and characteristics,
-//!                  which the Web Bluetooth shim needs for getPrimaryServices()
-//!                  and getCharacteristics(). Scratch Link never enumerates,
-//!                  because the VM always knows its UUIDs up front.
-//!
-//! Real Scratch Link answers both with a method-not-found error, which the web
-//! side treats as "this feature is unavailable" rather than as a failure.
+//! Brickwright advertises adapter state and extensions through `getStatus`.
+//! Its `disconnect` RPC releases GATT while preserving the discovery session.
+//! The Web Bluetooth shim uses the characteristic metadata in our
+//! `getServices` reply when it is available.
 //!
 //! GATT addresses pair the service UUID with the characteristic UUID. The
 //! native notification stream carries only the characteristic UUID, so
@@ -24,6 +16,7 @@
 use base64::{engine::general_purpose::STANDARD as B64, Engine};
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
+use std::future::Future;
 use std::sync::{
     atomic::{AtomicBool, AtomicUsize, Ordering},
     Arc, Mutex,
@@ -207,6 +200,7 @@ impl Drop for NotificationSubscription {
 #[derive(Default)]
 struct ConnectionState {
     owned: AtomicBool,
+    disconnecting: AtomicBool,
     closed: AtomicBool,
 }
 
@@ -295,6 +289,35 @@ impl SessionState {
             services: None,
             notifications: HashMap::new(),
         });
+        Ok(())
+    }
+
+    // The adapter lock serializes release with connect and all GATT calls.
+    // Keep discovery grants on this client while retiring the GATT connection.
+    async fn disconnect_peripheral(
+        &self,
+        address: &str,
+        disconnect: impl Future<Output = Result<(), String>>,
+    ) -> Result<(), String> {
+        self.require_connection()?;
+        let matches = self
+            .peripheral
+            .lock()
+            .map_err(|e| e.to_string())?
+            .as_ref()
+            .is_some_and(|peripheral| peripheral.address.eq_ignore_ascii_case(address));
+        if !matches {
+            return Err("peripheralId does not match the connected Bluetooth peripheral".into());
+        }
+
+        self.connection.disconnecting.store(true, Ordering::Release);
+        let result = disconnect.await;
+        self.connection
+            .disconnecting
+            .store(false, Ordering::Release);
+        result?;
+        self.connection.owned.store(false, Ordering::Release);
+        *self.peripheral.lock().map_err(|e| e.to_string())? = None;
         Ok(())
     }
 
@@ -482,6 +505,7 @@ async fn handle(
         };
         let mut v = super::ble_state::status(scanning, connected);
         v["handler"] = json!(h.is_some());
+        v["gattDisconnect"] = json!(true);
         v["scanFilters"] = json!({"serviceData": true, "exclusionFilters": true});
         return Ok(v);
     }
@@ -513,6 +537,19 @@ async fn handle(
             let exclusions = parse_exclusion_filters(params)?;
             let scan = session.begin_discovery(params, &specs)?;
             start_discover(scan, specs, exclusions, out.clone());
+            Ok(Value::Null)
+        }
+        "disconnect" => {
+            let addr = params
+                .get("peripheralId")
+                .and_then(Value::as_str)
+                .ok_or("missing or invalid peripheralId")?;
+            let _adapter = ADAPTER_CONNECTION.lock().await;
+            session
+                .disconnect_peripheral(addr, async {
+                    h.disconnect().await.map_err(|error| error.to_string())
+                })
+                .await?;
             Ok(Value::Null)
         }
         "connect" => {
@@ -1148,7 +1185,9 @@ fn peripheral_disconnect(
     connection: Arc<ConnectionState>,
 ) -> tauri_plugin_blec::OnDisconnectHandler {
     (move || {
-        if connection.owned.swap(false, Ordering::AcqRel) {
+        if connection.owned.swap(false, Ordering::AcqRel)
+            && !connection.disconnecting.load(Ordering::Acquire)
+        {
             connection.closed.store(true, Ordering::Release);
             log::info!("[scratchlink/ble] peripheral disconnected");
             tauri::async_runtime::spawn(async move {
@@ -1666,6 +1705,90 @@ mod tests {
         };
         assert_eq!(frame.code, CloseCode::Away);
         assert_eq!(frame.reason, "Bluetooth peripheral disconnected");
+    }
+
+    #[tokio::test]
+    async fn explicit_disconnect_releases_gatt_without_closing_the_selection() {
+        let session = SessionState::default();
+        let hub = device("Hub", &[LEGO_SERVICE], &[]);
+        let params = json!({"filters": [{"services": [LEGO_SERVICE]}]});
+        let scan = session
+            .begin_discovery(&params, &parse_filters(&params).unwrap())
+            .unwrap();
+        let (tx, mut rx) = mpsc::channel(4);
+        scan.report_device(&tx, &hub);
+        assert!(rx.try_recv().is_ok());
+        session.prepare_connection(&hub.address).unwrap();
+        session.connection.owned.store(true, Ordering::Release);
+        let gate = Arc::new(Mutex::new(true));
+        session
+            .with_subscriptions(|subscriptions| {
+                subscriptions.insert(
+                    GattEndpoint {
+                        service: short_uuid(0x180f),
+                        characteristic: short_uuid(0x2a19),
+                    },
+                    NotificationSubscription {
+                        active: Arc::clone(&gate),
+                    },
+                );
+            })
+            .unwrap();
+        let tauri_plugin_blec::OnDisconnectHandler::Sync(disconnected) =
+            peripheral_disconnect(tx, Arc::clone(&session.connection))
+        else {
+            panic!("disconnect callback should be synchronous");
+        };
+
+        session
+            .disconnect_peripheral(&hub.address, async {
+                disconnected();
+                Ok(())
+            })
+            .await
+            .unwrap();
+
+        assert!(!session.connection.closed.load(Ordering::Acquire));
+        assert!(session.require_connection().is_err());
+        assert!(!*gate.lock().unwrap());
+        assert!(rx.try_recv().is_err());
+        session.prepare_connection(&hub.address).unwrap();
+        assert!(session
+            .check_allowed_service(&json!({"serviceId": LEGO_SERVICE}))
+            .is_ok());
+        assert!(session
+            .check_allowed_service(&json!({"serviceId": BATTERY_SERVICE}))
+            .is_err());
+    }
+
+    #[tokio::test]
+    async fn disconnect_checks_ownership_and_allows_retry_after_failure() {
+        let session = SessionState::default();
+        session.prepare_connection("Hub address").unwrap();
+        assert!(session
+            .disconnect_peripheral("Hub address", async {
+                panic!("an unowned connection reached the adapter")
+            })
+            .await
+            .is_err());
+        session.connection.owned.store(true, Ordering::Release);
+        assert!(session
+            .disconnect_peripheral("Other address", async {
+                panic!("the wrong peripheral reached the adapter")
+            })
+            .await
+            .is_err());
+        assert!(session
+            .disconnect_peripheral("hub address", async { Err("could not disconnect".into()) })
+            .await
+            .is_err());
+        assert!(session.require_connection().is_ok());
+        assert!(!session.connection.disconnecting.load(Ordering::Acquire));
+        session
+            .disconnect_peripheral("hub address", async { Ok(()) })
+            .await
+            .unwrap();
+        assert!(session.require_connection().is_err());
     }
 
     #[tokio::test]

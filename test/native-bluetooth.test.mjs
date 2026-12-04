@@ -152,6 +152,9 @@ class FakeNative {
         case 'connect':
             this.status.connected = true;
             return reply(null);
+        case 'disconnect':
+            this.status.connected = false;
+            return reply(null);
         case 'getServices':
             if (this.refuse.has('getServices')) {
                 return socket.deliver({
@@ -584,6 +587,86 @@ describe('a hub connection, end to end', () => {
         gatt.disconnect();
     });
 
+    test('native disconnect keeps the grant and orders reconnect after radio release', async t => {
+        native.status.gattDisconnect = true;
+        const handle = native.handle.bind(native);
+        let selectionSocket;
+        let release;
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method === 'discover') selectionSocket = socket;
+            if (message.method === 'connect' || message.method === 'getServices') {
+                assert.equal(socket, selectionSocket, 'GATT must retain the socket that authorized the device');
+            }
+            if (message.method !== 'disconnect') return handle(socket, message);
+            native.sent.push(message);
+            release = () => socket.deliver({id: message.id, result: null});
+        });
+        const device = await pickHub();
+        const {gatt} = device;
+        await gatt.connect();
+        const service = await gatt.getPrimaryService(BOOST_SERVICE);
+        let reconnect;
+        device.addEventListener('gattserverdisconnected', () => {
+            reconnect = gatt.connect();
+        }, {once: true});
+
+        gatt.disconnect();
+        assert.equal(gatt.connected, false);
+        assert.ok(reconnect);
+        await assert.rejects(service.getCharacteristic(BOOST_CHAR), {name: 'NetworkError'});
+        assert.deepEqual(native.sent.find(m => m.method === 'disconnect').params, {peripheralId: device.id});
+        assert.equal(native.sent.filter(m => m.method === 'connect').length, 1);
+        release();
+        await within(reconnect, 1000, 'reconnect after radio release');
+        assert.notEqual(await gatt.getPrimaryService(BOOST_SERVICE), service);
+        assert.equal(native.sent.filter(m => m.method === 'connect').length, 2);
+        getSession().close();
+    });
+
+    test('a refused native disconnect closes the session and lets a queued reconnect proceed', async t => {
+        native.status.gattDisconnect = true;
+        const handle = native.handle.bind(native);
+        let original;
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'disconnect') {
+                if (message.method === 'connect') original ??= socket;
+                return handle(socket, message);
+            }
+            native.sent.push(message);
+            socket.deliver({id: message.id, error: {code: -32000, message: 'radio refused release'}});
+        });
+        const {gatt} = await pickHub();
+        await gatt.connect();
+        gatt.disconnect();
+        await within(gatt.connect(), 1000, 'reconnect after closing the refused disconnect session');
+        assert.notEqual(native.sockets.at(-1), original);
+        assert.notEqual(original.readyState, WebSocket.OPEN);
+        getSession().close();
+    });
+
+    test('transport loss during a native disconnect lets the next socket stay open', async t => {
+        native.status.gattDisconnect = true;
+        const handle = native.handle.bind(native);
+        let releaseSocket;
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'disconnect') return handle(socket, message);
+            native.sent.push(message);
+            releaseSocket = socket;
+        });
+        const {gatt} = await pickHub();
+        await gatt.connect();
+        gatt.disconnect();
+        for (let i = 0; i < 50 && !releaseSocket; i++) {
+            await new Promise(resolve => setTimeout(resolve, 5));
+        }
+        assert.ok(releaseSocket, 'disconnect should reach the original socket');
+        getSession().close();
+        await within(gatt.connect(), 1000, 'reconnect after transport loss');
+        assert.notEqual(native.sockets.at(-1), releaseSocket);
+        assert.equal(getSession().isOpen, true);
+        getSession().close();
+    });
+
     const BATTERY_SERVICE = '0000180f-0000-1000-8000-00805f9b34fb';
     const BATTERY_LEVEL = '00002a19-0000-1000-8000-00805f9b34fb';
 
@@ -708,6 +791,7 @@ describe('a hub connection, end to end', () => {
     });
 
     test('disconnect retires a pending unsubscribe before the next connection', async t => {
+        native.status.gattDisconnect = true;
         const {gatt} = await pickHub();
         await gatt.connect();
         t.after(() => gatt.disconnect());

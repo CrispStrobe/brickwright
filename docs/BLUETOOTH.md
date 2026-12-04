@@ -81,10 +81,14 @@ carry the same JSON-RPC over a native channel because they load
   `optionalServices`. Reads, writes and notification changes outside that set are refused
   before the universal blocklist, and `getServices` exposes only the allowed subset. A
   second extension cannot inherit the first extension's allowance.
-- **`ble.rs`** gained two methods that are **not** Scratch Link's: `getStatus` (adapter
-  permission + power) and `getServices` (enumeration, for `getPrimaryServices()`). A stock
-  Scratch Link answers both with method-not-found, which the web side treats as a missing
-  feature and not a failure.
+- **`ble.rs`** exposes the adapter state through `getStatus` and returns
+  service and characteristic metadata through `getServices`.
+- **Disconnecting in the built-in transport** releases the peripheral and keeps
+  the Scratch Link session open. A subsequent `gatt.connect()` on the same
+  selection can reuse that session's service grants and fetch fresh metadata.
+  Peers without the `gattDisconnect` capability use socket closure to release the
+  device. A dropped socket ends the discovery grant, so choose the device again
+  if its services are unavailable after reconnecting.
 - **`ble_state.rs` + `ble_apple.m`** read `CBManager.authorization` (a class property — no
   central created, no prompt) and a silent probe central's `state`. `requestDevice` asks
   before it scans and refuses with the reason, so the powered-off case is now a sentence

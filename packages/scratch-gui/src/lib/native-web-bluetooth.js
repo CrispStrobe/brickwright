@@ -459,7 +459,8 @@ class BluetoothRemoteGATTService {
     }
 
     _request (method, params) {
-        return this._requireConnection().session.request(method, params);
+        const {session, abort} = this._requireConnection();
+        return session.request(method, params, {signal: abort.signal});
     }
 
     // eslint-disable-next-line require-await -- the API it stands in for returns a promise
@@ -496,17 +497,20 @@ class BluetoothRemoteGATTService {
 }
 
 class BluetoothRemoteGATTServer {
-    constructor (device) {
+    constructor (device, canDisconnect) {
         this.device = device;
+        this._canDisconnect = canDisconnect;
+        this._disconnecting = null;
         this.connected = false;
         this._connection = null;
         this._cache = new Map();
     }
 
     connect () {
+        if (this._disconnecting) return this._disconnecting.then(() => this.connect());
         if (this._connection) return this._connection.ready;
         const session = getSession();
-        const connection = {session, notifications: new Set()};
+        const connection = {session, notifications: new Set(), abort: new AbortController()};
         this._connection = connection;
         // Start opening the transport before subscribing. Opening can retire
         // a previous socket and emit its close event synchronously.
@@ -541,14 +545,32 @@ class BluetoothRemoteGATTServer {
         this._cache.clear();
         connection.offClose();
         connection.notifications.forEach(unsubscribe => unsubscribe());
+        connection.abort.abort(new DOMException('Bluetooth GATT connection closed', 'NetworkError'));
         if (wasConnected) this.device.dispatchEvent(new Event('gattserverdisconnected'));
     }
 
     disconnect () {
         const connection = this._connection;
         if (!connection) return;
-        // The native service drops the peripheral when this socket closes.
-        connection.session.close();
+        const {session} = connection;
+        if (!this.connected || !this._canDisconnect) {
+            session.close();
+            this._markDisconnected(connection);
+            return;
+        }
+
+        const release = new AbortController();
+        const offClose = session.on('sessionDidClose', () => release.abort());
+        this._disconnecting = session.request('disconnect', {peripheralId: this.device.id}, {
+            signal: release.signal
+        }).catch(error => {
+            if (release.signal.aborted) return;
+            bleLog('warn', 'ble', 'could not release Bluetooth peripheral', error.message);
+            session.close();
+        }).finally(() => {
+            offClose();
+            this._disconnecting = null;
+        });
         this._markDisconnected(connection);
     }
 
@@ -565,7 +587,9 @@ class BluetoothRemoteGATTServer {
     async _readServices (connection) {
         let raw;
         try {
-            raw = await connection.session.request('getServices', {peripheralId: this.device.id});
+            raw = await connection.session.request('getServices', {peripheralId: this.device.id}, {
+                signal: connection.abort.signal
+            });
         } catch (e) {
             this._requireConnection(connection);
             if (!isUnsupportedMethod(e)) throw e;
@@ -627,11 +651,11 @@ class BluetoothRemoteGATTServer {
 }
 
 class BluetoothDevice extends EventTarget {
-    constructor (id, name) {
+    constructor (id, name, canDisconnect) {
         super();
         this.id = id;
         this.name = name;
-        this.gatt = new BluetoothRemoteGATTServer(this);
+        this.gatt = new BluetoothRemoteGATTServer(this, canDisconnect);
     }
 }
 
@@ -783,7 +807,7 @@ const findDevice = async (options, scanId) => {
             }, {signal: scan.signal})
         ]);
         bleLog('info', 'ble', 'chose', `${chosen.name} (${chosen.id})`);
-        return new BluetoothDevice(chosen.id, chosen.name);
+        return new BluetoothDevice(chosen.id, chosen.name, status?.gattDisconnect === true);
     } finally {
         scan.abort();
         offDiscover();
