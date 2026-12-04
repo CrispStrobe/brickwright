@@ -9,7 +9,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
-import {mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, readdirSync} from 'node:fs';
+import {mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, readdirSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {balancedFrom} from './helpers/js-scope.mjs';
@@ -17,25 +17,30 @@ import {balancedFrom} from './helpers/js-scope.mjs';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const HOOK = path.join(ROOT, 'scripts', 'lib', 'register-gui-scope.mjs');
 const guiHasDeps = existsSync(path.join(ROOT, 'packages', 'scratch-gui', 'node_modules', 'avr8js'));
-const probe = (args, env = {}) => spawnSync(process.execPath, [...args, '--input-type=module', '-e',
+const fixtureDir = (t, prefix = 'gui-scope-') => {
+    const dir = mkdtempSync(path.join(tmpdir(), prefix));
+    t.after(() => rmSync(dir, {recursive: true, force: true}));
+    return dir;
+};
+const probe = (t, args, env = {}) => spawnSync(process.execPath, [...args, '--input-type=module', '-e',
     "import('avr8js').then(m => console.log('resolved:' + typeof m.CPU)).catch(e => { console.log('failed:' + e.code); })"],
-{cwd: mkdtempSync(path.join(tmpdir(), 'gui-scope-')), encoding: 'utf8', env: {...process.env, ...env}});
+{cwd: fixtureDir(t), encoding: 'utf8', env: {...process.env, ...env}});
 
-test('without the hook, a bare GUI dependency does not resolve from outside the GUI package', () => {
-    const r = probe([]);
+test('without the hook, a bare GUI dependency does not resolve from outside the GUI package', t => {
+    const r = probe(t, []);
     assert.match(r.stdout, /^failed:ERR_MODULE_NOT_FOUND/m, r.stdout + r.stderr);
 });
 
-test('with the hook, the same import resolves from packages/scratch-gui, and the redirect is logged', {skip: !guiHasDeps && 'packages/scratch-gui/node_modules is not installed here (the corpus job has none by design)'}, () => {
-    const log = path.join(mkdtempSync(path.join(tmpdir(), 'gui-scope-log-')), 'redirects.tsv');
-    const r = probe(['--import', HOOK], {BW_GUI_SCOPE_LOG: log});
+test('with the hook, the same import resolves from packages/scratch-gui, and the redirect is logged', {skip: !guiHasDeps && 'packages/scratch-gui/node_modules is not installed here (the corpus job has none by design)'}, t => {
+    const log = path.join(fixtureDir(t, 'gui-scope-log-'), 'redirects.tsv');
+    const r = probe(t, ['--import', HOOK], {BW_GUI_SCOPE_LOG: log});
     assert.match(r.stdout, /^resolved:function/m, r.stdout + r.stderr);
     const logged = readFileSync(log, 'utf8');
     assert.match(logged, /^avr8js\t/m, 'the re-resolution must be recorded, not hidden');
 });
 
-test('BW_INTEGRATED_ROOT explicitly relocates only the GUI dependency scope', () => {
-    const gui = mkdtempSync(path.join(tmpdir(), 'gui-scope-external-'));
+test('BW_INTEGRATED_ROOT explicitly relocates only the GUI dependency scope', t => {
+    const gui = fixtureDir(t, 'gui-scope-external-');
     const module = path.join(gui, 'node_modules', 'scope-probe');
     mkdirSync(module, {recursive: true});
     writeFileSync(path.join(gui, 'package.json'), '{}');
@@ -44,14 +49,14 @@ test('BW_INTEGRATED_ROOT explicitly relocates only the GUI dependency scope', ()
     const r = spawnSync(process.execPath,
         ['--import', HOOK, '--input-type=module', '-e',
             "import('scope-probe').then(m => console.log('resolved:' + m.value))"],
-        {cwd: mkdtempSync(path.join(tmpdir(), 'gui-scope-cwd-')), encoding: 'utf8',
+        {cwd: fixtureDir(t, 'gui-scope-cwd-'), encoding: 'utf8',
             env: {...process.env, BW_INTEGRATED_ROOT: gui}});
     assert.equal(r.status, 0, r.stdout + r.stderr);
     assert.match(r.stdout, /^resolved:42$/m);
 });
 
-test('the hook never widens to relative specifiers', {skip: !guiHasDeps && 'no GUI node_modules here'}, () => {
-    const dir = mkdtempSync(path.join(tmpdir(), 'gui-scope-rel-'));
+test('the hook never widens to relative specifiers', {skip: !guiHasDeps && 'no GUI node_modules here'}, t => {
+    const dir = fixtureDir(t, 'gui-scope-rel-');
     writeFileSync(path.join(dir, 'probe.mjs'), "import('./does-not-exist.js').then(() => console.log('resolved')).catch(e => console.log('failed:' + e.code));");
     const r = spawnSync(process.execPath, ['--import', HOOK, path.join(dir, 'probe.mjs')], {cwd: dir, encoding: 'utf8'});
     assert.match(r.stdout, /^failed:ERR_MODULE_NOT_FOUND/m, r.stdout + r.stderr);
@@ -185,8 +190,8 @@ test('the checker judges by name: undeclared specifier, undeclared test, unused 
 const CHECKER = path.join(ROOT, 'scripts', 'check-gui-scope.mjs');
 const runChecker = logPath => spawnSync(process.execPath, [CHECKER, '--log', logPath], {cwd: ROOT, encoding: 'utf8'});
 
-test('the checker exits 0 on the declared boundary and on an empty log, 1 by name on anything undeclared', () => {
-    const dir = mkdtempSync(path.join(tmpdir(), 'gui-scope-check-'));
+test('the checker exits 0 on the declared boundary and on an empty log, 1 by name on anything undeclared', t => {
+    const dir = fixtureDir(t, 'gui-scope-check-');
     const declared = path.join(dir, 'declared.tsv');
     writeFileSync(declared, entries.flatMap(([s, e]) => e.tests.map(t => `${s}\tfile:///importer.js\t${t}`)).join('\n') + '\n');
     let r = runChecker(declared);
@@ -203,13 +208,13 @@ test('the checker exits 0 on the declared boundary and on an empty log, 1 by nam
     assert.match(r.stderr, /::error::.*not declared.*jszip/, 'fails BY NAME');
 });
 
-test('mutation: a root test importing a GUI-only package the list lacks fails the checker end to end', {skip: !guiHasDeps && 'no GUI node_modules here'}, () => {
+test('mutation: a root test importing a GUI-only package the list lacks fails the checker end to end', {skip: !guiHasDeps && 'no GUI node_modules here'}, t => {
     // jszip is a GUI dependency and not in the allow-list; import it from a
     // tmpdir (outside the repo, so no stray parent node_modules can answer)
     // through the real hook, then feed the real log to the real checker.
     assert.ok(GUI_PKG.dependencies.jszip, 'jszip must be a GUI dependency for this mutation to mean anything');
     assert.ok(!allowed.jszip, 'jszip must NOT be in the allow-list for this mutation to mean anything');
-    const dir = mkdtempSync(path.join(tmpdir(), 'gui-scope-mut-'));
+    const dir = fixtureDir(t, 'gui-scope-mut-');
     writeFileSync(path.join(dir, 'mutant.test.mjs'), "import test from 'node:test'; import JSZip from 'jszip'; test('imports', () => { if (typeof JSZip !== 'function') throw new Error('no jszip'); });");
     const log = path.join(dir, 'redirects.tsv');
     // NODE_TEST_CONTEXT is what node --test sets in its children; a nested runner

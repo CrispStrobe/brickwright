@@ -10,6 +10,7 @@
 | Use the terminal | [CLI commands and compiler workflows](CLI.md) |
 | Build and run with ACK, Cowgol, or CrispBASIC | [Compiler walkthroughs](COMPILER-WORKFLOWS.md) |
 | Build, test, or contribute | [Development](DEVELOPMENT.md), [vendor and overlay rules](VENDORING-REGIME.md) |
+| Reproduce a failing test or check a CI shard | [Testing workflows](TESTING-WORKFLOWS.md) |
 | Update a package or verify an installed pin | [Dependency updates](DEPENDENCY-UPDATES.md) |
 | Add a circuit example or update its expected readings | [Circuit example authoring](CIRCUIT-EXAMPLE-AUTHORING.md) |
 | Pause execution, inspect a target, or replay a trace | [Debugger workflows](DEBUGGER-WORKFLOWS.md) |
