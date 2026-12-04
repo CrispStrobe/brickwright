@@ -325,20 +325,25 @@ Pass the original publisher gzip to exercise both the gzip and prepared-image
 paths in the same run.
 
 ```sh
+node scripts/verify-minix-native-cc.mjs /path/to/hd-64MB.img.gz reopened
 node scripts/verify-minix-native-cc.mjs /path/to/hd-64MB.img.gz persisted
 ```
 
-The opt-in check compiles on the hard disk, asks MINIX to flush it, and then
-attempts a stopped ATA snapshot and fresh boot. On the pinned image and
-`bw-board` revision `b63701e5`, `sync` stops responding after a successful
-compile and exit status 42. A separate trace saw the final two-sector ATA
-write complete with status `0x50` and no ATA error. Headless QEMU also
-reproduced the stall on the full checksum-verified publisher disk with IDE
-and 64 MiB of RAM. In control boots from fresh copies of the same disk,
-`sync` returned both directly after login and after creating the C source
-file. In another fresh boot, `cc` returned zero after linking an executable
-in the root directory. `/bin/sync` then failed to return within 60 seconds,
-before the new executable had been run.
+The `reopened` check verifies the saved source and executable. The
+`persisted` check also rebuilds an edited program on the reopened disk.
+
+The reopen workflow compiles on the hard disk, shuts down MINIX with
+`shutdown -h now`, waits for the boot monitor, then attempts a stopped
+ATA snapshot and fresh boot. The shutdown matters because it lets MINIX
+close the filesystem before the emulator stops.
+
+Earlier runs on the pinned image and `bw-board` revision `b63701e5`
+sometimes stalled at `sync` after a successful build. A separate trace saw
+the final two-sector ATA write complete with status `0x50` and no ATA
+error. Headless QEMU also reproduced the stall on the full publisher disk
+with IDE and 64 MiB of RAM. On another QEMU boot, `cc` returned zero but
+`/bin/sync` failed to return within 60 seconds before the new executable
+had run.
 
 Two QEMU boots used fresh copies of the publisher disk with the boot monitor
 set to the BIOS disk driver. The guest reported `bios-d0` and accepted a
@@ -347,7 +352,25 @@ return to the prompt within 50 seconds. In the other, a clean-disk `sync`
 returned, but the compile-and-sync chain did not reach its build marker
 within 65 seconds. The Brickwright CLI also booted with `bios-d0` on a
 copy of its verified prepared disk. It compiled and ran the program, which
-returned 42, then timed out after 120 seconds at `sync`. Saved-disk reopen
-and the Controller save workflow remain unverified.
+returned 42, then timed out after 120 seconds at `sync`.
+A follow-up in headless QEMU used a checksum-verified publisher disk with
+write-through IDE caching. A single guest command line compiled and ran the
+program, then completed `/bin/sync`. A read-only filesystem inspection
+found the 29-byte C source and the 972-byte executable in the root directory.
+A fresh QEMU boot from that copy invoked unclean-shutdown recovery and did
+not reach login within 65 seconds. The publisher's `/etc/fstab` sets both
+`root` and `usr` to `unknown`, and the recovery branch of `/etc/rc` tries
+to check those names and mount a separate `/usr`. This image has `/usr` on
+the root filesystem. Brickwright's headless runner likewise returned 42,
+confirmed `sync` and accepted the ATA snapshot, then stopped at the same
+recovery sequence during the fresh boot.
+
+The orderly shutdown path passed in QEMU and in the Brickwright CLI at
+`b63701e5`. Both emulators booted the saved disk in a fresh machine, read
+the C source and ran the saved executable to exit status 42. In Brickwright,
+the separate edited rebuild probe reached the guest shell but timed out
+before it returned 48. The edited rebuild and Controller save workflow
+remain open.
+[MINIX shutdown procedure](https://minix1.woodhull.com/current/2.0.4/wwwman/man8/usage.8.html)
 [MINIX boot monitor](https://www.minix3.org/previous-versions/Intel-2.0.4/wwwman/man8/monitor.8.html)
 [Media Lab MINIX evidence](https://github.com/CrispStrobe/brickwright-media-lab/blob/206e77de1b29cdb0be362775e3c06dc4367b8d6b/projects/minix-2.0-native-cc/README.md)

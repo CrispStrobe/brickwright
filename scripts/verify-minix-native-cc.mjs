@@ -9,7 +9,7 @@ import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-m
 import {debugWindow, runCases, withMachine} from './machine-cli-harness.mjs';
 
 const [path, ...requested] = process.argv.slice(2);
-assert.ok(path, 'Usage: node scripts/verify-minix-native-cc.mjs hd-64MB.img.gz|minix204.img [original|edited|persisted] …');
+assert.ok(path, 'Usage: node scripts/verify-minix-native-cc.mjs hd-64MB.img.gz|minix204.img [original|edited|reopened|persisted] …');
 
 async function withMinix ({config, fetcher}, exercise) {
     await withMachine(config, async ({runner, request, wait}) => {
@@ -60,10 +60,14 @@ async function withMinix ({config, fetcher}, exercise) {
 
 const source = multiplier => `int main() { return 6 * ${multiplier}; }`;
 
-async function compile ({command}, multiplier, expected, directory = '/tmp') {
+async function writeSource ({command}, multiplier, directory) {
     await command(`cd ${directory} && echo '${source(multiplier)}' > demo.c && echo source-ready`,
         /^source-ready$/m, 'the newly typed C file');
-    await command('cc demo.c -o demo && ./demo; echo result-$?',
+}
+
+async function compile (shell, multiplier, expected, directory = '/tmp') {
+    await writeSource(shell, multiplier, directory);
+    await shell.command('cc demo.c -o demo && ./demo; echo result-$?',
         new RegExp(`^result-${expected}$`, 'm'), 'the native C program exit status');
 }
 
@@ -72,11 +76,13 @@ async function verifyBuild (launch, multiplier, expected) {
     return `the real MINIX cc compiled and linked the Controller input and the program exited ${expected}`;
 }
 
-async function verifyPersistence (release) {
+async function verifyPersistence (release, {rebuild = false} = {}) {
     let snapshot;
     await withMinix(release, async shell => {
-        await compile(shell, 7, 42, '/');
-        await shell.command('sync && echo disk-ready', /^disk-ready$/m, 'the flushed MINIX disk write');
+        await writeSource(shell, 7, '/');
+        await shell.command('cc demo.c -o demo && ./demo; echo result-$?',
+            /^result-42\n\n*#$/m, 'exit 42 and the returned MINIX shell prompt');
+        await shell.command('shutdown -h now', /^[a-z]*d0(?:p\d+)?>$/mi, 'the MINIX boot monitor after shutdown');
         shell.runner.pause();
         snapshot = await shell.target.snapshotAtaMaster();
         assert.ok(!snapshot.refused, snapshot.refused?.reason);
@@ -85,6 +91,7 @@ async function verifyPersistence (release) {
     assert.equal(snapshot.byteLength, minixCompilerDisk.size);
     assert.notEqual(snapshot.sha256, minixCompilerDisk.sha256, 'The guest must have written the disk.');
     assert.equal(await sha256Hex(snapshot.bytes), snapshot.sha256);
+    console.log('MINIX returned 42 and halted cleanly. The ATA snapshot passed verification.');
     const {cylinders, heads, sectors} = snapshot.geometry;
     const fileName = 'minix-session.img';
     const confText = `[autoexec]\nimgmount c ${fileName} -size 512,${sectors},${heads},${cylinders} -t hdd -fs none\nboot -l c\n`;
@@ -96,9 +103,14 @@ async function verifyPersistence (release) {
     await withMinix({config, fetcher}, async ({command}) => {
         await command('cd / && cat demo.c', /^int main\(\) \{ return 6 \* 7; \}$/m, 'the saved C source');
         await command('./demo; echo saved-$?', /^saved-42$/m, 'the saved executable');
-        await compile({command}, 8, 48, '/');
+        console.log('The fresh boot recovered the saved source and ran the saved executable with exit status 42.');
+        if (rebuild) {
+            await command(`cd / && echo '${source(8)}' > demo.c && cc demo.c -o demo && ./demo; echo result-$?`,
+                /^result-48$/m, 'exit 48 from the edited program on the reopened disk');
+        }
     });
-    return 'a fresh AT boot recovered the saved source and executable, then compiled and ran the edited program';
+    return rebuild ? 'the reopened disk also compiled and ran the edited program' :
+        'a fresh AT boot recovered the saved source and executable';
 }
 
 const original = await openAsBlob(path);
@@ -108,5 +120,6 @@ const prepared = new Blob([bytes]);
 await runCases('scripts/verify-minix-native-cc.mjs', {
     original: () => verifyBuild(release, 7, 42),
     edited: async () => verifyBuild(await openMinixCompilerDisk(prepared), 8, 48),
-    persisted: () => verifyPersistence(release)
+    reopened: () => verifyPersistence(release),
+    persisted: () => verifyPersistence(release, {rebuild: true})
 }, requested.length ? requested : ['original', 'edited']);

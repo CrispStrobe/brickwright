@@ -31,3 +31,42 @@ prepared disk in the Brickwright CLI at board pin `b63701e5`. It booted
 with `bios-d0: 131040 sectors`, accepted typed source, compiled it, ran it
 with exit status 42, and timed out at the 120-second `sync` observation.
 The catalog image and default boot parameters remain at their reviewed pins.
+
+On the stock publisher disk, QEMU with write-through IDE caching exposed
+the actual MINIX V2 directory entries and data after the build. In one run
+the guest printed `result-42` and never reached the next prompt within 65
+seconds. After QEMU stopped, both new files were on disk. A second run
+chained compile, run and sync on the same command line and printed
+`disk-ready`. The two files were on that disk as well. After both runs,
+new QEMU boots entered recovery and failed to reach login. Offline
+inspection confirmed the stock `root=unknown` and `usr=unknown` entries
+and the startup script's unconditional separate-`/usr` recovery commands.
+
+On a temporary copy with `root=/dev/c0d0p0` and the recovery branch reduced
+to a root-filesystem check, the compile-and-sync chain again reached
+`disk-ready`. The reboot reached the zone map, inode map and inode list
+checks. It had yet to reach login at the 65-second deadline, so that
+startup-script change remains experimental.
+
+Brickwright's headless runner at the pinned board revision completed the same
+compile, run and sync chain and accepted an ATA snapshot. A fresh boot from
+that snapshot printed the same unclean-shutdown recovery errors as QEMU and
+missed login at the 120-second deadline.
+
+The orderly QEMU control used the original checksum-verified publisher disk
+with write-through IDE caching. The guest returned 42 and `shutdown -h now`
+returned control to the MINIX boot monitor. A new QEMU process booted the
+same disk and printed `reopened-42` after reading the saved source and
+executing the saved program.
+
+The Brickwright CLI also passed the orderly shutdown and recovery stages.
+The guest returned 42, reached the boot monitor and yielded an ATA
+snapshot whose digest was verified. The fresh runner read `demo.c` and
+the restored executable returned `saved-42`. The first follow-up attempt
+wrote edited source but stalled before the next compiler command appeared.
+The verifier exposes the reopen and edited rebuild checks separately.
+
+The second run reproduced the successful reopen and exit 42. It echoed the
+complete chained write/build/run command for the edit but did not produce
+`result-48` within 120 seconds. That separately selectable case remains
+a reproducer.
