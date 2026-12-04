@@ -9,6 +9,7 @@ import {cowgolApplicationAvailable, COWGOL_APPLICATION_TARGETS, cowgolCompilerLa
 import {asmRouteFor, asmTargetForDevice, cRouteFor} from '../bw-asm/assemble-route.js';
 import {DOS_SOURCE_LANGUAGES, OWNED_CONSOLE_EXECUTION} from '../code-source-document.js';
 import {isSpectrumAssemblyTarget, SPECTRUM_C_PROFILE} from '../bw-asm/spectrum-assembly.js';
+import {pybadgeBasicRunAvailable, PYBADGE_BASIC_PROFILE} from '../bw-debug/pybadge-compile.js';
 import {armRunFor} from '../bw-asm/arm-image.js';
 import {stcRunFor} from '../bw-asm/stc-image.js';
 import {sketchBoardFor} from '../bw-debug/arduino-sketch.js';
@@ -43,7 +44,7 @@ const basicProfiles = [
     ...crispBasicConsoleTargets.map(ackTarget => ({id: `crispbasic-${ackTarget}`, dialect: 'bbc',
         standalone: true, inApp: true, ackTarget})),
     {id: CRISPBASIC_RISCV_PROFILE, device: 'riscv32', dialect: 'bbc', compiled: true, sourceTarget: 'riscv32'},
-    {id: 'source:pybadge', device: 'pybadge', dialect: 'bbc', compiled: true, sourceTarget: 'pybadge'},
+    {id: PYBADGE_BASIC_PROFILE, device: 'pybadge', dialect: 'bbc', compiled: true, sourceTarget: 'pybadge'},
     {id: 'bbc-c99', device: 'pico', dialect: 'bbc', compiled: true},
     {id: 'bbc-c99', device: 'arduino-uno', dialect: 'bbc', compiled: true},
     {id: 'bbc-c99', device: 'atmega328p', dialect: 'bbc', compiled: true}
@@ -108,7 +109,8 @@ const basicLabels = {
         [`crispbasic-${target}`, `CrispBASIC · ${crispBasicConsoleLabel(target)} (Controller)`])), 'bbc-c99': 'BBC BASIC (compiled C99)'
 };
 
-export const basicProfileName = id => basicLabels[id] || id;
+export const basicProfileName = id => id === PYBADGE_BASIC_PROFILE && pybadgeBasicRunAvailable('pybadge') ?
+    'CrispBASIC · PyBadge' : basicLabels[id] || id;
 export const basicProfileAvailable = (profile, {remoteImages = true} = {}) =>
     Boolean(profile && (!(profile.media || profile.guestLibrary) || remoteImages) &&
         (!profile.ackTarget || crispBasicConsoleRoute(null, profile.ackTarget)));
@@ -117,10 +119,13 @@ const profileRowsForBasic = ({device, remoteImages, remoteToolchains, riscvHoste
     const rows = basicProfilesFor(device).filter(profile => basicProfileCompatible(profile, device))
         .map(profile => profile.id === CRISPBASIC_RISCV_PROFILE ?
             run(profile.id, basicProfileName(profile.id), 'simulator', remoteToolchains && riscvHosted) :
-            profile.sourceTarget ? {...run(profile.id, basicProfileName(profile.id), 'export'), runnable: false} : run(profile.id, basicProfileName(profile.id),
+            profile.sourceTarget ? {...run(profile.id, basicLabels[profile.id], 'export'), runnable: false} : run(profile.id, basicProfileName(profile.id),
             profile.compiled && !crispBasicAvrAvailable(device) ? 'build' : profile.ackTarget ? 'simulator' :
                 (profile.browser || profile.inApp) ? 'browser' : 'simulator',
             basicProfileAvailable(profile, {remoteImages})));
+    if (pybadgeBasicRunAvailable(device, remoteToolchains)) {
+        rows.push(run('crispbasic-pybadge-uart', 'CrispBASIC · PyBadge simulator'));
+    }
     const target = device ? sourceTargets.get(device) : crispBasicSourceTargets[0];
     if (target && !rows.some(row => row.id === `source:${target.id}`)) rows.push(run(`source:${target.id}`, `${target.compact ? 'C89' : 'C99'} source · ${target.label}`, 'export'));
     if (crispBasicCpmAvailable(device)) rows.push(run('crispbasic-cpm', 'CrispBASIC · CP/M (8080)'));

@@ -71,11 +71,10 @@ with the engine, configuration and firmware hashes.
 The local run produced `HELLO, PYBADGE!` and `Done` over UART and observed
 D13 high for 29,995,645 simulated cycles (249.964 ms at 120 MHz).
 
-To expose Run in Code, provide a compiler route for the simulator-specific ELF
-build and gate it on a live Code tab test. Verify Run and the green flag on
-edited source, fresh serial output, a GPIO transition, and release of the
-emulator on Stop and machine switch. Keep the existing SDK source export for
-the physical board and qualify the TFT separately.
+With the [local PyBadge compiler](../services/pybadge-crispbasic/README.md)
+configured, Code Run and the green flag compile the active BASIC listing and
+load its UART ELF in Debugger. The SDK source export remains available for the
+physical board. TFT support has its own qualification.
 
 ## Historical 3b adoption record
 

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Clock and entry setup for the LabWired qualification guest. The standard
+// Clock and entry setup for the LabWired simulator firmware. The standard
 // PyBadge SDK project retains its own startup and USB console.
 #include <Arduino.h>
 

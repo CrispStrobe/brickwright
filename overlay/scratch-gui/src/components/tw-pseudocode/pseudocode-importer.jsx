@@ -35,6 +35,9 @@ import {prepareCompiledBasic, compiledBasicTarget, basicCompilerTarget, assertCo
     requestCompiledBasicBuild, crispBasicAvrAvailable, crispBasicAvrEndpoint, crispBasicSourceTargets,
     crispBasicCpmAvailable, crispBasicEmAvailable, crispBasicEmTargets, crispBasicConsoleRoute,
     crispBasicConsoleLabel, isCrispBasicConsoleRunProfile, CRISPBASIC_RISCV_PROFILE, prepareCrispBasicRiscv} from '../../lib/crispbasic-compiler.js';
+import {buildPybadgeBasic, pybadgeBasicRunAvailable, PYBADGE_BASIC_PROFILE, PYBADGE_UART_SIM}
+    from '../../lib/bw-debug/pybadge-compile.js';
+import {loadLabwired} from '../../lib/labwired-engine.js';
 import {armRunFor, imageFromIntelHex} from '../../lib/bw-asm/arm-image.js';
 import {asmEditorProfiles, selectedAsmEditorProfile, asmProfileEnabled, asmAvrFirmware}
     from '../../lib/bw-asm/editor-profiles.js';
@@ -7519,6 +7522,11 @@ ${pseudo}`;
     }
 
     stopCodeRun () {
+        if (this._codeBuild?.stopOnCodeStop) {
+            this._codeBuild.controller.abort();
+            this._codeBuild = null;
+            this.setState({busy: false, status: ''});
+        }
         if (this._sqliteRequest) this.stopInAppSql();
         if (this._pdp11DiskRequest?.controller) {
             this._pdp11DiskRequest.controller.abort();
@@ -9418,8 +9426,37 @@ ${document.code}` : document.code;
         }
     }
 
+    async runPybadgeBasic () {
+        const source = this.activeCode();
+        if (!pybadgeBasicRunAvailable(this.codeDevice()) || !source.trim() || this.state.basicGenerationFailed ||
+            this.basicGenerationPlaceholder(source)) return;
+        const build = this.beginCodeBuild(() => this.activeCode());
+        if (!build) return;
+        this._codeBuild.stopOnCodeStop = true;
+        recordDiagnostic('code', 'BASIC execution resolved', {profile: PYBADGE_BASIC_PROFILE, machine: 'pybadge',
+            execution: 'pybadge-uart-elf'});
+        this.setState({busy: true, status: this.L.basicC99Compiling, output: null, basicDiagnostic: null});
+        try {
+            if (!await loadLabwired()) throw new Error('The LabWired simulator is unavailable in this build.');
+            if (!build.current()) { build.finish(); return; }
+            const bytes = await buildPybadgeBasic(source, build.signal);
+            if (!build.finish()) return;
+            const detail = {format: 'firmware', target: 'pybadge', kind: 'labwired', labwiredChip: PYBADGE_UART_SIM,
+                firmware: {name: 'pybadge-basic.elf', bytes, device: 'pybadge'}};
+            showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
+                window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
+            this.deliverAssembly(detail, null, '');
+        } catch (error) {
+            if (!build.finish()) return;
+            const diagnostic = this.crispBasicDiagnostic(error, this.state.basicFilename || 'editor.bas');
+            this.setState({busy: false, status: diagnostic.message, basicDiagnostic: diagnostic});
+            this.setHighlightedLine(diagnostic.line);
+        }
+    }
+
     async runBasic () {
         const selection = this.selectedBasicProfile();
+        if (selection?.id === PYBADGE_BASIC_PROFILE) return this.runPybadgeBasic();
         if (selection?.id === CRISPBASIC_RISCV_PROFILE) {
             if (!RISCV_CC_ENDPOINT || !remoteToolchainsAllowed() || this.state.basicGenerationFailed ||
                 this.basicGenerationPlaceholder(this.activeCode())) return;
@@ -11981,6 +12018,14 @@ ${document.code}` : document.code;
                                             this.L.runBasic}
                             </button>
                         ) : null}
+                        {this._codeBuild?.stopOnCodeStop && this.state.busy &&
+                            <button type="button" data-code-action="stop" data-testid="bw-basic-stop-pybadge"
+                                style={actionBtn} onClick={() => this.stopCodeRun()}>■ {this.L.stop}</button>}
+                        {basicRunProfile?.id === PYBADGE_BASIC_PROFILE && pybadgeBasicRunAvailable(codeDevice) &&
+                            <button type="button" data-code-action="run" data-testid="bw-basic-run-pybadge"
+                                style={actionBtn} disabled={basicRunDisabled} onClick={() => this.runBasic()}>
+                                {german ? '▶ CrispBASIC im PyBadge-Simulator ausführen' : '▶ Run CrispBASIC in the PyBadge simulator'}
+                            </button>}
                         {basicRunProfile?.id === CRISPBASIC_RISCV_PROFILE && retroTarget === 'riscv32' &&
                             <button type="button" data-code-action="run" data-testid="bw-basic-run-riscv"
                                 style={actionBtn} disabled={basicRunDisabled} onClick={() => this.runBasic()}>

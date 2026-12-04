@@ -53,3 +53,10 @@ export async function loadSamdSoftwareProfile ({base, fetcher = fetch}) {
     return admitSamdProfile({bytes: new Uint8Array(await response.arrayBuffer()),
         expectedSha256: SAMD_PROFILE_SHA256, engineSource: SAMD_ENGINE_SOURCE});
 }
+
+/** The PyBadge SDK application vectors follow the 16 KiB UF2 bootloader. */
+export function pybadgeSdkChipYaml (profile) {
+    need(profile.chip_yaml.match(/^reset_vector_offset: 0$/gm)?.length === 1,
+        'the pinned SAMD profile must declare its reset vector exactly once');
+    return profile.chip_yaml.replace(/^reset_vector_offset: 0$/m, 'reset_vector_offset: 0x4000');
+}

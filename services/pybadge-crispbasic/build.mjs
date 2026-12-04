@@ -1,0 +1,69 @@
+// SPDX-License-Identifier: BSD-3-Clause
+import assert from 'node:assert/strict';
+import {execFileSync, spawn} from 'node:child_process';
+import {mkdir, readFile, writeFile, copyFile} from 'node:fs/promises';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {compileSource} from '../../packages/crisp-basic/src/compiler/index.mjs';
+import {buildSdkC} from '../../packages/crisp-basic/src/compiler-sdk-targets.mjs';
+
+const sdkFixture = fileURLToPath(new URL('./simulation-startup.cpp', import.meta.url));
+
+function runPlatformio (platformio, project, signal) {
+    signal?.throwIfAborted();
+    return new Promise((resolve, reject) => {
+        const child = spawn(platformio, ['run', '--project-dir', project, '-j', '2'], {
+            detached: true, stdio: ['ignore', 'pipe', 'pipe']
+        });
+        let log = '';
+        let failure;
+        const collect = chunk => { log = (log + chunk).slice(-12_000); };
+        const stop = error => {
+            failure = error;
+            if (child.pid) {
+                try { process.kill(-child.pid, 'SIGKILL'); }
+                catch (killError) { if (killError.code !== 'ESRCH') child.kill('SIGKILL'); }
+            }
+        };
+        const abort = () => stop(signal.reason);
+        const timer = setTimeout(() => stop(new Error('PlatformIO build timed out')), 300_000);
+        signal?.addEventListener('abort', abort, {once: true});
+        child.stdout.on('data', collect);
+        child.stderr.on('data', collect);
+        child.once('error', error => { failure = error; });
+        child.once('close', code => {
+            clearTimeout(timer);
+            signal?.removeEventListener('abort', abort);
+            if (failure) reject(failure);
+            else if (code !== 0) reject(new Error(`PyBadge SDK build failed. ${log.trim().split('\n').slice(-5).join('\n')}`));
+            else resolve();
+        });
+    });
+}
+
+export async function buildPybadgeFirmware ({source, work, name = 'program', uart = true, platformio = process.env.PLATFORMIO || 'pio', signal}) {
+    const sourcePath = join(work, `${name}.c`);
+    await writeFile(sourcePath, compileSource(source, {target: 'pybadge', filename: `${name}.bas`}).c);
+    const archive = join(work, `${name}.zip`);
+    await buildSdkC({sourcePath, target: 'pybadge', output: archive, emitProject: true, signal});
+    const project = join(work, name);
+    await mkdir(project);
+    execFileSync('unzip', ['-q', archive, '-d', project]);
+    if (uart) {
+        const hostPath = join(project, 'src/host.cpp');
+        const host = await readFile(hostPath, 'utf8');
+        const usbWait = /#if CRISPBASIC_USB_CONSOLE\n[\s\S]*?^#endif\n/m;
+        assert.match(host, usbWait);
+        assert.match(host, /\bSerial\.begin\(115200\)/);
+        const delay = 'extern "C" void crispbasic_sdk_delay(unsigned long ms) { delay(ms); }';
+        assert.ok(host.includes(delay));
+        const simulatedHost = host.replace(usbWait, '').replace(/\bSerial\b/g, 'Serial1').replace(delay, `extern "C" void crispbasic_sdk_delay(unsigned long ms) {
+    const unsigned long start = millis();
+    while (millis() - start < ms) __WFI();
+}`);
+        await writeFile(hostPath, simulatedHost);
+        await copyFile(sdkFixture, join(project, 'src/simulation-startup.cpp'));
+    }
+    await runPlatformio(platformio, project, signal);
+    return readFile(join(project, '.pio/build/crispbasic/firmware.elf'));
+}

@@ -1,3 +1,4 @@
+import {PYBADGE_UART_SIM} from '../../lib/bw-debug/pybadge-compile.js';
 import {pickLocale} from '../../lib/bw-i18n.js';
 import React from 'react';
 import {setCircuitView} from '../../lib/bw-debug/debug-view.js';
@@ -941,6 +942,7 @@ class DebugPanel extends React.Component {
         this._lastCore = null;
         const extracted = window.__bwMachineExtracted;
         this.setState({runner: null, firmwareName: '', ui: {phase: 'idle', message: ''},
+            ...(this.state.labwiredChip === PYBADGE_UART_SIM ? {labwiredChip: ''} : {}),
             ...(deviceChanged ? {machineConfig: trainer ? extracted?.config ?? null : null} : {})},
         () => this.syncDeviceKind());
     };
@@ -1659,6 +1661,14 @@ class DebugPanel extends React.Component {
     onPause () { if (this.state.runner) this.state.runner.pause(); }
     onStop () {
         this._invalidateHddDownload();
+        if (this.state.labwiredChip === PYBADGE_UART_SIM && this._codeFirmware) {
+            if (window.__bwPendingMedia?.detail?.firmware === this._userFirmware) delete window.__bwPendingMedia;
+            this._teardownRunner();
+            this._userFirmware = null;
+            this._codeFirmware = false;
+            this.setState({runner: null, firmwareName: null, labwiredChip: '', ui: {phase: 'idle', message: ''}});
+            return;
+        }
         if (!this.state.runner) return;
         this.releaseSamdButtons();
         this._runnerStoppedExplicitly = true;
@@ -2129,6 +2139,8 @@ class DebugPanel extends React.Component {
                                     style={{...BTN, padding: '3px 6px', minWidth: 0, maxWidth: '100%'}}
                                 >
                                     <option value="">{this.tx('labwiredChipProject')}</option>
+                                    {this.state.labwiredChip === PYBADGE_UART_SIM &&
+                                        <option value={PYBADGE_UART_SIM}>CrispBASIC · PyBadge</option>}
                                     {this.state.labwiredChips.map(c => (
                                         <option key={c.value} value={c.value}>{c.labelKey ? this.tx(c.labelKey) : c.label}</option>
                                     ))}

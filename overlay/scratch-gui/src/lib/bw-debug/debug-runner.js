@@ -34,6 +34,7 @@
  * @module
  */
 
+import {PYBADGE_UART_SIM} from './pybadge-compile.js';
 import {createBasicStartup, isBundledMicrosoftBasic, microsoftBasicLine} from './basic-startup.js';
 import {boardAtClockOrigin} from './board-clock-origin.js';
 import {loadCp1Monitor} from '../cp1-monitor.js';
@@ -2323,11 +2324,11 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             }
             return attachEsp32S3MergedFlash(built, wasm, createDebugTarget, createDebugSession);
         }
-        if (labwiredChip === 'software:samd51-no-asf-simulation') {
+        if (labwiredChip === 'software:samd51-no-asf-simulation' || labwiredChip === PYBADGE_UART_SIM) {
             if (labwiredBoardVariant !== null) {
                 throw new Error('the SAMD software profile cannot replace a selected circuit variant');
             }
-            return attachSamdSoftwareProfile(built, wasm, createDebugTarget, createDebugSession);
+            return attachSamdSoftwareProfile(built, wasm, createDebugTarget, createDebugSession, labwiredChip === PYBADGE_UART_SIM);
         }
         if (labwiredChip) {
             if (labwiredBoardVariant !== null) {
@@ -2571,25 +2572,43 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         return finishLabwiredAttach(lwTarget, lwAdapter, built.image.length, [], createDebugSession, true);
     }
 
-    async function attachSamdSoftwareProfile (built, wasm, createDebugTarget, createDebugSession) {
+    async function attachSamdSoftwareProfile (built, wasm, createDebugTarget, createDebugSession, pybadgeUart) {
         if (!built || !['elf', 'uf2'].includes(built.format) || !(built.image instanceof Uint8Array)) {
             throw new Error('the SAMD software profile needs addressed .elf or .uf2 firmware');
         }
-        const {loadSamdSoftwareProfile} = await import(
+        const {loadSamdSoftwareProfile, pybadgeSdkChipYaml} = await import(
             /* webpackChunkName: "samd-software-profile" */ './samd-software-profile.js');
         const base = (typeof document !== 'undefined' && document.baseURI) || null;
         const {profile, inputs} = await loadSamdSoftwareProfile({base});
         const {target: lwTarget, adapter: lwAdapter} = await createDebugTarget('labwired', {
             wasm, firmware: built.image, softwareProfile: {
-                name: profile.profile, kind: profile.kind, physicalCapture: profile.physical_capture,
-                chipYaml: profile.chip_yaml, systemYaml: profile.system_yaml,
-                blobs: inputs, clockHz: 120_000_000, displays: [{id: 'controller_memory'}]
+                name: pybadgeUart ? 'pybadge-crispbasic-uart' : profile.profile, kind: profile.kind, physicalCapture: profile.physical_capture,
+                chipYaml: pybadgeUart ? pybadgeSdkChipYaml(profile) : profile.chip_yaml, systemYaml: profile.system_yaml,
+                blobs: inputs, clockHz: 120_000_000, displays: pybadgeUart ? [] : [{id: 'controller_memory'}]
             }
         });
         board = null;
-        engineNotes = ['Authored SAMD software simulation with controller-memory display; no physical panel or circuit is represented.'];
+        if (pybadgeUart) {
+            const releaseTarget = lwTarget.destroy.bind(lwTarget);
+            let released = false;
+            lwTarget.destroy = () => {
+                if (released) return;
+                released = true;
+                try { releaseTarget(); }
+                finally { lwAdapter.sim.free(); }
+            };
+            if (destroyed) { lwTarget.destroy(); return; }
+            const reset = lwAdapter.resetToProgram.bind(lwAdapter);
+            lwAdapter.resetToProgram = () => {
+                const previous = lwAdapter.sim;
+                try { reset(); }
+                finally { if (previous !== lwAdapter.sim) previous.free(); }
+            };
+        }
+        engineNotes = [pybadgeUart ? 'PyBadge CrispBASIC simulator · SERCOM5 serial' :
+            'Authored SAMD software simulation with controller-memory display; no physical panel or circuit is represented.'];
         emit();
-        return finishLabwiredAttach(lwTarget, lwAdapter, built.image.length, [], createDebugSession, true);
+        return finishLabwiredAttach(lwTarget, lwAdapter, built.image.length, [], createDebugSession, !pybadgeUart);
     }
 
     /** What every labwired attach does once it has a target: the console (out

@@ -1,0 +1,36 @@
+# PyBadge CrispBASIC simulator compiler
+
+The loopback compiler accepts BASIC source from a configured Brickwright editor
+and returns an addressed ARM ELF. It uses the repository's pinned CrispBASIC
+compiler, the PyBadge PlatformIO SDK, and the UART startup used by the LabWired
+qualification. The service builds firmware only. The debugger executes it on the
+simulated board.
+
+## Run locally
+
+Use the repository's Node version and a PlatformIO installation with access to
+its board packages. On macOS or Linux, install the pinned engine and start the
+compiler from the repository root:
+
+```sh
+node scripts/sync-labwired-wasm.mjs
+BW_PYBADGE_EDITOR_ORIGINS=http://127.0.0.1:4197 node services/pybadge-crispbasic/server.mjs
+```
+
+Set `PLATFORMIO` to the executable path if it is outside `PATH`. PlatformIO may
+download its PyBadge SDK packages on the first build. Build and serve the editor:
+
+```sh
+BW_CRISPBASIC_PYBADGE_ENDPOINT=http://127.0.0.1:8788/compile npm run build:gui
+python3 -m http.server 4197 --bind 127.0.0.1 --directory packages/scratch-gui/build
+```
+
+Open the editor at `http://127.0.0.1:4197/`, select **Adafruit PyBadge** and
+**BAS**, and load **Send a greeting over USB serial**. **Run** and the green flag
+compile the current listing and open its serial output in Debugger. Download
+still exports the physical-board C99 source. The build exposes Run when the
+endpoint and LabWired assets are present and toolchain access is allowed.
+
+The service binds to loopback and accepts only explicitly listed editor origins.
+The request contains BASIC source and a contract version. Compiler flags and SDK
+files come from the build recipe.
