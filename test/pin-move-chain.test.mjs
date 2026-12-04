@@ -939,10 +939,11 @@ test('supplier source comparisons preserve exact evidence without admitting arbi
             'the same never-pinned source remains forbidden in an unreviewed receipt');
         assert.ok(judgeFile('docs/generated/supplier-source.json', text, sourceKnown).length > 0,
             'historical evidence cannot become a current generated supplier reference');
+        const sealMismatch = /(?:frozen supplier-source comparison|sealed completed-study source) changed/;
         assert.throws(() => judgeFile(file, text + '\n', sourceKnown),
-            /frozen supplier-source comparison changed/, 'even whitespace drift invalidates the seal');
+            sealMismatch, 'even whitespace drift invalidates the seal');
         assert.throws(() => judgeFile(file, text.replace(shas[0], 'f'.repeat(40)), sourceKnown),
-            /frozen supplier-source comparison changed/, 'a new source cannot inherit the reviewed role');
+            sealMismatch, 'a new source cannot inherit the reviewed role');
         const wrongSupplier = {...sourceKnown, history: new Map(shas.map(sha => [sha, 'bw-circuit-ui']))};
         assert.throws(() => judgeFile(file, text, wrongSupplier), /wrong repository/);
     }
