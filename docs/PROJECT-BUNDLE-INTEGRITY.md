@@ -1,5 +1,7 @@
 # Project bundle integrity and recovery progression
 
+For the File menu and autosave workflows, see [Save, reopen, and recover projects](PROJECT-FILES.md).
+
 Claimed 2026-09-01. This is a six-checkpoint, greater-than-two-hour progression for the
 `brickwright/state.json` sidecar carried inside `.sb3` files.
 

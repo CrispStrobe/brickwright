@@ -25,11 +25,14 @@ stores, what its Run control starts, and where to look for output.
 
 | Goal | Start here |
 | --- | --- |
+| Save, reopen, or recover a project | [Project files and autosave](docs/PROJECT-FILES.md) |
 | Wire a board and measure it | [Circuit and instruments](docs/CIRCUIT-WORKFLOWS.md) |
 | Exchange a circuit design or edit project artwork | [Design and costume workflows](docs/WORKFLOWS.md#exchange-a-design-or-edit-a-costume) |
 | Write code or convert it to blocks | [Code, source, and profiles](docs/CODE-WORKFLOWS.md) |
 | Boot a computer, load a ROM, or open a compiled program | [Working with emulated machines](docs/MACHINES.md) |
-| Build a robot or couple a circuit to CAD | [Robot Lab and CAD](docs/ROBOT-LAB-WORKFLOWS.md) |
+| Pause a program, inspect the CPU, or replay a recording | [Debugger workflows](docs/DEBUGGER-WORKFLOWS.md) |
+| Build, run, and measure a robot | [Robot Lab](docs/ROBOT-LAB-WORKFLOWS.md) |
+| Edit CAD geometry, preview a mechanism, or drive it from a circuit | [CAD workflows](docs/CAD-WORKFLOWS.md) |
 | Connect a real board or LEGO controller | [Hardware workflows](docs/HARDWARE-WORKFLOWS.md) |
 | Run a classroom exercise | [Lessons, Logikus, and CARDIAC](docs/WORKFLOWS.md#work-through-a-lesson) |
 

@@ -460,6 +460,12 @@ const CENSUS = [
         why: 'Browser build loops over the two fixed package names, validates full PACKAGE_PIN, checks out that commit and asserts HEAD before verifying installed bytes.'
     },
     {
+        file: '.github/workflows/cowgol-em.yml', kind: 'codeload',
+        text: 'codeload.github.com/CrispStrobe/bw-board/tar.gz/$pin',
+        class: 'shell-pin',
+        why: 'Stages the 8086 bench from the bw-board revision in vendor-pins.json; the same step exits before any fetch unless that pin is a full 40-hex SHA, and the archive is unpacked only from the bw-board-$pin root.'
+    },
+    {
         file: 'services/pascal-ack-compiler/build-ack.sh', kind: 'git',
         text: 'git clone --filter=blob:none --no-checkout "$ACK_REPO" "$work/ack"',
         class: 'shell-pin',

@@ -1,5 +1,7 @@
 # Full-system debugger architecture
 
+For the in-app controls, start with the [Debugger workflows](DEBUGGER-WORKFLOWS.md).
+
 Started 2026-09-04. This is the contract and delivery plan for turning the
 existing per-CPU debug adapters into a deterministic, inspectable,
 time-travelling debugger without claiming fidelity a core does not possess.

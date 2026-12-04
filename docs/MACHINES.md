@@ -88,7 +88,8 @@ For a circuit, observe any serial output and the signals attached to the
 selected board.
 
 Open **Debugger** to pause, step, or inspect registers on a supported target.
-Use the [target matrix](TARGET-EMULATOR-PERFORMANCE.md) to check which
+Follow the [debugger guide](DEBUGGER-WORKFLOWS.md) for breakpoints and
+recordings. Use the [target matrix](TARGET-EMULATOR-PERFORMANCE.md) to check which
 debugger and peripheral capabilities apply. Record the example or program,
 selected profile, artifact format, and the first visible diagnostic when
 reporting a problem.

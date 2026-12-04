@@ -2125,7 +2125,7 @@ class PseudocodeImporter extends React.Component {
             const refusal = () => {
                 const version = event.detail.version ? ` v${event.detail.version}` : '';
                 const reason = event.detail.reason || event.detail.report?.action || outcome;
-                return `Project blocks loaded; Brickwright state${version} was not applied: ${reason}`;
+                return `Brickwright project state${version} was not applied: ${reason}`;
             };
             if (refused) {
                 // A rejected sidecar must preserve the live document, including

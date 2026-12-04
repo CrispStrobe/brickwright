@@ -3,14 +3,17 @@
 | I want to… | Read |
 | --- | --- |
 | Start in the editor | [Application workflows](WORKFLOWS.md) |
+| Save, share, or restore a project | [Project files and autosave](PROJECT-FILES.md) |
 | Use the terminal | [CLI commands and compiler workflows](CLI.md) |
 | Build, test, or contribute | [Development](DEVELOPMENT.md), [vendor and overlay rules](VENDORING-REGIME.md) |
+| Pause execution, inspect a target, or replay a trace | [Debugger workflows](DEBUGGER-WORKFLOWS.md) |
 | Find out what a machine models | [Emulator target matrix](TARGET-EMULATOR-PERFORMANCE.md) |
 | Switch machines, choose a profile, or work with source | [Code editor workflows](CODE-WORKFLOWS.md), [language and device matrix](generated/LANGUAGE-DEVICE-MATRIX.md) |
 | Run a compiled file, boot a disk, or inspect a machine configuration | [Machine workflows](MACHINES.md), [formats and backends](X86-LOADING-SCOPE.md) |
 | Program or connect a physical device | [Hardware workflows](HARDWARE-WORKFLOWS.md) |
 | Check wiring, import a schematic, or reproduce a measurement | [Circuit workflows](CIRCUIT-WORKFLOWS.md) |
-| Run and measure a robot or couple a circuit to CAD | [Robot Lab workflows](ROBOT-LAB-WORKFLOWS.md), [circuit/CAD coupling](CIRCUIT-CAD-CO-SIMULATION.md) |
+| Run and measure a robot | [Robot Lab workflows](ROBOT-LAB-WORKFLOWS.md) |
+| Edit a CAD design, run a physics preview, or couple a circuit to CAD | [CAD workflows](CAD-WORKFLOWS.md), [circuit/CAD coupling](CIRCUIT-CAD-CO-SIMULATION.md) |
 | Open, run, or export a MakeCode project | [MakeCode workflows](MAKECODE-WORKFLOWS.md) |
 | Exchange a LEGO MINDSTORMS project | [MINDSTORMS archives](mindstorms-lms.md) |
 | Check package boundaries or component licenses | [Distribution and licensing](DISTRIBUTION.md), [third-party notices](../THIRD-PARTY-NOTICES.md) |

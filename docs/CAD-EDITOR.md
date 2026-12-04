@@ -1,6 +1,8 @@
 # CAD motor programs in Brickwright
 
-To build models from blocks, see [CAD shapes](CAD-BLOCKS-LITE.md).
+For model editing, physics preview, and file interchange, see
+[CAD workflows](CAD-WORKFLOWS.md). To build models from blocks, see
+[CAD shapes](CAD-BLOCKS-LITE.md).
 
 CAD models can also be driven from Code and Blocks. Enable CAD Editor under
 Settings → Workspace, add an articulated model, then add the **CAD models**

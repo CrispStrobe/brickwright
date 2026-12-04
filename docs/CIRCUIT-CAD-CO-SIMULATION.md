@@ -1,5 +1,8 @@
 # Circuit and CAD co-simulation
 
+For a first run with the bundled rover, follow the
+[Scout walkthrough](CAD-WORKFLOWS.md#drive-a-cad-assembly-from-a-circuit).
+
 Enable CAD Editor in Settings → Workspace, then open CAD. The existing CAD
 toolbar contains **Run**, **Stop**, **Reset** and **Program**. **Program** opens a
 side drawer; setup never adds another row above the canvas. In the drawer choose

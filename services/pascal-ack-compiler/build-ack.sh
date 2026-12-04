@@ -7,7 +7,8 @@
 # endpoint (lib/compile-pascal.js) reads ACKDIR + ACK_BIN from the environment.
 #
 # Build deps (Debian/Ubuntu): build-essential flex bison ninja-build lua5.3
-# lua-posix python3. ACK's ab build checks for ninja/cmp/python3 and its Makefile
+# lua-posix python3 pkg-config libconfig-dev. The native optimizer uses libconfig.
+# ACK's ab build checks for ninja/cmp/python3 and its Makefile
 # calls Lua (this recipe explicitly selects lua5.3, or ACK_LUA).
 # Cost: ~1 GB of build tree, a few minutes. Set ACK_WORK to a roomy scratch dir.
 set -euo pipefail

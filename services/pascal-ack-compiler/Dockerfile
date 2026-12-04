@@ -14,7 +14,7 @@ FROM debian:bookworm-slim AS ack
 # build recipe explicitly selects lua5.3. The sole compiler pin lives in
 # build-ack.sh; Docker and the local/CP-M CI build use the same recipe.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        build-essential flex bison ninja-build lua5.3 lua-posix python3 git ca-certificates \
+        build-essential flex bison ninja-build lua5.3 lua-posix python3 git ca-certificates pkg-config libconfig-dev \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /build
 COPY build-ack.sh /build/build-ack.sh
@@ -22,6 +22,9 @@ RUN ACK_WORK=/build bash /build/build-ack.sh
 
 # ---- runtime ----
 FROM node:20-bookworm-slim
+# The native ACK optimizer links against libconfig.
+RUN apt-get update && apt-get install -y --no-install-recommends libconfig9 \
+    && rm -rf /var/lib/apt/lists/*
 # ACK's back ends are invoked by the driver; keep the staging tree intact.
 COPY --from=ack /build/ack/.obj/staging /opt/ack
 ENV ACKDIR=/opt/ack \
