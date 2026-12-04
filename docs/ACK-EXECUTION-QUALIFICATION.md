@@ -253,6 +253,13 @@ link an EM22 image, and execute it in Controller. Download produces
 a linked `program.em` that **Run linked EM image…** can reopen. All
 22 gallery programs are checked against their expected output.
 
+**Cowgol · CP/M (8080, via EM22)** offers a second route to the CP/M
+machine beside Cowgol's own Z80 and 8080 backends: the same EM22 module is
+linked by ACK's 8080 code generator and booted under CP/M. The two routes
+produce different code from the same source, so they can be compared on
+one machine. `test/cowgol-wasm.test.mjs` runs all 22 gallery programs this
+way.
+
 The offline compiler package builds Cowgol's
 `cowfe-for-em22-with-ncgen`, `cowbe-for-em22-with-ncgen`, and
 `cowlink-for-em22-with-ncgen` as fixed-memory Emscripten modules. Use the

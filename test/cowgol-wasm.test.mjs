@@ -13,7 +13,7 @@ import {buildCowgolNative, rejectSource, cpmMemory, eaterMemory, toolsForTarget}
 import {createCowgolWorkerCompiler, CowgolLocalUnavailable}
     from '../overlay/scratch-gui/src/lib/cowgol-wasm/client.js';
 import {runDosProgram} from '../overlay/scratch-gui/src/lib/bw-debug/dos-compile.js';
-import {compileCowgol, COWGOL_DOS_PROFILE, COWGOL_PCXT_PROFILE, cowgolEm22BootRoutes, linkCowgolEm}
+import {compileCowgol, COWGOL_CPM_EM22_PROFILE, COWGOL_DOS_PROFILE, COWGOL_PCXT_PROFILE, cowgolEm22BootRoutes, linkCowgolEm}
     from '../overlay/scratch-gui/src/lib/bw-lang/cowgol-compile.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -377,6 +377,8 @@ for (const model of ['em22', 'em44']) {
         const dosLessons = examples.filter(example => example.runProfile === `bw-cowgol-in-app-${COWGOL_DOS_PROFILE}`);
         assert.equal(dosLessons.length, dosAvailable ? Object.keys(expected).length : 0);
         if (model === 'em22') assert.equal(pcLessons.length, lessons.length);
+        const cpmLessons = examples.filter(example => example.runProfile === `bw-cowgol-in-app-${COWGOL_CPM_EM22_PROFILE}`);
+        if (model === 'em22') assert.equal(cpmLessons.length, lessons.length);
         for (const {id, source} of lessons) {
             await t.test(id, async () => {
                 const module = await compileCowgol(source, model, {local, fetcher: network});
@@ -405,6 +407,22 @@ for (const model of ['em22', 'em44']) {
                     if (step % 1024 === 0 && printed()) break;
                 }
                 assert.ok(printed(), guest.screenText().join('\n'));
+            });
+            if (model === 'em22') await t.test(`${id} runs on CP/M through ACK's 8080 backend`, async () => {
+                const cpmLesson = cpmLessons.find(example => example.id === `${id}-cpm`);
+                assert.equal(cpmLesson?.source, source);
+                const [{Z80Machine, CPM64K}, {createCpm80}] = await Promise.all([
+                    import('bw-board/z80-machine.js'), import('../overlay/scratch-gui/src/lib/bw-debug/cpm-z80.js')]);
+                const module = await compileCowgol(cpmLesson.source, model, {local, fetcher: network});
+                const {bytes, filename} = await linkCowgolEm(module, {exportPlatform: 'cpm', loadCompiler: loadAckCompiler});
+                assert.equal(filename, 'program.com');
+                const guest = createCpm80(new Z80Machine(CPM64K), {blockOnKey: true});
+                guest.install();
+                guest.loadCom(bytes);
+                const end = guest.run(8_000_000);
+                assert.equal(end.terminated, true);
+                assert.equal(guest.report().stdout.replace(/\r/g, '').trim(), expected[id.slice(7, -5)]);
+                assert.deepEqual(guest.report().unsupported, []);
             });
             if (model === 'em22' && dosAvailable) await t.test(`${id} runs in DOS`, async () => {
                 const dosLesson = dosLessons.find(example => example.id === `${id}-msdos86`);
