@@ -6,22 +6,22 @@ import {pathToFileURL} from 'node:url';
 import {parseArgs} from 'node:util';
 import {Worker} from 'node:worker_threads';
 import {verifyAckPackage} from './package-ack-wasm.mjs';
-import {validAckLinuxExport} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
+import {ackDiskImage, validAckLinuxExport, validAckPc86Image, validAckDosCom} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import {ACK_EM_MAX_IMAGE_BYTES, readAckEmImagePlatform, validateAckEmImage}
     from '../overlay/scratch-gui/static/ack-em22/runtime.mjs';
 
 const bundled = new URL('../overlay/scratch-gui/static/ack-wasm-cpm/', import.meta.url);
 const mib = 1024 * 1024;
-const emTargets = {em22: ['em22', 'cpm'], em44: ['em44', 'linux386']};
+const emTargets = {em22: ['em22', 'cpm', 'pc86', 'msdos86'], em44: ['em44', 'linux386']};
 const help = `ACK external EM
 
-  bwlite ack em-build MODULE.e|MODULE.k [...] --out FILE
-      [--model em22|em44] [--target em22|cpm|em44|linux386] [--optimize]
-  bwlite ack em-run IMAGE [--stdin FILE]
+  brickwright ack em-build MODULE.e|MODULE.k [...] --out FILE
+      [--model em22|em44] [--target em22|cpm|pc86|msdos86|em44|linux386] [--optimize]
+  brickwright ack em-run IMAGE [--stdin FILE]
 
 Both commands accept --package DIRECTORY and --timeout-ms MILLISECONDS.
 em-build links EM22 or EM44 modules against ACK's C runtime. The default is EM44.
-EM22 can produce an EM22 image or an 8080 CP/M .COM with a qualified ACK package.
+EM22 can produce an EM22 image, an 8080 CP/M .COM, a PC/XT boot image, or a DOS 8086 .COM.
 em-run executes linked EM22, EM24 or EM44 images and returns the guest exit status.
 Buffered stdin is available for images supported by the package's full EM interpreter.
 `;
@@ -70,7 +70,7 @@ async function build (paths, {out, target: requestedTarget, model: requestedMode
     const model = requestedModel ?? (emTargets.em22.includes(requestedTarget) ? 'em22' : 'em44');
     const target = requestedTarget ?? model;
     if (!Object.hasOwn(emTargets, model) || !emTargets[model].includes(target)) {
-        throw new Error('Use an EM22 module for em22 or cpm, or an EM44 module for em44 or linux386.');
+        throw new Error('Use an EM22 module for em22, cpm, pc86 or msdos86, or an EM44 module for em44 or linux386.');
     }
     const inputs = await Promise.all(paths.map(path => realpath(path)));
     const destination = resolve(out);
@@ -108,10 +108,12 @@ async function build (paths, {out, target: requestedTarget, model: requestedMode
         }
         if (target === model) validateAckEmImage(artifact, target);
         else if (target === 'cpm' && artifact.length > 0xff00) throw new Error('ACK returned an oversized CP/M .COM.');
+        else if (target === 'pc86' && !validAckPc86Image(artifact)) throw new Error('ACK returned an invalid PC/XT boot image.');
+        else if (target === 'msdos86' && !validAckDosCom(artifact)) throw new Error('ACK returned an invalid DOS .COM program.');
         else if (target === 'linux386' && !validAckLinuxExport(artifact, target)) {
             throw new Error('ACK returned an invalid Linux i386 executable.');
         }
-        await writeArtifact(destination, artifact, target === 'linux386');
+        await writeArtifact(destination, target === 'pc86' ? ackDiskImage(artifact) : artifact, target === 'linux386');
     } finally {
         compiler.dispose();
     }
@@ -192,7 +194,7 @@ try {
             if (!Number.isInteger(status)) throw new Error('ACK returned an invalid guest exit status.');
             process.exitCode = status & 255;
         } else {
-            throw new Error('Use bwlite ack em-build or bwlite ack em-run. See bwlite ack --help.');
+            throw new Error('Use brickwright ack em-build or brickwright ack em-run. See brickwright ack --help.');
         }
     }
 } catch (error) {

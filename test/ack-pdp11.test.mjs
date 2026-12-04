@@ -11,6 +11,7 @@ import examples from '../overlay/scratch-gui/src/lib/code-example-ack-pdp11.js';
 import {createCompiler} from '../overlay/scratch-gui/static/ack-wasm-cpm/ack.mjs';
 import {runV7} from '../overlay/scratch-gui/static/pdp11/v7.mjs';
 import {runV7InWorker} from '../overlay/scratch-gui/static/pdp11/v7-browser.mjs';
+import {Pdp11NodeWorker} from '../scripts/lib/pdp11-node-worker.mjs';
 
 const directory = new URL('../overlay/scratch-gui/static/pdp11/', import.meta.url);
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -118,32 +119,18 @@ test('V7 BASIC arithmetic executes at both optimization levels with the packaged
 
 test('the PDP-11 production worker boots the staged disk and stops on Abort',
     {skip: !diskPath && 'Set BW_PDP11_V7_DISK to the original unix_v7_rl.dsk'}, async t => {
-        const {Worker: NodeWorker} = await import('node:worker_threads');
         const {runAckPdp11} = await import('../overlay/scratch-gui/src/lib/bw-lang/ack-pdp11.js');
         const disk = await readPdp11Disk(new Blob([await readFile(diskPath)]));
         const source = examples.find(example => example.language === 'c').source;
         const program = await compileAck(source, ackRouteFor('c', PDP11_DEVICE, 'pdpv7'), {loadCompiler});
         const gui = new URL('../overlay/scratch-gui/', import.meta.url);
         const workers = [];
-        class BrowserWorker {
+        class BrowserWorker extends Pdp11NodeWorker {
             constructor (url, options) {
                 assert.equal(url.href, new URL('static/pdp11/v7-worker.mjs', gui).href);
                 assert.equal(options.type, 'module');
-                const bootstrap = `
-                    import {parentPort, workerData} from 'node:worker_threads';
-                    globalThis.self = {postMessage: data => parentPort.postMessage(data)};
-                    await import(workerData);
-                    parentPort.on('message', data => self.onmessage({data}));
-                `;
-                this.worker = new NodeWorker(new URL(`data:text/javascript,${encodeURIComponent(bootstrap)}`), {workerData: url.href});
-                this.worker.on('message', data => this.onmessage?.({data}));
-                this.worker.on('error', error => this.onerror?.(error));
+                super(url);
                 workers.push(this);
-            }
-            postMessage (data, transfer) { this.worker.postMessage(data, transfer); }
-            terminate () {
-                this.stopped = true;
-                return this.worker.terminate();
             }
         }
         for (const [name, value] of Object.entries({document: {baseURI: gui.href}, Worker: BrowserWorker})) {

@@ -18,11 +18,11 @@ const LANGUAGES = new Set(SOURCE_LANGUAGES.values());
 export const EXTERNAL_EM = Object.freeze({
   suffixes: Object.freeze(['.e', '.k']),
   models: Object.freeze({
-    em22: Object.freeze({word: 2, pointer: 2, targets: Object.freeze(['em22', 'cpm'])}),
+    em22: Object.freeze({word: 2, pointer: 2, targets: Object.freeze(['em22', 'cpm', 'pc86', 'msdos86'])}),
     em44: Object.freeze({word: 4, pointer: 4, targets: Object.freeze(['em44', 'linux386'])}),
   }),
   runtimes: Object.freeze(['c']),
-  targets: Object.freeze(['em22', 'cpm', 'em44', 'linux386']),
+  targets: Object.freeze(['em22', 'cpm', 'pc86', 'msdos86', 'em44', 'linux386']),
 });
 const emSuffix = path => typeof path === 'string' && EXTERNAL_EM.suffixes.includes(path.slice(path.lastIndexOf('.')));
 const COMPACT_EM_MAGIC = [0xad, 0x00];

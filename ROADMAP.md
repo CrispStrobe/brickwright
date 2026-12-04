@@ -1,5 +1,46 @@
 # Brickwright roadmap
 
+## Permissive Logo runtime and compiler programme — 2026-12-03
+
+See the [Logo language plan](docs/LOGO-LANGUAGE-PLAN.md) and
+[owning runtime fork](https://github.com/CrispStrobe/pico-logo). The scope is
+approved; completion is recorded per supplier/consumer profile with linked
+execution evidence. Existing Code IDE, language/device and Academy owners
+retain their contracts, and the optional Berkeley Logo guest remains separate.
+
+The initial Linux x86-64 CL01 text CLI and CL00 minimal-package slices are
+complete in merged supplier PR #2. The immutable [qualification receipt](https://github.com/CrispStrobe/pico-logo/blob/568ef32a4381db487248fb53e86aaf9c9a2d1c0b/docs/qualification/2026-12-03-portable-host.md)
+records local checks, package identity and limits; Brickwright has not adopted
+or pinned a runtime package. The native serial CL02 slice is now locally
+qualified in supplier [PR #4](https://github.com/CrispStrobe/pico-logo/pull/4),
+on implementation [`85c19ea8`](https://github.com/CrispStrobe/pico-logo/commit/85c19ea8342c0f9b31285ab151e50d611fc4b50a); the
+[session checkpoint](docs/LOGO-LANGUAGE-PLAN.md#cl02-serial-session-supplier-checkpoint--3-december-2026)
+records the separate lifecycle, cancellation and limit evidence.
+
+| Item | Priority and owner | Deliverable and acceptance |
+| --- | --- | --- |
+| CL00 | P0; runtime supplier and consumer admission owners | Initial six-file host package slice done with MIT/BSD notices and integrity/refusal checks. Further source/dependency admission, dialect/capability metadata, corpus curation and consumer admission remain open; no whole-repository or system-library license closure. |
+| CL01 | P0; pico-logo | Initial Linux x86-64 text CLI done: file/eval/source-stream modes, separate program input, deterministic startup, nonzero failures and actual-process semantic/error tests; source-bound local receipt above. Other hosts require separate qualification. |
+| CL02 | P1; pico-logo | Initial Linux x86-64 serial session slice locally qualified: fresh globals, explicit begin/end and borrowed devices, run-tagged output/errors, latched owner-thread Stop and cooperative poll/time/output limits. Repeated runs, cancellation and recovery pass; blocking external callbacks remain the host's responsibility. Browser input, concurrent execution and reentrancy are not qualified. |
+| CL03 | P1; pico-logo | C runtime to WASM with explicit imports and worker-safe lifecycle; Node and browser execution, bounded output, cancellation, recovery, offline loading and declared memory use. |
+| CL04 | P0 consumer; Brickwright | Exact authored Logo in Code, console/turtle adapter and preserved save/reopen; integrate a qualified supplier without block conversion, stale output or regressions to existing guest launch. |
+| CL05 | P1; supplier plus shared IDE adapter | Real source pause/continue/step, current line, frames/variables and breakpoints where supported; source/revision ownership, stale-state refusal, Stop/reset and nested-procedure checks. |
+| CL06 | P1; pico-logo | SDL desktop turtle, keyboard and supported sound; first native host, then each declared OS/architecture with graphics/input/close and clean-session evidence. |
+| CL07 | P1; supplier plus existing simulator/device owners | Versioned clock/GPIO/sensor/motor callbacks, deterministic simulation and safe Stop/reset; independently qualify each board/transport and physical execution claim. |
+| CL08 | P0/P1; pico-logo qualification | Curated corpus language/license selection, pinned jslogo reference and original/permissive fixtures; compare supported semantic cases and turtle command traces, report intentional dialect differences and unsupported cases. |
+| CL09 | P1; supplier and Brickwright exporters | Console/SDL executable bundles and offline web/PWA packages with source/runtime/assets/notices, integrity checks, clean extraction/relocation and launch; distinguish bundled interpretation from compiled Logo. |
+| CL10 | P2; pico-logo compiler | Explicit supported Logo-to-JavaScript profile; independent semantic comparisons, source diagnostics and rejection of unsupported dynamic behavior; host API and execution limits retained. |
+| CL11 | P2; pico-logo compiler | Logo-to-C99 profile and native output through declared toolchains; recursion/scope/value/error semantics and exact compile/run tests, with no silent interpreter fallback presented as compilation. |
+| CL12 | P3; pico-logo and board owners | Compact bytecode/VM and selected MCU/retro profiles after measured capacity studies; validate image/version/instruction limits and real destination execution before advertising a target. |
+| CL13 | P1 after CL04; Academy/content owners | Original EN/DE turtle, arithmetic, procedures, recursion, lists and robotics lessons on the existing curriculum engine; provenance, accessible editor journeys, meaningful assessment and saved progress. |
+
+With the native serial CL02 slice qualified, next qualify and admit the first
+browser package through CL03/CL04. Publish
+incremental remote checkpoints. CL05/CL06/CL07/CL09 can
+proceed as separately claimed slices on that host contract. CL10/CL11/CL12
+do not block useful interpreted products. A planned device cell, successful
+cross-build or firmware artifact is not a physical execution result.
+
 ## Bill Shen retrocomputers — independent compatibility — 2026-11-29
 
 **Planned, implementation unclaimed.** Owner scope: independently implement

@@ -21,6 +21,7 @@ import {
 import {
     newMachineConfig, usesWiredCircuit, validateMachineConfig, i8086RomPreset, virtual8086Presets, graphics8086Presets
 } from '../../lib/bw-machines/machine-config.js';
+import {openMinixCompilerDisk} from '../../lib/bw-machines/minix-native-cc.js';
 import {localDosboxMachine} from '../../lib/bw-machines/local-dosbox.js';
 import {readDosPackageZip, DOS_PACKAGE_LIMITS} from '../../lib/bw-machines/dos-package-zip.js';
 import {localDosPackage} from '../../lib/bw-machines/local-dos-package.js';
@@ -96,6 +97,7 @@ const T = {
         autoGuestBoot: 'Run downloads the FreeDOS boot floppy if you leave its field empty.',
         nativeFloppy: 'Run downloads the verified publisher ZIP. You can also use a local copy.',
         autoFloppy: 'Run downloads the verified image from Media Lab. You can also use a local copy.',
+        berkeleyLogo53Help: 'Choose the publisher archive, then use the Logo prompt in Controller. Try PRINT SUM 40 2.',
         berkeleyLogoHelp: 'Edit the square in Code and choose Run Logo. The turtle draws in Controller.',
         sopwithHelp: 'Click the Controller screen. X and Z adjust throttle. Comma and slash pitch up and down. The DOS binary contains a separately licensed Microsoft runtime.',
         zmiyHelp: 'In Controller, use the arrows to steer, P to pause and Esc to quit.',
@@ -166,6 +168,7 @@ const T = {
         autoGuestBoot: 'Wenn das Diskettenfeld leer bleibt, lädt Starten die FreeDOS-Startdiskette herunter.',
         nativeFloppy: 'Starten lädt die geprüfte ZIP-Datei des Herausgebers. Du kannst auch eine lokale Kopie verwenden.',
         autoFloppy: 'Starten lädt das geprüfte Abbild aus dem Media Lab. Du kannst auch eine lokale Kopie verwenden.',
+        berkeleyLogo53Help: 'Wähle das Originalarchiv und nutze die Logo-Eingabe im Controller. Probiere PRINT SUM 40 2.',
         berkeleyLogoHelp: 'Bearbeite das Quadrat im Code-Tab und wähle Logo ausführen. Die Turtle zeichnet im Controller.',
         sopwithHelp: 'Klicke auf den Controller-Bildschirm. X und Z regeln den Schub. Komma und Schrägstrich steuern die Neigung. Die DOS-Datei enthält eine separat lizenzierte Microsoft-Laufzeitbibliothek.',
         zmiyHelp: 'Im Controller steuern die Pfeiltasten, P pausiert und Esc beendet das Spiel.',
@@ -293,7 +296,14 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const [guestPackages, setGuestPackages] = React.useState({});
     const [guestFiles, setGuestFiles] = React.useState({});
     const mediaLaunch = React.useRef(null);
-    React.useEffect(() => () => mediaLaunch.current?.abort(), []);
+    const launchOwner = React.useRef(null);
+    const cancelLaunch = React.useCallback(() => {
+        launchOwner.current = null;
+        const request = mediaLaunch.current;
+        mediaLaunch.current = null;
+        request?.abort();
+    }, []);
+    React.useEffect(() => cancelLaunch, [cancelLaunch]);
     const dosPackageOwner = React.useRef({mounted:true,epoch:{},file:null,busy:false,request:null});
     React.useEffect(() => {
         const owner = dosPackageOwner.current; owner.mounted = true;
@@ -338,8 +348,10 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const closeManager = event => {
         invalidateDosPackage();
         textRequest.current?.abort();
-        mediaLaunch.current?.abort();
+        cancelLaunch();
         controllerRequest.current = null;
+        setLaunching(null);
+        setLessonBusy(null);
         if (onClose) onClose(event);
     };
     const run = async (cfg, opts) => {
@@ -492,15 +504,23 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const matchingCircuits = circuits?.filter(example => matchesType(example.machine) && matchesTitle(circuitTitle(example))) || [];
     const launch = async (id, action) => {
         invalidateDosPackage();
+        const owner = {};
+        launchOwner.current = owner;
         setLaunching(id);
         setStatus(/^de/i.test(locale) ? 'Wird gestartet…' : 'Starting…');
         try {
-            if (await action() !== false) onClose?.();
+            const result = await action();
+            if (launchOwner.current !== owner || result === false || result?.mode === 'cancelled') return;
         } catch (error) {
-            setStatus(error.message);
+            if (launchOwner.current === owner) setStatus(error.message);
+            return;
         } finally {
-            setLaunching(null);
+            if (launchOwner.current === owner) {
+                launchOwner.current = null;
+                setLaunching(null);
+            }
         }
+        onClose?.();
     };
     const [lessonBusy, setLessonBusy] = React.useState(null);
     const lessonFloppyInput = React.useRef(null);
@@ -518,15 +538,17 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
             signal.throwIfAborted();
             const started = await onRun?.(media?.config || (cold ? lesson.coldConfig : lesson.config),
                 {signal, ...(media && {code: media.code, fetcher: media.fetcher})});
-            if (!signal.aborted && started !== false) onClose?.();
+            if (signal.aborted || started === false || started?.mode === 'cancelled') return;
         } catch (error) {
             if (!signal.aborted) setStatus(lessonT(locale, 'lessons.failed', {title, reason: error.message || String(error)}));
+            return;
         } finally {
             if (mediaLaunch.current === request) {
                 mediaLaunch.current = null;
-                if (!signal.aborted) setLessonBusy(null);
+                setLessonBusy(null);
             }
         }
+        onClose?.();
     };
     const launchWithMedia = (id, action) => launch(id, async () => {
         const request = new AbortController();
@@ -893,7 +915,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                         }} />
                                                 </label>}
                                                 {item.guestPackage && <label style={fieldsStyle}>{item.guestPackage.title}{' '}
-                                                    <input type="file" accept=".zip" data-testid="bw-mm-freedos-guest-package"
+                                                    <input type="file" accept={item.guestPackage.accept || '.zip'} data-testid="bw-mm-freedos-guest-package"
                                                         disabled={launching !== null}
                                                         onChange={event => {
                                                             const selected = event.target.files?.[0] || null;
@@ -1002,6 +1024,14 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                                 return await onRun(config, {code, fetcher, signal: build.signal});
                                                             }
                                                             const {signal} = build;
+                                                            if (item.minixNativeCc) {
+                                                                const [file] = await resolveGuestDownloads(item.id, [guestPackages[item.id]], {
+                                                                    invoke: autoGuest ? window.__TAURI__?.core?.invoke : undefined,
+                                                                    artifacts: guestArtifacts, signal
+                                                                });
+                                                                const {config, fetcher} = await openMinixCompilerDisk(file, signal);
+                                                                return await onRun(config, {fetcher, signal, controllerConsole: true});
+                                                            }
                                                             if (item.xv6) {
                                                                 const {config, fetcher} = await openLibraryXv6(item, guestMedia[item.id], signal);
                                                                 return await onRun(config, {fetcher, signal});

@@ -207,7 +207,9 @@ export async function runMachineConfig(config, opts = {}) {
     const serialMachine = ['z80', 'rp2040js', 'eater6502', 'riscv32'].includes(activated.targetKind);
     if (serialMachine) detail.machineView = activated.videoWidget || opts.controllerConsole ? 'controller' : 'debugger';
     const xv6 = activated.machinePreset === 'xv6-4m';
-    if (xv6) detail.machineView = 'controller';
+    if (xv6 || (activated.targetKind === 'i80386' && activated.videoWidget && opts.controllerConsole)) {
+        detail.machineView = 'controller';
+    }
     const awaitBoot = (activated.machinePreset === 'freedos-vga' || xv6 || serialMachine ||
         (activated.targetKind === 'i80386' && ['dos-service', 'dos-boot'].includes(activated.machinePreset)) ||
         (activated.targetKind === 'i80386' && ['bios', 'floppy', 'hdd'].includes(bm.slot)) ||

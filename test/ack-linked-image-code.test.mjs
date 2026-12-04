@@ -5,6 +5,11 @@ import {test} from 'node:test';
 import {ACK_EM_MAX_IMAGE_BYTES, ACK_EM_MODELS, executeAckEm, readAckEmImagePlatform}
     from '../overlay/scratch-gui/static/ack-em22/runtime.mjs';
 import createLegacyEmModule from '../overlay/scratch-gui/static/ack-em22/stage-em-int.mjs';
+import {ackDiskImage, ackRouteFor, compileAck} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
+import {readLocalCodeProgram} from '../overlay/scratch-gui/src/lib/bw-machines/local-code-program.js';
+import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
+import {createI8086DosBench} from '../overlay/scratch-gui/src/lib/bw-debug/i8086-dos-bench.js';
+import {runDosProgram} from '../overlay/scratch-gui/src/lib/bw-debug/dos-compile.js';
 import {runAckExternalEm} from '../overlay/scratch-gui/src/lib/bw-lang/ack-em-console.js';
 import {ackWasmBundle, loadAckCompiler} from './helpers/ack-wasm-package.mjs';
 import {scopeAfter} from './helpers/js-scope.mjs';
@@ -13,7 +18,7 @@ import {createCodeDocument} from '../overlay/scratch-gui/src/lib/code-source-doc
 
 const importer = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
     import.meta.url), 'utf8');
-const methods = ['pickLinkedAckImage () {', 'async openLinkedAckImage (file) {',
+const methods = ['pickLinkedAckImage () {', 'pickCodeArtifact (kind, target = null) {', "async openCodeArtifact (file, kind = 'ack-em') {",
     'async runAckConsole (route, image, signal, current) {', 'stopCodeRun () {', 'syncCodeRunRoute () {']
     .map(signature => codeEditorMethod(importer, signature)).join('\n');
 const legacyBinary = readFileSync(new URL('../overlay/scratch-gui/static/ack-em22/stage-em-int.wasm', import.meta.url));
@@ -32,7 +37,7 @@ const editor = bindings => {
         }
     };
     const Editor = codeDocumentEditorClass(importer, methods, {
-        ACK_EM_MAX_IMAGE_BYTES, readAckEmImagePlatform, window, ...bindings
+        ACK_EM_MAX_IMAGE_BYTES, readAckEmImagePlatform, readLocalCodeProgram, window, ...bindings
     });
     const pane = new Editor();
     const code = 'DEVICE Z80\nWHEN flag clicked:\n  say "keep this"\n';
@@ -51,7 +56,7 @@ const editor = bindings => {
     pane.syncCodeRunRoute();
     const open = file => {
         pane.pickLinkedAckImage();
-        return pane.openLinkedAckImage(file);
+        return pane.openCodeArtifact(file);
     };
     return {pane, terminals, circuitModel, open, get picks () { return picks; }};
 };
@@ -169,7 +174,7 @@ test('an image choice from a retired Code route does not read the file', async (
     const f = editor();
     f.pane.pickLinkedAckImage();
     f.pane.setState({lang: 'c'});
-    await f.pane.openLinkedAckImage({name: 'wrong-route.out', size: 48,
+    await f.pane.openCodeArtifact({name: 'wrong-route.out', size: 48,
         arrayBuffer: () => assert.fail('retired picker started reading')});
     assert.equal(f.terminals.length, 0);
     assert.equal(f.pane.state.busy, undefined);
@@ -202,4 +207,91 @@ test('a newly mounted Controller selects a terminal that requested focus', () =>
     const Panel = new Function(`return class extends Object {${constructor} _onPanelEvent () {}}`)();
     assert.equal(new Panel({machineTerminal: {focusOnOpen: true}}).state.machineSurface, 'terminal');
     assert.equal(new Panel({machineTerminal: {}}).state.machineSurface, null);
+});
+
+
+const nativeFixtureSource = ' mes 2,2,2\n exp $main\n exp $putchar\n pro $main,0\n loc 81\n cal $putchar\n asp 2\n loc 10\n cal $putchar\n asp 2\n loc 0\n ret 2\n end 0\n';
+for (const [platform, filename, kind, slot] of [
+    ['msdos86', 'hello.com', 'i8086', 'com'],
+    ['cpm', 'hello.com', 'z80', 'cpmsys'],
+    ['pc86', 'hello.img', 'i8086', 'disk']
+]) {
+    test(`Code opens a downloaded ${platform} program while preserving the editor document`, async t => {
+        const route = ackRouteFor('ack-em22', null, platform);
+        const artifact = await compileAck(nativeFixtureSource, route, {loadCompiler: loadAckCompiler});
+        const bytes = slot === 'disk' ? ackDiskImage(artifact) : artifact;
+        const {promise, resolve: dispatch} = Promise.withResolvers();
+        const {pane, circuitModel} = editor({
+            runMachineConfig: (config, options) => runMachineConfig(config, {...options, dispatch})
+        });
+        let picked = false;
+        pane.nativeCodeProgramPicker = {click: () => { picked = true; }};
+        pane.pickCodeArtifact('native-program', platform);
+        assert.equal(pane.nativeCodeProgramPicker.accept, slot === 'disk' ? '.img' : '.com');
+        assert.equal(picked, true);
+        const before = pane.state.codeDocument;
+        const pending = pane.openCodeArtifact(localFile(filename, bytes), 'native-program');
+        t.after(async () => { if (pane.state.busy) pane.stopCodeRun(); await pending; });
+        const detail = await Promise.race([promise, pending.then(() => null)]);
+        assert.ok(detail, pane.state.status);
+        assert.equal(detail.kind, kind);
+        assert.equal(detail.slotId, slot);
+        assert.deepEqual(detail.bytes, bytes);
+        assert.equal(detail.codeRoute, pane._codeRunRoute);
+        if (slot === 'cpmsys') {
+            assert.equal(detail.profile, 'cpm-system');
+            assert.equal(detail.cpmLaunch, 'PROGRAM');
+            assert.equal(detail.machineView, 'controller');
+        }
+        detail.bootCompletion.resolve();
+        await pending;
+        assert.equal(pane.state.busy, false);
+        assert.equal(pane.state.status, '');
+        assert.equal(pane.state.codeDocument, before);
+        assert.equal(pane.props.vm.runtime.circuitModel, circuitModel);
+
+        if (slot === 'cpmsys') {
+            const {createCpmRunner} = await import(new URL('cpm.mjs', ackWasmBundle));
+            const guest = createCpmRunner({baseURL: ackWasmBundle});
+            t.after(() => guest.dispose());
+            const result = await guest.run({artifact: detail.bytes});
+            assert.equal(Buffer.from(result.stdout).toString(), 'Q\r\n');
+        } else if (slot === 'com') {
+            const result = await runDosProgram({bytes: detail.bytes, maxSteps: 300000});
+            assert.deepEqual([result.terminated, result.exitCode, result.screen], [true, 0, 'Q\r\n']);
+        } else {
+            const guest = await createI8086DosBench({bytes: detail.bytes, format: 'disk'});
+            for (let step = 0; step < 300000; step++) {
+                guest.step();
+                if (step % 1024 === 0 && guest.screenText().some(line => line.trim() === 'Q')) break;
+            }
+            assert.ok(guest.screenText().some(line => line.trim() === 'Q'), guest.screenText().join('\n'));
+        }
+    });
+}
+
+test('native imports reject wrong extensions, incompatible headers and invalid floppy sectors', async () => {
+    await assert.rejects(readLocalCodeProgram(localFile('program.exe', Uint8Array.of(0xc3)), 'msdos86'), /\.COM file/);
+    await assert.rejects(readLocalCodeProgram(localFile('program.com', encode('MZ')), 'msdos86'), /raw \.COM/);
+    await assert.rejects(readLocalCodeProgram(localFile('program.com', new Uint8Array(0xe301)), 'cpm'), /between/);
+    await assert.rejects(readLocalCodeProgram(localFile('program.img', new Uint8Array(512)), 'pc86'), /360 KiB/);
+    await assert.rejects(readLocalCodeProgram(localFile('program.img', new Uint8Array(360 * 1024)), 'pc86'), /boot sector/);
+});
+
+test('Stop during a local file read and a stale file picker both avoid dispatching media', async () => {
+    const {pane} = editor({runMachineConfig: () => assert.fail('superseded media was dispatched')});
+    pane.nativeCodeProgramPicker = {click: () => {}};
+    const read = Promise.withResolvers();
+    pane.pickCodeArtifact('native-program', 'msdos86');
+    await pane.openCodeArtifact(localFile('old.em', Uint8Array.of(1)));
+    const pending = pane.openCodeArtifact({name: 'new.com', size: 1, arrayBuffer: () => read.promise}, 'native-program');
+    assert.equal(pane.state.busy, true);
+    pane.stopCodeRun();
+    read.resolve(Uint8Array.of(0xc3).buffer);
+    await pending;
+    assert.equal(pane.state.busy, false);
+    pane.pickCodeArtifact('native-program', 'msdos86');
+    pane.setState({buffers: {...pane.state.buffers}});
+    await pane.openCodeArtifact(localFile('changed.com', Uint8Array.of(0xc3)), 'native-program');
+    assert.equal(pane.state.busy, false);
 });

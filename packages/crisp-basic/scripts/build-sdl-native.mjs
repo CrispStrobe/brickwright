@@ -7,11 +7,16 @@ import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {patchSDLSource} from '../sdl/patch-upstream.mjs';
 import {hostNativeTarget, nativeTarget, verifyNativeBinary} from './native-targets.mjs';
-if (process.platform !== 'linux') {
+import {hostSDLTarget, sdlNativeTarget} from './sdl-native-targets.mjs';
+const selectedTarget = sdlNativeTarget(process.env.CRISP_BASIC_TARGET || hostSDLTarget());
+if (selectedTarget.platform !== 'linux' || process.platform !== 'linux') {
+    if (process.platform === 'linux' && selectedTarget.platform === 'win32' && !process.env.CC) {
+        throw new Error(`Set CC explicitly when cross-compiling the full SDL host for ${selectedTarget.name} from Linux`);
+    }
     await import('./build-sdl-desktop.mjs');
 } else {
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const target = nativeTarget(process.env.CRISP_BASIC_TARGET || hostNativeTarget());
+const target = nativeTarget(selectedTarget.name);
 const cross = target.name !== hostNativeTarget();
 if (cross && !process.env.CC) throw new Error('Set CC explicitly when cross-compiling the full SDL host');
 const work = join(root, '.build/sdl/native', target.name), output = join(work, 'runtime');

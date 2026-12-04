@@ -5,6 +5,7 @@ import {applyMedia, createDebugTarget} from 'bw-board';
 import {PCXT8086, PCXT8086_FIRMWARE} from 'bw-board/i8086-machine.js';
 import {installFloppyDriveType} from 'bw-board/machine-media-i8086.js';
 import nativeArtifacts from '../overlay/scratch-gui/src/lib/bw-machines/guest-downloads.json' with {type: 'json'};
+import {downloadFreedosFloppy} from '../overlay/scratch-gui/src/lib/bw-machines/freedos-guest.js';
 import {activateConfig, defaultImageFetcher, sha256Hex} from '../overlay/scratch-gui/src/lib/bw-machines/activate.js';
 import {resolveGuestDownloads, canDownloadGuestOnWeb, downloadGuestWebArtifact} from '../overlay/scratch-gui/src/lib/bw-machines/guest-downloads.js';
 import {localFreedosVgaMachine} from '../overlay/scratch-gui/src/lib/bw-machines/local-freedos-vga.js';
@@ -240,6 +241,18 @@ function logoSquare (target) {
     for (let x = left; x <= right; x++) if (!lit(x, top) || !lit(x, bottom)) return false;
     for (let y = top; y <= bottom; y++) if (!lit(left, y) || !lit(right, y)) return false;
     return !lit(342, 84) && !lit(366, top) && !lit(left, top - 1);
+}
+
+function logoVgaSquare (frame) {
+    if (frame?.width !== 320 || frame.height !== 200) return false;
+    const left = 160;
+    const right = 205;
+    const top = 62;
+    const bottom = 100;
+    const lit = (x, y) => colorAt(frame, x, y).subarray(0, 3).every(channel => channel > 240);
+    for (let x = left; x <= right; x++) if (!lit(x, top) || !lit(x, bottom)) return false;
+    for (let y = top; y <= bottom; y++) if (!lit(left, y) || !lit(right, y)) return false;
+    return !lit(182, 81) && !lit(right + 1, top) && !lit(left, top - 1);
 }
 
 function sopwithPlane (frame, airborne) {
@@ -698,6 +711,28 @@ const guests = new Map([
         wait(() => logoSquare(target), 'the edited 45-unit square on CGA');
         return 'edited Logo source drew a four-sided 45-unit square with a blank center';
     }],
+    ['logo53', async () => {
+        const archive = process.env.BW_LOGO53_ARCHIVE;
+        assert.ok(archive, 'Set BW_LOGO53_ARCHIVE to the original Berkeley Logo blogo.exe.');
+        const signal = AbortSignal.timeout(120_000);
+        const entry = libraryMedia.find(item => item.id === 'berkeley-logo53-dos');
+        const floppy = await downloadFreedosFloppy('120m', signal);
+        const launch = await entry.freedosGuest(floppy, signal, new Blob([await readFile(archive)]));
+        const {target, screen, wait, send, disk} = await bootMedia(entry.id, launch, signal);
+        wait(() => /Berkeley Logo version 5[.]3/i.test(screen()), 'the Logo 5.3 banner');
+        send('print sum 40 2\r');
+        wait(() => /^42$/m.test(screen()), 'the arithmetic result');
+        send('to bwtest\rprint product 7 11\rend\rbwtest\r');
+        wait(() => /^77$/m.test(screen()), 'the user-defined procedure result');
+        send('save "bwtest.lgo\r');
+        wait(() => {
+            const saved = disk().find(file => file.name === 'BWTEST.LGO');
+            return saved && /to bwtest[\s\S]*print product 7 11[\s\S]*end/i.test(decoder.decode(saved.bytes));
+        }, 'the saved Logo procedure on the boot floppy');
+        send('cs repeat 4 [fd 45 rt 90] ht\r');
+        wait(() => logoVgaSquare(target.video()), 'the four sides of a 45-unit square on VGA', 15);
+        return 'the original 5.3 guest booted, evaluated arithmetic, ran a defined procedure, saved it and drew a square';
+    }],
     ['sopwith', async () => {
         const {target, wait, scan} = await bootGuest('sopwith-dos');
         wait(() => sopwithPlane(target.video(), false), 'the CGA flight scene on the ground');
@@ -938,7 +973,8 @@ if (requested.some(id => !guests.has(id))) {
     console.error(`Usage: node scripts/verify-dos-guests.mjs [${[...guests.keys()].join(' | ')}] …`);
     process.exitCode = 2;
 } else {
-    const selection = requested.length ? [...new Set(requested)] : [...guests.keys()];
+    const available = [...guests.keys()].filter(id => id !== 'logo53' || process.env.BW_LOGO53_ARCHIVE);
+    const selection = requested.length ? [...new Set(requested)] : available;
     for (const id of selection) {
         try {
             console.log(`Starting ${id}`);

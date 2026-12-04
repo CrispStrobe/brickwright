@@ -49,6 +49,15 @@ before(async () => {
     dynamic.set('/test-gui/lib/bw-asm/assemble-route.js', (await transform(assembleRoute, {
         format: 'esm', target: 'es2020', define: {'process.env.BW_RISCV_CC_ENDPOINT': 'null'}
     })).code);
+    const distributionPolicy = await readFile(resolve(gui, 'lib/distribution-policy.js'), 'utf8');
+    dynamic.set('/test-gui/lib/distribution-policy.js', (await transform(distributionPolicy, {
+        format: 'esm', target: 'es2020', define: {
+            'process.env.BW_REMOTE_CODE_POLICY': '"allow"',
+            'process.env.BW_REMOTE_EXTENSIONS_POLICY': 'undefined',
+            'process.env.BW_REMOTE_TOOLCHAINS_POLICY': 'undefined',
+            'process.env.BW_REMOTE_MACHINE_IMAGES_POLICY': 'undefined'
+        }
+    })).code);
     dynamic.set('/test/circuit-fixture.js', await readFile(resolve(root, 'scripts/lib/crispbasic-circuit-fixture.mjs')));
     // Mount the production clock-owner handler against the small host shell.
     // The solver, adapter and ownership event code are real; the surrounding
@@ -109,8 +118,13 @@ after(async () => {
 
 async function pageFor (t, setup) {
     const page = await browser.newPage();
-    const errors = [], requests = [], workers = new Set();
+    const errors = [], requests = [], failedLoads = [], workers = new Set();
     page.on('pageerror', error => errors.push(error.message));
+    page.on('response', response => {
+        if (response.status() >= 400 && response.request().resourceType() === 'script') {
+            failedLoads.push(`${response.status()} ${new URL(response.url()).pathname}`);
+        }
+    });
     page.on('request', request => requests.push(request.url()));
     page.on('worker', worker => { workers.add(worker); worker.once('close', () => workers.delete(worker)); });
     t.after(async () => {
@@ -128,7 +142,8 @@ async function pageFor (t, setup) {
     try {
         await page.waitForFunction(() => Boolean(window.crispBasicEditor), null, {timeout: 8000});
     } catch (error) {
-        throw new Error(`The BASIC editor shell did not mount: ${errors.join('; ') || error.message}`, {cause: error});
+        const detail = [...errors, ...failedLoads].join('; ') || error.message;
+        throw new Error(`The BASIC editor shell did not mount: ${detail}`, {cause: error});
     }
     return {page, requests};
 }

@@ -25,3 +25,8 @@ All 68 Machines UI and library tests passed after updating the DeSmet C
 fixture to use the current profile guard and the CP/M zForth fixture to
 declare its mounted source and verify both pinned hashes. The generated
 language matrix passed its freshness check.
+
+Merged main through #2205 at `6015dd3b6`. All five CLI workloads passed at
+`bw-board` pin `b63701e58f47b949503a0779eb8453bab3262c91`. The 95 focused tests
+passed, including the current CrispBASIC shell harness, Machines dispatch and
+MINIX download tests. The checks ran without launching a browser.
