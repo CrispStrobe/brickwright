@@ -9,6 +9,14 @@
 // BASIC line the user wrote, so the same compiler listing and debugger that
 // serve authored C also serve BASIC. The generated program is unchanged
 // apart from these directives.
+//
+// Two statements on one BASIC line (`A = 1 : PRINT A`) must stay two stopping
+// sites. SDCC starts a new attribution only when the LINE NUMBER changes (a
+// different file name is not enough), so the k-th further statement of a line
+// is numbered `line + k * STATEMENT_STRIDE`. The listing reader decodes it
+// (code-debug-info.js) back to the editor line and a statement index.
+
+export const STATEMENT_STRIDE = 100000;
 
 const STATEMENT = /^(\s*)cb_line = (\d+)UL;\s*$/;
 
@@ -18,6 +26,7 @@ export function withBasicLineMarkers (c, {basicPath = '/work/editor.bas', cPath 
     const scopes = [];
     let continued = false;
     let statements = 0;
+    let previous = null;
     for (let i = 0; i < lines.length; i++) {
         const text = lines[i];
         const preprocessor = /^\s*#/.test(text);
@@ -28,7 +37,10 @@ export function withBasicLineMarkers (c, {basicPath = '/work/editor.bas', cPath 
             const statement = text.match(STATEMENT);
             if (statement) {
                 while (scopes.length && scopes[scopes.length - 1].indent >= indent) scopes.pop();
-                scopes.push({indent, line: Number(statement[2])});
+                const line = Number(statement[2]);
+                const index = previous && previous.line === line ? previous.index + 1 : 0;
+                previous = {line, index};
+                scopes.push({indent, line: line + index * STATEMENT_STRIDE});
                 statements++;
             }
             const scope = scopes[scopes.length - 1];

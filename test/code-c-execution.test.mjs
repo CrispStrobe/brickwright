@@ -21,7 +21,7 @@ const editorSource = readFileSync(new URL(
 const methods = ['directCExecutionTarget () {', 'async runDirectC () {', 'async wired6502FirmwareRoute () {',
     "beginCodeCBuild (readSource = () => this.state.buffers.c || '', options) {",
     'beginCodeBuild (readSource, {running = false, allowLanguageSwitch = false} = {}) {',
-    "withSourceDebugInfo (detail, listing, source, {authoredFile = 'main.c', lang = 'c'} = {}) {",
+    "withSourceDebugInfo (detail, listing, source, {authoredFile = 'main.c', lang = 'c', statementStride = 0} = {}) {",
     "codeSourceDebugIdentity (text = this.activeCode(), lang = 'c') {"]
     .map(signature => codeEditorMethod(editorSource, signature)).join('\n');
 

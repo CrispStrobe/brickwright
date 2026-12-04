@@ -177,7 +177,7 @@ test('STC89 BASIC runs on the emulator with a BASIC source map and the editor st
     const {requestCompiledBasicStcBuild} = await import('../overlay/scratch-gui/src/lib/crispbasic-compiler.js');
     const {stcAssemblyFirmware} = await import('../overlay/scratch-gui/src/lib/bw-asm/stc-image.js');
     const {sdccSourceDebugInfo, sourceDigest} = await import('../overlay/scratch-gui/src/lib/code-debug-info.js');
-    const stcMethods = [methods, ...["withSourceDebugInfo (detail, listing, source, {authoredFile = 'main.c', lang = 'c'} = {}) {",
+    const stcMethods = [methods, ...["withSourceDebugInfo (detail, listing, source, {authoredFile = 'main.c', lang = 'c', statementStride = 0} = {}) {",
         "codeSourceDebugIdentity (text = this.activeCode(), lang = 'c') {"].map(signature => codeEditorMethod(source, signature))].join('\n');
     const generated = '/* CrispBASIC C89 target: stc89c52rc */\nstatic void cb_program(void) {\n    {\n        cb_line = 1UL;\n        go();\n    }\n}\n';
     const basic = 'PRINT 1\n';

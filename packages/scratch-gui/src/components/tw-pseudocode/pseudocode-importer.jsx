@@ -5767,11 +5767,11 @@ ${pseudo}`;
      * listing that cannot be read leaves the image runnable and unmapped:
      * instruction stepping still works, source lines are not invented.
      */
-    withSourceDebugInfo (detail, listing, source, {authoredFile = 'main.c', lang = 'c'} = {}) {
+    withSourceDebugInfo (detail, listing, source, {authoredFile = 'main.c', lang = 'c', statementStride = 0} = {}) {
         if (!listing || listing.format !== 'sdcc') return detail;
         try {
             const debugInfo = sdccSourceDebugInfo(listing, {source: this.codeSourceDebugIdentity(source, lang),
-                imageText: detail.firmware.text, authoredFile});
+                imageText: detail.firmware.text, authoredFile, statementStride});
             return {...detail, firmware: {...detail.firmware, debugInfo,
                 sourceBreakpoints: [...this.state.ideBreakpoints]}};
         } catch (error) {
@@ -8881,7 +8881,7 @@ ${document.code}` : document.code;
                 if (!current()) return;
                 const mapped = this.withSourceDebugInfo(
                     stcAssemblyFirmware({target: 'stc89c52rc', bytes: image.bytes}, image.fCpu),
-                    image.listing, source, {authoredFile: 'editor.bas', lang: 'basic'});
+                    image.listing, source, {authoredFile: 'editor.bas', lang: 'basic', statementStride: image.statementStride});
                 // A BASIC program talks over its UART: bring the Controller's
                 // serial terminal forward, as other console routes do.
                 const detail = {...mapped, firmware: {...mapped.firmware, focusController: true}};

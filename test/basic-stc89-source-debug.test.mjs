@@ -13,7 +13,7 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 
 import {compileSource} from '../packages/crisp-basic/src/compiler/index.mjs';
 import {compileWithToolchain, mergeRuntimeSupplement} from '../overlay/scratch-gui/src/lib/sdcc-wasm/compiler.js';
-import {withBasicLineMarkers} from '../overlay/scratch-gui/src/lib/basic-source-lines.js';
+import {withBasicLineMarkers, STATEMENT_STRIDE} from '../overlay/scratch-gui/src/lib/basic-source-lines.js';
 import {sdccSourceDebugInfo, sourceDigest} from '../overlay/scratch-gui/src/lib/code-debug-info.js';
 import {createSourceStep} from '../overlay/scratch-gui/src/lib/code-source-stepper.js';
 import {createMcs51SourceMachine} from '../overlay/scratch-gui/src/lib/bw-debug/mcs51-source-machine.js';
@@ -52,13 +52,14 @@ const BASIC = [
     'END'                  // 6
 ].join('\n') + '\n';
 
-async function program () {
+async function program (BASIC_SOURCE = BASIC) {
+    const BASIC = BASIC_SOURCE;
     const generated = compileSource(BASIC, {filename: 'editor.bas', target: 'stc89c52rc'});
     const out = await compileWithToolchain(withBasicLineMarkers(generated.c), {target: 'stc89c52rc', disassemble: true,
         model: 'large', xramLoc: 8, sources: {'/work/editor.bas': BASIC}}, await toolchain());
     assert.equal(out.success, true, out.error);
     const info = sdccSourceDebugInfo(out.listing, {source: {id: 'basic', digest: sourceDigest(BASIC)},
-        imageText: out.hex, authoredFile: 'editor.bas'});
+        imageText: out.hex, authoredFile: 'editor.bas', statementStride: STATEMENT_STRIDE});
     const {createEmu8051Adapter, createEmu8051DebugTarget, BoardImpl} = await importPackageSource('bw-board/index.js');
     const core = await emu();
     const adapter = createEmu8051Adapter(core, {fosc: 11059200, part: 'stc89c52rc'});
@@ -119,5 +120,36 @@ test('a breakpoint on a BASIC PRINT stops before it prints; line steps follow th
         for (let n = 0; n < 100 && !result.done; n++) result = end.advance(4000);
         assert.equal(result.reason, 'step-limit');
         assert.notEqual(result.location?.origin, 'authored');
+    } finally { p.close(); }
+});
+
+test('two statements on one BASIC line are two statement stops and one line stop', {skip, timeout: 120000}, async () => {
+    const source = ['T% = 0', 'FOR I% = 1 TO 2', '  T% = T% + I% : PRINT T%', 'NEXT I%', 'END'].join('\n') + '\n';
+    const p = await program(source);
+    try {
+        const sites = p.info.resolveLine(3).sites;
+        assert.equal(sites.length, 2, 'the assignment and the PRINT are separate sites');
+        assert.ok(sites.every(site => site.origin === 'authored'));
+        const handles = sites.slice(0, 1).map(site => p.target.setBreakpoint({kind: 'code', addr: site.start}));
+        p.target.run();
+        for (let n = 0; n < 2000 && p.target.state() === 'running'; n++) p.target.runFor(2_000_000);
+        handles.forEach(handle => p.target.clearBreakpoint(handle));
+        assert.equal(p.machine.pc(), sites[0].start);
+        const step = unit => {
+            const engine = createSourceStep({info: p.info, machine: p.machine, unit, call: 'over'});
+            let result = engine.advance(4000);
+            for (let n = 0; n < 20000 && !result.done; n++) result = engine.advance(4000);
+            return result;
+        };
+        // Statement: the PRINT on the same line is its own stop, before it prints.
+        let result = step('statement');
+        assert.deepEqual([result.location.line, result.pc, p.output()], [3, sites[1].start, '']);
+        result = step('statement');
+        assert.deepEqual([result.location.line, p.output()], [4, '1']);
+        // Line: from line 4 the loop returns to line 3 once, not once per statement.
+        result = step('line');
+        assert.deepEqual([result.location.line, result.pc], [3, sites[0].start]);
+        result = step('line');
+        assert.deepEqual([result.location.line, p.output()], [4, '1 3']);
     } finally { p.close(); }
 });

@@ -36,3 +36,22 @@ test('statement lines carry their BASIC line; other lines keep their C line', ()
 test('C without BASIC statement markers is refused', () => {
     assert.throws(() => withBasicLineMarkers('int main(void) { return 0; }'), /no BASIC statement markers/);
 });
+
+test('further statements of one line are numbered by stride and decoded back to the line', async () => {
+    const {STATEMENT_STRIDE} = await import('../overlay/scratch-gui/src/lib/basic-source-lines.js');
+    const {sdccSourceDebugInfo} = await import('../overlay/scratch-gui/src/lib/code-debug-info.js');
+    const c = ['static void p(void) {', '    {', '        cb_line = 3UL;', '        a();', '    }',
+        '    {', '        cb_line = 3UL;', '        b();', '    }', '}'].join('\n');
+    const lines = withBasicLineMarkers(c, {basicPath: '/work/p.bas'}).split('\n');
+    assert.equal(lines[lines.indexOf('        a();') - 1], '#line 3 "/work/p.bas"');
+    assert.equal(lines[lines.indexOf('        b();') - 1], `#line ${3 + STATEMENT_STRIDE} "/work/p.bas"`);
+    const asm = [
+        '                                    1 ;\t/work/p.bas:3: A = 1 : B = 2',
+        '      000040 12 00 50         [24]  2 \tlcall\t_a',
+        `                                    3 ;\t/work/p.bas:${3 + STATEMENT_STRIDE}: ERROR: no line number`,
+        '      000043 12 00 60         [24]  4 \tlcall\t_b'].join('\n');
+    const info = sdccSourceDebugInfo({asm}, {source: {id: 'b', digest: 'd'}, imageText: '', authoredFile: 'p.bas',
+        statementStride: STATEMENT_STRIDE});
+    assert.deepEqual(info.resolveLine(3).sites.map(site => site.start), [0x40, 0x43]);
+    assert.deepEqual(info.lines, [3]);
+});

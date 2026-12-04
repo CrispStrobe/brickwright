@@ -210,10 +210,13 @@ export function createSourceDebugInfo ({source, image, sites, space = 'code', ar
  * verbatim to one file (`/work/main.c` locally), so that file's lines are the
  * editor's lines; anything else (headers, runtime) is `other`.
  */
-export function sdccSourceDebugInfo (listing, {source, imageText, authoredFile = 'main.c'}) {
+export function sdccSourceDebugInfo (listing, {source, imageText, authoredFile = 'main.c', statementStride = 0}) {
     const asm = listing && typeof listing.asm === 'string' ? listing.asm : '';
     if (!asm) throw new Error('the compiler returned no relocated listing for this image');
-    const sites = sitesFromRows(sdccListingRows(asm));
+    // A lowering that numbers further statements of one line as
+    // `line + k * stride` keeps them separate sites; decode after grouping.
+    const sites = sitesFromRows(sdccListingRows(asm)).map(site => statementStride > 0 && site.line > statementStride
+        ? {...site, line: site.line % statementStride, statement: Math.floor(site.line / statementStride)} : site);
     const authoredName = String(authoredFile).split(/[\\/]/).pop();
     const info = createSourceDebugInfo({
         source: {...source, path: authoredName},
