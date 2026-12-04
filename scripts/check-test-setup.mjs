@@ -30,7 +30,7 @@ export function checkTestSetup ({root = ROOT, nodeVersion = process.versions.nod
         ]) {
             if (!existsSync(path.join(integratedRoot, file))) {
                 errors.push(`Missing integrated prerequisite: ${path.join(integratedRoot, file)}. ` +
-                    'Follow README.md#development-and-tests (vendor, integrate, GUI install, overlays).');
+                    'Follow docs/DEVELOPMENT.md#build-the-web-editor (vendor, integrate, GUI install, overlays).');
             }
         }
     }

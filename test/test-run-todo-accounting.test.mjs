@@ -23,7 +23,7 @@ not ok 8 # TODO no hyphen pending
 });
 
 test('actual Node TODO outcomes survive census and a lost pending record or hidden failure still fails the audit', () => {
-    const root = mkdtempSync(path.join(tmpdir(), 'bw-todo-accounting-'));
+    const root = mkdtempSync(path.join(tmpdir(), 'bw todo # accounting-'));
     const env = {...process.env}; delete env.NODE_TEST_CONTEXT;
     try {
         mkdirSync(path.join(root, 'scripts/lib'), {recursive: true});mkdirSync(path.join(root, 'scripts/data'));
@@ -47,6 +47,9 @@ describe('pending suite',{todo:'docs/PENDING.md suite planned'},()=>{
             '--test-reporter=./scripts/lib/test-census-reporter.mjs', '--test-reporter-destination=census.json', 'test/fixture.test.mjs'],
         {cwd: root, env, encoding: 'utf8'});
         assert.equal(run.status, 0, run.stderr);
+        const list = spawnSync(process.execPath, ['scripts/list-tests.mjs', 'fast'], {cwd: root, env, encoding: 'utf8'});
+        assert.equal(list.status, 0, list.stderr);
+        assert.equal(list.stdout.trim(), 'test/fixture.test.mjs');
         const rows = tapOutcomes(run.stdout), pending = rows.filter(row => row.directive === 'TODO');
         assert.equal(pending.length, 5); assert.equal(rows.filter(row => !row.ok && !row.directive).length, 0);
         assert.match(run.stdout, /# fail 0\n/); assert.match(run.stdout, /# todo 4\n/);

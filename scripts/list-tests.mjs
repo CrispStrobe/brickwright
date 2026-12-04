@@ -30,8 +30,9 @@
 import {readdirSync, readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import path from 'node:path';
+import {fileURLToPath} from 'node:url';
 
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const root = fileURLToPath(new URL('../', import.meta.url));
 export const TIMINGS = JSON.parse(readFileSync(path.join(root, 'scripts', 'data', 'unit-test-timings.json'), 'utf8')).seconds;
 
 // Each file also costs its own process start and imports, which no test
@@ -75,7 +76,7 @@ export const listTests = (set = 'all', shard = null) => {
     return selected.map(f => path.posix.join('test', f));
 };
 
-if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) {
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
     const set = process.argv[2] || 'all';
     if (!['all', 'fast', 'corpus'].includes(set)) {
         console.error(`usage: list-tests.mjs all|fast|corpus (got ${set})`);
