@@ -37,6 +37,9 @@ In bitmap mode, use layers and the selection tools to edit pixels.
 
 ## Write and run programs
 
+The [Code editor guide](CODE-WORKFLOWS.md) covers machine and profile
+switches, source files, and Controller output.
+
 **Blocks** runs Scratch scripts. **Code** offers editable text and native
 compiler or interpreter profiles. The machine selector sets the target
 environment. The profile selects a language toolchain and the way Brickwright
@@ -63,7 +66,7 @@ An independent compiler profile accepts its own language and target contract.
 
 | Source family | Workflow reference |
 | --- | --- |
-| Blocks, pseudocode, Python, JavaScript, and supported conversion subsets | [Code language and device bridge](CODE-TAB-LANGUAGE-DEVICE-BRIDGE.md) |
+| Blocks, pseudocode, Python, JavaScript, and supported conversion subsets | [Text and Blocks conversion](CODE-WORKFLOWS.md#convert-between-text-and-blocks) |
 | ACK C, Pascal, Modula-2, BASIC, Fortran, Occam, or Algol 68S | [ACK execution profiles](ACK-EXECUTION-QUALIFICATION.md) |
 | BBC BASIC source with CrispBASIC | [Supported profiles and terminal builds](ACK-EXECUTION-QUALIFICATION.md), [CrispBASIC documentation](https://github.com/CrispStrobe/crispbasic/tree/main/docs) |
 | Cowgol source and intermediate EM modules | [Terminal compiler guide](CLI.md), [Cowgol documentation](https://github.com/CrispStrobe/cowgol/tree/main/doc) |
