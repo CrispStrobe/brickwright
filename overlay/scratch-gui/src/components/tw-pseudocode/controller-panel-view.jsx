@@ -1987,7 +1987,7 @@ class ControllerPanelView extends React.Component {
                         </button>
                     )}
                     {/* Mode toggle */}
-                    <div style={{
+                    {!simulatorWidget && <div style={{
                         display: 'flex', flexShrink: 0, borderRadius: 6,
                         border: '1px solid #cbd5e1', overflow: 'hidden'
                     }}>
@@ -2023,9 +2023,9 @@ class ControllerPanelView extends React.Component {
                         >
                             {'▶'}
                         </button>
-                    </div>
+                    </div>}
                     {/* Grid snap toggle (edit mode only) */}
-                    {mode === 'edit' && (
+                    {!simulatorWidget && mode === 'edit' && (
                         <button
                             data-testid="bw-ctl-snap-toggle"
                             aria-label={t('gridSnap', this.props.locale)} aria-pressed={this.state.snap}
@@ -2048,7 +2048,7 @@ class ControllerPanelView extends React.Component {
                         Edit mode only -- there is nothing to change in Play -- but
                         the setting persists either way, because it is serialised
                         upstream. */}
-                    {mode === 'edit' && (
+                    {!simulatorWidget && mode === 'edit' && (
                         <button type="button" data-testid="bw-ctl-hide-bindings"
                             aria-label={t('hideBindings')} title={t('hideBindings')} aria-pressed={!!panel.hideBindings}
                             style={{width: 24, height: 28, padding: 0, flexShrink: 0, border: '1px solid #cbd5e1',
@@ -2065,7 +2065,7 @@ class ControllerPanelView extends React.Component {
                     )}
 
                     {/* Add widget (edit mode only) */}
-                    {mode === 'edit' && (
+                    {!simulatorWidget && mode === 'edit' && (
                         <div style={{position: 'relative', flexShrink: 0}}>
                             <button
                                 type="button" aria-label={t('addWidget')} title={t('addWidget')}
