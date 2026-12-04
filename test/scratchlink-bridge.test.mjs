@@ -412,6 +412,102 @@ describe('native cancellation and reconnect ownership', () => {
         await flush();
     });
 
+    test('native sends wait for the preceding dispatch and preserve frame order', async () => {
+        const first = deferred();
+        const second = deferred();
+        const sent = [];
+        const {BridgedSocket} = await freshBridge(async (name, args) => {
+            if (name !== 'scratchlink_bridge_send') return;
+            sent.push(args);
+            if (args.frame === 'first') await first.promise;
+            if (args.frame === 'second') await second.promise;
+        });
+        const socket = new BridgedSocket();
+        await socket._start();
+        try {
+            socket.send('first');
+            socket.send('second');
+            socket.send('third');
+            await flush();
+            assert.deepEqual(sent.map(args => args.frame), ['first']);
+            first.resolve();
+            await flush();
+            assert.deepEqual(sent.map(args => args.frame), ['first', 'second']);
+            second.resolve();
+            await flush();
+            assert.deepEqual(sent.map(args => args.frame), ['first', 'second', 'third']);
+            assert.equal(new Set(sent.map(args => args.sessionId)).size, 1);
+        } finally {
+            first.resolve();
+            second.resolve();
+            socket.close();
+            await flush();
+        }
+    });
+
+    test('a send triggered by a native reply stays behind frames already queued', async () => {
+        const first = deferred();
+        const sent = [];
+        let receive;
+        const {BridgedSocket} = await freshBridge(async (name, args) => {
+            if (name !== 'scratchlink_bridge_send') return;
+            sent.push(args.frame);
+            if (args.frame === 'first') await first.promise;
+        }, async (name, listener) => {
+            receive = listener;
+            return () => {};
+        });
+        const socket = new BridgedSocket();
+        await socket._start();
+        try {
+            socket.onmessage = () => socket.send('from reply');
+            socket.send('first');
+            socket.send('already queued');
+            receive({payload: '{"id":1,"result":null}'});
+            assert.deepEqual(sent, ['first']);
+            first.resolve();
+            await flush();
+            assert.deepEqual(sent, ['first', 'already queued', 'from reply']);
+        } finally {
+            first.resolve();
+            socket.close();
+            await flush();
+        }
+    });
+
+    test('closing discards queued frames and a late dispatch error cannot affect the replacement', async () => {
+        const pending = deferred();
+        const sent = [];
+        const {BridgedSocket} = await freshBridge(async (name, args) => {
+            if (name !== 'scratchlink_bridge_send') return;
+            sent.push(args);
+            if (args.frame === 'in flight') await pending.promise;
+        });
+        const old = new BridgedSocket();
+        const next = new BridgedSocket();
+        let staleErrors = 0;
+        old.onerror = () => staleErrors++;
+        await old._start();
+        try {
+            old.send('in flight');
+            old.send('discard this');
+            old.close();
+            await next._start();
+            next.send('new connection');
+            pending.reject(new Error('old dispatch failed'));
+            await flush();
+            assert.deepEqual(sent.map(args => args.frame), ['in flight', 'new connection']);
+            assert.notEqual(sent[0].sessionId, sent[1].sessionId);
+            assert.equal(staleErrors, 0);
+            assert.equal(next.readyState, 1);
+        } finally {
+            pending.resolve();
+            old.close();
+            next.close();
+            await flush();
+        }
+    });
+
     test('a rejected send closes the owning session and releases its listener', async () => {
         const calls = [];
         let released = 0;
@@ -424,6 +520,7 @@ describe('native cancellation and reconnect ownership', () => {
         socket.onclose = () => closed++;
         await socket._start();
         socket.send('first');
+        socket.send('queued before failure');
         await flush();
         socket.send('after failure');
         assert.equal(socket.readyState, 3);
@@ -461,6 +558,7 @@ describe('native cancellation and reconnect ownership', () => {
         const receive = handlers.get(eventName);
         assert.equal(typeof receive, 'function');
         socket.send('request');
+        socket.send('discard after peripheral drop');
         assert.deepEqual(calls[1], ['scratchlink_bridge_send', {frame: 'request', sessionId}]);
         receive({payload: '{"jsonrpc":"2.0","id":1,"result":42}'});
         const drop = {code: 1001, reason: 'Bluetooth peripheral disconnected'};
