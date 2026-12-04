@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {readMinixConsolePage} from '../scripts/minix-console-page.mjs';
 import artifacts from '../overlay/scratch-gui/src/lib/bw-machines/guest-downloads.json' with {type: 'json'};
 import {canDownloadGuest, canDownloadGuestOnWeb, resolveGuestDownloads}
     from '../overlay/scratch-gui/src/lib/bw-machines/guest-downloads.js';
@@ -9,6 +10,30 @@ import {localDosboxMachine} from '../overlay/scratch-gui/src/lib/bw-machines/loc
 import {minixCompilerArchive, openMinixCompilerDisk}
     from '../overlay/scratch-gui/src/lib/bw-machines/minix-native-cc.js';
 import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
+
+test('MINIX observes a result and prompt below row 25 within the first console page', () => {
+    const video = new Uint8Array(0x4000);
+    const writeRow = (offset, line) => {
+        for (const [col, char] of [...line].entries()) {
+            video[offset + col * 2] = char.charCodeAt(0);
+            video[offset + col * 2 + 1] = 0x07;
+        }
+    };
+    writeRow(0, 'MINIX login:');
+    writeRow(49 * 160, 'edited-48');
+    writeRow(50 * 160, '#');
+    writeRow(0x2000, 'second console');
+    const target = {readMem: (space, address, length) => {
+        assert.equal(space, 'mem');
+        assert.equal(address, 0xb8000);
+        return video.subarray(0, length);
+    }};
+    const screen = readMinixConsolePage(target);
+    assert.match(screen, /^MINIX login:$/m);
+    assert.match(screen, /^edited-48\n#$/m);
+    assert.doesNotMatch(screen, /second console/);
+    assert.equal(screen.split('\n').length, 51);
+});
 
 test('MINIX native C has its own catalog entry and supports desktop download or a local override', async () => {
     const id = 'minix-native-cc';
