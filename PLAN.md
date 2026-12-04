@@ -40,11 +40,12 @@ Extend the shared contract in this order:
 
 Shared source debugging (debug information bound to source and image digests,
 statement/line units separate from into/over/out call policies, stop identity)
-now has its first route: authored C on the emulated STC/8051, with gutter
-breakpoints, Run to cursor and source steps in Code
-([contract](docs/CODE-IDE.md#source-level-debugging)). Next: micro:bit
-MicroPython through the same session contract, CP1 as a two-level regression
-case, then CrispBASIC SC06 statement hooks.
+has three routes: authored C on the emulated STC/8051 (gutter
+breakpoints, Run to cursor and source steps in Code), compiled BASIC on the
+STC89C52RC (through a `#line` lowering), and typed MicroPython on the
+micro:bit simulator ([contract](docs/CODE-IDE.md#source-level-debugging)).
+Next: browser qualification of the two new routes, CP1 as a two-level
+regression case, then CrispBASIC SC06 statement hooks for its other targets.
 
 Current CrispBASIC runtime capabilities do not supply authored-source pause,
 step, breakpoints, frames or variables. The first IDE slice does not close

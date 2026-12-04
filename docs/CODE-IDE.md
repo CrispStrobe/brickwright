@@ -130,9 +130,39 @@ and the [toolbar tests](../test/code-ide-toolbar.test.mjs) cover this. A
 generated program offers no source breakpoints; block breakpoints remain the
 right tool there.
 
-Still to do: locals and frames for C, authored MicroPython typed into Code
-(it needs a route that runs and identifies those exact bytes), CP1 and
-CrispBASIC. The [production-browser journey](../scripts/verify-code-source-debug-browser.mjs)
+**Compiled BASIC on the emulated STC89C52RC** reuses the 8051 route. Choose
+the *BBC BASIC (compiled C89)* profile with the local SDCC enabled. Run builds
+CrispBASIC's STC89 C89 output with SDCC's large memory model (xram at 8, as the
+supplier's profile declares). A lowering step
+([basic-source-lines.js](../overlay/scratch-gui/src/lib/basic-source-lines.js))
+gives every C line of a statement a `#line` for its BASIC editor line. SDCC's
+listing therefore maps machine code to the BASIC text, and the editor stays
+on BASIC. Breakpoints, the arrow, line steps and Run to cursor all work on
+BASIC lines. The large model needs headers and libraries the base package
+does not pack. They come from a separately pinned supplement,
+`runtime-large.json` (supplier PR CrispStrobe/sdcc-wasm#2), which is fetched,
+SHA-256-verified and cached only for large-model builds. An installation is
+complete without it. The hosted compiler has no such build, so without the
+local toolchain the profile stays build-only, and the machine's default BASIC
+profile is unchanged. On the real emulator, a breakpoint stops before
+`PRINT`, and line steps follow the FOR loop while the UART output grows 1, 1 3,
+1 3 6 ([test](../test/basic-stc89-source-debug.test.mjs)). Two statements on
+one BASIC line currently form one site.
+
+**MicroPython typed in Code (micro:bit simulator)**: Debug on a document
+authored in MicroPython runs the editor text under the settrace line tracer
+([micropython-source-trace.js](../overlay/scratch-gui/src/lib/micropython-source-trace.js)).
+The text is embedded verbatim and `exec()`'d in a fresh globals dictionary,
+because a tracer never sees the frame that installed it. Every reported line
+is the editor's own, and stops are published on the authored source. Gutter
+breakpoints are applied at the next Debug run; a stop shows plain user values
+and the call chain. The protocol is executed under CPython in the
+[tests](../test/micropython-source-trace.test.mjs). It still needs a check
+against the simulator firmware in a browser.
+
+Still to do: locals and frames for C, separate sites for several statements
+on one BASIC line, live breakpoint changes for MicroPython, CP1 and the other
+CrispBASIC targets. The [production-browser journey](../scripts/verify-code-source-debug-browser.mjs)
 for the 8051 lesson passes all 19 checks in Chromium on macOS
 ([receipt](receipts/code-source-debug-20261204/README.md)). It is not yet a CI
 gate, because it needs the opt-in GPL toolchain files staged locally.

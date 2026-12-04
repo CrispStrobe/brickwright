@@ -72,3 +72,19 @@ Running the production journey found four defects, all fixed in this branch:
 
 A Run to cursor that meets an earlier breakpoint stops there first. That is
 intended, and the journey now checks it.
+
+## Extension — compiled BASIC on the STC89C52RC and typed MicroPython
+
+Requested by the repository owner in the same session.
+
+- BASIC → CrispBASIC C89 → `#line` lowering → SDCC large model (local, opt-in)
+  → emulated STC89C52RC, with a BASIC source map; supplier PR
+  CrispStrobe/sdcc-wasm#2 adds the large-model supplement, pinned separately.
+- Typed MicroPython on the micro:bit simulator runs under the settrace tracer
+  via `exec()`, with the editor's own line numbers.
+- Found and fixed on the way: SDCC preprocessor/compiler errors were
+  swallowed (a missing header produced an empty "successful" image); single
+  instruction steps on 12T parts lost the step; the STC89's default BASIC
+  profile is preserved.
+- Remaining: browser journeys for both routes (scripts written for BASIC),
+  merge and publication of the supplier PR, then hosted CI.
