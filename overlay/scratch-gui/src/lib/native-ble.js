@@ -35,6 +35,34 @@ export const isNativeApp = () =>
 const OPEN_TIMEOUT_MS = 8000;
 const REQUEST_TIMEOUT_MS = 20000;
 
+const abortReason = signal => (signal.reason === undefined
+    ? new DOMException('Bluetooth request cancelled', 'AbortError')
+    : signal.reason);
+
+// A caller can stop waiting for the shared socket without cancelling its
+// handshake or interfering with the other callers waiting for it.
+const waitForOpen = (opening, signal) => {
+    if (!signal) return opening;
+    return new Promise((resolve, reject) => {
+        const onAbort = () => reject(abortReason(signal));
+        if (signal.aborted) {
+            onAbort();
+        } else {
+            signal.addEventListener('abort', onAbort, {once: true});
+        }
+        opening.then(
+            value => {
+                signal.removeEventListener('abort', onAbort);
+                resolve(value);
+            },
+            error => {
+                signal.removeEventListener('abort', onAbort);
+                reject(error);
+            }
+        );
+    });
+};
+
 class BleSession {
     constructor () {
         this._ws = null;
@@ -180,35 +208,44 @@ class BleSession {
         return () => this._handlers.get(method).delete(fn);
     }
 
-    async request (method, params) {
+    async request (method, params, {signal} = {}) {
+        if (signal?.aborted) throw abortReason(signal);
         const opening = this.open();
         const ws = this._ws;
-        await opening;
+        await waitForOpen(opening, signal);
+        if (signal?.aborted) throw abortReason(signal);
         if (this._ws !== ws || ws?.readyState !== WebSocket.OPEN) throw new Error('Bluetooth connection closed');
         const id = this._nextId++;
-        bleLog('debug', 'ble', `▶ ${method}`, params);
+        const frame = JSON.stringify({jsonrpc: '2.0', id, method, params});
+        bleLog('debug', 'ble', `▶ ${method}`);
+        if (signal?.aborted) throw abortReason(signal);
+        if (this._ws !== ws || ws?.readyState !== WebSocket.OPEN) throw new Error('Bluetooth connection closed');
         return new Promise((resolve, reject) => {
-            const timer = setTimeout(() => {
+            const cleanup = () => {
+                clearTimeout(timer);
+                signal?.removeEventListener('abort', onAbort);
                 this._pending.delete(id);
-                reject(new Error(`Bluetooth request "${method}" timed out`));
-            }, REQUEST_TIMEOUT_MS);
+            };
+            const fail = error => {
+                cleanup();
+                reject(error);
+            };
+            const onAbort = () => fail(abortReason(signal));
+            const timer = setTimeout(() => fail(new Error(`Bluetooth request "${method}" timed out`)),
+                REQUEST_TIMEOUT_MS);
             this._pending.set(id, {
                 method,
-                resolve: v => {
-                    clearTimeout(timer);
-                    resolve(v);
+                resolve: value => {
+                    cleanup();
+                    resolve(value);
                 },
-                reject: e => {
-                    clearTimeout(timer);
-                    reject(e);
-                }
+                reject: fail
             });
+            signal?.addEventListener('abort', onAbort, {once: true});
             try {
-                ws.send(JSON.stringify({jsonrpc: '2.0', id, method, params}));
+                ws.send(frame);
             } catch (e) {
-                clearTimeout(timer);
-                this._pending.delete(id);
-                reject(e);
+                fail(e);
             }
         });
     }
@@ -243,10 +280,11 @@ export const getSession = () => {
  * `getStatus` with method-not-found), which is a missing feature and not a
  * failure.
  */
-export const getNativeStatus = async () => {
+export const getNativeStatus = async ({signal} = {}) => {
     try {
-        return await getSession().request('getStatus', {});
+        return await getSession().request('getStatus', {}, {signal});
     } catch (e) {
+        if (signal?.aborted) throw e;
         // getStatus is OURS, not part of Scratch Link's protocol, so a real
         // Scratch Link answers "method not found" and that is not an error —
         // it means "this peer is the stock implementation". -32601 is the
@@ -395,27 +433,29 @@ export const selfTestReport = async ({onProgress, signal} = {}) => {
     const begin = step => {
         if (signal?.aborted) return false;
         onProgress?.({...report}, step);
-        return true;
+        return !signal?.aborted;
     };
     if (!begin('local Bluetooth service')) return report;
     const s = getSession();
     try {
-        await s.open();
+        await waitForOpen(s.open(), signal);
         report['local Bluetooth service'] = 'reachable';
     } catch (e) {
+        if (signal?.aborted) return report;
         report['local Bluetooth service'] = `UNREACHABLE — ${e.message}`;
         return report;
     }
     if (!begin('ping')) return report;
     try {
-        const pong = await s.request('ping', {});
+        const pong = await s.request('ping', {}, {signal});
         report.ping = pong === 42 ? 'ok' : `unexpected reply: ${JSON.stringify(pong)}`;
     } catch (e) {
+        if (signal?.aborted) return report;
         report.ping = `FAILED — ${e.message}`;
     }
     if (!begin('adapter status')) return report;
     try {
-        const status = await getNativeStatus();
+        const status = await getNativeStatus({signal});
         if (status) {
             report.platform = status.platform;
             report['bluetooth permission'] = status.authorization;
@@ -428,6 +468,7 @@ export const selfTestReport = async ({onProgress, signal} = {}) => {
             report.adapter = 'not reported (talking to a stock Scratch Link)';
         }
     } catch (e) {
+        if (signal?.aborted) return report;
         report.adapter = `FAILED — ${e.message}`;
     }
     // Probe the extension route on a separate socket after reporting the adapter.
@@ -436,6 +477,7 @@ export const selfTestReport = async ({onProgress, signal} = {}) => {
         const route = await scratchLinkRouteReport({signal});
         for (const k of Object.keys(route)) report[`Scratch Link · ${k}`] = route[k];
     } catch (e) {
+        if (signal?.aborted) return report;
         report['Scratch Link route'] = `FAILED — ${e.message}`;
     }
     return report;
