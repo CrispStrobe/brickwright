@@ -30,9 +30,9 @@ async function execute(t, code, numericProfile) {
     return result;
 }
 
-test('all 36 compiler targets emit conventional integer continuations through the shared parser', () => {
+test('all 37 compiler targets emit conventional integer continuations through the shared parser', () => {
     const targets = listCompilerTargets();
-    assert.equal(targets.length, 36);
+    assert.equal(targets.length, 37);
     for (const target of targets) {
         const result = compileSource(integerProgram, {target: target.id});
         assert.equal(result.metadata.target, target.id);
