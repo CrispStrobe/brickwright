@@ -61,14 +61,16 @@ test('Debug on a typed MicroPython document traces the editor text, not regenera
     const {codeDocumentEditorClass, codeEditorMethod} = await import('./helpers/code-document-editor.mjs');
     const {sourceDigest} = await import('../overlay/scratch-gui/src/lib/code-debug-info.js');
     const importer = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
-    const methods = ['async flashMicrobitSimDebug () {', 'async flashMicrobitSimDebugAuthored () {',
+    const methods = ['async flashMicrobitSimDebug () {', 'async flashMicrobitSimDebugAuthored () {', 'typedMicrobitPython () {',
         "codeSourceDebugIdentity (text = this.activeCode(), lang = 'c') {"].map(signature => codeEditorMethod(importer, signature)).join('\n');
-    const Editor = codeDocumentEditorClass(importer, methods, {sourceDigest});
+    const {usesMicrobitPythonSimulator} = await import('../overlay/scratch-gui/src/lib/python-code-profiles.js');
+    const Editor = codeDocumentEditorClass(importer, methods, {sourceDigest, usesMicrobitPythonSimulator});
     const editor = new Editor();
     const typed = 'from microbit import *\nn = 0\nwhile True:\n    n += 1\n';
     const flashes = [];
     Object.assign(editor, {
-        props: {vm: {runtime: {}}}, L: {stError: message => message},
+        props: {vm: {runtime: {}}}, L: {stError: message => message}, codeDevice: () => 'microbit',
+        activeCode: () => editor.state.buffers[editor.state.lang],
         state: {busy: false, lang: 'micropython', codeDocument: {lang: 'micropython'}, debugLevel: 'block',
             buffers: {micropython: typed}, ideBreakpoints: [4]},
         setState: patch => Object.assign(editor.state, typeof patch === 'function' ? patch(editor.state) : patch),
@@ -84,4 +86,9 @@ test('Debug on a typed MicroPython document traces the editor text, not regenera
     assert.match(flash.code, /_bw_bl = set\(\(4,\)\)/, 'the gutter breakpoint is a traced editor line');
     assert.equal(flash.authoredSource.id, `micropython-source:${sourceDigest(typed)}`);
     assert.deepEqual(Object.keys(flash.lineMap).map(Number), [1, 2, 3, 4, 5]);
+    // The Python tab on a micro:bit is typed text too; its identity is per language.
+    flashes.length = 0;
+    Object.assign(editor.state, {lang: 'python', codeDocument: {lang: 'python'}, buffers: {python: typed}});
+    await editor.flashMicrobitSimDebug();
+    assert.equal(flashes[0].authoredSource.id, `python-source:${sourceDigest(typed)}`);
 });

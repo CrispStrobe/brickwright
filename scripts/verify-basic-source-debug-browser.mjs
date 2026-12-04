@@ -138,12 +138,18 @@ try {
     await page.getByTestId('bw-device-select').selectOption('stc89c52rc');
     await page.getByTestId('bw-lang-row').locator('button[aria-label="📺 BAS"]').click();
     await typeIntoEditor(page, LESSON);
+    // The compiled C89 profile is a later choice; the default stays the interpreter.
+    const profiles = await page.getByTestId('bw-basic-profile').locator('option')
+        .evaluateAll(list => list.map(option => [option.value, option.textContent, option.disabled]));
+    check('compiled BBC BASIC (C89) is a selectable profile on the STC89C52RC',
+        profiles.some(([value, , disabled]) => value === 'bbc-c89' && !disabled), profiles);
+    await page.getByTestId('bw-basic-profile').selectOption('bbc-c89');
     const runOptions = page.getByTestId('bw-code-primary-run-options');
     const options = await runOptions.locator('option').evaluateAll(list => list.map(option => [option.value, option.textContent]));
     console.log('run options', JSON.stringify(options));
-    const compiled = options.find(([, label]) => /compiled C89/.test(label));
-    check('compiled BBC BASIC (C89) is offered on the STC89C52RC', Boolean(compiled), options);
-    await runOptions.selectOption(compiled[0]);
+    const compiled = options.find(([value]) => value === 'bw-basic-run') || options[0];
+    check('the compiled profile offers a Run action', Boolean(compiled), options);
+    if (options.length > 1) await runOptions.selectOption(compiled[0]);
 
     await goToLine(4);
     await page.locator('.cm-content').first().press('F9');

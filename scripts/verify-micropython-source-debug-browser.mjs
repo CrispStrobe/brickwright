@@ -105,7 +105,9 @@ try {
     await goToLine(4);
     await page.locator('.cm-content').first().press('F9');
     check('F9 places a breakpoint on the typed line', await page.locator('.cm-bw-breakpoint').count() === 1);
-    await page.getByTestId('bw-microbit-debug').click();
+    const runOptions = page.getByTestId('bw-code-primary-run-options');
+    await runOptions.selectOption('bw-microbit-python-debug');
+    await page.getByTestId('bw-microbit-python-debug').click();
     await phase('paused', 120000);
     await page.getByTestId('bw-code-ide-stop-reason').waitFor();
     let stop = {text: await stopText(), lines: await highlighted()};
