@@ -26,6 +26,8 @@ test('the document carries the things a reader must not have to look up', () => 
     assert.match(doc, /reader: 8086 only[^|]*L1/, 'ASM says what its reader lifts and which task widens it');
     assert.match(doc, /stc89c52 \|[^\n]*c: hosted/, 'the STC89C52 override is visible');
     assert.match(doc, /\| N1 \| \d+ \|/, 'open tasks are listed by id with a cell count');
+    assert.match(doc, /PyBadge simulator \| Adafruit PyBadge \| Compile and run on the SAMD51 simulator/);
+    assert.match(doc, /CrispBASIC → C99 \| Adafruit PyBadge \| Generate C for a native build/);
     assert.match(doc, /tier 2a/, 'tiers are rendered');
     assert.match(doc, /Do not edit/, 'the header says it is generated');
 });

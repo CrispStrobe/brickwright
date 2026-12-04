@@ -2,8 +2,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-    basicEditorLanguage, basicProfileChoices, basicProfileCompatible, codeLanguageAvailable, codeLanguageRoutes, codeProfileLanguages, codeProfileMachineOptions, codeProfileMachines
+    basicEditorLanguage, basicProfileChoices, basicProfileCompatible, codeLanguageAvailable, codeLanguageRoutes, codeProfileLanguages, codeProfileMachineOptions, codeProfileMachines, pybadgeBasicSimulatorProfile
 } from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
+import {compilerMatrix} from '../overlay/scratch-gui/src/lib/bw-matrix/compiler-routes.js';
 import {CODE_DOCUMENT_LANGUAGES} from '../overlay/scratch-gui/src/lib/code-source-document.js';
 import {CRISPBASIC_RISCV_PROFILE} from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
 import {
@@ -32,6 +33,27 @@ test('micro:bit BASIC has a browser runtime and an SDK source export; its Python
         [['microbit-simulator', 'simulator']]);
     assert.ok(!codeLanguageRoutes('basic', 'calliopemini').some(route => route.id === 'source:microbit-v2'));
     assert.ok(codeLanguageRoutes('asm', 'microbit').every(route => route.kind !== 'simulator'));
+});
+
+test('PyBadge keeps its conditional simulator distinct from the C99 export in both matrices', () => {
+    const {id, label} = pybadgeBasicSimulatorProfile;
+    const simulator = compilerMatrix.find(route => route.id === id);
+    assert.ok(simulator);
+    assert.equal(simulator.label, label);
+    for (const remoteToolchains of [true, false]) {
+        const options = {remoteToolchains};
+        const available = remoteToolchains && Boolean(process.env.BW_CRISPBASIC_PYBADGE_ENDPOINT);
+        const routes = codeLanguageRoutes('basic', 'pybadge', options);
+        assert.deepEqual(routes.find(route => route.id === id), {...pybadgeBasicSimulatorProfile, available});
+        assert.deepEqual(routes.filter(route => route.kind === 'export').map(route => [route.id, route.available]),
+            [['source:pybadge', true]]);
+        assert.ok(!routes.some(route => route.kind === 'browser'));
+        assert.equal(simulator.available(options), available);
+        assert.equal(codeProfileMachineOptions('basic', options).some(machine => machine.id === 'pybadge'), available);
+    }
+    for (const device of ['pybadge-lc', 'samd51', null]) {
+        assert.ok(!codeLanguageRoutes('basic', device).some(route => route.id === id));
+    }
 });
 
 test('CrispBASIC EM44 runs in app and remains discoverable from a hardware project', () => {

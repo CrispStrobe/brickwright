@@ -872,7 +872,7 @@ export const CELLS = Object.freeze({
             }),
             lowered: [TS]
         },
-        basic: {native: no('no-port', 'no permissively licensed BASIC for the SAMD51 found'), lowered: [TS]},
+        basic: {native: no('no-port', 'no on-board BASIC interpreter; compiled PyBadge support is listed under compiler routes'), lowered: [TS]},
         asm: {
             native: open('uf2', 'arm-none-eabi-as', 'hosted', null, {note: 'silicon only; no emulator'}),
             lowered: []

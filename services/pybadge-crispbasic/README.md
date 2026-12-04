@@ -38,6 +38,11 @@ Debugger to step or stop the firmware. Download exports the physical-board C99
 source. The build exposes Run when the endpoint and LabWired assets are present
 and toolchain access is allowed.
 
+Load **Control an LED with a button** to try GPIO in Controller. Hold **D5
+button** to pull the simulated pin low and turn D13 on. **Alternate two digital
+outputs** drives both indicators. They show whether the firmware configured
+each pin as input, on, or off.
+
 The service binds to loopback and accepts only explicitly listed editor origins.
 The request contains BASIC source and a contract version. Compiler flags and SDK
 files come from the build recipe.
@@ -59,6 +64,6 @@ node scripts/verify-code-pybadge-basic.mjs http://127.0.0.1:4197/
 Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` for a shared Chromium installation.
 Set `BW_BROWSER_HEADED=1` if WebGL requires a headed session. The test runs a
 greeting through Code Run and a timed countdown through the green flag. It
-checks the serial output and verifies that Stop and a machine switch release
-the running program. Pass the compiler URL as the second argument if the
+checks serial, both D5 button transitions, pointer cancellation, Stop, and
+machine switching. Pass the compiler URL as the second argument if the
 preview uses a different endpoint.

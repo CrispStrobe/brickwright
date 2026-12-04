@@ -74,8 +74,10 @@ receipt with the engine, configuration and firmware hashes.
 
 With the [local PyBadge compiler](../services/pybadge-crispbasic/README.md)
 configured, Code Run and the green flag compile the active BASIC listing and
-load its UART ELF in Debugger. The SDK source export remains available for the
-physical board. TFT support has its own qualification.
+load its UART ELF on the simulated PyBadge. Controller shows serial, the D5
+button, and the D5 and D13 indicators. Debugger can step or stop the firmware.
+The SDK source export is available for a physical-board build. TFT support has
+its own qualification.
 
 ## Historical 3b adoption record
 

@@ -11559,6 +11559,7 @@ ${document.code}` : document.code;
                                             data-profile-available={route.available !== false} data-profile-runnable={route.runnable !== false}>
                                             {route.label} · {kinds[route.kind]}
                                             {route.available === false && (german ? ' · Nicht verfügbar' : ' · Unavailable')}
+                                            {route.available === false && route.requirement && ` · ${route.requirement}`}
                                         </div>) : '–'}
                                 </td>
                             </tr>;

@@ -32,6 +32,16 @@ try {
     await machine.selectOption('pybadge');
     await page.locator('[data-code-language-tab="basic"]').click();
     assert.equal(await page.getByTestId('bw-basic-profile').inputValue(), 'source:pybadge');
+    const matrixToggle = page.getByTestId('bw-matrix-toggle');
+    await matrixToggle.click();
+    const matrix = page.getByTestId('bw-matrix-panel');
+    await matrix.getByTestId('bw-matrix-machine-filter').selectOption('pybadge');
+    await matrix.getByTestId('bw-matrix-language-filter').selectOption('basic');
+    const basicCell = matrix.getByTestId('bw-matrix-cell-basic-pybadge');
+    await basicCell.locator('[data-profile-id="crispbasic-pybadge-uart"][data-profile-kind="simulator"][data-profile-available="true"]').waitFor();
+    await basicCell.locator('[data-profile-id="source:pybadge"][data-profile-kind="export"][data-profile-runnable="false"]').waitFor();
+    assert.equal(await basicCell.locator('[data-profile-kind="browser"]').count(), 0);
+    await matrixToggle.click();
     await page.getByTestId('bw-code-examples-trigger').click();
     await page.getByTestId('bw-code-examples-picker').getByText('Send a greeting over USB serial', {exact: true}).click();
     const serial = page.locator('[data-bw-stage-dock=controller]').getByTestId('bw-serial-console');
@@ -91,7 +101,7 @@ try {
     await firmware.waitFor({state: 'detached'});
     await pins.waitFor({state: 'detached'});
     assert.equal(pickers, 0);
-    console.log('PyBadge CrispBASIC passed Code Run, the timed green-flag countdown, GPIO, Stop, and target change.');
+    console.log('PyBadge CrispBASIC passed the Code matrix, Code Run, the timed green-flag countdown, GPIO, Stop, and target change.');
 } finally {
     await browser.close();
 }

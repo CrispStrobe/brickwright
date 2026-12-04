@@ -21,6 +21,14 @@ import {crispBasicAvrAvailable, crispBasicCpmAvailable, crispBasicConsoleLabel, 
 
 export const ACK_BASIC_PROFILE = 'ack-basic';
 
+export const pybadgeBasicSimulatorProfile = Object.freeze({
+    id: 'crispbasic-pybadge-uart',
+    device: 'pybadge',
+    label: 'CrispBASIC · PyBadge simulator',
+    kind: 'simulator',
+    requirement: 'Configured PyBadge BASIC compiler, bundled LabWired assets and toolchain access'
+});
+
 export const elksBasicProfile = {id: 'elks-basic', device: 'i8086', dialect: 'elks', standalone: true};
 export const mikeosBasicProfile = {id: 'mikeos-basic', device: 'i80386', dialect: 'mikeos', standalone: true};
 
@@ -148,8 +156,8 @@ const profileRowsForBasic = ({device, remoteImages, remoteToolchains, riscvHoste
             profile.compiled && !crispBasicAvrAvailable(device) ? 'build' : profile.ackTarget ? 'simulator' :
                 (profile.browser || profile.inApp) ? 'browser' : 'simulator',
             basicProfileAvailable(profile, {remoteImages})));
-    if (pybadgeBasicRunAvailable(device, remoteToolchains)) {
-        rows.push(run('crispbasic-pybadge-uart', 'CrispBASIC · PyBadge simulator'));
+    if (device === pybadgeBasicSimulatorProfile.device) {
+        rows.push({...pybadgeBasicSimulatorProfile, available: pybadgeBasicRunAvailable(device, remoteToolchains)});
     }
     const target = device ? sourceTargets.get(device) : crispBasicSourceTargets[0];
     if (target && !rows.some(row => row.id === `source:${target.id}`)) rows.push(run(`source:${target.id}`, `${target.compact ? 'C89' : 'C99'} source · ${target.label}`, 'export'));

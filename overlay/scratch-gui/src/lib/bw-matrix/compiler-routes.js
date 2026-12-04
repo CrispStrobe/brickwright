@@ -5,7 +5,8 @@ import {cowgolCompilerAvailable, cowgolInAppAvailable, isCowgolEmTarget, cowgolE
     cowgolCompilerLabel, cowgolEm22BootRoutes, COWGOL_IN_APP_TARGETS, COWGOL_MACHINES}
     from '../bw-lang/cowgol-compile.js';
 
-import {basicProfileAvailable, basicProfileName, basicProfilesFor, codeLanguageRoutes} from './code-languages.js';
+import {basicProfileAvailable, basicProfileName, basicProfilesFor, codeLanguageRoutes,
+    pybadgeBasicSimulatorProfile} from './code-languages.js';
 import {crispBasicAvrAvailable, crispBasicCpmAvailable, crispBasicSourceTargets, CRISPBASIC_RISCV_PROFILE} from '../crispbasic-compiler.js';
 import {C8051_PARTS, C8051_ROUTES, routeLabel, routeRequirement, routeReadiness} from './c8051-routes.js';
 
@@ -103,6 +104,10 @@ export const compilerMatrix = Object.freeze([
         device: route.devices[0], execution: 'Generate C for a native build', available: () => true,
         requirement: `Built-in source compiler · crispbasic compile --target ${route.id}`
     })),
+    {...pybadgeBasicSimulatorProfile, machine: 'Adafruit PyBadge',
+        execution: 'Compile and run on the SAMD51 simulator with serial and GPIO in Controller',
+        available: environment => codeLanguageRoutes('basic', pybadgeBasicSimulatorProfile.device, environment)
+            .some(route => route.id === pybadgeBasicSimulatorProfile.id && route.available)},
     {label: basicProfileName(CRISPBASIC_RISCV_PROFILE), machine: 'RISC-V console', device: 'riscv32',
         execution: 'Compile and run on the RV32 emulator',
         available: environment => codeLanguageRoutes('basic', 'riscv32', environment)
