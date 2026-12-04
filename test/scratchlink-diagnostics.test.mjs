@@ -188,6 +188,68 @@ test('copy includes the visible self-test report and ignores a closed diagnostic
     assert.equal(document.body.children.length, 0);
 });
 
+test('a late Scratch Link probe keeps completed self-test results and closes only its own socket', {timeout: 5000}, async t => {
+    const diagnostics = diagnosticsFixture(t);
+    const {getSession} = await import(`${LIB}/native-ble.js`);
+    t.after(() => getSession().close());
+    const sockets = [];
+    let startProbe;
+    const probeStarted = new Promise(resolve => { startProbe = resolve; });
+    class SelfTestSocket extends FakeWebSocket {
+        constructor (url) {
+            super(url);
+            sockets.push(this);
+            queueMicrotask(() => {
+                this.readyState = FakeWebSocket.OPEN;
+                this.onopen?.();
+            });
+        }
+        send (body) {
+            const {id, method} = JSON.parse(body);
+            if (method === 'discover') {
+                startProbe(this);
+                return;
+            }
+            const result = method === 'ping' ? 42 : {authorization: 'allowed', powerState: 'poweredOn'};
+            queueMicrotask(() => this.onmessage?.({data: JSON.stringify({id, result})}));
+        }
+        close () {
+            this.readyState = FakeWebSocket.CLOSED;
+            this.onclose?.({code: 1000});
+        }
+    }
+    const originalSocket = globalThis.WebSocket;
+    define('WebSocket', SelfTestSocket);
+    t.after(() => define('WebSocket', originalSocket));
+    let deadline;
+    const schedule = globalThis.setTimeout;
+    t.mock.method(globalThis, 'setTimeout', (callback, delay, ...args) => {
+        if (delay === 10000) deadline = callback;
+        return schedule(callback, delay, ...args);
+    });
+
+    const panel = diagnostics.open();
+    const button = panel.children[0].children.find(child => child.textContent === 'Run Bluetooth self-test');
+    const running = button.listeners.click();
+    const report = panel.children[1];
+    const probe = await Promise.race([
+        probeStarted,
+        running.then(() => assert.fail(`The discovery probe never started:\n${report.textContent}`))
+    ]);
+    assert.match(report.textContent, /local Bluetooth service: reachable/);
+    assert.match(report.textContent, /ping: ok/);
+    assert.match(report.textContent, /bluetooth permission: allowed/);
+    assert.match(report.textContent, /Scratch Link route: Testing/);
+    deadline();
+    await running;
+    assert.match(report.textContent, /local Bluetooth service: reachable/);
+    assert.match(report.textContent, /adapter power: poweredOn/);
+    assert.match(report.textContent, /Scratch Link route: TIMED OUT/);
+    assert.equal(button.disabled, false);
+    assert.equal(probe.readyState, FakeWebSocket.CLOSED);
+    assert.equal(sockets[0].readyState, FakeWebSocket.OPEN);
+});
+
 test('the open panel follows the bounded connection log and preserves the reader position', t => {
     const diagnostics = diagnosticsFixture(t);
     clearEntries();
