@@ -249,6 +249,10 @@ const chooseDevice = ({onCancel}) => {
                 settle.reject(err);
             });
         },
+        complete () {
+            if (seen.size > 0) this.setStatus(tx('finished'));
+            else this.fail(tx('none'));
+        },
         /**
          * Take the chooser down without anyone having chosen. Used when the
          * CALLER is unwinding — a failed scan leaves this dialog on screen with
@@ -644,13 +648,65 @@ const matchesFilters = (device, filters) => {
     });
 };
 
-const findDevice = async (options, scanId) => {
-    const acceptAllDevices = options.acceptAllDevices === true;
-    const filters = acceptAllDevices ? [] : (options.filters || []).map(({name, namePrefix, services}) => ({
+const bytesForFilter = value => {
+    const view = toDataView(value);
+    return Array.from(new Uint8Array(view.buffer, view.byteOffset, view.byteLength));
+};
+
+const manufacturerFilters = entries => {
+    if (entries === undefined) return undefined;
+    if (!Array.isArray(entries)) throw new TypeError('manufacturerData must be an array of filters.');
+    if (entries.length === 0) return undefined;
+
+    const filters = {};
+    for (const {companyIdentifier, dataPrefix, mask} of entries) {
+        if (!Number.isInteger(companyIdentifier) || companyIdentifier < 0 || companyIdentifier > 0xffff) {
+            throw new TypeError('companyIdentifier must be a 16-bit unsigned integer.');
+        }
+        if (Object.prototype.hasOwnProperty.call(filters, companyIdentifier)) {
+            throw new TypeError('A manufacturer can appear only once in each Bluetooth filter.');
+        }
+        // Scratch Link uses an empty prefix to match any data from this company.
+        const prefix = dataPrefix === undefined ? [] : bytesForFilter(dataPrefix);
+        const maskBytes = mask === undefined ? undefined : bytesForFilter(mask);
+        if (maskBytes && (dataPrefix === undefined || maskBytes.length !== prefix.length)) {
+            throw new TypeError('A manufacturer data mask requires a prefix of the same length.');
+        }
+        filters[companyIdentifier] = {dataPrefix: prefix, mask: maskBytes};
+    }
+    return filters;
+};
+
+const unsupportedScanFilter = option => {
+    const error = new Error(`${option} is unavailable on the native Bluetooth transport.`);
+    error.name = 'NotSupportedError';
+    return error;
+};
+
+const normalizeScanFilter = ({name, namePrefix, services, manufacturerData, serviceData}) => {
+    if (serviceData !== undefined) throw unsupportedScanFilter('serviceData');
+    const filter = {
         name,
         namePrefix,
-        services: services?.map(canonicalUuid)
-    }));
+        services: services?.map(canonicalUuid),
+        manufacturerData: manufacturerFilters(manufacturerData)
+    };
+    if (!name && !namePrefix && !filter.services?.length && !filter.manufacturerData) {
+        throw new TypeError('Each Bluetooth filter must specify what to match.');
+    }
+    return filter;
+};
+
+const findDevice = async (options, scanId) => {
+    const acceptAllDevices = options.acceptAllDevices === true;
+    if (acceptAllDevices && options.filters !== undefined) {
+        throw new TypeError('Choose either filters or acceptAllDevices.');
+    }
+    if (!acceptAllDevices && (!Array.isArray(options.filters) || !options.filters.length)) {
+        throw new TypeError('Provide Bluetooth filters or set acceptAllDevices.');
+    }
+    if (options.exclusionFilters !== undefined) throw unsupportedScanFilter('exclusionFilters');
+    const filters = acceptAllDevices ? [] : options.filters.map(normalizeScanFilter);
     const optionalServices = (options.optionalServices || []).map(canonicalUuid);
     bleLog('info', 'ble', 'requestDevice', JSON.stringify({filters, optionalServices, acceptAllDevices}));
 
@@ -682,12 +738,7 @@ const findDevice = async (options, scanId) => {
         if (forThisScan(params)) picker.fail(params?.message || tx('scanFailed'));
     });
     const offDone = session.on('discoverDidFinish', params => {
-        if (!forThisScan(params)) return;
-        if (params && params.count === 0) {
-            picker.fail(tx('none'));
-        } else {
-            picker.setStatus(tx('finished'));
-        }
+        if (forThisScan(params)) picker.complete();
     });
     const offClose = session.on('sessionDidClose', () => picker.dismiss(tx('disconnected'), 'NetworkError'));
 
