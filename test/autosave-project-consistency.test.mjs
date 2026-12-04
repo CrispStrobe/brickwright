@@ -231,16 +231,18 @@ test('VM rejection rolls back before a queued autosave and does not poison later
     assert.deepEqual((await f.saved())[1], {scratch: 'new', circuit: 'new', title: 'new'});
 });
 
-test('invalid preflight releases a queued autosave without invoking the VM', async t => {
-    const f = await fixture(t);
-    const loading = f.load(await archive('new', '{invalid'));
-    const rejection = assert.rejects(loading, /project state invalid/);
-    const saving = f.autosave.saveNow('manual');
-    await rejection;
-    assert.equal(await saving, true);
-    assert.equal(f.loadCalls, 0);
-    assert.deepEqual(await f.saved(), [{scratch: 'old', circuit: 'old', title: 'old'}]);
-});
+for (const [outcome, sidecar] of [['invalid', '{invalid'], ['future', {version: 999, state: {}}]]) {
+    test(`${outcome} preflight releases a queued autosave without invoking the VM`, async t => {
+        const f = await fixture(t);
+        const loading = f.load(await archive('new', sidecar));
+        const rejection = assert.rejects(loading, new RegExp(`project state ${outcome}`));
+        const saving = f.autosave.saveNow('manual');
+        await rejection;
+        assert.equal(await saving, true);
+        assert.equal(f.loadCalls, 0);
+        assert.deepEqual(await f.saved(), [{scratch: 'old', circuit: 'old', title: 'old'}]);
+    });
+}
 
 for (const failure of ['serialization', 'sidecar']) {
     test(`failed ${failure} releases a queued replacement and later autosave`, async t => {

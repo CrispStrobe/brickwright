@@ -46,6 +46,15 @@ const dispatchedAlertIds = () => {
 const registeredAlertIds = () =>
     [...registry.matchAll(/alertId: '(bwBundleRefused[A-Za-z]+)'/g)].map(m => m[1]).sort();
 
+test('preflight refusal alerts say that the project could not open', () => {
+    for (const id of ['bwBundleRefusedFuture', 'bwBundleRefusedInvalid']) {
+        const start = registry.indexOf(`alertId: '${id}'`);
+        assert.ok(start >= 0, id);
+        const message = registry.slice(start).match(/defaultMessage="([^"]+)"/)?.[1];
+        assert.match(message, /could not open this project/, id);
+    }
+});
+
 test('every refusal outcome the importer recognises can raise an alert', () => {
     const outcomes = refusedOutcomes();
     assert.ok(outcomes.length >= 3, `expected the three known refusals, got ${outcomes.join(', ')}`);
