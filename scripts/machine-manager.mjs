@@ -7,8 +7,7 @@
 // the schema, store, importers and activate run HERE, not only in the Node tests.
 // (The Manager UI is a later increment; a CLI is not UI.)
 //
-// It imports the INTEGRATED tree (packages/scratch-gui/src/lib/…), the same way
-// scripts/oracle-differential.mjs imports its lib modules.
+// The CLI uses the checked-in machine modules shared with the GUI.
 //
 //   machine-manager validate        <config.json>
 //   machine-manager normalize       <config.json>
@@ -25,16 +24,16 @@ import {basename} from 'node:path';
 
 import {
     validateMachineConfig, normalizeMachineConfig
-} from '../packages/scratch-gui/src/lib/bw-machines/machine-config.js';
+} from '../overlay/scratch-gui/src/lib/bw-machines/machine-config.js';
 import {
     createMemoryMachineStore
-} from '../packages/scratch-gui/src/lib/bw-machines/machine-store.js';
+} from '../overlay/scratch-gui/src/lib/bw-machines/machine-store.js';
 import {
     fromDosboxConf, fromMediaManifest, fromManifestRepo
-} from '../packages/scratch-gui/src/lib/bw-machines/importers.js';
+} from '../overlay/scratch-gui/src/lib/bw-machines/importers.js';
 import {
     activateConfig
-} from '../packages/scratch-gui/src/lib/bw-machines/activate.js';
+} from '../overlay/scratch-gui/src/lib/bw-machines/activate.js';
 
 const USAGE = `usage: machine-manager <command> [args]
 
