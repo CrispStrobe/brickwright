@@ -735,10 +735,11 @@ describe('a hub connection, end to end', () => {
             releaseReply = () => socket.deliver({id: message.id, result: null});
         });
         const cancelled = assert.rejects(requestWith([{services: [BOOST_SERVICE]}]), /cancelled/);
-        await waitForDiscover();
+        const held = await waitForDiscover();
         rowFor(body, 'Cancel').click();
         try {
             await within(cancelled, 500, 'cancel while waiting for the discover reply');
+            assert.equal(getSession()._pending.has(held.id), false);
             assert.equal((await within(pickHub(), 1500, 'replacement chooser')).id, 'A1B2');
         } finally {
             releaseReply();
@@ -850,6 +851,236 @@ describe('a hub connection, end to end', () => {
         const service = await device.gatt.getPrimaryService(BOOST_SERVICE);
         assert.equal(service.uuid, BOOST_SERVICE);
         await assert.rejects(() => device.gatt.getPrimaryServices(), /unavailable/);
+    });
+});
+
+describe('native Bluetooth JSON-RPC frames', () => {
+    const receive = (socket, frame) => socket.onmessage({data: JSON.stringify(frame)});
+
+    test('malformed frames leave a pending request intact until its valid reply', async t => {
+        const session = getSession();
+        await session.open();
+        t.mock.method(native, 'handle', (socket, message) => {
+            socket.onmessage({data: '{broken JSON'});
+            for (const frame of [
+                null,
+                [],
+                {id: message.id},
+                {id: message.id, error: 'invalid error'},
+                {id: message.id, result: 99, error: {code: -32000}},
+                {id: message.id, method: 7, result: 99},
+                {id: message.id, result: null, jsonrpc: '1.0'}
+            ]) {
+                receive(socket, frame);
+                assert.ok(session._pending.has(message.id));
+            }
+            receive(socket, {id: message.id, result: null});
+        });
+        assert.equal(await session.request('ping', {}), null);
+    });
+
+    test('a peer ping with the same ID as an outgoing request is answered independently', async t => {
+        const session = getSession();
+        await session.open();
+        const responses = [];
+        let id;
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (!message.method) {
+                responses.push(message);
+                return;
+            }
+            id = message.id;
+            receive(socket, {id, method: 'ping'});
+            assert.ok(session._pending.has(id));
+            receive(socket, {id, result: 'original request reply'});
+        });
+        assert.equal(await session.request('getStatus', {}), 'original request reply');
+        assert.deepEqual(responses, [{jsonrpc: '2.0', id, result: 42}]);
+    });
+
+    test('native requests and notifications use separate dispatch paths', async t => {
+        const session = getSession();
+        await session.open();
+        const notifications = [];
+        const off = session.on('didDiscoverPeripheral', params => notifications.push(params));
+        t.after(off);
+        const responses = [];
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (!message.method) {
+                responses.push(message);
+                return;
+            }
+            receive(socket, {id: 'request', method: 'didDiscoverPeripheral', params: {name: 'request'}});
+            receive(socket, {id: [], method: 'ping'});
+            receive(socket, {method: 'didDiscoverPeripheral', params: {name: 'notification'}});
+            receive(socket, {method: 'ping'});
+            receive(socket, {id: message.id, result: 42});
+        });
+
+        assert.equal(await session.request('ping', {}), 42);
+        assert.deepEqual(notifications, [{name: 'notification'}]);
+        assert.deepEqual(responses, [{
+            jsonrpc: '2.0',
+            id: 'request',
+            error: {code: -32601, message: 'Method not found'}
+        }]);
+    });
+
+    test('failure to answer a peer ping leaves the local request usable', async t => {
+        const session = getSession();
+        await session.open();
+        let replyAttempts = 0;
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (!message.method) {
+                replyAttempts++;
+                throw new Error('could not send the peer reply');
+            }
+            receive(socket, {id: 'other', method: 'ping'});
+            receive(socket, {id: message.id, result: 42});
+        });
+        assert.equal(await session.request('ping', {}), 42);
+        assert.equal(replyAttempts, 1);
+    });
+});
+
+describe('cancelling native Bluetooth work', () => {
+    test('an already-aborted request never sends a frame', async () => {
+        const session = getSession();
+        const controller = new AbortController();
+        const before = native.sent.length;
+        controller.abort();
+        await assert.rejects(
+            session.request('ping', {}, {signal: controller.signal}),
+            {name: 'AbortError'}
+        );
+        assert.equal(native.sent.length, before);
+    });
+
+    test('cancellation while preparing a request prevents the frame from being sent', async () => {
+        const session = getSession();
+        const controller = new AbortController();
+        const reason = new Error('cancel during serialization');
+        const before = native.sent.length;
+        const params = {
+            toJSON () {
+                controller.abort(reason);
+                return {};
+            }
+        };
+        await assert.rejects(
+            session.request('ping', params, {signal: controller.signal}),
+            error => error === reason
+        );
+        assert.equal(native.sent.length, before);
+    });
+
+    test('cancelling a self-test mid-handshake leaves other callers free to finish opening', async t => {
+        const session = getSession();
+        session.close();
+        const sockets = [];
+        class ControlledSocket {
+            static OPEN = 1;
+            readyState = 0;
+            constructor () { sockets.push(this); }
+            open () { this.readyState = 1; this.onopen?.(); }
+            close () { this.readyState = 3; this.onclose?.({code: 1000}); }
+        }
+        define('WebSocket', ControlledSocket);
+        t.after(() => {
+            session.close();
+            define('WebSocket', FakeWebSocket);
+        });
+
+        const controller = new AbortController();
+        const report = selfTestReport({signal: controller.signal});
+        const otherCaller = session.open();
+        const requestController = new AbortController();
+        const abortedRequest = assert.rejects(
+            session.request('ping', {}, {signal: requestController.signal}),
+            {name: 'AbortError'}
+        );
+        abortedRequest.catch(() => {});
+        controller.abort();
+        requestController.abort();
+        try {
+            const result = await within(report, 1000, 'cancel the opening self-test');
+            assert.equal(result['local Bluetooth service'], undefined);
+            await within(abortedRequest, 1000, 'cancel a request waiting for the socket');
+            assert.equal(sockets.length, 1);
+            assert.equal(sockets[0].readyState, 0);
+        } finally {
+            sockets[0].open();
+        }
+        assert.equal(await otherCaller, session);
+        assert.equal(session.isOpen, true);
+    });
+
+    test('aborting a pending ping leaves an active hub and a concurrent request intact', async t => {
+        const session = getSession();
+        await session.request('connect', {peripheralId: 'A1B2'});
+        const controller = new AbortController();
+        const original = native.handle.bind(native);
+        let socket;
+        let pingId;
+        t.mock.method(native, 'handle', (candidate, message) => {
+            if (message.method !== 'ping') return original(candidate, message);
+            socket = candidate;
+            pingId = message.id;
+            controller.abort();
+        });
+        const report = selfTestReport({signal: controller.signal});
+        const read = session.request('read', {characteristicId: BOOST_CHAR});
+        try {
+            assert.equal((await read).message, 'AQID');
+            const result = await within(report, 1000, 'cancel the pending self-test ping');
+            assert.equal(result['local Bluetooth service'], 'reachable');
+            assert.equal(result.ping, undefined);
+            assert.equal(session._pending.has(pingId), false);
+            assert.equal(socket.readyState, 1);
+            assert.equal(native.status.connected, true);
+        } finally {
+            socket?.deliver({id: pingId, result: 42});
+        }
+    });
+
+    test('cancelling adapter status preserves previous steps and skips the route probe', async t => {
+        const session = getSession();
+        await session.open();
+        const controller = new AbortController();
+        const original = native.handle.bind(native);
+        let socket;
+        let statusId;
+        t.mock.method(native, 'handle', (candidate, message) => {
+            if (message.method !== 'getStatus') return original(candidate, message);
+            socket = candidate;
+            statusId = message.id;
+            controller.abort();
+        });
+        const socketCount = native.sockets.length;
+        try {
+            const report = await within(selfTestReport({signal: controller.signal}), 1000, 'cancel adapter status');
+            assert.equal(report.ping, 'ok');
+            assert.equal(report.adapter, undefined);
+            assert.equal(report.platform, undefined);
+            assert.equal(session._pending.has(statusId), false);
+            assert.equal(native.sockets.length, socketCount);
+        } finally {
+            socket?.deliver({id: statusId, result: native.status});
+        }
+    });
+
+    test('a progress listener can cancel a step before it sends its request', async () => {
+        const controller = new AbortController();
+        const sentBefore = native.sent.length;
+        const report = await selfTestReport({
+            signal: controller.signal,
+            onProgress: (partial, step) => {
+                if (step === 'ping') controller.abort();
+            }
+        });
+        assert.equal(report['local Bluetooth service'], 'reachable');
+        assert.equal(report.ping, undefined);
+        assert.deepEqual(native.sent.slice(sentBefore), []);
     });
 });
 
@@ -1025,7 +1256,12 @@ describe('the Scratch Link route reports itself, on its own socket', () => {
 
     test('scan completion can arrive before the discover acknowledgement', async t => {
         let acknowledgementSent = false;
+        const responses = [];
         t.mock.method(native, 'handle', (socket, message) => {
+            if (!message.method) {
+                responses.push(message);
+                return;
+            }
             const row = {method: 'didDiscoverPeripheral', params: {peripheralId: 'A1', name: 'Hub'}};
             socket.deliver(row);
             socket.deliver(row);
@@ -1039,6 +1275,7 @@ describe('the Scratch Link route reports itself, on its own socket', () => {
         });
         const route = await within(scratchLinkRouteReport(), 1500, 'completion before acknowledgement');
         assert.equal(acknowledgementSent, true);
+        assert.deepEqual(responses, [{jsonrpc: '2.0', id: 1, result: 42}]);
         assert.match(route['discover reply'], /accepted/);
         assert.equal(route['scan finished'], '1 device(s)');
         assert.equal(route['devices seen'], 'Hub');
