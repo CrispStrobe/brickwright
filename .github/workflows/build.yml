@@ -79,6 +79,8 @@ on:
     # (188f5bf3d). README.md: docs/README.md (#2225) shares its basename with
     # the root README.md, and the census counts a quoted bare 'README.md' as a
     # mention of either — so it builds, as the mention rule errs toward.
+    # MACHINE-ROUTE-QUALIFICATION.md: the evidence named by the browser-free
+    # machine verifiers' KNOWN_UNWIRED entries in test/gate-coverage.test.mjs.
     #
     # A skipped run means no Pages deploy for that push. That is correct: the
     # app is byte-identical, and deploy-daily republishes regardless.
@@ -133,6 +135,7 @@ on:
       - 'docs/ARCADE-CLASS-LINEAGE.md'
       - 'docs/ACK-EXECUTION-QUALIFICATION.md'
       - 'docs/README.md'
+      - 'docs/MACHINE-ROUTE-QUALIFICATION.md'
 permissions:
   contents: read
   pages: write
