@@ -40,14 +40,16 @@ test('readable EM44 has one In-app Run profile and a Linux i386 export', () => {
         assert.deepEqual(ackAvailableRoutes(language, device), []);
     }
     assert.deepEqual(ackArtifactExportRoutes(language).map(route => route.platform), ['linux386']);
-    assert.equal(examples.length, 5);
+    assert.equal(examples.length, 12);
     assert.ok(examples.every(example => example.runProfile === 'bw-ack-in-app-em44-run' &&
         matchesCodeExampleScope(example, {machine: 'stage', language}) &&
         !matchesCodeExampleScope(example, {machine: 'z80', language})));
 });
 
 const expected = new Map([
-    ['hello', 'Hello, EM44!\n'], ['add', '7\n'], ['multiply', '9\n'], ['procedure', '8\n'], ['countdown', '321\n']
+    ['hello', 'Hello, EM44!\n'], ['add', '7\n'], ['multiply', '9\n'], ['procedure', '8\n'], ['countdown', '321\n'],
+    ['subtract', '5\n'], ['divide', '4\n'], ['remainder', '2\n'], ['mask', '5\n'],
+    ['shift', '8\n'], ['local', '7\n'], ['branch', '6\n']
 ]);
 
 for (const example of examples) {
@@ -165,7 +167,7 @@ test('EM22 keeps its interpreter Run and adds a separate PC/XT boot and download
         [...(enabled ? ['EM22 console'] : []), ...(cpm ? ['CP/M (8080)'] : []), ...(boot ? ['PC/XT boot floppy'] : []),
             ...(dos ? ['DOS 8086'] : []), ...(boot ? ['IBM PC 8086 boot image IMG download'] : []),
             ...(dos ? ['DOS 8086 COM download'] : [])]);
-    for (const [platform, available, count] of [['cpm', cpm, 6], ['pc86', boot, 5], ['msdos86', dos, 5]]) {
+    for (const [platform, available, count] of [['cpm', cpm, expected.size + 1], ['pc86', boot, expected.size], ['msdos86', dos, expected.size]]) {
         const bootExamples = examplesForCode.filter(example => matchesCodeExampleScope(example, {
             machine: 'stage', language: 'ack-em22', runProfile: `bw-ack-in-app-${platform}-run`
         }));
@@ -173,13 +175,21 @@ test('EM22 keeps its interpreter Run and adds a separate PC/XT boot and download
         assert.ok(bootExamples.every(example => example.routes.includes(`ack:${platform}`)));
     }
     if (!enabled) return;
-    const lesson = examplesForCode.find(example => example.id === 'ack-em22-module-add');
-    assert.equal(lesson.runProfile, 'bw-ack-in-app-em22-run');
-    const artifact = await compileAck(lesson.source, route, options);
-    const run = await runAckExternalEm(artifact, {loadRunner});
-    assert.equal(run.model, 'em22');
-    assert.equal(run.exitCode, 0);
-    assert.equal(Buffer.from(run.stdout).toString(), '7\n');
+    const lessons = examplesForCode.filter(example => matchesCodeExampleScope(example, {
+        machine: 'stage', language: 'ack-em22', runProfile: 'bw-ack-in-app-em22-run'
+    }));
+    assert.equal(lessons.length, expected.size);
+    for (const lesson of lessons) {
+        assert.equal(lesson.runProfile, 'bw-ack-in-app-em22-run');
+        assert.ok(matchesCodeExampleScope(lesson, {machine: 'stage', language: 'ack-em22'}));
+        const artifact = await compileAck(lesson.source, route, options);
+        const run = await runAckExternalEm(artifact, {loadRunner});
+        assert.equal(run.model, 'em22');
+        assert.equal(run.exitCode, 0, lesson.id);
+        const output = expected.get(lesson.id.replace('ack-em22-module-', ''));
+        assert.equal(Buffer.from(run.stdout).toString(), output?.replace('EM44', 'EM22'), lesson.id);
+        assert.equal(run.stderr.length, 0, lesson.id);
+    }
 });
 
 for (const [platform, label] of [['pc86', 'PC/XT'], ['cpm', 'CP/M'], ['msdos86', 'DOS 8086']]) {

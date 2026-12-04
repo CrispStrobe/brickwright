@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {asmEditorProfiles, asmProfileEnabled} from '../overlay/scratch-gui/src/lib/bw-asm/editor-profiles.js';
+import {isSpectrumAssemblyTarget, spectrumAssemblyMedia} from '../overlay/scratch-gui/src/lib/bw-asm/spectrum-assembly.js';
 import {basicProfileCompatible} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {pythonCodeProfiles, pythonCodeProfileAlternatives} from '../overlay/scratch-gui/src/lib/python-code-profiles.js';
 import {isArduboySketch} from '../overlay/scratch-gui/src/lib/bw-debug/arduino-sketch.js';
@@ -51,7 +52,7 @@ const finished = {
 };
 const launchers = {arduboy: 'runSketchOnAvr', z80: 'runCOnZ80', i8086: 'runCOn8086', riscv32: 'runCOnRiscv'};
 
-function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy', lang = 'c', compile, translate = async () => c, asmFamily = null} = {}) {
+function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy', lang = 'c', compile, translate = async () => c, asmFamily = null, launchSpectrum} = {}) {
     const events = [], builds = [], launches = [], history = [];
     const storage = new Map([['bw-debug-dock', dock]]);
     const localStorage = {getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value)};
@@ -64,10 +65,12 @@ function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy', lang = '
     const Editor = codeDocumentEditorClass(source, methods, {
         isArduboySketch, DEVICE_BY_ID: {
             arduboy: {label: 'Arduboy', core: 'avr'}, z80: {label: 'Z80 bench', core: 'z80'},
+            zx48: {label: 'ZX Spectrum 48K', core: 'z80'}, zx128: {label: 'ZX Spectrum 128K', core: 'z80'},
             i8086: {label: '8086 bench', core: 'i8086'}, riscv32: {label: 'RISC-V bench', core: 'riscv32'}, pico: {label: 'Pico', core: 'rp2040'},
             microbit: {label: 'micro:bit', core: 'nrf'}, calliopemini: {label: 'Calliope', core: 'nrf'}
         },
-        asmEditorProfiles, asmProfileEnabled, basicProfileCompatible, pythonCodeProfiles, pythonCodeProfileAlternatives,
+        asmEditorProfiles, asmProfileEnabled, isSpectrumAssemblyTarget, spectrumAssemblyMedia,
+        basicProfileCompatible, pythonCodeProfiles, pythonCodeProfileAlternatives,
         planCircuitMachineSwitch: (_circuit, {to}) => to === 'microbit' ? {removed: {parts: []}} : null,
         confirmAsync: async () => true,
         remoteToolchainsAllowed: () => true, remoteMachineImagesAllowed: () => true,
@@ -75,6 +78,8 @@ function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy', lang = '
         blinkFamily: () => asmFamily, blinkProgramSource: source => source,
         asmBenchLabel: () => 'Bench', blinkMachineLabel: machine => machine.label,
         requestAssembly: options => compile?.('asm', options),
+        setCircuitView: detail => events.push({type: 'circuit-view', detail}),
+        runMachineConfig: launchSpectrum,
         requestBasicBuild: options => compile?.('basic', options),
         runDosToolchain: (_tool, source) => compile?.('dos', {source}),
         cRouteFor: () => 'local', RISCV_CC_ENDPOINT: 'example',
@@ -524,3 +529,29 @@ test('editing guest source while a run prepares removes its old busy status with
     assert.equal(f.editor.state.busy, false);
     assert.equal(f.editor.state.status, '');
 });
+
+for (const machine of ['zx48', 'zx128']) {
+    test(`Code SDCC Run boots ${machine} in Controller without delivering a Z80 bench image`, async () => {
+        const launches = [];
+        const compile = async () => ({base64: 'wwAC'});
+        const launchSpectrum = async (config, options) => {
+            assert.equal(options.isCurrent(), true);
+            assert.equal(options.awaitBoot, true);
+            const reference = config.slots[config.bootOrder[0]];
+            const rom = await options.fetcher(reference);
+            assert.equal(rom.bytes.length, 0x4000);
+            assert.deepEqual([...rom.bytes.subarray(0, 3)], [0xc3, 0x00, 0x02]);
+            launches.push({config, route: options.codeRoute});
+        };
+        const f = fixture({device: machine, code: c, dock: 'right', compile, launchSpectrum});
+        await f.editor.runCOnZ80();
+        assert.equal(f.editor.codeDevice(), machine);
+        assert.equal(f.editor.state.busy, false);
+        assert.equal(f.builds[0][1], 'z80');
+        assert.equal(launches.length, 1);
+        assert.equal(launches[0].config.machine, machine);
+        assert.equal(launches[0].route, f.vm.runtime.bwCodeRunRoute);
+        assert.ok(f.events.some(event => event.type === 'circuit-view' && event.detail.dock === 'controller'));
+        assert.equal(f.window.__bwPendingMedia, undefined);
+    });
+}

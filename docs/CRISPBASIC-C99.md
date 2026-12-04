@@ -139,3 +139,18 @@ qualification. The ordinary integration glob excludes this directory, so each
 case has one mandatory runtime owner. Documentation inside the immutable
 `packages/crisp-basic` snapshot describes its source revision; these consumer
 paths and supplier updates belong here.
+
+## Qualify a standalone Wasm error handler
+
+Compile [handled-graphics.bas](../test/fixtures/crispbasic/handled-graphics.bas)
+with the candidate CrispBASIC compiler and the pinned Emscripten SDK. Build it
+for both `wasm32-wasi` and `wasm32-brickwright`. On the Brickwright target, add
+`230 IF POINT(160,84)<>5 THEN CLG` before the final `END` and renumber that
+`END` to 240 to exercise the synchronous graphics import.
+
+Pass the resulting file to `scripts/verify-code-compiled-wasm.mjs` with
+`--handled-error <file>` after its usual loop, finite and Cowgol fixtures.
+Run the WASI file with the non-isolated `vdu` host and the Brickwright file
+with the isolated SDL host. The fixture draws magenta only when the handler
+observes both the expected error number and the source line. The probe checks
+that pixel in Controller and requires exit status zero.

@@ -1,5 +1,18 @@
 # Brickwright improvement plan
 
+## Code profile and example execution qualification
+
+The [language and device qualification plan](docs/LANGUAGE-DEVICE-MATRIX-PLAN.md)
+tracks the remaining example and launch journeys. The Code Profile registry
+supplies the matrix, picker scope, and run-profile identity. For each
+advertised run path, verify an authored example on its intended engine
+using both Code Run and the green flag, then verify Stop and a machine or
+language switch. Check measurable output through the normal Controller,
+Circuit Designer, stage, or Debugger view. Admit examples for a new
+machine only after the compiler, runner, display or I/O, and source
+selection have passed together. Track pending supplier pins and unavailable
+media in the corresponding profile's qualification record.
+
 ## Permissive Logo runtime and compiler programme — 2026-12-03
 
 Approved scope: develop a portable Logo implementation in the existing
@@ -684,6 +697,18 @@ Drive: a 68000 CPU, ROM, RAM, a memory-mapped MC6850 console, and optionally the
 existing latch/buffer parts for LEDs and switches. That is enough to teach the
 architecture and exercise the machine/debugger contracts without pretending
 that a famous computer's custom chipset has been emulated.
+
+[bw-board #818](https://github.com/CrispStrobe/bw-board/pull/818) adds a
+minimal Musashi 68000 machine at `66ca0fd8a217c2499059b3cc9de525199f8c5f01`.
+It has 64 KiB of ROM at address zero, 1 MiB of RAM at `0x100000`, and
+serial status and data registers at `0xf00000` and `0xf00002`. A ROM probe
+using Brickwright's packaged Musashi Wasm verified reset vectors and UART
+output across two resets. Brickwright's 68000 serial bench is available
+from the machine picker and Manage machines. The bundled serial echo demo
+and user-provided raw ROMs run in a worker. Controller supplies the UART
+terminal, reset, and return to the existing Code draft. The live browser
+gate checks both ROM sources, input, reset, invalid media and Stop.
+MC6850 wiring and the generic debugger remain further milestones.
 
 The outcome is accepted only when all of these are true:
 

@@ -116,12 +116,18 @@ export const SEALED_STUDY_FILES = Object.freeze({
     'docs/receipts/crispbasic-refresh-20261129/baseline-compiler-core.json': 'bc7eb107a58ce703d2a527fcfa39c5b3953da1ab2f02061bf77d31bea25c605d',
     'docs/receipts/crispbasic-refresh-20261129/consumer-audit.json': 'c09ba96326719f065ac192448ac7bf0c89ae37b7c94016314215f17baa75943f',
     'docs/receipts/crispbasic-refresh-20261129/runtime-payload-correction.json': '19adcba1d1fea49998dda2fa105d4edaadc6343be03ee21b8615335ec84c3db7',
+    'docs/qualification/code-draft-retarget-20261202/production-result.json': '048595fe51c45337f8e2a6c740fc05913529fd628d360b5c03b5cb71490dc760',
+    'docs/qualification/crispbasic-ack-boundary-20261201/receipt.json': '2331121a3049b6a3d17df57e0d213481092922a6213fe668e301510f80b91652',
+    'docs/qualification/crispbasic-browser-runtime-imports-20261201/firefox.json': 'c0cdcc54239b22093535228a78183b6befe6fa452b62ae0c2dc460f87ef853a6',
     // Completed local observations retain the supplier pin they actually measured.
     'docs/validation/unit7-contracts-independent-20261128.json': '29dfb41b2a89571f29ed67612c5d5a7bf5e4d6b8a00fa4dd596f615b3d191cfb',
     '.github/workflows/reference-qualified-instruments.yml': '657110ef93474d26f03dc1ae2fa8b8ce49063f8288ef65550fb0c558f0a9cd29',
     'scripts/lib/reference-qualified-circuits.mjs': '6efaeccdcb7aa855715020420dc9714f56c6f023a277f34a373aaf8f640bc341',
     'scripts/read-reference-qualified-instruments.py': 'b4fda49432bfc5cea9ad6ee81fea413c2acaa0dd551aeb48f959e0f35b2c491c',
     'docs/receipts/reference-qualified-v2-ui-package.json': 'aa2e7cdd01c31f9622339ebccf16fcd5c3728d497903b4230fbd1842fd1ddc16',
+    // The fixed instrument campaign retains its audited source contract.
+    '.github/workflows/circuit-instrument-regression.yml': '6867a45eb20e57a58c1147a0e8bd0048e63e47f2c38c4627701368b2b87fc35f',
+    'scripts/lib/instrument-regression-cases.mjs': '65dc44631dbd244bd51b6ecc53d91bb614da76783514b74b30bf9f87e053dbac',
     // Completed supplier audit attached to the original compiler composition.
     'docs/validation/crispbasic-composed-compiler-20261128/supplier-audit.json': 'd784a4d255d4c0c059712957aa4ecfffefa938e1dec03c2f30875e73d09ec9b2',
     // Completed 2026-12-01/02 CrispBASIC qualifications, each measured at the pin it names.
@@ -253,6 +259,11 @@ const SEALED_VALIDATION_RUN_FILES = Object.freeze({
 // Admit only the reviewed JSON fields in the exact original bytes. They do
 // not qualify a current pin, and no other receipt gains this role.
 const SOURCE_COMPARISON_RECEIPTS = Object.freeze({
+    'docs/qualification/crispbasic-corrected-adoption-20261202/qualification.json': {
+        sha256: '699d8e7a26efbcb024bb5bdbbe864fa8e399924830e7b36b78f35f74f66a439d',
+        repo: 'crispbasic',
+        fields: [/"supplierQualification":\s*"https:\/\/github\.com\/CrispStrobe\/crispbasic\/commit\/([0-9a-f]{40})"/g]
+    },
     'docs/receipts/crispbasic-refresh-20261129/semantic-probe.json': {
         sha256: '6a94eb99e9a8b50c7a3fa65694b9caf6828e5c92d4673d1cca82f48eeeda219c',
         repo: 'crispbasic',
@@ -928,10 +939,11 @@ test('supplier source comparisons preserve exact evidence without admitting arbi
             'the same never-pinned source remains forbidden in an unreviewed receipt');
         assert.ok(judgeFile('docs/generated/supplier-source.json', text, sourceKnown).length > 0,
             'historical evidence cannot become a current generated supplier reference');
+        const sealMismatch = /(?:frozen supplier-source comparison|sealed completed-study source) changed/;
         assert.throws(() => judgeFile(file, text + '\n', sourceKnown),
-            /frozen supplier-source comparison changed/, 'even whitespace drift invalidates the seal');
+            sealMismatch, 'even whitespace drift invalidates the seal');
         assert.throws(() => judgeFile(file, text.replace(shas[0], 'f'.repeat(40)), sourceKnown),
-            /frozen supplier-source comparison changed/, 'a new source cannot inherit the reviewed role');
+            sealMismatch, 'a new source cannot inherit the reviewed role');
         const wrongSupplier = {...sourceKnown, history: new Map(shas.map(sha => [sha, 'bw-circuit-ui']))};
         assert.throws(() => judgeFile(file, text, wrongSupplier), /wrong repository/);
     }

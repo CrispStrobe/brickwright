@@ -1,0 +1,23 @@
+var argv_pointer: [[uint8]];
+
+sub ArgvInit() is
+	# The EM entry point stores the C runtime's argv in cowargv.
+	@asm "loe cowargv";
+	@asm "ste ", argv_pointer;
+	argv_pointer := argv_pointer + 2;
+end sub;
+
+# Returns null is there's no next argument.
+sub ArgvNext(): (arg: [uint8]) is
+	if argv_pointer == (0 as [[uint8]]) then
+		arg := nil;
+		return;
+	end if;
+
+	arg := [argv_pointer];
+	if arg == nil then
+		argv_pointer := (0 as [[uint8]]);
+	else
+		argv_pointer := argv_pointer + 2;
+	end if;
+end sub;

@@ -23,7 +23,7 @@ NEXT D`)
 ];
 
 export const basicEmLessons = model => [
-    lesson('greeting', 'Print from compact BASIC', 'Aus kompaktem BASIC ausgeben', `10 PRINT "HELLO, ${model}"\n20 END`),
+    lesson('compact-greeting', 'Print from compact BASIC', 'Aus kompaktem BASIC ausgeben', `10 PRINT "HELLO, ${model}"\n20 END`),
     lesson('array-total', 'Add two values from a static array', 'Zwei Werte aus einem statischen Feld addieren', `10 DIM A%(2)
 20 A%(0)=17:A%(1)=25
 30 PRINT ;A%(0)+A%(1)

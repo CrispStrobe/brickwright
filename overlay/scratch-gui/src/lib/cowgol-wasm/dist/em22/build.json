@@ -1,0 +1,40 @@
+{
+  "cowgolCommit": "ed7ba7e5b5a5087ea5d204488daf9baaacfeedc2",
+  "compiler": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 6.0.2-git",
+  "flags": [
+    "-std=gnu99",
+    "-O2",
+    "-fwrapv",
+    "-fno-strict-aliasing",
+    "-sMODULARIZE=1",
+    "-sEXPORT_ES6=1",
+    "-sENVIRONMENT=web,worker,node",
+    "-sEXIT_RUNTIME=0",
+    "-sINVOKE_RUN=0",
+    "-sFORCE_FILESYSTEM=1",
+    "-sEXPORTED_RUNTIME_METHODS=FS,callMain",
+    "-sEXPORTED_FUNCTIONS=_main,_fflush",
+    "-sALLOW_MEMORY_GROWTH=0",
+    "-sINITIAL_MEMORY=33554432",
+    "-sSTACK_SIZE=1048576",
+    "-sDYNAMIC_EXECUTION=0"
+  ],
+  "inputs": {
+    "cowfe-for-em22-with-ncgen": {
+      "size": 758190,
+      "sha256": "def4a742d7e010df0c1e5198f6a37ac9538cb6a641954e6fb92316ba5aad994d"
+    },
+    "cowbe-for-em22-with-ncgen": {
+      "size": 387793,
+      "sha256": "47dc9547535c1f2fbd6b78b28b3b46e5cd1887604f0b0e02aae6cc017ffffc83"
+    },
+    "cowlink-for-em22-with-ncgen": {
+      "size": 173114,
+      "sha256": "4dcefc704082ccfa3ddd2944f3e6d01f73e1cf1b87e1bf3f69427c12374664ec"
+    },
+    "cowgol.coo": {
+      "size": 3,
+      "sha256": "3d87203e3aeb1dd0d6239be4aac634a573e12026d4f99ce30a296e64eabbf59a"
+    }
+  }
+}

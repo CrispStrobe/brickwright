@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {ACK_8052_DEVICE} from './bw-lang/ack-8052.js';
 import {ackActionPrefix, ackInAppRoutes, ackRouteAvailable} from './bw-lang/ack.js';
+import {ackClassicConsoleLessons} from './code-example-ack-frontends.js';
 
 const generic8052 = {
     id: 'check-8052-uart',
@@ -114,16 +115,47 @@ const portableC = [
 const stcCheck = ['uart-42', {en: 'Send 42 over the STC UART', de: '42 über den STC-UART senden'}, firmware(`    unsigned char side = 6;
     send_number(side * 7);`, numberOutput)];
 const compactListings = portableC.map(([id, en, de, source]) => [id, {en, de}, source]);
-const cExample = (platform, machine, id, title, source, runProfile) => ({
-    id: `c-ack-${machine || 'in-app'}-${platform}-${id}`, title, language: 'c', machine, origin: 'code',
+const firmwareExample = (language, platform, machine, id, title, source, runProfile) => ({
+    id: `${language}-ack-${machine || 'in-app'}-${platform}-${id}`, title, language, machine, origin: 'code',
     source, kind: machine ? 'simulator' : 'stage', routes: [`ack:${platform}`], runProfile
+});
+
+// GOSUB pulls a return stack into ACK BASIC that exceeds the STC15 data/BSS limit.
+const compactBasicLesson = {
+    id: 'smallest-reading',
+    title: {en: 'Find the smallest of three readings', de: 'Den kleinsten von drei Messwerten finden'},
+    programs: {'ack-basic': `10 LET M% = 9
+20 LET A% = 4
+30 LET B% = 7
+40 IF M% < A% THEN 60
+50 LET M% = A%
+60 IF M% < B% THEN 80
+70 LET M% = B%
+80 PRINT M%
+90 END`}
+};
+
+const other8051Languages = ['pascal', 'modula2', 'ack-basic'];
+const consoleExamples = other8051Languages.flatMap(language => {
+    const routes = ackInAppRoutes(language).filter(route => route.platform.startsWith('stc'));
+    const stageAndBoard = routes.flatMap(route => [null, route.device].map(machine => ({route, machine})));
+    const scopes = ackRouteAvailable(language, ACK_8052_DEVICE, 'mcs51') ? [
+        {route: {platform: 'mcs51'}, machine: ACK_8052_DEVICE}, ...stageAndBoard
+    ] : stageAndBoard;
+    return scopes.flatMap(({route, machine}) => ackClassicConsoleLessons
+        .filter(lesson => route.platform !== 'mcs51' || lesson.id !== 'rectangle-area')
+        .map(lesson => language === 'ack-basic' && route.platform === 'stc15' && lesson.id === 'cube-function' ?
+            compactBasicLesson : lesson)
+        .map(({id, title, programs}) => firmwareExample(language, route.platform, machine, id, title,
+            programs[language], `${ackActionPrefix(route, machine)}-run`)));
 });
 
 export default [
     ...generic8052Examples,
+    ...consoleExamples,
     ...(ackRouteAvailable('c', ACK_8052_DEVICE, 'mcs51') ? compactListings.map(([id, title, source]) =>
-        cExample('mcs51', ACK_8052_DEVICE, id, title, source, 'bw-ack-run')) : []),
+        firmwareExample('c', 'mcs51', ACK_8052_DEVICE, id, title, source, 'bw-ack-run')) : []),
     ...ackInAppRoutes('c').filter(route => route.platform.startsWith('stc')).flatMap(route =>
         [null, route.device].flatMap(machine => [stcCheck, ...compactListings].map(([id, title, source]) =>
-            cExample(route.platform, machine, id, title, source, `${ackActionPrefix(route, machine)}-run`))))
+            firmwareExample('c', route.platform, machine, id, title, source, `${ackActionPrefix(route, machine)}-run`))))
 ];

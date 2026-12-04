@@ -16,6 +16,7 @@ import path from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {packageSourceRoot} from './helpers/package-source.mjs';
 import {scopeAfter} from './helpers/js-scope.mjs';
+import {SPECTRUM_C_PROFILE} from '../overlay/scratch-gui/src/lib/bw-asm/spectrum-assembly.js';
 import {codeLanguageRoutes} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 
 // Inspect the actual JSX button, including its enclosing availability condition.
@@ -43,19 +44,19 @@ function renderedRunButton (source, handler) {
     const id = button.node.attributes.find(attribute => attribute.name?.name === 'data-testid')?.value;
     assert.ok(id, handler + ': button is missing its test ID');
     const idExpression = id.type === 'JSXExpressionContainer' ? id.expression : id;
-    const readId = new Function('menu', 'return (' + source.slice(idExpression.start, idExpression.end) + ');');
+    const readId = new Function('menu', 'hasCProfile', 'SPECTRUM_C_PROFILE', 'return (' + source.slice(idExpression.start, idExpression.end) + ');');
     const condition = button.findParent(nodePath => nodePath.isConditionalExpression());
     assert.ok(condition, handler + ': button must have an availability condition');
     assert.ok(button.node.start >= condition.node.consequent.start &&
         button.node.end <= condition.node.consequent.end, handler + ': button belongs in the admitted branch');
     const gate = condition.node.test;
-    const offered = new Function('hasCProfile', 'return (' + source.slice(gate.start, gate.end) + ');');
+    const offered = new Function('hasCProfile', 'SPECTRUM_C_PROFILE', 'return (' + source.slice(gate.start, gate.end) + ');');
     return {
-        testId: readId,
+        testId: (menu, profile) => readId(menu, id => id === profile, SPECTRUM_C_PROFILE),
         offered: (lang, device, libraryProgram = null, remoteToolchains = true) => {
             const profiles = lang === 'c' ? codeLanguageRoutes('c', device, {remoteToolchains}) : [];
             const hasCProfile = id => profiles.some(profile => profile.id === id && profile.available !== false);
-            return Boolean(offered.call({state: {lang, libraryProgram}}, hasCProfile));
+            return Boolean(offered.call({state: {lang, libraryProgram}}, hasCProfile, SPECTRUM_C_PROFILE));
         }
     };
 }
@@ -98,6 +99,8 @@ test('the C tab offers ▶ Run C on Z80, compiled by the one hosted compile', ()
     const button = renderedRunButton(src, 'runCOnZ80');
     assert.equal(button.testId(false), 'bw-run-c-z80');
     assert.equal(button.testId(true), 'bw-run-c-z80-menu');
+    assert.equal(button.testId(false, SPECTRUM_C_PROFILE), 'bw-run-c-spectrum');
+    assert.equal(button.testId(true, SPECTRUM_C_PROFILE), 'bw-run-c-spectrum-menu');
     for (const device of ['z80', 'zx48', 'zx128']) {
         assert.equal(button.offered('c', device), true, device + ': authored C can run');
         assert.equal(button.offered('c', device, {id: 'library-program'}), false,
