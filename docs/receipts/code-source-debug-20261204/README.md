@@ -41,3 +41,9 @@ A breakpoint moved while paused (line 4 off, line 5 on) takes effect on
 Continue. The first attempt showed the simulator does not deliver the `\x1e`
 command marker to `input()`; the halted tracer now reads the command letter
 without it.
+
+## Latest build — `0627b4ce0`
+
+All three journeys rerun on one build: C 22/22, BASIC 10/10, MicroPython 8/8.
+The C journey now also checks that Inspect lists the global `count` from the
+compiler listing: 0 at the first breakpoint, 1 after stepping out of `tick()`.
