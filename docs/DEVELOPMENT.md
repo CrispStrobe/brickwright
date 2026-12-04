@@ -19,6 +19,23 @@ assembled workspace or packaged assets need the integrated GUI setup below.
 See the [vendoring guide](VENDORING-REGIME.md) for the boundary between
 owned source, installed packages, and prepared GUI files.
 
+### Check Code editor changes
+
+After the source-only setup, run the focused Node tests for source drafts,
+example selection, and console lifecycle.
+
+```sh
+node --test test/code-source-document.test.mjs test/code-source-document-bundle.test.mjs \
+  test/code-machine-picker.test.mjs test/code-example-selection-handoff.test.mjs \
+  test/code-document-editor-integration.test.mjs test/code-runtime-source-ownership.test.mjs
+```
+
+These tests exercise draft persistence, example and profile changes, and
+cleanup when a console or VM is replaced. When adapting a test fixture
+that calls real editor methods, run the `setState` callback after applying
+the update. Some example changes wait for that callback before publishing
+the project title or switching the circuit view.
+
 ## Build the web editor
 
 ```sh
