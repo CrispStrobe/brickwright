@@ -90,9 +90,17 @@ CrispBASIC SDK serial ABI, links a separate Cortex-M0 application at
 reported 54 ms across a 50 ms delay, printed `4.25`, and read a complete
 `INPUT LINE` over UART without a fault.
 The HEX is a simulator fixture. The app currently offers no Calliope BASIC
-profile.
-When a compiler is configured, the download menu also builds a flashable Intel
-HEX with the pinned `nordicnrf52@10.9.0` SDK. Brickwright checks record lengths,
+profile. The Calliope mini 1.x GPIO target must map printed pads P0, P1, P2,
+and P3 to nRF51 GPIO 0, 1, 2, and 22, respectively. The manufacturer's test
+uses DAL aliases P12, P0, P1, and P16 for those pads. Test all four logical
+pads in LabWired and reject the other logical pin numbers before exposing
+GPIO.
+[Manufacturer test](https://github.com/calliope-mini/calliope-demo/blob/6a17a469d0d52627ad8a4de4c2257539f77c6ad4/source/RunTests.cpp#L136-L147)
+[DAL aliases](https://github.com/calliope-mini/microbit-dal/blob/ae1b5379d3bf9477ce95afa9b7e2ab9b96a2f559/inc/drivers/MicroBitPin.h#L47-L70)
+[nRF51 definitions](https://github.com/calliope-mini/mbed-classic/blob/4542494d839390a46197d60e34ce656ecdfef36b/targets/hal/TARGET_NORDIC/TARGET_MCU_NRF51822/TARGET_NRF51_CALLIOPE/PinNames.h)
+
+When a compiler is configured for micro:bit V2, the download menu also builds
+flashable Intel HEX with the pinned `nordicnrf52@10.9.0` SDK. Brickwright checks record lengths,
 checksums, flash bounds and the nRF52833 reset vector before saving it. The
 browser gate builds two different listings and checks both downloads.
 With LabWired bundled, Code Run and the green flag boot that same HEX on the
