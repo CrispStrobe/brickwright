@@ -63,6 +63,48 @@ const waitForOpen = (opening, signal) => {
     });
 };
 
+const hasField = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
+const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+
+const decodeRpcFrame = data => {
+    let message;
+    try {
+        message = JSON.parse(data);
+    } catch (e) {
+        return null;
+    }
+    if (!isRecord(message) || (hasField(message, 'jsonrpc') && message.jsonrpc !== '2.0')) return null;
+
+    const hasId = hasField(message, 'id');
+    if (hasId && message.id !== null && typeof message.id !== 'string' && !Number.isFinite(message.id)) {
+        return null;
+    }
+
+    const hasResult = hasField(message, 'result');
+    const hasError = hasField(message, 'error');
+    if (hasField(message, 'method')) {
+        if (typeof message.method !== 'string' || !message.method || hasResult || hasError) return null;
+        return {kind: hasId ? 'request' : 'notification', message};
+    }
+    if (!hasId || hasResult === hasError || (hasError && !isRecord(message.error))) return null;
+    return {kind: 'reply', message};
+};
+
+const rpcErrorDetail = error => {
+    const detail = typeof error.data === 'string' && error.data;
+    return detail || error.message || 'Bluetooth request failed';
+};
+
+const replyToRpcRequest = (socket, {id, method}) => {
+    if (socket.readyState !== WebSocket.OPEN) return;
+    const response = method === 'ping' ? {result: 42} : {error: {code: -32601, message: 'Method not found'}};
+    try {
+        socket.send(JSON.stringify({jsonrpc: '2.0', id, ...response}));
+    } catch (e) {
+        bleLog('warn', 'ble', `could not reply to ${method}`, e.message);
+    }
+};
+
 class BleSession {
     constructor () {
         this._ws = null;
@@ -129,7 +171,7 @@ class BleSession {
                 this._retireSocket(event.code);
             };
             ws.onmessage = event => {
-                if (this._ws === ws) this._onMessage(event.data);
+                if (this._ws === ws) this._onMessage(ws, event.data);
             };
         });
         return this._opening;
@@ -143,41 +185,45 @@ class BleSession {
         this._emit('sessionDidClose', {code});
     }
 
-    _onMessage (data) {
-        let msg;
-        try {
-            msg = JSON.parse(data);
-        } catch (e) {
-            bleLog('error', 'ble', 'unparseable frame', String(data).slice(0, 200));
+    _onMessage (socket, data) {
+        const frame = decodeRpcFrame(data);
+        if (!frame) {
+            bleLog('warn', 'ble', 'invalid JSON-RPC frame', String(data).slice(0, 200));
             return;
         }
-        if (typeof msg.id !== 'undefined' && this._pending.has(msg.id)) {
-            const {resolve, reject, method} = this._pending.get(msg.id);
-            this._pending.delete(msg.id);
-            if (msg.error) {
-                // JSON-RPC puts the CATEGORY in `message` ("Method Not Found")
-                // and the detail in `data`. Reporting `message` alone would
-                // show the user a category where a sentence belongs, so prefer
-                // the detail — and carry the code, so callers can branch on it
-                // instead of reading our prose.
-                const detail = msg.error.data || msg.error.message || 'Bluetooth request failed';
-                bleLog('error', 'ble', `◀ ${method} failed`, detail);
-                const err = new Error(detail);
-                err.code = msg.error.code;
-                reject(err);
-            } else {
-                bleLog('debug', 'ble', `◀ ${method}`, msg.result);
-                resolve(msg.result);
+        const {kind, message} = frame;
+        if (kind === 'request') {
+            replyToRpcRequest(socket, message);
+            return;
+        }
+        if (kind === 'notification') {
+            // Characteristic notifications are frequent enough to drown the log.
+            if (message.method !== 'characteristicDidChange') {
+                bleLog('info', 'ble', `◀ ${message.method}`, message.params);
+            }
+            this._emit(message.method, message.params);
+            return;
+        }
+
+        // JSON-RPC IDs are independent in each direction. Only replies can
+        // settle a local request, even when the peer sends a call with its ID.
+        const pending = this._pending.get(message.id);
+        if (!pending) {
+            if (message.id === null && message.error) {
+                bleLog('warn', 'ble', 'Scratch Link session error', rpcErrorDetail(message.error));
             }
             return;
         }
-        if (msg.method) {
-            // characteristicDidChange is per-notification and would drown the
-            // log; everything else is rare and worth a line.
-            if (msg.method !== 'characteristicDidChange') {
-                bleLog('info', 'ble', `◀ ${msg.method}`, msg.params);
-            }
-            this._emit(msg.method, msg.params);
+        this._pending.delete(message.id);
+        if (message.error) {
+            const detail = rpcErrorDetail(message.error);
+            bleLog('error', 'ble', `◀ ${pending.method} failed`, detail);
+            const err = new Error(detail);
+            err.code = message.error.code;
+            pending.reject(err);
+        } else {
+            bleLog('debug', 'ble', `◀ ${pending.method}`, message.result);
+            pending.resolve(message.result);
         }
     }
 
@@ -392,20 +438,23 @@ export const scratchLinkRouteReport = ({signal} = {}) => new Promise(resolve => 
         }
     };
     ws.onmessage = event => {
-        let msg;
-        try { msg = JSON.parse(event.data); } catch (e) { return; }
-        if (!msg || typeof msg !== 'object') return;
+        const frame = decodeRpcFrame(event.data);
+        if (!frame) return;
+        const {kind, message: msg} = frame;
+        if (kind === 'request') {
+            replyToRpcRequest(ws, msg);
+            return;
+        }
 
         if (msg.error && (msg.id === 1 || msg.id === null)) {
-            const details = typeof msg.error.data === 'string' && msg.error.data;
-            const reason = details || msg.error.message || JSON.stringify(msg.error);
+            const reason = rpcErrorDetail(msg.error);
             if (msg.id === 1) {
                 out['discover reply'] = `ERROR — ${reason}`;
                 return finish();
             }
             // Stock Scratch Link can send a session error without a request ID.
             out['scan failed'] = reason;
-        } else if (msg.id === 1 && Object.prototype.hasOwnProperty.call(msg, 'result')) {
+        } else if (msg.id === 1) {
             out['discover reply'] = 'accepted (result is null by design)';
         } else if (msg.method === 'didDiscoverPeripheral') {
             const name = msg.params?.name || 'unnamed';

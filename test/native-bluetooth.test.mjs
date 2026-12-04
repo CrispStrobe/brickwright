@@ -854,6 +854,95 @@ describe('a hub connection, end to end', () => {
     });
 });
 
+describe('native Bluetooth JSON-RPC frames', () => {
+    const receive = (socket, frame) => socket.onmessage({data: JSON.stringify(frame)});
+
+    test('malformed frames leave a pending request intact until its valid reply', async t => {
+        const session = getSession();
+        await session.open();
+        t.mock.method(native, 'handle', (socket, message) => {
+            socket.onmessage({data: '{broken JSON'});
+            for (const frame of [
+                null,
+                [],
+                {id: message.id},
+                {id: message.id, error: 'invalid error'},
+                {id: message.id, result: 99, error: {code: -32000}},
+                {id: message.id, method: 7, result: 99},
+                {id: message.id, result: null, jsonrpc: '1.0'}
+            ]) {
+                receive(socket, frame);
+                assert.ok(session._pending.has(message.id));
+            }
+            receive(socket, {id: message.id, result: null});
+        });
+        assert.equal(await session.request('ping', {}), null);
+    });
+
+    test('a peer ping with the same ID as an outgoing request is answered independently', async t => {
+        const session = getSession();
+        await session.open();
+        const responses = [];
+        let id;
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (!message.method) {
+                responses.push(message);
+                return;
+            }
+            id = message.id;
+            receive(socket, {id, method: 'ping'});
+            assert.ok(session._pending.has(id));
+            receive(socket, {id, result: 'original request reply'});
+        });
+        assert.equal(await session.request('getStatus', {}), 'original request reply');
+        assert.deepEqual(responses, [{jsonrpc: '2.0', id, result: 42}]);
+    });
+
+    test('native requests and notifications use separate dispatch paths', async t => {
+        const session = getSession();
+        await session.open();
+        const notifications = [];
+        const off = session.on('didDiscoverPeripheral', params => notifications.push(params));
+        t.after(off);
+        const responses = [];
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (!message.method) {
+                responses.push(message);
+                return;
+            }
+            receive(socket, {id: 'request', method: 'didDiscoverPeripheral', params: {name: 'request'}});
+            receive(socket, {id: [], method: 'ping'});
+            receive(socket, {method: 'didDiscoverPeripheral', params: {name: 'notification'}});
+            receive(socket, {method: 'ping'});
+            receive(socket, {id: message.id, result: 42});
+        });
+
+        assert.equal(await session.request('ping', {}), 42);
+        assert.deepEqual(notifications, [{name: 'notification'}]);
+        assert.deepEqual(responses, [{
+            jsonrpc: '2.0',
+            id: 'request',
+            error: {code: -32601, message: 'Method not found'}
+        }]);
+    });
+
+    test('failure to answer a peer ping leaves the local request usable', async t => {
+        const session = getSession();
+        await session.open();
+        let replyAttempts = 0;
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (!message.method) {
+                replyAttempts++;
+                throw new Error('could not send the peer reply');
+            }
+            receive(socket, {id: 'other', method: 'ping'});
+            receive(socket, {id: message.id, result: 42});
+        });
+        assert.equal(await session.request('ping', {}), 42);
+        assert.equal(replyAttempts, 1);
+    });
+});
+
 describe('cancelling native Bluetooth work', () => {
     test('an already-aborted request never sends a frame', async () => {
         const session = getSession();
@@ -1167,7 +1256,12 @@ describe('the Scratch Link route reports itself, on its own socket', () => {
 
     test('scan completion can arrive before the discover acknowledgement', async t => {
         let acknowledgementSent = false;
+        const responses = [];
         t.mock.method(native, 'handle', (socket, message) => {
+            if (!message.method) {
+                responses.push(message);
+                return;
+            }
             const row = {method: 'didDiscoverPeripheral', params: {peripheralId: 'A1', name: 'Hub'}};
             socket.deliver(row);
             socket.deliver(row);
@@ -1181,6 +1275,7 @@ describe('the Scratch Link route reports itself, on its own socket', () => {
         });
         const route = await within(scratchLinkRouteReport(), 1500, 'completion before acknowledgement');
         assert.equal(acknowledgementSent, true);
+        assert.deepEqual(responses, [{jsonrpc: '2.0', id: 1, result: 42}]);
         assert.match(route['discover reply'], /accepted/);
         assert.equal(route['scan finished'], '1 device(s)');
         assert.equal(route['devices seen'], 'Hub');
