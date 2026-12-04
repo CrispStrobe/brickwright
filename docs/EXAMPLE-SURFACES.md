@@ -1,17 +1,76 @@
-# Example surfaces
+# Find and open an example
 
-A gallery listing can provide editable code, a circuit, an executable image, controller widgets, or a combination. Opening an example should carry the assets it declares through the ordinary Code, Circuit, Debugger, and Widgets entry points. An existing pane from a different target should give way when the example switches machines.
+Save your current project before opening an example. Depending on the card,
+Brickwright can load source, replace the circuit or robot model, select a
+machine and run profile, or install a Controller layout.
 
-## Current coverage
+| What you want to try | Where to look |
+| --- | --- |
+| A program in a specific language or for a specific machine | [Code examples](#find-a-code-example) |
+| A breadboard circuit, an instrument exercise, or a wired computer | [Circuit examples](#find-a-circuit-example) |
+| A robot assembly or a mechanical demonstration | [Robot Lab examples](#find-a-robot-lab-example) |
+| A guided exercise with steps and hints | [Brickwright lessons](LESSON-WORKFLOWS.md) |
 
-The pinned gallery at `sb3-creator` revision `df11b236c` has 734 entries. It declares 14 Controller layouts and five executable ROMs outside CP1. These are counts of published assets. The successful load of a file or the visibility of a pane requires a runtime check.
+## Find a Code example
 
-| Example family | Current route | Next evidence |
-| --- | --- | --- |
-| Kosmos CP1 | The 53 examples pair `.cp1` assembly with an authored circuit. Code edits the same listing as the Debugger. Widgets shows the keypad and six segment digits from the same machine. A compatible monitor is a separate import. | Add a built-in independent ROM preset and qualify the full gallery-to-run flow on a fresh installation. Cover a simple display, a switch circuit, and a CP2/CP3 example. |
-| AVR and other pseudocode targets | The regular `.bw` loader supplies the Code editor and Scratch project. The Debugger depends on the chosen target, connected pins or part bindings, and a supported compile or firmware path. Selected examples supply Widgets. | Qualify one full path each for ATtiny88, AVR, RP2040, and Circuit Playground and check their behavior when switching targets. |
-| 6502 and Z80 | The loader can boot a declared ROM and the Debugger uses the extracted bus. Aurora65 also supplies a controller layout. Editor source, loadable images, and Widgets vary by example. | Use Aurora65 as the full bench case. Verify the mapping from editable source to the booted image, then exercise a Z80 example with a declared ROM. |
-| LEGO and calculator faceplates | Examples such as `a2-faceplate-calculator` and `mb05-faceplate-calc` provide a `.bw` program and a controller layout. The selected hub or faceplate can be the working surface for an example without a breadboard circuit. | Qualify the Code and controller flow, expected virtual or physical hub selection, and restoration of the saved project. |
-| Circuit experiments | The authored circuit is the main asset. A `program.bw` comment can be a catalog placeholder. | Teach the expected physical interaction and check loading over a previously active machine or controller. |
+1. Use **Code → Examples** for a quick list scoped to your current machine,
+   language, and applicable run profile.
+2. Select **Examples library** to search outside that context. Use the
+   **Machine**, **Language**, and **Targets** filters to narrow the results.
+3. If a title has several variants, expand it and choose the entry for
+   the intended machine and language. Review any prompt about changing
+   the machine or profile.
+4. Check the source and Run profile in Code. Press **Run** and look in
+   **Controller** for console or screen output and **Circuit** for
+   connected pins and components.
 
-Start with a small browser matrix of the examples named above. For each, record which of the four panes the example should populate, that the circuit and debugger use the same machine, that input produces the specified observable output, and what is restored when the project reopens. Then add missing assets where they serve the lesson.
+For example, choose the C variant of **Print 42 in EM22** on **Scratch Stage**.
+The [Code guide](CODE-WORKFLOWS.md#run-a-first-example) walks through editing
+and downloading its linked image.
+
+## Find a Circuit example
+
+1. Open **Circuit → Examples**. Search by title or narrow with **Type**,
+   **Lvl**, **Parts**, and **Chip**. Check the board or chip label before
+   opening a wired example. Use the information control where available
+   to read about the circuit and what to observe.
+2. An example can load only a board or come with program source. If Brickwright
+   asks to replace the project, review the prompt before accepting.
+3. Inspect the wiring and look for the matching output. A passive experiment
+   can be measured in Circuit. A computer bench may provide a program or
+   boot image, a Controller face, and debugger controls. Open the relevant
+   pane and follow the example's instructions to start it.
+
+For a first bench, use **Voltage divider** and match the circuit with the 9 V
+source and two 10 kΩ resistors. The [Circuit guide](CIRCUIT-WORKFLOWS.md)
+shows which nodes to measure. For a program attached to a bench, keep the same
+machine and profile when you reopen your saved copy.
+
+## Find a Robot Lab example
+
+1. Open **Robots → Examples**. Use **Search models and physics**,
+   **Physics topic**, or **Model size**. Scroll the results to see more
+   matching cards. The filters search the entire available catalog.
+2. Use **Read lesson** to inspect the mechanism before loading. Return to the
+   gallery to open the model. A card with an included program loads it along
+   with the assembly.
+3. In **Simulate**, check the mat and the program connection. Then press
+   **Run** and compare the motion with the lesson. The
+   [Survey rover walkthrough](ROBOT-LAB-WORKFLOWS.md#run-a-gallery-model)
+   gives a starting model with three motors and a distance sensor.
+
+Some builds offer **Include experimental** to reveal additional entries.
+Check the card's simulation status when choosing a model for a repeatable
+motion exercise.
+
+## Diagnose a failed example
+
+Check the example title, catalog ID where available, machine, and profile.
+Record which pane shows the problem, the action you took, and the expected
+result. If the example uses an attached board, check that the board loaded
+and that the program addresses its pins or ports. If the example shows a
+console or guest display, check the selected [Controller surface](CONTROLLER-WORKFLOWS.md).
+
+For contributor checks, see the [circuit example runner](CIRCUIT-WORKFLOWS.md#check-an-unmodified-gallery-example)
+and [gallery artwork generation](GALLERY-ARTWORK.md). The gallery index lists
+packaged assets. Verify output in the relevant runner when editing an example.

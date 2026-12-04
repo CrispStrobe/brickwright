@@ -3,6 +3,7 @@
 | I want to… | Read |
 | --- | --- |
 | Start in the editor | [Application workflows](WORKFLOWS.md) |
+| Find a program, circuit, or robot example | [Example galleries](EXAMPLE-SURFACES.md) |
 | Work through a guided exercise or the Academy Python trial | [Lesson workflows](LESSON-WORKFLOWS.md) |
 | Save, share, or restore a project | [Project files and autosave](PROJECT-FILES.md) |
 | Edit costumes, backdrops, pixel animations, or sounds | [Artwork and sound workflows](ARTWORK-WORKFLOWS.md) |
