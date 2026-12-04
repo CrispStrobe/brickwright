@@ -107,7 +107,8 @@ class FakeNative {
             scanning: false,
             connected: false,
             advice: null,
-            handler: true
+            handler: true,
+            scanFilters: {serviceData: true, exclusionFilters: true}
         };
         this.peripherals = [{peripheralId: 'A1B2', name: 'LEGO Move Hub', rssi: -55}];
         this.characteristicProperties = {read: true, write: true, notify: true};
@@ -150,6 +151,9 @@ class FakeNative {
             });
         case 'connect':
             this.status.connected = true;
+            return reply(null);
+        case 'disconnect':
+            this.status.connected = false;
             return reply(null);
         case 'getServices':
             if (this.refuse.has('getServices')) {
@@ -583,6 +587,86 @@ describe('a hub connection, end to end', () => {
         gatt.disconnect();
     });
 
+    test('native disconnect keeps the grant and orders reconnect after radio release', async t => {
+        native.status.gattDisconnect = true;
+        const handle = native.handle.bind(native);
+        let selectionSocket;
+        let release;
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method === 'discover') selectionSocket = socket;
+            if (message.method === 'connect' || message.method === 'getServices') {
+                assert.equal(socket, selectionSocket, 'GATT must retain the socket that authorized the device');
+            }
+            if (message.method !== 'disconnect') return handle(socket, message);
+            native.sent.push(message);
+            release = () => socket.deliver({id: message.id, result: null});
+        });
+        const device = await pickHub();
+        const {gatt} = device;
+        await gatt.connect();
+        const service = await gatt.getPrimaryService(BOOST_SERVICE);
+        let reconnect;
+        device.addEventListener('gattserverdisconnected', () => {
+            reconnect = gatt.connect();
+        }, {once: true});
+
+        gatt.disconnect();
+        assert.equal(gatt.connected, false);
+        assert.ok(reconnect);
+        await assert.rejects(service.getCharacteristic(BOOST_CHAR), {name: 'NetworkError'});
+        assert.deepEqual(native.sent.find(m => m.method === 'disconnect').params, {peripheralId: device.id});
+        assert.equal(native.sent.filter(m => m.method === 'connect').length, 1);
+        release();
+        await within(reconnect, 1000, 'reconnect after radio release');
+        assert.notEqual(await gatt.getPrimaryService(BOOST_SERVICE), service);
+        assert.equal(native.sent.filter(m => m.method === 'connect').length, 2);
+        getSession().close();
+    });
+
+    test('a refused native disconnect closes the session and lets a queued reconnect proceed', async t => {
+        native.status.gattDisconnect = true;
+        const handle = native.handle.bind(native);
+        let original;
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'disconnect') {
+                if (message.method === 'connect') original ??= socket;
+                return handle(socket, message);
+            }
+            native.sent.push(message);
+            socket.deliver({id: message.id, error: {code: -32000, message: 'radio refused release'}});
+        });
+        const {gatt} = await pickHub();
+        await gatt.connect();
+        gatt.disconnect();
+        await within(gatt.connect(), 1000, 'reconnect after closing the refused disconnect session');
+        assert.notEqual(native.sockets.at(-1), original);
+        assert.notEqual(original.readyState, WebSocket.OPEN);
+        getSession().close();
+    });
+
+    test('transport loss during a native disconnect lets the next socket stay open', async t => {
+        native.status.gattDisconnect = true;
+        const handle = native.handle.bind(native);
+        let releaseSocket;
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'disconnect') return handle(socket, message);
+            native.sent.push(message);
+            releaseSocket = socket;
+        });
+        const {gatt} = await pickHub();
+        await gatt.connect();
+        gatt.disconnect();
+        for (let i = 0; i < 50 && !releaseSocket; i++) {
+            await new Promise(resolve => setTimeout(resolve, 5));
+        }
+        assert.ok(releaseSocket, 'disconnect should reach the original socket');
+        getSession().close();
+        await within(gatt.connect(), 1000, 'reconnect after transport loss');
+        assert.notEqual(native.sockets.at(-1), releaseSocket);
+        assert.equal(getSession().isOpen, true);
+        getSession().close();
+    });
+
     const BATTERY_SERVICE = '0000180f-0000-1000-8000-00805f9b34fb';
     const BATTERY_LEVEL = '00002a19-0000-1000-8000-00805f9b34fb';
 
@@ -707,6 +791,7 @@ describe('a hub connection, end to end', () => {
     });
 
     test('disconnect retires a pending unsubscribe before the next connection', async t => {
+        native.status.gattDisconnect = true;
         const {gatt} = await pickHub();
         await gatt.connect();
         t.after(() => gatt.disconnect());
@@ -1180,14 +1265,61 @@ describe('a hub connection, end to end', () => {
         assert.equal(body.children.length, 0);
     });
 
-    test('unsupported advertisement filters are reported before the adapter starts scanning', async () => {
+    test('service-data and exclusion filters preserve UUIDs, masks and optional service permissions', async t => {
+        t.after(closeTestChoosers);
+        const bytes = new Uint8Array([0xcc, 0x40, 0xdd]);
+        const request = navigator.bluetooth.requestDevice({
+            filters: [{serviceData: [{
+                service: 0x180f,
+                dataPrefix: new DataView(bytes.buffer, 1, 1),
+                mask: new Uint8Array([0xff, 0xf0]).subarray(1)
+            }]}],
+            exclusionFilters: [{namePrefix: 'Test', serviceData: [{service: BOOST_SERVICE}]}],
+            optionalServices: [BOOST_SERVICE]
+        });
+        await within(pick(request, 'LEGO Move Hub'), 1500, 'service-data filter');
+        const {params} = await waitForDiscover();
+        assert.deepEqual(params.filters, [{serviceData: {
+            '0000180f-0000-1000-8000-00805f9b34fb': {dataPrefix: [0x40], mask: [0xf0]}
+        }}]);
+        assert.deepEqual(params.exclusionFilters, [{
+            namePrefix: 'Test', serviceData: {[BOOST_SERVICE]: {dataPrefix: []}}
+        }]);
+        assert.deepEqual(params.optionalServices, [BOOST_SERVICE]);
+    });
+
+    test('malformed service-data and exclusion filters fail before opening the chooser', async () => {
         for (const options of [
-            {filters: [{name: 'LEGO Move Hub', serviceData: [{service: BOOST_SERVICE}]}]},
-            {filters: [{namePrefix: 'LEGO'}], exclusionFilters: [{name: 'LEGO Move Hub'}]}
+            {filters: [{serviceData: [{service: 0x180f}, {service: 'battery_service'}]}]},
+            {filters: [{serviceData: [{service: BOOST_SERVICE, mask: new Uint8Array(0)}]}]},
+            {filters: [{name: 'Hub'}], exclusionFilters: []},
+            {filters: [{name: 'Hub'}], exclusionFilters: [{}]},
+            {acceptAllDevices: true, exclusionFilters: [{name: 'Hub'}]}
         ]) {
-            await assert.rejects(navigator.bluetooth.requestDevice(options), {name: 'NotSupportedError'});
+            await assert.rejects(navigator.bluetooth.requestDevice(options), TypeError);
         }
         assert.equal(native.sent.length, 0);
+        assert.equal(body.children.length, 0);
+    });
+
+    test('peers must advertise each requested filter capability before scanning', async () => {
+        for (const [scanFilters, options, missing] of [
+            [undefined, {filters: [{serviceData: [{service: BOOST_SERVICE}]}]}, 'serviceData'],
+            [{serviceData: true}, {
+                filters: [{namePrefix: 'LEGO'}], exclusionFilters: [{name: 'LEGO Move Hub'}]
+            }, 'exclusionFilters'],
+            [{exclusionFilters: true}, {
+                filters: [{namePrefix: 'LEGO'}], exclusionFilters: [{serviceData: [{service: BOOST_SERVICE}]}]
+            }, 'serviceData']
+        ]) {
+            native.status.scanFilters = scanFilters;
+            await assert.rejects(navigator.bluetooth.requestDevice(options), {
+                name: 'NotSupportedError',
+                message: new RegExp(missing)
+            });
+        }
+        assert.ok(native.sent.some(message => message.method === 'getStatus'));
+        assert.ok(!native.sent.some(message => message.method === 'discover'));
         assert.equal(body.children.length, 0);
     });
 
