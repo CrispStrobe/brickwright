@@ -30,7 +30,7 @@ for (const machine of [...Object.keys(stcParts), 'pico', 'stm32f030', 'eater6502
 }
 
 for (const [part, id] of Object.entries(stcParts)) {
-    test(`${part} ASM executes the carry, rotate, and lookup examples`, {skip: !hosted}, async () => {
+    test(`${part} ASM executes the carry, rotate, and lookup examples`, {skip: !hosted && 'set BW_VERIFY_ASM_PROFILE_GALLERY=1 to assemble on the hosted toolchain'}, async () => {
         const {default: emu} = await import('../overlay/scratch-gui/src/lib/emu8051/emu8051.js');
         for (const [lesson, expected] of [['carry', 254], ['bit-count', 3], ['lookup', 7]]) {
             const out = await assemble(part, `stc12c5a60s2-${lesson}`);
@@ -50,7 +50,7 @@ for (const [part, id] of Object.entries(stcParts)) {
 const armExpected = {'add': 7, 'subtract': 6, 'multiply': 12, 'shift': 22, 'mask': 1, 'bit-toggle': 165,
     'branch': 5, 'loop': 6, 'memory': 6, 'compare': 10, 'signed-byte': -3, 'subroutine': 42};
 for (const [machine, catalog] of [['pico', 'pico'], ['stm32f030', 'stm32f030'], ['stm32g030', 'stm32f030']]) {
-    test(`${machine} ARM gallery assembles and all twelve lessons write their results to SRAM`, {skip: !hosted}, async () => {
+    test(`${machine} ARM gallery assembles and all twelve lessons write their results to SRAM`, {skip: !hosted && 'set BW_VERIFY_ASM_PROFILE_GALLERY=1 to assemble on the hosted toolchain'}, async () => {
         const {BoardImpl, createDebugTarget} = await importPackageSource('bw-board/index.js');
         for (const [lesson, expected] of Object.entries(armExpected)) {
             const out = await assemble(machine, `${catalog}-${lesson}`);
@@ -86,7 +86,7 @@ test('the 6502 ASM gallery links to the eight-LED example bench', async () => {
 });
 
 for (const [machine, expectedOutput] of [['eater6502', [18, 3]], ['z80', ['12\n', '03\n']]]) {
-    test(`${machine} ASM subroutine and bit count reach their output devices`, {skip: !hosted}, async () => {
+    test(`${machine} ASM subroutine and bit count reach their output devices`, {skip: !hosted && 'set BW_VERIFY_ASM_PROFILE_GALLERY=1 to assemble on the hosted toolchain'}, async () => {
         for (const [index, lesson] of ['subroutine', 'bit-count'].entries()) {
             const out = await assemble(machine, `${machine}-${lesson}`);
             if (machine === 'eater6502') {
