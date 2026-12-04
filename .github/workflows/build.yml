@@ -74,6 +74,11 @@ on:
     # test/build-trigger-paths.test.mjs, which is the whole point of it.
     # 2026-10-17: ROBOT-LAB-ARCHITECTURE.md, named by
     # scripts/migrate-parts-v2.mjs and parts.json's $comment (Robot Lab R2).
+    # 2026-12-04: ACK-EXECUTION-QUALIFICATION.md, named by the unwired
+    # verify-code-ack-pdp11.mjs reason in test/gate-coverage.test.mjs
+    # (188f5bf3d). README.md: docs/README.md (#2225) shares its basename with
+    # the root README.md, and the census counts a quoted bare 'README.md' as a
+    # mention of either — so it builds, as the mention rule errs toward.
     #
     # A skipped run means no Pages deploy for that push. That is correct: the
     # app is byte-identical, and deploy-daily republishes regardless.
@@ -126,6 +131,8 @@ on:
       - 'docs/app-store-metadata.md'
       - 'docs/ARCADE-888-OPEN-FAILURES.md'
       - 'docs/ARCADE-CLASS-LINEAGE.md'
+      - 'docs/ACK-EXECUTION-QUALIFICATION.md'
+      - 'docs/README.md'
 permissions:
   contents: read
   pages: write
