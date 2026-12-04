@@ -9,6 +9,8 @@ import {chromium} from 'playwright';
 import {openCodeActions} from './lib-code-actions.mjs';
 import {ACK_BASIC_PROFILE, codeProfileMatrixMachines, codeProfileLanguages}
     from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
+import {MICROBIT_BASIC_SOURCE_PROFILE, MICROBIT_BASIC_RUN_ACTION, MICROBIT_BASIC_FIRMWARE_ACTION}
+    from '../overlay/scratch-gui/src/lib/bw-debug/microbit-basic-firmware.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const build = join(root, 'packages', 'scratch-gui', 'build');
@@ -111,10 +113,11 @@ try {
     await machineFilter.selectOption('microbit');
     await languageFilter.selectOption('basic');
     const basic = panel.getByTestId('bw-matrix-cell-basic-microbit');
-    check('micro:bit BASIC renders browser execution and source export only',
+    check('micro:bit BASIC renders source export, simulator Run, and HEX build',
         JSON.stringify(await basic.locator('[data-profile-id]').evaluateAll(profiles => profiles.map(profile =>
             [profile.dataset.profileId, profile.dataset.profileKind]))) ===
-            JSON.stringify([['crispbasic', 'browser'], ['source:microbit-v2', 'export']]));
+            JSON.stringify([[MICROBIT_BASIC_SOURCE_PROFILE, 'export'], [MICROBIT_BASIC_RUN_ACTION, 'simulator'],
+                [MICROBIT_BASIC_FIRMWARE_ACTION, 'build']]));
     await languageFilter.selectOption('python');
     const python = panel.getByTestId('bw-matrix-cell-python-microbit');
     check('micro:bit Python is a simulator route',
