@@ -154,10 +154,14 @@ const COWGOL_TARGET_LABELS = new Set(['CP/M 8080', 'Eater 6502', 'ATmega328P / U
 const PROPER_NOUN_LABELS = {
     'lib/cowgol.js': COWGOL_TARGET_LABELS,
     'lib/sb3-creator-cowgol.js': COWGOL_TARGET_LABELS,
-    'lib/bw-lang/ack.js': new Set(['ACK BASIC', 'CP/M (8080)', 'Z80 bench ROM']),
+    // ACK's source-language name and its target labels, in the forms the other
+    // compiler modules already admit ('Z80 bench ROM', 'RISC-V console'). The
+    // Fortran DOS386 qualifier is prose and is translated in ack.js instead.
+    'lib/bw-lang/ack.js': new Set(['ACK BASIC', 'Algol 68S', 'CP/M (8080)', 'Z80 bench ROM', 'EMVM console',
+        'Linux 68K console', 'FreeDOS 386 (DPMI)', 'PC/XT boot floppy']),
     'lib/bw-lang/cowgol-compile.js': new Set(['Z80 bench', 'RISC-V console', 'Ben Eater 6502',
         'Arduino Uno', 'ATmega328P', 'Arduino Nano', 'ATmega168P']),
-    'lib/bw-matrix/compiler-routes.js': new Set(['CrispBASIC', 'CrispBASIC → C89', 'CrispBASIC → C99']),
+    'lib/bw-matrix/compiler-routes.js': new Set(['Cowgol EM22', 'CrispBASIC', 'CrispBASIC → C89', 'CrispBASIC → C99']),
     'lib/crispbasic-compiler.js': new Set([
         'Native computer', 'Raspberry Pi Pico', 'Arduino Uno / ATmega328P', 'Arduino Nano',
         'Arduino Mega', 'ATmega168P', 'RISC-V console', 'NodeMCU ESP8266', 'Adafruit PyBadge',
@@ -165,12 +169,16 @@ const PROPER_NOUN_LABELS = {
         'ESP32 DevKit', 'ESP32-C3 DevKitM-1', 'ESP32-S3 DevKitC-1', 'RP2040 SRAM', 'WASI console',
         'WASI with Brickwright I/O', 'Linux x86', 'Linux ARMv7-A Thumb-2', 'Linux PowerPC', 'Linux m68k',
         'PDP-11 UNIX V7', 'BBC MOS / Tube 65C02', 'BBC MOS / Tube compact', 'BBC MOS / Tube NMOS 6502',
-        'FUZIX 6303', 'BK DX-DOS', 'Atari TOS', 'Amiga CP/M-68K'
+        'FUZIX 6303', 'BK DX-DOS', 'Atari TOS', 'Amiga CP/M-68K', 'PC/XT boot floppy'
     ]),
+    // The Pseudocode compile profiles pair a target with its compiler, as the
+    // ASM picker below pairs a device with its assembler.
+    'lib/machine-pseudocode.js': new Set(['Z80 ROM · SDCC', 'RISC-V console · GCC']),
     // The ASM picker pairs exact architecture/device and assembler names.
     // Admit only these label values; instructions and other fields stay visible.
     'lib/bw-asm/editor-profiles.js': new Set(['RISC-V · RV32IM', 'Ben Eater 6502 · ca65',
-        'Z80 · sdasz80', 'ATmega328P · AVR8js', 'STC12C5A60S2 · sdas8051'])
+        'Z80 · sdasz80', 'ZX Spectrum 48K · sdasz80', 'ZX Spectrum 128K · sdasz80', 'ATmega328P · AVR8js',
+        'STC12C5A60S2 · sdas8051'])
 };
 
 // Software/release identities in the checked guest-package descriptors and
@@ -178,11 +186,14 @@ const PROPER_NOUN_LABELS = {
 // actual distribution. Only these title values are admitted; instructions in
 // these modules and names used in another field remain in the prose census.
 const PROPER_NOUN_TITLES = {
+    'lib/bw-asm/spectrum-assembly.js': new Set(['ZX Spectrum 48K', 'ZX Spectrum 128K']),
+    'lib/bw-lang/ack-freedos.js': new Set(['ACK · FreeDOS 386 (DPMI)', 'FreeDOS CWSDPMI']),
     'lib/bw-lang/cowgol-compile.js': new Set(['Cowgol — CP/M Z80']),
     'lib/bw-machines/alice-pascal.js': new Set(['ALICE Pascal']),
     'lib/bw-machines/amb-dos.js': new Set(['AMB Reader']),
-    'lib/bw-machines/berkeley-logo.js': new Set(['Berkeley Logo 3.6', 'Berkeley Logo (DOS)']),
+    'lib/bw-machines/berkeley-logo.js': new Set(['Berkeley Logo 3.6', 'Berkeley Logo (DOS)', 'Berkeley Logo 5.3']),
     'lib/bw-machines/dojs-dos.js': new Set(['DOjS 1.14.0 for DOS', 'DOjS (DOS)']),
+    'lib/bw-machines/elks-desmet-c.js': new Set(['DeSmet C on ELKS']),
     'lib/bw-machines/freedos-djgpp.js': new Set(['DJGPP 2.05 development kit', 'FreeDOS CWSDPMI 7a']),
     'lib/bw-machines/freedos-mouse.js': new Set(['CuteMouse 2.1 beta 4']),
     'lib/bw-machines/gifsicle-dos.js': new Set(['FreeDOS gifsicle 1.92a']),
@@ -191,6 +202,8 @@ const PROPER_NOUN_TITLES = {
     'lib/bw-machines/microweb-dos.js': new Set(['MicroWeb 2.1', 'MicroWeb 2.1 (offline)']),
     'lib/bw-machines/mikeos-basic.js': new Set(['MikeOS BASIC']),
     'lib/bw-machines/opengem.js': new Set(['OpenGEM 7 RC3']),
+    // Frotz is the interpreter release; Relay Room is the media-lab story it plays.
+    'lib/bw-machines/relay-room.js': new Set(['Frotz 2.55 DOS', 'Relay Room', 'Relay Room (DOS)']),
     'lib/bw-machines/sopwith.js': new Set(['Sopwith Author’s Edition (DOS)']),
     'lib/bw-machines/sqlite-dos.js': new Set(['FreeDOS SQLite 3.46.1r1', 'SQLite (DOS)']),
     'lib/bw-machines/sudoku86.js': new Set(['Sudoku86 1.0.3']),
