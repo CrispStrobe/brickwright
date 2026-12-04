@@ -7,7 +7,8 @@
 | Build, test, or contribute | [Development](DEVELOPMENT.md), [vendor and overlay rules](VENDORING-REGIME.md) |
 | Find out what a machine models | [Emulator target matrix](TARGET-EMULATOR-PERFORMANCE.md) |
 | Choose a language and runtime | [Code language and device bridge](CODE-TAB-LANGUAGE-DEVICE-BRIDGE.md), [ACK execution profiles](ACK-EXECUTION-QUALIFICATION.md) |
-| Load a computer or disk image | [x86 loading](I80386-GUI.md), [formats and backends](X86-LOADING-SCOPE.md) |
+| Run a compiled file, boot a disk, or inspect a machine configuration | [Machine workflows](MACHINES.md), [formats and backends](X86-LOADING-SCOPE.md) |
+| Program or connect a physical device | [Hardware workflows](HARDWARE-WORKFLOWS.md) |
 | Connect circuitry to a robot | [Robot Lab model builder](ROBOT-LAB-MODEL-BUILDER.md), [circuit/CAD coupling](CIRCUIT-CAD-CO-SIMULATION.md) |
 | Import a MakeCode or MINDSTORMS project | [MakeCode](MAKECODE.md), [MINDSTORMS archives](mindstorms-lms.md) |
 | Check package boundaries or component licenses | [Distribution and licensing](DISTRIBUTION.md), [third-party notices](../THIRD-PARTY-NOTICES.md) |
