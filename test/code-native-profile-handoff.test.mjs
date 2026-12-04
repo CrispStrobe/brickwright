@@ -19,7 +19,7 @@ const methods = [
     'choosePdp11Disk () {',
     'async loadPdp11Disk (file, hosted = false) {',
     'async runAck (download = false, compilerDevice = this.codeDevice(), platform) {',
-    "async runNativeCowgol ({download = false, surface = 'bench', compilerTarget} = {}) {",
+    "async runNativeCowgol ({download = false, surface = 'bench', compilerTarget, exportPlatform, bootProfile} = {}) {",
     'async runForthOnCpm () {',
     'async runPicoBasic (source, profile) {',
     'async runGuestBasic (source, profile) {',

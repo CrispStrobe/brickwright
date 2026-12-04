@@ -16,6 +16,7 @@ import {createCpmZ80Bench} from '../overlay/scratch-gui/src/lib/bw-debug/cpm-z80
 import {
     CPM_TOOLCHAINS, runCpmToolchain, DOS_TOOLCHAINS
 } from '../overlay/scratch-gui/src/lib/bw-debug/dos-toolchain-routes.js';
+import {isCowgolEmTarget} from '../overlay/scratch-gui/src/lib/bw-lang/cowgol-compile.js';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 
 // A tiny real CP/M .COM: BDOS func 9 prints "HI" via CALL 5, then RET → warm
@@ -166,9 +167,10 @@ test('bounded CP/M output reaches the Cowgol editor with a truncation notice', a
 
     const importer = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
         import.meta.url), 'utf8');
-    const method = codeEditorMethod(importer, "async runNativeCowgol ({download = false, surface = 'bench', compilerTarget} = {}) {")
+    const method = codeEditorMethod(importer, "async runNativeCowgol ({download = false, surface = 'bench', compilerTarget, exportPlatform, bootProfile} = {}) {")
         .replace("const compiler = await import('../../lib/bw-lang/cowgol-compile.js');", 'const compiler = fixtureCompiler;');
     const Editor = codeDocumentEditorClass(importer, method, {
+        isCowgolEmTarget,
         fixtureCompiler: {compileCowgol: async () => ({bytes})},
         cowgolApplicationAvailable: () => false,
         cowgolInAppAvailable: target => target === 'z80-cpm',
