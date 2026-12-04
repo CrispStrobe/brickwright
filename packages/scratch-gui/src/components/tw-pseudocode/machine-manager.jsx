@@ -23,6 +23,7 @@ import {
 import {
     newMachineConfig, usesWiredCircuit, validateMachineConfig, i8086RomPreset, virtual8086Presets, graphics8086Presets
 } from '../../lib/bw-machines/machine-config.js';
+import {openMinixCompilerDisk} from '../../lib/bw-machines/minix-native-cc.js';
 import {localDosboxMachine} from '../../lib/bw-machines/local-dosbox.js';
 import {readDosPackageZip, DOS_PACKAGE_LIMITS} from '../../lib/bw-machines/dos-package-zip.js';
 import {localDosPackage} from '../../lib/bw-machines/local-dos-package.js';
@@ -1041,6 +1042,14 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                                 return await onRun(config, {code, fetcher, signal: build.signal});
                                                             }
                                                             const {signal} = build;
+                                                            if (item.minixNativeCc) {
+                                                                const [file] = await resolveGuestDownloads(item.id, [guestPackages[item.id]], {
+                                                                    invoke: autoGuest ? window.__TAURI__?.core?.invoke : undefined,
+                                                                    artifacts: guestArtifacts, signal
+                                                                });
+                                                                const {config, fetcher} = await openMinixCompilerDisk(file, signal);
+                                                                return await onRun(config, {fetcher, signal, controllerConsole: true});
+                                                            }
                                                             if (item.xv6) {
                                                                 const {config, fetcher} = await openLibraryXv6(item, guestMedia[item.id], signal);
                                                                 return await onRun(config, {fetcher, signal});

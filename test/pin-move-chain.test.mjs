@@ -129,7 +129,12 @@ export const SEALED_STUDY_FILES = Object.freeze({
     '.github/workflows/circuit-instrument-regression.yml': '6867a45eb20e57a58c1147a0e8bd0048e63e47f2c38c4627701368b2b87fc35f',
     'scripts/lib/instrument-regression-cases.mjs': '65dc44631dbd244bd51b6ecc53d91bb614da76783514b74b30bf9f87e053dbac',
     // Completed supplier audit attached to the original compiler composition.
-    'docs/validation/crispbasic-composed-compiler-20261128/supplier-audit.json': 'd784a4d255d4c0c059712957aa4ecfffefa938e1dec03c2f30875e73d09ec9b2'
+    'docs/validation/crispbasic-composed-compiler-20261128/supplier-audit.json': 'd784a4d255d4c0c059712957aa4ecfffefa938e1dec03c2f30875e73d09ec9b2',
+    // Completed 2026-12-01/02 CrispBASIC qualifications, each measured at the pin it names.
+    'docs/qualification/code-draft-retarget-20261202/production-result.json': '048595fe51c45337f8e2a6c740fc05913529fd628d360b5c03b5cb71490dc760',
+    'docs/qualification/crispbasic-ack-boundary-20261201/receipt.json': '2331121a3049b6a3d17df57e0d213481092922a6213fe668e301510f80b91652',
+    'docs/qualification/crispbasic-browser-runtime-imports-20261201/firefox.json': 'c0cdcc54239b22093535228a78183b6befe6fa452b62ae0c2dc460f87ef853a6',
+    'docs/qualification/crispbasic-corrected-adoption-20261202/qualification.json': '699d8e7a26efbcb024bb5bdbbe864fa8e399924830e7b36b78f35f74f66a439d'
 });
 
 const HISTORICAL_X86_CUI_V5_V7 = '91d8434a79d373cef2837c137ab356356f1a3b44';
@@ -140,7 +145,7 @@ const HISTORICAL_X86_CUI_V5_V7 = '91d8434a79d373cef2837c137ab356356f1a3b44';
 const HISTORICAL_X86_V8_CUI = '1bc233c9297e03abb9b7eb603e045b4e92b0bb40';
 const CURRENT_X86_CUI = 'a5860b9cf6cb0e7f652130ce987d51dc42651b8b';
 // CURRENT_X86_CUI retains the F9 epoch meaning; only these F10 values are live.
-const LIVE_X86_CUI = 'b330e9a99d1fba36623850c91e0a99e1a85b170d';
+const LIVE_X86_CUI = '9eda735d4c04a3b69c34714c3bc8835f7e89001c';
 // The CUI the consumed, whole-file-sealed F10 controllers were shipped at. Like
 // HISTORICAL_X86_F10_SB3, it stays in their exact F10 map field after the live
 // pin moves on (to LIVE_X86_CUI); no other position may carry it.
@@ -154,7 +159,7 @@ const HISTORICAL_X86_CURRENT_BOARD = '836867513c3e7fac420ddaa32c17e1c7b6d3e513';
 // the reviewed bodies (historicalSb3Spans) and this declaration may carry.
 const HISTORICAL_X86_SB3 = '1cbaeed325f5a890e43b78a4211acae8f801f2d2';
 // The live supplier identity follows the current pin, separate from consumed F10.
-const LIVE_X86_SB3 = '64dd9fb797862522573f55ef8bcc82ff7afa358e';
+const LIVE_X86_SB3 = 'a32dac96b657c6e3cdc1c45fb8b3737a4ada3173';
 // Consumed F10 controllers remain whole-file sealed at this shipped epoch.
 const HISTORICAL_X86_F10_SB3 = '8e53c1621a1b9eeb42e0565f987c4c47ab598961';
 const HISTORICAL_X86_FINITE_V7_PINS = "FINITE_V7_PINS = {'bw-board':'" + HISTORICAL_X86_CURRENT_BOARD + "','bw-circuit-ui':'" + HISTORICAL_X86_V8_CUI + "','sb3-creator':'" + HISTORICAL_X86_SB3 + "'}";

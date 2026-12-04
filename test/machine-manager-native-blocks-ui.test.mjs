@@ -846,3 +846,27 @@ test('Machines launches the selected 8086 graphics ROM with its matching display
         renderer.unmount();
     }
 });
+
+test('MINIX native C exposes its local image picker and rejects an invalid disk without switching machines', async () => {
+    const MachineManager = await loadManager();
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore([]), locale: 'en', preferredMachine: 'i80386',
+            onRun: assert.fail, onClose: assert.fail
+        }));
+    });
+    try {
+        const row = renderer.root.findByProps({'data-machine-media': 'minix-native-cc'});
+        const run = () => row.findAllByType('button').find(button => button.props.children === 'Run');
+        const picker = row.findByProps({'data-testid': 'bw-mm-freedos-guest-package'});
+        assert.equal(picker.props.accept, '.gz,.img');
+        assert.equal(run().props.disabled, true);
+        act(() => picker.props.onChange({target: {files: [new Blob([Uint8Array.of(1)])]}}));
+        assert.equal(run().props.disabled, false);
+        await act(async () => run().props.onClick());
+        assert.match(JSON.stringify(renderer.toJSON()), /Choose the original MINIX/);
+    } finally {
+        renderer.unmount();
+    }
+});

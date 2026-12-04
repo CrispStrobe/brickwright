@@ -278,3 +278,16 @@ checks every output line and the exit status, then verifies that the original
 RL02 image hash is unchanged. Choose a language or an exact example ID to run
 a smaller set. See the [Ancient UNIX notice](https://github.com/CrispStrobe/brickwright-media-lab/blob/322937a64254e96117ff02f6a0fc2aabc345d30e/projects/pdp11-unix-v7/AncientUnix.pdf)
 for the terms of the hosted kit.
+
+## Browser-free MINIX native C check
+
+```sh
+node scripts/verify-minix-native-cc.mjs /path/to/hd-64MB.img.gz
+```
+
+The check uses the Machines compiler-disk preparation and the functional AT
+Controller route. It logs in through the emulated keyboard, writes and compiles
+a short C program, and verifies its exit status in VGA text. A second boot
+from the prepared disk changes the multiplier and checks the new result.
+Pass the original publisher gzip to exercise both the gzip and prepared-image
+paths in the same run.

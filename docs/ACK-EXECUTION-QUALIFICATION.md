@@ -1,8 +1,12 @@
 # ACK execution in Brickwright
 
-Brickwright packages the [qualified ACK Wasm build for `649ced4`](https://github.com/CrispStrobe/ack/actions/runs/47169706660).
-Its manifest records the payload checksums and the external EM22
-interpreter, CP/M, PC/XT and DOS 8086 link capabilities. The earlier [ACK Wasm release](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-c0dd3410151a26ff5bafe4da09079b84b85b78c2)
+Brickwright ships the [ACK Wasm release](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-649ced4135eb152b899a38c39b55dff2416b86af)
+for `649ced4135eb152b899a38c39b55dff2416b86af`. The build receipt identifies the SDK, source tree, and archive hashes.
+The package manifest lists supported compilation targets and languages.
+Brickwright exposes Run profiles for combinations verified with the production
+machine loaders and guest emulators.
+
+An earlier [ACK Wasm release](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-c0dd3410151a26ff5bafe4da09079b84b85b78c2)
 has archive SHA-256 `68b85c5753d5d9d68d524e22896bb90eb2d81433008643e9d60684d4fa48b2fa`
 and carries the same 145 compiler payload assets as its predecessor.
 The merge at
@@ -13,7 +17,7 @@ audit found all 145 assets and 551 decoded filesystem payloads unchanged
 from the previous `4c9ee7a2d19df66f12568a034bdc3f3c14e91806` release.
 [ACK DOS 8086 qualification](https://github.com/CrispStrobe/ack/pull/125) ·
 [Package comparison](https://github.com/CrispStrobe/ack/blob/5c3d21e91a821032a0a7f1e466c75d4f1248a9a7/doc/audit/2026-12-03/dos86-matrix/package-comparison/comparison.json)
-The current Brickwright compiler release includes the
+The released compiler lineage includes the
 [DOS386 qualification](https://github.com/CrispStrobe/ack/pull/126). It covers 28 existing cells per host across seven languages. An independent
 audit of the [retained CI evidence](https://github.com/CrispStrobe/ack/actions/runs/47036602915)
 verified 364 DOS86 and DOS386 execution observations, including repeated
@@ -394,6 +398,16 @@ console in Controller. The matching download saves `crispbasic-msdos86.com`.
 The DOS profile has eighteen examples, including a calculation across the 16-bit
 boundary.
 
+The same bundled compilers are available from the terminal.
+
+```sh
+brickwright crispbasic build hello.bas --target msdos86 --out hello.com
+```
+
+Choose `cpm` for a CP/M `.COM`, `pc86` for a 360 KiB boot floppy,
+or `em22` or `em44` for a linked image that `brickwright ack em-run` can execute.
+
+
 ## Open an EM module in Code
 
 Choose **EM44** from the Code tab’s **+** menu, open a readable `.e` file, or
@@ -428,6 +442,14 @@ CP/M, and matched native ACK’s output bytes at both optimization settings.
 or EM44 load image and runs it in Controller. Brickwright reads the model from
 the image header and shows the guest exit status in Code. The open source and
 selected machine remain available, and Stop cancels a pending read or run.
+
+## Open compiled artifacts in Code
+
+Use **Run DOS .COM…**, **Run CP/M .COM…**, or **Boot PC/XT .IMG…** in the Code
+file menu to open artifacts from the compiler downloads or the Brickwright CLI.
+Choose the target used to build a `.COM` program. The PC/XT action accepts
+360 KiB boot images. Brickwright opens the guest in Controller and keeps the
+authored source in the editor.
 
 ## Run linked EM from the CLI
 
