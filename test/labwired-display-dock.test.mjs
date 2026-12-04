@@ -21,19 +21,26 @@ test('machine mirror preserves default focus and permits a live background widge
     const activate = {onActivateTab(index) { calls.push(['tab', index]); }};
     // setCodeDisplay is the component's React state setter (2abdae1c2: a machine mirror replaces a
     // CrispBASIC Code display); recording its argument is all a setter does in this scope.
+    const captures = [];
     const factory = new Function('stop', 'createMachineVideoMirror', 'controllerPanel', 'setMachineConsole',
         'window', 'CustomEvent', 'props', 'CODE_TAB_INDEX', 'setCodeDisplay',
         `let mirror; ${gui.slice(start, end)} return start;`);
     const run = factory(() => calls.push('stop'), ({videoFn}) => { assert.equal(videoFn(), 'frame'); return mirror; },
-        {setMode(mode) { calls.push(['mode', mode]); }}, state => { assert.equal(state.widget, widget); calls.push(['console', state.widget.name]); }, win, Event, activate, 42,
+        {setMode(mode) { calls.push(['mode', mode]); }}, state => {
+            assert.equal(state.widget, widget);
+            calls.push(['console', state.widget.name]);
+            captures.push(state.captureDisk);
+        }, win, Event, activate, 42,
         value => calls.push(['code-display', value]));
     const payload = {widget: {name: 'display'}, videoFn: () => 'frame'};
     run(payload);
     assert.deepEqual(calls, ['stop', ['code-display', null], 'start', ['console', 'display'], ['mode', 'play'], ['dock', 'controller'], ['tab', 42]]);
     calls.length = 0;
-    run({...payload, focusController: false});
+    const captureDisk = () => Uint8Array.of(42);
+    run({...payload, captureDisk, focusController: false});
     assert.deepEqual(calls, ['stop', ['code-display', null], 'start', ['console', 'display'], ['mode', 'play']],
         'the display still starts and remains available without changing the visible dock');
+    assert.deepEqual(captures, [null, captureDisk]);
 });
 
 test('the interactive Controller console stays on its renamed display', () => {

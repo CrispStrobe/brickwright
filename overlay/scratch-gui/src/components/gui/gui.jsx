@@ -829,7 +829,8 @@ const GUIComponent = props => {
                 keyIn: typeof p.keyInFn === 'function' ? p.keyInFn : null,
                 serialIn: typeof p.serialInFn === 'function' ? p.serialInFn : null,
                 mouseIn: typeof p.mouseInFn === 'function' ? p.mouseInFn : null,
-                captureFloppy: typeof p.captureFloppy === 'function' ? p.captureFloppy : null});
+                captureFloppy: typeof p.captureFloppy === 'function' ? p.captureFloppy : null,
+                captureDisk: typeof p.captureDisk === 'function' ? p.captureDisk : null});
             // Make the screen actually visible: dock the Widgets pane, play
             // mode, and surface the code tab where the dock renders — exactly as
             // the FPGA mirror does for its LEDs.

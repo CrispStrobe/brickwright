@@ -22,6 +22,7 @@ import {createRunnerOwnership} from '../../lib/bw-debug/runner-ownership.js';
 import {confirmAsync, promptAsync} from '../../lib/native-dialog.js';
 import downloadBlob from '../../lib/download-blob.js';
 import {createRawHddDownload} from '../../lib/bw-machines/raw-hdd-download.js';
+import {captureMinixCompilerDisk} from '../../lib/bw-machines/minix-native-cc.js';
 import {runLiveSqlite} from '../../lib/bw-machines/sqlite-live.js';
 import {runTaliRecovery} from '../../lib/bw-machines/tali-recovery.js';
 import {exportSqliteWorksheet} from '../../lib/bw-machines/sqlite-dos.js';
@@ -627,6 +628,8 @@ class DebugPanel extends React.Component {
                     ? byte => runner.sendSerial(byte) : null,
                 mouseInFn: typeof runner.mouseIn === 'function' ? event => runner.mouseIn(event) : null,
                 captureFloppy,
+                captureDisk: declaredScreen?.config?.minixNativeCc === true && this._supportsHddDownload(runner)
+                    ? () => captureMinixCompilerDisk(runner) : null,
                 focusController: nextKind !== 'i8086' && !e.detail.keepCircuitView});
             if (nextKind === 'i8086' && !e.detail.keepCircuitView) this._showPcController();
         }
