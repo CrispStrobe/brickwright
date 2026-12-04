@@ -6,7 +6,7 @@
 | Use the terminal | [CLI commands and compiler workflows](CLI.md) |
 | Build, test, or contribute | [Development](DEVELOPMENT.md), [vendor and overlay rules](VENDORING-REGIME.md) |
 | Find out what a machine models | [Emulator target matrix](TARGET-EMULATOR-PERFORMANCE.md) |
-| Choose a language and runtime | [Code language and device bridge](CODE-TAB-LANGUAGE-DEVICE-BRIDGE.md), [ACK execution profiles](ACK-EXECUTION-QUALIFICATION.md) |
+| Switch machines, choose a profile, or work with source | [Code editor workflows](CODE-WORKFLOWS.md), [language and device matrix](generated/LANGUAGE-DEVICE-MATRIX.md) |
 | Run a compiled file, boot a disk, or inspect a machine configuration | [Machine workflows](MACHINES.md), [formats and backends](X86-LOADING-SCOPE.md) |
 | Program or connect a physical device | [Hardware workflows](HARDWARE-WORKFLOWS.md) |
 | Connect circuitry to a robot | [Robot Lab model builder](ROBOT-LAB-MODEL-BUILDER.md), [circuit/CAD coupling](CIRCUIT-CAD-CO-SIMULATION.md) |
@@ -22,6 +22,7 @@ the routes exposed in the editor and CLI.
 
 ## Engineering references
 
+- [Code-to-circuit bridge design](CODE-TAB-LANGUAGE-DEVICE-BRIDGE.md)
 - [Open development lanes](../LANES.md)
 - [Project roadmap](../ROADMAP.md)
 - [MicroPython firmware build provenance](../BUILD.md)
