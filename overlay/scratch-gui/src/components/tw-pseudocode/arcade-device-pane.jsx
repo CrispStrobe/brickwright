@@ -175,7 +175,8 @@ const ArcadeDevicePane = ({vm}) => {
             const renderer = vm.runtime.renderer || null;
             // The Scratch stage can have no layout box behind Controller.
             // Keep a drawable backing buffer for the console in that case.
-            const needsBuffer = renderer && (!renderer.canvas.width || !renderer.canvas.height);
+            const canvas = renderer?.canvas;
+            const needsBuffer = canvas && (!canvas.width || !canvas.height);
             if (needsBuffer) renderer.resize(480, 360);
             if (renderer !== attached) {
                 if (release) release();

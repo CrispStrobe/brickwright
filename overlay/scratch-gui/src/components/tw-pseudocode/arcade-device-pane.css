@@ -53,6 +53,7 @@
     top: calc(100% + 4px);
     right: 0;
     width: min(230px, 70vw);
+    width: min(230px, calc(100cqw - 18px));
     z-index: 3;
     display: grid;
     gap: 8px;
