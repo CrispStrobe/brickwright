@@ -1,11 +1,10 @@
 /**
  * bw-board and bw-circuit-ui are npm PACKAGES pinned by sha, and the sha lives
- * in ONE place: vendor-pins.json. Three other files must carry the same value —
+ * in ONE place: vendor-pins.json. Four other files must carry the same value —
  * root package.json (devDependencies, for tests and scripts), root
  * package-lock.json (what `npm ci` actually installs), and the integrated
- * packages/scratch-gui/package.json (what webpack bundles) — and each of them
- * is a place a stale sha can hide while every test still passes against
- * whatever tree happens to be installed.
+ * packages/scratch-gui manifest and lockfile (what the app installs and bundles).
+ * A stale sha in any of them can select a different tree from the tested install.
  *
  * So: the specs are DERIVED (scripts/pin-packages.mjs, scripts/integrate.mjs),
  * and this gate asserts the derivation held, at the pin that is recorded now.
@@ -18,7 +17,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {spawnSync} from 'node:child_process';
-import { PACKAGES, findings, pinnedSpecs, specFor, setPackagePin } from '../scripts/pin-packages.mjs';
+import { OWNER, PACKAGES, findings, pinnedSpecs, specFor, setPackagePin } from '../scripts/pin-packages.mjs';
+import { githubIdentityMatches } from '../scripts/package-provenance.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const pins = JSON.parse(readFileSync(path.join(ROOT, 'vendor-pins.json'), 'utf8'));
@@ -34,12 +34,18 @@ test('root package.json and package-lock.json carry exactly the pinned specs', (
     assert.deepEqual(findings(), [], 'run `npm run pin:packages`');
 });
 
-test('the integrated GUI package.json carries the same specs (integrate.mjs derives them)', {
+test('the integrated GUI manifest and lockfile carry the same package pins', {
     skip: existsSync(path.join(ROOT, 'packages/scratch-gui/package.json')) ? false : 'packages/scratch-gui not integrated here'
 }, () => {
     const gui = JSON.parse(readFileSync(path.join(ROOT, 'packages/scratch-gui/package.json'), 'utf8'));
+    const lock = JSON.parse(readFileSync(path.join(ROOT, 'packages/scratch-gui/package-lock.json'), 'utf8'));
     const want = pinnedSpecs();
     for (const name of PACKAGES) {
+        assert.equal(lock.packages?.['']?.dependencies?.[name], want[name],
+            `packages/scratch-gui/package-lock.json root dependency ${name}: install from the integrated GUI directory`);
+        const installed = lock.packages?.[`node_modules/${name}`];
+        assert.ok(!installed?.link && githubIdentityMatches(installed?.resolved, OWNER, name, pins[name]),
+            `packages/scratch-gui/package-lock.json must resolve ${name} to ${want[name]}`);
         assert.equal(gui.dependencies?.[name], want[name],
             `packages/scratch-gui/package.json ${name}: run \`node scripts/integrate.mjs\``);
     }

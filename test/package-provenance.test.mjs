@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, cpSync, symlinkSync} from 'node:fs';
+import {mkdtempSync, mkdirSync, writeFileSync, readFileSync, realpathSync, rmSync, cpSync, symlinkSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {githubIdentityMatches, verifyInstalledPackage, verifySingleEngineResolution} from '../scripts/package-provenance.mjs';
@@ -37,7 +37,7 @@ test('each UI resolves its own verified sibling engine, never a nested or ancest
             writeFileSync(path.join(root, 'bw-circuit-ui/package.json'), '{"name":"bw-circuit-ui"}');
             const result = verifySingleEngineResolution(root);
             assert.ok(Object.isFrozen(result));
-            assert.equal(result.engineManifest, path.join(root, 'bw-board/package.json'));
+            assert.equal(result.engineManifest, realpathSync(path.join(root, 'bw-board/package.json')));
         }
         // Same metadata and bytes still constitute another physical engine instance.
         const shadow = path.join(roots[1], 'bw-circuit-ui/node_modules/bw-board');
