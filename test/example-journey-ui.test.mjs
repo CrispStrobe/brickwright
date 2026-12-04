@@ -76,8 +76,7 @@ const catalogRows = (source, {full = false, machine = 'arduino-uno', language = 
         {id: 'stage-basic', language: 'basic', surfaces: ['stage'], source: 'PRINT 3'}
     ];
     const context = {props: {locale: 'en'}, L: {noChips: 'Stage'},
-        _asmExamples: () => [],
-        selectedBasicProfile: () => profile,
+        selectedBasicProfile: () => profile, _asmExamples: () => [],
         basicProfileLabel: id => id,
         state: {codeExampleLibrary: {...helpers, examplesForCode: [...examplesForCode, ...extra], existing: []},
             catalog: [{id: 'uno-catalog', devices: ['ARDUINO-UNO'], files: {program: 'program.bw', circuit: 'circuit.json'}}],

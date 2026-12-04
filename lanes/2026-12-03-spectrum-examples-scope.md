@@ -42,3 +42,20 @@ the strict machine scope for the quick picker. The actual picker and
 Machine launch fixtures, the 12 packaged ACK CP/M examples, and the
 CrispBASIC EM22, EM44, DOS and PC/XT checks passed together. All 152 focused
 tests passed. The Code JSX parses and the affected tracked mirrors match.
+
+## Current Code route reconciliation
+
+Merged main through `1231b64f2`. The compact picker keeps the exact machine
+scope. The merge retains the full catalog's scrolling, the current BASIC Run
+controls, and the 68000 selector alongside Spectrum identity. The hosted
+assembler and SDCC compiled all twelve examples in each language, and the
+Spectrum 48K and 128K runners passed their framebuffer and keyboard checks.
+The wired Z80 latch and its twelve Pseudocode lessons passed at board pin
+`b63701e58f47b949503a0779eb8453bab3262c91`. The twelve RISC-V Pseudocode lessons
+also executed with their expected output. No local browser was launched.
+
+The full profile-picker run also passed all twelve packaged ACK CP/M examples.
+Its EM44 assertion still expected the retired per-target Run action. Updated
+it to exercise the two current BASIC profiles and verify that neither leaks
+into a machine picker. Both that control and the Spectrum control passed on
+rerun. All 46 Code journey, BASIC shell and compiler-load tests passed.

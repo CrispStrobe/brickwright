@@ -10695,8 +10695,8 @@ ${document.code}` : document.code;
                             return [
                                 ...(full ? getLanguages(variant).map(languageLabel) : []),
                                 full && getProfile(variant) && this.basicProfileLabel(getProfile(variant)),
-                                full && variant.language === 'cowgol' && variant.compilerTarget &&
-                                    cowgolCompilerLabel(cowgolEm22BootRoutes().find(route => variant.routes?.includes(route.profile))?.profile ||
+                                full && variant.language === 'cowgol' && variant.compilerTarget && cowgolCompilerLabel(
+                                    cowgolEm22BootRoutes().find(route => variant.routes?.includes(route.profile))?.profile ||
                                         variant.compilerTarget),
                                 full && target,
                                 ...surfaces.filter(id => id !== 'stage').map(id => surfaceNames[id])
@@ -10731,7 +10731,7 @@ ${document.code}` : document.code;
                                 </button>)}
                             </div>}
                         </div>;
-                    }) : query ? this.L.catalogNoMatch : this.L.catalogNoExamples}
+                    }) : (query ? this.L.catalogNoMatch : this.L.catalogNoExamples)}
                 {full && rows.length > visibleRows.length && <CatalogScrollEnd onReach={appendRows} />}
             </div>
             {full && catalogError && <span role="status">{this.L.catalogUnavailable(catalogError)}</span>}
