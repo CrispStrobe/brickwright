@@ -23,6 +23,7 @@ const help = `Brickwright CLI
   brickwright convert FILE.bw|.c|.py|.js|.bas|.cow|.cowgol|.sb3 --to pseudocode|sb3|c|host-c|python|javascript|micropython|basic|crispbasic|cowgol [--crispbasic] [--numbered] [--device DEVICE] [--out FILE]
   brickwright transpile PROGRAM.bw --to c|micropython|python|sb3|crispbasic|cowgol [--device DEVICE] [--out FILE]
   brickwright convert PROGRAM.bw|.sb3 --to cowgol --target TARGET [--out FILE]
+  brickwright ack build SOURCE --target TARGET --out FILE [--optimize]
   brickwright ack em-build MODULE.e|MODULE.k [...] --out FILE [--target em22|cpm|pc86|msdos86|em44|linux386]
   brickwright ack em-run IMAGE [--stdin FILE]
   brickwright cowgol targets

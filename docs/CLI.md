@@ -24,6 +24,7 @@ readers as the app. Its `compile` and `transpile` subcommands are aliases for
 | Flash an STC/8051 | `brickwright 8051 flash program.ihx --port /dev/cu.usbserial-XXXX` (installed stcgal) |
 | Inspect USB SPIKE ports or run the supported stream subset | `brickwright spike probe`, `brickwright spike run program.bw` |
 | Import or export a LEGO MINDSTORMS archive | `brickwright mindstorms import project.lms --out project.sb3`, `brickwright mindstorms export project.sb3 --template original.lms --out revised.lms` |
+| Compile offline with ACK | `brickwright ack build hello.c --target msdos86 --out hello.com` |
 | Compile portable-integer BASIC offline | `brickwright crispbasic build program.bas --target msdos86 --out program.com` |
 | Run a DOS or CP/M program | `brickwright machine run-program program.com --target msdos86` (use `cpm` for Z80 CP/M) |
 | Use an existing repository CLI | `brickwright toolchain ...`, `brickwright machine ...`, `brickwright fpga ...`, `brickwright makecode ...` |
@@ -56,3 +57,23 @@ Extraction preserves the guest file's bytes, including any CP/M record padding.
 brickwright machine run-program copy.com --target cpm \
   --mount INPUT.DAT=source.dat --extract OUTPUT.DAT=result.dat
 ```
+
+## ACK source builds
+
+`brickwright ack build SOURCE --target TARGET --out FILE` compiles one UTF-8
+source file with the bundled ACK Wasm package. It selects the language from
+the file extension. Supported extensions are `.c`, `.pas`, `.mod`, `.bas`
+(ACK BASIC), `.f`, `.ocm`, and `.a68` or `.8` (Algol 68S). Language
+availability varies by target. Use `--optimize` to enable level 1 optimization
+or `--package DIRECTORY` to use a verified local ACK package.
+
+```sh
+brickwright ack build hello.c --target msdos86 --out hello.com
+brickwright machine run-program hello.com --target msdos86
+brickwright ack build hello.pas --target em44 --out hello.out --optimize
+brickwright ack em-run hello.out
+```
+
+The `cpm` and `msdos86` targets produce `.COM` files, `pc86` produces a
+360 KiB boot floppy, `em22`, `em24`, and `em44` produce linked EM images,
+and the 8051 targets produce Intel HEX files.
