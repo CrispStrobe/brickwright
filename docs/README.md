@@ -3,6 +3,7 @@
 | I want to… | Read |
 | --- | --- |
 | Start in the editor | [Application workflows](WORKFLOWS.md) |
+| Save, share, or restore a project | [Project files and autosave](PROJECT-FILES.md) |
 | Use the terminal | [CLI commands and compiler workflows](CLI.md) |
 | Build, test, or contribute | [Development](DEVELOPMENT.md), [vendor and overlay rules](VENDORING-REGIME.md) |
 | Find out what a machine models | [Emulator target matrix](TARGET-EMULATOR-PERFORMANCE.md) |

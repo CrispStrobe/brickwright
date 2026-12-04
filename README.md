@@ -25,6 +25,7 @@ stores, what its Run control starts, and where to look for output.
 
 | Goal | Start here |
 | --- | --- |
+| Save, reopen, or recover a project | [Project files and autosave](docs/PROJECT-FILES.md) |
 | Wire a board and measure it | [Circuit and instruments](docs/CIRCUIT-WORKFLOWS.md) |
 | Exchange a circuit design or edit project artwork | [Design and costume workflows](docs/WORKFLOWS.md#exchange-a-design-or-edit-a-costume) |
 | Write code or convert it to blocks | [Code, source, and profiles](docs/CODE-WORKFLOWS.md) |
