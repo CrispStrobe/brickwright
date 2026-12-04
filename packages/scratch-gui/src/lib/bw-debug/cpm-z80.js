@@ -143,8 +143,12 @@ export function createCpm80(machine, io = {}) {
         for (let i = 0; i < spaces; i++) emit(0x20);
     };
     const consoleNewline = () => { emit(13); emit(10); };
-    /** CP/M returns a byte result in A, and (for compatibility) mirrors it in L. */
-    const setA = (v) => { cpu.a = v & 0xff; cpu.l = v & 0xff; };
+    // Return a byte in A and L, and clear the high byte of the BDOS result in B and H.
+    const setA = value => {
+        cpu.hl = value & 0xff;
+        cpu.a = cpu.l;
+        cpu.b = 0;
+    };
     const note = (fn) => unsupported.set(String(fn), (unsupported.get(String(fn)) || 0) + 1);
     const warmBoot = () => { terminated = true; exitCode = 0; };
     const eraseInput = (count) => {
@@ -333,7 +337,7 @@ export function createCpm80(machine, io = {}) {
             return;
         }
         case 11: setA(keys.length ? 0xff : 0); return;                // Console Status
-        case 12: cpu.h = 0; cpu.l = 0x22; cpu.b = 0; cpu.a = 0x22; return; // Version → CP/M 2.2
+        case 12: setA(0x22); return;                                  // Version → CP/M 2.2
         case 13:                                                     // Reset Disk System
             dma = DEFAULT_DMA;
             directorySearch = null;
@@ -436,7 +440,7 @@ export function createCpm80(machine, io = {}) {
             setA(0);
             return;
         }
-        case 24: cpu.hl = 0x0001; setA(0x01); return;                 // Login Vector (drive A)
+        case 24: setA(0x01); return;                                  // Login Vector (drive A)
         case 25: setA(0); return;                                     // Current Disk → A
         case 26: dma = cpu.de & 0xffff; return;                       // Set DMA Address
         case 32:                                                      // Get/Set User

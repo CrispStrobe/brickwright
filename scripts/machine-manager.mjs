@@ -44,6 +44,7 @@ const USAGE = `usage: machine-manager <command> [args]
   import-repo     <manifest.json> [more…]    many manifests -> a library (a store)
   activate        <config.json>              a boot plan (targetKind/bootMedia; no fetch)
   run-program     <program.com> --target msdos86|cpm [--stdin FILE] [--max-steps N]
+                    [--mount GUEST=HOST ...] [--extract GUEST=HOST]
 `;
 
 const readJson = (io, path) => JSON.parse(io.readFile(path, 'utf8'));

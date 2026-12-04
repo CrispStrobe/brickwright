@@ -46,3 +46,17 @@ The terminal conversion readers cover documented language subsets and report
 unmapped constructs. `spike run` accepts a smaller USB streaming subset than
 the general pseudocode compiler, as described in the
 [SPIKE USB guide](../scripts/spike/README-usb-stream.md).
+
+## Guest files
+
+Use repeatable `--mount GUEST=HOST` options to copy host files into the guest’s
+in-memory disk. Guest names are case-insensitive 8.3 filenames, and mounted
+files may total up to 8 MiB. Guest changes stay in memory. Add
+`--extract GUEST=HOST` once to save a guest file after a successful exit. The
+destination must be a new path on a filesystem that supports hard links.
+Extraction preserves the guest file's bytes, including any CP/M record padding.
+
+```sh
+brickwright machine run-program copy.com --target cpm \
+  --mount INPUT.DAT=source.dat --extract OUTPUT.DAT=result.dat
+```

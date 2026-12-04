@@ -103,6 +103,14 @@ on both the XT and AT profiles. Zmiy exercises CGA movement, pause, resume, and
 return to DOS. Sudoku86 verifies selection on the VGA display and the saved
 81-cell puzzle. PDOS/86 checks interactive directory and file reads in PCOMM.
 
+The pinned PDOS/86 floppy reproduces the same `VER` failure on XT and AT.
+After a fresh **A:\]** prompt, enter `VER`. Both report DOS 4.0, print
+`Detected genuine PDOS-16`, and continue executing without returning to PCOMM
+within 31 guest seconds. The matching PCOMM source requests memory-management
+statistics immediately after that message. The two profiles both reached
+code at segment `3479h` after that point. The guest or emulator cause remains
+open. The AT `COPY` and `TYPE` checks passed in a separate session.
+
 GW-BASIC rebuilds an edited worksheet, checks its output file, and runs it
 after a reboot. AMB Reader opens the linked article from the original book
 and a revised local copy. MicroWeb follows both offline links and verifies
