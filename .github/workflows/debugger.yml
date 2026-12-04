@@ -78,6 +78,7 @@ jobs:
             test/debug-timing-waveform.test.mjs
 
   focused:
+    if: ${{ github.event_name != 'pull_request' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:debugger')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:debugger')) }}
     needs: contracts
     runs-on: ubuntu-latest
     timeout-minutes: 10

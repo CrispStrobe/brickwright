@@ -1,7 +1,30 @@
 name: PXT Arcade controls
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/makecode/**'
+      - 'scripts/verify-arcade-controls.mjs'
+      - 'scripts/lib/arcade-controls.mjs'
+      - 'scripts/lib/pxt-node.mjs'
+      - 'scripts/lib/integrated-gui-library.mjs'
+      - 'scripts/vendor.mjs'
+      - 'scripts/integrate.mjs'
+      - 'scripts/apply-vm-overlay.mjs'
+      - 'scripts/lib/vm-package-exports.mjs'
+      - 'overlay/scratch-vm/src/util/bw-procedure-constraint-model.js'
+      - 'packages/scratch-gui/package.json'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vendor-pins.json'
+      - 'test/ci-workflow-inputs.test.mjs'
+      - 'scripts/sync-makecode-runtime.mjs'
+      - 'overlay/scratch-gui/src/lib/bw-makecode/pxt-runtime.js'
+      - 'test/makecode-arcade-controls.test.mjs'
+      - '.github/workflows/arcade-controls.yml'
   workflow_dispatch:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
     paths:
       - 'scripts/makecode/**'
       - 'scripts/verify-arcade-controls.mjs'
@@ -27,12 +50,13 @@ on:
 # never replaces a pending verdict (the vendor-freshness / ROADMAP 2.1 rule;
 # 2026-11-03 CI trim).
 concurrency:
-  group: ${{ github.workflow }}${{ !(github.ref_type != 'tag' && (github.event_name == 'push' || github.event_name == 'pull_request')) && format('-isolated-{0}', github.run_id) || '' }}-${{ github.ref }}
+  group: ${{ github.workflow }}${{ !(github.ref_type != 'tag' && (github.event_name == 'push' || github.event_name == 'pull_request')) && format('-isolated-{0}', github.run_id) || '' }}-${{ github.ref }}-${{ (github.event.action == 'labeled' || github.event.action == 'unlabeled') && format('label-{0}', github.event.label.name) || 'code' }}
   cancel-in-progress: ${{ github.ref_type != 'tag' && (github.event_name == 'push' || github.event_name == 'pull_request') }}
 permissions:
   contents: read
 jobs:
   controls:
+    if: ${{ github.event_name != 'pull_request' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:arcade')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:arcade')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
