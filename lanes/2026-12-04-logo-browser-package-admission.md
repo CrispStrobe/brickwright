@@ -47,6 +47,11 @@ CL04 Code/Controller integration remains open until exact-source editing,
 engine-aware save/reopen, import/export, Stop/reset/navigation ownership,
 turtle rendering and existing language regressions pass in the consumer UI.
 
+The completed CL02 handoff claim contains one local machine path that the
+unchanged lane validator rejects. This continuation also owns replacing only
+that checkout description in `lanes/2026-12-03-logo-session-receipt.md` with a
+public task description; all ownership, scope and evidence remain intact.
+
 ## Qualification
 
 Verify the trusted archive digest and bounded regular-file inventory before
