@@ -46,3 +46,10 @@ border. The next check still expected an empty Spectrum C picker. It now
 compares the rendered list with the Spectrum C catalog and explicitly tests
 that the full library's BASIC filter excludes the Scratch stage countdown
 until the stage is selected.
+
+[Production qualification](https://github.com/CrispStrobe/brickwright/actions/runs/47436043559/job/145404903465)
+passed the four Spectrum C/Assembly runs, the scoped gallery, the live language
+matrix, and the remaining production checks. The current batch also includes
+the native Bluetooth changes on main through #2278. The only executable
+differences from the qualified combination are the mirrored Bluetooth module
+and its tests. The combined tree passed all 86 native Bluetooth unit checks.

@@ -110,6 +110,7 @@ class FakeNative {
             handler: true
         };
         this.peripherals = [{peripheralId: 'A1B2', name: 'LEGO Move Hub', rssi: -55}];
+        this.characteristicProperties = {read: true, write: true, notify: true};
         this.sockets = [];
         this.refuse = new Set();
     }
@@ -167,7 +168,7 @@ class FakeNative {
                 uuid: BOOST_SERVICE,
                 characteristics: [{
                     uuid: BOOST_CHAR,
-                    properties: {read: true, write: true, notify: true},
+                    properties: this.characteristicProperties,
                     descriptors: []
                 }]
             }]);
@@ -582,6 +583,90 @@ describe('a hub connection, end to end', () => {
         gatt.disconnect();
     });
 
+    const BATTERY_SERVICE = '0000180f-0000-1000-8000-00805f9b34fb';
+    const BATTERY_LEVEL = '00002a19-0000-1000-8000-00805f9b34fb';
+
+    const provideServices = (t, first) => {
+        const handle = native.handle.bind(native);
+        const services = [
+            {uuid: BOOST_SERVICE, characteristics: [{uuid: BOOST_CHAR}]},
+            {uuid: BATTERY_SERVICE, characteristics: [{uuid: 0x2a19}, {uuid: '2a1a'}]}
+        ];
+        let count = 0;
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'getServices') return handle(socket, message);
+            native.sent.push(message);
+            const response = count++ === 0 && first !== undefined ? first : {result: services};
+            socket.deliver({id: message.id, ...response});
+        });
+    };
+
+    test('parallel service lookups share one native discovery and reuse service objects', async t => {
+        provideServices(t);
+        const {gatt} = await pickHub();
+        await gatt.connect();
+        t.after(() => gatt.disconnect());
+        const [all, battery, boost] = await Promise.all([
+            gatt.getPrimaryServices(),
+            gatt.getPrimaryService('battery_service'),
+            gatt.getPrimaryService(BOOST_SERVICE)
+        ]);
+        assert.deepEqual(all.map(service => service.uuid), [BOOST_SERVICE, BATTERY_SERVICE]);
+        assert.equal(all[0], boost);
+        assert.equal(all[1], battery);
+        assert.equal(native.sent.filter(message => message.method === 'getServices').length, 1);
+    });
+
+    test('plural service and characteristic lookups honor optional UUID filters', async t => {
+        provideServices(t);
+        const {gatt} = await pickHub();
+        await gatt.connect();
+        t.after(() => gatt.disconnect());
+        const onlyBattery = await gatt.getPrimaryServices(0x180f);
+        assert.deepEqual(onlyBattery.map(service => service.uuid), [BATTERY_SERVICE]);
+        const [battery] = onlyBattery;
+        const levels = await battery.getCharacteristics('2A19');
+        assert.deepEqual(levels.map(characteristic => characteristic.uuid), [BATTERY_LEVEL]);
+        assert.equal(levels[0], await battery.getCharacteristic(0x2a19));
+        assert.equal((await battery.getCharacteristics()).length, 2);
+        await assert.rejects(gatt.getPrimaryServices(0x180a), {name: 'NotFoundError'});
+        await assert.rejects(battery.getCharacteristics(0x2a1b), {name: 'NotFoundError'});
+    });
+
+    test('a failed native service discovery is reported and can be retried', async t => {
+        provideServices(t, {error: {code: -32000, message: 'adapter temporarily unavailable'}});
+        const {gatt} = await pickHub();
+        await gatt.connect();
+        t.after(() => gatt.disconnect());
+        await Promise.all([
+            assert.rejects(gatt.getPrimaryService('battery_service'), /temporarily unavailable/),
+            assert.rejects(gatt.getPrimaryServices(), /temporarily unavailable/)
+        ]);
+        assert.equal(native.sent.filter(message => message.method === 'getServices').length, 1);
+        assert.equal((await gatt.getPrimaryService('battery_service')).uuid, BATTERY_SERVICE);
+        assert.equal(native.sent.filter(message => message.method === 'getServices').length, 2);
+    });
+
+    test('a malformed discovery reply cannot become an empty service cache', async t => {
+        provideServices(t, {result: null});
+        const {gatt} = await pickHub();
+        await gatt.connect();
+        t.after(() => gatt.disconnect());
+        await assert.rejects(gatt.getPrimaryServices(), TypeError);
+        assert.equal((await gatt.getPrimaryServices()).length, 2);
+    });
+
+    test('an empty discovered service list stays cached and rejects a specific lookup', async t => {
+        provideServices(t, {result: []});
+        const {gatt} = await pickHub();
+        await gatt.connect();
+        t.after(() => gatt.disconnect());
+        assert.deepEqual(await gatt.getPrimaryServices(), []);
+        await assert.rejects(gatt.getPrimaryServices(0x180f), {name: 'NotFoundError'});
+        await assert.rejects(gatt.getPrimaryService(0x180f), {name: 'NotFoundError'});
+        assert.equal(native.sent.filter(message => message.method === 'getServices').length, 1);
+    });
+
     test('a service reply from a closed connection cannot populate the GATT cache', async t => {
         const {gatt} = await pickHub();
         await gatt.connect();
@@ -683,7 +768,7 @@ describe('a hub connection, end to end', () => {
         gatt.disconnect();
     });
 
-    const notificationFixture = async t => {
+    const characteristicFixture = async t => {
         const {gatt} = await pickHub();
         await gatt.connect();
         t.after(() => gatt.disconnect());
@@ -691,6 +776,107 @@ describe('a hub connection, end to end', () => {
         const characteristic = await service.getCharacteristic(BOOST_CHAR);
         return characteristic;
     };
+
+    test('readValue requests base64 and preserves bytes that are invalid UTF-8', async t => {
+        const characteristic = await characteristicFixture(t);
+        const handle = native.handle.bind(native);
+        let read;
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'read') return handle(socket, message);
+            read = message.params;
+            socket.deliver({id: message.id, result: read.encoding === 'base64'
+                ? {message: 'AP+Afg==', encoding: 'base64'}
+                : {message: 'wrong encoding'}});
+        });
+        const value = await characteristic.readValue();
+        assert.deepEqual(read, {serviceId: BOOST_SERVICE, characteristicId: BOOST_CHAR, encoding: 'base64'});
+        assert.ok(value instanceof DataView);
+        assert.deepEqual([...new Uint8Array(value.buffer)], [0, 255, 128, 126]);
+        assert.equal(characteristic.value, value);
+    });
+
+    test('an untagged read reply represents UTF-8 text', async t => {
+        const characteristic = await characteristicFixture(t);
+        const handle = native.handle.bind(native);
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'read') return handle(socket, message);
+            socket.deliver({id: message.id, result: {message: 'é🙂'}});
+        });
+        const value = await characteristic.readValue();
+        assert.deepEqual([...new Uint8Array(value.buffer)], [195, 169, 240, 159, 153, 130]);
+    });
+
+    test('empty reads work and malformed read replies keep the last value', async t => {
+        const characteristic = await characteristicFixture(t);
+        const handle = native.handle.bind(native);
+        const responses = [
+            {message: '', encoding: 'base64'},
+            {message: 'AA==', encoding: 'hex'},
+            null,
+            {message: '###', encoding: 'base64'}
+        ];
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'read') return handle(socket, message);
+            socket.deliver({id: message.id, result: responses.shift()});
+        });
+        const empty = await characteristic.readValue();
+        assert.equal(empty.byteLength, 0);
+        await assert.rejects(characteristic.readValue(), /unsupported Bluetooth read encoding: hex/i);
+        await assert.rejects(characteristic.readValue(), /missing a message/i);
+        await assert.rejects(characteristic.readValue(), {name: 'InvalidCharacterError'});
+        assert.equal(characteristic.value, empty);
+    });
+
+    test('native capability bits become Web Bluetooth properties', async t => {
+        native.characteristicProperties = 0x80 | 0x40 | 0x20 | 0x04 | 0x01;
+        const {properties} = await characteristicFixture(t);
+        assert.deepEqual(properties, {
+            broadcast: true, read: false, writeWithoutResponse: true, write: false,
+            notify: false, indicate: true, authenticatedSignedWrites: true,
+            reliableWrite: false, writableAuxiliaries: false
+        });
+    });
+
+    test('a zero capability bitmask is distinct from missing metadata', async t => {
+        native.characteristicProperties = 0;
+        const {properties} = await characteristicFixture(t);
+        assert.equal(properties.read, false);
+        assert.equal(properties.writeWithoutResponse, false);
+        assert.equal(properties.notify, false);
+    });
+
+    test('missing capability metadata preserves the legacy characteristic fallback', async t => {
+        native.characteristicProperties = undefined;
+        const {properties} = await characteristicFixture(t);
+        assert.equal(properties.read, true);
+        assert.equal(properties.write, true);
+        assert.equal(properties.writeWithoutResponse, true);
+        assert.equal(properties.notify, true);
+        assert.equal(properties.indicate, false);
+    });
+
+    test('object capability metadata supplies booleans and leaves unsupported fields false', async t => {
+        native.characteristicProperties = {read: true, reliableWrite: true};
+        const {properties} = await characteristicFixture(t);
+        assert.equal(properties.read, true);
+        assert.equal(properties.reliableWrite, true);
+        assert.equal(properties.writeWithoutResponse, false);
+        assert.equal(properties.writableAuxiliaries, false);
+    });
+
+    test('default writes let the peer choose the mode while explicit writes preserve it', async t => {
+        const characteristic = await characteristicFixture(t);
+        const bytes = new Uint8Array([0, 0xff, 0x80, 0]);
+        const value = new DataView(bytes.buffer, 1, 2);
+        await characteristic.writeValue(value);
+        await characteristic.writeValueWithoutResponse(value);
+        await characteristic.writeValueWithResponse(value);
+        const writes = native.sent.filter(message => message.method === 'write').map(message => message.params);
+        const payload = {
+            serviceId: BOOST_SERVICE, characteristicId: BOOST_CHAR, message: '/4A=', encoding: 'base64'
+        };
+        assert.deepEqual(writes, [payload, {...payload, withResponse: false}, {...payload, withResponse: true}]);
+    });
 
     const notificationMethods = () => native.sent
         .map(message => message.method)
@@ -704,7 +890,7 @@ describe('a hub connection, end to end', () => {
     });
 
     test('stopping notifications sends a qualified unsubscribe and mutes delivery immediately', async t => {
-        const characteristic = await notificationFixture(t);
+        const characteristic = await characteristicFixture(t);
         let received = 0;
         characteristic.addEventListener('characteristicvaluechanged', () => received++);
         await characteristic.startNotifications();
@@ -724,7 +910,7 @@ describe('a hub connection, end to end', () => {
     });
 
     test('stop waits for a pending native start, then a later start subscribes again', async t => {
-        const characteristic = await notificationFixture(t);
+        const characteristic = await characteristicFixture(t);
         let received = 0;
         characteristic.addEventListener('characteristicvaluechanged', () => received++);
         const handle = native.handle.bind(native);
@@ -758,7 +944,7 @@ describe('a hub connection, end to end', () => {
     });
 
     test('a second stop after a queued restart still reaches the adapter', async t => {
-        const characteristic = await notificationFixture(t);
+        const characteristic = await characteristicFixture(t);
         await characteristic.startNotifications();
         await Promise.all([
             characteristic.stopNotifications(),
@@ -771,7 +957,7 @@ describe('a hub connection, end to end', () => {
     });
 
     test('a legacy peer without unsubscribe reuses its native subscription after a local stop', async t => {
-        const characteristic = await notificationFixture(t);
+        const characteristic = await characteristicFixture(t);
         native.refuse.add('stopNotifications');
         let received = 0;
         characteristic.addEventListener('characteristicvaluechanged', () => received++);
@@ -787,7 +973,7 @@ describe('a hub connection, end to end', () => {
     });
 
     test('a refused unsubscribe reports the error and can be retried', async t => {
-        const characteristic = await notificationFixture(t);
+        const characteristic = await characteristicFixture(t);
         let received = 0;
         characteristic.addEventListener('characteristicvaluechanged', () => received++);
         await characteristic.startNotifications();
@@ -929,6 +1115,90 @@ describe('a hub connection, end to end', () => {
         assert.deepEqual(message.params.filters, []);
     });
 
+    test('manufacturer filter prefixes and masks preserve the selected bytes of buffer views', async t => {
+        t.after(closeTestChoosers);
+        const bytes = new Uint8Array([0xcc, 0x00, 0x40, 0xdd]);
+        const masks = new Uint8Array([0xaa, 0x00, 0xff, 0xbb]);
+        const filters = [{
+            namePrefix: 'LEGO',
+            services: [BOOST_SERVICE],
+            manufacturerData: [{
+                companyIdentifier: 0x0397,
+                dataPrefix: new DataView(bytes.buffer, 1, 2),
+                mask: masks.subarray(1, 3)
+            }]
+        }, {name: 'Other hub'}];
+        const chosen = await within(pick(requestWith(filters), 'LEGO Move Hub'), 1500, 'manufacturer filter');
+        assert.equal(chosen.id, 'A1B2');
+        assert.deepEqual((await waitForDiscover()).params.filters, [{
+            namePrefix: 'LEGO',
+            services: [BOOST_SERVICE],
+            manufacturerData: {'919': {dataPrefix: [0x00, 0x40], mask: [0x00, 0xff]}}
+        }, {name: 'Other hub'}]);
+    });
+
+    test('manufacturer-only discovery can match the presence of company data', async t => {
+        t.after(closeTestChoosers);
+        const request = navigator.bluetooth.requestDevice({
+            filters: [{manufacturerData: [
+                {companyIdentifier: 0},
+                {companyIdentifier: 0xffff, dataPrefix: new Uint8Array([0x42]).buffer}
+            ]}],
+            optionalServices: [BOOST_SERVICE]
+        });
+        await within(pick(request, 'LEGO Move Hub'), 1500, 'manufacturer presence filter');
+        const {params} = await waitForDiscover();
+        assert.deepEqual(params.filters, [{
+            manufacturerData: {'0': {dataPrefix: []}, '65535': {dataPrefix: [0x42]}}
+        }]);
+        assert.deepEqual(params.optionalServices, [BOOST_SERVICE]);
+    });
+
+    test('invalid manufacturer identifiers, duplicates and masks fail before scanning', async () => {
+        const cases = [
+            [{companyIdentifier: 0x10000}],
+            [{companyIdentifier: -1}],
+            [{companyIdentifier: 7}, {companyIdentifier: 7}],
+            [{companyIdentifier: 7, mask: new Uint8Array(0)}],
+            [{companyIdentifier: 7, dataPrefix: new Uint8Array(2), mask: new Uint8Array(1)}],
+            [{companyIdentifier: 7, dataPrefix: [0, 1]}]
+        ];
+        for (const manufacturerData of cases) {
+            await assert.rejects(requestWith([{manufacturerData}]), TypeError);
+        }
+        assert.equal(native.sent.length, 0);
+        assert.equal(body.children.length, 0);
+    });
+
+    test('conflicting or empty filter options fail before opening the chooser', async () => {
+        for (const options of [{}, {filters: []}, {filters: [{}]}, {
+            filters: [{name: 'LEGO Move Hub'}], acceptAllDevices: true
+        }]) {
+            await assert.rejects(navigator.bluetooth.requestDevice(options), TypeError);
+        }
+        assert.equal(native.sent.length, 0);
+        assert.equal(body.children.length, 0);
+    });
+
+    test('unsupported advertisement filters are reported before the adapter starts scanning', async () => {
+        for (const options of [
+            {filters: [{name: 'LEGO Move Hub', serviceData: [{service: BOOST_SERVICE}]}]},
+            {filters: [{namePrefix: 'LEGO'}], exclusionFilters: [{name: 'LEGO Move Hub'}]}
+        ]) {
+            await assert.rejects(navigator.bluetooth.requestDevice(options), {name: 'NotSupportedError'});
+        }
+        assert.equal(native.sent.length, 0);
+        assert.equal(body.children.length, 0);
+    });
+
+    test('a completed scan with no visible matches closes the chooser', async t => {
+        t.after(closeTestChoosers);
+        const missing = assert.rejects(requestWith([{name: 'Unavailable hub'}]), {name: 'NotFoundError'});
+        await within(missing, 1000, 'scan completed with no matching chooser results');
+        assert.equal(body.children.length, 0);
+        assert.equal((await within(pickHub(), 1500, 'repeat the chooser after an empty scan')).id, 'A1B2');
+    });
+
     test('a switched-off radio is reported, not scanned past', async () => {
         native.status.usable = false;
         native.status.powerState = 'poweredOff';
@@ -957,6 +1227,8 @@ describe('a hub connection, end to end', () => {
         const service = await device.gatt.getPrimaryService(BOOST_SERVICE);
         assert.equal(service.uuid, BOOST_SERVICE);
         await assert.rejects(() => device.gatt.getPrimaryServices(), /unavailable/);
+        assert.equal((await device.gatt.getPrimaryService(0x180f)).uuid, BATTERY_SERVICE);
+        assert.equal(native.sent.filter(message => message.method === 'getServices').length, 1);
     });
 });
 
