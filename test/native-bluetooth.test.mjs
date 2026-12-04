@@ -262,7 +262,7 @@ const {selfTestReport, getSession, scratchLinkRouteReport} = await import(`${LIB
 
 /* ------------------------------------------------------------------ tests */
 
-test('a late close from a timed-out socket cannot interrupt a Bluetooth retry', async t => {
+const useControlledSockets = t => {
     const session = getSession();
     session.close();
     const sockets = [];
@@ -281,6 +281,12 @@ test('a late close from a timed-out socket cannot interrupt a Bluetooth retry', 
         for (const socket of sockets) socket.finishClose();
         define('WebSocket', FakeWebSocket);
     });
+    return sockets;
+};
+
+test('a late close from a timed-out socket cannot interrupt a Bluetooth retry', async t => {
+    const session = getSession();
+    const sockets = useControlledSockets(t);
     const schedule = globalThis.setTimeout;
     let expireOpen;
     t.mock.method(globalThis, 'setTimeout', (callback, delay, ...args) => {
@@ -325,13 +331,113 @@ test('a late close from a timed-out socket cannot interrupt a Bluetooth retry', 
 
     session.close();
     replacement.finishClose();
-    const cancelled = assert.rejects(session.open(), /refused the connection/);
+    const cancelled = assert.rejects(session.open(), /Bluetooth connection closed/);
     const opening = sockets[3];
     session.close();
     assert.equal(opening.readyState, 2, 'disconnect closes a socket that is still opening');
     opening.finishClose();
     await cancelled;
     assert.equal(session.isOpen, false);
+});
+
+describe('closing the shared native Bluetooth socket', () => {
+    test('an opening socket can be cancelled and replaced before its close event', async t => {
+        const sockets = useControlledSockets(t);
+        const session = getSession();
+        const cancelled = assert.rejects(session.open(), /Bluetooth connection closed/);
+        cancelled.catch(() => {});
+        const old = sockets[0];
+        const staleOpen = old.onopen;
+        const staleClose = old.onclose;
+        session.close();
+        const reconnect = session.open();
+        reconnect.catch(() => {});
+
+        assert.equal(sockets.length, 2);
+        assert.equal(old.readyState, 2);
+        await within(cancelled, 1000, 'cancel the opening socket');
+        sockets[1].open();
+        await reconnect;
+        staleOpen();
+        staleClose({code: 1006});
+        assert.equal(session.isOpen, true);
+    });
+
+    test('a socket already closing is replaced even if the handshake never completed', async t => {
+        const sockets = useControlledSockets(t);
+        const session = getSession();
+        const cancelled = assert.rejects(session.open(), /Bluetooth connection closed/);
+        cancelled.catch(() => {});
+        sockets[0].close();
+        const reconnect = session.open();
+        reconnect.catch(() => {});
+
+        assert.equal(sockets.length, 2);
+        sockets[1].open();
+        await reconnect;
+        await within(cancelled, 1000, 'retire a socket already closing');
+        assert.equal(session.isOpen, true);
+    });
+
+    test('closing rejects pending requests and starts teardown before notifying reconnect listeners', async t => {
+        const sockets = useControlledSockets(t);
+        const session = getSession();
+        const opening = session.open();
+        const old = sockets[0];
+        old.open();
+        await opening;
+
+        const request = assert.rejects(session.request('ping', {}), /Bluetooth connection closed/);
+        request.catch(() => {});
+        await Promise.resolve();
+        let reconnect;
+        let callbacks = 0;
+        const staleClose = old.onclose;
+        const off = session.on('sessionDidClose', () => {
+            callbacks++;
+            if (callbacks === 1) {
+                assert.equal(old.readyState, 2);
+                reconnect = session.open();
+            }
+        });
+        t.after(off);
+        session.close();
+        assert.equal(callbacks, 1);
+        assert.equal(session.isOpen, false);
+        assert.equal(session._pending.size, 0);
+        await within(request, 1000, 'reject a request before the close event');
+        sockets[1].open();
+        await reconnect;
+        staleClose({code: 1006});
+        assert.equal(callbacks, 1);
+        assert.equal(session.isOpen, true);
+    });
+
+    test('a transport close failure releases the session for retry', async t => {
+        const sockets = useControlledSockets(t);
+        const session = getSession();
+        const opening = session.open();
+        const old = sockets[0];
+        old.open();
+        await opening;
+        t.mock.method(old, 'close', () => { throw new Error('native close failed'); });
+
+        session.close();
+        const retry = session.open();
+        assert.equal(sockets.length, 2);
+        sockets[1].open();
+        await retry;
+        assert.equal(session.isOpen, true);
+    });
+
+    test('a peer that refuses the handshake still reports the refusal', async t => {
+        const sockets = useControlledSockets(t);
+        const session = getSession();
+        const opening = assert.rejects(session.open(), /refused the connection/);
+        sockets[0].finishClose();
+        await opening;
+        assert.equal(session.isOpen, false);
+    });
 });
 
 describe('canonicalUuid', () => {

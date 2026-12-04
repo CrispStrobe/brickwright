@@ -32,6 +32,7 @@ export const bleEndpoint = () => `ws://${HOST}:${PORT}/scratch/ble`;
 export const isNativeApp = () =>
     typeof window !== 'undefined' && typeof window.__TAURI__ !== 'undefined';
 
+const SOCKET_CONNECTING = 0;
 const OPEN_TIMEOUT_MS = 8000;
 const REQUEST_TIMEOUT_MS = 20000;
 
@@ -119,69 +120,87 @@ class BleSession {
      * @returns {Promise} resolves with this session; concurrent callers share one attempt.
      */
     open () {
-        if (this._ws && !this._opening && !this.isOpen) {
-            // A reconnect can start before the closing socket dispatches its close event.
-            this._retireSocket(1006);
+        if (this._ws && !this.isOpen && this._ws.readyState !== SOCKET_CONNECTING) {
+            // The browser can enter CLOSING before it delivers the close event.
+            this._retireSocket(this._ws, 1006);
         }
-        if (this._opening) return this._opening;
+        if (this._opening) return this._opening.promise;
         if (this.isOpen) return Promise.resolve(this);
+
         const url = bleEndpoint();
-        bleLog('info', 'ble', 'opening', url);
         let ws;
         try {
             ws = new WebSocket(url);
         } catch (e) {
-            bleLog('error', 'ble', 'WebSocket constructor threw', e);
+            bleLog('error', 'ble', 'WebSocket constructor threw', e.message);
             return Promise.reject(new Error(`cannot reach the built-in Bluetooth service: ${e.message}`));
         }
+        const opening = {};
         this._ws = ws;
-        this._opening = new Promise((resolve, reject) => {
+        this._opening = opening;
+        opening.promise = new Promise((resolve, reject) => {
             const timer = setTimeout(() => {
-                if (this._ws !== ws) return;
-                bleLog('error', 'ble', 'connect timed out', url);
-                reject(new Error(
+                if (this._opening !== opening) return;
+                const error = new Error(
                     'the built-in Bluetooth service did not answer. ' +
                     'It runs inside the Brickwright app — this will not work in a web browser.'
-                ));
-                this._retireSocket(1006);
-                try { ws.close(); } catch (e) { /* already dead */ }
+                );
+                this._retireSocket(ws, 1006, {closeTransport: true, error});
+                bleLog('error', 'ble', 'connect timed out', url);
             }, OPEN_TIMEOUT_MS);
+            opening.reject = error => {
+                clearTimeout(timer);
+                reject(error);
+            };
 
             ws.onopen = () => {
-                if (this._ws !== ws) return;
+                if (this._opening !== opening) return;
                 clearTimeout(timer);
                 this._opening = null;
-                bleLog('info', 'ble', 'connected to the built-in Bluetooth service');
                 resolve(this);
+                bleLog('info', 'ble', 'connected to the built-in Bluetooth service');
             };
             ws.onerror = () => {
-                // `onerror` carries no detail by design; `onclose` follows and
-                // the timeout above covers the case where it does not.
+                // The close event or handshake timeout carries the outcome.
                 if (this._ws === ws) bleLog('error', 'ble', 'socket error', url);
             };
             ws.onclose = event => {
-                clearTimeout(timer);
                 if (this._ws !== ws) return;
-                const wasOpen = !this._opening;
-                bleLog(wasOpen ? 'warn' : 'error', 'ble',
+                const wasOpening = !!this._opening;
+                const error = wasOpening && new Error('the built-in Bluetooth service refused the connection');
+                this._retireSocket(ws, event.code, {error});
+                bleLog(wasOpening ? 'error' : 'warn', 'ble',
                     'socket closed', `code=${event.code} reason=${event.reason || '(none)'}`);
-                if (!wasOpen) {
-                    reject(new Error('the built-in Bluetooth service refused the connection'));
-                }
-                this._retireSocket(event.code);
             };
             ws.onmessage = event => {
                 if (this._ws === ws) this._onMessage(ws, event.data);
             };
         });
-        return this._opening;
+        bleLog('info', 'ble', 'opening', url);
+        return opening.promise;
     }
 
-    _retireSocket (code) {
+    _retireSocket (ws, code, {closeTransport = false, error} = {}) {
+        if (this._ws !== ws) return;
+        const opening = this._opening;
         this._ws = null;
         this._opening = null;
+        ws.onopen = null;
+        ws.onerror = null;
+        ws.onclose = null;
+        ws.onmessage = null;
+        opening?.reject(error || new Error('Bluetooth connection closed'));
         this._pending.forEach(request => request.reject(new Error('Bluetooth connection closed')));
         this._pending.clear();
+
+        // Start native cleanup before a disconnect listener opens a replacement.
+        if (closeTransport) {
+            try {
+                ws.close();
+            } catch (e) {
+                bleLog('warn', 'ble', 'could not close Bluetooth socket', e.message);
+            }
+        }
         this._emit('sessionDidClose', {code});
     }
 
@@ -297,10 +316,9 @@ class BleSession {
     }
 
     close () {
-        if (this._ws) {
-            bleLog('info', 'ble', 'closing session');
-            this._ws.close();
-        }
+        if (!this._ws) return;
+        this._retireSocket(this._ws, 1000, {closeTransport: true});
+        bleLog('info', 'ble', 'closed session');
     }
 
     get isOpen () {
