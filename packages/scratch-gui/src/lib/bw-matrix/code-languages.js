@@ -41,6 +41,7 @@ export const gwBasicProfile = {
     guestLibrary: 'gwbasic-dos'
 };
 
+const sourceTargets = new Map(crispBasicSourceTargets.flatMap(route => route.devices.map(device => [device, route])));
 const basicProfiles = [
     {id: 'bbc', device: 'z80', dialect: 'bbc'},
     {id: 'ms', device: 'eater6502', dialect: 'ms'},
@@ -66,10 +67,16 @@ const basicProfiles = [
     {id: 'bbc-c99', device: 'atmega328p', dialect: 'bbc', compiled: true}
 ];
 
+// A board with a compiler target but no integrated runtime still has an
+// editor and a board-specific source export. It has no in-app interpreter.
+const basicSourceProfiles = [...sourceTargets]
+    .filter(([device]) => deviceById(device) && !basicProfiles.some(profile => profile.device === device))
+    .map(([device, target]) => ({id: `source:${target.id}`, device, dialect: 'bbc', compiled: true, sourceTarget: target.id}));
+
 const browserBasicProfile = Object.freeze({id: 'crispbasic', dialect: 'bbc', browser: true, inApp: true});
 
 export const basicProfilesFor = device => {
-    const profiles = basicProfiles.filter(profile => device ? profile.device === device :
+    const profiles = [...basicProfiles, ...basicSourceProfiles].filter(profile => device ? profile.device === device :
         profile.inApp);
     return device ? profiles : [...profiles, browserBasicProfile];
 };
@@ -83,7 +90,7 @@ export const basicProfileFor = (device, preferred) => {
 // one of these modes picks its machine, even when the document has no target.
 export const basicProfileChoices = device => {
     const candidates = [...basicProfilesFor(device), {id: ACK_BASIC_PROFILE}, browserBasicProfile,
-        ...basicProfiles.filter(profile => !profile.compiled || profile.sourceTarget)];
+        ...[...basicProfiles, ...basicSourceProfiles].filter(profile => !profile.compiled || profile.sourceTarget)];
     return [...new Map(candidates.map(profile => [profile.id, profile])).values()];
 };
 
@@ -129,7 +136,6 @@ export function compiledWasmDisplayFor (language, device, basicProfile) {
     return language === 'basic' && basicProfile === 'crispbasic-sdl' ? 'graphics' : null;
 }
 
-const sourceTargets = new Map(crispBasicSourceTargets.flatMap(route => route.devices.map(device => [device, route])));
 const basicLabels = {
     [ACK_BASIC_PROFILE]: ACK_SOURCE_LANGUAGES[ACK_BASIC_PROFILE].label,
     bbc: 'BBC BASIC (Z80)', ms: '6502 BASIC', i8086: '8086 BASIC (native)',
@@ -141,6 +147,10 @@ const basicLabels = {
     [MICROBIT_BASIC_SOURCE_PROFILE]: 'CrispBASIC · micro:bit V2',
     [crispBasicSpectrumProfile('zx48')]: 'CrispBASIC · Spectrum 48K ROM',
     [crispBasicSpectrumProfile('zx128')]: 'CrispBASIC · Spectrum 128K ROM',
+    ...Object.fromEntries(basicSourceProfiles.map(({id, device}) => {
+        const {label, compact} = sourceTargets.get(device);
+        return [id, `CrispBASIC · ${label} (${compact ? 'C89' : 'C99'} source)`];
+    })),
     crispbasic: 'CrispBASIC (in app)', 'crispbasic-sdl': 'CrispBASIC · SDL (Controller)',
     ...Object.fromEntries(crispBasicConsoleTargets.map(target =>
         [`crispbasic-${target}`, `CrispBASIC · ${crispBasicConsoleLabel(target)} (Controller)`])), 'bbc-c99': 'BBC BASIC (compiled C99)'
@@ -172,7 +182,9 @@ const profileRowsForBasic = ({device, remoteImages, remoteToolchains, riscvHoste
             microbitBasicFirmwareAvailable(device, remoteToolchains)), runnable: false});
     }
     const target = device ? sourceTargets.get(device) : crispBasicSourceTargets[0];
-    if (target && !rows.some(row => row.id === `source:${target.id}`)) rows.push(run(`source:${target.id}`, `${target.compact ? 'C89' : 'C99'} source · ${target.label}`, 'export'));
+    if (target && !rows.some(row => row.id === `source:${target.id}`)) rows.push({
+        ...run(`source:${target.id}`, `${target.compact ? 'C89' : 'C99'} source · ${target.label}`, 'export'), runnable: false
+    });
     if (crispBasicCpmAvailable(device)) rows.push(run('crispbasic-cpm', 'CrispBASIC · CP/M (8080)'));
     if (compiledWasmDisplayFor('basic', device, 'crispbasic-sdl')) {
         rows.push(run('crispbasic-wasm-file', 'CrispBASIC · Wasm graphics', 'artifact'));

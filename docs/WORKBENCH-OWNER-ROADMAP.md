@@ -106,6 +106,19 @@ over emulated serial.
 | BASIC-NRF-02 | **Firmware execution verified on the micro:bit V2 model.** Code Run, green flag, Stop, edited rerun and Controller serial passed. The Controller P0 indicator shows input, high and low from the modeled GPIO registers and clears on Stop or machine change. |
 | BASIC-NRF-03 | **Calliope mini 1.x serial and timing proof passed.** Implement its own CrispBASIC target, ring-pad mapping, RX and board-specific firmware builder. Test allowed and reserved pins, serial input and output, resource bounds, and a visible GPIO transition in LabWired. Wire Run and Stop to Controller and add twelve runnable examples before exposing the profile. Reject unsupported revisions and micro:bit firmware. Qualify an actual flash image on supported hardware before offering a device download. |
 
+### CrispBASIC project profiles
+
+The Code profile registry keeps the in-app interpreter on Scratch stage.
+Selecting it from another machine requires switching to the in-app target.
+An explicitly connected circuit may use the Circuit host profile.
+
+| Boards | Current Brickwright path | Next execution gate |
+| --- | --- | --- |
+| Pico, micro:bit V2, PyBadge M4, RISC-V, Spectrum 48K/128K, Uno and ATmega328P | Board-specific profiles with their configured simulator or firmware toolchain. PicoBB sends BASIC to its installed firmware. | Preserve those routes through editor switches and exercise their matching stop and output paths. |
+| Classic Nano, Mega 2560, ATmega168P, NodeMCU ESP8266 | Board-specific C99 source profiles. The CrispBASIC fork has matching native build targets. | Build SDK or AVR firmware from each profile, boot on the exact simulator model and verify serial or GPIO before offering Run. |
+| ATtiny85, ATtiny88, STM32F030, generic SAMD51, Arduboy, PyBadge LC | No qualified board-specific CrispBASIC run. | Add and verify target-specific runtime and pin contracts. The STM32F103 and PyBadge M4 toolchains cover their stated boards. |
+| Calliope mini 1.x | Serial and timing qualification fixture. | Finish BASIC-NRF-03. |
+
 ## Workbench UI and circuit examples
 
 | ID | Request and acceptance |

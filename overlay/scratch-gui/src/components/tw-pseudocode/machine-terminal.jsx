@@ -66,7 +66,7 @@ function MicrobitPins({gpio, locale}) {
     );
 }
 
-export default function MachineTerminal({session, isFullScreen, onToggleFullScreen, locale}) {
+export default function MachineTerminal({session, title = session.title, isFullScreen, onToggleFullScreen, locale}) {
     const [text, setText] = React.useState('');
     const [line, setLine] = React.useState('');
     const output = React.useRef(null);
@@ -78,10 +78,10 @@ export default function MachineTerminal({session, isFullScreen, onToggleFullScre
         if (output.current) output.current.scrollTop = output.current.scrollHeight;
     }, [text]);
     return (
-        <section aria-label={session.title} data-testid="bw-machine-terminal"
+        <section aria-label={title} data-testid="bw-machine-terminal"
             style={{height: '100%', minHeight: 0, display: 'flex', flexDirection: 'column',
                 background: '#0d1117', color: '#d0d7de'}}>
-            <MachineScreenHeader locale={locale} title={session.title} help={session.help}
+            <MachineScreenHeader locale={locale} title={title} help={session.help}
                 isFullScreen={isFullScreen} onToggleFullScreen={onToggleFullScreen} onReset={session.reset}
                 importFileLabel={session.importFileLabel}
                 onImportFile={session.importFile && (() => fileInput.current.click())}
@@ -111,7 +111,7 @@ export default function MachineTerminal({session, isFullScreen, onToggleFullScre
                 </div>
             ) : (
                 <React.Fragment>
-                    <pre ref={output} data-testid="bw-serial-console" aria-label={session.title}
+                    <pre ref={output} data-testid="bw-serial-console" aria-label={title}
                         style={{flex: 1, minHeight: 0, margin: 0, padding: 8, overflow: 'auto',
                             fontSize: 14, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere'}}>{text}</pre>
                     {session.send && (

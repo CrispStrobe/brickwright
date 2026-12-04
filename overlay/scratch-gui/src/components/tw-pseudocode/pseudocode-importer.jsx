@@ -2309,9 +2309,10 @@ class PseudocodeImporter extends React.Component {
             this.openAcademyRequest(this.props.academyRequest);
         }
         if ((prevState.lang !== this.state.lang || prevState.libraryTarget !== this.state.libraryTarget ||
-            prevState.buffers.pseudocode !== this.state.buffers.pseudocode) &&
-            !this.selectedPicoBasicMachine() && !this.allowsCodeLanguage(this.state.lang)) {
-            this.setState({lang: 'pseudocode', output: null, emptyTabOffer: null, langMenuOpen: false});
+            prevState.buffers.pseudocode !== this.state.buffers.pseudocode || prevState.codeDocument !== this.state.codeDocument) &&
+            !this.activeTrainer() && !this.allowsCodeLanguage(this.state.lang)) {
+            const lang = this.fallbackEditorLanguage(this.codeDevice());
+            if (lang) this.setState({lang, output: null, emptyTabOffer: null, langMenuOpen: false});
         }
         if (prevProps.vm !== this.props.vm || prevState.codeTarget !== this.state.codeTarget) {
             this.disposeCodeRun();
@@ -6050,7 +6051,7 @@ ${pseudo}`;
         const source = this.state.buffers.c || '';
         if (!source.trim()) { this.setState({status: this.L.runSketchEmpty}); return; }
         const device = this.currentDevice();
-        const build = this.beginCodeCBuild();
+        const build = this.beginCodeCBuild(undefined, {allowLanguageSwitch: true});
         if (!build) return;
         this.setState({busy: true, status: this.L.runSketchBuilding, output: null});
         let built;
@@ -6058,7 +6059,7 @@ ${pseudo}`;
             built = await (compiledBasicTarget(source) ? requestCompiledBasicBuild : requestSketchBuild)({
                 source, device,
                 compile: async (code, target, format, language, extra) =>
-                    await this.hostedCompileC(code, target, format, language, extra)
+                    await this.hostedCompileC(code, target, format, language, extra, build.signal)
             });
         } catch (e) {
             if (!build.finish()) return;
@@ -6083,15 +6084,17 @@ ${pseudo}`;
         }
         const detail = {format: 'avr-sketch', target: built.target, kind: built.kind,
             firmware: sketchFirmware(built), rom: null, image: null, listing: null, codeRoute: this._codeRunRoute};
-        showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
+        const circuit = this.props.vm.runtime?.circuitModel?.toJSON();
+        const wired = circuit?.parts?.some(part => part.kind === device) &&
+            Boolean(circuit.wires?.length || circuit.holeWires?.length);
+        if (wired) setCircuitView({fullWidth: true, dock: 'off'});
+        else showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
             window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
-        window.__bwPendingMedia = {type: 'asm', detail};
-        window.dispatchEvent(new CustomEvent('bw-asm-rom-ready', {detail}));
         const mismatch = built.builtForHz && built.builtForHz !== built.clockHz
             ? this.L.runSketchClockMismatch(built.builtForHz, built.clockHz) : '';
-        this.setState({busy: false,
-            output: built.prototypes.length ? built.prototypes.join('\n') : null,
-            status: this.L.runSketchBuilt(built.bytes, built.libraries, built.prototypes.length) + mismatch});
+        recordDiagnostic('code', 'sketch compiled', {machine: device, bytes: built.bytes,
+            generatedPrototypes: built.prototypes.length});
+        this.deliverAssembly(detail, null, this.L.runSketchBuilt(built.bytes, built.libraries, built.prototypes.length) + mismatch);
     }
 
     /**
@@ -6423,7 +6426,7 @@ ${pseudo}`;
             const device = this.codeDevice();
             if ((!device || device === DOS_SOURCE_LANGUAGES[lang]) &&
                 (lang === 'sql' || remoteMachineImagesAllowed())) return true;
-            return libraryProgram?.language === lang || this.state.lang === lang ||
+            return libraryProgram?.language === lang ||
                 ((!device || device === DOS_SOURCE_LANGUAGES[lang]) && Boolean(this.state.buffers[lang]?.trim()));
         }
         if (libraryProgram?.basicProfile && lang === 'basic') return true;
@@ -6437,6 +6440,11 @@ ${pseudo}`;
         return codeLanguageAvailable(lang, device || null, {
             remoteImages: remoteMachineImagesAllowed(), riscvHosted: remoteToolchainsAllowed() && Boolean(RISCV_CC_ENDPOINT)
         });
+    }
+
+    fallbackEditorLanguage (device) {
+        return ['pseudocode', 'c', ...codeProfileLanguages.map(({id}) => id)]
+            .find(lang => this.codeModeSupported(lang, device));
     }
 
     machinePermitsEditorMode (device) {
@@ -6464,9 +6472,10 @@ ${pseudo}`;
             return;
         }
         this.setState({machineModeOverride: false, pythonProfileOverride: false});
-        if (incompatible && device !== 'kosmos-cp1') {
-            const opensC = isSpectrumAssemblyTarget(device) || ['i80386', ACK_8052_DEVICE, PDP11_DEVICE].includes(device);
-            return this.setDevice(device || null, {freshLanguage: opensC ? 'c' : 'pseudocode'});
+        if (incompatible) {
+            const freshLanguage = this.fallbackEditorLanguage(device);
+            if (!freshLanguage) return;
+            return this.setDevice(device || null, {freshLanguage});
         }
         return this.setDevice(device);
     }
@@ -6601,6 +6610,10 @@ ${pseudo}`;
         const vm = this.props.vm;
         const from = this.activeCodeMachine();
         if (from === (deviceId || null) && !freshLanguage) return;
+        if (!freshLanguage && !basicEditor && !pythonProfile && !this.machinePermitsEditorMode(deviceId)) {
+            freshLanguage = this.fallbackEditorLanguage(deviceId);
+            if (!freshLanguage) return;
+        }
         const document = this.codeDocumentSnapshot();
         const live = vm.runtime?.circuitModel;
         const circuit = live?.toJSON();
@@ -6706,7 +6719,8 @@ ${pseudo}`;
         }
         this.leaveCp1();
         this.leaveCardiac();
-        this.setState({libraryTarget: null, picoBasicMachine: null, basicProfileDevice: null, kim1Active: false, microtronicActive: false, langMenuOpen: false});
+        this.setState({libraryTarget: null, picoBasicMachine: null, basicProfileDevice: null,
+            basicConnectCircuit: false, basicConnectCad: false, kim1Active: false, microtronicActive: false, langMenuOpen: false});
         // Selecting an execution target for authored text does not recompile
         // an unrelated Pseudo projection or replace the visible source.
         const document = this.codeDocumentSnapshot();
@@ -6744,6 +6758,7 @@ ${pseudo}`;
                 await new Promise(resolve => this.setState(state => ({
                     ...this.withRetainedDrafts(this.codeDocumentState({...updated, generationOptions}), state, 'basic', deviceId),
                     status: '', showCatalog: Boolean(deviceId), basicWarnings: [], basicGenerationFailed: false,
+                    basicPortableLibrary: keepSource && state.basicPortableLibrary,
                     ...(next?.standalone && {buffers: {...state.buffers, basic: code, [next.id]: code}})
                 }), resolve));
                 if (deviceId) this.loadCatalog();
@@ -8803,7 +8818,8 @@ ${document.code}` : document.code;
             }
             // These SDK targets need an external firmware build. A C-authored
             // document also downloads the result to keep its original C intact.
-            const sdkSource = ['microbit-v2', 'pybadge', 'riscv32', CRISPBASIC_SPECTRUM_TARGET].includes(built.target);
+            const sdkSource = profile?.sourceTarget === built.target ||
+                ['microbit-v2', 'pybadge', 'riscv32', CRISPBASIC_SPECTRUM_TARGET].includes(built.target);
             if (sdkSource || document.lang === 'c') {
                 const filename = sdkSource ? `${built.target}-basic.c` : 'compiled-basic.c';
                 await this.saveBlob(built.c, filename, 'text/x-c', sdkSource ? {allowBrowserShare: false} : undefined);
@@ -9361,7 +9377,7 @@ ${document.code}` : document.code;
                 });
                 setCircuitView({fullWidth: false, dock: 'controller'});
                 job.unmirror = window.bwMirrorMachineTerminal?.({
-                    title: this.picoBasicHardwareText('terminal'), raw: job.session.terminal
+                    title: this.picoBasicHardwareText('terminal'), raw: job.session.terminal, widget: true
                 }, true);
                 window.addEventListener('bw-machine-media-load', job.mediaChanged);
                 this.setState({picoBasicConnected: true, status: this.picoBasicHardwareText('reset')});
@@ -10597,8 +10613,9 @@ ${document.code}` : document.code;
                 return;
             }
             if (example.circuitPath) {
-                const response = await fetch(`static/code-examples/${example.circuitPath}`,
-                    {signal: request.controller.signal});
+                const path = example.circuitPath.startsWith('examples/') ? example.circuitPath :
+                    `static/code-examples/${example.circuitPath}`;
+                const response = await fetch(path, {signal: request.controller.signal});
                 if (!isCurrent()) return;
                 if (!response.ok) throw new Error(`Circuit HTTP ${response.status}`);
                 const data = await response.json();
@@ -10620,7 +10637,7 @@ ${document.code}` : document.code;
             const machine = exampleMachine;
             const activeProfile = language === 'basic' && selectedProfile &&
                 basicProfilesFor(machine).some(profile => profile.id === selectedProfile.id) ? selectedProfile.id : null;
-            const profileId = exampleProfile || activeProfile || 'crispbasic';
+            const profileId = exampleProfile || activeProfile || (language === 'basic' ? basicProfileFor(machine)?.id : null);
             recordDiagnostic('examples', 'editor route resolved', {operation, example: example.id,
                 language, machine: machine || 'scratch-stage',
                 profile: example.runProfile || (language === 'basic' ? profileId : undefined)});
@@ -12737,7 +12754,7 @@ ${document.code}` : document.code;
                 </>}
                 {!this.standaloneBasicProfile() && <label data-basic-toggle title={this.L.lineNumbers}>
                         <input type="checkbox" aria-label={this.L.lineNumbers} checked={this.state.basicLineNumbers || Boolean(picoBasicMachine)}
-                        disabled={Boolean(picoBasicMachine) || basicProfile.id === 'ms' || this.state.running || this.state.basicResetting}
+                        disabled={Boolean(picoBasicMachine) || basicProfile?.id === 'ms' || this.state.running || this.state.basicResetting}
                         onChange={e => this.changeBasicLineNumbers(e.target.checked)} data-testid="bw-basic-line-numbers" />
                     <span aria-hidden="true">#</span><span data-basic-option-label>{this.L.lineNumbers}</span>
                 </label>}

@@ -27,3 +27,8 @@ export const addKim1VideoFace = (panel, partId) => addMachineFace(panel, 'kim1-v
 
 export const isMicrotronicFace = widget => widget.type === 'machine' && widget.config.face === 'microtronic';
 export const addMicrotronicFace = (panel, partId) => addMachineFace(panel, 'microtronic', 'Busch Microtronic', partId);
+
+export const isSerialFace = widget => widget.type === 'machine' && widget.config.face === 'serial';
+export const addSerialFace = panel => addMachineFace(panel, 'serial', '');
+
+export const usesSerialFace = session => Boolean(session && (!session.raw || session.raw.kind === 'pico' || session.widget));

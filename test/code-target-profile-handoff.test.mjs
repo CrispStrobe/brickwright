@@ -121,6 +121,7 @@ function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy', lang = '
     editor.machineHistorySnapshot = () => ({editor: {...editor.state}});
     editor.recordMachineHistory = (...args) => history.push(args);
     editor.loadCatalog = editor.stopCodeRun = () => {};
+    editor.switchTab = lang => editor.setState({lang});
     editor.activeCode = () => editor.state.buffers[editor.state.lang] || '';
     editor.hostedCompileC = async (...args) => {
         builds.push(args);
@@ -197,7 +198,8 @@ for (const outcome of ['ROM', 'error']) test(`changing the C profile retires a l
 test('an unchanged Arduboy route still compiles and launches the original sketch', async () => {
     const f = fixture();
     await f.editor.runSketchOnAvr();
-    assert.deepEqual(f.builds, [[sketch, 'arduboy', 'hex', 'arduino', {}]]);
+    assert.deepEqual(f.builds.map(args => args.slice(0, 5)), [[sketch, 'arduboy', 'hex', 'arduino', {}]]);
+    assert.ok(f.builds[0][5] instanceof AbortSignal);
     assert.deepEqual(f.launches, [['built', 'sketch.hex']]);
 });
 
@@ -311,7 +313,8 @@ for (const [from, launcher] of Object.entries(dosProfiles)) {
                 const run = f.editor[launcher]();
                 assert.equal(f.editor.state.busy, true);
                 assert.equal(f.editor.state.running, true);
-                f.editor.selectBasicProfile(to);
+                if (to === 'crispbasic') await f.editor.selectBasicProfile('__all_profiles__');
+                await f.editor.selectBasicProfile(to);
                 assert.equal(f.vm.runtime.bwCodeRunRoute.profile, to);
                 assert.equal(f.editor.state.busy, false);
                 assert.equal(f.editor.state.running, false);

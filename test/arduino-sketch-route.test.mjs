@@ -231,12 +231,14 @@ test('the C tab ▶ is gated by the route table and uses the one hosted compile'
     assert.doesNotMatch(src, /bw-arduino-sketch-examples/);
     const handler = src.slice(src.indexOf('async runSketchOnAvr ()'));
     const body = handler.slice(0, handler.indexOf('\n    /**'));
-    assert.match(body, /await this\.hostedCompileC\(code, target, format, language, extra\)/,
+    assert.match(body, /await this\.hostedCompileC\(code, target, format, language, extra, build\.signal\)/,
         'the sketch must compile through hostedCompileC, not a fetch of its own');
     assert.doesNotMatch(body, /fetch\(/);
     assert.match(body, /format: 'avr-sketch'/);
     assert.match(body, /firmware: sketchFirmware\(built\)/);
     assert.match(body, /kind: built\.kind/);
+    assert.doesNotMatch(body, /output: built\.prototypes/);
+    assert.match(body, /generatedPrototypes: built\.prototypes\.length/);
     assert.match(src, /async hostedCompileC \(code, target, format, language = 'c', extra = \{\}, signal\)/);
     assert.match(src, /body: JSON\.stringify\(\{code, language, target, format, \.\.\.extra\}\)/);
     for (const key of ['runSketch', 'runSketchTitle', 'runSketchBuilding', 'runSketchBuilt',

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-    basicEditorLanguage, basicProfileChoices, basicProfileCompatible, codeLanguageAvailable, codeLanguageRoutes, codeProfileLanguages, codeProfileMachineOptions, codeProfileMachines, pybadgeBasicSimulatorProfile
+    basicEditorLanguage, basicProfileChoices, basicProfileFor, basicProfileCompatible, codeLanguageAvailable, codeLanguageRoutes, codeProfileLanguages, codeProfileMachineOptions, codeProfileMachines, pybadgeBasicSimulatorProfile
 } from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {compilerMatrix} from '../overlay/scratch-gui/src/lib/bw-matrix/compiler-routes.js';
 import {CODE_DOCUMENT_LANGUAGES} from '../overlay/scratch-gui/src/lib/code-source-document.js';
@@ -72,6 +72,22 @@ test('all hardware profiles offer the in-app BASIC interpreter only under Other 
         assert.equal(basicProfileCompatible(host, null), true);
     }
     assert.ok(codeLanguageRoutes('basic', null).some(route => route.id === 'crispbasic' && route.available));
+});
+
+test('BASIC source-only boards select a machine compiler profile and offer no host run', () => {
+    for (const [device, target] of [['arduino-nano', 'arduino-nano'], ['arduino-mega', 'arduino-mega'],
+        ['atmega168p', 'atmega168p'], ['esp8266', 'esp8266']]) {
+        const profile = basicProfileFor(device, 'crispbasic');
+        assert.equal(profile?.sourceTarget, target);
+        assert.equal(basicProfileCompatible(profile, device), true);
+        const routes = codeLanguageRoutes('basic', device);
+        assert.ok(routes.some(route => route.id === profile.id && route.kind === 'export' && route.runnable === false));
+        assert.ok(!routes.some(route => route.kind === 'browser'));
+    }
+    for (const machine of ['attiny85', 'calliopemini', 'samd51', 'arduboy']) {
+        assert.equal(basicProfileFor(machine, 'crispbasic'), undefined, machine);
+        assert.equal(codeLanguageAvailable('basic', machine), false, machine);
+    }
 });
 
 test('CrispBASIC EM44 runs in app and remains discoverable from a hardware project', () => {
