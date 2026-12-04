@@ -35,6 +35,7 @@ function catalogExample(language, platform, device, runProfile) {
     const candidates = catalog.examplesForCode.filter(example => example.source && example.routes?.includes(`ack:${platform}`) &&
         catalog.matchesCodeExampleScope(example, {machine: device || 'stage', language, runProfile}));
     const samples = [
+        ['-check-8052-uart', '8052 UART 42'],
         ['-uart-42', '42'],
         ['-retro-console-greeting', 'HELLO'],
         ['-greeting', 'Hello, Brickwright!'],

@@ -57,6 +57,10 @@ try {
         const stage = window.__brickwrightStore.getState().scratchGui.vm.runtime.getTargetForStage();
         return Object.values(stage.variables).some(variable => variable.name === 'screen' && Number(variable.value) > 0);
     });
+    await showCircuit();
+    await flag.click();
+    await dock.getByTestId('bw-ctl-button-next').waitFor();
+    await compactControllerSelected();
 
     await loadExample('Draw a welcome sign', {full: true, machine: 'arcade'});
     const arcade = dock.getByTestId('bw-arcade-device');
