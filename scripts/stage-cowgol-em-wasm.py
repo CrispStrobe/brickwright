@@ -12,7 +12,10 @@ import subprocess
 import tempfile
 
 
-COWGOL = "ed7ba7e5b5a5087ea5d204488daf9baaacfeedc2"
+COWGOL_REVISIONS = {
+    "em22": "8879575e15cb4313b99487f7c0a280fc94ac1fde",
+    "em44": "ed7ba7e5b5a5087ea5d204488daf9baaacfeedc2",
+}
 ARCHITECTURES = {"em22": "em22", "em44": "em"}
 TOOLS = ("cowfe", "cowbe", "cowlink")
 FLAGS = [
@@ -37,12 +40,13 @@ def identity(path):
 def build(args):
     model = args.model
     architecture = ARCHITECTURES[model]
+    revision = COWGOL_REVISIONS[model]
     checkout = args.checkout.resolve()
     generated = (args.generated or checkout).resolve()
-    if run("git", "-C", checkout, "rev-parse", "HEAD") != COWGOL or run(
+    if run("git", "-C", checkout, "rev-parse", "HEAD") != revision or run(
         "git", "-C", checkout, "status", "--porcelain", "--untracked-files=no"
     ):
-        raise ValueError(f"expected a clean Cowgol checkout at {COWGOL}")
+        raise ValueError(f"expected a clean Cowgol checkout at {revision}")
     sdk = run("emcc", "--version").splitlines()[0]
     if not re.search(r"\b6\.0\.2(?:-git)?(?:\s|$)", sdk):
         raise ValueError("use Emscripten 6.0.2 for the EM stages")
@@ -89,9 +93,9 @@ def build(args):
         for name, origin in notices.items():
             shutil.copyfile(origin, licenses / name)
         (payload / model / "build.json").write_text(json.dumps({
-            "cowgolCommit": COWGOL, "compiler": sdk, "flags": FLAGS, "inputs": inputs,
+            "cowgolCommit": revision, "compiler": sdk, "flags": FLAGS, "inputs": inputs,
         }, indent=2) + "\n")
-        manifest[f"{model}Commit"] = COWGOL
+        manifest[f"{model}Commit"] = revision
         for path in sorted(payload.rglob("*")):
             if path.is_file() and path != manifest_path:
                 name = path.relative_to(payload).as_posix()
