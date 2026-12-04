@@ -28,7 +28,7 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
     Arc, Mutex,
 };
-use tokio::sync::mpsc;
+use tokio::sync::{mpsc, watch};
 use tokio_tungstenite::tungstenite::{
     protocol::{frame::coding::CloseCode, CloseFrame},
     Message,
@@ -46,9 +46,90 @@ use super::Outbound;
 /// is process-wide, but permission to address a GATT service is not.
 #[derive(Default)]
 pub struct SessionState {
-    allowed_services: Mutex<Option<HashSet<Uuid>>>,
+    discovery: Mutex<Option<Arc<Discovery>>>,
     connection: Arc<ConnectionState>,
     peripheral: Mutex<Option<ConnectedPeripheral>>,
+}
+
+struct Discovery {
+    allowed_services: HashSet<Uuid>,
+    // A superseded or closed discovery cannot report new devices.
+    reported: Mutex<Option<HashSet<String>>>,
+}
+
+impl Discovery {
+    fn cancel(&self) {
+        if let Ok(mut reported) = self.reported.lock() {
+            *reported = None;
+        }
+    }
+
+    fn was_reported(&self, address: &str) -> bool {
+        self.reported.lock().is_ok_and(|reported| {
+            reported
+                .as_ref()
+                .is_some_and(|devices| devices.contains(address))
+        })
+    }
+
+    fn report_device(&self, out: &Outbound, device: &BleDevice) {
+        let Ok(mut reported) = self.reported.lock() else {
+            return;
+        };
+        let Some(devices) = reported.as_mut() else {
+            return;
+        };
+        if devices.contains(&device.address) {
+            return;
+        }
+        // Only authorize an address once its notification has been queued.
+        // If the channel is full, the next batch can try it again.
+        let Ok(permit) = out.try_reserve() else {
+            return;
+        };
+        devices.insert(device.address.clone());
+        log::info!(
+            "[scratchlink/ble] discovered {} ({})",
+            device.name,
+            device.address
+        );
+        permit.send(scan_notification(
+            "didDiscoverPeripheral",
+            json!({
+                "peripheralId": device.address,
+                "name": device.name,
+                // Scratch Link uses 127 for unknown RSSI. The chooser expects a number.
+                "rssi": device.rssi.map(i64::from).unwrap_or(127)
+            }),
+        ));
+    }
+
+    async fn finish(&self, out: &Outbound) {
+        let Ok(permit) = out.reserve().await else {
+            return;
+        };
+        let Ok(reported) = self.reported.lock() else {
+            return;
+        };
+        if let Some(devices) = reported.as_ref() {
+            permit.send(scan_notification(
+                "discoverDidFinish",
+                json!({"count": devices.len()}),
+            ));
+        }
+    }
+
+    async fn notify(&self, out: &Outbound, method: &str, params: Value) {
+        let Ok(permit) = out.reserve().await else {
+            return;
+        };
+        let Ok(reported) = self.reported.lock() else {
+            return;
+        };
+        if reported.is_some() {
+            permit.send(scan_notification(method, params));
+        }
+    }
 }
 
 struct ConnectedPeripheral {
@@ -89,7 +170,11 @@ impl SessionState {
 
     /// Replace the allowance at the start of each discovery, exactly as the
     /// reference BLESession replaces `allowedServices` rather than growing it.
-    fn begin_discovery(&self, params: &Value, specs: &[ScanFilterSpec]) -> Result<(), String> {
+    fn begin_discovery(
+        &self,
+        params: &Value,
+        specs: &[ScanFilterSpec],
+    ) -> Result<Arc<Discovery>, String> {
         let mut allowed: HashSet<Uuid> = specs
             .iter()
             .flat_map(|filter| filter.services.iter().copied())
@@ -102,8 +187,28 @@ impl SessionState {
                 allowed.insert(parse_uuid(Some(service))?);
             }
         }
-        *self.allowed_services.lock().map_err(|e| e.to_string())? = Some(allowed);
-        Ok(())
+        let scan = Arc::new(Discovery {
+            allowed_services: allowed,
+            reported: Mutex::new(Some(HashSet::new())),
+        });
+        let mut current = self.discovery.lock().map_err(|e| e.to_string())?;
+        if self.connection.closed.load(Ordering::Acquire) {
+            return Err("Bluetooth session closed".into());
+        }
+        if let Some(previous) = current.replace(Arc::clone(&scan)) {
+            previous.cancel();
+        }
+        Ok(scan)
+    }
+
+    fn was_reported(&self, address: &str) -> bool {
+        // Keep the existing direct reconnect path for a client which has
+        // never scanned. After it scans, only its own results are accepted.
+        self.discovery.lock().is_ok_and(|discovery| {
+            discovery
+                .as_ref()
+                .map_or(true, |scan| scan.was_reported(address))
+        })
     }
 
     /// Refuse a service which was not named by the discovery filters or its
@@ -112,8 +217,11 @@ impl SessionState {
     /// from a list of universally dangerous UUIDs.
     fn check_allowed_service(&self, params: &Value) -> Result<(), String> {
         let service = parse_uuid(params.get("serviceId"))?;
-        let allowed = self.allowed_services.lock().map_err(|e| e.to_string())?;
-        if allowed.as_ref().is_some_and(|set| set.contains(&service)) {
+        let discovery = self.discovery.lock().map_err(|e| e.to_string())?;
+        if discovery
+            .as_ref()
+            .is_some_and(|scan| scan.allowed_services.contains(&service))
+        {
             Ok(())
         } else {
             Err(format!("attempt to access unexpected service: {service}"))
@@ -123,8 +231,8 @@ impl SessionState {
     /// The non-standard enumeration helper must not reveal services which Web
     /// Bluetooth would not make available to this requestDevice session.
     fn retain_allowed_services(&self, services: Value) -> Result<Value, String> {
-        let allowed = self.allowed_services.lock().map_err(|e| e.to_string())?;
-        let Some(allowed) = allowed.as_ref() else {
+        let discovery = self.discovery.lock().map_err(|e| e.to_string())?;
+        let Some(scan) = discovery.as_ref() else {
             return Ok(json!([]));
         };
         let Value::Array(rows) = services else {
@@ -134,7 +242,7 @@ impl SessionState {
             rows.into_iter()
                 .filter(|row| {
                     let uuid = row.get("uuid").or_else(|| row.as_str().map(|_| row));
-                    parse_uuid(uuid).is_ok_and(|uuid| allowed.contains(&uuid))
+                    parse_uuid(uuid).is_ok_and(|uuid| scan.allowed_services.contains(&uuid))
                 })
                 .collect(),
         ))
@@ -236,8 +344,8 @@ async fn handle(
             // request must be an error, not fifteen seconds of offering the
             // user every device in the building.
             let specs = parse_filters(params)?;
-            session.begin_discovery(params, &specs)?;
-            start_discover(specs, out.clone());
+            let scan = session.begin_discovery(params, &specs)?;
+            start_discover(scan, specs, out.clone());
             Ok(Value::Null)
         }
         "connect" => {
@@ -246,12 +354,12 @@ async fn handle(
                 .and_then(Value::as_str)
                 .ok_or("missing or invalid peripheralId")?
                 .to_string();
-            if !was_reported(&addr) {
-                return Err(format!("invalid peripheralId: {addr}"));
-            }
             let _adapter = ADAPTER_CONNECTION.lock().await;
             if session.connection.closed.load(Ordering::Acquire) {
                 return Err("Bluetooth session closed".into());
+            }
+            if !session.was_reported(&addr) {
+                return Err(format!("invalid peripheralId: {addr}"));
             }
             if h.is_connected() {
                 let same_peripheral = h
@@ -366,114 +474,99 @@ async fn subscribe(uuid: Uuid, params: &Value, out: Outbound) -> Result<(), Stri
     Ok(())
 }
 
-/// Kick off a scan and stream `didDiscoverPeripheral` notifications as devices
-/// appear. Runs for a fixed window matching the VM's 15s discovery timeout.
-fn start_discover(specs: Vec<ScanFilterSpec>, out: Outbound) {
-    // A new discovery invalidates the last one's results, exactly as the
-    // reference clears reportedPeripherals here.
-    reset_reported();
-    // Scan for EVERYTHING and match in software, exactly as the reference does
-    // (`central.scanForPeripherals(withServices: nil)`). An adapter-level
-    // service filter would be cheaper but wrong the moment a filter selects by
-    // name or manufacturer data instead — which two shipped extensions do.
-    let filter = ScanFilter::None;
+type ScanUpdates = watch::Receiver<Option<Vec<BleDevice>>>;
+static ADAPTER_SCAN: tokio::sync::Mutex<Option<ScanUpdates>> = tokio::sync::Mutex::const_new(None);
+
+async fn join_scan(
+    active: &tokio::sync::Mutex<Option<ScanUpdates>>,
+    start: impl std::future::Future<Output = Result<ScanUpdates, String>>,
+) -> Result<ScanUpdates, String> {
+    let mut active = active.lock().await;
+    if let Some(updates) = active
+        .as_ref()
+        .filter(|updates| updates.has_changed().is_ok())
+    {
+        return Ok(updates.clone());
+    }
+    let updates = start.await?;
+    *active = Some(updates.clone());
+    Ok(updates)
+}
+
+async fn start_adapter_scan() -> Result<ScanUpdates, String> {
+    let _adapter = ADAPTER_CONNECTION.lock().await;
+    let h = tauri_plugin_blec::get_handler().map_err(|e| format!("BLE is unavailable: {e}"))?;
+    let status = super::ble_state::status(false, false);
+    if status["usable"] == json!(false) {
+        return Err(status["advice"]
+            .as_str()
+            .unwrap_or("Bluetooth is unavailable")
+            .to_string());
+    }
+    let (batches, mut receiver) = mpsc::channel::<Vec<BleDevice>>(16);
+    // Each client applies its own filters. The adapter scans for all devices
+    // and only starts again once its current scan has finished.
+    h.discover(Some(batches), 15_000, ScanFilter::None)
+        .await
+        .map_err(|e| format!("scan failed: {e}"))?;
+    let (updates, subscriber) = watch::channel(None);
     tokio::spawn(async move {
-        let h = match tauri_plugin_blec::get_handler() {
-            Ok(h) => h,
-            Err(e) => {
-                log::error!("[scratchlink/ble] discover: {e}");
-                scan_failed(&out, &format!("BLE is unavailable: {e}")).await;
-                return;
-            }
-        };
-        // Say up front whether the adapter can even scan. btleplug's start_scan
-        // against a central that is not powered on is a SILENT no-op on Apple
-        // platforms, so without this the only symptom is a 15 s wait followed by
-        // "no device found" — the exact report this whole path was failing with.
-        let status = super::ble_state::status(false, false);
-        if status["usable"] == json!(false) {
-            let why = status["advice"].as_str().unwrap_or("Bluetooth is unavailable");
-            log::warn!("[scratchlink/ble] refusing to scan: {why}");
-            scan_failed(&out, why).await;
-            return;
+        while let Some(devices) = receiver.recv().await {
+            updates.send_replace(Some(devices));
         }
-        let (dtx, mut drx) = mpsc::channel::<Vec<BleDevice>>(16);
-        if let Err(e) = h.discover(Some(dtx), 15_000, filter).await {
-            log::error!("[scratchlink/ble] scan failed: {e}");
-            scan_failed(&out, &format!("scan failed: {e}")).await;
-            return;
-        }
-        // blec re-reports every peripheral it has seen on each 200 ms poll, so
-        // over a 15 s scan one hub arrives 75 times. Deduplicating here keeps the
-        // socket (and the diagnostics log) readable, and matters more than it
-        // looks: the outbound channel holds 64 frames and drops on overflow, so
-        // the undeduplicated flood could evict a real reply.
-        let mut seen = std::collections::HashSet::new();
-        while let Some(batch) = drx.recv().await {
-            for d in batch {
-                if !device_matches(&specs, &d) {
-                    continue;
-                }
-                if !seen.insert(d.address.clone()) {
-                    continue;
-                }
-                log::info!("[scratchlink/ble] discovered {} ({})", d.name, d.address);
-                remember_reported(&d.address);
-                let note = json!({
-                    "jsonrpc": "2.0",
-                    "method": "didDiscoverPeripheral",
-                    // rssi is always a NUMBER, never null. The reference sends
-                    // 127 for "unknown" (RSSI.swift) and the connection modal
-                    // declares rssi: PropTypes.number and compares it with
-                    // `rssi > -80` to draw signal bars — a null violates the
-                    // prop type and silently coerces to 0 in those comparisons.
-                    "params": {
-                        "peripheralId": d.address,
-                        "name": d.name,
-                        "rssi": d.rssi.map(i64::from).unwrap_or(127)
-                    }
-                });
-                let _ = out.try_send(Message::Text(note.to_string()));
+    });
+    Ok(subscriber)
+}
+
+fn start_discover(scan: Arc<Discovery>, specs: Vec<ScanFilterSpec>, out: Outbound) {
+    tokio::spawn(async move {
+        match join_scan(&ADAPTER_SCAN, start_adapter_scan()).await {
+            Ok(updates) => stream_scan(&scan, &specs, &out, updates).await,
+            Err(error) => {
+                log::warn!("[scratchlink/ble] {error}");
+                scan_failed(&scan, &out, &error).await;
             }
         }
-        if seen.is_empty() {
-            log::warn!("[scratchlink/ble] scan finished with no peripherals");
-        }
-        // The web side has no other way to learn the scan window closed: the
-        // `discover` reply returns immediately, and Scratch Link itself never
-        // says "done". Without this the UI can only wait out its own timeout.
-        let note = json!({
-            "jsonrpc": "2.0",
-            "method": "discoverDidFinish",
-            "params": { "count": seen.len() }
-        });
-        let _ = out.try_send(Message::Text(note.to_string()));
     });
 }
 
-/// Tell the web side a scan could not start, and why. This is a notification
-/// rather than an error reply because `discover` has already been answered by
-/// the time the scan is attempted.
-///
-/// TWO frames, on purpose. `discoverDidFail` carries the reason and is ours —
-/// only Brickwright's own web code reads it. `userDidNotPickPeripheral` is
-/// Scratch Link's, and the stock `io/ble.js` maps it to PERIPHERAL_SCAN_TIMEOUT;
-/// without it a stock extension has no idea anything went wrong and sits on its
-/// own 15 s timeout before saying "no device found". Same outcome, fifteen
-/// seconds of "nothing is happening" earlier.
-async fn scan_failed(out: &Outbound, why: &str) {
-    let note = json!({
-        "jsonrpc": "2.0",
-        "method": "discoverDidFail",
-        "params": { "message": why }
-    });
-    let _ = out.send(Message::Text(note.to_string())).await;
-    let legacy = json!({
-        "jsonrpc": "2.0",
-        "method": "userDidNotPickPeripheral",
-        "params": {}
-    });
-    let _ = out.send(Message::Text(legacy.to_string())).await;
+async fn stream_scan(
+    scan: &Discovery,
+    specs: &[ScanFilterSpec],
+    out: &Outbound,
+    mut updates: ScanUpdates,
+) {
+    loop {
+        if let Some(devices) = updates.borrow_and_update().as_ref() {
+            for device in devices
+                .iter()
+                .filter(|device| device_matches(specs, device))
+            {
+                scan.report_device(out, device);
+            }
+        }
+        tokio::select! {
+            _ = out.closed() => return,
+            result = updates.changed() => {
+                if result.is_err() {
+                    scan.finish(out).await;
+                    return;
+                }
+            }
+        }
+    }
+}
+
+fn scan_notification(method: &str, params: Value) -> Message {
+    Message::Text(json!({"jsonrpc": "2.0", "method": method, "params": params}).to_string())
+}
+
+async fn scan_failed(scan: &Discovery, out: &Outbound, why: &str) {
+    scan.notify(out, "discoverDidFail", json!({"message": why}))
+        .await;
+    // The stock Scratch VM handles this notification as a scan timeout.
+    scan.notify(out, "userDidNotPickPeripheral", json!({}))
+        .await;
 }
 
 /// Build a blec scan filter from the VM's `{filters:[{services:[…]}]}`. LEGO
@@ -806,48 +899,6 @@ async fn reply(out: &Outbound, id: Value, result: Value) {
 
 /// The prefix `handle` uses for a method it does not implement. Shared with
 /// `reply_err` so the two cannot drift: it is what turns into -32601.
-/// Addresses reported by the CURRENT discovery, and the only ones `connect`
-/// will accept.
-///
-/// The reference keeps `reportedPeripherals`, clears it at the start of every
-/// discover, and refuses a connect to anything not in it. We accepted any
-/// address at all — which quietly makes the discovery filter decorative: an
-/// extension that knows a MAC can connect to hardware the user never chose and
-/// no filter ever matched. The filter and the blocklist are only a boundary if
-/// connect respects them.
-static REPORTED: std::sync::Mutex<Option<std::collections::HashSet<String>>> =
-    std::sync::Mutex::new(None);
-
-/// Begin a discovery: forget what the last one found, as the reference does.
-fn reset_reported() {
-    if let Ok(mut g) = REPORTED.lock() {
-        *g = Some(std::collections::HashSet::new());
-    }
-}
-
-/// Remember a peripheral we are about to report to the client.
-fn remember_reported(addr: &str) {
-    if let Ok(mut g) = REPORTED.lock() {
-        g.get_or_insert_with(Default::default).insert(addr.to_string());
-    }
-}
-
-/// Has this address been offered to the client by the current discovery?
-///
-/// Answers TRUE when no discovery has run in this process yet, so that a
-/// reconnect after a restart — or a client that stored a peripheral id — is not
-/// broken by a boundary meant for something else. Once a discovery HAS run, the
-/// set is authoritative.
-fn was_reported(addr: &str) -> bool {
-    match REPORTED.lock() {
-        Ok(g) => match g.as_ref() {
-            Some(set) => set.contains(addr),
-            None => true,
-        },
-        Err(_) => true,
-    }
-}
-
 pub const UNKNOWN_METHOD: &str = "unknown method: ";
 
 /// A JSON-RPC error, with the standard code where we can tell which it is.
@@ -901,6 +952,11 @@ pub async fn cleanup(session: &SessionState) {
     // must not disconnect the peripheral another client is using.
     let _adapter = ADAPTER_CONNECTION.lock().await;
     session.connection.closed.store(true, Ordering::Release);
+    if let Ok(mut discovery) = session.discovery.lock() {
+        if let Some(scan) = discovery.take() {
+            scan.cancel();
+        }
+    }
     if let Ok(mut peripheral) = session.peripheral.lock() {
         *peripheral = None;
     }
@@ -1094,30 +1150,139 @@ mod tests {
 
     // ── connect is bounded by what discovery reported ────────────────────
 
+    #[tokio::test]
+    async fn connect_is_bounded_by_the_clients_current_discovery() {
+        let client = SessionState::default();
+        let other_client = SessionState::default();
+        let params = json!({"filters": [{"namePrefix": "Hub"}]});
+        let specs = parse_filters(&params).unwrap();
+        let hub = device("Hub", &[], &[]);
+        let (out, mut messages) = mpsc::channel(4);
+        assert!(client.was_reported(&hub.address));
+
+        let first = client.begin_discovery(&params, &specs).unwrap();
+        assert!(!client.was_reported(&hub.address));
+        first.report_device(&out, &hub);
+        assert!(client.was_reported(&hub.address));
+        assert!(messages.try_recv().is_ok());
+
+        let other = other_client.begin_discovery(&params, &specs).unwrap();
+        assert!(client.was_reported(&hub.address));
+        assert!(!other_client.was_reported(&hub.address));
+        other.report_device(&out, &hub);
+        assert!(other_client.was_reported(&hub.address));
+        assert!(messages.try_recv().is_ok());
+
+        client.begin_discovery(&params, &specs).unwrap();
+        first.report_device(&out, &hub);
+        first.finish(&out).await;
+        assert!(!client.was_reported(&hub.address));
+        assert!(other_client.was_reported(&hub.address));
+        assert!(messages.try_recv().is_err());
+    }
+
+    #[tokio::test]
+    async fn overlapping_scans_share_the_adapter_and_filter_the_latest_batch_independently() {
+        let active = tokio::sync::Mutex::new(None);
+        let (feed, updates) = watch::channel(None);
+        let first = join_scan(&active, async { Ok(updates) }).await.unwrap();
+        let first_hub = device("Hub A", &[], &[]);
+        let mut second_hub = device("Hub B", &[], &[]);
+        second_hub.address = "11:22:33:44:55:66".into();
+        feed.send_replace(Some(vec![first_hub.clone(), second_hub.clone()]));
+        let second = join_scan(&active, async {
+            panic!("overlapping scans must share the adapter")
+        })
+        .await
+        .unwrap();
+        drop(feed);
+
+        for (updates, expected, excluded) in [
+            (first, &first_hub, &second_hub),
+            (second, &second_hub, &first_hub),
+        ] {
+            let client = SessionState::default();
+            let params = json!({"filters": [{"name": expected.name}]});
+            let specs = parse_filters(&params).unwrap();
+            let scan = client.begin_discovery(&params, &specs).unwrap();
+            let (out, mut messages) = mpsc::channel(4);
+            stream_scan(&scan, &specs, &out, updates).await;
+            let row: Value =
+                serde_json::from_str(&messages.try_recv().unwrap().into_text().unwrap()).unwrap();
+            let done: Value =
+                serde_json::from_str(&messages.try_recv().unwrap().into_text().unwrap()).unwrap();
+            assert_eq!(row["method"], "didDiscoverPeripheral");
+            assert_eq!(row["params"]["name"], expected.name);
+            assert!(client.was_reported(&expected.address));
+            assert!(!client.was_reported(&excluded.address));
+            assert_eq!(done["method"], "discoverDidFinish");
+            assert_eq!(done["params"]["count"], 1);
+            assert!(messages.try_recv().is_err());
+        }
+
+        let (_next_feed, next_updates) = watch::channel(None);
+        let next = join_scan(&active, async { Ok(next_updates) })
+            .await
+            .unwrap();
+        assert!(next.borrow().is_none());
+    }
+
+    #[tokio::test]
+    async fn a_closed_scan_suppresses_late_rows_and_failure_notifications() {
+        let session = SessionState::default();
+        let params = json!({"filters": [{"namePrefix": "Hub"}]});
+        let specs = parse_filters(&params).unwrap();
+        let scan = session.begin_discovery(&params, &specs).unwrap();
+        let (out, mut messages) = mpsc::channel(4);
+        cleanup(&session).await;
+        scan.report_device(&out, &device("Hub", &[], &[]));
+        scan.finish(&out).await;
+        scan_failed(&scan, &out, "late failure").await;
+        assert!(messages.try_recv().is_err());
+        assert!(session.begin_discovery(&params, &specs).is_err());
+    }
+
     #[test]
-    fn connect_is_bounded_by_the_current_discovery() {
-        // ONE test rather than three, because REPORTED is process-global and
-        // cargo runs tests in parallel: three tests asserting different phases
-        // of the same global would race each other and fail at random.
-        //
-        // Before any discovery the set is absent and connect stays open, so a
-        // client reconnecting after a restart is not broken by a boundary meant
-        // for something else.
-        *REPORTED.lock().unwrap() = None;
-        assert!(was_reported("AA:BB:CC:DD:EE:FF"));
+    fn backpressure_does_not_authorize_an_unreported_device() {
+        let session = SessionState::default();
+        let params = json!({"filters": [{"namePrefix": "Hub"}]});
+        let scan = session
+            .begin_discovery(&params, &parse_filters(&params).unwrap())
+            .unwrap();
+        let hub = device("Hub", &[], &[]);
+        let (out, mut messages) = mpsc::channel(1);
 
-        // Once a discovery has run the set is authoritative. The reference
-        // refuses a connect to anything not in reportedPeripherals; we accepted
-        // any address, which makes the discovery filter decorative — knowing a
-        // MAC was enough to reach hardware the user never chose.
-        reset_reported();
-        remember_reported("AA:BB:CC:DD:EE:FF");
-        assert!(was_reported("AA:BB:CC:DD:EE:FF"));
-        assert!(!was_reported("11:22:33:44:55:66"), "an unreported address must be refused");
+        out.try_send(Message::Text("busy".into())).unwrap();
+        scan.report_device(&out, &hub);
+        assert!(!session.was_reported(&hub.address));
+        assert!(messages.try_recv().is_ok());
 
-        // A fresh scan invalidates the previous results.
-        reset_reported();
-        assert!(!was_reported("AA:BB:CC:DD:EE:FF"));
+        scan.report_device(&out, &hub);
+        assert!(session.was_reported(&hub.address));
+        assert!(messages.try_recv().is_ok());
+        scan.report_device(&out, &hub);
+        assert!(messages.try_recv().is_err());
+    }
+
+    #[tokio::test]
+    async fn discovery_completion_waits_for_a_full_outbound_queue() {
+        let session = SessionState::default();
+        let params = json!({"filters": [{"namePrefix": "Hub"}]});
+        let scan = session
+            .begin_discovery(&params, &parse_filters(&params).unwrap())
+            .unwrap();
+        let (out, mut messages) = mpsc::channel(1);
+        scan.report_device(&out, &device("Hub", &[], &[]));
+
+        let finish = scan.finish(&out);
+        tokio::pin!(finish);
+        assert!(futures_util::poll!(&mut finish).is_pending());
+        assert!(messages.try_recv().is_ok());
+        finish.await;
+        let done: Value =
+            serde_json::from_str(&messages.try_recv().unwrap().into_text().unwrap()).unwrap();
+        assert_eq!(done["method"], "discoverDidFinish");
+        assert_eq!(done["params"]["count"], 1);
     }
 
     // ── message encoding, where our default was INVERTED ─────────────────
@@ -1460,7 +1625,12 @@ mod tests {
         // Our own web code needs the reason; the stock VM needs a method it
         // already understands, or it waits out its own timeout in silence.
         let (tx, mut rx) = mpsc::channel(4);
-        scan_failed(&tx, "Bluetooth is switched off.").await;
+        let session = SessionState::default();
+        let params = json!({"filters": [{"namePrefix": "Hub"}]});
+        let scan = session
+            .begin_discovery(&params, &parse_filters(&params).unwrap())
+            .unwrap();
+        scan_failed(&scan, &tx, "Bluetooth is switched off.").await;
 
         let first: Value = serde_json::from_str(&rx.recv().await.unwrap().into_text().unwrap()).unwrap();
         assert_eq!(first["method"], json!("discoverDidFail"));
