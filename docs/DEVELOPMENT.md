@@ -73,7 +73,10 @@ Use the platform SDK for the intended build host and target. The
 [mobile workflow](../.github/workflows/mobile.yml) list the CI setup.
 For a physical iPad development build that can open offline, run
 `npm run ios:device-build` from `apps/tauri`. That script packages the
-production web assets. See the [local macOS guide](LOCAL-MACOS-ROBOT-CAD.md)
+production web assets. Do not package a device app with `tauri ios dev --no-dev-server`:
+it compiles Tauri in development mode, where `tauri://localhost` expects a live dev
+server instead of serving the embedded web build, so the app installs but cannot open
+its start page offline. See the [local macOS guide](LOCAL-MACOS-ROBOT-CAD.md)
 for preparing a build to test Robot Lab and CAD.
 
 ## Find the right repository

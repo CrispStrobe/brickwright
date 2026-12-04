@@ -25,6 +25,7 @@ on:
           - microweb-machine
           - mikeos-basic
           - mikeos-machine
+          - minix-native-cc-browser
           - msbasic-machine-paths
           - opengem-machine
           - pdos86-machine
@@ -81,6 +82,8 @@ jobs:
         id: media
         timeout-minutes: 10
         run: node scripts/prepare-machine-route-media.mjs "$BW_MACHINE_ROUTE" "$BW_MACHINE_MEDIA_DIR" | tee "$EVIDENCE/inputs.json"
+      - name: Prepare official Ubuntu package mirror
+        run: sudo env "PATH=$PATH" node scripts/prepare-ubuntu-mirror-fallback.mjs
       - name: Install Chromium
         run: ./node_modules/.bin/playwright install --with-deps chromium
       - name: Build the complete app for this checkout
@@ -155,6 +158,9 @@ jobs:
               ;;
             mikeos-machine)
               node scripts/verify-mikeos-machine.mjs "$PROOF_URL" --hosted 2>&1 | tee "$EVIDENCE/proof.log"
+              ;;
+            minix-native-cc-browser)
+              node scripts/verify-minix-native-cc-browser.mjs "$PROOF_URL" "$BW_MACHINE_MEDIA_DIR/hd-64MB.img.gz" 2>&1 | tee "$EVIDENCE/proof.log"
               ;;
             msbasic-machine-paths)
               node scripts/verify-msbasic-machine-paths.mjs "$PROOF_URL" 2>&1 | tee "$EVIDENCE/proof.log"
