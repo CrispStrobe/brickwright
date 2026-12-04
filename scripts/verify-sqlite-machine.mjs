@@ -19,6 +19,7 @@ const directDownloads = new Set();
 const inAppAssets = new Set();
 page.context().on('response', response => {
     const parsed = new URL(response.url());
+    // gate-shapes-allow (SEGMENT-MATCH): the includes() on this line bounds the directory before the file name is taken.
     if (response.ok() && parsed.pathname.includes('/static/sqlite-in-app/')) inAppAssets.add(parsed.pathname.split('/').pop());
     if (response.ok() && parsed.hostname === 'raw.githubusercontent.com' &&
         parsed.pathname.includes('/projects/dos-guest-media/')) directDownloads.add(parsed.pathname.split('/').pop());

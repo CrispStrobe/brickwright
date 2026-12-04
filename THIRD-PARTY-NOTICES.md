@@ -197,7 +197,11 @@ in your own work isn't bound by whichever repo it happens to sit in:
   from the vendored `static/roms/i8086-bios.asm` (bw-board `rom/bios.asm`, the
   source `i8086-bios.provenance.json` pins) plus that script's Alt+letter
   keyboard patch, assembled with bw-board's own assembler. Running the script
-  without `--write` rebuilds it and compares every byte.
+  without `--write` rebuilds it and compares every byte. The BIOS was written
+  from scratch in bw-board (first commit 5584c3f2b, "A BIOS ROM of our own,
+  assembled by our own assembler"; MIT since 7b8d14041) from the published
+  PC interface only; its header records that no GPL BIOS (GLaBIOS,
+  8088_bios) code, table or string was used.
 - `overlay/scratch-gui/static/roms/z80-acia-echo.bin` -- (c) CrispStrobe,
   BSD-3-Clause: the 28-byte Z80 ACIA echo lesson, assembled from
   `static/roms/z80-acia-echo.asm` beside it; no third-party code.

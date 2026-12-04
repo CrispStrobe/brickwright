@@ -35,6 +35,7 @@ async function runExample ({machine, title, source, check}) {
         const grouped = await example.getAttribute('aria-expanded') !== null;
         await example.click();
         if (grouped) await picker.getByTestId('bw-catalog-variant').first().click();
+        // gate-shapes-allow (EVENT-AS-STATE): the chosen example's own source appearing IS the verdict that it loaded; each example's source is distinct.
         await page.getByTestId('bw-code-editor').locator('.cm-content').getByText(source).first().waitFor();
         assert.equal(await device.inputValue(), machine);
         if (machine === 'eater6502') {

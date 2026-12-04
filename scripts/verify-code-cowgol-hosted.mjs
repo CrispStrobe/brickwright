@@ -44,6 +44,7 @@ async function runLesson (machine, target) {
         const result = await response.json();
         assert.ok(response.ok() && result.success, `${machine}: ${result.error || response.status()}`);
         const controller = page.locator('[data-bw-stage-dock=controller]');
+        // gate-shapes-allow (EVENT-AS-STATE): a fresh page per machine: no earlier output exists to satisfy it.
         await controller.getByText('below limit', {exact: false}).first().waitFor().catch(async error => {
             const status = await page.getByTestId('bw-code-editor').getAttribute('data-code-operation-status');
             throw new Error(`${machine} did not display console output. Code status: ${status || 'idle'}`, {cause: error});

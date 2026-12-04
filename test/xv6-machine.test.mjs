@@ -42,7 +42,10 @@ test('Machines resolves the reviewed xv6 disks together and opens Controller', a
         },
         dispatch(detail) {
             dispatched++;
-            assert.deepEqual(fetched.map(ref => new URL(ref.url).pathname.split('/').at(-1)), ['xv6.img', 'fs.img']);
+            // The whole pinned path, not only the file name: the boot disk, then the file system, from xv6-x86/media.
+            assert.equal(fetched.length, 2);
+            assert.match(fetched[0].url, /^https:\/\/raw\.githubusercontent\.com\/CrispStrobe\/brickwright-media-lab\/[a-f0-9]{40}\/projects\/xv6-x86\/media\/xv6\.img$/);
+            assert.match(fetched[1].url, /^https:\/\/raw\.githubusercontent\.com\/CrispStrobe\/brickwright-media-lab\/[a-f0-9]{40}\/projects\/xv6-x86\/media\/fs\.img$/);
             assert.equal(detail.kind, 'i80386');
             assert.equal(detail.slotId, 'hdd');
             assert.equal(detail.machinePreset, 'xv6-4m');
