@@ -2511,6 +2511,17 @@ wired: `bw-lang/cowgol-compile.js` and `cowgol-wasm/worker.js` import `runtime.j
 files are in the ALLOWED list of `test/no-dead-overlay-modules.test.mjs` with this section as
 their owner.
 
+### 4.13 Code route labels are English in German too — OPEN (2026-12-04)
+
+The ACK and CrispBASIC route labels "EMVM console", "Linux 68K console" and "PC/XT boot floppy"
+(`lib/bw-lang/ack.js`, `lib/crispbasic-compiler.js`) are admitted as names in
+`test/i18n-no-hardcoded-strings.test.mjs`'s exact-value label sets, like "Z80 bench ROM" and
+"RISC-V console" before them, so main could go green. "console" and "boot floppy" are words, not
+names: a German learner reads "PC/XT boot floppy" in the run menu while the German help already
+says "PC/XT-Startdiskettenprofil". The fix is a route-label lookup in the Code tab (route id →
+`{en, de}`, read with the tab's locale) and the three entries leaving the exemption sets. Owned
+by whoever next works on the Code tab's run menu.
+
 ### 5.1 The stc12 extension lite ships is missing 8 opcodes the emitter emits — FIXED
 
 A gate that needs two checkouts side by side runs on a developer machine and **skips in CI**, where
