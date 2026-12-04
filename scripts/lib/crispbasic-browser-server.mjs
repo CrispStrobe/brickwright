@@ -15,8 +15,10 @@ export function createCrispBasicBrowserServer({html, dynamic, gui, boardSource, 
     const staticModules = new Map(['ack-em22', 'ack-emvm'].map(target => [
         `/static/${target}/runtime.mjs`, resolve(gui, `../static/${target}/runtime.mjs`)
     ]));
+    // The editor imports the compact profile catalog from the compiler package.
+    // Serve that exact packaged module at the URL obtained by browser resolution.
     staticModules.set('/packages/crisp-basic/src/compiler/compact-platforms.mjs',
-        resolve(gui, '../../../packages/crisp-basic/src/compiler/compact-platforms.mjs'));
+        resolve(compilerAssets, 'src/compiler/compact-platforms.mjs'));
     const directories = new Map([
         ['/test-gui/lib/', resolve(gui, 'lib')],
         ['/vendor/bw-board/', boardSource],
