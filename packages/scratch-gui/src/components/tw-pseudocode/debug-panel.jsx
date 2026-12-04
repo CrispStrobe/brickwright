@@ -1254,6 +1254,9 @@ class DebugPanel extends React.Component {
         if (!this._runnerOwnership.isCurrent(claim)) return runner;
         idePublication = codeIdeSessionFor(vm).register(createCodeDebugAdapter({
             runner, target: kind, route: codeRoute,
+            // Only an image delivered by Code WITH its debug map names the
+            // authored source; picked files and blocks builds stay unmapped.
+            source: codeRoute && userFirmware?.debugInfo?.source?.id || null,
             onStop: () => this.onStop(),
             beforeCommand: () => this._invalidateHddDownload()
         }));

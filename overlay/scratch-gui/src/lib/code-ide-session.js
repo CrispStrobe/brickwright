@@ -2,7 +2,11 @@
 // The IDE is a second view of an execution owner, never a second simulator.
 // Adapters publish capabilities and retain their own scheduler and teardown.
 
-const STEP_KINDS = Object.freeze(['line', 'block', 'insn', 'cycle', 'over', 'out']);
+// Source units first: `statement` and `line` (with line-over/line-out as the
+// source call policies) are distinct from instruction-level `over`/`out`,
+// which step over or out of a machine CALL.
+const STEP_KINDS = Object.freeze(['statement', 'line', 'line-over', 'line-out', 'block', 'insn', 'cycle', 'over', 'out']);
+const NO_LINES = Object.freeze([]);
 const ACTIVE_PHASES = new Set(['running', 'stepping', 'paused']);
 const refused = (code, reason) => ({accepted: false, code, reason});
 const sessions = new WeakMap();
@@ -11,7 +15,8 @@ const sameArray = (a, b) => a.length === b.length && a.every((value, i) => value
 const idle = generation => Object.freeze({
     generation, target: null, route: null, phase: 'idle', message: '',
     attached: false, pending: false, steps: Object.freeze([]),
-    commands: Object.freeze([]), source: null, line: null, canInspect: false
+    commands: Object.freeze([]), source: null, line: null, exact: false, stopId: null, stopReason: null,
+    breakpoints: NO_LINES, executableLines: NO_LINES, canBreak: false, canRunToLine: false, canInspect: false
 });
 
 /**
@@ -69,12 +74,23 @@ export function createCodeIdeSession () {
         const location = raw.location;
         const line = paused && source && location?.source === source &&
             Number.isSafeInteger(location.line) && location.line > 0 ? location.line : null;
+        // Source debugging facts are published only for the adapter's own
+        // captured source; a map for some other document is not shown here.
+        const sourceDebug = source && raw.sourceDebug?.source?.id === source ? raw.sourceDebug : null;
+        const stop = paused && sourceDebug?.stop ? sourceDebug.stop : null;
         notify(Object.freeze({
             generation: record.generation, target: record.adapter.target || 'debugger',
             route: record.adapter.route || null, phase,
             message: typeof raw.message === 'string' ? raw.message.slice(0, 2048) : '',
             attached, pending: record.pending, steps: Object.freeze(steps),
             commands: Object.freeze(commands), source, line,
+            exact: line !== null && location.exact !== false,
+            stopId: stop && Number.isSafeInteger(stop.id) ? stop.id : null,
+            stopReason: stop && typeof stop.reason === 'string' ? stop.reason : null,
+            breakpoints: Array.isArray(sourceDebug?.breakpoints) ? sourceDebug.breakpoints : NO_LINES,
+            executableLines: Array.isArray(sourceDebug?.lines) ? sourceDebug.lines : NO_LINES,
+            canBreak: Boolean(sourceDebug) && active && typeof record.adapter.setBreakpoints === 'function',
+            canRunToLine: Boolean(sourceDebug) && paused && !record.pending && typeof record.adapter.runToLine === 'function',
             canInspect: paused && !record.pending && typeof record.adapter.inspect === 'function'
         }));
         return true;
@@ -143,6 +159,54 @@ export function createCodeIdeSession () {
                 if (result?.unsupported) return refused('unsupported-command', String(result.unsupported));
                 if (result === false) return refused('refused-command', 'The debug adapter refused this operation.');
                 return {accepted: true};
+            } catch (error) {
+                return refused('command-error', String(error?.message || error));
+            } finally {
+                if (current === record) {
+                    record.pending = false;
+                    refresh(record);
+                }
+            }
+        },
+        /**
+         * Bind editor breakpoints in the live image. Allowed while running or
+         * paused; the reply lists each requested line's actual binding.
+         */
+        async setBreakpoints (expectedGeneration, lines, expectedSource) {
+            const record = current;
+            if (!record || record.generation !== expectedGeneration) {
+                return refused('stale-session', 'This debug session has been replaced.');
+            }
+            if (!refresh(record) || !view.canBreak || (expectedSource !== undefined && view.source !== expectedSource)) {
+                return refused('breakpoints-unavailable', 'This session cannot bind source breakpoints.');
+            }
+            try {
+                const bindings = await record.adapter.setBreakpoints(lines);
+                if (current !== record) return refused('stale-session', 'This debug session has been replaced.');
+                refresh(record);
+                if (bindings?.unsupported) return refused('breakpoints-unavailable', String(bindings.unsupported));
+                return {accepted: true, value: bindings};
+            } catch (error) {
+                return refused('command-error', String(error?.message || error));
+            }
+        },
+        /** Resume until execution reaches `line` in the captured source. */
+        async runToLine (expectedGeneration, line, expectedSource) {
+            const record = current;
+            if (!record || record.generation !== expectedGeneration) {
+                return refused('stale-session', 'This debug session has been replaced.');
+            }
+            if (!refresh(record) || !view.canRunToLine || (expectedSource !== undefined && view.source !== expectedSource)) {
+                return refused('unavailable-command', 'Pause this session before running to a line.');
+            }
+            record.pending = true;
+            record.stateRevision++;
+            refresh(record);
+            try {
+                const result = await record.adapter.runToLine(line);
+                if (current !== record) return refused('stale-session', 'This debug session has been replaced.');
+                if (result?.accepted === false) return result;
+                return {accepted: true, value: result?.binding || null};
             } catch (error) {
                 return refused('command-error', String(error?.message || error));
             } finally {

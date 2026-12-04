@@ -57,10 +57,11 @@ Step kinds have their own meanings: source line, block, instruction and cycle
 are distinct capabilities. Step over and step out require an adapter that
 advertises them. A paused source location additionally needs the exact source
 identity captured by that owner. A native PC, generated C line or block ID does
-not establish a location in the authored editor. Editing, changing language or
+not establish a location in the authored editor without a compiler map for the
+loaded image (see Source-level debugging below). Editing, changing language or
 target, replacement, Stop and teardown must invalidate stale highlights and
-inspection results. Source breakpoints, call stacks and editable watches need
-separate adapter contracts; they are follow-on work.
+inspection results. Call stacks and editable watches need separate adapter
+contracts; they are follow-on work.
 
 The upstream [SDLIDE](https://github.com/rtrussell/BBCSDL/blob/master/examples/tools/SDLIDE.bbc)
 is a useful interaction reference for nearby Run/Debug/Stop/Step actions,
@@ -72,6 +73,46 @@ CrispBASIC [native](../packages/crisp-basic/src/capabilities.mjs) and
 [WASM](../packages/crisp-basic/src/wasm-capabilities.mjs) capability records
 currently report source pause, step, breakpoints, variables and call stacks as
 unavailable. The toolbar cannot create those runtime capabilities.
+
+## Source-level debugging
+
+Source debugging has three shared parts. Each execution route supplies its
+own evidence for them; none of them is a universal executable IR.
+
+| Part | Contract |
+| --- | --- |
+| [Debug information](../overlay/scratch-gui/src/lib/code-debug-info.js) | Produced by the compiler or interpreter WITH the program it built, and bound to the exact source digest and image digest. It answers both directions. `resolveLine(line)` returns that line's stopping sites as `bound`, `adjusted` (a line without code binds to the next line with code) or `unbound`. `locate(address)` returns the source span, flagged as about to run (`exact`) or mid-statement. A site is one contiguous code run attributed to one line, so a `for` header owns two sites. Code outside the authored file is `other` and never placed in the editor. |
+| [Source stepper](../overlay/scratch-gui/src/lib/code-source-stepper.js) | The step unit (`statement`, `line`) is chosen separately from the call policy (`into`, `over`, `out`). The IDE commands are `step:statement`, `step:line`, `step:line-over` and `step:line-out`. A line step also stops when the same line is re-entered by a backward jump or in another frame, so a one-line loop can be stepped. Unmapped callees and interrupts run natively to their return address. A breakpoint reached there ends the step as `breakpoint`. The engine advances in bounded batches; Pause ends the search and reports where execution actually is. `over`/`out` without the `line-` prefix keep their instruction-level meaning (step over or out of one CALL). |
+| Execution adapter | The execution owner knows how to retire one instruction, read PC/SP, detect call/interrupt entry and run to an address. The [8051 adapter](../overlay/scratch-gui/src/lib/bw-debug/mcs51-source-machine.js) and [controller](../overlay/scratch-gui/src/lib/bw-debug/source-debug-controller.js) use the existing emu8051 debug target. The runner remains the only scheduler. Each stop gets a new id with its reason (`breakpoint`, `step`, `run-to`, `return`, `pause`, `step-limit`). |
+
+**Authored C on the STC/8051 is the first qualified route.** Run on an 8051
+machine asks the compiler for the relocated SDCC listing together with the
+image. The map and the editor's breakpoints travel inside the firmware
+hand-off. Breakpoints are bound before reset, so a line that runs once at
+startup still stops. The runner accepts a map only if its image digest matches
+the HEX it loads. Code then offers:
+
+- gutter breakpoints and F9, which follow their statement through edits and show the binding in the running image;
+- the current-line arrow, with "inside line" for a stop mid-statement after a return;
+- Step (line or statement), source Step over (F10) and Step out (Shift+F11);
+- Run to cursor;
+- the stop reason in the status line.
+
+The location, bindings and Run to cursor appear only while the C editor
+holds exactly the compiled text (same digest). After an edit, the toolbar
+says that the running image no longer matches. Restoring the identical
+text makes the location valid again, because the map describes that text.
+The **Open debugger** view shows the same machine and PC.
+
+The [8051 tests](../test/code-source-debug-8051.test.mjs) run the real SDCC
+WASM stages and the real emu8051 target. A breakpoint stops before
+`P1 ^= 0x01` with the latch bit at 0. One line step retires exactly the port
+write (bit 1). Stepping into and out of a function lands mid-line in the
+caller. The loop back-edge and branch stops follow the compiler's code, not
+text order. [Stepper tests](../test/code-source-stepper.test.mjs) cover two
+statements on one line, recursion, interrupts, the step limit and Pause.
+Still to do: locals and frames for C, other routes (micro:bit MicroPython
+next, then CP1 and CrispBASIC), and the rendered production-browser journey.
 
 ## Compiler host, output and execution
 

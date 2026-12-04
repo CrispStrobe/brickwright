@@ -16,6 +16,7 @@ import {createSourceDebugInfo, sdccSourceDebugInfo, sdccListingRows, sitesFromRo
     from '../overlay/scratch-gui/src/lib/code-debug-info.js';
 import {createSourceStep} from '../overlay/scratch-gui/src/lib/code-source-stepper.js';
 import {createMcs51SourceMachine} from '../overlay/scratch-gui/src/lib/bw-debug/mcs51-source-machine.js';
+import {createSourceDebugController} from '../overlay/scratch-gui/src/lib/bw-debug/source-debug-controller.js';
 import {load8051Hex} from '../overlay/scratch-gui/src/lib/bw-asm/stc-image.js';
 import emu from '../overlay/scratch-gui/src/lib/emu8051/emu8051.js';
 import {importPackageSource} from './helpers/package-source.mjs';
@@ -181,6 +182,61 @@ test('statement steps enter an authored callee and report its return mid-stateme
         // still has to pop its saved register before the for increment runs.
         assert.deepEqual(stops, ['11:step', '12:step', '13:step', '5:step', '6:step', '13~:return', '11:step']);
     } finally {
+        close();
+    }
+});
+
+test('the controller binds breakpoints before start and names every stop', {skip, timeout: 60000}, async () => {
+    const {info, target, machine, p1, close} = await lesson();
+    const queue = [];
+    let changes = 0;
+    const controller = createSourceDebugController({info, target, machine, budget: 50,
+        schedule: callback => queue.push(callback), onChange: () => changes++});
+    const drain = () => { for (let n = 0; n < 100000 && queue.length; n++) queue.shift()(); };
+    const runUntilHalt = () => {
+        target.run();
+        for (let n = 0; n < 1000 && target.state() === 'running'; n++) target.runFor(1_000_000);
+    };
+    // What the runner sees when the session reports a halt.
+    let lastWhy = null;
+    target.onHalt(why => { lastWhy = why; });
+    try {
+        // Line 10 runs exactly once, right after reset: bound before the run.
+        const bindings = controller.setBreakpoints([10, 15, 400]);
+        assert.deepEqual(bindings.map(b => [b.requested, b.status, b.line]),
+            [[10, 'bound', 10], [15, 'adjusted', 16], [400, 'unbound', null]]);
+        runUntilHalt();
+        const first = controller.noteHalt(lastWhy);
+        assert.deepEqual([first.reason, controller.location().line, controller.location().exact], ['breakpoint', 10, true]);
+
+        // A source step is asynchronous and bounded; Code sees one stop.
+        assert.equal(controller.step('line'), undefined);
+        assert.equal(controller.busy, true);
+        assert.match(controller.step('line').unsupported, /already in progress/);
+        drain();
+        assert.equal(controller.busy, false);
+        assert.equal(controller.stop.reason, 'step');
+        assert.ok(controller.stop.id > first.id, 'each stop has a new identity');
+        assert.equal(controller.location().line, 11);
+
+        // Run to a line: temporary breakpoints are removed once reached.
+        controller.setBreakpoints([]);
+        assert.equal(controller.armRunTo(12).accepted, true);
+        runUntilHalt();
+        assert.equal(controller.noteHalt(lastWhy).reason, 'run-to');
+        assert.deepEqual([controller.location().line, p1() & 1], [12, 0]);
+        assert.equal(controller.armRunTo(1000).accepted, false);
+
+        // Pause during a step reports where execution really is.
+        controller.step('line-over');
+        queue.length = 0;
+        const paused = controller.cancel();
+        assert.equal(paused.reason, 'pause');
+        assert.equal(controller.snapshot(true).stop.reason, 'pause');
+        assert.equal(controller.snapshot(false).location, null, 'no location while running');
+        assert.ok(changes >= 3);
+    } finally {
+        controller.dispose();
         close();
     }
 });

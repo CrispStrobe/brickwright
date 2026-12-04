@@ -11,6 +11,7 @@ import {collectCodeToolbarActions, runCodeActionFromFlag, selectCodeAction} from
 import CodeIdeToolbar from './code-ide-toolbar.jsx';
 import {codeIdeOwnsRoute, codeIdeSessionFor} from '../../lib/code-ide-session.js';
 import {codeIdeRouteSummary} from '../../lib/code-ide-routes.js';
+import {sdccSourceDebugInfo, sourceDigest} from '../../lib/code-debug-info.js';
 import {editBasicLineNumbers} from '../../lib/basic-line-numbers.js';
 import {Icon, Popup, toolStyles} from './sim-lab-toolbar.jsx';
 import ScrollRow from './toolbar-scroll-row.jsx';
@@ -1549,6 +1550,9 @@ class PseudocodeImporter extends React.Component {
             ideSnapshot: null, ideAttachedGeneration: null, ideAttachedRoute: null, ideAttachedVm: null,
             ideCursor: null, ideEditorReady: false, ideStepKind: null,
             ideInspection: null, ideInspectionIdentity: null, ideError: '', ideHighlightedLine: null, ideHighlightIdentity: null,
+            // Source breakpoint lines requested in the C editor; the running
+            // image's answer (bound/adjusted/unbound) arrives in ideSnapshot.
+            ideBreakpoints: [],
             // Hardware-extension codegen options (see reference/runtime-drivers.md): the emitted
             // driver (shim / remote / on-brick), plus async/await and event-hat switches.
             driverMode: 'shim', asyncMode: false, eventsMode: false, jsExecution: 'classic',
@@ -5730,6 +5734,33 @@ ${pseudo}`;
         return String(t).trim() || 'program';
     }
 
+    /** The identity a source map is bound to: language plus exact text. */
+    codeSourceDebugIdentity (text = this.activeCode()) {
+        if (this._sourceDebugIdentity?.text !== text) {
+            this._sourceDebugIdentity = {text, digest: sourceDigest(text)};
+        }
+        return {id: `c-source:${this._sourceDebugIdentity.digest}`, digest: this._sourceDebugIdentity.digest};
+    }
+
+    /**
+     * Attach the compiler's map for THIS image and the editor's current
+     * breakpoints, so they are bound before the first instruction runs. A
+     * listing that cannot be read leaves the image runnable and unmapped:
+     * instruction stepping still works, source lines are not invented.
+     */
+    withSourceDebugInfo (detail, listing, source) {
+        if (!listing || listing.format !== 'sdcc') return detail;
+        try {
+            const debugInfo = sdccSourceDebugInfo(listing, {source: this.codeSourceDebugIdentity(source),
+                imageText: detail.firmware.text});
+            return {...detail, firmware: {...detail.firmware, debugInfo,
+                sourceBreakpoints: [...this.state.ideBreakpoints]}};
+        } catch (error) {
+            console.warn('No source map for this 8051 image:', error.message);
+            return detail;
+        }
+    }
+
     directCExecutionTarget () {
         const route = directCProfile(this.codeDevice(), remoteToolchainsAllowed());
         return route?.kind === 'stage' ? {...route, label: this.L.noChips} : route;
@@ -5764,6 +5795,9 @@ ${pseudo}`;
             // between states. The hosted ESP compiler promotes this to an error.
             const options = route.target === 'esp8266' && source.includes('@bw device esp8266') ?
                 {options: ['-Wno-error=implicit-fallthrough']} : {};
+            // The 8051 route asks for the relocated listing WITH the image, so
+            // the source map describes exactly the bytes the Debugger loads.
+            if (route.kind === 'emulator') options.disassemble = true;
             const built = await this.hostedCompileC(source, route.target, route.format, 'c', options, build.signal);
             if (!build.current()) { build.finish(); return; }
             const bytes = Uint8Array.from(atob(built.base64), character => character.charCodeAt(0));
@@ -5771,7 +5805,8 @@ ${pseudo}`;
                 'The compiler returned an empty program.');
             const wired6502 = route.target === 'eater6502' ? await this.wired6502FirmwareRoute() : null;
             detail = route.kind === 'emulator' ?
-                stcAssemblyFirmware({target: route.target, bytes}, built.f_cpu || this.currentStc()?.clock) :
+                this.withSourceDebugInfo(stcAssemblyFirmware({target: route.target, bytes},
+                    built.f_cpu || this.currentStc()?.clock), built.listing, source) :
                 route.kind === 'rom' ? {rom: bytes, target: route.target, slotId: 'rom', format: 'rom', ...wired6502} :
                     {format: 'firmware', kind: route.kind, target: route.target,
                         firmware: {name: built.filename || 'program.bin', bytes, device,
@@ -10249,6 +10284,12 @@ ${document.code}` : document.code;
             ideAttachedVm: null, ideSnapshot: session?.read() || null, ideInspection: null, ideError: ''} : null);
         this._unsubscribeCodeIde = session?.subscribe(snapshot => {
             if (!ownsView()) return;
+            // Breakpoints toggled while the image was still loading reach it
+            // as soon as the session can bind them.
+            const previous = this.state.ideSnapshot;
+            if (snapshot.canBreak && (!previous?.canBreak || previous.generation !== snapshot.generation)) {
+                Promise.resolve().then(() => ownsView() && this.pushCodeIdeBreakpoints());
+            }
             this.setState(state => ownsView() ? {ideSnapshot: snapshot,
                 ideInspection: snapshot.phase === 'paused' && !snapshot.pending &&
                     state.ideSnapshot?.generation === snapshot.generation &&
@@ -10355,7 +10396,7 @@ ${document.code}` : document.code;
         const debugActive = connected && (snapshot.pending ||
             ['building', 'attaching', 'running', 'stepping', 'paused'].includes(snapshot.phase));
         const step = snapshot?.steps.includes(this.state.ideStepKind) ? this.state.ideStepKind :
-            snapshot?.steps.find(kind => ['line', 'block', 'insn', 'cycle'].includes(kind));
+            ['line', 'statement', 'block', 'insn', 'cycle'].find(kind => snapshot?.steps.includes(kind));
         let command;
         if (event.key === 'F5' && event.shiftKey) {
             if (this.codeIdeHostRunLabel()) {
@@ -10370,8 +10411,11 @@ ${document.code}` : document.code;
                 this.runActiveCode({detail: {}, preventDefault: () => event.preventDefault()});
                 return;
             }
-        } else if (event.key === 'F10' && !event.shiftKey) command = commands.includes('step:over') ? 'step:over' : `step:${step}`;
-        else if (event.key === 'F11') command = event.shiftKey ? 'step:out' : `step:${step}`;
+        } else if (event.key === 'F10' && !event.shiftKey) {
+            command = ['step:line-over', 'step:over'].find(name => commands.includes(name)) || `step:${step}`;
+        } else if (event.key === 'F11') {
+            command = event.shiftKey ? ['step:line-out', 'step:out'].find(name => commands.includes(name)) : `step:${step}`;
+        }
         if (commands.includes(command)) {
             event.preventDefault();
             this.codeIdeCommand(command);
@@ -10399,8 +10443,44 @@ ${document.code}` : document.code;
             onEditorCommand={command => this._cmEditor?.runCommand(command)}
             editorReady={this.state.ideEditorReady} readOnly={readOnly} summary={this._ideSummary}
             hostRunLabel={this.codeIdeHostRunLabel()} hostCanStop={this.codeIdeHostCanStop()} onHostStop={this.stopCodeIdeHost}
-            stepKind={this.state.ideStepKind} onStepKind={ideStepKind => this.setState({ideStepKind})} />;
+            stepKind={this.state.ideStepKind} onStepKind={ideStepKind => this.setState({ideStepKind})}
+            sourceState={connected && snapshot?.source ? (this.codeIdeSourceMatches(snapshot) ? 'match' : 'changed') : null}
+            onRunToCursor={this.runCodeIdeToCursor} />;
     }
+
+    /** The connected session's map describes the text now in the C editor. */
+    codeIdeSourceMatches (snapshot = this.state.ideSnapshot) {
+        return Boolean(snapshot?.source && this.state.lang === 'c' &&
+            snapshot.source === this.codeSourceDebugIdentity().id && this.codeIdeConnected(snapshot));
+    }
+
+    onCodeIdeBreakpoints = lines => {
+        if (this._unmounted) return;
+        this.setState({ideBreakpoints: lines}, () => this.pushCodeIdeBreakpoints());
+    };
+
+    /** Rebind the editor's breakpoints in the live image (same source only). */
+    pushCodeIdeBreakpoints = async () => {
+        const session = this._ideSession;
+        const snapshot = session?.read();
+        if (!snapshot?.canBreak || !this.codeIdeSourceMatches(snapshot)) return;
+        const result = await session.setBreakpoints(snapshot.generation, this.state.ideBreakpoints, snapshot.source);
+        if (!this._unmounted && !result.accepted && session === this._ideSession) {
+            this.setState({ideError: result.reason || result.code});
+        }
+    };
+
+    runCodeIdeToCursor = async () => {
+        const session = this._ideSession;
+        const snapshot = session?.read();
+        const line = this.state.ideCursor?.line;
+        if (!snapshot?.canRunToLine || !line || !this.codeIdeSourceMatches(snapshot)) return;
+        this.setState({ideError: '', ideInspection: null});
+        const result = await session.runToLine(snapshot.generation, line, snapshot.source);
+        if (!this._unmounted && session === this._ideSession) {
+            this.setState({ideError: result.accepted ? '' : result.reason || result.code});
+        }
+    };
 
     /** A validated position belongs to the source revision visible on arrival. */
     setHighlightedLine (n) {
@@ -13157,8 +13237,14 @@ ${document.code}` : document.code;
                             lang={this.state.lang}
                             isVisible={this.props.isVisible}
                             sourceIdentity={this.ideEditorIdentity()}
-                            highlightedLine={this.state.ideHighlightIdentity === this.ideEditorIdentity() ? this.state.ideHighlightedLine : null}
+                            highlightedLine={this.codeIdeSourceMatches() && this.state.ideSnapshot.line ? this.state.ideSnapshot.line :
+                                this.state.ideHighlightIdentity === this.ideEditorIdentity() ? this.state.ideHighlightedLine : null}
                             onCursorChange={this.onCodeIdeCursor}
+                            {...(this.state.lang === 'c' && !this.state.libraryProgram ? {
+                                breakpoints: this.state.ideBreakpoints,
+                                breakpointBindings: this.codeIdeSourceMatches() ? this.state.ideSnapshot.breakpoints : undefined,
+                                onBreakpointsChange: this.onCodeIdeBreakpoints
+                            } : {})}
                         />
                     </React.Suspense>
                 ) : (

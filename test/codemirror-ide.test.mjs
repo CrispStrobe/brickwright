@@ -166,3 +166,32 @@ test('IDE commands use the actual search/navigation panels and refuse hidden edi
         assert.equal(instance._view.state.selection.main.to, instance._view.state.doc.length);
     `);
 });
+
+test('source breakpoints follow their statement through edits and show the session binding', () => {
+    inEditor(`
+        const reported = [];
+        const markers = () => Array.from(app.querySelectorAll('.cm-bw-breakpoint'))
+            .map(node => node.getAttribute('data-breakpoint-status'));
+        assert.equal(app.querySelector('.cm-bw-breakpoint-gutter'), null, 'no gutter without a binding owner');
+        update({onBreakpointsChange: lines => reported.push(lines), breakpoints: [2]});
+        assert.ok(app.querySelector('.cm-bw-breakpoint-gutter'));
+        assert.deepEqual(instance.getBreakpoints(), [2]);
+        assert.deepEqual(markers(), ['requested']);
+        // An insertion above moves the breakpoint with its statement.
+        instance._view.dispatch({changes: {from: 0, insert: 'zero\\n'}});
+        assert.deepEqual(instance.getBreakpoints(), [3]);
+        assert.deepEqual(reported.at(-1), [3]);
+        update({value: changes.at(-1), breakpoints: [3],
+            breakpointBindings: [{requested: 3, status: 'adjusted', line: 4}]});
+        assert.deepEqual(markers(), ['adjusted']);
+        assert.match(app.querySelector('.cm-bw-breakpoint').title, /stops at line 4/);
+        update({breakpoints: [1, 3]});
+        assert.deepEqual(instance.getBreakpoints(), [1, 3]);
+        // Replacing the whole document reapplies the owner's lines instead of
+        // collapsing every marker onto line 1.
+        update({value: 'a\\nb\\nc\\nd', breakpoints: [2, 4]});
+        assert.deepEqual(instance.getBreakpoints(), [2, 4]);
+        update({onBreakpointsChange: undefined});
+        assert.equal(app.querySelector('.cm-bw-breakpoint-gutter'), null);
+    `);
+});

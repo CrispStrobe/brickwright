@@ -22,8 +22,15 @@ const LABELS = {
         catalog: 'Not yet connected to Code', sourceExport: 'Source export',
         targetsHint: 'These are build targets. Run uses the selected route above.',
         noRoutes: 'No execution route for this language and machine.',
-        registers: 'Registers', variables: 'Variables', noValues: 'No values are exposed by this session.',
-        name: 'Name', value: 'Value', inspectHint: 'Values captured while paused. Inspect again to refresh.'
+        registers: 'Registers', variables: 'Variables', ports: 'Special function registers', time: 'Simulated time', noValues: 'No values are exposed by this session.',
+        name: 'Name', value: 'Value', inspectHint: 'Values captured while paused. Inspect again to refresh.',
+        statement: 'Statement', 'line-over': 'Step over', 'line-out': 'Step out',
+        insnOver: 'Over CALL', insnOut: 'Out of routine', runToCursor: 'Run to cursor',
+        inside: 'inside line', unmapped: 'no source line here (runtime or library code)',
+        sourceMap: 'Source lines come from the compiler listing of the running image.',
+        sourceChanged: 'The editor no longer holds the source of the running image. Run again to debug the edited program.',
+        reasons: {breakpoint: 'breakpoint', step: 'step', 'run-to': 'reached', return: 'returned to caller',
+            pause: 'paused', 'step-limit': 'step limit reached', error: 'error', watchpoint: 'watchpoint'}
     },
     de: {
         toolbar: 'Code-IDE', find: 'Suchen', replace: 'Ersetzen', goto: 'Gehe zu Zeile',
@@ -44,8 +51,15 @@ const LABELS = {
         catalog: 'Noch nicht mit Code verbunden', sourceExport: 'Quelltextexport',
         targetsHint: 'Dies sind Build-Ziele. Ausführen verwendet den oben gewählten Pfad.',
         noRoutes: 'Kein Ausführen-Pfad für diese Sprache und Maschine.',
-        registers: 'Register', variables: 'Variablen', noValues: 'Diese Sitzung stellt keine Werte bereit.',
-        name: 'Name', value: 'Wert', inspectHint: 'Werte im angehaltenen Zustand. Zum Aktualisieren erneut inspizieren.'
+        registers: 'Register', variables: 'Variablen', ports: 'Spezialfunktionsregister', time: 'Simulierte Zeit', noValues: 'Diese Sitzung stellt keine Werte bereit.',
+        name: 'Name', value: 'Wert', inspectHint: 'Werte im angehaltenen Zustand. Zum Aktualisieren erneut inspizieren.',
+        statement: 'Anweisung', 'line-over': 'Überspringen', 'line-out': 'Herausspringen',
+        insnOver: 'CALL überspringen', insnOut: 'Aus Routine', runToCursor: 'Bis Cursor ausführen',
+        inside: 'innerhalb Zeile', unmapped: 'hier keine Quelltextzeile (Laufzeit- oder Bibliothekscode)',
+        sourceMap: 'Quelltextzeilen stammen aus dem Compiler-Listing des laufenden Programms.',
+        sourceChanged: 'Der Editor enthält nicht mehr den Quelltext des laufenden Programms. Erneut ausführen, um die Änderung zu debuggen.',
+        reasons: {breakpoint: 'Haltepunkt', step: 'Schritt', 'run-to': 'erreicht', return: 'zurück beim Aufrufer',
+            pause: 'angehalten', 'step-limit': 'Schrittgrenze erreicht', error: 'Fehler', watchpoint: 'Überwachungspunkt'}
     }
 };
 
@@ -65,12 +79,14 @@ export const CodeIdeInspection = ({value, locale}) => {
     const registers = Object.entries(value?.registers || {}).slice(0, 64);
     const variables = Array.isArray(value?.variables) ? value.variables.slice(0, 64) :
         Object.entries(value?.variables || {}).slice(0, 64).map(([name, item]) => ({name, value: item}));
+    const ports = Object.entries(value?.ports || {}).slice(0, 64).map(([name, item]) => ({name, value: item}));
     return <details open data-testid="bw-code-ide-inspection" className="bw-code-ide-details">
         <summary>{t.inspect}</summary>
         <div className="bw-code-ide-scroll">
             <p>{t.inspectHint}</p>
-            {!registers.length && !variables.length ? <p>{t.noValues}</p> : null}
-            {[[t.registers, registers.map(([name, item]) => ({name, value: item}))], [t.variables, variables]]
+            {!registers.length && !variables.length && !ports.length ? <p>{t.noValues}</p> : null}
+            {value?.timeNs ? <p data-testid="bw-code-ide-inspection-time">{t.time}: {value.timeNs} ns</p> : null}
+            {[[t.registers, registers.map(([name, item]) => ({name, value: item}))], [t.ports, ports], [t.variables, variables]]
                 .filter(([, rows]) => rows.length).map(([title, rows]) => <table key={title}>
                     <caption>{title}</caption><thead><tr><th>{t.name}</th><th>{t.value}</th></tr></thead>
                     <tbody>{rows.map((row, i) => <tr key={`${row.name}-${i}`}>
@@ -83,15 +99,23 @@ export const CodeIdeInspection = ({value, locale}) => {
 
 export default function CodeIdeToolbar ({locale, snapshot, connected, canAttach, onAttach,
     onCommand, onInspect, onOpenDebugger, inspection, error, cursor, onEditorCommand,
-    editorReady, readOnly, summary, hostRunLabel, hostCanStop, onHostStop, stepKind, onStepKind}) {
+    editorReady, readOnly, summary, hostRunLabel, hostCanStop, onHostStop, stepKind, onStepKind,
+    sourceState = null, onRunToCursor}) {
     const lang = /^de/i.test(locale || '') ? 'de' : 'en';
     const t = LABELS[lang];
     const commands = new Set(connected ? snapshot?.commands || [] : []);
-    const steps = connected ? (snapshot?.steps || []).filter(kind => ['line', 'block', 'insn', 'cycle'].includes(kind)) : [];
+    const steps = connected ? ['line', 'statement', 'block', 'insn', 'cycle'].filter(kind => (snapshot?.steps || []).includes(kind)) : [];
     const selectedStep = steps.includes(stepKind) ? stepKind : steps[0];
+    const sourceCalls = connected && snapshot.steps.includes('line-over');
+    // Where the session stopped, and why, in the editor's own terms.
+    const stopText = connected && snapshot.phase === 'paused' && sourceState === 'match' ? [
+        snapshot.line ? `Ln ${snapshot.line}${snapshot.exact ? '' : ` (${t.inside})`}` : t.unmapped,
+        snapshot.stopReason ? t.reasons[snapshot.stopReason] || snapshot.stopReason : null
+    ].filter(Boolean).join(' · ') : '';
     const activeLabel = hostRunLabel || (connected ? `${t.machine}: ${snapshot.target}` : t.ready);
     const help = hostRunLabel ? `${t.noSource}${hostCanStop ? '' : ` ${t.noStop}`}` : connected ?
-        (steps.includes('line') ? (snapshot.source ? t.line : t.noSourceMap) :
+        (sourceState === 'changed' ? t.sourceChanged : sourceState === 'match' ? t.sourceMap :
+            steps.includes('line') ? (snapshot.source ? t.line : t.noSourceMap) :
             steps.length ? `${t.granularity}: ${steps.map(kind => t[kind]).join(', ')}` : t.noSource)
         : canAttach ? t.otherSession : t.noSession;
     const button = (id, label, action, enabled, title = label) =>
@@ -135,8 +159,14 @@ export default function CodeIdeToolbar ({locale, snapshot, connected, canAttach,
             {button('step', selectedStep ? `${t.step} · ${t[selectedStep]}` : t.step,
                 () => onCommand(`step:${selectedStep}`), commands.has(`step:${selectedStep}`),
                 selectedStep ? `${t.step} · ${t[selectedStep]} (F11)` : t.noSource)}
-            {connected && snapshot.steps.includes('over') ? button('over', t.over, () => onCommand('step:over'), commands.has('step:over'), `${t.over} (F10)`) : null}
-            {connected && snapshot.steps.includes('out') ? button('out', t.out, () => onCommand('step:out'), commands.has('step:out'), `${t.out} (Shift+F11)`) : null}
+            {sourceCalls ? button('line-over', t['line-over'], () => onCommand('step:line-over'), commands.has('step:line-over'), `${t['line-over']} (F10)`) : null}
+            {sourceCalls ? button('line-out', t['line-out'], () => onCommand('step:line-out'), commands.has('step:line-out'), `${t['line-out']} (Shift+F11)`) : null}
+            {connected && snapshot.steps.includes('over') ? button('over', sourceCalls ? t.insnOver : t.over, () => onCommand('step:over'), commands.has('step:over'),
+                sourceCalls ? t.insnOver : `${t.over} (F10)`) : null}
+            {connected && snapshot.steps.includes('out') ? button('out', sourceCalls ? t.insnOut : t.out, () => onCommand('step:out'), commands.has('step:out'),
+                sourceCalls ? t.insnOut : `${t.out} (Shift+F11)`) : null}
+            {connected && snapshot.canRunToLine && onRunToCursor ? button('run-to-cursor', t.runToCursor, onRunToCursor,
+                sourceState === 'match' && Boolean(cursor), cursor ? `${t.runToCursor}: Ln ${cursor.line}` : t.runToCursor) : null}
             {button('stop', t.stop, hostRunLabel ? onHostStop : () => onCommand('stop'),
                 hostRunLabel ? hostCanStop : commands.has('stop'), `${t.stop} (Shift+F5)`)}
             {button('inspect', t.inspect, onInspect, connected && snapshot.canInspect)}
@@ -144,6 +174,7 @@ export default function CodeIdeToolbar ({locale, snapshot, connected, canAttach,
             {button('debugger', t.advanced, onOpenDebugger, true)}
             <span className="bw-code-ide-status" role="status" data-testid="bw-code-ide-state">
                 {activeLabel}{connected ? ` · ${t[snapshot.phase] || snapshot.phase}` : ''}
+                {stopText ? <span data-testid="bw-code-ide-stop" data-stop-id={snapshot.stopId ?? undefined}> · {stopText}</span> : null}
             </span>
         </div>
         <div className="bw-code-ide-help" data-testid="bw-code-ide-help">{help}</div>
@@ -184,5 +215,6 @@ CodeIdeToolbar.propTypes = {
     onOpenDebugger: PropTypes.func.isRequired, inspection: PropTypes.object, error: PropTypes.string,
     cursor: PropTypes.object, onEditorCommand: PropTypes.func.isRequired, editorReady: PropTypes.bool,
     readOnly: PropTypes.bool, summary: PropTypes.object.isRequired, hostRunLabel: PropTypes.string, hostCanStop: PropTypes.bool,
-    onHostStop: PropTypes.func.isRequired, stepKind: PropTypes.string, onStepKind: PropTypes.func.isRequired
+    onHostStop: PropTypes.func.isRequired, stepKind: PropTypes.string, onStepKind: PropTypes.func.isRequired,
+    sourceState: PropTypes.oneOf(['match', 'changed', null]), onRunToCursor: PropTypes.func
 };

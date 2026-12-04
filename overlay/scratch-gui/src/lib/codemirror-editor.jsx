@@ -36,8 +36,8 @@ import {
     loadDeferredCodeMirrorLanguage,
     plainTextLanguage
 } from './codemirror-languages.js';
-import {Decoration, ViewPlugin} from '@codemirror/view';
-import {StateField, StateEffect} from '@codemirror/state';
+import {Decoration, ViewPlugin, gutter, GutterMarker} from '@codemirror/view';
+import {StateField, StateEffect, RangeSet} from '@codemirror/state';
 import {activateUndoSurface, notifyUndoState, registerUndoSurface} from './global-undo.js';
 import {validCodeEditorLine, codeEditorPosition, sameCodeEditorPosition} from './code-editor-state.js';
 
@@ -63,6 +63,118 @@ const highlightedLineField = StateField.define({
     },
     provide: f => EditorView.decorations.from(f)
 });
+
+// ── Source breakpoints (gutter) ───────────────────────────────────
+// Positions map through edits like any document range, so a breakpoint stays
+// on its statement while lines are inserted above it. Whether a line actually
+// BINDS in the running image is the debug session's answer, shown per marker.
+const setBreakpointsEffect = StateEffect.define();
+const toggleBreakpointEffect = StateEffect.define();
+const setBindingsEffect = StateEffect.define();
+
+class BreakpointMarker extends GutterMarker {
+    constructor (status, title) {
+        super();
+        this.status = status;
+        this.title = title;
+    }
+    eq (other) { return other.status === this.status && other.title === this.title; }
+    toDOM () {
+        const dot = document.createElement('span');
+        dot.className = `cm-bw-breakpoint cm-bw-breakpoint-${this.status}`;
+        dot.textContent = '●';
+        dot.title = this.title;
+        dot.setAttribute('data-breakpoint-status', this.status);
+        return dot;
+    }
+}
+const plainBreakpoint = new BreakpointMarker('requested', 'Breakpoint');
+// Sizes the gutter; CodeMirror renders it hidden. Not a breakpoint.
+class BreakpointSpacer extends GutterMarker {
+    toDOM () {
+        const spacer = document.createElement('span');
+        spacer.className = 'cm-bw-breakpoint-spacer';
+        spacer.textContent = '●';
+        return spacer;
+    }
+}
+
+const breakpointLines = state => {
+    const lines = [];
+    const field = state.field(breakpointField, false);
+    if (!field) return lines;
+    for (let cursor = field.iter(); cursor.value; cursor.next()) lines.push(state.doc.lineAt(cursor.from).number);
+    return [...new Set(lines)];
+};
+
+const breakpointField = StateField.define({
+    create: () => RangeSet.empty,
+    update (set, tr) {
+        set = set.map(tr.changes);
+        for (const effect of tr.effects) {
+            if (effect.is(setBreakpointsEffect)) {
+                const ranges = effect.value
+                    .map(line => validCodeEditorLine(line, tr.state.doc.lines))
+                    .filter(line => line !== null)
+                    .sort((a, b) => a - b)
+                    .map(line => plainBreakpoint.range(tr.state.doc.line(line).from));
+                set = RangeSet.of(ranges, true);
+            } else if (effect.is(toggleBreakpointEffect)) {
+                const from = tr.state.doc.lineAt(effect.value).from;
+                let present = false;
+                set.between(from, from, () => { present = true; });
+                set = present ? set.update({filter: start => start !== from}) :
+                    set.update({add: [plainBreakpoint.range(from)], sort: true});
+            }
+        }
+        return set;
+    }
+});
+
+// line -> {status, line} from the session's binding report.
+const bindingField = StateField.define({
+    create: () => new Map(),
+    update (value, tr) {
+        if (tr.docChanged) value = new Map();
+        for (const effect of tr.effects) if (effect.is(setBindingsEffect)) value = effect.value;
+        return value;
+    }
+});
+
+const BINDING_TITLES = {
+    bound: () => 'Breakpoint (bound in the running program)',
+    adjusted: binding => `Breakpoint: this line has no code; it stops at line ${binding.line}`,
+    unbound: () => 'Breakpoint: no code in the running program for this line',
+    refused: binding => `Breakpoint refused: ${binding.reason || 'the machine has no free breakpoint'}`
+};
+
+const breakpointGutter = gutter({
+    class: 'cm-bw-breakpoint-gutter',
+    markers: view => {
+        const bindings = view.state.field(bindingField);
+        const ranges = [];
+        for (let cursor = view.state.field(breakpointField).iter(); cursor.value; cursor.next()) {
+            const line = view.state.doc.lineAt(cursor.from).number;
+            const binding = bindings.get(line);
+            ranges.push((binding && BINDING_TITLES[binding.status]
+                ? new BreakpointMarker(binding.status, BINDING_TITLES[binding.status](binding))
+                : plainBreakpoint).range(cursor.from));
+        }
+        return RangeSet.of(ranges, true);
+    },
+    initialSpacer: () => new BreakpointSpacer(),
+    domEventHandlers: {
+        mousedown (view, line) {
+            view.dispatch({effects: toggleBreakpointEffect.of(line.from)});
+            return true;
+        }
+    }
+});
+
+const toggleBreakpointAtCursor = view => {
+    view.dispatch({effects: toggleBreakpointEffect.of(view.state.selection.main.head)});
+    return true;
+};
 
 // ── Auto-indent after colon (pseudocode pattern) ──────────────────
 // CM6 indentOnInput handles the re-indent on typing; this adds the
@@ -108,6 +220,11 @@ const bwLightTheme = EditorView.theme({
     '.cm-gutters': {background: '#f8fafc', borderRight: '1px solid #e2e8f0', color: '#94a3b8'},
     '.cm-activeLine': {background: 'hsla(215, 100%, 95%, 0.5)'},
     '.cm-bw-highlighted-line': {background: 'hsla(45, 100%, 85%, 0.6)'},
+    '.cm-bw-breakpoint-gutter .cm-gutterElement': {cursor: 'pointer', padding: '0 2px', minWidth: '14px'},
+    '.cm-bw-breakpoint': {color: '#dc2626', fontSize: '11px', lineHeight: 'inherit'},
+    '.cm-bw-breakpoint-requested': {color: '#f87171'},
+    '.cm-bw-breakpoint-adjusted': {color: '#d97706'},
+    '.cm-bw-breakpoint-unbound, .cm-bw-breakpoint-refused': {color: '#94a3b8'},
     '&.cm-focused': {outline: '2px solid #4c97ff'},
     '.cm-selectionBackground': {background: 'hsla(215, 100%, 85%, 0.4) !important'}
 });
@@ -126,6 +243,7 @@ class CodeMirrorEditor extends React.Component {
         this._langCompartment = new Compartment();
         this._themeCompartment = new Compartment();
         this._readOnlyCompartment = new Compartment();
+        this._breakpointCompartment = new Compartment();
         this._onSettingsChange = this._onSettingsChange.bind(this);
         this._onMenuCommand = this._onMenuCommand.bind(this);
         this._languageRequest = new LatestLanguageRequest({
@@ -150,6 +268,9 @@ class CodeMirrorEditor extends React.Component {
         const dark = this._isDark();
         const initialLanguage = immediateCodeMirrorLanguage(this.props.lang);
         const extensions = [
+            breakpointField,
+            bindingField,
+            this._breakpointCompartment.of(this._breakpointExtensions()),
             lineNumbers(),
             highlightActiveLine(),
             highlightSpecialChars(),
@@ -193,6 +314,7 @@ class CodeMirrorEditor extends React.Component {
                     notifyUndoState();
                 }
                 if (update.docChanged || update.selectionSet) this._notifyCursorChange();
+                this._notifyBreakpoints(update);
             }),
             EditorView.lineWrapping
         ];
@@ -226,6 +348,7 @@ class CodeMirrorEditor extends React.Component {
         window.addEventListener('bw-code-editor-command', this._onMenuCommand);
         // The lazy editor may mount after a paused position was published.
         this.setHighlightedLine(this.props.highlightedLine ?? null);
+        this._applyBreakpointProps();
         this._notifyCursorChange();
     }
 
@@ -266,9 +389,15 @@ class CodeMirrorEditor extends React.Component {
             const current = this._view.state.doc.toString();
             if (this.props.value !== current) {
                 this._updating = true;
+                // A whole-document replacement would collapse every marker to
+                // line 1; the owner's line list is reapplied instead.
+                this._applyingBreakpoints = true;
                 this._view.dispatch({
-                    changes: {from: 0, to: current.length, insert: this.props.value || ''}
+                    changes: {from: 0, to: current.length, insert: this.props.value || ''},
+                    effects: setBreakpointsEffect.of(Array.isArray(this.props.breakpoints) ? this.props.breakpoints : [])
                 });
+                this._applyingBreakpoints = false;
+                this._lastBreakpoints = breakpointLines(this._view.state);
                 this._updating = false;
             }
         }
@@ -277,6 +406,12 @@ class CodeMirrorEditor extends React.Component {
         if (this.props.lang !== prevProps.lang) {
             this._languageRequest.select(this.props.lang);
         }
+
+        if (Boolean(this.props.onBreakpointsChange) !== Boolean(prevProps.onBreakpointsChange)) {
+            this._view.dispatch({effects: this._breakpointCompartment.reconfigure(this._breakpointExtensions())});
+        }
+        if (this.props.breakpoints !== prevProps.breakpoints ||
+            this.props.breakpointBindings !== prevProps.breakpointBindings) this._applyBreakpointProps();
 
         const sourceChanged = this.props.sourceIdentity !== prevProps.sourceIdentity ||
             this.props.lang !== prevProps.lang;
@@ -330,6 +465,48 @@ class CodeMirrorEditor extends React.Component {
         // Focus before invoking: search and line panels must keep their own focus.
         this._view.focus();
         return commands[name](this._view);
+    }
+
+    /** The gutter exists only where the owner can bind breakpoints. */
+    _breakpointExtensions () {
+        return typeof this.props.onBreakpointsChange === 'function'
+            ? [breakpointGutter, keymap.of([{key: 'F9', run: toggleBreakpointAtCursor, preventDefault: true}])]
+            : [];
+    }
+
+    /** Lines carrying a breakpoint marker, after edits have moved them. */
+    getBreakpoints () {
+        return this._view ? breakpointLines(this._view.state) : [];
+    }
+
+    _applyBreakpointProps () {
+        if (!this._view) return;
+        const effects = [];
+        const wanted = Array.isArray(this.props.breakpoints) ? this.props.breakpoints : [];
+        const current = breakpointLines(this._view.state);
+        if (wanted.length !== current.length || wanted.some(line => !current.includes(line))) {
+            effects.push(setBreakpointsEffect.of(wanted));
+        }
+        const bindings = new Map((this.props.breakpointBindings || [])
+            .filter(binding => Number.isSafeInteger(binding?.requested))
+            .map(binding => [binding.requested, binding]));
+        effects.push(setBindingsEffect.of(bindings));
+        this._applyingBreakpoints = true;
+        this._view.dispatch({effects});
+        this._applyingBreakpoints = false;
+        this._lastBreakpoints = breakpointLines(this._view.state);
+    }
+
+    _notifyBreakpoints (update) {
+        if (this._applyingBreakpoints || typeof this.props.onBreakpointsChange !== 'function') return;
+        const changed = update.docChanged || update.transactions.some(tr =>
+            tr.effects.some(effect => effect.is(toggleBreakpointEffect) || effect.is(setBreakpointsEffect)));
+        if (!changed) return;
+        const lines = breakpointLines(update.state);
+        const previous = this._lastBreakpoints || [];
+        if (lines.length === previous.length && lines.every((line, i) => line === previous[i])) return;
+        this._lastBreakpoints = lines;
+        this.props.onBreakpointsChange(lines);
     }
 
     _notifyCursorChange (force = false) {
@@ -410,7 +587,12 @@ CodeMirrorEditor.propTypes = {
     isVisible: PropTypes.bool,
     highlightedLine: PropTypes.number,
     sourceIdentity: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
-    onCursorChange: PropTypes.func
+    onCursorChange: PropTypes.func,
+    /** Requested source breakpoint lines (1-based). */
+    breakpoints: PropTypes.arrayOf(PropTypes.number),
+    /** The running image's answer per requested line: bound/adjusted/unbound/refused. */
+    breakpointBindings: PropTypes.arrayOf(PropTypes.object),
+    onBreakpointsChange: PropTypes.func
 };
 
 export default CodeMirrorEditor;
