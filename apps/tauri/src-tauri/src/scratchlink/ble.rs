@@ -142,7 +142,8 @@ impl Discovery {
 
 struct ConnectedPeripheral {
     address: String,
-    services: Vec<Service>,
+    allowed_services: HashSet<Uuid>,
+    services: Option<Vec<Service>>,
 }
 
 #[derive(Default)]
@@ -173,11 +174,19 @@ impl SessionState {
                 return Err("peripheralId does not match the connected Bluetooth peripheral".into());
             }
         }
-        self.retain_allowed_services(json!(peripheral.services))
+        let services = peripheral
+            .services
+            .as_ref()
+            .ok_or("Bluetooth services are unavailable")?;
+        let visible: Vec<_> = services
+            .iter()
+            .filter(|service| peripheral.allowed_services.contains(&service.uuid))
+            .collect();
+        Ok(json!(visible))
     }
 
-    /// Replace the allowance at the start of each discovery, exactly as the
-    /// reference BLESession replaces `allowedServices` rather than growing it.
+    /// The filters for the next selection are separate from the permissions
+    /// already granted to the connected peripheral.
     fn begin_discovery(
         &self,
         params: &Value,
@@ -210,26 +219,42 @@ impl SessionState {
         Ok(scan)
     }
 
-    fn was_reported(&self, address: &str) -> bool {
-        // Keep the existing direct reconnect path for a client which has
-        // never scanned. After it scans, only its own results are accepted.
-        self.discovery.lock().is_ok_and(|discovery| {
-            discovery
-                .as_ref()
-                .map_or(true, |scan| scan.was_reported(address))
-        })
+    fn connection_allowance(&self, address: &str) -> Result<HashSet<Uuid>, String> {
+        let discovery = self.discovery.lock().map_err(|e| e.to_string())?;
+        match discovery.as_ref() {
+            Some(scan) if scan.was_reported(address) => Ok(scan.allowed_services.clone()),
+            Some(_) => Err(format!("invalid peripheralId: {address}")),
+            // Allow direct reconnects without granting undeclared services.
+            None => Ok(HashSet::new()),
+        }
     }
 
-    /// Refuse a service which was not named by the discovery filters or its
-    /// optionalServices. This deliberately runs before the blocklist: an
-    /// undeclared endpoint is not made acceptable merely because it is absent
-    /// from a list of universally dangerous UUIDs.
+    fn prepare_connection(&self, address: &str) -> Result<(), String> {
+        let allowed_services = self.connection_allowance(address)?;
+        *self.peripheral.lock().map_err(|e| e.to_string())? = Some(ConnectedPeripheral {
+            address: address.to_string(),
+            allowed_services,
+            services: None,
+        });
+        Ok(())
+    }
+
+    fn set_connected_services(&self, services: Vec<Service>) -> Result<(), String> {
+        self.require_connection()?;
+        let mut peripheral = self.peripheral.lock().map_err(|e| e.to_string())?;
+        let peripheral = peripheral
+            .as_mut()
+            .ok_or("Bluetooth connection was not prepared")?;
+        peripheral.services = Some(services);
+        Ok(())
+    }
+
     fn check_allowed_service(&self, params: &Value) -> Result<(), String> {
         let service = parse_uuid(params.get("serviceId"))?;
-        let discovery = self.discovery.lock().map_err(|e| e.to_string())?;
-        if discovery
+        let peripheral = self.peripheral.lock().map_err(|e| e.to_string())?;
+        if peripheral
             .as_ref()
-            .is_some_and(|scan| scan.allowed_services.contains(&service))
+            .is_some_and(|peripheral| peripheral.allowed_services.contains(&service))
         {
             Ok(())
         } else {
@@ -237,25 +262,6 @@ impl SessionState {
         }
     }
 
-    /// The non-standard enumeration helper must not reveal services which Web
-    /// Bluetooth would not make available to this requestDevice session.
-    fn retain_allowed_services(&self, services: Value) -> Result<Value, String> {
-        let discovery = self.discovery.lock().map_err(|e| e.to_string())?;
-        let Some(scan) = discovery.as_ref() else {
-            return Ok(json!([]));
-        };
-        let Value::Array(rows) = services else {
-            return Err("getServices returned a non-array result".into());
-        };
-        Ok(Value::Array(
-            rows.into_iter()
-                .filter(|row| {
-                    let uuid = row.get("uuid").or_else(|| row.as_str().map(|_| row));
-                    parse_uuid(uuid).is_ok_and(|uuid| scan.allowed_services.contains(&uuid))
-                })
-                .collect(),
-        ))
-    }
 }
 
 /// Handle one text frame on a `/scratch/ble` socket.
@@ -336,6 +342,9 @@ async fn handle(
     ) {
         let adapter = ADAPTER_CONNECTION.lock().await;
         session.require_connection()?;
+        if method != "getServices" {
+            session.check_allowed_service(params)?;
+        }
         Some(adapter)
     } else {
         None
@@ -367,9 +376,6 @@ async fn handle(
             if session.connection.closed.load(Ordering::Acquire) {
                 return Err("Bluetooth session closed".into());
             }
-            if !session.was_reported(&addr) {
-                return Err(format!("invalid peripheralId: {addr}"));
-            }
             if h.is_connected() {
                 let same_peripheral = h
                     .connected_device()
@@ -379,6 +385,7 @@ async fn handle(
                     return Err("a Bluetooth peripheral is already connected".into());
                 }
             } else {
+                session.prepare_connection(&addr)?;
                 session.connection.owned.store(true, Ordering::Release);
                 let on_disconnect =
                     peripheral_disconnect(out.clone(), Arc::clone(&session.connection));
@@ -386,27 +393,28 @@ async fn handle(
                     // The radio may have connected before service discovery failed.
                     if !h.is_connected() {
                         session.connection.owned.store(false, Ordering::Release);
+                        if let Ok(mut peripheral) = session.peripheral.lock() {
+                            *peripheral = None;
+                        }
                     }
                     return Err(e.to_string());
                 }
             }
             // Populate blec's characteristic registry for send/recv/subscribe.
             let services = h.discover_services(&addr).await.map_err(|e| e.to_string())?;
-            session.require_connection()?;
-            *session.peripheral.lock().map_err(|e| e.to_string())? = Some(ConnectedPeripheral {
-                address: addr,
-                services,
-            });
+            session.set_connected_services(services)?;
             Ok(Value::Null)
         }
         "write" => {
-            session.check_allowed_service(params)?;
             check_blocklist(params, true)?;
             let uuid = parse_uuid(params.get("characteristicId"))?;
             let data = decode_message(params)?;
             let write_type = {
                 let peripheral = session.peripheral.lock().map_err(|e| e.to_string())?;
-                let services = peripheral.as_ref().map_or(&[][..], |p| p.services.as_slice());
+                let services = peripheral
+                    .as_ref()
+                    .and_then(|peripheral| peripheral.services.as_deref())
+                    .unwrap_or_default();
                 choose_write_type(services, uuid, params)
             };
             let n = data.len();
@@ -416,7 +424,6 @@ async fn handle(
             Ok(json!(n))
         }
         "read" => {
-            session.check_allowed_service(params)?;
             check_blocklist(params, false)?;
             let uuid = parse_uuid(params.get("characteristicId"))?;
             let data = h.recv_data(uuid).await.map_err(|e| e.to_string())?;
@@ -432,7 +439,6 @@ async fn handle(
             encode_message(&data, params.get("encoding").and_then(Value::as_str))
         }
         "startNotifications" => {
-            session.check_allowed_service(params)?;
             check_blocklist(params, false)?;
             let uuid = parse_uuid(params.get("characteristicId"))?;
             subscribe(uuid, params, out.clone()).await?;
@@ -444,7 +450,6 @@ async fn handle(
         // treat a legitimate request as an error. Notifications then kept
         // arriving for a characteristic nobody was reading any more.
         "stopNotifications" => {
-            session.check_allowed_service(params)?;
             check_blocklist(params, false)?;
             let uuid = parse_uuid(params.get("characteristicId"))?;
             h.unsubscribe(uuid).await.map_err(|e| e.to_string())?;
@@ -1023,24 +1028,40 @@ mod tests {
         );
     }
 
+    fn test_services() -> Vec<Service> {
+        [LEGO_SERVICE, BATTERY_SERVICE]
+            .into_iter()
+            .map(|uuid| Service {
+                uuid: Uuid::parse_str(uuid).unwrap(),
+                characteristics: vec![],
+            })
+            .collect()
+    }
+
     #[tokio::test]
-    async fn service_enumeration_uses_only_the_owning_sessions_peripheral_snapshot() {
+    async fn service_enumeration_uses_the_accepted_selection_and_metadata_snapshot() {
         let session = SessionState::default();
+        let hub = device("Hub", &[], &[]);
         let params = json!({"filters": [{"services": [LEGO_SERVICE]}]});
-        session
+        let scan = session
             .begin_discovery(&params, &parse_filters(&params).unwrap())
             .unwrap();
-        *session.peripheral.lock().unwrap() = Some(ConnectedPeripheral {
-            address: "AA:BB:CC:DD:EE:FF".into(),
-            services: vec![
-                Service { uuid: Uuid::parse_str(LEGO_SERVICE).unwrap(), characteristics: vec![] },
-                Service { uuid: uuid!("0000180f-0000-1000-8000-00805f9b34fb"), characteristics: vec![] },
-            ],
-        });
-        session.connection.owned.store(true, Ordering::Release);
         let (out, _rx) = mpsc::channel(4);
+        scan.report_device(&out, &hub);
+        session.prepare_connection(&hub.address).unwrap();
+        session.connection.owned.store(true, Ordering::Release);
+        assert!(handle("getServices", &json!({}), &out, &session).await.is_err());
+
+        // Reopening the chooser while the adapter retrieves services must not
+        // change permissions for the connection already being established.
+        let replacement = json!({"filters": [{"services": [BATTERY_SERVICE]}]});
+        session
+            .begin_discovery(&replacement, &parse_filters(&replacement).unwrap())
+            .unwrap();
+        session.set_connected_services(test_services()).unwrap();
+
         let expected = json!([{"uuid": LEGO_SERVICE, "characteristics": []}]);
-        for params in [json!({}), json!({"peripheralId": "aa:bb:cc:dd:ee:ff"})] {
+        for params in [json!({}), json!({"peripheralId": hub.address.to_lowercase()})] {
             assert_eq!(handle("getServices", &params, &out, &session).await.unwrap(), expected);
         }
         let other_peripheral = json!({"peripheralId": "AA:BB:CC:DD:EE:00"});
@@ -1050,6 +1071,71 @@ mod tests {
         );
         session.connection.owned.store(false, Ordering::Release);
         assert!(handle("getServices", &json!({}), &out, &session).await.is_err());
+    }
+
+    #[tokio::test]
+    async fn another_discovery_cannot_revoke_or_expand_a_connected_peripherals_services() {
+        let session = SessionState::default();
+        let hub = device("Hub", &[], &[]);
+        let params = json!({"filters": [{"services": [LEGO_SERVICE]}]});
+        let scan = session
+            .begin_discovery(&params, &parse_filters(&params).unwrap())
+            .unwrap();
+        let (out, _rx) = mpsc::channel(4);
+        scan.report_device(&out, &hub);
+        session.prepare_connection(&hub.address).unwrap();
+        session.connection.owned.store(true, Ordering::Release);
+        session.set_connected_services(test_services()).unwrap();
+
+        let replacement = json!({"filters": [{"services": [BATTERY_SERVICE]}]});
+        let scan = session
+            .begin_discovery(&replacement, &parse_filters(&replacement).unwrap())
+            .unwrap();
+        let original_service = json!({"serviceId": LEGO_SERVICE});
+        assert!(session.check_allowed_service(&original_service).is_ok());
+
+        let new_service = json!({"serviceId": BATTERY_SERVICE});
+        for method in ["read", "write", "startNotifications", "stopNotifications"] {
+            assert_eq!(
+                handle(method, &new_service, &out, &session).await.unwrap_err(),
+                format!("attempt to access unexpected service: {BATTERY_SERVICE}")
+            );
+        }
+
+        // Even a metadata refresh for the connected device keeps its grant.
+        session.set_connected_services(test_services()).unwrap();
+        assert!(session.check_allowed_service(&original_service).is_ok());
+        assert!(session.check_allowed_service(&new_service).is_err());
+
+        // A subsequent selection needs a new grant from the current scan.
+        session.connection.owned.store(false, Ordering::Release);
+        assert!(session.prepare_connection(&hub.address).is_err());
+        scan.report_device(&out, &hub);
+        session.prepare_connection(&hub.address).unwrap();
+        session.connection.owned.store(true, Ordering::Release);
+        session.set_connected_services(test_services()).unwrap();
+        assert!(session.check_allowed_service(&original_service).is_err());
+        assert!(session.check_allowed_service(&new_service).is_ok());
+        assert_eq!(
+            handle("getServices", &json!({}), &out, &session).await.unwrap(),
+            json!([{"uuid": BATTERY_SERVICE, "characteristics": []}])
+        );
+    }
+
+    #[tokio::test]
+    async fn a_direct_reconnect_does_not_inherit_grants_from_a_later_scan() {
+        let session = SessionState::default();
+        let hub = device("Hub", &[], &[]);
+        session.prepare_connection(&hub.address).unwrap();
+        session.connection.owned.store(true, Ordering::Release);
+        session.set_connected_services(test_services()).unwrap();
+        let params = json!({"filters": [{"services": [LEGO_SERVICE]}]});
+        session
+            .begin_discovery(&params, &parse_filters(&params).unwrap())
+            .unwrap();
+        let (out, _rx) = mpsc::channel(4);
+        assert_eq!(handle("getServices", &json!({}), &out, &session).await.unwrap(), json!([]));
+        assert!(session.check_allowed_service(&json!({"serviceId": LEGO_SERVICE})).is_err());
     }
 
     #[test]
@@ -1152,6 +1238,7 @@ mod tests {
         }
     }
 
+    const BATTERY_SERVICE: &str = "0000180f-0000-1000-8000-00805f9b34fb";
     const LEGO_SERVICE: &str = "00001623-1212-efde-1623-785feabcd123";
 
     // ── the two shipped extensions that our old filter got wrong ──────────
@@ -1166,26 +1253,26 @@ mod tests {
         let specs = parse_filters(&params).unwrap();
         let hub = device("Hub", &[], &[]);
         let (out, mut messages) = mpsc::channel(4);
-        assert!(client.was_reported(&hub.address));
+        assert!(client.connection_allowance(&hub.address).is_ok());
 
         let first = client.begin_discovery(&params, &specs).unwrap();
-        assert!(!client.was_reported(&hub.address));
+        assert!(client.connection_allowance(&hub.address).is_err());
         first.report_device(&out, &hub);
-        assert!(client.was_reported(&hub.address));
+        assert!(client.connection_allowance(&hub.address).is_ok());
         assert!(messages.try_recv().is_ok());
 
         let other = other_client.begin_discovery(&params, &specs).unwrap();
-        assert!(client.was_reported(&hub.address));
-        assert!(!other_client.was_reported(&hub.address));
+        assert!(client.connection_allowance(&hub.address).is_ok());
+        assert!(other_client.connection_allowance(&hub.address).is_err());
         other.report_device(&out, &hub);
-        assert!(other_client.was_reported(&hub.address));
+        assert!(other_client.connection_allowance(&hub.address).is_ok());
         assert!(messages.try_recv().is_ok());
 
         client.begin_discovery(&params, &specs).unwrap();
         first.report_device(&out, &hub);
         first.finish(&out).await;
-        assert!(!client.was_reported(&hub.address));
-        assert!(other_client.was_reported(&hub.address));
+        assert!(client.connection_allowance(&hub.address).is_err());
+        assert!(other_client.connection_allowance(&hub.address).is_ok());
         assert!(messages.try_recv().is_err());
     }
 
@@ -1221,8 +1308,8 @@ mod tests {
                 serde_json::from_str(&messages.try_recv().unwrap().into_text().unwrap()).unwrap();
             assert_eq!(row["method"], "didDiscoverPeripheral");
             assert_eq!(row["params"]["name"], expected.name);
-            assert!(client.was_reported(&expected.address));
-            assert!(!client.was_reported(&excluded.address));
+            assert!(client.connection_allowance(&expected.address).is_ok());
+            assert!(client.connection_allowance(&excluded.address).is_err());
             assert_eq!(done["method"], "discoverDidFinish");
             assert_eq!(done["params"]["count"], 1);
             assert!(messages.try_recv().is_err());
@@ -1262,11 +1349,11 @@ mod tests {
 
         out.try_send(Message::Text("busy".into())).unwrap();
         scan.report_device(&out, &hub);
-        assert!(!session.was_reported(&hub.address));
+        assert!(session.connection_allowance(&hub.address).is_err());
         assert!(messages.try_recv().is_ok());
 
         scan.report_device(&out, &hub);
-        assert!(session.was_reported(&hub.address));
+        assert!(session.connection_allowance(&hub.address).is_ok());
         assert!(messages.try_recv().is_ok());
         scan.report_device(&out, &hub);
         assert!(messages.try_recv().is_err());
@@ -1435,65 +1522,20 @@ mod tests {
 
     #[test]
     fn service_allowance_is_the_union_of_filters_and_optional_services() {
-        let battery = "0000180f-0000-1000-8000-00805f9b34fb";
         let session = SessionState::default();
         let params = json!({
             "filters": [{"services": [LEGO_SERVICE]}],
-            "optionalServices": [battery]
+            "optionalServices": [BATTERY_SERVICE]
         });
         let specs = parse_filters(&params).unwrap();
-        session.begin_discovery(&params, &specs).unwrap();
-
-        assert!(session
-            .check_allowed_service(&json!({"serviceId": LEGO_SERVICE}))
-            .is_ok());
-        assert!(session
-            .check_allowed_service(&json!({"serviceId": battery}))
-            .is_ok());
-        assert!(session
-            .check_allowed_service(&json!({"serviceId": "0000180a-0000-1000-8000-00805f9b34fb"}))
-            .is_err());
-    }
-
-    #[test]
-    fn a_new_discovery_replaces_instead_of_growing_the_allowance() {
-        let session = SessionState::default();
-        let first = json!({"filters": [{"services": [LEGO_SERVICE]}]});
-        session
-            .begin_discovery(&first, &parse_filters(&first).unwrap())
-            .unwrap();
-        assert!(session
-            .check_allowed_service(&json!({"serviceId": LEGO_SERVICE}))
-            .is_ok());
-
-        let battery = "0000180f-0000-1000-8000-00805f9b34fb";
-        let second = json!({"filters": [{"services": [battery]}]});
-        session
-            .begin_discovery(&second, &parse_filters(&second).unwrap())
-            .unwrap();
-        assert!(session
-            .check_allowed_service(&json!({"serviceId": LEGO_SERVICE}))
-            .is_err());
-        assert!(session
-            .check_allowed_service(&json!({"serviceId": battery}))
-            .is_ok());
-    }
-
-    #[test]
-    fn service_enumeration_contains_only_declared_services() {
-        let session = SessionState::default();
-        let params = json!({"filters": [{"services": [LEGO_SERVICE]}]});
-        session
-            .begin_discovery(&params, &parse_filters(&params).unwrap())
-            .unwrap();
-        let filtered = session
-            .retain_allowed_services(json!([
-                {"uuid": LEGO_SERVICE, "characteristics": []},
-                {"uuid": "0000180f-0000-1000-8000-00805f9b34fb", "characteristics": []}
-            ]))
-            .unwrap();
-        assert_eq!(filtered.as_array().unwrap().len(), 1);
-        assert_eq!(filtered[0]["uuid"], LEGO_SERVICE);
+        let scan = session.begin_discovery(&params, &specs).unwrap();
+        assert_eq!(
+            scan.allowed_services,
+            [LEGO_SERVICE, BATTERY_SERVICE]
+                .into_iter()
+                .map(|uuid| Uuid::parse_str(uuid).unwrap())
+                .collect()
+        );
     }
 
     #[test]
