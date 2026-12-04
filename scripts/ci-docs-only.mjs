@@ -13,7 +13,8 @@
  * same files to main would NOT build. Anything this parser does not understand
  * fails closed (not docs-only).
  *
- * Usage: changed file names on stdin, one per line (renames: both names);
+ * Usage: changed file names on stdin, one per line or NUL-delimited with
+ * --null (renames: both names);
  * prints `docs_only=true|false` for $GITHUB_OUTPUT.
  */
 import {readFileSync} from 'node:fs';
@@ -56,9 +57,9 @@ export const isAcademyOnly = (files, entries) => {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
     const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
     const {entries} = parsePushPaths(readFileSync(path.join(root, '.github/workflows/build.yml'), 'utf8'));
-    const files = readFileSync(0, 'utf8').split('\n');
+    const files = readFileSync(0, 'utf8').split(process.argv.includes('--null') ? '\0' : '\n');
     const docsOnly = isDocsOnly(files, entries);
-    for (const f of files.filter(Boolean)) console.error(`${pushWouldBuild(f.trim(), entries) ? 'code' : 'docs'}\t${f.trim()}`);
+    for (const f of files.filter(Boolean)) console.error(`${pushWouldBuild(f.trim(), entries) ? 'code' : 'docs'}\t${JSON.stringify(f.trim())}`);
     console.log(`docs_only=${docsOnly}`);
     console.log(`academy_only=${isAcademyOnly(files, entries)}`);
 }

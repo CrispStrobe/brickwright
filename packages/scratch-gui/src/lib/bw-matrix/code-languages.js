@@ -1,4 +1,5 @@
 import {cell, deviceById, DEVICES, LANGUAGES, STATUS} from './capabilities.js';
+import {makeT} from '../bw-i18n.js';
 import {PDP11_DEVICE} from '../bw-lang/ack-pdp11.js';
 import {ACK_8052_DEVICE} from '../bw-lang/ack-8052.js';
 import {ackAvailableRoutes, ackInAppRoutes, ackProfileLabel, ACK_SOURCE_LANGUAGES} from '../bw-lang/ack.js';
@@ -85,6 +86,30 @@ export function standaloneBasicDrafts (buffers) {
         .map(profile => [profile.id, buffers[profile.id]]));
 }
 
+/**
+ * The stage and JavaScript profile names, in both languages (lib/bw-i18n.js).
+ * The Code tab shows its own wording for these in the user's language
+ * (L.noChips, L.codeInAppTarget, L[labelKey]); `label` is the module's
+ * English default for any other reader, and `codeProfileLabel` gives the
+ * same names in German.
+ */
+const CODE_PROFILE_L10N = {
+    en: {
+        stage: 'Scratch stage',
+        stageInApp: 'Scratch stage / In-app',
+        jsClassic: 'Classic JavaScript',
+        jsConsole: 'JavaScript console'
+    },
+    de: {
+        stage: 'Scratch-Bühne',
+        stageInApp: 'Scratch-Bühne / In der App',
+        jsClassic: 'Klassisches JavaScript',
+        jsConsole: 'JavaScript-Konsole'
+    }
+};
+export const codeProfileLabel = makeT(CODE_PROFILE_L10N);
+const englishLabel = key => codeProfileLabel('en', key);
+
 const run = (id, label, kind = 'simulator', available = true) => ({id, label, kind, available});
 export function compiledWasmDisplayFor (language, device, basicProfile) {
     if (device) return null;
@@ -163,7 +188,7 @@ const retroRows = ({language, device, riscvHosted, remoteImages}) => {
 };
 
 export const directCProfile = (device, remoteToolchains) => {
-    if (!device) return {kind: 'stage', label: 'Scratch stage'};
+    if (!device) return {kind: 'stage', label: englishLabel('stage')};
     if (!remoteToolchains) return null;
     const target = asmTargetForDevice(device);
     const label = deviceById(device)?.label || device;
@@ -194,8 +219,8 @@ const asmRows = ({device, remoteToolchains}) => {
 };
 
 export const javascriptProfiles = Object.freeze([
-    {id: 'classic', labelKey: 'jsClassic', label: 'Classic JavaScript', kind: 'browser'},
-    {id: OWNED_CONSOLE_EXECUTION, labelKey: 'jsConsole', label: 'JavaScript console', kind: 'browser'}
+    {id: 'classic', labelKey: 'jsClassic', label: englishLabel('jsClassic'), kind: 'browser'},
+    {id: OWNED_CONSOLE_EXECUTION, labelKey: 'jsConsole', label: englishLabel('jsConsole'), kind: 'browser'}
 ]);
 
 export const retroCodeTarget = (device, riscvHosted) => !device || device === 'i8086' ? 'dos' :
@@ -279,7 +304,7 @@ export const codeProfileLanguages = Object.freeze(Object.entries(definitions).ma
 })));
 
 export const codeProfileMachines = Object.freeze([
-    {id: null, label: 'Scratch stage / In-app'},
+    {id: null, label: englishLabel('stageInApp')},
     ...DEVICES,
     ...Object.entries({
         ...Object.fromEntries(Object.entries(COWGOL_MACHINES).map(([id, profile]) => [id, profile.label])),

@@ -136,12 +136,13 @@ test('the pure decision, over a synthetic closure', () => {
 const UNNAMED = 'test/zz-ci-browser-scope-unnamed-sample.test.mjs';
 test('the CLI prints GITHUB_OUTPUT lines, and build.yml wires them', () => {
     assert.ok(![...ctx.texts.values()].some(t => mentions(t, needlesOf(UNNAMED))), 'the sample must be named by no gate');
-    const r = spawnSync(process.execPath, ['scripts/ci-browser-scope.mjs'], {cwd: ROOT, input: `${UNNAMED}\nLANES.md\n`, encoding: 'utf8'});
+    const r = spawnSync(process.execPath, ['scripts/ci-browser-scope.mjs', '--null'],
+        {cwd: ROOT, input: `${UNNAMED}\0LANES.md\0`, encoding: 'utf8'});
     assert.equal(r.status, 0, r.stderr);
     assert.ok(r.stdout.startsWith(ALL.map(s => s+'=false\n').join('')+'browser=false\nany=false\nsummary='));
     const yml = readFileSync(path.join(ROOT, '.github/workflows/build.yml'), 'utf8');
-    assert.match(yml, /node scripts\/ci-browser-scope\.mjs < \/tmp\/changed\.txt/);
-    const calls = yml.split('\n').filter(line => /^\s*node scripts\/ci-browser-scope\.mjs < \/tmp\/changed\.txt/.test(line));
+    const command = /^\s*node scripts\/ci-browser-scope\.mjs --null < "\$RUNNER_TEMP\/changed-files"/;
+    const calls = yml.split('\n').filter(line => command.test(line));
     assert.equal(calls.length, 1, 'one real classifier output forwarding command');
     const forwarding = / \| sed '([^']+)' >> "\$GITHUB_OUTPUT"$/.exec(calls[0]);
     assert.ok(forwarding, 'classifier output must append to the actual step outputs');

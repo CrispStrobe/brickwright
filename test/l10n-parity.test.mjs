@@ -132,7 +132,10 @@ function referenceFixture (src) {
     const bindings = {
         React, SUPPORTED: supported, SYNTAX: syntax, Popup: 'Popup', Icon: 'Icon',
         pickLocale: locale => locale, toolStyles: () => ({button: {}}),
-        representationNotice: () => '', TWO_WAY: new Set(), PDP11_DEVICE: 'PDP11-V7', isAckSourceLanguage: () => false
+        representationNotice: () => '', TWO_WAY: new Set(), PDP11_DEVICE: 'PDP11-V7', isAckSourceLanguage: () => false,
+        // CrispBASIC's EM and console profile notes in the help panel (f3a1b1198,
+        // 2632eb02f): no device is selected here, so no compiled BASIC route exists.
+        crispBasicEmTargets: [], crispBasicEmAvailable: () => false, crispBasicConsoleRoute: () => null
     };
     const ReferenceView = new Function(...Object.keys(bindings),
         code + '; return ReferenceView;')(...Object.values(bindings));

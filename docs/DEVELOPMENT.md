@@ -87,9 +87,9 @@ for preparing a build to test Robot Lab and CAD.
 | Compiler and runtime behavior | [ACK](https://github.com/CrispStrobe/ack), [Cowgol](https://github.com/CrispStrobe/cowgol), or [CrispBASIC](https://github.com/CrispStrobe/crispbasic) |
 
 For a shared behavior change, update its owning repository first and then
-update Brickwright's pin or packaged artifact. Check [LANES.md](../LANES.md)
-when choosing a contribution and see the [vendoring guide](VENDORING-REGIME.md)
-for pin updates.
+update Brickwright's pin or packaged artifact. Use the
+[dependency update workflow](DEPENDENCY-UPDATES.md) to install and verify it.
+Check [LANES.md](../LANES.md) when choosing a contribution.
 
 Record which example, machine, profile, and artifact you verified. Compiler
 success, the program's guest output, and a physical hardware test each cover

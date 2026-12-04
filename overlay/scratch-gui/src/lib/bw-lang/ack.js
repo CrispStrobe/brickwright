@@ -62,6 +62,11 @@ export const ACK_PLATFORMS = Object.freeze({
     stc89: stcPlatform('stc89c52rc', 'STC89C52RC (compact C)', 8192, ['c'])
 });
 
+// The Fortran DOS386 route's label qualifies what the route can do rather than
+// naming a target, so unlike the target labels above it is prose and carries
+// its German; ackProfileLabel picks it.
+const FORTRAN_DOS386_LABEL = Object.freeze({en: 'FreeDOS 386 (integer and text)', de: 'FreeDOS 386 (Ganzzahlen und Text)'});
+
 const metaFor = lang => lang === 'c' ? {language: 'c', label: 'C', suffix: 'c'} : ACK_SOURCE_LANGUAGES[lang];
 const packagedLanguageAvailable = (platform, meta) => meta.model ?
     meta.targets.includes(platform) : ackWasmLanguagesByTarget[platform]?.includes(meta.language) === true;
@@ -90,7 +95,8 @@ const ackRoutesFor = (lang, device = null) => {
         (!meta.model || platform === meta.model) &&
         (!info.languages || info.languages.includes(meta.language)))
         .map(([platform, info]) => ({lang, language: meta.language, platform, ...info,
-            ...(lang === 'fortran' && platform === 'msdos386' ? {label: 'FreeDOS 386 (integer and text)'} : {})}));
+            ...(lang === 'fortran' && platform === 'msdos386' ?
+                {label: FORTRAN_DOS386_LABEL.en, labelDe: FORTRAN_DOS386_LABEL.de} : {})}));
     if (!device && meta.model === 'em22') {
         if (packagedLanguageAvailable('cpm', meta)) {
             const cpm = ACK_PLATFORMS.cpm;
@@ -172,7 +178,7 @@ export const ackProfileLabel = (route, locale = 'en') => {
     const compiler = ackUsesPackagedCompiler(route) ?
         (locale === 'de' ? 'in der App, WASM' : 'in-app WASM') :
         (locale === 'de' ? 'Compiler-Dienst' : 'hosted compiler');
-    return `ACK (${compiler}) · ${route.label}`;
+    return `ACK (${compiler}) · ${(locale === 'de' && route.labelDe) || route.label}`;
 };
 
 const enabledRoute = route => (!route.guest || remoteMachineImagesAllowed()) && (ackUsesPackagedCompiler(route) ||
