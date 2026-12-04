@@ -73,6 +73,22 @@ test('the BDOS trap is laid down where a CALL 5 will find it', async () => {
     assert.equal(cpm.bdosAddr, BDOS);
 });
 
+test('BDOS console status clears stale high bytes in both return register pairs', async () => {
+    const bytes = Uint8Array.of(
+        0x21, 0x34, 0x12, // LD HL,1234h
+        0x01, 11, 0x56,   // LD BC,560Bh (console status)
+        0xcd, 5, 0,       // CALL 5
+        0xc9
+    );
+    for (const [keys, status] of [[[], 0], [[65], 0xff]]) {
+        const bench = await createCpmZ80Bench({bytes, keys});
+        for (let step = 0; step < 20 && !bench.terminated; step++) bench.step();
+        assert.equal(bench.terminated, true);
+        const {a, b, hl} = bench.machine.cpu;
+        assert.deepEqual({a, b, hl}, {a: status, b: 0, hl: status});
+    }
+});
+
 test('runCpmProgram runs a real Z80 CP/M .COM and captures its console output', async () => {
     const {screen, screenText, terminated, exitCode, exhausted, steps} = await runCpmProgram({
         bytes: PRINT_HI, maxSteps: 200000
