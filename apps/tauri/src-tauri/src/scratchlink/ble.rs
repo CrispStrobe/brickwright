@@ -17,9 +17,9 @@
 //! Real Scratch Link answers both with a method-not-found error, which the web
 //! side treats as "this feature is unavailable" rather than as a failure.
 //!
-//! blec addresses characteristics by a bare `Uuid` (service pairing is implicit
-//! in its internal characteristic registry), so `serviceId` is only echoed back
-//! in notifications; `characteristicId` drives read/write/subscribe.
+//! GATT addresses pair the service UUID with the characteristic UUID. The
+//! native notification stream carries only the characteristic UUID, so
+//! subscriptions require that UUID to identify one endpoint on the device.
 
 use base64::{engine::general_purpose::STANDARD as B64, Engine};
 use serde_json::{json, Value};
@@ -137,6 +137,48 @@ impl Discovery {
         if reported.is_some() {
             permit.send(self.notification(method, params));
         }
+    }
+}
+
+#[derive(Clone, Copy)]
+struct GattEndpoint {
+    service: Uuid,
+    characteristic: Uuid,
+}
+
+impl GattEndpoint {
+    fn parse(params: &Value) -> Result<Self, String> {
+        Ok(Self {
+            service: parse_uuid(params.get("serviceId"))?,
+            characteristic: parse_uuid(params.get("characteristicId"))?,
+        })
+    }
+
+    fn require_unique_notification(&self, services: &[Service]) -> Result<(), String> {
+        let mut endpoints = services.iter().flat_map(|service| {
+            service
+                .characteristics
+                .iter()
+                .filter_map(move |characteristic| {
+                    (characteristic.uuid == self.characteristic).then_some(service.uuid)
+                })
+        });
+        let Some(service) = endpoints.next() else {
+            return Err("Bluetooth notification characteristic is unavailable".into());
+        };
+        if endpoints.next().is_some() {
+            return Err(format!(
+                "Bluetooth notifications are unavailable for {} because it appears in multiple endpoints",
+                self.characteristic
+            ));
+        }
+        if service != self.service {
+            return Err(
+                "Bluetooth notification characteristic is unavailable in the requested service"
+                    .into(),
+            );
+        }
+        Ok(())
     }
 }
 
@@ -336,26 +378,25 @@ async fn handle(
         v["handler"] = json!(h.is_some());
         return Ok(v);
     }
-    let adapter = if matches!(
+    if matches!(
         method,
         "read" | "write" | "startNotifications" | "stopNotifications" | "getServices"
     ) {
-        let adapter = ADAPTER_CONNECTION.lock().await;
+        let _adapter = ADAPTER_CONNECTION.lock().await;
         session.require_connection()?;
-        if method != "getServices" {
-            session.check_allowed_service(params)?;
+        let result = if method == "getServices" {
+            session.connected_services(params)
+        } else {
+            handle_characteristic(method, params, out, session).await
+        };
+        if result.is_ok() {
+            session.require_connection()?;
         }
-        Some(adapter)
-    } else {
-        None
-    };
-    if method == "getServices" {
-        let services = session.connected_services(params)?;
-        session.require_connection()?;
-        return Ok(services);
+        return result;
     }
+
     let h = tauri_plugin_blec::get_handler().map_err(|e| e.to_string())?;
-    let result = match method {
+    match method {
         // Returns immediately; discovered devices stream back as notifications.
         "discover" => {
             // Validate BEFORE scanning, as the reference does: a malformed
@@ -405,9 +446,36 @@ async fn handle(
             session.set_connected_services(services)?;
             Ok(Value::Null)
         }
+        other => Err(format!("{UNKNOWN_METHOD}{other}")),
+    }
+}
+
+async fn handle_characteristic(
+    method: &str,
+    params: &Value,
+    out: &Outbound,
+    session: &SessionState,
+) -> Result<Value, String> {
+    session.check_allowed_service(params)?;
+    check_blocklist(params, method == "write")?;
+    let endpoint = GattEndpoint::parse(params)?;
+    let start_notifications = method == "startNotifications"
+        || (method == "read"
+            && params.get("startNotifications").and_then(Value::as_bool) == Some(true));
+    if start_notifications || method == "stopNotifications" {
+        // btleplug does not tell us which service a notification came
+        // from, and blec's unsubscribe accepts only a characteristic UUID.
+        let peripheral = session.peripheral.lock().map_err(|e| e.to_string())?;
+        let services = peripheral
+            .as_ref()
+            .and_then(|peripheral| peripheral.services.as_deref())
+            .ok_or("Bluetooth services are unavailable")?;
+        endpoint.require_unique_notification(services)?;
+    }
+
+    let h = tauri_plugin_blec::get_handler().map_err(|e| e.to_string())?;
+    match method {
         "write" => {
-            check_blocklist(params, true)?;
-            let uuid = parse_uuid(params.get("characteristicId"))?;
             let data = decode_message(params)?;
             let write_type = {
                 let peripheral = session.peripheral.lock().map_err(|e| e.to_string())?;
@@ -415,74 +483,66 @@ async fn handle(
                     .as_ref()
                     .and_then(|peripheral| peripheral.services.as_deref())
                     .unwrap_or_default();
-                choose_write_type(services, uuid, params)
+                choose_write_type(services, endpoint, params)
             };
-            let n = data.len();
-            h.send_data(uuid, &data, write_type)
+            h.send_data_with_service(endpoint.characteristic, endpoint.service, &data, write_type)
                 .await
                 .map_err(|e| e.to_string())?;
-            Ok(json!(n))
+            Ok(json!(data.len()))
         }
         "read" => {
-            check_blocklist(params, false)?;
-            let uuid = parse_uuid(params.get("characteristicId"))?;
-            let data = h.recv_data(uuid).await.map_err(|e| e.to_string())?;
-            if params
-                .get("startNotifications")
-                .and_then(Value::as_bool)
-                .unwrap_or(false)
-            {
-                subscribe(uuid, params, out.clone()).await?;
+            let data = h
+                .recv_data_with_service(endpoint.characteristic, endpoint.service)
+                .await
+                .map_err(|e| e.to_string())?;
+            if start_notifications {
+                subscribe(h, endpoint, params, out.clone()).await?;
             }
-            // The reference encodes a read with the encoding the CLIENT asked
-            // for; only notifications are unconditionally base64.
             encode_message(&data, params.get("encoding").and_then(Value::as_str))
         }
         "startNotifications" => {
-            check_blocklist(params, false)?;
-            let uuid = parse_uuid(params.get("characteristicId"))?;
-            subscribe(uuid, params, out.clone()).await?;
+            subscribe(h, endpoint, params, out.clone()).await?;
             Ok(Value::Null)
         }
-        // The official BLESession has this and we did not, so a client that
-        // stopped listening — which any well-behaved one does before switching
-        // characteristics or disconnecting — got "unknown method" and had to
-        // treat a legitimate request as an error. Notifications then kept
-        // arriving for a characteristic nobody was reading any more.
         "stopNotifications" => {
-            check_blocklist(params, false)?;
-            let uuid = parse_uuid(params.get("characteristicId"))?;
-            h.unsubscribe(uuid).await.map_err(|e| e.to_string())?;
+            h.unsubscribe(endpoint.characteristic)
+                .await
+                .map_err(|e| e.to_string())?;
             Ok(Value::Null)
         }
         other => Err(format!("{UNKNOWN_METHOD}{other}")),
-    };
-    if adapter.is_some() && result.is_ok() {
-        session.require_connection()?;
     }
-    result
 }
 
-/// Subscribe to a characteristic; each notification is forwarded to the web VM
-/// as a `characteristicDidChange`. The blec callback is synchronous, so it uses
-/// the channel's non-blocking `try_send`.
-async fn subscribe(uuid: Uuid, params: &Value, out: Outbound) -> Result<(), String> {
+/// Forward native notifications without waiting on the outbound channel.
+async fn subscribe(
+    h: &tauri_plugin_blec::Handler,
+    endpoint: GattEndpoint,
+    params: &Value,
+    out: Outbound,
+) -> Result<(), String> {
     let service_id = params.get("serviceId").cloned().unwrap_or(Value::Null);
-    let characteristic_id = params.get("characteristicId").cloned().unwrap_or(Value::Null);
-    let h = tauri_plugin_blec::get_handler().map_err(|e| e.to_string())?;
-    h.subscribe(uuid, move |data: Vec<u8>| {
-        let note = json!({
-            "jsonrpc": "2.0",
-            "method": "characteristicDidChange",
-            "params": {
-                "serviceId": service_id,
-                "characteristicId": characteristic_id,
-                "message": B64.encode(&data),
-                "encoding": "base64"
-            }
-        });
-        let _ = out.try_send(Message::Text(note.to_string()));
-    })
+    let characteristic_id = params
+        .get("characteristicId")
+        .cloned()
+        .unwrap_or(Value::Null);
+    h.subscribe_with_service(
+        endpoint.characteristic,
+        endpoint.service,
+        move |data: Vec<u8>| {
+            let note = json!({
+                "jsonrpc": "2.0",
+                "method": "characteristicDidChange",
+                "params": {
+                    "serviceId": service_id,
+                    "characteristicId": characteristic_id,
+                    "message": B64.encode(&data),
+                    "encoding": "base64"
+                }
+            });
+            let _ = out.try_send(Message::Text(note.to_string()));
+        },
+    )
     .await
     .map_err(|e| e.to_string())?;
     Ok(())
@@ -855,14 +915,15 @@ fn encode_message(data: &[u8], encoding: Option<&str>) -> Result<Value, String> 
 /// Otherwise, write with response." We hardcoded without-response, which is
 /// right for the LEGO hubs and wrong for any characteristic that does not
 /// support it — there the write silently goes nowhere.
-fn choose_write_type(services: &[Service], uuid: Uuid, params: &Value) -> WriteType {
+fn choose_write_type(services: &[Service], endpoint: GattEndpoint, params: &Value) -> WriteType {
     if let Some(with_response) = params.get("withResponse").and_then(Value::as_bool) {
         return if with_response { WriteType::WithResponse } else { WriteType::WithoutResponse };
     }
     let supports_without = services
         .iter()
+        .filter(|service| service.uuid == endpoint.service)
         .flat_map(|service| service.characteristics.iter())
-        .find(|characteristic| characteristic.uuid == uuid)
+        .find(|characteristic| characteristic.uuid == endpoint.characteristic)
         .map(c_supports_write_without_response);
     // Unknown properties fall back to without-response: that is what this
     // always did, so a lookup failure cannot make a working hub stop working.
@@ -1138,39 +1199,110 @@ mod tests {
         assert!(session.check_allowed_service(&json!({"serviceId": LEGO_SERVICE})).is_err());
     }
 
-    #[test]
-    fn write_mode_uses_cached_properties_and_honors_the_explicit_override() {
+    const SHARED_CHAR: Uuid = uuid!("00001624-1212-efde-1623-785feabcd123");
+
+    fn services_with_shared_characteristic() -> Vec<Service> {
         use tauri_plugin_blec::models::{CharProps, Characteristic};
-        let characteristic = uuid!("00001624-1212-efde-1623-785feabcd123");
-        let mut services = [Service {
-            uuid: Uuid::parse_str(LEGO_SERVICE).unwrap(),
+        [
+            (BATTERY_SERVICE, CharProps::Write),
+            (LEGO_SERVICE, CharProps::WriteWithoutResponse),
+        ]
+        .into_iter()
+        .map(|(service, properties)| Service {
+            uuid: Uuid::parse_str(service).unwrap(),
             characteristics: vec![Characteristic {
-                uuid: characteristic,
+                uuid: SHARED_CHAR,
                 descriptors: vec![],
-                properties: CharProps::Write.into(),
+                properties: properties.into(),
             }],
-        }];
+        })
+        .collect()
+    }
+
+    #[test]
+    fn write_mode_uses_the_requested_services_characteristic() {
+        let services = services_with_shared_characteristic();
+        for (service, requires_response) in [(LEGO_SERVICE, false), (BATTERY_SERVICE, true)] {
+            let params = json!({"serviceId": service, "characteristicId": SHARED_CHAR});
+            let endpoint = GattEndpoint::parse(&params).unwrap();
+            assert_eq!(
+                matches!(
+                    choose_write_type(&services, endpoint, &params),
+                    WriteType::WithResponse
+                ),
+                requires_response
+            );
+            let override_request = json!({"withResponse": !requires_response});
+            assert_eq!(
+                matches!(
+                    choose_write_type(&services, endpoint, &override_request),
+                    WriteType::WithResponse
+                ),
+                !requires_response
+            );
+        }
+        let params = json!({"serviceId": LEGO_SERVICE, "characteristicId": SHARED_CHAR});
+        let endpoint = GattEndpoint::parse(&params).unwrap();
         assert!(matches!(
-            choose_write_type(&services, characteristic, &json!({})),
-            WriteType::WithResponse
-        ));
-        assert!(matches!(
-            choose_write_type(&services, characteristic, &json!({"withResponse": false})),
+            choose_write_type(&[], endpoint, &params),
             WriteType::WithoutResponse
         ));
-        services[0].characteristics[0].properties.insert(CharProps::WriteWithoutResponse);
-        assert!(matches!(
-            choose_write_type(&services, characteristic, &json!({})),
-            WriteType::WithoutResponse
-        ));
-        assert!(matches!(
-            choose_write_type(&services, characteristic, &json!({"withResponse": true})),
-            WriteType::WithResponse
-        ));
-        assert!(matches!(
-            choose_write_type(&[], characteristic, &json!({})),
-            WriteType::WithoutResponse
-        ));
+    }
+
+    #[test]
+    fn notifications_require_the_characteristic_to_be_unique_and_in_the_requested_service() {
+        let mut services = services_with_shared_characteristic();
+        let lego = GattEndpoint {
+            service: Uuid::parse_str(LEGO_SERVICE).unwrap(),
+            characteristic: SHARED_CHAR,
+        };
+        let battery = GattEndpoint {
+            service: Uuid::parse_str(BATTERY_SERVICE).unwrap(),
+            characteristic: SHARED_CHAR,
+        };
+        for endpoint in [lego, battery] {
+            assert!(endpoint
+                .require_unique_notification(&services)
+                .unwrap_err()
+                .contains("appears in multiple endpoints"));
+        }
+        services.remove(0);
+        assert!(lego.require_unique_notification(&services).is_ok());
+        assert!(battery
+            .require_unique_notification(&services)
+            .unwrap_err()
+            .contains("requested service"));
+        assert!(lego.require_unique_notification(&[]).is_err());
+    }
+
+    #[tokio::test]
+    async fn ambiguous_notifications_are_refused_before_any_native_operation() {
+        let session = SessionState::default();
+        let hub = device("Hub", &[], &[]);
+        let discovery = json!({"filters": [{"services": [LEGO_SERVICE]}]});
+        let scan = session
+            .begin_discovery(&discovery, &parse_filters(&discovery).unwrap())
+            .unwrap();
+        let (out, _rx) = mpsc::channel(4);
+        scan.report_device(&out, &hub);
+        session.prepare_connection(&hub.address).unwrap();
+        session.connection.owned.store(true, Ordering::Release);
+        session
+            .set_connected_services(services_with_shared_characteristic())
+            .unwrap();
+
+        let params = json!({
+            "serviceId": LEGO_SERVICE,
+            "characteristicId": SHARED_CHAR,
+            "startNotifications": true
+        });
+        for method in ["startNotifications", "stopNotifications", "read"] {
+            let error = handle(method, &params, &out, &session).await.unwrap_err();
+            assert!(
+                error.contains("appears in multiple endpoints"),
+                "{method}: {error}"
+            );
+        }
     }
 
     #[tokio::test]
