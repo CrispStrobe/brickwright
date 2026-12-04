@@ -5,8 +5,8 @@ import {cowgolCompilerAvailable, cowgolInAppAvailable, isCowgolEmTarget, cowgolE
     cowgolCompilerLabel, cowgolEm22BootRoutes, COWGOL_IN_APP_TARGETS, COWGOL_MACHINES}
     from '../bw-lang/cowgol-compile.js';
 
-import {basicProfileAvailable, basicProfileName, basicProfilesFor} from './code-languages.js';
-import {crispBasicAvrAvailable, crispBasicCpmAvailable, crispBasicSourceTargets} from '../crispbasic-compiler.js';
+import {basicProfileAvailable, basicProfileName, basicProfilesFor, codeLanguageRoutes} from './code-languages.js';
+import {crispBasicAvrAvailable, crispBasicCpmAvailable, crispBasicSourceTargets, CRISPBASIC_RISCV_PROFILE} from '../crispbasic-compiler.js';
 import {C8051_PARTS, C8051_ROUTES, routeLabel, routeRequirement, routeReadiness} from './c8051-routes.js';
 
 const cowgol = Object.entries(COWGOL_MACHINES).map(([device, {label, targets}]) => ({
@@ -103,6 +103,11 @@ export const compilerMatrix = Object.freeze([
         device: route.devices[0], execution: 'Generate C for a native build', available: () => true,
         requirement: `Built-in source compiler · crispbasic compile --target ${route.id}`
     })),
+    {label: basicProfileName(CRISPBASIC_RISCV_PROFILE), machine: 'RISC-V console', device: 'riscv32',
+        execution: 'Compile and run on the RV32 emulator',
+        available: environment => codeLanguageRoutes('basic', 'riscv32', environment)
+            .some(route => route.id === CRISPBASIC_RISCV_PROFILE && route.available),
+        requirement: 'Hosted RISC-V GCC · serial output in Debugger'},
     {label: 'CrispBASIC → C89', machine: 'CP/M (8080)', device: 'z80', execution: 'Run native .COM',
         available: () => crispBasicCpmAvailable('z80'), requirement: 'Packaged ACK WASM compiler'},
     {label: 'CrispBASIC → C89', machine: 'None / In-app', execution: '8080 CP/M console',
