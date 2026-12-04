@@ -42,7 +42,7 @@ async function compileFirmware(machine, source) {
     return Buffer.from(firmware.base64, 'base64');
 }
 
-test('hosted Pico C firmware pulses GP25 three times and writes to UART0', {skip: !runHostedCompiler}, async () => {
+test('hosted Pico C firmware pulses GP25 three times and writes to UART0', {skip: !runHostedCompiler && 'set BW_VERIFY_DIRECT_BOARD_C=1 to compile on the hosted service'}, async () => {
     const {createRp2040jsAdapter} = await importPackageSource('bw-board/rp2040js-adapter.js');
     const image = await compileFirmware('pico', picoExamples.find(example => example.id === 'c-pico-onboard-led').source);
     const padded = new Uint8Array((image.length + 1) & ~1);
@@ -59,7 +59,7 @@ test('hosted Pico C firmware pulses GP25 three times and writes to UART0', {skip
 });
 
 for (const part of stcMachines) {
-    test(`hosted ${part} C firmware drives P1.0 and reports each level over serial`, {skip: !runHostedCompiler}, async () => {
+    test(`hosted ${part} C firmware drives P1.0 and reports each level over serial`, {skip: !runHostedCompiler && 'set BW_VERIFY_DIRECT_BOARD_C=1 to compile on the hosted service'}, async () => {
         const {createEmu8051Adapter} = await importPackageSource('bw-board/emu8051-adapter.js');
         const {default: createEmu8051} = await import('../overlay/scratch-gui/src/lib/emu8051/emu8051.js');
         const image = await compileFirmware(part, stcExamples.find(example => example.id === 'c-stc-port-pin').source);

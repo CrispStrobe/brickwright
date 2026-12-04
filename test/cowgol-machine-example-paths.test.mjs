@@ -110,7 +110,7 @@ function runAvrLesson (adapter, lesson) {
 }
 
 test('every hosted AVR Cowgol example compiles, drives GPIO or serial, and exits', {
-    skip: !process.env.BW_VERIFY_COWGOL_AVR
+    skip: !process.env.BW_VERIFY_COWGOL_AVR && "set BW_VERIFY_COWGOL_AVR=1 with the build's BW_COWGOL_COMPILE_ENDPOINT and BW_COWGOL_HOSTED_TARGETS to compile on the hosted service"
 }, async t => {
     for (const machine of avrMachines) {
         await t.test(machine, async machineTest => {
@@ -135,7 +135,7 @@ test('every hosted AVR Cowgol example compiles, drives GPIO or serial, and exits
 });
 
 test('the ten Scratch-stage Cowgol lessons run with both packaged CP/M compilers', {
-    skip: !process.env.BW_VERIFY_COWGOL_CPM
+    skip: !process.env.BW_VERIFY_COWGOL_CPM && "set BW_VERIFY_COWGOL_CPM=1 with the build's BW_COWGOL_COMPILE_ENDPOINT and BW_COWGOL_HOSTED_TARGETS to compile on the hosted service"
 }, async t => {
     const local = createCowgolWasmToolchain({
         bundledBase: new URL('../overlay/scratch-gui/src/lib/cowgol-wasm/dist/', import.meta.url).href

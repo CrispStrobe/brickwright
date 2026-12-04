@@ -7,6 +7,7 @@ import {captureMinixCompilerDisk, minixCompilerDisk, openMinixCompilerDisk, open
     from '../overlay/scratch-gui/src/lib/bw-machines/minix-native-cc.js';
 import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
 import {debugWindow, runCases, withMachine} from './machine-cli-harness.mjs';
+import {readMinixConsolePage} from './minix-console-page.mjs';
 
 const [path, ...requested] = process.argv.slice(2);
 assert.ok(path, 'Usage: node scripts/verify-minix-native-cc.mjs hd-64MB.img.gz|minix204.img [original|edited|reopened|persisted] …');
@@ -20,13 +21,7 @@ async function withMinix ({config, fetcher}, exercise) {
         assert.equal(typeof runner.keyIn, 'function');
         const target = debugWindow.__benchTarget;
         assert.ok(target, 'Missing the AT Controller video target.');
-        const screen = () => {
-            const bytes = target.readMem('mem', 0xb8000, 4000);
-            return Array.from({length: 25}, (_, row) => {
-                const chars = Array.from({length: 80}, (_, col) => bytes[2 * (row * 80 + col)] || 32);
-                return String.fromCharCode(...chars).trim();
-            }).join('\n');
-        };
+        const screen = () => readMinixConsolePage(target);
         const observe = async (value, label) => {
             try {
                 await wait(() => {

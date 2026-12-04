@@ -113,7 +113,7 @@ test('Hosted Cowgol profiles expose twelve matching lessons and execute the reco
 });
 
 test('Hosted Cowgol compiles and executes all scoped lessons on the board and DOS Code targets', {
-    skip: !process.env.BW_VERIFY_COWGOL_HOSTED
+    skip: !process.env.BW_VERIFY_COWGOL_HOSTED && 'set BW_VERIFY_COWGOL_HOSTED=1 to compile on the hosted service (at most 40 requests a minute)'
 }, async t => {
     for (const [compilerTarget, machines] of Object.entries(targets)) {
         await t.test(compilerTarget, async t => {

@@ -38,8 +38,9 @@ availability note if a choice is disabled.
    **Run Bluetooth self-test**.
 3. Check **local Bluetooth service** for reachability and **ping** for a
    reply. Where the carrier reports adapter status, check **bluetooth
-   permission** and **adapter power**. A reachable service can still fail
-   to discover a hub. Return to the extension and retry its connect action.
+   permission** and **adapter power**. Completed checks stay visible if a
+   later step times out. A reachable service can still fail to discover
+   a hub. Return to the extension and retry its connect action.
 4. Reopen **Connection diagnostics…**, run the self-test, and choose
    **Copy** to capture the report and recent connection events. If clipboard
    access is unavailable, the panel selects the report for manual copying.

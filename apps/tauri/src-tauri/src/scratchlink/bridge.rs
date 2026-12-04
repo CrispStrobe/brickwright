@@ -18,16 +18,17 @@
 //! supplies a sink that emits Tauri events instead of writing WebSocket frames.
 //! One implementation, two ways in; a divergence between them is impossible
 //! rather than merely unlikely.
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
+use serde_json::json;
 use tauri::{AppHandle, Emitter, State};
-use tokio::sync::mpsc;
+use tokio::sync::{mpsc, Mutex};
 use tokio_tungstenite::tungstenite::Message;
 
 use super::{ble, bt_dispatch, Outbound};
 
-/// The event the web side listens on. One event per outbound frame, payload is
-/// the JSON-RPC text exactly as the WebSocket route would have sent it.
+/// Base name for outbound events. A session suffix keeps late notifications
+/// and close frames from reaching a replacement listener.
 const EVENT: &str = "scratchlink://message";
 
 /// The open bridge session: its outbound sink and WHICH transport it speaks.
@@ -40,6 +41,7 @@ const EVENT: &str = "scratchlink://message";
 /// other route on iOS.
 #[derive(Clone)]
 struct BridgeSession {
+    id: Option<String>,
     out: Outbound,
     transport: Transport,
     ble: Arc<ble::SessionState>,
@@ -61,27 +63,51 @@ pub enum Transport {
 /// Open the bridge for one transport. `kind` is "ble" or "bt" — the same
 /// choice the socket route makes from the URL path.
 #[tauri::command]
-pub fn scratchlink_bridge_open(
+pub async fn scratchlink_bridge_open(
     app: AppHandle,
-    state: State<BridgeState>,
+    state: State<'_, BridgeState>,
     kind: Option<String>,
+    session_id: Option<String>,
 ) -> Result<(), String> {
     let transport = match kind.as_deref().unwrap_or("ble") {
         "bt" => Transport::Bt,
         "ble" => Transport::Ble,
         other => return Err(format!("unknown scratchlink transport: {other}")),
     };
+    let event = session_id
+        .as_ref()
+        .map_or_else(|| EVENT.to_string(), |id| format!("{EVENT}/{id}"));
+    let mut slot = state.0.lock().await;
+    // The webview can reload without sending its old close command.
+    if let Some(session) = slot
+        .take()
+        .filter(|session| session.transport == Transport::Ble)
+    {
+        ble::cleanup(&session.ble).await;
+    }
     let (tx, mut rx) = mpsc::channel::<Message>(64);
     tauri::async_runtime::spawn(async move {
         while let Some(msg) = rx.recv().await {
-            // Only text frames carry JSON-RPC; anything else is not ours to
-            // forward, and silently dropping it is correct rather than lossy.
-            if let Message::Text(txt) = msg {
-                let _ = app.emit(EVENT, txt.to_string());
+            match msg {
+                Message::Text(txt) => {
+                    let _ = app.emit(&event, txt.to_string());
+                }
+                Message::Close(Some(frame)) => {
+                    let _ = app.emit(
+                        &event,
+                        json!({
+                            "code": u16::from(frame.code),
+                            "reason": frame.reason
+                        }),
+                    );
+                    break;
+                }
+                _ => {}
             }
         }
     });
-    *state.0.lock().map_err(|e| e.to_string())? = Some(BridgeSession {
+    *slot = Some(BridgeSession {
+        id: session_id,
         out: tx,
         transport,
         ble: Arc::new(ble::SessionState::default()),
@@ -95,14 +121,15 @@ pub fn scratchlink_bridge_open(
 pub async fn scratchlink_bridge_send(
     state: State<'_, BridgeState>,
     frame: String,
+    session_id: Option<String>,
 ) -> Result<(), String> {
-    // Clone the sender out of the lock before awaiting: a std::sync::MutexGuard
-    // held across an await is not Send, and this command is async because
-    // dispatch is.
-    let session = {
-        let guard = state.0.lock().map_err(|e| e.to_string())?;
-        guard.clone()
-    };
+    let session = state
+        .0
+        .lock()
+        .await
+        .as_ref()
+        .filter(|session| session.id == session_id)
+        .cloned();
     let Some(session) = session else {
         return Err("the Scratch Link bridge is not open".into());
     };
@@ -115,20 +142,22 @@ pub async fn scratchlink_bridge_send(
 
 /// Close the bridge and release the adapter, as a socket close would.
 #[tauri::command]
-pub async fn scratchlink_bridge_close(state: State<'_, BridgeState>) -> Result<(), String> {
-    let was = {
-        let mut guard = state.0.lock().map_err(|e| e.to_string())?;
-        guard.take()
-    };
-    // Only the BLE backend keeps global state to release; the BT backends own
-    // their connection per dispatch. Calling ble::cleanup() after a BT session
-    // would drop a BLE hub the user still has connected.
-    if was
+pub async fn scratchlink_bridge_close(
+    state: State<'_, BridgeState>,
+    session_id: Option<String>,
+) -> Result<(), String> {
+    let mut slot = state.0.lock().await;
+    if slot
         .as_ref()
-        .map_or(true, |session| session.transport == Transport::Ble)
+        .is_some_and(|session| session.id == session_id)
     {
-        ble::cleanup().await;
+        if let Some(session) = slot
+            .take()
+            .filter(|session| session.transport == Transport::Ble)
+        {
+            ble::cleanup(&session.ble).await;
+        }
+        log::info!("[scratchlink/bridge] closed");
     }
-    log::info!("[scratchlink/bridge] closed");
     Ok(())
 }

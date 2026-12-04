@@ -45,7 +45,7 @@ test('the bundled SQLite WebAssembly worker runs all twelve gallery worksheets',
 });
 
 test('the publisher-pinned DOS SQLite guest runs all twelve gallery worksheets',
-    {skip: process.env.BW_VERIFY_RETRO_GRAPHICS_GALLERY !== '1'}, async () => {
+    {skip: process.env.BW_VERIFY_RETRO_GRAPHICS_GALLERY !== '1' && 'set BW_VERIFY_RETRO_GRAPHICS_GALLERY=1 to run the publisher-pinned DOS SQLite guest'}, async () => {
         const {createDebugTarget, applyMedia} = await importPackageSource('bw-board/index.js');
         const downloads = await resolveGuestDownloads('sqlite-dos', [], {web: true});
         const {config, fetcher} = await readSqliteCode(...downloads).rebuild(dos[0].source);

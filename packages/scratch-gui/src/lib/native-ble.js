@@ -49,34 +49,37 @@ class BleSession {
      * @returns {Promise} resolves with this session; concurrent callers share one attempt.
      */
     open () {
-        if (this._ws && this._ws.readyState === WebSocket.OPEN) return Promise.resolve(this);
+        if (this._ws && !this._opening && !this.isOpen) {
+            // A reconnect can start before the closing socket dispatches its close event.
+            this._retireSocket(1006);
+        }
         if (this._opening) return this._opening;
+        if (this.isOpen) return Promise.resolve(this);
+        const url = bleEndpoint();
+        bleLog('info', 'ble', 'opening', url);
+        let ws;
+        try {
+            ws = new WebSocket(url);
+        } catch (e) {
+            bleLog('error', 'ble', 'WebSocket constructor threw', e);
+            return Promise.reject(new Error(`cannot reach the built-in Bluetooth service: ${e.message}`));
+        }
+        this._ws = ws;
         this._opening = new Promise((resolve, reject) => {
-            const url = bleEndpoint();
-            bleLog('info', 'ble', 'opening', url);
-            let ws;
-            try {
-                ws = new WebSocket(url);
-            } catch (e) {
-                this._opening = null;
-                bleLog('error', 'ble', 'WebSocket constructor threw', e);
-                return reject(new Error(`cannot reach the built-in Bluetooth service: ${e.message}`));
-            }
             const timer = setTimeout(() => {
+                if (this._ws !== ws) return;
                 bleLog('error', 'ble', 'connect timed out', url);
-                try {
-                    ws.close();
-                } catch (e) { /* already dead */ }
-                this._opening = null;
                 reject(new Error(
                     'the built-in Bluetooth service did not answer. ' +
                     'It runs inside the Brickwright app — this will not work in a web browser.'
                 ));
+                this._retireSocket(1006);
+                try { ws.close(); } catch (e) { /* already dead */ }
             }, OPEN_TIMEOUT_MS);
 
             ws.onopen = () => {
+                if (this._ws !== ws) return;
                 clearTimeout(timer);
-                this._ws = ws;
                 this._opening = null;
                 bleLog('info', 'ble', 'connected to the built-in Bluetooth service');
                 resolve(this);
@@ -84,26 +87,32 @@ class BleSession {
             ws.onerror = () => {
                 // `onerror` carries no detail by design; `onclose` follows and
                 // the timeout above covers the case where it does not.
-                bleLog('error', 'ble', 'socket error', url);
+                if (this._ws === ws) bleLog('error', 'ble', 'socket error', url);
             };
             ws.onclose = event => {
                 clearTimeout(timer);
-                const wasOpen = this._ws === ws;
-                this._ws = null;
-                this._opening = null;
+                if (this._ws !== ws) return;
+                const wasOpen = !this._opening;
                 bleLog(wasOpen ? 'warn' : 'error', 'ble',
                     'socket closed', `code=${event.code} reason=${event.reason || '(none)'}`);
-                // Fail every request still in flight, or their callers hang.
-                this._pending.forEach(p => p.reject(new Error('Bluetooth connection closed')));
-                this._pending.clear();
-                this._emit('sessionDidClose', {code: event.code});
                 if (!wasOpen) {
                     reject(new Error('the built-in Bluetooth service refused the connection'));
                 }
+                this._retireSocket(event.code);
             };
-            ws.onmessage = event => this._onMessage(event.data);
+            ws.onmessage = event => {
+                if (this._ws === ws) this._onMessage(event.data);
+            };
         });
         return this._opening;
+    }
+
+    _retireSocket (code) {
+        this._ws = null;
+        this._opening = null;
+        this._pending.forEach(request => request.reject(new Error('Bluetooth connection closed')));
+        this._pending.clear();
+        this._emit('sessionDidClose', {code});
     }
 
     _onMessage (data) {
@@ -147,7 +156,10 @@ class BleSession {
     _emit (method, params) {
         const set = this._handlers.get(method);
         if (!set) return;
-        set.forEach(fn => {
+        // A disconnect handler can reconnect and add a new listener during dispatch.
+        const listeners = method === 'sessionDidClose' ? [...set] : set;
+        listeners.forEach(fn => {
+            if (!set.has(fn)) return;
             try {
                 fn(params);
             } catch (e) {
@@ -169,7 +181,10 @@ class BleSession {
     }
 
     async request (method, params) {
-        await this.open();
+        const opening = this.open();
+        const ws = this._ws;
+        await opening;
+        if (this._ws !== ws || ws?.readyState !== WebSocket.OPEN) throw new Error('Bluetooth connection closed');
         const id = this._nextId++;
         bleLog('debug', 'ble', `▶ ${method}`, params);
         return new Promise((resolve, reject) => {
@@ -189,7 +204,7 @@ class BleSession {
                 }
             });
             try {
-                this._ws.send(JSON.stringify({jsonrpc: '2.0', id, method, params}));
+                ws.send(JSON.stringify({jsonrpc: '2.0', id, method, params}));
             } catch (e) {
                 clearTimeout(timer);
                 this._pending.delete(id);
@@ -242,10 +257,6 @@ export const getNativeStatus = async () => {
     }
 };
 
-/**
- * Everything the diagnostics panel needs, in one call, with each step's failure
- * reported rather than collapsed into "it didn't work".
- */
 /** LEGO Boost's GATT service — the filter the extension actually scans with. */
 const BOOST_SERVICE = '00001623-1212-efde-1623-785feabcd123';
 
@@ -263,15 +274,26 @@ const BOOST_SERVICE = '00001623-1212-efde-1623-785feabcd123';
  * present and must not seize a hub the user already has connected.
  * @returns {Promise<object>} one key per step, each saying what happened.
  */
-export const scratchLinkRouteReport = () => new Promise(resolve => {
+export const scratchLinkRouteReport = ({signal} = {}) => new Promise(resolve => {
     const out = {};
     const url = bleEndpoint();
+    if (signal?.aborted) return resolve(out);
     let ws;
     let done = false;
+    let discoverTimeout;
     const finish = () => {
         if (done) return;
         done = true;
-        try { ws && ws.close(); } catch (e) { /* already gone */ }
+        clearTimeout(overall);
+        clearTimeout(discoverTimeout);
+        signal?.removeEventListener('abort', finish);
+        if (ws) {
+            ws.onopen = null;
+            ws.onerror = null;
+            ws.onclose = null;
+            ws.onmessage = null;
+            try { ws.close(); } catch (e) { /* already gone */ }
+        }
         resolve(out);
     };
     // Whole-probe cap. A step that never answers is the finding, so the timer
@@ -289,19 +311,18 @@ export const scratchLinkRouteReport = () => new Promise(resolve => {
         out['second socket'] = out['second socket'] || 'TIMED OUT before it opened';
         finish();
     }, 5000);
+    signal?.addEventListener('abort', finish, {once: true});
 
     try {
         ws = new WebSocket(url);
     } catch (e) {
         out['second socket'] = `constructor threw — ${e.message}`;
-        clearTimeout(overall);
         return finish();
     }
 
     ws.onerror = () => { out['second socket'] = out['second socket'] || 'ERROR before open'; };
     ws.onclose = event => {
         if (!out['second socket']) out['second socket'] = `closed before open (code ${event.code})`;
-        clearTimeout(overall);
         finish();
     };
     ws.onopen = () => {
@@ -314,11 +335,10 @@ export const scratchLinkRouteReport = () => new Promise(resolve => {
         // The extension waits for didDiscoverPeripheral notifications, not for
         // discover's reply — which is null by design. Both are reported, because
         // "which of the two never arrived" is the whole diagnosis.
-        setTimeout(() => {
+        discoverTimeout = setTimeout(() => {
             out['discover reply'] = out['discover reply'] || 'NO REPLY within 3s';
             out['devices seen'] = out['devices seen'] ||
                 'none yet (3s is long enough to prove the route works, not to find a hub)';
-            clearTimeout(overall);
             finish();
         }, 3000);
     };
@@ -339,10 +359,16 @@ export const scratchLinkRouteReport = () => new Promise(resolve => {
     };
 });
 
-export const selfTestReport = async () => {
+export const selfTestReport = async ({onProgress, signal} = {}) => {
     const report = {};
     report['native app'] = isNativeApp() ? 'yes' : 'no — Bluetooth needs the installed app';
     report.endpoint = bleEndpoint();
+    const begin = step => {
+        if (signal?.aborted) return false;
+        onProgress?.({...report}, step);
+        return true;
+    };
+    if (!begin('local Bluetooth service')) return report;
     const s = getSession();
     try {
         await s.open();
@@ -351,12 +377,14 @@ export const selfTestReport = async () => {
         report['local Bluetooth service'] = `UNREACHABLE — ${e.message}`;
         return report;
     }
+    if (!begin('ping')) return report;
     try {
         const pong = await s.request('ping', {});
         report.ping = pong === 42 ? 'ok' : `unexpected reply: ${JSON.stringify(pong)}`;
     } catch (e) {
         report.ping = `FAILED — ${e.message}`;
     }
+    if (!begin('adapter status')) return report;
     try {
         const status = await getNativeStatus();
         if (status) {
@@ -373,10 +401,10 @@ export const selfTestReport = async () => {
     } catch (e) {
         report.adapter = `FAILED — ${e.message}`;
     }
-    // The extension's own route, on its own socket. Last, because it takes up
-    // to 8 seconds and everything above should already be on screen if it hangs.
+    // Probe the extension route on a separate socket after reporting the adapter.
+    if (!begin('Scratch Link route')) return report;
     try {
-        const route = await scratchLinkRouteReport();
+        const route = await scratchLinkRouteReport({signal});
         for (const k of Object.keys(route)) report[`Scratch Link · ${k}`] = route[k];
     } catch (e) {
         report['Scratch Link route'] = `FAILED — ${e.message}`;

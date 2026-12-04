@@ -17,7 +17,7 @@ test('The i8086 Logo gallery offers twelve distinct programs in both languages',
     for (const locale of ['en', 'de']) assert.equal(new Set(logo.map(example => example.title[locale])).size, 12);
 });
 
-test('Berkeley Logo on the pinned DOS guest draws the cross and eight dashes', {skip: !live}, async () => {
+test('Berkeley Logo on the pinned DOS guest draws the cross and eight dashes', {skip: !live && 'set BW_VERIFY_RETRO_GRAPHICS_GALLERY=1 to run Berkeley Logo on the pinned DOS guest'}, async () => {
     const {runI8086FloppyBundle} = await importPackageSource('bw-board/machine-media-i8086.js');
     const [floppy] = await resolveGuestDownloads('berkeley-logo-dos', [], {web: true});
     const romBytes = readFileSync(new URL('../overlay/scratch-gui/static/roms/i8086-xt-bios.bin', import.meta.url));
