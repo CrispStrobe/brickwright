@@ -118,7 +118,7 @@ const verify = async ([language, label]) => {
                     await selectCodeLanguage(page, label);
                 }
                 const testId = `${ackActionPrefix(route, device)}-run`;
-                const exampleCase = catalogMode && catalogExample(language, route.platform, device, testId);
+                const exampleCase = catalogMode ? catalogExample(language, route.platform, device, testId) : null;
                 if (catalogMode && !exampleCase) {
                     console.log(JSON.stringify({...last, skipped: 'No catalog example with a registered output assertion'}));
                     continue;

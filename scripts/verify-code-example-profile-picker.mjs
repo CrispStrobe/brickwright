@@ -14,7 +14,7 @@ try {
         localStorage.setItem('bw-starter-v1-complete', '1');
         window.confirm = message => {
             window.__exampleProfileConfirmation = message;
-            return false;
+            return window.__approveExampleMachineSwitch === true;
         };
         window.addEventListener('bw-asm-rom-ready', event => {
             const {target, rom, image} = event.detail;
@@ -146,7 +146,23 @@ try {
         console.log(`Checked ${cells.length} live gallery machine × language filters.`);
     }
 
-    console.log('Grouped examples, explicit variants, C profiles, and an offline CP/M execution passed.');
+    if (!await gallery.isVisible()) {
+        await openExamples();
+        await quick.getByTestId('bw-open-full-example-library').click();
+    }
+    await gallery.getByTestId('bw-catalog-machine-filter').selectOption('arduino-uno');
+    await gallery.getByTestId('bw-catalog-language-filter').selectOption('asm');
+    await gallery.getByTestId('bw-catalog-search').fill('Blink 0');
+    const blink = gallery.getByTestId('bw-catalog-item').filter({hasText: 'Blink 0'});
+    await blink.click();
+    await page.waitForFunction(() => /Blink 0.*switch from/i.test(window.__exampleProfileConfirmation || ''));
+    assert.equal(await machine.inputValue(), 'riscv32');
+    await page.evaluate(() => { window.__approveExampleMachineSwitch = true; });
+    await blink.click();
+    await page.waitForFunction(() => document.querySelector('[data-testid="bw-device-select"]')?.value === 'arduino-uno');
+    assert.equal(await page.locator('[data-code-language-tab=asm]').getAttribute('aria-pressed'), 'true');
+    assert.match(await page.getByTestId('bw-code-editor').locator('.cm-content').innerText(), /PB0|PORTB|out/i);
+    console.log('Grouped examples, compiler profiles, offline CP/M, and the cross-machine assembly example passed.');
 } finally {
     await browser.close();
 }
