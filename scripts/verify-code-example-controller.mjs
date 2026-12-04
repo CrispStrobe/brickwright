@@ -35,6 +35,12 @@ try {
     const dock = page.locator('[data-right-pane] [data-bw-stage-dock=controller]');
     const run = page.getByTestId('bw-code-primary-run-options').locator('..').getByRole('button');
     const flag = page.getByTitle('Go', {exact: true});
+    const compactControllerSelected = async () => {
+        await page.setViewportSize({width: 950, height: 800});
+        await page.waitForFunction(() =>
+            document.querySelector('[data-testid="bw-right-pane-view"] option:checked')?.textContent === 'Controller');
+        await page.setViewportSize({width: 1200, height: 900});
+    };
     const showCircuit = async () => {
         const picker = page.getByTestId('bw-right-pane-view');
         if (await picker.isVisible()) await picker.selectOption({label: 'Circuit Designer'});
@@ -55,6 +61,7 @@ try {
     await loadExample('Draw a welcome sign', {full: true, machine: 'arcade'});
     const arcade = dock.getByTestId('bw-arcade-device');
     await arcade.waitFor();
+    await compactControllerSelected();
     assert.equal(await page.getByTestId('bw-device-select').inputValue(), 'arcade');
     assert.equal(await dock.getByTestId('bw-ctl-button-next').isVisible(), false);
     await page.waitForFunction(() => {
@@ -101,6 +108,7 @@ try {
     });
     await page.getByTestId('bw-makecode-run').click();
     await dock.getByTestId('bw-makecode-frame').waitFor();
+    await compactControllerSelected();
     const frame = await simulation;
     await frame.waitForFunction(() => {
         const canvas = document.querySelector('canvas');

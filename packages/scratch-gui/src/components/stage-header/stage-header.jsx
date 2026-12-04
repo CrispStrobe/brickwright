@@ -82,11 +82,6 @@ const messages = defineMessages({
         description: 'Button to show the Circuit Playground Express board in the right pane',
         id: 'gui.stageHeader.cpxBoard'
     },
-    arcadeConsole: {
-        defaultMessage: 'Game Console',
-        description: 'Button to show the MakeCode Arcade or PyBadge console',
-        id: 'gui.stageHeader.arcadeConsole'
-    },
     controllerPanel: {
         defaultMessage: 'Controller',
         description: 'Button to show the controller panel with interactive widgets',
@@ -215,13 +210,6 @@ const StageViewButtons = ({intl, vm}) => {
                         isSelected: view === 'microbit',
                         title: intl.formatMessage(messages.microbitSim)
                     }] : []),
-                    ...(deviceIsArcade ? [{
-                        handleClick: () => { setCircuitView({fullWidth: true, dock: 'arcade'}); setView('arcade'); },
-                        icon: arcadeIcon,
-                        iconClassName: styles.stageButtonIcon,
-                        isSelected: view === 'arcade',
-                        title: intl.formatMessage(messages.arcadeConsole)
-                    }] : []),
                     ...(deviceIsCpx ? [{
                         handleClick: () => { setCircuitView({fullWidth: true, dock: 'cpx'}); setView('cpx'); },
                         icon: cpxIcon,
@@ -237,10 +225,14 @@ const StageViewButtons = ({intl, vm}) => {
                         title: intl.formatMessage(messages.arduboyConsole)
                     }] : []),
                     {
-                        handleClick: () => { setCircuitView({fullWidth: true, dock: 'controller'}); setView('controller'); },
+                        handleClick: () => {
+                            const dock = deviceIsArcade || view === 'arcade' ? 'arcade' : 'controller';
+                            setCircuitView({fullWidth: true, dock});
+                            setView(dock);
+                        },
                         icon: controllerIcon,
                         iconClassName: styles.stageButtonIcon,
-                        isSelected: view === 'controller' || view === 'makecode',
+                        isSelected: ['controller', 'arcade', 'makecode'].includes(view),
                         title: intl.formatMessage(messages.controllerPanel)
                     },
                     ...(cadOn ? [{
