@@ -7,11 +7,11 @@ const profiles = Object.freeze({
     pc86: {suffix: '.img', slot: 'disk', machine: 'i8086', variant: '8086', limit: 360 * 1024}
 });
 
-export async function readLocalCodeProgram (file, target, signal) {
+export async function readLocalCodeProgramBytes (file, target, signal) {
     signal?.throwIfAborted();
     const profile = Object.hasOwn(profiles, target) && profiles[target];
     if (!profile) throw new Error('Choose a supported program target.');
-    const {suffix, slot, machine, variant, limit} = profile;
+    const {suffix, limit} = profile;
     if (!file?.name?.toLowerCase().endsWith(suffix)) throw new Error(`Choose a ${suffix.toUpperCase()} file.`);
     const size = file.size;
     if (!Number.isSafeInteger(size) || size < 1 || size > limit || (target === 'pc86' && size !== limit)) {
@@ -29,6 +29,12 @@ export async function readLocalCodeProgram (file, target, signal) {
             throw new Error('Choose a raw .COM program for this target.');
         }
     }
+    return bytes;
+}
+
+export async function readLocalCodeProgram (file, target, signal) {
+    const bytes = await readLocalCodeProgramBytes(file, target, signal);
+    const {suffix, slot, machine, variant} = profiles[target];
     const url = `local-media:program${suffix}`;
     const config = newMachineConfig({
         title: file.name, machine, executionMode: 'functional', cpu: {variant},

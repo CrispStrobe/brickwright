@@ -12,7 +12,7 @@ import {runAckExternalEm} from '../overlay/scratch-gui/src/lib/bw-lang/ack-em-co
 import {ackWasmBundle} from './helpers/ack-wasm-package.mjs';
 
 const cli = fileURLToPath(new URL('../bin/bwlite.mjs', import.meta.url));
-const call = (cwd, ...args) => spawnSync(process.execPath, [cli, 'crispbasic', ...args], {
+const call = (cwd, ...args) => spawnSync(process.execPath, [cli, ...args], {
     cwd, encoding: 'utf8', env: {...process.env, NODE_NO_WARNINGS: '1'}, timeout: 90000
 });
 const source = '10 DIM A%(2)\n20 A%(0)=17:A%(1)=25\n30 PRINT ;A%(0)+A%(1)\n40 END\n';
@@ -30,10 +30,16 @@ for (const [target, extension] of [
     test(`CrispBASIC CLI builds and executes a portable integer program for ${target}`, async t => {
         const cwd = await fixture(t);
         const name = `lesson.${extension}`;
-        const result = call(cwd, 'build', 'lesson.bas', '--target', target, '--out', name);
+        const result = call(cwd, 'crispbasic', 'build', 'lesson.bas', '--target', target, '--out', name);
         assert.equal(result.status, 0, result.stderr);
         assert.deepEqual((await readdir(cwd)).sort(), ['lesson.bas', name].sort());
         const bytes = await readFile(join(cwd, name));
+        if (extension === 'com') {
+            const guest = call(cwd, 'machine', 'run-program', name, '--target', target);
+            assert.equal(guest.status, 0, guest.stderr);
+            assert.equal(guest.stdout, '42\r\n');
+            assert.equal(guest.stderr, '');
+        }
         if (extension === 'em') {
             const run = await runAckExternalEm(bytes, {loadRunner: () => import(new URL('em.mjs', ackWasmBundle))});
             assert.equal(run.model, target);
@@ -63,7 +69,7 @@ for (const [target, extension] of [
 
 test('CrispBASIC CLI help lists the offline targets and refused builds preserve existing files', async t => {
     const cwd = await fixture(t);
-    const help = call(cwd, '--help');
+    const help = call(cwd, 'crispbasic', '--help');
     assert.equal(help.status, 0, help.stderr);
     assert.match(help.stdout, /brickwright crispbasic build .*em22.*msdos86.*cpm/);
     await link(join(cwd, 'lesson.bas'), join(cwd, 'alias.com'));
@@ -76,7 +82,7 @@ test('CrispBASIC CLI help lists the offline targets and refused builds preserve 
     await writeFile(join(cwd, 'invalid.bas'), '10 A%=1.5\n20 END\n');
     builds.push(['invalid.bas', 'msdos86', 'previous.com', /portable.integer|integer variable/i]);
     for (const [file, target, out, message] of builds) {
-        const result = call(cwd, 'build', file, '--target', target, '--out', out);
+        const result = call(cwd, 'crispbasic', 'build', file, '--target', target, '--out', out);
         assert.equal(result.status, 2, result.stderr);
         assert.match(result.stderr, message);
     }
