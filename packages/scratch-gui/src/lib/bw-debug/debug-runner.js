@@ -1879,6 +1879,11 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         if (vm && vm.runtime) vm.runtime._bwDebugVariables = () => runner.variables();
         symbols = built.symbols;
         variableTable = (symbols?.variables || []).filter((v) => v.space);
+        // An image built from authored C brings its globals from the compiler
+        // listing (name, space, address, size); there is no generated table.
+        if (!variableTable.length && Array.isArray(built.sourceVariables)) {
+            variableTable = built.sourceVariables.filter((v) => v.space && Number.isSafeInteger(v.addr));
+        }
         pinTable = stc.pins || [];
         // `instructionLength` IS INJECTED, not imported by the vendored file.
         // Upstream's emu8051-debug.js used to `import '../bw-debug/opcodes.js'` --
@@ -4453,6 +4458,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             // table, built WITH this image); a picked .hex has none.
             return { hex: text, image: null, symbols: fw.symbols || null, c: null, debugInfo: fw.debugInfo || null,
                 sourceBreakpoints: fw.sourceBreakpoints || null,
+                sourceVariables: fw.sourceVariables || null,
                 bytes: text.length, f_cpu: fw.fCpu || null, device: fw.device || null, format: 'ihx' };
         }
         if (kind === 'rp2040js' || kind === 'stm32f0' || kind === 'stm32g0') {

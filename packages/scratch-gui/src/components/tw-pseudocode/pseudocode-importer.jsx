@@ -11,7 +11,7 @@ import {collectCodeToolbarActions, runCodeActionFromFlag, selectCodeAction} from
 import CodeIdeToolbar from './code-ide-toolbar.jsx';
 import {codeIdeOwnsRoute, codeIdeSessionFor} from '../../lib/code-ide-session.js';
 import {codeIdeRouteSummary} from '../../lib/code-ide-routes.js';
-import {sdccSourceDebugInfo, sourceDigest} from '../../lib/code-debug-info.js';
+import {sdccSourceDebugInfo, sdccDataSymbols, sourceDigest} from '../../lib/code-debug-info.js';
 import {editBasicLineNumbers} from '../../lib/basic-line-numbers.js';
 import {Icon, Popup, toolStyles} from './sim-lab-toolbar.jsx';
 import ScrollRow from './toolbar-scroll-row.jsx';
@@ -5773,7 +5773,7 @@ ${pseudo}`;
             const debugInfo = sdccSourceDebugInfo(listing, {source: this.codeSourceDebugIdentity(source, lang),
                 imageText: detail.firmware.text, authoredFile, statementStride});
             return {...detail, firmware: {...detail.firmware, debugInfo,
-                sourceBreakpoints: [...this.state.ideBreakpoints]}};
+                sourceBreakpoints: [...this.state.ideBreakpoints], sourceVariables: sdccDataSymbols(listing.asm)}};
         } catch (error) {
             console.warn('No source map for this 8051 image:', error.message);
             return detail;

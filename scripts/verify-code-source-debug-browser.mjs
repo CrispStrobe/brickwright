@@ -186,6 +186,7 @@ try {
         await page.locator('.cm-bw-breakpoint-bound').count() === 1);
     let values = await inspect();
     check('Inspect reads the port latch at the stop: P1.0 is still 0', portBit(values, 0) === 0, values);
+    check('Inspect lists the C global from the compiler listing: count is 0', /^0\b/.test(values.Variables?.count || ''), values);
     const pcAtBreak = values.Registers?.pc;
     await page.screenshot({path: join(artifacts, '01-breakpoint.png'), fullPage: true});
 
@@ -202,6 +203,8 @@ try {
     stop = await command('bw-code-ide-line-out');
     check('Step out returns to the caller mid-statement', /Ln 13\b/.test(stop.text) && /inside line/.test(stop.text) &&
         /returned/.test(stop.text), stop);
+    values = await inspect();
+    check('after tick() returns, Inspect shows count = 1', /^1\b/.test(values.Variables?.count || ''), values);
     stop = await command('bw-code-ide-step');
     check('the loop goes back to its header, not to the next text line', /Ln 11\b/.test(stop.text), stop);
 
