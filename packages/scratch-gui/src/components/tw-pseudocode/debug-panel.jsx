@@ -497,6 +497,7 @@ class DebugPanel extends React.Component {
             machineConfig8086,
             name: name || null,
             nativeBlocks: kind === 'i80386' && nativeBlocks === true,
+            ackDos386: kind === 'i80386' && machinePreset === 'freedos-vga' ? e.detail?.ackDos386 : null,
             machinePreset: kind === 'i80386' || kind === 'z80' ||
                 (kind === 'i8086' && machinePreset === 'PCXT8086_FIRMWARE') ? machinePreset || null : null,
             i8086Bios: kind === 'i8086' && slotId === 'floppy' ? i8086Bios || null : null,
@@ -803,6 +804,7 @@ class DebugPanel extends React.Component {
         window.addEventListener('bw-cardiac-run', this._onCardiacRun);
         window.addEventListener('bw-cardiac-pause', this._onCardiacPause);
         window.addEventListener('bw-code-run-route-change', this._onCodeRunRouteChange);
+        window.addEventListener('bw-run-project-in-debugger', this.onRunProjectInDebugger);
         window.addEventListener('bw-machine-media-load', this._onMediaLoad);
         window.addEventListener('bw-asm-rom-ready', this._onAsmRomReady);
         // Replay what was dispatched before this panel existed: the panel
@@ -1073,6 +1075,31 @@ class DebugPanel extends React.Component {
      * Start is the explicit way to run the blocks on the emulator, and the
      * designer labels that board as the emulator's while it is shown.
      */
+    onRunProjectInDebugger = event => {
+        const {vm, isCurrent, complete} = event.detail;
+        if (!this.props.projectRunInDebugger || this.props.vm !== vm || !isCurrent()) return;
+        event.preventDefault();
+        this.startProjectInDebugger(vm, isCurrent).then(complete, error => {
+            if (isCurrent()) this.setState({ui: {phase: 'error', message: error.message}});
+            complete(true);
+        });
+    };
+
+    async startProjectInDebugger (vm, isCurrent) {
+        const {runnerCompilesProjectBlocks, selectDebugTargetKind} = await import(
+            /* webpackChunkName: "bw-debug" */ '../../lib/bw-debug/debug-runner.js');
+        if (!isCurrent()) return true;
+        const selectedKind = selectDebugTargetKind(vm.runtime.stc?.device, this.state.kind);
+        if (!this.props.projectRunInDebugger ||
+            !runnerCompilesProjectBlocks({selectedKind, bootMedia: this._bootMedia, userFirmware: this._userFirmware})) {
+            return false;
+        }
+        // Code Run owns the current source revision. Discard any stopped or
+        // paused image before the Debugger builds it from the applied blocks.
+        await this.onStart({restart: true, isCurrent});
+        return true;
+    }
+
     async onGreenFlag () {
         const {runnerCompilesProjectBlocks, selectDebugTargetKind} = await import(
             /* webpackChunkName: "bw-debug" */ '../../lib/bw-debug/debug-runner.js');
@@ -1098,6 +1125,7 @@ class DebugPanel extends React.Component {
         window.removeEventListener('bw-cardiac-pause', this._onCardiacPause);
         if (this._onBoardSource) window.removeEventListener('bw-board-source', this._onBoardSource);
         window.removeEventListener('bw-code-run-route-change', this._onCodeRunRouteChange);
+        window.removeEventListener('bw-run-project-in-debugger', this.onRunProjectInDebugger);
         window.removeEventListener('bw-machine-media-load', this._onMediaLoad);
         window.removeEventListener('bw-asm-rom-ready', this._onAsmRomReady);
         this._teardownRunner();
@@ -1220,7 +1248,8 @@ class DebugPanel extends React.Component {
         return runner;
     }
 
-    async onStart () {
+    async onStart ({restart = false, isCurrent = () => true} = {}) {
+        if (restart) this._teardownRunner();
         this._invalidateHddDownload();
         // The runner is no longer a stopped image once a new start begins.
         // `ui.phase` may still read idle while attach() is awaiting chunks.
@@ -1228,9 +1257,9 @@ class DebugPanel extends React.Component {
         const pending = this.runner();
         const owner = this._runnerPromise;
         const runner = await pending;
-        if (this._runnerPromise !== owner) return;
+        if (this._runnerPromise !== owner || !isCurrent()) return;
         const phase = this.state.ui.phase;
-        if (phase === 'paused') runner.resume();
+        if (!restart && phase === 'paused') runner.resume();
         else {
             await runner.start();
             // Loading and attaching can outlive this panel's ownership. Its
@@ -2884,6 +2913,7 @@ DebugPanel.propTypes = {
     onRunnerGone: PropTypes.func,
     runToken: PropTypes.number,
     runMachineOnFlag: PropTypes.bool,
+    projectRunInDebugger: PropTypes.bool,
     stopToken: PropTypes.number,
     locale: PropTypes.string,
     vm: PropTypes.shape({toJSON: PropTypes.func, runtime: PropTypes.object}).isRequired

@@ -761,7 +761,7 @@ test('opening DeSmet C from Arduboy retargets the document and keeps Run on the 
     assert.equal(editor.codeDevice(), 'i8086');
     assert.equal(editor.activeCode(), program.text);
 
-    const start = source.indexOf('        const generatedBasicTarget = ');
+    const start = source.indexOf('        const compiledBasicC = ');
     const end = source.indexOf('        const ackCodeRoutes = ', start);
     assert.ok(start >= 0 && end > start);
     const profileDeclarations = source.slice(start, end);

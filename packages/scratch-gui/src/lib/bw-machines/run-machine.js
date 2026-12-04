@@ -137,6 +137,9 @@ export async function runMachineConfig(config, opts = {}) {
     };
     if (launchControl) detail.launchControl = launchControl;
     if (opts.codeRoute) detail.codeRoute = opts.codeRoute;
+    if (opts.ackDos386 && detail.kind === 'i80386' && detail.machinePreset === 'freedos-vga') {
+        detail.ackDos386 = opts.ackDos386;
+    }
     if (opts.taliRecovery) {
         if (detail.kind !== 'eater6502' || bm.slot !== 'rom') throw new Error('Tali Forth recovery requires a 65C02 ROM.');
         detail.taliRecovery = opts.taliRecovery;
@@ -207,7 +210,9 @@ export async function runMachineConfig(config, opts = {}) {
     const serialMachine = ['z80', 'rp2040js', 'eater6502', 'riscv32'].includes(activated.targetKind);
     if (serialMachine) detail.machineView = activated.videoWidget || opts.controllerConsole ? 'controller' : 'debugger';
     const xv6 = activated.machinePreset === 'xv6-4m';
-    if (xv6) detail.machineView = 'controller';
+    if (xv6 || (activated.targetKind === 'i80386' && activated.videoWidget && opts.controllerConsole)) {
+        detail.machineView = 'controller';
+    }
     const awaitBoot = (activated.machinePreset === 'freedos-vga' || xv6 || serialMachine ||
         (activated.targetKind === 'i80386' && ['dos-service', 'dos-boot'].includes(activated.machinePreset)) ||
         (activated.targetKind === 'i80386' && ['bios', 'floppy', 'hdd'].includes(bm.slot)) ||

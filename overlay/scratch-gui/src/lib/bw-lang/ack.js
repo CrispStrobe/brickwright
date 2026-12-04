@@ -16,8 +16,8 @@ export const ACK_SOURCE_LANGUAGES = Object.freeze({
     pascal: {label: 'Pascal', suffix: 'pas', language: 'pascal'},
     modula2: {label: 'Modula-2', suffix: 'mod', language: 'modula2'},
     'ack-basic': {label: 'ACK BASIC', suffix: 'bas', language: 'basic'},
-    fortran: {label: 'Fortran', suffix: 'f', language: 'fortran', targets: ['cpm', 'msdos86', ...emTargets, 'linux68k']},
-    occam: {label: 'Occam', suffix: 'ocm', language: 'occam', targets: ['cpm', 'msdos86', ...emTargets, 'linux68k']},
+    fortran: {label: 'Fortran', suffix: 'f', language: 'fortran', targets: ['cpm', 'msdos86', 'msdos386', ...emTargets, 'linux68k']},
+    occam: {label: 'Occam', suffix: 'ocm', language: 'occam', targets: ['cpm', 'msdos86', 'msdos386', ...emTargets, 'linux68k']},
     algol68: {label: 'Algol 68S', suffix: 'a68', language: 'algol68', targets: ['em24', 'em44', 'linux68k']},
     'ack-em22': {label: 'EM22', suffix: 'e', language: 'em', model: 'em22', targets: ackWasmExternalEm22Targets},
     'ack-em44': {label: 'EM44', suffix: 'e', language: 'em', model: 'em44', targets: ackWasmExternalEm44Targets}
@@ -89,7 +89,8 @@ const ackRoutesFor = (lang, device = null) => {
         (!meta.targets || meta.targets.includes(platform)) &&
         (!meta.model || platform === meta.model) &&
         (!info.languages || info.languages.includes(meta.language)))
-        .map(([platform, info]) => ({lang, language: meta.language, platform, ...info}));
+        .map(([platform, info]) => ({lang, language: meta.language, platform, ...info,
+            ...(lang === 'fortran' && platform === 'msdos386' ? {label: 'FreeDOS 386 (integer and text)'} : {})}));
     if (!device && meta.model === 'em22') {
         if (packagedLanguageAvailable('cpm', meta)) {
             const cpm = ACK_PLATFORMS.cpm;

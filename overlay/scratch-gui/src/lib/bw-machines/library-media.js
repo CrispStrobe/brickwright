@@ -8,6 +8,7 @@ import {createTpasmMachine, readTpasmCode, tpasmDownload, tpasmLicense} from './
 import {createImgEditMachine, imgEditDownload, imgEditLicenseUrl} from './imgedit-dos.js';
 import {createGifsicleMachine, gifsicleDownload, gifsicleLicenseUrl} from './gifsicle-dos.js';
 import {createWdeMachine, wdeDownload, wdeLicenseUrl} from './wde-dos.js';
+import {minixCompilerArchive} from './minix-native-cc.js';
 import {createMicroWebMachine, microWebDownload, microWebSourceUrl} from './microweb-dos.js';
 import {createLdebugMachine, ldebugDownload, ldebugManual} from './ldebug-dos.js';
 import {createRelayRoomMachine, frotzDosZip, relayRoomProject, relayRoomRevision, relayRoomZip} from './relay-room.js';
@@ -51,6 +52,7 @@ const mediaInfo = makeT({
         kim1TinyBasic: 'Enter BASIC in Controller. Try PRINT 7*6, or enter numbered lines followed by LIST and RUN.',
         floppyBird: 'Click the Controller screen for keyboard input. Press Space to start and flap. Backspace changes the palette.',
         minix: 'Click the screen and press = to boot MINIX. Log in as root and try ls.', sieve: 'CP/M Sieve',
+        minixNativeCc: 'Log in as root in Controller. The hard disk includes the native cc compiler, headers and linker.',
         minixXt: 'Click the Controller screen. Press Esc at the boot monitor, enter rootdev=fd0, then enter boot. At the date prompt, enter 010196120000. Log in as root. To reopen a saved image, use Boot a local 8086 floppy.',
         animation6502: 'Watch the 6502 copy four frames to video RAM at $2000. The screen updates when the guest publishes a frame.',
         tali65c02: 'Choose ACIA in Controller. Define a word, or write grayscale pixels at $3000. Switch to Screen to see the framebuffer.', forthCpm: 'zForth on CP/M',
@@ -74,6 +76,7 @@ const mediaInfo = makeT({
         kim1TinyBasic: 'Gib BASIC im Controller ein. Probiere PRINT 7*6 oder nummerierte Zeilen mit LIST und RUN.',
         floppyBird: 'Klicke für die Tastatureingabe auf den Controller-Bildschirm. Leertaste startet das Spiel und lässt den Vogel flattern. Rücktaste wechselt die Palette.',
         minix: 'Klicke auf den Bildschirm und drücke =, um MINIX zu starten. Melde dich als root an und probiere ls.', sieve: 'CP/M-Primzahlsieb',
+        minixNativeCc: 'Melde dich im Controller als root an. Die Festplatte enthält den cc-Compiler, Header und Linker.',
         minixXt: 'Klicke auf den Controller-Bildschirm. Drücke im Boot-Menü Esc und gib rootdev=fd0 und danach boot ein. Gib bei der Datumsabfrage 010196120000 ein. Melde dich als root an. Gespeicherte Abbilder lassen sich über die lokale 8086-Diskette öffnen.',
         animation6502: 'Der 6502 kopiert vier Bilder in den Bildspeicher ab $2000. Die Anzeige übernimmt fertige Bilder.',
         tali65c02: 'Wähle im Controller ACIA. Definiere ein Wort oder schreibe Graustufenpixel ab $3000. Wähle Bildschirm für die Bildausgabe.', forthCpm: 'zForth unter CP/M',
@@ -400,6 +403,13 @@ export const libraryMedia = [
         }},
     {id: 'minix-2.0', title: 'MINIX 2.0.4', machine: 'i80386', license: 'BSD-3-Clause',
         licenseFile: 'LICENSE', infoKey: 'minix', revision: 'b424a9a6d2826360351d1ed1fbcd7548c4edf9f8'},
+    {id: 'minix-native-cc', title: 'MINIX 2.0.4 · native C', machine: 'i80386',
+        license: 'BSD-3-Clause', licenseFile: 'https://github.com/davidgiven/minix2/blob/53fce25cc39d7692ed47f89a2b3a6c46f10c61a1/LICENSE',
+        infoKey: 'minixNativeCc', minixNativeCc: true,
+        guestPackage: {url: minixCompilerArchive.url, title: 'MINIX compiler disk (.img.gz or prepared .img)',
+            accept: '.gz,.img', localOnly: true},
+        supportSource: {title: 'MINIX disk preparation and C exercise',
+            url: 'https://github.com/CrispStrobe/brickwright-media-lab/tree/206e77de1b29cdb0be362775e3c06dc4367b8d6b/projects/minix-2.0-native-cc'}},
     {id: 'floppybird', title: 'Floppy Bird (boot floppy)', machine: 'i80386', license: 'MIT',
         infoKey: 'floppyBird',
         licenseFile: `https://github.com/icebreaker/floppybird/blob/${floppyBirdRevision}/LICENSE`,

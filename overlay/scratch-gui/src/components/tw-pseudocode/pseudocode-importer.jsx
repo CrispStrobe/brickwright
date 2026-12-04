@@ -27,11 +27,13 @@ import {IMPORT_ACCEPT, isImportableArtefact} from '../../lib/bw-makecode/accept.
 // synchronous — and the module is a few KB of strings, not a chunk worth
 // splitting.
 import {asmExamplesFor} from '../../lib/bw-asm/examples.js';
+import {isSpectrumAssemblyTarget, spectrumAssemblyMedia, SPECTRUM_C_PROFILE} from '../../lib/bw-asm/spectrum-assembly.js';
+import {M68K_SERIAL_LABEL, M68K_SERIAL_MACHINE} from '../../lib/bw-machines/m68k-terminal.js';
 import {blinkChoices, blinkMachineLabel, blinkFamily, blinkMachines, blinkProgramSource, blinkSource, blinkStarter} from '../../lib/bw-asm/blink-machines.js';
 import {isArduboySketch, requestSketchBuild, sketchBoardFor, sketchFirmware} from '../../lib/bw-debug/arduino-sketch.js';
 import {prepareCompiledBasic, compiledBasicTarget, basicCompilerTarget, assertCompiledBasicRoute,
     requestCompiledBasicBuild, crispBasicAvrAvailable, crispBasicAvrEndpoint, crispBasicSourceTargets,
-    crispBasicCpmAvailable, crispBasicEmAvailable, crispBasicEmTargets, crispBasicConsoleTargets, crispBasicConsoleRoute,
+    crispBasicCpmAvailable, crispBasicEmAvailable, crispBasicEmTargets, crispBasicConsoleRoute,
     crispBasicConsoleLabel, isCrispBasicConsoleRunProfile} from '../../lib/crispbasic-compiler.js';
 import {armRunFor, imageFromIntelHex} from '../../lib/bw-asm/arm-image.js';
 import {asmEditorProfiles, selectedAsmEditorProfile, asmProfileEnabled, asmAvrFirmware}
@@ -51,6 +53,8 @@ import {basicProfileFor, basicProfilesFor, basicProfileChoices, basicProfileComp
     picoBasicProfileForDialect, standaloneBasicDrafts, codeRunsInApp, gwBasicProfile, basicProfileName, basicProfileAvailable,
     codeProfileLanguages, codeProfileMachines, codeProfileMachineOptions, codeLanguageRoutes, compiledWasmDisplayFor,
     directCProfile, asmBenchLabel, javascriptProfiles, retroCodeTarget, ACK_BASIC_PROFILE, ackBasicAvailable, basicEditorLanguage} from '../../lib/bw-matrix/code-languages.js';
+import {lowerMachinePseudocode, machinePseudocodeProfileFor} from '../../lib/machine-pseudocode.js';
+import {readLocalCodeProgram} from '../../lib/bw-machines/local-code-program.js';
 import {libraryMedia, loadLibraryFloppy, loadPicoBasicFirmware, openLibraryMedia} from '../../lib/bw-machines/library-media.js';
 import {runCpmForth, runMachineConfig} from '../../lib/bw-machines/run-machine.js';
 import {resolveGuestDownloads} from '../../lib/bw-machines/guest-downloads.js';
@@ -69,7 +73,9 @@ import {ACK_8052_DEVICE, runAck8052Worker} from '../../lib/bw-lang/ack-8052.js';
 import {runLinux68kWorker} from '../../lib/bw-lang/musashi.js';
 import {
     cowgolCompilerAvailable, cowgolTargetForDevice, cowgolInAppAvailable, cowgolRunProfileFor,
-    cowgolExampleRunProfile, cowgolCompilerLabel, cowgolApplicationAvailable, COWGOL_APPLICATION_TARGETS, COWGOL_IN_APP_TARGETS
+    cowgolExampleRunProfile, cowgolCompilerLabel, cowgolApplicationAvailable, isCowgolEmTarget,
+    cowgolEmExportRoute, cowgolEm22BootRoutes,
+    COWGOL_APPLICATION_TARGETS, COWGOL_IN_APP_TARGETS, COWGOL_DOS_PROFILE
 } from '../../lib/bw-lang/cowgol-compile.js';
 import {picoBasicProfileCommands, picoBasicConsoleSpec} from '../../lib/bw-machines/pico-basic-source.js';
 import {feProgramToC} from '../../lib/bw-lang/fe-target-c.js';
@@ -381,6 +387,10 @@ const L10N = {
         openEmptyTab: to => `Open an empty ${to} editor`,
         ackLoading: 'Preparing the compiler…',
         ackOpenLinked: 'Run linked EM image…',
+        openNativeDos: 'Run DOS .COM…',
+        openNativeCpm: 'Run CP/M .COM…',
+        openNativePcXt: 'Boot PC/XT .IMG…',
+        readingNativeProgram: 'Reading the program file…',
         ackReadingLinked: 'Reading the EM image…',
         ackLinkedExited: (label, status) => `${label} exited with status ${status}.`,
         stRegen: 'Regenerating…', stCompiling: 'Compiling…', stReading: 'Reading current project…',
@@ -400,6 +410,7 @@ const L10N = {
         jsGenerationHint: 'Choose the JavaScript generated from blocks or Pseudo. This setting preserves authored JavaScript.',
         jsConsoleHint: 'Console programs support input and waits. Keep editing and running this JavaScript; conversion back to blocks is unavailable.',
         codeStopped: 'Stopped.', codeNoOutput: '(no output)',
+        cpmOutputTruncated: 'The console output was truncated.',
         codeTimeout: 'Stopped after 4 seconds of execution. Time spent waiting for input does not count.',
         codeOutputLimit: 'Stopped: the console output limit (65,536 characters) was reached.',
         codeLegacySimulator: 'Legacy simulator preview; worker Stop is not available for this route.',
@@ -460,6 +471,8 @@ const L10N = {
         asmBuiltOnly: (n, r, t) => `Assembled OK (${n} bytes, ${r}). Auto-run from ASM is wired for the 6502/Z80/8086 benches; for ${t} use the compile path.`,
         asmBuiltArm: (n, r, t) => `Assembled ${n} bytes of Intel HEX ${r} — running it on the ${t} simulator.`,
         arduboySourceTarget: 'This sketch uses Arduboy2. Select Arduboy to run it, or open a C example for the selected machine.',
+        runCSpectrum: '▶ Run C on Spectrum',
+        runCSpectrumTitle: 'Compile a standalone ROM with hosted SDCC and run it on the selected ZX Spectrum. Video and keyboard use the ULA. Standard output has no screen driver.',
         runCZ80: '▶ Run C on Z80',
         runCZ80Title: 'Compile this C for the Z80 bench (sdcc -mz80 on the hosted service) and boot it: ROM at $0000, RAM at $8000, the OUT latch and IN buffer on port 0.',
         runCZ80Building: 'Compiling C for the Z80 (hosted sdcc -mz80)…',
@@ -798,6 +811,10 @@ const L10N = {
         openEmptyTab: to => `Leeren ${to}-Editor öffnen`,
         ackLoading: 'Compiler wird vorbereitet…',
         ackOpenLinked: 'Verknüpftes EM-Abbild ausführen…',
+        openNativeDos: 'DOS-.COM ausführen…',
+        openNativeCpm: 'CP/M-.COM ausführen…',
+        openNativePcXt: 'PC/XT-.IMG starten…',
+        readingNativeProgram: 'Programmdatei wird gelesen…',
         ackReadingLinked: 'EM-Abbild wird gelesen…',
         ackLinkedExited: (label, status) => `${label} wurde mit Status ${status} beendet.`,
         stRegen: 'Wird neu erzeugt…', stCompiling: 'Wird kompiliert…', stReading: 'Aktuelles Projekt wird gelesen…',
@@ -817,6 +834,7 @@ const L10N = {
         jsGenerationHint: 'Wählt die JavaScript-Erzeugung aus Blöcken oder Pseudo. Selbst bearbeitetes JavaScript bleibt erhalten.',
         jsConsoleHint: 'Konsolenprogramme unterstützen Eingaben und Wartezeiten. JavaScript kann bearbeitet und ausgeführt, aber nicht zurück in Blöcke umgewandelt werden.',
         codeStopped: 'Gestoppt.', codeNoOutput: '(keine Ausgabe)',
+        cpmOutputTruncated: 'Die Konsolenausgabe wurde gekürzt.',
         codeTimeout: 'Nach 4 Sekunden Ausführung gestoppt. Wartezeit auf Eingaben zählt nicht mit.',
         codeOutputLimit: 'Gestoppt: Das Ausgabelimit der Konsole (65.536 Zeichen) wurde erreicht.',
         codeLegacySimulator: 'Bisherige Simulator-Vorschau; Worker-Stopp ist für diesen Weg nicht verfügbar.',
@@ -872,6 +890,8 @@ const L10N = {
         asmBuiltOnly: (n, r, t) => `Assembliert (${n} Bytes, ${r}). Auto-Start aus ASM ist für die 6502-/Z80-/8086-Werkbänke verdrahtet; für ${t} den Compile-Pfad nutzen.`,
         asmBuiltArm: (n, r, t) => `${n} Bytes Intel-HEX assembliert ${r} — läuft jetzt auf dem ${t}-Simulator.`,
         arduboySourceTarget: 'Dieser Sketch verwendet Arduboy2. Wähle Arduboy zum Ausführen oder öffne ein C-Beispiel für das gewählte System.',
+        runCSpectrum: '▶ C auf dem Spectrum ausführen',
+        runCSpectrumTitle: 'Eigenständiges ROM mit gehostetem SDCC kompilieren und auf dem gewählten ZX Spectrum ausführen. Grafik und Tastatur nutzen die ULA. Die Standardausgabe hat keinen Bildschirmtreiber.',
         runCZ80: '▶ C auf Z80 ausführen',
         runCZ80Title: 'Dieses C für die Z80-Werkbank übersetzen (sdcc -mz80 auf dem gehosteten Dienst) und starten: ROM ab $0000, RAM ab $8000, OUT-Latch und IN-Puffer auf Port 0.',
         runCZ80Building: 'C wird für den Z80 übersetzt (gehosteter sdcc -mz80)…',
@@ -991,6 +1011,39 @@ const L10N = {
     }
 };
 const pickLocale = loc => (loc && L10N[String(loc).slice(0, 2)] ? String(loc).slice(0, 2) : 'en');
+
+const CATALOG_BATCH_SIZE = 48;
+const CATALOG_PREFETCH_PX = 120;
+
+const CatalogScrollEnd = ({onReach}) => {
+    const sentinel = React.useRef(null);
+    React.useLayoutEffect(() => {
+        const node = sentinel.current;
+        const root = node.parentElement;
+        if (typeof IntersectionObserver !== 'function') {
+            const check = () => {
+                if (root.scrollHeight - root.clientHeight - root.scrollTop <= CATALOG_PREFETCH_PX) onReach();
+            };
+            root.addEventListener('scroll', check, {passive: true});
+            window.addEventListener('resize', check);
+            check();
+            return () => {
+                root.removeEventListener('scroll', check);
+                window.removeEventListener('resize', check);
+            };
+        }
+        let active = true;
+        const observer = new IntersectionObserver(entries => {
+            if (active && entries.some(entry => entry.isIntersecting)) onReach();
+        }, {root, rootMargin: `0px 0px ${CATALOG_PREFETCH_PX}px 0px`});
+        observer.observe(node);
+        return () => {
+            active = false;
+            observer.disconnect();
+        };
+    }, [onReach]);
+    return <div ref={sentinel} aria-hidden="true" style={{gridColumn: '1 / -1', height: 1}} />;
+};
 
 /**
  * "Pseudocode" editor tab: the full SB3 Creator tool inside the editor.
@@ -1860,6 +1913,14 @@ class PseudocodeImporter extends React.Component {
         const device = this.codeDevice();
         const committed = this._committedCodeRun;
         const current = committed?.language === lang && committed.device === device;
+        const request = this._codeExampleSelection;
+        if (busy && !running && request?.busy && this.ownsCodeExampleSelection(request) &&
+            current && committed.choice && !committed.choice.explicit) {
+            event.preventDefault();
+            request.runAfterLoad = true;
+            recordDiagnostic('code', 'green flag waiting for example', {language: lang, machine: device || 'scratch-stage'});
+            return;
+        }
         const consumed = current && runCodeActionFromFlag(committed.choice, event, {
             busy, running,
             onResolve: choice => recordDiagnostic('code', 'green flag resolved', {
@@ -4886,7 +4947,9 @@ ${pseudo}`;
 
     async switchTab (to) {
         if (to === this.state.lang) return;
-        if (this.state.busy) {
+        if (this.state.busy && this._libraryBuild?.allowLanguageSwitch) {
+            this.cancelLibraryBuild();
+        } else if (this.state.busy) {
             const build = this._codeBuild;
             if (!build?.allowLanguageSwitch) return;
             this._codeBuild = null;
@@ -5363,6 +5426,18 @@ ${pseudo}`;
         }
         const warn = (out.dialect ? this.L.asmDialectUsed(out.dialect) : '') +
             (out.warnings.length ? this.L.asmWarnings(out.warnings) : '');
+        if (isSpectrumAssemblyTarget(device)) {
+            try {
+                const {config, fetcher} = spectrumAssemblyMedia(device, out);
+                setCircuitView({fullWidth: false, dock: 'controller'});
+                await runMachineConfig(config, {fetcher, isCurrent: build.current, signal: build.signal,
+                    codeRoute: this._codeRunRoute, awaitBoot: true});
+                if (build.finish()) this.setState({busy: false, status: warn});
+            } catch (error) {
+                if (build.finish()) this.setState({busy: false, status: this.L.stError(error.message)});
+            }
+            return;
+        }
         const bench = asmBenchLabel(out.target);
         let asmBlink = null;
         if (machine) {
@@ -5689,7 +5764,8 @@ ${pseudo}`;
                 stcAssemblyFirmware({target: route.target, bytes}, built.f_cpu || this.currentStc()?.clock) :
                 route.kind === 'rom' ? {rom: bytes, target: route.target, slotId: 'rom', format: 'rom', ...wired6502} :
                     {format: 'firmware', kind: route.kind, target: route.target,
-                        firmware: {name: built.filename || 'program.bin', bytes, device}};
+                        firmware: {name: built.filename || 'program.bin', bytes, device,
+                            ...(route.kind === 'esp8266' && {focusController: true})}};
         } catch (error) {
             if (build.finish()) this.setState({busy: false, status: this.L.stError(error.message), output: error.log || null});
             return;
@@ -5797,6 +5873,11 @@ ${pseudo}`;
         return this.runCOnRiscv('server', forthProgramToC(this.activeCode()));
     }
 
+    runPseudocodeOnRiscv () {
+        return this.runCOnRiscv('server', async source =>
+            lowerMachinePseudocode((await this.lib()).default, source, 'riscv32'));
+    }
+
     async runCOnRiscv (forceRoute, sourceOverride) {
         const readSource = sourceOverride === undefined ? () => this.state.buffers.c || '' : () => this.activeCode();
         const editorSource = readSource();
@@ -5882,14 +5963,17 @@ ${pseudo}`;
      * Hosted, and says so: SDCC is GPL and does not ship in the page.
      */
     async runCOnZ80 () {
-        const source = this.state.buffers.c || '';
-        if (!source.trim()) { this.setState({status: this.L.runCRiscvEmpty}); return; }
-        const build = this.beginCodeCBuild();
+        const pseudocode = this.state.lang === 'pseudocode';
+        const readSource = pseudocode ? () => this.activeCode() : () => this.state.buffers.c || '';
+        const editorSource = readSource();
+        if (!editorSource.trim()) { this.setState({status: this.L.runCRiscvEmpty}); return; }
+        const build = this.beginCodeCBuild(readSource);
         if (!build) return;
+        const device = this.codeDevice();
+        const spectrum = isSpectrumAssemblyTarget(device);
         this.setState({busy: true, status: this.L.runCZ80Building, output: null});
         let out, wiredZ80Board, machineConfigZ80;
         try {
-            out = await this.hostedCompileC(source, 'z80', 'bin', 'c', {}, build.signal);
             const runtime = this.props.vm?.runtime;
             const board = runtime?.circuitBoard;
             if (build.current() && runtime?.circuitModel &&
@@ -5899,6 +5983,30 @@ ${pseudo}`;
                     wiredZ80Board = board;
                     machineConfigZ80 = config;
                 }
+            }
+            if (pseudocode && !machineConfigZ80) {
+                throw new Error(pickLocale(this.props.locale) === 'de' ?
+                    'Öffne zuerst ein Z80-Steckbrett-Beispiel mit einem Ausgangslatch an Port 0.' :
+                    'Open a Z80 breadboard example with a port 0 output latch first.');
+            }
+            const source = pseudocode ? lowerMachinePseudocode((await this.lib()).default, editorSource, 'z80',
+                {z80Ports: machineConfigZ80.ports}) : editorSource;
+            if (!build.current()) { build.finish(); return; }
+            out = await this.hostedCompileC(source, 'z80', 'bin', 'c', {}, build.signal);
+            if (!build.current()) { build.finish(); return; }
+            if (pseudocode && runtime?.circuitBoard !== wiredZ80Board) {
+                throw new Error(pickLocale(this.props.locale) === 'de' ?
+                    'Die Schaltung hat sich geändert. Starte das Programm erneut.' :
+                    'The circuit changed. Run the program again.');
+            }
+            if (spectrum) {
+                const bytes = Uint8Array.from(atob(out.base64), byte => byte.charCodeAt(0));
+                const {config, fetcher} = spectrumAssemblyMedia(device, {bytes});
+                setCircuitView({fullWidth: false, dock: 'controller'});
+                await runMachineConfig(config, {fetcher, isCurrent: build.current, signal: build.signal,
+                    codeRoute: this._codeRunRoute, awaitBoot: true});
+                if (build.finish()) this.setState({busy: false, status: ''});
+                return;
             }
         } catch (e) {
             if (!build.finish()) return;
@@ -5911,8 +6019,9 @@ ${pseudo}`;
         if (!build.finish()) return;
         const rom = Uint8Array.from(atob(out.base64), c => c.charCodeAt(0));
         const detail = {rom, image: null, listing: null, target: 'z80', slotId: 'rom', profile: null, format: 'rom',
-            codeRoute: this._codeRunRoute, wiredZ80Board, machineConfigZ80};
-        showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
+            codeRoute: this._codeRunRoute, wiredZ80Board, machineConfigZ80, keepCircuitView: pseudocode};
+        if (pseudocode) setCircuitView({fullWidth: true, dock: 'off'});
+        else showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
             window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
         window.__bwPendingMedia = {type: 'asm', detail};
         window.dispatchEvent(new CustomEvent('bw-asm-rom-ready', {detail}));
@@ -6113,11 +6222,11 @@ ${pseudo}`;
                 // The interpreter binary is shipped as a static ROM (BSD-3-Clause,
                 // provenance beside it) — fetched, never bundled into the JS.
                 fetchToolchain: async () => {
-                    const res = await fetch('static/roms/ubasic.exe');
+                    const res = await fetch('static/roms/ubasic.exe', {signal: build.signal});
                     if (!res.ok) throw new Error(`ubasic.exe HTTP ${res.status}`);
                     return {compiler: new Uint8Array(await res.arrayBuffer())};
                 },
-                maxSteps: 40_000_000
+                maxSteps: 40_000_000, yieldEvery: 32_768, signal: build.signal
             });
             const stage = r.run || r.compile;
             if (stage?.exhausted) throw new Error('uBASIC did not finish within the allowed instruction budget.');
@@ -6145,7 +6254,7 @@ ${pseudo}`;
                     if (!build.current()) throw new Error('DOS launch superseded');
                     return toolchain;
                 },
-                maxSteps,
+                maxSteps, yieldEvery: 32_768, signal: build.signal,
                 onPortAccess: onPortAccess && (event => {
                     if (build.current()) onPortAccess(event);
                 })
@@ -6329,13 +6438,18 @@ ${pseudo}`;
     }
 
     machinePermitsEditorMode (device) {
-        if (device === 'cardiac') return true;
+        if (device === 'cardiac' || device === 'kosmos-cp1') return true;
         const trainer = this.activeTrainer();
         if (trainer) return !device || device === trainer;
         return this.codeModeSupported(this.state.lang === ACK_BASIC_PROFILE ? 'basic' : this.state.lang, device);
     }
 
     chooseEditorMachine (device) {
+        if (device === M68K_SERIAL_MACHINE) {
+            this.setState({actionsOpen: false});
+            window.dispatchEvent(new CustomEvent('bw-open-machine-manager', {detail: {kind: device}}));
+            return;
+        }
         recordDiagnostic('code', 'machine selection requested', {from: this.codeDevice() || 'scratch-stage',
             machine: device || 'scratch-stage', language: this.state.lang});
         if (device === '__all_machines__') {
@@ -6349,7 +6463,8 @@ ${pseudo}`;
         }
         this.setState({machineModeOverride: false, pythonProfileOverride: false});
         if (incompatible && device !== 'kosmos-cp1') {
-            return this.setDevice(device || null, {freshLanguage: ['i80386', ACK_8052_DEVICE, PDP11_DEVICE].includes(device) ? 'c' : 'pseudocode'});
+            const opensC = isSpectrumAssemblyTarget(device) || ['i80386', ACK_8052_DEVICE, PDP11_DEVICE].includes(device);
+            return this.setDevice(device || null, {freshLanguage: opensC ? 'c' : 'pseudocode'});
         }
         return this.setDevice(device);
     }
@@ -8222,6 +8337,14 @@ ${pseudo}`;
             this._codeRunRoute === selection && this.codeDevice() === device && matchesSource(state);
         const status = `ACK · ${route.label}`;
         const starting = ackUsesPackagedCompiler(route) ? this.L.ackLoading : this.L.stCompiling;
+        const ackDos386 = route.guest && !download ? {
+            onError: message => {
+                if (!this._unmounted && this._ackDos386 === ackDos386 && this._codeRunRoute === selection) {
+                    this.setState({status: this.L.stError(message)});
+                }
+            }
+        } : null;
+        this._ackDos386 = ackDos386;
         this.setState({busy: true, output: null, status: `${status} · ${starting}`});
         try {
             const bytes = await compileAck(source, route, {signal: build.signal, onProgress: progress => {
@@ -8243,7 +8366,7 @@ ${pseudo}`;
                 if (!current()) return;
                 const {config, fetcher} = await downloadAckFreedosGuest(image, build.signal);
                 if (!current()) return;
-                await runMachineConfig(config, {fetcher, isCurrent: current, signal: build.signal, codeRoute: selection});
+                await runMachineConfig(config, {fetcher, isCurrent: current, signal: build.signal, codeRoute: selection, ackDos386});
             } else if (format === 'ihx') {
                 this.deliverAssembly(ackFirmware(route, image, this.currentStc()), null, '');
             } else {
@@ -8326,22 +8449,28 @@ ${pseudo}`;
         }
     }
 
-    async runNativeCowgol ({download = false, surface = 'bench', compilerTarget} = {}) {
+    async runNativeCowgol ({download = false, surface = 'bench', compilerTarget, exportPlatform, bootProfile} = {}) {
         const source = this.activeCode();
         const device = this.codeDevice();
         const application = !device && cowgolApplicationAvailable(compilerTarget);
         const target = !device && (application || cowgolInAppAvailable(compilerTarget)) ? compilerTarget :
             cowgolTargetForDevice(device, compilerTarget);
+        const bootRoute = bootProfile && !device && target === 'em22' && !download &&
+            cowgolEm22BootRoutes().find(route => route.profile === bootProfile);
+        if (bootProfile && !bootRoute) return;
         const operation = recordDiagnostic('cowgol', 'action resolved', {
             action: download ? 'download' : 'run', machine: device || 'scratch-stage',
-            requestedProfile: compilerTarget, compilerTarget: target, surface
+            requestedProfile: compilerTarget, compilerTarget: target, surface, exportPlatform, bootProfile
         });
+        if (exportPlatform && (!download || device || !cowgolEmExportRoute(target, exportPlatform))) return;
         if (this.state.lang !== 'cowgol' || this.state.busy || this.state.running || !source.trim() ||
             !cowgolCompilerAvailable(target)) return;
-        if (application && !download) this.disposeCodeRun();
+        if ((application && !download) || bootRoute) this.disposeCodeRun();
         const route = this._codeRunRoute;
         const build = new AbortController();
         build.stopOnCodeStop = !download;
+        build.allowLanguageSwitch = true;
+        build.matchesSource = () => this.activeCode() === source;
         this._libraryBuild = build;
         const current = () => !this._unmounted && !build.signal.aborted && this._codeRunRoute === route &&
             this.state.lang === 'cowgol' && this.codeDevice() === device && this.activeCode() === source;
@@ -8353,7 +8482,24 @@ ${pseudo}`;
             const artifact = await compiler.compileCowgol(source, target, {signal: build.signal});
             if (!current()) return;
             recordDiagnostic('cowgol', 'artifact ready', {operation, bytes: artifact.bytes.length});
-            if (download) {
+            if (isCowgolEmTarget(target)) {
+                const linked = await compiler.linkCowgolEm(artifact, {
+                    exportPlatform: bootRoute ? bootRoute.platform : exportPlatform, signal: build.signal
+                });
+                if (!current()) return;
+                if (download) {
+                    await downloadBlob(linked.filename, new Blob([linked.bytes], {type: 'application/octet-stream'}));
+                } else if (bootRoute) {
+                    this._ackConsoleUnmirror?.();
+                    const config = {...ackMachineConfig(bootRoute), id: `cowgol-${bootRoute.platform}`,
+                        title: `Cowgol · ${cowgolCompilerLabel(bootRoute.profile)}`};
+                    await runMachineConfig(config, {fetcher: () => ({bytes: linked.bytes}), isCurrent: current,
+                        signal: build.signal, codeRoute: route, awaitBoot: true});
+                } else {
+                    await this.runAckConsole({...linked.route, label: `Cowgol · ${target.toUpperCase()}`, fullEm: true},
+                        linked.bytes, build.signal, current);
+                }
+            } else if (download) {
                 await downloadBlob(artifact.filename, new Blob([artifact.bytes], {type: application ? 'application/wasm' : 'application/octet-stream'}));
             } else if (application) {
                 this.mountCompiledWasmApplication(artifact.bytes, {mode: 'console', name: artifact.filename, source});
@@ -8363,7 +8509,8 @@ ${pseudo}`;
                 if (!current()) return;
                 const result = await runCpmProgram({bytes: artifact.bytes, maxSteps: 8_000_000, signal: build.signal});
                 if (!current()) return;
-                this.setState({output: result.screen || this.L.codeNoOutput});
+                const output = result.stdoutTruncated ? `${result.screen}\n${this.L.cpmOutputTruncated}` : result.screen;
+                this.setState({output: output || this.L.codeNoOutput});
                 if (!result.terminated || result.exitCode !== 0) {
                     const de = pickLocale(this.props.locale) === 'de';
                     throw new Error(result.exhausted ? (de ? 'Cowgol-Ausführungslimit erreicht.' : 'Cowgol execution limit reached.') :
@@ -8447,6 +8594,15 @@ ${pseudo}`;
                 recordDiagnostic('code', 'Pseudocode launch superseded');
                 return;
             }
+            if (applied.stc?.device) {
+                const handled = await new Promise(complete => {
+                    const accepted = !window.dispatchEvent(new CustomEvent('bw-run-project-in-debugger', {
+                        cancelable: true, detail: {vm: this.props.vm, isCurrent: applied.isCurrent, complete}
+                    }));
+                    if (!accepted) complete(false);
+                });
+                if (handled || !applied.isCurrent()) return;
+            }
             if (!device && !applied.stc?.device) {
                 setCircuitView({fullWidth: false, dock: 'top'});
             }
@@ -8510,9 +8666,10 @@ ${document.code}` : document.code;
     }
 
     async runCrispBasicConsole (target, download = false) {
-        const {lang, buffers, basicFilename} = this.state;
+        const {lang, buffers, basicFilename, basicProfile} = this.state;
         const route = crispBasicConsoleRoute(this.codeDevice(), target);
-        if (lang !== 'basic' || !this.usesCrispBasicInterpreter() || !route ||
+        const selected = this.selectedBasicProfile()?.ackTarget === target;
+        if (lang !== 'basic' || !selected || !route ||
             this._unmounted || this.state.busy || this.state.running || this.state.basicResetting ||
             this.state.basicGenerationFailed) return;
         const source = this.activeCode();
@@ -8522,7 +8679,8 @@ ${document.code}` : document.code;
         const codeRoute = this._codeRunRoute;
         const vm = this.props.vm;
         const controller = new AbortController();
-        const matchesSource = (state = this.state) => state.lang === lang && state.buffers === buffers && this.props.vm === vm;
+        const matchesSource = (state = this.state) => state.lang === lang && state.buffers === buffers &&
+            state.basicProfile === basicProfile && this.props.vm === vm;
         const build = {signal: controller.signal, abort: () => controller.abort(), matchesSource, stopOnCodeStop: !download};
         this._libraryBuild = build;
         const current = (state = this.state) => !this._unmounted && !build.signal.aborted &&
@@ -8539,12 +8697,13 @@ ${document.code}` : document.code;
                 await downloadBlob(`crispbasic-${target}.${format}`, new Blob([image], {type: 'application/octet-stream'}));
             } else {
                 this._ackConsoleUnmirror?.();
-                this.setState({output: null});
+                this.setState({output: null, basicRawOutput: ''});
                 if (route.device) {
                     await runMachineConfig(ackMachineConfig(route), {fetcher: () => ({bytes: image}), isCurrent: current,
                         signal: build.signal, codeRoute, awaitBoot: true});
                 } else {
-                    await this.runAckConsole({...route, label: `CrispBASIC · ${label}`, fullEm: true}, image, build.signal, current);
+                    await this.runAckConsole({...route, label: this.basicProfileLabel(basicProfile), fullEm: true},
+                        image, build.signal, current);
                 }
             }
             if (current()) this.setState({status: ''});
@@ -8737,15 +8896,21 @@ ${document.code}` : document.code;
     }
 
     pickLinkedAckImage () {
-        if (!this.linkedAckImagePicker || this.state.busy || this.state.running || this.activeTrainer()) return;
-        this._compiledFileRequest = {kind: 'ack-em', route: this._codeRunRoute, vm: this.props.vm,
-            buffers: this.state.buffers, language: this.state.lang};
-        this.linkedAckImagePicker.click();
+        this.pickCodeArtifact('ack-em');
     }
 
-    async openLinkedAckImage (file) {
+    pickCodeArtifact (kind, target = null) {
+        const picker = kind === 'ack-em' ? this.linkedAckImagePicker : this.nativeCodeProgramPicker;
+        if (!picker || this.state.busy || this.state.running || this.activeTrainer()) return;
+        this._compiledFileRequest = {kind, target, route: this._codeRunRoute, vm: this.props.vm,
+            buffers: this.state.buffers, language: this.state.lang};
+        if (kind === 'native-program') picker.accept = target === 'pc86' ? '.img' : '.com';
+        picker.click();
+    }
+
+    async openCodeArtifact (file, kind = 'ack-em') {
         const request = this._compiledFileRequest;
-        if (request?.kind !== 'ack-em') return;
+        if (request?.kind !== kind) return;
         this._compiledFileRequest = null;
         const matchesSource = (state = this.state) => this.props.vm === request.vm &&
             state.buffers === request.buffers && state.lang === request.language;
@@ -8756,8 +8921,19 @@ ${document.code}` : document.code;
         this._libraryBuild = build;
         const current = () => !this._unmounted && !build.signal.aborted && this._libraryBuild === build &&
             this._codeRunRoute === request.route && matchesSource();
-        this.setState({busy: true, status: this.L.ackReadingLinked});
+        const native = request.kind === 'native-program';
+        this.setState({busy: true, status: native ? this.L.readingNativeProgram : this.L.ackReadingLinked});
         try {
+            if (native) {
+                const {config, fetcher} = await readLocalCodeProgram(file, request.target, build.signal);
+                if (!current()) return;
+                this._ackConsoleUnmirror?.();
+                this.setState({output: null});
+                await runMachineConfig(config, {fetcher, isCurrent: current, signal: build.signal, codeRoute: request.route,
+                    awaitBoot: true, controllerConsole: request.target === 'cpm'});
+                if (current()) this.setState({status: ''});
+                return;
+            }
             if (file.size > ACK_EM_MAX_IMAGE_BYTES) throw new Error('The EM image exceeds 16 MiB.');
             const image = new Uint8Array(await file.arrayBuffer());
             if (!current()) return;
@@ -9240,6 +9416,7 @@ ${document.code}` : document.code;
         }
         if (this.state.basicGenerationFailed || this.basicGenerationPlaceholder(code)) return;
         if (profile === 'crispbasic-sdl') return this.runCrispBasicSdl(code);
+        if (selection.ackTarget) return this.runCrispBasicConsole(selection.ackTarget);
         if (this.usesCrispBasicInterpreter(selection)) {
             recordDiagnostic('code', 'BASIC execution resolved', {profile, machine: this.codeDevice() || 'scratch-stage',
                 execution: 'browser-wasm', circuitConnected: Boolean(this.state.basicConnectCircuit)});
@@ -9372,7 +9549,12 @@ ${document.code}` : document.code;
     finishCodeExampleSelection (request) {
         if (this._codeExampleSelection === request && request.busy && !this._unmounted) {
             request.busy = false;
-            this.setState({busy: false});
+            this.setState({busy: false}, () => {
+                if (request.runAfterLoad && request.applied?.isCurrent() && this.ownsCodeExampleSelection(request)) {
+                    request.runAfterLoad = false;
+                    this.runActiveCode(new CustomEvent('bw-run-active-code', {cancelable: true, detail: {}}));
+                }
+            });
         }
     }
 
@@ -9922,6 +10104,7 @@ ${document.code}` : document.code;
             const warns = [...parseWarnings, ...creator.warnings];
             if (missing.length) warns.push(`no sprite named: ${missing.join(', ')}`);
             const classified = classifyConversionWarnings(warns);
+            const reportSuccess = !scratchExample || Boolean(stc?.device) || warns.length > 0;
             // Document restoration creates the buffers that React actually
             // publishes. Keep that revision's identity for the load receipt.
             let publishedBuffers = null;
@@ -9933,9 +10116,10 @@ ${document.code}` : document.code;
                     // This flag belongs to the admitted buffer regeneration too.
                     importedPython: false,
                     uploads: state.uploads.filter(upload => !appliedUploads.has(upload)),
-                    status: warns.length ? this.L.stWarn(warns.slice(0, 4).join(' · ')) : this.L.stLoaded,
-                    conversionReport: {direction: `${LANG_LABEL[lang] || lang} → Blocks`, preserved: true,
-                        changed: classified.changed, unsupported: classified.unsupported}
+                    status: warns.length ? this.L.stWarn(warns.slice(0, 4).join(' · ')) :
+                        reportSuccess ? this.L.stLoaded : '',
+                    conversionReport: reportSuccess ? {direction: `${LANG_LABEL[lang] || lang} → Blocks`, preserved: true,
+                        changed: classified.changed, unsupported: classified.unsupported} : null
                 };
                 publishedBuffers = update.buffers;
                 return update;
@@ -10252,10 +10436,12 @@ ${document.code}` : document.code;
                 await this.applyMachineCircuit(data, {isCurrent});
                 if (!isCurrent()) return;
             }
+            const prepareWiredSource = exampleMachine === 'z80' && example.language === 'pseudocode';
+            if (example.circuitId && prepareWiredSource) setCircuitView({fullWidth: true, dock: 'off'});
             if (example.circuitId && !await new Promise((resolve, reject) => {
                 window.dispatchEvent(new CustomEvent('bw-start-journey', {detail: {
                     id: `code-example:${example.id}`, exampleId: example.circuitId, mode: 'circuit-only', isCurrent,
-                    keepCircuitView: true,
+                    keepCircuitView: true, prepareWiredSource, signal: request.controller.signal,
                     onResult: result => result.ok ? resolve(true) : result.error ? reject(new Error(result.error)) : resolve(false)
                 }}));
             })) return;
@@ -10289,7 +10475,7 @@ ${document.code}` : document.code;
             const options = {basicProfile: profileId, basicLineNumbers: /^\s*\d+\s/m.test(source)};
             const document = createCodeDocument({lang: language, code: source, target: machine,
                 runtime: this.codeRuntimeFor(language, machine), generationOptions: options});
-            const editor = this.codeDocumentState(document);
+            const editor = this.withRetainedDrafts(this.codeDocumentState(document), this.state, language, machine);
             if (!await this.applyCodeExamplePatch(request, {
                 ...editor, codeExampleTitle: title, ...(standalone && {buffers: {...editor.buffers, [profileId]: source}}),
                 authoredSources: {[language]: source}, libraryTarget: machine, libraryProgram,
@@ -10302,6 +10488,8 @@ ${document.code}` : document.code;
                 kim1Active: false, microtronicActive: false, output: null, status: '', uploads: [],
                 langMenuOpen: false, emptyTabOffer: null, conversionReport: null
             })) return;
+            if (language === 'pseudocode' && !(machinePseudocodeProfileFor(machine) && example.circuitId) && /^[ 	]*(?:PIN|PART)\s+/im.test(source) &&
+                !await this.compileCodeExample(request, {preserveHistory: true})) return;
             this.revealCodeExampleCircuit(language, source, Boolean(example.circuitPath || example.circuitId));
             this.props.dispatch(setProjectTitle(title));
             recordDiagnostic('examples', 'source loaded', {operation, example: example.id, language,
@@ -10394,8 +10582,14 @@ ${document.code}` : document.code;
                     .some(value => String(value).toLowerCase().includes(query)));
         });
         const rows = library ? library.groupCodeExamples(candidates, title) : [];
-        const visibleRows = rows.slice(0, full ? catalogLimit || 48 : 24);
+        const visibleRows = full ? rows.slice(0, catalogLimit || CATALOG_BATCH_SIZE) : rows;
         const close = () => this.setState({showCatalogFull: false});
+        const filterCatalog = filters => {
+            if (full && this.catalogScrollArea) this.catalogScrollArea.scrollTop = 0;
+            this.setState({...filters, catalogLimit: CATALOG_BATCH_SIZE, catalogVariantKey: null});
+        };
+        const appendRows = () => this.setState(state => state.catalogLimit === catalogLimit ?
+            {catalogLimit: Math.min(visibleRows.length + CATALOG_BATCH_SIZE, rows.length)} : null);
         const button = {...toolStyles(false).button, justifyContent: 'flex-start'};
         const field = {minWidth: 0, padding: '6px 8px', border: '1px solid #cbd5e1', borderRadius: 6, font: 'inherit'};
         const list = <div data-testid="bw-catalog-panel" data-device={activeMachine || ''}
@@ -10409,38 +10603,56 @@ ${document.code}` : document.code;
                 {local('Examples for', 'Beispiele für')} {this.basicProfileLabel(quickProfile)}
             </small>}
             <input type="search" autoFocus={full} value={exampleFilter || ''}
-                onChange={event => this.setState({exampleFilter: event.target.value, catalogLimit: 48, catalogVariantKey: null})}
+                onChange={event => filterCatalog({exampleFilter: event.target.value})}
                 placeholder={this.L.searchExamples} aria-label={this.L.searchExamples}
                 style={field} data-testid="bw-catalog-search" />
-            {full && <>
-                <div style={{display: 'flex', flexWrap: 'wrap', gap: 12}}>
-                    <label>{local('Machine', 'Maschine')}{' '}
-                        <select value={machine} data-testid="bw-catalog-machine-filter" style={field}
-                            onChange={event => this.setState({catalogMachineFilter: event.target.value, catalogLimit: 48, catalogVariantKey: null})}>
-                            <option value="">{local('All machines', 'Alle Maschinen')}</option>
-                            <option value="stage">{this.L.noChips}</option>
-                            {machines.map(id => <option key={id} value={id}>{machineLabel(id)}</option>)}
-                        </select>
-                    </label>
-                    <label>{local('Language', 'Sprache')}{' '}
-                        <select value={language || ''} data-testid="bw-catalog-language-filter" style={field}
-                            onChange={event => this.setState({catalogLanguageFilter: event.target.value, catalogLimit: 48, catalogVariantKey: null})}>
-                            <option value="">{local('All languages', 'Alle Sprachen')}</option>
-                            {languages.map(id => <option key={id} value={id}>{languageLabel(id)}</option>)}
-                        </select>
-                    </label>
-                </div>
-                <fieldset style={{border: 0, margin: 0, padding: 0, display: 'flex', flexWrap: 'wrap', gap: 12}}>
-                    <legend>{local('Targets', 'Bereiche')}</legend>
-                    {Object.entries(surfaceNames).map(([id, name]) => <label key={id}>
-                        <input type="checkbox" checked={tags.includes(id)} onChange={event => {
-                            this.setState({catalogLimit: 48, catalogVariantKey: null, catalogSurfaceFilters: event.target.checked ?
-                                [...tags, id] : tags.filter(tag => tag !== id)});
-                        }} />{' '}{name}
-                    </label>)}
-                </fieldset>
-            </>}
-            <div style={{overflowY: 'auto', minHeight: 0, scrollbarWidth: 'thin', display: 'grid',
+            {full && <div style={{display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12}}>
+                <label>{local('Machine', 'Maschine')}{' '}
+                    <select value={machine} data-testid="bw-catalog-machine-filter" style={field}
+                        onChange={event => filterCatalog({catalogMachineFilter: event.target.value})}>
+                        <option value="">{local('All machines', 'Alle Maschinen')}</option>
+                        <option value="stage">{this.L.noChips}</option>
+                        {machines.map(id => <option key={id} value={id}>{machineLabel(id)}</option>)}
+                    </select>
+                </label>
+                <label>{local('Language', 'Sprache')}{' '}
+                    <select value={language || ''} data-testid="bw-catalog-language-filter" style={field}
+                        onChange={event => filterCatalog({catalogLanguageFilter: event.target.value})}>
+                        <option value="">{local('All languages', 'Alle Sprachen')}</option>
+                        {languages.map(id => <option key={id} value={id}>{languageLabel(id)}</option>)}
+                    </select>
+                </label>
+                <details ref={node => { this.catalogTargets = node; }} style={{position: 'relative', minWidth: 132}}
+                    onBlur={event => {
+                        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
+                            event.currentTarget.open = false;
+                        }
+                    }} onKeyDown={event => {
+                        if (event.key === 'Escape' && event.currentTarget.open) {
+                            event.preventDefault();
+                            event.currentTarget.open = false;
+                            event.currentTarget.firstElementChild.focus();
+                        }
+                    }}>
+                    <summary style={{...field, cursor: 'pointer'}}>
+                        {local('Targets', 'Bereiche')}{tags.length > 0 && ` (${tags.length})`}
+                    </summary>
+                    <div role="group" aria-label={local('Targets', 'Bereiche')}
+                        style={{...field, position: 'absolute', insetInline: 0, top: '100%', zIndex: 1,
+                            background: '#fff', boxShadow: '0 4px 12px #0f172a26', display: 'grid', gap: 4}}>
+                        {Object.entries(surfaceNames).map(([id, name]) => <label key={id}>
+                            <input type="checkbox" checked={tags.includes(id)} onChange={event =>
+                                filterCatalog({catalogSurfaceFilters: event.target.checked ?
+                                    [...tags, id] : tags.filter(tag => tag !== id)})} />{' '}{name}
+                        </label>)}
+                    </div>
+                </details>
+            </div>}
+            <div ref={full ? node => { this.catalogScrollArea = node; } : undefined}
+                role={full ? 'region' : undefined}
+                tabIndex={full ? 0 : undefined} aria-label={full ? local('Example results', 'Beispielergebnisse') : undefined}
+                data-testid={full ? 'bw-catalog-results' : undefined}
+                style={{overflowY: 'auto', minHeight: 0, scrollbarWidth: 'thin', display: 'grid',
                 maxHeight: full ? undefined : 370,
                 gridTemplateColumns: full ? 'repeat(auto-fill, minmax(min(100%, 230px), 1fr))' : '1fr',
                 gap: 6, alignContent: 'start'}}>
@@ -10468,7 +10680,9 @@ ${document.code}` : document.code;
                         const describe = variant => [
                             ...getLanguages(variant).map(languageLabel),
                             getProfile(variant) && this.basicProfileLabel(getProfile(variant)),
-                            variant.language === 'cowgol' && variant.compilerTarget && cowgolCompilerLabel(variant.compilerTarget),
+                            variant.language === 'cowgol' && variant.compilerTarget &&
+                                cowgolCompilerLabel(cowgolEm22BootRoutes().find(route => variant.routes?.includes(route.profile))?.profile ||
+                                    variant.compilerTarget),
                             ...(getMachines(variant).length ? getMachines(variant).map(machineLabel) :
                                 library.codeExampleSurfaces(variant).includes('stage') ? [this.L.noChips] : []),
                             ...library.codeExampleSurfaces(variant).filter(id => id !== 'stage').map(id => surfaceNames[id])
@@ -10501,15 +10715,15 @@ ${document.code}` : document.code;
                             </div>}
                         </div>;
                     }) : this.L.catalogNoMatch}
-                {full && rows.length > visibleRows.length && <button type="button" style={button}
-                    onClick={() => this.setState({catalogLimit: visibleRows.length + 48})}>
-                    {local('Show more examples', 'Mehr Beispiele anzeigen')}
-                </button>}
+                {full && rows.length > visibleRows.length && <CatalogScrollEnd onReach={appendRows} />}
             </div>
             {full && catalogError && <span role="status">{this.L.catalogUnavailable(catalogError)}</span>}
         </div>;
         if (!full) return list;
         return createPortal(<dialog ref={node => { if (node && !node.open) node.showModal(); }} onClose={close} aria-label={label}
+            onPointerDownCapture={event => {
+                if (this.catalogTargets?.open && !this.catalogTargets.contains(event.target)) this.catalogTargets.open = false;
+            }}
             style={{width: 'min(1000px, calc(100vw - 32px))', height: 'min(720px, calc(100dvh - 32px))',
                 boxSizing: 'border-box', border: '1px solid #94a3b8', borderRadius: 10, padding: 14, color: '#1e293b'}}>
             <div style={{height: '100%', display: 'flex', flexDirection: 'column', gap: 8}}>
@@ -10526,7 +10740,8 @@ ${document.code}` : document.code;
     openFullCatalog () {
         this.loadCodeExampleLibrary();
         this.setState({showCatalogFull: true, catalogMachineFilter: '', catalogLanguageFilter: '',
-            catalogSurfaceFilters: [], catalogLimit: 48, exampleFilter: '', catalogVariantKey: null, actionsOpen: false, quickExamplesOpen: false});
+            catalogSurfaceFilters: [], catalogLimit: CATALOG_BATCH_SIZE, exampleFilter: '', catalogVariantKey: null,
+            actionsOpen: false, quickExamplesOpen: false});
     }
 
     renderMacDevicePicker (current, picoBasicMachine) {
@@ -10568,6 +10783,8 @@ ${document.code}` : document.code;
                 {de ? 'Andere Maschinen zulassen' : 'Allow other machines'}
             </button>
             {item('', this.L.noChips)}
+            <button type="button" style={toolStyles(false).button} data-device-option={M68K_SERIAL_MACHINE}
+                onClick={() => choose(M68K_SERIAL_MACHINE)}>{M68K_SERIAL_LABEL}</button>
             {picoBasicMachine && <button type="button" role="menuitemradio" aria-checked="true"
                 data-device-option="pico-basic-machine" onClick={close}
                 style={{...toolStyles(false).button, display: 'block', width: '100%', textAlign: 'left'}}>
@@ -10598,7 +10815,8 @@ ${document.code}` : document.code;
     }
 
     renderCodeInfo (machine) {
-        const {lang, asmMode, codeNotices, showInfo, emptyTabOffer} = this.state;
+        const {lang, asmMode, showInfo, emptyTabOffer} = this.state;
+        const codeNotices = lang === 'basic' ? this.state.codeNotices : this.state.codeNotices.filter(notice => !notice.warning);
         const locale = pickLocale(this.props.locale);
         const de = locale === 'de';
         const local = (english, german) => de ? german : english;
@@ -10632,6 +10850,9 @@ ${document.code}` : document.code;
         const languageNote = sqlSetup || logoSetup || (basicProfile?.compiled ? local(
             'Compile BASIC creates C99 for the selected board while retaining your BASIC source. Unsupported statements are refused with source lines. Build the generated C with the documented toolchain; a build does not establish simulator or physical-device behavior.',
             'BASIC kompilieren erzeugt C99 für das gewählte Board und behält den BASIC-Quelltext. Nicht unterstützte Anweisungen werden mit Quellzeilen abgelehnt. Das erzeugte C benötigt die dokumentierte Toolchain; ein Build belegt keine Simulator- oder Hardwarefunktion.'
+        ) : standalone?.ackTarget ? local(
+            'Run compiles the compact integer BASIC program offline and shows its output in Controller. INPUT sees end-of-file.',
+            'Ausführen kompiliert das kompakte Ganzzahl-BASIC-Programm offline und zeigt die Ausgabe im Controller. INPUT erreicht sofort das Eingabeende.'
         ) : standalone?.id === 'crispbasic-sdl' ? local(
             'Run shows graphics in Controller Widgets. On an isolated host, press Start in the display to enable SDL keyboard input and audio. Other hosts show the VDU preview.',
             'Ausführen zeigt Grafik in den Controller-Widgets. Auf einem isolierten Host aktiviert Start in der Anzeige SDL-Tastatureingabe und Ton. Andere Hosts zeigen die VDU-Vorschau.'
@@ -11063,6 +11284,14 @@ ${document.code}` : document.code;
                         data-testid="bw-run-linked-ack-image">
                         <Icon name="open" />{this.L.ackOpenLinked}
                     </button>
+                    {[['msdos86', this.L.openNativeDos], ['cpm', this.L.openNativeCpm],
+                        ['pc86', this.L.openNativePcXt]].map(([target, label]) => (
+                        <button key={target} type="button" data-overflow-action style={item}
+                            disabled={this.state.busy || this.state.running} data-testid={`bw-run-local-${target}`}
+                            onClick={() => { this.setState({actionsOpen: false}); this.pickCodeArtifact('native-program', target); }}>
+                            <Icon name="open" />{label}
+                        </button>
+                    ))}
                     <button type="button" onClick={this.saveCodeFile} data-code-action="download" data-overflow-action style={item}
                         title={this.L.saveFileTitle(this.saveFileName())} data-testid="bw-save-file">
                         <Icon name="save" />{this.L.saveFile}
@@ -11323,6 +11552,7 @@ ${document.code}` : document.code;
                                 </option>
                             </optgroup>
                             <option value="cardiac" data-machine-launch="">CARDIAC</option>
+                            <option value={M68K_SERIAL_MACHINE} data-machine-launch="">{M68K_SERIAL_LABEL}</option>
                             {DEVICE_GROUPS.map(g => (
                                 <optgroup key={g.label} label={g.label}>
                                     {g.devices.map(d => <option key={d.id} value={d.id}
@@ -11342,6 +11572,9 @@ ${document.code}` : document.code;
         );
         const retroTarget = retroCodeTarget(codeDevice, Boolean(RISCV_CC_ENDPOINT) && remoteToolchainsAllowed());
         const basicInBrowser = this.state.lang === 'basic' && this.usesCrispBasicInterpreter();
+        const basicRunProfile = this.state.lang === 'basic' ? this.selectedBasicProfile() : null;
+        const basicRunDisabled = compilerActionDisabled || this.state.basicResetting ||
+            this.state.basicGenerationFailed || this.basicGenerationPlaceholder(this.state.buffers.basic);
         const basicMicrobitSource = basicInBrowser && codeDevice === 'microbit';
         const picoBasicHardware = this.state.lang === 'basic' && this.selectedBasicProfile()?.media
             ? this.selectedBasicProfile() : null;
@@ -11370,13 +11603,13 @@ ${document.code}` : document.code;
             /_[a-z]+\.|Driver/.test(this.activeCode());
         const directC = this.state.lang === 'c' && !this.state.libraryProgram && this.directCExecutionTarget();
         const profileEnvironment = this.codeProfileEnvironment();
-        const generatedBasicTarget = this.state.lang === 'c' && compiledBasicTarget(this.activeCode());
-        const emBasicC = crispBasicEmTargets.includes(generatedBasicTarget);
+        const compiledBasicC = this.state.lang === 'c' && compiledBasicTarget(this.activeCode());
+        const basicEmTarget = crispBasicEmTargets.includes(compiledBasicC) ? compiledBasicC : null;
         const cProfiles = this.state.lang === 'c' && !this.state.libraryProgram?.rebuild
             ? codeLanguageRoutes('c', codeDevice, profileEnvironment)
-                .filter(profile => !emBasicC || profile.id === `ack:${generatedBasicTarget}`) : [];
+                .filter(profile => !basicEmTarget || profile.id === `ack:${basicEmTarget}`) : [];
         const ackCodeRoutes = (codeDevice ? ackAvailableRoutes(this.state.lang, codeDevice) : ackInAppRoutes(this.state.lang))
-            .filter(route => !emBasicC || route.platform === generatedBasicTarget);
+            .filter(route => !basicEmTarget || route.platform === basicEmTarget);
         const hasCProfile = id => cProfiles.some(profile => profile.id === id && profile.available !== false);
         const asmProfiles = this.state.lang === 'asm' ? codeLanguageRoutes('asm', this._asmDevice(), profileEnvironment) : [];
         const asmBuildOnly = asmProfiles.some(profile => profile.kind === 'build');
@@ -11580,14 +11813,14 @@ ${document.code}` : document.code;
                                     </button>}
                                 </span>
                             ) : null}
-                        {/* N1: the Z80 bench's C ▶, gated by the route function that
-                            decides what a Z80 is (asmTargetForDevice). */}
-                        {!this.state.libraryProgram && hasCProfile('sdcc-z80') ? (
+                        {!this.state.libraryProgram && (hasCProfile('sdcc-z80') || hasCProfile(SPECTRUM_C_PROFILE)) ? (
                                 <button data-code-action="run" onClick={this.runCOnZ80} disabled={this.state.busy}
-                                    data-testid={menu ? "bw-run-c-z80-menu" : "bw-run-c-z80"}
-                                    title={this.L.runCZ80Title}
+                                    data-testid={hasCProfile(SPECTRUM_C_PROFILE) ?
+                                        (menu ? "bw-run-c-spectrum-menu" : "bw-run-c-spectrum") :
+                                        (menu ? "bw-run-c-z80-menu" : "bw-run-c-z80")}
+                                    title={hasCProfile(SPECTRUM_C_PROFILE) ? this.L.runCSpectrumTitle : this.L.runCZ80Title}
                                     style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}>
-                                    {this.L.runCZ80}
+                                    {hasCProfile(SPECTRUM_C_PROFILE) ? this.L.runCSpectrum : this.L.runCZ80}
                                 </button>
                             ) : null}
                         {this.currentDevice() === 'stm32f030' && this.state.lang === 'pseudocode' ? (
@@ -11666,12 +11899,13 @@ ${document.code}` : document.code;
                                 ■ {this.L.stop}
                             </button>
                         ) : null}
-                        {this.state.lang === 'basic' && !this.selectedBasicProfile()?.compiled && this.activeCode().trim() ? (
-                            <button data-code-action="run" onClick={() => this.runBasic()} disabled={this.state.running || this.state.busy || this.state.basicResetting || this.state.basicGenerationFailed || this.basicGenerationPlaceholder(this.state.buffers.basic)}
+                        {basicRunProfile && !basicRunProfile.compiled ? (
+                            <button data-code-action="run" onClick={() => this.runBasic()} disabled={basicRunDisabled}
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}
                                 data-testid={menu ? "bw-basic-run-menu" : "bw-basic-run"}>
                                 {picoBasicMachine ? `▶ ${german ? 'Ausführen auf' : 'Run on'} ${machineLabel}` :
                                     guestBasic ? `▶ ${this.state.libraryProgram.title}` :
+                                    basicRunProfile.ackTarget ? `▶ ${this.basicProfileLabel(basicRunProfile.id)}` :
                                         basicInBrowser ? (german ? '▶ BASIC in der App ausführen' : '▶ Run BASIC in app') :
                                             this.L.runBasic}
                             </button>
@@ -11684,19 +11918,13 @@ ${document.code}` : document.code;
                             <button type="button" data-code-action="run" data-testid="bw-basic-cpm-compiled-run"
                                 style={actionBtn} disabled={compilerActionDisabled}
                                 onClick={() => this.compileCrispBasic({runOnBoard: true})}>▶ CrispBASIC · CP/M (8080)</button>}
-                        {this.state.lang === 'basic' && this.usesCrispBasicInterpreter() &&
-                            crispBasicConsoleTargets.filter(target => crispBasicConsoleRoute(codeDevice, target)).map(target => (
-                            <React.Fragment key={target}>
-                                <button type="button" data-code-action="run" data-testid={`bw-basic-${target}-compiled-run`}
-                                    style={actionBtn} disabled={compilerActionDisabled || this.state.basicGenerationFailed}
-                                    onClick={() => this.runCrispBasicConsole(target)}>▶ CrispBASIC · {crispBasicConsoleLabel(target)}</button>
-                                <button type="button" data-code-action="download" data-testid={`bw-basic-${target}-download`}
-                                    style={actionBtn} disabled={compilerActionDisabled || this.state.basicGenerationFailed}
-                                    onClick={() => this.runCrispBasicConsole(target, true)}>
-                                    {({pc86: 'CrispBASIC · PC/XT .IMG', msdos86: 'CrispBASIC · DOS .COM'})[target] ||
-                                        this.L.basicEmDownload(target.toUpperCase())}
-                                </button>
-                            </React.Fragment>))}
+                        {basicRunProfile?.ackTarget && crispBasicConsoleRoute(codeDevice, basicRunProfile.ackTarget) &&
+                            <button type="button" data-code-action="download" data-testid={`bw-basic-${basicRunProfile.ackTarget}-download`}
+                                style={actionBtn} disabled={compilerActionDisabled || this.state.basicGenerationFailed}
+                                onClick={() => this.runCrispBasicConsole(basicRunProfile.ackTarget, true)}>
+                                {({pc86: 'CrispBASIC · PC/XT .IMG', msdos86: 'CrispBASIC · DOS .COM'})[basicRunProfile.ackTarget] ||
+                                    this.L.basicEmDownload(basicRunProfile.ackTarget.toUpperCase())}
+                            </button>}
                         {this.state.lang === 'basic' && (this.selectedBasicProfile()?.compiled ||
                             this.usesCrispBasicInterpreter()) && this.activeCode().trim() ? (
                             <button type="button" onClick={() => this.compileCrispBasic()}
@@ -11753,7 +11981,7 @@ ${document.code}` : document.code;
                                 </button>
                             </React.Fragment>;
                         })}
-                        {!codeDevice && !emBasicC && ackArtifactExportRoutes(this.state.lang)
+                        {!codeDevice && !basicEmTarget && ackArtifactExportRoutes(this.state.lang)
                             .filter(route => !ackCodeRoutes.some(candidate => candidate.platform === route.platform)).map(route => (
                             <button key={route.platform} type="button" data-code-action="download"
                                 data-testid={`bw-ack-export-${route.platform}`} style={actionBtn}
@@ -11766,7 +11994,9 @@ ${document.code}` : document.code;
                             ...COWGOL_APPLICATION_TARGETS.filter(cowgolApplicationAvailable)
                         ].map(compilerTarget => {
                             const label = cowgolCompilerLabel(compilerTarget);
-                            const extension = compilerTarget.startsWith('wasm32-') ? '.WASM' : '.COM';
+                            const extension = isCowgolEmTarget(compilerTarget) ? '.EM' :
+                                compilerTarget.startsWith('wasm32-') ? '.WASM' : '.COM';
+                            const exportRoute = cowgolEmExportRoute(compilerTarget);
                             return <React.Fragment key={compilerTarget}>
                                 <button type="button" data-code-action="run" data-testid={cowgolRunProfileFor(null, compilerTarget)}
                                     style={actionBtn} disabled={compilerActionDisabled}
@@ -11778,8 +12008,31 @@ ${document.code}` : document.code;
                                     onClick={() => this.runNativeCowgol({compilerTarget, download: true})}>
                                     {`${extension} · ${label}`}
                                 </button>
+                                {exportRoute && <button type="button" data-code-action="download"
+                                    data-code-action-id={`cowgol-${exportRoute.platform}-download`}
+                                    style={actionBtn} disabled={compilerActionDisabled}
+                                    onClick={() => this.runNativeCowgol({compilerTarget, download: true,
+                                        exportPlatform: exportRoute.platform})}>
+                                    {`.${exportRoute.format.toUpperCase()} · ${exportRoute.label} (Cowgol ${compilerTarget.toUpperCase()})`}
+                                </button>}
                             </React.Fragment>;
                         })}
+                        {this.state.lang === 'cowgol' && !codeDevice && cowgolCompilerAvailable('em22') &&
+                            cowgolEm22BootRoutes().map(({profile, platform}) => (
+                                <React.Fragment key={profile}>
+                                    <button type="button" data-code-action="run" data-testid={cowgolRunProfileFor(null, profile)}
+                                        style={actionBtn} disabled={compilerActionDisabled}
+                                        onClick={() => this.runNativeCowgol({compilerTarget: 'em22', bootProfile: profile})}>
+                                        ▶ Cowgol · {cowgolCompilerLabel(profile)}
+                                    </button>
+                                    {profile === COWGOL_DOS_PROFILE && <button type="button" data-code-action="download"
+                                        data-code-action-id={`cowgol-${platform}-download`} style={actionBtn}
+                                        disabled={compilerActionDisabled}
+                                        onClick={() => this.runNativeCowgol({compilerTarget: 'em22', exportPlatform: platform, download: true})}>
+                                        .COM · DOS 8086 (Cowgol EM22)
+                                    </button>}
+                                </React.Fragment>
+                            ))}
                         {this.state.lang === 'cowgol' && cowgolNative && <React.Fragment>
                             <button type="button" data-code-action="run" data-testid={cowgolRunProfileFor(codeDevice, cowgolTarget)}
                                 style={actionBtn} disabled={compilerActionDisabled} onClick={() => this.runNativeCowgol()}>
@@ -11979,7 +12232,8 @@ ${document.code}` : document.code;
         // ACK BASIC keeps its own source buffer but shares the BASIC tab.
         const ackBasicActive = this.state.lang === ACK_BASIC_PROFILE;
         const activeTab = ackBasicActive ? 'basic' : this.state.lang;
-        const lockLanguageTabs = this.state.busy && !this._codeBuild?.allowLanguageSwitch;
+        const libraryBuildCanCancel = this._libraryBuild?.allowLanguageSwitch;
+        const lockLanguageTabs = this.state.busy && !this._codeBuild?.allowLanguageSwitch && !libraryBuildCanCancel;
         const openLanguageTab = lang => this.switchTab(lang === 'basic' ?
             basicEditorLanguage(codeDevice, this._lastBasicEditor ?? this.state.lang, this.codeProfileEnvironment()) : lang);
         const narrowLanguages = new Set([activeTab,
@@ -12088,6 +12342,16 @@ ${document.code}` : document.code;
         if (arduboySourceMismatch) primary.run.forEach(option => { option.disabled = true; });
         const runStage = () => this.runStagePseudocode();
         if (!machine && this.state.lang === 'pseudocode') {
+            const nativeProfile = machinePseudocodeProfileFor(codeDevice);
+            if (nativeProfile && codeLanguageRoutes('pseudocode', codeDevice, profileEnvironment)
+                .some(profile => profile.id === nativeProfile.id && profile.available !== false)) {
+                primary.run.unshift({
+                    id: nativeProfile.id, testId: nativeProfile.testId,
+                    label: german ? nativeProfile.runLabelDe : nativeProfile.runLabel,
+                    action: () => codeDevice === 'z80' ? this.runCOnZ80() : this.runPseudocodeOnRiscv(),
+                    disabled: this.state.busy || !this.activeCode().trim()
+                });
+            }
             if (usesMicrobitPythonSimulator(codeDevice)) primary.run.unshift({
                 id: 'microbit-pseudocode', testId: 'bw-microbit-pseudocode-run',
                 label: german ? 'Im Simulator ausführen' : 'Run in simulator',
@@ -12096,7 +12360,10 @@ ${document.code}` : document.code;
             const stage = {id: 'stage', label: german ? 'Auf Scratch-Bühne ausführen' : 'Run on Scratch stage',
                 action: runStage, disabled: this.state.busy || !this.activeCode().trim()};
             if (!codeDevice) primary.run.unshift(stage);
-            else if (!primary.run.length) primary.run.push({...stage, label: this.L.run});
+            else if (!primary.run.length && codeLanguageRoutes('pseudocode', codeDevice, profileEnvironment)
+                .some(route => route.id === 'blocks-circuit' && route.available !== false)) {
+                primary.run.push({...stage, label: this.L.run});
+            }
         }
         if (machine === 'cp1' || machine === 'cardiac') {
             primary.run.push({id: machine, label: `${this.L.run} ${machineLabel}`,
@@ -12416,7 +12683,7 @@ ${document.code}` : document.code;
             return <>
                 <label>{ackBasicActive ? (german ? 'Ziel' : 'Target') : this.L.profile}{' '}
                     <select data-testid={`bw-${language}-profile`} value={choice?.id || ''}
-                        disabled={this.state.busy || this.state.running || (!choice && !machineProfiles.length)}
+                        disabled={(this.state.busy && !libraryBuildCanCancel) || this.state.running || (!choice && !machineProfiles.length)}
                         onChange={event => selectRuntimeProfile(event.target.value, selected => this.setCodeActionPreference(key, selected))}>
                         {!choice && <option value="">{german ? 'Kein Compiler für diese Maschine' : 'No compiler for this machine'}</option>}
                         {renderRuntimeProfileChoices(genericProfiles)}
@@ -12477,7 +12744,14 @@ ${document.code}` : document.code;
                     onChange={event => {
                         const file = event.target.files[0];
                         event.target.value = '';
-                        this.openLinkedAckImage(file);
+                        this.openCodeArtifact(file);
+                    }} />}
+                {!machine && <input type="file" hidden data-testid="bw-native-code-program-file"
+                    ref={input => { this.nativeCodeProgramPicker = input; }}
+                    onChange={event => {
+                        const file = event.target.files[0];
+                        event.target.value = '';
+                        this.openCodeArtifact(file, 'native-program');
                     }} />}
                 {this.compiledWasmDisplay() && <input type="file" hidden accept=".wasm,application/wasm"
                     data-testid="bw-compiled-wasm-file" ref={input => { this.compiledWasmPicker = input; }}

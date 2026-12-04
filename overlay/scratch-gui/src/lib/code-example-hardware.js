@@ -166,6 +166,8 @@ int main(void) {
     ...set('micropython', 'microbit', {routes: ['microbit-python-simulator', 'microbit-hardware']}, microbit),
     ...set('micropython', 'calliopemini', {routes: ['microbit-python-simulator']}, microbit),
     ...calliopePseudocodeExamples, ...microbitPseudocodeExamples,
+    ...set('nqc', 'stage', {machine: null, routes: ['robot-lab-rcx']},
+        nqc.map(([id, title, source]) => [id, title, source, 'stage'])),
     ...set('nqc', 'rcx', {routes: ['robot-lab-rcx', 'rcx2-hardware']}, nqc),
     ...set('cp1', 'kosmos-cp1', {routes: ['cp1-monitor']}, cp1),
     ...set('cardiac', 'cardiac', {routes: ['cardiac-simulator']}, cardiac),

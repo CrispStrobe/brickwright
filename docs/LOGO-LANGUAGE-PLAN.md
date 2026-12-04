@@ -1,9 +1,10 @@
 # Permissive Logo language plan
 
 Status: approved scope, recorded 3 December 2026. Runtime and consumer
-implementation are qualified separately. The initial CL01 Linux text CLI and
-CL00 minimal host package slices are complete in the supplier; consumer
-adoption and the remaining routes retain their own acceptance gates.
+implementation are qualified separately. The initial CL01 Linux text CLI,
+CL00 minimal host package and native serial CL02 session slices are locally
+qualified in the supplier. Consumer adoption and the remaining routes retain
+their own acceptance gates.
 
 ## Supplier checkpoint — 3 December 2026
 
@@ -26,10 +27,72 @@ controls are recorded in the supplier receipt. Host loader, libc and libm
 remain external dependencies, so this slice does not establish a complete
 toolchain/system-library license closure or minimum-glibc compatibility.
 
-Next is CL02's explicit session lifecycle and cancellation, followed by
-CL03 worker/browser qualification and CL04 consumer integration. This handoff
+At that initial checkpoint, CL02's session lifecycle and cancellation were next,
+followed by CL03 worker/browser qualification and CL04 consumer integration. That handoff
 imports no package and changes no consumer pin. Browser, SDL, firmware,
 compiler and Brickwright execution remain unqualified by this host receipt.
+
+## CL02 serial session supplier checkpoint — 3 December 2026
+
+Supplier [PR #4](https://github.com/CrispStrobe/pico-logo/pull/4) is merged at
+`7d003e4c94a6b28f3afb0c526c623d51e3ba6b91`. It preserves the locally qualified
+Linux x86-64 serial host-session implementation
+`85c19ea8342c0f9b31285ab151e50d611fc4b50a`, tree
+`e6bd5fdb71d090b4009d1fcabcaf14e1471d6350`. The immutable
+[API declaration](https://github.com/CrispStrobe/pico-logo/blob/85c19ea8342c0f9b31285ab151e50d611fc4b50a/devices/host/host_session.h) and
+[implementation](https://github.com/CrispStrobe/pico-logo/blob/85c19ea8342c0f9b31285ab151e50d611fc4b50a/devices/host/host_session.c)
+define the boundary. The [session guide](https://github.com/CrispStrobe/pico-logo/blob/fc6e8dd4334b1566dfaefd77afb87ba67511590a/docs/HOST-SESSIONS.md)
+and [qualification receipt](https://github.com/CrispStrobe/pico-logo/blob/fc6e8dd4334b1566dfaefd77afb87ba67511590a/docs/qualification/2026-12-03-host-sessions.md)
+at evidence commit `fc6e8dd4334b1566dfaefd77afb87ba67511590a` preserve the
+executed checks, failure controls, package identities and remaining limits.
+The evidence checkpoint changes no qualified implementation input.
+
+Each run starts with fresh interpreter globals. The API borrows console,
+hardware and optional storage devices; input, time, randomness and optional
+turtle operations use their existing interfaces. Explicit begin/end callbacks
+let the host reset and retire its own device work. Output and errors carry a
+run ID, and stale or retired Stop requests are refused. Asynchronous consumers
+must pair that run ID with its session identity. Explicit CLI file/eval/batch
+modes use this session path; the existing interactive REPL
+retains its own behavior.
+
+Stop is cooperative and latched through Logo `CATCH "error`. The limits count
+cooperative polls, elapsed milliseconds and accepted console bytes; a poll is
+not an instruction. These budgets do not cap total heap use or file output.
+All session calls belong to the owning thread, and a running session refuses
+nested execution or destruction. External hosts may
+expose an atomic stop flag through the polling callback. Blocking source or
+input/device callbacks must themselves be interruptible; this API does not
+implement asynchronous input suspension or concurrent/reentrant interpretation.
+Fresh language state does not imply full heap teardown: core arenas and caches
+retain process lifetime. Storage must be supplied explicitly, with no implicit
+host filesystem.
+The existing C11/32-bit-float and board-memory boundaries remain.
+
+| Local supplier check | Observed result |
+| --- | --- |
+| Complete native CTest suite | 89/89 targets passed in 173.52 seconds |
+| Same-process session suite | 18/18 cases passed, included in the native target total |
+| Actual-process CLI suite | 39/39 cases passed |
+| Package suite and REPL golden cases | 11/11 package cases and 4/4 golden cases passed |
+| AddressSanitizer and UndefinedBehaviorSanitizer | Four targets, 158 cases passed |
+| Supplier reference links and API-guide example | Links resolve across 455 headings; the example passes C11 syntax checks with `-Wall -Wextra -Werror` |
+| Empty-loop cancellation regression controls | Two new tests fail on the baseline; all 31 debug-control cases pass with the fix |
+| READCHARS error-path control | Baseline AddressSanitizer heap underrun reproduced; patched path passes |
+| Session review regression controls | Clock-before-begin and rejected-output byte-count assertions fail before their fixes and pass in the final suite |
+
+LeakSanitizer could not run under the environment's ptrace constraint; these
+results make no leak-safety claim. GitHub reported zero supplier Actions runs
+when the receipt was captured; these are local results, with no hosted CI or
+rendered consumer qualification. The verified six-file host package now contains
+a 662,392-byte executable; its archive is 267,745 bytes. The fixed package
+inventory and MIT/BSD notices are unchanged. The loader, libc and libm remain
+external dependencies, with the previous system-library and portability limits.
+
+The next gates are CL03 WASM/Node/real-browser worker qualification and CL04
+Brickwright adoption. This receipt adds no runtime package, consumer pin or UI
+route. Browser input, worker cancellation/stale replies, rendered turtle
+graphics, SDL, other operating systems and hardware still need their own proof.
 
 ## Ownership and existing work
 
@@ -109,7 +172,7 @@ responsiveness; it is not by itself a security sandbox.
 | --- | --- | --- |
 | CL00 | P0; pico-logo source/package owner, Brickwright admission owner | Pin source, dependencies and reference engines; preserve original notices; define an explicit shipped-file allowlist and build/package inventory. Review linked runtimes, SDK code, fonts, examples and test fixtures independently. Prove an unapproved or altered input cannot enter the accepted package. Publish capability/dialect and corpus policies before adoption. |
 | CL01 | P0; pico-logo; CL00 | Extend the native console interpreter with file/eval/source-stream modes, separate runtime input and deterministic startup. Exercise definitions, recursion, dynamic lookup, lists, arithmetic and input through the actual process. Batch usage/read/parse/evaluation failures return nonzero and stop later statements; verify missing files, EOF, incomplete/too-long source and startup isolation. Preserve interactive recovery. |
-| CL02 | P1; pico-logo; CL01 | Define reusable initialization, execution and cleanup through the existing device abstraction, with output/error/input/time/random/turtle callbacks, stop requests and resource limits. Verify repeated sessions, errors, a nonterminating program and no stale output after retirement. Preserve global-state, C11/float and board-memory limits; advertise reentrancy only after implementation and tests. |
+| CL02 | P1; pico-logo; CL01 | Native Linux x86-64 serial slice locally qualified at the checkpoint above: fresh globals per run, begin/end, borrowed input/time/random/turtle device interfaces, run-tagged output/errors, latched owner-thread Stop and cooperative poll/time/output limits. Repeated sessions, failures, nonterminating empty loops and retired-run Stop refusal are tested. Blocking callbacks remain host-owned; asynchronous browser input and concurrent/reentrant execution are not claimed. Preserve C11/float and board-memory limits. |
 | CL03 | P1; pico-logo portable-host owner; CL00/CL02 | Compile the C core to WASM behind a documented import/session API. Verify Node and real browser workers, loading failures, budget/cancel behavior, input, bounded output, stale replies and a fresh run after failure. Measure package and heap sizes, offline loading and the browser policy requirements; no eval-based integration is assumed compatible with the app's CSP. |
 | CL04 | P0 consumer; Brickwright Code owner; admitted CL03 or separately qualified JS engine | Add an explicit permissive Logo route using exact authored source, console and turtle view. Preserve selection, source and engine through editing, tab changes and save/reopen. Run/Stop/reset and source changes cannot publish old output. Test the rendered journey and ordinary keyboard use; preserve existing Berkeley guest launch and other languages. |
 | CL05 | P1; pico-logo plus shared IDE owner; CL02/CL04 | Implement source-map/session hooks and consume them through the current Code IDE bridge. Qualify pause/continue, source step, current line, breakpoints, frames and values according to the advertised profile. Nested calls, edits while paused, cancellation and reset must not show stale state. Record limitations in recursive/list-evaluation cases instead of claiming tracing is a full debugger. |
@@ -122,8 +185,8 @@ responsiveness; it is not by itself a security sandbox.
 | CL12 | P3; pico-logo compact-runtime and target owners; capacity study and compiler profile | Design a compact bytecode format/VM only for a named constrained workload. Version and validate images, opcodes, stack/heap limits and host imports; reject malformed/incompatible programs predictably. Measure RAM/flash/stack and execute on each claimed emulator or board. Firmware and retro targets may use reduced profiles with explicit limitations. |
 | CL13 | P1 after CL04; Academy/content owners | Deliver original EN/DE lessons through the existing curriculum engine: turtle geometry, arithmetic, repetition, procedures, recursion, lists, then qualified robotics. Preserve code/prose/example provenance and notices; test exact-source run/check/Stop, meaningful incorrect-answer controls, saved work and accessible learning journeys. A few examples are a pilot, not a completed full course. |
 
-With the initial CL00/CL01 host slices complete, continue with CL02, then
-CL03/CL04; CL08 corpus and cross-engine qualification remains separate.
+With the initial CL00/CL01 and native serial CL02 host slices qualified,
+continue with CL03/CL04; CL08 corpus and cross-engine qualification remains separate.
 The source debugger, SDL host, device services and packaging can be claimed as
 separate slices once their required host interfaces are stable. CL10/CL11/CL12
 remain future compiler/runtime work;

@@ -58,13 +58,13 @@ test('the comment stripper strips, and only comments', () => {
     assert.equal(code('const a = 1;').includes('const a = 1'), true);
 });
 
-const catalogRows = (source, {full = false, machine = 'arduino-uno', language = 'basic', filters = {}} = {}) => {
-    const body = scopeAfter(source, 'renderCatalogControl (full, activeMachine, activeLanguage)');
+const catalogRows = (source, {full = false, machine = 'arduino-uno', language = 'basic', filters = {}, extra = []} = {}) => {
+    const body = scopeAfter(source, 'renderCatalogControl (full, activeMachine, activeLanguage, runProfile)');
     const end = body.indexOf('        const close =');
     assert.ok(end > 0, 'the actual renderer must select its visible rows before creating controls');
     const librarySource = read('lib/code-example-library.js');
     const start = librarySource.indexOf('export const codeExampleBasicProfile =');
-    const stop = librarySource.indexOf('export const examplesForCode =');
+    const stop = librarySource.indexOf('const asCStarter =');
     assert.ok(start >= 0 && stop > start, 'the actual library target and surface helpers exist');
     const helpers = new Function('normalizeDeviceId', 'pythonCodeProfiles', librarySource.slice(start, stop)
         .replace(/^export /gm, '') + '\nreturn {codeExampleMachines, codeExampleSurfaces, codeExampleLanguages, codeExampleBasicProfile, matchesCodeExampleScope, groupCodeExamples};')(normalizeDeviceId, pythonCodeProfiles);
@@ -75,14 +75,15 @@ const catalogRows = (source, {full = false, machine = 'arduino-uno', language = 
         {id: 'stage-basic', language: 'basic', surfaces: ['stage'], source: 'PRINT 3'}
     ];
     const context = {props: {locale: 'en'}, L: {noChips: 'Stage'},
-        selectedBasicProfile: () => null,
-        state: {codeExampleLibrary: {...helpers, examplesForCode, existing: []},
+        selectedBasicProfile: () => null, _asmExamples: () => [],
+        state: {codeExampleLibrary: {...helpers, examplesForCode: [...examplesForCode, ...extra], existing: []},
             catalog: [{id: 'uno-catalog', devices: ['ARDUINO-UNO'], files: {program: 'program.bw', circuit: 'circuit.json'}}],
             ...filters}};
     const select = new Function('pickLocale', 'LANG_LABEL', 'DEVICE_CHIP_LABELS', 'DEVICE_BY_ID',
-        'full', 'activeMachine', 'activeLanguage', body.slice(1, end) + '\nreturn visibleRows;');
+        'CATALOG_BATCH_SIZE', 'full', 'activeMachine', 'activeLanguage', 'runProfile',
+        body.slice(1, end) + '\nreturn visibleRows;');
     return select.call(context, locale => locale, {basic: 'BASIC', python: 'Python', pseudocode: 'Pseudocode'},
-        {}, {}, full, machine, language).map(group => group.variants[0].id);
+        {}, {}, 48, full, machine, language).map(group => group.variants[0].id);
 };
 
 const assertCatalogTargets = source => {
@@ -108,12 +109,23 @@ test('Circuit examples stay general while Code keeps quick examples scoped to th
 
     const importer = code(read('components/tw-pseudocode/pseudocode-importer.jsx'));
     assertCatalogTargets(importer);
-    const picker = scopeAfter(importer, 'renderCatalogControl (full, activeMachine, activeLanguage)');
+    const picker = scopeAfter(importer, 'renderCatalogControl (full, activeMachine, activeLanguage, runProfile)');
     assert.match(picker, /this\.chooseCodeExample\([\s\S]*variant, selectedMachine\)/);
     assert.match(picker, /onClick=\{\(\) => this\.openFullCatalog\(\)\}[\s\S]*bw-open-full-example-library/);
     const choose = scopeAfter(importer, 'async chooseCodeExample (example, selectedMachine)');
     assert.match(choose, /this\.loadCatalogExample\(example, exampleMachine, \{useAuthoredTarget: !exampleMachine\}\)/);
     assert.doesNotMatch(importer, /data-testid="bw-catalog-device"/);
+});
+
+test('the full catalog appends filtered groups in order and the quick picker keeps all matching groups', () => {
+    const importer = code(read('components/tw-pseudocode/pseudocode-importer.jsx'));
+    const ids = Array.from({length: 100}, (_, index) => `stage-example-${index}`);
+    const extra = ids.map(id => ({id, machine: null, language: 'basic', surfaces: ['stage'], source: 'PRINT 1'}));
+    const filters = {catalogMachineFilter: 'stage', catalogLanguageFilter: 'basic', catalogSurfaceFilters: ['stage']};
+    const expected = ['stage-basic', ...ids];
+    assert.deepEqual(catalogRows(importer, {full: true, extra, filters}), expected.slice(0, 48));
+    assert.deepEqual(catalogRows(importer, {full: true, extra, filters: {...filters, catalogLimit: 96}}), expected.slice(0, 96));
+    assert.deepEqual(catalogRows(importer, {machine: 'stage', extra}), expected);
 });
 
 test('the actual catalog selector rejects lost machine and language scoping', () => {

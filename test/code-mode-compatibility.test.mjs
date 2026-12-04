@@ -3,22 +3,27 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {basicProfileChoices, basicProfileCompatible, basicProfileAvailable, codeLanguageAvailable, codeRunsInApp} from
+import {basicProfileChoices, basicProfileCompatible, basicProfileAvailable, codeLanguageAvailable, codeRunsInApp, ACK_BASIC_PROFILE} from
     '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
+import {ACK_8052_DEVICE} from '../overlay/scratch-gui/src/lib/bw-lang/ack-8052.js';
+import {PDP11_DEVICE} from '../overlay/scratch-gui/src/lib/bw-lang/ack-pdp11.js';
+import {isSpectrumAssemblyTarget} from '../overlay/scratch-gui/src/lib/bw-asm/spectrum-assembly.js';
 import {codeEditorMethod} from './helpers/code-document-editor.mjs';
 
 const importer = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
     import.meta.url), 'utf8');
 const methods = ['codeModeSupported (lang, device) {', 'machinePermitsEditorMode (device) {',
-    'chooseEditorMachine (device) {', 'activeTrainer () {', 'activeCodeMachine () {', 'async chooseEditorLanguage (lang) {', 'selectBasicProfile (id) {'];
+    'chooseEditorMachine (device) {', 'activeTrainer () {', 'activeCodeMachine () {', 'async chooseEditorLanguage (lang) {', 'async selectBasicProfile (id) {'];
 const editorType = new Function('isDosSourceLanguage', 'codeLanguageAvailable', 'remoteMachineImagesAllowed',
     'remoteToolchainsAllowed', 'RISCV_CC_ENDPOINT', 'basicProfileChoices', 'basicProfileCompatible',
-    'pickLocale', 'DEVICE_GROUPS', 'recordDiagnostic', 'codeRunsInApp', 'basicProfileAvailable', `return class { ${methods.map(method => codeEditorMethod(importer, method)).join('\n')} }`);
+    'pickLocale', 'DEVICE_GROUPS', 'recordDiagnostic', 'codeRunsInApp', 'basicProfileAvailable',
+    'ACK_BASIC_PROFILE', 'ACK_8052_DEVICE', 'PDP11_DEVICE', 'isSpectrumAssemblyTarget', `return class { ${methods.map(method => codeEditorMethod(importer, method)).join('\n')} }`);
 
 function editorFor (lang, device) {
     const choices = [{devices: [{id: 'pico', label: 'Raspberry Pi Pico'}, {id: 'i8086', label: '8086'}]}];
     const Editor = editorType(() => false, codeLanguageAvailable, () => true, () => true,
-        null, basicProfileChoices, basicProfileCompatible, () => 'en', choices, () => {}, codeRunsInApp, basicProfileAvailable);
+        null, basicProfileChoices, basicProfileCompatible, () => 'en', choices, () => {}, codeRunsInApp, basicProfileAvailable,
+        ACK_BASIC_PROFILE, ACK_8052_DEVICE, PDP11_DEVICE, isSpectrumAssemblyTarget);
     const editor = new Editor();
     const calls = [];
     editor.props = {locale: 'en'};
@@ -29,7 +34,10 @@ function editorFor (lang, device) {
         done?.();
     };
     editor.codeDevice = () => editor.state.libraryTarget;
-    editor.setDevice = (target, {freshLanguage} = {}) => calls.push(['device', target, freshLanguage]);
+    editor.setDevice = (target, {freshLanguage} = {}) => {
+        calls.push(['device', target, freshLanguage]);
+        editor.state.libraryTarget = target;
+    };
     editor.setGenOpt = options => {
         calls.push(['profile', options.basicProfile]);
         editor.setState(options);
@@ -64,17 +72,17 @@ test('switching to an incompatible language offers only suitable fresh machines'
     assert.deepEqual(calls[1], ['device', 'pico', 'python']);
 });
 
-test('Stefan BASIC is incompatible with other machines but explicit override selects its Pico target', () => {
+test('Stefan BASIC is incompatible with other machines but explicit override selects its Pico target', async () => {
     const {editor, calls} = editorFor('basic', 'i8086');
     const stefan = basicProfileChoices('i8086').find(profile => profile.id === 'pico-stefan');
     assert.ok(stefan);
     assert.equal(basicProfileCompatible(stefan, 'i8086'), false);
     assert.equal(basicProfileCompatible(stefan, 'pico'), true);
-    editor.selectBasicProfile(stefan.id);
+    await editor.selectBasicProfile(stefan.id);
     assert.deepEqual(calls, []);
-    editor.selectBasicProfile('__all_profiles__');
-    editor.selectBasicProfile(stefan.id);
-    assert.deepEqual(calls, [['profile', 'pico-stefan']]);
+    await editor.selectBasicProfile('__all_profiles__');
+    await editor.selectBasicProfile(stefan.id);
+    assert.deepEqual(calls, [['device', 'pico', undefined], ['profile', 'pico-stefan']]);
     assert.equal(editor.codeDevice(), 'pico');
     assert.equal(editor.state.basicProfileOverride, false);
 });
@@ -84,4 +92,21 @@ test('CARDIAC can open its dedicated editor directly from the machine selector',
     assert.equal(editor.machinePermitsEditorMode('cardiac'), true);
     editor.chooseEditorMachine('cardiac');
     assert.deepEqual(calls, [['device', 'cardiac', undefined]]);
+});
+
+test('CP1 can open its native editor directly without advertising Pseudocode support', () => {
+    const {editor, calls} = editorFor('pseudocode', null);
+    assert.equal(codeLanguageAvailable('pseudocode', 'kosmos-cp1'), false);
+    assert.equal(editor.machinePermitsEditorMode('kosmos-cp1'), true);
+    editor.chooseEditorMachine('kosmos-cp1');
+    assert.deepEqual(calls, [['device', 'kosmos-cp1', undefined]]);
+});
+
+test('selecting a Spectrum from Pseudocode opens the compatible C editor', () => {
+    const {editor, calls} = editorFor('pseudocode', null);
+    editor.chooseEditorMachine('zx48');
+    assert.deepEqual(calls, []);
+    editor.chooseEditorMachine('__all_machines__');
+    editor.chooseEditorMachine('zx48');
+    assert.deepEqual(calls, [['device', 'zx48', 'c']]);
 });
