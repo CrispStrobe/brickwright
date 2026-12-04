@@ -74,6 +74,11 @@ import {createBranchCursor} from './fork-history.js';
 import {createHistoryAnnotationStore} from './history-annotations.js';
 import {chipRefusalLines} from './chip-refusal-lines.js';
 import {createRunToCoordinator} from './run-to.js';
+import {createSourceDebugController} from './source-debug-controller.js';
+import {createMcs51SourceMachine} from './mcs51-source-machine.js';
+import {settleStep} from './settle-step.js';
+import {SOURCE_STEP_KINDS} from '../code-source-stepper.js';
+import {sourceDigest} from '../code-debug-info.js';
 import {createSelectedEventInspectionStore} from './selected-event-inspection.js';
 import {createTimingWaveform} from './timing-waveform.js';
 import {createDebuggerSessionBundle, importDebuggerSessionBundle} from './session-bundle.js';
@@ -717,6 +722,13 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
      */
     let boardBaseNs = 0n;
     let symbols = null;
+    /**
+     * Source-level debugging for an image that arrived WITH its debug map
+     * (authored C on the 8051 today). Null for every other route: a PC,
+     * generated C line or block id is never turned into an editor line here.
+     */
+    let sourceDebug = null;
+    let lastSourceHalt = null;
     /** `${task}/${state}` -> block id, joined from the two halves. */
     let blockOf = new Map();
     /** block id -> `${task}/${state}`, for setting a breakpoint by block. */
@@ -1269,10 +1281,15 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 : sess.intent === 'running' ? (sess.stepping ? 'stepping' : 'running')
                     : 'idle';
         }
+        if (sourceDebug?.busy && phase !== 'error') phase = 'stepping';
+        const sourceState = sourceDebug ? sourceDebug.snapshot(phase === 'paused') : null;
         return {
             phase,
             message: status.message,
             session: sess,
+            /** Source map, bindings, stop identity and location for this image. */
+            sourceDebug: sourceState,
+            location: sourceState?.location || null,
             capabilities: target
                 ? capsNow()
                 : null,
@@ -1871,12 +1888,40 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         // payload loses `bytes` and `length`; the trace pane is unaffected because
         // it computes lengths from its own import of the same function.
         target = createEmu8051DebugTarget(wasm, {symbols, clockHz: fosc, instructionLength});
+        // The map must describe THIS image. One carried beside a different
+        // build would put the arrow on a line that is not executing.
+        sourceDebug?.dispose();
+        sourceDebug = null;
+        lastSourceHalt = null;
+        if (built.debugInfo && built.debugInfo.image?.digest === sourceDigest(built.hex || '')) {
+            sourceDebug = createSourceDebugController({
+                info: built.debugInfo, target, machine: createMcs51SourceMachine(target), onChange: emit,
+                schedule: callback => (typeof requestAnimationFrame === 'function'
+                    ? requestAnimationFrame(callback) : setTimeout(callback, 0))
+            });
+            // Bound before the session starts, so a line executed once at
+            // reset (P1 = 0) still stops.
+            if (built.sourceBreakpoints?.length) sourceDebug.setBreakpoints(built.sourceBreakpoints);
+        }
         session = createDebugSession(target, {
             // Rapid GPIO changes can re-solve an entire breadboard circuit.
             // Give the UI time between smaller bursts of emulated instructions.
             wallBudgetMs: 8,
             maxQuantumNs: 250_000,
             onChange: (st) => {
+                // A source step retires instructions one at a time; its
+                // intermediate halts are not stops and are not traced. The
+                // controller reports the one stop that ends the step.
+                if (sourceDebug?.busy) {
+                    // Remembered so the step's own intermediate halts are not
+                    // reported as a new stop once the step has finished.
+                    lastSourceHalt = st.why;
+                    return;
+                }
+                if (st.halted && sourceDebug && st.why !== lastSourceHalt) {
+                    lastSourceHalt = st.why;
+                    sourceDebug.noteHalt(st.why);
+                }
                 if (st.halted) {
                     // A conditional pause point whose condition is false is not
                     // a stop at all: resume before anything observes it, so the
@@ -4408,7 +4453,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             // default. A picked .hex file says nothing and keeps the default.
             // symbols when the firmware brought its own (a compiled sketch's
             // table, built WITH this image); a picked .hex has none.
-            return { hex: text, image: null, symbols: fw.symbols || null, c: null,
+            return { hex: text, image: null, symbols: fw.symbols || null, c: null, debugInfo: fw.debugInfo || null,
+                sourceBreakpoints: fw.sourceBreakpoints || null,
                 bytes: text.length, f_cpu: fw.fCpu || null, device: fw.device || null, format: 'ihx' };
         }
         if (kind === 'rp2040js' || kind === 'stm32f0' || kind === 'stm32g0') {
@@ -4837,6 +4883,11 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 runToController.cancel();
                 activeRunTo = null;
             }
+            // A source step still searching ends where execution really is.
+            if (sourceDebug?.busy) {
+                sourceDebug.cancel();
+                return;
+            }
             session.pause();
             unschedule();
             setStatus('paused');
@@ -4848,6 +4899,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             if (!forked.accepted) { setStatus('paused', forked.reason || forked.code); return forked; }
             reverseCursor = null;
             reverseContinue.reset();
+            sourceDebug?.clearStop();
             session.resume();
             setStatus('running');
             schedule();
@@ -4868,7 +4920,48 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             return undefined;
         },
 
+        /**
+         * Source statement/line steps on an image that carries its own map.
+         * The machine retires instructions in bounded batches between frames;
+         * Pause ends the search and reports where execution actually is.
+         */
+        stepSource(kind) {
+            if (!SOURCE_STEP_KINDS.includes(kind)) return { unsupported: `no source step named ${kind}` };
+            if (!sourceDebug) return { unsupported: 'this image carries no source map' };
+            if (!session || session.state().intent !== 'paused' || sourceDebug.busy) {
+                return { unsupported: 'pause the program before stepping its source' };
+            }
+            const forked = beginForwardBranch();
+            if (!forked.accepted) { setStatus('paused', forked.reason || forked.code); return forked; }
+            reverseCursor = null;
+            reverseContinue.reset();
+            const refusal = sourceDebug.step(kind);
+            emit();
+            return refusal;
+        },
+
+        /** Editor breakpoints for the loaded image; returns each line's binding. */
+        setSourceBreakpoints(lines) {
+            if (!sourceDebug) return { unsupported: 'this image carries no source map' };
+            const bindings = sourceDebug.setBreakpoints(lines);
+            emit();
+            return bindings;
+        },
+
+        /** Run to the first executable site of `line` (or an earlier stop). */
+        runToSourceLine(line) {
+            if (!sourceDebug || !session) return {accepted: false, code: 'no-source-map'};
+            if (session.state().intent !== 'paused' || sourceDebug.busy) {
+                return {accepted: false, code: 'not-paused', reason: 'pause the program first'};
+            }
+            const armed = sourceDebug.armRunTo(line);
+            if (!armed.accepted) return armed;
+            runner.resume();
+            return armed;
+        },
+
         stop() {
+            if (sourceDebug) { sourceDebug.cancel(); sourceDebug.clearStop(); }
             if (mediaLaunch) {
                 cpmAutoRun = null;
                 finishMediaLaunch(true);
@@ -5894,11 +5987,9 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             for (let i = 0; i < count; i++) {
                 const refusal = target.step('insn', 1);
                 if (refusal) return refusal;
-                // Pump until the step lands. One instruction is a handful of
-                // cycles, so this is bounded and fast.
-                for (let n = 0; n < 4096 && target.state() === 'running'; n++) {
-                    target.runFor(1000);
-                }
+                // Pump until the step lands, with a budget longer than any
+                // instruction (12T parts lose the step otherwise).
+                settleStep(target);
             }
             emit();
             return undefined;
@@ -6106,6 +6197,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             unsubscribeRecordingEvents();
             if (!preserveRuntime) clearGlow();
             const cleanupErrors = [];
+            sourceDebug?.dispose();
+            sourceDebug = null;
             try { if (session) session.destroy(); }
             catch (error) { cleanupErrors.push(error); }
             // Machine-bench targets carry no destroy (nothing to free — the

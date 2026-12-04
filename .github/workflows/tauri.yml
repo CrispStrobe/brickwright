@@ -69,6 +69,7 @@ on:
       - 'test/ble-startup.test.mjs'
       - 'test/workflow-trigger-coverage.test.mjs'
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
     paths:
       - 'apps/tauri/**'
       - 'overlay/scratch-vm/src/extension-support/native-broker-*.js'
@@ -131,11 +132,12 @@ on:
 # never replaces a pending verdict (the vendor-freshness / ROADMAP 2.1 rule;
 # 2026-11-03 CI trim).
 concurrency:
-  group: ${{ github.workflow }}${{ !(github.ref_type != 'tag' && (github.event_name == 'push' || github.event_name == 'pull_request')) && format('-isolated-{0}', github.run_id) || '' }}-${{ github.ref }}
+  group: ${{ github.workflow }}${{ !(github.ref_type != 'tag' && (github.event_name == 'push' || github.event_name == 'pull_request')) && format('-isolated-{0}', github.run_id) || '' }}-${{ github.ref }}-${{ (github.event.action == 'labeled' || github.event.action == 'unlabeled') && format('label-{0}', github.event.label.name) || 'code' }}
   cancel-in-progress: ${{ github.ref_type != 'tag' && (github.event_name == 'push' || github.event_name == 'pull_request') }}
 jobs:
   test:
-    if: github.event_name != 'workflow_dispatch' || (inputs.spike_prime_only != true && inputs.ev3_only != true)
+    if: >-
+      ${{ (github.event_name != 'workflow_dispatch' || (inputs.spike_prime_only != true && inputs.ev3_only != true)) && (github.event_name != 'pull_request' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:tauri')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:tauri'))) }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -216,7 +218,8 @@ jobs:
   # release.yml builds the app and stops. tauri-driver drives the real binary, so every invoke
   # below crosses the real Tauri ACL in the real process.
   e2e:
-    if: github.event_name != 'workflow_dispatch' || (inputs.spike_prime_only != true && inputs.ev3_only != true)
+    if: >-
+      ${{ (github.event_name != 'workflow_dispatch' || (inputs.spike_prime_only != true && inputs.ev3_only != true)) && (github.event_name != 'pull_request' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:tauri')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:tauri'))) }}
     # The Tauri WebDriver package below is provided by Ubuntu 24.04.
     runs-on: ubuntu-24.04
     steps:
@@ -370,7 +373,8 @@ jobs:
   # job is the release-grade CP05 proof that Lite's semantic broker drives the real emulator,
   # not only the bounded fake sockets in the ordinary Rust suite.
   spike-prime-renode:
-    if: github.event_name == 'workflow_dispatch' && inputs.spike_prime_only == true
+    if: >-
+      ${{ (github.event_name == 'workflow_dispatch' && inputs.spike_prime_only == true) && (github.event.action != 'labeled') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -462,7 +466,8 @@ jobs:
   # shared semantic debugger contract selects ARM926/CPSR/32-bit ARM breakpoints and observes the
   # public smoke image's real UART output after its AM1808 AINTC IRQ handler acknowledges IRQ 53.
   ev3-renode:
-    if: github.event_name == 'workflow_dispatch' && inputs.ev3_only == true
+    if: >-
+      ${{ (github.event_name == 'workflow_dispatch' && inputs.ev3_only == true) && (github.event.action != 'labeled') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:

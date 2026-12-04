@@ -1,4 +1,4 @@
-import {addAceKimFace} from '../../lib/controller-machine-faces.js';
+import {addAceKimFace, addChip8Face} from '../../lib/controller-machine-faces.js';
 import {kim1T} from '../../lib/bw-machines/kim1-l10n.js';
 import {attachVmDiagnostics} from '../../lib/bw-diagnostic-log.js';
 import '../../lib/bw-color-mode.css';
@@ -591,6 +591,7 @@ const GUIComponent = props => {
     const [machineTerminal, setMachineTerminal] = React.useState(null);
     const [codeDisplay, setCodeDisplay] = React.useState(null);
     const [aceKimMachine, setAceKimMachine] = React.useState(null);
+    const [chip8Session, setChip8Session] = React.useState(null);
     const ownedControllerSession = React.useRef(null);
     React.useEffect(() => {
         const stop = () => {
@@ -828,7 +829,8 @@ const GUIComponent = props => {
                 keyIn: typeof p.keyInFn === 'function' ? p.keyInFn : null,
                 serialIn: typeof p.serialInFn === 'function' ? p.serialInFn : null,
                 mouseIn: typeof p.mouseInFn === 'function' ? p.mouseInFn : null,
-                captureFloppy: typeof p.captureFloppy === 'function' ? p.captureFloppy : null});
+                captureFloppy: typeof p.captureFloppy === 'function' ? p.captureFloppy : null,
+                captureDisk: typeof p.captureDisk === 'function' ? p.captureDisk : null});
             // Make the screen actually visible: dock the Widgets pane, play
             // mode, and surface the code tab where the dock renders — exactly as
             // the FPGA mirror does for its LEDs.
@@ -1191,6 +1193,27 @@ const GUIComponent = props => {
                     vm.runtime.bwLibraryCode = program;
                     window.dispatchEvent(new CustomEvent('bw-library-code', {detail: program}));
                     props.onActivateTab(CODE_TAB_INDEX);
+                }}
+                onRunChip8={session => {
+                    props.vm.stopAll();
+                    window.bwStopMachineVideo?.();
+                    setMachineTerminal(null);
+                    setCodeDisplay(null);
+                    focusMachineController();
+                    setChip8Session(session);
+                    ownedControllerSession.current = () => {
+                        session.releaseKeys();
+                        setChip8Session(null);
+                    };
+                    addChip8Face(controllerPanel);
+                    controllerPanel.setMode('play');
+                    window.dispatchEvent(new CustomEvent('bw-controller-changed', {
+                        detail: {data: serializeControllerPanel(controllerPanel)}
+                    }));
+                    window.dispatchEvent(new CustomEvent('bw-settings-change',
+                        {detail: {key: 'bw-right-pane-hidden', value: '0'}}));
+                    window.dispatchEvent(new CustomEvent('bw-settings-change',
+                        {detail: {key: 'bw-debug-dock', value: 'controller'}}));
                 }}
                 onRunAceKim={machine => {
                     props.vm.stopAll();
@@ -1734,6 +1757,7 @@ const GUIComponent = props => {
                                                 <React.Suspense fallback={null}><MicrobitSimPane vm={vm} /></React.Suspense>
                                             ) : null}
                                             aceKimMachine={aceKimMachine}
+                                            chip8Session={chip8Session}
                                             sendBasicLine={vm?.runtime?.bwBasicSerial}
                                             cp1WidgetSlot={cp1Attached ? setCp1ControllerSlot : undefined}
                                             cardiacWidgetSlot={cardiacAttached ? setCardiacControllerSlot : undefined}

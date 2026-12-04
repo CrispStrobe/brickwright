@@ -126,6 +126,42 @@ test('Arduboy offers twelve sketches for its simulator and no BASIC profile', as
     assert.ok(sketches.every(example => example.runProfile === 'bw-run-arduino-sketch'));
 });
 
+test('Spectrum does not inherit CrispBASIC or the Z80 BBC BASIC catalog', async () => {
+    const {basicProfileFor, basicProfileCompatible, codeLanguageAvailable, codeLanguageRoutes} =
+        await import('../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js');
+    const browser = basicProfileFor(null, 'crispbasic');
+    for (const machine of ['zx48', 'zx128']) {
+        assert.equal(basicProfileFor(machine, browser.id), undefined);
+        assert.equal(basicProfileCompatible(browser, machine), false);
+        assert.equal(codeLanguageAvailable('basic', machine), false);
+        assert.deepEqual(codeLanguageRoutes('basic', machine), []);
+        assert.deepEqual(examplesForCode.filter(example => matchesCodeExampleScope(example, {
+            machine, language: 'basic', basicProfile: browser.id
+        })), []);
+    }
+    for (const machine of ['stage', 'pico', 'arduino-uno']) {
+        const matches = examplesForCode.filter(example => matchesCodeExampleScope(example, {
+            machine, language: 'basic', basicProfile: browser.id
+        }));
+        const countdown = groupCodeExamples(matches, title).find(group => group.title === 'A countdown');
+        assert.equal(countdown?.variants.length, 1, machine);
+    }
+    assert.equal(basicProfileFor('z80').id, 'bbc');
+});
+
+test('CrispBASIC EM22 and EM44 profiles keep separate in-app examples', () => {
+    for (const target of ['em22', 'em44']) {
+        const basicProfile = `crispbasic-${target}`;
+        const examples = machine => examplesForCode.filter(example => matchesCodeExampleScope(example, {
+            machine, language: 'basic', basicProfile
+        }));
+        const stage = examples('stage');
+        assert.ok(stage.some(example => example.id === `basic-crispbasic-${target}-array-total`));
+        assert.ok(stage.every(example => codeExampleBasicProfile(example) === basicProfile));
+        for (const machine of ['zx48', 'zx128', 'pico', 'z80']) assert.deepEqual(examples(machine), []);
+    }
+});
+
 test('the C gallery scopes Z80 and RISC-V sources to their selected compiler', () => {
     const scoped = (machine, options) => examplesForCode.filter(example => matchesCodeExampleScope(example, {
         machine, language: 'c', ...options
