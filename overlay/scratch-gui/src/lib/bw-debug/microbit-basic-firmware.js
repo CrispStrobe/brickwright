@@ -29,8 +29,9 @@ export function validateMicrobitBasicHex (hex) {
                 flash[start + i] = record[4 + i];
             }
         } else if (type === 1 && count === 0 && address === 0) ended = true;
-        else if (type === 4 && count === 2 && address === 0) upper = (record[4] * 256 + record[5]) * 65536;
-        else if (type !== 5 || count !== 4 || address !== 0) invalid();
+        else if ((type === 2 || type === 4) && count === 2 && address === 0) {
+            upper = (record[4] * 256 + record[5]) * (type === 2 ? 16 : 65536);
+        } else if ((type !== 3 && type !== 5) || count !== 4 || address !== 0) invalid();
     }
     const vector = flash.subarray(0, 8);
     if (!ended || vector.includes(-1)) invalid();

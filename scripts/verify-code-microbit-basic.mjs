@@ -4,8 +4,10 @@ import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
 import {selectCodeLanguage} from './lib-code-actions.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
+import {validateMicrobitBasicHex} from '../overlay/scratch-gui/src/lib/bw-debug/microbit-basic-firmware.js';
 
 const url = process.argv[2];
+const compilerUrl = process.argv[3];
 assert.ok(url, 'Pass the assembled Brickwright URL.');
 const browser = await chromium.launch({
     executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
@@ -56,6 +58,32 @@ try {
     assert.equal(await machine.inputValue(), 'microbit');
     assert.equal(await profile.inputValue(), 'source:microbit-v2');
     assert.match(await page.locator('.cm-content').innerText(), /HELLO, BRICKWRIGHT!/);
+
+    const downloads = page.getByTestId('bw-code-primary-download-options');
+    const firmwareOption = downloads.locator('option[value="bw-basic-microbit-hex"]');
+    if (compilerUrl) {
+        await firmwareOption.waitFor({state: 'attached'});
+        await downloads.selectOption('bw-basic-microbit-hex');
+        const build = page.getByRole('button', {name: 'Build and download micro:bit V2 HEX', exact: true});
+        const compile = async message => {
+            await typeIntoEditor(page, `PRINT "${message}"\nPRINT 4.25\nEND\n`);
+            const [file, reply] = await Promise.all([
+                page.waitForEvent('download', {timeout: 310_000}),
+                page.waitForResponse(response => response.url() === compilerUrl && response.request().method() === 'POST',
+                    {timeout: 310_000}),
+                build.click()
+            ]);
+            assert.equal(reply.ok(), true);
+            assert.match(reply.request().postDataJSON().source, new RegExp(message));
+            assert.equal(file.suggestedFilename(), 'microbit-v2-basic.hex');
+            const hex = validateMicrobitBasicHex(await readFile(await file.path(), 'utf8'));
+            assert.equal(hex, (await reply.json()).hex);
+            assert.equal(await machine.inputValue(), 'microbit');
+            return hex;
+        };
+        assert.notEqual(await compile('FIRST BUILD'), await compile('SECOND BUILD'));
+        console.log('The micro:bit download action compiled two edited BASIC listings and returned distinct nRF52833 Intel HEX images.');
+    } else assert.equal(await firmwareOption.count(), 0);
 
     await profile.selectOption('__all_profiles__');
     await page.waitForFunction(() =>

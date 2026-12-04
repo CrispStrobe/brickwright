@@ -67,3 +67,18 @@ greeting through Code Run and a timed countdown through the green flag. It
 checks serial, both D5 button transitions, pointer cancellation, Stop, and
 machine switching. Pass the compiler URL as the second argument if the
 preview uses a different endpoint.
+
+## micro:bit V2 firmware download
+
+The same loopback service can build the pinned `microbit-v2` SDK target.
+Start it with `BW_ENABLE_MICROBIT_BASIC=1` and build Brickwright with
+`BW_CRISPBASIC_MICROBIT_ENDPOINT=http://127.0.0.1:8788/compile/microbit-v2`.
+The service sends BASIC through the pinned CrispBASIC compiler and PlatformIO
+and returns the nRF52833 Intel HEX. Use **micro:bit → BAS → Download format →
+Build and download micro:bit V2 HEX**, then click the download button. Copy
+the resulting file to the board's `MICROBIT` drive. The C99 download is
+available offline. Both compiler routes share the same single build slot.
+
+Pass the editor URL and the compiler URL to
+`node scripts/verify-code-microbit-basic.mjs` to build two edited listings and
+check that the downloads contain distinct, valid HEX images.
