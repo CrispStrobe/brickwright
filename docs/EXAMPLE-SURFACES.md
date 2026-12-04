@@ -70,6 +70,8 @@ Record which pane shows the problem, the action you took, and the expected
 result. If the example uses an attached board, check that the board loaded
 and that the program addresses its pins or ports. If the example shows a
 console or guest display, check the selected [Controller surface](CONTROLLER-WORKFLOWS.md).
+Use the [diagnostic log](DIAGNOSTIC-WORKFLOWS.md) to record the example load
+and the first run when reporting a failure.
 
 For contributor checks, see [Circuit example authoring](CIRCUIT-EXAMPLE-AUTHORING.md)
 and [gallery artwork generation](GALLERY-ARTWORK.md). The gallery index lists

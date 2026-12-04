@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {EventEmitter} from 'node:events';
+import {readFileSync} from 'node:fs';
 import {setImmediate as nextTurn} from 'node:timers/promises';
 import test from 'node:test';
+import {scopeAfter} from './helpers/js-scope.mjs';
 import {
     attachVmDiagnostics, clearDiagnostics, diagnosticCaptureEnabled, diagnosticEntries, diagnosticErrorFields, formatDiagnosticEntry,
     recordDiagnostic, setDiagnosticCapture, subscribeToDiagnostics
@@ -86,4 +88,42 @@ test('diagnostic stack traces retain frame names and omit messages and paths', (
         'https://secret.example/private.js:3:2'}), {
         error: 'TypeError', stack: 'buildDraft > runCode'
     });
+});
+
+test('clipboard fallback selects the current log and ignores a closed dialog', async () => {
+    const source = readFileSync(new URL('../overlay/scratch-gui/src/components/menu-bar/debug-log.jsx', import.meta.url), 'utf8');
+    const createCopy = new Function('transcript', 'navigator', 'text', 'setStatus', 't',
+        `return async () => ${scopeAfter(source, 'const copy = async () =>')}`);
+    const actions = [];
+    const textarea = {focus: () => actions.push('focus'), select: () => actions.push('select')};
+    const transcript = {current: textarea};
+    let finishWrite;
+    let rejectWrite;
+    const navigator = {clipboard: {writeText: text => {
+        assert.equal(text, 'filtered log');
+        return new Promise((resolve, reject) => {
+            finishWrite = resolve;
+            rejectWrite = reject;
+        });
+    }}};
+    const copy = createCopy(transcript, navigator, 'filtered log', status => actions.push(status), key => key);
+
+    const active = copy();
+    rejectWrite(new Error('clipboard denied'));
+    await active;
+    assert.deepEqual(actions, ['focus', 'select', 'selected']);
+
+    actions.length = 0;
+    const closing = copy();
+    transcript.current = null;
+    rejectWrite(new Error('clipboard denied'));
+    await closing;
+    assert.deepEqual(actions, []);
+
+    transcript.current = textarea;
+    const reopening = copy();
+    transcript.current = {...textarea};
+    finishWrite();
+    await reopening;
+    assert.deepEqual(actions, []);
 });

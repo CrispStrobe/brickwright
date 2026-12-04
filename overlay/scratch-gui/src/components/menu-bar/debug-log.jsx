@@ -64,12 +64,15 @@ function DebugLog ({initiallyOpen = false, locale}) {
     const text = diagnosticEntries().map(formatDiagnosticEntry)
         .filter(line => line.toLowerCase().includes(filter.trim().toLowerCase())).join('\n');
     const copy = async () => {
+        const source = transcript.current;
+        if (!source) return;
         try {
             await navigator.clipboard.writeText(text);
-            setStatus(t('copied'));
+            if (transcript.current === source) setStatus(t('copied'));
         } catch {
-            transcript.current.focus();
-            transcript.current.select();
+            if (transcript.current !== source) return;
+            source.focus();
+            source.select();
             setStatus(t('selected'));
         }
     };
