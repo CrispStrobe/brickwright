@@ -266,15 +266,35 @@ const chooseDevice = ({onCancel}) => {
 
 /* -------------------------------------------------------------- GATT tree */
 
+// blec serializes its characteristic flags as a numeric GATT bitmask.
+// The extended-properties flag alone does not describe the descriptor's bits.
+const GATT_PROPERTY_BITS = {
+    broadcast: 0x01,
+    read: 0x02,
+    writeWithoutResponse: 0x04,
+    write: 0x08,
+    notify: 0x10,
+    indicate: 0x20,
+    authenticatedSignedWrites: 0x40,
+    reliableWrite: 0,
+    writableAuxiliaries: 0
+};
+
+const propertiesForCharacteristic = properties => {
+    const reported = properties ?? {read: true, write: true, writeWithoutResponse: true, notify: true};
+    return Object.fromEntries(Object.entries(GATT_PROPERTY_BITS).map(([name, bit]) => [
+        name,
+        typeof reported === 'number' ? Boolean(reported & bit) : reported[name] === true
+    ]));
+};
+
 class BluetoothRemoteGATTCharacteristic extends EventTarget {
     constructor (service, uuid, properties) {
         super();
         this.service = service;
         this.uuid = uuid;
         this.value = null;
-        this.properties = properties || {
-            read: true, write: true, writeWithoutResponse: true, notify: true
-        };
+        this.properties = propertiesForCharacteristic(properties);
         this._subscription = null;
         this._notificationChange = null;
         this._pendingNotificationStops = 0;
@@ -283,41 +303,45 @@ class BluetoothRemoteGATTCharacteristic extends EventTarget {
     async readValue () {
         const result = await this.service._request('read', {
             serviceId: this.service.uuid,
-            characteristicId: this.uuid
+            characteristicId: this.uuid,
+            encoding: 'base64'
         });
         this.service._requireConnection();
-        this.value = fromBase64(result.message);
+        if (typeof result?.message !== 'string') {
+            throw new TypeError('Bluetooth read reply is missing a message.');
+        }
+        if (result.encoding === 'base64') {
+            this.value = fromBase64(result.message);
+        } else if (result.encoding === undefined || result.encoding === null) {
+            // Scratch Link represents an untagged value as UTF-8 text.
+            this.value = toDataView(new TextEncoder().encode(result.message));
+        } else {
+            throw new TypeError(`Unsupported Bluetooth read encoding: ${result.encoding}`);
+        }
         return this.value;
     }
 
-    async writeValue (value) {
-        const view = toDataView(value);
-        await this.service._request('write', {
-            serviceId: this.service.uuid,
-            characteristicId: this.uuid,
-            message: toBase64(view),
-            encoding: 'base64',
-            withResponse: false
-        });
+    writeValue (value) {
+        // Scratch Link chooses a supported mode when withResponse is omitted.
+        return this._writeValue(value);
     }
 
-    /**
-     * Both explicit spellings, so callers that use either behave the same.
-     * @param {ArrayBuffer|ArrayBufferView} value the bytes to send.
-     * @returns {Promise} resolves once the native side has accepted the write.
-     */
     writeValueWithoutResponse (value) {
-        return this.writeValue(value);
+        return this._writeValue(value, false);
     }
 
-    async writeValueWithResponse (value) {
+    writeValueWithResponse (value) {
+        return this._writeValue(value, true);
+    }
+
+    async _writeValue (value, withResponse) {
         const view = toDataView(value);
         await this.service._request('write', {
             serviceId: this.service.uuid,
             characteristicId: this.uuid,
             message: toBase64(view),
             encoding: 'base64',
-            withResponse: true
+            withResponse
         });
     }
 

@@ -110,6 +110,7 @@ class FakeNative {
             handler: true
         };
         this.peripherals = [{peripheralId: 'A1B2', name: 'LEGO Move Hub', rssi: -55}];
+        this.characteristicProperties = {read: true, write: true, notify: true};
         this.sockets = [];
         this.refuse = new Set();
     }
@@ -167,7 +168,7 @@ class FakeNative {
                 uuid: BOOST_SERVICE,
                 characteristics: [{
                     uuid: BOOST_CHAR,
-                    properties: {read: true, write: true, notify: true},
+                    properties: this.characteristicProperties,
                     descriptors: []
                 }]
             }]);
@@ -683,7 +684,7 @@ describe('a hub connection, end to end', () => {
         gatt.disconnect();
     });
 
-    const notificationFixture = async t => {
+    const characteristicFixture = async t => {
         const {gatt} = await pickHub();
         await gatt.connect();
         t.after(() => gatt.disconnect());
@@ -691,6 +692,107 @@ describe('a hub connection, end to end', () => {
         const characteristic = await service.getCharacteristic(BOOST_CHAR);
         return characteristic;
     };
+
+    test('readValue requests base64 and preserves bytes that are invalid UTF-8', async t => {
+        const characteristic = await characteristicFixture(t);
+        const handle = native.handle.bind(native);
+        let read;
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'read') return handle(socket, message);
+            read = message.params;
+            socket.deliver({id: message.id, result: read.encoding === 'base64'
+                ? {message: 'AP+Afg==', encoding: 'base64'}
+                : {message: 'wrong encoding'}});
+        });
+        const value = await characteristic.readValue();
+        assert.deepEqual(read, {serviceId: BOOST_SERVICE, characteristicId: BOOST_CHAR, encoding: 'base64'});
+        assert.ok(value instanceof DataView);
+        assert.deepEqual([...new Uint8Array(value.buffer)], [0, 255, 128, 126]);
+        assert.equal(characteristic.value, value);
+    });
+
+    test('an untagged read reply represents UTF-8 text', async t => {
+        const characteristic = await characteristicFixture(t);
+        const handle = native.handle.bind(native);
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'read') return handle(socket, message);
+            socket.deliver({id: message.id, result: {message: 'é🙂'}});
+        });
+        const value = await characteristic.readValue();
+        assert.deepEqual([...new Uint8Array(value.buffer)], [195, 169, 240, 159, 153, 130]);
+    });
+
+    test('empty reads work and malformed read replies keep the last value', async t => {
+        const characteristic = await characteristicFixture(t);
+        const handle = native.handle.bind(native);
+        const responses = [
+            {message: '', encoding: 'base64'},
+            {message: 'AA==', encoding: 'hex'},
+            null,
+            {message: '###', encoding: 'base64'}
+        ];
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'read') return handle(socket, message);
+            socket.deliver({id: message.id, result: responses.shift()});
+        });
+        const empty = await characteristic.readValue();
+        assert.equal(empty.byteLength, 0);
+        await assert.rejects(characteristic.readValue(), /unsupported Bluetooth read encoding: hex/i);
+        await assert.rejects(characteristic.readValue(), /missing a message/i);
+        await assert.rejects(characteristic.readValue(), {name: 'InvalidCharacterError'});
+        assert.equal(characteristic.value, empty);
+    });
+
+    test('native capability bits become Web Bluetooth properties', async t => {
+        native.characteristicProperties = 0x80 | 0x40 | 0x20 | 0x04 | 0x01;
+        const {properties} = await characteristicFixture(t);
+        assert.deepEqual(properties, {
+            broadcast: true, read: false, writeWithoutResponse: true, write: false,
+            notify: false, indicate: true, authenticatedSignedWrites: true,
+            reliableWrite: false, writableAuxiliaries: false
+        });
+    });
+
+    test('a zero capability bitmask is distinct from missing metadata', async t => {
+        native.characteristicProperties = 0;
+        const {properties} = await characteristicFixture(t);
+        assert.equal(properties.read, false);
+        assert.equal(properties.writeWithoutResponse, false);
+        assert.equal(properties.notify, false);
+    });
+
+    test('missing capability metadata preserves the legacy characteristic fallback', async t => {
+        native.characteristicProperties = undefined;
+        const {properties} = await characteristicFixture(t);
+        assert.equal(properties.read, true);
+        assert.equal(properties.write, true);
+        assert.equal(properties.writeWithoutResponse, true);
+        assert.equal(properties.notify, true);
+        assert.equal(properties.indicate, false);
+    });
+
+    test('object capability metadata supplies booleans and leaves unsupported fields false', async t => {
+        native.characteristicProperties = {read: true, reliableWrite: true};
+        const {properties} = await characteristicFixture(t);
+        assert.equal(properties.read, true);
+        assert.equal(properties.reliableWrite, true);
+        assert.equal(properties.writeWithoutResponse, false);
+        assert.equal(properties.writableAuxiliaries, false);
+    });
+
+    test('default writes let the peer choose the mode while explicit writes preserve it', async t => {
+        const characteristic = await characteristicFixture(t);
+        const bytes = new Uint8Array([0, 0xff, 0x80, 0]);
+        const value = new DataView(bytes.buffer, 1, 2);
+        await characteristic.writeValue(value);
+        await characteristic.writeValueWithoutResponse(value);
+        await characteristic.writeValueWithResponse(value);
+        const writes = native.sent.filter(message => message.method === 'write').map(message => message.params);
+        const payload = {
+            serviceId: BOOST_SERVICE, characteristicId: BOOST_CHAR, message: '/4A=', encoding: 'base64'
+        };
+        assert.deepEqual(writes, [payload, {...payload, withResponse: false}, {...payload, withResponse: true}]);
+    });
 
     const notificationMethods = () => native.sent
         .map(message => message.method)
@@ -704,7 +806,7 @@ describe('a hub connection, end to end', () => {
     });
 
     test('stopping notifications sends a qualified unsubscribe and mutes delivery immediately', async t => {
-        const characteristic = await notificationFixture(t);
+        const characteristic = await characteristicFixture(t);
         let received = 0;
         characteristic.addEventListener('characteristicvaluechanged', () => received++);
         await characteristic.startNotifications();
@@ -724,7 +826,7 @@ describe('a hub connection, end to end', () => {
     });
 
     test('stop waits for a pending native start, then a later start subscribes again', async t => {
-        const characteristic = await notificationFixture(t);
+        const characteristic = await characteristicFixture(t);
         let received = 0;
         characteristic.addEventListener('characteristicvaluechanged', () => received++);
         const handle = native.handle.bind(native);
@@ -758,7 +860,7 @@ describe('a hub connection, end to end', () => {
     });
 
     test('a second stop after a queued restart still reaches the adapter', async t => {
-        const characteristic = await notificationFixture(t);
+        const characteristic = await characteristicFixture(t);
         await characteristic.startNotifications();
         await Promise.all([
             characteristic.stopNotifications(),
@@ -771,7 +873,7 @@ describe('a hub connection, end to end', () => {
     });
 
     test('a legacy peer without unsubscribe reuses its native subscription after a local stop', async t => {
-        const characteristic = await notificationFixture(t);
+        const characteristic = await characteristicFixture(t);
         native.refuse.add('stopNotifications');
         let received = 0;
         characteristic.addEventListener('characteristicvaluechanged', () => received++);
@@ -787,7 +889,7 @@ describe('a hub connection, end to end', () => {
     });
 
     test('a refused unsubscribe reports the error and can be retried', async t => {
-        const characteristic = await notificationFixture(t);
+        const characteristic = await characteristicFixture(t);
         let received = 0;
         characteristic.addEventListener('characteristicvaluechanged', () => received++);
         await characteristic.startNotifications();
