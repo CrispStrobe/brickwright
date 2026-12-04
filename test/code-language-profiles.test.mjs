@@ -7,7 +7,7 @@ import {
 import {compilerMatrix} from '../overlay/scratch-gui/src/lib/bw-matrix/compiler-routes.js';
 import {CODE_DOCUMENT_LANGUAGES} from '../overlay/scratch-gui/src/lib/code-source-document.js';
 import {CRISPBASIC_RISCV_PROFILE} from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
-import {MICROBIT_BASIC_FIRMWARE_ACTION} from '../overlay/scratch-gui/src/lib/bw-debug/microbit-basic-firmware.js';
+import {MICROBIT_BASIC_FIRMWARE_ACTION, MICROBIT_BASIC_RUN_ACTION} from '../overlay/scratch-gui/src/lib/bw-debug/microbit-basic-firmware.js';
 import {
     collectCodeToolbarActions, runCodeActionFromFlag, selectCodeAction
 } from '../overlay/scratch-gui/src/components/tw-pseudocode/code-toolbar-options.js';
@@ -30,11 +30,12 @@ test('every editor language has a registry entry and every pair resolves unique,
 test('micro:bit BASIC offers SDK source export and Python runs in its simulator', () => {
     const basicRoutes = codeLanguageRoutes('basic', 'microbit');
     assert.deepEqual(basicRoutes.map(({id, kind}) => [id, kind]),
-        [['source:microbit-v2', 'export'], [MICROBIT_BASIC_FIRMWARE_ACTION, 'build']]);
-    const firmware = basicRoutes[1];
+        [['source:microbit-v2', 'export'], [MICROBIT_BASIC_RUN_ACTION, 'simulator'], [MICROBIT_BASIC_FIRMWARE_ACTION, 'build']]);
+    assert.equal(basicRoutes[1].available, false, 'the Node fixture has no bundled LabWired browser runtime');
+    const firmware = basicRoutes[2];
     assert.equal(firmware.runnable, false);
     assert.equal(firmware.available, Boolean(process.env.BW_CRISPBASIC_MICROBIT_ENDPOINT));
-    assert.equal(codeLanguageRoutes('basic', 'microbit', {remoteToolchains: false})[1].available, false);
+    assert.equal(codeLanguageRoutes('basic', 'microbit', {remoteToolchains: false})[2].available, false);
     assert.deepEqual(codeLanguageRoutes('python', 'microbit').map(({id, kind}) => [id, kind]),
         [['microbit-simulator', 'simulator']]);
     assert.deepEqual(codeLanguageRoutes('basic', 'calliopemini'), []);

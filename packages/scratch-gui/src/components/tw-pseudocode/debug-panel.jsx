@@ -1,4 +1,5 @@
 import {PYBADGE_UART_SIM} from '../../lib/bw-debug/pybadge-compile.js';
+import {MICROBIT_V2_LABWIRED_BOARD} from '../../lib/bw-debug/microbit-basic-firmware.js';
 import {pickLocale} from '../../lib/bw-i18n.js';
 import React from 'react';
 import {setCircuitView} from '../../lib/bw-debug/debug-view.js';
@@ -1029,6 +1030,7 @@ class DebugPanel extends React.Component {
         // reports that attach's failure over the run that replaced it.
         if (this._userFirmware === firmware && this._runnerPromise &&
             !this._runnerStoppedExplicitly && this.state.ui.phase !== 'error') return;
+        if (labwiredChip === MICROBIT_V2_LABWIRED_BOARD && firmware.device === 'microbit') this._bootMedia = null;
         this._userFirmware = firmware;
         this._codeFirmware = Boolean(detail?.codeRoute);
         this._teardownRunner();
@@ -1271,7 +1273,8 @@ class DebugPanel extends React.Component {
             else if (!this._bootMedia && ['i8086', 'i80286', 'i80386'].includes(this.state.kind)) {
                 this.mirrorRunnerDisplay(runner, this.state.kind === 'i8086' ? 'xt-set1' : 'at-set1');
             }
-            this._mountGuestTerminal(runner, runner.state());
+            this._mountGuestTerminal(runner, runner.state(), true,
+                this.state.labwiredChip === MICROBIT_V2_LABWIRED_BOARD && Boolean(this._userFirmware?.focusController));
         }
     }
 
@@ -1690,7 +1693,8 @@ class DebugPanel extends React.Component {
     onPause () { if (this.state.runner) this.state.runner.pause(); }
     onStop () {
         this._invalidateHddDownload();
-        if (this.state.labwiredChip === PYBADGE_UART_SIM && this._codeFirmware) {
+        const microbitBasic = this.state.labwiredChip === MICROBIT_V2_LABWIRED_BOARD && this._userFirmware?.device === 'microbit';
+        if ((this.state.labwiredChip === PYBADGE_UART_SIM || microbitBasic) && this._codeFirmware) {
             if (window.__bwPendingMedia?.detail?.firmware === this._userFirmware) delete window.__bwPendingMedia;
             this._teardownRunner();
             this._userFirmware = null;

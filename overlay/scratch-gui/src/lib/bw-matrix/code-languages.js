@@ -11,7 +11,8 @@ import {asmRouteFor, asmTargetForDevice, cRouteFor} from '../bw-asm/assemble-rou
 import {DOS_SOURCE_LANGUAGES, OWNED_CONSOLE_EXECUTION} from '../code-source-document.js';
 import {isSpectrumAssemblyTarget, SPECTRUM_C_PROFILE} from '../bw-asm/spectrum-assembly.js';
 import {pybadgeBasicRunAvailable, PYBADGE_BASIC_PROFILE} from '../bw-debug/pybadge-compile.js';
-import {microbitBasicFirmwareAvailable, MICROBIT_BASIC_SOURCE_PROFILE, MICROBIT_BASIC_FIRMWARE_ACTION}
+import {microbitBasicFirmwareAvailable, microbitBasicRunAvailable, MICROBIT_BASIC_SOURCE_PROFILE,
+    MICROBIT_BASIC_FIRMWARE_ACTION, MICROBIT_BASIC_RUN_ACTION}
     from '../bw-debug/microbit-basic-firmware.js';
 import {armRunFor} from '../bw-asm/arm-image.js';
 import {stcRunFor} from '../bw-asm/stc-image.js';
@@ -165,6 +166,8 @@ const profileRowsForBasic = ({device, remoteImages, remoteToolchains, riscvHoste
         rows.push({...pybadgeBasicSimulatorProfile, available: pybadgeBasicRunAvailable(device, remoteToolchains)});
     }
     if (device === 'microbit') {
+        rows.push(run(MICROBIT_BASIC_RUN_ACTION, 'Run CrispBASIC on micro:bit V2', 'simulator',
+            microbitBasicRunAvailable(device, remoteToolchains)));
         rows.push({...run(MICROBIT_BASIC_FIRMWARE_ACTION, 'Build and download micro:bit V2 HEX', 'build',
             microbitBasicFirmwareAvailable(device, remoteToolchains)), runnable: false});
     }

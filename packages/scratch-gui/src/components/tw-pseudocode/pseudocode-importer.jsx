@@ -38,7 +38,8 @@ import {prepareCompiledBasic, compiledBasicTarget, basicCompilerTarget, assertCo
     crispBasicSpectrumProfile, CRISPBASIC_SPECTRUM_TARGET, buildCrispBasicSpectrumRom} from '../../lib/crispbasic-compiler.js';
 import {buildPybadgeBasic, pybadgeBasicRunAvailable, PYBADGE_BASIC_PROFILE, PYBADGE_UART_SIM}
     from '../../lib/bw-debug/pybadge-compile.js';
-import {buildMicrobitBasicHex, microbitBasicFirmwareAvailable, MICROBIT_BASIC_SOURCE_PROFILE, MICROBIT_BASIC_FIRMWARE_ACTION}
+import {buildMicrobitBasicHex, microbitV2HexToElf, microbitBasicFirmwareAvailable, microbitBasicRunAvailable,
+    MICROBIT_BASIC_SOURCE_PROFILE, MICROBIT_BASIC_FIRMWARE_ACTION, MICROBIT_BASIC_RUN_ACTION, MICROBIT_V2_LABWIRED_BOARD}
     from '../../lib/bw-debug/microbit-basic-firmware.js';
 import {loadLabwired} from '../../lib/labwired-engine.js';
 import {armRunFor, imageFromIntelHex} from '../../lib/bw-asm/arm-image.js';
@@ -4081,13 +4082,8 @@ class PseudocodeImporter extends React.Component {
                 status = out.success ? this.L.mcEmulateNoBases : this.L.mcCompileErrors(out.diagnostics.length, first);
                 return;
             }
-            const [{hexToSegments}, {binToElf}] = await Promise.all([
-                import(/* webpackChunkName: "labwired-catalog" */ 'bw-board/hex-app-region.js'),
-                import(/* webpackChunkName: "labwired-catalog" */ 'bw-board/bin-to-elf.js')]);
+            const elf = await microbitV2HexToElf(new TextDecoder().decode(fw.bytes));
             if (!build.current()) return;
-            const [first, ...rest] = hexToSegments(new TextDecoder().decode(fw.bytes));
-            if (!first || first.addr !== 0) throw new Error('the emulator image has no vector table at 0');
-            const elf = binToElf(first.data, {loadAddress: 0, extraSegments: rest.map(r => ({address: r.addr, bytes: r.data}))});
             const slug = String(subject.name).replace(/[^a-z0-9_-]+/gi, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'program';
             const detail = {format: 'firmware', kind: 'labwired', labwiredChip: 'board:microbit-v2', target: 'microbit',
                 firmware: {name: `${slug}-microbit-v2-emu.elf`, bytes: elf, text: null, fCpu: null},
@@ -7528,6 +7524,9 @@ ${pseudo}`;
     }
 
     stopCodeRun () {
+        const pending = globalThis.window?.__bwPendingMedia?.detail;
+        if (pending && pending.codeRoute === this._codeRunRoute && pending.labwiredChip === MICROBIT_V2_LABWIRED_BOARD &&
+            pending.firmware?.device === 'microbit') delete window.__bwPendingMedia;
         if (this._codeBuild?.stopOnCodeStop) {
             this._codeBuild.controller.abort();
             this._codeBuild = null;
@@ -9465,18 +9464,31 @@ ${document.code}` : document.code;
         }
     }
 
-    async downloadMicrobitBasicFirmware () {
+    async runMicrobitBasic ({download = false} = {}) {
         const source = this.activeCode();
+        const available = download ? microbitBasicFirmwareAvailable : microbitBasicRunAvailable;
         if (this.state.lang !== 'basic' || this.selectedBasicProfile()?.id !== MICROBIT_BASIC_SOURCE_PROFILE ||
-            !microbitBasicFirmwareAvailable(this.codeDevice()) || !source.trim() || this.state.basicGenerationFailed ||
+            !available(this.codeDevice()) || !source.trim() || this.state.basicGenerationFailed ||
             this.basicGenerationPlaceholder(source)) return;
         const build = this.beginCodeBuild(() => this.activeCode());
         if (!build) return;
         this._codeBuild.stopOnCodeStop = true;
-        this.setState({busy: true, status: this.L.basicC99Compiling, basicDiagnostic: null});
+        this.setState({busy: true, status: this.L.basicC99Compiling, basicDiagnostic: null, output: null});
         try {
+            if (!download && !await loadLabwired()) throw new Error('The LabWired simulator is unavailable in this build.');
+            if (!build.current()) { build.finish(); return; }
             const hex = await buildMicrobitBasicHex(source, build.signal);
-            if (build.current()) await this.saveBlob(hex, 'microbit-v2-basic.hex', 'text/plain', {allowBrowserShare: false});
+            if (download) {
+                if (build.current()) await this.saveBlob(hex, 'microbit-v2-basic.hex', 'text/plain', {allowBrowserShare: false});
+            } else {
+                const bytes = await microbitV2HexToElf(hex);
+                if (!build.current()) { build.finish(); return; }
+                showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
+                    window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
+                this.deliverAssembly({format: 'firmware', target: 'microbit', kind: 'labwired',
+                    labwiredChip: MICROBIT_V2_LABWIRED_BOARD,
+                    firmware: {name: 'microbit-v2-basic.elf', bytes, device: 'microbit', focusController: true}}, null, '');
+            }
             if (build.finish()) this.setState({busy: false, status: ''});
         } catch (error) {
             if (!build.finish()) return;
@@ -9521,6 +9533,7 @@ ${document.code}` : document.code;
     async runBasic () {
         const selection = this.selectedBasicProfile();
         if (selection?.id === PYBADGE_BASIC_PROFILE) return this.runPybadgeBasic();
+        if (selection?.id === MICROBIT_BASIC_SOURCE_PROFILE) return this.runMicrobitBasic();
         if (selection?.id === crispBasicSpectrumProfile(this.codeDevice())) return this.runSpectrumBasic();
         if (selection?.id === CRISPBASIC_RISCV_PROFILE) {
             if (!RISCV_CC_ENDPOINT || !remoteToolchainsAllowed() || this.state.basicGenerationFailed ||
@@ -12102,8 +12115,14 @@ ${document.code}` : document.code;
                         {basicRunProfile?.id === MICROBIT_BASIC_SOURCE_PROFILE && microbitBasicFirmwareAvailable(codeDevice) &&
                             <button type="button" data-code-action="download"
                                 data-testid={menu ? `${MICROBIT_BASIC_FIRMWARE_ACTION}-menu` : MICROBIT_BASIC_FIRMWARE_ACTION}
-                                style={actionBtn} disabled={basicRunDisabled} onClick={() => this.downloadMicrobitBasicFirmware()}>
+                                style={actionBtn} disabled={basicRunDisabled} onClick={() => this.runMicrobitBasic({download: true})}>
                                 {german ? 'micro:bit-V2-HEX bauen und herunterladen' : 'Build and download micro:bit V2 HEX'}
+                            </button>}
+                        {basicRunProfile?.id === MICROBIT_BASIC_SOURCE_PROFILE && microbitBasicRunAvailable(codeDevice) &&
+                            <button type="button" data-code-action="run"
+                                data-testid={menu ? `${MICROBIT_BASIC_RUN_ACTION}-menu` : MICROBIT_BASIC_RUN_ACTION}
+                                style={actionBtn} disabled={basicRunDisabled} onClick={() => this.runBasic()}>
+                                {german ? '▶ CrispBASIC auf micro:bit V2 ausführen' : '▶ Run CrispBASIC on micro:bit V2'}
                             </button>}
                         {basicRunProfile?.id === crispBasicSpectrumProfile(codeDevice) && remoteToolchainsAllowed() &&
                             <>

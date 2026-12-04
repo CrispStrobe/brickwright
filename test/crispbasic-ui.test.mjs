@@ -12,6 +12,7 @@ import {validateCrispBasicPseudocode, crispBasicModeError} from '../overlay/scra
 import {extractCrispBasicEditorMethods} from '../scripts/lib/crispbasic-editor-harness.mjs';
 import {crispBasicSpectrumProfile, CRISPBASIC_RISCV_PROFILE} from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
 import {PYBADGE_BASIC_PROFILE} from '../overlay/scratch-gui/src/lib/bw-debug/pybadge-compile.js';
+import {MICROBIT_BASIC_SOURCE_PROFILE} from '../overlay/scratch-gui/src/lib/bw-debug/microbit-basic-firmware.js';
 
 const editorSource = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
 function between(source, start, end) {
@@ -317,9 +318,10 @@ test('valid numbered source still routes to the selected Z80 runner without rewr
         return {ok: true, arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer};
     };
     const LegacyEditor = new Function('Editor', 'loadZ80', 'fetch', 'requestAnimationFrame',
-        'PYBADGE_BASIC_PROFILE', 'crispBasicSpectrumProfile', 'CRISPBASIC_RISCV_PROFILE',
+        'PYBADGE_BASIC_PROFILE', 'crispBasicSpectrumProfile', 'CRISPBASIC_RISCV_PROFILE', 'MICROBIT_BASIC_SOURCE_PROFILE',
         `return class extends Editor {${actual.replace(importExpression, 'await loadZ80()')}}`)(
-        Editor, loadZ80, fetchRom, callback => callback(), PYBADGE_BASIC_PROFILE, crispBasicSpectrumProfile, CRISPBASIC_RISCV_PROFILE);
+        Editor, loadZ80, fetchRom, callback => callback(), PYBADGE_BASIC_PROFILE, crispBasicSpectrumProfile,
+        CRISPBASIC_RISCV_PROFILE, MICROBIT_BASIC_SOURCE_PROFILE);
     const f = fixture(); Object.setPrototypeOf(f.editor, LegacyEditor.prototype);
     const source = '0 REM first\r\n 10PRINT "retro"\r\n\r\n20 END\r\n';
     Object.assign(f.editor.state, {libraryTarget: 'z80', basicProfile: 'bbc', basicEngine: 'z80'});

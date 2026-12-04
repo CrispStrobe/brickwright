@@ -247,11 +247,11 @@ test('the C tab ▶ is gated by the route table and uses the one hosted compile'
 
 test('the debug panel boots a sketch as firmware, on the engine the route named', async () => {
     const src = read('components/tw-pseudocode/debug-panel.jsx');
-    const Panel = new Function(`return class {
+    const Panel = new Function('MICROBIT_V2_LABWIRED_BOARD', `return class {
         _ownsCodeMedia(detail) ${scopeAfter(src, '_ownsCodeMedia (detail)')}
         _onAsmRomReady(e) ${scopeAfter(src, '_onAsmRomReady (e)')}
         _runSketch(detail) ${scopeAfter(src, '_runSketch (detail)')}
-    }`)();
+    }`)('board:microbit-v2');
     // Exercise the ordinary firmware route through the actual event handler.
     // ASM blink has a completion branch around this same boot operation.
     for (const format of ['avr-sketch', 'firmware', 'unknown-format']) {

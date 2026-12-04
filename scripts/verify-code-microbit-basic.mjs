@@ -2,12 +2,13 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
-import {selectCodeLanguage} from './lib-code-actions.mjs';
+import {openCodeDebugger, selectCodeLanguage} from './lib-code-actions.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
 import {validateMicrobitBasicHex} from '../overlay/scratch-gui/src/lib/bw-debug/microbit-basic-firmware.js';
 
 const url = process.argv[2];
 const compilerUrl = process.argv[3];
+const runFirmware = process.argv.includes('--run-firmware');
 assert.ok(url, 'Pass the assembled Brickwright URL.');
 const browser = await chromium.launch({
     executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
@@ -25,7 +26,12 @@ try {
         localStorage.setItem('bw-right-pane-hidden', '0');
         localStorage.setItem('bw-diagnostic-capture', '1');
         window.__firmwareLaunches = 0;
-        window.addEventListener('bw-asm-rom-ready', () => { window.__firmwareLaunches += 1; });
+        const seen = new WeakSet();
+        window.addEventListener('bw-asm-rom-ready', event => {
+            if (!event.detail || seen.has(event.detail)) return;
+            seen.add(event.detail);
+            window.__firmwareLaunches += 1;
+        });
     });
     await page.goto(url, {waitUntil: 'domcontentloaded'});
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
@@ -37,7 +43,7 @@ try {
     await page.waitForFunction(() => document.querySelector('[data-testid="bw-basic-profile"]')?.value === 'source:microbit-v2');
     const host = profile.locator('optgroup option[value="crispbasic"]');
     assert.equal(await host.evaluate(option => option.disabled), true);
-    assert.equal(await page.getByTestId('bw-code-primary-run-options').count(), 0);
+    assert.equal(await page.getByTestId('bw-code-primary-run-options').count(), Number(runFirmware));
 
     await page.getByTestId('bw-code-examples-trigger').click();
     const examples = page.getByTestId('bw-code-examples-picker');
@@ -85,6 +91,26 @@ try {
         console.log('The micro:bit download action compiled two edited BASIC listings and returned distinct nRF52833 Intel HEX images.');
     } else assert.equal(await firmwareOption.count(), 0);
 
+    if (runFirmware) {
+        const serial = page.getByTestId('bw-machine-terminal');
+        const run = page.getByTestId('bw-basic-run-microbit');
+        const running = page.locator('[data-debug-panel][data-debug-phase="running"]');
+        await typeIntoEditor(page, 'PRINT "FIRST LABWIRED RUN"\nPRINT 4.25\nEND\n');
+        await run.click();
+        await serial.filter({hasText: 'FIRST LABWIRED RUN'}).waitFor({timeout: 120_000});
+        await serial.filter({hasText: '4.25'}).waitFor();
+        await openCodeDebugger(page);
+        await running.waitFor({state: 'visible'});
+        await page.getByRole('img', {name: 'Stop', exact: true}).click();
+        await running.waitFor({state: 'detached'});
+        await typeIntoEditor(page, 'PROCpinMode(0,"output")\nPROCdigitalWrite(0,1)\nPRINT ;"GREEN FLAG P0=";FNdigitalRead(0)\nEND\n');
+        await page.getByTitle('Go', {exact: true}).click();
+        await serial.filter({hasText: 'GREEN FLAG P0=1'}).waitFor({timeout: 120_000});
+        assert.doesNotMatch(await serial.innerText(), /FIRST LABWIRED RUN/);
+        await page.getByRole('img', {name: 'Stop', exact: true}).click();
+        console.log('Code Run and green flag booted native BASIC firmware in LabWired. Controller showed serial and P0 readback across Stop and rerun.');
+    }
+
     await profile.selectOption('__all_profiles__');
     await page.waitForFunction(() =>
         document.querySelector('[data-testid="bw-basic-profile"] option[value="crispbasic"]')?.disabled === false);
@@ -101,7 +127,7 @@ try {
         await page.getByTestId('bw-basic-output').filter({hasText: message}).waitFor();
         assert.equal(await machine.inputValue(), '');
     }
-    assert.equal(await page.evaluate(() => window.__firmwareLaunches), 0);
+    assert.equal(await page.evaluate(() => window.__firmwareLaunches), runFirmware ? 2 : 0);
     await page.getByTestId('bw-settings-menu-trigger').click();
     await page.getByText('Debug log…', {exact: true}).click();
     const log = await page.getByLabel('Diagnostic log entries').inputValue();

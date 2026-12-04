@@ -3,11 +3,29 @@ import {remoteToolchainsAllowed} from '../distribution-policy.js';
 
 export const MICROBIT_BASIC_SOURCE_PROFILE = 'source:microbit-v2';
 export const MICROBIT_BASIC_FIRMWARE_ACTION = 'bw-basic-microbit-hex';
+export const MICROBIT_BASIC_RUN_ACTION = 'bw-basic-run-microbit';
+export const MICROBIT_V2_LABWIRED_BOARD = 'board:microbit-v2';
 let endpoint = null;
-try { endpoint = process.env.BW_CRISPBASIC_MICROBIT_ENDPOINT || null; } catch { /* Unbundled browser. */ }
+let bundledSimulator = false;
+try {
+    endpoint = process.env.BW_CRISPBASIC_MICROBIT_ENDPOINT || null;
+    bundledSimulator = process.env.BW_MICROBIT_BASIC_SIMULATOR === true;
+} catch { /* Unbundled browser. */ }
 
 export const microbitBasicFirmwareAvailable = (device, toolchains = remoteToolchainsAllowed()) =>
     device === 'microbit' && Boolean(endpoint) && toolchains;
+
+export const microbitBasicRunAvailable = (device, toolchains) =>
+    bundledSimulator && microbitBasicFirmwareAvailable(device, toolchains);
+
+export async function microbitV2HexToElf (hex) {
+    const [{hexToSegments}, {binToElf}] = await Promise.all([
+        import(/* webpackChunkName: "labwired-catalog" */ 'bw-board/hex-app-region.js'),
+        import(/* webpackChunkName: "labwired-catalog" */ 'bw-board/bin-to-elf.js')]);
+    const [first, ...rest] = hexToSegments(hex);
+    if (!first || first.addr !== 0 || first.data.length < 8) throw new Error('The image has no micro:bit V2 reset vector.');
+    return binToElf(first.data, {loadAddress: 0, extraSegments: rest.map(({addr, data}) => ({address: addr, bytes: data}))});
+}
 
 export function validateMicrobitBasicHex (hex) {
     const invalid = () => { throw new Error('The compiler did not return valid micro:bit V2 Intel HEX.'); };
