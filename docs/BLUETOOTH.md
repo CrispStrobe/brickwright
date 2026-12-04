@@ -1,5 +1,8 @@
 # Bluetooth in the app — how it actually connects
 
+For current connection steps and self-test instructions, see
+[Hardware connections](HARDWARE-CONNECTIONS.md).
+
 *Written 2026-08-26, after "nothing happens with the LEGO Boost extension, on none of
 the three paths, on iOS".*
 

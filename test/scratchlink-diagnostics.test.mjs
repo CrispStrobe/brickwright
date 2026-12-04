@@ -132,3 +132,91 @@ describe('the Scratch Link socket reports itself', () => {
         assert.equal(window.WebSocket.OPEN, 1);
     });
 });
+
+function diagnosticsFixture (t) {
+    const node = text => ({
+        children: [],
+        style: {},
+        listeners: {},
+        ownText: text || '',
+        scrollTop: 0,
+        clientHeight: 100,
+        offsetHeight: 20,
+        get childElementCount () { return this.children.length; },
+        get firstElementChild () { return this.children[0] || null; },
+        get scrollHeight () { return this.children.length * 20; },
+        get textContent () { return this.ownText + this.children.map(child => child.textContent).join(''); },
+        set textContent (value) { this.ownText = value; this.children = []; },
+        setAttribute () {},
+        select () {},
+        addEventListener (name, listener) { this.listeners[name] = listener; },
+        appendChild (child) { child.parentNode = this; this.children.push(child); },
+        removeChild (child) { this.children = this.children.filter(value => value !== child); },
+        remove () { this.parentNode?.removeChild(this); }
+    });
+    const originalDocument = globalThis.document;
+    const diagnostics = window.__brickwrightDiagnostics;
+    t.after(() => {
+        diagnostics.close();
+        clearEntries();
+        define('document', originalDocument);
+        delete navigator.clipboard;
+    });
+    define('document', {body: node(), createElement: () => node(), createTextNode: node});
+    return diagnostics;
+}
+
+test('copy includes the visible self-test report and ignores a closed diagnostics panel', async t => {
+    const diagnostics = diagnosticsFixture(t);
+    t.mock.method(globalThis, 'WebSocket', function () { throw new Error('test service unavailable'); });
+    const panel = diagnostics.open();
+    const button = label => panel.children[0].children.find(child => child.textContent === label).listeners.click;
+    await button('Run Bluetooth self-test')();
+    assert.match(panel.children[1].textContent, /UNREACHABLE.*test service unavailable/);
+
+    let copied;
+    navigator.clipboard = {writeText: async text => { copied = text; }};
+    await button('Copy')();
+    assert.match(copied, /local Bluetooth service: UNREACHABLE.*test service unavailable/);
+
+    let rejectWrite;
+    navigator.clipboard.writeText = () => new Promise((resolve, reject) => { rejectWrite = reject; });
+    const copy = button('Copy')();
+    diagnostics.close();
+    rejectWrite(new Error('clipboard denied'));
+    await copy;
+    assert.equal(document.body.children.length, 0);
+});
+
+test('the open panel follows the bounded connection log and preserves the reader position', t => {
+    const diagnostics = diagnosticsFixture(t);
+    clearEntries();
+    const addLine = index => diagnostics.log('info', 'test', `sample ${index}`);
+    for (let index = 0; index < 1000; index++) addLine(index);
+    const panel = diagnostics.open();
+    const list = panel.children[2];
+    assert.equal(list.childElementCount, 1000);
+    assert.match(list.firstElementChild.textContent, /sample 0$/);
+
+    list.scrollTop = 5000;
+    for (let index = 1000; index < 1100; index++) addLine(index);
+    assert.equal(list.childElementCount, 1000);
+    assert.equal(list.scrollTop, 3000);
+    assert.match(list.firstElementChild.textContent, /sample 100$/);
+    assert.match(list.children.at(-1).textContent, /sample 1099$/);
+    assert.equal(getEntries().length, list.childElementCount);
+
+    list.scrollTop = list.scrollHeight - list.clientHeight;
+    addLine(1100);
+    assert.equal(list.scrollTop, list.scrollHeight);
+    assert.match(list.firstElementChild.textContent, /sample 101$/);
+
+    panel.children[0].children.find(child => child.textContent === 'Clear').listeners.click();
+    assert.equal(list.childElementCount, 0);
+    assert.equal(getEntries().length, 0);
+    addLine(1101);
+    assert.equal(list.childElementCount, 1);
+    diagnostics.close();
+    addLine(1102);
+    assert.equal(list.childElementCount, 1);
+});

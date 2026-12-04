@@ -78,6 +78,29 @@ See [third-party notices](THIRD-PARTY-NOTICES.md) and
 [distribution and attribution](docs/DISTRIBUTION.md) for component licenses,
 optional downloads, and trademarks.
 
+## Affiliation and trademarks
+
+Brickwright is an independent project. **Not affiliated with or endorsed
+by Scratch, MIT, LEGO, STC, Arduino, or Raspberry Pi, nor by the makers of the
+circuit file formats the Circuit tab imports and exports (KiCad, EasyEDA, EAGLE,
+LTspice). All trademarks belong to their owners.** It is likewise not authorized
+or sponsored by any company whose products, hardware, file formats or trademarks
+it names for compatibility.
+
+In particular, **LEGO®, SPIKE™ and MINDSTORMS® are trademarks of the LEGO
+Group**, which does not sponsor, authorize or endorse this project; the virtual
+SPIKE hub is an independent reimplementation and bundles no LEGO firmware (the
+LEGO MINDSTORMS MicroPython firmware that real-hardware USB use requires is
+supplied by the user). Scratch is a trademark of the Scratch Foundation / MIT;
+micro:bit is a trademark of the Micro:bit Educational Foundation; MakeCode is a
+Microsoft project; and Arduino, Raspberry Pi, STC, Adafruit, Arduboy, and the
+circuit file formats the Circuit tab reads and writes (KiCad, EasyEDA, EAGLE,
+LTspice) are trademarks of their respective owners.
+
+All such names are used only to identify compatible hardware, software and file
+formats. Their use does not imply any affiliation or endorsement, and all
+trademarks remain the property of their respective owners.
+
 The earlier TurboWarp-based edition remains available as
 [Brickwright Legacy](https://github.com/CrispStrobe/brickwright-legacy).
 [Repository migration notes](docs/REPOSITORY-RENAME.md) explain the rename and
