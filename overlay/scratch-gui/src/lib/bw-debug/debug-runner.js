@@ -1911,7 +1911,12 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 // A source step retires instructions one at a time; its
                 // intermediate halts are not stops and are not traced. The
                 // controller reports the one stop that ends the step.
-                if (sourceDebug?.busy) return;
+                if (sourceDebug?.busy) {
+                    // Remembered so the step's own intermediate halts are not
+                    // reported as a new stop once the step has finished.
+                    lastSourceHalt = st.why;
+                    return;
+                }
                 if (st.halted && sourceDebug && st.why !== lastSourceHalt) {
                     lastSourceHalt = st.why;
                     sourceDebug.noteHalt(st.why);
