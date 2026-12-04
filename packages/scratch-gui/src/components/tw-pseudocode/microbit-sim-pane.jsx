@@ -5,6 +5,7 @@ import {connect} from 'react-redux';
 import {usesMicrobitSensors} from '../../lib/microbit-sensor-use.js';
 import {createMicrobitDebugController} from '../../lib/bw-debug/microbit-debug.js';
 import {codeIdeSessionFor} from '../../lib/code-ide-session.js';
+import {sourceDigest} from '../../lib/code-debug-info.js';
 
 const L10N = {
     en: {
@@ -246,11 +247,26 @@ class MicrobitSimPane extends React.Component {
         const current = !this._unmounted && this._ideDebug === owner && this.props.vm === owner.vm &&
             owner.route === owner.vm?.runtime?.bwCodeRunRoute &&
             this._iframeRef.current?.contentWindow === owner.frame;
-        return {
+        const snapshot = {
             phase: current && dbg.active ? (dbg.halted ? 'paused' : 'running') : 'idle',
             attached: current && dbg.active,
             capabilities: this._dbg.capabilities()
         };
+        // Trace mode stops on lines of the EXACT program that was flashed
+        // (instrumentation markers are stripped without changing the line
+        // count). That program is published as a generated source, never as
+        // the authored Code buffer.
+        if (!owner.source || !current || !dbg.halted || !Number.isSafeInteger(dbg.index)) return snapshot;
+        const key = `${dbg.trace?.length || 0}:${dbg.index}`;
+        if (owner.stopKey !== key) {
+            owner.stopKey = key;
+            owner.stop = Object.freeze({id: ++owner.stopSeq, reason: owner.lastCommand === 'step' ? 'step' : 'breakpoint',
+                block: dbg.block || null});
+            owner.lastCommand = null;
+        }
+        return {...snapshot,
+            location: {source: owner.source, line: dbg.index, exact: true},
+            sourceDebug: {source: {id: owner.source}, steps: [], lines: owner.lines, breakpoints: [], stop: owner.stop}};
     }
 
     _publishIdeDebug (dbg) {
@@ -263,17 +279,24 @@ class MicrobitSimPane extends React.Component {
         owner.handle.publish(this._ideDebugSnapshot(owner, dbg));
     }
 
-    _registerIdeDebug (debug) {
+    _registerIdeDebug (debug, code) {
         const vm = this.props.vm;
         const frame = this._iframeRef.current?.contentWindow;
         if (!debug || !vm || !frame || this._unmounted || !this._dbg.active) return;
-        const owner = {vm, route: vm.runtime?.bwCodeRunRoute, frame, handle: null};
+        const owner = {vm, route: vm.runtime?.bwCodeRunRoute, frame, handle: null,
+            ...(debug.trace && typeof code === 'string' ? {
+                source: `micropython-generated:${sourceDigest(code)}`, text: code, stopSeq: 0, stopKey: null,
+                stop: null, lastCommand: null,
+                lines: Object.freeze(Object.keys(debug.lineMap || {}).map(Number).filter(Number.isSafeInteger)
+                    .sort((a, b) => a - b))
+            } : {})};
         this._ideDebug = owner;
         const kind = debug.trace ? 'line' : 'block';
         owner.handle = codeIdeSessionFor(vm).register({
             target: debug.trace ? 'microbit-generated-python' : 'microbit-generated-blocks',
             route: owner.route,
             controls: {pause: false, continue: true, stop: true},
+            ...(owner.source ? {source: owner.source, sourceKind: 'generated', sourceText: owner.text} : {}),
             // Read the controller, not React state: a halt and an IDE command
             // can arrive before the queued setState has committed.
             read: () => this._ideDebugSnapshot(owner),
@@ -287,13 +310,13 @@ class MicrobitSimPane extends React.Component {
                 if (!this._dbg.active || !this._dbg.halted) return {accepted: false,
                     code: 'not-paused', reason: 'Pause at a micro:bit breakpoint before continuing or stepping.'};
                 if (command === 'continue') this._dbg.cont();
-                else if (command === `step:${kind}`) this._dbg.step();
+                else if (command === `step:${kind}`) { owner.lastCommand = 'step'; this._dbg.step(); }
                 else return {accepted: false, code: 'unsupported-command',
                     reason: 'This micro:bit debug mode does not support that operation.'};
                 return {accepted: true};
             }
-            // Instrumented line numbers and marker indices identify generated
-            // blocks, not the authored Code buffer. Publish no source location.
+            // Trace line numbers locate the generated program published above,
+            // not the authored Code buffer; marker indices identify blocks only.
         });
     }
 
@@ -473,7 +496,7 @@ class MicrobitSimPane extends React.Component {
         const filesystem = {'main.py': encoder.encode(code)};
         try { iframe.contentWindow.postMessage({kind: 'flash', filesystem}, '*'); }
         catch (error) { this._dbg.stop(); throw error; }
-        this._registerIdeDebug(debug);
+        this._registerIdeDebug(debug, code);
         this.setState({running: true, serial: ''});
         return true;
     }

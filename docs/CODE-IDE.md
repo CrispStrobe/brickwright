@@ -37,8 +37,10 @@ an 8051 image this includes the port latches and timer SFRs, the simulated
 time and the stop id they were read at. Continue,
 stepping, source revision changes and owner replacement invalidate the displayed
 capture; Inspect again to refresh. Machine instruction steps do not highlight
-an authored source line without a map. Generated micro:bit Python line steps
-state that the authored-source map is absent. Host workers retain their Stop
+an authored source line without a map. Generated micro:bit Python (trace
+mode) stops are located in the exact flashed program, identified by its own
+digest. Code shows that program's lines around the stop, the stop reason and
+the originating block, and states that this is not the authored Code text. Host workers retain their Stop
 owner, and a legacy main-thread route without interruption does not gain a
 working Stop button merely from the new UI.
 
@@ -120,8 +122,18 @@ write (bit 1). Stepping into and out of a function lands mid-line in the
 caller. The loop back-edge and branch stops follow the compiler's code, not
 text order. [Stepper tests](../test/code-source-stepper.test.mjs) cover two
 statements on one line, recursion, interrupts, the step limit and Pause.
-Still to do: locals and frames for C, other routes (micro:bit MicroPython
-next, then CP1 and CrispBASIC), and the rendered production-browser journey.
+**micro:bit MicroPython (generated from Blocks)** uses the same session
+contract. In trace mode, the stop line, a stop id and reason (`breakpoint` or
+`step`; a one-line loop revisit is a new stop) and the originating block are
+published for the exact flashed program. The [pane tests](../test/microbit-code-ide.test.mjs)
+and the [toolbar tests](../test/code-ide-toolbar.test.mjs) cover this. A
+generated program offers no source breakpoints; block breakpoints remain the
+right tool there.
+
+Still to do: locals and frames for C, authored MicroPython typed into Code
+(it needs a route that runs and identifies those exact bytes), CP1 and
+CrispBASIC. The [production-browser journey](../scripts/verify-code-source-debug-browser.mjs)
+for the 8051 lesson is written and still has to be run.
 
 ## Compiler host, output and execution
 

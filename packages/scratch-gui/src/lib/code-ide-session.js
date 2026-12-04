@@ -16,7 +16,8 @@ const idle = generation => Object.freeze({
     generation, target: null, route: null, phase: 'idle', message: '',
     attached: false, pending: false, steps: Object.freeze([]),
     commands: Object.freeze([]), source: null, line: null, exact: false, stopId: null, stopReason: null,
-    breakpoints: NO_LINES, executableLines: NO_LINES, canBreak: false, canRunToLine: false, canInspect: false
+    breakpoints: NO_LINES, executableLines: NO_LINES, canBreak: false, canRunToLine: false, canInspect: false,
+    sourceText: null, stopBlock: null
 });
 
 /**
@@ -91,7 +92,12 @@ export function createCodeIdeSession () {
             executableLines: Array.isArray(sourceDebug?.lines) ? sourceDebug.lines : NO_LINES,
             canBreak: Boolean(sourceDebug) && active && typeof record.adapter.setBreakpoints === 'function',
             canRunToLine: Boolean(sourceDebug) && paused && !record.pending && typeof record.adapter.runToLine === 'function',
-            canInspect: paused && !record.pending && typeof record.adapter.inspect === 'function'
+            canInspect: paused && !record.pending && typeof record.adapter.inspect === 'function',
+            // A GENERATED program's exact text, so Code can show where it
+            // stopped without claiming the authored buffer is that program.
+            sourceText: source && record.adapter.sourceKind === 'generated' &&
+                typeof record.adapter.sourceText === 'string' ? record.adapter.sourceText : null,
+            stopBlock: stop && typeof stop.block === 'string' ? stop.block : null
         }));
         return true;
     };

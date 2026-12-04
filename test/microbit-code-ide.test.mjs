@@ -8,6 +8,7 @@ import {readFileSync} from 'node:fs';
 import {createMicrobitDebugController} from '../overlay/scratch-gui/src/lib/bw-debug/microbit-debug.js';
 import {codeIdeSessionFor} from '../overlay/scratch-gui/src/lib/code-ide-session.js';
 import {usesMicrobitSensors} from '../overlay/scratch-gui/src/lib/microbit-sensor-use.js';
+import {sourceDigest} from '../overlay/scratch-gui/src/lib/code-debug-info.js';
 
 const source = readFileSync(new URL(
     '../overlay/scratch-gui/src/components/tw-pseudocode/microbit-sim-pane.jsx', import.meta.url), 'utf8');
@@ -20,9 +21,9 @@ class Component {
         else Object.assign(this.state, typeof update === 'function' ? update(this.state) : update);
     }
 }
-const Pane = new Function('React', 'createMicrobitDebugController', 'codeIdeSessionFor', 'usesMicrobitSensors',
+const Pane = new Function('React', 'createMicrobitDebugController', 'codeIdeSessionFor', 'usesMicrobitSensors', 'sourceDigest',
     source.slice(0, renderAt).replace(/^import .*;$/gm, '') + '\n}\nreturn MicrobitSimPane;')(
-    {Component, createRef: () => ({current: null})}, createMicrobitDebugController, codeIdeSessionFor, usesMicrobitSensors);
+    {Component, createRef: () => ({current: null})}, createMicrobitDebugController, codeIdeSessionFor, usesMicrobitSensors, sourceDigest);
 const RS = '\x1e';
 
 function fixture (t) {
@@ -92,7 +93,7 @@ test('block stepping and continue use the real serial controller before React co
     assert.equal(f.sent.at(-1).message.data, `${RS}c\r`);
 });
 
-test('trace mode offers line stepping without mapping instrumented lines into authored source', async t => {
+test('trace mode locates the stop in the exact generated program, never the authored buffer', async t => {
     const f = fixture(t);
     f.flash(true);
     f.serial(`${RS}L27\n${RS}K["counter","main"]\n${RS}V{"count":3}\n`);
@@ -100,8 +101,15 @@ test('trace mode offers line stepping without mapping instrumented lines into au
     assert.equal(view.target, 'microbit-generated-python');
     assert.deepEqual(view.steps, ['line']);
     assert.deepEqual(view.commands, ['continue', 'stop', 'step:line']);
-    assert.equal(view.source, null);
-    assert.equal(view.line, null, '27 belongs to the instrumented generated program, not the editor');
+    // Line 27 of the flashed program, identified by that program's digest.
+    assert.equal(view.source, `micropython-generated:${sourceDigest('generated program')}`);
+    assert.equal(view.line, 27);
+    assert.equal(view.sourceText, 'generated program', 'Code can show the exact running text');
+    assert.deepEqual([view.stopReason, view.stopBlock], ['breakpoint', 'second']);
+    const firstStop = view.stopId;
+    assert.ok(Number.isSafeInteger(firstStop));
+    assert.deepEqual(view.executableLines, [27]);
+    assert.equal(view.canBreak, false, 'no source breakpoints are offered for a generated program');
     assert.equal(f.pane._dbg.state().index, 27);
     assert.equal(f.pane._dbg.state().block, 'second');
     for (const command of ['pause', 'step:block', 'step:insn', 'step:over', 'step:out']) {
@@ -111,6 +119,11 @@ test('trace mode offers line stepping without mapping instrumented lines into au
     }
     assert.equal((await f.bridge.command(view.generation, 'step:line')).accepted, true);
     assert.equal(f.sent.at(-1).message.data, `${RS}s\r`);
+    f.serial(`${RS}L27\n${RS}V{"count":4}\n`);
+    const after = f.bridge.read();
+    assert.equal(after.line, 27, 'a one-line loop revisits its line');
+    assert.ok(after.stopId > firstStop, 'the revisit is a new stop');
+    assert.equal(after.stopReason, 'step');
 });
 
 test('IDE Stop stops the iframe and revokes pending flash and debug ownership', async t => {

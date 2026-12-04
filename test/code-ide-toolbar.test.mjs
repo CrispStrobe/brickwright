@@ -210,3 +210,28 @@ test('paused inspection renders bounded registers and values without inventing u
         assert.equal(f.root().findAllByProps({'data-testid': 'bw-code-ide-inspection'}).length, 0);
     } finally { f.close(); }
 });
+
+test('a stop in a generated program shows that exact text, its block and stop reason', () => {
+    const session = createCodeIdeSession();
+    const source = 'micropython-generated:fnv1a:x';
+    const program = ['import microbit', 'count = 0', 'while True:', '    count += 1', '    sleep(10)', 'end = 1'].join('\n');
+    session.register({target: 'microbit-generated-python', source, sourceKind: 'generated', sourceText: program,
+        read: () => ({phase: 'paused', session: {}, capabilities: {steps: ['line']},
+            location: {source, line: 4},
+            sourceDebug: {source: {id: source}, steps: [], lines: [4], breakpoints: [],
+                stop: {id: 3, reason: 'step', block: 'blk-7'}}}),
+        execute () {}});
+    const f = fixture({snapshot: session.read(), connected: true});
+    try {
+        const figure = f.find('generated-stop');
+        assert.match(words(figure).replace(/\s+/g, ' '), /generated program \(not your Code text\) ?: Ln 4 · step · block blk-7/);
+        const lines = figure.findAll(node => node.type === 'span').map(words);
+        assert.deepEqual(lines.map(line => line.trim().split(/\s+/)[0]), ['2', '3', '4', '5', '6']);
+        const current = figure.findAll(node => node.type === 'span' && node.props['data-current']);
+        assert.equal(current.length, 1);
+        assert.match(words(current[0]), /count \+= 1/);
+        // An authored source never gets this excerpt.
+        f.update({snapshot: {...session.read(), sourceText: null}});
+        assert.equal(f.root().findAll(node => node.props?.['data-testid'] === 'bw-code-ide-generated-stop').length, 0);
+    } finally { f.close(); }
+});

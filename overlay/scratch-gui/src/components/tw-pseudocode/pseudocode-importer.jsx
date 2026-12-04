@@ -10444,7 +10444,8 @@ ${document.code}` : document.code;
             editorReady={this.state.ideEditorReady} readOnly={readOnly} summary={this._ideSummary}
             hostRunLabel={this.codeIdeHostRunLabel()} hostCanStop={this.codeIdeHostCanStop()} onHostStop={this.stopCodeIdeHost}
             stepKind={this.state.ideStepKind} onStepKind={ideStepKind => this.setState({ideStepKind})}
-            sourceState={connected && snapshot?.source ? (this.codeIdeSourceMatches(snapshot) ? 'match' : 'changed') : null}
+            sourceState={connected && snapshot?.source && !snapshot.sourceText ?
+                (this.codeIdeSourceMatches(snapshot) ? 'match' : 'changed') : null}
             onRunToCursor={this.runCodeIdeToCursor} />;
     }
 

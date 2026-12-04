@@ -24,6 +24,7 @@ const LABELS = {
         noRoutes: 'No execution route for this language and machine.',
         registers: 'Registers', variables: 'Variables', ports: 'Special function registers', time: 'Simulated time', noValues: 'No values are exposed by this session.',
         name: 'Name', value: 'Value', inspectHint: 'Values captured while paused. Inspect again to refresh.',
+        generatedStop: 'Stopped in the generated program (not your Code text)', stopBlock: 'block',
         statement: 'Statement', 'line-over': 'Step over', 'line-out': 'Step out',
         insnOver: 'Over CALL', insnOut: 'Out of routine', runToCursor: 'Run to cursor',
         inside: 'inside line', unmapped: 'no source line here (runtime or library code)',
@@ -53,6 +54,7 @@ const LABELS = {
         noRoutes: 'Kein Ausführen-Pfad für diese Sprache und Maschine.',
         registers: 'Register', variables: 'Variablen', ports: 'Spezialfunktionsregister', time: 'Simulierte Zeit', noValues: 'Diese Sitzung stellt keine Werte bereit.',
         name: 'Name', value: 'Wert', inspectHint: 'Werte im angehaltenen Zustand. Zum Aktualisieren erneut inspizieren.',
+        generatedStop: 'Angehalten im erzeugten Programm (nicht in deinem Code-Text)', stopBlock: 'Block',
         statement: 'Anweisung', 'line-over': 'Überspringen', 'line-out': 'Herausspringen',
         insnOver: 'CALL überspringen', insnOut: 'Aus Routine', runToCursor: 'Bis Cursor ausführen',
         inside: 'innerhalb Zeile', unmapped: 'hier keine Quelltextzeile (Laufzeit- oder Bibliothekscode)',
@@ -107,6 +109,10 @@ export default function CodeIdeToolbar ({locale, snapshot, connected, canAttach,
     const steps = connected ? ['line', 'statement', 'block', 'insn', 'cycle'].filter(kind => (snapshot?.steps || []).includes(kind)) : [];
     const selectedStep = steps.includes(stepKind) ? stepKind : steps[0];
     const sourceCalls = connected && snapshot.steps.includes('line-over');
+    // A generated program's exact text around its stop (micro:bit trace mode).
+    const generated = connected && snapshot.phase === 'paused' && snapshot.sourceText && snapshot.line ?
+        snapshot.sourceText.split('\n').map((text, i) => ({number: i + 1, text}))
+            .slice(Math.max(0, snapshot.line - 3), snapshot.line + 2) : null;
     // Where the session stopped, and why, in the editor's own terms.
     const stopText = connected && snapshot.phase === 'paused' && sourceState === 'match' ? [
         snapshot.line ? `Ln ${snapshot.line}${snapshot.exact ? '' : ` (${t.inside})`}` : t.unmapped,
@@ -140,6 +146,8 @@ export default function CodeIdeToolbar ({locale, snapshot, connected, canAttach,
             .bw-code-ide th,.bw-code-ide td {padding:5px 7px; border-bottom:1px solid #e2e8f0; vertical-align:top}
             .bw-code-ide caption {text-align:left; font-weight:600; padding:4px 7px}
             .bw-code-ide code {white-space:pre-wrap; overflow-wrap:anywhere}
+            .bw-code-ide-excerpt {margin:2px 8px 6px; padding:4px 6px; background:#fff; border:1px solid #e2e8f0; border-radius:4px; font-size:11px; overflow:auto; max-height:120px}
+            .bw-code-ide-excerpt [data-current] {background:hsla(45,100%,85%,.8); display:block}
         `}</style>
         <div className="bw-code-ide-row" role="toolbar" aria-label={t.toolbar}>
             {button('find', t.find, () => onEditorCommand('find'), editorReady, `${t.find} (Ctrl/Cmd+F)`)}
@@ -180,6 +188,13 @@ export default function CodeIdeToolbar ({locale, snapshot, connected, canAttach,
         <div className="bw-code-ide-help" data-testid="bw-code-ide-help">{help}</div>
         {error ? <div role="alert" className="bw-code-ide-help">{error}</div> : null}
         {connected && snapshot.message ? <div className="bw-code-ide-help">{snapshot.message}</div> : null}
+        {generated ? <figure className="bw-code-ide-help" data-testid="bw-code-ide-generated-stop" style={{margin: 0}}>
+            <figcaption>{t.generatedStop}: Ln {snapshot.line}
+                {snapshot.stopReason ? ` · ${t.reasons[snapshot.stopReason] || snapshot.stopReason}` : ''}
+                {snapshot.stopBlock ? ` · ${t.stopBlock} ${snapshot.stopBlock}` : ''}</figcaption>
+            <pre className="bw-code-ide-excerpt"><code>{generated.map(({number, text}) => <span key={number}
+                {...(number === snapshot.line ? {'data-current': true} : {})}>{`${String(number).padStart(4)}  ${text}\n`}</span>)}</code></pre>
+        </figure> : null}
         {inspection ? <CodeIdeInspection value={inspection} locale={lang} /> : null}
         <details className="bw-code-ide-details" data-testid="bw-code-ide-targets">
             <summary>{t.details} · {summary.languageLabel} · {summary.deviceLabel[lang]}</summary>
