@@ -187,6 +187,37 @@ So the next report should not need guessing. In the log:
 - frames both ways then nothing → the failure is above the transport, in the
   extension's own chain.
 
+## Filtering BLE advertisements
+
+In the desktop app, `navigator.bluetooth.requestDevice()` can match names,
+advertised services, manufacturer data and service data through the built-in
+Rust scanner. A peripheral must match at least one entry in `filters` to
+appear in the chooser. Each entry requires all of its criteria.
+Use `exclusionFilters` to hide peripherals that match any of those entries.
+
+For example, to find production sensors by the high nibble of a service data
+byte while leaving development devices out of the chooser:
+
+```js
+const device = await navigator.bluetooth.requestDevice({
+    filters: [{
+        serviceData: [{
+            service: 0x181a,
+            dataPrefix: new Uint8Array([0x40]),
+            mask: new Uint8Array([0xf0])
+        }]
+    }],
+    exclusionFilters: [{namePrefix: 'Dev Sensor'}],
+    optionalServices: [0x181a]
+});
+```
+
+Include any services you intend to access in `filters[].services` or
+`optionalServices`. Service data matches only the advertisement. The native
+shim checks for service-data and exclusion support before scanning and reports
+`NotSupportedError` when the selected Scratch Link peer lacks either requested
+feature.
+
 ## Our Rust vs the reference, line by line (2026-08-28)
 
 The vendored Swift (`apps/tauri/src-tauri/vendor/scratch-link-swift`) is the

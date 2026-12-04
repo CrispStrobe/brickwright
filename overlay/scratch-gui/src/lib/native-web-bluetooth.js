@@ -653,6 +653,15 @@ const bytesForFilter = value => {
     return Array.from(new Uint8Array(view.buffer, view.byteOffset, view.byteLength));
 };
 
+const advertisementPattern = (dataPrefix, mask) => {
+    const prefix = dataPrefix === undefined ? [] : bytesForFilter(dataPrefix);
+    const maskBytes = mask === undefined ? undefined : bytesForFilter(mask);
+    if (maskBytes && (dataPrefix === undefined || maskBytes.length !== prefix.length)) {
+        throw new TypeError('An advertisement data mask requires a prefix of the same length.');
+    }
+    return {dataPrefix: prefix, mask: maskBytes};
+};
+
 const manufacturerFilters = entries => {
     if (entries === undefined) return undefined;
     if (!Array.isArray(entries)) throw new TypeError('manufacturerData must be an array of filters.');
@@ -666,13 +675,23 @@ const manufacturerFilters = entries => {
         if (Object.prototype.hasOwnProperty.call(filters, companyIdentifier)) {
             throw new TypeError('A manufacturer can appear only once in each Bluetooth filter.');
         }
-        // Scratch Link uses an empty prefix to match any data from this company.
-        const prefix = dataPrefix === undefined ? [] : bytesForFilter(dataPrefix);
-        const maskBytes = mask === undefined ? undefined : bytesForFilter(mask);
-        if (maskBytes && (dataPrefix === undefined || maskBytes.length !== prefix.length)) {
-            throw new TypeError('A manufacturer data mask requires a prefix of the same length.');
+        filters[companyIdentifier] = advertisementPattern(dataPrefix, mask);
+    }
+    return filters;
+};
+
+const serviceDataFilters = entries => {
+    if (entries === undefined) return undefined;
+    if (!Array.isArray(entries)) throw new TypeError('serviceData must be an array of filters.');
+    if (entries.length === 0) return undefined;
+
+    const filters = {};
+    for (const {service, dataPrefix, mask} of entries) {
+        const uuid = canonicalUuid(service);
+        if (Object.prototype.hasOwnProperty.call(filters, uuid)) {
+            throw new TypeError('A service can appear only once in each Bluetooth service data filter.');
         }
-        filters[companyIdentifier] = {dataPrefix: prefix, mask: maskBytes};
+        filters[uuid] = advertisementPattern(dataPrefix, mask);
     }
     return filters;
 };
@@ -684,14 +703,14 @@ const unsupportedScanFilter = option => {
 };
 
 const normalizeScanFilter = ({name, namePrefix, services, manufacturerData, serviceData}) => {
-    if (serviceData !== undefined) throw unsupportedScanFilter('serviceData');
     const filter = {
         name,
         namePrefix,
         services: services?.map(canonicalUuid),
-        manufacturerData: manufacturerFilters(manufacturerData)
+        manufacturerData: manufacturerFilters(manufacturerData),
+        serviceData: serviceDataFilters(serviceData)
     };
-    if (!name && !namePrefix && !filter.services?.length && !filter.manufacturerData) {
+    if (!name && !namePrefix && !filter.services?.length && !filter.manufacturerData && !filter.serviceData) {
         throw new TypeError('Each Bluetooth filter must specify what to match.');
     }
     return filter;
@@ -705,16 +724,27 @@ const findDevice = async (options, scanId) => {
     if (!acceptAllDevices && (!Array.isArray(options.filters) || !options.filters.length)) {
         throw new TypeError('Provide Bluetooth filters or set acceptAllDevices.');
     }
-    if (options.exclusionFilters !== undefined) throw unsupportedScanFilter('exclusionFilters');
+    const exclusions = options.exclusionFilters;
+    if (exclusions !== undefined && (acceptAllDevices || !Array.isArray(exclusions) || !exclusions.length)) {
+        throw new TypeError('Provide nonempty exclusionFilters together with inclusion filters.');
+    }
+    const exclusionFilters = exclusions?.map(normalizeScanFilter);
     const filters = acceptAllDevices ? [] : options.filters.map(normalizeScanFilter);
     const optionalServices = (options.optionalServices || []).map(canonicalUuid);
-    bleLog('info', 'ble', 'requestDevice', JSON.stringify({filters, optionalServices, acceptAllDevices}));
+    bleLog('info', 'ble', 'requestDevice', JSON.stringify({filters, exclusionFilters, optionalServices, acceptAllDevices}));
 
     // Ask the radio's state BEFORE scanning. On Apple platforms a scan issued
     // against a central that is not powered on is a silent no-op, so without
     // this the only symptom is an empty chooser — which reads as "no hub here"
     // when the real answer is "Bluetooth is off" or "permission denied".
     const status = await getNativeStatus();
+    const usesServiceData = filters.some(f => f.serviceData) || exclusionFilters?.some(f => f.serviceData);
+    if (usesServiceData && status?.scanFilters?.serviceData !== true) {
+        throw unsupportedScanFilter('serviceData');
+    }
+    if (exclusionFilters && status?.scanFilters?.exclusionFilters !== true) {
+        throw unsupportedScanFilter('exclusionFilters');
+    }
     if (status && !status.usable) {
         const err = new Error(status.advice || 'Bluetooth is unavailable on this device.');
         err.name = 'NotFoundError';
@@ -748,7 +778,9 @@ const findDevice = async (options, scanId) => {
         // reject immediately even if the native peer has not replied yet.
         const [chosen] = await Promise.all([
             picker.promise,
-            session.request('discover', {filters, optionalServices, acceptAllDevices, scanId}, {signal: scan.signal})
+            session.request('discover', {
+                filters, exclusionFilters, optionalServices, acceptAllDevices, scanId
+            }, {signal: scan.signal})
         ]);
         bleLog('info', 'ble', 'chose', `${chosen.name} (${chosen.id})`);
         return new BluetoothDevice(chosen.id, chosen.name);
