@@ -69,6 +69,8 @@ check that the corresponding bench is open and look at the connected
 outputs. For a disk guest, follow the [machine guide](MACHINES.md).
 The [Controller guide](CONTROLLER-WORKFLOWS.md) explains surface selection and
 widget bindings.
+If the selected profile or machine still behaves unexpectedly, record the
+switch and the next Run with the [diagnostic log](DIAGNOSTIC-WORKFLOWS.md).
 
 ## Convert between text and blocks
 
