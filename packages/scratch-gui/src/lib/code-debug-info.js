@@ -55,7 +55,8 @@ export function sdccListingRows (text) {
         const code = row.match(/^\s{0,8}([0-9A-Fa-f]{4,6}) ([0-9A-Fa-f]{2}(?: [0-9A-Fa-f]{2})*)(?=\s|$)/);
         if (code) {
             if (path !== null) {
-                rows.push({addr: parseInt(code[1], 16), size: code[2].split(' ').length,
+                const bytes = code[2].split(' ').map(pair => parseInt(pair, 16));
+                rows.push({addr: parseInt(code[1], 16), size: bytes.length, bytes,
                     path, file: path.split(/[\\/]/).pop(), line});
             }
             continue;
@@ -88,9 +89,12 @@ export function sitesFromRows (rows) {
             row.addr === current.end;
         if (sameRun) {
             current.end = row.addr + row.size;
+            if (current.bytes && row.bytes) current.bytes.push(...row.bytes);
+            else current.bytes = null;
             continue;
         }
-        current = {start: row.addr, end: row.addr + row.size, path: row.path, file: row.file, line: row.line};
+        current = {start: row.addr, end: row.addr + row.size, path: row.path, file: row.file, line: row.line,
+            bytes: Array.isArray(row.bytes) ? [...row.bytes] : null};
         sites.push(current);
     }
     return sites;
@@ -119,7 +123,12 @@ export function createSourceDebugInfo ({source, image, sites, space = 'code', ar
     for (const site of sites || []) {
         if (!Number.isSafeInteger(site.start) || !Number.isSafeInteger(site.end) || site.end <= site.start ||
             !Number.isSafeInteger(site.line) || site.line < 1) continue;
-        normalized.push({start: site.start, end: site.end, line: site.line,
+        // The bytes the producer emitted for this site, when it knows them,
+        // so an owner can refuse a location whose live memory has changed.
+        const bytes = Array.isArray(site.bytes) && site.bytes.length === site.end - site.start &&
+            site.bytes.every(value => Number.isInteger(value) && value >= 0 && value <= 0xff)
+            ? Object.freeze([...site.bytes]) : null;
+        normalized.push({start: site.start, end: site.end, line: site.line, bytes,
             column: Number.isSafeInteger(site.column) ? site.column : null,
             path: site.path || source.path || null,
             origin: isAuthored(site.path || source.path || '') ? 'authored' : 'other'});

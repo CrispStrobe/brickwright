@@ -28,6 +28,7 @@ const LABELS = {
         statement: 'Statement', 'line-over': 'Step over', 'line-out': 'Step out',
         insnOver: 'Over CALL', insnOut: 'Out of routine', runToCursor: 'Run to cursor',
         inside: 'inside line', unmapped: 'no source line here (runtime or library code)',
+        diverged: 'code memory here no longer matches the compiled program',
         sourceMap: 'Source lines come from the compiler listing of the running image.',
         sourceChanged: 'The editor no longer holds the source of the running image. Run again to debug the edited program.',
         reasons: {breakpoint: 'breakpoint', step: 'step', 'run-to': 'reached', return: 'returned to caller',
@@ -58,6 +59,7 @@ const LABELS = {
         statement: 'Anweisung', 'line-over': 'Überspringen', 'line-out': 'Herausspringen',
         insnOver: 'CALL überspringen', insnOut: 'Aus Routine', runToCursor: 'Bis Cursor ausführen',
         inside: 'innerhalb Zeile', unmapped: 'hier keine Quelltextzeile (Laufzeit- oder Bibliothekscode)',
+        diverged: 'der Programmspeicher stimmt hier nicht mehr mit dem übersetzten Programm überein',
         sourceMap: 'Quelltextzeilen stammen aus dem Compiler-Listing des laufenden Programms.',
         sourceChanged: 'Der Editor enthält nicht mehr den Quelltext des laufenden Programms. Erneut ausführen, um die Änderung zu debuggen.',
         reasons: {breakpoint: 'Haltepunkt', step: 'Schritt', 'run-to': 'erreicht', return: 'zurück beim Aufrufer',
@@ -115,7 +117,7 @@ export default function CodeIdeToolbar ({locale, snapshot, connected, canAttach,
             .slice(Math.max(0, snapshot.line - 3), snapshot.line + 2) : null;
     // Where the session stopped, and why, in the editor's own terms.
     const stopText = connected && snapshot.phase === 'paused' && sourceState === 'match' ? [
-        snapshot.line ? `Ln ${snapshot.line}${snapshot.exact ? '' : ` (${t.inside})`}` : t.unmapped,
+        snapshot.line ? `Ln ${snapshot.line}${snapshot.exact ? '' : ` (${t.inside})`}` : snapshot.diverged ? t.diverged : t.unmapped,
         snapshot.stopReason ? t.reasons[snapshot.stopReason] || snapshot.stopReason : null
     ].filter(Boolean).join(' · ') : '';
     const activeLabel = hostRunLabel || (connected ? `${t.machine}: ${snapshot.target}` : t.ready);

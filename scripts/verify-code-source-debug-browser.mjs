@@ -233,6 +233,12 @@ try {
     const panel = page.locator('[data-debug-panel]:visible').first();
     await panel.waitFor();
     check('the Debugger shows the same paused machine', await panel.getAttribute('data-debug-phase') === 'paused');
+    const debuggerStop = panel.locator('[data-debug-source-stop]');
+    await debuggerStop.waitFor();
+    const codeStopId = await stopId();
+    check('the Debugger names the same source line and stop as Code',
+        /line 16\b/.test(await debuggerStop.innerText()) && await debuggerStop.getAttribute('data-stop-id') === codeStopId,
+        {debuggerStop: await debuggerStop.innerText(), debuggerId: await debuggerStop.getAttribute('data-stop-id'), codeStopId});
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
     values = await inspect();
     check('opening the Debugger does not move the program counter', values.Registers?.pc === pcInCode &&

@@ -17,7 +17,7 @@ const idle = generation => Object.freeze({
     attached: false, pending: false, steps: Object.freeze([]),
     commands: Object.freeze([]), source: null, line: null, exact: false, stopId: null, stopReason: null,
     breakpoints: NO_LINES, executableLines: NO_LINES, canBreak: false, canRunToLine: false, canInspect: false,
-    sourceText: null, stopBlock: null
+    sourceText: null, stopBlock: null, diverged: false
 });
 
 /**
@@ -101,7 +101,9 @@ export function createCodeIdeSession () {
             // stopped without claiming the authored buffer is that program.
             sourceText: source && record.adapter.sourceKind === 'generated' &&
                 typeof record.adapter.sourceText === 'string' ? record.adapter.sourceText : null,
-            stopBlock: stop && typeof stop.block === 'string' ? stop.block : null
+            stopBlock: stop && typeof stop.block === 'string' ? stop.block : null,
+            // Paused at a mapped address whose live code no longer matches.
+            diverged: paused && Boolean(sourceDebug) && location?.source === source && location.diverged === true
         }));
         return true;
     };

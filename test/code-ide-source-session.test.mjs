@@ -94,3 +94,11 @@ test('a direct publish of raw runner state still offers the source steps', () =>
     assert.deepEqual(bridge.read().steps, ['statement', 'line', 'line-over', 'line-out', 'insn', 'over', 'out']);
     assert.ok(bridge.read().commands.includes('step:line-out'));
 });
+
+test('a diverged location is published as diverged, never as a line', () => {
+    const {bridge, set} = fixture();
+    set({location: {source: SOURCE, line: null, exact: false, pc: 0xb0, diverged: true}});
+    assert.deepEqual([bridge.read().line, bridge.read().diverged], [null, true]);
+    set({location: {source: SOURCE, line: 12, exact: true}});
+    assert.deepEqual([bridge.read().line, bridge.read().diverged], [12, false]);
+});

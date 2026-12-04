@@ -241,6 +241,27 @@ test('the controller binds breakpoints before start and names every stop', {skip
     }
 });
 
+test('a location is withheld when live code no longer matches the listing', {skip, timeout: 60000}, async () => {
+    const {info, target, machine, runToLine, close} = await lesson();
+    const controller = createSourceDebugController({info, target, machine, schedule: () => {}});
+    try {
+        runToLine(12);
+        const site = info.resolveLine(12).sites[0];
+        assert.ok(site.bytes?.length >= 1, 'the SDCC listing carries the site bytes');
+        assert.deepEqual([controller.location().line, controller.location().diverged], [12, undefined]);
+        // Rewrite the statement's opcode in code memory, as a self-modifying
+        // program or an IAP flash write could. The arrow must not stay.
+        target.writeMem('code', site.start, Uint8Array.of(site.bytes[0] ^ 0xff));
+        const after = controller.location();
+        assert.deepEqual([after.line, after.diverged, after.pc], [null, true, site.start]);
+        target.writeMem('code', site.start, Uint8Array.of(site.bytes[0]));
+        assert.equal(controller.location().line, 12, 'restoring the bytes restores the location');
+    } finally {
+        controller.dispose();
+        close();
+    }
+});
+
 test('a source map is refused without exact source and image identity', () => {
     assert.throws(() => createSourceDebugInfo({source: {id: 'x'}, image: {digest: 'y'}, sites: []}), /source identity/);
     assert.throws(() => createSourceDebugInfo({source: {id: 'x', digest: 'd'}, sites: []}), /image/);

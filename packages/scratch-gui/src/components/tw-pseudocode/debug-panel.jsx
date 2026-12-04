@@ -124,6 +124,10 @@ const L10N = {
         unreachable: 'cannot be stopped at',
         unreachableWhy: 'The program only stops at a wait or a loop, so these marks have ' +
             'nowhere to land in this build. They are kept in case a later edit gives them one.',
+        sourceAt: 'Source', sourceLine: 'line', sourceInside: 'inside line', sourceUnmapped: 'no source line here (runtime or library code)',
+        sourceDiverged: 'code memory here no longer matches the compiled program',
+        sourceReasons: {breakpoint: 'breakpoint', step: 'step', 'run-to': 'reached', return: 'returned to caller',
+            pause: 'paused', 'step-limit': 'step limit reached'},
         yieldNote: 'The program can only stop at a wait or a loop — so the highlight marks ' +
             'the last one it passed, not every block in between.',
         watchHit: 'Stopped on a write to',
@@ -208,6 +212,10 @@ const L10N = {
         unreachableWhy: 'Das Programm hält nur bei einem Warten oder einer Schleife an; diese ' +
             'Markierungen haben in diesem Build keinen Platz. Sie bleiben erhalten, falls eine ' +
             'spätere Änderung einen schafft.',
+        sourceAt: 'Quelltext', sourceLine: 'Zeile', sourceInside: 'innerhalb Zeile', sourceUnmapped: 'hier keine Quelltextzeile (Laufzeit- oder Bibliothekscode)',
+        sourceDiverged: 'der Programmspeicher stimmt hier nicht mehr mit dem übersetzten Programm überein',
+        sourceReasons: {breakpoint: 'Haltepunkt', step: 'Schritt', 'run-to': 'erreicht', return: 'zurück beim Aufrufer',
+            pause: 'angehalten', 'step-limit': 'Schrittgrenze erreicht'},
         yieldNote: 'Das Programm kann nur bei einem Warten oder einer Schleife anhalten — die ' +
             'Markierung zeigt also die letzte solche Stelle, nicht jeden Block dazwischen.',
         watchHit: 'Angehalten bei einem Schreibzugriff auf',
@@ -2919,7 +2927,20 @@ class DebugPanel extends React.Component {
                                 </div>
                             </div>
                         ) : null}
-                        <div style={{fontSize: 11, marginTop: 4}}>{this.tx('yieldNote')}</div>
+                        {ui.sourceDebug ? (
+                            // The same stop Code shows: the image's own source map,
+                            // stop reason and identity. The block-yield note does
+                            // not apply to a mapped program.
+                            <div style={{fontSize: 11, marginTop: 4}} data-debug-source-stop
+                                data-stop-id={ui.sourceDebug.stop?.id ?? undefined}>
+                                {`${this.tx('sourceAt')}: `}
+                                {ui.location?.line ? `${ui.sourceDebug.source?.path || ''} ${this.tx('sourceLine')} ${ui.location.line}` +
+                                    (ui.location.exact ? '' : ` (${this.tx('sourceInside')})`) :
+                                    this.tx(ui.location?.diverged ? 'sourceDiverged' : 'sourceUnmapped')}
+                                {ui.sourceDebug.stop?.reason ? ` · ${this.tx('sourceReasons')[ui.sourceDebug.stop.reason] ||
+                                    ui.sourceDebug.stop.reason}` : ''}
+                            </div>
+                        ) : <div style={{fontSize: 11, marginTop: 4}}>{this.tx('yieldNote')}</div>}
                     </div>
                 ) : null}
             </div>

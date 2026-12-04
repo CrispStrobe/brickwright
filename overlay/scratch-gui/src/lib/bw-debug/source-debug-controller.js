@@ -15,6 +15,19 @@ const describeStop = (info, pc) => {
     return location && location.origin === 'authored' ? location : null;
 };
 
+// Does live code memory still hold the bytes the map describes for this
+// site? A program that rewrote its own code (or IAP flash writes) must not
+// get a source arrow from a listing that no longer matches the machine.
+const siteMatchesMemory = (target, site) => {
+    if (!site?.bytes) return true;
+    try {
+        const live = target.readMem('code', site.start, site.bytes.length);
+        return Boolean(live && site.bytes.every((value, i) => live[i] === value));
+    } catch {
+        return false;
+    }
+};
+
 export function createSourceDebugController ({info, target, machine, schedule, onChange = () => {},
     budget = 4000, maxInstructions = 2_000_000}) {
     if (!info || !target || !machine) throw new TypeError('source debugging needs debug information, a target and a machine');
@@ -148,6 +161,10 @@ export function createSourceDebugController ({info, target, machine, schedule, o
         location () {
             const pc = machine.pc();
             const location = describeStop(info, pc);
+            if (location && !siteMatchesMemory(target, location.site)) {
+                return Object.freeze({source: info.source.id, digest: info.source.digest, line: null, exact: false,
+                    pc, diverged: true});
+            }
             return location ? Object.freeze({source: info.source.id, digest: info.source.digest, line: location.line,
                 column: location.column, exact: location.exact, pc}) : Object.freeze({source: info.source.id,
                 digest: info.source.digest, line: null, exact: false, pc, unmapped: true});
