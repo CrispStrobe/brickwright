@@ -24,9 +24,15 @@
 use base64::{engine::general_purpose::STANDARD as B64, Engine};
 use serde_json::{json, Value};
 use std::collections::HashSet;
-use std::sync::Mutex;
+use std::sync::{
+    atomic::{AtomicBool, Ordering},
+    Arc, Mutex,
+};
 use tokio::sync::mpsc;
-use tokio_tungstenite::tungstenite::Message;
+use tokio_tungstenite::tungstenite::{
+    protocol::{frame::coding::CloseCode, CloseFrame},
+    Message,
+};
 use uuid::Uuid;
 
 use tauri_plugin_blec::models::{BleDevice, ScanFilter, WriteType};
@@ -41,7 +47,18 @@ use super::Outbound;
 #[derive(Default)]
 pub struct SessionState {
     allowed_services: Mutex<Option<HashSet<Uuid>>>,
+    connection: Arc<ConnectionState>,
 }
+
+#[derive(Default)]
+struct ConnectionState {
+    owned: AtomicBool,
+    closed: AtomicBool,
+}
+
+// blec has one process-wide connection. Serialize connecting and releasing it
+// so an old client cannot disconnect a hub while a new client is connecting.
+static ADAPTER_CONNECTION: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 impl SessionState {
     /// Replace the allowance at the start of each discovery, exactly as the
@@ -191,15 +208,32 @@ async fn handle(
             if !was_reported(&addr) {
                 return Err(format!("invalid peripheralId: {addr}"));
             }
-            let on_disconnect: tauri_plugin_blec::OnDisconnectHandler =
-                (move || log::info!("[scratchlink/ble] peripheral disconnected")).into();
-            h.connect(&addr, on_disconnect)
-                .await
-                .map_err(|e| e.to_string())?;
+            let _adapter = ADAPTER_CONNECTION.lock().await;
+            if session.connection.closed.load(Ordering::Acquire) {
+                return Err("Bluetooth session closed".into());
+            }
+            if h.is_connected() {
+                if session.connection.owned.load(Ordering::Acquire)
+                    && h.connected_device().await.is_ok_and(|device| device.address == addr)
+                {
+                    return Ok(Value::Null);
+                }
+                return Err("a Bluetooth peripheral is already connected".into());
+            }
+            session.connection.owned.store(true, Ordering::Release);
+            let on_disconnect =
+                peripheral_disconnect(out.clone(), Arc::clone(&session.connection));
+            if let Err(e) = h.connect(&addr, on_disconnect).await {
+                session.connection.owned.store(false, Ordering::Release);
+                return Err(e.to_string());
+            }
             // Populate blec's characteristic registry for send/recv/subscribe.
             h.discover_services(&addr)
                 .await
                 .map_err(|e| e.to_string())?;
+            if !session.connection.owned.load(Ordering::Acquire) {
+                return Err("Bluetooth peripheral disconnected during connection".into());
+            }
             Ok(Value::Null)
         }
         "write" => {
@@ -805,12 +839,38 @@ async fn reply_err(out: &Outbound, id: Value, message: &str) {
     let _ = out.send(Message::Text(msg.to_string())).await;
 }
 
-/// Disconnect any connected peripheral when the web socket drops, so a
-/// subsequent session can reconnect cleanly.
-pub async fn cleanup() {
-    if let Ok(h) = tauri_plugin_blec::get_handler() {
-        if h.is_connected() {
-            let _ = h.disconnect().await;
+// blec invokes this callback while holding its internal state lock. Queue the
+// close asynchronously so a slow client cannot delay the adapter's cleanup.
+fn peripheral_disconnect(
+    out: Outbound,
+    connection: Arc<ConnectionState>,
+) -> tauri_plugin_blec::OnDisconnectHandler {
+    (move || {
+        if connection.owned.swap(false, Ordering::AcqRel) {
+            connection.closed.store(true, Ordering::Release);
+            log::info!("[scratchlink/ble] peripheral disconnected");
+            tauri::async_runtime::spawn(async move {
+                let frame = CloseFrame {
+                    code: CloseCode::Away,
+                    reason: "Bluetooth peripheral disconnected".into(),
+                };
+                let _ = out.send(Message::Close(Some(frame))).await;
+            });
+        }
+    })
+    .into()
+}
+
+pub async fn cleanup(session: &SessionState) {
+    // Diagnostic probes and scans use their own sessions. Closing one of those
+    // must not disconnect the peripheral another client is using.
+    let _adapter = ADAPTER_CONNECTION.lock().await;
+    session.connection.closed.store(true, Ordering::Release);
+    if session.connection.owned.swap(false, Ordering::AcqRel) {
+        if let Ok(h) = tauri_plugin_blec::get_handler() {
+            if h.is_connected() {
+                let _ = h.disconnect().await;
+            }
         }
     }
 }
@@ -821,6 +881,55 @@ mod tests {
     use serde_json::json;
 
     const BASE: &str = "-0000-1000-8000-00805f9b34fb";
+
+    #[tokio::test]
+    async fn peripheral_drop_closes_its_client_and_releases_ownership() {
+        let session = SessionState::default();
+        session.connection.owned.store(true, Ordering::Release);
+        let (tx, mut rx) = mpsc::channel(4);
+        let tauri_plugin_blec::OnDisconnectHandler::Sync(disconnect) =
+            peripheral_disconnect(tx, Arc::clone(&session.connection))
+        else {
+            panic!("disconnect callback should be synchronous");
+        };
+        disconnect();
+        assert!(!session.connection.owned.load(Ordering::Acquire));
+        assert!(session.connection.closed.load(Ordering::Acquire));
+        let message = tokio::time::timeout(std::time::Duration::from_secs(2), rx.recv())
+            .await
+            .expect("client did not receive a close frame")
+            .unwrap();
+        let Message::Close(Some(frame)) = message else {
+            panic!("expected a close frame");
+        };
+        assert_eq!(frame.code, CloseCode::Away);
+        assert_eq!(frame.reason, "Bluetooth peripheral disconnected");
+    }
+
+    #[tokio::test]
+    async fn closing_an_observer_does_not_release_another_clients_connection() {
+        let owner = SessionState::default();
+        owner.connection.owned.store(true, Ordering::Release);
+        let observer = SessionState::default();
+        cleanup(&observer).await;
+        assert!(observer.connection.closed.load(Ordering::Acquire));
+        assert!(owner.connection.owned.load(Ordering::Acquire));
+    }
+
+    #[tokio::test]
+    async fn explicit_cleanup_suppresses_the_peripheral_drop_callback() {
+        let (tx, mut rx) = mpsc::channel(4);
+        let session = SessionState::default();
+        let tauri_plugin_blec::OnDisconnectHandler::Sync(disconnect) =
+            peripheral_disconnect(tx, Arc::clone(&session.connection))
+        else {
+            panic!("disconnect callback should be synchronous");
+        };
+        session.connection.owned.store(true, Ordering::Release);
+        cleanup(&session).await;
+        disconnect();
+        assert_eq!(rx.recv().await, None);
+    }
 
     /// A discovered device, as blec reports one.
     fn device(name: &str, services: &[&str], mfr: &[(u16, &[u8])]) -> BleDevice {
