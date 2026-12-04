@@ -1,5 +1,8 @@
 # Gallery artwork
 
+For changes to the underlying circuit or its expected behavior, see
+[Circuit example authoring](CIRCUIT-EXAMPLE-AUTHORING.md).
+
 The gallery uses small, content-addressed images. The Robot Lab renders the placed LDraw parts in their actual colors and orientations. Circuit covers are schematics produced by the same circuit normalization and SVG renderer as the schematic export. These covers show the saved example, so viewing a card never starts its simulation or loads its project.
 
 Run a selected cohort or an entire editor's gallery from the checkout root.
