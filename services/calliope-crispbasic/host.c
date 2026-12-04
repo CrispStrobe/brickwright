@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Standalone serial and timing fixture for the LabWired Calliope mini 1.x model.
+// Standalone firmware fixture for the LabWired Calliope mini 1.x model.
 #include <stdint.h>
 
 extern uint32_t __stack_top, __data_start, __data_end, __data_load, __bss_start, __bss_end;
@@ -20,6 +20,22 @@ void Reset_Handler(void) {
 // TIMER0 runs at 1 MHz. Accumulate elapsed ticks across hardware wrap.
 #define TIMER(offset) (*(volatile uint32_t *)(0x40008000u + (offset)))
 static uint32_t timer_previous, timer_remainder, elapsed_ms;
+
+#define GPIO(offset) (*(volatile uint32_t *)(0x50000000u + (offset)))
+static const uint8_t ring_gpio[] = {0, 1, 2, 22};
+
+void crispbasic_sdk_write(int pin, int value) {
+    GPIO(value ? 0x508 : 0x50c) = 1u << ring_gpio[pin];
+}
+void crispbasic_sdk_mode(int pin, int mode, int latch) {
+    if (mode == 1) crispbasic_sdk_write(pin, latch);
+    // Keep the digital input buffer connected for output readback.
+    GPIO(0x700 + 4u * ring_gpio[pin]) = mode == 1 ? 1u : mode == 2 ? 3u << 2 : 0u;
+}
+int crispbasic_sdk_read(int pin) {
+    return (GPIO(0x510) >> ring_gpio[pin]) & 1u;
+}
+
 
 void crispbasic_sdk_init(void) {
     UART(0x50c) = 24;

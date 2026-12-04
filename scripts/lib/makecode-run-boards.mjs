@@ -86,12 +86,12 @@ const plain = v => (v instanceof Map ? Object.fromEntries([...v].map(([k, x]) =>
  * Run every board for `seconds` of guest time on one air.
  *
  * @param {object} args
- * @param {Array<{name: string, target: string, hex: string, serialInput?: {fromMs: number, bytes: Uint8Array}}>} args.boards
+ * @param {Array<{name: string, target: string, hex: string, serialInput?: {fromMs: number, bytes: Uint8Array}, samplePins?: number[]}>} args.boards
  * @param {number} [args.seconds=5]
  * @param {number} [args.sliceMs=50] how often the matrix and the lines are sampled
  * @param {Array<{board: string, button: string, from: number, to: number}>} [args.presses]
  * @param {boolean} [args.sharedAir=true] false gives every board a private air (a control)
- * @param {function(object):void} [args.onEvent] {type: 'serial'|'matrix'|'line'|'press', board, t, ...} as it happens
+ * @param {function(object):void} [args.onEvent] {type: 'serial'|'matrix'|'line'|'gpio'|'press', board, t, ...} as it happens
  * @returns {Promise<{guestSeconds: number, sharedAir: boolean, boards: Array<{name: string, target: string,
  *   model: string, serial: string, frames: Array, lines: Array<{name: string, pin: number, edges: number,
  *   active: Array<{from: number, to: number}>}>, fault: object|null}>}>}
@@ -132,6 +132,10 @@ export async function runBoards ({boards, seconds = 5, sliceMs = 50, presses = [
         for (const id of Object.values(BUTTONS)) adapter.sim.set_board_io_input(id, false);
         if (m.lines.length) {
             adapter.sim.watch_logic_signals(m.lines.map(l => ({kind: 'gpio', peripheral: 'gpio0', pin: l.pin})));
+        }
+        if (b.samplePins?.length) {
+            m.sampleRefs = b.samplePins.map(pin => ({kind: 'gpio', peripheral: 'gpio0', pin}));
+            m.lastLevels = plain(adapter.sim.sample_logic_signals(m.sampleRefs)).map(row => row.value);
         }
         target.run();
         machines.push(m);
@@ -175,6 +179,15 @@ export async function runBoards ({boards, seconds = 5, sliceMs = 50, presses = [
                 const frame = {t, rows};
                 m.frames.push(frame);
                 emit({type: 'matrix', board: m.name, ...frame});
+            }
+            if (m.sampleRefs) {
+                const levels = plain(m.adapter.sim.sample_logic_signals(m.sampleRefs)).map(row => row.value);
+                levels.forEach((value, index) => {
+                    if (value !== m.lastLevels[index]) {
+                        emit({type: 'gpio', board: m.name, pin: m.sampleRefs[index].pin, high: value, t});
+                    }
+                });
+                m.lastLevels = levels;
             }
             if (!m.lines.length) continue;
             const batch = plain(m.adapter.sim.read_logic_edges(m.cursor)) || {};
