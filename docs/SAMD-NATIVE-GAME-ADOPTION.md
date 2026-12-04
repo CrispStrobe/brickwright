@@ -41,6 +41,21 @@ a normal native SAMD compile/import/export route or physical/SDK/LVGL/radio/
 native-USB support. See the [current handoff](SAMD-NATIVE-GAME-HANDOFF.md#current-9c-release-and-consumer-boundary)
 for released byte identities and the preserved evidence boundary.
 
+## CrispBASIC on PyBadge
+
+Brickwright's PyBadge BASIC profile exports C99 for the pinned PlatformIO
+`adafruit_pybadge_m4` SDK target. The SDK console uses USB CDC. The exact
+LabWired debugger accepts addressed firmware, but its USB model does not
+provide this console transport.
+
+To qualify a BASIC Run path, build the PyBadge greeting and digital-pin lessons
+as SDK ELF files and boot them in the existing exact-board debugger. Use either
+USB CDC emulation or a dedicated SDK UART transport verified against the actual
+SERCOM and pin mapping. Gate Run on a live Code tab test that observes the
+expected console output and pin transitions, tests Run and the green flag, and
+confirms Stop releases the emulator. Keep the existing SDK source export for
+the physical board and qualify TFT support separately.
+
 ## Historical 3b adoption record
 
 The following supplier and consumer records describe the earlier
