@@ -219,8 +219,29 @@ node scripts/verify-pico-linux-machines.mjs stefan linux-riscv xv6
 PicoBB BBC BASIC, CrispBASIC on PicoBB, PiccoloBASIC, and Stefan’s BASIC each
 run a Code worksheet and then run it again from the live UART prompt. The
 PicoBB checks also reject LittleFS startup errors. Linux restores the
-published snapshot and runs `uname -a`. The two-disk xv6 machine boots to
-its shell and sends a pipeline result over COM1.
+published snapshot and runs `uname -a`. The two-disk xv6 guest runs the
+published fork-and-pipe lesson and a shell pipeline over COM1. It also
+creates a directory and file, exports the writable filesystem, reopens it
+with the reviewed boot disk, and reads and removes the file. The probe
+checks that the stock filesystem stays intact and that the previous session's
+export becomes unavailable after shutdown.
+
+## Browser-free 6502 firmware workloads
+
+Run the published firmware from the Machines catalog through the CLI.
+
+```sh
+node scripts/verify-6502-firmware.mjs
+node scripts/verify-6502-firmware.mjs tali-recovery kim1-tiny-basic ace-kim
+```
+
+The Animation Lab check compares every pixel across two complete loops.
+Tali Forth accepts new and redefined words over the ACIA, then draws a
+grayscale checkerboard. Its separate recovery route runs an edited worksheet
+through stack underflow and an undefined word to the new expected result.
+The KIM-1 Tiny BASIC route runs Total, edits a listing line, and handles
+numeric input. ACE KIM verifies both ROMs, an LCD boot and reset, and keypad
+writes that change guest RAM and remain visible when revisiting the address.
 
 ## Browser-free KIM-1 expansion checks
 
@@ -259,3 +280,31 @@ reopening the saved bytes. The Corsham check also verifies that a bad opcode
 produces a diagnostic and that the terminal accepts a follow-up command.
 For assembler checks on the original local ZIPs, use their directory in place
 of `--hosted`.
+
+## Browser-free UNIX V7 Code gallery
+
+```sh
+node scripts/verify-pdp11-gallery.mjs --hosted
+node scripts/verify-pdp11-gallery.mjs /path/to/unix_v7_rl.dsk pascal ack-basic
+```
+
+The verifier uses the same pinned V7 kit and RL02 staging code as Code. It
+compiles all 48 original gallery sources with the packaged ACK compiler and
+runs each executable in the production PDP-11 worker with a deadline. It
+checks every output line and the exit status, then verifies that the original
+RL02 image hash is unchanged. Choose a language or an exact example ID to run
+a smaller set. See the [Ancient UNIX notice](https://github.com/CrispStrobe/brickwright-media-lab/blob/322937a64254e96117ff02f6a0fc2aabc345d30e/projects/pdp11-unix-v7/AncientUnix.pdf)
+for the terms of the hosted kit.
+
+## Browser-free MINIX native C check
+
+```sh
+node scripts/verify-minix-native-cc.mjs /path/to/hd-64MB.img.gz
+```
+
+The check uses the Machines compiler-disk preparation and the functional AT
+Controller route. It logs in through the emulated keyboard, writes and compiles
+a short C program, and verifies its exit status in VGA text. A second boot
+from the prepared disk changes the multiplier and checks the new result.
+Pass the original publisher gzip to exercise both the gzip and prepared-image
+paths in the same run.

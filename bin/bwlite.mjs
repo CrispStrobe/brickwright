@@ -14,33 +14,34 @@ import {validateCrispBasicPseudocode, crispBasicModeError}
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const guiRequire = createRequire(resolve(root, 'packages/scratch-gui/package.json'));
 const args = process.argv.slice(2);
-const help = `Brickwright Lite CLI
+const help = `Brickwright CLI
 
-  bwlite check PROGRAM.bw
-  bwlite devices [PROGRAM.bw]
-  bwlite retarget PROGRAM.bw DEVICE [--out FILE]
-  bwlite read FILE.bw|.c|.py|.js|.bas|.cow|.cowgol|.sb3 [--device DEVICE] [--out FILE]
-  bwlite convert FILE.bw|.c|.py|.js|.bas|.cow|.cowgol|.sb3 --to pseudocode|sb3|c|host-c|python|javascript|micropython|basic|crispbasic|cowgol [--crispbasic] [--numbered] [--device DEVICE] [--out FILE]
-  bwlite transpile PROGRAM.bw --to c|micropython|python|sb3|crispbasic|cowgol [--device DEVICE] [--out FILE]
-  bwlite convert PROGRAM.bw|.sb3 --to cowgol --target TARGET [--out FILE]
-  bwlite ack em-build MODULE.e|MODULE.k [...] --out FILE [--target em22|cpm|em44|linux386]
-  bwlite ack em-run IMAGE [--stdin FILE]
-  bwlite cowgol targets
-  bwlite cowgol build PROGRAM.cow|.cowgol|.bw|.sb3 --target TARGET --out FILE [--endpoint URL]
-  bwlite cowgol em-build PROGRAM.cow|.cowgol --cowgol-dir DIRECTORY --out FILE [--target em22|cpm|em44|linux386]
-  bwlite read PROGRAM.bas --crispbasic [--out PORTABLE.bw]
-  bwlite spike probe [--port USB_DEVICE]
-  bwlite spike run PROGRAM.bw [--port USB_DEVICE]
-  bwlite spike bridge --port USB_DEVICE [--listen IP] [--tcp-port N]
-  bwlite toolchain status|install|remove|compile ...
-  bwlite 8051 build PROGRAM.bw|PROGRAM.c --out FIRMWARE.ihx
-  bwlite 8051 flash FIRMWARE.ihx --port SERIAL_DEVICE
-  bwlite circuit test [EXAMPLE_ID] [--device DEVICE] [--smoke-only] [--jobs N] [--timeout-ms MS] [--json]
-  bwlite machine validate|normalize|import-dosbox|import-manifest|import-repo|activate ...
-  bwlite fpga ...
-  bwlite makecode ...
-  bwlite mindstorms import PROJECT.lms --out PROJECT.sb3
-  bwlite mindstorms export PROJECT.sb3 --template ORIGINAL.lms --out NEW.lms
+  brickwright check PROGRAM.bw
+  brickwright devices [PROGRAM.bw]
+  brickwright retarget PROGRAM.bw DEVICE [--out FILE]
+  brickwright read FILE.bw|.c|.py|.js|.bas|.cow|.cowgol|.sb3 [--device DEVICE] [--out FILE]
+  brickwright convert FILE.bw|.c|.py|.js|.bas|.cow|.cowgol|.sb3 --to pseudocode|sb3|c|host-c|python|javascript|micropython|basic|crispbasic|cowgol [--crispbasic] [--numbered] [--device DEVICE] [--out FILE]
+  brickwright transpile PROGRAM.bw --to c|micropython|python|sb3|crispbasic|cowgol [--device DEVICE] [--out FILE]
+  brickwright convert PROGRAM.bw|.sb3 --to cowgol --target TARGET [--out FILE]
+  brickwright ack em-build MODULE.e|MODULE.k [...] --out FILE [--target em22|cpm|pc86|msdos86|em44|linux386]
+  brickwright ack em-run IMAGE [--stdin FILE]
+  brickwright cowgol targets
+  brickwright cowgol build PROGRAM.cow|.cowgol|.bw|.sb3 --target TARGET --out FILE [--endpoint URL]
+  brickwright cowgol em-build PROGRAM.cow|.cowgol --cowgol-dir DIRECTORY --out FILE [--target em22|cpm|pc86|msdos86|em44|linux386]
+  brickwright crispbasic build PROGRAM.bas --target em44|em22|pc86|msdos86|cpm --out FILE
+  brickwright read PROGRAM.bas --crispbasic [--out PORTABLE.bw]
+  brickwright spike probe [--port USB_DEVICE]
+  brickwright spike run PROGRAM.bw [--port USB_DEVICE]
+  brickwright spike bridge --port USB_DEVICE [--listen IP] [--tcp-port N]
+  brickwright toolchain status|install|remove|compile ...
+  brickwright 8051 build PROGRAM.bw|PROGRAM.c --out FIRMWARE.ihx
+  brickwright 8051 flash FIRMWARE.ihx --port SERIAL_DEVICE
+  brickwright circuit test [EXAMPLE_ID] [--device DEVICE] [--smoke-only] [--jobs N] [--timeout-ms MS] [--json]
+  brickwright machine validate|normalize|import-dosbox|import-manifest|import-repo|activate ...
+  brickwright fpga ...
+  brickwright makecode ...
+  brickwright mindstorms import PROJECT.lms --out PROJECT.sb3
+  brickwright mindstorms export PROJECT.sb3 --template ORIGINAL.lms --out NEW.lms
 
   npm run cli -- spike probe
   npm run cli -- spike run scripts/spike/example-usb-stream.bw
@@ -136,12 +137,12 @@ const runScript = (script, rest) => {
     else process.exitCode = result.status ?? 1;
 };
 
-if (!args.length || (args.includes('--help') && !['ack', 'circuit', 'cowgol'].includes(args[0])) || args[0] === 'help') {
+if (!args.length || (args.includes('--help') && !['ack', 'circuit', 'cowgol', 'crispbasic'].includes(args[0])) || args[0] === 'help') {
     console.log(help);
-} else if (['toolchain', 'machine', 'fpga', 'makecode', 'circuit', 'cowgol', 'ack'].includes(args[0])) {
+} else if (['toolchain', 'machine', 'fpga', 'makecode', 'circuit', 'cowgol', 'ack', 'crispbasic'].includes(args[0])) {
     const scripts = {toolchain: 'scripts/bw-toolchain.mjs', machine: 'scripts/machine-manager.mjs',
         fpga: 'scripts/bw-fpga.mjs', makecode: 'scripts/makecode.mjs', circuit: 'scripts/circuit-examples.mjs',
-        cowgol: 'scripts/bw-cowgol.mjs', ack: 'scripts/bw-ack-em.mjs'};
+        cowgol: 'scripts/bw-cowgol.mjs', ack: 'scripts/bw-ack-em.mjs', crispbasic: 'scripts/bw-crispbasic.mjs'};
     try {
         await rejectPortableInputFiles(args.slice(1), `${args[0]} tool execution`);
         runScript(scripts[args[0]], args.slice(1));
@@ -339,5 +340,5 @@ if (!args.length || (args.includes('--help') && !['ack', 'circuit', 'cowgol'].in
         }
     }
 } else {
-    die(`Unknown command. Run bwlite --help.\n${help}`);
+    die(`Unknown command. Run brickwright --help.\n${help}`);
 }

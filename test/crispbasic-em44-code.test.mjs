@@ -7,14 +7,17 @@ import {join, sep} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {after, before, test} from 'node:test';
 import {packageCrispBasicCompiler} from '../scripts/package-crispbasic-compiler.mjs';
-import {ackArtifactFormat, ackAvailableRoutes, ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler, compileAck, isAckEm}
+import {ackArtifactFormat, ackDiskImage, ackMachineConfig, ackAvailableRoutes, ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler, compileAck, isAckEm}
     from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import {assertAckSourceProfile} from '../overlay/scratch-gui/src/lib/bw-lang/ack-source-profile.js';
 import {runAckExternalEm} from '../overlay/scratch-gui/src/lib/bw-lang/ack-em-console.js';
+import {runDosProgram} from '../overlay/scratch-gui/src/lib/bw-debug/dos-compile.js';
+import {createI8086DosBench} from '../overlay/scratch-gui/src/lib/bw-debug/i8086-dos-bench.js';
+import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
 import {codeLanguageRoutes} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {examplesForCode, matchesCodeExampleScope} from '../overlay/scratch-gui/src/lib/code-example-library.js';
 import {createCodeDocument} from '../overlay/scratch-gui/src/lib/code-source-document.js';
-import {crispBasicEmAvailable, crispBasicEmTargets, prepareCompiledBasic}
+import {crispBasicConsoleLabel, crispBasicConsoleRoute, crispBasicEmAvailable, crispBasicEmTargets, prepareCompiledBasic}
     from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
 import {readAckEmImagePlatform} from '../overlay/scratch-gui/static/ack-em22/runtime.mjs';
 import {ackWasmBundle, loadAckCompiler} from './helpers/ack-wasm-package.mjs';
@@ -95,7 +98,7 @@ test('the generated EM44 C cannot enter other ACK routes and rejects out-of-prof
 
 const importer = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
     import.meta.url), 'utf8');
-const methods = ['async runCrispBasicEm (target, download = false) {',
+const methods = ['async runCrispBasicConsole (target, download = false) {',
     'async runAck (download = false, compilerDevice = this.codeDevice(), platform) {',
     'async runAckConsole (route, image, signal, current) {', 'crispBasicDiagnostic (error, filename) {',
     'stopCodeRun () {', 'syncCodeRunRoute () {'].map(signature => codeEditorMethod(importer, signature)).join('\n');
@@ -106,7 +109,7 @@ function editor (source, inject = {}) {
     const window = {bwMirrorMachineTerminal: session => session.subscribe(text => transcript.push(text))};
     const Editor = codeDocumentEditorClass(importer, methods, {
         ackArtifactFormat, ackAvailableRoutes, ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler, isAckEm,
-        crispBasicEmAvailable, window,
+        crispBasicConsoleLabel, crispBasicConsoleRoute, ackDiskImage, ackMachineConfig, runMachineConfig, window,
         prepareCompiledBasic: options => prepareCompiledBasic({...options, baseURL}),
         compileAck: build, runAckExternalEm: run,
         downloadBlob: async (name, blob) => downloads.push([name, new Uint8Array(await blob.arrayBuffer())]),
@@ -131,10 +134,10 @@ for (const target of crispBasicEmTargets) {
     test(`Run and Download on ${target} preserve the authored BASIC and produce a linked image`, async () => {
         const {pane, transcript, downloads} = editor('10 PRINT "CrispBASIC"\n20 END\n');
         const before = pane.state.codeDocument;
-        await pane.runCrispBasicEm(target);
+        await pane.runCrispBasicConsole(target);
         assert.equal(pane.state.output, 'CrispBASIC\r\n', pane.state.status);
         assert.equal(transcript.at(-1), pane.state.output);
-        await pane.runCrispBasicEm(target, true);
+        await pane.runCrispBasicConsole(target, true);
         assert.equal(pane.state.codeDocument, before);
         assert.equal(pane.state.lang, 'basic');
         assert.equal(downloads[0][0], `crispbasic-${target}.em`);
@@ -146,7 +149,7 @@ for (const target of crispBasicEmTargets) {
 for (const target of crispBasicEmTargets) {
     test(`the ${target} program reports checked 32-bit overflow through Controller`, async () => {
         const {pane, transcript} = editor('10 A%=50000\n20 PRINT ;A%*A%\n30 END\n');
-        await pane.runCrispBasicEm(target);
+        await pane.runCrispBasicConsole(target);
         assert.match(transcript.at(-1), /BASIC line 2: portable-integer overflow/);
         assert.match(pane.state.status, /exited with status 1/);
         assert.equal(pane.state.output, transcript.at(-1));
@@ -161,7 +164,7 @@ test('Stop cancels the link and a superseded binary never opens Controller', asy
     const {pane, transcript} = editor('10 PRINT 42\n20 END\n', {
         compileAck: (_c, _route, {signal}) => new Promise(resolve => { finish = resolve; entered(signal); })
     });
-    const pending = pane.runCrispBasicEm('em44');
+    const pending = pane.runCrispBasicConsole('em44');
     const signal = await ready;
     assert.equal(pane.state.busy, true);
     pane.stopCodeRun();
@@ -192,4 +195,101 @@ for (const target of crispBasicEmTargets) {
         assert.equal(chosen[0].route.fullEm, true);
         assert.deepEqual(chosen[0].image, Uint8Array.of(42));
     });
+}
+
+
+test('generated DOS BASIC C requires the qualified 8086 DOS route', async () => {
+    const {c} = await makeC('10 PRINT 42\n20 END\n', 'example.bas', 'msdos');
+    assert.doesNotThrow(() => assertAckSourceProfile(c, crispBasicConsoleRoute(null, 'msdos86')));
+    for (const [device, platform] of [['i8086', 'pc86'], [null, 'em22'], ['i80386', 'msdos386']]) {
+        assert.throws(() => assertAckSourceProfile(c, ackRouteFor('c', device, platform)),
+            {code: 'ack-crispbasic-profile'});
+    }
+});
+
+const nativeProfiles = [
+    {target: 'pc86', label: 'PC/XT', sourceTarget: 'em22', extension: 'img', slot: 'disk'},
+    {target: 'msdos86', label: 'DOS', sourceTarget: 'msdos', extension: 'com', slot: 'com'}
+];
+for (const {target, label, sourceTarget, extension, slot} of nativeProfiles) {
+    const route = crispBasicConsoleRoute(null, target);
+    const id = `crispbasic-${target}`;
+    const examples = examplesForCode.filter(example => example.routes?.includes(id));
+    test(`CrispBASIC exposes a ${label} Run profile and six scoped lessons in Code`, () => {
+        assert.equal(route?.device, 'i8086');
+        assert.equal(route.sourceTarget, sourceTarget);
+        assert.ok(codeLanguageRoutes('basic', null).some(candidate => candidate.id === id));
+        for (const device of ['z80', 'i8086', 'pico', 'microbit']) {
+            assert.equal(crispBasicConsoleRoute(device, target), null);
+            assert.ok(!codeLanguageRoutes('basic', device).some(candidate => candidate.id === id));
+        }
+        assert.equal(examples.length, 6);
+        assert.deepEqual(examplesForCode.filter(example => matchesCodeExampleScope(example, {
+            machine: 'stage', language: 'basic', basicProfile: 'crispbasic', runProfile: `bw-basic-${target}-compiled-run`
+        })), examples);
+    });
+
+    for (const example of examples) {
+        test(`CrispBASIC ${label} runs ${example.id}`, async () => {
+            const {c} = await makeC(example.source, 'example.bas', sourceTarget);
+            assert.ok(c.startsWith(`/* CrispBASIC C89 target: ${sourceTarget} */\n`));
+            const binary = await build(c, route);
+            const lesson = example.id.replace(`basic-${id}-`, '');
+            const output = lesson === 'greeting' ? `HELLO, ${label}\r\n` : expected.get(lesson);
+            assert.ok(output);
+            if (extension === 'com') {
+                const result = await runDosProgram({bytes: binary, maxSteps: 300000});
+                assert.deepEqual([result.terminated, result.exitCode, result.screen], [true, 0, output]);
+            } else {
+                const guest = await createI8086DosBench({bytes: ackDiskImage(binary), variant: '8086', format: 'disk'});
+                for (let step = 0; step < 300000; step++) {
+                    guest.step();
+                    if (step % 1024 === 0 && guest.screenText().some(line => line.trim() === output.trim())) break;
+                }
+                assert.ok(guest.screenText().some(line => line.trim() === output.trim()), guest.screenText().join('\n'));
+            }
+        });
+    }
+
+    for (const outcome of ['attach', 'cancel', 'fail']) {
+        test(`CrispBASIC ${label} Run handles ${outcome} and keeps the BASIC document`, {timeout: 15000}, async t => {
+            const {promise: dispatched, resolve: dispatch} = Promise.withResolvers();
+            const source = '10 PRINT ;42\n20 END\n';
+            const {pane, downloads} = editor(source, {
+                runMachineConfig: (config, hooks) => runMachineConfig(config, {...hooks, dispatch})
+            });
+            const document = pane.state.codeDocument;
+            const pending = pane.runCrispBasicConsole(target);
+            t.after(async () => {
+                if (pane.state.busy) pane.stopCodeRun();
+                await pending;
+            });
+            const detail = await dispatched;
+            assert.equal(detail.kind, 'i8086');
+            assert.equal(detail.slotId, slot);
+            if (extension === 'img') {
+                assert.equal(detail.bytes.length, 360 * 1024);
+                assert.deepEqual([...detail.bytes.subarray(510, 512)], [0x55, 0xaa]);
+            } else {
+                const result = await runDosProgram({bytes: detail.bytes, maxSteps: 300000});
+                assert.deepEqual([result.terminated, result.exitCode, result.screen], [true, 0, '42\r\n']);
+            }
+            assert.equal(detail.codeRoute, pane._codeRunRoute);
+            assert.equal(pane.state.busy, true);
+            if (outcome === 'attach') detail.bootCompletion.resolve();
+            else if (outcome === 'fail') detail.bootCompletion.reject(new Error('Program failed to attach.'));
+            else pane.stopCodeRun();
+            await pending;
+            assert.equal(detail.launchControl.cancelled, outcome !== 'attach');
+            assert.equal(pane.state.status, outcome === 'fail' ? 'source.bas: Program failed to attach.' : '');
+            assert.equal(pane.state.basicDiagnostic?.message, outcome === 'fail' ? pane.state.status : undefined);
+            assert.equal(pane.state.busy, false);
+            assert.equal(pane.codeDevice(), null);
+            assert.equal(pane.state.codeDocument, document);
+            if (outcome === 'attach') {
+                await pane.runCrispBasicConsole(target, true);
+                assert.deepEqual(downloads, [[`${id}.${extension}`, detail.bytes]]);
+            }
+        });
+    }
 }

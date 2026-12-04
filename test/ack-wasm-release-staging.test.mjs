@@ -24,8 +24,9 @@ async function releaseFixture (t, {zipEntry = 'worker.mjs', receiptRevision = re
     const source = {revision, dirty: false, repository: 'https://github.com/CrispStrobe/ack'};
     const payload = 'test worker';
     const manifest = {source, files: [{path: 'worker.mjs', bytes: payload.length, sha256: digest(payload)}],
-        capabilities: {targets: ['cpm', 'em22'], languages: ['c'], externalEm, targetDetails: {
+        capabilities: {targets: ['cpm', 'em22', 'msdos86'], languages: ['c'], externalEm, targetDetails: {
             em22: {languages: ['c']},
+            msdos86: {languages: ['c'], label: 'DOS 8086', extension: '.com', maxArtifactBytes: 65280},
             cpm: {languages: ['c'], label: 'CP/M (Intel 8080)', extension: '.com', maxArtifactBytes: 65536}
         }}};
     const manifestText = JSON.stringify(manifest);
@@ -66,13 +67,13 @@ test('an intact ACK release installs its package and updates the generated profi
 
 test('release staging publishes the EM22 Code route from its per-model target declaration', async t => {
     const {profile, stage} = await releaseFixture(t, {
-        externalEm: {models: {em22: {word: 2, pointer: 2, targets: ['em22', 'cpm']}},
-            runtimes: ['c'], targets: ['em22', 'cpm']}
+        externalEm: {models: {em22: {word: 2, pointer: 2, targets: ['em22', 'cpm', 'msdos86']}},
+            runtimes: ['c'], targets: ['em22', 'cpm', 'msdos86']}
     });
     const result = stage();
     assert.equal(result.status, 0, result.stderr);
     const profiles = await readFile(profile, 'utf8');
-    assert.match(profiles, /ackWasmExternalEm22Targets = Object.freeze\(\["em22"\]\)/);
+    assert.match(profiles, /ackWasmExternalEm22Targets = Object.freeze\(\["em22","cpm","msdos86"\]\)/);
     assert.match(profiles, /ackWasmExternalEm44Targets = Object.freeze\(\[\]\)/);
 });
 

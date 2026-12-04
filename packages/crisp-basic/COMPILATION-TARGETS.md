@@ -186,6 +186,13 @@ the standard C headers even though CP/M-68K and Atari binaries do not link
 glibc. The [compact CI workflow](.github/workflows/compact-targets.yml)
 contains the complete tested package-install command.
 
+These are the current build dependencies, not a declaration that every
+default-production dependency meets the agreed licence policy. The
+[SC05 inventory](docs/ack-em-roadmap.md#sc05) must identify the selected
+compiler, SDK, linked libraries and redistributed tools, qualify permissive
+default replacements, and keep GPL routes explicitly optional/reference.
+All actual notices remain attached to their components.
+
 The pinned installers build the remaining small C toolchains into a chosen
 prefix:
 
@@ -201,6 +208,35 @@ ACK and FCC are used as **C compilers**. Their BASIC frontends are not part of
 the pipeline. FCC's pinned 6303 support archive is augmented with its upstream
 generic 6800 long-add helper, which that upstream archive's Makefile omits.
 The installer records that adjustment and the exact source revisions.
+
+### Compile and run compact EM44
+
+On a Linux host with the ACK build prerequisites above, install the separately
+pinned EM toolchain and compile a compact program:
+
+```sh
+sh scripts/install-ack-em.sh "$PWD/.build/toolchains/ack-em"
+export ACK_EM="$PWD/.build/toolchains/ack-em/bin/ack"
+export ACK_EM_ROOT="$PWD/.build/toolchains/ack-em"
+node bin/crispbasic.mjs compile tests/fixtures/compact-cross.bas --target em44 -o .build/compact.em
+"$ACK_EM_ROOT/lib/ack/em_int" .build/compact.em
+```
+
+The build exports readable EM as `.build/compact.e`, then assembles and links
+that same module with ACK's C runtime into `.build/compact.em`. The full
+`em_int` executes the linked load image. This is the checked signed32 compact
+profile, with literal bytes and bounded static arrays; it does not add rich
+BBC strings, floating arithmetic, PROC/FN or error handlers. The installer
+keeps its ACK revision separate from the older native-C target installer.
+
+The [EM44 suite](tests/compiler-em44.test.mjs) compares actual interpreter
+execution with the same exported module through ACK's `linux386` backend and
+with the host compact C build. Full corpus/provider/map/package qualification
+is still [EM03 work](docs/ack-em-roadmap.md#em03). EM22 needs its own capacity
+and runtime qualification. Other hosted EM tool distributions, the complete
+browser producer chain and richer EM output remain separate milestones.
+
+### Other toolchain overrides
 
 `SDCC`, `CL65`, `M68K_CC`, `AVR_CC`, `ARM_CC`, `RISCV_CC`, `CROSS_CC`,
 `WASI_CC`, `WASI_SYSROOT` and `WASM_LD` select the corresponding tools.

@@ -1,9 +1,10 @@
 {
-    "name": "brickwright-lite",
+    "name": "brickwright",
     "private": true,
     "description": "Brickwright visual computing workbench: circuits, emulated machines, blocks⇄code⇄Python/JS and LEGO extensions. Component licenses are recorded in THIRD-PARTY-NOTICES.md.",
     "license": "BSD-3-Clause",
     "bin": {
+        "brickwright": "bin/bwlite.mjs",
         "bwlite": "bin/bwlite.mjs"
     },
     "scripts": {
@@ -165,8 +166,8 @@
     "devDependencies": {
         "@xterm/xterm": "6.0.0",
         "acorn": "8.14.0",
-        "bw-board": "github:CrispStrobe/bw-board#cac5b9e2fec38270aff6b43b05fdfe8c171d7636",
-        "bw-circuit-ui": "github:CrispStrobe/bw-circuit-ui#a1f737d362e90371f43415544d0c44de6038e01c",
+        "bw-board": "github:CrispStrobe/bw-board#b63701e58f47b949503a0779eb8453bab3262c91",
+        "bw-circuit-ui": "github:CrispStrobe/bw-circuit-ui#9eda735d4c04a3b69c34714c3bc8835f7e89001c",
         "digitaljs": "^0.14.2",
         "jszip": "3.10.1",
         "playwright": "^1.62.1",
