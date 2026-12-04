@@ -23,7 +23,7 @@
 
 use base64::{engine::general_purpose::STANDARD as B64, Engine};
 use serde_json::{json, Value};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::sync::{
     atomic::{AtomicBool, Ordering},
     Arc, Mutex,
@@ -140,7 +140,7 @@ impl Discovery {
     }
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
 struct GattEndpoint {
     service: Uuid,
     characteristic: Uuid,
@@ -186,6 +186,21 @@ struct ConnectedPeripheral {
     address: String,
     allowed_services: HashSet<Uuid>,
     services: Option<Vec<Service>>,
+    notifications: HashMap<GattEndpoint, NotificationSubscription>,
+}
+
+// The adapter can already have queued a callback when unsubscribe completes.
+// Dropping the entry closes its gate before the stop reply is sent.
+struct NotificationSubscription {
+    active: Arc<Mutex<bool>>,
+}
+
+impl Drop for NotificationSubscription {
+    fn drop(&mut self) {
+        if let Ok(mut active) = self.active.lock() {
+            *active = false;
+        }
+    }
 }
 
 #[derive(Default)]
@@ -277,6 +292,7 @@ impl SessionState {
             address: address.to_string(),
             allowed_services,
             services: None,
+            notifications: HashMap::new(),
         });
         Ok(())
     }
@@ -289,6 +305,54 @@ impl SessionState {
             .ok_or("Bluetooth connection was not prepared")?;
         peripheral.services = Some(services);
         Ok(())
+    }
+
+    fn with_subscriptions<T>(
+        &self,
+        operation: impl FnOnce(&mut HashMap<GattEndpoint, NotificationSubscription>) -> T,
+    ) -> Result<T, String> {
+        let mut peripheral = self.peripheral.lock().map_err(|e| e.to_string())?;
+        let peripheral = peripheral
+            .as_mut()
+            .ok_or("Bluetooth connection was not prepared")?;
+        Ok(operation(&mut peripheral.notifications))
+    }
+
+    // GATT dispatch holds ADAPTER_CONNECTION throughout each change, including
+    // the native call. A failed operation leaves the last confirmed state.
+    async fn start_notifications<F>(
+        &self,
+        endpoint: GattEndpoint,
+        register: impl FnOnce(Arc<Mutex<bool>>) -> F,
+    ) -> Result<(), String>
+    where
+        F: std::future::Future<Output = Result<(), String>>,
+    {
+        if self.with_subscriptions(|subscriptions| subscriptions.contains_key(&endpoint))? {
+            return Ok(());
+        }
+        let subscription = NotificationSubscription {
+            active: Arc::new(Mutex::new(true)),
+        };
+        register(Arc::clone(&subscription.active)).await?;
+        self.require_connection()?;
+        self.with_subscriptions(|subscriptions| {
+            subscriptions.insert(endpoint, subscription);
+        })
+    }
+
+    async fn stop_notifications(
+        &self,
+        endpoint: GattEndpoint,
+        unsubscribe: impl std::future::Future<Output = Result<(), String>>,
+    ) -> Result<(), String> {
+        if !self.with_subscriptions(|subscriptions| subscriptions.contains_key(&endpoint))? {
+            return Ok(());
+        }
+        unsubscribe.await?;
+        self.with_subscriptions(|subscriptions| {
+            subscriptions.remove(&endpoint);
+        })
     }
 
     fn check_allowed_service(&self, params: &Value) -> Result<(), String> {
@@ -496,18 +560,22 @@ async fn handle_characteristic(
                 .await
                 .map_err(|e| e.to_string())?;
             if start_notifications {
-                subscribe(h, endpoint, params, out.clone()).await?;
+                subscribe(session, h, endpoint, params, out.clone()).await?;
             }
             encode_message(&data, params.get("encoding").and_then(Value::as_str))
         }
         "startNotifications" => {
-            subscribe(h, endpoint, params, out.clone()).await?;
+            subscribe(session, h, endpoint, params, out.clone()).await?;
             Ok(Value::Null)
         }
         "stopNotifications" => {
-            h.unsubscribe(endpoint.characteristic)
-                .await
-                .map_err(|e| e.to_string())?;
+            session
+                .stop_notifications(endpoint, async {
+                    h.unsubscribe(endpoint.characteristic)
+                        .await
+                        .map_err(|e| e.to_string())
+                })
+                .await?;
             Ok(Value::Null)
         }
         other => Err(format!("{UNKNOWN_METHOD}{other}")),
@@ -516,6 +584,7 @@ async fn handle_characteristic(
 
 /// Forward native notifications without waiting on the outbound channel.
 async fn subscribe(
+    session: &SessionState,
     h: &tauri_plugin_blec::Handler,
     endpoint: GattEndpoint,
     params: &Value,
@@ -526,26 +595,34 @@ async fn subscribe(
         .get("characteristicId")
         .cloned()
         .unwrap_or(Value::Null);
-    h.subscribe_with_service(
-        endpoint.characteristic,
-        endpoint.service,
-        move |data: Vec<u8>| {
-            let note = json!({
-                "jsonrpc": "2.0",
-                "method": "characteristicDidChange",
-                "params": {
-                    "serviceId": service_id,
-                    "characteristicId": characteristic_id,
-                    "message": B64.encode(&data),
-                    "encoding": "base64"
-                }
-            });
-            let _ = out.try_send(Message::Text(note.to_string()));
-        },
-    )
-    .await
-    .map_err(|e| e.to_string())?;
-    Ok(())
+    let connection = Arc::clone(&session.connection);
+    session
+        .start_notifications(endpoint, |active| async move {
+            h.subscribe_with_service(
+                endpoint.characteristic,
+                endpoint.service,
+                move |data: Vec<u8>| {
+                    let Ok(active) = active.lock() else { return };
+                    if !*active || !connection.owned.load(Ordering::Acquire) {
+                        return;
+                    }
+                    let note = json!({
+                        "jsonrpc": "2.0",
+                        "method": "characteristicDidChange",
+                        "params": {
+                            "serviceId": service_id,
+                            "characteristicId": characteristic_id,
+                            "message": B64.encode(&data),
+                            "encoding": "base64"
+                        }
+                    });
+                    let _ = out.try_send(Message::Text(note.to_string()));
+                },
+            )
+            .await
+            .map_err(|e| e.to_string())
+        })
+        .await
 }
 
 type ScanUpdates = watch::Receiver<Option<Vec<BleDevice>>>;
@@ -1303,6 +1380,139 @@ mod tests {
                 "{method}: {error}"
             );
         }
+    }
+
+    fn subscription_fixture() -> (SessionState, GattEndpoint) {
+        let session = SessionState::default();
+        session.prepare_connection("test hub").unwrap();
+        session.connection.owned.store(true, Ordering::Release);
+        let endpoint = GattEndpoint {
+            service: Uuid::parse_str(LEGO_SERVICE).unwrap(),
+            characteristic: SHARED_CHAR,
+        };
+        (session, endpoint)
+    }
+
+    #[tokio::test]
+    async fn repeated_native_starts_and_stops_only_change_the_adapter_once() {
+        let (session, endpoint) = subscription_fixture();
+        let mut gate = None;
+        session
+            .start_notifications(endpoint, |active| {
+                gate = Some(active);
+                std::future::ready(Ok(()))
+            })
+            .await
+            .unwrap();
+        session
+            .start_notifications(endpoint, |_| async {
+                panic!("a repeated start must not register another native callback");
+            })
+            .await
+            .unwrap();
+        assert!(*gate.as_ref().unwrap().lock().unwrap());
+
+        session
+            .stop_notifications(endpoint, async { Ok(()) })
+            .await
+            .unwrap();
+        assert!(!*gate.as_ref().unwrap().lock().unwrap());
+        session
+            .stop_notifications(endpoint, async {
+                panic!("a repeated stop must not unsubscribe again");
+            })
+            .await
+            .unwrap();
+    }
+
+    #[tokio::test]
+    async fn a_failed_native_start_closes_its_callback_and_can_be_retried() {
+        let (session, endpoint) = subscription_fixture();
+        let mut first_gate = None;
+        let error = session
+            .start_notifications(endpoint, |active| {
+                first_gate = Some(active);
+                std::future::ready(Err("subscribe failed".into()))
+            })
+            .await
+            .unwrap_err();
+        assert_eq!(error, "subscribe failed");
+        assert!(!*first_gate.unwrap().lock().unwrap());
+
+        let mut retry_gate = None;
+        session
+            .start_notifications(endpoint, |active| {
+                retry_gate = Some(active);
+                std::future::ready(Ok(()))
+            })
+            .await
+            .unwrap();
+        assert!(*retry_gate.unwrap().lock().unwrap());
+    }
+
+    #[tokio::test]
+    async fn a_failed_native_stop_keeps_the_subscription_until_a_successful_retry() {
+        let (session, endpoint) = subscription_fixture();
+        let mut gate = None;
+        session
+            .start_notifications(endpoint, |active| {
+                gate = Some(active);
+                std::future::ready(Ok(()))
+            })
+            .await
+            .unwrap();
+        let gate = gate.unwrap();
+
+        let error = session
+            .stop_notifications(endpoint, async { Err("unsubscribe failed".into()) })
+            .await
+            .unwrap_err();
+        assert_eq!(error, "unsubscribe failed");
+        assert!(*gate.lock().unwrap());
+        session
+            .start_notifications(endpoint, |_| async {
+                panic!("a refused stop must not make a second subscription possible");
+            })
+            .await
+            .unwrap();
+
+        session
+            .stop_notifications(endpoint, async { Ok(()) })
+            .await
+            .unwrap();
+        assert!(!*gate.lock().unwrap());
+        let mut next_gate = None;
+        session
+            .start_notifications(endpoint, |active| {
+                next_gate = Some(active);
+                std::future::ready(Ok(()))
+            })
+            .await
+            .unwrap();
+        assert!(!*gate.lock().unwrap());
+        assert!(*next_gate.unwrap().lock().unwrap());
+    }
+
+    #[tokio::test]
+    async fn closing_the_session_disables_every_subscription() {
+        let (session, endpoint) = subscription_fixture();
+        let other = GattEndpoint {
+            characteristic: Uuid::nil(),
+            ..endpoint
+        };
+        let mut gates = vec![];
+        for endpoint in [endpoint, other] {
+            session
+                .start_notifications(endpoint, |active| {
+                    gates.push(active);
+                    std::future::ready(Ok(()))
+                })
+                .await
+                .unwrap();
+        }
+
+        cleanup(&session).await;
+        assert!(gates.iter().all(|gate| !*gate.lock().unwrap()));
     }
 
     #[tokio::test]
