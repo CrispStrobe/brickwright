@@ -115,7 +115,9 @@ An explicitly connected circuit may use the Circuit host profile.
 | Boards | Current Brickwright path | Next execution gate |
 | --- | --- | --- |
 | Pico, micro:bit V2, PyBadge M4, RISC-V, Spectrum 48K/128K, Uno and ATmega328P | Board-specific profiles with their configured simulator or firmware toolchain. PicoBB sends BASIC to its installed firmware. | Preserve those routes through editor switches and exercise their matching stop and output paths. |
-| Classic Nano, Mega 2560, ATmega168P, NodeMCU ESP8266 | Board-specific C99 source profiles. The CrispBASIC fork has matching native build targets. | Build SDK or AVR firmware from each profile, boot on the exact simulator model and verify serial or GPIO before offering Run. |
+| Classic Nano and Mega 2560 | Board-specific C99 source profiles. GCC 14.2.0 with the CrispBASIC CI binary64 toolchain built a three-step loop followed by `PRINT 4.25`. Both images printed the expected values on their bw-board AVR models. | Wire the hosted Build and Run action to the matching AVR board and qualify it through Code, the green flag and Stop. |
+| ATmega168P | Board-specific C99 source profile. A greeting used 2,784 flash bytes and printed on the ATmega168P model. The same binary64 loop used for Nano and Mega exceeded the 16 KiB limit by 4,450 bytes at link time. | Qualify a capacity-checked Run path and exercise its build refusal in Code. |
+| NodeMCU ESP8266 | Board-specific C99 source profile and an upstream SDK build target. | Boot the packaged SDK image on the exact board model and verify serial or GPIO before offering Run. |
 | ATtiny85, ATtiny88, STM32F030, generic SAMD51, Arduboy, PyBadge LC | No qualified board-specific CrispBASIC run. | Add and verify target-specific runtime and pin contracts. The STM32F103 and PyBadge M4 toolchains cover their stated boards. |
 | Calliope mini 1.x | Serial and timing qualification fixture. | Finish BASIC-NRF-03. |
 
