@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
 import {selectCodeLanguage} from './lib-code-actions.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
@@ -39,6 +40,17 @@ try {
     assert.equal(await editor.getByTestId('bw-basic-profile').locator('option[value=crispbasic]')
         .evaluate(option => option.disabled), true);
     assert.doesNotMatch(await editor.locator('.cm-content').innerText(), /host BASIC/);
+    await typeIntoEditor(editor, 'PRINT 42\nEND');
+    const downloads = editor.getByTestId('bw-code-primary-download-options');
+    if (await downloads.count()) await downloads.selectOption('bw-basic-compile');
+    const [download] = await Promise.all([
+        editor.waitForEvent('download'),
+        editor.getByRole('button', {name: 'Download C source for Arduino Nano', exact: true}).click()
+    ]);
+    assert.equal(download.suggestedFilename(), 'arduino-nano-basic.c');
+    const generated = await readFile(await download.path(), 'utf8');
+    assert.match(generated, /^\/\* CrispBASIC C99 target: arduino-nano \*\//);
+    assert.equal(await editor.getByTestId('bw-basic-profile').inputValue(), 'source:arduino-nano');
     await selectMachine(editor, 'attiny85');
     await activeTab(editor, 'pseudocode').waitFor();
     assert.equal(await editor.locator('[data-code-language-tab=basic]').count(), 0);
@@ -101,6 +113,29 @@ try {
     assert.equal((await widget.boundingBox()).width, after.width);
     await pico.close();
     console.log('Pico output appeared in a Controller widget whose edited dimensions remained in Play mode.');
+
+    const raw = await open();
+    await raw.evaluate(() => {
+        window.bwTestSerialKeys = [];
+        window.bwTestSerialRelease = window.bwMirrorMachineTerminal({
+            title: 'Serial terminal',
+            raw: {id: 'serial-widget-test', kind: 'xv6', cols: 40, rows: 8,
+                subscribe: listener => {
+                    listener(new TextEncoder().encode('Serial ready\r\n'));
+                    return () => {};
+                },
+                send: bytes => window.bwTestSerialKeys.push(...bytes)}
+        }, true);
+    });
+    const rawWidget = raw.getByTestId('bw-ctl-widget-serial');
+    const terminal = rawWidget.getByTestId('bw-linux-terminal');
+    await terminal.locator('.xterm-rows').getByText('Serial ready', {exact: true}).waitFor();
+    await terminal.locator('.xterm-helper-textarea').press('x');
+    assert.deepEqual(await raw.evaluate(() => window.bwTestSerialKeys), [120]);
+    await raw.evaluate(() => window.bwTestSerialRelease());
+    await rawWidget.waitFor({state: 'hidden'});
+    await raw.close();
+    console.log('The byte-oriented serial terminal rendered as a widget and forwarded keystrokes.');
     assert.deepEqual(errors, []);
 } finally {
     await browser.close();

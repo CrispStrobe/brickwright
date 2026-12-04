@@ -24,7 +24,7 @@ import {createBasicStartup, isBundledMicrosoftBasic, microsoftBasicLine} from '.
 
 import {add6502ControllerDevices} from '../overlay/scratch-gui/src/lib/bw-debug/6502-controller-devices.js';
 import {isConsoleMonitor, sendConsoleLine} from '../overlay/scratch-gui/src/lib/bw-debug/console-6502.js';
-import {addCardiacFace, hasCardiacFace, addSerialFace, isSerialFace, usesSerialFace} from '../overlay/scratch-gui/src/lib/controller-machine-faces.js';
+import {addCardiacFace, hasCardiacFace, addSerialFace, isSerialFace} from '../overlay/scratch-gui/src/lib/controller-machine-faces.js';
 
 const require = createRequire(import.meta.url);
 const cui = new URL('file://' + require.resolve('bw-circuit-ui'));
@@ -532,11 +532,6 @@ test('the library lists ROM projects and all six CARDIAC programs under their ac
 });
 
 test('serial consoles share the Controller widget layout while retaining their live sessions', () => {
-    assert.equal(usesSerialFace(null), false);
-    assert.equal(usesSerialFace({subscribe () {}}), true);
-    assert.equal(usesSerialFace({raw: {kind: 'pico'}}), true);
-    assert.equal(usesSerialFace({raw: {}, widget: true}), true);
-    assert.equal(usesSerialFace({raw: {kind: 'linux'}}), false);
     const panel = new ControllerPanel();
     const serial = addSerialFace(panel);
     assert.ok(isSerialFace(serial));

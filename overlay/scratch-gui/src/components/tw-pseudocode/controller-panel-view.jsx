@@ -11,7 +11,7 @@ import MachineTerminal from './machine-terminal.jsx';
 import {kim1T} from '../../lib/bw-machines/kim1-l10n.js';
 import {browserLocale, makeT} from '../../lib/bw-i18n.js';
 import {activateUndoSurface, notifyUndoState, registerUndoSurface} from '../../lib/global-undo.js';
-import {addAceKimFace, isAceKimFace, addCardiacFace, addKim1Face, addKim1VideoFace, addMicrotronicFace, isCardiacFace, isKim1Face, isKim1VideoFace, isMicrotronicFace, MACHINE_WIDGET_HEIGHT, addSerialFace, isSerialFace, usesSerialFace} from '../../lib/controller-machine-faces.js';
+import {addAceKimFace, isAceKimFace, addCardiacFace, addKim1Face, addKim1VideoFace, addMicrotronicFace, isCardiacFace, isKim1Face, isKim1VideoFace, isMicrotronicFace, MACHINE_WIDGET_HEIGHT, addSerialFace, isSerialFace} from '../../lib/controller-machine-faces.js';
 import {LOGIKUS_LAMP_WIDGETS, LOGIKUS_SWITCH_WIDGETS, LOGIKUS_TEST_WIDGET} from '../../lib/logikus/controller-bridge.js';
 import SpikePortMonitor from './spike-port-monitor.jsx';
 import {CONSOLE_6502_CHANGED, isConsoleMonitor, sendConsoleLine} from '../../lib/bw-debug/console-6502.js';
@@ -1509,7 +1509,7 @@ class ControllerPanelView extends React.Component {
             snap: true,     // grid snapping for move/resize
             grid: 8,        // snap step in px
             libraryOpen: false, // the image widget's Scratch-library picker
-            machineSurface: machineTerminal?.focusOnOpen ? (usesSerialFace(machineTerminal) ? 'widgets' : 'terminal') : null,
+            machineSurface: machineTerminal?.focusOnOpen ? 'widgets' : null,
         };
         this._onPanelEvent = this._onPanelEvent.bind(this);
         this._binding = null;
@@ -1563,9 +1563,7 @@ class ControllerPanelView extends React.Component {
     componentDidUpdate(prevProps) {
         if (prevProps.machineTerminal !== this.props.machineTerminal) {
             this._ensureSerialWidget();
-            if (this.props.machineTerminal?.focusOnOpen) this.setState({
-                machineSurface: usesSerialFace(this.props.machineTerminal) ? 'widgets' : 'terminal'
-            });
+            if (this.props.machineTerminal?.focusOnOpen) this.setState({machineSurface: 'widgets'});
         }
         if (prevProps.board !== this.props.board) {
             const panel = this._getPanel();
@@ -1583,8 +1581,7 @@ class ControllerPanelView extends React.Component {
     }
 
     _ensureSerialWidget() {
-        const {machineTerminal} = this.props;
-        if (usesSerialFace(machineTerminal) && addSerialFace(this._getPanel())) this._persist();
+        if (this.props.machineTerminal && addSerialFace(this._getPanel())) this._persist();
     }
 
     _exposeOnRuntime(panel) {
@@ -1873,8 +1870,7 @@ class ControllerPanelView extends React.Component {
         const {cp1WidgetSlot, cardiacWidgetSlot, aceKimMachine} = this.props;
         const {simulatorWidget, microbitWidget, machineTerminal} = this.props;
         const hasSimulator = Boolean(simulatorWidget || microbitWidget);
-        const machineSession = !cp1WidgetSlot && !cardiacWidgetSlot && !hasSimulator ? machineTerminal : null;
-        const serialSession = usesSerialFace(machineSession) ? machineSession : null;
+        const serialSession = !cp1WidgetSlot && !cardiacWidgetSlot && !hasSimulator ? machineTerminal : null;
         const widgets = panel.getWidgets().filter(widget => (cardiacWidgetSlot || !isCardiacFace(widget)) &&
             (serialSession || !isSerialFace(widget)));
         const logikusLabel = /^de/i.test(this.props.locale || '') ? 'Logikus-Labor' : 'Logikus Lab';
@@ -1932,15 +1928,11 @@ class ControllerPanelView extends React.Component {
         const consoleWidget = this.props.machineConsole?.widget;
         const screen = mode === 'play' && !hasSimulator && consoleWidget?.type === 'simplevga' && widgets.includes(consoleWidget)
             ? consoleWidget : null;
-        const session = mode === 'play' && !serialSession ? machineSession : null;
-        const showTerminal = session && (screen ? this.state.machineSurface === 'terminal' :
-            this.state.machineSurface !== 'widgets' || !widgets.length);
-        const terminal = showTerminal ? session : null;
         const hasOtherWidgets = screen && widgets.some(widget => widget !== screen);
-        const machineWidget = showTerminal || (hasOtherWidgets && this.state.machineSurface === 'widgets') ? null : screen;
-        const machineFullScreen = Boolean((machineWidget || terminal) && this.props.isFullScreen);
+        const machineWidget = hasOtherWidgets && this.state.machineSurface === 'widgets' ? null : screen;
+        const machineFullScreen = Boolean(machineWidget && this.props.isFullScreen);
         const aceFullScreen = this.props.isFullScreen && mode === 'play' &&
-            !machineWidget && !terminal && aceKimMachine && widgets.length === 1 && isAceKimFace(widgets[0]);
+            !machineWidget && aceKimMachine && widgets.length === 1 && isAceKimFace(widgets[0]);
         const toggleMachineFullScreen = this.props.isFullScreen ?
             this.props.onExitFullScreen : this.props.onEnterFullScreen;
 
@@ -1962,13 +1954,12 @@ class ControllerPanelView extends React.Component {
                         textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 700, fontSize: 12, color: '#7C3AED'}}>
                         {t('title')}
                     </span>
-                    {((session && (screen || widgets.length > 0)) || hasOtherWidgets) && (
+                    {hasOtherWidgets && (
                         <select aria-label={t('surface', this.props.locale)} title={t('surface', this.props.locale)}
-                            value={terminal ? 'terminal' : machineWidget ? 'screen' : 'widgets'}
+                            value={machineWidget ? 'screen' : 'widgets'}
                             onChange={event => this.setState({machineSurface: event.target.value})}>
-                            {screen && <option value="screen">Screen</option>}
-                            {(!screen || hasOtherWidgets) && <option value="widgets">Widgets</option>}
-                            {session && <option value="terminal">{session.title}</option>}
+                            <option value="screen">Screen</option>
+                            <option value="widgets">Widgets</option>
                         </select>
                     )}
                     <EditorHelp editor="Widgets" label="Widgets" locale={this.props.locale} />
@@ -2142,7 +2133,7 @@ class ControllerPanelView extends React.Component {
                         if (e.target === e.currentTarget) this.setState({ selected: null });
                     }}>
                     {cp1WidgetSlot && <div ref={cp1WidgetSlot} data-cp1-widget-slot hidden={machineFullScreen} />}
-                    {widgets.length === 0 && !cp1WidgetSlot && !terminal && !showCodeDisplay && !hasSimulator && (
+                    {widgets.length === 0 && !cp1WidgetSlot && !showCodeDisplay && !hasSimulator && (
                         <div style={{
                             color: '#94a3b8', fontSize: 14, textAlign: 'center',
                             padding: '40px 20px',
@@ -2186,11 +2177,7 @@ class ControllerPanelView extends React.Component {
                         onToggleFullScreen={toggleMachineFullScreen}
                         captureFloppy={this.props.machineConsole.captureFloppy}
                         mouseIn={this.props.machineConsole.mouseIn} />}
-                    {terminal && <div style={{height: '100%', minHeight: 0}}>
-                        <MachineTerminal session={terminal} locale={this.props.locale} isFullScreen={this.props.isFullScreen}
-                            onToggleFullScreen={toggleMachineFullScreen} />
-                    </div>}
-                    <div hidden={machineFullScreen || Boolean(terminal || showCodeDisplay || simulatorWidget)} style={machineWidget || (cp1WidgetSlot && widgets.length) ? {
+                    <div hidden={machineFullScreen || Boolean(showCodeDisplay || simulatorWidget)} style={machineWidget || (cp1WidgetSlot && widgets.length) ? {
                         position: 'relative', minHeight: cp1WidgetSlot ? 240 : undefined
                     } : undefined}>
                         {widgets.filter(widget => widget !== screen).map(w => (

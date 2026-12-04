@@ -9377,7 +9377,7 @@ ${document.code}` : document.code;
                 });
                 setCircuitView({fullWidth: false, dock: 'controller'});
                 job.unmirror = window.bwMirrorMachineTerminal?.({
-                    title: this.picoBasicHardwareText('terminal'), raw: job.session.terminal, widget: true
+                    title: this.picoBasicHardwareText('terminal'), raw: job.session.terminal
                 }, true);
                 window.addEventListener('bw-machine-media-load', job.mediaChanged);
                 this.setState({picoBasicConnected: true, status: this.picoBasicHardwareText('reset')});

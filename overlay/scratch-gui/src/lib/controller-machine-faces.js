@@ -30,5 +30,3 @@ export const addMicrotronicFace = (panel, partId) => addMachineFace(panel, 'micr
 
 export const isSerialFace = widget => widget.type === 'machine' && widget.config.face === 'serial';
 export const addSerialFace = panel => addMachineFace(panel, 'serial', '');
-
-export const usesSerialFace = session => Boolean(session && (!session.raw || session.raw.kind === 'pico' || session.widget));
