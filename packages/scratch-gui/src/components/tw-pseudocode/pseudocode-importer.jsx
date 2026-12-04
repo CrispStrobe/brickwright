@@ -34,7 +34,7 @@ import {isArduboySketch, requestSketchBuild, sketchBoardFor, sketchFirmware} fro
 import {prepareCompiledBasic, compiledBasicTarget, basicCompilerTarget, assertCompiledBasicRoute,
     requestCompiledBasicBuild, crispBasicAvrAvailable, crispBasicAvrEndpoint, crispBasicSourceTargets,
     crispBasicCpmAvailable, crispBasicEmAvailable, crispBasicEmTargets, crispBasicConsoleRoute,
-    crispBasicConsoleLabel, isCrispBasicConsoleRunProfile} from '../../lib/crispbasic-compiler.js';
+    crispBasicConsoleLabel, isCrispBasicConsoleRunProfile, CRISPBASIC_RISCV_PROFILE, prepareCrispBasicRiscv} from '../../lib/crispbasic-compiler.js';
 import {armRunFor, imageFromIntelHex} from '../../lib/bw-asm/arm-image.js';
 import {asmEditorProfiles, selectedAsmEditorProfile, asmProfileEnabled, asmAvrFirmware}
     from '../../lib/bw-asm/editor-profiles.js';
@@ -5893,7 +5893,7 @@ ${pseudo}`;
             const source = typeof sourceOverride === 'function' ? await sourceOverride(editorSource) : sourceOverride ?? editorSource;
             if (!build.current()) { build.finish(); return; }
             // 'browser' = shecc.wasm (subset, no server); 'server' = hosted full C.
-            out = await requestRiscvCBuild({source, route, hostedTarget: 'riscv32-gcc'});
+            out = await requestRiscvCBuild({source, route, hostedTarget: 'riscv32-gcc', signal: build.signal});
         } catch (e) {
             if (!build.finish()) return;
             // 'transport' is the missing/unreachable service (not the user's
@@ -8765,7 +8765,8 @@ ${document.code}` : document.code;
         const current = (state = this.state) => owns() && editorCurrent(state);
         this.setState({busy: true, status: this.L.basicC99Compiling, basicDiagnostic: null});
         try {
-            const built = await prepareCompiledBasic({source, device, filename: this.state.basicFilename || 'editor.bas'});
+            const prepare = basicCompilerTarget(device) === 'riscv32' ? prepareCrispBasicRiscv : prepareCompiledBasic;
+            const built = await prepare({source, device, filename: this.state.basicFilename || 'editor.bas'});
             if (!current()) return;
             if (runOnBoard && built.target === 'cpm8080') {
                 const route = ackRouteFor('c', 'z80');
@@ -8787,10 +8788,11 @@ ${document.code}` : document.code;
                 this.deliverAssembly(detail, null, this.L.basicC99Ready);
                 return;
             }
-            // The micro:bit SDK source needs an external firmware build. A C-authored
+            // These SDK targets need an external firmware build. A C-authored
             // document also downloads the result to keep its original C intact.
-            if (built.target === 'microbit-v2' || document.lang === 'c') {
-                const filename = built.target === 'microbit-v2' ? 'microbit-v2-basic.c' : 'compiled-basic.c';
+            const sdkSource = ['microbit-v2', 'pybadge', 'riscv32'].includes(built.target);
+            if (sdkSource || document.lang === 'c') {
+                const filename = sdkSource ? `${built.target}-basic.c` : 'compiled-basic.c';
                 await this.saveBlob(built.c, filename, 'text/x-c');
                 if (current()) this.setState({status: this.L.basicC99Ready});
                 return;
@@ -9418,6 +9420,20 @@ ${document.code}` : document.code;
 
     async runBasic () {
         const selection = this.selectedBasicProfile();
+        if (selection?.id === CRISPBASIC_RISCV_PROFILE) {
+            if (!RISCV_CC_ENDPOINT || !remoteToolchainsAllowed() || this.state.basicGenerationFailed ||
+                this.basicGenerationPlaceholder(this.activeCode())) return;
+            recordDiagnostic('code', 'BASIC execution resolved', {profile: selection.id, machine: 'riscv32',
+                execution: 'riscv32-gcc'});
+            return this.runCOnRiscv('server', async source => {
+                try {
+                    return (await prepareCrispBasicRiscv({source, filename: this.state.basicFilename || 'editor.bas'})).c;
+                } catch (error) {
+                    if (Number.isInteger(error.line)) error.reason = 'source';
+                    throw error;
+                }
+            });
+        }
         if (selection?.compiled) return this.compileCrispBasic({runOnBoard: crispBasicAvrAvailable(this.codeDevice())});
         const profile = selection?.id;
         if (!profile || this.state.busy || this.state.running || this.state.basicResetting) return;
@@ -10383,7 +10399,7 @@ ${document.code}` : document.code;
         const title = typeof example.title === 'string' ? example.title : example.title?.[locale] || example.title?.en || example.id;
         const selectedProfile = this.state.lang === 'basic' && this.selectedBasicProfile();
         const exampleProfile = library.codeExampleBasicProfile(example);
-        const standaloneExample = example.language === 'basic' && !isCrispBasicConsoleRunProfile(example.runProfile) &&
+        const standaloneExample = selectedMachine !== 'stage' && example.language === 'basic' && !isCrispBasicConsoleRunProfile(example.runProfile) &&
             !library.codeExampleMachines(example).length &&
             selectedProfile?.browser && (!exampleProfile || exampleProfile === selectedProfile.id);
         const exampleMachine = standaloneExample ? currentMachine :
@@ -10728,7 +10744,8 @@ ${document.code}` : document.code;
                             const preferred = language || this.state.lang;
                             const compatible = library.codeExampleLanguagesForMachine(variant, target);
                             return this.chooseCodeExample(compatible.includes(preferred) && preferred !== variant.language &&
-                                variant.source != null ? {...variant, language: preferred} : variant, selectedMachine);
+                                variant.source != null ? {...variant, language: preferred} : variant,
+                            full && !getMachines(variant).length ? 'stage' : selectedMachine);
                         };
                         const describe = variant => [
                             ...getLanguages(variant).map(languageLabel),
@@ -11628,7 +11645,8 @@ ${document.code}` : document.code;
         const basicRunProfile = this.state.lang === 'basic' ? this.selectedBasicProfile() : null;
         const basicRunDisabled = compilerActionDisabled || this.state.basicResetting ||
             this.state.basicGenerationFailed || this.basicGenerationPlaceholder(this.state.buffers.basic);
-        const basicMicrobitSource = basicInBrowser && codeDevice === 'microbit';
+        const basicSourceLabel = ({pybadge: 'PyBadge', riscv32: 'RISC-V'})[basicRunProfile?.sourceTarget] ||
+            (basicInBrowser && codeDevice === 'microbit' ? 'micro:bit V2' : null);
         const picoBasicHardware = this.state.lang === 'basic' && this.selectedBasicProfile()?.media
             ? this.selectedBasicProfile() : null;
         const is8086Pseudocode = this.state.lang === 'pseudocode' && asmTargetForDevice(this.currentDevice()) === 'i8086';
@@ -11963,6 +11981,11 @@ ${document.code}` : document.code;
                                             this.L.runBasic}
                             </button>
                         ) : null}
+                        {basicRunProfile?.id === CRISPBASIC_RISCV_PROFILE && retroTarget === 'riscv32' &&
+                            <button type="button" data-code-action="run" data-testid="bw-basic-run-riscv"
+                                style={actionBtn} disabled={basicRunDisabled} onClick={() => this.runBasic()}>
+                                {german ? '▶ CrispBASIC auf RISC-V ausführen' : '▶ Run CrispBASIC on RISC-V'}
+                            </button>}
                         {this.state.lang === 'basic' && this.selectedBasicProfile()?.compiled &&
                             crispBasicAvrAvailable(codeDevice) && <button type="button" data-code-action="run"
                             style={actionBtn} disabled={compilerActionDisabled} data-testid="bw-basic-compiled-run"
@@ -11980,12 +12003,13 @@ ${document.code}` : document.code;
                             </button>}
                         {this.state.lang === 'basic' && (this.selectedBasicProfile()?.compiled ||
                             this.usesCrispBasicInterpreter()) && this.activeCode().trim() ? (
-                            <button type="button" onClick={() => this.compileCrispBasic()}
+                            <button type="button" data-code-action={basicSourceLabel ? 'download' : undefined}
+                                onClick={() => this.compileCrispBasic()}
                                 disabled={this.state.running || this.state.busy || this.state.basicResetting ||
                                     this.state.basicGenerationFailed || this.basicGenerationPlaceholder(this.activeCode())}
                                 style={actionBtn} data-testid={menu ? 'bw-basic-compile-menu' : 'bw-basic-compile'}>
-                                {basicMicrobitSource ? (german ? 'C-Quellcode für micro:bit V2 herunterladen' :
-                                    'Download C source for micro:bit V2') : this.L.basicC99Compile}
+                                {basicSourceLabel ? (german ? `C-Quellcode für ${basicSourceLabel} herunterladen` :
+                                    `Download C source for ${basicSourceLabel}`) : this.L.basicC99Compile}
                             </button>
                         ) : null}
                         {this.state.lang === 'basic' && (this.selectedBasicProfile()?.compiled ||

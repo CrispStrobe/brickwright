@@ -8,6 +8,7 @@ import {isCompactTarget} from '../../../../packages/crisp-basic/src/compiler/com
 
 const emModels = ['em44', 'em22'];
 export const crispBasicEmTargets = Object.freeze(emModels.filter(isCompactTarget));
+export const CRISPBASIC_RISCV_PROFILE = 'crispbasic-riscv32';
 export const crispBasicSourceTargets = Object.freeze([
     {id: 'native', label: 'Native computer', devices: ['native']},
     {id: 'pico', label: 'Raspberry Pi Pico', devices: ['pico', 'pi_pico', 'rp2040']},
@@ -103,6 +104,22 @@ export async function prepareCompiledBasic ({source, device, filename = 'editor.
     const standard = crispBasicSourceTargets.find(route => route.id === target)?.compact ? 'C89' : 'C99';
     return {...result, c: `/* CrispBASIC ${standard} target: ${target} */\n${result.c}`, target, standard,
         evidence: {build: 'not-run', simulator: 'not-run', hardware: 'not-run'}};
+}
+
+// The hosted RV32 console compiler already supplies libc and its ECALL
+// startup/exit. Link only the CrispBASIC callbacks it does not supply.
+const riscvHostedBoard = `
+static uint32_t cb_logical_ms;
+void cb_board_init(void) { cb_logical_ms = 0; }
+void cb_board_putchar(unsigned char byte) { (void)putchar(byte); }
+int cb_board_getchar(void) { return -1; }
+uint32_t cb_board_millis(void) { return cb_logical_ms; }
+void cb_board_delay(uint32_t milliseconds) { cb_logical_ms += milliseconds; }
+`;
+
+export async function prepareCrispBasicRiscv (options) {
+    const compiled = await prepareCompiledBasic({...options, device: 'riscv32'});
+    return {...compiled, c: compiled.c + riscvHostedBoard};
 }
 
 /** Do not send Pico SDK C to the SRAM-only hosted RP2040 compiler. */

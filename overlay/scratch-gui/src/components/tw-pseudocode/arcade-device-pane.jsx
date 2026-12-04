@@ -264,6 +264,12 @@ const ArcadeDevicePane = ({vm}) => {
                             {control('right', {gridColumn: 3, gridRow: 2})}
                             {control('down', {gridColumn: 2, gridRow: 3})}
                         </div>
+                        <div className={styles.actions}>
+                            {control('b', undefined, 'action')}
+                            {control('a', undefined, 'action')}
+                        </div>
+                    </div>
+                    <div className={styles.system}>
                         <div style={{display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: 4}}
                             aria-label={at(locale, 'a11y.neopixels')}>
                             {Array.from({length: compact ? 1 : 5}, (_, index) => <span key={index}
@@ -271,12 +277,6 @@ const ArcadeDevicePane = ({vm}) => {
                                     background: pixels[index] || '#111827', border: '1px solid #fff8',
                                     boxShadow: `0 0 6px ${pixels[index] || 'transparent'}`}} />)}
                         </div>
-                        <div className={styles.actions}>
-                            {control('b', undefined, 'action')}
-                            {control('a', undefined, 'action')}
-                        </div>
-                    </div>
-                    <div className={styles.system}>
                         {control('select')}
                         {control('start')}
                     </div>

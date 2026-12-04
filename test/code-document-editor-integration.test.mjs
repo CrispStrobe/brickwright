@@ -26,7 +26,8 @@ const methods = [
 ].map(signature => codeEditorMethod(source, signature)).join('\n');
 const exampleMethods = [
     'async chooseCodeExample (example, selectedMachine) {',
-    'revealCodeExampleCircuit (language, source, hasBench = false) {'
+    'replaceCatalogExample (example = null) {',
+    'revealCodeExampleOutput (language, source, hasBench = false, hasController = false) {'
 ].map(signature => codeEditorMethod(source, signature)).join('\n');
 const turn = () => new Promise(resolve => setImmediate(resolve));
 const deferred = () => {

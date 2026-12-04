@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
-import {openCodeActions} from './lib-code-actions.mjs';
+import {openCodeActions, selectCodeLanguage} from './lib-code-actions.mjs';
 
 const url = process.argv[2];
 assert.ok(url, 'Pass the assembled Brickwright URL');
@@ -110,6 +111,11 @@ try {
             if (controls.slice(index + 1).some(other => control.left < other.right && control.right > other.left &&
                 control.top < other.bottom && control.bottom > other.top)) throw new Error('Arcade controls overlap');
         }
+        const pixels = Array.from({length: 5}, (_, i) =>
+            element.querySelector(`[data-testid="bw-arcade-pixel-${i}"]`).getBoundingClientRect());
+        const select = controls[6];
+        if (pixels.some(pixel => !pixel.width || pixel.right > select.left ||
+            pixel.top < select.top || pixel.bottom > select.bottom)) throw new Error('NeoPixels must sit beside Select');
         const screen = element.querySelector('[data-testid="bw-arcade-display"]').getBoundingClientRect();
         if (screen.width < bounds.width * 0.85) throw new Error('Arcade display should use the available width');
     });
@@ -121,6 +127,37 @@ try {
     await page.waitForFunction(() => window.__bwArcadeWidgetRan);
     await checkerboardDisplayed();
     await page.setViewportSize({width: 1200, height: 900});
+
+    await page.getByTestId('bw-device-select').selectOption('pybadge');
+    await selectCodeLanguage(page, '📺 BAS');
+    const pybadgeProfile = page.getByTestId('bw-basic-profile');
+    assert.equal(await pybadgeProfile.inputValue(), 'source:pybadge');
+    assert.equal(await pybadgeProfile.locator('option[value="crispbasic"]').isDisabled(), true);
+    await loadExample('Send a greeting over USB serial');
+    assert.equal(await pybadgeProfile.inputValue(), 'source:pybadge');
+    assert.equal(await page.getByTestId('bw-basic-run').count(), 0);
+    await openCodeActions(page);
+    const [download] = await Promise.all([
+        page.waitForEvent('download'),
+        page.getByTestId('bw-basic-compile-menu').filter({hasText: 'Download C source for PyBadge'}).click()
+    ]);
+    assert.equal(download.suggestedFilename(), 'pybadge-basic.c');
+    assert.match(await readFile(await download.path(), 'utf8'), /^\/\* CrispBASIC C99 target: pybadge \*\//);
+    assert.equal(await page.getByTestId('bw-device-select').inputValue(), 'pybadge');
+    assert.match(await page.getByTestId('bw-code-editor').innerText(), /HELLO, PYBADGE!/);
+    await pybadgeProfile.selectOption('__all_profiles__');
+    await pybadgeProfile.selectOption('crispbasic');
+    await page.waitForFunction(() => document.querySelector('[data-testid="bw-basic-profile"]')?.value === 'crispbasic');
+    assert.equal(await page.getByTestId('bw-device-select').inputValue(), '');
+    await page.getByTestId('bw-code-examples-trigger').click();
+    const hostExamples = page.getByTestId('bw-code-examples-picker');
+    await hostExamples.getByTestId('bw-catalog-search').fill('A first message');
+    const greeting = hostExamples.getByTestId('bw-catalog-item');
+    await greeting.waitFor();
+    assert.equal(await greeting.count(), 1);
+    assert.equal(await greeting.getAttribute('aria-expanded'), null);
+    await greeting.click();
+    await loadExample('Draw a checkerboard', {full: true, machine: 'arcade'});
 
     await page.getByRole('tab', {name: /^(Costumes|Backdrops)$/}).click();
     const pixelCanvas = page.getByTestId('bw-pixel-canvas');

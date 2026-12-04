@@ -5,6 +5,7 @@ import {
     basicEditorLanguage, basicProfileChoices, basicProfileCompatible, codeLanguageAvailable, codeLanguageRoutes, codeProfileLanguages, codeProfileMachineOptions, codeProfileMachines
 } from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {CODE_DOCUMENT_LANGUAGES} from '../overlay/scratch-gui/src/lib/code-source-document.js';
+import {CRISPBASIC_RISCV_PROFILE} from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
 import {
     collectCodeToolbarActions, runCodeActionFromFlag, selectCodeAction
 } from '../overlay/scratch-gui/src/components/tw-pseudocode/code-toolbar-options.js';
@@ -45,6 +46,23 @@ test('CrispBASIC EM44 runs in app and remains discoverable from a hardware proje
     assert.ok(option);
     assert.equal(basicProfileCompatible(option, 'z80'), false);
     assert.equal(basicProfileCompatible(option, null), true);
+});
+
+test('RISC-V BASIC separates local C export from the policy-controlled simulator route', () => {
+    for (const [options, available] of [[{}, true], [{remoteToolchains: false}, false], [{riscvHosted: false}, false]]) {
+        const routes = codeLanguageRoutes('basic', 'riscv32', options);
+        assert.ok(!routes.some(route => route.kind === 'browser'));
+        const simulator = routes.find(route => route.id === CRISPBASIC_RISCV_PROFILE);
+        assert.equal(simulator.kind, 'simulator');
+        assert.equal(simulator.available, available);
+        const source = routes.find(route => route.id === 'source:riscv32');
+        assert.equal(source.kind, 'export');
+        assert.equal(source.available, true);
+        assert.equal(codeProfileMachineOptions('basic', options).some(machine => machine.id === 'riscv32'), available);
+    }
+    const inApp = basicProfileChoices('riscv32').find(profile => profile.id === 'crispbasic');
+    assert.equal(basicProfileCompatible(inApp, 'riscv32'), false);
+    assert.equal(basicProfileCompatible(inApp, null), true);
 });
 
 test('library and trainer machines also participate in the matrix', () => {
