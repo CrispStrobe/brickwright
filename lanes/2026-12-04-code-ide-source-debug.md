@@ -92,6 +92,11 @@ Requested by the repository owner in the same session.
   helper from a module that does not export it; typed Python on the micro:bit
   had no gutter or debug action (it is the Python tab, not the generated
   MicroPython view); and the journey server lacked the `.mjs` MIME type.
-- Open: where an 8051 image's serial output is shown (Controller mirror not
-  visible in the journey); merge and publication of CrispStrobe/sdcc-wasm#2;
-  hosted CI.
+- Serial output: the console was mirrored to the Controller, which stays in
+  edit mode unless a route asks for focus. Compiled-BASIC images now ask for
+  it (as console routes do), so PRINT output is visible beside the arrow.
+- 12T steps: after a breakpoint stop on the STC89, 1 us settle slices never
+  complete an instruction; the step stayed pending and the next run went
+  free. A shared settleStep helper now serves the Debugger's instruction step
+  and the source stepper; a real-emulator test pins it.
+- Open: merge and publication of CrispStrobe/sdcc-wasm#2; hosted CI.

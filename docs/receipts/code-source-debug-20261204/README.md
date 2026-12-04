@@ -18,7 +18,7 @@ hosted CI are not covered by it.
 
 ## Compiled BASIC on the STC89C52RC and typed MicroPython — same build
 
-- `basic/`: `scripts/verify-basic-source-debug-browser.mjs`, 9/9 checks.
+- `basic/`: `scripts/verify-basic-source-debug-browser.mjs`, 10/10 checks.
   The compiled C89 profile is selectable, and the interpreter stays the
   default. A gutter breakpoint on `PRINT T%` binds in the image and stops
   before it runs. Source steps follow the FOR loop on BASIC lines (5, 3, 4,
@@ -30,7 +30,8 @@ hosted CI are not covered by it.
   breakpoint line, a line step moves to the next typed line, Continue stops at
   the breakpoint again, and Stop clears the location.
 
-Not covered here: where the Debugger shows an 8051 image's serial output.
-With an image that can receive, the console is routed to a Controller mirror
-that this journey does not see, so PRINT output is verified on the real
-emulator in `test/basic-stc89-source-debug.test.mjs` instead.
+The BASIC run brings the Controller's serial terminal forward. After two loop
+passes it shows exactly `1 3`, the PRINT output so far.
+
+Rerun on a later build that includes the console focus and the 12T step
+settle: C 20/20, BASIC 10/10, MicroPython 7/7.

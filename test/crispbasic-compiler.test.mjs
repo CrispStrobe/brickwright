@@ -220,6 +220,7 @@ test('STC89 BASIC runs on the emulator with a BASIC source map and the editor st
     const {firmware, kind} = calls.find(call => call.delivered).delivered;
     assert.equal(kind, 'emulator');
     assert.equal(firmware.device, 'stc89c52rc');
+    assert.equal(firmware.focusController, true, 'PRINT output is a console: the serial terminal comes forward');
     assert.deepEqual(firmware.sourceBreakpoints, [1]);
     assert.equal(firmware.debugInfo.describes({id: `basic-source:${sourceDigest(basic)}`, digest: sourceDigest(basic)}), true);
     assert.deepEqual(firmware.debugInfo.resolveLine(1).sites.map(site => site.start), [0x40]);

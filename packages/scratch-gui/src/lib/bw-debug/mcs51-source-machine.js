@@ -7,6 +7,8 @@
 // frame has a larger SP. LCALL/ACALL and interrupt entry push the return
 // address low byte first, leaving it at iram[SP-1] (low) and iram[SP] (high).
 
+import {settleStep} from './settle-step.js';
+
 const LCALL = 0x12;
 const RET = 0x22;
 const RETI = 0x32;
@@ -22,13 +24,7 @@ export function createMcs51SourceMachine (target, {sliceNs = 2_000_000} = {}) {
     };
     const code = address => byte('code', address);
 
-    // The budget must outlast any single instruction. On a 12T part (STC89)
-    // one instruction takes up to ~4.3 us at 11.0592 MHz; a budget that
-    // expires first makes the target resume a free run and lose the step.
-    // A step halts after one instruction, so a longer budget cannot overrun.
-    const settle = () => {
-        for (let n = 0; n < 64 && target.state() === 'running'; n++) target.runFor(100_000);
-    };
+    const settle = () => settleStep(target);
 
     return Object.freeze({
         pc: () => regs().pc & 0xffff,

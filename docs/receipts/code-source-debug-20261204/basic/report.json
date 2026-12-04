@@ -142,6 +142,11 @@
       ]
     },
     {
+      "name": "the serial terminal shows exactly the first two loop values",
+      "passed": true,
+      "detail": "1 3"
+    },
+    {
       "name": "the BASIC journey makes no hosted compiler request",
       "passed": true,
       "detail": []
