@@ -52,12 +52,20 @@ pub struct SessionState {
 }
 
 struct Discovery {
+    scan_id: Option<u64>,
     allowed_services: HashSet<Uuid>,
     // A superseded or closed discovery cannot report new devices.
     reported: Mutex<Option<HashSet<String>>>,
 }
 
 impl Discovery {
+    fn notification(&self, method: &str, mut params: Value) -> Message {
+        if let Some(scan_id) = self.scan_id {
+            params["scanId"] = json!(scan_id);
+        }
+        Message::Text(json!({"jsonrpc": "2.0", "method": method, "params": params}).to_string())
+    }
+
     fn cancel(&self) {
         if let Ok(mut reported) = self.reported.lock() {
             *reported = None;
@@ -93,7 +101,7 @@ impl Discovery {
             device.name,
             device.address
         );
-        permit.send(scan_notification(
+        permit.send(self.notification(
             "didDiscoverPeripheral",
             json!({
                 "peripheralId": device.address,
@@ -112,7 +120,7 @@ impl Discovery {
             return;
         };
         if let Some(devices) = reported.as_ref() {
-            permit.send(scan_notification(
+            permit.send(self.notification(
                 "discoverDidFinish",
                 json!({"count": devices.len()}),
             ));
@@ -127,7 +135,7 @@ impl Discovery {
             return;
         };
         if reported.is_some() {
-            permit.send(scan_notification(method, params));
+            permit.send(self.notification(method, params));
         }
     }
 }
@@ -188,6 +196,7 @@ impl SessionState {
             }
         }
         let scan = Arc::new(Discovery {
+            scan_id: params.get("scanId").and_then(Value::as_u64),
             allowed_services: allowed,
             reported: Mutex::new(Some(HashSet::new())),
         });
@@ -557,10 +566,6 @@ async fn stream_scan(
     }
 }
 
-fn scan_notification(method: &str, params: Value) -> Message {
-    Message::Text(json!({"jsonrpc": "2.0", "method": method, "params": params}).to_string())
-}
-
 async fn scan_failed(scan: &Discovery, out: &Outbound, why: &str) {
     scan.notify(out, "discoverDidFail", json!({"message": why}))
         .await;
@@ -785,6 +790,9 @@ pub fn parse_filters(params: &Value) -> Result<Vec<ScanFilterSpec>, String> {
         return Err("could not parse filters in discovery request".into());
     };
     if arr.is_empty() {
+        if params.get("acceptAllDevices").and_then(Value::as_bool) == Some(true) {
+            return Ok(vec![ScanFilterSpec::default()]);
+        }
         return Err("discovery request must include filters".into());
     }
     let specs: Vec<ScanFilterSpec> = arr
@@ -1265,6 +1273,44 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn discovery_notifications_echo_the_chooser_scan_id() {
+        let session = SessionState::default();
+        let params = json!({"filters": [{"namePrefix": "Hub"}], "scanId": 73});
+        let scan = session
+            .begin_discovery(&params, &parse_filters(&params).unwrap())
+            .unwrap();
+        let (out, mut messages) = mpsc::channel(4);
+        scan.report_device(&out, &device("Hub", &[], &[]));
+        scan.finish(&out).await;
+        scan_failed(&scan, &out, "failed").await;
+
+        for method in [
+            "didDiscoverPeripheral",
+            "discoverDidFinish",
+            "discoverDidFail",
+            "userDidNotPickPeripheral",
+        ] {
+            let frame = messages.try_recv().unwrap().into_text().unwrap();
+            let frame: Value = serde_json::from_str(&frame).unwrap();
+            assert_eq!(frame["method"], method);
+            assert_eq!(frame["params"]["scanId"], 73);
+        }
+    }
+
+    #[test]
+    fn only_explicit_accept_all_makes_an_empty_filter_list_unrestricted() {
+        let scan = parse_filters(&json!({"filters": [], "acceptAllDevices": true})).unwrap();
+        assert!(device_matches(&scan, &device("", &[], &[])));
+        assert!(parse_filters(&json!({"filters": []})).is_err());
+
+        let scan = parse_filters(&json!({
+            "filters": [{"name": "Hub"}],
+            "acceptAllDevices": true
+        })).unwrap();
+        assert!(!device_matches(&scan, &device("Other hub", &[], &[])));
+    }
+
+    #[tokio::test]
     async fn discovery_completion_waits_for_a_full_outbound_queue() {
         let session = SessionState::default();
         let params = json!({"filters": [{"namePrefix": "Hub"}]});
@@ -1635,6 +1681,7 @@ mod tests {
         let first: Value = serde_json::from_str(&rx.recv().await.unwrap().into_text().unwrap()).unwrap();
         assert_eq!(first["method"], json!("discoverDidFail"));
         assert_eq!(first["params"]["message"], json!("Bluetooth is switched off."));
+        assert!(first["params"].get("scanId").is_none());
 
         let second: Value = serde_json::from_str(&rx.recv().await.unwrap().into_text().unwrap()).unwrap();
         assert_eq!(second["method"], json!("userDidNotPickPeripheral"));
