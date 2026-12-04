@@ -30,6 +30,7 @@ guest changes. See the [machine guide](MACHINES.md#boot-and-use-a-disk).
 | Editable source for another editor | **Save code as…** in Code |
 | A program for an emulator or board | The selected profile's **Download** or firmware action |
 | A standalone circuit or schematic | **Save circuit** or **Export circuit…** |
+| A costume, sprite sheet, or sound | [Artwork and sound exports](ARTWORK-WORKFLOWS.md#choose-which-file-to-share) |
 | An editable CAD design or CAD geometry | [`.bcad` or a geometry export](CAD-WORKFLOWS.md#choose-what-to-share) |
 | A Robot Lab model for another editor | LDraw or another supported model format from the Robot Lab file actions |
 | Recorded Robot Lab measurements | **Download CSV** in Measurements |
@@ -49,6 +50,8 @@ format-specific steps.
    used. For example, check the Code text and target, the Circuit layout,
    and the saved Controller widgets. For Robot Lab, check the model, mat,
    and any saved measurements.
+   Use [Controller → Play](CONTROLLER-WORKFLOWS.md#connect-a-slider-to-a-gauge)
+   to try a saved widget binding.
 4. Start the intended example or program again with its original profile.
    Reattach any required external media.
 

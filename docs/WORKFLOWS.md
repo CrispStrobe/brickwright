@@ -34,9 +34,9 @@ Save the Brickwright workspace as an `.sb3`. Use the Circuit import and export
 controls to exchange supported designs with KiCad, EasyEDA, EAGLE, or LTspice.
 Check the converted components and their connections before running the circuit.
 
-Open **Costumes** or **Backdrops** to edit the project's artwork. In vector
-mode, use the objects and properties panels to select, order, and align shapes.
-In bitmap mode, use layers and the selection tools to edit pixels.
+Open **Costumes**, **Backdrops**, or **Sounds** to edit project assets.
+The [artwork and sound guide](ARTWORK-WORKFLOWS.md) covers vector paths,
+bitmap layers, pixel animation, and audio editing.
 
 ## Write and run programs
 
@@ -109,8 +109,9 @@ FPGA programming, see the [Tang Nano guide](TANG-NANO.md).
 
 ## Work through a lesson
 
-Open **Lessons** to find a guided exercise, then open its workspace. Use the
-lesson to predict a result, run the experiment, and compare what you observed.
+Open **File → Brickwright lessons…** to find a guided exercise or start
+the Academy Python trial. The [lesson guide](LESSON-WORKFLOWS.md) walks
+through a circuit measurement and shows how to save work and progress.
 
 - [Logikus Lab](LOGIKUS-LAB.md) uses ideal switches and lamps to test a wired
   logic design across its inputs.

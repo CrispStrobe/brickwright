@@ -17,12 +17,14 @@ const signatures = [
     'pythonProfiles (target = this.currentDevice()) {', 'otherPythonProfiles () {',
     'selectPythonRunProfile (id) {', 'applyPythonRunProfile (id) {',
     'async deployToPico (pythonSource = null) {',
-    'beginCodeBuild (readSource, {running = false} = {}) {',
+    'beginCodeBuild (readSource, {running = false, allowLanguageSwitch = false} = {}) {',
     'stopCodeRun () {', 'disposeCodeRun () {', 'bindCodeStopRuntime () {',
     'activeCode () {', 'setActiveCode (text, onChange) {', 'currentStc () {',
     'async applyDeviceSelection (deviceId, {preserveHistory = false, keepCircuit = false, preserveWiring = false,\n' +
         '        keepPythonDraft = false} = {}) {', 'componentDidUpdate (prevProps, prevState) {', 'syncCodeRunRoute () {',
-    'componentWillUnmount () {'
+    'componentWillUnmount () {',
+    // componentDidUpdate keeps the micro:bit sensor source in step (7098f7dbe); a no-op for the Pico.
+    'syncMicrobitSensorSource () {'
 ];
 const actualMethods = signatures.map(signature => codeEditorMethod(source, signature)).join('\n');
 let substitutedImports = 0;

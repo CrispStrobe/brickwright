@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import JSZip from 'jszip';
-import {balancedAfter} from './helpers/js-scope.mjs';
+import {balancedAfter, balancedFrom} from './helpers/js-scope.mjs';
 import {parseModel, serializeModel} from '../overlay/scratch-gui/src/lib/bw-sim/model/ldraw-model.js';
 import {createControlPair, restoreControlPair} from '../overlay/scratch-gui/src/lib/bw-sim/measurements/control-pairs.js';
 import {experimentsFromRuns} from '../overlay/scratch-gui/src/lib/bw-sim/measurements/experiments.js';
@@ -13,8 +13,15 @@ import {measurementModelContext} from '../overlay/scratch-gui/src/lib/bw-sim/mea
 import {simLabRecordFromText, readSimLabStorage, isStorableName, SIM_LAB_STORAGE_KEY} from '../overlay/scratch-gui/src/lib/bw-sim/model/sim-lab-persist.js';
 
 const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/sim-lab-pane.jsx', import.meta.url), 'utf8');
-const signatures = ['rememberMeasurementHistory ()', 'currentRecord ()', 'onBundleCollect (event)', 'async onBundleLoaded (event)', 'async openStored ()', 'endChallenge ()'];
-const methods = signatures.map(signature => `${signature} ${balancedAfter(source, `    ${signature} {`, '{', '}')}`).join(',\n');
+const signatures = ['rememberMeasurementHistory ()', 'currentRecord ()', 'onBundleCollect (event)', 'async onBundleLoaded (event)', 'async openStored ()', 'endChallenge ({preserveRequest = false} = {})'];
+// The body starts at the brace that ends the signature: a parameter default such as
+// endChallenge's `{preserveRequest = false} = {}` has braces of its own.
+const bodyOf = signature => {
+    const head = `    ${signature} {`;
+    balancedAfter(source, head, '{', '}'); // present, and only once
+    return balancedFrom(source, source.indexOf(head) + head.length - 1, '{', '}', signature);
+};
+const methods = signatures.map(signature => `${signature} ${bodyOf(signature)}`).join(',\n');
 const api = Function('createMeasurementRecorder', 'measurementModelContext', 'simLabRecordFromText', 'readSimLabStorage', 'isStorableName',
     'SIM_LAB_STORAGE_KEY', 'MODEL_TITLE', 'modelKey', 'refuseSimLabSave', 'clearSimLabSaveFailure', 'simLabSaveFailure', 'restoreControlPair', `return {${methods}}`)(createMeasurementRecorder, measurementModelContext,
     simLabRecordFromText, readSimLabStorage, isStorableName, SIM_LAB_STORAGE_KEY, 'Sim Lab model', m => m.file, refuseSimLabSave, clearSimLabSaveFailure, simLabSaveFailure, restoreControlPair);
