@@ -4544,10 +4544,14 @@ class PseudocodeImporter extends React.Component {
         const basicTarget = state.libraryTarget || state.codeDocument?.target ||
             codeTargetFromSource('pseudocode', state.buffers?.pseudocode || '');
         const basicProfile = basicProfileFor(basicTarget, state.basicProfile);
+        // An absent profile must not invoke the default lookup. That lookup
+        // reads the current device through the snapshot being constructed.
+        const portableBasic = state.basicPortableLibrary && basicProfile &&
+            this.usesCrispBasicInterpreter(basicProfile, state);
         return {driver: state.driverMode || 'shim', async: Boolean(state.asyncMode),
             events: Boolean(state.eventsMode),
             basicProfile: state.basicProfile || 'crispbasic', basicLineNumbers: state.basicLineNumbers !== false,
-            ...(this.usesCrispBasicInterpreter(basicProfile, state) && state.basicPortableLibrary ? {basicMode: 'crispbasic'} : {}),
+            ...(portableBasic ? {basicMode: 'crispbasic'} : {}),
             ...(state.jsExecution === OWNED_CONSOLE_EXECUTION ? {execution: OWNED_CONSOLE_EXECUTION} : {})};
     }
 

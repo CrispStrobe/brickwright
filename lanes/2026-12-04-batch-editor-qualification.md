@@ -32,3 +32,10 @@ confirmed that the 48K Assembly lesson set the expected project title.
 Neither the editor nor its selected language control was present after the
 load. The next probe reports a caught render error from the Code boundary
 immediately and includes the active tab and any fallback editor in failures.
+
+[The Code boundary trace](https://github.com/CrispStrobe/brickwright/actions/runs/47407543392/job/145310213611)
+identified the stack overflow. Spectrum has no BASIC profile, so the undefined
+profile selected a default that read the same document snapshot again. Code
+now checks that the state-derived profile exists before using it. The new
+document integration test reproduced the overflow on the old source and
+passed for both Spectrum models after the fix. All 42 tests in that suite passed.

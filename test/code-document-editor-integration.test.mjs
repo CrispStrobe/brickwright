@@ -866,3 +866,23 @@ test('opening the generic 8052 gallery example selects its UART machine and ACK 
     assert.equal(editor.state['run:c:generic-8052'], 'bw-ack-run');
     assert.deepEqual(titles, [example.title.en]);
 });
+
+test('Spectrum Assembly drafts resolve their machine without re-entering the BASIC profile lookup', () => {
+    const Editor = codeDocumentEditorClass(source, '');
+    const editor = new Editor();
+    const asm = 'ld a, #2\nout (0xfe), a\n';
+    for (const target of ['zx48', 'zx128']) {
+        const pseudocode = 'DEVICE ' + target + '\n';
+        const document = createCodeDocument({lang: 'pseudocode', code: pseudocode, target});
+        editor.state = {
+            lang: 'asm', codeDocument: document, buffers: {pseudocode, asm},
+            basicProfile: 'crispbasic', basicPortableLibrary: true
+        };
+        const snapshot = editor.codeDocumentSnapshot();
+        assert.equal(editor.currentDevice(), target);
+        assert.equal(editor.codeDevice(), target);
+        assert.equal(snapshot.code, asm);
+        assert.equal(snapshot.generationOptions.basicMode, undefined);
+        assert.equal(editor.state.codeDocument, document);
+    }
+});
