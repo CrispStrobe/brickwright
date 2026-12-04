@@ -13,10 +13,15 @@ orderly shutdown. Machines reopens the download. The guest recovers its C
 source and runs the saved executable. The media stager reads the original
 gzip pin from the same declaration Machines uses.
 
-The separate CLI `persisted` case keeps the edited rebuild in scope for the
-MINIX guest. The known build stall on a reopened disk also reproduces in
-QEMU and is recorded in the machine route qualification guide.
+The separate CLI `persisted` case covers recompiling edited C on the reopened
+disk. The guest completed that case once its CLI observer read the full text
+console page, as recorded in the machine route qualification guide.
 
 The 11 optional-route contract checks passed, and the real preflight
 fetched the 5,845,622-byte publisher gzip and verified its SHA-256. The
-batch revision passed all 299 source checks. The browser run is hosted.
+batch revision passed all 299 source checks.
+
+[The first hosted run](https://github.com/CrispStrobe/brickwright/actions/runs/47363050818)
+reached the shell and passed the live-save refusal check. It stopped when
+synthetic text typing sent the base keys instead of shifted shell punctuation.
+The verifier now sends physical key chords through the focused Controller.

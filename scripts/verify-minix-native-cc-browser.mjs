@@ -5,7 +5,9 @@ import {mkdtemp, readFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {chromium} from 'playwright';
+import {asciiToScancodes} from '../overlay/scratch-gui/src/lib/bw-machines/keyboard-steer.js';
 import {minixCompilerDisk} from '../overlay/scratch-gui/src/lib/bw-machines/minix-native-cc.js';
+import {PC_SET1} from '../overlay/scratch-gui/src/lib/bw-machines/pc-scancodes.js';
 
 const [url, originalArchive] = process.argv.slice(2);
 assert.ok(url && originalArchive, 'Usage: node scripts/verify-minix-native-cc-browser.mjs GUI_URL hd-64MB.img.gz');
@@ -30,6 +32,19 @@ function readVga (pattern) {
     return pattern ? new RegExp(pattern.source, pattern.flags).test(text) : text;
 }
 
+const physicalKeyByMake = new Map(Object.entries(PC_SET1).map(([key, make]) => [make, key]));
+async function sendLine (keyboard, line) {
+    // The Controller consumes physical key events. A symbol sent through
+    // keyboard.type() can carry its base key code without a Shift key event.
+    for (const char of line + '\r') {
+        const scans = asciiToScancodes(char.charCodeAt(0));
+        const shifted = scans.length === 4;
+        const key = physicalKeyByMake.get(scans[shifted ? 1 : 0]);
+        assert.ok(key, `Unsupported physical key for ${JSON.stringify(char)}`);
+        await keyboard.press(shifted ? `ShiftLeft+${key}` : key, {delay: 35});
+    }
+}
+
 async function verifyMinix (page, savedPath) {
     const manager = page.getByTestId('bw-machine-manager');
     const row = manager.locator('[data-machine-media="minix-native-cc"]');
@@ -42,10 +57,7 @@ async function verifyMinix (page, savedPath) {
     page.on('download', download => downloads.push(download.suggestedFilename()));
     const observe = (pattern, timeout = 120000) => page.waitForFunction(readVga,
         {source: pattern.source, flags: pattern.flags}, {timeout});
-    const send = async line => {
-        await page.keyboard.type(line, {delay: 35});
-        await page.keyboard.press('Enter');
-    };
+    const send = line => sendLine(page.keyboard, line);
     const openMachines = async () => {
         await page.getByTestId('bw-file-menu-trigger').click();
         await page.getByRole('menuitem', {name: 'Machines…', exact: true}).click();
