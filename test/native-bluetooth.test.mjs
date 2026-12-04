@@ -426,6 +426,119 @@ describe('a hub connection, end to end', () => {
         assert.equal(write.params.message, 'CQg=');
     });
 
+    const pickHub = () => pick(
+        navigator.bluetooth.requestDevice({filters: [{services: [BOOST_SERVICE]}]}),
+        'LEGO Move Hub'
+    );
+
+    test('overlapping and repeated connects send one request', async () => {
+        const {gatt} = await pickHub();
+        assert.deepEqual(await Promise.all([gatt.connect(), gatt.connect()]), [gatt, gatt]);
+        assert.equal(await gatt.connect(), gatt);
+        assert.equal(native.sent.filter(m => m.method === 'connect').length, 1);
+        gatt.disconnect();
+    });
+
+    test('a closed socket cannot publish an already acknowledged GATT connection', async t => {
+        const {gatt} = await pickHub();
+        const handle = native.handle.bind(native);
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'connect') return handle(socket, message);
+            socket.onmessage({data: JSON.stringify({id: message.id, result: null})});
+            socket.close();
+        });
+        await assert.rejects(gatt.connect(), {name: 'NetworkError'});
+        assert.equal(gatt.connected, false);
+    });
+
+    test('reconnecting from the disconnect event fetches fresh service metadata', async () => {
+        const device = await pickHub();
+        const {gatt} = device;
+        await gatt.connect();
+        const service = await gatt.getPrimaryService(BOOST_SERVICE);
+        let reconnect;
+        device.addEventListener('gattserverdisconnected', () => {
+            reconnect = gatt.connect();
+        }, {once: true});
+        getSession().close();
+        assert.ok(reconnect);
+        await reconnect;
+        assert.notEqual(await gatt.getPrimaryService(BOOST_SERVICE), service);
+        assert.equal(native.sent.filter(m => m.method === 'getServices').length, 2);
+        gatt.disconnect();
+    });
+
+    test('a service reply from a closed connection cannot populate the GATT cache', async t => {
+        const {gatt} = await pickHub();
+        await gatt.connect();
+        const handle = native.handle.bind(native);
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'getServices') return handle(socket, message);
+            socket.onmessage({data: JSON.stringify({id: message.id, result: []})});
+            socket.close();
+        });
+        await assert.rejects(gatt.getPrimaryService(BOOST_SERVICE), {name: 'NetworkError'});
+        native.handle.mock.restore();
+        await gatt.connect();
+        assert.equal((await gatt.getPrimaryService(BOOST_SERVICE)).uuid, BOOST_SERVICE);
+        gatt.disconnect();
+    });
+
+    test('old characteristics stop receiving notifications and cannot write after reconnect', async () => {
+        const {gatt} = await pickHub();
+        await gatt.connect();
+        const oldService = await gatt.getPrimaryService(BOOST_SERVICE);
+        const oldCharacteristic = await oldService.getCharacteristic(BOOST_CHAR);
+        let oldNotifications = 0;
+        oldCharacteristic.addEventListener('characteristicvaluechanged', () => oldNotifications++);
+        await oldCharacteristic.startNotifications();
+        gatt.disconnect();
+        await gatt.connect();
+        const service = await gatt.getPrimaryService(BOOST_SERVICE);
+        const characteristic = await service.getCharacteristic(BOOST_CHAR);
+        await characteristic.startNotifications();
+        const currentNotification = new Promise(resolve =>
+            characteristic.addEventListener('characteristicvaluechanged', resolve, {once: true}));
+        native.notify('characteristicDidChange', {characteristicId: BOOST_CHAR, message: 'BQ=='});
+        await within(currentNotification, 1000, 'notification from the new connection');
+        assert.equal(oldNotifications, 0);
+        await assert.rejects(oldCharacteristic.writeValue(new Uint8Array([9])), {name: 'NetworkError'});
+        assert.equal(native.sent.some(m => m.method === 'write'), false);
+        gatt.disconnect();
+    });
+
+    test('a rejected notification subscription detaches and can be retried', async t => {
+        const {gatt} = await pickHub();
+        await gatt.connect();
+        const service = await gatt.getPrimaryService(BOOST_SERVICE);
+        const characteristic = await service.getCharacteristic(BOOST_CHAR);
+        let notifications = 0;
+        characteristic.addEventListener('characteristicvaluechanged', () => notifications++);
+        const handle = native.handle.bind(native);
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'startNotifications') return handle(socket, message);
+            socket.deliver({id: message.id, error: {code: -32000, message: 'refused'}});
+        });
+        await assert.rejects(characteristic.startNotifications(), /refused/);
+        const socket = native.sockets.at(-1);
+        const payload = JSON.stringify({
+            method: 'characteristicDidChange',
+            params: {characteristicId: BOOST_CHAR, message: 'BQ=='}
+        });
+        socket.onmessage({data: payload});
+        assert.equal(notifications, 0);
+        native.handle.mock.restore();
+
+        await Promise.all([characteristic.startNotifications(), characteristic.startNotifications()]);
+        assert.equal(native.sent.filter(m => m.method === 'startNotifications').length, 1);
+        socket.onmessage({data: payload});
+        assert.equal(notifications, 1);
+        await characteristic.stopNotifications();
+        socket.onmessage({data: payload});
+        assert.equal(notifications, 1);
+        gatt.disconnect();
+    });
+
     test('a switched-off radio is reported, not scanned past', async () => {
         native.status.usable = false;
         native.status.powerState = 'poweredOff';
@@ -696,6 +809,7 @@ describe('getServices answers in two shapes, and both are read', () => {
             assert.equal(services.length, 1);
             assert.equal(services[0].uuid, BOOST_SERVICE,
                 'a string answer must still yield a usable service');
+            assert.equal((await services[0].getCharacteristic(BOOST_CHAR)).uuid, BOOST_CHAR);
         } finally {
             native.plainServices = false;
         }

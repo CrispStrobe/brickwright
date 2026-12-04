@@ -156,7 +156,10 @@ class BleSession {
     _emit (method, params) {
         const set = this._handlers.get(method);
         if (!set) return;
-        set.forEach(fn => {
+        // A disconnect handler can reconnect and add a new listener during dispatch.
+        const listeners = method === 'sessionDidClose' ? [...set] : set;
+        listeners.forEach(fn => {
+            if (!set.has(fn)) return;
             try {
                 fn(params);
             } catch (e) {

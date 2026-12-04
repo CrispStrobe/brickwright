@@ -274,21 +274,22 @@ class BluetoothRemoteGATTCharacteristic extends EventTarget {
         this.properties = properties || {
             read: true, write: true, writeWithoutResponse: true, notify: true
         };
-        this._unsubscribe = null;
+        this._subscription = null;
     }
 
     async readValue () {
-        const result = await getSession().request('read', {
+        const result = await this.service._request('read', {
             serviceId: this.service.uuid,
             characteristicId: this.uuid
         });
+        this.service._requireConnection();
         this.value = fromBase64(result.message);
         return this.value;
     }
 
     async writeValue (value) {
         const view = toDataView(value);
-        await getSession().request('write', {
+        await this.service._request('write', {
             serviceId: this.service.uuid,
             characteristicId: this.uuid,
             message: toBase64(view),
@@ -308,7 +309,7 @@ class BluetoothRemoteGATTCharacteristic extends EventTarget {
 
     async writeValueWithResponse (value) {
         const view = toDataView(value);
-        await getSession().request('write', {
+        await this.service._request('write', {
             serviceId: this.service.uuid,
             characteristicId: this.uuid,
             message: toBase64(view),
@@ -317,43 +318,60 @@ class BluetoothRemoteGATTCharacteristic extends EventTarget {
         });
     }
 
+    // eslint-disable-next-line require-await -- keep synchronous validation errors as rejections
     async startNotifications () {
-        const session = getSession();
-        if (!this._unsubscribe) {
-            this._unsubscribe = session.on('characteristicDidChange', params => {
-                if (!params || canonicalUuid(params.characteristicId) !== this.uuid) return;
-                this.value = fromBase64(params.message);
-                // Real Web Bluetooth puts the payload on `.value` and fires a
-                // valueless event; extensions read `event.target.value`.
-                this.dispatchEvent(new Event('characteristicvaluechanged'));
-            });
-        }
-        await session.request('startNotifications', {
-            serviceId: this.service.uuid,
-            characteristicId: this.uuid
+        const connection = this.service._requireConnection();
+        if (this._subscription) return this._subscription.ready;
+
+        const off = connection.session.on('characteristicDidChange', params => {
+            if (!params || canonicalUuid(params.characteristicId) !== this.uuid) return;
+            if (params.serviceId && canonicalUuid(params.serviceId) !== this.service.uuid) return;
+            this.value = fromBase64(params.message);
+            // Web Bluetooth puts the payload on event.target.value.
+            this.dispatchEvent(new Event('characteristicvaluechanged'));
         });
+        const unsubscribe = () => {
+            off();
+            connection.notifications.delete(unsubscribe);
+            if (this._subscription === subscription) this._subscription = null;
+        };
+        const subscription = {unsubscribe};
+        this._subscription = subscription;
+        connection.notifications.add(unsubscribe);
+        subscription.ready = this._requestNotifications(subscription);
+        return subscription.ready;
+    }
+
+    async _requestNotifications ({unsubscribe}) {
+        try {
+            await this.service._request('startNotifications', {
+                serviceId: this.service.uuid,
+                characteristicId: this.uuid
+            });
+            this.service._requireConnection();
+        } catch (e) {
+            unsubscribe();
+            throw e;
+        }
         bleLog('info', 'ble', 'notifications started', this.uuid);
         return this;
     }
 
     // eslint-disable-next-line require-await -- the API it stands in for returns a promise
     async stopNotifications () {
-        // The native protocol has no unsubscribe; detaching locally stops the
-        // events reaching the caller, which is what the caller asked for.
-        if (this._unsubscribe) {
-            this._unsubscribe();
-            this._unsubscribe = null;
-        }
+        // The native protocol has no unsubscribe. Detach the local listener.
+        this._subscription?.unsubscribe();
         return this;
     }
 }
 
 class BluetoothRemoteGATTService {
-    constructor (server, uuid, characteristics) {
+    constructor (server, connection, uuid, characteristics) {
         this.device = server.device;
         this.uuid = uuid;
         this.isPrimary = true;
         this._server = server;
+        this._connection = connection;
         // Populated from `getServices` when enumeration was possible; otherwise
         // characteristics are created on demand, which is all the LEGO
         // extensions ever need (they know their UUIDs).
@@ -361,8 +379,17 @@ class BluetoothRemoteGATTService {
         this._cache = new Map();
     }
 
+    _requireConnection () {
+        return this._server._requireConnection(this._connection);
+    }
+
+    _request (method, params) {
+        return this._requireConnection().session.request(method, params);
+    }
+
     // eslint-disable-next-line require-await -- the API it stands in for returns a promise
     async getCharacteristic (uuid) {
+        this._requireConnection();
         const canonical = canonicalUuid(uuid);
         if (this._cache.has(canonical)) return this._cache.get(canonical);
         let properties = null;
@@ -382,6 +409,7 @@ class BluetoothRemoteGATTService {
 
     // eslint-disable-next-line require-await -- the API it stands in for returns a promise
     async getCharacteristics () {
+        this._requireConnection();
         if (!this._known) {
             throw new Error('Characteristic enumeration is unavailable on this transport.');
         }
@@ -393,68 +421,90 @@ class BluetoothRemoteGATTServer {
     constructor (device) {
         this.device = device;
         this.connected = false;
+        this._connection = null;
         this._services = null;
         this._cache = new Map();
     }
 
-    async connect () {
+    connect () {
+        if (this._connection) return this._connection.ready;
         const session = getSession();
-        await session.request('connect', {peripheralId: this.device.id});
-        this.connected = true;
-        bleLog('info', 'ble', 'connected to', `${this.device.name} (${this.device.id})`);
-        // A hub switched off mid-session drops the socket; the extensions listen
-        // for gattserverdisconnected to reset their own state.
-        this._offClose = session.on('sessionDidClose', () => this._markDisconnected());
-        return this;
+        const connection = {session, notifications: new Set()};
+        this._connection = connection;
+        // Start opening the transport before subscribing. Opening can retire
+        // a previous socket and emit its close event synchronously.
+        const request = session.request('connect', {peripheralId: this.device.id});
+        connection.offClose = session.on('sessionDidClose', () => this._markDisconnected(connection));
+        connection.ready = request.then(() => {
+            this._requireConnection(connection);
+            this.connected = true;
+            bleLog('info', 'ble', 'connected to', `${this.device.name} (${this.device.id})`);
+            return this;
+        }).catch(e => {
+            this._markDisconnected(connection);
+            throw e;
+        });
+        return connection.ready;
     }
 
-    _markDisconnected () {
-        if (!this.connected) return;
+    _requireConnection (connection = this.connected ? this._connection : null) {
+        if (!connection || this._connection !== connection || !connection.session.isOpen) {
+            const err = new Error('Bluetooth GATT connection closed');
+            err.name = 'NetworkError';
+            throw err;
+        }
+        return connection;
+    }
+
+    _markDisconnected (connection) {
+        if (this._connection !== connection) return;
+        const wasConnected = this.connected;
+        this._connection = null;
         this.connected = false;
-        this.device.dispatchEvent(new Event('gattserverdisconnected'));
+        this._services = null;
+        this._cache.clear();
+        connection.offClose();
+        connection.notifications.forEach(unsubscribe => unsubscribe());
+        if (wasConnected) this.device.dispatchEvent(new Event('gattserverdisconnected'));
     }
 
     disconnect () {
-        if (this._offClose) {
-            this._offClose();
-            this._offClose = null;
-        }
-        // Closing the socket is what tells the native side to drop the
-        // peripheral (`ble::cleanup`), so this is a real disconnect and not
-        // just a local flag.
-        getSession().close();
-        this._markDisconnected();
+        const connection = this._connection;
+        if (!connection) return;
+        // The native service drops the peripheral when this socket closes.
+        connection.session.close();
+        this._markDisconnected(connection);
     }
 
-    async _enumerate () {
+    async _enumerate (connection) {
         if (this._services) return this._services;
+        let services = null;
         try {
-            const raw = await getSession().request('getServices', {peripheralId: this.device.id});
-            // TWO shapes, because two peers answer this. The REAL Scratch Link
-            // returns plain canonical UUID strings (BLESession.swift maps its
-            // services through getCanonicalUUIDString); our own server returns
-            // {uuid, characteristics} objects, which saves a round trip. Reading
-            // only `s.uuid` gave `undefined` against the genuine article — the
-            // one peer this comment previously claimed could not enumerate.
-            this._services = (raw || []).map(s => (
+            const raw = await connection.session.request('getServices', {peripheralId: this.device.id});
+            // Scratch Link sends only service UUIDs. The built-in service can
+            // also include a list of characteristics for each service.
+            services = (raw || []).map(s => (
                 typeof s === 'string'
-                    ? {uuid: canonicalUuid(s), characteristics: []}
-                    : {uuid: canonicalUuid(s.uuid), characteristics: s.characteristics || []}
+                    ? {uuid: canonicalUuid(s), characteristics: null}
+                    : {uuid: canonicalUuid(s.uuid), characteristics: s.characteristics || null}
             ));
         } catch (e) {
-            // Enumeration genuinely unavailable (an older peer with no
-            // getServices at all). That only costs us getPrimaryServices();
-            // named lookups still work.
+            // Older peers may lack enumeration. Named lookups still work.
+            this._requireConnection(connection);
             bleLog('warn', 'ble', 'service enumeration unavailable', e.message);
-            this._services = null;
         }
-        return this._services;
+        this._requireConnection(connection);
+        this._services = services;
+        return services;
     }
 
     async getPrimaryService (uuid) {
+        const connection = this._requireConnection();
         const canonical = canonicalUuid(uuid);
         if (this._cache.has(canonical)) return this._cache.get(canonical);
-        const services = await this._enumerate();
+        const services = await this._enumerate(connection);
+        this._requireConnection(connection);
+        if (this._cache.has(canonical)) return this._cache.get(canonical);
         const match = services && services.find(s => s.uuid === canonical);
         if (services && !match) {
             const err = new Error(`No service ${canonical} on ${this.device.name || this.device.id}.`);
@@ -462,13 +512,15 @@ class BluetoothRemoteGATTServer {
             throw err;
         }
         const service = new BluetoothRemoteGATTService(
-            this, canonical, match ? match.characteristics : null);
+            this, connection, canonical, match ? match.characteristics : null);
         this._cache.set(canonical, service);
         return service;
     }
 
     async getPrimaryServices () {
-        const services = await this._enumerate();
+        const connection = this._requireConnection();
+        const services = await this._enumerate(connection);
+        this._requireConnection(connection);
         if (!services) throw new Error('Service enumeration is unavailable on this transport.');
         return Promise.all(services.map(s => this.getPrimaryService(s.uuid)));
     }
