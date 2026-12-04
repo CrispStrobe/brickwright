@@ -40,6 +40,22 @@ those surfaces change. A staged package does not make the permissive Logo
 profile available in the Code menu. The existing Berkeley DOS guest remains
 separate.
 
+## Compact Logo for retro machines — 4 December 2026
+
+The Pico Logo compiler worker candidate compiles authored Logo to compact C89.
+Brickwright's ACK package then links it for CP/M-80, DOS 8086, PC86, EM22 or EM44.
+The supplier tests ran the same program under both the 8080 and Z80 CP/M cores,
+DOS 8086, a BIOS-booted PC86 floppy, and the EM22 and EM44 interpreters. A DOS
+negative control reports the Logo source line and exits with status 1. The Linux
+386 route currently has ELF generation evidence. [Pico Logo PR #32](https://github.com/CrispStrobe/pico-logo/pull/32)
+
+Next in CL04, admit a checksum-pinned compiler worker release with its notices
+and qualify the production browser asset paths and CSP. Then give each verified
+machine an authored Logo profile in Code and route its input and output through
+Controller, with the same Run, Stop and reset behavior as the native guest
+profiles. Keep interpreter-based Logo and compiled Logo selectable where both
+are available.
+
 ## Supplier checkpoint — 3 December 2026
 
 Supplier [PR #2](https://github.com/CrispStrobe/pico-logo/pull/2) is merged at
