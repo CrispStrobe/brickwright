@@ -135,23 +135,27 @@ async fn handle_conn(stream: TcpStream) -> Result<(), tokio_tungstenite::tungste
         }
     });
 
-    while let Some(msg) = ws_read.next().await {
-        match msg? {
-            Message::Text(txt) => match transport {
-                Transport::Ble => ble::dispatch(&txt, &out, &ble_session).await,
-                Transport::Bt => bt_dispatch(&txt, &out).await,
-                Transport::Unknown => log::warn!("[scratchlink] frame on unknown path: {txt}"),
+    let read_result = loop {
+        match ws_read.next().await {
+            Some(Ok(msg)) => match msg {
+                Message::Text(txt) => match transport {
+                    Transport::Ble => ble::dispatch(&txt, &out, &ble_session).await,
+                    Transport::Bt => bt_dispatch(&txt, &out).await,
+                    Transport::Unknown => log::warn!("[scratchlink] frame on unknown path: {txt}"),
+                },
+                Message::Ping(p) => {
+                    let _ = out.send(Message::Pong(p)).await;
+                }
+                Message::Close(_) => break Ok(()),
+                _ => {}
             },
-            Message::Ping(p) => {
-                let _ = out.send(Message::Pong(p)).await;
-            }
-            Message::Close(_) => break,
-            _ => {}
+            Some(Err(e)) => break Err(e),
+            None => break Ok(()),
         }
-    }
+    };
 
     if transport == Transport::Ble {
-        ble::cleanup().await;
+        ble::cleanup(&ble_session).await;
     }
     #[cfg(target_os = "macos")]
     if transport == Transport::Bt {
@@ -175,7 +179,7 @@ async fn handle_conn(stream: TcpStream) -> Result<(), tokio_tungstenite::tungste
     }
     writer.abort();
     log::info!("[scratchlink] client disconnected ({transport:?})");
-    Ok(())
+    read_result
 }
 
 /// BTC/SPP dispatch — one real RFCOMM backend per shipping target (EV3 + legacy
