@@ -45,7 +45,8 @@ const basicProfiles = [
 // optional Circuit connection validates the displayed board separately; this
 // profile does not claim a native interpreter or a firmware toolchain.
 const browserBasicProfile = Object.freeze({id: 'crispbasic', dialect: 'bbc', browser: true});
-const supportsHostBasic = device => !['arduboy', ACK_8052_DEVICE, PDP11_DEVICE].includes(device);
+export const isSpectrumDevice = device => device === 'zx48' || device === 'zx128';
+const supportsHostBasic = device => !isSpectrumDevice(device) && !['arduboy', ACK_8052_DEVICE, PDP11_DEVICE].includes(device);
 
 export const basicProfilesFor = device => {
     const profiles = basicProfiles.filter(profile => device ? profile.device === device :

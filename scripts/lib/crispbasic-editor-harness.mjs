@@ -44,7 +44,7 @@ export function createCrispBasicEditorHarness(sourceText) {
         extract(sourceText, '    cancelLibraryProgramRun () {', '    runActiveCode = ') +
         extract(sourceText, '    genOpts (lang = this.state.lang) {', '    // The portable pin library is a preference');
     const controls = extract(sourceText,
-        "                        {this.state.lang === 'basic' && !this.selectedBasicProfile()?.compiled && this.activeCode().trim() ? (",
+        "                        {this.state.lang === 'basic' && basicProfile && !basicProfile.compiled && this.activeCode().trim() ? (",
         "                        {isAckSourceLanguage(this.state.lang) &&");
     const circuitControls = extract(sourceText,
         '                {this.usesCrispBasicInterpreter(basicProfile) && <>',
