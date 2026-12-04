@@ -254,6 +254,78 @@ const {selfTestReport, getSession, scratchLinkRouteReport} = await import(`${LIB
 
 /* ------------------------------------------------------------------ tests */
 
+test('a late close from a timed-out socket cannot interrupt a Bluetooth retry', async t => {
+    const session = getSession();
+    session.close();
+    const sockets = [];
+    class ControlledSocket {
+        static OPEN = 1;
+        readyState = 0;
+        constructor () { sockets.push(this); }
+        open () { this.readyState = 1; this.onopen?.(); }
+        close () { this.readyState = 2; }
+        finishClose () { this.readyState = 3; this.onclose?.({code: 1006}); }
+        send (body) { this.sent = JSON.parse(body); }
+        receive (message) { this.onmessage?.({data: JSON.stringify(message)}); }
+    }
+    define('WebSocket', ControlledSocket);
+    t.after(() => {
+        for (const socket of sockets) socket.finishClose();
+        define('WebSocket', FakeWebSocket);
+    });
+    const schedule = globalThis.setTimeout;
+    let expireOpen;
+    t.mock.method(globalThis, 'setTimeout', (callback, delay, ...args) => {
+        if (delay === 8000) expireOpen = callback;
+        return schedule(callback, delay, ...args);
+    });
+    let oldNotifications = 0;
+    const unsubscribe = session.on('test-notification', () => { oldNotifications++; });
+    t.after(unsubscribe);
+
+    const first = session.open();
+    const timedOut = assert.rejects(first, /built-in Bluetooth service did not answer/);
+    expireOpen();
+    await timedOut;
+
+    const pending = session.request('ping', {});
+    // Observe rejection immediately so a broken implementation cannot leak an unhandled promise.
+    const outcome = pending.then(value => ({value}), error => ({error}));
+    const [old, current] = sockets;
+    current.open();
+    await Promise.resolve();
+    old.receive({method: 'test-notification', params: {}});
+    old.finishClose();
+    assert.equal(oldNotifications, 0);
+    assert.equal(session.isOpen, true);
+    current.receive({id: current.sent.id, result: 42});
+    assert.deepEqual(await outcome, {value: 42});
+    current.receive({method: 'test-notification'});
+    assert.equal(oldNotifications, 1, 'a current notification can omit optional params');
+
+    const interrupted = assert.rejects(session.request('ping', {}), /Bluetooth connection closed/);
+    await Promise.resolve();
+    session.close();
+    const reconnect = session.open();
+    assert.equal(session.open(), reconnect, 'concurrent callers share the replacement attempt');
+    current.finishClose();
+    const replacement = sockets[2];
+    replacement.open();
+    await reconnect;
+    await interrupted;
+    assert.equal(session.isOpen, true);
+
+    session.close();
+    replacement.finishClose();
+    const cancelled = assert.rejects(session.open(), /refused the connection/);
+    const opening = sockets[3];
+    session.close();
+    assert.equal(opening.readyState, 2, 'disconnect closes a socket that is still opening');
+    opening.finishClose();
+    await cancelled;
+    assert.equal(session.isOpen, false);
+});
+
 describe('canonicalUuid', () => {
     test('accepts the three forms the Web Bluetooth spec accepts', () => {
         assert.equal(canonicalUuid(BOOST_SERVICE.toUpperCase()), BOOST_SERVICE);
