@@ -1,0 +1,199 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Authored C -> SDCC (real WASM stages) -> relocated listing -> debug info ->
+// the real emu8051 debug target. Proves source breakpoints and source steps on
+// the machine that runs the image, against a program whose control flow makes
+// "advance to the next text line" wrong.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {existsSync} from 'node:fs';
+import {readFile} from 'node:fs/promises';
+import {createRequire} from 'node:module';
+import {dirname} from 'node:path';
+import {fileURLToPath, pathToFileURL} from 'node:url';
+
+import {compileWithToolchain} from '../overlay/scratch-gui/src/lib/sdcc-wasm/compiler.js';
+import {createSourceDebugInfo, sdccSourceDebugInfo, sdccListingRows, sitesFromRows, sourceDigest}
+    from '../overlay/scratch-gui/src/lib/code-debug-info.js';
+import {createSourceStep} from '../overlay/scratch-gui/src/lib/code-source-stepper.js';
+import {createMcs51SourceMachine} from '../overlay/scratch-gui/src/lib/bw-debug/mcs51-source-machine.js';
+import {load8051Hex} from '../overlay/scratch-gui/src/lib/bw-asm/stc-image.js';
+import emu from '../overlay/scratch-gui/src/lib/emu8051/emu8051.js';
+import {importPackageSource} from './helpers/package-source.mjs';
+
+const distUrl = new URL('../overlay/scratch-gui/src/lib/sdcc-wasm/dist/', import.meta.url);
+const TOOLCHAIN = existsSync(fileURLToPath(new URL('sdcc.js', distUrl)));
+const skip = TOOLCHAIN ? false : 'the GPL SDCC toolchain is not present (not tracked here; fetched from its own origin)';
+const require = createRequire(import.meta.url);
+
+async function toolchain () {
+    const factory = async name => {
+        const source = await readFile(new URL(`${name}.js`, distUrl), 'utf8');
+        const module = {exports: {}};
+        const filename = fileURLToPath(new URL(`${name}.js`, distUrl));
+        Function('module', 'exports', 'require', '__filename', '__dirname',
+            source.replace(/export default createSDCC;\s*$/, ''))(module, module.exports, require, filename, dirname(filename));
+        return module.exports;
+    };
+    const packed = JSON.parse(await readFile(new URL('runtime.json', distUrl), 'utf8'));
+    return {
+        factories: await Promise.all(['cc1', 'sdcc', 'sdas8051', 'sdld'].map(factory)),
+        runtime: new Map(Object.entries(packed.files).map(([name, data]) => [name, Uint8Array.from(Buffer.from(data, 'base64'))])),
+        resolve: name => pathToFileURL(fileURLToPath(new URL(name, distUrl))).href
+    };
+}
+
+// Line numbers are part of the contract; keep them in the comments.
+const LESSON = [
+    '#include <8051.h>',                                        // 1
+    'unsigned char count;',                                     // 2
+    '',                                                         // 3
+    'void tick(void) {',                                        // 4
+    '    count++;',                                             // 5
+    '}',                                                        // 6
+    '',                                                         // 7
+    'void main(void) {',                                        // 8
+    '    unsigned char i;',                                     // 9
+    '    P1 = 0;',                                              // 10
+    '    for (i = 0; i < 2; i++) {',                            // 11
+    '        P1 ^= 0x01;',                                      // 12
+    '        tick();',                                          // 13
+    '    }',                                                    // 14
+    '    while (1) {',                                          // 15
+    '        if (count & 1) P1 |= 0x02; else P1 &= ~0x02;',     // 16
+    '        count++;',                                         // 17
+    '    }',                                                    // 18
+    '}',                                                        // 19
+    ''
+].join('\n');
+
+const sourceIdentity = text => ({id: 'code-document-1', digest: sourceDigest(text)});
+
+async function lesson () {
+    const out = await compileWithToolchain(LESSON, {target: 'stc12c5a60s2', disassemble: true}, await toolchain());
+    assert.equal(out.success, true, out.error);
+    const info = sdccSourceDebugInfo(out.listing, {source: sourceIdentity(LESSON), imageText: out.hex});
+    const {createEmu8051Adapter, createEmu8051DebugTarget, BoardImpl} = await importPackageSource('bw-board/index.js');
+    const core = await emu();
+    const adapter = createEmu8051Adapter(core, {fosc: 11059200, part: 'stc12c5a60s2'});
+    const board = new BoardImpl();
+    board.setNetlist([], []);
+    board.setPower(true);
+    adapter.attachBoard(board);
+    assert.equal(load8051Hex(core, out.hex), 0);
+    const target = createEmu8051DebugTarget(core, {clockHz: 11059200});
+    target.reset();
+    const machine = createMcs51SourceMachine(target);
+    const p1 = () => target.readMem('sfr', 0x90, 1)[0];
+    const step = (unit, call = 'into') => {
+        const engine = createSourceStep({info, machine, unit, call});
+        let result = engine.advance(500);
+        for (let n = 0; n < 10000 && !result.done; n++) result = engine.advance(500);
+        assert.equal(result.done, true, 'the source step did not land');
+        return result;
+    };
+    const runToLine = line => {
+        const binding = info.resolveLine(line);
+        const handles = binding.sites.map(site => target.setBreakpoint({kind: 'code', addr: site.start}));
+        target.run();
+        for (let n = 0; n < 1000 && target.state() === 'running'; n++) target.runFor(1_000_000);
+        handles.forEach(handle => target.clearBreakpoint(handle));
+        return binding;
+    };
+    const close = () => { target.detach(); adapter.destroy(); };
+    return {out, info, target, machine, p1, step, runToLine, close};
+}
+
+test('SDCC listing rows become disjoint stopping sites per authored line', {skip, timeout: 60000}, async () => {
+    const {out, info, close} = await lesson();
+    try {
+        // Equate and label rows are not code; the vector table is not line 4.
+        const rows = sdccListingRows(out.listing.asm);
+        assert.ok(rows.every(row => row.size >= 1 && row.addr >= 0x40), 'vector table attributed to C');
+        assert.deepEqual(info.resolveLine(15).status, 'adjusted', 'while (1) emits only a label');
+        assert.equal(info.resolveLine(15).line, 16);
+        assert.equal(info.resolveLine(8).line, 10, 'a function header binds to its first statement');
+        assert.equal(info.resolveLine(11).sites.length, 2, 'for header: initialisation and increment/test');
+        assert.equal(info.resolveLine(3).status, 'adjusted');
+        assert.equal(info.resolveLine(1000).status, 'unbound');
+        for (const line of [5, 10, 12, 13, 16, 17]) assert.equal(info.resolveLine(line).status, 'bound', `line ${line}`);
+        // A stop inside a statement's code is attributed, but not "about to run".
+        const site = info.resolveLine(16).sites[0];
+        assert.equal(info.locate(site.start).exact, true);
+        assert.equal(info.locate(site.start + 2).exact, false);
+        assert.equal(info.locate(site.start + 2).line, 16);
+        assert.equal(info.locate(0), null, 'the reset vector is unmapped runtime code');
+        assert.equal(info.describes(sourceIdentity(LESSON)), true);
+        assert.equal(info.describes(sourceIdentity(LESSON.replace('P1 = 0;', 'P1 = 1;'))), false);
+    } finally {
+        close();
+    }
+});
+
+test('breakpoint, step line and the port latch agree on the real 8051', {skip, timeout: 60000}, async () => {
+    const {info, machine, p1, step, runToLine, close} = await lesson();
+    try {
+        const binding = runToLine(12);
+        assert.equal(binding.status, 'bound');
+        let at = info.locate(machine.pc());
+        assert.deepEqual([at.line, at.exact], [12, true], 'the breakpoint stops before P1 ^= 0x01 runs');
+        assert.equal(p1() & 1, 0, 'the toggle has not run yet');
+
+        let result = step('line');
+        assert.equal(result.reason, 'step');
+        assert.equal(result.location.line, 13);
+        assert.equal(p1() & 1, 1, 'one line step retired exactly the port write');
+
+        // Into an authored callee, then out to the caller mid-statement.
+        result = step('line');
+        assert.deepEqual([result.location.line, result.location.exact], [5, true]);
+        result = step('line', 'out');
+        assert.equal(result.reason, 'return');
+        assert.deepEqual([result.location.line, result.location.exact], [13, false]);
+
+        // The loop goes BACK to the for header, then the body again: a stepper
+        // that compares text line numbers or assumes fall-through fails here.
+        assert.equal(step('line').location.line, 11);
+        assert.equal(step('line').location.line, 12);
+        assert.equal(step('line').location.line, 13);
+        result = step('line', 'over');
+        assert.equal(result.location.line, 11, 'tick() completed natively; no stop on line 5');
+        // Loop exit, then the while body. SDCC attributes the loop's backward
+        // jump to main's closing brace (line 19), so that is a real stop; the
+        // label-only `while (1)` line never is.
+        const visited = [];
+        for (let n = 0; n < 6; n++) visited.push(step('line', 'over').location.line);
+        assert.deepEqual(visited, [16, 17, 19, 16, 17, 19]);
+    } finally {
+        close();
+    }
+});
+
+test('statement steps enter an authored callee and report its return mid-statement', {skip, timeout: 60000}, async () => {
+    const {step, runToLine, close} = await lesson();
+    try {
+        runToLine(10);
+        const stops = [];
+        for (let n = 0; n < 7; n++) {
+            const {reason, location} = step('statement');
+            stops.push(`${location.line}${location.exact ? '' : '~'}:${reason}`);
+        }
+        // `~` marks a stop inside a statement: after tick() returns, line 13
+        // still has to pop its saved register before the for increment runs.
+        assert.deepEqual(stops, ['11:step', '12:step', '13:step', '5:step', '6:step', '13~:return', '11:step']);
+    } finally {
+        close();
+    }
+});
+
+test('a source map is refused without exact source and image identity', () => {
+    assert.throws(() => createSourceDebugInfo({source: {id: 'x'}, image: {digest: 'y'}, sites: []}), /source identity/);
+    assert.throws(() => createSourceDebugInfo({source: {id: 'x', digest: 'd'}, sites: []}), /image/);
+    const info = createSourceDebugInfo({source: {id: 'x', digest: 'd'}, image: {digest: 'i'},
+        sites: sitesFromRows([{addr: 0x10, size: 2, path: 'main.c', file: 'main.c', line: 3},
+            {addr: 0x12, size: 1, path: 'main.c', file: 'main.c', line: 3},
+            {addr: 0x13, size: 3, path: 'lib.c', file: 'lib.c', line: 3}]),
+        isAuthored: path => path === 'main.c'});
+    assert.equal(info.sites.length, 2, 'contiguous rows of one line form one site');
+    assert.equal(info.locate(0x13).origin, 'other');
+    assert.deepEqual(info.lines, [3]);
+});

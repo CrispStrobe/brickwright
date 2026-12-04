@@ -1,5 +1,6 @@
 /** SDCC 4.5.0 mcs51 toolchain in four single-threaded WASM stages. */
 import {addCLineRecords, buildSymbolTable} from './symtab.js';
+import {sdccListingRows} from '../code-debug-info.js';
 
 import {GPL_TOOLCHAIN_ORIGIN, getToolchainMode, cachedResolver} from './toolchain-source.js';
 
@@ -249,21 +250,10 @@ function bytesToBase64 (bytes) {
  */
 export function listingFromRst (text) {
     const asm = String(text || '');
-    const lineMap = [];
-    let file = null;
-    let line = null;
-    for (const row of asm.split('\n')) {
-        const source = row.match(/;\s*(.+?):(\d+):\s/);
-        if (source && !/^\s*[0-9A-Fa-f]{4,6}\s/.test(row)) {
-            file = source[1].split(/[\\/]/).pop();
-            line = Number(source[2]);
-            continue;
-        }
-        const address = row.match(/^\s*([0-9A-Fa-f]{4,6})\s+[0-9A-Fa-f]{2}/);
-        if (address && file && Number.isInteger(line)) {
-            lineMap.push({addr: parseInt(address[1], 16), file, line});
-        }
-    }
+    // Only byte-carrying rows are code. Equates and labels also print an
+    // address; reading those as code attributed vectors and label-only lines
+    // to whichever C comment came last.
+    const lineMap = sdccListingRows(asm).map(({addr, file, path, line}) => ({addr, file, path, line}));
     if (!asm.trim()) throw new Error('linker produced an empty relocated listing');
     if (!lineMap.length) throw new Error('relocated listing contains no source/address mappings');
     return {asm, lineMap, format: 'sdcc', v: 1};
