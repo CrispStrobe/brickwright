@@ -22,10 +22,19 @@ Keyboard execution commands apply while focus is in the visible source editor:
 | --- | --- |
 | F5 | Continue a paused session, or use the selected safe Run action when idle. It does not recompile a running machine or implicitly deploy hardware. |
 | Shift+F5 | Stop the active owned runtime when it provides cancellation. |
-| F10 | Step over when supported; otherwise use the selected supported step size. |
-| F11 / Shift+F11 | Selected step / step out, only when advertised by the paused session. |
+| F10 | Source step over (`line-over`) when the session has a source map; otherwise instruction step over; otherwise the selected step size. |
+| F11 / Shift+F11 | Selected step (Line, Statement, Block, Instruction, Cycle) / source step out, falling back to instruction step out. Only commands advertised by the paused session run. |
+| F9 | Toggle a breakpoint on the cursor's line (C editor). Clicking the breakpoint gutter does the same. |
 
-**Inspect** captures bounded register/variable values while paused. Continue,
+**Run to cursor** resumes until the cursor's line is reached (or an earlier
+breakpoint). The status line names each stop: `Ln 12 · breakpoint`,
+`Ln 13 (inside line) · returned to caller`, `step limit reached`. The
+instruction-level CALL step over and step out remain available as **Over CALL** and
+**Out of routine** when a source map is present.
+
+**Inspect** captures bounded register/variable values while paused. With
+an 8051 image this includes the port latches and timer SFRs, the simulated
+time and the stop id they were read at. Continue,
 stepping, source revision changes and owner replacement invalidate the displayed
 capture; Inspect again to refresh. Machine instruction steps do not highlight
 an authored source line without a map. Generated micro:bit Python line steps

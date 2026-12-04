@@ -161,6 +161,10 @@ test('Cowgol metadata uses real compiler selection without starting a worker or 
         const data = JSON.parse(child.stdout);
         assert.deepEqual(data.routes, [
             ['z80-cpm', 'browser-wasm'], ['i8080-cpm', 'browser-wasm'],
+            // Main's Cowgol EM routes: compiled in the browser, and the two
+            // EM22 guest file routes that hand an image to an existing machine.
+            ['em22', 'browser-wasm'], ['em44', 'browser-wasm'],
+            ['em22-pc86', 'none'], ['em22-msdos86', 'none'],
             ['cowgol-wasi-file', 'none'], ['cowgol-canvas-file', 'none']
         ]);
         assert.deepEqual(data.targets.map(([id]) => id), Object.keys(COWGOL_COMPILE_TARGETS));
