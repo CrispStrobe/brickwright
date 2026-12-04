@@ -25,6 +25,7 @@ on:
       - 'docs/spike-linux-licence-review.json'
       - 'docs/notices/rust-crates-supplemental/**'
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
     paths:
       - '.github/workflows/spike-linux-package.yml'
       - 'scripts/ci-spike-linux-package-exercise.mjs'
@@ -50,10 +51,11 @@ permissions:
 # never replaces a pending verdict (the vendor-freshness / ROADMAP 2.1 rule;
 # 2026-11-03 CI trim).
 concurrency:
-  group: ${{ github.workflow }}${{ !(github.ref_type != 'tag' && (github.event_name == 'push' || github.event_name == 'pull_request')) && format('-isolated-{0}', github.run_id) || '' }}-${{ github.ref }}
+  group: ${{ github.workflow }}${{ !(github.ref_type != 'tag' && (github.event_name == 'push' || github.event_name == 'pull_request')) && format('-isolated-{0}', github.run_id) || '' }}-${{ github.ref }}-${{ (github.event.action == 'labeled' || github.event.action == 'unlabeled') && format('label-{0}', github.event.label.name) || 'code' }}
   cancel-in-progress: ${{ github.ref_type != 'tag' && (github.event_name == 'push' || github.event_name == 'pull_request') }}
 jobs:
   package:
+    if: ${{ github.event_name != 'pull_request' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:spike')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:spike')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
