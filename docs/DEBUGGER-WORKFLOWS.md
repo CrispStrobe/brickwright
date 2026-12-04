@@ -2,8 +2,8 @@
 
 Open **Debugger** in the right pane for the selected machine. In the Circuit
 workspace, **Settings → Workspace → Debugger** controls where the panel
-appears. Use **Controller** for the guest display and input, and **Circuit**
-for signals and components on the attached bench.
+appears. Use [Controller](CONTROLLER-WORKFLOWS.md) for the guest display and
+input, and **Circuit** for signals and components on the attached bench.
 
 ## Pause a running program
 

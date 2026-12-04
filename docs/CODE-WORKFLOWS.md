@@ -65,6 +65,8 @@ unfamiliar widget or a blank display, check the selected machine, the
 example's Run profile, and the status in Code. For a circuit profile,
 check that the corresponding bench is open and look at the connected
 outputs. For a disk guest, follow the [machine guide](MACHINES.md).
+The [Controller guide](CONTROLLER-WORKFLOWS.md) explains surface selection and
+widget bindings.
 
 ## Convert between text and blocks
 
