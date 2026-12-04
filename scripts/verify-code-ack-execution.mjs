@@ -50,12 +50,16 @@ function catalogExample(language, platform, device, runProfile) {
 async function loadCatalogExample(page, example) {
     await page.getByTestId('bw-code-examples-trigger').click();
     const picker = page.getByTestId('bw-code-examples-picker');
+    await picker.getByTestId('bw-open-full-example-library').click();
+    const library = page.getByRole('dialog', {name: 'Examples library'});
     const title = typeof example.title === 'string' ? example.title : example.title.en;
-    await picker.getByTestId('bw-catalog-search').fill(title);
-    const item = picker.getByTestId('bw-catalog-item').filter({hasText: title});
+    await library.getByTestId('bw-catalog-machine-filter').selectOption(example.machine || 'stage');
+    await library.getByTestId('bw-catalog-language-filter').selectOption(example.language);
+    await library.getByTestId('bw-catalog-search').fill(title);
+    const item = library.getByTestId('bw-catalog-item').filter({hasText: title});
     if (await item.getAttribute('aria-expanded') === 'false') {
         await item.click();
-        await picker.locator(`[data-testid="bw-catalog-variant"][title="${example.id}"]`).click();
+        await library.locator(`[data-testid="bw-catalog-variant"][title="${example.id}"]`).click();
     } else {
         assert.equal(await item.getAttribute('title'), example.id);
         await item.click();
@@ -123,10 +127,7 @@ const verify = async ([language, label]) => {
                 const code = exampleCase?.example.source || (route.flashBytes && route.flashBytes <= 8192 ?
                     compactC(text) : source[language](text));
                 const runOptions = page.getByTestId('bw-code-primary-run-options');
-                // A brand new Code tab can withhold the run menu until the
-                // editor has a source document.
                 if (exampleCase) {
-                    if (await runOptions.count()) await runOptions.selectOption(testId);
                     await loadCatalogExample(page, exampleCase.example);
                     assert.equal(await machine.inputValue(), device);
                     assert.equal(await runOptions.inputValue(), testId);

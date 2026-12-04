@@ -3364,8 +3364,7 @@ class PseudocodeImporter extends React.Component {
     }
 
     /** Starter programs for the selected device, or none. */
-    _asmExamples () {
-        const device = this.codeDevice();
+    _asmExamples (device = this.codeDevice()) {
         const target = device && asmTargetForDevice(device);
         const examples = asmExamplesFor(device);
         const machine = blinkMachines.find(item => item.device === device || item.device === target);
@@ -10585,10 +10584,22 @@ ${document.code}` : document.code;
         const getMachines = example => library.codeExampleMachines(example);
         const getProfile = example => library.codeExampleBasicProfile(example);
         const getLanguages = example => library.codeExampleLanguages(example);
-        const asmStarters = language === 'asm' || !language ? this._asmExamples().map(example => ({
-            id: example.id, title: {en: example.label, de: example.labelDe}, language: 'asm',
-            machine: activeMachine, source: example.source, asmStarter: true
-        })) : [];
+        const asmStarters = [];
+        if (language === 'asm' || !language) {
+            const environment = this.codeProfileEnvironment();
+            const asmMachines = full ? codeProfileMachines.filter(target => target.id && (!machine || target.id === machine) &&
+                codeLanguageRoutes('asm', target.id, environment).some(route => route.available !== false))
+                .map(target => target.id) : [activeMachine];
+            for (const target of asmMachines) {
+                for (const example of this._asmExamples(target)) {
+                    asmStarters.push({
+                        id: example.id, key: `asm:${target || 'stage'}:${example.id}`,
+                        title: {en: example.label, de: example.labelDe}, language: 'asm',
+                        machine: target, source: example.source, asmStarter: true
+                    });
+                }
+            }
+        }
         const localAsmTitles = new Map(asmStarters.map(example => [example.source, title(example)]));
         const available = library ? [
             ...asmStarters,
@@ -10707,7 +10718,9 @@ ${document.code}` : document.code;
                         const selectedMachine = machine === 'stage' ? null : machine;
                         const load = variant => {
                             if (variant.asmStarter) {
-                                if (this.state.lang !== 'asm') return this.chooseCodeExample(variant, selectedMachine);
+                                if (this.state.lang !== 'asm' || activeMachine !== variant.machine) {
+                                    return this.chooseCodeExample(variant, selectedMachine);
+                                }
                                 this.setState({quickExamplesOpen: false, showCatalogFull: false});
                                 return this.loadAsmExample(variant.id);
                             }
