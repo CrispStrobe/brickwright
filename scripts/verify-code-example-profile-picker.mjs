@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
+import {writeFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
 import {selectCodeLanguage} from './lib-code-actions.mjs';
 
@@ -110,10 +111,10 @@ try {
     assert.equal(await page.getByTestId('bw-riscv-c-route').inputValue(), 'browser');
     await runSimulatorExample('riscv32', 'bw-run-c-riscv');
 
-    if (process.env.BW_VERIFY_CATALOG_MATRIX === '1') {
+    if (process.env.BW_VERIFY_CATALOG_MATRIX === '1' || process.env.BW_CODE_CATALOG_INVENTORY) {
         await openExamples();
         await quick.getByTestId('bw-open-full-example-library').click();
-        const summary = await gallery.evaluate(async dialog => {
+        const cells = await gallery.evaluate(async dialog => {
             const find = id => dialog.querySelector(`[data-testid="${id}"]`);
             const machines = find('bw-catalog-machine-filter');
             const languages = find('bw-catalog-language-filter');
@@ -123,7 +124,7 @@ try {
                 select.dispatchEvent(new Event('change', {bubbles: true}));
                 await new Promise(resolve => setTimeout(resolve, 0));
             };
-            let checked = 0;
+            const cells = [];
             for (const machineId of options(machines)) {
                 await set(machines, machineId);
                 for (const languageId of options(languages)) {
@@ -131,13 +132,18 @@ try {
                     const rows = [...dialog.querySelectorAll('[data-testid="bw-catalog-item"] span:first-child')];
                     const titles = rows.map(row => row.textContent.trim());
                     if (new Set(titles).size !== titles.length) throw new Error(`Duplicate example in ${machineId}/${languageId}`);
-                    checked++;
+                    cells.push({machine: machineId, language: languageId, titles});
                 }
             }
-            return checked;
+            return cells;
         });
-        assert.ok(summary > 50);
-        console.log(`Checked ${summary} live gallery machine × language filters.`);
+        assert.ok(cells.length > 50);
+        if (process.env.BW_CODE_CATALOG_INVENTORY) {
+            const response = await page.request.get(new URL('brickwright-build.json', url).href);
+            const build = response.ok() ? await response.json() : null;
+            await writeFile(process.env.BW_CODE_CATALOG_INVENTORY, JSON.stringify({build, cells}, null, 2) + '\n');
+        }
+        console.log(`Checked ${cells.length} live gallery machine × language filters.`);
     }
 
     console.log('Grouped examples, explicit variants, C profiles, and an offline CP/M execution passed.');
