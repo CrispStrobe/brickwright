@@ -6,7 +6,8 @@ import path from 'node:path';
 import test from 'node:test';
 
 const packageJsonUrl = new URL('../apps/tauri/package.json', import.meta.url);
-const readmeUrl = new URL('../README.md', import.meta.url);
+// The native build instructions live in the developer guide since #2225 moved them out of the README.
+const readmeUrl = new URL('../docs/DEVELOPMENT.md', import.meta.url);
 
 test('physical iOS packages use the embedded production asset pipeline', async () => {
     const packageJson = JSON.parse(await readFile(packageJsonUrl, 'utf8'));
