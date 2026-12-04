@@ -54,6 +54,10 @@ try {
 
         const editor = page.getByTestId('bw-code-editor').locator('.cm-content');
         await editor.getByText(source).first().waitFor();
+        // The example sets its title after compiling the wired source. The
+        // editor text and Circuit Designer can both appear before that step.
+        await page.waitForFunction(expected =>
+            window.__brickwrightStore?.getState().scratchGui.projectTitle === expected, title);
         await designer.waitFor();
         await page.waitForFunction(({id, expectedDevice}) => {
             const board = window.__circuit?.board;
@@ -75,12 +79,27 @@ try {
             });
         }
         if (expectLight) {
-            await page.getByTestId('bw-code-primary-run').click();
-            await page.waitForFunction(() => {
-                const board = window.__circuit?.board;
-                const led = board?.getLeds()[0];
-                return led && board.ledBrightnessNow(led) > 0.02;
-            });
+            const run = page.getByTestId('bw-code-primary-run');
+            await run.click();
+            try {
+                await page.waitForFunction(() => {
+                    const board = window.__circuit?.board;
+                    const led = board?.getLeds()[0];
+                    return led && board.ledBrightnessNow(led) > 0.02;
+                });
+            } catch (error) {
+                const state = await page.evaluate(() => {
+                    const board = window.__circuit?.board;
+                    return {
+                        leds: board?.getLeds().map(id => [id, board.ledBrightnessNow(id)]),
+                        activeBoardIsDesigner: Boolean(board && window.__activeBoard === board),
+                        projectTitle: window.__brickwrightStore?.getState().scratchGui.projectTitle,
+                        runPhase: [...document.querySelectorAll('[data-debug-phase]')].map(panel => panel.dataset.debugPhase),
+                        codeOperation: document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus
+                    };
+                });
+                throw new Error(`${machine} wired LED did not light: ${JSON.stringify({state, errors})}`, {cause: error});
+            }
         }
         assert.equal(await designer.isVisible(), true);
         assert.equal(await picker.inputValue(), machine, 'running keeps the chosen machine');
