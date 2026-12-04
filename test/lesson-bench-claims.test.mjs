@@ -151,7 +151,8 @@ test('electricity-ohms-law: the hand calculation is ~8.4% low, because a real LE
     //   I     = (5 − 1.7480) / 1000 = 3.2520 mA  — self-consistent.
     // Was (5 − 1.8) / 1010 = 3.1683 mA under the piecewise knee (vf − 0.020·rd).
     near(measured, 3.2520, 0.01, 'branch current');
-    near(volts(board, 'r1', 'b'), 1.7480, 0.01, 'V at the LED anode');
+    const ledVoltage = volts(board, 'r1', 'b');
+    near(ledVoltage, 1.7480, 0.01, 'V at the LED anode');
     // THE TEACHING POINT MOVED, AND IT MOVED TOWARDS THE TRUTH. This read
     // "differ by ~1%" while the solver shared the lesson's own simplification:
     // both put a flat 2.0 V across the LED, so of course they nearly agreed.
@@ -161,12 +162,13 @@ test('electricity-ohms-law: the hand calculation is ~8.4% low, because a real LE
     // (bw-board 74d42338) the drop at 3 mA is lower still, and the gap is 8.4%:
     // same sign, same explanation, a bigger number.
     //
-    // CONSEQUENCE OUTSIDE THIS REPO: the shipped lesson states the old figures
-    // (34-ohms-law/EXPECTED.md: "(5.0 - 2.0) / 1000 = 3.0 mA"). That text is
-    // sb3-creator's and is now wrong for this bench. Reported with the count.
     const errorPct = Math.abs(measured - naive) / naive * 100;
     near(errorPct, 8.40, 0.1, 'the gap the lesson has to explain');
     assert.ok(measured > naive, 'the measurement must exceed the naive estimate, not fall short');
+
+    const expected = readFileSync(path.join(EXAMPLES, '34-ohms-law/EXPECTED.md'), 'utf8');
+    assert.ok(expected.includes(`**Voltage across LED:** ${ledVoltage.toFixed(2)} V`));
+    assert.ok(expected.includes(`**Circuit current:** ${measured.toFixed(2)} mA`));
 });
 
 // ── electricity-series-parallel → 22-series-parallel ────────────────────────

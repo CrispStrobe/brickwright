@@ -27,7 +27,7 @@ stores, what its Run control starts, and where to look for output.
 | --- | --- |
 | Save, reopen, or recover a project | [Project files and autosave](docs/PROJECT-FILES.md) |
 | Wire a board and measure it | [Circuit and instruments](docs/CIRCUIT-WORKFLOWS.md) |
-| Exchange a circuit design or edit project artwork | [Design and costume workflows](docs/WORKFLOWS.md#exchange-a-design-or-edit-a-costume) |
+| Create costumes, animate pixel art, or edit sounds | [Artwork and sound workflows](docs/ARTWORK-WORKFLOWS.md) |
 | Write code or convert it to blocks | [Code, source, and profiles](docs/CODE-WORKFLOWS.md) |
 | Use a board face or build an interactive widget panel | [Controller workflows](docs/CONTROLLER-WORKFLOWS.md) |
 | Boot a computer, load a ROM, or open a compiled program | [Working with emulated machines](docs/MACHINES.md) |
@@ -35,7 +35,7 @@ stores, what its Run control starts, and where to look for output.
 | Build, run, and measure a robot | [Robot Lab](docs/ROBOT-LAB-WORKFLOWS.md) |
 | Edit CAD geometry, preview a mechanism, or drive it from a circuit | [CAD workflows](docs/CAD-WORKFLOWS.md) |
 | Connect a real board or LEGO controller | [Hardware workflows](docs/HARDWARE-WORKFLOWS.md) |
-| Run a classroom exercise | [Lessons, Logikus, and CARDIAC](docs/WORKFLOWS.md#work-through-a-lesson) |
+| Run a classroom exercise or try Academy Python | [Lesson workflows](docs/LESSON-WORKFLOWS.md) |
 
 ## Use the terminal
 

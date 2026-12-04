@@ -913,6 +913,13 @@ test('prompt census distinguishes lexical predicates without hiding global or me
 // Every prompt() call allowed to remain, each with the reason it is not a defect. Counted
 // exactly: one more anywhere is a new site to convert, one fewer a ledger to shrink. No entry
 // is a CrispStrobe extension bundle: none of them calls prompt() (measured 2026-10-06).
+// The offline Cowgol compilers' Emscripten glue (fb9002e65 and before).
+const COWGOL_GLUE = [
+    ...['cowasm-8080', 'cowasm-z80', 'cowbe-8080', 'cowbe-z80', 'cowfe-16bit', 'cowlink-ncpm', 'cowlink-ncpmz']
+        .map(tool => `cowgol-wasm/dist/${tool}.mjs`),
+    ...['em22', 'em44'].flatMap(em => ['cowbe', 'cowfe', 'cowlink'].map(tool => `cowgol-wasm/dist/${em}/${tool}-${em}.mjs`))
+];
+
 const LEDGER = [
     {unit: HELPER, callee: 'scope.prompt', count: 1,
         why: 'the helper itself: the browser branch, awaited and read as a string or null'},
@@ -935,6 +942,13 @@ const LEDGER = [
         unit: `overlay/scratch-gui/src/lib/${glue}`, callee: 'window.prompt', count: 1,
         why: "Emscripten's default stdin (FS_stdin_getChar, held below): the compilers read their " +
             'source from files and never read stdin'
+    })),
+    // The offline Cowgol toolchain (lib/cowgol-wasm): Emscripten's default stdin again, and never
+    // reached: runtime.js calls FS.init(() => null, ...) before every stage, so stdin is at EOF.
+    ...COWGOL_GLUE.map(glue => ({
+        unit: `overlay/scratch-gui/src/lib/${glue}`, callee: 'window.prompt', count: 1,
+        why: "Emscripten's default stdin (held below); cowgol-wasm/runtime.js replaces stdin with FS.init(() => null) " +
+            'before every compiler stage, so it is never called'
     })),
     // The GPL SDCC toolchain is not in this repository (.gitignore): the app downloads it from
     // CrispStrobe/sdcc-wasm when a user opts in, and CI fetches it for the Node gates, so these
@@ -1045,7 +1059,7 @@ test('the Emscripten glue reaches window.prompt only as its default stdin', t =>
     const sdcc = ['cc1.js', 'sdas8051.js', 'sdcc.js', 'sdld.js'].map(glue => `sdcc-wasm/dist/${glue}`)
         .filter(glue => existsSync(path.join(root, 'overlay/scratch-gui/src/lib', glue)));
     t.diagnostic(`SDCC glue present: ${sdcc.length} of 4`);
-    for (const glue of ['nqc-wasm/dist/nqc.js', 'smallerc-wasm/dist/smlrc.js', 'smallerc-wasm/dist/smlrpp.js', ...sdcc]) {
+    for (const glue of ['nqc-wasm/dist/nqc.js', 'smallerc-wasm/dist/smlrc.js', 'smallerc-wasm/dist/smlrpp.js', ...COWGOL_GLUE, ...sdcc]) {
         const source = read(`overlay/scratch-gui/src/lib/${glue}`);
         // Inside FS_stdin_getChar: after its name, before its `return …buffer.shift()`.
         const at = source.indexOf('window.prompt(');

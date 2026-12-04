@@ -52,7 +52,9 @@ export const addedAnalogPrograms = Object.freeze([
     "lab-rod-pickup",
     "lab-speaker-click",
     "lab-threshold-tester",
-    "lab-vhf-tracking-superhet"
+    "lab-vhf-tracking-superhet",
+    // 487493523 (live Meissner quenching): one more "# Pure circuit — no MCU" bench.
+    "lab-meissner-comparator-quench"
 ]);
 
 export function assertAddedAnalogPrograms (examples, retargetRefused) {

@@ -21,6 +21,7 @@ import {PerspectiveCamera, Vector3} from 'three';
 import {RECENT_CAP, foldSearch, partNumber, pushRecent, searchPalette, thumbnailCamera} from '../overlay/scratch-gui/src/lib/bw-sim/editor/palette.js';
 import {partGeometry} from '../overlay/scratch-gui/src/lib/bw-sim/view/part-geometry.js';
 import {parseLDConfig} from '../overlay/scratch-gui/src/lib/bw-sim/view/ldraw-colors.js';
+import {PALETTE_HIDDEN, PART_UNITS} from '../overlay/scratch-gui/src/lib/bw-sim/editor/units.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const LDRAW_DIR = path.join(ROOT, 'overlay', 'scratch-gui', 'static', 'ldraw');
@@ -32,7 +33,10 @@ const read = p => {
 const colors = parseLDConfig(readFileSync(path.join(LDRAW_DIR, 'LDConfig.ldr'), 'utf8'));
 
 const found = (query, locale) => searchPalette(CATALOG, query, {locale}).map(p => p.part);
-const byCategory = cat => PARTS.filter(p => p.category === cat).map(p => p.part).sort();
+// What the palette offers in a category: its parts, a unit's parts as the one unit (editor/units.js).
+const OFFERED = [...PARTS.filter(p => !PALETTE_HIDDEN.has(p.part)), ...PART_UNITS.map(u => ({...u, part: u.id}))];
+const byCategory = cat => OFFERED.filter(p => p.category === cat).map(p => p.part).sort();
+const nameOf = part => OFFERED.find(p => p.part === part).name;
 
 test('search: a German word finds every part it names, ignoring case and umlaut spelling', () => {
     const gears = byCategory('gear');
@@ -41,7 +45,7 @@ test('search: a German word finds every part it names, ignoring case and umlaut 
     // "Zähne" is in the German name of every gear named by its tooth count ("N tooth" in English);
     // typed with ä, with ae, or without the dots. A worm gear is named by its thread, not a tooth
     // count, in both languages ("worm gear", "Schneckengetriebe"), so it is found as a gear (above), not here.
-    const toothed = gears.filter(p => /\btooth\b/.test(CATALOG.get(p).name));
+    const toothed = gears.filter(p => /\btooth\b/.test(nameOf(p)));
     assert.ok(toothed.length >= 6, 'the catalog has gears named by tooth count');
     for (const q of ['zähne', 'zaehne', 'zahne']) assert.deepEqual(found(q).sort(), toothed, q);
     assert.equal(foldSearch('Größer Zähne'), foldSearch('groesser zaehne'));
