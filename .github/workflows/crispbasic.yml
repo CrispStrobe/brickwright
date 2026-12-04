@@ -2,7 +2,8 @@ name: CrispBASIC native and WASM runtimes
 on:
   workflow_call:
   push:
-    branches: ['**']
+    # main only: a PR branch is covered by pull_request below; '**' ran every PR commit twice.
+    branches: [main]
     paths:
       - 'packages/crisp-basic/**'
       - 'overlay/scratch-gui/src/lib/crispbasic-*.js'
