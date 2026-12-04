@@ -7,6 +7,27 @@ on:
       - '.github/workflows/debugger.yml'
       - 'docs/FULL-DEBUGGER-ARCHITECTURE.md'
       - 'docs/CYCLE-ACCURATE-CORE-EVALUATION.md'
+      - 'overlay/scratch-gui/src/lib/code-ide-*.js'
+      - 'packages/scratch-gui/src/lib/code-ide-*.js'
+      - 'overlay/scratch-gui/src/lib/code-debug-info.js'
+      - 'packages/scratch-gui/src/lib/code-debug-info.js'
+      - 'overlay/scratch-gui/src/lib/code-source-stepper.js'
+      - 'packages/scratch-gui/src/lib/code-source-stepper.js'
+      - 'overlay/scratch-gui/src/lib/code-editor-state.js'
+      - 'packages/scratch-gui/src/lib/code-editor-state.js'
+      - 'overlay/scratch-gui/src/lib/codemirror-editor.jsx'
+      - 'packages/scratch-gui/src/lib/codemirror-editor.jsx'
+      - 'overlay/scratch-gui/src/components/tw-pseudocode/code-ide-toolbar.jsx'
+      - 'packages/scratch-gui/src/components/tw-pseudocode/code-ide-toolbar.jsx'
+      - 'overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx'
+      - 'packages/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx'
+      - 'overlay/scratch-gui/src/components/tw-pseudocode/microbit-sim-pane.jsx'
+      - 'packages/scratch-gui/src/components/tw-pseudocode/microbit-sim-pane.jsx'
+      - 'test/code-ide-*.test.mjs'
+      - 'test/code-source-*.test.mjs'
+      - 'test/code-editor-state.test.mjs'
+      - 'test/codemirror-*.test.mjs'
+      - 'test/microbit-code-ide.test.mjs'
       - 'overlay/scratch-gui/src/components/tw-pseudocode/debug-panel.jsx'
       - 'packages/scratch-gui/src/components/tw-pseudocode/debug-panel.jsx'
       - 'overlay/scratch-gui/src/components/tw-pseudocode/debug-drawer.jsx'
@@ -30,6 +51,27 @@ on:
       - '.github/workflows/debugger.yml'
       - 'docs/FULL-DEBUGGER-ARCHITECTURE.md'
       - 'docs/CYCLE-ACCURATE-CORE-EVALUATION.md'
+      - 'overlay/scratch-gui/src/lib/code-ide-*.js'
+      - 'packages/scratch-gui/src/lib/code-ide-*.js'
+      - 'overlay/scratch-gui/src/lib/code-debug-info.js'
+      - 'packages/scratch-gui/src/lib/code-debug-info.js'
+      - 'overlay/scratch-gui/src/lib/code-source-stepper.js'
+      - 'packages/scratch-gui/src/lib/code-source-stepper.js'
+      - 'overlay/scratch-gui/src/lib/code-editor-state.js'
+      - 'packages/scratch-gui/src/lib/code-editor-state.js'
+      - 'overlay/scratch-gui/src/lib/codemirror-editor.jsx'
+      - 'packages/scratch-gui/src/lib/codemirror-editor.jsx'
+      - 'overlay/scratch-gui/src/components/tw-pseudocode/code-ide-toolbar.jsx'
+      - 'packages/scratch-gui/src/components/tw-pseudocode/code-ide-toolbar.jsx'
+      - 'overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx'
+      - 'packages/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx'
+      - 'overlay/scratch-gui/src/components/tw-pseudocode/microbit-sim-pane.jsx'
+      - 'packages/scratch-gui/src/components/tw-pseudocode/microbit-sim-pane.jsx'
+      - 'test/code-ide-*.test.mjs'
+      - 'test/code-source-*.test.mjs'
+      - 'test/code-editor-state.test.mjs'
+      - 'test/codemirror-*.test.mjs'
+      - 'test/microbit-code-ide.test.mjs'
       - 'overlay/scratch-gui/src/components/tw-pseudocode/debug-panel.jsx'
       - 'packages/scratch-gui/src/components/tw-pseudocode/debug-panel.jsx'
       - 'overlay/scratch-gui/src/components/tw-pseudocode/debug-drawer.jsx'
@@ -109,6 +151,11 @@ jobs:
         run: |
           node --test --import ./scripts/lib/register-gui-scope.mjs \
             test/debug-*.test.mjs \
+            test/code-ide-*.test.mjs \
+            test/code-source-*.test.mjs \
+            test/code-editor-state.test.mjs \
+            test/codemirror-*.test.mjs \
+            test/microbit-code-ide.test.mjs \
             test/classic-machine-checkpoint.test.mjs \
             test/classic-debug-events.test.mjs \
             test/classic-input-replay.test.mjs \

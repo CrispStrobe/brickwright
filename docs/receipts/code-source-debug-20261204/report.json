@@ -1,0 +1,229 @@
+{
+  "url": "http://127.0.0.1:<ephemeral>/",
+  "browser": "151.0.7922.34",
+  "checks": [
+    {
+      "name": "F9 places a breakpoint on the cursor line",
+      "passed": true
+    },
+    {
+      "name": "Line is the default step size beside the source",
+      "passed": true,
+      "detail": [
+        "line",
+        "statement",
+        "block",
+        "insn",
+        "cycle"
+      ]
+    },
+    {
+      "name": "the breakpoint stops the real 8051 before the port write runs",
+      "passed": true,
+      "detail": {
+        "text": " \u00b7 Ln 12 \u00b7 breakpoint",
+        "lines": [
+          "        P1 ^= 0x01;"
+        ]
+      }
+    },
+    {
+      "name": "the gutter shows the breakpoint bound in the running image",
+      "passed": true
+    },
+    {
+      "name": "Inspect reads the port latch at the stop: P1.0 is still 0",
+      "passed": true,
+      "detail": {
+        "Registers": {
+          "pc": "176 (0xB0)",
+          "a": "0 (0x0)",
+          "b": "0 (0x0)",
+          "dptr": "0 (0x0)",
+          "sp": "8 (0x8)",
+          "psw": "0 (0x0)",
+          "bank": "0 (0x0)",
+          "r": "[0,0,0,0,0,0,0,0]"
+        },
+        "Special function registers": {
+          "SP": "8 (0x8)",
+          "P0": "255 (0xFF)",
+          "P1": "0 (0x0)",
+          "P2": "255 (0xFF)",
+          "P3": "255 (0xFF)",
+          "IP": "0 (0x0)",
+          "IE": "0 (0x0)",
+          "TMOD": "0 (0x0)",
+          "TCON": "0 (0x0)",
+          "TH0": "0 (0x0)",
+          "TL0": "0 (0x0)",
+          "TH1": "0 (0x0)",
+          "TL1": "0 (0x0)",
+          "SCON": "0 (0x0)",
+          "PCON": "0 (0x0)"
+        }
+      }
+    },
+    {
+      "name": "one line step moves the arrow to the next executed line",
+      "passed": true,
+      "detail": {
+        "text": " \u00b7 Ln 13 \u00b7 step",
+        "lines": [
+          "        tick();"
+        ]
+      }
+    },
+    {
+      "name": "the step retired exactly the port write: P1.0 is now 1",
+      "passed": true,
+      "detail": {
+        "Registers": {
+          "pc": "179 (0xB3)",
+          "a": "0 (0x0)",
+          "b": "0 (0x0)",
+          "dptr": "0 (0x0)",
+          "sp": "8 (0x8)",
+          "psw": "0 (0x0)",
+          "bank": "0 (0x0)",
+          "r": "[0,0,0,0,0,0,0,0]"
+        },
+        "Special function registers": {
+          "SP": "8 (0x8)",
+          "P0": "255 (0xFF)",
+          "P1": "1 (0x1)",
+          "P2": "255 (0xFF)",
+          "P3": "255 (0xFF)",
+          "IP": "0 (0x0)",
+          "IE": "0 (0x0)",
+          "TMOD": "0 (0x0)",
+          "TCON": "0 (0x0)",
+          "TH0": "0 (0x0)",
+          "TL0": "0 (0x0)",
+          "TH1": "0 (0x0)",
+          "TL1": "0 (0x0)",
+          "SCON": "0 (0x0)",
+          "PCON": "0 (0x0)"
+        }
+      }
+    },
+    {
+      "name": "Step enters the authored callee",
+      "passed": true,
+      "detail": {
+        "text": " \u00b7 Ln 5 \u00b7 step",
+        "lines": [
+          "    count++;"
+        ]
+      }
+    },
+    {
+      "name": "Step out returns to the caller mid-statement",
+      "passed": true,
+      "detail": {
+        "text": " \u00b7 Ln 13 (inside line) \u00b7 returned to caller",
+        "lines": [
+          "        tick();"
+        ]
+      }
+    },
+    {
+      "name": "the loop goes back to its header, not to the next text line",
+      "passed": true,
+      "detail": {
+        "text": " \u00b7 Ln 11 \u00b7 step",
+        "lines": [
+          "    for (i = 0; i < 2; i++) {"
+        ]
+      }
+    },
+    {
+      "name": "an intervening breakpoint ends Run to cursor first",
+      "passed": true,
+      "detail": {
+        "text": " \u00b7 Ln 12 \u00b7 breakpoint",
+        "lines": [
+          "        P1 ^= 0x01;"
+        ]
+      }
+    },
+    {
+      "name": "Run to cursor then stops at the requested line",
+      "passed": true,
+      "detail": {
+        "text": " \u00b7 Ln 16 \u00b7 reached",
+        "lines": [
+          "        if (count & 1) P1 |= 0x02; else P1 &= ~0x02;"
+        ]
+      }
+    },
+    {
+      "name": "an edited source no longer shows the running location",
+      "passed": true
+    },
+    {
+      "name": "restoring the exact compiled text restores the location",
+      "passed": true
+    },
+    {
+      "name": "the Debugger shows the same paused machine",
+      "passed": true
+    },
+    {
+      "name": "the Debugger names the same source line and stop as Code",
+      "passed": true,
+      "detail": {
+        "debuggerStop": "Source: main.c line 16 \u00b7 reached",
+        "debuggerId": "7",
+        "codeStopId": "7"
+      }
+    },
+    {
+      "name": "opening the Debugger does not move the program counter",
+      "passed": true,
+      "detail": {
+        "pcInCode": "192 (0xC0)",
+        "after": "192 (0xC0)",
+        "pcAtBreak": "176 (0xB0)"
+      }
+    },
+    {
+      "name": "the local journey makes no hosted compiler request",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "name": "the SDCC toolchain came from the opt-in download path",
+      "passed": true,
+      "detail": [
+        "cc1.js",
+        "cc1.wasm",
+        "sdcc.js",
+        "sdcc.wasm",
+        "sdas8051.js",
+        "sdas8051.wasm",
+        "sdld.js",
+        "sdld.wasm",
+        "runtime.json"
+      ]
+    },
+    {
+      "name": "the production GUI has no uncaught JavaScript error",
+      "passed": true,
+      "detail": []
+    }
+  ],
+  "pageErrors": [],
+  "hosted": [],
+  "toolchainServed": [
+    "cc1.js",
+    "cc1.wasm",
+    "sdcc.js",
+    "sdcc.wasm",
+    "sdas8051.js",
+    "sdas8051.wasm",
+    "sdld.js",
+    "sdld.wasm",
+    "runtime.json"
+  ]
+}

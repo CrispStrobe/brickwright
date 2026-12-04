@@ -44,7 +44,8 @@ test('the panel wires every runner notification and adoption through its claim',
     assert.match(panelSource, /this\._runnerPromise = this\._createRunner\(this\._runnerOwnership\.claim\(\)\)/);
     assert.match(panelSource, /this\._runnerPromise = null;\s+this\._runnerOwnership\.release\(\);/);
     assert.match(panelSource, /onChange: this\._runnerOwnership\.guard\(claim, \(ui\) =>/);
-    assert.match(panelSource, /if \(!this\._runnerOwnership\.isCurrent\(claim\)\) return runner;\s+if \(this\.props\.onRunnerChange\)/);
+    assert.match(panelSource, /if \(!this\._runnerOwnership\.isCurrent\(claim\)\) return runner;\s+idePublication = codeIdeSessionFor\(vm\)\.register\(/);
+    assert.match(panelSource, /this\._ideDebug = idePublication;\s+if \(this\.props\.onRunnerChange\)/);
     assert.equal((panelSource.match(/this\._runnerPromise = this\._createRunner\(/g) || []).length, 1);
 });
 

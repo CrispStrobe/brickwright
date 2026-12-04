@@ -14,12 +14,15 @@ import {codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {armRunFor} from '../overlay/scratch-gui/src/lib/bw-asm/arm-image.js';
 import {asmTargetForDevice} from '../overlay/scratch-gui/src/lib/bw-asm/assemble-route.js';
 import {stcAssemblyFirmware, stcRunFor} from '../overlay/scratch-gui/src/lib/bw-asm/stc-image.js';
+import {sdccSourceDebugInfo, sourceDigest} from '../overlay/scratch-gui/src/lib/code-debug-info.js';
 
 const editorSource = readFileSync(new URL(
     '../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
 const methods = ['directCExecutionTarget () {', 'async runDirectC () {', 'async wired6502FirmwareRoute () {',
     "beginCodeCBuild (readSource = () => this.state.buffers.c || '', options) {",
-    'beginCodeBuild (readSource, {running = false, allowLanguageSwitch = false} = {}) {']
+    'beginCodeBuild (readSource, {running = false, allowLanguageSwitch = false} = {}) {',
+    "withSourceDebugInfo (detail, listing, source, {authoredFile = 'main.c', lang = 'c'} = {}) {",
+    "codeSourceDebugIdentity (text = this.activeCode(), lang = 'c') {"]
     .map(signature => codeEditorMethod(editorSource, signature)).join('\n');
 
 const fixture = ({source, device = null, remote = true, compile = () => assert.fail('unexpected stage build'),
@@ -27,20 +30,23 @@ const fixture = ({source, device = null, remote = true, compile = () => assert.f
     const events = [];
     const window = {dispatchEvent: event => events.push(event)};
     const Editor = new Function('asmTargetForDevice', 'armRunFor', 'stcRunFor', 'stcAssemblyFirmware',
-        'remoteToolchainsAllowed', 'pickLocale', 'DEVICE_BY_ID', 'directCProfile', 'showDebuggerOnStage', 'window', `return class {${methods}}`)(
-        asmTargetForDevice, armRunFor, stcRunFor, stcAssemblyFirmware, () => remote, locale => locale, {}, directCProfile, showDebuggerOnStage, window);
+        'remoteToolchainsAllowed', 'pickLocale', 'DEVICE_BY_ID', 'directCProfile', 'showDebuggerOnStage', 'window',
+        'sdccSourceDebugInfo', 'sourceDigest', `return class {${methods}}`)(
+        asmTargetForDevice, armRunFor, stcRunFor, stcAssemblyFirmware, () => remote, locale => locale, {}, directCProfile,
+        showDebuggerOnStage, window, sdccSourceDebugInfo, sourceDigest);
     const editor = new Editor();
     let starts = 0;
     const launched = [];
     Object.assign(editor, {
         props: {locale: 'en', vm: {start () {}, greenFlag: () => { starts++; }}},
-        state: {lang: 'c', busy: false, buffers: {c: source}},
+        state: {lang: 'c', busy: false, buffers: {c: source}, ideBreakpoints: []},
         L: {noChips: 'Scratch stage', stError: message => message},
         setState: patch => Object.assign(editor.state, patch),
         activeCode: () => editor.state.buffers.c,
         codeDevice: () => device,
         currentStc: () => ({clock: 11059200}),
         arduboySourceMismatch: () => false,
+        installLocalCompilerRouting: async () => events.push('local compiler routing'),
         leaveCardiac: () => events.push('CARDIAC cleanup'),
         deliverAssembly: detail => {
             launched.push(detail);
@@ -96,12 +102,16 @@ test('Direct C runs deliver the exact target artifact in the existing simulator 
     for (const [device, target, format, kind] of routes) {
         const source = 'void main(void) {}';
         const image = format === 'ihx' ? ':0100000000FF\n:00000001FF\n' : '\xe9\x00';
-        const f = fixture({device, source, hostedCompileC: async (code, forTarget, asFormat) => {
+        const f = fixture({device, source, hostedCompileC: async (code, forTarget, asFormat, lang, options) => {
             assert.deepEqual([code, forTarget, asFormat], [source, target, format]);
+            // Only the 8051 route asks for the relocated listing with its image.
+            assert.equal(options.disassemble === true, kind === 'emulator');
             return {base64: btoa(image), filename: 'program.bin'};
         }});
         await f.editor.runDirectC();
         const [detail] = f.launched;
+        assert.equal(f.events.includes('local compiler routing'), kind === 'emulator',
+            'only the 8051 route installs the in-page SDCC routing');
         assert.equal(detail.target, target);
         assert.equal(detail.kind || null, kind);
         assert.equal(Boolean(detail.firmware?.focusController), device === 'esp8266');
@@ -183,4 +193,27 @@ test('a late direct C build cannot deliver STM32 firmware or clear a newer build
     assert.deepEqual(f.events, []);
     assert.equal(f.editor.state.busy, true);
     assert.equal(f.editor.state.status, 'New work');
+});
+
+test('an 8051 C run carries the image\'s own source map and the editor breakpoints', async () => {
+    const source = 'void main(void) {\n    P1 = 0;\n}\n';
+    const image = ':0100000000FF\n:00000001FF\n';
+    const asm = [
+        '                                    1 ;\t/work/main.c:2: P1 = 0;',
+        '      000040 75 90 00         [24]  2 \tmov\t_P1,#0x00'
+    ].join('\n');
+    const f = fixture({device: 'stc12c5a60s2', source, hostedCompileC: async () =>
+        ({base64: btoa(image), listing: {asm, lineMap: [], format: 'sdcc', v: 1}})});
+    f.editor.state.ideBreakpoints = [2];
+    await f.editor.runDirectC();
+    const {firmware} = f.launched[0];
+    assert.deepEqual(firmware.sourceBreakpoints, [2]);
+    assert.equal(firmware.debugInfo.image.digest, sourceDigest(firmware.text), 'the map names the delivered image');
+    assert.equal(firmware.debugInfo.describes({id: `c-source:${sourceDigest(source)}`, digest: sourceDigest(source)}), true);
+    assert.deepEqual(firmware.debugInfo.resolveLine(2).sites.map(site => site.start), [0x40]);
+    // A listing from another producer is not read as SDCC; the image still runs.
+    const other = fixture({device: 'stc12c5a60s2', source, hostedCompileC: async () =>
+        ({base64: btoa(image), listing: {asm, lineMap: [], format: 'ack', v: 1}})});
+    await other.editor.runDirectC();
+    assert.equal(other.launched[0].firmware.debugInfo, undefined);
 });

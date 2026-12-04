@@ -100,7 +100,25 @@ test('listing parser rejects artifacts that cannot map source to machine address
         '                                    1 ; C:\\work\\main.c:7: value++;',
         '      00000A 05 20            [12]  2 inc _value'
     ].join('\n'));
-    assert.deepEqual(listing.lineMap, [{addr: 10, file: 'main.c', line: 7}]);
+    assert.deepEqual(listing.lineMap, [{addr: 10, file: 'main.c', path: 'C:\\work\\main.c', line: 7}]);
+});
+
+test('listing parser maps only byte-carrying rows inside a source-attributed area', () => {
+    const listing = listingFromRst([
+        '                                    1 ;\t/work/main.c:4: void tick(void) {',
+        '      0000A8                        2 _tick:',
+        '                           000007   3 \tar7 = 0x07',
+        '                           000006   4 \tar6 = 0x06',
+        '                                    5 ;\t/work/main.c:5: count++;',
+        '      0000A8 05 08            [12]  6 \tinc\t_count',
+        '                                    7 ;\t/work/main.c:15: while (1) {',
+        '      0000C0                        8 00106$:',
+        '                                    9 \t.area HOME    (CODE)',
+        '      000000 02 00 08         [24] 10 \tljmp\t__sdcc_gsinit_startup'
+    ].join('\n'));
+    // Equates (ar7 = 0x07), the label-only while(1) row and the vector table
+    // after the area change describe no executable byte of a C line.
+    assert.deepEqual(listing.lineMap, [{addr: 0xa8, file: 'main.c', path: '/work/main.c', line: 5}]);
 });
 
 test('debug build transfers ADB data through assembler and linker', {skip: skipIfAbsent, timeout: 30000}, async () => {

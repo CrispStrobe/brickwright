@@ -138,6 +138,14 @@ function shell (source = generated, compiler = compilerApi, {batched = false} = 
     return new Editor({source: 'PRINT "before"\n'});
 }
 
+test('the browser shell follows the production IDE highlight and invalidates it on edits', () => {
+    const editor = shell();
+    editor.setHighlightedLine(2);
+    assert.equal(editor.highlightedLine, 2);
+    editor.setActiveCode('PRINT "edited"\n');
+    assert.equal(editor.highlightedLine, null);
+});
+
 function initialRenderBindings (editor, source = generated) {
     const start = source.indexOf('    render() {');
     const body = start + '    render() {'.length;

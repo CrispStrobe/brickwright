@@ -24,9 +24,11 @@ export const isCowgolEmTarget = target => Object.hasOwn(COWGOL_EM_HEADERS, targe
 const hostedCowgolAvailable = target => Boolean(!isCowgolEmTarget(target) && remoteToolchainsAllowed() &&
     (applicationEndpointFor(target) || COWGOL_COMPILE_ENDPOINT && hostedTargets.has(target)));
 
-export const cowgolCompilerAvailable = target => Boolean(target && (
-    defaultCowgolLocalCompiler()?.supports(target) || hostedCowgolAvailable(target)
-));
+/** Compiler host, independent of the CPU that will execute its output. */
+export const cowgolCompilerLocation = target => !target ? null :
+    defaultCowgolLocalCompiler()?.supports(target) ? 'browser-wasm' :
+        hostedCowgolAvailable(target) ? 'hosted' : null;
+export const cowgolCompilerAvailable = target => cowgolCompilerLocation(target) !== null;
 export const cowgolApplicationAvailable = target => COWGOL_APPLICATION_TARGETS.includes(target) &&
     hostedCowgolAvailable(target);
 const emLinkTargets = {em22: ackWasmExternalEm22Targets, em44: ackWasmExternalEm44Targets};

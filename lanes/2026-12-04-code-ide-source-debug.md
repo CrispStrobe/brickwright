@@ -1,0 +1,97 @@
+# Source-level debugging in the shared Code IDE: authored C on the 8051
+
+Owner: Claude (repository owner's request). Status: IMPLEMENTED; hosted
+qualification pending.
+Branch: `feat/code-ide-source-debug`, built on the open shared-IDE candidate
+(#2126, which includes #1984) reconciled with current main.
+
+## Scope
+
+- A shared debug-information layer (`code-debug-info.js`): exact source and
+  image identity, source line -> stopping sites (bound / adjusted / unbound),
+  address -> source span (about-to-run or mid-statement). Not an executable IR.
+- A target-neutral source stepper (`code-source-stepper.js`) with granularity
+  (statement, line) separate from call policy (into, over, out), bounded and
+  cancellable; unmapped callees and interrupts run natively to their return.
+- The first execution adapter: SDCC-compiled authored C on the emulated
+  STC/8051 (`mcs51-source-machine.js`, `source-debug-controller.js`), wired
+  into the existing debug runner and the shared IDE session.
+- Code editor: gutter/F9 breakpoints that follow edits and show the running
+  image's binding; current-line arrow from the live stop; Run to cursor;
+  source Step over/out; stop reason and identity in the status line.
+- A stricter SDCC relocated-listing reader: equate and label rows are not
+  code, and an area change ends source attribution.
+
+Not in scope: other routes (micro:bit MicroPython, CP1, CrispBASIC, Cowgol,
+ACK/EM, Logo) beyond keeping their existing step kinds working; locals/frames
+for C; supplier, firmware or dependency pins; the CI tier.
+
+## Qualification
+
+- Real SDCC WASM stages + real emu8051 + pinned bw-board debug target:
+  breakpoint before `P1 ^= 0x01`, port latch 0 -> 1 across one line step,
+  step into/out of an authored function, loop back-edge and branch stops,
+  step over completing a call natively, breakpoints bound before reset.
+- Scripted-machine cases: two statements on one line, one-line loops,
+  recursion, interrupts with and without a breakpoint inside, step limit,
+  Pause during a step.
+- Session/adapter/toolbar/editor suites and real CodeMirror transactions.
+- Production browser: all 19 journey checks pass in Chromium 151 on macOS
+  arm64 ([receipt](../docs/receipts/code-source-debug-20261204/README.md)).
+- Remaining: hosted CI; other browsers and packaged hosts.
+
+## Local results — 2026-12-04
+
+- New suites pass: `code-source-debug-8051` (5, real SDCC + emu8051),
+  `code-source-stepper` (6), `code-ide-source-session` (5), the gutter case
+  in `codemirror-ide`, the Direct C map hand-off in `code-c-execution`.
+- Regression comparison: the 44 test files that failed in a broad local run
+  were run on this branch and on its pre-feature commit (main already
+  merged). Every failure that remains also fails on the pre-feature commit in
+  this local environment. Most are tests that evaluate importer slices with
+  injected names that newer imports on main do not supply. The failures
+  this branch did introduce are fixed: the run-to ordering in `pause()`, the
+  HDD-snapshot fixture's runner state and the Direct C fixture. So are the 13
+  `microbit-code-ide` cases broken by the main merge (sensor helper injection).
+  The same goes for the Cowgol route list in `code-ide-routes`, which predates
+  main's EM22/EM44 routes. Final recheck: 516 pass, and every one of the 110
+  remaining failures also fails on the pre-feature commit.
+- Saved remotely at each checkpoint on this branch.
+
+## Browser journey findings — 2026-12-04
+
+Running the production journey found four defects, all fixed in this branch:
+
+- Code's direct 8051 C run never installed the in-page SDCC routing, so it
+  always used the hosted compiler, even with the local toolchain chosen.
+- The panel publishes raw runner state to the IDE session. Source step kinds
+  were merged only in the adapter's `read()`, so Line/Statement and source
+  Step over/out came and went. The session now merges them on every publish.
+- The stop-reason span reused the Stop button's test id.
+- Journey script selectors and its static server (test-side only).
+
+A Run to cursor that meets an earlier breakpoint stops there first. That is
+intended, and the journey now checks it.
+
+## Extension — compiled BASIC on the STC89C52RC and typed MicroPython
+
+Requested by the repository owner in the same session.
+
+- BASIC → CrispBASIC C89 → `#line` lowering → SDCC large model (local, opt-in)
+  → emulated STC89C52RC, with a BASIC source map; supplier PR
+  CrispStrobe/sdcc-wasm#2 adds the large-model supplement, pinned separately.
+- Typed MicroPython on the micro:bit simulator runs under the settrace tracer
+  via `exec()`, with the editor's own line numbers.
+- Found and fixed on the way: SDCC preprocessor/compiler errors were
+  swallowed (a missing header produced an empty "successful" image); single
+  instruction steps on 12T parts lost the step; the STC89's default BASIC
+  profile is preserved.
+- Production browser, one build: C 20/20, BASIC 9/9, MicroPython 7/7. The
+  journeys found and fixed four more defects: the compiled-BASIC Run button
+  was gated on AVR only; the typed-MicroPython debug action read its JSON
+  helper from a module that does not export it; typed Python on the micro:bit
+  had no gutter or debug action (it is the Python tab, not the generated
+  MicroPython view); and the journey server lacked the `.mjs` MIME type.
+- Open: where an 8051 image's serial output is shown (Controller mirror not
+  visible in the journey); merge and publication of CrispStrobe/sdcc-wasm#2;
+  hosted CI.
