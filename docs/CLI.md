@@ -60,9 +60,9 @@ brickwright machine run-program copy.com --target cpm \
 
 ## ACK source builds
 
-`brickwright ack build SOURCE --target TARGET --out FILE` compiles one UTF-8
-source file with the bundled ACK Wasm package. It selects the language from
-the file extension. Supported extensions are `.c`, `.pas`, `.mod`, `.bas`
+`brickwright ack build SOURCE --target TARGET --out FILE` compiles UTF-8
+source files with the bundled ACK Wasm package. It selects the language from
+the file extension. Supported extensions are `.c`, `.pas` or `.p`, `.mod`, `.bas`
 (ACK BASIC), `.f`, `.ocm`, and `.a68` or `.8` (Algol 68S). Language
 availability varies by target. Use `--optimize` to enable level 1 optimization
 or `--package DIRECTORY` to use a verified local ACK package.
@@ -77,3 +77,15 @@ brickwright ack em-run hello.out
 The `cpm` and `msdos86` targets produce `.COM` files, `pc86` produces a
 360 KiB boot floppy, `em22`, `em24`, and `em44` produce linked EM images,
 and the 8051 targets produce Intel HEX files.
+
+To build a project, list its source files in link order and pass headers or
+Modula-2 definition files with repeatable `--include FILE` options. All
+sources in one build use the same language. Paths inside the compiler are
+relative to the current directory or `--root DIRECTORY` if specified.
+With `--root`, relative input paths are resolved from that directory, and
+`--out` is resolved from the directory where you invoke Brickwright.
+
+```sh
+brickwright ack build main.c src/math.c --include include/math.h \
+  --root ./project --target cpm --out program.com --optimize
+```
