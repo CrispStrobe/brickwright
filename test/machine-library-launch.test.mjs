@@ -707,6 +707,7 @@ ${handoff};}`)(
         const program = {language: 'basic', machine: 'i80386', basicProfile: profile, text: 'PRINT 54\nEND\n'};
         const saved = {lang: 'basic', code: 'PRINT 42\nEND\n'};
         const pending = [];
+        let ideBindings = 0;
         let microbitSourcesSynced = 0;
         const editor = Object.assign(new Editor(), {
             props: {vm: {runtime: {on () {}, ...(withHandoff && {bwLibraryCode: program})}}},
@@ -721,6 +722,7 @@ ${handoff};}`)(
             cancelLibraryBuild () {},
             cancelLibraryProgramRun () {},
             bindCodeStopRuntime () {},
+            bindCodeIde () { ideBindings++; },
             syncCodeRunRoute () {},
             updateCompactChrome () {},
             updateMicrotronicPart () {},
@@ -728,6 +730,7 @@ ${handoff};}`)(
             invalidateArcadeReport () {}
         });
         editor.componentDidMount();
+        assert.equal(ideBindings, 1);
         assert.equal(microbitSourcesSynced, 1);
         for (const update of pending) {
             Object.assign(editor.state, typeof update === 'function' ? update(editor.state) : update);
