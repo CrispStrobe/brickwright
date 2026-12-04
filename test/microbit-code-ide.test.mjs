@@ -126,6 +126,15 @@ test('trace mode locates the stop in the exact generated program, never the auth
     assert.equal(after.stopReason, 'step');
 });
 
+test('typed MicroPython stops are published on the authored source, not as a generated program', async t => {
+    const f = fixture(t);
+    const authored = 'micropython-source:fnv1a:0123456789abcdef:12';
+    f.pane._flash('traced program', {trace: true, lineMap: {3: null}, authoredSource: authored});
+    f.serial(`${RS}L3\n${RS}K["<module>"]\n${RS}V{"n":0}\n`);
+    const view = f.bridge.read();
+    assert.deepEqual([view.source, view.line, view.sourceText, view.stopReason], [authored, 3, null, 'breakpoint']);
+});
+
 test('IDE Stop stops the iframe and revokes pending flash and debug ownership', async t => {
     const f = fixture(t);
     f.flash();

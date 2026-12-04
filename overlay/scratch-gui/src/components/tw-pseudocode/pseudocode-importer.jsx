@@ -5746,6 +5746,8 @@ ${pseudo}`;
     /** Languages whose editor can show a running image's source map here. */
     codeSourceDebugLanguage () {
         if (this.state.lang === 'c') return 'c';
+        if (this.state.lang === 'micropython' && usesMicrobitPythonSimulator(this.codeDevice()) &&
+            this.state.codeDocument?.lang === 'micropython') return 'micropython';
         return this.state.lang === 'basic' && this.codeDevice() === 'stc89c52rc' ? 'basic' : null;
     }
 
@@ -8152,8 +8154,35 @@ ${pseudo}`;
         try { localStorage.setItem('bw-microbit-debug-level', level); } catch { /* noop */ }
     }
 
+    /** Typed MicroPython runs under the line tracer with its own line numbers. */
+    async flashMicrobitSimDebugAuthored () {
+        const source = this.state.buffers.micropython;
+        const build = this.beginCodeBuild(() => this.state.buffers.micropython);
+        if (!build) return;
+        this.setState({busy: true});
+        let status;
+        try {
+            const lib = await this.lib();
+            if (!build.current()) return;
+            const {withAuthoredTrace} = await import('../../lib/micropython-source-trace.js');
+            const traced = withAuthoredTrace(source, {breakpoints: this.state.ideBreakpoints, jsonHelper: lib.BW_JSON_PY});
+            if (!build.current()) return;
+            this.publishMicrobitFlash({code: traced.code, trace: true, lineMap: traced.lineMap,
+                authoredSource: this.codeSourceDebugIdentity(source, 'micropython')});
+        } catch (error) {
+            status = this.L.stError(error.message);
+        } finally {
+            if (build.finish()) this.setState({busy: false, ...(status !== undefined && {status})});
+        }
+    }
+
     async flashMicrobitSimDebug () {
         if (this.state.busy) return;
+        // An authored MicroPython document debugs the text the user typed,
+        // not Python regenerated from blocks.
+        if (this.state.lang === 'micropython' && this.state.codeDocument?.lang === 'micropython') {
+            return this.flashMicrobitSimDebugAuthored();
+        }
         const vm = this.props.vm;
         const stage = vm.runtime?.getTargetForStage?.();
         const level = this.state.debugLevel;

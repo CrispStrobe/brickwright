@@ -1,0 +1,103 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Line-level debugging of MicroPython typed in Code, on the settrace-enabled
+// micro:bit simulator firmware.
+//
+// A tracer installed with sys.settrace sees no line events of the frame that
+// was already running when it was installed (CPython and MicroPython's
+// profiler alike). Typed programs are mostly top-level code, so the prelude
+// installs the tracer and then runs the editor text, embedded verbatim as a
+// string, with exec() in a fresh globals dictionary. That is a new frame, its
+// line numbers are the editor's own lines, and its code is named '<string>'.
+// The serial protocol is the generated-program debugger's: `\x1eL<line>` per
+// traced line, a halt at breakpoint lines or while stepping that dumps
+// variables (`\x1eV`) and the call chain (`\x1eK`), then `s`/`c` to resume.
+
+export function withAuthoredTrace (source, {breakpoints = [], jsonHelper}) {
+    if (!Array.isArray(jsonHelper) || !jsonHelper.length) throw new TypeError('the trace needs its JSON helper');
+    const text = String(source).replace(/\r\n?/g, '\n');
+    const authoredLines = text.split('\n').length;
+    const prelude = [
+        '# --- BrickWright source trace (prelude; your program starts below) ---',
+        'import sys',
+        '_bw_step = 0',
+        '_bw_last = 0  # @bw-last',
+        '_bw_bl = set()  # @bw-breaks',
+        "_bw_g = {'__name__': '__main__'}",
+        'def _bw_stack(frame):',
+        '    k = []',
+        '    f = frame',
+        '    while f:',
+        '        try:',
+        '            k.append(f.f_code.co_name)',
+        '        except Exception:',
+        "            k.append('?')",
+        '        f = f.f_back',
+        '    return k',
+        ...jsonHelper,
+        '# Plain, user-named values only: at module level f_locals is the',
+        '# globals dict itself, builtins included.',
+        'def _bw_vars(d, v):',
+        '    try:',
+        '        for k in d:',
+        "            if not k.startswith('_'):",
+        '                x = d[k]',
+        '                if x is None or isinstance(x, (bool, int, float, str, list, tuple, dict)):',
+        '                    v[k] = x',
+        '    except Exception:',
+        '        pass',
+        'def _bw_halt(frame):',
+        '    global _bw_step',
+        '    _bw_step = 0',
+        '    v = {}',
+        '    _bw_vars(_bw_g, v)',
+        '    try:',
+        '        _bw_vars(frame.f_locals, v)',
+        '    except Exception:',
+        '        pass',
+        '    try:',
+        "        print('\\x1eV' + _bw_json(v))",
+        '    except Exception:',
+        '        pass',
+        '    try:',
+        "        print('\\x1eK' + _bw_json(_bw_stack(frame)))",
+        '    except Exception:',
+        '        pass',
+        '    while True:',
+        '        try:',
+        '            c = input()',
+        '        except Exception:',
+        '            return',
+        '        c = c[-1:]',
+        "        if c == 's':",
+        '            _bw_step = 1',
+        '            return',
+        "        if c == 'c':",
+        '            return',
+        'def _bw_tr(frame, event, arg):',
+        "    if event == 'line':",
+        '        n = frame.f_lineno',
+        '        try:',
+        "            mine = frame.f_code.co_filename == '<string>'",
+        '        except Exception:',
+        '            mine = True',
+        '        if mine and 1 <= n <= _bw_last:',
+        "            print('\\x1eL' + str(n))",
+        '            if _bw_step or n in _bw_bl:',
+        '                _bw_halt(frame)',
+        '    return _bw_tr',
+        'try:',
+        '    sys.settrace(_bw_tr)',
+        'except AttributeError:',
+        "    print('\\x1eE' + 'this firmware has no sys.settrace')",
+        // A JSON string literal is a valid Python string literal.
+        `_bw_src = ${JSON.stringify(text)}`,
+        'exec(_bw_src, _bw_g)'
+    ];
+    const traced = [...new Set(breakpoints.filter(line => Number.isSafeInteger(line) && line >= 1 &&
+        line <= authoredLines))].sort((a, b) => a - b);
+    const resolved = prelude.map(line => line.endsWith('# @bw-last') ? `_bw_last = ${authoredLines}` :
+        line.endsWith('# @bw-breaks') ? `_bw_bl = ${traced.length ? `set((${traced.join(', ')},))` : 'set()'}` : line);
+    // The controller maps traced lines to blocks; authored lines have none.
+    const lineMap = Object.fromEntries(Array.from({length: authoredLines}, (_, i) => [i + 1, null]));
+    return {code: `${resolved.join('\n')}\n`, offset: 0, lines: authoredLines, lineMap, breakpoints: traced};
+}

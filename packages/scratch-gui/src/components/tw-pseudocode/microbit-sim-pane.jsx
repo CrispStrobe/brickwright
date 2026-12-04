@@ -285,7 +285,10 @@ class MicrobitSimPane extends React.Component {
         if (!debug || !vm || !frame || this._unmounted || !this._dbg.active) return;
         const owner = {vm, route: vm.runtime?.bwCodeRunRoute, frame, handle: null,
             ...(debug.trace && typeof code === 'string' ? {
-                source: `micropython-generated:${sourceDigest(code)}`, text: code, stopSeq: 0, stopKey: null,
+                // Typed MicroPython runs under the tracer with the editor's own
+                // line numbers, so its stops belong to the authored source.
+                source: debug.authoredSource || `micropython-generated:${sourceDigest(code)}`,
+                authored: Boolean(debug.authoredSource), text: code, stopSeq: 0, stopKey: null,
                 stop: null, lastCommand: null,
                 lines: Object.freeze(Object.keys(debug.lineMap || {}).map(Number).filter(Number.isSafeInteger)
                     .sort((a, b) => a - b))
@@ -296,7 +299,8 @@ class MicrobitSimPane extends React.Component {
             target: debug.trace ? 'microbit-generated-python' : 'microbit-generated-blocks',
             route: owner.route,
             controls: {pause: false, continue: true, stop: true},
-            ...(owner.source ? {source: owner.source, sourceKind: 'generated', sourceText: owner.text} : {}),
+            ...(owner.source ? {source: owner.source,
+                ...(owner.authored ? {} : {sourceKind: 'generated', sourceText: owner.text})} : {}),
             // Read the controller, not React state: a halt and an IDE command
             // can arrive before the queued setState has committed.
             read: () => this._ideDebugSnapshot(owner),
@@ -385,7 +389,8 @@ class MicrobitSimPane extends React.Component {
         // iframe. Its predecessor must no longer control the Code IDE.
         this._releaseIdeDebug();
         const debug = detail.trace
-            ? {trace: true, lineMap: detail.lineMap || {}}
+            ? {trace: true, lineMap: detail.lineMap || {},
+                ...(typeof detail.authoredSource?.id === 'string' ? {authoredSource: detail.authoredSource.id} : {})}
             : detail.debug
                 ? {positions: detail.positions || [], procNames: detail.procNames || []}
                 : null;
