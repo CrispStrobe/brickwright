@@ -80,11 +80,11 @@ the resulting file to the board's `MICROBIT` drive. The C99 download is
 available offline. Both compiler routes share the same single build slot.
 
 When LabWired is bundled, **Run** and the green flag boot the same compiled
-firmware on its micro:bit V2 model. Read serial in Controller. Stop uses the
+firmware on its micro:bit V2 model. Controller shows serial and the live P0 output state. Stop uses the
 global Stop button. This route uses the nRF52833 model and the SDK firmware.
 
 Pass the editor URL and the compiler URL to
 `node scripts/verify-code-microbit-basic.mjs` to build two edited listings and
 check that the downloads contain distinct, valid HEX images.
 Add `--run-firmware` to exercise Code Run, the green flag, Controller serial,
-Stop and GPIO readback in the assembled editor with LabWired.
+Stop, firmware GPIO readback and the P0 indicator in the assembled editor with LabWired.

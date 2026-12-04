@@ -367,9 +367,10 @@ test('Compiled CrispBASIC ignores a target chooser left open across a profile ro
 test('Compiled CrispBASIC revokes a queued CP/M attachment after changing profiles and back', async () => {
     const attachment = deferred();
     const reachedDebugger = deferred();
-    const editor = editorFor('z80', 'basic', '10 PRINT 42', {
+    const editor = editorFor(null, 'basic', '10 PRINT 42', {
         prepareCompiledBasic: async () => ({target: 'cpm8080', c: 'int main(void) { return 0; }'}),
         ackRouteFor, ackMachineConfig,
+        crispBasicCpmAvailable: device => device === null,
         compileAck: async () => Uint8Array.of(1),
         runMachineConfig: async (_config, options) => {
             reachedDebugger.resolve(options);
@@ -377,10 +378,11 @@ test('Compiled CrispBASIC revokes a queued CP/M attachment after changing profil
         }
     }, {basicProfile: 'crispbasic'});
     const active = editor.compileCrispBasic({runOnBoard: true});
-    const options = await reachedDebugger.promise;
+    const options = await Promise.race([reachedDebugger.promise, active]);
+    assert.ok(options, 'Run must queue a CP/M attachment');
     assert.equal(options.codeRoute, editor._codeRunRoute);
     assert.equal(options.isCurrent(), true);
-    editor.setState({basicProfile: 'bbc'});
+    editor.setState({basicProfile: 'crispbasic-sdl'});
     editor.setState({basicProfile: 'crispbasic'});
     assert.equal(options.isCurrent(), false);
     attachment.resolve();

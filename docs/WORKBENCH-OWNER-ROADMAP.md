@@ -94,7 +94,7 @@ over emulated serial.
 | ID | Request and acceptance |
 | --- | --- |
 | BASIC-NRF-01 | **Code HEX download implemented.** Deploy the configured compiler to the intended distribution and qualify `PRINT` over USB serial and one GPIO lesson on a physical V2. Use the same BASIC source, HEX bytes and board revision when recording the hardware result. |
-| BASIC-NRF-02 | **Firmware execution verified on the micro:bit V2 model.** Code Run, green flag, Stop, edited rerun and Controller serial passed. GPIO was verified by firmware readback and by watching the model's P0 pin. A Controller pin widget remains open. |
+| BASIC-NRF-02 | **Firmware execution verified on the micro:bit V2 model.** Code Run, green flag, Stop, edited rerun and Controller serial passed. The Controller P0 indicator shows input, high and low from the modeled GPIO registers and clears on Stop or machine change. |
 | BASIC-NRF-03 | Choose the supported Calliope mini revision and add its own compiler, pin, console and image contract. Build and verify its firmware before presenting it as a board profile. Test unsupported revisions and confirm that the micro:bit image is never selected for Calliope. |
 
 ## Workbench UI and circuit examples

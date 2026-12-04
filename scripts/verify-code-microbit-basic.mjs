@@ -100,7 +100,7 @@ try {
         await run.click();
         await serial.filter({hasText: 'FIRST LABWIRED RUN'}).waitFor({timeout: 120_000});
         await serial.filter({hasText: '4.25'}).waitFor();
-        await pin.getByText('P0 input', {exact: false}).waitFor();
+        await pin.filter({hasText: /P0 input/}).waitFor();
         await openCodeDebugger(page);
         await running.waitFor({state: 'visible'});
         await page.getByRole('img', {name: 'Stop', exact: true}).click();
@@ -109,8 +109,8 @@ try {
             'PROCdelay(2000)\nPROCdigitalWrite(0,0)\nPRINT "P0 LOW"\nEND\n');
         await page.getByTitle('Go', {exact: true}).click();
         await serial.filter({hasText: 'GREEN FLAG P0=1'}).waitFor({timeout: 120_000});
-        await pin.getByText('P0 high', {exact: false}).waitFor();
-        await pin.getByText('P0 low', {exact: false}).waitFor({timeout: 120_000});
+        await pin.filter({hasText: /P0 high/}).waitFor();
+        await pin.filter({hasText: /P0 low/}).waitFor({timeout: 120_000});
         assert.doesNotMatch(await serial.innerText(), /FIRST LABWIRED RUN/);
         await page.getByRole('img', {name: 'Stop', exact: true}).click();
         await pin.waitFor({state: 'detached'});
