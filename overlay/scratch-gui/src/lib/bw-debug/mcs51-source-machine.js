@@ -22,8 +22,12 @@ export function createMcs51SourceMachine (target, {sliceNs = 2_000_000} = {}) {
     };
     const code = address => byte('code', address);
 
+    // The budget must outlast any single instruction. On a 12T part (STC89)
+    // one instruction takes up to ~4.3 us at 11.0592 MHz; a budget that
+    // expires first makes the target resume a free run and lose the step.
+    // A step halts after one instruction, so a longer budget cannot overrun.
     const settle = () => {
-        for (let n = 0; n < 4096 && target.state() === 'running'; n++) target.runFor(1000);
+        for (let n = 0; n < 64 && target.state() === 'running'; n++) target.runFor(100_000);
     };
 
     return Object.freeze({

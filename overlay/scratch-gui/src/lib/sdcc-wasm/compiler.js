@@ -2,7 +2,7 @@
 import {addCLineRecords, buildSymbolTable} from './symtab.js';
 import {sdccListingRows} from '../code-debug-info.js';
 
-import {GPL_TOOLCHAIN_ORIGIN, getToolchainMode, cachedResolver} from './toolchain-source.js';
+import {GPL_TOOLCHAIN_ORIGIN, getToolchainMode, cachedResolver, cachedSupplement} from './toolchain-source.js';
 
 /**
  * Where to load the toolchain from.
@@ -226,14 +226,25 @@ function readRequired (FS, name, stage, errors = []) {
     }
 }
 
-export function linkerScript (limits = LOCAL_TARGETS.stc12c5a60s2) {
+// A stage can report a fatal error and still leave its output file behind:
+// a preprocessor that cannot find a header writes a truncated .i, and SDCC
+// then compiles an empty translation unit into a 12-byte image that "works".
+// Diagnostics, not file presence, decide whether a stage succeeded.
+const STAGE_ERROR = /(?:^|\s)(?:fatal )?error(?: \d+)?:/i;
+function requireNoErrors (stage, errors) {
+    const failures = errors.filter(line => STAGE_ERROR.test(line));
+    if (failures.length) throw new Error(`${stage} reported: ${failures.slice(0, 4).join(' | ')}`);
+}
+
+export function linkerScript (limits = LOCAL_TARGETS.stc12c5a60s2, {model = 'small', xramLoc = 1} = {}) {
+    const xseg = `0x${xramLoc.toString(16)}`;
     return [
         '-muwx', '-i /work/main.ihx', '-M',
         `-I 0x${limits.iram.toString(16)}`, `-X 0x${limits.xram.toString(16)}`,
         `-C 0x${limits.code.toString(16)}`, '-y',
-        '-b HOME = 0x0000', '-b XSEG = 0x0001', '-b PSEG = 0x0001',
+        '-b HOME = 0x0000', `-b XSEG = ${xseg}`, `-b PSEG = ${xseg}`,
         '-b ISEG = 0x0000', '-b BSEG = 0x0000',
-        '-k /lib/small', '-l mcs51', '-l libsdcc', '-l libint', '-l liblong', '-l libfloat',
+        `-k /lib/${model}`, '-l mcs51', '-l libsdcc', '-l libint', '-l liblong', '-l libfloat',
         '/work/main.rel', '', '-e', ''
     ].join('\n');
 }
@@ -260,16 +271,24 @@ export function listingFromRst (text) {
 }
 
 export async function compileWithToolchain (code, {target = 'stc12c5a60s2', symbols = false,
-    disassemble = false, fosc = 11059200} = {}, toolchain) {
+    disassemble = false, fosc = 11059200, model = 'small', xramLoc = 1, sources = {}} = {}, toolchain) {
     const normalized = String(target).toLowerCase();
     if (!localTargetSupported(normalized)) return {success: false, unsupported: true,
         error: `the local compiler supports 8051 targets only; '${target}' needs the hosted toolchain`};
     try {
         const {factories, runtime, resolve} = toolchain;
+        if (!['small', 'large'].includes(model)) throw new Error(`unsupported memory model '${model}'`);
+        if (!runtime.has(`/lib/${model}/mcs51.lib`)) {
+            throw new Error(`this SDCC package has no ${model}-model libraries; update the toolchain`);
+        }
+        if (!Number.isSafeInteger(xramLoc) || xramLoc < 0 || xramLoc >= LOCAL_TARGETS[normalized].xram) {
+            throw new Error(`xram location 0x${Number(xramLoc).toString(16)} is outside this part's xram`);
+        }
+        const modelFlag = `--model-${model}`;
         const source = new TextEncoder().encode(code);
         const cppArgs = [
             '-E', '-quiet', '-nostdinc', '-Wall', '-std=c11', '-D__SDCC_CHAR_UNSIGNED',
-            '-D__SDCC_MODEL_SMALL', '-D__SDCC_FLOAT_REENT', '-D__SDCCCALL=0', '-D__SDCC=4_5_0',
+            `-D__SDCC_MODEL_${model.toUpperCase()}`, '-D__SDCC_FLOAT_REENT', '-D__SDCCCALL=0', '-D__SDCC=4_5_0',
             '-D__SDCC_VERSION_MAJOR=4', '-D__SDCC_VERSION_MINOR=5', '-D__SDCC_VERSION_PATCH=0',
             '-DSDCC=450', '-D__SDCC_REVISION=15242', '-D__SDCC_mcs51', '-D__STDC_NO_COMPLEX__=1',
             '-D__STDC_NO_THREADS__=1', '-D__STDC_NO_ATOMICS__=1', '-D__STDC_NO_VLA__=1',
@@ -282,19 +301,27 @@ export async function compileWithToolchain (code, {target = 'stc12c5a60s2', symb
             populateRuntime(FS, runtime); mkdirp(FS, '/work'); FS.writeFile('/work/main.c', source);
         });
         const preprocessed = readRequired(cpp.module.FS, '/work/main.i', 'preprocessor', cpp.errors);
+        requireNoErrors('preprocessor', cpp.errors);
 
         const cc = await runTool(factories[1], 'sdcc', [
-            '--c1mode', '-mmcs51', '--model-small', ...(symbols ? ['--debug'] : []), '-o', 'main.asm'
+            '--c1mode', '-mmcs51', modelFlag, ...(symbols ? ['--debug'] : []), '-o', 'main.asm'
         ], resolve, FS => {
             populateRuntime(FS, runtime); mkdirp(FS, '/work');
             // Debug codegen follows the preprocessor's #line markers back to the
             // original file. Keep it in this stage's isolated MEMFS so SDCC can
             // emit C-line records instead of "No such file" assembly comments.
             FS.writeFile('/work/main.c', source);
+            // Files a lowering's #line directives name (e.g. the authored
+            // BASIC), so codegen can attribute and quote those lines too.
+            for (const [path, text] of Object.entries(sources || {})) {
+                if (!/^\/work\/[A-Za-z0-9._-]+$/.test(path)) throw new Error(`unsupported source path ${path}`);
+                FS.writeFile(path, new TextEncoder().encode(String(text)));
+            }
         }, preprocessed);
         let asm = new TextDecoder().decode(readRequired(cc.module.FS, '/work/main.asm', 'compiler', cc.errors));
+        requireNoErrors('compiler', cc.errors);
         if (!asm.includes('.optsdcc')) asm = asm.replace(/^(\s*\.module\s+\S+)/m,
-            `$1\n\t.optsdcc -mmcs51 --model-small${symbols ? ' --debug' : ''}`);
+            `$1\n\t.optsdcc -mmcs51 ${modelFlag}${symbols ? ' --debug' : ''}`);
         const adbPath = ['/main.adb', '/work/main.adb'].find(name => cc.module.FS.analyzePath(name).exists);
         const adb = symbols && adbPath ? cc.module.FS.readFile(adbPath) : null;
 
@@ -313,7 +340,7 @@ export async function compileWithToolchain (code, {target = 'stc12c5a60s2', symb
 
         const linker = await runTool(factories[3], 'sdld', ['-nf', '/work/main.lk'], resolve, FS => {
             populateRuntime(FS, runtime); mkdirp(FS, '/work'); FS.writeFile('/work/main.rel', rel);
-            FS.writeFile('/work/main.lk', linkerScript(LOCAL_TARGETS[normalized]));
+            FS.writeFile('/work/main.lk', linkerScript(LOCAL_TARGETS[normalized], {model, xramLoc}));
             for (const [ext, bytes] of Object.entries(optional)) FS.writeFile(`/work/main.${ext}`, bytes);
         });
         const ihx = readRequired(linker.module.FS, '/work/main.ihx', 'linker', linker.errors);
@@ -344,9 +371,37 @@ export async function compileWithToolchain (code, {target = 'stc12c5a60s2', symb
     }
 }
 
+const LARGE_MODEL_SUPPLEMENT = 'runtime-large.json';
+
+/** Merge a verified supplement pack into the runtime; never replace a member. */
+export function mergeRuntimeSupplement (runtime, packed) {
+    if (packed?.format !== 1 || !packed.files || packed.supplements !== 'runtime.json') {
+        throw new Error('unsupported SDCC runtime supplement');
+    }
+    for (const [name, data] of Object.entries(packed.files)) {
+        if (!runtime.has(name)) runtime.set(name, decodeBase64(data));
+    }
+    return runtime;
+}
+
+async function ensureLargeModel (toolchain, base, cached) {
+    if (toolchain.runtime.has('/lib/large/mcs51.lib')) return;
+    let packed;
+    if (cached) {
+        packed = JSON.parse(new TextDecoder().decode(await cachedSupplement(LARGE_MODEL_SUPPLEMENT)));
+    } else {
+        const response = await readRuntimePack(new URL(`static/sdcc-wasm/${LARGE_MODEL_SUPPLEMENT}`, base).href);
+        if (!response.ok) throw new Error(`${LARGE_MODEL_SUPPLEMENT} returned ${response.status}`);
+        packed = await response.json();
+    }
+    mergeRuntimeSupplement(toolchain.runtime, packed);
+}
+
 export async function compile (code, options = {}) {
     try {
-        const toolchain = await loadToolchain(...(await toolchainSource()));
+        const [base, resolver] = await toolchainSource();
+        const toolchain = await loadToolchain(base, resolver);
+        if (options.model === 'large') await ensureLargeModel(toolchain, base, Boolean(resolver));
         return await compileWithToolchain(code, options, toolchain);
     } catch (e) {
         return {success: false, error: `local WASM compilation failed: ${e.message}`};
