@@ -99,4 +99,7 @@ Requested by the repository owner in the same session.
   complete an instruction; the step stayed pending and the next run went
   free. A shared settleStep helper now serves the Debugger's instruction step
   and the source stepper; a real-emulator test pins it.
-- Open: merge and publication of CrispStrobe/sdcc-wasm#2; hosted CI.
+- CrispStrobe/sdcc-wasm#2 merged (merge commit a95300ae keeps the pinned
+  revision f443340e); the origin serves runtime-large.json with the pinned
+  SHA-256, and runtime.json is unchanged.
+- Open: hosted CI.

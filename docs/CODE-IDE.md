@@ -140,7 +140,7 @@ listing therefore maps machine code to the BASIC text, and the editor stays
 on BASIC. Breakpoints, the arrow, line steps and Run to cursor all work on
 BASIC lines. The large model needs headers and libraries the base package
 does not pack. They come from a separately pinned supplement,
-`runtime-large.json` (supplier PR CrispStrobe/sdcc-wasm#2), which is fetched,
+`runtime-large.json` (merged in CrispStrobe/sdcc-wasm#2 and served from its origin with the pinned SHA-256), which is fetched,
 SHA-256-verified and cached only for large-model builds. An installation is
 complete without it. The hosted compiler has no such build, so without the
 local toolchain the profile stays build-only, and the machine's default BASIC
