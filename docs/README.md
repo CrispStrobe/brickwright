@@ -3,10 +3,12 @@
 | I want to… | Read |
 | --- | --- |
 | Start in the editor | [Application workflows](WORKFLOWS.md) |
+| Find a program, circuit, or robot example | [Example galleries](EXAMPLE-SURFACES.md) |
 | Work through a guided exercise or the Academy Python trial | [Lesson workflows](LESSON-WORKFLOWS.md) |
 | Save, share, or restore a project | [Project files and autosave](PROJECT-FILES.md) |
 | Edit costumes, backdrops, pixel animations, or sounds | [Artwork and sound workflows](ARTWORK-WORKFLOWS.md) |
 | Use the terminal | [CLI commands and compiler workflows](CLI.md) |
+| Build and run with ACK, Cowgol, or CrispBASIC | [Compiler walkthroughs](COMPILER-WORKFLOWS.md) |
 | Build, test, or contribute | [Development](DEVELOPMENT.md), [vendor and overlay rules](VENDORING-REGIME.md) |
 | Pause execution, inspect a target, or replay a trace | [Debugger workflows](DEBUGGER-WORKFLOWS.md) |
 | Find out what a machine models | [Emulator target matrix](TARGET-EMULATOR-PERFORMANCE.md) |

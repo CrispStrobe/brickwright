@@ -92,7 +92,10 @@ test('Arcade reporting is isolated from existing Blocks/Code reports and observe
     assert.strictEqual(c.state.conversionReport, prior, 'a report transport failure does not invent a new result');
     const exportBody = extract('async exportArcade ()');
     assert.match(exportBody, /await downloadBlob/);assert.match(exportBody, /this\.L\.mcFailed\('MakeCode Arcade'/);
-    assert.match(source, /if \(this\._unmounted \|\| this\._arcadeReportRequest !== request/);
+    // 3be41cc683 folded the stale-request guard into one `current()` predicate (and added the
+    // Code route to it); the guarantee is still that an unmounted or superseded request publishes nothing.
+    assert.match(extract('publishArcadeReport (request, out, operation, outcome)'),
+        /const current = \(\) => !this\._unmounted && this\._arcadeReportRequest === request && request\.vm === this\.props\.vm &&[\s\S]*?\n\s*if \(!current\(\)\) return;/);
 });
 
 // Execute only the extracted observer against synthetic data/fibers. These are

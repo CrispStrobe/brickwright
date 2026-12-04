@@ -10,7 +10,7 @@ const read = file => readFileSync(new URL(`../overlay/scratch-gui/src/components
     import.meta.url), 'utf8');
 const importer = read('pseudocode-importer');
 const methods = [
-    'beginCodeBuild (readSource, {running = false} = {}) {',
+    'beginCodeBuild (readSource, {running = false, allowLanguageSwitch = false} = {}) {',
     'beginMakeCodeBuild (readSource = () => this.state.buffers.pseudocode || \'\') {',
     'syncCodeRunRoute () {',
     'setCodeActionPreference (key, selected) {',

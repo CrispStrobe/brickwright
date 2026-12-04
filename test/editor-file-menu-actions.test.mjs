@@ -4,11 +4,17 @@ import {readFileSync} from 'node:fs';
 import {scopeAfter} from './helpers/js-scope.mjs';
 import {registerEditorMenuActions, subscribeEditorMenuActions, notifyEditorMenuActions,
     editorMenuActionEnabled, runEditorMenuAction} from '../overlay/scratch-gui/src/lib/editor-menu-actions.js';
+import {isDosSourceLanguage} from '../overlay/scratch-gui/src/lib/code-source-document.js';
+import {isAckSourceLanguage} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 
 const read = file => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
 const importer = read('overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx');
 const method = (source, signature, args, bindings = {}) => new Function(...Object.keys(bindings),
     `return function(${args}) ${scopeAfter(source, signature)}`)(...Object.values(bindings));
+// codeMenuActions' from-blocks availability reads the importer's real language predicates
+// (6b2efcbe0 / 914c1cae5: DOS and ACK sources cannot be regenerated from blocks); bind those
+// same imports. Its standaloneBasicProfile() term is only reached for lang 'basic'.
+const MENU_BINDINGS = {isDosSourceLanguage, isAckSourceLanguage};
 
 test('File actions re-read busy and visibility at click rather than trust an old menu snapshot', () => {
     let visible = true;
@@ -92,7 +98,7 @@ test('actual Code provider invokes its original chooser and bound save handler w
     const host = {props: {isVisible: true}, state: {revealed: true, busy: false},
         _codeFileInput: {current: {click: () => calls.push('chooser')}}, saveCodeFile: () => calls.push('save'), canCompileToBlocks: () => true,
         compile: () => calls.push('compile'), fromBlocks: () => calls.push('from-blocks')};
-    const actions = method(importer, '    codeMenuActions ()', '');
+    const actions = method(importer, '    codeMenuActions ()', '', MENU_BINDINGS);
     const unregister = registerEditorMenuActions('test-code', () => actions.call(host));
     try {
         assert.equal(runEditorMenuAction('test-code', 'open'), true);

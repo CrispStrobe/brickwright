@@ -24,7 +24,9 @@ a program or searching for an example.
 The quick Examples picker uses the current editor context. Open the full
 catalog to search across machines and languages. If a lesson has multiple
 variants, choose the one for your intended machine and profile. Save your
-current source or project before opening a different example.
+current source or project before opening a different example. See the
+[gallery guide](EXAMPLE-SURFACES.md#find-a-code-example) for the full library's
+filters.
 
 ## Switch machines or profiles
 

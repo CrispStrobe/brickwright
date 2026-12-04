@@ -73,6 +73,9 @@ brickwright machine run-program copy.com --target cpm --args 'INPUT.DAT OUTPUT.D
 
 ## ACK source builds
 
+For complete sample programs and how to open the outputs in the editor, see
+[Compiler workflows](COMPILER-WORKFLOWS.md).
+
 `brickwright ack build SOURCE --target TARGET --out FILE` compiles UTF-8
 source files with the bundled ACK Wasm package. It selects the language from
 the file extension. Supported extensions are `.c`, `.pas` or `.p`, `.mod`, `.bas`
