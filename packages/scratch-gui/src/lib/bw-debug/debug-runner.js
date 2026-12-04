@@ -2851,13 +2851,6 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         if (!image) throw new Error('the ESP8266 build produced no flash image');
 
         const { target: espTarget, adapter: espAdapter } = await createDebugTarget('esp8266', { board, image });
-        // The pinned idle clock rounds the deadline to the nearest CPU cycle.
-        // Set the deadline just before a cycle boundary so it cannot round
-        // down and leave the adapter spinning below an unreachable deadline.
-        const advance = espAdapter.advanceNs.bind(espAdapter);
-        const cycleNs = 1e9 / espAdapter.clockHz;
-        espAdapter.advanceNs = ns => advance(ns > 0 ? Math.max(1, Math.floor(ns / cycleNs)) * cycleNs - 1 : 0);
-
         serialLines = [];
         espSerialTail = '';
         espAdapter.onSerial(byte => {
