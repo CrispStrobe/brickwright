@@ -26,12 +26,12 @@ test('every editor language has a registry entry and every pair resolves unique,
     }
 });
 
-test('micro:bit BASIC has a browser runtime and an SDK source export; its Python runs in the simulator', () => {
+test('micro:bit BASIC offers SDK source export and Python runs in its simulator', () => {
     assert.deepEqual(codeLanguageRoutes('basic', 'microbit').map(({id, kind}) => [id, kind]),
-        [['crispbasic', 'browser'], ['source:microbit-v2', 'export']]);
+        [['source:microbit-v2', 'export']]);
     assert.deepEqual(codeLanguageRoutes('python', 'microbit').map(({id, kind}) => [id, kind]),
         [['microbit-simulator', 'simulator']]);
-    assert.ok(!codeLanguageRoutes('basic', 'calliopemini').some(route => route.id === 'source:microbit-v2'));
+    assert.deepEqual(codeLanguageRoutes('basic', 'calliopemini'), []);
     assert.ok(codeLanguageRoutes('asm', 'microbit').every(route => route.kind !== 'simulator'));
 });
 
@@ -56,8 +56,8 @@ test('PyBadge keeps its conditional simulator distinct from the C99 export in bo
     }
 });
 
-test('SAMD51 and Spectrum machine profiles do not fall back to the in-app BASIC interpreter', () => {
-    for (const device of ['arcade', 'samd51', 'pybadge-lc', 'zx48', 'zx128']) {
+test('all hardware profiles offer the in-app BASIC interpreter only under Other machines', () => {
+    for (const {id: device} of codeProfileMachines.filter(machine => machine.id)) {
         assert.ok(!codeLanguageRoutes('basic', device).some(route => route.id === 'crispbasic'), device);
         const host = basicProfileChoices(device).find(profile => profile.id === 'crispbasic');
         assert.ok(host, device);

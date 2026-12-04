@@ -2,14 +2,22 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
-import {openCodeActions, selectCodeLanguage} from './lib-code-actions.mjs';
+import {selectCodeLanguage} from './lib-code-actions.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
 
 const url = process.argv[2];
-assert.ok(url, 'Pass the assembled Brickwright URL');
-const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
+assert.ok(url, 'Pass the assembled Brickwright URL.');
+const browser = await chromium.launch({
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
+    headless: process.env.BW_BROWSER_HEADED !== '1'
+});
+
 try {
-    const page = await browser.newPage({viewport: {width: 1550, height: 960}, locale: 'en-US', serviceWorkers: 'block'});
+    const page = await browser.newPage({viewport: {width: 1600, height: 980}, locale: 'en-US', serviceWorkers: 'block'});
+    page.setDefaultTimeout(30_000);
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    page.on('dialog', dialog => dialog.accept());
     await page.addInitScript(() => {
         localStorage.setItem('bw-starter-v1-complete', '1');
         localStorage.setItem('bw-right-pane-hidden', '0');
@@ -17,47 +25,70 @@ try {
         window.__firmwareLaunches = 0;
         window.addEventListener('bw-asm-rom-ready', () => { window.__firmwareLaunches += 1; });
     });
-    page.on('dialog', dialog => dialog.accept());
     await page.goto(url, {waitUntil: 'domcontentloaded'});
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
-    const machine = page.getByTestId('bw-device-select');
-    await machine.selectOption('microbit');
-    await page.waitForFunction(() => document.querySelector('[data-testid=bw-device-select]')?.value === 'microbit');
     await selectCodeLanguage(page, '📺 BAS');
+    const machine = page.getByTestId('bw-device-select');
     const profile = page.getByTestId('bw-basic-profile');
-    assert.match(await profile.locator('option:checked').textContent(), /CrispBASIC \(in app\)/);
-    assert.deepEqual(await profile.locator('option:enabled').evaluateAll(options => options.map(option => option.value)),
-        ['crispbasic', '__all_profiles__']);
-    const verifyBrowserOutput = async (control, message) => {
-        await typeIntoEditor(page, `PRINT "${message}"\nEND\n`);
-        const selectedRun = page.getByTestId('bw-code-primary-run-options').locator('option:checked');
-        assert.match(await selectedRun.textContent(), /Run BASIC in app/);
-        await control.click();
-        // gate-shapes-allow (EVENT-AS-STATE): each call prints its own message (BASIC HOST ONE / TWO), so only this run satisfies it.
-        await page.getByTestId('bw-basic-output').filter({hasText: message}).waitFor();
-        assert.equal(await machine.inputValue(), 'microbit');
-    };
-    const run = page.getByTestId('bw-basic-run');
-    await verifyBrowserOutput(run, 'BASIC HOST ONE');
-    await verifyBrowserOutput(page.getByTitle('Go', {exact: true}), 'BASIC HOST TWO');
-    await openCodeActions(page);
+    await page.waitForFunction(() => document.querySelector('[data-testid="bw-basic-profile"]')?.value === 'crispbasic');
+    await machine.selectOption('microbit');
+    await page.waitForFunction(() => document.querySelector('[data-testid="bw-basic-profile"]')?.value === 'source:microbit-v2');
+    const host = profile.locator('optgroup option[value="crispbasic"]');
+    assert.equal(await host.evaluate(option => option.disabled), true);
+    assert.equal(await page.getByTestId('bw-code-primary-run-options').count(), 0);
+
+    await page.getByTestId('bw-code-examples-trigger').click();
+    const examples = page.getByTestId('bw-code-examples-picker');
+    const greeting = examples.getByRole('button', {name: 'A first message', exact: true});
+    await greeting.waitFor();
+    assert.ok(await examples.getByTestId('bw-catalog-item').count() >= 12);
+    await greeting.click();
+    await page.getByTestId('bw-code-editor').locator('.cm-content').getByText(/HELLO, BRICKWRIGHT!/).waitFor();
+    await page.getByTestId('bw-code-primary-download-options').selectOption('bw-basic-compile');
     const [download] = await Promise.all([
         page.waitForEvent('download'),
-        page.getByTestId('bw-basic-compile-menu').filter({hasText: 'Download C source for micro:bit V2'}).click()
+        page.getByRole('button', {name: 'Download C source for micro:bit V2', exact: true}).click()
     ]);
     assert.equal(download.suggestedFilename(), 'microbit-v2-basic.c');
-    const c = await readFile(await download.path(), 'utf8');
-    assert.match(c, /^\/\* CrispBASIC C99 target: microbit-v2 \*\//);
-    assert.match(c, /crispbasic_sdk_init/);
+    const source = await readFile(await download.path(), 'utf8');
+    assert.match(source, /^\/\* CrispBASIC C99 target: microbit-v2 \*\//);
+    assert.match(source, /crispbasic_sdk_init/);
     assert.equal(await machine.inputValue(), 'microbit');
-    assert.equal(await profile.inputValue(), 'crispbasic');
-    assert.match(await page.locator('.cm-content').innerText(), /PRINT "BASIC HOST TWO"/);
+    assert.equal(await profile.inputValue(), 'source:microbit-v2');
+    assert.match(await page.locator('.cm-content').innerText(), /HELLO, BRICKWRIGHT!/);
+
+    await profile.selectOption('__all_profiles__');
+    await page.waitForFunction(() =>
+        document.querySelector('[data-testid="bw-basic-profile"] option[value="crispbasic"]')?.disabled === false);
+    await profile.selectOption('crispbasic');
+    await page.waitForFunction(() => {
+        const machine = document.querySelector('[data-testid="bw-device-select"]');
+        const profile = document.querySelector('[data-testid="bw-basic-profile"]');
+        return machine?.value === '' && profile?.value === 'crispbasic';
+    });
+    for (const [run, message] of [[page.getByTestId('bw-basic-run'), 'BASIC HOST ONE'],
+        [page.getByTitle('Go', {exact: true}), 'BASIC HOST TWO']]) {
+        await typeIntoEditor(page, `PRINT "${message}"\nEND\n`);
+        await run.click();
+        await page.getByTestId('bw-basic-output').filter({hasText: message}).waitFor();
+        assert.equal(await machine.inputValue(), '');
+    }
     assert.equal(await page.evaluate(() => window.__firmwareLaunches), 0);
     await page.getByTestId('bw-settings-menu-trigger').click();
     await page.getByText('Debug log…', {exact: true}).click();
     const log = await page.getByLabel('Diagnostic log entries').inputValue();
-    assert.equal((log.match(/BASIC execution resolved .*"machine":"microbit","execution":"browser-wasm"/g) || []).length, 2);
-    console.log('micro:bit BASIC identifies browser execution for Run and green flag, then downloads explicit V2 SDK C.');
+    assert.equal((log.match(/BASIC execution resolved .*"machine":"scratch-stage","execution":"browser-wasm"/g) || []).length, 2);
+    await page.keyboard.press('Escape');
+    assert.equal(await machine.locator('option[value="calliopemini"]').evaluate(option => option.disabled), true);
+    await machine.selectOption('__all_machines__');
+    await machine.selectOption('calliopemini');
+    await page.waitForFunction(() => document.querySelector('[data-testid="bw-device-select"]')?.value === 'calliopemini');
+    await page.waitForFunction(() => {
+        const profile = document.querySelector('[data-testid="bw-basic-profile"]');
+        return !profile || profile.value === '';
+    });
+    assert.deepEqual(errors, []);
+    console.log('micro:bit V2 exported C99 from BASIC. The host profile required an explicit switch to Scratch stage. Calliope offered no BASIC runner.');
 } finally {
     await browser.close();
 }

@@ -55,6 +55,7 @@ const basicProfiles = [
         standalone: true, inApp: true, ackTarget})),
     {id: CRISPBASIC_RISCV_PROFILE, device: 'riscv32', dialect: 'bbc', compiled: true, sourceTarget: 'riscv32'},
     {id: PYBADGE_BASIC_PROFILE, device: 'pybadge', dialect: 'bbc', compiled: true, sourceTarget: 'pybadge'},
+    {id: 'source:microbit-v2', device: 'microbit', dialect: 'bbc', compiled: true, sourceTarget: 'microbit-v2'},
     ...['zx48', 'zx128'].map(device => ({id: crispBasicSpectrumProfile(device), device, dialect: 'bbc', compiled: true,
         sourceTarget: CRISPBASIC_SPECTRUM_TARGET})),
     {id: 'bbc-c99', device: 'pico', dialect: 'bbc', compiled: true},
@@ -62,19 +63,12 @@ const basicProfiles = [
     {id: 'bbc-c99', device: 'atmega328p', dialect: 'bbc', compiled: true}
 ];
 
-// A browser interpreter executes the authored program on the host. Its
-// optional Circuit connection validates the displayed board separately; this
-// profile does not claim a native interpreter or a firmware toolchain.
-const browserBasicProfile = Object.freeze({id: 'crispbasic', dialect: 'bbc', browser: true});
-const supportsHostBasic = device => !isSpectrumAssemblyTarget(device) &&
-    !['arduboy', 'arcade', 'pybadge', 'pybadge-lc', 'samd51', 'riscv32', ACK_8052_DEVICE, PDP11_DEVICE].includes(device);
+const browserBasicProfile = Object.freeze({id: 'crispbasic', dialect: 'bbc', browser: true, inApp: true});
 
 export const basicProfilesFor = device => {
     const profiles = basicProfiles.filter(profile => device ? profile.device === device :
         profile.inApp);
-    // Preserve existing machine/profile defaults. Generic BBC BASIC already
-    // offers CrispBASIC; other targets need a separate public browser choice.
-    return supportsHostBasic(device) ? [...profiles, browserBasicProfile] : profiles;
+    return device ? profiles : [...profiles, browserBasicProfile];
 };
 
 export const basicProfileFor = (device, preferred) => {
@@ -92,7 +86,7 @@ export const basicProfileChoices = device => {
 
 export const basicProfileCompatible = (profile, device) =>
     Boolean(profile && (profile.id === ACK_BASIC_PROFILE ? ackBasicAvailable(device) :
-        profile.browser ? supportsHostBasic(device) : device ? profile.device === device : profile.inApp));
+        device ? profile.device === device : profile.inApp));
 
 export const picoBasicProfileForDialect = dialect => basicProfiles.find(profile => profile.media && profile.dialect === dialect);
 
@@ -141,6 +135,7 @@ const basicLabels = {
     'pico-piccolo': 'PiccoloBASIC', 'pico-stefan': 'Stefan’s BASIC', 'pico-crispbasic': 'CrispBASIC (PicoBB)',
     [CRISPBASIC_RISCV_PROFILE]: 'CrispBASIC · RISC-V',
     'source:pybadge': 'CrispBASIC · PyBadge (C99 source)',
+    'source:microbit-v2': 'CrispBASIC · micro:bit V2 (C99 source)',
     [crispBasicSpectrumProfile('zx48')]: 'CrispBASIC · Spectrum 48K ROM',
     [crispBasicSpectrumProfile('zx128')]: 'CrispBASIC · Spectrum 128K ROM',
     crispbasic: 'CrispBASIC (in app)', 'crispbasic-sdl': 'CrispBASIC · SDL (Controller)',

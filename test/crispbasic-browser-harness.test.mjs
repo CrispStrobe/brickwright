@@ -14,6 +14,8 @@ import {compileSource} from '../packages/crisp-basic/src/compiler/index.mjs';
 import * as portableApi from '../overlay/scratch-gui/src/lib/sb3-creator-crispbasic-mode.js';
 import {createCrispBasicEditorHarness} from '../scripts/lib/crispbasic-editor-harness.mjs';
 import {createCrispBasicBrowserServer} from '../scripts/lib/crispbasic-browser-server.mjs';
+import * as pybadgeApi from '../overlay/scratch-gui/src/lib/bw-debug/pybadge-compile.js';
+import * as distributionApi from '../overlay/scratch-gui/src/lib/distribution-policy.js';
 
 const editorSource = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
     import.meta.url), 'utf8');
@@ -110,6 +112,8 @@ function shell (source = generated, compiler = compilerApi, {batched = false} = 
         ['/test-gui/lib/code-source-document.js', documentApi],
         ['/test-gui/lib/bw-matrix/code-languages.js', profileApi],
         ['/test-gui/lib/crispbasic-compiler.js', {...compilerApi, ...compiler}],
+        ['/test-gui/lib/bw-debug/pybadge-compile.js', pybadgeApi],
+        ['/test-gui/lib/distribution-policy.js', distributionApi],
         ['/test-gui/lib/sb3-creator-crispbasic-mode.js', portableApi]
     ]);
     const render = source.indexOf('    render() {');
@@ -149,7 +153,9 @@ function initialRenderBindings (editor, source = generated) {
         'the extracted output must still read the actual VDU visibility binding');
     // Execute the generated render locals, without replacing the production
     // profile expression or requiring a JSX compiler in this Node-only gate.
-    return new Function(source.slice(body, end) + '\nreturn {guestBasic, basicInBrowser, basicMicrobitSource, showBasicVdu};').call(editor);
+    return new Function('retroCodeTarget', 'crispBasicSourceTargets', source.slice(body, end) +
+        '\nreturn {guestBasic, basicInBrowser, basicSourceLabel, showBasicVdu};')
+        .call(editor, profileApi.retroCodeTarget, compilerApi.crispBasicSourceTargets);
 }
 
 test('the BASIC-only render keeps terminal, input and diagnostics outside the Arduboy notice', () => {
@@ -225,14 +231,11 @@ test('BASIC console controls follow the selected profile in the generated browse
 
 test('the browser render can select the BASIC source download label for micro:bit', () => {
     const editor = shell();
-    assert.equal(initialRenderBindings(editor).basicMicrobitSource, false);
+    assert.equal(initialRenderBindings(editor).basicSourceLabel, null);
     editor.state.libraryTarget = 'microbit';
-    assert.equal(initialRenderBindings(editor).basicMicrobitSource, true);
+    assert.equal(initialRenderBindings(editor).basicSourceLabel, 'micro:bit V2');
     editor.state.lang = 'pseudocode';
-    assert.equal(initialRenderBindings(editor).basicMicrobitSource, false);
-    assert.throws(() => createCrispBasicEditorHarness(editorSource.replace(
-        "        const basicMicrobitSource = basicInBrowser && codeDevice === 'microbit';", '')),
-    /CrispBASIC editor harness boundary changed: const basicMicrobitSource =/);
+    assert.equal(initialRenderBindings(editor).basicSourceLabel, null);
 });
 
 test('the browser render uses the actual BASIC VDU predicate without hiding plain text', () => {
@@ -323,7 +326,7 @@ test('the browser-shell regression control detects a missing production adapter'
 });
 
 for (const [device, target, profile] of [[null, 'native', 'bbc'], ['arduino-uno', 'arduino-uno', 'bbc'],
-    ['arduino-uno', 'arduino-uno', 'crispbasic'], ['pico', 'pico', 'crispbasic']]) {
+    ['arduino-uno', 'arduino-uno', 'crispbasic'], ['pico', 'pico', 'bbc-c99']]) {
     test(`the browser shell binds Compile BASIC and preserves authored source for ${target} with ${profile}`, async () => {
         const requests = [];
         const editor = shell(generated, {prepareCompiledBasic: options => {

@@ -4566,7 +4566,7 @@ class PseudocodeImporter extends React.Component {
             try { portableSource = validateCrispBasicPseudocode(document.code); }
             catch (e) { /* Retain invalid source for editing; conversion reports the marker diagnostic. */ }
             if (portableSource) {
-                const profile = basicProfilesFor(document.target).find(item => item.browser);
+                const profile = basicProfileFor(null, 'crispbasic');
                 if (profile) {
                     options = {...options, basicProfile: profile.id, basicMode: 'crispbasic'};
                     document = {...document, generationOptions: options};
@@ -6726,7 +6726,7 @@ ${pseudo}`;
         if (basicEditor && (!deviceId || DEVICE_BY_ID[deviceId])) {
             const previous = basicProfileFor(document.target, this.state.basicProfile);
             const next = basicProfileFor(deviceId, previous && previous.device === deviceId ? previous.id : null);
-            if (!next && draftLanguage === 'basic') {
+            if (!next && draftLanguage === 'basic' && this.codeModeSupported(ACK_BASIC_PROFILE, deviceId)) {
                 const ackSource = this.state.buffers[ACK_BASIC_PROFILE] || '';
                 const updated = editCodeDocument(document, {lang: ACK_BASIC_PROFILE, code: ackSource, target: deviceId});
                 await new Promise(resolve => this.setState(state => ({
@@ -6735,15 +6735,18 @@ ${pseudo}`;
                 }), resolve));
                 return;
             }
-            if (next && (draftLanguage === 'basic' || !this.codeModeSupported(ACK_BASIC_PROFILE, deviceId))) {
-                const code = draftLanguage === 'basic' && previous?.id === next.id ? this.activeCode() : '';
-                const generationOptions = {...document.generationOptions, basicProfile: next.id};
-                if (previous?.id !== next.id) delete generationOptions.basicMode;
+            if (draftLanguage === 'basic' || (next && !this.codeModeSupported(ACK_BASIC_PROFILE, deviceId))) {
+                const keepSource = draftLanguage === 'basic' && next && previous?.id === next.id;
+                const code = keepSource ? this.activeCode() : '';
+                const generationOptions = {...document.generationOptions};
+                if (next) generationOptions.basicProfile = next.id;
+                else delete generationOptions.basicProfile;
+                if (!keepSource) delete generationOptions.basicMode;
                 const updated = editCodeDocument(document, {lang: 'basic', code, target: deviceId || null, generationOptions});
                 await new Promise(resolve => this.setState(state => ({
                     ...this.withRetainedDrafts(this.codeDocumentState({...updated, generationOptions}), state, 'basic', deviceId),
                     status: '', showCatalog: Boolean(deviceId), basicWarnings: [], basicGenerationFailed: false,
-                    ...(next.standalone && {buffers: {...state.buffers, basic: code, [next.id]: code}})
+                    ...(next?.standalone && {buffers: {...state.buffers, basic: code, [next.id]: code}})
                 }), resolve));
                 if (deviceId) this.loadCatalog();
                 return;
@@ -8150,8 +8153,8 @@ ${pseudo}`;
      * TEXT and cannot be reused: it takes the active buffer and a MIME from
      * CODE_FILES, and an .rcx is neither.
      */
-    saveBlob (bytes, name, mime) {
-        return downloadBlob(name, new Blob([bytes], {type: mime}));
+    saveBlob (bytes, name, mime, options) {
+        return downloadBlob(name, new Blob([bytes], {type: mime}), options);
     }
 
     async _compileNqc () {
@@ -8802,7 +8805,7 @@ ${document.code}` : document.code;
             const sdkSource = ['microbit-v2', 'pybadge', 'riscv32', CRISPBASIC_SPECTRUM_TARGET].includes(built.target);
             if (sdkSource || document.lang === 'c') {
                 const filename = sdkSource ? `${built.target}-basic.c` : 'compiled-basic.c';
-                await this.saveBlob(built.c, filename, 'text/x-c');
+                await this.saveBlob(built.c, filename, 'text/x-c', sdkSource ? {allowBrowserShare: false} : undefined);
                 if (current()) this.setState({status: this.L.basicC99Ready});
                 return;
             }
@@ -9224,13 +9227,18 @@ ${document.code}` : document.code;
     selectedBasicProfile () {
         const {basicProfile, basicEngine} = this.state;
         const device = this.codeDevice();
+        if (device && basicProfile === 'crispbasic' && (this.state.basicConnectCircuit || this.state.basicPortableLibrary)) {
+            return basicProfileFor(null, 'crispbasic');
+        }
         const profile = this.selectedPicoBasicMachine()?.profile || this.state.libraryProgram?.basicProfile ||
             basicProfileFor(device, basicProfile);
-        return profile?.id === 'bbc' && basicEngine === 'crispbasic' ? basicProfileFor(device, 'crispbasic') : profile;
+        return profile?.id === 'bbc' && basicEngine === 'crispbasic' && !device ? basicProfileFor(null, 'crispbasic') : profile;
     }
 
     usesCrispBasicInterpreter (profile = this.selectedBasicProfile(), state = this.state) {
-        return Boolean(profile?.browser || (profile?.id === 'bbc' && state.basicEngine === 'crispbasic'));
+        return Boolean(profile?.browser ||
+            (state.basicProfile === 'crispbasic' && (state.basicConnectCircuit || state.basicPortableLibrary)) ||
+            (profile?.id === 'bbc' && !this.codeDevice() && state.basicEngine === 'crispbasic'));
     }
 
     standaloneBasicProfile (lang = this.state.lang) {
@@ -11725,8 +11733,7 @@ ${document.code}` : document.code;
         const basicRunProfile = this.state.lang === 'basic' ? this.selectedBasicProfile() : null;
         const basicRunDisabled = compilerActionDisabled || this.state.basicResetting ||
             this.state.basicGenerationFailed || this.basicGenerationPlaceholder(this.state.buffers.basic);
-        const basicSourceLabel = ({pybadge: 'PyBadge', riscv32: 'RISC-V', [CRISPBASIC_SPECTRUM_TARGET]: 'ZX Spectrum'})[basicRunProfile?.sourceTarget] ||
-            (basicInBrowser && codeDevice === 'microbit' ? 'micro:bit V2' : null);
+        const basicSourceLabel = crispBasicSourceTargets.find(target => target.id === basicRunProfile?.sourceTarget)?.label ?? null;
         const picoBasicHardware = this.state.lang === 'basic' && this.selectedBasicProfile()?.media
             ? this.selectedBasicProfile() : null;
         const is8086Pseudocode = this.state.lang === 'pseudocode' && asmTargetForDevice(this.currentDevice()) === 'i8086';
@@ -12583,7 +12590,7 @@ ${document.code}` : document.code;
                 primary.download.map(option => ({...option, testId: undefined,
                     id: is8086Pseudocode && /^bw-export-8086-(com|img)$/.test(option.id) ? option.id.split('-').at(-1) : option.id})))}
         </>;
-        const hasBasicOptions = !machine && (ackBasicActive || (this.state.lang === 'basic' && basicProfile && !guestBasic));
+        const hasBasicOptions = !machine && (ackBasicActive || (this.state.lang === 'basic' && !guestBasic));
         const hasAsmOptions = !machine && this.state.lang === 'asm';
         const language = this.state.lang;
         const genericProfiles = primary.run.length > 0 ? primary.run :
@@ -12634,18 +12641,22 @@ ${document.code}` : document.code;
             <>
                 <label style={{display: 'flex', alignItems: 'center', gap: 4}}>
                     <span data-basic-option-label>{this.L.profile}</span>
-                    <select value={selectedBasicId} data-testid="bw-basic-profile"
+                    <select value={selectedBasicId ?? ''} data-testid="bw-basic-profile"
                         disabled={this.state.busy || this.state.running || this.state.basicResetting}
                         aria-label={this.L.profile} title={this.L.profile}
                         onChange={e => this.selectBasicProfile(e.target.value)}
                         style={{padding: '2px 6px', borderRadius: 4, border: '1px solid #cbd5e1'}}>
+                        {!selectedBasicId && <option value="" disabled>
+                            {german ? 'Kein BASIC-Profil für diese Maschine' : 'No BASIC profile for this machine'}
+                        </option>}
                         {renderProfileChoices(basicProfileChoices(codeDevice),
                             profile => profile.id === selectedBasicId || basicProfileOnMachine(profile),
                             profile => <option key={profile.id} value={profile.id}
                                 disabled={!basicProfileAvailable(profile, {remoteImages: remoteMachineImagesAllowed()}) ||
                                     (profile.id !== selectedBasicId && !this.state.basicProfileOverride &&
                                     !basicProfileOnMachine(profile))}>
-                                {this.basicProfileLabel(profile.id)}
+                                {profile.browser && codeDevice && selectedBasicId === profile.id ?
+                                    (german ? 'CrispBASIC · Schaltungs-Host' : 'CrispBASIC · Circuit host') : this.basicProfileLabel(profile.id)}
                             </option>, this.state.basicProfileOverride)}
                     </select>
                 </label>

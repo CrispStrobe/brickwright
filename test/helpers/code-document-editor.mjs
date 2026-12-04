@@ -20,8 +20,10 @@ import {portableBasicConsoleSource} from '../../overlay/scratch-gui/src/lib/cris
 // Machine-mode hooks the importer calls around retargeting (CP1, CARDIAC,
 // maximized chrome). Fixtures that observe them define their own; otherwise
 // they are neutral here, as they are for an editor with no machine attached.
-import {basicCompilerTarget, compiledBasicTarget, crispBasicAvrAvailable, crispBasicEmTargets, isCrispBasicConsoleRunProfile}
+import {basicCompilerTarget, compiledBasicTarget, crispBasicAvrAvailable, crispBasicEmTargets, isCrispBasicConsoleRunProfile,
+    crispBasicSpectrumProfile, CRISPBASIC_RISCV_PROFILE}
     from '../../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
+import {PYBADGE_BASIC_PROFILE} from '../../overlay/scratch-gui/src/lib/bw-debug/pybadge-compile.js';
 import {editBasicLineNumbers} from '../../overlay/scratch-gui/src/lib/basic-line-numbers.js';
 import {M68K_SERIAL_MACHINE} from '../../overlay/scratch-gui/src/lib/bw-machines/m68k-terminal.js';
 
@@ -108,7 +110,8 @@ export const codeDocumentEditorClass = (source, methods, bindings = {}) => {
         // The portable CrispBASIC source guard the conversion methods call (production module).
         validateCrispBasicPseudocode, crispBasicModeError, portableBasicConsoleSource, isDosSourceLanguage,
         basicCompilerTarget, compiledBasicTarget, crispBasicAvrAvailable, editBasicLineNumbers, ACK_SOURCE_LANGUAGES, isAckSourceLanguage, codeRunsInApp, codeProfileMachines, usesMicrobitPythonSimulator,
-        crispBasicEmTargets, isCrispBasicConsoleRunProfile, diagnosticErrorFields, recordDiagnostic,
+        crispBasicEmTargets, isCrispBasicConsoleRunProfile, crispBasicSpectrumProfile, CRISPBASIC_RISCV_PROFILE,
+        PYBADGE_BASIC_PROFILE, diagnosticErrorFields, recordDiagnostic,
         // chooseEditorMachine hands the 68000 serial bench to the machine manager (8dcd0f62c).
         M68K_SERIAL_MACHINE,
         TWO_WAY: twoWay ? new Function(`return ${twoWay[1]};`)() : new Set(), ...bindings};

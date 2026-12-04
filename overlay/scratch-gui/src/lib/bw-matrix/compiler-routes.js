@@ -87,11 +87,8 @@ export const compilerMatrix = Object.freeze([
             .some(target => routeReadiness(route.id, {target}, {localSdcc}).ready),
         requirement: routeRequirement(route.id)
     })),
-    {label: 'CrispBASIC', machine: 'Browser / Scratch stage', execution: 'WASM interpreter', available: () => true,
+    {label: 'CrispBASIC', machine: 'Scratch stage / In-app', execution: 'WASM interpreter', available: () => true,
         requirement: 'Built in'},
-    {label: 'CrispBASIC', machine: 'micro:bit project', device: 'microbit',
-        execution: 'Browser WASM interpreter', available: () => true,
-        requirement: 'Runs in the app. Connect Circuit can let it drive the circuit model.'},
     {label: 'CrispBASIC', machine: 'Raspberry Pi Pico', device: 'pico', execution: 'PicoBB firmware and portable BASIC library',
         available: ({remoteImages}) => remoteImages, requirement: 'PicoBB machine image'},
     ...basicProfilesFor(null).filter(profile => profile.ackTarget).map(profile => ({

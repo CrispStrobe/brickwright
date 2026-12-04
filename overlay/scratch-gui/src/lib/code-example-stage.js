@@ -189,6 +189,7 @@ export const codeExampleStage = [
             entry(lesson, 'basic', lesson.basicNumbered || numbered(lesson.basic + '\nEND'), null, 'stage',
                 {profile: `crispbasic-${target}`})),
         entry(lesson, 'basic', lesson.basic + '\nEND', 'pico', 'simulator', {profile: 'bbc-c99'}),
+        entry(lesson, 'basic', lesson.basic + '\nEND', 'microbit', 'circuit', {profile: 'source:microbit-v2'}),
         ...simulatorBasic.map(profile => basicSimulatorEntry(lesson, profile))
     ]),
     ...crispBasicConsoleTargets.filter(target => crispBasicConsoleRoute(null, target)).flatMap(target =>

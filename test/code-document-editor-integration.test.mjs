@@ -5,6 +5,7 @@ import {codeExampleBasicProfile, codeExampleMachines, examplesForCode, resolveCo
 // worker execution and physical-device qualifications have separate controls.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {PYBADGE_UART_SIM} from '../overlay/scratch-gui/src/lib/bw-debug/pybadge-compile.js';
 import {readFileSync} from 'node:fs';
 import {hardwareCodeExamples} from '../overlay/scratch-gui/src/lib/code-example-hardware.js';
 import SB3Creator from '../overlay/scratch-gui/src/lib/sb3-creator.js';
@@ -62,7 +63,7 @@ function fixture ({lang = 'pseudocode', code = defaultSource, target = 'pico', o
         DOS_LANG: {cowgol: {load: async () => ({default: readCowgol})}},
         TWO_WAY: new Set(['pseudocode', 'python', 'javascript', 'cowgol']),
         DEVICE_BY_ID: {pico: {label: 'Pico', core: 'rp2040'}, i8086: {label: '8086', core: 'i8086'},
-            'arduino-uno': {label: 'Arduino Uno', core: 'avr8js'}},
+            'arduino-uno': {label: 'Arduino Uno', core: 'avr8js'}, calliopemini: {label: 'Calliope mini'}},
         classifyConversionWarnings: warnings => ({changed: warnings, unsupported: []}),
         conversionFailure: error => ({message: error.message, issues: []}),
         captureCodeArtwork: () => null,
@@ -257,10 +258,10 @@ test('a CP1 example keeps the active trainer even when the underlying document n
 test('a Code target change releases the DOS runner and selects the Pico debugger', () => {
     const debugSource = readFileSync(new URL(
         '../overlay/scratch-gui/src/components/tw-pseudocode/debug-panel.jsx', import.meta.url), 'utf8');
-    const Debugger = new Function('window', 'localStorage', `return class {
+    const Debugger = new Function('window', 'localStorage', 'PYBADGE_UART_SIM', `return class {
         ${codeEditorMethod(debugSource, '_onCodeRunRouteChange = ({detail}) => {')}
         ${codeEditorMethod(debugSource, 'syncDeviceKind () {')}
-    }`)({}, {getItem: () => null});
+    }`)({}, {getItem: () => null}, PYBADGE_UART_SIM);
     const vm = {runtime: {bwDeviceCore: 'i8086', bwDeviceId: 'i8086'}};
     const debuggerPanel = new Debugger();
     debuggerPanel.props = {vm};
@@ -688,6 +689,17 @@ test('retargeting a BASIC draft clears source attached to the old dialect', asyn
     await f.editor.applyDeviceSelection('arduino-uno');
     assert.equal(f.editor.state.lang, 'basic');
     assert.equal(f.editor.state.basicProfile, 'bbc-c99');
+    assert.equal(f.editor.activeCode(), '');
+});
+
+test('switching from in-app BASIC to Calliope keeps BAS without choosing an unsupported profile', async () => {
+    const f = fixture({lang: 'basic', code: 'PRINT "host only"', target: null});
+    f.editor.state.basicProfile = 'crispbasic';
+    f.editor.codeModeSupported = () => false;
+    await f.editor.applyDeviceSelection('calliopemini');
+    assert.equal(f.editor.state.lang, 'basic');
+    assert.equal(f.editor.codeDevice(), 'calliopemini');
+    assert.equal(f.editor.selectedBasicProfile(), undefined);
     assert.equal(f.editor.activeCode(), '');
 });
 

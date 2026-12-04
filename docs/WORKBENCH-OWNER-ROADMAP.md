@@ -71,8 +71,24 @@ screen RAM. C89 source export remains available with remote toolchains disabled.
 and exact screen text for all twelve examples on both simulated machines.
 `scripts/verify-code-spectrum-basic.mjs` exercises Code Run on 48K and the green
 flag on 128K, checks the greeting in Controller and verifies the ROM download on
-both models. Stop and rerun, keyboard input and physical hardware qualification
-remain open.
+both models. It verifies that global Stop halts the runner, then edits the BASIC
+source and checks the new output on rerun. Keyboard input and physical hardware
+qualification remain open.
+
+### CrispBASIC on micro:bit and Calliope
+
+The host interpreter belongs to Scratch stage / In-app. An existing portable or
+explicitly connected circuit project can still use the host to drive its circuit.
+The micro:bit V2 profile exports the source produced by the pinned SDK compiler.
+Its examples are scoped to that profile. Calliope has no compatible BASIC route.
+The pinned CrispBASIC CLI compiled `PRINT 42` to an ARM ELF and a firmware ZIP
+with Intel HEX using `nordicnrf52@10.9.0`. This verifies the SDK build on Linux.
+
+| ID | Request and acceptance |
+| --- | --- |
+| BASIC-NRF-01 | Add a micro:bit V2 firmware build action around the existing `microbit-v2` SDK target. Package a flashable Intel HEX with an nRF52833 image bounds and vector check. Verify `PRINT` over serial and one GPIO lesson on physical V2. Keep the existing offline C99 export usable when a firmware build is unavailable. |
+| BASIC-NRF-02 | Add a firmware runner for the targeted nRF board or a separately labeled BASIC-to-MicroPython translation. The current MicroPython iframe accepts a source filesystem. A firmware runner must independently boot the SDK image, expose serial and GPIO in Controller, and pass Code Run, green flag, Stop, and rerun with edited source. |
+| BASIC-NRF-03 | Choose the supported Calliope mini revision and add its own compiler, pin, console and image contract. Build and verify its firmware before presenting it as a board profile. Test unsupported revisions and confirm that the micro:bit image is never selected for Calliope. |
 
 ## Workbench UI and circuit examples
 

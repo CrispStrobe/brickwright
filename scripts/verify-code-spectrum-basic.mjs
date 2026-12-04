@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
-import {selectCodeLanguage} from './lib-code-actions.mjs';
+import {openCodeDebugger, selectCodeLanguage} from './lib-code-actions.mjs';
 import {FUNSCII} from 'bw-board/funscii-font.js';
 
 const url = process.argv[2];
@@ -12,7 +12,18 @@ const browser = await chromium.launch({
     headless: process.env.BW_BROWSER_HEADED !== '1'
 });
 const greeting = 'HELLO, SPECTRUM!';
-const glyphRows = Array.from(greeting, char => [...FUNSCII.slice(char.charCodeAt(0) * 8, (char.charCodeAt(0) + 1) * 8)]);
+const restarted = 'RUN AGAIN';
+const waitForScreenText = (page, message) => page.waitForFunction(expected => {
+    const frame = window.__bwSpectrumBasicFrame?.();
+    if (frame?.width !== 288 || frame.height !== 224) return false;
+    return expected.every((glyph, column) => glyph.every((bits, row) => {
+        for (let bit = 0; bit < 8; bit++) {
+            const offset = ((16 + row) * frame.width + 16 + column * 8 + bit) * 4;
+            if ((frame.rgba[offset] === 255) !== Boolean(bits & (1 << bit))) return false;
+        }
+        return true;
+    }));
+}, Array.from(message, char => [...FUNSCII.slice(char.charCodeAt(0) * 8, (char.charCodeAt(0) + 1) * 8)]));
 try {
     for (const machine of ['zx48', 'zx128']) {
         const page = await browser.newPage({viewport: {width: 1600, height: 980}, locale: 'en-US', serviceWorkers: 'block'});
@@ -38,7 +49,8 @@ try {
         await lesson.waitFor({state: 'visible'});
         assert.equal(await examples.getByTestId('bw-catalog-item').count(), 12);
         await lesson.click();
-        await page.getByTestId('bw-code-editor').locator('.cm-content').getByText(/HELLO, SPECTRUM!/).waitFor();
+        const editor = page.getByTestId('bw-code-editor').locator('.cm-content');
+        await editor.getByText(/HELLO, SPECTRUM!/).waitFor();
         await page.waitForFunction(() => typeof window.bwMirrorMachineVideo === 'function');
         await page.evaluate(() => {
             const mirror = window.bwMirrorMachineVideo;
@@ -56,17 +68,7 @@ try {
         ]);
         assert.equal(response.ok(), true, 'hosted SDCC response');
         assert.equal((await response.json()).success, true, 'SDCC compiled the BASIC ROM');
-        await page.waitForFunction(expected => {
-            const frame = window.__bwSpectrumBasicFrame?.();
-            if (frame?.width !== 288 || frame.height !== 224) return false;
-            return expected.every((glyph, column) => glyph.every((bits, row) => {
-                for (let bit = 0; bit < 8; bit++) {
-                    const offset = ((16 + row) * frame.width + 16 + column * 8 + bit) * 4;
-                    if ((frame.rgba[offset] === 255) !== Boolean(bits & (1 << bit))) return false;
-                }
-                return true;
-            }));
-        }, glyphRows);
+        await waitForScreenText(page, greeting);
         await page.getByText('Controller', {exact: true}).filter({visible: true}).first().waitFor();
         await page.getByTestId('bw-code-primary-download-options').selectOption('bw-basic-spectrum-rom');
         const [download] = await Promise.all([
@@ -81,9 +83,20 @@ try {
         assert.equal(download.suggestedFilename(), `${machine}-basic.bin`);
         assert.equal(bytes.length, 0x4000);
         assert.equal(bytes[0], 0xc3);
+        await openCodeDebugger(page);
+        const debugPanel = page.locator('[data-debug-panel]:visible');
+        await debugPanel.waitFor();
+        const running = page.locator('[data-debug-panel][data-debug-phase="running"]');
+        await running.waitFor({state: 'attached'});
+        await page.getByRole('img', {name: 'Stop', exact: true}).click();
+        await running.waitFor({state: 'detached'});
+        await editor.fill(`PRINT "${restarted}"`);
+        await run.click();
+        await waitForScreenText(page, restarted);
+        await page.getByText('Controller', {exact: true}).filter({visible: true}).first().waitFor();
         assert.equal(await picker.inputValue(), machine);
         assert.deepEqual(errors, []);
-        console.log(`${machine}: compiled BASIC, verified the Controller greeting, and downloaded the standalone ROM.`);
+        console.log(`${machine}: checked Controller output, ROM download, Stop and rerun with edited source.`);
         await page.close();
     }
 } finally {

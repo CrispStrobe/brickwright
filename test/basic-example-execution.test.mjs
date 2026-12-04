@@ -58,6 +58,16 @@ test('each family with a console interpreter has twelve portable BASIC listings'
     }
 });
 
+test('micro:bit V2 source export has twelve compilable BASIC lessons and no in-app variants', () => {
+    const lessons = examples('microbit', 'source:microbit-v2');
+    assert.ok(distinctTitles(lessons) >= 12);
+    for (const {source, id} of lessons) {
+        assert.match(compileSource(source, {target: 'microbit-v2', filename: `${id}.bas`}).c, /crispbasic_sdk_init/, id);
+    }
+    assert.equal(examples('microbit', 'crispbasic').length, 0);
+    assert.equal(examples('calliopemini', 'crispbasic').length, 0);
+});
+
 test('twelve Pico C99 examples compile for the Pico SDK target', () => {
     const pico = examples('pico', 'bbc-c99');
     assert.equal(distinctTitles(pico), 12);
