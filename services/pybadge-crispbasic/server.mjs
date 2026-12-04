@@ -8,9 +8,12 @@ import {pathToFileURL} from 'node:url';
 import {buildAvrFirmware, buildMicrobitFirmware, buildPybadgeFirmware} from './build.mjs';
 import {AVR_BASIC_DEVICES} from '../../overlay/scratch-gui/src/lib/bw-debug/avr-basic-firmware.js';
 
+import {buildEsp8266Basic} from '../esp8266-crispbasic/build.mjs';
+import {ESP8266_BASIC_BOOT_FORMAT} from '../../overlay/scratch-gui/src/lib/bw-debug/esp8266-basic-firmware.js';
+
 const LIMIT = 64 * 1024;
 
-export function createPybadgeCompilerServer ({origins, build = buildPybadgeFirmware, buildMicrobit = null, buildAvr = null}) {
+export function createPybadgeCompilerServer ({origins, build = buildPybadgeFirmware, buildMicrobit = null, buildAvr = null, buildEsp8266 = null}) {
     const allowed = new Set(origins);
     let building = false;
     return createServer(async (req, res) => {
@@ -24,8 +27,9 @@ export function createPybadgeCompilerServer ({origins, build = buildPybadgeFirmw
         res.setHeader('access-control-allow-origin', origin);
         res.setHeader('vary', 'Origin');
         const microbit = req.url === '/compile/microbit-v2' && buildMicrobit;
+        const esp8266 = req.url === '/compile/esp8266-simulator' && buildEsp8266;
         const avrTarget = buildAvr && AVR_BASIC_DEVICES.find(target => req.url === `/compile/avr/${target}`);
-        if (req.url !== '/compile' && !microbit && !avrTarget) return send(404, {error: 'Unknown compiler route.'});
+        if (req.url !== '/compile' && !microbit && !avrTarget && !esp8266) return send(404, {error: 'Unknown compiler route.'});
         if (req.method === 'OPTIONS') {
             res.setHeader('access-control-allow-methods', 'POST');
             res.setHeader('access-control-allow-headers', 'content-type');
@@ -67,6 +71,9 @@ export function createPybadgeCompilerServer ({origins, build = buildPybadgeFirmw
                 payload = {contract: 1, target: avrTarget, hex};
             } else if (microbit) {
                 payload = {contract: 1, target: 'microbit-v2', hex: await buildMicrobit(request)};
+            } else if (esp8266) {
+                const image = await buildEsp8266(request);
+                payload = {contract: 1, target: 'esp8266', bootFormat: ESP8266_BASIC_BOOT_FORMAT, image: image.toString('base64')};
             } else {
                 const elf = await build(request);
                 payload = {contract: 1, elf: elf.toString('base64')};
@@ -95,7 +102,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const port = Number(process.env.BW_PYBADGE_PORT || 8788);
     const buildMicrobit = process.env.BW_ENABLE_MICROBIT_BASIC === '1' ? buildMicrobitFirmware : null;
     const buildAvr = process.env.BW_ENABLE_AVR_BASIC === '1' ? buildAvrFirmware : null;
-    createPybadgeCompilerServer({origins, buildMicrobit, buildAvr}).listen(port, '127.0.0.1', () => {
+    const buildEsp8266 = process.env.BW_ENABLE_ESP8266_BASIC === '1' ? buildEsp8266Basic : null;
+    createPybadgeCompilerServer({origins, buildMicrobit, buildAvr, buildEsp8266}).listen(port, '127.0.0.1', () => {
         console.log(`CrispBASIC compiler listening on http://127.0.0.1:${port}`);
     });
 }

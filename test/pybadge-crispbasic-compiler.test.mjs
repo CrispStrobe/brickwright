@@ -90,3 +90,23 @@ test('the AVR BASIC compiler binds source and HEX receipts to the requested boar
         {source: 'PRINT 3', target: 'atmega168p'}
     ]);
 });
+
+test('ESP8266 BASIC returns an open-runtime receipt and accepts only BASIC source', async t => {
+    const received = [];
+    const image = Buffer.from([0xe9, 0, 0, 0, 0, 0, 0, 0]);
+    const server = createPybadgeCompilerServer({origins: [editor], buildEsp8266: async ({source}) => {
+        received.push(source);
+        return image;
+    }}).listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    t.after(() => new Promise(resolve => server.close(resolve)));
+    const build = body => fetch(`http://127.0.0.1:${server.address().port}/compile/esp8266-simulator`, {
+        method: 'POST', headers: {origin: editor, 'content-type': 'application/json'}, body: JSON.stringify(body)
+    });
+    const good = await build({source: 'PRINT 42', contract: 1});
+    assert.equal(good.status, 200);
+    assert.deepEqual(await good.json(), {contract: 1, target: 'esp8266',
+        bootFormat: 'esp8266-open-runtime', image: image.toString('base64')});
+    assert.equal((await build({image: image.toString('base64'), contract: 1})).status, 400);
+    assert.deepEqual(received, ['PRINT 42']);
+});

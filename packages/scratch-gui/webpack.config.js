@@ -328,6 +328,8 @@ const baseConfig = new ScratchWebpackConfigBuilder(
         'process.env.BW_CRISPBASIC_PYBADGE_ENDPOINT': JSON.stringify(
             ['labwired_wasm.js', 'labwired_wasm_bg.wasm', 'samd-no-asf-profile.json'].every(asset =>
                 existsSync(path.join(__dirname, 'static/labwired', asset))) ? process.env.BW_CRISPBASIC_PYBADGE_ENDPOINT || null : null),
+        'process.env.BW_CRISPBASIC_ESP8266_ENDPOINT': JSON.stringify(distributionPolicy.executableToolchains === 'deny' ?
+            null : process.env.BW_CRISPBASIC_ESP8266_ENDPOINT || null),
         'process.env.BW_CRISPBASIC_AVR_BOARD_ENDPOINT': JSON.stringify(distributionPolicy.executableToolchains === 'deny' ?
             null : process.env.BW_CRISPBASIC_AVR_BOARD_ENDPOINT || null),
         'process.env.BW_CRISPBASIC_AVR_ENDPOINT': JSON.stringify(process.env.BW_CRISPBASIC_AVR_ENDPOINT || null),

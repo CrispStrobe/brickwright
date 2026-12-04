@@ -117,7 +117,7 @@ An explicitly connected circuit may use the Circuit host profile.
 | Pico, micro:bit V2, PyBadge M4, RISC-V, Spectrum 48K/128K, Uno and ATmega328P | Board-specific profiles with their configured simulator or firmware toolchain. PicoBB sends BASIC to its installed firmware. | Preserve those routes through editor switches and exercise their matching stop and output paths. |
 | Classic Nano and Mega 2560 | Board-specific C99 source export and a configured BASIC compiler service. GCC 14.2.0 built all 12 examples per board within application flash and SRAM budgets. In the assembled editor, Code Run and the green flag both booted edited BASIC on the matching AVR model, printed `4.25` in the Controller serial widget, and removed the session on Stop. | Deploy a compiler endpoint for release builds that offer simulator Run. See [compiler configuration and live test](../services/pybadge-crispbasic/README.md#avr-basic-simulators). |
 | ATmega168P | Board-specific C99 source export and configured simulator Run. Twelve lessons fit the 16 KiB flash and 512-byte static SRAM budgets. Code Run and the green flag both boot on the ATmega168P model. Code reports flash and SRAM refusals and can run a corrected listing. | Deploy a compiler endpoint for release builds that offer simulator Run. |
-| NodeMCU ESP8266 | Board-specific C99 source export. The pinned PlatformIO SDK builds hardware firmware. An independent open-runtime image booted on the pinned Brickwright ESP8266 model and passed serial, binary64 and timed GPIO checks. | Complete BASIC-ESP-01 before offering simulator Run. |
+| NodeMCU ESP8266 | Board-specific C99 source export and configured simulator Run. All twelve BASIC examples executed on the pinned open-runtime model. The simulator path offers Controller UART and circuit GPIO. The pinned PlatformIO SDK builds hardware firmware through the separate C99 path. | Configure the open-runtime endpoint in release builds that offer simulator Run. |
 | ATtiny85, ATtiny88, STM32F030, generic SAMD51, Arduboy, PyBadge LC | No qualified board-specific CrispBASIC run. | Add and verify target-specific runtime and pin contracts. The STM32F103 and PyBadge M4 toolchains cover their stated boards. |
 | Calliope mini 1.x | Serial and timing qualification fixture. | Finish BASIC-NRF-03. |
 
@@ -151,21 +151,21 @@ and the Xtensa LX106 GCC 10.3.0 compiler supplied by the PlatformIO toolchain.
 node scripts/probe-esp8266-crispbasic.mjs /path/to/esp8266js /path/to/xtensa-lx106-elf-gcc
 ```
 
-**Work.** Package the qualified host ABI with the open-runtime builder and
-expose a source-only compiler endpoint. Account for the simulator UART's
-finite FIFO when sending Controller input. Advertise the simulator's GPIO
-contract separately from the SDK target because GPIO16 is outside the
-current simulator circuit adapter. Connect the compiler receipt to the
-existing ESP8266 runtime and serial widget. Preserve hardware C99 export
-and the SDK licensing boundary.
+**Integration.** Code Run and the green flag boot the source-built
+open-runtime firmware through the ESP8266 runner. Controller serial displays
+partial prompts and feeds the receiver in order as FIFO space becomes
+available. The editor test sent a line longer than 128 bytes and checked
+the exact echo. Stop, a rejected source build followed by another run, and
+switching from BAS to C were verified in Chromium. A frame budget and
+cycle-aligned idle deadlines keep the editor responsive when firmware waits
+for an interrupt.
 
-**Done when.** Twelve real ESP8266 BASIC examples compile and execute on the
-pinned model. A build audit checks the link inputs against the permitted open
-runtime and toolchain libraries. Live editor tests exercise Code Run, green
-flag, serial input/output, GPIO timing, Stop, changing language or machine,
-and recovery from a rejected build. Separate build checks preserve SDK
-hardware export and ensure the SDK artifact cannot enter this simulator
-route.
+The twelve lessons compiled and ran through the hosted builder with checks
+for UART output and timed GPIO. The endpoint accepts BASIC source and audits
+its link inputs. The Code client checks the open-runtime boot receipt. Use
+the simulator's supported GPIO pins for the lessons. GPIO16 remains
+available through the physical NodeMCU SDK path. See
+[service configuration and test commands](../services/pybadge-crispbasic/README.md#nodemcu-esp8266-simulator).
 
 ## Workbench UI and circuit examples
 

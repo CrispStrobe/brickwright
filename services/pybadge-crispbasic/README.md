@@ -107,3 +107,24 @@ service disabled, the board profiles offer C99 export.
 ```sh
 node scripts/verify-code-avr-basic.mjs http://127.0.0.1:4197/ http://127.0.0.1:8788/compile/avr
 ```
+
+## NodeMCU ESP8266 simulator
+
+Set `BW_ENABLE_ESP8266_BASIC=1`, `BW_ESP8266_RUNTIME` to a clean checkout of
+the esp8266js commit named by `ESP8266_OPEN_RUNTIME` in
+`services/esp8266-crispbasic/build.mjs`, and `XTENSA_CC` to the absolute path
+of the qualified Xtensa LX106 GCC 10.3.0 compiler. The service builds BASIC
+source at `/compile/esp8266-simulator` with the open-runtime host and verifies the
+link inputs. Set `BW_CRISPBASIC_ESP8266_ENDPOINT` at editor build time to the
+full endpoint URL.
+
+In Code, select **ESP8266 → BAS → Run**. UART0 at 115200 baud is available in
+Controller. The circuit GPIO supported by the BASIC simulator is GPIO0, 2,
+4, 5, and 12 through 15. Use the C99 download to build against the SDK for a
+physical NodeMCU.
+
+```sh
+node scripts/verify-code-esp8266-basic.mjs http://127.0.0.1:4197/ http://127.0.0.1:8788/compile/esp8266-simulator
+BW_TEST_ESP8266_COMPILER=http://127.0.0.1:8788/compile/esp8266-simulator \
+    BW_TEST_EDITOR_ORIGIN=http://127.0.0.1:4197 node --test test/esp8266-basic-gallery.test.mjs
+```

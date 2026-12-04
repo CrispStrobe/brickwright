@@ -924,6 +924,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
     let conditionErrors = {};
     /** Serial output buffer — bytes received from adapter.onSerial, decoded as UTF-8. */
     let serialLines = [];
+    let espSerialTail = '';
+    let espSerialInput = null;
     let basicStartup = null;
     /**
      * The serial face is a TERMINAL, not a log: set for a booted Linux, whose
@@ -1315,7 +1317,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             glowing: [...glowing],
             yieldBlocks: [...yieldOf.keys()],
             /** Serial output lines from the AVR USART (print statements). */
-            serialOutput: serialLines.length ? [...serialLines] : undefined,
+            serialOutput: espSerialTail ? [...serialLines, espSerialTail] : serialLines.length ? [...serialLines] : undefined,
             /**
              * Named limits of the ATTACHED engine — the refusal ledger, plus any
              * caveat that only becomes true once a particular engine is running.
@@ -2849,32 +2851,31 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         if (!image) throw new Error('the ESP8266 build produced no flash image');
 
         const { target: espTarget, adapter: espAdapter } = await createDebugTarget('esp8266', { board, image });
+        // The pinned idle clock rounds the deadline to the nearest CPU cycle.
+        // Set the deadline just before a cycle boundary so it cannot round
+        // down and leave the adapter spinning below an unreachable deadline.
+        const advance = espAdapter.advanceNs.bind(espAdapter);
+        const cycleNs = 1e9 / espAdapter.clockHz;
+        espAdapter.advanceNs = ns => advance(ns > 0 ? Math.max(1, Math.floor(ns / cycleNs)) * cycleNs - 1 : 0);
 
-        if (espAdapter && espAdapter.onSerial) {
-            let lineBuf = '';
-            serialLines = [];
-            espAdapter.onSerial((byte) => {
-                const ch = String.fromCharCode(byte);
-                if (ch === '\n') {
-                    serialLines.push(lineBuf);
-                    lineBuf = '';
-                    if (serialLines.length > 200) serialLines.shift();
-                } else if (ch !== '\r') {
-                    lineBuf += ch;
-                }
-            });
-        }
-        // RX: the adapter takes a byte or a byte list (a typed line arrives
-        // as a string, the SerialConsole sends single keycodes as numbers).
-        if (espAdapter && espAdapter.sendSerial) {
-            runner.sendSerial = (data) => {
-                if (typeof data === 'number') {
-                    espAdapter.sendSerial(data & 0xff);
-                    return;
-                }
-                espAdapter.sendSerial(Array.from(String(data), ch => ch.charCodeAt(0) & 0xff));
-            };
-        }
+        serialLines = [];
+        espSerialTail = '';
+        espAdapter.onSerial(byte => {
+            if (byte === 10) {
+                serialLines.push(espSerialTail);
+                espSerialTail = '';
+                if (serialLines.length > 200) serialLines.shift();
+            } else if (byte !== 13) {
+                espSerialTail = (espSerialTail + String.fromCharCode(byte)).slice(-4096);
+            }
+        });
+        // The modeled UART returns false when its receive FIFO is full.
+        // Leave those bytes queued until a later frame drains the FIFO.
+        espSerialInput = createReadyGatedInput({isReady: () => true,
+            send: byte => espAdapter.esp.uart[0].feedByte(byte), limit: 4096});
+        runner.sendSerial = data => typeof data === 'number' ? espSerialInput.push(data) :
+            espSerialInput.write(Uint8Array.from(String(data), char => char.charCodeAt(0)));
+        terminalFrame = espSerialInput.flush;
 
         setValueResolver((blockId) => runner.valuesAtBlock(blockId));
         if (vm && vm.runtime) vm.runtime._bwDebugVariables = () => runner.variables();
@@ -2884,6 +2885,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
 
         target = espTarget;
         session = createDebugSession(target, {
+            wallBudgetMs: 6,
+            maxQuantumNs: 250_000,
             onChange: (st) => {
                 if (st.halted) {
                     if (shouldSkip(st)) { skipped++; skipRequested = true; return; }
@@ -4918,6 +4921,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             }
             xtKeyboard?.clear();
             pcSerialInput?.clear();
+            espSerialInput?.clear();
+            espSerialTail = '';
             publishBasicSerial(false);
             cancelCp2Recording();
             cp1LessonBatch?.clear();
@@ -5178,7 +5183,17 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         },
 
         /** Reset registers only, or reset and clear RAM. The TUI's R) and W). */
-        resetCpu() { if (target) { target.reset(); trace.record(target, 'reset', {variables: runner.variables()}); emit(); } },
+        resetCpu() {
+            if (!target) return;
+            if (espSerialInput) {
+                espSerialInput.clear();
+                serialLines = [];
+                espSerialTail = '';
+            }
+            target.reset();
+            trace.record(target, 'reset', {variables: runner.variables()});
+            emit();
+        },
         wipe() {
             if (!target || typeof target.wipe !== 'function') return { refused: 'this engine cannot wipe memory' };
             target.wipe();

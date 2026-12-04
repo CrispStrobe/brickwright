@@ -15,6 +15,7 @@ import {microbitBasicFirmwareAvailable, microbitBasicRunAvailable, MICROBIT_BASI
     MICROBIT_BASIC_FIRMWARE_ACTION, MICROBIT_BASIC_RUN_ACTION}
     from '../bw-debug/microbit-basic-firmware.js';
 import {armRunFor} from '../bw-asm/arm-image.js';
+import {esp8266BasicRunAvailable, ESP8266_BASIC_PROFILE, ESP8266_BASIC_RUN_ACTION} from '../bw-debug/esp8266-basic-firmware.js';
 import {AVR_BASIC_DEVICES, AVR_BASIC_RUN_ACTION, avrBasicRunAvailable} from '../bw-debug/avr-basic-firmware.js';
 import {stcRunFor} from '../bw-asm/stc-image.js';
 import {sketchBoardFor} from '../bw-debug/arduino-sketch.js';
@@ -160,6 +161,7 @@ const basicLabels = {
 export const basicProfileName = id => {
     const avrDevice = AVR_BASIC_DEVICES.find(device => id === `source:${device}`);
     if (avrDevice && avrBasicRunAvailable(avrDevice)) return `CrispBASIC · ${sourceTargets.get(avrDevice).label}`;
+    if (id === ESP8266_BASIC_PROFILE && esp8266BasicRunAvailable('esp8266')) return 'CrispBASIC · NodeMCU ESP8266';
     if (id === PYBADGE_BASIC_PROFILE && pybadgeBasicRunAvailable('pybadge')) return 'CrispBASIC · PyBadge';
     return basicLabels[id] || id;
 };
@@ -179,6 +181,10 @@ const profileRowsForBasic = ({device, remoteImages, remoteToolchains, riscvHoste
             basicProfileAvailable(profile, {remoteImages})));
     if (device === pybadgeBasicSimulatorProfile.device) {
         rows.push({...pybadgeBasicSimulatorProfile, available: pybadgeBasicRunAvailable(device, remoteToolchains)});
+    }
+    if (device === 'esp8266') {
+        rows.push(run(ESP8266_BASIC_RUN_ACTION, 'CrispBASIC · NodeMCU ESP8266 simulator', 'simulator',
+            esp8266BasicRunAvailable(device, remoteToolchains)));
     }
     if (AVR_BASIC_DEVICES.includes(device)) {
         rows.push(run(AVR_BASIC_RUN_ACTION, `CrispBASIC · ${sourceTargets.get(device).label} simulator`, 'simulator',

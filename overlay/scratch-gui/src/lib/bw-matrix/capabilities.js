@@ -698,7 +698,9 @@ export const CELLS = Object.freeze({
             }),
             lowered: [ESP_C]
         },
-        basic: {native: no('no-port', 'no permissively licensed BASIC for the ESP8266 without the SDK found'), lowered: [ESP_C]},
+        basic: {native: shipped('bin', 'CrispBASIC + open ESP8266 runtime', 'hosted', {
+            note: 'requires the configured ESP8266 BASIC compiler endpoint'
+        }), lowered: [ESP_C]},
         asm: {
             native: open('bin', 'xtensa-lx106-elf-as', 'hosted', null, {note: 'no LX106 assembler route in the ASM tab yet'}),
             lowered: []

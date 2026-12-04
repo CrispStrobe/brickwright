@@ -36,6 +36,8 @@ import {prepareCompiledBasic, compiledBasicTarget, basicCompilerTarget, assertCo
     crispBasicCpmAvailable, crispBasicEmAvailable, crispBasicEmTargets, crispBasicConsoleRoute,
     crispBasicConsoleLabel, isCrispBasicConsoleRunProfile, CRISPBASIC_RISCV_PROFILE, prepareCrispBasicRiscv,
     crispBasicSpectrumProfile, CRISPBASIC_SPECTRUM_TARGET, buildCrispBasicSpectrumRom} from '../../lib/crispbasic-compiler.js';
+import {buildEsp8266BasicFirmware, esp8266BasicRunAvailable, ESP8266_BASIC_PROFILE, ESP8266_BASIC_RUN_ACTION}
+    from '../../lib/bw-debug/esp8266-basic-firmware.js';
 import {AVR_BASIC_RUN_ACTION, avrBasicRunAvailable, buildAvrBasicFirmware} from '../../lib/bw-debug/avr-basic-firmware.js';
 import {buildPybadgeBasic, pybadgeBasicRunAvailable, PYBADGE_BASIC_PROFILE, PYBADGE_UART_SIM}
     from '../../lib/bw-debug/pybadge-compile.js';
@@ -9453,19 +9455,21 @@ ${document.code}` : document.code;
         }
     }
 
-    async runAvrBoardBasic () {
+    async runCompiledBoardBasic () {
         const device = this.codeDevice();
         const source = this.activeCode();
-        if (!avrBasicRunAvailable(device) || !source.trim() || this.state.basicGenerationFailed ||
+        const isEsp8266 = esp8266BasicRunAvailable(device);
+        if ((!isEsp8266 && !avrBasicRunAvailable(device)) || !source.trim() || this.state.basicGenerationFailed ||
             this.basicGenerationPlaceholder(source)) return;
         const build = this.beginCodeBuild(() => this.activeCode(), {allowLanguageSwitch: true});
         if (!build) return;
         this._codeBuild.stopOnCodeStop = true;
         recordDiagnostic('code', 'BASIC execution resolved', {profile: this.selectedBasicProfile()?.id,
-            machine: device, execution: 'avr-board-hex'});
+            machine: device, execution: isEsp8266 ? 'esp8266-open-runtime' : 'avr-board-hex'});
         this.setState({busy: true, status: this.L.basicC99Compiling, output: null, basicDiagnostic: null});
         try {
-            const detail = await buildAvrBasicFirmware(source, device, build.signal);
+            const detail = isEsp8266 ? await buildEsp8266BasicFirmware(source, build.signal) :
+                await buildAvrBasicFirmware(source, device, build.signal);
             if (!build.finish()) return;
             showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
                 window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
@@ -9591,7 +9595,9 @@ ${document.code}` : document.code;
                 }
             });
         }
-        if (selection?.compiled && avrBasicRunAvailable(this.codeDevice())) return this.runAvrBoardBasic();
+        if (selection?.compiled && (esp8266BasicRunAvailable(this.codeDevice()) || avrBasicRunAvailable(this.codeDevice()))) {
+            return this.runCompiledBoardBasic();
+        }
         if (selection?.compiled) return this.compileCrispBasic({runOnBoard: crispBasicAvrAvailable(this.codeDevice())});
         const profile = selection?.id;
         if (!profile || this.state.busy || this.state.running || this.state.basicResetting) return;
@@ -12185,6 +12191,12 @@ ${document.code}` : document.code;
                             <button type="button" data-code-action="run" data-testid="bw-basic-run-riscv"
                                 style={actionBtn} disabled={basicRunDisabled} onClick={() => this.runBasic()}>
                                 {german ? '▶ CrispBASIC auf RISC-V ausführen' : '▶ Run CrispBASIC on RISC-V'}
+                            </button>}
+                        {basicRunProfile?.id === ESP8266_BASIC_PROFILE && esp8266BasicRunAvailable(codeDevice) &&
+                            <button type="button" data-code-action="run"
+                                data-testid={menu ? `${ESP8266_BASIC_RUN_ACTION}-menu` : ESP8266_BASIC_RUN_ACTION}
+                                style={actionBtn} disabled={basicRunDisabled} onClick={() => this.runBasic()}>
+                                {german ? 'CrispBASIC auf dem ESP8266 ausführen' : 'Run CrispBASIC on ESP8266'}
                             </button>}
                         {basicRunProfile?.compiled && avrBasicRunAvailable(codeDevice) &&
                             <button type="button" data-code-action="run"

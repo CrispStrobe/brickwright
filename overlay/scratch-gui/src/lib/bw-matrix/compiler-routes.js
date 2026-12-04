@@ -8,6 +8,7 @@ import {cowgolCompilerAvailable, cowgolInAppAvailable, isCowgolEmTarget, cowgolE
 import {basicProfileAvailable, basicProfileName, basicProfilesFor, codeLanguageRoutes,
     pybadgeBasicSimulatorProfile} from './code-languages.js';
 import {crispBasicAvrAvailable, crispBasicCpmAvailable, crispBasicSourceTargets, CRISPBASIC_RISCV_PROFILE, crispBasicSpectrumProfile} from '../crispbasic-compiler.js';
+import {ESP8266_BASIC_RUN_ACTION} from '../bw-debug/esp8266-basic-firmware.js';
 import {AVR_BASIC_DEVICES, AVR_BASIC_RUN_ACTION} from '../bw-debug/avr-basic-firmware.js';
 import {MICROBIT_BASIC_FIRMWARE_ACTION, MICROBIT_BASIC_RUN_ACTION} from '../bw-debug/microbit-basic-firmware.js';
 import {C8051_PARTS, C8051_ROUTES, routeLabel, routeRequirement, routeReadiness} from './c8051-routes.js';
@@ -110,6 +111,11 @@ export const compilerMatrix = Object.freeze([
             .some(route => route.id === AVR_BASIC_RUN_ACTION && route.available),
         requirement: 'Configured binary64 AVR GCC compiler service and toolchain access'
     })),
+    {id: ESP8266_BASIC_RUN_ACTION, label: 'CrispBASIC', machine: 'NodeMCU ESP8266', device: 'esp8266',
+        execution: 'Compile open-runtime firmware and run with Controller serial and circuit GPIO',
+        available: environment => codeLanguageRoutes('basic', 'esp8266', environment)
+            .some(route => route.id === ESP8266_BASIC_RUN_ACTION && route.available),
+        requirement: 'Configured open-runtime Xtensa compiler service and toolchain access'},
     {...pybadgeBasicSimulatorProfile, machine: 'Adafruit PyBadge',
         execution: 'Compile and run on the SAMD51 simulator with serial and GPIO in Controller',
         available: environment => codeLanguageRoutes('basic', pybadgeBasicSimulatorProfile.device, environment)

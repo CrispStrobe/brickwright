@@ -218,3 +218,20 @@ test('AVR boards agree on the board-specific BASIC Run route in both matrices', 
         }
     }
 });
+
+test('NodeMCU BASIC exposes the configured open-runtime route and retains its own C99 export', async () => {
+    const {ESP8266_BASIC_PROFILE, ESP8266_BASIC_RUN_ACTION} = await import(
+        '../overlay/scratch-gui/src/lib/bw-debug/esp8266-basic-firmware.js');
+    assert.equal(basicProfileFor('esp8266', 'crispbasic').id, ESP8266_BASIC_PROFILE);
+    const compiler = compilerMatrix.find(route => route.id === ESP8266_BASIC_RUN_ACTION);
+    assert.ok(compiler);
+    for (const remoteToolchains of [true, false]) {
+        const options = {remoteToolchains};
+        const available = remoteToolchains && Boolean(process.env.BW_CRISPBASIC_ESP8266_ENDPOINT);
+        const routes = codeLanguageRoutes('basic', 'esp8266', options);
+        assert.equal(routes.find(route => route.id === ESP8266_BASIC_RUN_ACTION).available, available);
+        assert.equal(compiler.available(options), available);
+        assert.ok(routes.some(route => route.id === ESP8266_BASIC_PROFILE && route.kind === 'export'));
+        assert.ok(!routes.some(route => route.kind === 'browser'));
+    }
+});
