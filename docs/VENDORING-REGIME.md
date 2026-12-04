@@ -1,7 +1,8 @@
 # The vendoring regime
 
-How upstream packages get into brickwright-lite, and what stops work that belongs
-upstream from quietly living here instead.
+This reference records Brickwright's package ownership rules and the
+history behind them. For the commands used to move and verify a pin,
+see [Dependency updates](DEPENDENCY-UPDATES.md).
 
 This is the standing statement. `VENDOR-DIRECTION-2026-09-06.md` is a dated
 measurement and `VENDOR-DIVERGENCE-*.md` are the per-upstream ledgers; this file
