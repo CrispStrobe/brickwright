@@ -48,13 +48,34 @@ Brickwright's PyBadge BASIC profile exports C99 for the pinned PlatformIO
 LabWired debugger accepts addressed firmware, but its USB model does not
 provide this console transport.
 
-To qualify a BASIC Run path, build the PyBadge greeting and digital-pin lessons
-as SDK ELF files and boot them in the existing exact-board debugger. Use either
-USB CDC emulation or a dedicated SDK UART transport verified against the actual
-SERCOM and pin mapping. Gate Run on a live Code tab test that observes the
-expected console output and pin transitions, tests Run and the green flag, and
-confirms Stop releases the emulator. Keep the existing SDK source export for
-the physical board and qualify TFT support separately.
+The pinned Arduino SDK maps `Serial1` to SERCOM5 on PB16 (TX) and PB17
+(RX). Adding that UART to the catalog board is insufficient for the stock SDK
+ELF. On the catalog board, `SystemInit` faults at NVMCTRL (`0x41004000`).
+The shipped SAMD software profile has NVMCTRL and SERCOM5, but stock SDK
+startup reaches an unsupported OSCCTRL write at `0x4000101c` on that profile.
+
+The qualification build links a LabWired-specific startup with the pinned SDK
+and sends the program console through `Serial1`. It uses the shipped SAMD
+software profile with the reset table at `0x4000`, the PyBadge application ELF's
+address. Run the qualifier with PlatformIO and the repository's Node version:
+
+```sh
+node scripts/sync-labwired-wasm.mjs
+PLATFORMIO=/path/to/pio node scripts/verify-crispbasic-pybadge-firmware.mjs /path/to/new/output-directory
+```
+
+The qualifier preserves the stock USB build as a control, builds the greeting
+and D13 pulse examples, and checks UART output and pulse duration on the
+LabWired debugger adapter. The output directory holds each ELF and a receipt
+with the engine, configuration and firmware hashes.
+The local run produced `HELLO, PYBADGE!` and `Done` over UART and observed
+D13 high for 29,995,645 simulated cycles (249.964 ms at 120 MHz).
+
+To expose Run in Code, provide a compiler route for the simulator-specific ELF
+build and gate it on a live Code tab test. Verify Run and the green flag on
+edited source, fresh serial output, a GPIO transition, and release of the
+emulator on Stop and machine switch. Keep the existing SDK source export for
+the physical board and qualify the TFT separately.
 
 ## Historical 3b adoption record
 
