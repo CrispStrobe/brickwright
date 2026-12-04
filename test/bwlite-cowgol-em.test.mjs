@@ -7,6 +7,7 @@ import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
+import {createI8086DosBench} from '../overlay/scratch-gui/src/lib/bw-debug/i8086-dos-bench.js';
 import {runDosProgram} from '../overlay/scratch-gui/src/lib/bw-debug/dos-compile.js';
 import {readAckEmImagePlatform} from '../overlay/scratch-gui/static/ack-em22/runtime.mjs';
 
@@ -229,3 +230,59 @@ for (const name of ['edges', 'files']) {
         assert.equal(await readFile(join(cwd, 'program.e'), 'utf8'), module);
     });
 }
+
+
+test('Cowgol EM22 integer operators match the upstream transcript on all four targets at O0 and O1', {
+    skip: !checkout && 'requires the Cowgol checkout and its generated integer operator suite'
+}, async t => {
+    const upstream = resolve(checkout);
+    const source = join(upstream, 'tests/em/ops.test.cow');
+    const expected = await readFile(join(upstream, 'tests/em/ops.good'), 'utf8');
+    assert.equal(expected.trimEnd().split('\n').length, 1074);
+    const baseURL = new URL('../overlay/scratch-gui/static/ack-wasm-cpm/', import.meta.url);
+    const {createCpmRunner} = await import(new URL('cpm.mjs', baseURL));
+    const cpm = createCpmRunner({baseURL});
+    t.after(() => cpm.dispose());
+
+    for (const [target, suffix] of [['em22', 'em'], ['cpm', 'com'], ['msdos86', 'com'], ['pc86', 'img']]) {
+        for (const optimize of [false, true]) {
+            await t.test(`${target} O${Number(optimize)}`, async subtest => {
+                const cwd = await fixture(subtest);
+                const image = `operators.${suffix}`;
+                const linked = call(cwd, 'cowgol', 'em-build', source, '--cowgol-dir', upstream, '-I', upstream,
+                    '--target', target, '--out', image, ...(optimize ? ['--optimize'] : []));
+                assert.equal(linked.status, 0, linked.stderr);
+                if (target === 'em22') {
+                    const result = call(cwd, 'ack', 'em-run', image);
+                    assert.equal(result.status, 0, result.stderr);
+                    assert.equal(result.stdout, expected);
+                    return;
+                }
+                const bytes = await readFile(join(cwd, image));
+                if (target === 'cpm') {
+                    const result = await cpm.run({artifact: bytes});
+                    assert.equal(Buffer.from(result.stdout).toString().replaceAll('\r\n', '\n'), expected);
+                } else if (target === 'msdos86') {
+                    const result = await runDosProgram({bytes, maxSteps: 10_000_000});
+                    assert.equal(result.terminated, true);
+                    assert.equal(result.exitCode, 0);
+                    assert.equal(result.screen.replaceAll('\r\n', '\n'), expected);
+                } else {
+                    let output = '';
+                    let halted = false;
+                    const halt = '\n\rHalted.\n\r';
+                    const guest = await createI8086DosBench({bytes, format: 'disk', onChar: char => {
+                        output += char;
+                        halted = output.endsWith(halt);
+                    }});
+                    for (let step = 0; step < 10_000_000 && !halted; step++) guest.step();
+                    assert.ok(halted, 'the PC/XT program must report a clean halt');
+                    const transcript = output.slice(0, -halt.length).replaceAll('\n\r', '\n');
+                    const banner = /^ACKBOOT\n\.+\nRunning\.\n/;
+                    assert.match(transcript, banner);
+                    assert.equal(transcript.replace(banner, ''), expected);
+                }
+            });
+        }
+    }
+});

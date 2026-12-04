@@ -1,0 +1,64 @@
+# ACK EM22 runtime (2-byte words and pointers). Platform services call ACK's C library with the C
+# calling convention (arguments pushed last-first, cal, asp, lfr); see ACK
+# doc/EXTERNAL-EM.md. The module is linked with ACK's C runtime (-.c).
+
+var LOMEM: [uint8];
+@asm "lae cowheap";
+@asm "ste ", LOMEM;
+
+var HIMEM: [uint8];
+@asm "lae cowheap";
+@asm "adp 8192";
+@asm "ste ", HIMEM;
+
+sub Exit() is
+	@asm "loc 0";
+	@asm "cal $_exit";
+end sub;
+
+sub ExitWithError() is
+	@asm "loc 1";
+	@asm "cal $_exit";
+end sub;
+
+sub AlignUp(in: intptr): (out: intptr) is
+	out := (in + 1) & ~1;
+end sub;
+
+sub get_char(): (c: uint8) is
+	# Match cgen's uint8 getchar result on EOF or a failed read.
+	c := 255;
+	@asm "loc 1";
+	@asm "lae ", c;
+	@asm "loc 0";
+	@asm "cal $read";
+	@asm "asp 6";
+end sub;
+
+sub print_char(c: uint8) is
+	@asm "loc 1";
+	@asm "lae ", c;
+	@asm "loc 1";
+	@asm "cal $write";
+	@asm "asp 6";
+end sub;
+
+sub divmodu32(lhs: uint32, rhs: uint32): (quot: uint32, rem: uint32) is
+	quot := lhs / rhs;
+	rem := lhs % rhs;
+end sub;
+
+sub divmods32(lhs: int32, rhs: int32): (quot: int32, rem: int32) is
+	quot := lhs / rhs;
+	rem := lhs % rhs;
+end sub;
+
+sub MemSet(buf: [uint8], byte: uint8, len: intptr) is
+	while len != 0 loop
+		[buf] := byte;
+		buf := buf + 1;
+		len := len - 1;
+	end loop;
+end sub;
+
+include "common.coh";

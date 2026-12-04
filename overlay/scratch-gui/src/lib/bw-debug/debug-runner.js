@@ -4158,6 +4158,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             throw new Error(`the FreeDOS VGA profile cannot boot ${bootMedia.slot} media`);
         }
         const targetOpts = {profile: 'freedos-vga'};
+        if (bootMedia.ackDos386) targetOpts.rejectUnsupportedX87 = true;
         if (bootMedia?.nativeBlocks === true) targetOpts.nativeBlocks = true;
         const db = designerBoard();
         if (db.board) { targetOpts.board = db.board; board = db.board; }
@@ -4254,6 +4255,18 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
 
     // ─── the frame loop ──────────────────────────────────────────────────
 
+    function pumpSession() {
+        try {
+            return session.pump();
+        } catch (error) {
+            if (!bootMedia?.ackDos386) throw error;
+            session.pause();
+            setStatus('error', error.message);
+            bootMedia.ackDos386.onError?.(error.message);
+            return 'idle';
+        }
+    }
+
     function pumpFrame() {
         rafId = null;
         if (!session || destroyed) return;
@@ -4280,7 +4293,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         const perfSimStart = perfProbe ? target.timeNs() : 0n;
         xtKeyboard?.pump();
         pcSerialInput?.pump();
-        let outcome = session.pump();
+        let outcome = pumpSession();
         if (outcome === 'ran') {
             const lastLine = serialLines.at(-1);
             basicStartup?.answer(lastLine, runner.sendSerial);
@@ -4304,7 +4317,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         for (let n = 0; skipRequested && n < SKIP_BUDGET; n++) {
             skipRequested = false;
             session.resume();
-            outcome = session.pump();
+            outcome = pumpSession();
         }
         if (skipRequested) { skipRequested = false; session.resume(); schedule(); return; }
         const perfRunEnd = perfProbe ? performance.now() : 0;

@@ -325,7 +325,9 @@ test('hosted facts in the matrix match the pinned stc-compiler snapshot, through
     assert.ok(mapStart >= 0, 'COMPILE_TARGET moved');
     const mapBody = balancedBlock(importer, importer.indexOf('{', mapStart));
     const compileTarget = Object.fromEntries([...mapBody.matchAll(/'([a-z0-9-]+)': '([a-z0-9-]+)'/g)].map(m => [m[1], m[2]]));
-    const compileIdFor = d => compileTarget[d.id] || (d.family === 'rp2040' ? 'rp2040' : d.id);
+    const z80CompileTarget = /async runCOnZ80 \(\)[\s\S]*?hostedCompileC\(source, '([^']+)'/.exec(importer)?.[1];
+    const compileIdFor = d => d.family === 'zx-spectrum' ? z80CompileTarget :
+        compileTarget[d.id] || (d.family === 'rp2040' ? 'rp2040' : d.id);
     for (const d of DEVICES) {
         if (d.programmable === false) continue;
         const c = CELLS[d.family].c.native;

@@ -28,6 +28,7 @@ const help = `Brickwright CLI
   brickwright cowgol targets
   brickwright cowgol build PROGRAM.cow|.cowgol|.bw|.sb3 --target TARGET --out FILE [--endpoint URL]
   brickwright cowgol em-build PROGRAM.cow|.cowgol --cowgol-dir DIRECTORY --out FILE [--target em22|cpm|pc86|msdos86|em44|linux386]
+  brickwright crispbasic build PROGRAM.bas --target em44|em22|pc86|msdos86|cpm --out FILE
   brickwright read PROGRAM.bas --crispbasic [--out PORTABLE.bw]
   brickwright spike probe [--port USB_DEVICE]
   brickwright spike run PROGRAM.bw [--port USB_DEVICE]
@@ -136,12 +137,12 @@ const runScript = (script, rest) => {
     else process.exitCode = result.status ?? 1;
 };
 
-if (!args.length || (args.includes('--help') && !['ack', 'circuit', 'cowgol'].includes(args[0])) || args[0] === 'help') {
+if (!args.length || (args.includes('--help') && !['ack', 'circuit', 'cowgol', 'crispbasic'].includes(args[0])) || args[0] === 'help') {
     console.log(help);
-} else if (['toolchain', 'machine', 'fpga', 'makecode', 'circuit', 'cowgol', 'ack'].includes(args[0])) {
+} else if (['toolchain', 'machine', 'fpga', 'makecode', 'circuit', 'cowgol', 'ack', 'crispbasic'].includes(args[0])) {
     const scripts = {toolchain: 'scripts/bw-toolchain.mjs', machine: 'scripts/machine-manager.mjs',
         fpga: 'scripts/bw-fpga.mjs', makecode: 'scripts/makecode.mjs', circuit: 'scripts/circuit-examples.mjs',
-        cowgol: 'scripts/bw-cowgol.mjs', ack: 'scripts/bw-ack-em.mjs'};
+        cowgol: 'scripts/bw-cowgol.mjs', ack: 'scripts/bw-ack-em.mjs', crispbasic: 'scripts/bw-crispbasic.mjs'};
     try {
         await rejectPortableInputFiles(args.slice(1), `${args[0]} tool execution`);
         runScript(scripts[args[0]], args.slice(1));

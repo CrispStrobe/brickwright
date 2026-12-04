@@ -38,6 +38,20 @@ test('opening help marks the notices read; new notices count after closing', () 
     assert.deepEqual(rows.map(row => row.unread), [true, false, false]);
 });
 
+test('generated BASIC warnings become notices only in the BASIC editor', () => {
+    const update = editor();
+    const basicWarnings = ['BASIC serialized concurrent scripts'];
+    assert.deepEqual(update({lang: 'pseudocode', basicWarnings}), []);
+    assert.deepEqual(update({showInfo: true}), []);
+    const [warning] = update({lang: 'basic', showInfo: false});
+    assert.equal(warning.warning, basicWarnings[0]);
+    assert.deepEqual(update({lang: 'pseudocode', showInfo: true}), [warning]);
+    const [read] = update({lang: 'basic', showInfo: true});
+    assert.deepEqual(read, {...warning, unread: false});
+    assert.deepEqual(update({lang: 'pseudocode'}), [read]);
+    assert.deepEqual(update({lang: 'basic'}), [read]);
+});
+
 test('dismissal and clearing do not re-add old operations; a repeated later result earns a new ID', () => {
     const update = editor();
     const report = {direction: 'Python → Blocks', preserved: false};
@@ -127,10 +141,44 @@ test('running Pseudocode reveals Scratch and starts only the applied draft', asy
     assert.deepEqual(order, [{fullWidth: false, dock: 'top'}]);
 });
 
+test('wired Pseudocode delegates the applied source once when the Debugger owns the view', async () => {
+    const importer = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
+        import.meta.url), 'utf8');
+    const method = codeEditorMethod(importer, 'async runStagePseudocode () {');
+    const order = [];
+    let debuggerAccepts = true;
+    const window = new EventTarget();
+    const Editor = new Function('setCircuitView', 'recordDiagnostic', 'window',
+        `return class { ${method} }`)(() => assert.fail('wired run changed the view'), recordDiagnostic, window);
+    const editor = Object.assign(new Editor(), {
+        state: {},
+        activeCode: () => 'DEVICE STC89C52RC',
+        currentDevice: () => 'stc89c52rc',
+        codeDocumentSnapshot: () => ({}),
+        ensurePseudocodeMachine: async () => true,
+        setState: () => assert.fail('run reported an unexpected error'),
+        compile: async () => ({stc: {device: 'stc89c52rc'}, isCurrent: () => true}),
+        props: {vm: {start: () => order.push('vm'), greenFlag: () => order.push('flag')}}
+    });
+    window.addEventListener('bw-run-project-in-debugger', event => {
+        if (!debuggerAccepts) return;
+        assert.equal(event.detail.vm, editor.props.vm);
+        assert.equal(event.detail.isCurrent(), true);
+        event.preventDefault();
+        order.push('debugger');
+        event.detail.complete(true);
+    });
+    await editor.runStagePseudocode();
+    assert.deepEqual(order.splice(0), ['debugger']);
+    debuggerAccepts = false;
+    await editor.runStagePseudocode();
+    assert.deepEqual(order, ['vm', 'flag']);
+});
+
 test('BASIC generation warnings create a dismissible unread notice without replacing status', () => {
     const update = editor();
     const warning = 'DEVICE ARDUINO-UNO pin operations emitted as REM stubs';
-    const rows = update({basicWarnings: [warning]});
+    const rows = update({lang: 'basic', basicWarnings: [warning]});
     assert.deepEqual(rows, [{id: 1, warning, unread: true}]);
     assert.deepEqual(update({basicWarnings: [warning]}), rows);
     assert.deepEqual(update({showInfo: true}), [{id: 1, warning, unread: false}]);

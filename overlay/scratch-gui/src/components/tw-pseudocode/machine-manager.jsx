@@ -12,6 +12,8 @@
 
 import React from 'react';
 import {readLocalXtFloppy} from '../../lib/bw-machines/local-floppy.js';
+import {createM68kTerminal, M68K_ROM_MAX_BYTES, M68K_SERIAL_LABEL, M68K_SERIAL_MACHINE, m68kSerialDemo}
+    from '../../lib/bw-machines/m68k-terminal.js';
 import {makeT} from '../../lib/bw-i18n.js';
 import {kim1T} from '../../lib/bw-machines/kim1-l10n.js';
 import {currentBox, overlayStyleFor, subscribeVisualViewport} from '../../lib/visual-viewport.js';
@@ -21,6 +23,7 @@ import {
 import {
     newMachineConfig, usesWiredCircuit, validateMachineConfig, i8086RomPreset, virtual8086Presets, graphics8086Presets
 } from '../../lib/bw-machines/machine-config.js';
+import {openMinixCompilerDisk} from '../../lib/bw-machines/minix-native-cc.js';
 import {localDosboxMachine} from '../../lib/bw-machines/local-dosbox.js';
 import {readDosPackageZip, DOS_PACKAGE_LIMITS} from '../../lib/bw-machines/dos-package-zip.js';
 import {localDosPackage} from '../../lib/bw-machines/local-dos-package.js';
@@ -194,7 +197,7 @@ const modeBadge = m => (m === 'wired' ? '🔌 wired' : m === 'auto' ? '◐ auto'
 const machineLabels = {i8086: '8086', i80286: '80286', i80386: '80386',
     eater6502: '6502', kim1: 'KIM-1 (6502)', z80: 'Z80',
     cp1: 'Kosmos CP1 (8049)', microtronic: 'Busch Microtronic (TMS1600)', cardiac: 'CARDIAC',
-    riscv32: 'RISC-V (RV32IMA)', rp2040js: 'Raspberry Pi Pico (RP2040)'};
+    riscv32: 'RISC-V (RV32IMA)', rp2040js: 'Raspberry Pi Pico (RP2040)', [M68K_SERIAL_MACHINE]: M68K_SERIAL_LABEL};
 const machineOrder = Object.keys(machineLabels);
 const machineRank = kind => {
     const rank = machineOrder.indexOf(kind);
@@ -231,7 +234,7 @@ function MachineEntry({title, info, infoPrefix, actions, children, rowAttributes
     );
 }
 
-export default function MachineManager({store, onRun, onClose, locale, preferredMachine, wiredPresets, onOpenExample, onRunKim1Tty, onOpenKim1Code, onOpenKim1BasicCode, onRunAceKim}) {
+export default function MachineManager({store, onRun, onClose, locale, preferredMachine, wiredPresets, onOpenExample, onRunKim1Tty, onOpenKim1Code, onOpenKim1BasicCode, onRunAceKim, onRunM68k}) {
     // WHERE THE SCREEN IS, not where the page is. `inset: 0` covers the LAYOUT
     // viewport, which this app floors at 1024px wide — so on a 430pt phone the
     // modal centred at x=512 and its buttons sat off the side of the screen.
@@ -295,7 +298,14 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const [guestPackages, setGuestPackages] = React.useState({});
     const [guestFiles, setGuestFiles] = React.useState({});
     const mediaLaunch = React.useRef(null);
-    React.useEffect(() => () => mediaLaunch.current?.abort(), []);
+    const launchOwner = React.useRef(null);
+    const cancelLaunch = React.useCallback(() => {
+        launchOwner.current = null;
+        const request = mediaLaunch.current;
+        mediaLaunch.current = null;
+        request?.abort();
+    }, []);
+    React.useEffect(() => cancelLaunch, [cancelLaunch]);
     const dosPackageOwner = React.useRef({mounted:true,epoch:{},file:null,busy:false,request:null});
     React.useEffect(() => {
         const owner = dosPackageOwner.current; owner.mounted = true;
@@ -340,8 +350,10 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const closeManager = event => {
         invalidateDosPackage();
         textRequest.current?.abort();
-        mediaLaunch.current?.abort();
+        cancelLaunch();
         controllerRequest.current = null;
+        setLaunching(null);
+        setLessonBusy(null);
         if (onClose) onClose(event);
     };
     const run = async (cfg, opts) => {
@@ -472,7 +484,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     // an unhandled rejection behind a closed modal.
     const allLessons = React.useMemo(() => lessonMachines(locale), [locale]);
     const lessons = allLessons.filter(lesson => matchesType(lesson.config.machine) && matchesTitle(lesson.config.title));
-    const machineKinds = [...new Set([preferredMachine, 'i8086', 'i80386', ...CIRCUIT_LIBRARY_MACHINES,
+    const machineKinds = [...new Set([preferredMachine, 'i8086', 'i80386', ...(onRunM68k ? [M68K_SERIAL_MACHINE] : []), ...CIRCUIT_LIBRARY_MACHINES,
         ...allLessons.map(lesson => lesson.config.machine), ...availableMedia.map(item => item.machine),
         ...machines.map(machine => machine.machine)].filter(Boolean))].sort(sortMachines);
     const circuitTitle = example => example.title?.[/^de/i.test(locale) ? 'de' : 'en'] || example.title?.en || example.id;
@@ -494,15 +506,23 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const matchingCircuits = circuits?.filter(example => matchesType(example.machine) && matchesTitle(circuitTitle(example))) || [];
     const launch = async (id, action) => {
         invalidateDosPackage();
+        const owner = {};
+        launchOwner.current = owner;
         setLaunching(id);
         setStatus(/^de/i.test(locale) ? 'Wird gestartet…' : 'Starting…');
         try {
-            if (await action() !== false) onClose?.();
+            const result = await action();
+            if (launchOwner.current !== owner || result === false || result?.mode === 'cancelled') return;
         } catch (error) {
-            setStatus(error.message);
+            if (launchOwner.current === owner) setStatus(error.message);
+            return;
         } finally {
-            setLaunching(null);
+            if (launchOwner.current === owner) {
+                launchOwner.current = null;
+                setLaunching(null);
+            }
         }
+        onClose?.();
     };
     const [lessonBusy, setLessonBusy] = React.useState(null);
     const lessonFloppyInput = React.useRef(null);
@@ -520,15 +540,17 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
             signal.throwIfAborted();
             const started = await onRun?.(media?.config || (cold ? lesson.coldConfig : lesson.config),
                 {signal, ...(media && {code: media.code, fetcher: media.fetcher})});
-            if (!signal.aborted && started !== false) onClose?.();
+            if (signal.aborted || started === false || started?.mode === 'cancelled') return;
         } catch (error) {
             if (!signal.aborted) setStatus(lessonT(locale, 'lessons.failed', {title, reason: error.message || String(error)}));
+            return;
         } finally {
             if (mediaLaunch.current === request) {
                 mediaLaunch.current = null;
-                if (!signal.aborted) setLessonBusy(null);
+                setLessonBusy(null);
             }
         }
+        onClose?.();
     };
     const launchWithMedia = (id, action) => launch(id, async () => {
         const request = new AbortController();
@@ -544,6 +566,23 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
             if (mediaLaunch.current === request) mediaLaunch.current = null;
         }
     });
+    const m68kDemoTitle = /^de/i.test(locale) ? 'Serielles Echo' : 'Serial echo';
+    const m68kImportTitle = /^de/i.test(locale) ? '68000-ROM laden' : 'Load 68000 ROM';
+    const runM68k = file => launchWithMedia(M68K_SERIAL_MACHINE, async signal => {
+        if (file && (file.size < 8 || file.size > M68K_ROM_MAX_BYTES)) {
+            throw new RangeError('68000 ROM must contain reset vectors and fit in 64 KiB.');
+        }
+        const rom = file ? new Uint8Array(await file.arrayBuffer()) : m68kSerialDemo();
+        signal.throwIfAborted();
+        const session = await createM68kTerminal(rom, {locale, signal});
+        if (signal.aborted) {
+            session.dispose();
+            return false;
+        }
+        onRunM68k(session);
+        return true;
+    });
+
     const runKim1Basic = async (item, signal, runSample = false) => {
         const session = await createLibraryKim1TinyBasic(item, locale, signal, {runSample});
         if (signal.aborted) {
@@ -651,6 +690,8 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const graphicsPreset = availableGraphics.find(([, name]) => name === graphics8086) || availableGraphics[0];
     const groups = machineKinds.filter(matchesType).map(kind => ({
         kind,
+        m68k: kind === M68K_SERIAL_MACHINE && onRunM68k &&
+            (matchesTitle(m68kDemoTitle) || matchesTitle(m68kImportTitle) || matchesTitle(M68K_SERIAL_LABEL)),
         bios: kind === 'i80386' && matchesTitle('386 AT BIOS'),
         localXt: kind === 'i8086' && matchesTitle(t('localXt')),
         graphics: kind === 'i8086' ? graphicsPreset : null,
@@ -665,7 +706,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
         examples: showCircuitPrograms ? matchingCircuits.filter(example => example.machine === kind) : [],
         local: kind === 'i80386' && (
             !query.trim() || ['local386', 'localDos', 'localPackage', 'localFreeDos'].some(key => matchesTitle(t(key))))
-    })).filter(group => group.bios || group.local || group.localXt || group.graphics || group.virtual.length || group.presets.length ||
+    })).filter(group => group.m68k || group.bios || group.local || group.localXt || group.graphics || group.virtual.length || group.presets.length ||
         group.lessons.length || group.saved.length || group.media.length || group.examples.length || group.cpm65 || group.xkim)
         .map(group => {
             const isCircuitExample = example => !example.codeOnly;
@@ -763,6 +804,22 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                     </select>}
                                 </div>
                                 <div id={groupId} hidden={!open} style={{paddingInlineStart: 16}}>
+                                    {group.m68k && <MachineEntry title={m68kDemoTitle} actions={<>
+                                        <button type="button" style={primary} data-testid="bw-mm-m68k-run"
+                                            disabled={launching !== null || lessonBusy !== null}
+                                            onClick={() => runM68k()}>{t('run')}</button>
+                                        <label style={btn}>
+                                            {m68kImportTitle}
+                                            <input type="file" accept=".rom,.bin,application/octet-stream"
+                                                aria-label={m68kImportTitle} data-testid="bw-mm-m68k-rom"
+                                                disabled={launching !== null || lessonBusy !== null}
+                                                onChange={event => {
+                                                    const [file] = event.target.files;
+                                                    event.target.value = '';
+                                                    if (file) runM68k(file);
+                                                }} />
+                                        </label>
+                                    </>} />}
                                     {group.bios && <MachineEntry title="386 AT BIOS" infoPrefix={infoPrefix}
                                         info="Start the virtual 386 with the bundled BIOS and no boot disk."
                                         actions={<button type="button" style={primary} data-testid="bw-mm-at-bios-run"
@@ -1004,6 +1061,14 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                                 return await onRun(config, {code, fetcher, signal: build.signal});
                                                             }
                                                             const {signal} = build;
+                                                            if (item.minixNativeCc) {
+                                                                const [file] = await resolveGuestDownloads(item.id, [guestPackages[item.id]], {
+                                                                    invoke: autoGuest ? window.__TAURI__?.core?.invoke : undefined,
+                                                                    artifacts: guestArtifacts, signal
+                                                                });
+                                                                const {config, fetcher} = await openMinixCompilerDisk(file, signal);
+                                                                return await onRun(config, {fetcher, signal, controllerConsole: true});
+                                                            }
                                                             if (item.xv6) {
                                                                 const {config, fetcher} = await openLibraryXv6(item, guestMedia[item.id], signal);
                                                                 return await onRun(config, {fetcher, signal});

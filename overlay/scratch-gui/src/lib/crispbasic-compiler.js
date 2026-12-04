@@ -19,7 +19,7 @@ export const crispBasicSourceTargets = Object.freeze([
     {id: 'esp8266', label: 'NodeMCU ESP8266', devices: ['esp8266']},
     {id: 'pybadge', label: 'Adafruit PyBadge', devices: ['pybadge']},
     {id: 'cpm8080', label: 'CP/M (8080)', devices: ['z80'], compact: true},
-    ...crispBasicEmTargets.map(id => ({id, label: `ACK ${id.toUpperCase()}`, devices: [], compact: true})),
+    ...crispBasicEmTargets.map(id => ({id, label: `ACK ${id.toUpperCase()} console`, devices: [], compact: true})),
     {id: 'cpmz80', label: 'CP/M (Z80)', devices: [], compact: true},
     {id: 'msdos', label: 'MS-DOS', devices: ['i8086', 'i80386'], compact: true},
     {id: 'eater6502', label: 'Ben Eater 6502', devices: ['eater6502'], compact: true},

@@ -384,9 +384,11 @@ test('vendored SPIKE compiler emits a canonical executable round-trip artifact',
     // The gallery updates through 1fa28765 leave upstream src/ byte-identical.
     // -> 64dd9fb7 (2026-12-03): example circuit data only (#284: 77-keypad
     // pull-downs, 74-ammeter I2C pull-ups) and a Pages link; src/ unchanged.
+    // -> a32dac96 (2026-12-03): example circuit data only (#285: bench faults Circuit
+    // Check found); src/ unchanged.
     // Keep the exact supplier identity gate and every SPIKE artifact assertion below.
     assert.equal(JSON.parse(readFileSync(new URL('../vendor-pins.json', import.meta.url)))['sb3-creator'],
-        '64dd9fb797862522573f55ef8bcc82ff7afa358e');
+        'a32dac96b657c6e3cdc1c45fb8b3737a4ada3173');
 
     const creator = new SB3Creator();
     creator.parse(PROGRAM);

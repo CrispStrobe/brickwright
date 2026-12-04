@@ -6,14 +6,17 @@
 export const collectCodeNotices = (state, visible) => {
     const status = state.busy && state.status !== state.noticedStatus ? '' : state.status;
     const report = state.conversionReport;
-    const warning = (state.basicWarnings || []).join('\n');
+    const basic = state.lang === 'basic';
+    const warning = basic ? (state.basicWarnings || []).join('\n') : state.noticedBasicWarning || '';
     const read = visible && state.showInfo;
+    const canMarkRead = notice => notice.unread && (basic || !notice.warning);
     if (status === state.noticedStatus && report === state.noticedReport &&
         warning === (state.noticedBasicWarning || '') &&
-        (!read || !state.codeNotices.some(notice => notice.unread))) return null;
+        (!read || !state.codeNotices.some(canMarkRead))) return null;
 
     let id = state.codeNoticeId;
-    const notices = read ? state.codeNotices.map(notice => ({...notice, unread: false})) : state.codeNotices.slice();
+    const notices = read ? state.codeNotices.map(notice => canMarkRead(notice) ? {...notice, unread: false} : notice) :
+        state.codeNotices.slice();
     const merged = Boolean(status && state.emptyTabOffer && report && !report.preserved);
     // noticedStatus suppresses unchanged renders. A new operation may repeat a
     // historical result and must publish it ahead of an intervening error.

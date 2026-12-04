@@ -27,6 +27,7 @@ test('named FreeDOS VGA route carries four selected media to the board loader', 
     }), dispatch: value => { detail = value; }});
     assert.equal(detail.kind, 'i80386');
     assert.equal(detail.machinePreset, 'freedos-vga');
+    assert.equal(detail.ackDos386, undefined);
     assert.equal(detail.slotId, 'floppy');
     assert.deepEqual(detail.geometry, {cylinders: 80, heads: 2, sectors: 15,
         bytesPerSector: 512});
@@ -52,6 +53,16 @@ test('named FreeDOS VGA route carries four selected media to the board loader', 
     assert.ok(target.video());
 });
 
+test('only the generated FreeDOS 386 launch carries the ACK execution guard', async () => {
+    const config = localFreedosVgaMachine({floppy: file('boot.img', FLOPPY_BYTES)});
+    const ackDos386 = {onError: assert.fail};
+    let detail;
+    await runMachineConfig(config, {ackDos386, fetcher: async () => ({
+        bytes: new Uint8Array(FLOPPY_BYTES)
+    }), dispatch: value => { detail = value; }});
+    assert.strictEqual(detail.ackDos386, ackDos386);
+});
+
 test('named profile refuses non-type-1 HDD and malformed floppy before boot', () => {
     assert.throws(() => localFreedosVgaMachine({hdd: file('other.img', 4 * 17 * 512)}),
         /306×4×17/);
@@ -65,9 +76,11 @@ test('existing arbitrary-CHS DOSBox boot keeps its custom config path', async ()
     const {localDosboxMachine} = await import('../overlay/scratch-gui/src/lib/bw-machines/local-dosbox.js');
     const cfg = localDosboxMachine({fileName: 'disk.img', byteLength: 1000 * 4 * 17 * 512});
     let detail;
-    await runMachineConfig(cfg, {fetcher: async () => ({bytes: new Uint8Array(1000 * 4 * 17 * 512)}),
+    await runMachineConfig(cfg, {ackDos386: {onError: assert.fail},
+        fetcher: async () => ({bytes: new Uint8Array(1000 * 4 * 17 * 512)}),
         dispatch: value => { detail = value; }});
     assert.equal(detail.machinePreset, null);
+    assert.equal(detail.ackDos386, undefined);
     assert.deepEqual(detail.geometry, {cylinders: 1000, heads: 4, sectors: 17});
 });
 

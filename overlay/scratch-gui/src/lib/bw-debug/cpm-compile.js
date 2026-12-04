@@ -11,7 +11,7 @@ import {createCpmZ80Bench} from './cpm-z80-bench.js';
 
 const asKeyBytes = k => (typeof k === 'string'
     ? [...k].map(c => c.charCodeAt(0))
-    : Array.isArray(k) ? k : []);
+    : Array.isArray(k) ? k.slice() : []);
 
 const asFileBytes = d => typeof d === 'string' ? new TextEncoder().encode(d) : new Uint8Array(d || 0);
 

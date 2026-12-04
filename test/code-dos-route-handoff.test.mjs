@@ -10,7 +10,7 @@ const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-ps
 const methods = [
     'syncCodeRunRoute () {',
     'setCodeActionPreference (key, selected) {',
-    'beginCodeBuild (readSource, {running = false} = {}) {',
+    'beginCodeBuild (readSource, {running = false, allowLanguageSwitch = false} = {}) {',
     'async runDosInterpreter (route, source, {loading, failed, fetchToolchain, maxSteps, onPortAccess}) {',
     'runFeOnDosInterp (code) {',
     'runForthOnDosInterp (code) {',
@@ -69,8 +69,10 @@ for (const [language, tool, launch, files] of interpreters) {
                 requests.push(request);
                 return request.promise;
             },
-            runDosToolchain: async (route, text, {fetchToolchain}) => {
+            runDosToolchain: async (route, text, {fetchToolchain, signal, yieldEvery}) => {
                 assert.equal(route, tool);
+                assert.equal(signal instanceof AbortSignal, true);
+                assert.equal(yieldEvery, 32_768);
                 const payload = await fetchToolchain();
                 loaded.push(payload);
                 return {compile: {screen: `${text}\r\n`}};
