@@ -55,21 +55,22 @@ The shipped SAMD software profile has NVMCTRL and SERCOM5, but stock SDK
 startup reaches an unsupported OSCCTRL write at `0x4000101c` on that profile.
 
 The qualification build links a LabWired-specific startup with the pinned SDK
-and sends the program console through `Serial1`. It uses the shipped SAMD
-software profile with the reset table at `0x4000`, the PyBadge application ELF's
-address. Run the qualifier with PlatformIO and the repository's Node version:
+and uses a polled SERCOM5 byte console. It derives its GPIO and timer models
+from the shipped SAMD software profile and places the reset table at `0x4000`,
+the PyBadge application ELF's address. Run the qualifier with PlatformIO and
+the repository's Node version:
 
 ```sh
 node scripts/sync-labwired-wasm.mjs
 PLATFORMIO=/path/to/pio node scripts/verify-crispbasic-pybadge-firmware.mjs /path/to/new/output-directory
 ```
 
-The qualifier preserves the stock USB build as a control, builds the greeting
-and D13 pulse examples, and checks UART output and pulse duration on the
-LabWired debugger adapter. The output directory holds each ELF and a receipt
-with the engine, configuration and firmware hashes.
-The local run produced `HELLO, PYBADGE!` and `Done` over UART and observed
-D13 high for 29,995,645 simulated cycles (249.964 ms at 120 MHz).
+The qualifier preserves the stock USB build as a control and compiles and
+executes all twelve PyBadge BASIC examples. It checks serial text, simulated
+timer intervals, D13 pulse edges, D5 button press and release via the simulated
+pad, and the alternating D5 and D13 outputs. It also checks terminal input with
+a separate BASIC listing. The output directory holds the ELF files and a
+receipt with the engine, configuration and firmware hashes.
 
 With the [local PyBadge compiler](../services/pybadge-crispbasic/README.md)
 configured, Code Run and the green flag compile the active BASIC listing and

@@ -60,8 +60,10 @@ export async function buildPybadgeFirmware ({source, work, name = 'program', uar
         const configPath = join(project, 'platformio.ini');
         const config = await readFile(configPath, 'utf8');
         assert.match(config, /^build_flags =$/m);
+        // The SDK links newlib-nano. Its real-number formatter is opt-in,
+        // including the snprintf calls generated for BASIC PRINT.
         await writeFile(configPath, config.replace(/^build_flags =$/m,
-            'build_flags =\n    -Wl,--undefined=bw_pybadge_source_binding'));
+            'build_flags =\n    -Wl,--undefined=bw_pybadge_source_binding\n    -Wl,-u,_printf_float'));
         const hostPath = join(project, 'src/host.cpp');
         const host = await readFile(hostPath, 'utf8');
         const usbWait = /#if CRISPBASIC_USB_CONSOLE\n[\s\S]*?^#endif\n/m;
