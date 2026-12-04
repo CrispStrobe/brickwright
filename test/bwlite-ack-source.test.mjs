@@ -29,7 +29,8 @@ const programs = [
     {target: 'msdos86', name: 'hello.C', source: hello, extension: 'com'},
     {target: 'cpm', name: 'hello.pas', source: "program Hello(output); begin writeln('42') end.\n", extension: 'com'},
     {target: 'em22', name: 'hello.bas', source: '10 PRINT "42"\n20 END', extension: 'out'},
-    {target: 'em24', name: 'hello.8', source: '.PR POINT .PR\n.BEGIN PRINT(("42", NEWLINE)) .END\n', extension: 'out'},
+    {target: 'em24', name: 'hello.8', source: '.PR POINT .PR\n.BEGIN PRINT(("42", NEWLINE)) .END\n',
+        extension: 'out', expected: 'STARTING ...\n42\n\n ... AND YET ANOTHER ALGOL68 PROGRAM RUNS TO COMPLETION'},
     {target: 'em44', name: 'hello.mod',
         source: 'MODULE Hello; FROM InOut IMPORT WriteString, WriteLn; BEGIN WriteString("42"); WriteLn END Hello.\n',
         extension: 'out'},
@@ -37,7 +38,7 @@ const programs = [
     {target: 'mcs51', name: 'hello.c', source: hello, extension: 'ihx'}
 ];
 
-for (const {target, name, source, extension} of programs) {
+for (const {target, name, source, extension, expected = '42'} of programs) {
     test(`ACK CLI compiles ${name} into a runnable ${target} artifact`, async t => {
         const cwd = await fixture(t, {[name]: source});
         const output = `lesson.${extension}`;
@@ -50,7 +51,7 @@ for (const {target, name, source, extension} of programs) {
             const run = extension === 'com' ? call(cwd, 'machine', 'run-program', output, '--target', target) :
                 call(cwd, 'ack', 'em-run', output, ...explicitPackage);
             assert.equal(run.status, 0, run.stderr || run.error?.message);
-            assert.equal(run.stdout.trim(), '42');
+            assert.equal(run.stdout.trim(), expected);
         } else if (target === 'pc86') {
             const bytes = await readFile(join(cwd, output));
             assert.equal(bytes.length, 360 * 1024);
@@ -96,7 +97,7 @@ test('ACK CLI rejects invalid source builds while preserving source and output f
         ['hello.c', 'msdos86', 'symlink.c', [], /output path must differ/],
         ['bbc.bas', 'msdos86', 'out.com', [], /bbc\.bas:1:4.*CrispBASIC/s],
         ['large.c', 'msdos86', 'out.com', [], /at most 524288 bytes/],
-        ['bad.c', 'msdos86', 'out.com', [], /failed|error/i],
+        ['bad.c', 'msdos86', 'out.com', [], /main\.c.*line 1.*missing before/],
         ['hello.c', 'msdos86', 'out.com', ['--timeout-ms', '1'], /timed out|exceeded/i],
         ['hello.c', 'msdos86', 'out.com', ['--model', 'em22'], /Use brickwright ack build/]
     ];
