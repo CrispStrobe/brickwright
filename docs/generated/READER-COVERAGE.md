@@ -23,10 +23,10 @@ Each run of a fixture through its reader is one of three outcomes:
 
 ## Overall
 
-495 clean · 396 degraded · 15 refused (of 906; 55% clean)
+495 clean · 396 degraded · 16 refused (of 907; 55% clean)
 
 - round-trip (emit → read back): 495 clean · 394 degraded · 4 refused (of 893; 55% clean)
-- native (real source fed to the reader): 0 clean · 2 degraded · 11 refused (of 13; 0% clean)
+- native (real source fed to the reader): 0 clean · 2 degraded · 12 refused (of 14; 0% clean)
 
 ## By method, language and device family
 
@@ -89,7 +89,7 @@ programs are refused as foreign. The refusal reasons below say which.
 | round-trip | asm | 8086 | 0 clean · 1 degraded · 4 refused (of 5; 0% clean) |
 | native | c | 8051 | 0 clean · 1 degraded · 0 refused (of 1; 0% clean) |
 | native | c | arduino | 0 clean · 1 degraded · 0 refused (of 1; 0% clean) |
-| native | asm | 8086 | 0 clean · 0 degraded · 11 refused (of 11; 0% clean) |
+| native | asm | 8086 | 0 clean · 0 degraded · 12 refused (of 12; 0% clean) |
 
 ## Why readers degrade, by construct
 
@@ -173,7 +173,7 @@ programs are refused as foreign. The refusal reasons below say which.
 
 | fixtures | reason nothing was produced |
 | --- | --- |
-| 11 | refused (foreign): no Brickwright anchors found: this reader lifts programs the ▶ button lowered, not hand-wr |
+| 12 | refused (foreign): no Brickwright anchors found: this reader lifts programs the ▶ button lowered, not hand-wr |
 | 2 | refused (refused): line N: the "…" statement is not lifted yet (displays, tones, PWM, keypad, broadcast and " |
 | 1 | lift-fail: line N: expected a statement anchor (`…`, `…`, …), found label BW_HAT4 |
 | 1 | lift-fail: line N: expected a value into DX:AX, found keypad |
@@ -589,6 +589,7 @@ fixture appears here so its verdict is traceable to the program that caused it.
 | native | asm | 8086 | fibonacci | refused | refused (foreign): no Brickwright anchors found: this reader lifts programs the ▶ button lowered, not hand-wr |
 | native | asm | 8086 | reverse | refused | refused (foreign): no Brickwright anchors found: this reader lifts programs the ▶ button lowered, not hand-wr |
 | native | asm | 8086 | colour | refused | refused (foreign): no Brickwright anchors found: this reader lifts programs the ▶ button lowered, not hand-wr |
+| native | asm | 8086 | rep-copy | refused | refused (foreign): no Brickwright anchors found: this reader lifts programs the ▶ button lowered, not hand-wr |
 | native | asm | 8086 | pins | refused | refused (foreign): no Brickwright anchors found: this reader lifts programs the ▶ button lowered, not hand-wr |
 | native | asm | 8086 | keys | refused | refused (foreign): no Brickwright anchors found: this reader lifts programs the ▶ button lowered, not hand-wr |
 | native | asm | 8086 | mode13 | refused | refused (foreign): no Brickwright anchors found: this reader lifts programs the ▶ button lowered, not hand-wr |
@@ -605,6 +606,6 @@ corpus this repository pins, with its licence recorded here.
 | source | languages | origin | licence |
 | --- | --- | --- | --- |
 | program.bw corpus | python, javascript, c, basic, micropython | overlay/scratch-gui/examples — 179 device-tagged programs, round-tripped (parse → emit → read back). Emitter gaps not fed to a reader: python 0, javascript 0, c 0, basic 3, micropython 4 | BSD-3 (repo); Arduino-port programs CC0 |
-| examples-i8086.js | asm | overlay/scratch-gui/src/lib/bw-asm/examples-i8086.js — 11 MASM programs (6 Amey Thakur, 5 ours), fed native | MIT (Amey Thakur set) / BSD-3 (ours) |
+| examples-i8086.js | asm | overlay/scratch-gui/src/lib/bw-asm/examples-i8086.js — 12 MASM programs (6 Amey Thakur, 6 ours), fed native | MIT (Amey Thakur set) / BSD-3 (ours) |
 | oracle C fixtures | c | test/fixtures/oracle/{stc12-blink,atmega328p-blink}.c — real device C, fed native to the pin-inferring reader | BSD-3 (repo) |
 | Amey Thakur external corpus (not folded in) | asm | /mnt/volume1/code/retro-corpus-8086 (525 .asm, env I8086_CORPUS) — a larger asm input, deliberately excluded from committed figures so CI stays reproducible | MIT |

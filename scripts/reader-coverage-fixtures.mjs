@@ -157,12 +157,16 @@ for (const c of nativeC) {
 
 export const FIXTURES = fixtures;
 
+// The split is read from each example's attribution (examples-i8086.js stamps
+// AMEY_THAKUR on his set only), not written down, so adding one cannot make it lie.
+const asmByAmey = asmExamples.filter(ex => ex.attribution?.author?.startsWith('Amey Thakur')).length;
+
 export const FIXTURE_SOURCES = [
     {id: 'program.bw corpus', langs: ['python', 'javascript', 'c', 'basic', 'micropython'],
         origin: `overlay/scratch-gui/examples — ${corpusPrograms} device-tagged programs, round-tripped (parse → emit → read back). Emitter gaps not fed to a reader: ${Object.entries(notEmitted).map(([l, n]) => `${l} ${n}`).join(', ')}${parseFailed ? `; ${parseFailed} .bw failed to parse` : ''}`,
         licence: 'BSD-3 (repo); Arduino-port programs CC0'},
     {id: 'examples-i8086.js', langs: ['asm'],
-        origin: `overlay/scratch-gui/src/lib/bw-asm/examples-i8086.js — ${asmExamples.length} MASM programs (6 Amey Thakur, 5 ours), fed native`,
+        origin: `overlay/scratch-gui/src/lib/bw-asm/examples-i8086.js — ${asmExamples.length} MASM programs (${asmByAmey} Amey Thakur, ${asmExamples.length - asmByAmey} ours), fed native`,
         licence: 'MIT (Amey Thakur set) / BSD-3 (ours)'},
     {id: 'oracle C fixtures', langs: ['c'],
         origin: 'test/fixtures/oracle/{stc12-blink,atmega328p-blink}.c — real device C, fed native to the pin-inferring reader',

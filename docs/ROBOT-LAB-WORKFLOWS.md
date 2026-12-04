@@ -19,7 +19,9 @@ parts connect.
    original pose.
 
 The [Survey rover notes](SIM-LAB.md#survey-rover-three-motors-and-a-nodding-sensor-head)
-describe the programmed motion and how the parts connect.
+describe the programmed motion and how the parts connect. See the
+[gallery guide](EXAMPLE-SURFACES.md#find-a-robot-lab-example) for model filters
+and lesson previews.
 
 ## Check the connection between a program and a model
 

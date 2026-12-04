@@ -4100,16 +4100,18 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             throw new Error('xv6 needs a boot disk and a filesystem disk in the functional 386 profile.');
         }
         setStatus('attaching', S('boot.free386Named', {name: bootMedia.name || 'xv6'}));
-        const getRom = async file => {
-            const response = await fetch(new URL(`static/roms/${file}`, document.baseURI).href,
+        // Callers spell the whole static/roms path, as the free386 attach does,
+        // so rom-paths-exist can check each name against the vendored files.
+        const getRom = async romPath => {
+            const response = await fetch(new URL(romPath, document.baseURI).href,
                 {signal: i8086ExecutionLifetime.signal});
-            if (!response.ok) throw new Error(`Failed to load ${file} (HTTP ${response.status})`);
+            if (!response.ok) throw new Error(`Failed to load ${romPath.split('/').pop()} (HTTP ${response.status})`);
             return new Uint8Array(await response.arrayBuffer());
         };
         const [{createDebugTarget, createDebugSession}, {createPcInputQueue}, bios, vgaRom] = await Promise.all([
             import(/* webpackChunkName: "bw-board-i80386" */ 'bw-board'),
             import('../bw-machines/pc-input-queue.js'),
-            getRom('free-386-bochs-bios.rom'), getRom('free-386-vgabios-lgpl.bin')
+            getRom('static/roms/free-386-bochs-bios.rom'), getRom('static/roms/free-386-vgabios-lgpl.bin')
         ]);
         if (i8086ExecutionLifetime.signal.aborted) throw new Error('80386 attachment was disposed');
         const result = await createDebugTarget('i80386', {
