@@ -4876,13 +4876,14 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
 
         pause() {
             if (!session) return;
-            if (sourceDebug?.busy) {
-                sourceDebug.cancel();
-                return;
-            }
             if (activeRunTo) {
                 runToController.cancel();
                 activeRunTo = null;
+            }
+            // A source step still searching ends where execution really is.
+            if (sourceDebug?.busy) {
+                sourceDebug.cancel();
+                return;
             }
             session.pause();
             unschedule();
