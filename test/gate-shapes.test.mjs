@@ -120,7 +120,19 @@ const BASELINE = {
     // at all, and a one-commit checkout of the same files (no `-` lines, so
     // no former pins) each turn the pin test red, because the sealed V10 pin
     // is not the canonical one and nothing else admits it.
-    'AMBIENT-BINDING': 10,
+    //
+    // 10 -> 14 on 2026-12-04: test/cowgol-cpm-upstream-staging.test.mjs
+    // (f03c7c2dd, 2d6272167, 9e0e1d1c0) runs `python3` from PATH at four sites.
+    // Three invoke scripts/stage-cowgol-cpm-upstream.py, which IS the subject
+    // (a `#!/usr/bin/env python3` supplier staging tool), and the fourth appends
+    // a duplicate ZIP entry that JSZip cannot write. Pinning an interpreter
+    // would answer for a program nobody runs, as with ci-serve-threaded.
+    // ABSENCE FAILS CLOSED, MEASURED: with a `python3` on PATH that exits 127,
+    // and with none at all, all five tests go red (the two refusal tests demand
+    // exit status 1 and the script's own message, which a missing interpreter
+    // cannot produce). test/ack-wasm-release-staging.test.mjs's fixture ZIP,
+    // the fifth new site that day, is built with JSZip instead of `python3 -c`.
+    'AMBIENT-BINDING': 14,
     // 12 -> 0 on 2026-09-02. The rule now ignores an appearance that is immediately followed by
     // a click/fill/count/evaluate — synchronisation before the real assertion, and the correct
     // way to write a browser gate. The five that survived that narrowing were each triaged at
