@@ -7,6 +7,9 @@ headless workflows.
 
 ## Build and measure a circuit
 
+The [Circuit guide](CIRCUIT-WORKFLOWS.md) walks through a voltage divider,
+a repeatable scope capture, and file interchange.
+
 1. Open **Circuit**. Choose an example from the gallery, or place a power source,
    a breadboard, and components from **Parts**.
 2. Connect the components. Look at the circuit analysis and design-rule checks
@@ -81,6 +84,9 @@ and input, and **Debugger** to inspect a supported target. The
 commands for inspecting a machine configuration.
 
 ## Build and control a robot
+
+The [Robot Lab guide](ROBOT-LAB-WORKFLOWS.md) covers gallery programs,
+model connections, building, and recording measurements.
 
 Open **Robots**, select a Robot Lab example, and run it once before changing
 its parts, connections, or program. To study motion, change one motor command
