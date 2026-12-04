@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createMicrobitDebugController} from '../overlay/scratch-gui/src/lib/bw-debug/microbit-debug.js';
 import {codeIdeSessionFor} from '../overlay/scratch-gui/src/lib/code-ide-session.js';
+import {usesMicrobitSensors} from '../overlay/scratch-gui/src/lib/microbit-sensor-use.js';
 
 const source = readFileSync(new URL(
     '../overlay/scratch-gui/src/components/tw-pseudocode/microbit-sim-pane.jsx', import.meta.url), 'utf8');
@@ -19,9 +20,9 @@ class Component {
         else Object.assign(this.state, typeof update === 'function' ? update(this.state) : update);
     }
 }
-const Pane = new Function('React', 'createMicrobitDebugController', 'codeIdeSessionFor',
+const Pane = new Function('React', 'createMicrobitDebugController', 'codeIdeSessionFor', 'usesMicrobitSensors',
     source.slice(0, renderAt).replace(/^import .*;$/gm, '') + '\n}\nreturn MicrobitSimPane;')(
-    {Component, createRef: () => ({current: null})}, createMicrobitDebugController, codeIdeSessionFor);
+    {Component, createRef: () => ({current: null})}, createMicrobitDebugController, codeIdeSessionFor, usesMicrobitSensors);
 const RS = '\x1e';
 
 function fixture (t) {
