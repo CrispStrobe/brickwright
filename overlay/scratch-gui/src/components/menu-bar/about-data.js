@@ -99,6 +99,15 @@ const ABOUT_GROUPS = [
                     'exact source URLs and archive hashes are recorded offline in this entry'
             },
             {
+                name: 'Pico Logo',
+                url: 'https://github.com/BlairLeduc/pico-logo',
+                license: 'MIT',
+                licenseUrl: 'static/pico-logo/licenses/pico-logo-MIT.txt',
+                role: 'Logo interpreter by Blair Leduc, built to WebAssembly from the CrispStrobe/pico-logo fork',
+                note: 'Bundles Emscripten runtime (MIT/NCSA), LLVM compiler-rt (Apache-2.0 WITH LLVM-exception) ' +
+                    'and musl (MIT); their notices ship in static/pico-logo/licenses/'
+            },
+            {
                 name: 'PicoBB',
                 url: 'https://github.com/Memotech-Bill/PicoBB',
                 license: 'zlib',

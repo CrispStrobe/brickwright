@@ -42,6 +42,17 @@ const BUNDLED_LICENCES = [
     ['Bochs BIOS + VGABios firmware (LGPL-2.1)', 'static/licenses/free-386-firmware.LGPL-2.1.txt'],
     ['bw-circuit-ui (MPL-2.0)', 'static/licenses/bw-circuit-ui.MPL-2.0.txt'],
     ['NQC (MPL-2.0)', 'static/licenses/nqc.MPL-2.0.txt'],
+    // The Pico Logo package ships its own notices inside its hash-pinned directory:
+    ['Pico Logo (MIT)', 'static/pico-logo/licenses/pico-logo-MIT.txt'],
+    ['Pico Logo: Emscripten runtime (MIT / University of Illinois/NCSA)',
+        'static/pico-logo/licenses/emscripten-MIT-NCSA.txt'],
+    ['Pico Logo: Emscripten authors', 'static/pico-logo/licenses/emscripten-AUTHORS.txt'],
+    ['Pico Logo: Emscripten runtime source notices', 'static/pico-logo/licenses/emscripten-runtime-notices.txt'],
+    ['Pico Logo: LLVM compiler-rt (Apache-2.0 WITH LLVM-exception)',
+        'static/pico-logo/licenses/compiler-rt-Apache-LLVM.txt'],
+    ['Pico Logo: musl (MIT)', 'static/pico-logo/licenses/musl-MIT.txt'],
+    ['Pico Logo: musl additional notices', 'static/pico-logo/licenses/musl-extra-notices.txt'],
+    ['Pico Logo: musl math notices', 'static/pico-logo/licenses/musl-math-notices.txt'],
     // The Robot Lab's parts (vendored, and those added from the LDraw catalogue):
     ['LDraw Parts Library: CAreadme', 'static/ldraw/CAreadme.txt'],
     ['LDraw Parts Library (CC BY 4.0)', 'static/ldraw/CAlicense4.txt'],
@@ -108,7 +119,10 @@ const L10N = {
             'avr8js and rp2040js (MIT, Wokwi) are the AVR and Cortex-M0 cores; emu8051 (MIT) ' +
             'the 8051. The ASM tab\'s 8086 example programs are carried verbatim from the ' +
             '8086 Assembly Language Programs collection, Copyright (c) 2021 Amey Thakur and ' +
-            'Mega Satish, MIT. The virtual SPIKE Prime hub and arena use Brickwright’s independent simulator.',
+            'Mega Satish, MIT. The virtual SPIKE Prime hub and arena use Brickwright’s independent simulator. ' +
+            'The Logo interpreter is Pico Logo, Copyright (c) 2025-2026 Blair Leduc, MIT, built to ' +
+            'WebAssembly with the Emscripten runtime (MIT/NCSA), LLVM compiler-rt (Apache-2.0 WITH ' +
+            'LLVM-exception) and musl (MIT).',
         thanksTexts: 'Licence texts (offline):',
         notices: 'Full third-party notices',
         affil: 'Affiliation',
@@ -161,7 +175,10 @@ const L10N = {
             'Simulator mit voller Genauigkeit. avr8js und rp2040js (MIT, Wokwi) sind die AVR- ' +
             'und Cortex-M0-Kerne; emu8051 (MIT) der 8051. Die 8086-Beispielprogramme im ' +
             'ASM-Tab stammen unveraendert aus der Sammlung 8086 Assembly Language Programs, ' +
-            'Copyright (c) 2021 Amey Thakur und Mega Satish, MIT. Der virtuelle SPIKE-Prime-Hub und die Arena nutzen Brickwrights eigenen Simulator.',
+            'Copyright (c) 2021 Amey Thakur und Mega Satish, MIT. Der virtuelle SPIKE-Prime-Hub und die Arena nutzen Brickwrights eigenen Simulator. ' +
+            'Der Logo-Interpreter ist Pico Logo, Copyright (c) 2025-2026 Blair Leduc, MIT, nach ' +
+            'WebAssembly uebersetzt mit der Emscripten-Laufzeit (MIT/NCSA), LLVM compiler-rt ' +
+            '(Apache-2.0 WITH LLVM-exception) und musl (MIT).',
         thanksTexts: 'Lizenztexte (offline):',
         licenseNote: 'Quelloffen unter BSD-3-Clause, Apache-2.0, MIT, MPL-2.0 und LGPL-2.1. Brickwright nutzt ' +
             'den letzten BSD-Scratch-Stack sowie eigene Editoren und Engines; es ist kein TurboWarp-Fork.',

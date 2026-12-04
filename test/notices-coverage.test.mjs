@@ -197,6 +197,17 @@ const VENDORED = [
         text: 'overlay/scratch-gui/static/licenses/smallerc.BSD-2-Clause.txt',
     },
     {
+        // The Logo interpreter, shipped as WASM in the hash-pinned supplier
+        // package. Its notices stay inside that package (editing them would
+        // break the lock), so the About dialog links them there.
+        name: 'Pico Logo',
+        licence: 'MIT',
+        holder: 'Blair Leduc',
+        evidence: 'overlay/scratch-gui/static/pico-logo/runtime/pico-logo.wasm',
+        inBinary: true,
+        text: 'overlay/scratch-gui/static/pico-logo/licenses/pico-logo-MIT.txt',
+    },
+    {
         name: 'rp2040js',
         licence: 'MIT',
         holder: 'Uri Shaked',
@@ -269,5 +280,27 @@ test('the full licence text SHIPS for anything inside the binary', () => {
         }
         assert.match(ABOUT, new RegExp(v.text.replace('overlay/scratch-gui/', '').replace(/\./g, '\\.')),
             `${v.name}: the bundled text must be reachable from the About dialog`);
+    }
+});
+
+test('every notice in the pinned Pico Logo package is named in the notices and linked from the app', () => {
+    // The package ships eight notices (Pico Logo plus the Emscripten, LLVM
+    // compiler-rt and musl code linked into its WASM). Attributing only the
+    // interpreter would leave the bundled runtime components undischarged.
+    const lock = JSON.parse(read('pico-logo-browser.lock.json'));
+    const notices = Object.keys(lock.files).filter(name => name.startsWith('licenses/'));
+    assert.equal(notices.length, 8);
+    for (const name of notices) {
+        const file = name.slice('licenses/'.length);
+        assert.ok(NOTICES.includes(file), `THIRD-PARTY-NOTICES.md does not point to ${file}`);
+        assert.ok(ABOUT.includes(`'static/pico-logo/${name}'`), `the About dialog does not link ${name}`);
+    }
+    const copyright = read('overlay/scratch-gui/static/pico-logo/licenses/pico-logo-MIT.txt')
+        .split('\n').find(line => line.startsWith('Copyright'));
+    assert.equal(copyright, 'Copyright (c) 2025-2026 Blair Leduc');
+    assert.ok(NOTICES.includes(copyright), 'the notices must carry the exact Pico Logo copyright line');
+    assert.ok(NOTICES.includes(lock.source.revision), 'the notices must name the pinned Pico Logo revision');
+    for (const url of ['https://github.com/BlairLeduc/pico-logo', lock.source.repository]) {
+        assert.ok(NOTICES.includes(url), `the notices must name ${url}`);
     }
 });
