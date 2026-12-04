@@ -144,17 +144,21 @@ try {
     check('compiled BBC BASIC (C89) is a selectable profile on the STC89C52RC',
         profiles.some(([value, , disabled]) => value === 'bbc-c89' && !disabled), profiles);
     await page.getByTestId('bw-basic-profile').selectOption('bbc-c89');
+    // The compiled route's Run is "Build C and emulate"; it may sit in the
+    // split Run menu or stand alone, depending on the other routes offered.
     const runOptions = page.getByTestId('bw-code-primary-run-options');
-    const options = await runOptions.locator('option').evaluateAll(list => list.map(option => [option.value, option.textContent]));
-    console.log('run options', JSON.stringify(options));
-    const compiled = options.find(([value]) => value === 'bw-basic-run') || options[0];
-    check('the compiled profile offers a Run action', Boolean(compiled), options);
-    if (options.length > 1) await runOptions.selectOption(compiled[0]);
+    const options = await runOptions.count() ? await runOptions.locator('option')
+        .evaluateAll(list => list.map(option => [option.value, option.textContent])) : [];
+    const emulate = options.find(([, label]) => /emulate/i.test(label));
+    if (emulate) await runOptions.selectOption(emulate[0]);
+    const runButton = page.locator('[data-testid="bw-basic-compiled-run"]:visible').first();
+    check('the compiled profile offers Build C and emulate', Boolean(emulate) || await runButton.count() === 1, options);
 
     await goToLine(4);
     await page.locator('.cm-content').first().press('F9');
     check('F9 places a breakpoint on the BASIC PRINT line', await page.locator('.cm-bw-breakpoint').count() === 1);
-    await page.getByTestId(compiled[0]).click();
+    if (emulate) await page.getByTestId(emulate[0]).click();
+    else await runButton.click();
     await phase('paused', 240000);
     await page.getByTestId('bw-code-ide-stop-reason').waitFor();
     let stop = {text: await stopText(), lines: await highlighted()};
