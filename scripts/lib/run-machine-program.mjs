@@ -58,10 +58,10 @@ export async function runMachineProgram (argv, out, err) {
     const opts = {bytes, keys, maxSteps};
     let result;
     if (target === 'msdos86') {
-        const {runDosProgram} = await import('../../packages/scratch-gui/src/lib/bw-debug/dos-compile.js');
+        const {runDosProgram} = await import('../../overlay/scratch-gui/src/lib/bw-debug/dos-compile.js');
         result = await runDosProgram(opts);
     } else {
-        const {runCpmProgram} = await import('../../packages/scratch-gui/src/lib/bw-debug/cpm-compile.js');
+        const {runCpmProgram} = await import('../../overlay/scratch-gui/src/lib/bw-debug/cpm-compile.js');
         result = await runCpmProgram(opts);
     }
     out(result.screen);

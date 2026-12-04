@@ -87,3 +87,33 @@ test('machine run-program rejects invalid images and oversized console input bef
         assert.match(result.stderr, message);
     }
 });
+
+test('machine run-program executes the three pinned ACK DOS catalog programs', {
+    skip: process.env.BW_VERIFY_MACHINE_RUN_MEDIA !== '1' && 'Opt in to the Media Lab downloads'
+}, async t => {
+    const {libraryMedia, openLibraryMedia} = await import('../overlay/scratch-gui/src/lib/bw-machines/library-media.js');
+    const {defaultImageFetcher} = await import('../overlay/scratch-gui/src/lib/bw-machines/activate.js');
+    const primes = '2 3 5 7 11 13 17 19 23 29 31 37 41 43 47';
+    const cases = [
+        ['ack-c', 'Factorials, compiled by ACK, running on the 8086:', '8! = 40320'],
+        ['ack-pascal', 'Primes up to 50:', primes],
+        ['ack-modula2', 'Primes up to 50, from Modula-2:', primes]
+    ];
+    for (const [id, banner, expected] of cases) {
+        await t.test(id, async t => {
+            const item = libraryMedia.find(entry => entry.id === id);
+            assert.ok(item);
+            const signal = AbortSignal.timeout(30000);
+            const config = await openLibraryMedia(item, {signal});
+            assert.match(config.slots.com.sha256, /^[a-f0-9]{64}$/);
+            const {bytes} = await defaultImageFetcher(config.slots.com, {signal});
+            const cwd = await fixture(t, {[item.sample.file]: bytes});
+            const result = call(cwd, item.sample.file, '--target', 'msdos86');
+            assert.equal(result.status, 0, result.stderr);
+            assert.equal(result.stderr, '');
+            const lines = result.stdout.split(/\r?\n/).map(line => line.trim().replace(/ +/g, ' '));
+            assert.ok(lines.includes(banner), result.stdout);
+            assert.ok(lines.includes(expected), result.stdout);
+        });
+    }
+});
