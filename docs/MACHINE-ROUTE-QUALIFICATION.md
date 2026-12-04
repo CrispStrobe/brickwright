@@ -373,9 +373,23 @@ before it returned 48, even with a new source and output filename. QEMU
 confirmed the new source write, then stalled during the build. A separate
 QEMU boot ran `cc -E edit.c` before running the saved executable. It printed
 the correct edited source but did not return to the shell before the
-65-second deadline. Replacing the existing executable is unnecessary to
-reproduce the stall. The edited rebuild and Controller save workflow
-remain open.
+65-second deadline. Those checks read the first 4,000 bytes of color text
+memory. A missed marker there could mean that the guest had scrolled it
+outside the observer's window.
+
+The decoded first MINIX console page exposed that failure in QEMU 11.0.2.
+The guest rebooted from an orderly shutdown and ran the restored executable
+to exit status 42. A new source and output filename compiled to exit status
+48. The next `ps -ax` command finished, but its final marker and shell prompt
+were present only beyond the first 4,000 bytes. Both the `update` and `cron`
+daemons were still running.
+
+On the Brickwright batch at `b75360488`, reading the whole first console page
+also made the existing headless `persisted` case pass, including the edited
+build after reopening. The pinned CGA-compatible and VGA 386 targets latched
+a guest-written display start address of 80 character cells, but returned the
+same framebuffer as at address zero. The board renderer and the Controller
+browser journey have separate qualification.
 [MINIX shutdown procedure](https://minix1.woodhull.com/current/2.0.4/wwwman/man8/usage.8.html)
 [MINIX boot monitor](https://www.minix3.org/previous-versions/Intel-2.0.4/wwwman/man8/monitor.8.html)
 [Media Lab MINIX evidence](https://github.com/CrispStrobe/brickwright-media-lab/blob/206e77de1b29cdb0be362775e3c06dc4367b8d6b/projects/minix-2.0-native-cc/README.md)
