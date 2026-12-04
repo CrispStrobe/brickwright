@@ -276,6 +276,8 @@ class BluetoothRemoteGATTCharacteristic extends EventTarget {
             read: true, write: true, writeWithoutResponse: true, notify: true
         };
         this._subscription = null;
+        this._notificationChange = null;
+        this._pendingNotificationStops = 0;
     }
 
     async readValue () {
@@ -319,31 +321,56 @@ class BluetoothRemoteGATTCharacteristic extends EventTarget {
         });
     }
 
-    // eslint-disable-next-line require-await -- keep synchronous validation errors as rejections
-    async startNotifications () {
-        const connection = this.service._requireConnection();
-        if (this._subscription) return this._subscription.ready;
+    startNotifications () {
+        return this._changeNotifications(true);
+    }
 
+    stopNotifications () {
+        return this._changeNotifications(false);
+    }
+
+    _changeNotifications (enabled) {
+        const previous = this._notificationChange;
+        if (previous?.enabled === enabled) return previous.result;
+
+        const change = {enabled};
+        if (!enabled) this._pendingNotificationStops++;
+        const ready = previous ? previous.result.catch(() => {}) : Promise.resolve();
+        // Keep start and stop RPCs ordered even when callers do not await
+        // each step. Share consecutive requests for the same state.
+        change.result = ready.then(() => (
+            enabled ? this._startNotifications() : this._stopNotifications()
+        )).finally(() => {
+            if (!enabled) this._pendingNotificationStops--;
+            if (this._notificationChange === change) this._notificationChange = null;
+        });
+        this._notificationChange = change;
+        return change.result;
+    }
+
+    async _startNotifications () {
+        const connection = this.service._requireConnection();
+        if (this._subscription) {
+            this._subscription.deliver = true;
+            return this;
+        }
+
+        const subscription = {deliver: true, canStop: true};
         const off = connection.session.on('characteristicDidChange', params => {
+            if (!subscription.deliver || this._pendingNotificationStops) return;
             if (!params || canonicalUuid(params.characteristicId) !== this.uuid) return;
             if (params.serviceId && canonicalUuid(params.serviceId) !== this.service.uuid) return;
             this.value = fromBase64(params.message);
             // Web Bluetooth puts the payload on event.target.value.
             this.dispatchEvent(new Event('characteristicvaluechanged'));
         });
-        const unsubscribe = () => {
+        subscription.unsubscribe = () => {
             off();
-            connection.notifications.delete(unsubscribe);
+            connection.notifications.delete(subscription.unsubscribe);
             if (this._subscription === subscription) this._subscription = null;
         };
-        const subscription = {unsubscribe};
         this._subscription = subscription;
-        connection.notifications.add(unsubscribe);
-        subscription.ready = this._requestNotifications(subscription);
-        return subscription.ready;
-    }
-
-    async _requestNotifications ({unsubscribe}) {
+        connection.notifications.add(subscription.unsubscribe);
         try {
             await this.service._request('startNotifications', {
                 serviceId: this.service.uuid,
@@ -351,19 +378,34 @@ class BluetoothRemoteGATTCharacteristic extends EventTarget {
             });
             this.service._requireConnection();
         } catch (e) {
-            unsubscribe();
+            subscription.unsubscribe();
             throw e;
         }
         bleLog('info', 'ble', 'notifications started', this.uuid);
         return this;
     }
 
-    // eslint-disable-next-line require-await -- the API it stands in for returns a promise
-    async stopNotifications () {
-        // The native protocol has no unsubscribe. Detach the local listener.
-        this._subscription?.unsubscribe();
+    async _stopNotifications () {
+        const subscription = this._subscription;
+        if (!subscription) return this;
+        subscription.deliver = false;
+        if (!subscription.canStop) return this;
+        try {
+            await this.service._request('stopNotifications', {
+                serviceId: this.service.uuid,
+                characteristicId: this.uuid
+            });
+            subscription.unsubscribe();
+        } catch (e) {
+            if (this._subscription !== subscription) return this;
+            if (e.code !== -32601 && !/unknown method|method not found/i.test(e.message)) throw e;
+            // Keep the native subscription when an older peer lacks stop.
+            // A later start can resume it without registering another callback.
+            subscription.canStop = false;
+        }
         return this;
     }
+
 }
 
 class BluetoothRemoteGATTService {

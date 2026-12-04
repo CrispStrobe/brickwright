@@ -173,6 +173,14 @@ class FakeNative {
             }]);
         case 'startNotifications':
             return reply(null);
+        case 'stopNotifications':
+            if (this.refuse.has('stopNotifications')) {
+                return socket.deliver({
+                    id: msg.id,
+                    error: {code: -32601, message: 'Method Not Found', data: 'stopNotifications'}
+                });
+            }
+            return reply(null);
         case 'write':
             return reply(msg.params.message.length);
         case 'read':
@@ -507,6 +515,36 @@ describe('a hub connection, end to end', () => {
         gatt.disconnect();
     });
 
+    test('disconnect retires a pending unsubscribe before the next connection', async t => {
+        const {gatt} = await pickHub();
+        await gatt.connect();
+        t.after(() => gatt.disconnect());
+        const service = await gatt.getPrimaryService(BOOST_SERVICE);
+        const characteristic = await service.getCharacteristic(BOOST_CHAR);
+        await characteristic.startNotifications();
+
+        const handle = native.handle.bind(native);
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'stopNotifications') return handle(socket, message);
+            native.sent.push(message);
+        });
+        const stopping = characteristic.stopNotifications();
+        stopping.catch(() => {});
+        for (let i = 0; i < 100 && !native.sent.some(message => message.method === 'stopNotifications'); i++) {
+            await new Promise(resolve => setTimeout(resolve, 5));
+        }
+        assert.equal(native.sent.filter(message => message.method === 'stopNotifications').length, 1);
+        gatt.disconnect();
+        await within(stopping, 1000, 'unsubscribe on the disconnected session');
+        await gatt.connect();
+        const newService = await gatt.getPrimaryService(BOOST_SERVICE);
+        const current = await newService.getCharacteristic(BOOST_CHAR);
+        await current.startNotifications();
+
+        await characteristic.stopNotifications();
+        assert.equal(native.sent.filter(message => message.method === 'stopNotifications').length, 1);
+    });
+
     test('a rejected notification subscription detaches and can be retried', async t => {
         const {gatt} = await pickHub();
         await gatt.connect();
@@ -537,6 +575,128 @@ describe('a hub connection, end to end', () => {
         socket.onmessage({data: payload});
         assert.equal(notifications, 1);
         gatt.disconnect();
+    });
+
+    const notificationFixture = async t => {
+        const {gatt} = await pickHub();
+        await gatt.connect();
+        t.after(() => gatt.disconnect());
+        const service = await gatt.getPrimaryService(BOOST_SERVICE);
+        const characteristic = await service.getCharacteristic(BOOST_CHAR);
+        return characteristic;
+    };
+
+    const notificationMethods = () => native.sent
+        .map(message => message.method)
+        .filter(method => method === 'startNotifications' || method === 'stopNotifications');
+
+    const deliverCharacteristicValue = () => native.sockets.at(-1).onmessage({
+        data: JSON.stringify({
+            method: 'characteristicDidChange',
+            params: {serviceId: BOOST_SERVICE, characteristicId: BOOST_CHAR, message: 'BQ=='}
+        })
+    });
+
+    test('stopping notifications sends a qualified unsubscribe and mutes delivery immediately', async t => {
+        const characteristic = await notificationFixture(t);
+        let received = 0;
+        characteristic.addEventListener('characteristicvaluechanged', () => received++);
+        await characteristic.startNotifications();
+        deliverCharacteristicValue();
+        assert.equal(received, 1);
+
+        const stopped = characteristic.stopNotifications();
+        const repeated = characteristic.stopNotifications();
+        deliverCharacteristicValue();
+        assert.equal(received, 1);
+        assert.deepEqual(await Promise.all([stopped, repeated]), [characteristic, characteristic]);
+        const stops = native.sent.filter(message => message.method === 'stopNotifications');
+        assert.equal(stops.length, 1);
+        assert.deepEqual(stops[0].params, {serviceId: BOOST_SERVICE, characteristicId: BOOST_CHAR});
+        await characteristic.stopNotifications();
+        assert.deepEqual(notificationMethods(), ['startNotifications', 'stopNotifications']);
+    });
+
+    test('stop waits for a pending native start, then a later start subscribes again', async t => {
+        const characteristic = await notificationFixture(t);
+        let received = 0;
+        characteristic.addEventListener('characteristicvaluechanged', () => received++);
+        const handle = native.handle.bind(native);
+        let acknowledge;
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'startNotifications' || acknowledge) return handle(socket, message);
+            native.sent.push(message);
+            acknowledge = () => socket.deliver({id: message.id, result: null});
+        });
+
+        const starting = characteristic.startNotifications();
+        for (let i = 0; i < 100 && !acknowledge; i++) {
+            await new Promise(resolve => setTimeout(resolve, 5));
+        }
+        assert.ok(acknowledge);
+        const stopping = characteristic.stopNotifications();
+        const restarting = characteristic.startNotifications();
+        const transitions = Promise.all([starting, stopping, restarting]);
+        transitions.catch(() => {});
+        try {
+            deliverCharacteristicValue();
+            assert.equal(received, 0);
+            assert.deepEqual(notificationMethods(), ['startNotifications']);
+        } finally {
+            acknowledge();
+        }
+        await within(transitions, 1500, 'notification transitions');
+        assert.deepEqual(notificationMethods(), ['startNotifications', 'stopNotifications', 'startNotifications']);
+        deliverCharacteristicValue();
+        assert.equal(received, 1);
+    });
+
+    test('a second stop after a queued restart still reaches the adapter', async t => {
+        const characteristic = await notificationFixture(t);
+        await characteristic.startNotifications();
+        await Promise.all([
+            characteristic.stopNotifications(),
+            characteristic.startNotifications(),
+            characteristic.stopNotifications()
+        ]);
+        assert.deepEqual(notificationMethods(), [
+            'startNotifications', 'stopNotifications', 'startNotifications', 'stopNotifications'
+        ]);
+    });
+
+    test('a legacy peer without unsubscribe reuses its native subscription after a local stop', async t => {
+        const characteristic = await notificationFixture(t);
+        native.refuse.add('stopNotifications');
+        let received = 0;
+        characteristic.addEventListener('characteristicvaluechanged', () => received++);
+        await characteristic.startNotifications();
+        await characteristic.stopNotifications();
+        deliverCharacteristicValue();
+        assert.equal(received, 0);
+        await characteristic.startNotifications();
+        deliverCharacteristicValue();
+        assert.equal(received, 1);
+        await characteristic.stopNotifications();
+        assert.deepEqual(notificationMethods(), ['startNotifications', 'stopNotifications']);
+    });
+
+    test('a refused unsubscribe reports the error and can be retried', async t => {
+        const characteristic = await notificationFixture(t);
+        let received = 0;
+        characteristic.addEventListener('characteristicvaluechanged', () => received++);
+        await characteristic.startNotifications();
+        const handle = native.handle.bind(native);
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'stopNotifications') return handle(socket, message);
+            native.sent.push(message);
+            socket.deliver({id: message.id, error: {code: -32000, message: 'radio refused unsubscribe'}});
+        });
+        await assert.rejects(characteristic.stopNotifications(), /radio refused unsubscribe/);
+        deliverCharacteristicValue();
+        assert.equal(received, 0);
+        native.handle.mock.restore();
+        await characteristic.stopNotifications();
+        assert.deepEqual(notificationMethods(), ['startNotifications', 'stopNotifications', 'stopNotifications']);
     });
 
     const requestWith = filters => navigator.bluetooth.requestDevice({filters});
