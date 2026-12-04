@@ -67,7 +67,7 @@ for (const language of Object.keys(expected)) {
         }
     });
 
-    test(`the hosted RISC-V ${language} runtime runs the twelve portable lessons`, {skip: !live}, async t => {
+    test(`the hosted RISC-V ${language} runtime runs the twelve portable lessons`, {skip: !live && 'set BW_VERIFY_RETRO_CONSOLE_GALLERY=1 to run the hosted runtimes and the pinned CP/M guest'}, async t => {
         const {RiscV32Machine} = await importPackageSource('bw-board/riscv32-machine.js');
         const make = {fe: feProgramToC, forth: forthProgramToC, tcl: source => fetchTclProgramC(source, async () => new Response(rom('jimsh0.c')))}[language];
         for (const example of byScope(retroConsoleExamples, language, 'riscv32')) {
@@ -96,7 +96,7 @@ test('Z80 Forth gallery declares the CP/M guest and includes only portable CP/M 
     assert.ok(recipes.every(example => example.routes.includes('forth-cpm') && expectedFor('forth', example.id)));
 });
 
-test('the pinned CP/M Forth interpreter runs all twelve gallery files through the real CP/M guest', {skip: !live}, async t => {
+test('the pinned CP/M Forth interpreter runs all twelve gallery files through the real CP/M guest', {skip: !live && 'set BW_VERIFY_RETRO_CONSOLE_GALLERY=1 to run the hosted runtimes and the pinned CP/M guest'}, async t => {
     const {createCpmSystem} = await importPackageSource('bw-board/cpm-system.js');
     const {CPM64K, Z80Machine} = await importPackageSource('bw-board/z80-machine.js');
     const config = await openLibraryMedia(libraryMedia.find(item => item.id === 'forth-cpm'));
