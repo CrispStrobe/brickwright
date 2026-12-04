@@ -1,5 +1,7 @@
 # Brickwright Academy — programming curriculum and learning infrastructure
 
+For learner steps and progress recovery, see the [Academy Python walkthrough](LESSON-WORKFLOWS.md#start-the-academy-python-trial).
+
 Status: **full curriculum planned; bounded six-lesson trial authored with
 local execution evidence and a required hosted journey**. Owner-requested scope recorded 2026-11-29. "Academy" is a working
 product name, not a branding decision.

@@ -35,7 +35,7 @@ stores, what its Run control starts, and where to look for output.
 | Build, run, and measure a robot | [Robot Lab](docs/ROBOT-LAB-WORKFLOWS.md) |
 | Edit CAD geometry, preview a mechanism, or drive it from a circuit | [CAD workflows](docs/CAD-WORKFLOWS.md) |
 | Connect a real board or LEGO controller | [Hardware workflows](docs/HARDWARE-WORKFLOWS.md) |
-| Run a classroom exercise | [Lessons, Logikus, and CARDIAC](docs/WORKFLOWS.md#work-through-a-lesson) |
+| Run a classroom exercise or try Academy Python | [Lesson workflows](docs/LESSON-WORKFLOWS.md) |
 
 ## Use the terminal
 
