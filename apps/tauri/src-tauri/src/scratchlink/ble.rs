@@ -213,19 +213,24 @@ async fn handle(
                 return Err("Bluetooth session closed".into());
             }
             if h.is_connected() {
-                if session.connection.owned.load(Ordering::Acquire)
-                    && h.connected_device().await.is_ok_and(|device| device.address == addr)
-                {
-                    return Ok(Value::Null);
+                let same_peripheral = h
+                    .connected_device()
+                    .await
+                    .is_ok_and(|device| device.address == addr);
+                if !session.connection.owned.load(Ordering::Acquire) || !same_peripheral {
+                    return Err("a Bluetooth peripheral is already connected".into());
                 }
-                return Err("a Bluetooth peripheral is already connected".into());
-            }
-            session.connection.owned.store(true, Ordering::Release);
-            let on_disconnect =
-                peripheral_disconnect(out.clone(), Arc::clone(&session.connection));
-            if let Err(e) = h.connect(&addr, on_disconnect).await {
-                session.connection.owned.store(false, Ordering::Release);
-                return Err(e.to_string());
+            } else {
+                session.connection.owned.store(true, Ordering::Release);
+                let on_disconnect =
+                    peripheral_disconnect(out.clone(), Arc::clone(&session.connection));
+                if let Err(e) = h.connect(&addr, on_disconnect).await {
+                    // The radio may have connected before service discovery failed.
+                    if !h.is_connected() {
+                        session.connection.owned.store(false, Ordering::Release);
+                    }
+                    return Err(e.to_string());
+                }
             }
             // Populate blec's characteristic registry for send/recv/subscribe.
             h.discover_services(&addr)
