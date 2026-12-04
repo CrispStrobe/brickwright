@@ -318,7 +318,10 @@ packaging (G3/G4, J4–J6).
 
 ## Examples across the workspace
 
-Use the [example surface audit](docs/EXAMPLE-SURFACES.md) to prioritize examples that leave a stale pane, ship an incomplete bench, or rely on manual setup the example never explains. Use the [repository transition plan](docs/REPOSITORY-RENAME.md) for the Brickwright and Brickwright Legacy cutover.
+Use the [example gallery guide](docs/EXAMPLE-SURFACES.md) to reproduce an
+example's normal entry point when checking a stale pane, incomplete bench,
+or undocumented setup step. Use the [repository transition plan](docs/REPOSITORY-RENAME.md)
+for the Brickwright and Brickwright Legacy cutover.
 
 ## Current status — 2026-11-05
 

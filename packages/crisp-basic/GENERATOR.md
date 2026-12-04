@@ -217,9 +217,9 @@ could execute against a supplied host.
 From the Brickwright repository root:
 
 ```sh
-npm run cli -- convert program.bw --to crispbasic --out program.bas
-npm run cli -- read program.bas --crispbasic --out program-portable.bw
-npm run cli -- convert program-portable.bw --to crispbasic --numbered --out numbered.bas
+node bin/bwlite.mjs convert program.bw --to crispbasic --out program.bas
+node bin/bwlite.mjs read program.bas --crispbasic --out program-portable.bw
+node bin/bwlite.mjs convert program-portable.bw --to crispbasic --numbered --out numbered.bas
 ```
 
 The sibling producer uses `node bin/bw.mjs transpile ... --to crispbasic` and

@@ -19,17 +19,20 @@ test('machine mirror preserves default focus and permits a live background widge
     const win = {dispatchEvent(event) { calls.push(['dock', event.detail.value]); }};
     class Event { constructor(type, options) { this.type = type; this.detail = options.detail; } }
     const activate = {onActivateTab(index) { calls.push(['tab', index]); }};
+    // setCodeDisplay is the component's React state setter (2abdae1c2: a machine mirror replaces a
+    // CrispBASIC Code display); recording its argument is all a setter does in this scope.
     const factory = new Function('stop', 'createMachineVideoMirror', 'controllerPanel', 'setMachineConsole',
-        'window', 'CustomEvent', 'props', 'CODE_TAB_INDEX',
+        'window', 'CustomEvent', 'props', 'CODE_TAB_INDEX', 'setCodeDisplay',
         `let mirror; ${gui.slice(start, end)} return start;`);
     const run = factory(() => calls.push('stop'), ({videoFn}) => { assert.equal(videoFn(), 'frame'); return mirror; },
-        {setMode(mode) { calls.push(['mode', mode]); }}, state => { assert.equal(state.widget, widget); calls.push(['console', state.widget.name]); }, win, Event, activate, 42);
+        {setMode(mode) { calls.push(['mode', mode]); }}, state => { assert.equal(state.widget, widget); calls.push(['console', state.widget.name]); }, win, Event, activate, 42,
+        value => calls.push(['code-display', value]));
     const payload = {widget: {name: 'display'}, videoFn: () => 'frame'};
     run(payload);
-    assert.deepEqual(calls, ['stop', 'start', ['console', 'display'], ['mode', 'play'], ['dock', 'controller'], ['tab', 42]]);
+    assert.deepEqual(calls, ['stop', ['code-display', null], 'start', ['console', 'display'], ['mode', 'play'], ['dock', 'controller'], ['tab', 42]]);
     calls.length = 0;
     run({...payload, focusController: false});
-    assert.deepEqual(calls, ['stop', 'start', ['console', 'display'], ['mode', 'play']],
+    assert.deepEqual(calls, ['stop', ['code-display', null], 'start', ['console', 'display'], ['mode', 'play']],
         'the display still starts and remains available without changing the visible dock');
 });
 

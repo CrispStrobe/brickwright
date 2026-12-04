@@ -256,9 +256,9 @@ WHEN flag clicked:
 Then convert in both directions:
 
 ```sh
-npm run cli -- convert lamp.bw --to crispbasic --out lamp.bas
-npm run cli -- read lamp.bas --crispbasic --out lamp-portable.bw
-npm run cli -- convert lamp-portable.bw --to crispbasic --numbered --out lamp-numbered.bas
+node bin/bwlite.mjs convert lamp.bw --to crispbasic --out lamp.bas
+node bin/bwlite.mjs read lamp.bas --crispbasic --out lamp-portable.bw
+node bin/bwlite.mjs convert lamp-portable.bw --to crispbasic --numbered --out lamp-numbered.bas
 ```
 
 The sibling producer exposes the same explicit route through `bin/bw.mjs`:

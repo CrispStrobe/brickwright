@@ -1,5 +1,8 @@
 # Gallery artwork
 
+For changes to the underlying circuit or its expected behavior, see
+[Circuit example authoring](CIRCUIT-EXAMPLE-AUTHORING.md).
+
 The gallery uses small, content-addressed images. The Robot Lab renders the placed LDraw parts in their actual colors and orientations. Circuit covers are schematics produced by the same circuit normalization and SVG renderer as the schematic export. These covers show the saved example, so viewing a card never starts its simulation or loads its project.
 
 Run a selected cohort or an entire editor's gallery from the checkout root.
@@ -25,7 +28,10 @@ Circuit's parts palette reserves space for each thumbnail and mounts it when its
 
 Opening Circuit starts the bench. The Examples panel and the collapsed examples strip each load the catalog and artwork index on demand. The strip also loads the Codex curriculum, and starter journeys fetch only the catalog needed to open their project.
 
-Circuit Examples renders up to 32 cards per page and Robot Lab Examples renders up to 24. Search and filters cover each editor's full catalog and return to the first page when changed.
+Circuit Examples starts with up to 32 cards, and Robot Lab starts with up to
+24. Both append more cards as the results scroll. Search and filters cover
+the full catalog for each editor. Changing a filter returns to the top of
+the updated results.
 
 The CAD model library renders up to 36 cards per page. Search and model-type filters still cover the full catalog. Selection keeps the current page's cards and thumbnails mounted, and search reuses matching cards where possible.
 
