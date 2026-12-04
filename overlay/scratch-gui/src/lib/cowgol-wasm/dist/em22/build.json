@@ -1,5 +1,5 @@
 {
-  "cowgolCommit": "ed7ba7e5b5a5087ea5d204488daf9baaacfeedc2",
+  "cowgolCommit": "8879575e15cb4313b99487f7c0a280fc94ac1fde",
   "compiler": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 6.0.2-git",
   "flags": [
     "-std=gnu99",
@@ -29,8 +29,8 @@
       "sha256": "47dc9547535c1f2fbd6b78b28b3b46e5cd1887604f0b0e02aae6cc017ffffc83"
     },
     "cowlink-for-em22-with-ncgen": {
-      "size": 173114,
-      "sha256": "4dcefc704082ccfa3ddd2944f3e6d01f73e1cf1b87e1bf3f69427c12374664ec"
+      "size": 173816,
+      "sha256": "efdc6c6af79bc66ae39a662243de7823885add9885732253e7dde2bcddd47d84"
     },
     "cowgol.coo": {
       "size": 3,

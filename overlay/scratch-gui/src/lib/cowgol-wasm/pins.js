@@ -8,7 +8,7 @@ export const COWGOL_WASM_PINS = Object.freeze({
     "serviceCommit": "b6eb7a33298c79c550a5ac50fefcd632e0bf7144",
     "compiler": "Emscripten 3.1.64",
     "stageApi": "callMain",
-    "em22Commit": "ed7ba7e5b5a5087ea5d204488daf9baaacfeedc2",
+    "em22Commit": "8879575e15cb4313b99487f7c0a280fc94ac1fde",
     "em44Commit": "ed7ba7e5b5a5087ea5d204488daf9baaacfeedc2",
     "tools": {
       "cowasm-8080": {
@@ -136,7 +136,7 @@ export const COWGOL_WASM_PINS = Object.freeze({
       },
       "em22/build.json": {
         "bytes": 1204,
-        "sha256": "8870626afe6dcb3f27eab915d16cb9118bf68a7cd0bb6a36d01105703576e77c"
+        "sha256": "1a9a922d3c6a9d59c3b65374def6e5581125067cb5343aeef586ffce78ac1ec6"
       },
       "em22/cowbe-em22.mjs": {
         "bytes": 56415,
@@ -159,8 +159,8 @@ export const COWGOL_WASM_PINS = Object.freeze({
         "sha256": "bc6c14089af679aac99c6c1dfee53fe94084a91b87d50b0ac5026839e92aa968"
       },
       "em22/cowlink-em22.wasm": {
-        "bytes": 36262,
-        "sha256": "6afd45332cfc62ff9c1d61fc3f9423ab4e200bbed1fc9038a18c7e95ee08f6c4"
+        "bytes": 36540,
+        "sha256": "5f3598824f2bb3dcad0e5827f985f8a52d1c639456bd5200116533b14b3708e1"
       },
       "em22/licenses/COMPILER-RT-LICENSE.txt": {
         "bytes": 16708,
