@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-29T17:24:47.226Z",
+  "generatedAt": "2026-12-04T12:00:14.077Z",
   "repo": "CrispStrobe/brickwright",
   "headSha": "a87a7b447",
   "newestMainRun": 36409366028,
@@ -2415,6 +2415,66 @@
       "workflow": "crispbasic.yml",
       "branch": "fix/crispbasic-cad-runtime-gate-20261128",
       "sha": "7731525f8"
+    },
+    {
+      "run": 47298126359,
+      "workflow": "cowgol-em.yml",
+      "branch": "ci/on-demand-qualification-20261204",
+      "sha": "8b536547a"
+    },
+    {
+      "run": 47290529914,
+      "workflow": "cowgol-em.yml",
+      "branch": "main",
+      "sha": "93181a133"
+    },
+    {
+      "run": 47288849145,
+      "workflow": "cowgol-em.yml",
+      "branch": "main",
+      "sha": "0945814bd"
+    },
+    {
+      "run": 47287955234,
+      "workflow": "cowgol-em.yml",
+      "branch": "main",
+      "sha": "026d7d11a"
+    },
+    {
+      "run": 47286381965,
+      "workflow": "cowgol-em.yml",
+      "branch": "main",
+      "sha": "674d983d8"
+    },
+    {
+      "run": 47285458673,
+      "workflow": "cowgol-em.yml",
+      "branch": "ci/concurrency-cancel-superseded-20261204",
+      "sha": "73fe287bc"
+    },
+    {
+      "run": 47280451525,
+      "workflow": "cowgol-em.yml",
+      "branch": "feat/machine-run-program",
+      "sha": "48b8b8ddb"
+    },
+    {
+      "run": 47279076348,
+      "workflow": "cowgol-em.yml",
+      "branch": "codex/cowgol-em22-signed-division",
+      "sha": "4e5a6c00d"
+    },
+    {
+      "run": 47278859475,
+      "workflow": "cowgol-em.yml",
+      "branch": "main",
+      "sha": "1231b64f2"
+    },
+    {
+      "run": 47278825279,
+      "workflow": "cowgol-em.yml",
+      "branch": "test/cowgol-em22-integer-matrix",
+      "sha": "d56272365"
     }
   ],
   "workflowsInTree": [
@@ -2428,6 +2488,7 @@
     "ci-metrics.yml",
     "circuit-instrument-regression.yml",
     "compiler-qualification.yml",
+    "cowgol-em.yml",
     "cp1-qualification.yml",
     "crispbasic.yml",
     "cycle-core-qualification.yml",
@@ -10297,12 +10358,86 @@
       "steps": {},
       "jobs": {},
       "sourceSha": "working-tree"
+    },
+    "cowgol-em.yml": {
+      "runs": 10,
+      "stepsInFile": [
+        "Install Cowgol host build tools",
+        "Build native Cowgol EM stages",
+        "Stage the pinned 8086 bench",
+        "Qualify the CLI with native Cowgol and bundled ACK Wasm"
+      ],
+      "inFileInNoRun": [],
+      "steps": {
+        "Install Cowgol host build tools": {
+          "existed": 9,
+          "ran": 9,
+          "existedMain": 5,
+          "ranMain": 5,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "external-em"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Build native Cowgol EM stages": {
+          "existed": 9,
+          "ran": 9,
+          "existedMain": 5,
+          "ranMain": 5,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "external-em"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Stage the pinned 8086 bench": {
+          "existed": 9,
+          "ran": 9,
+          "existedMain": 5,
+          "ranMain": 5,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "external-em"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Qualify the CLI with native Cowgol and bundled ACK Wasm": {
+          "existed": 9,
+          "ran": 9,
+          "existedMain": 5,
+          "ranMain": 5,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "external-em"
+          ],
+          "clause": null,
+          "class": "always"
+        }
+      },
+      "jobs": {
+        "external-em": {
+          "existed": 10,
+          "ran": 9,
+          "existedMain": 5,
+          "ranMain": 5,
+          "class": "sometimes"
+        }
+      },
+      "sourceSha": "93181a133"
     }
   },
   "lastRefresh": {
-    "workflow": "machine-route-qualification.yml",
-    "at": "2026-11-29T17:24:47.226Z",
-    "sourceSha": "working-tree"
+    "workflow": "cowgol-em.yml",
+    "at": "2026-12-04T12:00:14.077Z",
+    "sourceSha": "93181a133"
   },
   "retiredWorkflows": {
     "crispbasic-cpu-emulation.yml": {

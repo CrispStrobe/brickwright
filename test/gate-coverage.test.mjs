@@ -89,11 +89,6 @@ const KNOWN_UNWIRED = {
     'verify-kim1-tiny-basic.mjs': "manual/local: KIM-1 Tiny BASIC firmware launch, keyboard input, fullscreen and Stop. "
         + "Requires a served editor, Chromium and access to the remote firmware used by the Machines catalog. "
         + "Run `node scripts/verify-kim1-tiny-basic.mjs <served-editor-url>`.",
-    'verify-code-arduboy-python.mjs': "manual/local: Arduboy conversion, language/menu behavior and inline Python execution. "
-        + "Requires served editor and Chromium (BW_BROWSER_ENGINE=webkit selects WebKit). "
-        + "Evidence: docs/WORKBENCH-OWNER-ROADMAP.md:128. "
-        + "The cited record documents the local probe scope or historical run; no hosted/current-browser qualification was observed for this script in this audit. "
-        + "Run `node scripts/verify-code-arduboy-python.mjs <served-editor-url>`.",
     'verify-code-console-browser.mjs': "manual/local: rendered Python/JavaScript input, Stop, sequential replies and restart. "
         + "Requires served editor with its worker runtimes and Chromium (BW_BROWSER_ENGINE=webkit selects WebKit). "
         + "Evidence: docs/WORKBENCH-OWNER-ROADMAP.md:134. "
@@ -299,6 +294,79 @@ const KNOWN_UNWIRED = {
     //
     // An entry here is a gate nothing runs. Adding one is a deliberate act that shows up in
     // review; being WRONG about one sends the next reader to do work already done.
+    // Added unwired by their authors on 2026-12-02/03 (commits named per entry) and
+    // recorded here on 2026-12-04 so the inventory is honest; each still wants wiring.
+    // The browser-free ones fetch pinned media over the network, which no CI job does today.
+    'verify-6502-firmware.mjs': "manual/local: Animation Lab, Tali Forth (and its recovery worksheet), KIM-1 Tiny BASIC and ACE KIM firmware through the Machines runner, without a browser. "
+        + "Requires the locked root dependencies and network access to the published Machines firmware. "
+        + "Evidence: docs/MACHINE-ROUTE-QUALIFICATION.md, Browser-free 6502 firmware workloads; introduced by 6086cf6ff. "
+        + "No hosted/current qualification run was observed for this script; the source/history establishes its scope, not a passing run. "
+        + "Run `node scripts/verify-6502-firmware.mjs [route …]`.",
+    'verify-8086-rom-presets.mjs': "manual/local: all ten functional 8086 ROM presets (CGA, VGA, Hercules, EGA, serial, keyboard, timer, GPIO), without a browser. "
+        + "Requires the locked root dependencies. "
+        + "Evidence: docs/MACHINE-ROUTE-QUALIFICATION.md, 8086 ROM presets; introduced by 399ba2582. "
+        + "No hosted/current qualification run was observed for this script; the source/history establishes its scope, not a passing run. "
+        + "Run `node scripts/verify-8086-rom-presets.mjs [preset …]`.",
+    'verify-8bit-machines.mjs': "manual/local: seven Z80 and 6502 machine routes (CP/M Workbench, BBC BASIC serial/TMS9918, CP/M zForth, MC6850, 6502 video and Microsoft BASIC), without a browser. "
+        + "Requires Node 22.15+, the locked root dependencies and the published Machines media. "
+        + "Evidence: docs/MACHINE-ROUTE-QUALIFICATION.md, Browser-free Z80 and 6502 machine checks; introduced by 71b8e99c5. "
+        + "No hosted/current qualification run was observed for this script; the source/history establishes its scope, not a passing run. "
+        + "Run `node scripts/verify-8bit-machines.mjs [route …]`.",
+    'verify-calliope-pseudocode-examples.mjs': "manual/local: Calliope mini Pseudocode examples from the Code picker and their exact output. "
+        + "Requires a served editor and Chromium. "
+        + "Evidence: introduced by e0d06eadf (test/calliope-pseudocode-examples.test.mjs covers the catalog without a browser). "
+        + "No hosted/current qualification run was observed for this script; the source/history establishes its scope, not a passing run. "
+        + "Run `node scripts/verify-calliope-pseudocode-examples.mjs <served-editor-url>`.",
+    'verify-code-cowgol-applications.mjs': "manual/local: Cowgol Wasm application examples compiled from Code and run in Controller: console output, pixels, downloads, diagnostics and Stop. "
+        + "Requires a served editor, Chromium and a Cowgol application compile endpoint. "
+        + "Evidence: docs/LANGUAGE-DEVICE-MATRIX-PLAN.md, Cowgol applications; introduced by 950c1d3e2. "
+        + "No hosted/current qualification run was observed for this script; the source/history establishes its scope, not a passing run. "
+        + "Run `node scripts/verify-code-cowgol-applications.mjs <served-editor-url> <cowgol-compile-endpoint>`.",
+    'verify-code-cowgol-hosted.mjs': "manual/local: hosted Cowgol lessons per machine and compiler profile (DOS 8086/386, RV32, Eater 6502, AVR boards) with observable output. "
+        + "Requires a served editor built with hosted Cowgol enabled, Chromium and the hosted Cowgol service. "
+        + "Evidence: docs/LANGUAGE-DEVICE-MATRIX-PLAN.md, Cowgol batch; introduced by b98641768. "
+        + "No hosted/current qualification run was observed for this script; the source/history establishes its scope, not a passing run. "
+        + "Run `node scripts/verify-code-cowgol-hosted.mjs <served-editor-url> [machine …]`.",
+    'verify-dos-guests.mjs': "manual/local: the hosted PC/XT and 386 DOS guest routes (Logo, MikeOS, GW-BASIC, MINIX, ELKS, SvarDOS and the rest) through the Machines loader, without a browser. "
+        + "Requires the locked root dependencies and network access to the pinned guest archives; the Logo route also needs BW_LOGO53_ARCHIVE. "
+        + "Evidence: docs/MACHINE-ROUTE-QUALIFICATION.md, Browser-free PC/XT and 386 checks; introduced by 8f0801a34. "
+        + "No hosted/current qualification run was observed for this script; the source/history establishes its scope, not a passing run. "
+        + "Run `node scripts/verify-dos-guests.mjs [guest …]`.",
+    'verify-dos-languages.mjs': "manual/local: six catalog DOS language launches (fe Lisp, partcl, zForth, uBASIC, F83, VolksForth) through the DOS Console runner, without a browser. "
+        + "Requires the locked root dependencies and the published Machines media. "
+        + "Evidence: docs/MACHINE-ROUTE-QUALIFICATION.md, Browser-free DOS language checks; introduced by 8ca1364a3. "
+        + "No hosted/current qualification run was observed for this script; the source/history establishes its scope, not a passing run. "
+        + "Run `node scripts/verify-dos-languages.mjs [language …]`.",
+    'verify-kim1-expansions.mjs': "manual/local: five KIM-1 expansion tapes (RAM, K-1008 video, memory card, SPI SD, Corsham) on the production circuit device, without a browser. "
+        + "Requires the locked root dependencies and the pinned Machines tapes and expansion images. "
+        + "Evidence: docs/MACHINE-ROUTE-QUALIFICATION.md, Browser-free KIM-1 expansion checks; introduced by aad72bf1d. "
+        + "No hosted/current qualification run was observed for this script; the source/history establishes its scope, not a passing run. "
+        + "Run `node scripts/verify-kim1-expansions.mjs [expansion …]`.",
+    'verify-minix-native-cc.mjs': "manual/local: MINIX native C compile and run on the AT Controller route from the prepared compiler disk, without a browser. "
+        + "Requires the locked root dependencies and the original user-supplied MINIX publisher image. "
+        + "Evidence: docs/MACHINE-ROUTE-QUALIFICATION.md, Browser-free MINIX native C check; introduced by 4876c6f28. "
+        + "No hosted/current qualification run was observed for this script; the source/history establishes its scope, not a passing run. "
+        + "Run `node scripts/verify-minix-native-cc.mjs <hd-64MB.img.gz|minix204.img>`.",
+    'verify-native-benchmarks-cli.mjs': "manual/local: ELKS, SvarDOS and native 386 benchmark workloads (Sieve with Stop, TOPBENCH, Whetstone) on the Benchmarks engine, without a browser. "
+        + "Requires Node 22.15+, the locked root dependencies and the verified benchmark assets. "
+        + "Evidence: docs/MACHINE-ROUTE-QUALIFICATION.md, Browser-free native 386 benchmarks; introduced by 21763721c. "
+        + "No hosted/current qualification run was observed for this script; the source/history establishes its scope, not a passing run. "
+        + "Run `node scripts/verify-native-benchmarks-cli.mjs [workload …]`.",
+    'verify-pdp11-gallery.mjs': "manual/local: all 48 UNIX V7 Code gallery sources compiled with the packaged ACK and run in the production PDP-11 worker, without a browser. "
+        + "Requires the locked root dependencies and the hosted V7 kit (--hosted) or the original user-supplied RL02 disk. "
+        + "Evidence: docs/MACHINE-ROUTE-QUALIFICATION.md, Browser-free UNIX V7 Code gallery; introduced by b91064f4a. "
+        + "No hosted/current qualification run was observed for this script; the source/history establishes its scope, not a passing run. "
+        + "Run `node scripts/verify-pdp11-gallery.mjs --hosted|<unix_v7_rl.dsk> [language|example-id …]`.",
+    'verify-pico-linux-machines.mjs': "manual/local: Pico BASIC interpreters, the Linux snapshot and the two-disk xv6 guest through the Machines loader and Controller terminal transport, without a browser. "
+        + "Requires Node 22.15+, the locked root dependencies and the pinned Machines media. "
+        + "Evidence: docs/MACHINE-ROUTE-QUALIFICATION.md, Browser-free Pico BASIC and Unix guest checks; introduced by a76a9c513. "
+        + "No hosted/current qualification run was observed for this script; the source/history establishes its scope, not a passing run. "
+        + "Run `node scripts/verify-pico-linux-machines.mjs [route …]`.",
+    'verify-stm32f030-c-serial.mjs': "manual/local: STM32F030 C starter examples compiled by the hosted compiler and their serial output in Controller. "
+        + "Requires a served editor, Chromium and the hosted STC compiler service. "
+        + "Evidence: introduced by e0d06eadf (test/stm32f030-c-starters.test.mjs covers the fixture images without a browser). "
+        + "No hosted/current qualification run was observed for this script; the source/history establishes its scope, not a passing run. "
+        + "Run `node scripts/verify-stm32f030-c-serial.mjs <served-editor-url>`.",
     'verify-cad-fasteners.mjs': 'manual/local (added 2f2a25f00, 2026-11-18): drives the embedded CAD tab of a served GUI (PROOF_URL, default http://127.0.0.1:8150/) in Chrome at the macOS app path (BW_BROWSER_EXECUTABLE overrides) and imports createPresetDocument/screwVariant from a built sibling CAD checkout (CAD_CHECKOUT, default ../circuit-cad-engine-work). Checks screw head/point parameters, exact Undo and trusted touch without a model edit. CI has neither the CAD checkout dist nor that browser path, so it is not wired; its only recorded pass is the local qualification in docs/ROBOT-CAD-EDITOR-PARITY.md, and it has no reading in browser-gate-readings.json.',
     'verify-editor-trackpad.mjs': 'manual/local (added 65463f90c, 2026-11-17): headless WebKit against a served GUI (PROOF_URL, default http://127.0.0.1:8150/) for Blocks wheel/pinch through the native input contract and CAD editing after simulation Stop. The native AppKit trackpad routing it accompanies is checked separately on the Mac; the recorded pass ("nine real-GUI input checks") is in docs/evidence/2026-11-17-quasar-workpiece-cycle.md. Not wired: no CI job serves the GUI for it and it has no reading in browser-gate-readings.json.',
     'verify-quasar-coupling.mjs': 'manual/local (added 695203c6f, reworked 65463f90c, 2026-11-17): couples the packaged quasar.sb3 circuit to the CAD geometry/physics dist of a sibling CAD checkout (argv[2], default ../brickwright-cad) and runs the three-stage press cycle. CI has no built CAD checkout, so it is not wired; its recorded pass ("three complete cycles") is docs/evidence/2026-11-17-quasar-workpiece-cycle.md. The CI-run cad-robot project verifiers cover the archive bytes, not this coupled trajectory.',
