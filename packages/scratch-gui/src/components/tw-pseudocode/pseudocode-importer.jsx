@@ -8879,9 +8879,12 @@ ${document.code}` : document.code;
                 const image = await requestCompiledBasicStcBuild({c: built.c, basicSource: source,
                     compile: (...args) => this.hostedCompileC(...args)});
                 if (!current()) return;
-                const detail = this.withSourceDebugInfo(
+                const mapped = this.withSourceDebugInfo(
                     stcAssemblyFirmware({target: 'stc89c52rc', bytes: image.bytes}, image.fCpu),
                     image.listing, source, {authoredFile: 'editor.bas', lang: 'basic'});
+                // A BASIC program talks over its UART: bring the Controller's
+                // serial terminal forward, as other console routes do.
+                const detail = {...mapped, firmware: {...mapped.firmware, focusController: true}};
                 showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
                     window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
                 this.deliverAssembly(detail, null, this.L.basicC99Ready);

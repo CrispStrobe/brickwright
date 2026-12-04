@@ -76,6 +76,7 @@ import {chipRefusalLines} from './chip-refusal-lines.js';
 import {createRunToCoordinator} from './run-to.js';
 import {createSourceDebugController} from './source-debug-controller.js';
 import {createMcs51SourceMachine} from './mcs51-source-machine.js';
+import {settleStep} from './settle-step.js';
 import {SOURCE_STEP_KINDS} from '../code-source-stepper.js';
 import {sourceDigest} from '../code-debug-info.js';
 import {createSelectedEventInspectionStore} from './selected-event-inspection.js';
@@ -5984,11 +5985,9 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             for (let i = 0; i < count; i++) {
                 const refusal = target.step('insn', 1);
                 if (refusal) return refusal;
-                // Pump until the step lands. One instruction is a handful of
-                // cycles, so this is bounded and fast.
-                for (let n = 0; n < 4096 && target.state() === 'running'; n++) {
-                    target.runFor(1000);
-                }
+                // Pump until the step lands, with a budget longer than any
+                // instruction (12T parts lose the step otherwise).
+                settleStep(target);
             }
             emit();
             return undefined;
