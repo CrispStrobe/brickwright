@@ -4817,6 +4817,7 @@ jobs:
             bw_browser_audit_0145	${{ steps['bw_browser_audit_0145'].outcome }}	${{ steps['bw_browser_audit_0145'].conclusion }}
             bw_browser_audit_0146	${{ steps['bw_browser_audit_0146'].outcome }}	${{ steps['bw_browser_audit_0146'].conclusion }}
             bw_browser_audit_0147	${{ steps['bw_browser_audit_0147'].outcome }}	${{ steps['bw_browser_audit_0147'].conclusion }}
+            bw_browser_scratch_game_picker	${{ steps['bw_browser_scratch_game_picker'].outcome }}	${{ steps['bw_browser_scratch_game_picker'].conclusion }}
             bw_browser_audit_0148	${{ steps['bw_browser_audit_0148'].outcome }}	${{ steps['bw_browser_audit_0148'].conclusion }}
             bw_browser_audit_0149	${{ steps['bw_browser_audit_0149'].outcome }}	${{ steps['bw_browser_audit_0149'].conclusion }}
             bw_browser_audit_0150	${{ steps['bw_browser_audit_0150'].outcome }}	${{ steps['bw_browser_audit_0150'].conclusion }}
@@ -4886,8 +4887,8 @@ jobs:
             bw_browser_audit_0201	${{ steps['bw_browser_audit_0201'].outcome }}	${{ steps['bw_browser_audit_0201'].conclusion }}
             bw_browser_audit_0202	${{ steps['bw_browser_audit_0202'].outcome }}	${{ steps['bw_browser_audit_0202'].conclusion }}
             bw_browser_audit_0203	${{ steps['bw_browser_audit_0203'].outcome }}	${{ steps['bw_browser_audit_0203'].conclusion }}
-            bw_browser_audit_0204	${{ steps['bw_browser_audit_0204'].outcome }}	${{ steps['bw_browser_audit_0204'].conclusion }}
           BW_BROWSER_RUNNER_TERMINALS_V1_4: |
+            bw_browser_audit_0204	${{ steps['bw_browser_audit_0204'].outcome }}	${{ steps['bw_browser_audit_0204'].conclusion }}
             bw_browser_audit_0205	${{ steps['bw_browser_audit_0205'].outcome }}	${{ steps['bw_browser_audit_0205'].conclusion }}
             bw_browser_audit_0206	${{ steps['bw_browser_audit_0206'].outcome }}	${{ steps['bw_browser_audit_0206'].conclusion }}
             bw_browser_code_arcade_run	${{ steps['bw_browser_code_arcade_run'].outcome }}	${{ steps['bw_browser_code_arcade_run'].conclusion }}
