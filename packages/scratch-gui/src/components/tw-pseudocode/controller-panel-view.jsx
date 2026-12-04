@@ -1901,12 +1901,14 @@ class ControllerPanelView extends React.Component {
                     run: () => this._addMachineWidget(() => sendLogikus('add-control', {name}))};
             })
         ].filter(Boolean);
-        const display = !cp1WidgetSlot && !cardiacWidgetSlot && !this.props.microbitWidget ? this.props.codeDisplay : null;
+        const {simulatorWidget, microbitWidget} = this.props;
+        const hasSimulator = Boolean(simulatorWidget || microbitWidget);
+        const display = !cp1WidgetSlot && !cardiacWidgetSlot && !hasSimulator ? this.props.codeDisplay : null;
         const showCodeDisplay = mode === 'play' && Boolean(display);
         const consoleWidget = this.props.machineConsole?.widget;
-        const screen = mode === 'play' && !this.props.microbitWidget && consoleWidget?.type === 'simplevga' && widgets.includes(consoleWidget)
+        const screen = mode === 'play' && !hasSimulator && consoleWidget?.type === 'simplevga' && widgets.includes(consoleWidget)
             ? consoleWidget : null;
-        const session = mode === 'play' && !cp1WidgetSlot && !cardiacWidgetSlot && !this.props.microbitWidget ? this.props.machineTerminal : null;
+        const session = mode === 'play' && !cp1WidgetSlot && !cardiacWidgetSlot && !hasSimulator ? this.props.machineTerminal : null;
         const showTerminal = session && (screen ? this.state.machineSurface === 'terminal' :
             this.state.machineSurface !== 'widgets' || !widgets.length);
         const terminal = showTerminal ? session : null;
@@ -2116,7 +2118,7 @@ class ControllerPanelView extends React.Component {
                         if (e.target === e.currentTarget) this.setState({ selected: null });
                     }}>
                     {cp1WidgetSlot && <div ref={cp1WidgetSlot} data-cp1-widget-slot hidden={machineFullScreen} />}
-                    {widgets.length === 0 && !cp1WidgetSlot && !terminal && !showCodeDisplay && !this.props.microbitWidget && (
+                    {widgets.length === 0 && !cp1WidgetSlot && !terminal && !showCodeDisplay && !hasSimulator && (
                         <div style={{
                             color: '#94a3b8', fontSize: 14, textAlign: 'center',
                             padding: '40px 20px',
@@ -2149,6 +2151,9 @@ class ControllerPanelView extends React.Component {
                         style={{height: '100%', minHeight: 360, border: '1px solid #c5d5d8', borderRadius: 8, overflow: 'hidden'}}>
                         {this.props.microbitWidget}
                     </section>}
+                    {simulatorWidget && <div data-testid="bw-controller-simulator-widget" style={{height: '100%'}}>
+                        {simulatorWidget}
+                    </div>}
                     {machineWidget && <MachineConsole widget={machineWidget} locale={this.props.locale}
                         keyboardSet={this.props.machineConsole.keyboardSet}
                         keyIn={this.props.machineConsole.keyIn}
@@ -2161,7 +2166,7 @@ class ControllerPanelView extends React.Component {
                         <MachineTerminal session={terminal} locale={this.props.locale} isFullScreen={this.props.isFullScreen}
                             onToggleFullScreen={toggleMachineFullScreen} />
                     </div>}
-                    <div hidden={machineFullScreen || Boolean(terminal || showCodeDisplay)} style={machineWidget || (cp1WidgetSlot && widgets.length) ? {
+                    <div hidden={machineFullScreen || Boolean(terminal || showCodeDisplay || simulatorWidget)} style={machineWidget || (cp1WidgetSlot && widgets.length) ? {
                         position: 'relative', minHeight: cp1WidgetSlot ? 240 : undefined
                     } : undefined}>
                         {widgets.filter(widget => widget !== screen).map(w => (

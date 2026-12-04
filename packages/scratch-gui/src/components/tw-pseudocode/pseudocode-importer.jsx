@@ -14,7 +14,7 @@ import ScrollRow from './toolbar-scroll-row.jsx';
 import {codeExportMenuScopes, toolbarActionApplies} from '../../lib/code-toolbar-actions.js';
 import {notifyEditorMenuActions, registerEditorMenuActions} from '../../lib/editor-menu-actions.js';
 import {hasCardiacFace} from '../../lib/controller-machine-faces.js';
-import {clearControllerPanel} from '../../lib/controller-inputs.js';
+import {clearControllerPanel, serializeControllerPanel} from '../../lib/controller-inputs.js';
 import PropTypes from 'prop-types';
 import {connect} from 'react-redux';
 import {setProjectTitle} from '../../reducers/project-title';
@@ -1252,6 +1252,8 @@ const DEVICE_HELP = {
     esp8266: 'Writes C for the ESP8266 (GP0–GP5, GP12–GP15) against the blob-free esp8266js runtime and runs its flash image in the ESP8266 emulator: pins, waits, print, PWM and tone; no analog input.',
     default: 'Choose examples written for this exact board, edit code, convert supported constructs to Blocks, then run, emulate or flash using the actions shown for the target.'
 };
+
+const hasArcadeConsole = device => ['arcade', 'pybadge', 'pybadge-lc', 'samd51'].includes(device);
 
 const deviceHelp = id => DEVICE_HELP[id] || (/^(arduino|atmega|attiny)/.test(id || '') ?
     'Uses the AVR pin vocabulary and emulator. Open an example for this exact board; serial-bootloader targets also offer Flash to board.' :
@@ -4224,10 +4226,9 @@ class PseudocodeImporter extends React.Component {
         });
     }
 
-    insertAnimationResource (kind) {
+    insertAnimationResource (kind, id) {
         try {
             const resources = syncAnimationResources(this.props.vm);
-            const id = this.state.animationResourceId || resources.keys().next().value;
             if (!resources.has(id)) throw new Error('Choose an available published animation.');
             const word = {frames: 'frames', fresh: 'fresh frames', interval: 'interval'}[kind];
             if (!word) throw new Error('Unknown animation resource operation.');
@@ -8589,24 +8590,36 @@ ${pseudo}`;
         try {
             const device = this.currentDevice();
             recordDiagnostic('code', 'preparing Pseudocode', {machine: device || 'scratch-stage'});
-            const applied = await this.compile({strict: true, scratchExample: !device});
+            const runtime = this.props.vm.runtime;
+            const example = this._codeExampleSelection;
+            const controllerLayout = example?.controllerExample && example.controllerExample === this._lastCatalogExample &&
+                runtime.controllerPanel ?
+                serializeControllerPanel(runtime.controllerPanel) : runtime.stc?.controller;
+            const hasController = Boolean(controllerLayout?.widgets?.length);
+            const applied = await this.compile({strict: true, scratchExample: !device && !hasController});
             if (!applied?.isCurrent()) {
                 recordDiagnostic('code', 'Pseudocode launch superseded');
                 return;
             }
-            if (applied.stc?.device) {
+            const arcade = hasArcadeConsole(applied.stc?.device || device);
+            if (hasController) this.restoreCodeExampleController(runtime, controllerLayout);
+            if (applied.stc?.device && !arcade) {
                 const handled = await new Promise(complete => {
                     const accepted = !window.dispatchEvent(new CustomEvent('bw-run-project-in-debugger', {
                         cancelable: true, detail: {vm: this.props.vm, isCurrent: applied.isCurrent, complete}
                     }));
                     if (!accepted) complete(false);
                 });
-                if (handled || !applied.isCurrent()) return;
-            }
-            if (!device && !applied.stc?.device) {
-                setCircuitView({fullWidth: false, dock: 'top'});
+                if (!applied.isCurrent()) return;
+                if (handled) {
+                    if (hasController) setCircuitView({fullWidth: false, dock: 'controller'});
+                    return;
+                }
             }
             if (applied.isCurrent()) {
+                if (arcade) setCircuitView({fullWidth: true, dock: 'arcade'});
+                else if (hasController) setCircuitView({fullWidth: false, dock: 'controller'});
+                else if (!device && !applied.stc?.device) setCircuitView({fullWidth: false, dock: 'top'});
                 const scratchStage = !device && !applied.stc?.device;
                 recordDiagnostic('code', 'starting Pseudocode VM', {scratchStage});
                 this.props.vm.start();
@@ -9585,8 +9598,12 @@ ${document.code}` : document.code;
         return true;
     }
 
-    revealCodeExampleCircuit (language, source, hasBench = false) {
-        if (hasBench || (language === 'pseudocode' && /^[ \t]*(?:PIN|PART)\s+/im.test(source))) {
+    revealCodeExampleOutput (language, source, hasBench = false, hasController = false) {
+        if (language === 'pseudocode' && hasArcadeConsole(codeTargetFromSource(language, source))) {
+            setCircuitView({fullWidth: true, dock: 'arcade'});
+        } else if (hasController) {
+            setCircuitView({fullWidth: false, dock: 'controller'});
+        } else if (hasBench || (language === 'pseudocode' && /^[ \t]*(?:PIN|PART)\s+/im.test(source))) {
             setCircuitView({fullWidth: true, dock: 'off'});
         }
     }
@@ -9658,11 +9675,12 @@ ${document.code}` : document.code;
             if (bench && typeof window !== 'undefined') {
                 window.dispatchEvent(new CustomEvent('bw-example-bench', {detail: bench}));
             }
+            let hasController = false;
             if (ex.files.controller) {
                 this.setState({busy: true});
-                await this.applyCodeExampleController(ex, request);
+                hasController = await this.applyCodeExampleController(ex, request);
             }
-            if (isCurrent()) this.revealCodeExampleCircuit('pseudocode', src, Boolean(bench));
+            if (isCurrent()) this.revealCodeExampleOutput('pseudocode', src, Boolean(bench), hasController);
         } catch (error) {
             if (isCurrent()) this.setState({status: this.L.stError(error.message)});
         } finally {
@@ -9676,25 +9694,34 @@ ${document.code}` : document.code;
             if (!res.ok) return;
             const layout = await res.json();
             if (!this.ownsCodeExampleSelection(request) || !Array.isArray(layout?.widgets)) return;
-            const rt = request.vm?.runtime;
-            const panel = rt?.controllerPanel;
-            if (!panel) return;
-            clearControllerPanel(panel);
-            const skipped = [];
-            for (const widget of layout.widgets) {
-                try {
-                    const added = panel.addWidget(widget.name, widget.type, widget.config || {}, widget.layout || {});
-                    if (widget.binding) added.binding = {...widget.binding};
-                } catch {
-                    skipped.push(`${widget?.name} (${widget?.type})`);
-                }
-            }
+            const runtime = request.vm?.runtime;
+            if (!runtime?.controllerPanel) return false;
+            const skipped = this.restoreCodeExampleController(runtime, layout);
             if (skipped.length) this.setState(state => this.ownsCodeExampleSelection(request) ?
                 {status: [state.status, `Controller layout: skipped ${skipped.join(', ')}`].filter(Boolean).join('; ')} : null);
-            panel.setHideBindings?.(!!layout.hideBindings);
-            if (layout.mode) panel.setMode(layout.mode);
-            if (rt.stc) rt.stc.controller = layout;
-        } catch { /* a faceplate without its layout still loads the program */ }
+            if (layout.widgets.length === skipped.length) return false;
+            request.controllerExample = example;
+            return true;
+        } catch { return false; }
+    }
+
+    restoreCodeExampleController (runtime, layout) {
+        const panel = runtime.controllerPanel;
+        if (!panel) return [];
+        clearControllerPanel(panel);
+        const skipped = [];
+        for (const widget of layout.widgets) {
+            try {
+                const added = panel.addWidget(widget.name, widget.type, widget.config || {}, widget.layout || {});
+                if (widget.binding) added.binding = {...widget.binding};
+            } catch {
+                skipped.push(`${widget?.name} (${widget?.type})`);
+            }
+        }
+        panel.setHideBindings?.(!!layout.hideBindings);
+        if (layout.mode) panel.setMode(layout.mode);
+        if (runtime.stc) runtime.stc.controller = layout;
+        return skipped;
     }
 
     async loadExample (key, {useAuthoredTarget = false} = {}) {
@@ -9736,7 +9763,7 @@ ${document.code}` : document.code;
             this.publishGameControls(GROUPS[0].items.some(([gameKey]) => gameKey === key) ? key : null);
             request.busy = true;
             if (!await this.compileCodeExample(request, {scratchExample: !device && !exampleDevice})) return;
-            this.revealCodeExampleCircuit('pseudocode', source);
+            this.revealCodeExampleOutput('pseudocode', source);
             if (status) {
                 this.setState(state => this.ownsCodeExampleSelection(request) ?
                     {status: [status, state.status].filter(Boolean).join(' · ')} : null);
@@ -10490,7 +10517,7 @@ ${document.code}` : document.code;
             })) return;
             if (language === 'pseudocode' && !(machinePseudocodeProfileFor(machine) && example.circuitId) && /^[ 	]*(?:PIN|PART)\s+/im.test(source) &&
                 !await this.compileCodeExample(request, {preserveHistory: true})) return;
-            this.revealCodeExampleCircuit(language, source, Boolean(example.circuitPath || example.circuitId));
+            this.revealCodeExampleOutput(language, source, Boolean(example.circuitPath || example.circuitId));
             this.props.dispatch(setProjectTitle(title));
             recordDiagnostic('examples', 'source loaded', {operation, example: example.id, language,
                 machine: machine || 'scratch-stage'});
@@ -12926,16 +12953,17 @@ ${document.code}` : document.code;
                     </div>
                 )}
                 {this.state.lang === 'pseudocode' && this.currentDevice() === 'arcade' ? (() => {
-                    const resources = [...(this.props.vm.runtime.bwArcadeAnimationResources?.values() || [])];
                     const items = animationResourceMenuItems(this.props.vm.runtime.bwArcadeAnimationResources, this.props.vm.runtime);
-                    const id = this.state.animationResourceId || resources[0]?.id || '';
+                    if (!items.length) return null;
+                    const id = items.some(item => item.value === this.state.animationResourceId) ?
+                        this.state.animationResourceId : items[0].value;
                     const de = pickLocale(this.props.locale) === 'de';
-                    const ready = !this.state.busy && resources.some(resource => resource.id === id);
+                    const ready = !this.state.busy;
                     // One compact row: picker plus an Insert menu, so the three
                     // insert actions take no toolbar width until asked for.
                     const insert = kind => {
                         this.setState({animationMenuOpen: false});
-                        this.insertAnimationResource(kind);
+                        this.insertAnimationResource(kind, id);
                     };
                     const item = {whiteSpace: 'nowrap'};
                     return <div data-testid="bw-code-animation-resources"
@@ -12943,7 +12971,6 @@ ${document.code}` : document.code;
                         <label title={this.L.animationLabel}>🎞{' '}
                             <select data-testid="bw-code-animation-picker" value={id} aria-label={this.L.animationLabel}
                                 onChange={event => this.setState({animationResourceId: event.target.value})}>
-                                {!resources.length ? <option value="">{de ? 'Zuerst in Pixel veröffentlichen' : 'Publish a timeline in Pixel first'}</option> : null}
                                 {items.map(entry => <option key={entry.value} value={entry.value}>{entry.text}</option>)}
                             </select>
                         </label>
