@@ -329,6 +329,8 @@ write complete with status `0x50` and no ATA error. Headless QEMU also
 reproduced the stall on the full checksum-verified publisher disk with IDE
 and 64 MiB of RAM. In control boots from fresh copies of the same disk,
 `sync` returned both directly after login and after creating the C source
-file. The post-build stall still blocks verification of the saved-disk
-reopen and Controller save workflow.
+file. In another fresh boot, `cc` returned zero after linking an executable
+in the root directory. `/bin/sync` then failed to return within 60 seconds,
+before the new executable had been run. The stall still blocks verification
+of the saved-disk reopen and Controller save workflow.
 [Media Lab MINIX evidence](https://github.com/CrispStrobe/brickwright-media-lab/blob/206e77de1b29cdb0be362775e3c06dc4367b8d6b/projects/minix-2.0-native-cc/README.md)
