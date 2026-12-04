@@ -7,6 +7,9 @@ headless workflows.
 
 ## Build and measure a circuit
 
+The [Circuit guide](CIRCUIT-WORKFLOWS.md) walks through a voltage divider,
+a repeatable scope capture, and file interchange.
+
 1. Open **Circuit**. Choose an example from the gallery, or place a power source,
    a breadboard, and components from **Parts**.
 2. Connect the components. Look at the circuit analysis and design-rule checks
@@ -70,7 +73,7 @@ An independent compiler profile accepts its own language and target contract.
 | ACK C, Pascal, Modula-2, BASIC, Fortran, Occam, or Algol 68S | [ACK execution profiles](ACK-EXECUTION-QUALIFICATION.md) |
 | BBC BASIC source with CrispBASIC | [Supported profiles and terminal builds](ACK-EXECUTION-QUALIFICATION.md), [CrispBASIC documentation](https://github.com/CrispStrobe/crispbasic/tree/main/docs) |
 | Cowgol source and intermediate EM modules | [Terminal compiler guide](CLI.md), [Cowgol documentation](https://github.com/CrispStrobe/cowgol/tree/main/doc) |
-| MakeCode or MicroPython firmware and projects | [MakeCode import and export](MAKECODE.md) |
+| MakeCode or MicroPython firmware and projects | [MakeCode import and export](MAKECODE-WORKFLOWS.md) |
 
 ## Boot or debug a machine
 
@@ -81,6 +84,9 @@ and input, and **Debugger** to inspect a supported target. The
 commands for inspecting a machine configuration.
 
 ## Build and control a robot
+
+The [Robot Lab guide](ROBOT-LAB-WORKFLOWS.md) covers gallery programs,
+model connections, building, and recording measurements.
 
 Open **Robots**, select a Robot Lab example, and run it once before changing
 its parts, connections, or program. To study motion, change one motor command
@@ -109,5 +115,5 @@ lesson to predict a result, run the experiment, and compare what you observed.
   logic design across its inputs.
 - [CARDIAC Lab](CARDIAC-LAB.md) lets you step a small decimal computer and
   follow each memory and register change.
-- The [MakeCode guide](MAKECODE.md) explains how to open a project or firmware
+- The [MakeCode guide](MAKECODE-WORKFLOWS.md) explains how to open a project or firmware
   cartridge and which parts of it can run or be edited in Brickwright.

@@ -1,5 +1,8 @@
 # Robot Lab (beta) — LEGO® Technic models with physics
 
+For an example run, assembly edit, or recorded experiment, start with the
+[Robot Lab workflows](ROBOT-LAB-WORKFLOWS.md).
+
 Live physical readings are available in **Simulate → Show → Measurements**:
 model-derived presets and custom distances, angles, assembly masses, speeds and
 supported loads, with optional updating scene overlays. See
