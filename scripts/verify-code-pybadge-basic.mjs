@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {chromium} from 'playwright';
+import {openCodeActions} from './lib-code-actions.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
 
 const url = process.argv[2];
@@ -32,8 +33,11 @@ try {
     await machine.selectOption('pybadge');
     await page.locator('[data-code-language-tab="basic"]').click();
     assert.equal(await page.getByTestId('bw-basic-profile').inputValue(), 'source:pybadge');
-    const matrixToggle = page.getByTestId('bw-matrix-toggle');
-    await matrixToggle.click();
+    const toggleMatrix = async () => {
+        await openCodeActions(page);
+        await page.getByTestId('bw-matrix-toggle-menu').click();
+    };
+    await toggleMatrix();
     const matrix = page.getByTestId('bw-matrix-panel');
     await matrix.getByTestId('bw-matrix-machine-filter').selectOption('pybadge');
     await matrix.getByTestId('bw-matrix-language-filter').selectOption('basic');
@@ -41,7 +45,8 @@ try {
     await basicCell.locator('[data-profile-id="crispbasic-pybadge-uart"][data-profile-kind="simulator"][data-profile-available="true"]').waitFor();
     await basicCell.locator('[data-profile-id="source:pybadge"][data-profile-kind="export"][data-profile-runnable="false"]').waitFor();
     assert.equal(await basicCell.locator('[data-profile-kind="browser"]').count(), 0);
-    await matrixToggle.click();
+    await toggleMatrix();
+    await matrix.waitFor({state: 'detached'});
     await page.getByTestId('bw-code-examples-trigger').click();
     await page.getByTestId('bw-code-examples-picker').getByText('Send a greeting over USB serial', {exact: true}).click();
     const serial = page.locator('[data-bw-stage-dock=controller]').getByTestId('bw-serial-console');
