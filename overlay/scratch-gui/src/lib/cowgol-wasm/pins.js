@@ -135,8 +135,8 @@ export const COWGOL_WASM_PINS = Object.freeze({
         "sha256": "fd106c86f17f6cdfa30fbb0062296562a60a1cb04518c78985fc5da102f6aa32"
       },
       "em22/build.json": {
-        "bytes": 1243,
-        "sha256": "9cc321744df2aed1edebb0c85d3f54ec542dcbc81e416ed096158077e31081b6"
+        "bytes": 1204,
+        "sha256": "1a9a922d3c6a9d59c3b65374def6e5581125067cb5343aeef586ffce78ac1ec6"
       },
       "em22/cowbe-em22.mjs": {
         "bytes": 56415,

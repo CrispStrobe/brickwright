@@ -9,8 +9,11 @@ on:
       - 'scripts/bw-cowgol*.mjs'
       - 'scripts/bw-cowgol-em-source.py'
       - 'scripts/bw-ack-em.mjs'
+      - 'scripts/stage-cowgol-em-wasm.py'
+      - 'overlay/scratch-gui/src/lib/cowgol-wasm/**'
       - 'overlay/scratch-gui/static/ack-wasm-cpm/**'
       - 'test/bwlite-cowgol-em.test.mjs'
+      - 'test/cowgol-wasm.test.mjs'
   pull_request:
     paths: *paths
   workflow_dispatch:

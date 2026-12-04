@@ -1,6 +1,6 @@
 {
   "cowgolCommit": "8879575e15cb4313b99487f7c0a280fc94ac1fde",
-  "compiler": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 6.0.2 (7a2d97d627ff4945eae28847ce0387ac52b92c09)",
+  "compiler": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 6.0.2-git",
   "flags": [
     "-std=gnu99",
     "-O2",

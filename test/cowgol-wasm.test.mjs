@@ -486,3 +486,39 @@ print("done"); print_nl();
         assert.equal(dos.screen.replaceAll('\r\n', '\n').trim(), expected.join('\n'));
     });
 });
+
+test('Cowgol EM22 signed division and remainder handle the 8086 minimum word', async () => {
+    const [{createCowgolWasmToolchain}, {loadAckCompiler}, {createI8086DosBench}] = await Promise.all([
+        import('../overlay/scratch-gui/src/lib/cowgol-wasm/runtime.js'),
+        import('./helpers/ack-wasm-package.mjs'),
+        import('../overlay/scratch-gui/src/lib/bw-debug/i8086-dos-bench.js')
+    ]);
+    const local = createCowgolWasmToolchain({bundledBase: pathToFileURL(dist + '/').href});
+    const source = `include "cowgol.coh";
+sub check(value: int16, divisor: int16) is
+    print_hex_i16((value / divisor) as uint16); print_nl();
+    print_hex_i16((value % divisor) as uint16); print_nl();
+end sub;
+check(0x8000 as int16, 1);
+`;
+    const module = await compileCowgol(source, 'em22', {local, fetcher: network});
+    // Like a real 8086, Brickwright's bench raises the divide error for the
+    // minimum signed quotient and resumes after IDIV. Require the guards in
+    // the emitted EM so the artifact never reaches IDIV for a divisor of one.
+    const em = new TextDecoder().decode(module.bytes);
+    const procedure = name => em.split(` pro $${name},0\n`)[1]?.split(' end 0')[0] || '';
+    assert.match(procedure('cow_dvs2'), /loc 1\s+bne \*2\s+lol 2\s+ret 2\s+2\s+lol 2\s+lol 0\s+dvi 2/);
+    assert.match(procedure('cow_rms2'), /loc 1\s+bne \*2\s+1\s+loc 0\s+ret 2\s+2\s+lol 2\s+lol 0\s+rmi 2/);
+    const {bytes: floppy} = await linkCowgolEm(module, {exportPlatform: 'pc86', loadCompiler: loadAckCompiler});
+    const guest = await createI8086DosBench({bytes: floppy, variant: '8086', format: 'disk'});
+    const output = /(?:^|\n)8000 *\n0000(?: |\n|$)/;
+    for (let step = 0; step < 300000; step++) {
+        guest.step();
+        if (step % 1024 === 0 && output.test(guest.screenText().join('\n'))) break;
+    }
+    assert.match(guest.screenText().join('\n'), output);
+
+    const {bytes: com} = await linkCowgolEm(module, {exportPlatform: 'msdos86', loadCompiler: loadAckCompiler});
+    const dos = await runDosProgram({bytes: com, maxSteps: 300000});
+    assert.deepEqual([dos.terminated, dos.exitCode, dos.screen], [true, 0, '8000\r\n0000\r\n']);
+});

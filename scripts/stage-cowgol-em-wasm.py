@@ -14,7 +14,7 @@ import tempfile
 
 # Cowgol revision per model. EM22 needs 8879575e or later: Cowgol #75 keeps
 # 16-bit MIN / 1 and MIN % 1 from the 8086 divide trap on the PC/XT and DOS.
-COWGOL = {
+COWGOL_REVISIONS = {
     "em22": "8879575e15cb4313b99487f7c0a280fc94ac1fde",
     "em44": "ed7ba7e5b5a5087ea5d204488daf9baaacfeedc2",
 }
@@ -42,7 +42,7 @@ def identity(path):
 def build(args):
     model = args.model
     architecture = ARCHITECTURES[model]
-    revision = COWGOL[model]
+    revision = COWGOL_REVISIONS[model]
     checkout = args.checkout.resolve()
     generated = (args.generated or checkout).resolve()
     if run("git", "-C", checkout, "rev-parse", "HEAD") != revision or run(

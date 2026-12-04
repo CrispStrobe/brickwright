@@ -224,8 +224,8 @@
       "sha256": "a756df674763e8481c3e211b3c23bfd330ac970d4f7b59477e63ba7e041cd287"
     },
     "em22/build.json": {
-      "bytes": 1243,
-      "sha256": "9cc321744df2aed1edebb0c85d3f54ec542dcbc81e416ed096158077e31081b6"
+      "bytes": 1204,
+      "sha256": "1a9a922d3c6a9d59c3b65374def6e5581125067cb5343aeef586ffce78ac1ec6"
     },
     "em22/cowbe-em22.mjs": {
       "bytes": 56415,
