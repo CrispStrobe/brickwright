@@ -225,3 +225,10 @@ test('STC89 BASIC runs on the emulator with a BASIC source map and the editor st
     assert.deepEqual(firmware.debugInfo.resolveLine(1).sites.map(site => site.start), [0x40]);
     assert.equal(editor.state.lang, 'basic', 'the editor stays on the authored BASIC');
 });
+
+test('compiled STC89 BASIC is a later choice and never the machine default', async () => {
+    const {basicProfilesFor, basicProfileFor} = await import('../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js');
+    assert.deepEqual(basicProfilesFor('stc89c52rc').map(profile => profile.id), ['crispbasic', 'bbc-c89']);
+    assert.equal(basicProfileFor('stc89c52rc').id, 'crispbasic');
+    assert.equal(basicProfileFor('stc89c52rc', 'bbc-c89').compiled, true);
+});

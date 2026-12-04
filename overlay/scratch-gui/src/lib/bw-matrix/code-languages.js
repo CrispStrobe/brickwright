@@ -44,7 +44,10 @@ const basicProfiles = [
         standalone: true, inApp: true, ackTarget})),
     {id: 'bbc-c99', device: 'pico', dialect: 'bbc', compiled: true},
     {id: 'bbc-c99', device: 'arduino-uno', dialect: 'bbc', compiled: true},
-    {id: 'bbc-c99', device: 'atmega328p', dialect: 'bbc', compiled: true}
+    {id: 'bbc-c99', device: 'atmega328p', dialect: 'bbc', compiled: true},
+    // CrispBASIC's STC89C52RC profile is C89; it runs in the 8051 emulator
+    // only with the user's local SDCC (crispBasicStcAvailable).
+    {id: 'bbc-c89', device: 'stc89c52rc', dialect: 'bbc', compiled: true, afterDefault: true}
 ];
 
 // A browser interpreter executes the authored program on the host. Its
@@ -54,11 +57,14 @@ const browserBasicProfile = Object.freeze({id: 'crispbasic', dialect: 'bbc', bro
 const supportsHostBasic = device => !['arduboy', ACK_8052_DEVICE, PDP11_DEVICE].includes(device);
 
 export const basicProfilesFor = device => {
-    const profiles = basicProfiles.filter(profile => device ? profile.device === device :
+    const matching = basicProfiles.filter(profile => device ? profile.device === device :
         profile.inApp);
+    const profiles = matching.filter(profile => !profile.afterDefault);
+    // Choices added later never become a machine's default (profiles[0]).
+    const later = matching.filter(profile => profile.afterDefault);
     // Preserve existing machine/profile defaults. Generic BBC BASIC already
     // offers CrispBASIC; other targets need a separate public browser choice.
-    return supportsHostBasic(device) ? [...profiles, browserBasicProfile] : profiles;
+    return supportsHostBasic(device) ? [...profiles, browserBasicProfile, ...later] : [...profiles, ...later];
 };
 
 export const basicProfileFor = (device, preferred) => {
@@ -101,7 +107,8 @@ const basicLabels = {
     'pico-piccolo': 'PiccoloBASIC', 'pico-stefan': 'Stefan’s BASIC', 'pico-crispbasic': 'CrispBASIC (PicoBB)',
     crispbasic: 'CrispBASIC (in app)', 'crispbasic-sdl': 'CrispBASIC · SDL (Controller)',
     ...Object.fromEntries(crispBasicConsoleTargets.map(target =>
-        [`crispbasic-${target}`, `CrispBASIC · ${crispBasicConsoleLabel(target)} (Controller)`])), 'bbc-c99': 'BBC BASIC (compiled C99)'
+        [`crispbasic-${target}`, `CrispBASIC · ${crispBasicConsoleLabel(target)} (Controller)`])), 'bbc-c99': 'BBC BASIC (compiled C99)',
+    'bbc-c89': 'BBC BASIC (compiled C89)'
 };
 
 export const basicProfileName = id => basicLabels[id] || id;
