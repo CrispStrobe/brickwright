@@ -308,3 +308,18 @@ a short C program, and verifies its exit status in VGA text. A second boot
 from the prepared disk changes the multiplier and checks the new result.
 Pass the original publisher gzip to exercise both the gzip and prepared-image
 paths in the same run.
+
+## Browser-free CHIP-8 Pulse Panel check
+
+```sh
+node scripts/verify-chip8-pulse-panel.mjs
+```
+
+The check uses the same pinned runtime and ROM as **Machines → CHIP-8 →
+Run in Controller**. It compares all 2,048 pixels at boot, after simulated
+keypad and keyboard input, and after reset. The component tests exercise the
+canvas, input release on unmount, widget persistence, and cancelled downloads.
+
+Run the optional hosted `chip8-pulse-panel-browser` route to exercise the full
+app. It downloads the pinned WASM and ROM, checks the rendered frames and both
+inputs, and verifies full screen, widget removal and re-addition, and reset.

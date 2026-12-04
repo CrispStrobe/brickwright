@@ -13,6 +13,7 @@ export const MACHINE_ROUTES = Object.freeze({
     'alice-pascal-machine': ['--download'],
     'amb-reader': ['freedos14', 'amb', 'revised-amb'],
     'berkeley-logo-machine': ['--download'],
+    'chip8-pulse-panel-browser': [],
     'dojs-machine': ['--download'],
     'elks-basic': [],
     'floppybird-machine': [],
