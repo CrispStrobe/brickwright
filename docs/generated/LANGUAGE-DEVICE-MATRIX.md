@@ -231,6 +231,7 @@ question from whether the row agrees with the code.
 | CrispBASIC → C89 | Amiga CP/M-68K | Generate C for a native build | Built-in source compiler · crispbasic compile --target amigacpm |
 | CrispBASIC | Arduino Nano | Compile HEX and run on the AVR simulator with serial in Controller | Configured binary64 AVR GCC compiler service and toolchain access |
 | CrispBASIC | Arduino Mega | Compile HEX and run on the AVR simulator with serial in Controller | Configured binary64 AVR GCC compiler service and toolchain access |
+| CrispBASIC | ATmega168P | Compile HEX and run on the AVR simulator with serial in Controller | Configured binary64 AVR GCC compiler service and toolchain access |
 | CrispBASIC · PyBadge simulator | Adafruit PyBadge | Compile and run on the SAMD51 simulator with serial and GPIO in Controller | Configured PyBadge BASIC compiler, bundled LabWired assets and toolchain access |
 | CrispBASIC → Intel HEX | micro:bit V2 | Compile and download flashable firmware | Configured PlatformIO SDK compiler and toolchain access |
 | CrispBASIC · micro:bit V2 | micro:bit V2 | Run nRF52833 firmware in LabWired with serial in Controller | Configured PlatformIO SDK compiler, toolchain access and bundled LabWired |

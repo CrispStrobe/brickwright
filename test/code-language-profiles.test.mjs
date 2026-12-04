@@ -74,7 +74,7 @@ test('all hardware profiles offer the in-app BASIC interpreter only under Other 
     assert.ok(codeLanguageRoutes('basic', null).some(route => route.id === 'crispbasic' && route.available));
 });
 
-test('BASIC source-only boards select a machine compiler profile and offer no host run', () => {
+test('BASIC C99 source profiles retain board-specific export and offer no host run', () => {
     for (const [device, target] of [['arduino-nano', 'arduino-nano'], ['arduino-mega', 'arduino-mega'],
         ['atmega168p', 'atmega168p'], ['esp8266', 'esp8266']]) {
         const profile = basicProfileFor(device, 'crispbasic');
@@ -203,9 +203,9 @@ test('compiled BASIC appears in the registry when the local C99 build is availab
     }
 });
 
-test('Nano and Mega agree on the board-specific BASIC Run route in both matrices', async () => {
+test('AVR boards agree on the board-specific BASIC Run route in both matrices', async () => {
     const {AVR_BASIC_RUN_ACTION} = await import('../overlay/scratch-gui/src/lib/bw-debug/avr-basic-firmware.js');
-    for (const board of ['arduino-nano', 'arduino-mega']) {
+    for (const board of ['arduino-nano', 'arduino-mega', 'atmega168p']) {
         const compiler = compilerMatrix.find(route => route.id === AVR_BASIC_RUN_ACTION && route.device === board);
         assert.ok(compiler);
         for (const remoteToolchains of [true, false]) {

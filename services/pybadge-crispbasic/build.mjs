@@ -7,7 +7,7 @@ import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {compileSource} from '../../packages/crisp-basic/src/compiler/index.mjs';
 import {buildSdkC} from '../../packages/crisp-basic/src/compiler-sdk-targets.mjs';
-import {buildCompiledC} from '../../packages/crisp-basic/src/compiler-targets.mjs';
+import {buildCompiledC, resolveCompilerTarget} from '../../packages/crisp-basic/src/compiler-targets.mjs';
 import {AVR_BASIC_DEVICES} from '../../overlay/scratch-gui/src/lib/bw-debug/avr-basic-firmware.js';
 
 const sdkFixture = fileURLToPath(new URL('./simulation-startup.cpp', import.meta.url));
@@ -113,7 +113,18 @@ export async function buildAvrFirmware ({source, target, work, signal}) {
     const sourcePath = join(work, 'program.c');
     const output = join(work, 'program.hex');
     await writeFile(sourcePath, compileSource(source, {target, filename: 'editor.bas'}).c);
-    await buildCompiledC({sourcePath, target, output, cc: process.env.AVR_CC,
-        objcopy: process.env.AVR_OBJCOPY, size: process.env.AVR_SIZE, timeoutMs: 20000, signal});
+    try {
+        await buildCompiledC({sourcePath, target, output, cc: process.env.AVR_CC,
+            objcopy: process.env.AVR_OBJCOPY, size: process.env.AVR_SIZE, timeoutMs: 20000, signal});
+    } catch (error) {
+        const overflow = error.code === 'build-failed' &&
+            /region `(text|data)' overflowed by (\d+) bytes?/.exec(error.stderr || '');
+        if (!overflow) throw error;
+        const {flashLimitBytes, staticRamLimitBytes} = resolveCompilerTarget(target);
+        const limit = overflow[1] === 'text' ? `${flashLimitBytes} bytes of flash` :
+            `${staticRamLimitBytes} bytes of static SRAM`;
+        throw new Error(`${target} program exceeds its ${limit} budget. The image exceeds the hardware region by ${overflow[2]} bytes.`,
+            {cause: error});
+    }
     return readFile(output, 'utf8');
 }

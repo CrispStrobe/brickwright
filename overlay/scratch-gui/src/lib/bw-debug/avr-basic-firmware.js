@@ -3,7 +3,7 @@ import {remoteToolchainsAllowed} from '../distribution-policy.js';
 import {sketchBoardFor} from './arduino-sketch.js';
 
 // Physical simulator address bounds. The compiler reserves bootloader space separately.
-const flashBytes = Object.freeze({'arduino-nano': 32 * 1024, 'arduino-mega': 256 * 1024});
+const flashBytes = Object.freeze({'arduino-nano': 32 * 1024, 'arduino-mega': 256 * 1024, atmega168p: 16 * 1024});
 export const AVR_BASIC_DEVICES = Object.freeze(Object.keys(flashBytes));
 export const AVR_BASIC_RUN_ACTION = 'bw-basic-avr-board-run';
 

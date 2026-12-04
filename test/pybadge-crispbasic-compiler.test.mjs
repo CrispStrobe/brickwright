@@ -78,14 +78,15 @@ test('the AVR BASIC compiler binds source and HEX receipts to the requested boar
         method: 'POST', headers: {origin: editor, 'content-type': 'application/json'},
         body: JSON.stringify({source, contract: 1})
     });
-    for (const [target, source] of [['arduino-nano', 'PRINT 1'], ['arduino-mega', 'PRINT 2']]) {
+    for (const [target, source] of [['arduino-nano', 'PRINT 1'], ['arduino-mega', 'PRINT 2'], ['atmega168p', 'PRINT 3']]) {
         const response = await build(target, source);
         assert.equal(response.status, 200);
         assert.deepEqual(await response.json(), {contract: 1, target, hex});
     }
-    assert.equal((await build('arduino-uno', 'PRINT 3')).status, 404);
+    assert.equal((await build('arduino-uno', 'PRINT 4')).status, 404);
     assert.deepEqual(received, [
         {source: 'PRINT 1', target: 'arduino-nano'},
-        {source: 'PRINT 2', target: 'arduino-mega'}
+        {source: 'PRINT 2', target: 'arduino-mega'},
+        {source: 'PRINT 3', target: 'atmega168p'}
     ]);
 });

@@ -4,12 +4,14 @@ import {spawnSync} from 'node:child_process';
 import {mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+import {pathToFileURL} from 'node:url';
 import test from 'node:test';
 
 import {basicCompilerTarget, prepareCompiledBasic} from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
 import {examplesForCode, matchesCodeExampleScope} from '../overlay/scratch-gui/src/lib/code-example-library.js';
 import * as compiler from '../packages/crisp-basic/src/compiler/index.mjs';
 import {buildCompiledC} from '../packages/crisp-basic/src/compiler-targets.mjs';
+import {packageSourceRoot} from './helpers/package-source.mjs';
 
 const examples = examplesForCode.filter(example => example.id.startsWith('basic-uno-c99-'));
 const target = 'arduino-uno';
@@ -142,3 +144,69 @@ test('Nano and Mega each expose and compile twelve BASIC lessons for the selecte
         }
     }
 });
+
+const atmega168pLessons = examplesForCode.filter(example => example.id.startsWith('basic-atmega168p-c99-'));
+
+test('ATmega168P has twelve unique lessons scoped to its own BASIC profile', async () => {
+    const machine = 'atmega168p';
+    const scope = {machine, language: 'basic', basicProfile: 'source:atmega168p'};
+    const lessons = atmega168pLessons;
+    assert.equal(lessons.length, 12);
+    assert.equal(new Set(lessons.map(({source}) => source)).size, 12);
+    for (const lesson of lessons) {
+        assert.ok(matchesCodeExampleScope(lesson, scope));
+        assert.ok(!matchesCodeExampleScope(lesson, {...scope, basicProfile: 'crispbasic'}));
+        const compiled = await prepare(lesson, machine);
+        assert.equal(compiled.target, machine);
+        assert.equal(compiled.standard, 'C99');
+    }
+});
+
+test('all ATmega168P BASIC examples execute within the target flash and SRAM budgets',
+    {skip: avrAvailable ? false : 'binary64 AVR GCC toolchain unavailable'}, async t => {
+        const {BoardImpl, createDebugTarget} = await import(pathToFileURL(join(packageSourceRoot('bw-board'), 'index.js')).href);
+        const work = await workspace(t);
+        const expectedSerial = {
+            ready: ['ATMEGA168P READY', 'UART 9600'],
+            integer: ['42'],
+            fraction: ['4.25'],
+            'join-output': ['STATUS READY'],
+            classify: ['LOW'],
+            'skip-line': ['ARRIVED'],
+            procedure: ['IN PROCEDURE'],
+            delay: ['BEGIN', 'FINISH'],
+            'serial-bytes': ['AVR'],
+            hex: ['HEX         2A']
+        };
+
+        for (const lesson of atmega168pLessons) {
+            const id = lesson.id.slice('basic-atmega168p-c99-'.length);
+            const sourcePath = join(work, `${id}.c`);
+            const output = join(work, `${id}.hex`);
+            await writeFile(sourcePath, (await prepare(lesson, 'atmega168p')).c);
+            const {resources} = await buildCompiledC({sourcePath, target: 'atmega168p', output, cc: avrCC});
+            assert.ok(resources.flashBytes <= 16_384 && resources.staticRamBytes <= 512, id);
+
+            const board = new BoardImpl();
+            board.setNetlist([], []);
+            board.setPower(true);
+            const {adapter} = await createDebugTarget('avr8js', {
+                board, chip: 'atmega168p', hex: await readFile(output, 'utf8'), clockHz: 16_000_000
+            });
+            assert.equal(adapter.chip.flashWords, 8192);
+            assert.equal(adapter.chip.sramBytes, 1024);
+            let serial = '';
+            adapter.onSerial(byte => { serial += String.fromCharCode(byte); });
+
+            adapter.advanceNs(120_000_000);
+            const pb5 = () => Boolean(adapter.cpu.data[adapter.chip.ports.B.PORT] & 0x20);
+            if (lesson.kind === 'circuit') {
+                assert.ok(adapter.cpu.data[adapter.chip.ports.B.DDR] & 0x20, id);
+                assert.equal(pb5(), true, id);
+            }
+            if (id === 'delay') assert.equal(serial.trim(), 'BEGIN');
+            adapter.advanceNs(280_000_000);
+            if (lesson.kind === 'circuit') assert.equal(pb5(), id === 'output-high', id);
+            assert.deepEqual(serial.split(/\r?\n/).map(line => line.trim()).filter(Boolean), expectedSerial[id] || [], id);
+        }
+    });
