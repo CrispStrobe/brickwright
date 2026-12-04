@@ -1012,6 +1012,105 @@ describe('the Scratch Link route reports itself, on its own socket', () => {
             'didDiscoverPeripheral notifications must reach this socket, not just the shared one');
     });
 
+    test('an empty completed scan returns promptly and reports zero devices', async t => {
+        t.mock.method(native, 'handle', (socket, message) => {
+            socket.deliver({id: message.id, result: null});
+            socket.deliver({method: 'discoverDidFinish', params: {count: 0}});
+        });
+        const route = await within(scratchLinkRouteReport(), 1500, 'completed empty scan');
+        assert.match(route['discover reply'], /accepted/);
+        assert.equal(route['scan finished'], '0 device(s)');
+        assert.equal(route['devices seen'], 'none');
+    });
+
+    test('scan completion can arrive before the discover acknowledgement', async t => {
+        let acknowledgementSent = false;
+        t.mock.method(native, 'handle', (socket, message) => {
+            const row = {method: 'didDiscoverPeripheral', params: {peripheralId: 'A1', name: 'Hub'}};
+            socket.deliver(row);
+            socket.deliver(row);
+            socket.deliver({method: 'discoverDidFinish', params: {count: 1}});
+            socket.deliver(null);
+            socket.deliver({id: message.id, method: 'ping'});
+            setTimeout(() => {
+                acknowledgementSent = true;
+                socket.deliver({id: message.id, result: null});
+            }, 10);
+        });
+        const route = await within(scratchLinkRouteReport(), 1500, 'completion before acknowledgement');
+        assert.equal(acknowledgementSent, true);
+        assert.match(route['discover reply'], /accepted/);
+        assert.equal(route['scan finished'], '1 device(s)');
+        assert.equal(route['devices seen'], 'Hub');
+    });
+
+    test('the native scan failure notification reports its reason promptly', async t => {
+        t.mock.method(native, 'handle', (socket, message) => {
+            socket.deliver({method: 'discoverDidFail', params: {message: 'Bluetooth permission denied'}});
+            socket.deliver({method: 'userDidNotPickPeripheral', params: {}});
+            socket.deliver({id: message.id, result: null});
+        });
+        const route = await within(scratchLinkRouteReport(), 1500, 'failed native scan');
+        assert.match(route['discover reply'], /accepted/);
+        assert.equal(route['scan failed'], 'Bluetooth permission denied');
+        assert.equal(route['scan finished'], undefined);
+    });
+
+    test('the legacy no-selection notification completes the probe', async t => {
+        t.mock.method(native, 'handle', (socket, message) => {
+            socket.deliver({id: message.id, result: null});
+            socket.deliver({method: 'userDidNotPickPeripheral', params: {}});
+        });
+        const route = await within(scratchLinkRouteReport(), 1500, 'legacy scan completion');
+        assert.equal(route['scan finished'], '0 device(s)');
+        assert.equal(route['devices seen'], 'none');
+    });
+
+    test('a legacy session error preserves its native reason', async t => {
+        t.mock.method(native, 'handle', (socket, message) => {
+            socket.deliver({id: message.id, result: null});
+            socket.deliver({
+                id: null,
+                error: {code: -32000, message: 'Server Error', data: 'Bluetooth became unavailable'}
+            });
+        });
+        const route = await within(scratchLinkRouteReport(), 1500, 'legacy session error');
+        assert.equal(route['scan failed'], 'Bluetooth became unavailable');
+    });
+
+    test('a rejected discover reply preserves the native error detail', async t => {
+        t.mock.method(native, 'handle', (socket, message) => {
+            socket.deliver({
+                id: message.id,
+                error: {code: -32000, message: 'Server Error', data: 'Radio is unavailable'}
+            });
+        });
+        const route = await within(scratchLinkRouteReport(), 1500, 'rejected discovery');
+        assert.equal(route['discover reply'], 'ERROR — Radio is unavailable');
+    });
+
+    test('a synchronous send failure is captured and closes the probe socket', async t => {
+        let probe;
+        t.mock.method(native, 'handle', socket => {
+            probe = socket;
+            throw new Error('socket refused the frame');
+        });
+        const route = await within(scratchLinkRouteReport(), 1500, 'discovery send failure');
+        assert.match(route['second socket'], /open/);
+        assert.equal(route['discover request'], 'FAILED — socket refused the frame');
+        assert.equal(probe.readyState, 3);
+    });
+
+    test('a close after opening is reported separately from the handshake', async t => {
+        t.mock.method(native, 'handle', socket => {
+            setTimeout(() => socket.close(), 0);
+        });
+        const route = await within(scratchLinkRouteReport(), 1500, 'probe socket closed after open');
+        assert.match(route['second socket'], /open/);
+        assert.equal(route['socket closed'], 'code 1000');
+        assert.equal(route['discover reply'], 'socket closed before the reply');
+    });
+
     test('it stops before connect, so it is safe with a hub already in use', async () => {
         // Running the self-test must never seize a hub or disturb a live
         // session — a diagnostic that changes what it measures is worse than
