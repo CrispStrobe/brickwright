@@ -74,6 +74,13 @@ on:
     # test/build-trigger-paths.test.mjs, which is the whole point of it.
     # 2026-10-17: ROBOT-LAB-ARCHITECTURE.md, named by
     # scripts/migrate-parts-v2.mjs and parts.json's $comment (Robot Lab R2).
+    # 2026-12-04: ACK-EXECUTION-QUALIFICATION.md, named by the unwired
+    # verify-code-ack-pdp11.mjs reason in test/gate-coverage.test.mjs
+    # (188f5bf3d). README.md: docs/README.md (#2225) shares its basename with
+    # the root README.md, and the census counts a quoted bare 'README.md' as a
+    # mention of either — so it builds, as the mention rule errs toward.
+    # MACHINE-ROUTE-QUALIFICATION.md: the evidence named by the browser-free
+    # machine verifiers' KNOWN_UNWIRED entries in test/gate-coverage.test.mjs.
     #
     # A skipped run means no Pages deploy for that push. That is correct: the
     # app is byte-identical, and deploy-daily republishes regardless.
@@ -126,6 +133,9 @@ on:
       - 'docs/app-store-metadata.md'
       - 'docs/ARCADE-888-OPEN-FAILURES.md'
       - 'docs/ARCADE-CLASS-LINEAGE.md'
+      - 'docs/ACK-EXECUTION-QUALIFICATION.md'
+      - 'docs/README.md'
+      - 'docs/MACHINE-ROUTE-QUALIFICATION.md'
 permissions:
   contents: read
   pages: write
@@ -153,7 +163,6 @@ jobs:
     name: change scope
     permissions:
       contents: read
-      pull-requests: read
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -172,27 +181,25 @@ jobs:
       browser_summary: ${{ steps.files.outputs.summary }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { fetch-depth: 2 }
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version: 22 }
       - id: files
         name: Classify the changed files (docs-only by the push paths filter)
         env:
-          GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
-          PR: ${{ github.event.pull_request.number }}
-          PR_FILES: ${{ github.event.pull_request.changed_files }}
-          REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           if [ "$EVENT" != "pull_request" ]; then
             echo "docs_only=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          gh api "repos/$REPO/pulls/$PR/files" --paginate --slurp > "$RUNNER_TEMP/files.json"
-          jq -e --argjson expected "$PR_FILES" 'flatten | length == $expected' "$RUNNER_TEMP/files.json" >/dev/null
-          jq -r 'flatten[] | .filename, (.previous_filename // empty)' "$RUNNER_TEMP/files.json" > /tmp/changed.txt
-          node scripts/ci-docs-only.mjs < /tmp/changed.txt >> "$GITHUB_OUTPUT"
-          node scripts/ci-browser-scope.mjs < /tmp/changed.txt | sed 's/^/scope_/; s/^scope_browser=/browser=/; s/^scope_any=/any=/; s/^scope_summary=/summary=/' >> "$GITHUB_OUTPUT"
+          # Classify the exact tree checked out for this run against its base
+          # parent. Renames contribute both their removed and added paths.
+          git rev-parse --verify HEAD^2 >/dev/null
+          git diff --name-only --no-renames -z HEAD^1 HEAD -- > "$RUNNER_TEMP/changed-files"
+          node scripts/ci-docs-only.mjs --null < "$RUNNER_TEMP/changed-files" >> "$GITHUB_OUTPUT"
+          node scripts/ci-browser-scope.mjs --null < "$RUNNER_TEMP/changed-files" | sed 's/^/scope_/; s/^scope_browser=/browser=/; s/^scope_any=/any=/; s/^scope_summary=/summary=/' >> "$GITHUB_OUTPUT"
       - id: tier
         name: Decide the fast and thorough tiers
         env:
@@ -4807,6 +4814,7 @@ jobs:
             bw_browser_audit_0145	${{ steps['bw_browser_audit_0145'].outcome }}	${{ steps['bw_browser_audit_0145'].conclusion }}
             bw_browser_audit_0146	${{ steps['bw_browser_audit_0146'].outcome }}	${{ steps['bw_browser_audit_0146'].conclusion }}
             bw_browser_audit_0147	${{ steps['bw_browser_audit_0147'].outcome }}	${{ steps['bw_browser_audit_0147'].conclusion }}
+            bw_browser_scratch_game_picker	${{ steps['bw_browser_scratch_game_picker'].outcome }}	${{ steps['bw_browser_scratch_game_picker'].conclusion }}
             bw_browser_audit_0148	${{ steps['bw_browser_audit_0148'].outcome }}	${{ steps['bw_browser_audit_0148'].conclusion }}
             bw_browser_audit_0149	${{ steps['bw_browser_audit_0149'].outcome }}	${{ steps['bw_browser_audit_0149'].conclusion }}
             bw_browser_audit_0150	${{ steps['bw_browser_audit_0150'].outcome }}	${{ steps['bw_browser_audit_0150'].conclusion }}
@@ -4876,8 +4884,8 @@ jobs:
             bw_browser_audit_0201	${{ steps['bw_browser_audit_0201'].outcome }}	${{ steps['bw_browser_audit_0201'].conclusion }}
             bw_browser_audit_0202	${{ steps['bw_browser_audit_0202'].outcome }}	${{ steps['bw_browser_audit_0202'].conclusion }}
             bw_browser_audit_0203	${{ steps['bw_browser_audit_0203'].outcome }}	${{ steps['bw_browser_audit_0203'].conclusion }}
-            bw_browser_audit_0204	${{ steps['bw_browser_audit_0204'].outcome }}	${{ steps['bw_browser_audit_0204'].conclusion }}
           BW_BROWSER_RUNNER_TERMINALS_V1_4: |
+            bw_browser_audit_0204	${{ steps['bw_browser_audit_0204'].outcome }}	${{ steps['bw_browser_audit_0204'].conclusion }}
             bw_browser_audit_0205	${{ steps['bw_browser_audit_0205'].outcome }}	${{ steps['bw_browser_audit_0205'].conclusion }}
             bw_browser_audit_0206	${{ steps['bw_browser_audit_0206'].outcome }}	${{ steps['bw_browser_audit_0206'].conclusion }}
             bw_browser_code_arcade_run	${{ steps['bw_browser_code_arcade_run'].outcome }}	${{ steps['bw_browser_code_arcade_run'].conclusion }}

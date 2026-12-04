@@ -53,6 +53,9 @@ const L10N = {
         bind_pin: 'Pin', bind_none: 'Unbound',
         variable: 'name', part: 'part', param: 'param', pin: 'pin',
         toggleHint: 'latches on press',
+        codeSdl: 'CrispBASIC SDL',
+        codeVdu: 'CrispBASIC VDU',
+        wasmConsole: 'Wasm application output',
     },
     de: {
         virtualSerial: 'Virtuelle serielle Konsole',
@@ -83,6 +86,9 @@ const L10N = {
         bind_pin: 'Pin', bind_none: 'Ungebunden',
         variable: 'Name', part: 'Bauteil', param: 'Parameter', pin: 'Pin',
         toggleHint: 'rastet beim Drücken ein',
+        codeSdl: 'CrispBASIC-SDL-Anzeige',
+        codeVdu: 'CrispBASIC-VDU-Anzeige',
+        wasmConsole: 'Ausgabe der Wasm-Anwendung',
     }
 };
 const translate = makeT(L10N);
@@ -1497,6 +1503,7 @@ function WidgetCard({ widget, mode, panel, onInput, onRemove, onBindPart, hideBi
 class ControllerPanelView extends React.Component {
     constructor(props) {
         super(props);
+        const {machineTerminal} = props;
         this.state = {
             addMenuOpen: false,
             revision: 0,    // bump to force re-render on panel events
@@ -1504,7 +1511,7 @@ class ControllerPanelView extends React.Component {
             snap: true,     // grid snapping for move/resize
             grid: 8,        // snap step in px
             libraryOpen: false, // the image widget's Scratch-library picker
-            machineSurface: props.machineTerminal?.focusOnOpen ? 'terminal' : null,
+            machineSurface: machineTerminal?.focusOnOpen ? 'terminal' : null,
         };
         this._onPanelEvent = this._onPanelEvent.bind(this);
         this._binding = null;
@@ -2136,20 +2143,20 @@ class ControllerPanelView extends React.Component {
                     {display && <div hidden={!showCodeDisplay} style={{height: '100%'}}>
                         {display.url && <iframe
                             key={display.url}
-                            title="CrispBASIC SDL"
+                            title={t('codeSdl', this.props.locale)}
                             data-testid="bw-controller-code-display"
                             src={display.url}
                             allow="cross-origin-isolated"
                             style={{width: '100%', height: '100%', minHeight: 360, border: 0, display: 'block'}}
                         />}
-                        {display.vdu && <section data-testid="bw-controller-code-display" aria-label="CrispBASIC VDU">
+                        {display.vdu && <section data-testid="bw-controller-code-display" aria-label={t('codeVdu', this.props.locale)}>
                             <React.Suspense fallback={null}>
                                 <CodeVduDisplay output={display.output} resetKey={display.owner} />
                             </React.Suspense>
                         </section>}
                         {display.canvas && <div data-testid="bw-controller-wasm-canvas"
                             ref={host => { if (host && !host.contains(display.canvas)) host.replaceChildren(display.canvas); }} />}
-                        {display.console && <pre data-testid="bw-controller-wasm-console" aria-label="Wasm application output"
+                        {display.console && <pre data-testid="bw-controller-wasm-console" aria-label={t('wasmConsole', this.props.locale)}
                             style={{margin: 0, height: '100%', overflow: 'auto', padding: 8, whiteSpace: 'pre-wrap',
                                 background: '#101820', color: '#eaf1f6'}}>{display.output}</pre>}
                     </div>}

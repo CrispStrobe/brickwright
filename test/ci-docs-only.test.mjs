@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync, mkdtempSync, rmSync} from 'node:fs';
+import {readFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {spawnSync} from 'node:child_process';
 import path from 'node:path';
+import {pathToFileURL} from 'node:url';
 import {parsePushPaths} from '../scripts/lib/doc-triggers.mjs';
 import {isAcademyOnly, isDocsOnly, pushWouldBuild} from '../scripts/ci-docs-only.mjs';
 
@@ -28,6 +29,10 @@ test('the CLI prints a GITHUB_OUTPUT line', () => {
     const run = input => spawnSync(process.execPath, ['scripts/ci-docs-only.mjs'], {cwd: ROOT, input, encoding: 'utf8'});
     assert.equal(run('LANES.md\nREADME.md\n').stdout.trim(), 'docs_only=true\nacademy_only=false');
     assert.equal(run('LANES.md\nsrc/x.js\n').stdout.trim(), 'docs_only=false\nacademy_only=false');
+    const nul = spawnSync(process.execPath, ['scripts/ci-docs-only.mjs', '--null'],
+        {cwd: ROOT, input: 'docs/Two\nlines.md\0LANES.md\0', encoding: 'utf8'});
+    assert.equal(nul.status, 0, nul.stderr);
+    assert.equal(nul.stdout.trim(), 'docs_only=true\nacademy_only=false');
 });
 
 test('Academy-only changes select lesson checks including generated mirrors', () => {
@@ -77,6 +82,59 @@ const workflowShell = (job, marker) => {
 };
 const tierShell = workflowShell(workflowJob(yml, 'scope'), '- id: tier');
 const gateShell = workflowShell(workflowJob(yml, 'full-ci-gate'), '- name: Admit selected CI tier');
+const filesShell = workflowShell(workflowJob(yml, 'scope'), '- id: files');
+
+test('scope reads the shallow event merge and keeps both paths of a rename', t => {
+    const root = mkdtempSync(path.join(tmpdir(), 'bw-ci-merge-scope-'));
+    t.after(() => rmSync(root, {recursive: true, force: true}));
+    const repo = path.join(root, 'repo');
+    const clone = path.join(root, 'checkout');
+    mkdirSync(repo);
+    const git = (...args) => {
+        const result = spawnSync('git', ['-c', 'user.name=CI fixture', '-c', 'user.email=ci@example.invalid',
+            '-c', 'commit.gpgSign=false', ...args], {cwd: repo, encoding: 'utf8'});
+        assert.equal(result.status, 0, result.stderr);
+    };
+    const write = (file, content) => writeFileSync(path.join(repo, file), content);
+    git('init', '-b', 'main');
+    mkdirSync(path.join(repo, 'docs'));
+    mkdirSync(path.join(repo, 'scripts'));
+    write('scripts/old.mjs', 'export const value = 42;\n');
+    git('add', '.');
+    git('commit', '-m', 'Initial source');
+    git('checkout', '-b', 'topic');
+    git('mv', 'scripts/old.mjs', 'docs/renamed.md');
+    const oddPath = 'scripts/new\nname.mjs';
+    write(oddPath, 'export const value = 17;\n');
+    git('add', '.');
+    git('commit', '-m', 'Rename and add paths');
+    git('checkout', 'main');
+    write('scripts/base-only.mjs', 'export const baseOnly = 1;\n');
+    git('add', '.');
+    git('commit', '-m', 'Advance the base before the event merge');
+    git('checkout', '-b', 'event-merge');
+    git('merge', '--no-ff', '-m', 'Event merge', 'topic');
+    git('clone', '--depth=2', '--branch=event-merge', pathToFileURL(repo).href, clone);
+    git('checkout', 'main');
+    write('scripts/later-base.mjs', 'export const later = 1;\n');
+    git('add', '.');
+    git('commit', '-m', 'Advance the live base after checkout');
+    const output = path.join(root, 'outputs');
+    const run = spawnSync('/bin/bash', ['-c', [
+        'node() { command node "$WORKFLOW_ROOT/$1" "${@:2}"; }',
+        filesShell
+    ].join('\n')], {
+        cwd: clone,
+        env: {...process.env, EVENT: 'pull_request', PR_FILES: '121', WORKFLOW_ROOT: ROOT,
+            RUNNER_TEMP: root, GITHUB_OUTPUT: output},
+        encoding: 'utf8'
+    });
+    assert.equal(run.status, 0, run.stderr);
+    assert.deepEqual(readFileSync(path.join(root, 'changed-files'), 'utf8').split('\0'),
+        ['docs/renamed.md', oddPath, 'scripts/old.mjs', '']);
+    assert.match(readFileSync(output, 'utf8'), /^docs_only=false$/m);
+});
+
 const executeShell = (shell, inputs) => {
     const dir = mkdtempSync(path.join(tmpdir(), 'bw-ci-tier-'));
     const output = path.join(dir, 'output');

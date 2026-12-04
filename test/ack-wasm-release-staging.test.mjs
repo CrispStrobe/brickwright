@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
-import {execFileSync, spawnSync} from 'node:child_process';
+import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {copyFile, mkdir, mkdtemp, readFile, readdir, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import test from 'node:test';
+import JSZip from 'jszip';
 import {extractAckRelease} from '../scripts/package-ack-wasm.mjs';
 
 const revision = 'a'.repeat(40);
@@ -31,12 +32,11 @@ async function releaseFixture (t, {zipEntry = 'worker.mjs', receiptRevision = re
         }}};
     const manifestText = JSON.stringify(manifest);
     await writeFile(join(release, 'manifest.json'), manifestText);
-    execFileSync('python3', ['-c', `
-import sys, zipfile
-with zipfile.ZipFile(sys.argv[1], 'w') as archive:
-    archive.writestr('manifest.json', sys.argv[2])
-    archive.writestr(sys.argv[3], sys.argv[4])
-`, join(release, 'ack-wasm.zip'), manifestText, zipEntry, alteredPayload ? 'bad worker!' : payload]);
+    // Built in-process: the fixture should not depend on an interpreter from PATH.
+    const zip = new JSZip();
+    zip.file('manifest.json', manifestText);
+    zip.file(zipEntry, alteredPayload ? 'bad worker!' : payload, {createFolders: false});
+    await writeFile(join(release, 'ack-wasm.zip'), await zip.generateAsync({type: 'nodebuffer'}));
     const archive = await readFile(join(release, 'ack-wasm.zip'));
     const receipt = JSON.stringify({source: {...source, revision: receiptRevision},
         manifestSha256: digest(manifestText), archive: {size: archive.length, bytes: archive.length, sha256: digest(archive)}});
