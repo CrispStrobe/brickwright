@@ -316,3 +316,17 @@ a short C program, and verifies its exit status in VGA text. A second boot
 from the prepared disk changes the multiplier and checks the new result.
 Pass the original publisher gzip to exercise both the gzip and prepared-image
 paths in the same run.
+
+```sh
+node scripts/verify-minix-native-cc.mjs /path/to/hd-64MB.img.gz persisted
+```
+
+The opt-in check compiles on the hard disk, asks MINIX to flush it, and then
+attempts a stopped ATA snapshot and fresh boot. On the pinned image and
+`bw-board` revision `b63701e5`, `sync` stops responding after a successful
+compile and exit status 42. A separate trace saw the final two-sector ATA
+write complete with status `0x50` and no ATA error. The publisher-image check
+in Media Lab reproduced a stall in QEMU using the full image and the
+publisher's IDE and memory setup. The check still fails at `sync`, so the
+saved-disk reopen and Controller save workflow remain open.
+[Media Lab MINIX evidence](https://github.com/CrispStrobe/brickwright-media-lab/blob/206e77de1b29cdb0be362775e3c06dc4367b8d6b/projects/minix-2.0-native-cc/README.md)
