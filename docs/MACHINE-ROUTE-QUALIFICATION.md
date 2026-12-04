@@ -369,7 +369,12 @@ The orderly shutdown path passed in QEMU and in the Brickwright CLI at
 `b63701e5`. Both emulators booted the saved disk in a fresh machine, read
 the C source and ran the saved executable to exit status 42. In Brickwright,
 the separate edited rebuild probe reached the guest shell but timed out
-before it returned 48. The edited rebuild and Controller save workflow
+before it returned 48, even with a new source and output filename. QEMU
+confirmed the new source write, then stalled during the build. A separate
+QEMU boot ran `cc -E edit.c` before running the saved executable. It printed
+the correct edited source but did not return to the shell before the
+65-second deadline. Replacing the existing executable is unnecessary to
+reproduce the stall. The edited rebuild and Controller save workflow
 remain open.
 [MINIX shutdown procedure](https://minix1.woodhull.com/current/2.0.4/wwwman/man8/usage.8.html)
 [MINIX boot monitor](https://www.minix3.org/previous-versions/Intel-2.0.4/wwwman/man8/monitor.8.html)

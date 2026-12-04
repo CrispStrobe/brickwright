@@ -70,3 +70,16 @@ The second run reproduced the successful reopen and exit 42. It echoed the
 complete chained write/build/run command for the edit but did not produce
 `result-48` within 120 seconds. That separately selectable case remains
 a reproducer.
+
+A fresh Brickwright replay again recovered the original source and exit
+42. A build to a new source and output filename timed out before the
+source-write marker appeared. In QEMU, the corresponding fresh-disk
+replay produced that marker, then timed out before linking the new
+output file. A staged QEMU run made the edit immediately after login,
+before running the restored executable. `cc -E edit.c` printed the
+expected source and missed the shell-return marker. No linker or
+overwrite step had run.
+
+A repeat produced the same preprocessor output and missed the shell-return
+marker within 55 seconds. F1 and F2 sent through QEMU did not produce a
+guest dump, so the specific process or interrupt wait remains unknown.
