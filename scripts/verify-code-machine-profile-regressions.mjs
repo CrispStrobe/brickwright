@@ -50,7 +50,9 @@ try {
     assert.ok(await compiled.getByTestId('bw-catalog-item').count() >= 12);
     assert.doesNotMatch(await compiled.innerText(), /Blink PB0/);
     await basic.getByTestId('bw-code-examples-trigger').click();
+    await profile.selectOption('__all_profiles__');
     await profile.selectOption('crispbasic');
+    await basic.waitForFunction(() => document.querySelector('[data-testid=bw-device-select]')?.value === '');
     const inApp = await examples(basic);
     assert.ok(await inApp.getByTestId('bw-catalog-item').count() > 0);
     assert.doesNotMatch(await inApp.innerText(), /Blink PB0/);

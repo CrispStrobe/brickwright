@@ -38,6 +38,7 @@ const ROOT = path.resolve(import.meta.dirname, '..');
  * UI rather than tweaking a selector.
  */
 const KNOWN_UNWIRED = {
+    'verify-calliope-basic-firmware.mjs': 'Manual firmware qualification. Requires ARM GNU GCC, binutils, newlib-nano and the pinned LabWired assets. See the Calliope section of docs/WORKBENCH-OWNER-ROADMAP.md.',
     'verify-machine-video-boot.mjs': 'manual/local: launches the real ELKS lesson and verifies video and '
         + 'fullscreen in the built GUI. It downloads the pinned floppy unless ELKS_IMG points to a local copy. '
         + 'Run `node scripts/verify-machine-video-boot.mjs` after building the GUI.',

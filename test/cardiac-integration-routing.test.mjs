@@ -3,7 +3,7 @@
 // scheduling. These checks do not replace the real engine/browser fixture.
 import {test} from 'node:test';
 import {ControllerPanel} from 'bw-board/controller.js';
-import {addCardiacFace, isCardiacFace} from '../overlay/scratch-gui/src/lib/controller-machine-faces.js';
+import {addCardiacFace, isCardiacFace, isSerialFace} from '../overlay/scratch-gui/src/lib/controller-machine-faces.js';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as CardiacProject from '../overlay/scratch-gui/src/lib/cardiac-project.js';
@@ -223,8 +223,8 @@ test('the Controller hides a saved CARDIAC face until its workspace is active ag
         import.meta.url), 'utf8');
     const renderSetup = view.match(/^    render\(\) \{\n(        const panel = this\._getPanel\(\);[\s\S]*?^        const cardiacWidget = widgets\.find\(isCardiacFace\);)/m)?.[1];
     assert.ok(renderSetup, 'read the production Controller render setup');
-    const visibleWidgets = new Function('isCardiacFace',
-        `return function () { ${renderSetup}\n return {widgets, cardiacWidget}; }`)(isCardiacFace);
+    const visibleWidgets = new Function('isCardiacFace', 'isSerialFace',
+        `return function () { ${renderSetup}\n return {widgets, cardiacWidget}; }`)(isCardiacFace, isSerialFace);
 
     const panel = new ControllerPanel();
     const cardiac = addCardiacFace(panel);
