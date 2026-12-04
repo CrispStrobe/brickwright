@@ -1,0 +1,14 @@
+✔ the reader finds the claims, and every claim file is well formed (91.64391ms)
+✔ the migration map names only files that exist, and LANES.md stays a short header (3.613146ms)
+✔ the CI pointers moved with their headings and still parse (1.299034ms)
+✔ claim shape: name, date, emptiness and local paths are refused by name (0.223637ms)
+✔ a claim-only PR is docs-only, like a LANES.md-only PR was (2.412219ms)
+✔ two claims added in parallel, in different files, merge without a conflict (66.501436ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 277.670522

@@ -1,0 +1,40 @@
+{
+  "schema": "pico-logo-consumer-qualification-v1",
+  "testedCommit": "334568564c11182db704c3e7f69aaf2bd0e2b266",
+  "testedTree": "ec436cf2cf27364ad60d19164ce7afc61f3ca4dc",
+  "node": "v24.22.3",
+  "python": "Python 3.12.16",
+  "sourceSuite": {
+    "command": "npm run test:source",
+    "exitCode": 0,
+    "tests": 275,
+    "passed": 275,
+    "failed": 0,
+    "skipped": 0,
+    "receipt": "source-candidate.tap",
+    "sha256": "8dc5f3106cf2a169762f18a5e276f963037d2d266531d48ff873bbbf44a9a7a1"
+  },
+  "implementationInputs": {
+    "pico-logo-browser.lock.json": "3b9a1fd72764ce172cea48a40234ee45b8808699c1b6c4cf0fdc5dc1edb33594",
+    "scripts/package-pico-logo.mjs": "ba606fb6671adf465780549f9a80b865493e12de6ab61546fca6d6c48cf8902a",
+    "test/pico-logo-package.test.mjs": "55d898e84902d36e8e6ae446caa06a4e764d8b3eb37a563f516817937e43a3df",
+    "test/source-suite.json": "b3dcfc54188c811958e0beb61fc5d306aa1a7e9e24d6734c9130ab0d73bb8097",
+    "overlay/scratch-gui/webpack.config.js": "ca25a019617d4dc11c0f80d8a6df59cdd52ba3181d88070a1fa9fa063092d1f8",
+    "packages/scratch-gui/webpack.config.js": "ca25a019617d4dc11c0f80d8a6df59cdd52ba3181d88070a1fa9fa063092d1f8"
+  },
+  "archive": {
+    "path": "pico-logo-browser-7b9519e.tar.gz",
+    "bytes": 176423,
+    "sha256": "68c1ae9ddc0e45c6e785875cccff58ca0fa07e36eae874a218b4b04e3c1bde37"
+  },
+  "emittedProof": {
+    "path": "emitted-assets.json",
+    "sha256": "f13ddf26ac671da3ee840ed083c1cec5d2ab590d503ded7caa26e669803f4406"
+  },
+  "integrationProof": {
+    "path": "integrated-package.json",
+    "sha256": "d8910f6108a93973c3e92283d725855b18bcc84494afdb716a23ffae45310fe9"
+  },
+  "scope": "exact supplier package admission and static asset preservation; no consumer Code/UI/browser acceptance",
+  "hostedQualification": "pending at candidate preparation; use implementation PR checks"
+}

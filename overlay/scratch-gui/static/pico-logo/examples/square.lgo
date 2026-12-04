@@ -1,0 +1,5 @@
+; Original CL03 example. Copyright 2026 CrispStrobe contributors. MIT.
+clearscreen
+hideturtle
+repeat 4 [forward 80 right 90]
+print [Square complete]
