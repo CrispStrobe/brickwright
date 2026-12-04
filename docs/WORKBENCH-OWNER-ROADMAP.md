@@ -117,9 +117,49 @@ An explicitly connected circuit may use the Circuit host profile.
 | Pico, micro:bit V2, PyBadge M4, RISC-V, Spectrum 48K/128K, Uno and ATmega328P | Board-specific profiles with their configured simulator or firmware toolchain. PicoBB sends BASIC to its installed firmware. | Preserve those routes through editor switches and exercise their matching stop and output paths. |
 | Classic Nano and Mega 2560 | Board-specific C99 source export and a configured BASIC compiler service. GCC 14.2.0 built all 12 examples per board within application flash and SRAM budgets. In the assembled editor, Code Run and the green flag both booted edited BASIC on the matching AVR model, printed `4.25` in the Controller serial widget, and removed the session on Stop. | Deploy a compiler endpoint for release builds that offer simulator Run. See [compiler configuration and live test](../services/pybadge-crispbasic/README.md#avr-basic-simulators). |
 | ATmega168P | Board-specific C99 source export and configured simulator Run. Twelve lessons fit the 16 KiB flash and 512-byte static SRAM budgets. Code Run and the green flag both boot on the ATmega168P model. Code reports flash and SRAM refusals and can run a corrected listing. | Deploy a compiler endpoint for release builds that offer simulator Run. |
-| NodeMCU ESP8266 | Board-specific C99 source profile and an upstream SDK build target. | Boot the packaged SDK image on the exact board model and verify serial or GPIO before offering Run. |
+| NodeMCU ESP8266 | Board-specific C99 source export. The pinned PlatformIO SDK builds hardware firmware. An independent open-runtime image booted on the pinned Brickwright ESP8266 model and passed serial, binary64 and timed GPIO checks. | Complete BASIC-ESP-01 before offering simulator Run. |
 | ATtiny85, ATtiny88, STM32F030, generic SAMD51, Arduboy, PyBadge LC | No qualified board-specific CrispBASIC run. | Add and verify target-specific runtime and pin contracts. The STM32F103 and PyBadge M4 toolchains cover their stated boards. |
 | Calliope mini 1.x | Serial and timing qualification fixture. | Finish BASIC-NRF-03. |
+
+### BASIC-ESP-01. Release the open-runtime ESP8266 simulator profile
+
+**Evidence.** On Linux, CrispBASIC `15cb79e9ffee9859c04a9568c15fcdb85798ec92`
+and `espressif8266@4.2.1` built a NodeMCU 1.0 greeting with 266,139 bytes of
+flash and 28,276 bytes of static RAM. The build was for physical hardware and
+has no board-run receipt. SDK terms restrict use to ESP8266 hardware.
+[Espressif SDK license](https://github.com/espressif/ESP8266_NONOS_SDK/blob/master/License)
+
+The simulator proof uses Brickwright's pinned
+[esp8266js runtime](https://github.com/CrispStrobe/esp8266js/tree/a241f9555b4666baed200efd7a2b42fd598648af/firmware).
+The link map checks that the only link inputs are the fork's runtime and GPIO
+adapter, generated BASIC, the test host, and GCC's C, math and support
+libraries. The UART printed `42`, `4.25`, `HIGH`, and `LOW`. The program
+drove GPIO2 low, high, and low, with a 19.933 ms high pulse for
+`PROCdelay(20)`. The 76,104-byte probe image had SHA-256
+`bdbde2ad0d80f6e86f8d2f1f2e5516c9907fd9d8a1465b3c365ca45e68de5d11`.
+
+With dependencies integrated, run the proof using the above runtime commit
+and the Xtensa LX106 GCC 10.3.0 compiler supplied by the PlatformIO toolchain.
+
+```sh
+node scripts/probe-esp8266-crispbasic.mjs /path/to/esp8266js /path/to/xtensa-lx106-elf-gcc
+```
+
+**Work.** Package the open runtime and a production BASIC host ABI. Replace
+the probe's non-coalescing allocator, bound heap and stack use, and verify
+newlib allocation, strings, UART input and error paths. Advertise the
+simulator's GPIO contract separately from the SDK target because GPIO16 is
+outside the current simulator circuit adapter. Connect the compiler receipt
+to the existing ESP8266 runtime and serial widget. Preserve hardware C99
+export and the SDK licensing boundary.
+
+**Done when.** Twelve real ESP8266 BASIC examples compile and execute on the
+pinned model. A build audit checks the link inputs against the permitted open
+runtime and toolchain libraries. Live editor tests exercise Code Run, green
+flag, serial input/output, GPIO timing, Stop, changing language or machine,
+and recovery from a rejected build. Separate build checks preserve SDK
+hardware export and ensure the SDK artifact cannot enter this simulator
+route.
 
 ## Workbench UI and circuit examples
 
