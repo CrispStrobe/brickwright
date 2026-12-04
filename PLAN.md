@@ -34,8 +34,13 @@ The native serial CL02 session slice is now locally qualified in supplier
 explicit lifecycle callbacks, run-tagged output/errors, latched Stop and
 cooperative poll, elapsed-time and output limits; the
 [session checkpoint](docs/LOGO-LANGUAGE-PLAN.md#cl02-serial-session-supplier-checkpoint--3-december-2026)
-records the evidence and blocking-callback limits. Next qualify browser
-WASM and an owned Code session through CL03/CL04 with editable source,
+records the evidence and blocking-callback limits. The initial CL03 standalone
+Linux Chromium runtime is now qualified in merged supplier PR #5; its
+[permanent browser record](https://github.com/CrispStrobe/pico-logo/blob/e4c554af58c61159e67309e115a082230eaaf053/docs/qualification/2026-12-04-browser.md)
+preserves all 13 real-browser scenarios and the exact hosted archive. The
+[CL04 package-admission slice](docs/LOGO-WASM.md) stages those 21 unchanged files
+with an independent archive lock, strict local importer and production-byte
+preservation. Next qualify an owned Code session with editable source,
 console and turtle graphics, followed by source stepping, native SDL graphics,
 GPIO/robotics and executable/offline-web bundling. Reuse existing Code/IDE,
 runtime-package, simulator and curriculum contracts; land supplier work before
@@ -59,10 +64,11 @@ The existing optional Berkeley Logo DOS guest and its 5.3 AT route
 remain independently owned and qualified. This new programme does not replace
 their machine/media routes or change their distribution policy.
 
-Status: **initial CL01/CL00 and native serial CL02 supplier slices locally
-qualified; consumer adoption remains planned**. The matching [roadmap](ROADMAP.md) records CL00 through
-CL13. This documentation handoff adds no runtime payload, package pin,
-compiler claim, board capability or completed Academy course.
+Status: **initial CL01/CL00, native serial CL02 and standalone CL03 supplier
+slices qualified; CL04 package admission implemented and locally verified,
+Code/Controller integration remains open**. The matching [roadmap](ROADMAP.md) records CL00 through
+CL13. The staged browser package does not enable a Code profile or add a compiler,
+board capability or completed Academy course.
 
 ## Bill Shen standalone retrocomputers — independent implementation — 2026-11-29
 

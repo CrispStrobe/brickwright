@@ -1,7 +1,8 @@
 # Choosing hardware in the GUI
 
-Where the device comes from, what each choice actually gets you, and why
-some boards are offered as compile targets and some only as consoles.
+For board selection, firmware export, USB deployment, and hub connections,
+start with [hardware workflows](HARDWARE-WORKFLOWS.md). This page records
+the implementation of the device picker and the development of its routes.
 
 ## The one control, and the three files behind it
 

@@ -1,0 +1,1774 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> test:source
+> node scripts/test-source.mjs
+
+Source suite: 36 files; no generated GUI required.
+TAP version 13
+# (node:33) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/fd298fd9c3b8/brickwright/overlay/scratch-gui/src/lib/bw-lang/ack.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /workspace/scratch/fd298fd9c3b8/brickwright/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: BBC procedure, graphics and portable runtime errors retain physical and BASIC locations
+ok 1 - BBC procedure, graphics and portable runtime errors retain physical and BASIC locations
+  ---
+  duration_ms: 6.280209
+  type: 'test'
+  ...
+# Subtest: comments, DATA, quoted text and ACK variable names do not become BBC constructs
+ok 2 - comments, DATA, quoted text and ACK variable names do not become BBC constructs
+  ---
+  duration_ms: 3.096279
+  type: 'test'
+  ...
+# Subtest: ACK single-expression DEF FN remains accepted, including user-owned names matching a helper
+ok 3 - ACK single-expression DEF FN remains accepted, including user-owned names matching a helper
+  ---
+  duration_ms: 0.35877
+  type: 'test'
+  ...
+# Subtest: ACK array assignments and ON selectors keep ordinary PROC and VDU variable names
+ok 4 - ACK array assignments and ON selectors keep ordinary PROC and VDU variable names
+  ---
+  duration_ms: 0.376797
+  type: 'test'
+  ...
+# Subtest: BBC procedure and VDU calls remain diagnosed beside expressions and ELSE dispatch
+ok 5 - BBC procedure and VDU calls remain diagnosed beside expressions and ELSE dispatch
+  ---
+  duration_ms: 0.254232
+  type: 'test'
+  ...
+# Subtest: generated CrispBASIC C99 cannot enter ACK through either compiler transport
+ok 6 - generated CrispBASIC C99 cannot enter ACK through either compiler transport
+  ---
+  duration_ms: 0.889849
+  type: 'test'
+  ...
+# Subtest: only the explicitly qualified compact CP/M-8080 C handoff reaches ACK
+ok 7 - only the explicitly qualified compact CP/M-8080 C handoff reaches ACK
+  ---
+  duration_ms: 0.839223
+  type: 'test'
+  ...
+# Subtest: actual CrispBASIC output retains its C99 or compact C89 profile at the ACK boundary
+ok 8 - actual CrispBASIC output retains its C99 or compact C89 profile at the ACK boundary
+  ---
+  duration_ms: 16.851446
+  type: 'test'
+  ...
+# (node:41) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/fd298fd9c3b8/brickwright/overlay/scratch-gui/src/lib/bw-asm/assemble-route.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /workspace/scratch/fd298fd9c3b8/brickwright/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: the 8086 family — all four spellings — routes to the local assembler
+ok 9 - the 8086 family — all four spellings — routes to the local assembler
+  ---
+  duration_ms: 1.0235
+  type: 'test'
+  ...
+# Subtest: every other device keeps the hosted route it already had
+ok 10 - every other device keeps the hosted route it already had
+  ---
+  duration_ms: 0.864871
+  type: 'test'
+  ...
+# Subtest: the RISC-V console routes to the LOCAL RV32IM assembler
+ok 11 - the RISC-V console routes to the LOCAL RV32IM assembler
+  ---
+  duration_ms: 0.146481
+  type: 'test'
+  ...
+# Subtest: the local RISC-V route assembles source to a loadable {entry, segments} image
+ok 12 - the local RISC-V route assembles source to a loadable {entry, segments} image
+  ---
+  duration_ms: 4.505249
+  type: 'test'
+  ...
+# Subtest: an 8086 program is assembled without the network being touched
+ok 13 - an 8086 program is assembled without the network being touched
+  ---
+  duration_ms: 11.21177
+  type: 'test'
+  ...
+# Subtest: a refusal from the local assembler is a SOURCE refusal, and names the line
+ok 14 - a refusal from the local assembler is a SOURCE refusal, and names the line
+  ---
+  duration_ms: 1.281318
+  type: 'test'
+  ...
+# Subtest: a 6502 program reaches the hosted service and nothing else
+ok 15 - a 6502 program reaches the hosted service and nothing else
+  ---
+  duration_ms: 0.288363
+  type: 'test'
+  ...
+# Subtest: a hosted syntax error and a hosted outage are told apart
+ok 16 - a hosted syntax error and a hosted outage are told apart
+  ---
+  duration_ms: 0.371419
+  type: 'test'
+  ...
+# Subtest: the tab decides the route through this module, and in one place
+ok 17 - the tab decides the route through this module, and in one place
+  ---
+  duration_ms: 6.571298
+  type: 'test'
+  ...
+# Subtest: an assembled 8086 image is delivered as a DOS executable, not as a ROM
+ok 18 - an assembled 8086 image is delivered as a DOS executable, not as a ROM
+  ---
+  duration_ms: 4.474773
+  type: 'test'
+  ...
+# Subtest: the engine picker can express every kind the panel can select
+ok 19 - the engine picker can express every kind the panel can select
+  ---
+  duration_ms: 2.537318
+  type: 'test'
+  ...
+# Subtest: requestAssembly threads the dialect to the local assembler and reports the one used
+ok 20 - requestAssembly threads the dialect to the local assembler and reports the one used
+  ---
+  duration_ms: 0.189816
+  type: 'test'
+  ...
+# Subtest: a dialect choice on a one-syntax target is refused by name, not ignored
+ok 21 - a dialect choice on a one-syntax target is refused by name, not ignored
+  ---
+  duration_ms: 0.343397
+  type: 'test'
+  ...
+# Subtest: the real assembler honours the choice: NASM source assembles as nasm, is refused as masm
+ok 22 - the real assembler honours the choice: NASM source assembles as nasm, is refused as masm
+  ---
+  duration_ms: 3.52253
+  type: 'test'
+  ...
+# Subtest: the ASM tab offers the selector for the 8086 only, passes the choice, and names the syntax used
+ok 23 - the ASM tab offers the selector for the 8086 only, passes the choice, and names the syntax used
+  ---
+  duration_ms: 6.597277
+  type: 'test'
+  ...
+# (node:49) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/fd298fd9c3b8/brickwright/overlay/scratch-gui/src/lib/sb3-creator.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /workspace/scratch/fd298fd9c3b8/brickwright/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: board pin markers preserve Arduino and Pico pin vocabularies
+ok 24 - board pin markers preserve Arduino and Pico pin vocabularies
+  ---
+  duration_ms: 100.191248
+  type: 'test'
+  ...
+# (node:57) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/fd298fd9c3b8/brickwright/overlay/scratch-gui/src/lib/bw-asm/assemble-route.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /workspace/scratch/fd298fd9c3b8/brickwright/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: the picker renders exactly DEVICES in capability-table order
+ok 25 - the picker renders exactly DEVICES in capability-table order
+  ---
+  duration_ms: 1.978226
+  type: 'test'
+  ...
+# Subtest: the picker contract names a device removed from its table input
+ok 26 - the picker contract names a device removed from its table input
+  ---
+  duration_ms: 1.038363
+  type: 'test'
+  ...
+# Subtest: every matrix group has a core, and every core belongs to a group
+ok 27 - every matrix group has a core, and every core belongs to a group
+  ---
+  duration_ms: 0.290727
+  type: 'test'
+  ...
+# Subtest: every shipped engine that has a debug target is a kind the factory dispatches on
+ok 28 - every shipped engine that has a debug target is a kind the factory dispatches on
+  ---
+  duration_ms: 0.459671
+  type: 'test'
+  ...
+# Subtest: a picker emulator is a shipped engine of that device
+ok 29 - a picker emulator is a shipped engine of that device
+  ---
+  duration_ms: 0.232811
+  type: 'test'
+  ...
+# Subtest: `compile: true` in the picker means a shipped hosted or local C cell — and the AVR contradiction still stands
+ok 30 - `compile: true` in the picker means a shipped hosted or local C cell — and the AVR contradiction still stands
+  ---
+  duration_ms: 0.277247
+  type: 'test'
+  ...
+# Subtest: every shipped transport with a flashFamily is a branch flashFamily() actually returns for that device
+ok 31 - every shipped transport with a flashFamily is a branch flashFamily() actually returns for that device
+  ---
+  duration_ms: 0.430117
+  type: 'test'
+  ...
+# Subtest: devices flashFamily() routes are the ones the matrix gives a silicon transport with that family
+ok 32 - devices flashFamily() routes are the ones the matrix gives a silicon transport with that family
+  ---
+  duration_ms: 0.37914
+  type: 'test'
+  ...
+# Subtest: the Pico C UF2 transport (L2) is backed by an artefact-kind deploy handler
+ok 33 - the Pico C UF2 transport (L2) is backed by an artefact-kind deploy handler
+  ---
+  duration_ms: 1.144081
+  type: 'test'
+  ...
+# Subtest: the local assembler whitelist and the ASM row agree
+ok 34 - the local assembler whitelist and the ASM row agree
+  ---
+  duration_ms: 0.702577
+  type: 'test'
+  ...
+# Subtest: the local C compilers and the C row agree
+ok 35 - the local C compilers and the C row agree
+  ---
+  duration_ms: 0.80412
+  type: 'test'
+  ...
+# Subtest: generateC emits exactly the cores whose families have a lowered-via-C path
+ok 36 - generateC emits exactly the cores whose families have a lowered-via-C path
+  ---
+  duration_ms: 0.878231
+  type: 'test'
+  ...
+# Subtest: the C-emitter matrix guard rejects a missing arduino selection
+ok 37 - the C-emitter matrix guard rejects a missing arduino selection
+  ---
+  duration_ms: 1.893269
+  type: 'test'
+  ...
+# Subtest: the C-emitter matrix guard rejects a missing rp2040 selection
+ok 38 - the C-emitter matrix guard rejects a missing rp2040 selection
+  ---
+  duration_ms: 0.786844
+  type: 'test'
+  ...
+# Subtest: the C-emitter matrix guard rejects a missing w65c02 selection
+ok 39 - the C-emitter matrix guard rejects a missing w65c02 selection
+  ---
+  duration_ms: 0.981827
+  type: 'test'
+  ...
+# Subtest: the C-emitter matrix guard rejects a missing z80 selection
+ok 40 - the C-emitter matrix guard rejects a missing z80 selection
+  ---
+  duration_ms: 1.924586
+  type: 'test'
+  ...
+# Subtest: every language with a reader names a module that exists; the one without says which task adds it
+ok 41 - every language with a reader names a module that exists; the one without says which task adds it
+  ---
+  duration_ms: 1.226436
+  type: 'test'
+  ...
+# Subtest: hosted facts in the matrix match the pinned stc-compiler snapshot, through the ids the Code tab actually sends
+ok 42 - hosted facts in the matrix match the pinned stc-compiler snapshot, through the ids the Code tab actually sends
+  ---
+  duration_ms: 0.682006
+  type: 'test'
+  ...
+# Subtest: declared-only facts are the minority, and each is about something no source here can prove
+ok 43 - declared-only facts are the minority, and each is about something no source here can prove
+  ---
+  duration_ms: 0.237328
+  type: 'test'
+  ...
+# (node:65) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/fd298fd9c3b8/brickwright/overlay/scratch-gui/src/lib/bw-matrix/capabilities.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /workspace/scratch/fd298fd9c3b8/brickwright/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: the generated matrix document matches the table
+ok 44 - the generated matrix document matches the table
+  ---
+  duration_ms: 5.716701
+  type: 'test'
+  ...
+# Subtest: the document carries the things a reader must not have to look up
+ok 45 - the document carries the things a reader must not have to look up
+  ---
+  duration_ms: 2.22622
+  type: 'test'
+  ...
+# (node:73) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/fd298fd9c3b8/brickwright/overlay/scratch-gui/src/lib/bw-matrix/capabilities.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /workspace/scratch/fd298fd9c3b8/brickwright/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: schema version is pinned and the closed sets are frozen
+ok 46 - schema version is pinned and the closed sets are frozen
+  ---
+  duration_ms: 0.809047
+  type: 'test'
+  ...
+# Subtest: every programmable device has a cell for every language
+ok 47 - every programmable device has a cell for every language
+  ---
+  duration_ms: 0.288274
+  type: 'test'
+  ...
+# Subtest: a null native half carries a reason from the closed set and a cite
+ok 48 - a null native half carries a reason from the closed set and a cite
+  ---
+  duration_ms: 0.348575
+  type: 'test'
+  ...
+# Subtest: every fact names an artefact the devices know, a status and an evidence level
+ok 49 - every fact names an artefact the devices know, a status and an evidence level
+  ---
+  duration_ms: 0.773774
+  type: 'test'
+  ...
+# Subtest: every shipped fact carries a verification tier from the closed set and a needs list
+ok 50 - every shipped fact carries a verification tier from the closed set and a needs list
+  ---
+  duration_ms: 0.465791
+  type: 'test'
+  ...
+# Subtest: a device override names a language it has a cell for, and only where/note
+ok 51 - a device override names a language it has a cell for, and only where/note
+  ---
+  duration_ms: 1.175449
+  type: 'test'
+  ...
+# Subtest: no cell is a dead end: native, lowered, both, or an open task that says how
+ok 52 - no cell is a dead end: native, lowered, both, or an open task that says how
+  ---
+  duration_ms: 1.271883
+  type: 'test'
+  ...
+# Subtest: lowered paths land in a native cell of the same family that is not null
+ok 53 - lowered paths land in a native cell of the same family that is not null
+  ---
+  duration_ms: 0.331289
+  type: 'test'
+  ...
+# Subtest: reach is computed from the device, not stored: a transport lights up every cell it accepts
+ok 54 - reach is computed from the device, not stored: a transport lights up every cell it accepts
+  ---
+  duration_ms: 0.245179
+  type: 'test'
+  ...
+# Subtest: explain() and summarize() answer in both locales for every cell
+ok 55 - explain() and summarize() answer in both locales for every cell
+  ---
+  duration_ms: 3.877775
+  type: 'test'
+  ...
+# Subtest: the exact rejected hosted receipt remains reproducible
+ok 56 - the exact rejected hosted receipt remains reproducible
+  ---
+  duration_ms: 61.834543
+  type: 'test'
+  ...
+# Subtest: missing, duplicate and eager named chunks fail closed
+ok 57 - missing, duplicate and eager named chunks fail closed
+  ---
+  duration_ms: 56.625134
+  type: 'test'
+  ...
+# Subtest: named chunk groups reject malformed ownership and asset accounting
+ok 58 - named chunk groups reject malformed ownership and asset accounting
+  ---
+  duration_ms: 0.644951
+  type: 'test'
+  ...
+# Subtest: the emitted floor remains exactly 76,800 named-asset bytes
+ok 59 - the emitted floor remains exactly 76,800 named-asset bytes
+  ---
+  duration_ms: 0.718111
+  type: 'test'
+  ...
+# Subtest: receipt identity and measured asset mutations fail the checked evidence
+ok 60 - receipt identity and measured asset mutations fail the checked evidence
+  ---
+  duration_ms: 487.460964
+  type: 'test'
+  ...
+# Subtest: retired gearmotor slug is absent and canonical pair remains reachable
+ok 61 - retired gearmotor slug is absent and canonical pair remains reachable
+  ---
+  duration_ms: 84.356722
+  type: 'test'
+  ...
+# Subtest: gearmotor closeout rejects old asset, stale reference and missing canonical mutations
+ok 62 - gearmotor closeout rejects old asset, stale reference and missing canonical mutations
+  ---
+  duration_ms: 1.815341
+  type: 'test'
+  ...
+# (node:169) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/fd298fd9c3b8/brickwright/overlay/scratch-gui/src/lib/sb3-creator.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /workspace/scratch/fd298fd9c3b8/brickwright/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: ANALOG with no converter refuses, and does NOT report a reading
+ok 63 - ANALOG with no converter refuses, and does NOT report a reading
+  ---
+  duration_ms: 110.515643
+  type: 'test'
+  ...
+# Subtest: a scheduled program with no timer refuses, and does not spin forever
+ok 64 - a scheduled program with no timer refuses, and does not spin forever
+  ---
+  duration_ms: 49.518831
+  type: 'test'
+  ...
+# Subtest: the chips a build requests are the chips it is starved of
+ok 65 - the chips a build requests are the chips it is starved of
+  ---
+  duration_ms: 13.502067
+  type: 'test'
+  ...
+# (node:177) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/fd298fd9c3b8/brickwright/overlay/scratch-gui/src/lib/sb3-creator.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /workspace/scratch/fd298fd9c3b8/brickwright/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: every 8086 example is OFFERED in the editor, not merely present
+ok 66 - every 8086 example is OFFERED in the editor, not merely present
+  ---
+  duration_ms: 2.404558
+  type: 'test'
+  ...
+# Subtest: i8086_blink parses clean, lowers, and runs
+ok 67 - i8086_blink parses clean, lowers, and runs
+  ---
+  duration_ms: 414.93629
+  type: 'test'
+  ...
+# Subtest: i8086_keypad parses clean, lowers, and runs
+ok 68 - i8086_keypad parses clean, lowers, and runs
+  ---
+  duration_ms: 547.136986
+  type: 'test'
+  ...
+# Subtest: i8086_events parses clean, lowers, and runs
+ok 69 - i8086_events parses clean, lowers, and runs
+  ---
+  duration_ms: 158.028715
+  type: 'test'
+  ...
+# Subtest: i8086_analog parses clean, lowers, and runs
+ok 70 - i8086_analog parses clean, lowers, and runs
+  ---
+  duration_ms: 7.285683
+  type: 'test'
+  ...
+# Subtest: i8086_counter parses clean, lowers, and runs
+ok 71 - i8086_counter parses clean, lowers, and runs
+  ---
+  duration_ms: 810.121568
+  type: 'test'
+  ...
+# Subtest: the blink example really is the STC blink with its DEVICE line changed
+ok 72 - the blink example really is the STC blink with its DEVICE line changed
+  ---
+  duration_ms: 0.79743
+  type: 'test'
+  ...
+# (node:185) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/fd298fd9c3b8/brickwright/overlay/scratch-gui/src/lib/sb3-creator.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /workspace/scratch/fd298fd9c3b8/brickwright/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: vendored SPIKE compiler emits a canonical executable round-trip artifact
+ok 73 - vendored SPIKE compiler emits a canonical executable round-trip artifact
+  ---
+  duration_ms: 37.717774
+  type: 'test'
+  ...
+# Subtest: media inputs come from literal app bindings, with executable and ambiguous expressions refused
+ok 74 - media inputs come from literal app bindings, with executable and ambiguous expressions refused
+  ---
+  duration_ms: 19.55886
+  type: 'test'
+  ...
+# Subtest: all 29 routes resolve their 7 preflight media contracts without a copied payload pin
+ok 75 - all 29 routes resolve their 7 preflight media contracts without a copied payload pin
+  ---
+  duration_ms: 32.910762
+  type: 'test'
+  ...
+# Subtest: Sopwith qualification uses the desktop downloader’s pinned original archive
+ok 76 - Sopwith qualification uses the desktop downloader’s pinned original archive
+  ---
+  duration_ms: 5.305123
+  type: 'test'
+  ...
+# Subtest: the media stager writes only byte-complete hash-matching original input and never overwrites
+ok 77 - the media stager writes only byte-complete hash-matching original input and never overwrites
+  ---
+  duration_ms: 9.501606
+  type: 'test'
+  ...
+# Subtest: corrupt, oversized, truncated, failed and unpinned downloads refuse before writing a media file
+ok 78 - corrupt, oversized, truncated, failed and unpinned downloads refuse before writing a media file
+  ---
+  duration_ms: 4.123034
+  type: 'test'
+  ...
+# Subtest: one exact route acquires only its own media; unknown routes fail before I/O
+ok 79 - one exact route acquires only its own media; unknown routes fail before I/O
+  ---
+  duration_ms: 6.090114
+  type: 'test'
+  ...
+# Subtest: the retained original AMB book is rebuilt with only its workshop article changed and valid original checksums
+ok 80 - the retained original AMB book is rebuilt with only its workshop article changed and valid original checksums
+  ---
+  duration_ms: 1.323
+  type: 'test'
+  ...
+# Subtest: the optional workflow executes exactly the selected unchanged gate with its real media argv
+ok 81 - the optional workflow executes exactly the selected unchanged gate with its real media argv
+  ---
+  duration_ms: 4.477567
+  type: 'test'
+  ...
+# Subtest: the actual preparation shell exports a fresh runner media path for subsequent steps and refuses missing runner inputs
+ok 82 - the actual preparation shell exports a fresh runner media path for subsequent steps and refuses missing runner inputs
+  ---
+  duration_ms: 16.288189
+  type: 'test'
+  ...
+# Subtest: the Code editor route runs independently against the dedicated production build with real WASM and both proof branches enabled
+ok 83 - the Code editor route runs independently against the dedicated production build with real WASM and both proof branches enabled
+  ---
+  duration_ms: 1.763193
+  type: 'test'
+  ...
+# Subtest: no gallery example is tracked under the generated packages tree
+ok 84 - no gallery example is tracked under the generated packages tree
+  ---
+  duration_ms: 6.667563
+  type: 'test'
+  ...
+# Subtest: the generated-gallery gate detects a force-added path by name
+ok 85 - the generated-gallery gate detects a force-added path by name
+  ---
+  duration_ms: 0.254663
+  type: 'test'
+  ...
+# Subtest: the Git census remains rooted when its caller starts in a subdirectory
+ok 86 - the Git census remains rooted when its caller starts in a subdirectory
+  ---
+  duration_ms: 8.722254
+  type: 'test'
+  ...
+# Subtest: activation retains exact inventoried optional caches and their bytes while purging obsolete caches
+ok 87 - activation retains exact inventoried optional caches and their bytes while purging obsolete caches
+  ---
+  duration_ms: 4.759432
+  type: 'test'
+  ...
+# Subtest: fresh install and activation do not create an optional toolchain cache or request its files
+ok 88 - fresh install and activation do not create an optional toolchain cache or request its files
+  ---
+  duration_ms: 0.667023
+  type: 'test'
+  ...
+# Subtest: the optional retention check fails when the actual worker loses its exact-name exception
+ok 89 - the optional retention check fails when the actual worker loses its exact-name exception
+  ---
+  duration_ms: 0.912784
+  type: 'test'
+  ...
+# Subtest: the worker and its tracked build mirror are byte-identical
+ok 90 - the worker and its tracked build mirror are byte-identical
+  ---
+  duration_ms: 0.214873
+  type: 'test'
+  ...
+# Subtest: the serialized optional-toolchain wait accepts only an activated replacement that controls the page
+ok 91 - the serialized optional-toolchain wait accepts only an activated replacement that controls the page
+  ---
+  duration_ms: 4.739342
+  type: 'test'
+  ...
+# Subtest: the optional-toolchain predicate follows live activation and controller changes
+ok 92 - the optional-toolchain predicate follows live activation and controller changes
+  ---
+  duration_ms: 0.560183
+  type: 'test'
+  ...
+# Subtest: an async wait releases a truthiness poller early and fails the synchronous predicate contract
+ok 93 - an async wait releases a truthiness poller early and fails the synchronous predicate contract
+  ---
+  duration_ms: 1.914851
+  type: 'test'
+  ...
+# Subtest: overlay/packages dual-tracked pairs are identical at HEAD
+ok 94 - overlay/packages dual-tracked pairs are identical at HEAD
+  ---
+  duration_ms: 45.896971
+  type: 'test'
+  ...
+# Subtest: the admitted supplier archive relocates with all original bytes, notices and clean identities
+ok 95 - the admitted supplier archive relocates with all original bytes, notices and clean identities
+  ---
+  duration_ms: 59.314471
+  type: 'test'
+  ...
+# Subtest: the committed static package matches the external supplier lock
+ok 96 - the committed static package matches the external supplier lock
+  ---
+  duration_ms: 5.022257
+  type: 'test'
+  ...
+# Subtest: an empty directory and an intact installed package both admit the exact supplier archive
+ok 97 - an empty directory and an intact installed package both admit the exact supplier archive
+  ---
+  duration_ms: 101.302489
+  type: 'test'
+  ...
+# Subtest: an unrelated nonempty destination is refused without deleting its contents
+ok 98 - an unrelated nonempty destination is refused without deleting its contents
+  ---
+  duration_ms: 3.731505
+  type: 'test'
+  ...
+# Subtest: a divergent installed package is refused without discarding local modifications
+ok 99 - a divergent installed package is refused without discarding local modifications
+  ---
+  duration_ms: 43.655008
+  type: 'test'
+  ...
+# Subtest: altered and truncated archives are refused before changing an installed package
+ok 100 - altered and truncated archives are refused before changing an installed package
+  ---
+  duration_ms: 68.958792
+  type: 'test'
+  ...
+# Subtest: archive symlinks are refused before installation
+ok 101 - archive symlinks are refused before installation
+  ---
+  duration_ms: 6.59224
+  type: 'test'
+  ...
+# Subtest: missing notices, extra files and extra directories cannot enter the package
+ok 102 - missing notices, extra files and extra directories cannot enter the package
+  ---
+  duration_ms: 150.823088
+  type: 'test'
+  ...
+# Subtest: unsafe member spellings and noncanonical file modes are refused
+ok 103 - unsafe member spellings and noncanonical file modes are refused
+  ---
+  duration_ms: 47.068844
+  type: 'test'
+  ...
+# Subtest: member, directory and destination symlinks cannot escape package verification
+ok 104 - member, directory and destination symlinks cannot escape package verification
+  ---
+  duration_ms: 52.80511
+  type: 'test'
+  ...
+# Subtest: a self-consistent rehashed manifest cannot bless changed runtime code
+ok 105 - a self-consistent rehashed manifest cannot bless changed runtime code
+  ---
+  duration_ms: 41.222563
+  type: 'test'
+  ...
+# Subtest: rewriting both source receipts still fails the independent package identity
+ok 106 - rewriting both source receipts still fails the independent package identity
+  ---
+  duration_ms: 49.130872
+  type: 'test'
+  ...
+# Subtest: a failed atomic publication restores the previous package and leaves an absent destination absent
+ok 107 - a failed atomic publication restores the previous package and leaves an absent destination absent
+  ---
+  duration_ms: 133.432851
+  type: 'test'
+  ...
+# Previous Pico Logo package retained at /tmp/pico-logo-admission-xIG3yk/.pico-logo-stage-fTsL4U-previous
+# Subtest: a failed rollback retains the complete previous package for recovery
+ok 108 - a failed rollback retains the complete previous package for recovery
+  ---
+  duration_ms: 90.771644
+  type: 'test'
+  ...
+# Subtest: the relocated unchanged WASM executes arithmetic, errors and recovery with increasing native IDs
+ok 109 - the relocated unchanged WASM executes arithmetic, errors and recovery with increasing native IDs
+  ---
+  duration_ms: 62.824847
+  type: 'test'
+  ...
+# Subtest: the real shipping static-copy policy preserves only the exact Pico Logo directory
+ok 110 - the real shipping static-copy policy preserves only the exact Pico Logo directory
+  ---
+  duration_ms: 21.275804
+  type: 'test'
+  ...
+# (node:272) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/fd298fd9c3b8/brickwright/overlay/scratch-gui/src/lib/spike-arena/arena-sandbox.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /workspace/scratch/fd298fd9c3b8/brickwright/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: real attach/extract is deterministic and preserves all typed project surfaces
+ok 111 - real attach/extract is deterministic and preserves all typed project surfaces
+  ---
+  duration_ms: 26.255036
+  type: 'test'
+  ...
+# (node:280) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/fd298fd9c3b8/brickwright/overlay/scratch-gui/src/lib/bw-project-bundle.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /workspace/scratch/fd298fd9c3b8/brickwright/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: project bundle typed document census
+    # Subtest: all 11 contract fixtures have exact named outcomes
+    ok 1 - all 11 contract fixtures have exact named outcomes
+      ---
+      duration_ms: 1.482932
+      type: 'test'
+      ...
+    # Subtest: oversized bundle and known sections are refused before storage
+    ok 2 - oversized bundle and known sections are refused before storage
+      ---
+      duration_ms: 11.671392
+      type: 'test'
+      ...
+    # Subtest: v1 migrates and v2 decodes to the same exact storage state
+    ok 3 - v1 migrates and v2 decodes to the same exact storage state
+      ---
+      duration_ms: 1.119575
+      type: 'test'
+      ...
+    # Subtest: an untrusted v1 bundle cannot write arbitrary storage keys
+    ok 4 - an untrusted v1 bundle cannot write arbitrary storage keys
+      ---
+      duration_ms: 0.234443
+      type: 'test'
+      ...
+    1..4
+ok 112 - project bundle typed document census
+  ---
+  duration_ms: 15.579052
+  type: 'suite'
+  ...
+# Subtest: project state is replacement, not merge
+    # Subtest: A to B(code only) removes circuit/widgets and preserves personal preferences
+    ok 1 - A to B(code only) removes circuit/widgets and preserves personal preferences
+      ---
+      duration_ms: 0.473823
+      type: 'test'
+      ...
+    # Subtest: A to vanilla removes the complete project namespace
+    ok 2 - A to vanilla removes the complete project namespace
+      ---
+      duration_ms: 0.194573
+      type: 'test'
+      ...
+    # Subtest: failure during replacement restores A byte-for-byte
+    ok 3 - failure during replacement restores A byte-for-byte
+      ---
+      duration_ms: 0.207702
+      type: 'test'
+      ...
+    # Subtest: a later Scratch VM failure rolls the auxiliary half back byte-for-byte
+    ok 4 - a later Scratch VM failure rolls the auxiliary half back byte-for-byte
+      ---
+      duration_ms: 0.786743
+      type: 'test'
+      ...
+    1..4
+ok 113 - project state is replacement, not merge
+  ---
+  duration_ms: 1.94695
+  type: 'suite'
+  ...
+# Subtest: real archive extraction applies the classified outcome
+    # Subtest: a vanilla archive clears A and reports legacy
+    ok 1 - a vanilla archive clears A and reports legacy
+      ---
+      duration_ms: 10.568692
+      type: 'test'
+      ...
+    # Subtest: invalid archive is classified before storage mutation
+    ok 2 - invalid archive is classified before storage mutation
+      ---
+      duration_ms: 3.041346
+      type: 'test'
+      ...
+    # Subtest: future archive is classified before storage mutation
+    ok 3 - future archive is classified before storage mutation
+      ---
+      duration_ms: 2.298378
+      type: 'test'
+      ...
+    # Subtest: unknown v2 data survives load to save but never becomes a storage key
+    ok 4 - unknown v2 data survives load to save but never becomes a storage key
+      ---
+      duration_ms: 10.200028
+      type: 'test'
+      ...
+    # Subtest: a future document mutates no storage and survives the next save opaquely
+    ok 5 - a future document mutates no storage and survives the next save opaquely
+      ---
+      duration_ms: 3.815161
+      type: 'test'
+      ...
+    1..5
+ok 114 - real archive extraction applies the classified outcome
+  ---
+  duration_ms: 30.554025
+  type: 'suite'
+  ...
+# Subtest: the project file carries every tab
+    # Subtest: a bundle round-trips through the zip
+    ok 1 - a bundle round-trips through the zip
+      ---
+      duration_ms: 7.50962
+      type: 'test'
+      ...
+    # Subtest: an existing reader sees an ordinary project — the entry is inert
+    ok 2 - an existing reader sees an ordinary project — the entry is inert
+      ---
+      duration_ms: 2.131698
+      type: 'test'
+      ...
+# (node:288) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/fd298fd9c3b8/brickwright/overlay/scratch-gui/src/lib/bw-project-bundle.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /workspace/scratch/fd298fd9c3b8/brickwright/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+    # Subtest: a project with no bundle loads as legacy, not as an error
+    ok 3 - a project with no bundle loads as legacy, not as an error
+      ---
+      duration_ms: 1.014607
+      type: 'test'
+      ...
+    # Subtest: only project-content keys are carried, not UI preferences
+    ok 4 - only project-content keys are carried, not UI preferences
+      ---
+      duration_ms: 0.291979
+      type: 'test'
+      ...
+    1..4
+ok 115 - the project file carries every tab
+  ---
+  duration_ms: 12.723035
+  type: 'suite'
+  ...
+# Subtest: save-what-you-see and the widgets key (2026-08-25)
+    # Subtest: attach dispatches the collect event BEFORE reading state
+    ok 1 - attach dispatches the collect event BEFORE reading state
+      ---
+      duration_ms: 29.398766
+      type: 'test'
+      ...
+    # Subtest: a controller panel round-trips through the bw-ctl-widgets key
+    ok 2 - a controller panel round-trips through the bw-ctl-widgets key
+      ---
+      duration_ms: 2.455965
+      type: 'test'
+      ...
+    # Subtest: bw-ctl-widgets is on the bundle allowlist
+    ok 3 - bw-ctl-widgets is on the bundle allowlist
+      ---
+      duration_ms: 0.196515
+      type: 'test'
+      ...
+    1..3
+ok 116 - save-what-you-see and the widgets key (2026-08-25)
+  ---
+  duration_ms: 32.328544
+  type: 'suite'
+  ...
+# (node:296) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/fd298fd9c3b8/brickwright/overlay/scratch-gui/src/lib/sb3-creator.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /workspace/scratch/fd298fd9c3b8/brickwright/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: an 8051 pin program runs unchanged except for its DEVICE line
+ok 117 - an 8051 pin program runs unchanged except for its DEVICE line
+  ---
+  duration_ms: 49.596007
+  type: 'test'
+  ...
+# Subtest: two pins on ONE port do not clobber each other
+ok 118 - two pins on ONE port do not clobber each other
+  ---
+  duration_ms: 4.12654
+  type: 'test'
+  ...
+# Subtest: toggle flips exactly one bit and leaves the port alone
+ok 119 - toggle flips exactly one bit and leaves the port alone
+  ---
+  duration_ms: 3.252594
+  type: 'test'
+  ...
+# Subtest: ACTIVE LOW inverts at the declaration, not at every use
+ok 120 - ACTIVE LOW inverts at the declaration, not at every use
+  ---
+  duration_ms: 2.338829
+  type: 'test'
+  ...
+# Subtest: the 8255 is configured ONCE, because a mode word clears the latches
+ok 121 - the 8255 is configured ONCE, because a mode word clears the latches
+  ---
+  duration_ms: 4.154521
+  type: 'test'
+  ...
+# Subtest: P0 is refused by NAME, not mapped to a fourth port that does not exist
+ok 122 - P0 is refused by NAME, not mapped to a fourth port that does not exist
+  ---
+  duration_ms: 0.932593
+  type: 'test'
+  ...
+# Subtest: a PART is still refused, and the message says why a PIN is different
+ok 123 - a PART is still refused, and the message says why a PIN is different
+  ---
+  duration_ms: 14.501991
+  type: 'test'
+  ...
+# Subtest: a program READS a switch and lights an LED, and the switch decides
+ok 124 - a program READS a switch and lights an LED, and the switch decides
+  ---
+  duration_ms: 11.290458
+  type: 'test'
+  ...
+# Subtest: the control word is computed from ALL declarations, once
+ok 125 - the control word is computed from ALL declarations, once
+  ---
+  duration_ms: 3.507107
+  type: 'test'
+  ...
+# Subtest: port C is two half-ports, so four switches and four LEDs can share it
+ok 126 - port C is two half-ports, so four switches and four LEDs can share it
+  ---
+  duration_ms: 2.559442
+  type: 'test'
+  ...
+# Subtest: writing an INPUT pin is refused, because nothing lower could ever tell you
+ok 127 - writing an INPUT pin is refused, because nothing lower could ever tell you
+  ---
+  duration_ms: 0.486452
+  type: 'test'
+  ...
+# Subtest: toggling an INPUT pin is refused too — the same write by another name
+ok 128 - toggling an INPUT pin is refused too — the same write by another name
+  ---
+  duration_ms: 0.446331
+  type: 'test'
+  ...
+# Subtest: reading an OUTPUT pin is refused, and the message says what it WOULD have answered
+ok 129 - reading an OUTPUT pin is refused, and the message says what it WOULD have answered
+  ---
+  duration_ms: 0.674885
+  type: 'test'
+  ...
+# Subtest: and the correct directions still work, so the check is not just refusing
+ok 130 - and the correct directions still work, so the check is not just refusing
+  ---
+  duration_ms: 2.348263
+  type: 'test'
+  ...
+# Subtest: an ANALOG pin reads a voltage, and the build says which chip it added
+ok 131 - an ANALOG pin reads a voltage, and the build says which chip it added
+  ---
+  duration_ms: 9.54956
+  type: 'test'
+  ...
+# Subtest: the emitted sequence POLLS, because reading early returns the previous conversion
+ok 132 - the emitted sequence POLLS, because reading early returns the previous conversion
+  ---
+  duration_ms: 2.813894
+  type: 'test'
+  ...
+# Subtest: an ANALOG pin off P1 is refused, because the channels ARE P1.0-P1.7
+ok 133 - an ANALOG pin off P1 is refused, because the channels ARE P1.0-P1.7
+  ---
+  duration_ms: 2.407222
+  type: 'test'
+  ...
+# Subtest: `set <pin> to <expr>` writes a LEVEL, not a voltage
+ok 134 - `set <pin> to <expr>` writes a LEVEL, not a voltage
+  ---
+  duration_ms: 7.393576
+  type: 'test'
+  ...
+# Subtest: a tone comes from the speaker, and the LED beside it survives
+ok 135 - a tone comes from the speaker, and the LED beside it survives
+  ---
+  duration_ms: 5.241968
+  type: 'test'
+  ...
+# Subtest: the tone PLAYED is reported, not the tone asked for
+ok 136 - the tone PLAYED is reported, not the tone asked for
+  ---
+  duration_ms: 4.401453
+  type: 'test'
+  ...
+# Subtest: 0 Hz is silence, not a divide by zero
+ok 137 - 0 Hz is silence, not a divide by zero
+  ---
+  duration_ms: 7.029718
+  type: 'test'
+  ...
+# Subtest: a TONE pin that is not the speaker is refused by name
+ok 138 - a TONE pin that is not the speaker is refused by name
+  ---
+  duration_ms: 0.542727
+  type: 'test'
+  ...
+# Subtest: `wait until` on a pin finishes when the world changes
+ok 139 - `wait until` on a pin finishes when the world changes
+  ---
+  duration_ms: 5.902311
+  type: 'test'
+  ...
+# Subtest: `wait until` on variables alone is warned, and the warning is TRUE
+ok 140 - `wait until` on variables alone is warned, and the warning is TRUE
+  ---
+  duration_ms: 57.29321
+  type: 'test'
+  ...
+# Subtest: `WHEN <pin> pressed` fires on the EDGE, once per press
+ok 141 - `WHEN <pin> pressed` fires on the EDGE, once per press
+  ---
+  duration_ms: 3419.633146
+  type: 'test'
+  ...
+# Subtest: a pin hat runs beside a flag script
+ok 142 - a pin hat runs beside a flag script
+  ---
+  duration_ms: 3641.014028
+  type: 'test'
+  ...
+# Subtest: `released` is the other edge, not the same one
+ok 143 - `released` is the other edge, not the same one
+  ---
+  duration_ms: 3566.968005
+  type: 'test'
+  ...
+# Subtest: one script waits, another frees it — through a variable
+ok 144 - one script waits, another frees it — through a variable
+  ---
+  duration_ms: 3485.374285
+  type: 'test'
+  ...
+# Subtest: a FOREVER that never waits no longer starves anything
+ok 145 - a FOREVER that never waits no longer starves anything
+  ---
+  duration_ms: 15.141433
+  type: 'test'
+  ...
+# Subtest: `wait until` on variables is NOT warned when another script could change them
+ok 146 - `wait until` on variables is NOT warned when another script could change them
+  ---
+  duration_ms: 7.956843
+  type: 'test'
+  ...
+# Subtest: PWM produces REAL pulses, and the endpoints are exact
+ok 147 - PWM produces REAL pulses, and the endpoints are exact
+  ---
+  duration_ms: 2408.316961
+  type: 'test'
+  ...
+# Subtest: the duty is monotonic and close, with the compression the build warns about
+ok 148 - the duty is monotonic and close, with the compression the build warns about
+  ---
+  duration_ms: 4794.763767
+  type: 'test'
+  ...
+# Subtest: the build says PWM is generated, not hardware, and what that costs
+ok 149 - the build says PWM is generated, not hardware, and what that costs
+  ---
+  duration_ms: 1240.044208
+  type: 'test'
+  ...
+# Subtest: a percentage on a pin that is not PWM is refused by name
+ok 150 - a percentage on a pin that is not PWM is refused by name
+  ---
+  duration_ms: 0.592131
+  type: 'test'
+  ...
+# Subtest: an eight-digit display shows a number, right-aligned
+ok 151 - an eight-digit display shows a number, right-aligned
+  ---
+  duration_ms: 1105.499509
+  type: 'test'
+  ...
+# Subtest: zero still shows a zero — leading blanking never eats the last digit
+ok 152 - zero still shows a zero — leading blanking never eats the last digit
+  ---
+  duration_ms: 1061.250373
+  type: 'test'
+  ...
+# Subtest: `clear` blanks every digit
+ok 153 - `clear` blanks every digit
+  ---
+  duration_ms: 1071.558563
+  type: 'test'
+  ...
+# Subtest: filling the buffer is ATOMIC against the scan task
+ok 154 - filling the buffer is ATOMIC against the scan task
+  ---
+  duration_ms: 3190.93727
+  type: 'test'
+  ...
+# Subtest: the build says a display costs a script, and why
+ok 155 - the build says a display costs a script, and why
+  ---
+  duration_ms: 1108.2102
+  type: 'test'
+  ...
+# Subtest: an ANALOG program handed NO converter refuses, instead of reading fiction
+ok 156 - an ANALOG program handed NO converter refuses, instead of reading fiction
+  ---
+  duration_ms: 3.379585
+  type: 'test'
+  ...
+# Subtest: the exact hosted P21 eager receipt remains valid
+ok 157 - the exact hosted P21 eager receipt remains valid
+  ---
+  duration_ms: 1.943074
+  type: 'test'
+  ...
+# Subtest: P21 eager receipt requires five bound and usable cold activations
+ok 158 - P21 eager receipt requires five bound and usable cold activations
+  ---
+  duration_ms: 0.811691
+  type: 'test'
+  ...
+# Subtest: P21 candidate receipt binds baseline, deferral, retry, preset and state seams
+ok 159 - P21 candidate receipt binds baseline, deferral, retry, preset and state seams
+  ---
+  duration_ms: 1.10297
+  type: 'test'
+  ...
+# Subtest: P21 browser CLI writes a terminal receipt when Playwright launch fails
+ok 160 - P21 browser CLI writes a terminal receipt when Playwright launch fails
+  ---
+  duration_ms: 54.41028
+  type: 'test'
+  ...
+# Subtest: P21 has one retryable background-safe Code importer boundary
+ok 161 - P21 has one retryable background-safe Code importer boundary
+  ---
+  duration_ms: 6.851989
+  type: 'test'
+  ...
+# Subtest: Code actions wait for the lazy importer before opening its menu
+ok 162 - Code actions wait for the lazy importer before opening its menu
+  ---
+  duration_ms: 1.016449
+  type: 'test'
+  ...
+# Subtest: SPIKE Arena is opened through the current Code actions popup
+ok 163 - SPIKE Arena is opened through the current Code actions popup
+  ---
+  duration_ms: 0.427413
+  type: 'test'
+  ...
+# Subtest: Debugger is opened through the current Code actions popup
+ok 164 - Debugger is opened through the current Code actions popup
+  ---
+  duration_ms: 0.223977
+  type: 'test'
+  ...
+# Subtest: ASM is selected through the visible tab
+ok 165 - ASM is selected through the visible tab
+  ---
+  duration_ms: 0.548946
+  type: 'test'
+  ...
+# Subtest: ASM is selected through the language menu
+ok 166 - ASM is selected through the language menu
+  ---
+  duration_ms: 0.328955
+  type: 'test'
+  ...
+# Subtest: current Code popup waits for attachment and opens/closes idempotently
+ok 167 - current Code popup waits for attachment and opens/closes idempotently
+  ---
+  duration_ms: 0.572972
+  type: 'test'
+  ...
+# Subtest: P21 attributes a prefixed named group and exact boundary
+ok 168 - P21 attributes a prefixed named group and exact boundary
+  ---
+  duration_ms: 1.524764
+  type: 'test'
+  ...
+# Subtest: P21 source attribution counts only the candidate-exclusive closure
+ok 169 - P21 source attribution counts only the candidate-exclusive closure
+  ---
+  duration_ms: 0.31884
+  type: 'test'
+  ...
+# Subtest: P21 rejects missing, duplicate and eager chunk ownership
+ok 170 - P21 rejects missing, duplicate and eager chunk ownership
+  ---
+  duration_ms: 1.25595
+  type: 'test'
+  ...
+# Subtest: P21 rejects malformed sizes and unaccounted async assets
+ok 171 - P21 rejects malformed sizes and unaccounted async assets
+  ---
+  duration_ms: 0.566142
+  type: 'test'
+  ...
+# Subtest: P21 hosted receipt binds run, commits, emitted file and SHA-256
+ok 172 - P21 hosted receipt binds run, commits, emitted file and SHA-256
+  ---
+  duration_ms: 137.368695
+  type: 'test'
+  ...
+# Subtest: P21 CLI writes bound rejection receipts for every evidence failure
+ok 173 - P21 CLI writes bound rejection receipts for every evidence failure
+  ---
+  duration_ms: 244.852433
+  type: 'test'
+  ...
+# (node:380) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/fd298fd9c3b8/brickwright/overlay/scratch-gui/src/lib/sb3-creator.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /workspace/scratch/fd298fd9c3b8/brickwright/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: retargetPseudocode rewrites STC blink to Pico with GP25
+ok 174 - retargetPseudocode rewrites STC blink to Pico with GP25
+  ---
+  duration_ms: 24.720376
+  type: 'test'
+  ...
+# Subtest: retargetPseudocode rewrites STC blink to Arduino Nano with D13
+ok 175 - retargetPseudocode rewrites STC blink to Arduino Nano with D13
+  ---
+  duration_ms: 1.878756
+  type: 'test'
+  ...
+# Subtest: retargetPseudocode refuses ADC on STC89C52RC
+ok 176 - retargetPseudocode refuses ADC on STC89C52RC
+  ---
+  duration_ms: 5.140896
+  type: 'test'
+  ...
+# Subtest: retargetPseudocode refuses unknown device
+ok 177 - retargetPseudocode refuses unknown device
+  ---
+  duration_ms: 0.173421
+  type: 'test'
+  ...
+# Subtest: RETARGET_POOLS covers all compilable devices
+ok 178 - RETARGET_POOLS covers all compilable devices
+  ---
+  duration_ms: 0.182365
+  type: 'test'
+  ...
+# Subtest: traffic light retargets to selectable microbit
+ok 179 - traffic light retargets to selectable microbit
+  ---
+  duration_ms: 1.743534
+  type: 'test'
+  ...
+# Subtest: traffic light retargets to selectable calliopemini
+ok 180 - traffic light retargets to selectable calliopemini
+  ---
+  duration_ms: 1.252816
+  type: 'test'
+  ...
+# Subtest: traffic light retargets to selectable arcade
+ok 181 - traffic light retargets to selectable arcade
+  ---
+  duration_ms: 1.179735
+  type: 'test'
+  ...
+# Subtest: traffic light retargets to selectable pybadge
+ok 182 - traffic light retargets to selectable pybadge
+  ---
+  duration_ms: 2.129965
+  type: 'test'
+  ...
+# Subtest: traffic light retargets to selectable pybadge-lc
+ok 183 - traffic light retargets to selectable pybadge-lc
+  ---
+  duration_ms: 1.306967
+  type: 'test'
+  ...
+# Subtest: traffic light retargets to selectable samd51
+ok 184 - traffic light retargets to selectable samd51
+  ---
+  duration_ms: 0.874245
+  type: 'test'
+  ...
+# Subtest: PyBadge I2C roles land on its real SDA/SCL header pins
+ok 185 - PyBadge I2C roles land on its real SDA/SCL header pins
+  ---
+  duration_ms: 0.670679
+  type: 'test'
+  ...
+# Subtest: reusable compiler workflows keep distinct groups for the same caller
+ok 186 - reusable compiler workflows keep distinct groups for the same caller
+  ---
+  duration_ms: 82.78897
+  type: 'test'
+  ...
+# Subtest: crispbasic: exact reusable prefixes preserve older policy and unrelated bytes
+ok 187 - crispbasic: exact reusable prefixes preserve older policy and unrelated bytes
+  ---
+  duration_ms: 1.975953
+  type: 'test'
+  ...
+# Subtest: ack-z80-cpm: exact reusable prefixes preserve older policy and unrelated bytes
+ok 188 - ack-z80-cpm: exact reusable prefixes preserve older policy and unrelated bytes
+  ---
+  duration_ms: 1.17002
+  type: 'test'
+  ...
+# Subtest: basic-oracle: exact reusable prefixes preserve older policy and unrelated bytes
+ok 189 - basic-oracle: exact reusable prefixes preserve older policy and unrelated bytes
+  ---
+  duration_ms: 0.575836
+  type: 'test'
+  ...
+# Subtest: the minimal HDD bridge restores the exact prior source and retains every historical digest
+ok 190 - the minimal HDD bridge restores the exact prior source and retains every historical digest
+  ---
+  duration_ms: 66.423226
+  type: 'test'
+  ...
+# Subtest: Pico target accepts raw code breakpoints and yield breakpoints with symbols
+ok 191 - Pico target accepts raw code breakpoints and yield breakpoints with symbols
+  ---
+  duration_ms: 3.054586
+  type: 'test'
+  ...
+# Subtest: the selected package inventory supplies distinctive SDCC output exclusions
+ok 192 - the selected package inventory supplies distinctive SDCC output exclusions
+  ---
+  duration_ms: 1.612396
+  type: 'test'
+  ...
+# Subtest: inventory validation rejects unsupported categories and inconsistent download boundaries
+ok 193 - inventory validation rejects unsupported categories and inconsistent download boundaries
+  ---
+  duration_ms: 3.070359
+  type: 'test'
+  ...
+# Subtest: the output gate preserves empty-tree success and missing-root failure
+ok 194 - the output gate preserves empty-tree success and missing-root failure
+  ---
+  duration_ms: 142.029428
+  type: 'test'
+  ...
+# Subtest: the output gate allows download metadata, licence disclosures and unrelated generic files
+ok 195 - the output gate allows download metadata, licence disclosures and unrelated generic files
+  ---
+  duration_ms: 199.088482
+  type: 'test'
+  ...
+# Subtest: the output gate rejects SDCC JavaScript glue and WASM outside the package directory
+ok 196 - the output gate rejects SDCC JavaScript glue and WASM outside the package directory
+  ---
+  duration_ms: 67.187976
+  type: 'test'
+  ...
+# Subtest: the output gate rejects the optional package directory including generic runtime metadata
+ok 197 - the output gate rejects the optional package directory including generic runtime metadata
+  ---
+  duration_ms: 60.786655
+  type: 'test'
+  ...
+# Subtest: the inventory-driven output gate retains known boot-media, firmware and sparse-code controls
+ok 198 - the inventory-driven output gate retains known boot-media, firmware and sparse-code controls
+  ---
+  duration_ms: 55.628812
+  type: 'test'
+  ...
+# (node:468) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/fd298fd9c3b8/brickwright/overlay/scratch-gui/src/lib/sdcc-wasm/toolchain-source.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /workspace/scratch/fd298fd9c3b8/brickwright/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: the package record, generated module and loader have byte-identical tracked mirrors
+ok 199 - the package record, generated module and loader have byte-identical tracked mirrors
+  ---
+  duration_ms: 2.362825
+  type: 'test'
+  ...
+# Subtest: the actual downloader takes its origin, cache and members from the inventory
+ok 200 - the actual downloader takes its origin, cache and members from the inventory
+  ---
+  duration_ms: 60.117337
+  type: 'test'
+  ...
+# Subtest: checked-in inventory entries and JSON mirror match deterministic generation
+ok 201 - checked-in inventory entries and JSON mirror match deterministic generation
+  ---
+  duration_ms: 5.138501
+  type: 'test'
+  ...
+# Subtest: the actual browser graph links inventory ESM without CommonJS or Node globals
+ok 202 - the actual browser graph links inventory ESM without CommonJS or Node globals
+  ---
+  duration_ms: 113.498098
+  type: 'test'
+  ...
+# Subtest: the same browser graph rejects the original CommonJS bridge at default-export linking
+ok 203 - the same browser graph rejects the original CommonJS bridge at default-export linking
+  ---
+  duration_ms: 58.128234
+  type: 'test'
+  ...
+# Subtest: real generator --check rejects each stale output without repairing it
+ok 204 - real generator --check rejects each stale output without repairing it
+  ---
+  duration_ms: 596.533548
+  type: 'test'
+  ...
+# Subtest: canonical JSON changes require regenerated browser entries and an exact JSON mirror
+ok 205 - canonical JSON changes require regenerated browser entries and an exact JSON mirror
+  ---
+  duration_ms: 206.087565
+  type: 'test'
+  ...
+# Subtest: malformed canonical JSON or UTF-8 cannot overwrite previously generated outputs
+ok 206 - malformed canonical JSON or UTF-8 cannot overwrite previously generated outputs
+  ---
+  duration_ms: 152.906034
+  type: 'test'
+  ...
+# Subtest: rendered ESM preserves JSON special keys, duplicate keys and string separators
+ok 207 - rendered ESM preserves JSON special keys, duplicate keys and string separators
+  ---
+  duration_ms: 60.075675
+  type: 'test'
+  ...
+# Subtest: the rejected Scratch 1 candidate is absent from the production overlay
+ok 208 - the rejected Scratch 1 candidate is absent from the production overlay
+  ---
+  duration_ms: 0.712191
+  type: 'test'
+  ...
+# Subtest: the reusable emitted measurement retains the declared floor and package pin
+ok 209 - the reusable emitted measurement retains the declared floor and package pin
+  ---
+  duration_ms: 0.139991
+  type: 'test'
+  ...
+# Subtest: the emitted gate stops at 76,799 bytes and accepts exactly 76,800
+ok 210 - the emitted gate stops at 76,799 bytes and accepts exactly 76,800
+  ---
+  duration_ms: 104.226486
+  type: 'test'
+  ...
+# Subtest: zero chunks, duplicate chunks, and an eager index reference fail closed
+ok 211 - zero chunks, duplicate chunks, and an eager index reference fail closed
+  ---
+  duration_ms: 177.274781
+  type: 'test'
+  ...
+# Subtest: the reviewed CI receipt pins every evidence and provenance field
+ok 212 - the reviewed CI receipt pins every evidence and provenance field
+  ---
+  duration_ms: 1.43224
+  type: 'test'
+  ...
+# Subtest: reviewed receipt mutations fail for identity and provenance fields
+ok 213 - reviewed receipt mutations fail for identity and provenance fields
+  ---
+  duration_ms: 0.539251
+  type: 'test'
+  ...
+# (node:788) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/fd298fd9c3b8/brickwright/overlay/scratch-gui/src/lib/sb3-creator.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /workspace/scratch/fd298fd9c3b8/brickwright/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: device pseudocode import produces blocks on a target
+ok 214 - device pseudocode import produces blocks on a target
+  ---
+  duration_ms: 20.202078
+  type: 'test'
+  ...
+# Subtest: root and nested webpack stats produce the same closed attribution
+ok 215 - root and nested webpack stats produce the same closed attribution
+  ---
+  duration_ms: 132.153232
+  type: 'test'
+  ...
+# Subtest: the pinned scratch-storage package identity is mandatory
+ok 216 - the pinned scratch-storage package identity is mandatory
+  ---
+  duration_ms: 120.836815
+  type: 'test'
+  ...
+# Subtest: missing and duplicate scratch-storage modules fail closed
+ok 217 - missing and duplicate scratch-storage modules fail closed
+  ---
+  duration_ms: 125.865014
+  type: 'test'
+  ...
+# Subtest: a prefixed fallback asset is recognized by its normalized basename
+ok 218 - a prefixed fallback asset is recognized by its normalized basename
+  ---
+  duration_ms: 120.127491
+  type: 'test'
+  ...
+# Subtest: malformed, nonfinite, and zero module sizes fail closed
+ok 219 - malformed, nonfinite, and zero module sizes fail closed
+  ---
+  duration_ms: 183.592897
+  type: 'test'
+  ...
+# Subtest: a malformed emitted fallback size fails closed
+ok 220 - a malformed emitted fallback size fails closed
+  ---
+  duration_ms: 58.371972
+  type: 'test'
+  ...
+# Subtest: unknown and asynchronous chunk ownership fail closed
+ok 221 - unknown and asynchronous chunk ownership fail closed
+  ---
+  duration_ms: 120.539576
+  type: 'test'
+  ...
+# Subtest: 76,799 bytes stops and 76,800 bytes permits a candidate
+ok 222 - 76,799 bytes stops and 76,800 bytes permits a candidate
+  ---
+  duration_ms: 134.718284
+  type: 'test'
+  ...
+# Subtest: the 76,800-byte boundary includes an emitted fallback asset
+ok 223 - the 76,800-byte boundary includes an emitted fallback asset
+  ---
+  duration_ms: 132.286572
+  type: 'test'
+  ...
+# Subtest: receipt writing and exact checking detect evidence drift
+ok 224 - receipt writing and exact checking detect evidence drift
+  ---
+  duration_ms: 167.648821
+  type: 'test'
+  ...
+# Subtest: the reviewed receipt preserves the real P19 stopping evidence
+ok 225 - the reviewed receipt preserves the real P19 stopping evidence
+  ---
+  duration_ms: 0.784611
+  type: 'test'
+  ...
+# Subtest: the Sounds route owns one retryable demand-loaded module
+ok 226 - the Sounds route owns one retryable demand-loaded module
+  ---
+  duration_ms: 2.095353
+  type: 'test'
+  ...
+# Subtest: Sound receipt validation is mutation-sensitive to binding and complete causal payload
+ok 227 - Sound receipt validation is mutation-sensitive to binding and complete causal payload
+  ---
+  duration_ms: 1.057722
+  type: 'test'
+  ...
+# Subtest: remote and local discovery include unindexed circuit variants and lesson directories with identical exclusions
+ok 228 - remote and local discovery include unindexed circuit variants and lesson directories with identical exclusions
+  ---
+  duration_ms: 173.923373
+  type: 'test'
+  ...
+# Subtest: remote check still rejects changed bytes and genuine destination orphans without writing
+ok 229 - remote check still rejects changed bytes and genuine destination orphans without writing
+  ---
+  duration_ms: 77.571937
+  type: 'test'
+  ...
+# Subtest: remote mutation preserves every source circuit, copies binary bytes, and removes only a real orphan
+ok 230 - remote mutation preserves every source circuit, copies binary bytes, and removes only a real orphan
+  ---
+  duration_ms: 88.156013
+  type: 'test'
+  ...
+# Subtest: a truncated remote tree refuses before any source payload, deletion, or pin write
+ok 231 - a truncated remote tree refuses before any source payload, deletion, or pin write
+  ---
+  duration_ms: 77.425952
+  type: 'test'
+  ...
+# Subtest: failure to fetch an unindexed but listed circuit cannot turn it into an orphan
+ok 232 - failure to fetch an unindexed but listed circuit cannot turn it into an orphan
+  ---
+  duration_ms: 274.428291
+  type: 'test'
+  ...
+# Subtest: an index reference absent from the complete source still refuses before mutation
+ok 233 - an index reference absent from the complete source still refuses before mutation
+  ---
+  duration_ms: 107.190439
+  type: 'test'
+  ...
+# Subtest: unsafe declared paths remain rejected without touching the destination or pin
+ok 234 - unsafe declared paths remain rejected without touching the destination or pin
+  ---
+  duration_ms: 209.187186
+  type: 'test'
+  ...
+# Subtest: a nested directory is refused by both modes instead of silently disappearing remotely
+ok 235 - a nested directory is refused by both modes instead of silently disappearing remotely
+  ---
+  duration_ms: 121.391852
+  type: 'test'
+  ...
+# Subtest: remote pin movement still requires --pin before any source request or write
+ok 236 - remote pin movement still requires --pin before any source request or write
+  ---
+  duration_ms: 63.65673
+  type: 'test'
+  ...
+# Subtest: backslashes in a source-tree path refuse after only the tree request
+ok 237 - backslashes in a source-tree path refuse after only the tree request
+  ---
+  duration_ms: 62.155272
+  type: 'test'
+  ...
+# Subtest: backslashes in an index-declared path refuse before other payloads or writes
+ok 238 - backslashes in an index-declared path refuse before other payloads or writes
+  ---
+  duration_ms: 72.492766
+  type: 'test'
+  ...
+# Subtest: literal percent-dot directories and query/fragment filenames keep their exact Git identity in requests
+ok 239 - literal percent-dot directories and query/fragment filenames keep their exact Git identity in requests
+  ---
+  duration_ms: 73.336926
+  type: 'test'
+  ...
+# Subtest: index bytes remain identical even when decoding a non-path string is lossy
+ok 240 - index bytes remain identical even when decoding a non-path string is lossy
+  ---
+  duration_ms: 199.969082
+  type: 'test'
+  ...
+# Subtest: preflight names wrong Node and the missing root dependency before imports fail
+ok 241 - preflight names wrong Node and the missing root dependency before imports fail
+  ---
+  duration_ms: 2.985852
+  type: 'test'
+  ...
+# Subtest: source setup needs no GUI; a partial tracked GUI is insufficient for integrated setup
+ok 242 - source setup needs no GUI; a partial tracked GUI is insufficient for integrated setup
+  ---
+  duration_ms: 0.678711
+  type: 'test'
+  ...
+# Subtest: source helper always imports this checkout even with an explicit external GUI
+ok 243 - source helper always imports this checkout even with an explicit external GUI
+  ---
+  duration_ms: 112.422746
+  type: 'test'
+  ...
+# Subtest: CI runs the bounded source verdict before generated-tree work
+ok 244 - CI runs the bounded source verdict before generated-tree work
+  ---
+  duration_ms: 1.779888
+  type: 'test'
+  ...
+# (node:1240) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/fd298fd9c3b8/brickwright/overlay/scratch-gui/src/lib/sdcc-wasm/toolchain-source.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /workspace/scratch/fd298fd9c3b8/brickwright/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: the production inventory pins exactly nine immutable artifacts without clearing licenses
+ok 245 - the production inventory pins exactly nine immutable artifacts without clearing licenses
+  ---
+  duration_ms: 1.807599
+  type: 'test'
+  ...
+# Subtest: inventory validation rejects incomplete digests and mutable or mismatched evidence
+ok 246 - inventory validation rejects incomplete digests and mutable or mismatched evidence
+  ---
+  duration_ms: 2.059409
+  type: 'test'
+  ...
+# Subtest: all nine verified downloads are reusable offline as correctly typed immutable blob snapshots
+ok 247 - all nine verified downloads are reusable offline as correctly typed immutable blob snapshots
+  ---
+  duration_ms: 20.277832
+  type: 'test'
+  ...
+# Subtest: a same-size digest mismatch in any of the nine downloads is rejected before storage
+ok 248 - a same-size digest mismatch in any of the nine downloads is rejected before storage
+  ---
+  duration_ms: 17.748395
+  type: 'test'
+  ...
+# Subtest: offline inspection identifies every corrupt cached member and resume repairs only that member
+ok 249 - offline inspection identifies every corrupt cached member and resume repairs only that member
+  ---
+  duration_ms: 45.832151
+  type: 'test'
+  ...
+# Subtest: no corrupt or missing member can escape through a resolver network fallback
+ok 250 - no corrupt or missing member can escape through a resolver network fallback
+  ---
+  duration_ms: 23.342983
+  type: 'test'
+  ...
+# Subtest: an explicit compile without Cache Storage still verifies all nine bytes before returning URLs
+ok 251 - an explicit compile without Cache Storage still verifies all nine bytes before returning URLs
+  ---
+  duration_ms: 1.828681
+  type: 'test'
+  ...
+# Subtest: cancellation during digest verification never stores or exposes the in-flight member
+ok 252 - cancellation during digest verification never stores or exposes the in-flight member
+  ---
+  duration_ms: 0.65171
+  type: 'test'
+  ...
+# Subtest: cancellation during the final cache write rejects both operations before any URL exposure
+ok 253 - cancellation during the final cache write rejects both operations before any URL exposure
+  ---
+  duration_ms: 5.783913
+  type: 'test'
+  ...
+# Subtest: denied toolchains make no HEAD, GET or cache execution-preparation calls
+ok 254 - denied toolchains make no HEAD, GET or cache execution-preparation calls
+  ---
+  duration_ms: 0.509697
+  type: 'test'
+  ...
+# Subtest: missing Web Crypto and an unverified manifest fail closed before opening storage or fetching
+ok 255 - missing Web Crypto and an unverified manifest fail closed before opening storage or fetching
+  ---
+  duration_ms: 115.58946
+  type: 'test'
+  ...
+# Subtest: a blob allocation failure revokes all URLs already allocated for the snapshot
+ok 256 - a blob allocation failure revokes all URLs already allocated for the snapshot
+  ---
+  duration_ms: 2.576978
+  type: 'test'
+  ...
+# Subtest: importing the manager source in the default online mode performs no prefetch or cache creation
+ok 257 - importing the manager source in the default online mode performs no prefetch or cache creation
+  ---
+  duration_ms: 57.124287
+  type: 'test'
+  ...
+# (node:1276) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/fd298fd9c3b8/brickwright/overlay/scratch-gui/src/lib/sb3-creator-register-art.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /workspace/scratch/fd298fd9c3b8/brickwright/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: importing the door registers this app's artwork, with no help from the caller
+ok 258 - importing the door registers this app's artwork, with no help from the caller
+  ---
+  duration_ms: 0.72439
+  type: 'test'
+  ...
+# Subtest: a game example parsed through the door keeps its authored SVG BYTES
+ok 259 - a game example parsed through the door keeps its authored SVG BYTES
+  ---
+  duration_ms: 54.994267
+  type: 'test'
+  ...
+# Subtest: no app module reaches the compiler except through the registering door
+ok 260 - no app module reaches the compiler except through the registering door
+  ---
+  duration_ms: 750.345677
+  type: 'test'
+  ...
+1..260
+# tests 275
+# suites 5
+# pass 275
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 45199.326416

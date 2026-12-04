@@ -1,0 +1,39 @@
+✖ the reader finds the claims, and every claim file is well formed (126.863899ms)
+✔ the migration map names only files that exist, and LANES.md stays a short header (4.451467ms)
+✔ the CI pointers moved with their headings and still parse (1.259705ms)
+✔ claim shape: name, date, emptiness and local paths are refused by name (0.285169ms)
+✔ a claim-only PR is docs-only, like a LANES.md-only PR was (2.447863ms)
+✔ two claims added in parallel, in different files, merge without a conflict (50.159529ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 5
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 284.383913
+
+✖ failing tests:
+
+test at test/lanes-claims.test.mjs:21:1
+✖ the reader finds the claims, and every claim file is well formed (126.863899ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [
+  +   'lanes/2026-12-03-logo-session-receipt.md:5: a local machine path in public text'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///workspace/scratch/fd298fd9c3b8/brickwright/test/lanes-claims.test.mjs:24:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'lanes/2026-12-03-logo-session-receipt.md:5: a local machine path in public text' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

@@ -37,6 +37,9 @@ In bitmap mode, use layers and the selection tools to edit pixels.
 
 ## Write and run programs
 
+The [Code editor guide](CODE-WORKFLOWS.md) covers machine and profile
+switches, source files, and Controller output.
+
 **Blocks** runs Scratch scripts. **Code** offers editable text and native
 compiler or interpreter profiles. The machine selector sets the target
 environment. The profile selects a language toolchain and the way Brickwright
@@ -63,7 +66,7 @@ An independent compiler profile accepts its own language and target contract.
 
 | Source family | Workflow reference |
 | --- | --- |
-| Blocks, pseudocode, Python, JavaScript, and supported conversion subsets | [Code language and device bridge](CODE-TAB-LANGUAGE-DEVICE-BRIDGE.md) |
+| Blocks, pseudocode, Python, JavaScript, and supported conversion subsets | [Text and Blocks conversion](CODE-WORKFLOWS.md#convert-between-text-and-blocks) |
 | ACK C, Pascal, Modula-2, BASIC, Fortran, Occam, or Algol 68S | [ACK execution profiles](ACK-EXECUTION-QUALIFICATION.md) |
 | BBC BASIC source with CrispBASIC | [Supported profiles and terminal builds](ACK-EXECUTION-QUALIFICATION.md), [CrispBASIC documentation](https://github.com/CrispStrobe/crispbasic/tree/main/docs) |
 | Cowgol source and intermediate EM modules | [Terminal compiler guide](CLI.md), [Cowgol documentation](https://github.com/CrispStrobe/cowgol/tree/main/doc) |
@@ -71,27 +74,11 @@ An independent compiler profile accepts its own language and target contract.
 
 ## Boot or debug a machine
 
-Use the machine's supported loader when you already have program or disk bytes.
-A DOS or CP/M `.COM` needs the correct machine even though both systems use the
-same extension. A bootable PC/XT floppy uses a disk image. Firmware loaders
-accept the format listed for the chosen board.
-
-- **Run a local artifact in Code.** Use the Run menu for a supported linked EM
-  image or DOS, CP/M, or PC/XT artifact. The existing editor source stays
-  available for the next build.
-- **Boot a system from media.** Open Machine Manager and choose or supply the
-  configured media. The [x86 loading guide](I80386-GUI.md) covers DOS guests
-  and media. The [loading scope](X86-LOADING-SCOPE.md) distinguishes formats
-  and execution backends.
-- **Inspect the running system.** Open **Debugger** for execution state,
-  registers, or stepping on a supported target. Use **Controller** for the
-  target's display, input controls, or serial output.
-- **Re-run a test from the terminal.** Use [`machine run-program`](CLI.md)
-  for raw DOS and CP/M programs. You can queue input, pass arguments, supply
-  guest files, and capture a guest output file.
-
-The [emulator target matrix](TARGET-EMULATOR-PERFORMANCE.md) identifies the
-supported models, peripherals, and evidence for each target.
+Use the Code file menu for a supported executable, or open **Manage
+machines…** to boot a guest from disk. Use **Controller** for the guest display
+and input, and **Debugger** to inspect a supported target. The
+[machine guide](MACHINES.md) covers each loader, required media, and terminal
+commands for inspecting a machine configuration.
 
 ## Build and control a robot
 
@@ -108,21 +95,10 @@ model coverage and limits.
 
 ## Run on real hardware
 
-Choose the exact device and connection route before compiling or flashing.
-A simulated controller and a physical controller use separate connections.
-
-- **STC 8051.** Build an Intel HEX file for the selected STC board, identify
-  its serial port, and follow the board's ISP boot procedure. The [CLI
-  guide](CLI.md) covers SDCC and `stcgal`.
-- **LEGO SPIKE and MINDSTORMS.** Pick the target and transport supported by
-  that model. For SPIKE USB, follow the [USB bridge guide](../scripts/spike/README-usb-stream.md).
-  The [MINDSTORMS archive guide](mindstorms-lms.md) covers `.lms` exchange.
-  The [independent SPIKE guide](independent-spike/README.md) covers its virtual
-  hardware.
-- **Digital logic.** Use the [Tang Nano guide](TANG-NANO.md) for synthesis,
-  pin bindings, simulation, and the hardware flashing status. With Yosys
-  installed, render HDL to an SVG using `npm run render:fpga -- design.v
-  --output render`. The renderer supports `--top` and `--expand-depth`.
+Choose the exact device in **Code**. Use the
+[hardware guide](HARDWARE-WORKFLOWS.md) to select a download, flash, or
+connection workflow for the device. For logic synthesis, pin bindings, and
+FPGA programming, see the [Tang Nano guide](TANG-NANO.md).
 
 ## Work through a lesson
 
