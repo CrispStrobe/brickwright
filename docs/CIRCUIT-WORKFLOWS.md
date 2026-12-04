@@ -67,6 +67,8 @@ This command powers the checked-in circuit and runs its available functional
 checks. Use `--smoke-only` for startup alone. Functional checks report
 unverified when the fixture lacks evidence for the requested behavior.
 Use **Save circuit** and the instrument CLI when measuring an edited circuit.
+For a change to a shipped bench, follow the
+[example authoring guide](CIRCUIT-EXAMPLE-AUTHORING.md).
 
 ## Exchange circuit files
 
