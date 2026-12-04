@@ -10,4 +10,5 @@
 merged as `886dee72c855ee32979f7d86e9381d069c7b159f`. The sync adopted
 that commit, verified the 6,211 gallery files, and regenerated the Arcade
 vocabulary metadata. All six vendor tests passed with no skips and no
-divergences in the 33 mapped files.
+divergences in the 33 mapped files. The SPIKE round-trip test also ran with
+the new supplier identity and passed its executable artifact assertions.
