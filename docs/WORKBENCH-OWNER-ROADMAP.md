@@ -62,10 +62,9 @@ KIM comparison references include schematics, ROMs, documentation, and independe
 
 ### CrispBASIC on the Spectrum models
 
-Build a compact CrispBASIC ROM using the existing SDCC Z80 toolchain and the
-Spectrum reset layout. Link a guest console adapter that writes character pixels
-to ULA screen RAM. Keep the first profile to integer arithmetic, control flow
-and text output. The current Spectrum console boots a standalone 16 KiB
+The compact CrispBASIC ROM uses the SDCC Z80 toolchain and the Spectrum reset
+layout. Its guest console adapter writes ASCII character pixels to ULA screen
+RAM. The profile covers integer arithmetic, control flow and text output. The current Spectrum console boots a standalone 16 KiB
 ROM. The CP/M BASIC artifacts depend on BDOS, and a stock Sinclair ROM would
 provide a different BASIC dialect.
 

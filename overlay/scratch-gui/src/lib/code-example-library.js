@@ -21,6 +21,7 @@ import {arduinoSketchExamplesFor, riscvCExamplesFor} from './bw-asm/examples.js'
 import {ARDUINO_SKETCH_BOARDS} from './bw-debug/arduino-sketch.js';
 import unoBasic from './code-example-uno-basic.js';
 import pybadgeBasic from './code-example-pybadge-basic.js';
+import spectrumBasic from './code-example-spectrum-basic.js';
 import riscvBasic from './code-example-riscv-basic.js';
 import {CAD_ROBOT_EXAMPLES} from './bw-cad-robot-catalog.js';
 import {MODELS} from './bw-sim/model/library-models.js';
@@ -116,7 +117,7 @@ const riscvStarters = riscvCExamplesFor('riscv32').map(example => ({
 
 export const examplesForCode = [
     ...stage, ...stageConsole, ...stageCExamples, ...arcadePseudocode, ...gpioPseudocode, ...retro, ...ackFrontends, ...ackEm, ...ack8052, ...ackPdp11,
-    ...hardware, ...machinePseudocode, ...unoBasic, ...pybadgeBasic, ...riscvBasic, ...z80C, ...spectrumC, ...smallercExamples, ...eater6502C,
+    ...hardware, ...machinePseudocode, ...unoBasic, ...pybadgeBasic, ...riscvBasic, ...spectrumBasic, ...z80C, ...spectrumC, ...smallercExamples, ...eater6502C,
     ...picoC, ...stcC, ...esp8266C,
     ...arduinoStarters.values(), ...riscvStarters,
     ...(process.env.BW_ENABLE_CAD ? CAD_ROBOT_EXAMPLES.map(example => ({

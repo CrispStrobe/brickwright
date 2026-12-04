@@ -229,6 +229,7 @@ count toward its qualification.
 | SDK boards | `microbit-v2`, `esp8266`, `stm32`, `pybadge`, `esp32`, `esp32-c3`, `esp32-s3` | Complete pinned SDK builds and firmware packaging, with actual target/flash/RAM checks | Console and digital I/O; on-board displays and general peripherals are not automatically supported |
 | Generic RV32 | `riscv32` | Real RV32IMAC/ILP32 binary and repeated console-machine execution | Console only; no input or GPIO in this generic contract |
 | 8080 / Z80 | `cpm8080`, `cpmz80` | Compact C89, CP/M COM image and CPU execution | Compact console subset |
+| ZX Spectrum 48K and 128K | `zx-spectrum-rom` | Compact C89, standalone reset ROM and ASCII text through ULA screen RAM | Output-only compact subset |
 | 8086 / PDP-11 | `msdos`, `unixv7`, `bk10dx` | Compact C89; real DOS MZ, UNIX V7 or BK image and CPU/OS-call harnesses | Compact console subset; BK additionally requires its EIS ROM contract |
 | 6502 / 65C02 | `bbct`, `bbctiny`, `bbct6502`, `eater6502` | Compact C89; MOS images or Eater ROM with reset vector | Compact console subset |
 | 8051 / 6303 | `stc89c52rc`, `fuzix6303` | Compact C89; bounded flash/FUZIX images and machine execution harnesses | Compact console subset |

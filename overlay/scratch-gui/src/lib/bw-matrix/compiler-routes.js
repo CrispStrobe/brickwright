@@ -7,7 +7,7 @@ import {cowgolCompilerAvailable, cowgolInAppAvailable, isCowgolEmTarget, cowgolE
 
 import {basicProfileAvailable, basicProfileName, basicProfilesFor, codeLanguageRoutes,
     pybadgeBasicSimulatorProfile} from './code-languages.js';
-import {crispBasicAvrAvailable, crispBasicCpmAvailable, crispBasicSourceTargets, CRISPBASIC_RISCV_PROFILE} from '../crispbasic-compiler.js';
+import {crispBasicAvrAvailable, crispBasicCpmAvailable, crispBasicSourceTargets, CRISPBASIC_RISCV_PROFILE, crispBasicSpectrumProfile} from '../crispbasic-compiler.js';
 import {C8051_PARTS, C8051_ROUTES, routeLabel, routeRequirement, routeReadiness} from './c8051-routes.js';
 
 const cowgol = Object.entries(COWGOL_MACHINES).map(([device, {label, targets}]) => ({
@@ -108,6 +108,13 @@ export const compilerMatrix = Object.freeze([
         execution: 'Compile and run on the SAMD51 simulator with serial and GPIO in Controller',
         available: environment => codeLanguageRoutes('basic', pybadgeBasicSimulatorProfile.device, environment)
             .some(route => route.id === pybadgeBasicSimulatorProfile.id && route.available)},
+    ...[['zx48', 'ZX Spectrum 48K'], ['zx128', 'ZX Spectrum 128K']].map(([device, machine]) => ({
+        label: basicProfileName(crispBasicSpectrumProfile(device)), machine, device,
+        execution: 'Compile, run in Controller or download a 16 KiB ROM',
+        available: environment => codeLanguageRoutes('basic', device, environment)
+            .some(route => route.id === crispBasicSpectrumProfile(device) && route.available),
+        requirement: 'Bundled CrispBASIC compiler and hosted SDCC Z80'
+    })),
     {label: basicProfileName(CRISPBASIC_RISCV_PROFILE), machine: 'RISC-V console', device: 'riscv32',
         execution: 'Compile and run on the RV32 emulator',
         available: environment => codeLanguageRoutes('basic', 'riscv32', environment)

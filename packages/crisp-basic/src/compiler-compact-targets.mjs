@@ -220,6 +220,13 @@ export function validateCompactArtifact(targetName, bytes) {
         const resetVector = bytes.readUInt16LE(0x7ffc);
         assert.ok(resetVector >= 0x8000 && resetVector < 0xfffa, 'Eater reset vector points outside ROM code');
         return {...info, loadAddress: 0x8000, resetVector, stackBytes: 1024};
+    } else if (target.format === 'spectrum-rom') {
+        assert.equal(bytes.length, 0x4000, 'Spectrum ROM must cover $0000..$3fff');
+        assert.equal(bytes[0], 0xc3, 'Spectrum ROM must jump from reset');
+        const resetVector = bytes.readUInt16LE(1);
+        assert.ok(resetVector >= 3 && resetVector < 0x4000, 'Spectrum reset jump points outside ROM');
+        assert.notEqual(bytes[resetVector], 0xff, 'Spectrum reset jump points into ROM padding');
+        return {...info, loadAddress: 0, resetVector, flashLimitBytes: 0x4000, stackBytes: 4096};
     } else if (target.format === 'bbc-tube') {
         assert.ok(bytes.length <= 0x6a00, 'BBC MOS image exceeds the configured load region');
         return {...info, loadAddress: 0x0e00, executionAddress: 0x0e00, stackBytes: 2048};
@@ -375,6 +382,21 @@ export async function buildCompactC({sourcePath, target: name, output, cc, build
             assert.ok(memory.has(0x100), 'CP/M image lacks its entry at 0100h');
             const image = Buffer.alloc(Math.max(...memory.keys()) - 0x100 + 1);
             for (const [location, value] of memory) image[location - 0x100] = value;
+            await writeFile(binary, image);
+        } else if (target.id === 'zx-spectrum-rom') {
+            const ihex = path.join(work, 'program.ihx');
+            await run(cc || executable(process.env.SDCC) || 'sdcc', ['-mz80', '--std-c89',
+                '--opt-code-size', '--code-loc', '0x0200', '--data-loc', '0x8000', cfile, '-o', ihex],
+                options, commands);
+            const map = await readFile(path.join(work, 'program.map'), 'utf8');
+            const sizes = Object.fromEntries([...map.matchAll(/^\s*([0-9a-f]+)\s+l__([A-Z]+)\s*$/gmi)]
+                .map(match => [match[2], Number.parseInt(match[1], 16)]));
+            assert.ok(Number.isInteger(sizes.DATA) && sizes.DATA + (sizes.INITIALIZED || 0) +
+                (sizes.BSS || 0) <= 0x7000, 'Spectrum static storage must fit in $8000..$efff');
+            const memory = decodeIntelHex(await readFile(ihex, 'ascii'), {maximum: 0x4000});
+            assert.ok(memory.has(0), 'Spectrum ROM lacks its reset instruction');
+            const image = Buffer.alloc(0x4000, 0xff);
+            for (const [location, value] of memory) image[location] = value;
             await writeFile(binary, image);
         } else if (target.id === 'eater6502') {
             const compiler = cc || executable(process.env.CL65) || 'cl65';

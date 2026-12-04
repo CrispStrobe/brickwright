@@ -9,6 +9,9 @@ import {isCompactTarget} from '../../../../packages/crisp-basic/src/compiler/com
 const emModels = ['em44', 'em22'];
 export const crispBasicEmTargets = Object.freeze(emModels.filter(isCompactTarget));
 export const CRISPBASIC_RISCV_PROFILE = 'crispbasic-riscv32';
+export const crispBasicSpectrumProfile = device => device === 'zx48' || device === 'zx128' ?
+    `crispbasic-spectrum-rom:${device}` : null;
+export const CRISPBASIC_SPECTRUM_TARGET = 'zx-spectrum-rom';
 export const crispBasicSourceTargets = Object.freeze([
     {id: 'native', label: 'Native computer', devices: ['native']},
     {id: 'pico', label: 'Raspberry Pi Pico', devices: ['pico', 'pi_pico', 'rp2040']},
@@ -22,6 +25,7 @@ export const crispBasicSourceTargets = Object.freeze([
     {id: 'cpm8080', label: 'CP/M (8080)', devices: ['z80'], compact: true},
     ...crispBasicEmTargets.map(id => ({id, label: `ACK ${id.toUpperCase()} console`, devices: [], compact: true})),
     {id: 'cpmz80', label: 'CP/M (Z80)', devices: [], compact: true},
+    {id: CRISPBASIC_SPECTRUM_TARGET, label: 'ZX Spectrum 48K / 128K', devices: ['zx48', 'zx128'], compact: true},
     {id: 'msdos', label: 'MS-DOS', devices: ['i8086', 'i80386'], compact: true},
     {id: 'eater6502', label: 'Ben Eater 6502', devices: ['eater6502'], compact: true},
     {id: 'stc89c52rc', label: 'STC89C52RC', devices: ['stc89c52rc'], compact: true},
@@ -130,12 +134,36 @@ export function assertCompiledBasicRoute (source, target, language = 'c') {
         throw new Error('This BASIC program requires the Pico SDK. Build with crispbasic compile --target pico, then load the resulting UF2/ELF with the existing firmware route. The hosted SRAM C compiler does not supply the Pico SDK.');
     }
     if (compiled === 'native') throw new Error('This BASIC program targets native gcc. Save the C file or use crispbasic compile to build it locally.');
+    if (compiled === CRISPBASIC_SPECTRUM_TARGET && target === 'z80' && language === 'c') return;
     if (compiled !== 'arduino-uno') {
         throw new Error(`Build this platform-specific program with crispbasic compile --target ${compiled}.`);
     }
     if (target !== 'atmega328p' || language !== 'c') {
         throw new Error('Compiled Uno BASIC requires the atmega328p C route, not the Arduino C++ sketch route.');
     }
+}
+
+export async function buildCrispBasicSpectrumRom ({source, device, signal, compile, loadCompiler, baseURL}) {
+    if (basicCompilerTarget(device) !== CRISPBASIC_SPECTRUM_TARGET) {
+        throw new Error('Choose a ZX Spectrum model for the BASIC ROM.');
+    }
+    const built = await prepareCompiledBasic({source, device, loadCompiler, baseURL});
+    signal?.throwIfAborted();
+    const result = await compile(built.c, 'z80', 'bin', 'c', {}, signal);
+    signal?.throwIfAborted();
+    if (result.toolchain !== 'sdcc-z80' || result.origin !== 0 || typeof result.base64 !== 'string' ||
+        result.base64.length > 43692) {
+        throw new Error('The compiler did not return a standalone Z80 ROM.');
+    }
+    const image = Uint8Array.from(atob(result.base64), byte => byte.charCodeAt(0));
+    const reset = image[1] | (image[2] << 8);
+    if (image.length < 4 || image[0] !== 0xc3 || reset < 3 || reset >= Math.min(image.length, 0x4000) ||
+        image[reset] === 0xff || image.subarray(0x4000).some(byte => byte !== 0xff)) {
+        throw new Error('The BASIC program must fit in a 16 KiB Spectrum ROM and contain a reset jump.');
+    }
+    const rom = new Uint8Array(0x4000).fill(0xff);
+    rom.set(image.subarray(0, rom.length));
+    return rom;
 }
 
 /** Same output object as requestSketchBuild, so the existing firmware/flash

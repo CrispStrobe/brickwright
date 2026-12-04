@@ -34,7 +34,8 @@ import {isArduboySketch, requestSketchBuild, sketchBoardFor, sketchFirmware} fro
 import {prepareCompiledBasic, compiledBasicTarget, basicCompilerTarget, assertCompiledBasicRoute,
     requestCompiledBasicBuild, crispBasicAvrAvailable, crispBasicAvrEndpoint, crispBasicSourceTargets,
     crispBasicCpmAvailable, crispBasicEmAvailable, crispBasicEmTargets, crispBasicConsoleRoute,
-    crispBasicConsoleLabel, isCrispBasicConsoleRunProfile, CRISPBASIC_RISCV_PROFILE, prepareCrispBasicRiscv} from '../../lib/crispbasic-compiler.js';
+    crispBasicConsoleLabel, isCrispBasicConsoleRunProfile, CRISPBASIC_RISCV_PROFILE, prepareCrispBasicRiscv,
+    crispBasicSpectrumProfile, CRISPBASIC_SPECTRUM_TARGET, buildCrispBasicSpectrumRom} from '../../lib/crispbasic-compiler.js';
 import {buildPybadgeBasic, pybadgeBasicRunAvailable, PYBADGE_BASIC_PROFILE, PYBADGE_UART_SIM}
     from '../../lib/bw-debug/pybadge-compile.js';
 import {loadLabwired} from '../../lib/labwired-engine.js';
@@ -8798,7 +8799,7 @@ ${document.code}` : document.code;
             }
             // These SDK targets need an external firmware build. A C-authored
             // document also downloads the result to keep its original C intact.
-            const sdkSource = ['microbit-v2', 'pybadge', 'riscv32'].includes(built.target);
+            const sdkSource = ['microbit-v2', 'pybadge', 'riscv32', CRISPBASIC_SPECTRUM_TARGET].includes(built.target);
             if (sdkSource || document.lang === 'c') {
                 const filename = sdkSource ? `${built.target}-basic.c` : 'compiled-basic.c';
                 await this.saveBlob(built.c, filename, 'text/x-c');
@@ -9454,9 +9455,39 @@ ${document.code}` : document.code;
         }
     }
 
+    async runSpectrumBasic ({download = false} = {}) {
+        const source = this.activeCode();
+        const device = this.codeDevice();
+        if (!isSpectrumAssemblyTarget(device) || !remoteToolchainsAllowed() || !source.trim() ||
+            this.state.basicGenerationFailed || this.basicGenerationPlaceholder(source)) return;
+        const build = this.beginCodeBuild(() => this.activeCode());
+        if (!build) return;
+        this._codeBuild.stopOnCodeStop = true;
+        this.setState({busy: true, status: this.L.basicC99Compiling, output: null, basicDiagnostic: null});
+        try {
+            const bytes = await buildCrispBasicSpectrumRom({source, device, signal: build.signal,
+                compile: (...args) => this.hostedCompileC(...args)});
+            if (!build.current()) { build.finish(); return; }
+            if (download) await this.saveBlob(bytes, `${device}-basic.bin`, 'application/octet-stream');
+            else {
+                const {config, fetcher} = spectrumAssemblyMedia(device, {bytes});
+                setCircuitView({fullWidth: false, dock: 'controller'});
+                await runMachineConfig(config, {fetcher, isCurrent: build.current, signal: build.signal,
+                    codeRoute: this._codeRunRoute, awaitBoot: true});
+            }
+            if (build.finish()) this.setState({busy: false, status: ''});
+        } catch (error) {
+            if (!build.finish()) return;
+            const diagnostic = this.crispBasicDiagnostic(error, this.state.basicFilename || 'editor.bas');
+            this.setState({busy: false, status: diagnostic.message, basicDiagnostic: diagnostic});
+            this.setHighlightedLine(diagnostic.line);
+        }
+    }
+
     async runBasic () {
         const selection = this.selectedBasicProfile();
         if (selection?.id === PYBADGE_BASIC_PROFILE) return this.runPybadgeBasic();
+        if (selection?.id === crispBasicSpectrumProfile(this.codeDevice())) return this.runSpectrumBasic();
         if (selection?.id === CRISPBASIC_RISCV_PROFILE) {
             if (!RISCV_CC_ENDPOINT || !remoteToolchainsAllowed() || this.state.basicGenerationFailed ||
                 this.basicGenerationPlaceholder(this.activeCode())) return;
@@ -11683,7 +11714,7 @@ ${document.code}` : document.code;
         const basicRunProfile = this.state.lang === 'basic' ? this.selectedBasicProfile() : null;
         const basicRunDisabled = compilerActionDisabled || this.state.basicResetting ||
             this.state.basicGenerationFailed || this.basicGenerationPlaceholder(this.state.buffers.basic);
-        const basicSourceLabel = ({pybadge: 'PyBadge', riscv32: 'RISC-V'})[basicRunProfile?.sourceTarget] ||
+        const basicSourceLabel = ({pybadge: 'PyBadge', riscv32: 'RISC-V', [CRISPBASIC_SPECTRUM_TARGET]: 'ZX Spectrum'})[basicRunProfile?.sourceTarget] ||
             (basicInBrowser && codeDevice === 'microbit' ? 'micro:bit V2' : null);
         const picoBasicHardware = this.state.lang === 'basic' && this.selectedBasicProfile()?.media
             ? this.selectedBasicProfile() : null;
@@ -12027,6 +12058,19 @@ ${document.code}` : document.code;
                                 style={actionBtn} disabled={basicRunDisabled} onClick={() => this.runBasic()}>
                                 {german ? '▶ CrispBASIC im PyBadge-Simulator ausführen' : '▶ Run CrispBASIC in the PyBadge simulator'}
                             </button>}
+                        {basicRunProfile?.id === crispBasicSpectrumProfile(codeDevice) && remoteToolchainsAllowed() &&
+                            <>
+                                <button type="button" data-code-action="run"
+                                    data-testid={menu ? 'bw-basic-run-spectrum-menu' : 'bw-basic-run-spectrum'}
+                                    style={actionBtn} disabled={basicRunDisabled} onClick={() => this.runBasic()}>
+                                    {german ? '▶ CrispBASIC auf dem Spectrum ausführen' : '▶ Run CrispBASIC on ZX Spectrum'}
+                                </button>
+                                <button type="button" data-code-action="download"
+                                    data-testid={menu ? 'bw-basic-spectrum-rom-menu' : 'bw-basic-spectrum-rom'}
+                                    style={actionBtn} disabled={basicRunDisabled} onClick={() => this.runSpectrumBasic({download: true})}>
+                                    {german ? 'Spectrum-ROM herunterladen' : 'Download Spectrum ROM'}
+                                </button>
+                            </>}
                         {basicRunProfile?.id === CRISPBASIC_RISCV_PROFILE && retroTarget === 'riscv32' &&
                             <button type="button" data-code-action="run" data-testid="bw-basic-run-riscv"
                                 style={actionBtn} disabled={basicRunDisabled} onClick={() => this.runBasic()}>

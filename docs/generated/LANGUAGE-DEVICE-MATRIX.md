@@ -206,6 +206,7 @@ question from whether the row agrees with the code.
 | CrispBASIC → C89 | ACK EM44 console | Generate C for a native build | Built-in source compiler · crispbasic compile --target em44 |
 | CrispBASIC → C89 | ACK EM22 console | Generate C for a native build | Built-in source compiler · crispbasic compile --target em22 |
 | CrispBASIC → C89 | CP/M (Z80) | Generate C for a native build | Built-in source compiler · crispbasic compile --target cpmz80 |
+| CrispBASIC → C89 | ZX Spectrum 48K / 128K | Generate C for a native build | Built-in source compiler · crispbasic compile --target zx-spectrum-rom |
 | CrispBASIC → C89 | MS-DOS | Generate C for a native build | Built-in source compiler · crispbasic compile --target msdos |
 | CrispBASIC → C89 | Ben Eater 6502 | Generate C for a native build | Built-in source compiler · crispbasic compile --target eater6502 |
 | CrispBASIC → C89 | STC89C52RC | Generate C for a native build | Built-in source compiler · crispbasic compile --target stc89c52rc |
@@ -230,6 +231,8 @@ question from whether the row agrees with the code.
 | CrispBASIC → C89 | Atari TOS | Generate C for a native build | Built-in source compiler · crispbasic compile --target ataritos |
 | CrispBASIC → C89 | Amiga CP/M-68K | Generate C for a native build | Built-in source compiler · crispbasic compile --target amigacpm |
 | CrispBASIC · PyBadge simulator | Adafruit PyBadge | Compile and run on the SAMD51 simulator with serial and GPIO in Controller | Configured PyBadge BASIC compiler, bundled LabWired assets and toolchain access |
+| CrispBASIC · Spectrum 48K ROM | ZX Spectrum 48K | Compile, run in Controller or download a 16 KiB ROM | Bundled CrispBASIC compiler and hosted SDCC Z80 |
+| CrispBASIC · Spectrum 128K ROM | ZX Spectrum 128K | Compile, run in Controller or download a 16 KiB ROM | Bundled CrispBASIC compiler and hosted SDCC Z80 |
 | CrispBASIC · RISC-V | RISC-V console | Compile and run on the RV32 emulator | Hosted RISC-V GCC · serial output in Debugger |
 | CrispBASIC → C89 | CP/M (8080) | Run native .COM | Packaged ACK WASM compiler |
 | CrispBASIC → C89 | None / In-app | 8080 CP/M console | Packaged ACK WASM compiler |

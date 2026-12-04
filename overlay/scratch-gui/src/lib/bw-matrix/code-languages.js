@@ -17,7 +17,8 @@ import {sketchBoardFor} from '../bw-debug/arduino-sketch.js';
 import {machinePseudocodeProfileFor} from '../machine-pseudocode.js';
 import {pythonCodeProfiles, usesMicrobitPythonSimulator} from '../python-code-profiles.js';
 import {crispBasicAvrAvailable, crispBasicCpmAvailable, crispBasicConsoleLabel, crispBasicConsoleRoute, crispBasicConsoleTargets,
-    crispBasicSourceTargets, CRISPBASIC_RISCV_PROFILE} from '../crispbasic-compiler.js';
+    crispBasicSourceTargets, CRISPBASIC_RISCV_PROFILE,
+    crispBasicSpectrumProfile, CRISPBASIC_SPECTRUM_TARGET} from '../crispbasic-compiler.js';
 
 export const ACK_BASIC_PROFILE = 'ack-basic';
 
@@ -54,6 +55,8 @@ const basicProfiles = [
         standalone: true, inApp: true, ackTarget})),
     {id: CRISPBASIC_RISCV_PROFILE, device: 'riscv32', dialect: 'bbc', compiled: true, sourceTarget: 'riscv32'},
     {id: PYBADGE_BASIC_PROFILE, device: 'pybadge', dialect: 'bbc', compiled: true, sourceTarget: 'pybadge'},
+    ...['zx48', 'zx128'].map(device => ({id: crispBasicSpectrumProfile(device), device, dialect: 'bbc', compiled: true,
+        sourceTarget: CRISPBASIC_SPECTRUM_TARGET})),
     {id: 'bbc-c99', device: 'pico', dialect: 'bbc', compiled: true},
     {id: 'bbc-c99', device: 'arduino-uno', dialect: 'bbc', compiled: true},
     {id: 'bbc-c99', device: 'atmega328p', dialect: 'bbc', compiled: true}
@@ -138,6 +141,8 @@ const basicLabels = {
     'pico-piccolo': 'PiccoloBASIC', 'pico-stefan': 'Stefan’s BASIC', 'pico-crispbasic': 'CrispBASIC (PicoBB)',
     [CRISPBASIC_RISCV_PROFILE]: 'CrispBASIC · RISC-V',
     'source:pybadge': 'CrispBASIC · PyBadge (C99 source)',
+    [crispBasicSpectrumProfile('zx48')]: 'CrispBASIC · Spectrum 48K ROM',
+    [crispBasicSpectrumProfile('zx128')]: 'CrispBASIC · Spectrum 128K ROM',
     crispbasic: 'CrispBASIC (in app)', 'crispbasic-sdl': 'CrispBASIC · SDL (Controller)',
     ...Object.fromEntries(crispBasicConsoleTargets.map(target =>
         [`crispbasic-${target}`, `CrispBASIC · ${crispBasicConsoleLabel(target)} (Controller)`])), 'bbc-c99': 'BBC BASIC (compiled C99)'
@@ -153,6 +158,8 @@ const profileRowsForBasic = ({device, remoteImages, remoteToolchains, riscvHoste
     const rows = basicProfilesFor(device).filter(profile => basicProfileCompatible(profile, device))
         .map(profile => profile.id === CRISPBASIC_RISCV_PROFILE ?
             run(profile.id, basicProfileName(profile.id), 'simulator', remoteToolchains && riscvHosted) :
+            profile.id === crispBasicSpectrumProfile(device) ?
+                run(profile.id, basicProfileName(profile.id), 'simulator', remoteToolchains) :
             profile.sourceTarget ? {...run(profile.id, basicLabels[profile.id], 'export'), runnable: false} : run(profile.id, basicProfileName(profile.id),
             profile.compiled && !crispBasicAvrAvailable(device) ? 'build' : profile.ackTarget ? 'simulator' :
                 (profile.browser || profile.inApp) ? 'browser' : 'simulator',
