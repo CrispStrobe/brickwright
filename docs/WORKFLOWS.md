@@ -109,8 +109,9 @@ FPGA programming, see the [Tang Nano guide](TANG-NANO.md).
 
 ## Work through a lesson
 
-Open **Lessons** to find a guided exercise, then open its workspace. Use the
-lesson to predict a result, run the experiment, and compare what you observed.
+Open **File → Brickwright lessons…** to find a guided exercise or start
+the Academy Python trial. The [lesson guide](LESSON-WORKFLOWS.md) walks
+through a circuit measurement and shows how to save work and progress.
 
 - [Logikus Lab](LOGIKUS-LAB.md) uses ideal switches and lamps to test a wired
   logic design across its inputs.
