@@ -11,6 +11,8 @@
 // The serial protocol is the generated-program debugger's: `\x1eL<line>` per
 // traced line, a halt at breakpoint lines or while stepping that dumps
 // variables (`\x1eV`) and the call chain (`\x1eK`), then `s`/`c` to resume.
+// While halted, `\x1eb<line>,<line>` replaces the breakpoint set; the tracer
+// never reads serial input while the program runs (its own input() owns it).
 
 export function withAuthoredTrace (source, {breakpoints = [], jsonHelper}) {
     if (!Array.isArray(jsonHelper) || !jsonHelper.length) throw new TypeError('the trace needs its JSON helper');
@@ -46,7 +48,7 @@ export function withAuthoredTrace (source, {breakpoints = [], jsonHelper}) {
         '    except Exception:',
         '        pass',
         'def _bw_halt(frame):',
-        '    global _bw_step',
+        '    global _bw_step, _bw_bl',
         '    _bw_step = 0',
         '    v = {}',
         '    _bw_vars(_bw_g, v)',
@@ -67,6 +69,11 @@ export function withAuthoredTrace (source, {breakpoints = [], jsonHelper}) {
         '            c = input()',
         '        except Exception:',
         '            return',
+        "        k = c.find('\\x1eb')",
+        '        if k >= 0:',
+        '            # Breakpoints changed while paused: \\x1eb<line>,<line>...',
+        "            _bw_bl = set(int(x) for x in c[k + 2:].split(',') if x.strip().isdigit())",
+        '            continue',
         '        c = c[-1:]',
         "        if c == 's':",
         '            _bw_step = 1',

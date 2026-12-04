@@ -93,3 +93,17 @@ test('Debug on a typed MicroPython document traces the editor text, not regenera
     await editor.flashMicrobitSimDebug();
     assert.equal(flashes[0].authoredSource.id, `python-source:${sourceDigest(typed)}`);
 });
+
+test('breakpoints changed while paused take effect at once', {skip}, () => {
+    // Paused at line 1 (breakpoint); replace the set with line 3, continue:
+    // the next halt is line 3, not line 1 again.
+    const lines = run('i = 0\nwhile i < 3:\n    i += 1\nprint(i)\n', [1], '\x1eb3\nc\nc\nc\nc\n');
+    const halts = [];
+    let last = null;
+    for (const line of lines) {
+        if (line.startsWith('\x1eL')) last = Number(line.slice(2));
+        if (line.startsWith('\x1eV')) halts.push(last);
+    }
+    assert.deepEqual(halts, [1, 3, 3, 3]);
+    assert.equal(lines.at(-1), '3');
+});

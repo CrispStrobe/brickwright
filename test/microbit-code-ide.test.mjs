@@ -135,6 +135,26 @@ test('typed MicroPython stops are published on the authored source, not as a gen
     assert.deepEqual([view.source, view.line, view.sourceText, view.stopReason], [authored, 3, null, 'breakpoint']);
 });
 
+test('typed-program breakpoints apply at once while paused and at the next stop while running', async t => {
+    const f = fixture(t);
+    const authored = 'python-source:fnv1a:0123456789abcdef:20';
+    f.pane._flash('traced program', {trace: true, lineMap: {1: null, 2: null, 3: null}, authoredSource: authored});
+    f.serial(`${RS}L2\n`);
+    let view = f.bridge.read();
+    assert.equal(view.canBreak, true, 'breakpoints are accepted while the program runs');
+    let result = await f.bridge.setBreakpoints(view.generation, [3, 9], authored);
+    assert.deepEqual(result.value.map(binding => [binding.requested, binding.status]), [[3, 'requested'], [9, 'unbound']]);
+    assert.equal(f.sent.some(entry => /\x1eb/.test(entry.message.data || '')), false, 'nothing is sent while running');
+    f.serial(`${RS}L3\n${RS}V{}\n`);
+    assert.ok(f.sent.some(entry => entry.message.data === `${RS}b3\r`), 'the held change is sent at the stop');
+    view = f.bridge.read();
+    assert.deepEqual(view.breakpoints.map(binding => [binding.requested, binding.status]), [[3, 'bound'], [9, 'unbound']]);
+    // While paused, a change is sent at once.
+    result = await f.bridge.setBreakpoints(view.generation, [1], authored);
+    assert.equal(f.sent.at(-1).message.data, `${RS}b1\r`);
+    assert.deepEqual(result.value.map(binding => binding.status), ['bound']);
+});
+
 test('IDE Stop stops the iframe and revokes pending flash and debug ownership', async t => {
     const f = fixture(t);
     f.flash();

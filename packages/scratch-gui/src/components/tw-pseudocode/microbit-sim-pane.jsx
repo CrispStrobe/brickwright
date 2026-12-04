@@ -256,7 +256,14 @@ class MicrobitSimPane extends React.Component {
         // (instrumentation markers are stripped without changing the line
         // count). That program is published as a generated source, never as
         // the authored Code buffer.
-        if (!owner.source || !current || !dbg.halted || !Number.isSafeInteger(dbg.index)) return snapshot;
+        if (!owner.source || !current || !dbg.active) return snapshot;
+        const sourceDebug = {source: {id: owner.source}, steps: [], lines: owner.lines,
+            breakpoints: owner.bindings || []};
+        // A typed program's map stays published while it runs, so breakpoint
+        // changes can be accepted (and applied at the next stop).
+        if (!dbg.halted || !Number.isSafeInteger(dbg.index)) {
+            return owner.authored ? {...snapshot, sourceDebug: {...sourceDebug, stop: null}} : snapshot;
+        }
         const key = `${dbg.trace?.length || 0}:${dbg.index}`;
         if (owner.stopKey !== key) {
             owner.stopKey = key;
@@ -266,7 +273,32 @@ class MicrobitSimPane extends React.Component {
         }
         return {...snapshot,
             location: {source: owner.source, line: dbg.index, exact: true},
-            sourceDebug: {source: {id: owner.source}, steps: [], lines: owner.lines, breakpoints: [], stop: owner.stop}};
+            sourceDebug: {...sourceDebug, stop: owner.stop}};
+    }
+
+    /**
+     * Typed programs: the tracer reads serial input only while halted (the
+     * program's own input() owns it otherwise), so a breakpoint change is
+     * sent at once when paused and held until the next stop when running.
+     */
+    _setIdeBreakpoints (owner, lines) {
+        if (!this._ideDebugCurrent(owner)) return {unsupported: 'The micro:bit debug session has changed.'};
+        const last = owner.lines[owner.lines.length - 1] || 0;
+        const requested = [...new Set((lines || []).filter(Number.isSafeInteger))].sort((a, b) => a - b);
+        owner.pendingBreaks = requested.filter(line => line >= 1 && line <= last);
+        owner.bindings = Object.freeze(requested.map(line => Object.freeze({requested: line,
+            status: line >= 1 && line <= last ? 'requested' : 'unbound', line: line <= last ? line : null, addresses: []})));
+        if (this._dbg.halted) this._flushIdeBreakpoints(owner);
+        owner.handle.publish(this._ideDebugSnapshot(owner));
+        return owner.bindings;
+    }
+
+    _flushIdeBreakpoints (owner) {
+        if (!owner.pendingBreaks) return;
+        this._serialIn(`${'\x1e'}b${owner.pendingBreaks.join(',')}\r`);
+        owner.pendingBreaks = null;
+        owner.bindings = Object.freeze((owner.bindings || []).map(binding => binding.status === 'requested'
+            ? Object.freeze({...binding, status: 'bound'}) : binding));
     }
 
     _publishIdeDebug (dbg) {
@@ -276,6 +308,7 @@ class MicrobitSimPane extends React.Component {
             this._releaseIdeDebug();
             return;
         }
+        if (owner.authored && dbg.halted) this._flushIdeBreakpoints(owner);
         owner.handle.publish(this._ideDebugSnapshot(owner, dbg));
     }
 
@@ -300,7 +333,8 @@ class MicrobitSimPane extends React.Component {
             route: owner.route,
             controls: {pause: false, continue: true, stop: true},
             ...(owner.source ? {source: owner.source,
-                ...(owner.authored ? {} : {sourceKind: 'generated', sourceText: owner.text})} : {}),
+                ...(owner.authored ? {setBreakpoints: lines => this._setIdeBreakpoints(owner, lines)} :
+                    {sourceKind: 'generated', sourceText: owner.text})} : {}),
             // Read the controller, not React state: a halt and an IDE command
             // can arrive before the queued setState has committed.
             read: () => this._ideDebugSnapshot(owner),
