@@ -61,7 +61,7 @@ try {
     }, leds);
     await editor.getByTestId('bw-run-arduino-sketch').click();
     await editor.waitForFunction(ids => {
-        const board = window.__circuit?.board;
+        const board = window.__activeBoard;
         if (!board) return false;
         const mask = ids.reduce((bits, id, index) => bits | (board.ledBrightnessNow(id) > 0.02 ? 1 << index : 0), 0);
         const states = window.bwTestCounterStates ||= new Set();
