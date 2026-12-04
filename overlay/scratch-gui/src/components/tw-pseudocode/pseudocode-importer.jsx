@@ -9442,7 +9442,7 @@ ${document.code}` : document.code;
             const bytes = await buildPybadgeBasic(source, build.signal);
             if (!build.finish()) return;
             const detail = {format: 'firmware', target: 'pybadge', kind: 'labwired', labwiredChip: PYBADGE_UART_SIM,
-                firmware: {name: 'pybadge-basic.elf', bytes, device: 'pybadge'}};
+                firmware: {name: 'pybadge-basic.elf', bytes, device: 'pybadge', focusController: true}};
             showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
                 window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
             this.deliverAssembly(detail, null, '');

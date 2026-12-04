@@ -2608,13 +2608,18 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         engineNotes = [pybadgeUart ? 'PyBadge CrispBASIC simulator · SERCOM5 serial' :
             'Authored SAMD software simulation with controller-memory display; no physical panel or circuit is represented.'];
         emit();
-        return finishLabwiredAttach(lwTarget, lwAdapter, built.image.length, [], createDebugSession, !pybadgeUart);
+        // A SAMD51 frame can run millions of cycles. Keep individual
+        // simulation slices short enough that the editor can accept input.
+        const sessionOptions = pybadgeUart ? {wallBudgetMs: 6, maxQuantumNs: 250_000} : {};
+        return finishLabwiredAttach(lwTarget, lwAdapter, built.image.length, [], createDebugSession, !pybadgeUart,
+            sessionOptions);
     }
 
     /** What every labwired attach does once it has a target: the console (out
      *  AND in), the runner's target/session, and the ready line. Shared by the
      *  bench attach and the firmware-only one so the two cannot drift. */
-    function finishLabwiredAttach (lwTarget, lwAdapter, programBytes, pins, createDebugSession, allowPendingVideo = false) {
+    function finishLabwiredAttach (lwTarget, lwAdapter, programBytes, pins, createDebugSession, allowPendingVideo = false,
+        sessionOptions = {}) {
         if (lwAdapter && lwAdapter.onSerial) {
             let lineBuf = '';
             serialLines = [];
@@ -2699,6 +2704,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         if (vm && vm.runtime) vm.runtime._bwDebugVariables = () => runner.variables();
 
         session = createDebugSession(target, {
+            ...sessionOptions,
             // No symbols means no glow and no variable trace — the block/yield
             // machinery the other tiers use has nothing to work from. The panel
             // still has to follow the target, so emit on every change.

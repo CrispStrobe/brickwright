@@ -27,10 +27,25 @@ python3 -m http.server 4197 --bind 127.0.0.1 --directory packages/scratch-gui/bu
 
 Open the editor at `http://127.0.0.1:4197/`, select **Adafruit PyBadge** and
 **BAS**, and load **Send a greeting over USB serial**. **Run** and the green flag
-compile the current listing and open its serial output in Debugger. Download
-still exports the physical-board C99 source. The build exposes Run when the
-endpoint and LabWired assets are present and toolchain access is allowed.
+compile the current listing and open its serial output in Controller. Use
+Debugger to step or stop the firmware. Download exports the physical-board C99
+source. The build exposes Run when the endpoint and LabWired assets are present
+and toolchain access is allowed.
 
 The service binds to loopback and accepts only explicitly listed editor origins.
 The request contains BASIC source and a contract version. Compiler flags and SDK
 files come from the build recipe.
+
+## Verify the editor run
+
+With the configured editor and compiler serving on the ports above, run the
+browser test using a Chromium installation with WebGL support:
+
+```sh
+node scripts/verify-code-pybadge-basic.mjs http://127.0.0.1:4197/
+```
+
+Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` for a shared Chromium installation.
+Set `BW_BROWSER_HEADED=1` if WebGL requires a headed session. The test runs two
+different listings through Code Run and the green flag and checks their serial
+output and checks that Stop and a machine switch release the running program.
