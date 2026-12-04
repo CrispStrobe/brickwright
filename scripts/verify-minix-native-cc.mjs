@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {openAsBlob} from 'node:fs';
 import {sha256Hex} from '../overlay/scratch-gui/src/lib/bw-machines/activate.js';
 import {asciiToScancodes} from '../overlay/scratch-gui/src/lib/bw-machines/keyboard-steer.js';
-import {localDosboxMachine} from '../overlay/scratch-gui/src/lib/bw-machines/local-dosbox.js';
-import {minixCompilerDisk, openMinixCompilerDisk} from '../overlay/scratch-gui/src/lib/bw-machines/minix-native-cc.js';
+import {captureMinixCompilerDisk, minixCompilerDisk, openMinixCompilerDisk, openMinixSavedCompilerDisk}
+    from '../overlay/scratch-gui/src/lib/bw-machines/minix-native-cc.js';
 import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
 import {debugWindow, runCases, withMachine} from './machine-cli-harness.mjs';
 
@@ -12,6 +12,8 @@ const [path, ...requested] = process.argv.slice(2);
 assert.ok(path, 'Usage: node scripts/verify-minix-native-cc.mjs hd-64MB.img.gz|minix204.img [original|edited|reopened|persisted] …');
 
 async function withMinix ({config, fetcher}, exercise) {
+    // The pinned publisher disk can spend more than two minutes in multiuser
+    // startup on a loaded host. Wait only until the expected VGA state arrives.
     await withMachine(config, async ({runner, request, wait}) => {
         assert.equal(request.slotId, 'hdd');
         assert.equal(request.bytes.length, minixCompilerDisk.size);
@@ -34,7 +36,8 @@ async function withMinix ({config, fetcher}, exercise) {
                     return value.test(screen());
                 }, label);
             } catch (error) {
-                throw new Error(`${error.message}\nVGA:\n${screen()}`, {cause: error});
+                throw new Error(`${error.message}\nGuest clock: ${target.timeNs()} ns\nVGA:\n${screen()}`,
+                    {cause: error});
             }
         };
         const send = async line => {
@@ -54,8 +57,8 @@ async function withMinix ({config, fetcher}, exercise) {
             await send(line);
             await observe(expected, label);
         };
-        await exercise({runner, target, command});
-    }, opts => runMachineConfig(config, {...opts, fetcher}), 120_000);
+        await exercise({runner, command});
+    }, opts => runMachineConfig(config, {...opts, fetcher}), 220_000);
 }
 
 const source = multiplier => `int main() { return 6 * ${multiplier}; }`;
@@ -77,30 +80,19 @@ async function verifyBuild (launch, multiplier, expected) {
 }
 
 async function verifyPersistence (release, {rebuild = false} = {}) {
-    let snapshot;
+    let savedImage;
     await withMinix(release, async shell => {
+        await assert.rejects(captureMinixCompilerDisk(shell.runner), /shutdown -h now/);
         await writeSource(shell, 7, '/');
         await shell.command('cc demo.c -o demo && ./demo; echo result-$?',
             /^result-42\n\n*#$/m, 'exit 42 and the returned MINIX shell prompt');
         await shell.command('shutdown -h now', /^[a-z]*d0(?:p\d+)?>$/mi, 'the MINIX boot monitor after shutdown');
-        shell.runner.pause();
-        snapshot = await shell.target.snapshotAtaMaster();
-        assert.ok(!snapshot.refused, snapshot.refused?.reason);
+        savedImage = await captureMinixCompilerDisk(shell.runner);
     });
-    assert.equal(snapshot.schema, 'bw.i80386-master-hdd-copy.v1');
-    assert.equal(snapshot.byteLength, minixCompilerDisk.size);
-    assert.notEqual(snapshot.sha256, minixCompilerDisk.sha256, 'The guest must have written the disk.');
-    assert.equal(await sha256Hex(snapshot.bytes), snapshot.sha256);
-    console.log('MINIX returned 42 and halted cleanly. The ATA snapshot passed verification.');
-    const {cylinders, heads, sectors} = snapshot.geometry;
-    const fileName = 'minix-session.img';
-    const confText = `[autoexec]\nimgmount c ${fileName} -size 512,${sectors},${heads},${cylinders} -t hdd -fs none\nboot -l c\n`;
-    const config = localDosboxMachine({confText, fileName, byteLength: snapshot.byteLength});
-    const fetcher = ref => {
-        assert.equal(ref.url, config.slots.hdd.url);
-        return {bytes: snapshot.bytes, sha256: snapshot.sha256};
-    };
-    await withMinix({config, fetcher}, async ({command}) => {
+    assert.notEqual(await sha256Hex(savedImage), minixCompilerDisk.sha256, 'The guest must have written the disk.');
+    console.log('MINIX returned 42 and halted cleanly. The Controller disk passed verification.');
+    const reopened = await openMinixSavedCompilerDisk(new Blob([savedImage]));
+    await withMinix(reopened, async ({command}) => {
         await command('cd / && cat demo.c', /^int main\(\) \{ return 6 \* 7; \}$/m, 'the saved C source');
         await command('./demo; echo saved-$?', /^saved-42$/m, 'the saved executable');
         console.log('The fresh boot recovered the saved source and ran the saved executable with exit status 42.');
