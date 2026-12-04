@@ -31,3 +31,8 @@ stopped at Chromium system dependency installation because APT could not
 resolve several Ubuntu fonts. The workflow now prepares the Ubuntu archive
 using the same mirror fallback as the production Build workflow before
 installing the pinned Playwright Chromium.
+
+[The mirror-prepared run](https://github.com/CrispStrobe/brickwright/actions/runs/47380622530)
+passed dependency installation and reached the guest login. The top-level
+verifier had started before its keyboard lookup initialized. Initialize it
+before the browser starts so the login goes through Controller input.

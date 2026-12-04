@@ -9,6 +9,7 @@ import {asciiToScancodes} from '../overlay/scratch-gui/src/lib/bw-machines/keybo
 import {minixCompilerDisk} from '../overlay/scratch-gui/src/lib/bw-machines/minix-native-cc.js';
 import {PC_SET1} from '../overlay/scratch-gui/src/lib/bw-machines/pc-scancodes.js';
 
+const physicalKeyByMake = new Map(Object.entries(PC_SET1).map(([key, make]) => [make, key]));
 const [url, originalArchive] = process.argv.slice(2);
 assert.ok(url && originalArchive, 'Usage: node scripts/verify-minix-native-cc-browser.mjs GUI_URL hd-64MB.img.gz');
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
@@ -32,7 +33,6 @@ function readVga (pattern) {
     return pattern ? new RegExp(pattern.source, pattern.flags).test(text) : text;
 }
 
-const physicalKeyByMake = new Map(Object.entries(PC_SET1).map(([key, make]) => [make, key]));
 async function sendLine (keyboard, line) {
     // The Controller consumes physical key events. A symbol sent through
     // keyboard.type() can carry its base key code without a Shift key event.
