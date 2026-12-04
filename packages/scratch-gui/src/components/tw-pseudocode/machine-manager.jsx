@@ -23,7 +23,7 @@ import {
 import {
     newMachineConfig, usesWiredCircuit, validateMachineConfig, i8086RomPreset, virtual8086Presets, graphics8086Presets
 } from '../../lib/bw-machines/machine-config.js';
-import {openMinixCompilerDisk} from '../../lib/bw-machines/minix-native-cc.js';
+import {openMinixCompilerDisk, openMinixSavedCompilerDisk} from '../../lib/bw-machines/minix-native-cc.js';
 import {localDosboxMachine} from '../../lib/bw-machines/local-dosbox.js';
 import {readDosPackageZip, DOS_PACKAGE_LIMITS} from '../../lib/bw-machines/dos-package-zip.js';
 import {localDosPackage} from '../../lib/bw-machines/local-dos-package.js';
@@ -96,6 +96,7 @@ const T = {
         autoGuest: 'Run downloads the verified boot disk and program files. Choose local files here to override those downloads.',
         guestDownloadFailed: 'Download failed. Open ⓘ to use local files. ',
         localMediaOverride: 'optional local override',
+        minixSavedDisk: 'Open saved MINIX disk',
         autoGuestBoot: 'Run downloads the FreeDOS boot floppy if you leave its field empty.',
         nativeFloppy: 'Run downloads the verified publisher ZIP. You can also use a local copy.',
         autoFloppy: 'Run downloads the verified image from Media Lab. You can also use a local copy.',
@@ -167,6 +168,7 @@ const T = {
         autoGuest: 'Starten lädt die geprüfte Startdiskette und Programmdateien. Hier kannst du stattdessen lokale Dateien wählen.',
         guestDownloadFailed: 'Download fehlgeschlagen. Öffne ⓘ, um lokale Dateien zu verwenden. ',
         localMediaOverride: 'optionale lokale Datei',
+        minixSavedDisk: 'Gespeicherte MINIX-Festplatte öffnen',
         autoGuestBoot: 'Wenn das Diskettenfeld leer bleibt, lädt Starten die FreeDOS-Startdiskette herunter.',
         nativeFloppy: 'Starten lädt die geprüfte ZIP-Datei des Herausgebers. Du kannst auch eine lokale Kopie verwenden.',
         autoFloppy: 'Starten lädt das geprüfte Abbild aus dem Media Lab. Du kannst auch eine lokale Kopie verwenden.',
@@ -1139,6 +1141,20 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                         onClick={() => runWiredMedia(item, true)}>{t('runTaliRecoveryWired')}</button>}
                                             </>}>
                                             {!autoGuest && fileInputs}
+                                            {item.minixNativeCc && onRun && <label style={fieldsStyle}>
+                                                {t('minixSavedDisk')}{' '}
+                                                <input type="file" accept=".img" data-testid="bw-mm-minix-saved-disk"
+                                                    disabled={launching !== null}
+                                                    onChange={event => {
+                                                        const file = event.target.files?.[0];
+                                                        event.target.value = '';
+                                                        if (!file) return;
+                                                        launchWithMedia(item.id, async signal => {
+                                                            const {config, fetcher} = await openMinixSavedCompilerDisk(file, signal);
+                                                            return onRun(config, {fetcher, signal, controllerConsole: true});
+                                                        });
+                                                    }} />
+                                            </label>}
                                         </MachineEntry>;
                                         })}
                                     </div>}
