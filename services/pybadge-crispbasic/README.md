@@ -6,6 +6,12 @@ compiler, the PyBadge PlatformIO SDK, and the UART startup used by the LabWired
 qualification. The service builds firmware only. The debugger executes it on the
 simulated board.
 
+The simulator connects Controller to a polled SERCOM5 byte console. Firmware
+still executes on the 120 MHz SAMD51 model. LabWired skips idle CPU cycles up
+to the next scheduled event, which preserves SysTick, BASIC delays, and GPIO
+timing in simulated time. The console models bytes and omits the physical
+serial signal and baud pacing.
+
 ## Run locally
 
 Use the repository's Node version and a PlatformIO installation with access to
@@ -51,6 +57,8 @@ node scripts/verify-code-pybadge-basic.mjs http://127.0.0.1:4197/
 ```
 
 Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` for a shared Chromium installation.
-Set `BW_BROWSER_HEADED=1` if WebGL requires a headed session. The test runs two
-different listings through Code Run and the green flag and checks their serial
-output and checks that Stop and a machine switch release the running program.
+Set `BW_BROWSER_HEADED=1` if WebGL requires a headed session. The test runs a
+greeting through Code Run and a timed countdown through the green flag. It
+checks the serial output and verifies that Stop and a machine switch release
+the running program. Pass the compiler URL as the second argument if the
+preview uses a different endpoint.

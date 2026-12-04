@@ -2576,14 +2576,16 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         if (!built || !['elf', 'uf2'].includes(built.format) || !(built.image instanceof Uint8Array)) {
             throw new Error('the SAMD software profile needs addressed .elf or .uf2 firmware');
         }
-        const {loadSamdSoftwareProfile, pybadgeSdkChipYaml} = await import(
+        const {loadSamdSoftwareProfile, pybadgeSdkSoftwareProfile, enablePybadgeIdleSkipping} = await import(
             /* webpackChunkName: "samd-software-profile" */ './samd-software-profile.js');
         const base = (typeof document !== 'undefined' && document.baseURI) || null;
         const {profile, inputs} = await loadSamdSoftwareProfile({base});
+        const assembly = pybadgeUart ? pybadgeSdkSoftwareProfile(profile) :
+            {chipYaml: profile.chip_yaml, systemYaml: profile.system_yaml};
         const {target: lwTarget, adapter: lwAdapter} = await createDebugTarget('labwired', {
             wasm, firmware: built.image, softwareProfile: {
                 name: pybadgeUart ? 'pybadge-crispbasic-uart' : profile.profile, kind: profile.kind, physicalCapture: profile.physical_capture,
-                chipYaml: pybadgeUart ? pybadgeSdkChipYaml(profile) : profile.chip_yaml, systemYaml: profile.system_yaml,
+                ...assembly,
                 blobs: inputs, clockHz: 120_000_000, displays: pybadgeUart ? [] : [{id: 'controller_memory'}]
             }
         });
@@ -2598,10 +2600,14 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 finally { lwAdapter.sim.free(); }
             };
             if (destroyed) { lwTarget.destroy(); return; }
+            enablePybadgeIdleSkipping(lwAdapter.sim);
             const reset = lwAdapter.resetToProgram.bind(lwAdapter);
             lwAdapter.resetToProgram = () => {
                 const previous = lwAdapter.sim;
-                try { reset(); }
+                try {
+                    reset();
+                    enablePybadgeIdleSkipping(lwAdapter.sim);
+                }
                 finally { if (previous !== lwAdapter.sim) previous.free(); }
             };
         }

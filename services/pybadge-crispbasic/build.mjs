@@ -69,7 +69,18 @@ export async function buildPybadgeFirmware ({source, work, name = 'program', uar
         assert.match(host, /\bSerial\.begin\(115200\)/);
         const delay = 'extern "C" void crispbasic_sdk_delay(unsigned long ms) { delay(ms); }';
         assert.ok(host.includes(delay));
-        const simulatedHost = host.replace(usbWait, '').replace(/\bSerial\b/g, 'Serial1').replace(delay, `extern "C" void crispbasic_sdk_delay(unsigned long ms) {
+        const serialRead = '    while (!Serial.available()) yield();\n    return Serial.read();';
+        assert.ok(host.includes(serialRead));
+        // The simulator supplies a polled byte console through SERCOM5. Keep
+        // RX interrupts disabled so an idle terminal need not be polled by
+        // the engine every CPU cycle.
+        const simulatedHost = host.replace(usbWait, '')
+            .replace('Serial.begin(115200);', 'Serial1.begin(115200);\n    SERCOM5->USART.INTENCLR.reg = 0xff;')
+            .replace('Serial.write(byte);', 'while (!SERCOM5->USART.INTFLAG.bit.DRE) {} SERCOM5->USART.DATA.reg = byte;')
+            .replace(serialRead, '    while (!SERCOM5->USART.INTFLAG.bit.RXC) __WFI();\n    return SERCOM5->USART.DATA.reg;')
+            .replaceAll('    Serial.flush();\n', '')
+            .replace('void loop(void) { delay(1); }', 'void loop(void) { __WFI(); }')
+            .replace(delay, `extern "C" void crispbasic_sdk_delay(unsigned long ms) {
     const unsigned long start = millis();
     while (millis() - start < ms) __WFI();
 }`);

@@ -60,3 +60,25 @@ export function pybadgeSdkChipYaml (profile) {
         'the pinned SAMD profile must declare its reset vector exactly once');
     return profile.chip_yaml.replace(/^reset_vector_offset: 0$/m, 'reset_vector_offset: 0x4000');
 }
+
+/** PyBadge BASIC uses the SERCOM5 byte console and the board's GPIO and timers. */
+export function pybadgeSdkSoftwareProfile (profile) {
+    const chip = pybadgeSdkChipYaml(profile);
+    const pads = /(^- id: sercom5\n(?:^ {2}[^ \n][^\n]*\n|^ {4}[^\n]*\n)*?)^ {2}config:\n(?:^ {4}[^\n]*\n)+/gm;
+    need(chip.match(pads)?.length === 1, 'the pinned SAMD profile must declare the SERCOM5 pad map once');
+    const externalDevices = /^external_devices:\n[\s\S]*$/gm;
+    need(profile.system_yaml.match(externalDevices)?.length === 1, 'the pinned SAMD profile must declare its external devices once');
+    return {
+        chipYaml: chip.replace(pads, '$1'),
+        // BASIC firmware has no attached game display or button shift register.
+        // Those peripherals are wired by the separate SAMD software game route.
+        systemYaml: profile.system_yaml.replace(externalDevices, ''),
+    };
+}
+
+export function enablePybadgeIdleSkipping (sim) {
+    // The pinned SAMD model admits WFI skips on its exact peripheral grid.
+    // The engine still bounds every skip by the next timer or interrupt.
+    sim.set_peripheral_tick_interval(1);
+    sim.set_idle_fast_forward_enabled(true);
+}

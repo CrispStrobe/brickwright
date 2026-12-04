@@ -6,6 +6,7 @@ import {typeIntoEditor} from './lib/type-into-editor.mjs';
 
 const url = process.argv[2];
 assert.ok(url, 'Pass the URL of the assembled Brickwright frontend');
+const compilerUrl = process.argv[3] || 'http://127.0.0.1:8788/compile';
 const browser = await chromium.launch({
     executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
     headless: process.env.BW_BROWSER_HEADED !== '1'
@@ -21,7 +22,7 @@ try {
     let pickers = 0;
     page.on('filechooser', () => { pickers++; });
     page.on('dialog', dialog => dialog.accept());
-    const compile = request => request.method() === 'POST' && new URL(request.url()).port === '8788' &&
+    const compile = request => request.method() === 'POST' && request.url() === compilerUrl &&
         request.postDataJSON()?.contract === 1;
     page.on('request', request => { if (compile(request)) requests.push(request.postDataJSON().source); });
     await page.goto(url, {waitUntil: 'domcontentloaded'});
@@ -36,7 +37,7 @@ try {
     const serial = page.locator('[data-bw-stage-dock=controller]').getByTestId('bw-serial-console');
     const debuggerPanel = page.locator('[data-debug-panel]');
     const firmware = debuggerPanel.locator('[data-firmware-chip]');
-    const run = async (control, text) => {
+    const run = async (control, text, timeout) => {
         const [response] = await Promise.all([
             page.waitForResponse(reply => compile(reply.request()), {timeout: 320_000}), control.click()
         ]);
@@ -45,7 +46,7 @@ try {
         const {elf} = await response.json();
         const binding = createHash('sha256').update(source).digest('hex');
         assert.ok(Buffer.from(elf, 'base64').includes(`bw-pybadge-source:${binding}`));
-        await serial.filter({hasText: text}).waitFor();
+        await serial.filter({hasText: text}).waitFor({timeout});
     };
     await run(page.getByTestId('bw-basic-run-pybadge'), 'HELLO, PYBADGE!');
     const view = page.getByTestId('bw-right-pane-view');
@@ -55,16 +56,17 @@ try {
     const stop = debuggerPanel.getByRole('button', {name: 'Stop', exact: true});
     await stop.click();
     await firmware.waitFor({state: 'detached'});
-    await typeIntoEditor(page, 'PRINT "PYBADGE GREEN FLAG"\nEND');
-    await run(page.getByTitle('Go', {exact: true}), 'PYBADGE GREEN FLAG');
+    await typeIntoEditor(page, 'FOR I% = 5 TO 1 STEP -1\nPRINT I%\nPROCdelay(200)\nNEXT I%\nPRINT "GO!"\nEND');
+    await run(page.getByTitle('Go', {exact: true}), 'GO!', 12_000);
+    assert.deepEqual((await serial.innerText()).trim().split(/\s+/), ['5', '4', '3', '2', '1', 'GO!']);
     assert.equal(await serial.filter({hasText: 'HELLO, PYBADGE!'}).count(), 0);
     assert.equal(requests.length, 2);
-    assert.match(requests[1], /PYBADGE GREEN FLAG/);
+    assert.match(requests[1], /PROCdelay\(200\)/);
     await machine.selectOption('riscv32');
     await serial.waitFor({state: 'detached'});
     await firmware.waitFor({state: 'detached'});
     assert.equal(pickers, 0);
-    console.log('PyBadge CrispBASIC compiles the chosen and edited examples, prints over UART, and releases the debugger on Stop and target change.');
+    console.log('PyBadge CrispBASIC passed Code Run, the timed green-flag countdown, Stop, and target change.');
 } finally {
     await browser.close();
 }

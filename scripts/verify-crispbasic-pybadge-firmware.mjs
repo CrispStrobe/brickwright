@@ -8,7 +8,8 @@ import {join, resolve} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {buildPybadgeFirmware} from '../services/pybadge-crispbasic/build.mjs';
 import examples from '../overlay/scratch-gui/src/lib/code-example-pybadge-basic.js';
-import {admitSamdProfile, pybadgeSdkChipYaml} from '../overlay/scratch-gui/src/lib/bw-debug/samd-software-profile.js';
+import {admitSamdProfile, pybadgeSdkChipYaml, pybadgeSdkSoftwareProfile, enablePybadgeIdleSkipping}
+    from '../overlay/scratch-gui/src/lib/bw-debug/samd-software-profile.js';
 import {SAMD_ENGINE_SOURCE, SAMD_PROFILE_SHA256} from '../overlay/scratch-gui/src/lib/bw-debug/samd-release-pins.js';
 
 const output = process.argv[2];
@@ -19,6 +20,7 @@ const repo = fileURLToPath(new URL('../', import.meta.url));
 const gui = join(repo, 'packages/scratch-gui');
 execFileSync(process.execPath, [join(repo, 'scripts/sync-labwired-wasm.mjs'), '--check'], {stdio: 'inherit'});
 const {createDebugTarget} = await import(pathToFileURL(join(gui, 'node_modules/bw-board/src/debug-target-factory.js')).href);
+const {createDebugSession} = await import(pathToFileURL(join(gui, 'node_modules/bw-board/src/debug-session.js')).href);
 const staticPath = join(gui, 'static/labwired');
 const wasm = await import(pathToFileURL(join(staticPath, 'labwired_wasm.js')).href);
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -27,6 +29,7 @@ await wasm.default({module_or_path: engineBytes});
 const {profile, inputs} = await admitSamdProfile({bytes: await readFile(join(staticPath, 'samd-no-asf-profile.json')),
     expectedSha256: SAMD_PROFILE_SHA256, engineSource: SAMD_ENGINE_SOURCE});
 const chipYaml = pybadgeSdkChipYaml(profile);
+const consoleProfile = pybadgeSdkSoftwareProfile(profile);
 
 function build (id, uart) {
     const example = examples.find(candidate => candidate.id === `basic-pybadge-${id}`);
@@ -38,12 +41,14 @@ const plain = value => value instanceof Map ? Object.fromEntries(value) : value;
 const observe = async ({firmware, stock = false, pulse = false, expected = ''}) => {
     const {adapter} = await createDebugTarget('labwired', {wasm, firmware, softwareProfile: {
         name: 'pybadge-crispbasic-qualification', kind: profile.kind, physicalCapture: profile.physical_capture,
-        chipYaml, systemYaml: profile.system_yaml, blobs: inputs, clockHz: 120_000_000, displays: []
+        ...(stock ? {chipYaml, systemYaml: profile.system_yaml} : consoleProfile),
+        blobs: inputs, clockHz: 120_000_000, displays: []
     }});
     const {sim} = adapter;
     const serial = [];
     adapter.onSerial(byte => serial.push(byte));
     try {
+        if (!stock) enablePybadgeIdleSkipping(sim);
         if (pulse) sim.watch_logic_signals([{kind: 'gpio', peripheral: 'porta', pin: 23}]);
         let stepError;
         for (let batch = 0; batch < (pulse ? 1500 : 100); batch++) {
@@ -84,12 +89,56 @@ const observe = async ({firmware, stock = false, pulse = false, expected = ''}) 
     }
 };
 
+// Use the editor's frame budget and reset path for the timed serial lesson.
+const runConsoleLesson = async (firmware, expectedLines, input) => {
+    const {target, adapter} = await createDebugTarget('labwired', {wasm, firmware, softwareProfile: {
+        name: 'pybadge-crispbasic-qualification', kind: profile.kind, physicalCapture: profile.physical_capture,
+        ...consoleProfile, blobs: inputs, clockHz: 120_000_000, displays: []
+    }});
+    const initial = adapter.sim;
+    const session = createDebugSession(target, {wallBudgetMs: 6, maxQuantumNs: 250_000});
+    const lines = [];
+    let line = '';
+    adapter.onSerial(byte => {
+        if (byte === 10) {
+            lines.push({text: line.trim(), simulatedMs: Number(target.timeNs()) / 1e6});
+            line = '';
+        } else if (byte !== 13) line += String.fromCharCode(byte);
+    });
+    try {
+        session.start();
+        enablePybadgeIdleSkipping(adapter.sim);
+        const start = performance.now();
+        if (input) {
+            for (let frame = 0; frame < 5; frame++) session.pump();
+            for (const byte of Buffer.from(input)) adapter.feedSerial(byte);
+        }
+        while (lines.length < expectedLines.length && performance.now() - start < 15_000) session.pump();
+        assert.deepEqual(lines.map(entry => entry.text), expectedLines);
+        assert.equal(adapter.sim.fault_verdict(), undefined);
+        return {wallMs: performance.now() - start, lines,
+            skippedCycles: Number(adapter.sim.idle_fast_forward_cycles_skipped())};
+    } finally {
+        session.destroy();
+        if (initial !== adapter.sim) initial.free();
+        adapter.sim.free();
+    }
+};
+
 const stock = await build('usb-greeting', false);
 const greeting = await build('usb-greeting', true);
 const pulse = await build('led', true);
+const countdown = await build('countdown', true);
+const consoleInput = await buildPybadgeFirmware({source: 'INPUT A$\nPRINT A$\nEND', work, name: 'console-input'});
+const timed = await runConsoleLesson(countdown, ['5', '4', '3', '2', '1', 'GO!']);
+assert.ok(timed.skippedCycles > 100_000_000);
+assert.ok(Math.abs(timed.lines.at(-1).simulatedMs - timed.lines[0].simulatedMs - 1000) <= 1);
+const input = await runConsoleLesson(consoleInput, ['?', 'READY'], 'READY\r');
 const receipt = {engineSource: SAMD_ENGINE_SOURCE, engineSha256: hash(engineBytes), profileSha256: SAMD_PROFILE_SHA256,
     stock: {elfSha256: hash(stock), ...await observe({firmware: stock, stock: true})},
     greeting: {elfSha256: hash(greeting), ...await observe({firmware: greeting, expected: 'HELLO, PYBADGE!\r\n'})},
-    led: {elfSha256: hash(pulse), ...await observe({firmware: pulse, pulse: true, expected: 'Done\r\n'})}};
+    led: {elfSha256: hash(pulse), ...await observe({firmware: pulse, pulse: true, expected: 'Done\r\n'})},
+    countdown: {elfSha256: hash(countdown), ...timed},
+    consoleInput: {elfSha256: hash(consoleInput), ...input}};
 await writeFile(join(work, 'qualification.json'), `${JSON.stringify(receipt, null, 2)}\n`);
 console.log(receipt);
