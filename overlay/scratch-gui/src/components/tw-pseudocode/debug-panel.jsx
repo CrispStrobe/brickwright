@@ -1030,7 +1030,9 @@ class DebugPanel extends React.Component {
         // reports that attach's failure over the run that replaced it.
         if (this._userFirmware === firmware && this._runnerPromise &&
             !this._runnerStoppedExplicitly && this.state.ui.phase !== 'error') return;
-        if (labwiredChip === MICROBIT_V2_LABWIRED_BOARD && firmware.device === 'microbit') this._bootMedia = null;
+        if (firmware.clearOnStop || labwiredChip === MICROBIT_V2_LABWIRED_BOARD && firmware.device === 'microbit') {
+            this._bootMedia = null;
+        }
         this._userFirmware = firmware;
         this._codeFirmware = Boolean(detail?.codeRoute);
         this._teardownRunner();
@@ -1276,7 +1278,7 @@ class DebugPanel extends React.Component {
                 this.mirrorRunnerDisplay(runner, this.state.kind === 'i8086' ? 'xt-set1' : 'at-set1');
             }
             this._mountGuestTerminal(runner, runner.state(), true,
-                this.state.labwiredChip === MICROBIT_V2_LABWIRED_BOARD && Boolean(this._userFirmware?.focusController));
+                Boolean(this._userFirmware?.focusController));
         }
     }
 
@@ -1697,7 +1699,8 @@ class DebugPanel extends React.Component {
     onStop () {
         this._invalidateHddDownload();
         const microbitBasic = this.state.labwiredChip === MICROBIT_V2_LABWIRED_BOARD && this._userFirmware?.device === 'microbit';
-        if ((this.state.labwiredChip === PYBADGE_UART_SIM || microbitBasic) && this._codeFirmware) {
+        if (this._codeFirmware && (this._userFirmware?.clearOnStop || this.state.labwiredChip === PYBADGE_UART_SIM ||
+            microbitBasic)) {
             if (window.__bwPendingMedia?.detail?.firmware === this._userFirmware) delete window.__bwPendingMedia;
             this._teardownRunner();
             this._userFirmware = null;

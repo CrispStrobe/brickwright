@@ -15,6 +15,7 @@ import {microbitBasicFirmwareAvailable, microbitBasicRunAvailable, MICROBIT_BASI
     MICROBIT_BASIC_FIRMWARE_ACTION, MICROBIT_BASIC_RUN_ACTION}
     from '../bw-debug/microbit-basic-firmware.js';
 import {armRunFor} from '../bw-asm/arm-image.js';
+import {AVR_BASIC_DEVICES, AVR_BASIC_RUN_ACTION, avrBasicRunAvailable} from '../bw-debug/avr-basic-firmware.js';
 import {stcRunFor} from '../bw-asm/stc-image.js';
 import {sketchBoardFor} from '../bw-debug/arduino-sketch.js';
 import {machinePseudocodeProfileFor} from '../machine-pseudocode.js';
@@ -156,8 +157,12 @@ const basicLabels = {
         [`crispbasic-${target}`, `CrispBASIC · ${crispBasicConsoleLabel(target)} (Controller)`])), 'bbc-c99': 'BBC BASIC (compiled C99)'
 };
 
-export const basicProfileName = id => id === PYBADGE_BASIC_PROFILE && pybadgeBasicRunAvailable('pybadge') ?
-    'CrispBASIC · PyBadge' : basicLabels[id] || id;
+export const basicProfileName = id => {
+    const avrDevice = AVR_BASIC_DEVICES.find(device => id === `source:${device}`);
+    if (avrDevice && avrBasicRunAvailable(avrDevice)) return `CrispBASIC · ${sourceTargets.get(avrDevice).label}`;
+    if (id === PYBADGE_BASIC_PROFILE && pybadgeBasicRunAvailable('pybadge')) return 'CrispBASIC · PyBadge';
+    return basicLabels[id] || id;
+};
 export const basicProfileAvailable = (profile, {remoteImages = true} = {}) =>
     Boolean(profile && (!(profile.media || profile.guestLibrary) || remoteImages) &&
         (!profile.ackTarget || crispBasicConsoleRoute(null, profile.ackTarget)));
@@ -174,6 +179,10 @@ const profileRowsForBasic = ({device, remoteImages, remoteToolchains, riscvHoste
             basicProfileAvailable(profile, {remoteImages})));
     if (device === pybadgeBasicSimulatorProfile.device) {
         rows.push({...pybadgeBasicSimulatorProfile, available: pybadgeBasicRunAvailable(device, remoteToolchains)});
+    }
+    if (AVR_BASIC_DEVICES.includes(device)) {
+        rows.push(run(AVR_BASIC_RUN_ACTION, `CrispBASIC · ${sourceTargets.get(device).label} simulator`, 'simulator',
+            avrBasicRunAvailable(device, remoteToolchains)));
     }
     if (device === 'microbit') {
         rows.push(run(MICROBIT_BASIC_RUN_ACTION, 'Run CrispBASIC on micro:bit V2', 'simulator',

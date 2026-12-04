@@ -8,6 +8,7 @@ import {cowgolCompilerAvailable, cowgolInAppAvailable, isCowgolEmTarget, cowgolE
 import {basicProfileAvailable, basicProfileName, basicProfilesFor, codeLanguageRoutes,
     pybadgeBasicSimulatorProfile} from './code-languages.js';
 import {crispBasicAvrAvailable, crispBasicCpmAvailable, crispBasicSourceTargets, CRISPBASIC_RISCV_PROFILE, crispBasicSpectrumProfile} from '../crispbasic-compiler.js';
+import {AVR_BASIC_DEVICES, AVR_BASIC_RUN_ACTION} from '../bw-debug/avr-basic-firmware.js';
 import {MICROBIT_BASIC_FIRMWARE_ACTION, MICROBIT_BASIC_RUN_ACTION} from '../bw-debug/microbit-basic-firmware.js';
 import {C8051_PARTS, C8051_ROUTES, routeLabel, routeRequirement, routeReadiness} from './c8051-routes.js';
 
@@ -101,6 +102,13 @@ export const compilerMatrix = Object.freeze([
         label: route.compact ? 'CrispBASIC → C89' : 'CrispBASIC → C99', machine: route.label,
         device: route.devices[0], execution: 'Generate C for a native build', available: () => true,
         requirement: `Built-in source compiler · crispbasic compile --target ${route.id}`
+    })),
+    ...crispBasicSourceTargets.filter(route => AVR_BASIC_DEVICES.includes(route.id)).map(({id: device, label: machine}) => ({
+        id: AVR_BASIC_RUN_ACTION, label: 'CrispBASIC', machine, device,
+        execution: 'Compile HEX and run on the AVR simulator with serial in Controller',
+        available: environment => codeLanguageRoutes('basic', device, environment)
+            .some(route => route.id === AVR_BASIC_RUN_ACTION && route.available),
+        requirement: 'Configured binary64 AVR GCC compiler service and toolchain access'
     })),
     {...pybadgeBasicSimulatorProfile, machine: 'Adafruit PyBadge',
         execution: 'Compile and run on the SAMD51 simulator with serial and GPIO in Controller',

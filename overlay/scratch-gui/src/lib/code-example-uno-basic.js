@@ -7,7 +7,7 @@ const lesson = (id, en, de, source, kind = 'simulator') => ({
     profile: 'bbc-c99', kind
 });
 
-export default [
+const unoBasic = [
     lesson('serial-banner', 'Send a two-line serial banner', 'Zwei Zeilen über die serielle Schnittstelle senden', `
 REM Read the two lines in Controller Serial (9600 baud).
 PRINT "UNO READY"
@@ -90,10 +90,12 @@ ENDPROC
 REM Wire a second LED and resistor on D12 (PB4). D13 (PB5) is the onboard LED.
 PROCpinMode(12, "output")
 PROCpinMode(13, "output")
-FOR J% = 0 TO 3
-    WHICH% = J% MOD 2
-    PROCdigitalWrite(12, WHICH%)
-    PROCdigitalWrite(13, 1 - WHICH%)
+FOR J% = 1 TO 2
+    PROCdigitalWrite(12, 0)
+    PROCdigitalWrite(13, 1)
+    PROCdelay(150)
+    PROCdigitalWrite(12, 1)
+    PROCdigitalWrite(13, 0)
     PROCdelay(150)
 NEXT J%
 PROCdigitalWrite(12, 0)
@@ -130,3 +132,23 @@ PRINT ;"Elapsed ms: "; FNmillis - START%
 END
 `, 'circuit')
 ];
+
+export default unoBasic;
+
+// These lessons use digital numbers common to Uno, Nano and Mega.
+export const avrBoardBasic = [['arduino-nano', 'NAN'], ['arduino-mega', 'MEG']].flatMap(([machine, prefix]) =>
+    unoBasic.map(example => ({
+        ...example,
+        id: example.id.replace('basic-uno-', `basic-${machine}-`),
+        machine,
+        machines: [],
+        profile: `source:${machine}`,
+        source: example.source
+            .replace('UNO READY', machine === 'arduino-nano' ? 'NANO READY' : 'MEGA READY')
+            .replace('UNO-042-A', `${prefix}-042-A`)
+            .replace("Use the Uno's onboard LED. With a bare 328P, add an LED and resistor to PB5.",
+                'Use the onboard D13 LED.')
+            .replace('D12 (PB4). D13 (PB5)', 'D12. D13')
+            .replace('D2 (PD2)', 'D2')
+            .replace("the Uno's millisecond clock", "the board's millisecond clock")
+    })));

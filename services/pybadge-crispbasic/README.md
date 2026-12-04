@@ -88,3 +88,19 @@ Pass the editor URL and the compiler URL to
 check that the downloads contain distinct, valid HEX images.
 Add `--run-firmware` to exercise Code Run, the green flag, Controller serial,
 Stop, firmware GPIO readback and the P0 indicator in the assembled editor with LabWired.
+
+## Arduino Nano and Mega 2560 simulator
+
+Set `BW_ENABLE_AVR_BASIC=1` on the compiler and put a binary64-capable AVR
+GCC, avr-size and avr-objcopy on its PATH. `AVR_CC`, `AVR_SIZE` and
+`AVR_OBJCOPY` can point to specific tools. The pinned CrispBASIC compiler
+builds the board-specific runtime and checks flash and SRAM limits.
+
+Set `BW_CRISPBASIC_AVR_BOARD_ENDPOINT=http://127.0.0.1:8788/compile/avr`
+when building Brickwright. In Code, select the classic Arduino Nano or
+Mega 2560, choose BAS, and use Run or the green flag. Serial appears in
+Controller. With the service disabled, the board profiles offer C99 export.
+
+```sh
+node scripts/verify-code-avr-basic.mjs http://127.0.0.1:4197/ http://127.0.0.1:8788/compile/avr
+```

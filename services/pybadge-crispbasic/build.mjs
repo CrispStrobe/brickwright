@@ -7,6 +7,8 @@ import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {compileSource} from '../../packages/crisp-basic/src/compiler/index.mjs';
 import {buildSdkC} from '../../packages/crisp-basic/src/compiler-sdk-targets.mjs';
+import {buildCompiledC} from '../../packages/crisp-basic/src/compiler-targets.mjs';
+import {AVR_BASIC_DEVICES} from '../../overlay/scratch-gui/src/lib/bw-debug/avr-basic-firmware.js';
 
 const sdkFixture = fileURLToPath(new URL('./simulation-startup.cpp', import.meta.url));
 
@@ -104,4 +106,14 @@ export async function buildMicrobitFirmware ({source, work, signal}) {
     await runCompilerProcess(process.env.PYTHON || 'python3', [builder, sourcePath, '--target', target,
         '-o', archive, '--timeout-ms', '290000', '--platformio', process.env.PLATFORMIO || 'pio'], 'micro:bit SDK build', signal);
     return execFileSync('unzip', ['-p', archive, 'firmware.hex'], {encoding: 'utf8', maxBuffer: 2 * 1024 * 1024});
+}
+
+export async function buildAvrFirmware ({source, target, work, signal}) {
+    if (!AVR_BASIC_DEVICES.includes(target)) throw new Error('Unknown AVR BASIC target.');
+    const sourcePath = join(work, 'program.c');
+    const output = join(work, 'program.hex');
+    await writeFile(sourcePath, compileSource(source, {target, filename: 'editor.bas'}).c);
+    await buildCompiledC({sourcePath, target, output, cc: process.env.AVR_CC,
+        objcopy: process.env.AVR_OBJCOPY, size: process.env.AVR_SIZE, timeoutMs: 20000, signal});
+    return readFile(output, 'utf8');
 }

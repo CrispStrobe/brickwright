@@ -38,6 +38,7 @@ const ROOT = path.resolve(import.meta.dirname, '..');
  * UI rather than tweaking a selector.
  */
 const KNOWN_UNWIRED = {
+    'verify-code-avr-basic.mjs': 'Manual Code Run and green flag check on Nano and Mega. Requires an editor configured for the binary64 AVR GCC compiler service. See services/pybadge-crispbasic/README.md for the invocation.',
     'verify-calliope-basic-firmware.mjs': 'Manual firmware qualification. Requires ARM GNU GCC, binutils, newlib-nano and the pinned LabWired assets. See the Calliope section of docs/WORKBENCH-OWNER-ROADMAP.md.',
     'verify-machine-video-boot.mjs': 'manual/local: launches the real ELKS lesson and verifies video and '
         + 'fullscreen in the built GUI. It downloads the pinned floppy unless ELKS_IMG points to a local copy. '

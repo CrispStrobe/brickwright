@@ -202,3 +202,19 @@ test('compiled BASIC appears in the registry when the local C99 build is availab
         assert.equal(profile.kind, 'build', device);
     }
 });
+
+test('Nano and Mega agree on the board-specific BASIC Run route in both matrices', async () => {
+    const {AVR_BASIC_RUN_ACTION} = await import('../overlay/scratch-gui/src/lib/bw-debug/avr-basic-firmware.js');
+    for (const board of ['arduino-nano', 'arduino-mega']) {
+        const compiler = compilerMatrix.find(route => route.id === AVR_BASIC_RUN_ACTION && route.device === board);
+        assert.ok(compiler);
+        for (const remoteToolchains of [true, false]) {
+            const options = {remoteToolchains};
+            const available = remoteToolchains && Boolean(process.env.BW_CRISPBASIC_AVR_BOARD_ENDPOINT);
+            const routes = codeLanguageRoutes('basic', board, options);
+            assert.equal(routes.find(route => route.id === AVR_BASIC_RUN_ACTION).available, available);
+            assert.equal(compiler.available(options), available);
+            assert.ok(routes.some(route => route.id === `source:${board}` && route.kind === 'export' && route.available));
+        }
+    }
+});

@@ -5,11 +5,12 @@ import {mkdtemp, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {buildMicrobitFirmware, buildPybadgeFirmware} from './build.mjs';
+import {buildAvrFirmware, buildMicrobitFirmware, buildPybadgeFirmware} from './build.mjs';
+import {AVR_BASIC_DEVICES} from '../../overlay/scratch-gui/src/lib/bw-debug/avr-basic-firmware.js';
 
 const LIMIT = 64 * 1024;
 
-export function createPybadgeCompilerServer ({origins, build = buildPybadgeFirmware, buildMicrobit = null}) {
+export function createPybadgeCompilerServer ({origins, build = buildPybadgeFirmware, buildMicrobit = null, buildAvr = null}) {
     const allowed = new Set(origins);
     let building = false;
     return createServer(async (req, res) => {
@@ -23,7 +24,8 @@ export function createPybadgeCompilerServer ({origins, build = buildPybadgeFirmw
         res.setHeader('access-control-allow-origin', origin);
         res.setHeader('vary', 'Origin');
         const microbit = req.url === '/compile/microbit-v2' && buildMicrobit;
-        if (req.url !== '/compile' && !microbit) return send(404, {error: 'Unknown compiler route.'});
+        const avrTarget = buildAvr && AVR_BASIC_DEVICES.find(target => req.url === `/compile/avr/${target}`);
+        if (req.url !== '/compile' && !microbit && !avrTarget) return send(404, {error: 'Unknown compiler route.'});
         if (req.method === 'OPTIONS') {
             res.setHeader('access-control-allow-methods', 'POST');
             res.setHeader('access-control-allow-headers', 'content-type');
@@ -60,7 +62,10 @@ export function createPybadgeCompilerServer ({origins, build = buildPybadgeFirmw
         try {
             work = await mkdtemp(join(tmpdir(), 'bw-pybadge-'));
             const request = {source: body.source, work, signal: controller.signal};
-            if (microbit) {
+            if (avrTarget) {
+                const hex = await buildAvr({...request, target: avrTarget});
+                payload = {contract: 1, target: avrTarget, hex};
+            } else if (microbit) {
                 payload = {contract: 1, target: 'microbit-v2', hex: await buildMicrobit(request)};
             } else {
                 const elf = await build(request);
@@ -89,7 +94,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     }
     const port = Number(process.env.BW_PYBADGE_PORT || 8788);
     const buildMicrobit = process.env.BW_ENABLE_MICROBIT_BASIC === '1' ? buildMicrobitFirmware : null;
-    createPybadgeCompilerServer({origins, buildMicrobit}).listen(port, '127.0.0.1', () => {
+    const buildAvr = process.env.BW_ENABLE_AVR_BASIC === '1' ? buildAvrFirmware : null;
+    createPybadgeCompilerServer({origins, buildMicrobit, buildAvr}).listen(port, '127.0.0.1', () => {
         console.log(`CrispBASIC compiler listening on http://127.0.0.1:${port}`);
     });
 }

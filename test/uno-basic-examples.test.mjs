@@ -126,3 +126,19 @@ test('all Uno BASIC examples build within AVR flash and SRAM budgets',
             assert.match(await readFile(join(work, `${id}.hex`), 'utf8'), /:00000001FF\s*$/);
         }
     });
+
+test('Nano and Mega each expose and compile twelve BASIC lessons for the selected board profile', async () => {
+    for (const machine of ['arduino-nano', 'arduino-mega']) {
+        const scope = {machine, language: 'basic', basicProfile: `source:${machine}`};
+        const lessons = examplesForCode.filter(example => example.id.startsWith(`basic-${machine}-c99-`));
+        assert.equal(lessons.length, 12);
+        assert.equal(new Set(lessons.map(({source}) => source)).size, 12);
+        for (const lesson of lessons) {
+            assert.ok(matchesCodeExampleScope(lesson, scope));
+            assert.ok(!matchesCodeExampleScope(lesson, {...scope, basicProfile: 'crispbasic'}));
+            const compiled = await prepare(lesson, machine);
+            assert.equal(compiled.target, machine);
+            assert.equal(compiled.standard, 'C99');
+        }
+    }
+});

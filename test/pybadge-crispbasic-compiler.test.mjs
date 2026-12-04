@@ -64,3 +64,28 @@ test('an editor disconnect aborts its build and frees the compiler for a later r
     }
     assert.equal(response.status, 200);
 });
+
+test('the AVR BASIC compiler binds source and HEX receipts to the requested board', async t => {
+    const received = [];
+    const hex = ':020000000000FE\n:00000001FF\n';
+    const server = createPybadgeCompilerServer({origins: [editor], buildAvr: async ({source, target}) => {
+        received.push({source, target});
+        return hex;
+    }}).listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    t.after(() => new Promise(resolve => server.close(resolve)));
+    const build = (target, source) => fetch(`http://127.0.0.1:${server.address().port}/compile/avr/${target}`, {
+        method: 'POST', headers: {origin: editor, 'content-type': 'application/json'},
+        body: JSON.stringify({source, contract: 1})
+    });
+    for (const [target, source] of [['arduino-nano', 'PRINT 1'], ['arduino-mega', 'PRINT 2']]) {
+        const response = await build(target, source);
+        assert.equal(response.status, 200);
+        assert.deepEqual(await response.json(), {contract: 1, target, hex});
+    }
+    assert.equal((await build('arduino-uno', 'PRINT 3')).status, 404);
+    assert.deepEqual(received, [
+        {source: 'PRINT 1', target: 'arduino-nano'},
+        {source: 'PRINT 2', target: 'arduino-mega'}
+    ]);
+});
