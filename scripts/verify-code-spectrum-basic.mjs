@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
 import {selectCodeLanguage} from './lib-code-actions.mjs';
-import {FUNSCII} from '../packages/scratch-gui/node_modules/bw-board/src/funscii-font.js';
+import {FUNSCII} from 'bw-board/funscii-font.js';
 
 const url = process.argv[2];
 assert.ok(url, 'Pass the assembled Brickwright URL.');
@@ -29,13 +29,16 @@ try {
         await selectCodeLanguage(page, '📺 BAS');
         const picker = page.getByTestId('bw-device-select');
         await picker.selectOption(machine);
-        assert.equal(await page.getByTestId('bw-basic-profile').inputValue(), `crispbasic-spectrum-rom:${machine}`);
+        await page.waitForFunction(expected =>
+            document.querySelector('[data-testid="bw-basic-profile"]')?.value === expected,
+        `crispbasic-spectrum-rom:${machine}`);
         await page.getByTestId('bw-code-examples-trigger').click();
         const examples = page.getByTestId('bw-code-examples-picker');
         const lesson = examples.getByRole('button', {name: 'Send a Spectrum screen greeting', exact: true});
         await lesson.waitFor({state: 'visible'});
         assert.equal(await examples.getByTestId('bw-catalog-item').count(), 12);
         await lesson.click();
+        await page.getByTestId('bw-code-editor').locator('.cm-content').getByText(/HELLO, SPECTRUM!/).waitFor();
         await page.waitForFunction(() => typeof window.bwMirrorMachineVideo === 'function');
         await page.evaluate(() => {
             const mirror = window.bwMirrorMachineVideo;
@@ -65,9 +68,15 @@ try {
             }));
         }, glyphRows);
         await page.getByText('Controller', {exact: true}).filter({visible: true}).first().waitFor();
+        await page.getByTestId('bw-code-primary-download-options').selectOption('bw-basic-spectrum-rom');
         const [download] = await Promise.all([
             page.waitForEvent('download'), page.getByTestId('bw-basic-spectrum-rom').click()
-        ]);
+        ]).catch(async error => {
+            const info = page.getByTestId('bw-code-info');
+            await info.click();
+            const notices = await page.getByTestId('bw-code-info-popover').innerText().catch(() => '');
+            throw new Error('Spectrum ROM download failed. ' + notices, {cause: error});
+        });
         const bytes = await readFile(await download.path());
         assert.equal(download.suggestedFilename(), `${machine}-basic.bin`);
         assert.equal(bytes.length, 0x4000);

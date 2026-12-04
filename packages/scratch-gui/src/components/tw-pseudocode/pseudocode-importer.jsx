@@ -9468,7 +9468,10 @@ ${document.code}` : document.code;
             const bytes = await buildCrispBasicSpectrumRom({source, device, signal: build.signal,
                 compile: (...args) => this.hostedCompileC(...args)});
             if (!build.current()) { build.finish(); return; }
-            if (download) await this.saveBlob(bytes, `${device}-basic.bin`, 'application/octet-stream');
+            if (download) {
+                await downloadBlob(`${device}-basic.bin`, new Blob([bytes], {type: 'application/octet-stream'}),
+                    {allowBrowserShare: false});
+            }
             else {
                 const {config, fetcher} = spectrumAssemblyMedia(device, {bytes});
                 setCircuitView({fullWidth: false, dock: 'controller'});
@@ -10963,7 +10966,8 @@ ${document.code}` : document.code;
         const latestStatus = codeNotices.find(notice => notice.status);
         const latestReport = codeNotices.find(notice => notice.report);
         const device = this.currentDevice();
-        const summary = !machine && device && matrixSummary(lang, device, locale);
+        const spectrumBasic = lang === 'basic' && isSpectrumAssemblyTarget(device);
+        const summary = !machine && device && !spectrumBasic && matrixSummary(lang, device, locale);
         const standalone = this.standaloneBasicProfile();
         const notes = {
             crispbasic: local('CrispBASIC on Pico uses the PicoBB BBC BASIC firmware. Programs that call PROCpinMode, PROCdigitalWrite, PROCdigitalToggle, FNdigitalRead, PROCdelay or FNmillis load the portable library at lines 65280 and up. Pins are GPIO numbers GP2-GP22 and GP25-GP28; GP0/GP1 are the console UART. Errors inside the library report its line number.',
@@ -10985,7 +10989,7 @@ ${document.code}` : document.code;
             'Run Logo boots the FreeDOS guest and shows its turtle display in Controller.',
             'Logo ausführen startet FreeDOS und zeigt die Turtle-Grafik im Controller.'
         );
-        const languageNote = sqlSetup || logoSetup || (basicProfile?.compiled ? local(
+        const languageNote = sqlSetup || logoSetup || (basicProfile?.compiled && !spectrumBasic ? local(
             'Compile BASIC creates C99 for the selected board while retaining your BASIC source. Unsupported statements are refused with source lines. Build the generated C with the documented toolchain; a build does not establish simulator or physical-device behavior.',
             'BASIC kompilieren erzeugt C99 für das gewählte Board und behält den BASIC-Quelltext. Nicht unterstützte Anweisungen werden mit Quellzeilen abgelehnt. Das erzeugte C benötigt die dokumentierte Toolchain; ein Build belegt keine Simulator- oder Hardwarefunktion.'
         ) : standalone?.ackTarget ? local(
@@ -11128,6 +11132,13 @@ ${document.code}` : document.code;
                 )}
                 {!machine && <>
                     {device && <div>{deviceHelp(device)}</div>}
+                    {spectrumBasic && <div data-testid="bw-code-device-capabilities">
+                        <strong>{this.basicProfileLabel(crispBasicSpectrumProfile(device))}</strong>
+                        <div>{local(
+                            'Compact BASIC supports integer arithmetic, control flow and screen text. Run and ROM download use hosted SDCC. The C89 source export is local.',
+                            'Kompaktes BASIC unterstützt Ganzzahlarithmetik, Kontrollfluss und Textausgabe. Ausführung und ROM-Download verwenden den SDCC-Dienst. Der C89-Quelltext wird lokal erzeugt.'
+                        )}</div>
+                    </div>}
                     {summary && <div data-testid="bw-code-device-capabilities"><strong>{summary}</strong>
                         <div>{matrixExplain(lang, device, locale)}</div>
                     </div>}

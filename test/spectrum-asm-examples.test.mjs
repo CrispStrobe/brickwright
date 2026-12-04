@@ -5,6 +5,7 @@ import {spawnSync} from 'node:child_process';
 import {mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+import {FUNSCII} from 'bw-board/funscii-font.js';
 import test from 'node:test';
 import {asmExamplesFor} from '../overlay/scratch-gui/src/lib/bw-asm/examples.js';
 import {requestAssembly} from '../overlay/scratch-gui/src/lib/bw-asm/assemble-route.js';
@@ -48,7 +49,7 @@ const assertColor = ({width, rgba}, x, y, color, id) => {
     assert.deepEqual([...rgba.subarray(offset, offset + 4)], [...palette[color], 255], `${id} at (${x}, ${y})`);
 };
 
-async function runSpectrum (machine, out, observe) {
+async function runSpectrum (machine, out, observe, duration = 200_000_000) {
     const {config, fetcher} = spectrumAssemblyMedia(machine, out);
     const {activated, detail} = await runMachineConfig(config, {fetcher, dispatch () {}});
     assert.equal(detail.kind, 'z80');
@@ -67,7 +68,7 @@ async function runSpectrum (machine, out, observe) {
         assert.ok(target, machine);
         assert.equal(target.debugTime().hz, machine === 'zx48' ? 3500000 : 3546900);
         target.run();
-        target.runFor(200_000_000);
+        target.runFor(duration);
         const frame = runner.video();
         assert.deepEqual([frame.width, frame.height], [288, 224], machine);
         await observe(frame, target, runner);
@@ -229,12 +230,42 @@ test('Spectrum BASIC rejects incompatible or oversized hosted images', async () 
     assert.equal((await buildCrispBasicSpectrumRom({...options, compile: output})).length, 0x4000);
 });
 
+const spectrumBasicOutput = {
+    greeting: ['HELLO, SPECTRUM!'],
+    count: ['1', '2', '3', '4', '5'],
+    countdown: ['5', '4', '3', '2', '1', 'GO!'],
+    rectangle: ['AREA = 48'],
+    table: Array.from({length: 10}, (_, i) => `${i + 1} X 7 = ${(i + 1) * 7}`),
+    'even-odd': ['ODD', 'EVEN', 'ODD', 'EVEN', 'ODD', 'EVEN'],
+    triangle: Array.from({length: 6}, (_, i) => '*'.repeat(i + 1)),
+    sum: ['SUM = 55'],
+    remainder: ['QUOTIENT = 7', 'REMAINDER = 2'],
+    factorial: ['5! = 120'],
+    squares: Array.from({length: 6}, (_, i) => `${i + 1} SQUARED = ${(i + 1) ** 2}`),
+    array: ['LARGEST = 31']
+};
+
+function assertSpectrumText ({rgba, width}, expected, id) {
+    for (const [row, line] of expected.entries()) {
+        for (const [column, char] of Array.from(line.padEnd(32)).entries()) {
+            const glyph = char.charCodeAt(0) * 8;
+            for (let scan = 0; scan < 8; scan++) {
+                let pixels = 0;
+                for (let bit = 0; bit < 8; bit++) {
+                    const offset = ((16 + row * 8 + scan) * width + 16 + column * 8 + bit) * 4;
+                    if (rgba[offset] === 255) pixels |= 1 << bit;
+                }
+                assert.equal(pixels, FUNSCII[glyph + scan], `${id} row ${row + 1}, column ${column + 1}`);
+            }
+        }
+    }
+}
+
 const sdcc = process.env.SDCC || 'sdcc';
-test('every Spectrum BASIC lesson links and produces a distinct ULA frame on both models',
+test('every Spectrum BASIC lesson renders its expected text on both models',
     {skip: spawnSync(sdcc, ['--version']).status !== 0 && 'SDCC unavailable'}, async t => {
         const directory = await mkdtemp(join(tmpdir(), 'bw-spectrum-basic-'));
         t.after(() => rm(directory, {force: true, recursive: true}));
-        const hashes = models.map(() => new Set());
         for (const lesson of spectrumBasic.filter(example => example.machine === 'zx48')) {
             const sourcePath = join(directory, lesson.id + '.c');
             const output = join(directory, lesson.id + '.bin');
@@ -246,12 +277,11 @@ test('every Spectrum BASIC lesson links and produces a distinct ULA frame on bot
                     await buildCompactC({sourcePath, target: 'zx-spectrum-rom', output, cc: sdcc});
                     return {toolchain: 'sdcc-z80', origin: 0, base64: (await readFile(output)).toString('base64')};
                 }});
-            for (const [index, machine] of models.entries()) {
-                await runSpectrum(machine, {bytes: rom}, ({rgba}) => {
-                    assert.ok(rgba.some((value, pixel) => pixel % 4 === 0 && value === 255), lesson.id);
-                    hashes[index].add(createHash('sha256').update(rgba).digest('hex'));
-                });
+            const expected = spectrumBasicOutput[lesson.id.replace('basic-zx48-', '')];
+            assert.ok(expected, lesson.id);
+            for (const machine of models) {
+                await runSpectrum(machine, {bytes: rom}, frame => assertSpectrumText(frame, expected, `${machine} ${lesson.id}`),
+                    2_000_000_000);
             }
         }
-        for (const hash of hashes) assert.equal(hash.size, 12);
     });
