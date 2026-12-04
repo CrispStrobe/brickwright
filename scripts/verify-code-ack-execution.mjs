@@ -11,6 +11,8 @@ const [url, mediaDir, ...filter] = process.argv.slice(2);
 assert.ok(url, 'Pass a Brickwright preview URL and optionally a directory with pinned FreeDOS and CWSDPMI media');
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 const targetFilter = new Set((process.env.BW_ACK_VERIFY_TARGETS || '').split(',').map(id => id.trim()).filter(Boolean));
+const catalogMode = process.env.BW_ACK_VERIFY_CATALOG === '1';
+const catalog = catalogMode ? await import('../overlay/scratch-gui/src/lib/code-example-library.js') : null;
 const verifyX87 = process.env.BW_ACK_VERIFY_DOS386_X87 === '1';
 const verified = new Set();
 // The in-app compiler probe covers the four original frontends on CP/M and DOS 8086.
@@ -29,6 +31,41 @@ BEGIN WriteString('${text}'); WriteLn END Verify.`,
             greeting.replace("'H'; 'E'; 'L'; 'L'; 'O'", Array.from(text, char => `'${char}'`).join('; ')) :
             greeting.replace(/(['"])HELLO\1/, `$1${text}$1`)]))
 };
+function catalogExample(language, platform, device, runProfile) {
+    const candidates = catalog.examplesForCode.filter(example => example.source && example.routes?.includes(`ack:${platform}`) &&
+        catalog.matchesCodeExampleScope(example, {machine: device || 'stage', language, runProfile}));
+    const samples = [
+        ['-uart-42', '42'],
+        ['-retro-console-greeting', 'HELLO'],
+        ['-greeting', 'Hello, Brickwright!'],
+        ['-console', `${platform.toUpperCase()} 42`]
+    ];
+    for (const [suffix, expected] of samples) {
+        const example = candidates.find(item => item.id.endsWith(suffix));
+        if (example) return {example, expected};
+    }
+    return null;
+}
+
+async function loadCatalogExample(page, example) {
+    await page.getByTestId('bw-code-examples-trigger').click();
+    const picker = page.getByTestId('bw-code-examples-picker');
+    const title = typeof example.title === 'string' ? example.title : example.title.en;
+    await picker.getByTestId('bw-catalog-search').fill(title);
+    const item = picker.getByTestId('bw-catalog-item').filter({hasText: title});
+    if (await item.getAttribute('aria-expanded') === 'false') {
+        await item.click();
+        await picker.locator(`[data-testid="bw-catalog-variant"][title="${example.id}"]`).click();
+    } else {
+        assert.equal(await item.getAttribute('title'), example.id);
+        await item.click();
+    }
+    await page.waitForFunction(value => {
+        const editor = document.querySelector('[data-testid="bw-code-editor"] .cm-content');
+        return editor?.cmTile?.root?.view.state.doc.toString().trim() === value;
+    }, example.source.trim());
+}
+
 const compactC = text => `#define SCON (*(volatile unsigned char *)0xFF98)
 #define SBUF (*(volatile unsigned char *)0xFF99)
 static void send(unsigned char b) { while (!(SCON & 2)) {} SCON &= 253; SBUF=b; }
@@ -64,7 +101,7 @@ const verify = async ([language, label]) => {
         const machine = page.getByTestId('bw-device-select');
         const usesRetroExample = retroExamples.some(example =>
             example.language === language && example.id.endsWith('-retro-console-greeting'));
-        const newRoutes = ackAvailableRoutes(language).filter(route => (usesRetroExample || !separateProbes.has(route.platform)) &&
+        const newRoutes = ackAvailableRoutes(language).filter(route => (catalogMode || usesRetroExample || !separateProbes.has(route.platform)) &&
             (!targetFilter.size || targetFilter.has(route.platform)));
         for (const route of newRoutes) {
             const devices = route.requiresMachine ? [route.device] : [...new Set(['', route.device ?? ''])];
@@ -77,11 +114,26 @@ const verify = async ([language, label]) => {
                     await selectCodeLanguage(page, label);
                 }
                 const testId = `${ackActionPrefix(route, device)}-run`;
-                const text = `ACK ${route.platform} ${device ? 'machine' : 'app'}`;
-                const code = route.flashBytes && route.flashBytes <= 8192 ? compactC(text) : source[language](text);
-                await typeIntoEditor(page, code);
+                const exampleCase = catalogMode && catalogExample(language, route.platform, device, testId);
+                if (catalogMode && !exampleCase) {
+                    console.log(JSON.stringify({...last, skipped: 'No catalog example with a registered output assertion'}));
+                    continue;
+                }
+                const text = exampleCase?.expected || `ACK ${route.platform} ${device ? 'machine' : 'app'}`;
+                const code = exampleCase?.example.source || (route.flashBytes && route.flashBytes <= 8192 ?
+                    compactC(text) : source[language](text));
                 const runOptions = page.getByTestId('bw-code-primary-run-options');
-                if (await runOptions.count()) await runOptions.selectOption(testId);
+                // A brand new Code tab can withhold the run menu until the
+                // editor has a source document.
+                if (exampleCase) {
+                    if (await runOptions.count()) await runOptions.selectOption(testId);
+                    await loadCatalogExample(page, exampleCase.example);
+                    assert.equal(await machine.inputValue(), device);
+                    assert.equal(await runOptions.inputValue(), testId);
+                } else {
+                    await typeIntoEditor(page, code);
+                    if (await runOptions.count()) await runOptions.selectOption(testId);
+                }
                 const requestsBefore = compilerRequests.length;
                 // Require a new guest before accepting any bytes from the old VGA buffer.
                 const start = async () => {
@@ -122,7 +174,7 @@ const verify = async ([language, label]) => {
                 assert.equal(compilerRequests.length, requestsBefore);
                 assert.equal(await machine.inputValue(), device);
                 verified.add(route.platform);
-                console.log(JSON.stringify(last));
+                console.log(JSON.stringify({...last, ...(exampleCase && {example: exampleCase.example.id, output: text})}));
             }
         }
     } catch (error) {

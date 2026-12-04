@@ -113,8 +113,20 @@ try {
         }
         return false;
     });
+    for (const machine of ['pybadge', 'pybadge-lc', 'samd51']) {
+        await loadExample('Draw a welcome sign', {full: true, machine});
+        await arcade.waitFor();
+        await run.click();
+        await page.waitForFunction(expected => {
+            const runtime = window.__brickwrightStore.getState().scratchGui.vm.runtime;
+            return runtime.bwDeviceId === expected && new Set(runtime.bwArcadeDeviceState?.sceneFrame?.pixels).size > 1;
+        }, machine);
+        await arcade.waitFor();
+        assert.equal(await page.getByTestId('bw-device-select').inputValue(), machine);
+    }
     assert.deepEqual(errors, []);
-    console.log('Controller opens for widget layouts and both Arcade engines. Switching examples clears widgets, and Pixel publishing enables Insert.');
+    console.log('Controller opens for widget layouts and both Arcade engines, including all four Arcade machine profiles.');
+    console.log('Switching examples clears widgets, and Pixel publishing enables Insert.');
 } finally {
     await browser.close();
 }
