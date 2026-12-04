@@ -856,12 +856,33 @@ jobs:
         id: arrays_number_value_source
         if: ${{ !cancelled() && steps.overlays.outcome == 'success' }}
         run: node scripts/admit-arrays-number-value-test-source.mjs
+      # The AVR and Z80 example tests compile with the real toolchains (avr-gcc/avr-objcopy, sdcc/
+      # makebin). Installed only on a shard whose fast list holds one of them, and the unit run sets
+      # BW_REQUIRE_NATIVE_TOOLCHAINS=1 so a tool that failed to install FAILS those tests rather than
+      # skipping them (test/gate-shapes.test.mjs, AMBIENT-BINDING 14 -> 22). No `id`/gate on the
+      # unit run: a failed install surfaces as those tests' failures, by name. The tools are GPL and
+      # build-time only here; nothing of theirs enters the bundle (verify-no-gpl-in-build).
+      - name: Install the native AVR and SDCC toolchains this shard's example tests compile with
+        if: ${{ !cancelled() && steps.overlays.outcome == 'success' }}
+        timeout-minutes: 6
+        run: |
+          set -euo pipefail
+          files=" $(node scripts/list-tests.mjs fast --shard "${{ matrix.shard }}/8") "
+          need=""
+          case "$files" in *attiny85-c-examples.test.mjs*|*avr-asm-examples.test.mjs*) need="$need gcc-avr binutils-avr avr-libc";; esac
+          case "$files" in *z80-c-examples.test.mjs*|*machine-pseudocode-profiles.test.mjs*) need="$need sdcc";; esac
+          if [ -z "$need" ]; then echo "no native-toolchain example tests on this shard"; exit 0; fi
+          sudo apt-get install -y --no-install-recommends $need
+          for tool in $(echo "$need" | grep -q sdcc && echo sdcc makebin) $(echo "$need" | grep -q gcc-avr && echo avr-gcc avr-objcopy); do
+            command -v "$tool"
+          done
       - name: Run unit tests
         if: ${{ !cancelled() && steps.overlays.outcome == 'success' && steps.unit_playwright.outcome == 'success' && steps.stc_flasher_pin.outcome == 'success' && steps.stc_flasher_source.outcome == 'success' && steps.arrays_number_value_source.outcome == 'success' }}
         env:
           # Fixtures create and remove unique children; never fall back to a host temp root.
           TMPDIR: ${{ runner.temp }}
           BW_TEST_SHARD: ${{ matrix.shard }}/8
+          BW_REQUIRE_NATIVE_TOOLCHAINS: '1'
           BW_ARRAY_MENU_FAILURE_ROOT: ${{ github.workspace }}/test-results
           BW_ARRAY_NUMBER_VALUE_SOURCE: ${{ github.workspace }}/test-results/arrays-number-value-input/arrays.js
           BW_ARRAY_NAMED_JSON_SOURCE: ${{ github.workspace }}/test-results/arrays-number-value-input/arrays.js

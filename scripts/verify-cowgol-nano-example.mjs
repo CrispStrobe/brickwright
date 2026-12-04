@@ -33,6 +33,7 @@ try {
     const example = page.getByTestId('bw-code-examples-picker').getByRole('button', {name: 'Choose a response', exact: true});
     assert.equal(await example.getAttribute('aria-expanded'), null, 'the active target already resolves its variant');
     await example.click();
+    // gate-shapes-allow (EVENT-AS-STATE): the clicked example's own source appearing IS the verdict that it loaded.
     await page.locator('.cm-content').getByText(/below limit/).waitFor();
     assert.equal(await machine.inputValue(), 'arduino-nano');
     const run = page.getByTestId('bw-cowgol-native-run');

@@ -39,6 +39,7 @@ try {
         }
     };
     const canvas = page.getByTestId('bw-machine-canvas');
+    // gate-shapes-allow (EVENT-AS-STATE): synchronisation: the canvas must exist before the guest's text memory is read.
     await canvas.waitFor();
     const text = () => {
         const bytes = window.__benchTarget?.readMem?.('mem', 0xb8000, 4000);
