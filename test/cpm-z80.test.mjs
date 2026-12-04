@@ -7,6 +7,7 @@
 
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {
     runCpmProgram, runAckCpmOutput
 } from '../overlay/scratch-gui/src/lib/bw-debug/cpm-compile.js';
@@ -15,6 +16,8 @@ import {createCpmZ80Bench} from '../overlay/scratch-gui/src/lib/bw-debug/cpm-z80
 import {
     CPM_TOOLCHAINS, runCpmToolchain, DOS_TOOLCHAINS
 } from '../overlay/scratch-gui/src/lib/bw-debug/dos-toolchain-routes.js';
+import {isCowgolEmTarget} from '../overlay/scratch-gui/src/lib/bw-lang/cowgol-compile.js';
+import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 
 // A tiny real CP/M .COM: BDOS func 9 prints "HI" via CALL 5, then RET → warm
 // boot. Assembled by hand (org 0100h):
@@ -70,6 +73,52 @@ test('the BDOS trap is laid down where a CALL 5 will find it', async () => {
     assert.equal(cpm.bdosAddr, BDOS);
 });
 
+test('BDOS console status clears stale high bytes in both return register pairs', async () => {
+    const bytes = Uint8Array.of(
+        0x21, 0x34, 0x12, // LD HL,1234h
+        0x01, 11, 0x56,   // LD BC,560Bh (console status)
+        0xcd, 5, 0,       // CALL 5
+        0xc9
+    );
+    for (const [keys, status] of [[[], 0], [[65], 0xff]]) {
+        const bench = await createCpmZ80Bench({bytes, keys});
+        for (let step = 0; step < 20 && !bench.terminated; step++) bench.step();
+        assert.equal(bench.terminated, true);
+        const {a, b, hl} = bench.machine.cpu;
+        assert.deepEqual({a, b, hl}, {a: status, b: 0, hl: status});
+    }
+});
+
+test('CP/M starts a COM program with an uppercase tail and both default FCBs', async () => {
+    const args = '  a:foo*.d?t b:output  ';
+    const bench = await createCpmZ80Bench({bytes: Uint8Array.of(0xc9), args});
+    const {mem} = bench.machine;
+    const text = (start, length) => new TextDecoder().decode(mem.subarray(start, start + length));
+    const tail = ' A:FOO*.D?T B:OUTPUT';
+    assert.equal(mem[0x0080], tail.length);
+    assert.equal(text(0x0081, tail.length + 1), tail + '\r');
+    assert.equal(mem[0x005c], 1);
+    assert.equal(text(0x005d, 11), 'FOO?????D?T');
+    assert.equal(mem[0x006c], 2);
+    assert.equal(text(0x006d, 11), 'OUTPUT     ');
+    assert.deepEqual(mem.slice(0x0078, 0x0080), new Uint8Array(8));
+});
+
+test('CP/M reserves the command terminator in page zero and clears arguments on reload', async () => {
+    const program = Uint8Array.of(0xc9);
+    const bench = await createCpmZ80Bench({bytes: program, args: 'a'.repeat(125)});
+    const {mem} = bench.machine;
+    assert.equal(mem[0x0080], 126);
+    assert.equal(mem[0x0081], 0x20);
+    assert.equal(mem[0x00fe], 0x41);
+    assert.equal(mem[0x00ff], 0x0d);
+    assert.equal(mem[TPA], 0xc9);
+    assert.throws(() => bench.cpm.loadCom(Uint8Array.of(0), {args: 'a'.repeat(126)}), /125 characters/);
+    assert.equal(mem[TPA], 0xc9);
+    bench.cpm.loadCom(program);
+    assert.deepEqual(mem.slice(0x005c, TPA), new Uint8Array(TPA - 0x005c));
+});
+
 test('runCpmProgram runs a real Z80 CP/M .COM and captures its console output', async () => {
     const {screen, screenText, terminated, exitCode, exhausted, steps} = await runCpmProgram({
         bytes: PRINT_HI, maxSteps: 200000
@@ -78,6 +127,16 @@ test('runCpmProgram runs a real Z80 CP/M .COM and captures its console output', 
     assert.equal(exitCode, 0);
     assert.equal(screen, 'HI');
     assert.equal(screenText[0], 'HI');
+});
+
+test('runCpmProgram copies queued console input before loading the emulator', async () => {
+    const bytes = Uint8Array.of(0x0e, 1, 0xcd, 5, 0, 0xc9); // BDOS console input with echo, then RET
+    const keys = [0x41];
+    const pending = runCpmProgram({bytes, keys, maxSteps: 30});
+    keys[0] = 0x42;
+    const result = await pending;
+    assert.ok(result.terminated);
+    assert.equal(result.screen, 'A');
 });
 
 test('the CP/M loader keeps oversized programs out of the return stack and BDOS', async () => {
@@ -135,7 +194,7 @@ test('a buffered CP/M read echoes typed fragments and allows edits before Enter'
     assert.equal(bench.report().keyRequests, 1);
 });
 
-test('runCpmProgram reports when its screen reaches the CP/M console capture limit', async () => {
+test('bounded CP/M output reaches the Cowgol editor with a truncation notice', async () => {
     const bytes = new Uint8Array(13 + 4097 + 1).fill(0x41);
     bytes.set([
         0x06, 0x00,       // LD B,0 (256 iterations)
@@ -151,6 +210,30 @@ test('runCpmProgram reports when its screen reaches the CP/M console capture lim
     assert.equal(result.screen.length, 1 << 20);
     assert.equal(result.screenText[0], result.screen);
     assert.equal(result.stdoutTruncated, true);
+
+    const importer = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
+        import.meta.url), 'utf8');
+    const method = codeEditorMethod(importer, "async runNativeCowgol ({download = false, surface = 'bench', compilerTarget, exportPlatform, bootProfile} = {}) {")
+        .replace("const compiler = await import('../../lib/bw-lang/cowgol-compile.js');", 'const compiler = fixtureCompiler;');
+    const Editor = codeDocumentEditorClass(importer, method, {
+        isCowgolEmTarget,
+        fixtureCompiler: {compileCowgol: async () => ({bytes})},
+        cowgolApplicationAvailable: () => false,
+        cowgolInAppAvailable: target => target === 'z80-cpm',
+        cowgolCompilerAvailable: target => target === 'z80-cpm'
+    });
+    const editor = Object.assign(new Editor(), {
+        state: {lang: 'cowgol'},
+        activeCode: () => 'Cowgol source',
+        codeDevice: () => null,
+        L: {codeNoOutput: '(no output)', cpmOutputTruncated: 'The console output was truncated.'},
+        setState(patch) { Object.assign(this.state, patch); }
+    });
+    await editor.runNativeCowgol({compilerTarget: 'z80-cpm'});
+    assert.equal(editor.state.status, '');
+    assert.equal(editor.state.output.length, result.screen.length + 1 + editor.L.cpmOutputTruncated.length);
+    assert.ok(editor.state.output.startsWith(result.screen));
+    assert.ok(editor.state.output.endsWith(`\n${editor.L.cpmOutputTruncated}`));
 });
 
 test('runCpmProgram runs a program that writes a file, and reads it back off the disk', async () => {

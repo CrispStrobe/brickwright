@@ -2,8 +2,11 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import test from 'node:test';
-import {ackArtifactExportRoutes, ackAvailableRoutes, ackDiskImage, ackFirmware, ackMachineConfig, ackRouteFor, compileAck}
+import {ackArtifactExportRoutes, ackAvailableRoutes, ackDiskImage, ackFirmware, ackMachineConfig, ackRouteFor, compileAck,
+    validAckLinuxExport}
     from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
+import {compileCowgol, cowgolEmExportRoute, linkCowgolEm} from '../overlay/scratch-gui/src/lib/bw-lang/cowgol-compile.js';
+import {createCowgolWasmToolchain} from '../overlay/scratch-gui/src/lib/cowgol-wasm/runtime.js';
 import {createAckFreedosGuest} from '../overlay/scratch-gui/src/lib/bw-lang/ack-freedos.js';
 import {load8051Hex} from '../overlay/scratch-gui/src/lib/bw-asm/stc-image.js';
 import {runDosProgram} from '../overlay/scratch-gui/src/lib/bw-debug/dos-compile.js';
@@ -13,8 +16,8 @@ import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-m
 import {importPackageSource, packageSourceFile} from './helpers/package-source.mjs';
 import {loadAckCompiler} from './helpers/ack-wasm-package.mjs';
 
-const compile = (source, route) => compileAck(source, route, {
-    loadCompiler: loadAckCompiler, fetcher: () => assert.fail('ACK source must compile locally')
+const compile = (source, route, options) => compileAck(source, route, {
+    ...options, loadCompiler: loadAckCompiler, fetcher: () => assert.fail('ACK source must compile locally')
 });
 const output = 'ACK execution 42';
 const programs = {
@@ -48,11 +51,55 @@ async function bootPc86 (route, image, expected) {
     assert.ok(guest.screenText().some(line => line.trim() === expected), screen);
 }
 
+test('packaged Cowgol exports a bootable EM22 floppy and an EM44 Linux i386 executable', async () => {
+    const bundling = new URL('../overlay/scratch-gui/src/lib/cowgol-wasm/dist/', import.meta.url);
+    const local = createCowgolWasmToolchain({bundledBase: bundling.href});
+    const source = 'include "cowgol.coh";\nprint("Cowgol export 42");\nprint_nl();\n';
+    const em22 = await compileCowgol(source, 'em22', {local});
+    const em44 = await compileCowgol(source, 'em44', {local});
+    assert.equal(cowgolEmExportRoute('z80-cpm'), undefined);
+    await assert.rejects(linkCowgolEm(em22, {exportPlatform: 'linux386', loadCompiler: loadAckCompiler}), /unavailable/);
+    await assert.rejects(linkCowgolEm(em44, {exportPlatform: 'pc86', loadCompiler: loadAckCompiler}), /unavailable/);
+    const floppy = await linkCowgolEm(em22, {exportPlatform: 'pc86', loadCompiler: loadAckCompiler});
+    assert.equal(floppy.filename, 'program.img');
+    assert.equal(floppy.bytes.length, 360 * 1024);
+    await bootPc86(ackRouteFor('ack-em22', null, 'pc86'), floppy.bytes, 'Cowgol export 42');
+    const elf = await linkCowgolEm(em44, {exportPlatform: 'linux386', loadCompiler: loadAckCompiler});
+    assert.equal(elf.filename, 'program.elf');
+    assert.ok(validAckLinuxExport(elf.bytes, 'linux386'));
+});
+
 test('ACK PC/XT artifacts boot through the production 8086 disk loader', async t => {
     for (const [language, source] of Object.entries(programs)) {
         await t.test(language, async () => {
             const route = ackRouteFor(language, 'i8086', 'pc86');
             await bootPc86(route, ackDiskImage(await compile(source, route)), output);
+        });
+    }
+});
+
+test('ACK 8086 programs divide signed minima by one at both optimization levels', async t => {
+    const source = `#include <limits.h>
+#include <stdio.h>
+volatile int min_word = INT_MIN, one_word = 1;
+volatile long min_long = LONG_MIN, one_long = 1;
+int main(void) {
+    if (min_word / one_word != INT_MIN || min_word % one_word != 0) return 1;
+    if (min_word / 1 != INT_MIN || min_word % 1 != 0) return 2;
+    if (min_long / one_long != LONG_MIN || min_long % one_long != 0) return 3;
+    puts("Signed division passed");
+    return 0;
+}
+`;
+    for (const optimize of [0, 1]) {
+        await t.test(`DOS 8086 O${optimize}`, async () => {
+            const bytes = await compile(source, ackRouteFor('c', 'i8086', 'msdos86'), {optimize});
+            const run = await runDosProgram({bytes, maxSteps: 300000});
+            assert.deepEqual([run.terminated, run.exitCode, run.screen], [true, 0, 'Signed division passed\r\n']);
+        });
+        await t.test(`PC/XT O${optimize}`, async () => {
+            const route = ackRouteFor('c', 'i8086', 'pc86');
+            await bootPc86(route, ackDiskImage(await compile(source, route, {optimize})), 'Signed division passed');
         });
     }
 });
@@ -71,14 +118,15 @@ test('external EM22 floppies boot through the production 8086 disk loader', {
 });
 
 const pc86Lessons = examplesForCode.filter(example => example.language === 'ack-em22' && example.routes?.includes('ack:pc86'));
-test('all five EM22 Code examples boot and print their result on the PC/XT', async t => {
+const em22LessonOutput = new Map([['hello', 'Hello, EM22!'], ['add', '7'], ['multiply', '9'],
+    ['procedure', '8'], ['countdown', '321'], ['subtract', '5'], ['divide', '4'],
+    ['remainder', '2'], ['mask', '5'], ['shift', '8'], ['local', '7'], ['branch', '6']]);
+test('all EM22 Code examples boot and print their result on the PC/XT', async t => {
     const route = ackRouteFor('ack-em22', null, 'pc86');
-    const expected = new Map([['hello', 'Hello, EM22!'], ['add', '7'], ['multiply', '9'],
-        ['procedure', '8'], ['countdown', '321']]);
-    assert.equal(pc86Lessons.length, expected.size);
+    assert.equal(pc86Lessons.length, em22LessonOutput.size);
     for (const lesson of pc86Lessons) {
         await t.test(lesson.id, async () => {
-            const result = expected.get(lesson.id.replace('ack-em22-pc86-', ''));
+            const result = em22LessonOutput.get(lesson.id.replace('ack-em22-pc86-', ''));
             assert.ok(result);
             await bootPc86(route, ackDiskImage(await compile(lesson.source, route)), result);
         });
@@ -121,17 +169,15 @@ async function bootCpm (source) {
     return {advance, send, wait: () => adapter.advanceNs(100_000_000), transcript: () => transcript.replaceAll('\r\n', '\n')};
 }
 
-test('all five EM22 CP/M lessons print through the Z80 bench serial port', {skip: !em22CpmRoute}, async t => {
+test('all EM22 CP/M console lessons print through the Z80 bench serial port', {skip: !em22CpmRoute}, async t => {
     const lessons = examplesForCode.filter(example => example.language === 'ack-em22' &&
         example.routes?.includes('ack:cpm') && example.id !== 'ack-em22-cpm-keyboard');
-    const expected = new Map([['hello', 'Hello, EM22!'], ['add', '7'], ['multiply', '9'],
-        ['procedure', '8'], ['countdown', '321']]);
-    assert.deepEqual(new Set(lessons.map(lesson => lesson.id.replace('ack-em22-cpm-', ''))), new Set(expected.keys()));
+    assert.deepEqual(new Set(lessons.map(lesson => lesson.id.replace('ack-em22-cpm-', ''))), new Set(em22LessonOutput.keys()));
     for (const lesson of lessons) {
         await t.test(lesson.id, async () => {
             const guest = await bootCpm(lesson.source);
             guest.advance(text => text.endsWith('A>') && text.includes('A>ACK'));
-            const result = expected.get(lesson.id.replace('ack-em22-cpm-', ''));
+            const result = em22LessonOutput.get(lesson.id.replace('ack-em22-cpm-', ''));
             assert.ok(guest.transcript().split('\n').includes(result), guest.transcript());
         });
     }
@@ -149,13 +195,11 @@ test('EM22 CP/M waits for terminal input and returns to a prompt', {skip: !em22C
 });
 
 const em22DosRoute = ackRouteFor('ack-em22', null, 'msdos86');
-test('all five EM22 DOS examples run as .COM programs and exit normally', {skip: !em22DosRoute}, async t => {
+test('all EM22 DOS examples run as .COM programs and exit normally', {skip: !em22DosRoute}, async t => {
     const lessons = examplesForCode.filter(example => example.language === 'ack-em22' &&
         example.routes?.includes('ack:msdos86'));
-    const expected = new Map([['hello', 'Hello, EM22!'], ['add', '7'], ['multiply', '9'],
-        ['procedure', '8'], ['countdown', '321']]);
     assert.deepEqual(new Set(lessons.map(lesson => lesson.id.replace('ack-em22-msdos86-', ''))),
-        new Set(expected.keys()));
+        new Set(em22LessonOutput.keys()));
     for (const lesson of lessons) {
         await t.test(lesson.id, async () => {
             const image = await compile(lesson.source, em22DosRoute);
@@ -167,7 +211,7 @@ test('all five EM22 DOS examples run as .COM programs and exit normally', {skip:
             const result = await runDosProgram({bytes: detail.bytes, maxSteps: 300000});
             assert.equal(result.terminated, true);
             assert.equal(result.exitCode, 0);
-            assert.equal(result.screen, `${expected.get(lesson.id.replace('ack-em22-msdos86-', ''))}\r\n`);
+            assert.equal(result.screen, `${em22LessonOutput.get(lesson.id.replace('ack-em22-msdos86-', ''))}\r\n`);
         });
     }
 });

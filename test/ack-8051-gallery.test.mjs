@@ -73,36 +73,104 @@ async function runStc (route, bytes, watchPin) {
     }
 }
 
-for (const [platform, machine] of Object.entries(targets)) {
-    test(`ACK C gallery runs on ${machine} and exposes the correct profile`, async t => {
-        const route = ackAvailableRoutes('c', machine).find(candidate => candidate.platform === platform);
+const optimizerProbe = `#include <stdio.h>
+static volatile unsigned char trials = 5;
+static volatile unsigned char limit = 3;
+static volatile unsigned int initial = 65534u;
+static volatile unsigned int counter = 0;
+static unsigned char table[4];
+static unsigned char adjust(unsigned char value, unsigned char offset) {
+    const unsigned char low = 17;
+    if (value < 10) return value + low + offset;
+    return value - low + offset;
+}
+int main(void) {
+    unsigned char i;
+    unsigned int total = 0;
+    unsigned int word = initial;
+    unsigned long wide = 0x12345678UL;
+    for (i = 0; i < trials; i++) total += i * (i + 1);
+    if (total != 40) return 1;
+    printf("loop %u\\n", total);
+    for (i = 0; i < limit; i++) word++;
+    if (word != 1) return 2;
+    printf("word %u\\n", word);
+    for (i = 0; i < 4; i++) table[i] = adjust(i * 6, 2);
+    if (table[0] != 19 || table[1] != 25 || table[2] != 253 || table[3] != 3) return 3;
+    printf("bytes %u %u %u %u\\n", (unsigned)table[0], (unsigned)table[1],
+        (unsigned)table[2], (unsigned)table[3]);
+    do { counter++; } while (counter < limit);
+    if (counter != 3) return 4;
+    printf("volatile %u\\n", counter);
+    for (i = 0; i < limit; i++) wide <<= 1;
+    if (wide != 0x91a2b3c0UL) return 5;
+    printf("wide %lx\\n", wide);
+    return 0;
+}
+`;
+
+test('ACK 8051 optimizer preserves loops, word wrap, byte locals, volatile stores and long shifts', async t => {
+    const oracle = ['loop 40', 'word 1', 'bytes 19 25 253 3', 'volatile 3', 'wide 91a2b3c0'];
+    for (const platform of ['mcs51', 'stc15']) {
+        const route = ackAvailableRoutes('c', targets[platform]).find(candidate => candidate.platform === platform);
         assert.ok(route);
-        const matches = scope => examplesForCode.filter(example => example.routes?.includes(`ack:${platform}`) &&
-            matchesCodeExampleScope(example, {machine: scope, language: 'c'}));
-        const board = matches(machine);
-        const stage = matches('stage');
-        assert.equal(board.length, 12);
-        assert.equal(new Set(board.map(example => example.title.en)).size, 12);
-        assert.ok(board.every(example => example.runProfile === `${ackActionPrefix(route, machine)}-run`));
-        if (platform === 'mcs51') {
-            assert.equal(stage.length, 0);
-        } else {
-            assert.deepEqual(stage.map(example => example.source), board.map(example => example.source));
-            assert.ok(stage.every(example => example.runProfile === `${ackActionPrefix(route, null)}-run`));
-        }
-        for (const example of board) {
-            if (example.id === 'c-ack-check-8052-uart') continue; // Covered at -O0 and -O1 in ack-8052-console.
-            const prefix = `c-ack-${machine}-${platform}-`;
-            assert.ok(example.id.startsWith(prefix), example.id);
-            const lesson = example.id.slice(prefix.length);
-            await t.test(lesson, async () => {
-                const oracle = expected.get(lesson);
-                assert.ok(oracle, example.id);
-                const bytes = await compileAck(example.source, route, {loadCompiler: loadAckCompiler,
-                    fetcher: () => assert.fail('8051 examples compile offline')});
-                const output = platform === 'mcs51' ? await runGeneric(bytes) : await runStc(route, bytes, lesson === 'port-pin');
-                assert.equal(output.trim().split(/\r?\n/).join('|'), oracle);
+        for (const optimize of [0, 1]) {
+            await t.test(`${platform} O${optimize}`, async () => {
+                const bytes = await compileAck(optimizerProbe, route, {optimize, loadCompiler: loadAckCompiler,
+                    fetcher: () => assert.fail('8051 firmware compiles offline')});
+                const output = platform === 'mcs51' ? await runGeneric(bytes) : await runStc(route, bytes, false);
+                assert.deepEqual(output.trim().split(/\r?\n/), oracle);
             });
         }
-    });
+    }
+});
+
+const consoleOutput = new Map([
+    ['greeting', 'Hello, Brickwright!'], ['rectangle-area', '42'],
+    ['count-up', '1|2|3|4|5'], ['count-down', '5|4|3|2|1|Go!'], ['choose-message', 'Level complete'],
+    ['sum', '15'], ['squares', '1|4|9|16|25'], ['coordinates', '11|12|13|21|22|23'],
+    ['powers-of-two', '1|2|4|8|16|32'], ['swap', '25|14'], ['minutes-and-seconds', '12|34'], ['cube-function', '64'], ['smallest-reading', '4']
+]);
+for (const [platform, languages] of Object.entries({
+    mcs51: ['c', 'pascal', 'modula2', 'ack-basic'],
+    stc12: ['c', 'pascal'],
+    stc15: ['c', 'pascal', 'modula2', 'ack-basic'],
+    stc15w: ['c'],
+    stc89: ['c']
+})) {
+    const machine = targets[platform];
+    for (const language of languages) {
+        test(`ACK ${language} gallery runs on ${machine} and exposes the correct profile`, async t => {
+            const route = ackAvailableRoutes(language, machine).find(candidate => candidate.platform === platform);
+            assert.ok(route);
+            const scope = target => examplesForCode.filter(example => example.routes?.includes(`ack:${platform}`) &&
+                matchesCodeExampleScope(example, {machine: target, language}));
+            const board = scope(machine);
+            const stage = scope('stage');
+            assert.equal(board.length, 12);
+            assert.equal(new Set(board.map(example => example.title.en)).size, 12);
+            assert.ok(board.every(example => example.runProfile === `${ackActionPrefix(route, machine)}-run`));
+            if (platform === 'mcs51') {
+                assert.equal(stage.length, 0);
+            } else {
+                assert.deepEqual(stage.map(example => example.source), board.map(example => example.source));
+                assert.ok(stage.every(example => example.runProfile === `${ackActionPrefix(route, null)}-run`));
+            }
+            for (const example of board) {
+                if (example.id === `${language}-ack-check-8052-uart`) continue;
+                const prefix = `${language}-ack-${machine}-${platform}-`;
+                assert.ok(example.id.startsWith(prefix), example.id);
+                const lesson = example.id.slice(prefix.length);
+                await t.test(lesson, async () => {
+                    const oracle = (language === 'c' ? expected : consoleOutput).get(lesson);
+                    assert.ok(oracle, example.id);
+                    const bytes = await compileAck(example.source, route, {loadCompiler: loadAckCompiler,
+                        fetcher: () => assert.fail('8051 examples compile offline')});
+                    const output = platform === 'mcs51' ? await runGeneric(bytes) :
+                        await runStc(route, bytes, lesson === 'port-pin');
+                    assert.equal(output.trim().split(/\r?\n/).map(line => line.trim()).join('|'), oracle);
+                });
+            }
+        });
+    }
 }

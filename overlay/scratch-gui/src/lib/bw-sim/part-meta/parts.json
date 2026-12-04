@@ -11876,7 +11876,10 @@
       0
      ],
      "length": 30,
-     "friction": false
+     "friction": false,
+     "data": {
+      "collar": 5
+     }
     }
    ],
    "colliders": [

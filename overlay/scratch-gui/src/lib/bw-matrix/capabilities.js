@@ -212,6 +212,7 @@ export const DEVICE_GROUP_CORE = Object.freeze({
     'ESP8266': 'esp8266',
     '6502': 'w65c02',
     'Z80': 'z80',
+    'ZX Spectrum': 'z80',
     'RISC-V': 'riscv32',
     '8086': 'i8086',
     '80386': 'i80386',
@@ -354,6 +355,13 @@ export const DEVICES = Object.freeze([
         ],
         silicon: [tx('eeprom-programmer-webserial', ['hex', 'bin'], 'eeprom')]
     }),
+    ...[[48, 'ZX Spectrum 48K'], [128, 'ZX Spectrum 128K']].map(([model, label]) =>
+        dev(`zx${model}`, label, 'ZX Spectrum', 'zx-spectrum', {
+            pickerCompile: true,
+            pickerEmulator: 'z80',
+            sim: [eng('z80', ['bin'], {note: 'Standalone reset ROM with ULA video and keyboard'})],
+            silicon: []
+        })),
     // The RISC-V RV32IMA console bench (bw-board src/riscv32*.js): a full
     // standard SoC — RV32IMA + M-mode CSRs/interrupts + CLINT + PLIC + NS16550
     // UART — that boots real programs. It ships a clang "Hello" and two real
@@ -719,6 +727,16 @@ export const CELLS = Object.freeze({
         },
         micropython: {native: MPY, lowered: [via('micropython')]}
     },
+    'zx-spectrum': {
+        ...Object.fromEntries(LANGUAGES.map(({id}) => [
+            id, {
+                native: id === 'pseudocode' ? AST : no('no-port', 'The standalone Spectrum ROM profile has no runtime for this language'),
+                lowered: [viaOpen('c', 'N14')]
+            }
+        ])),
+        c: {native: shipped('bin', 'SDCC · Spectrum ROM', 'hosted'), lowered: []},
+        asm: {native: shipped('bin', 'sdasz80 · Spectrum ROM', 'hosted'), lowered: []}
+    },
     w65c02: {
         pseudocode: {native: AST, lowered: [via('c'), via('basic')]},
         python: {
@@ -814,14 +832,11 @@ export const CELLS = Object.freeze({
         },
         micropython: {native: no('no-port', 'no MicroPython for the 8086'), lowered: [via('asm'), via('c')]}
     },
-    // RISC-V: two local roads, both measured in bw-board (riscv-asm.test.mjs
-    // runs assembled programs on the core; riscv-cc-wasm.test.mjs compiles C
-    // with shecc in wasm and runs it), no network. Nothing lowers to it YET:
-    // sb3-creator's generateC has no RISC-V core, so the dialect (and every
-    // language read into it) has no road here. N12 is that road -- a RISC-V
-    // console profile in generateC whose C the same shecc compiles.
+    // Local Assembly and C and the hosted Pseudocode console subset share the RV32IMA simulator.
     riscv32: {
-        pseudocode: {native: AST, lowered: [viaOpen('c', 'N12')]},
+        pseudocode: {native: AST, lowered: [via('c', {
+            note: 'Console subset compiled with hosted GCC. Twelve lessons checked for exact output and exit status.'
+        })]},
         python: {native: no('no-port', 'no Python port wired for this RV32IMA SoC'), lowered: [viaOpen('c', 'N12')]},
         javascript: {native: no('no-port', 'no JavaScript engine wired for this RV32IMA SoC'), lowered: [viaOpen('c', 'N12')]},
         c: {

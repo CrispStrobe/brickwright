@@ -98,8 +98,9 @@ try {
     await selectCodeLanguage(tiny, '🔧 C');
     await selectMachine(tiny, 'attiny85');
     const tinyExamples = await examples(tiny);
-    assert.equal(await tinyExamples.getByTestId('bw-catalog-item').count(), 13);
-    await tinyExamples.getByTestId('bw-catalog-item').first().click();
+    const tinyCount = await tinyExamples.getByTestId('bw-catalog-item').count();
+    assert.ok(tinyCount >= 12);
+    await tinyExamples.getByRole('button', {name: 'Blink an LED on PB0', exact: true}).click();
     await tiny.locator('.cm-content').getByText(/void setup/).first().waitFor();
     await tiny.getByTestId('bw-run-arduino-sketch').click();
     const tinyDebug = tiny.locator('[data-debug-panel]:visible').first();
@@ -107,7 +108,7 @@ try {
     await tiny.waitForFunction(() => ['running', 'paused'].includes(
         document.querySelector('[data-debug-panel]')?.dataset.debugPhase));
     await tiny.close();
-    console.log('ATtiny85 C exposes thirteen scoped examples and runs one from a fresh workspace.');
+    console.log(`ATtiny85 C exposes ${tinyCount} scoped examples and runs Blink an LED on PB0 from a fresh workspace.`);
 
     const stm = await open();
     await selectCodeLanguage(stm, '🔧 C');

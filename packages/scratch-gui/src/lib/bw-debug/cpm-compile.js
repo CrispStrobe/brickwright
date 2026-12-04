@@ -11,7 +11,7 @@ import {createCpmZ80Bench} from './cpm-z80-bench.js';
 
 const asKeyBytes = k => (typeof k === 'string'
     ? [...k].map(c => c.charCodeAt(0))
-    : Array.isArray(k) ? k : []);
+    : Array.isArray(k) ? k.slice() : []);
 
 const asFileBytes = d => typeof d === 'string' ? new TextEncoder().encode(d) : new Uint8Array(d || 0);
 
@@ -24,6 +24,7 @@ const asFileBytes = d => typeof d === 'string' ? new TextEncoder().encode(d) : n
  * @param {Uint8Array} opts.bytes the `.COM` image (loads at 0x0100)
  * @param {Map<string,Uint8Array>|Record<string,Uint8Array|string>} [opts.files] the disk
  * @param {string|number[]} [opts.keys] keystrokes fed to the program (console input)
+ * @param {string} [opts.args] command-line text after the CP/M program name
  * @param {number} [opts.maxSteps=20000000] a bound so a runaway program cannot hang the tab
  * @param {AbortSignal} [opts.signal] allows a running program to be stopped between CPU batches
  * @returns {Promise<{files: Map, screen: string, screenText: string[], stdoutTruncated: boolean, exitCode: number,
@@ -45,7 +46,8 @@ export async function runCpmProgram(opts = {}) {
     const bench = await createCpmZ80Bench({
         bytes,
         files,
-        keys: asKeyBytes(opts.keys)
+        keys: asKeyBytes(opts.keys),
+        args: opts.args
     });
     const max = opts.maxSteps || 20_000_000;
     const batch = signal ? 100_000 : max;

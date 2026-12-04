@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
+import {once} from 'node:events';
+import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
-import {selectCodeLanguage} from './lib-code-actions.mjs';
+import {createI8086DosBench} from '../overlay/scratch-gui/src/lib/bw-debug/i8086-dos-bench.js';
+import {runDosProgram} from '../overlay/scratch-gui/src/lib/bw-debug/dos-compile.js';
+import {openCodeActions, selectCodeLanguage} from './lib-code-actions.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
 
 const url = process.argv[2];
@@ -193,12 +197,14 @@ try {
     await actions.click();
     await menu.getByTestId('bw-examples-library').click();
     const gallery = page.getByRole('dialog', {name: 'Examples library'});
+    await gallery.getByText('Targets', {exact: true}).click();
     const circuit = gallery.getByRole('checkbox', {name: 'Circuit', exact: true});
     const robots = gallery.getByRole('checkbox', {name: 'Robots', exact: true});
     await circuit.check();
     await robots.check();
     assert.equal(await circuit.isChecked(), true);
     assert.equal(await robots.isChecked(), true);
+    await gallery.getByTestId('bw-catalog-search').fill('Scout TT rover');
     await gallery.getByTestId('bw-catalog-item').filter({hasText: 'Scout TT rover'}).waitFor();
     await gallery.getByRole('button', {name: 'Close', exact: true}).click();
 
@@ -216,6 +222,261 @@ try {
     await source.waitFor();
     assert.equal((await source.innerText()).trim(), '');
     console.log('PASS Code target chooser, Python settings, BASIC numbering, Circuit options, WASM, conversion, native profiles, uBASIC, overlapping gallery filters, Reset Code and Hard Reload');
+
+    await selectBasic();
+    await typeIntoEditor(page, '10 FOR I=1 TO 5\n20 S=S+I\n30 NEXT I\n40 PRINT S\n50 END');
+    await openCodeActions(page);
+    await menu.getByTestId('bw-basic-compile-target').click();
+    const emTarget = page.getByTestId('bw-code-target-dialog');
+    await emTarget.getByRole('combobox').selectOption('em44');
+    await emTarget.getByRole('button', {name: 'Continue', exact: true}).click();
+    await waitSource('CrispBASIC C89 target: em44');
+    const remoteBuilds = [];
+    page.on('request', request => {
+        if (request.method() === 'POST' && /\/compile(?:\/|$)/.test(new URL(request.url()).pathname)) {
+            remoteBuilds.push(request.url());
+        }
+    });
+    await page.getByTestId('bw-code-primary-run-options').selectOption('bw-ack-in-app-em44-run');
+    await page.getByTestId('bw-ack-in-app-em44-run').click();
+    await page.locator('[data-bw-stage-dock=controller]').getByTestId('bw-serial-console')
+        .getByText(/^\s*15\s*$/).waitFor();
+    assert.deepEqual(remoteBuilds, []);
+    console.log('PASS compact CrispBASIC compiles through packaged ACK and prints 15 in the EM44 Controller');
+
+    await selectBasic();
+    await profile.selectOption('crispbasic-em44');
+    await typeIntoEditor(page, '');
+    const basicRun = page.getByTestId('bw-basic-run');
+    await basicRun.waitFor({state: 'visible'});
+    await page.waitForFunction(() => document.querySelector('[data-testid=bw-basic-run]')?.disabled);
+
+    const examples = page.getByTestId('bw-code-examples-picker');
+    const pickExample = async (id, expression) => {
+        await page.getByTestId('bw-code-examples-trigger').click();
+        const example = examples.locator(`[data-testid=bw-catalog-item][title="basic-crispbasic-em44-${id}"]`);
+        await example.waitFor();
+        assert.equal(await examples.getByTestId('bw-catalog-item').count(), 17);
+        await example.click();
+        await waitSource(expression);
+    };
+    const terminal = page.locator('[data-bw-stage-dock=controller]').getByTestId('bw-serial-console');
+    await pickExample('greeting', 'HELLO, BRICKWRIGHT!');
+    await page.getByTestId('bw-basic-run').click();
+    await terminal.getByText('HELLO, BRICKWRIGHT!', {exact: false}).waitFor();
+    await pickExample('sum', 'S = S + I');
+    await page.getByTitle('Go', {exact: true}).click();
+    await terminal.getByText(/^\s*15\s*$/).waitFor();
+    assert.equal(await profile.inputValue(), 'crispbasic-em44');
+    assert.equal(await picker.inputValue(), '');
+    assert.equal(await page.locator('[data-code-language-tab=basic]').getAttribute('aria-pressed'), 'true');
+    assert.deepEqual(remoteBuilds, []);
+    await typeIntoEditor(page, '10 GOTO 10');
+    const workerReady = page.waitForEvent('worker', {predicate: worker => worker.url().endsWith('/ack-wasm-cpm/em-worker.mjs')});
+    await page.getByTestId('bw-basic-run').click();
+    const loopingWorker = await workerReady;
+    await Promise.all([
+        once(loopingWorker, 'close', {signal: AbortSignal.timeout(5000)}),
+        page.locator('[class*="stop-all_stop-all"]:visible').first().click()
+    ]);
+    await typeIntoEditor(page, '10 PRINT "STOP RECOVERED"\n20 END');
+    await page.getByTestId('bw-basic-run').click();
+    await terminal.getByText('STOP RECOVERED', {exact: false}).waitFor();
+    assert.deepEqual(remoteBuilds, []);
+    const downloadSource = '10 PRINT "DOWNLOADED EM44"\n20 END';
+    await typeIntoEditor(page, downloadSource);
+    const downloadChoices = page.getByTestId('bw-code-primary-download-options');
+    if (await downloadChoices.isVisible()) await downloadChoices.selectOption('bw-basic-em44-download');
+    const [download] = await Promise.all([
+        page.waitForEvent('download'), page.getByTestId('bw-code-primary-download').click()
+    ]);
+    assert.equal(download.suggestedFilename(), 'crispbasic-em44.em');
+    const image = await readFile(await download.path());
+    await openCodeActions(page);
+    const [chooser] = await Promise.all([
+        page.waitForEvent('filechooser'), page.getByTestId('bw-run-linked-ack-image').click()
+    ]);
+    await chooser.setFiles({name: download.suggestedFilename(), mimeType: 'application/octet-stream', buffer: image});
+    await terminal.getByText('DOWNLOADED EM44', {exact: false}).waitFor();
+    assert.equal((await source.innerText()).trim(), downloadSource);
+    assert.deepEqual(remoteBuilds, []);
+    console.log('PASS CrispBASIC EM44 Examples, Code Run, green flag, Stop and download/reopen preserve the BASIC editor');
+
+    await profile.selectOption('crispbasic-em22');
+    await page.getByTestId('bw-code-examples-trigger').click();
+    const wordBoundary = examples.locator('[data-testid=bw-catalog-item][title="basic-crispbasic-em22-word-boundary"]');
+    await wordBoundary.waitFor();
+    assert.equal(await examples.getByTestId('bw-catalog-item').count(), 18);
+    await wordBoundary.click();
+    await page.getByTestId('bw-basic-run').click();
+    await terminal.getByText('65536,10000', {exact: false}).waitFor();
+    assert.equal(await profile.inputValue(), 'crispbasic-em22');
+    await profile.selectOption('crispbasic-em44');
+    await waitSource('DOWNLOADED EM44');
+    assert.deepEqual(remoteBuilds, []);
+    console.log('PASS CrispBASIC EM22 compiles its word-boundary example and retains the EM44 draft');
+
+    await selectCodeLanguage(page, 'EM22');
+    await page.getByTestId('bw-code-examples-trigger').click();
+    const em22Examples = examples.getByTestId('bw-catalog-item');
+    const em22Greeting = em22Examples.filter({hasText: 'Print from an EM22 module'});
+    await em22Greeting.waitFor();
+    assert.equal(await em22Examples.count(), 12);
+    await em22Greeting.click();
+    await waitSource('Hello, EM22!');
+    await page.getByTestId('bw-ack-in-app-em22-run').click();
+    await terminal.getByText('Hello, EM22!', {exact: false}).waitFor();
+    const em22Source = await source.innerText();
+    await downloadChoices.selectOption('ack-in-app-em22-download');
+    const [download22] = await Promise.all([
+        page.waitForEvent('download'), page.getByTestId('bw-code-primary-download').click()
+    ]);
+    const bytes22 = await readFile(await download22.path());
+    await openCodeActions(page);
+    const [chooser22] = await Promise.all([
+        page.waitForEvent('filechooser'), page.getByTestId('bw-run-linked-ack-image').click()
+    ]);
+    await chooser22.setFiles({name: download22.suggestedFilename(), mimeType: 'application/octet-stream', buffer: bytes22});
+    await page.waitForFunction(filename => document.querySelector('[data-testid=bw-code-editor]')
+        ?.getAttribute('data-code-operation-status')?.includes(filename + ' exited with status 0'), download22.suggestedFilename());
+    assert.equal(await source.innerText(), em22Source);
+    assert.deepEqual(remoteBuilds, []);
+    await typeIntoEditor(page, em22Source.replace('Hello, EM22!', 'World, EM22!'));
+    await page.getByTitle('Go', {exact: true}).click();
+    await terminal.getByText('World, EM22!', {exact: false}).waitFor();
+    assert.deepEqual(remoteBuilds, []);
+    console.log('PASS EM22 examples, Code Run, green flag and Download reopen offline with the source preserved');
+
+    const ackManifest = await page.request.get(new URL('static/ack-wasm-cpm/manifest.json', url).href);
+    assert.ok(ackManifest.ok(), 'The packaged ACK capability manifest is available');
+    const dosAvailable = (await ackManifest.json()).capabilities.externalEm?.models?.em22?.targets?.includes('msdos86');
+    const emProfile = page.getByTestId('bw-ack-em22-profile');
+    const dosProfile = 'bw-ack-in-app-msdos86-run';
+    const dosOption = emProfile.locator(`option[value="${dosProfile}"]`);
+    if (dosAvailable) {
+        await emProfile.selectOption(dosProfile);
+        await page.getByTestId('bw-code-examples-trigger').click();
+        const dosExamples = examples.getByTestId('bw-catalog-item');
+        const dosGreeting = dosExamples.filter({hasText: 'Print from an EM22 module on DOS'});
+        await dosGreeting.waitFor();
+        assert.equal(await dosExamples.count(), 12);
+        await dosGreeting.click();
+        await waitSource('Hello, EM22!');
+        const dosSource = await source.innerText();
+        await downloadChoices.selectOption({label: 'ACK .COM · DOS 8086'});
+        const [comDownload] = await Promise.all([
+            page.waitForEvent('download'), page.getByTestId('bw-code-primary-download').click()
+        ]);
+        assert.equal(comDownload.suggestedFilename(), 'ack-msdos86.com');
+        const comBytes = await readFile(await comDownload.path());
+        const dos = await runDosProgram({bytes: comBytes, maxSteps: 300000});
+        assert.equal(dos.terminated, true);
+        assert.equal(dos.exitCode, 0);
+        assert.equal(dos.screen, 'Hello, EM22!\r\n');
+
+        const dosRun = page.getByTestId('bw-ack-in-app-msdos86-run');
+        await dosRun.click();
+        const dosTerminal = terminal.and(page.locator('[aria-label="DOS Console"]'));
+        await dosTerminal.getByText('Hello, EM22!', {exact: false}).waitFor();
+        await page.waitForFunction(() => document.querySelector('[data-testid=bw-ack-in-app-msdos86-run]')?.disabled === false);
+        const editedDosSource = dosSource.replace('Hello, EM22!', 'World, EM22!');
+        await typeIntoEditor(page, editedDosSource);
+        await page.getByTitle('Go', {exact: true}).click();
+        await dosTerminal.getByText('World, EM22!', {exact: false}).waitFor();
+        assert.equal((await source.innerText()).trim(), editedDosSource.trim());
+        assert.equal(await emProfile.inputValue(), dosProfile);
+        assert.equal(await picker.inputValue(), '');
+        assert.deepEqual(remoteBuilds, []);
+        console.log('PASS EM22 DOS gallery, offline COM execution, and DOS Console output from Code Run and green flag');
+    } else {
+        assert.equal(await dosOption.count(), 0, 'EM22 DOS stays hidden until the packaged compiler supports it');
+        console.log('PASS EM22 DOS profile availability follows the packaged ACK manifest');
+    }
+
+    await selectBasic();
+    await profile.selectOption('crispbasic-pc86');
+    await page.getByTestId('bw-code-examples-trigger').click();
+    const pcExamples = examples.getByTestId('bw-catalog-item');
+    const pcGreeting = pcExamples.filter({hasText: 'Print from compact BASIC'});
+    await pcGreeting.waitFor();
+    assert.equal(await pcExamples.count(), 18);
+    await pcGreeting.click();
+    await waitSource('HELLO, PC/XT');
+    const floppySource = await source.innerText();
+    await downloadChoices.selectOption('bw-basic-pc86-download');
+    const [floppy] = await Promise.all([
+        page.waitForEvent('download'), page.getByTestId('bw-code-primary-download').click()
+    ]);
+    assert.equal(floppy.suggestedFilename(), 'crispbasic-pc86.img');
+    const floppyBytes = await readFile(await floppy.path());
+    assert.equal(floppyBytes.length, 360 * 1024);
+    const pc = await createI8086DosBench({bytes: floppyBytes, variant: '8086', format: 'disk'});
+    const printed = () => pc.screenText().some(line => line.trim() === 'HELLO, PC/XT');
+    for (let step = 0; step < 300000; step++) {
+        pc.step();
+        if (step % 1024 === 0 && printed()) break;
+    }
+    assert.ok(printed(), pc.screenText().join('\n'));
+    await page.evaluate(() => window.addEventListener('bw-machine-media-load', ({detail}) => {
+        document.body.dataset.pcxtTestBoot = `${detail.kind}:${detail.slotId}:${detail.bytes.length}`;
+    }, {once: true}));
+    await page.getByTestId('bw-basic-run').click();
+    await page.waitForFunction(() => document.body.dataset.pcxtTestBoot === 'i8086:disk:368640');
+    await page.waitForFunction(() => document.querySelector('[data-testid=bw-basic-run]')?.disabled === false);
+    await page.locator('[data-bw-stage-dock=controller]').waitFor();
+    assert.equal(await source.innerText(), floppySource);
+    assert.equal(await picker.inputValue(), '');
+    assert.equal(await profile.inputValue(), 'crispbasic-pc86');
+    assert.deepEqual(remoteBuilds, []);
+    console.log('PASS dedicated CrispBASIC PC/XT profile, all 18 gallery entries, Code Run attachment and offline bootable IMG download');
+
+    await profile.selectOption('crispbasic-msdos86');
+    await page.getByTestId('bw-code-examples-trigger').click();
+    const basicDosExamples = examples.getByTestId('bw-catalog-item');
+    const basicDosGreeting = basicDosExamples.filter({hasText: 'Print from compact BASIC'});
+    await basicDosGreeting.waitFor();
+    assert.equal(await basicDosExamples.count(), 18);
+    await basicDosGreeting.click();
+    await waitSource('HELLO, DOS');
+    const basicDosTerminal = terminal.and(page.locator('[aria-label="DOS Console"]'));
+    await basicRun.click();
+    await basicDosTerminal.getByText('HELLO, DOS', {exact: false}).waitFor();
+    await page.waitForFunction(() => document.querySelector('[data-testid=bw-basic-run]')?.disabled === false);
+    await typeIntoEditor(page, '10 PRINT "DOS FLAG"\n20 END');
+    const editedDraft = await source.innerText();
+    await page.getByTitle('Go', {exact: true}).click();
+    await basicDosTerminal.getByText('DOS FLAG', {exact: false}).waitFor();
+    await downloadChoices.selectOption('bw-basic-msdos86-download');
+    const [basicCom] = await Promise.all([
+        page.waitForEvent('download'), page.getByTestId('bw-code-primary-download').click()
+    ]);
+    assert.equal(basicCom.suggestedFilename(), 'crispbasic-msdos86.com');
+    const basicDos = await runDosProgram({bytes: await readFile(await basicCom.path()), maxSteps: 300000});
+    assert.deepEqual([basicDos.terminated, basicDos.exitCode, basicDos.screen], [true, 0, 'DOS FLAG\r\n']);
+    assert.equal(await source.innerText(), editedDraft);
+    assert.equal(await profile.inputValue(), 'crispbasic-msdos86');
+    assert.equal(await picker.inputValue(), '');
+    assert.deepEqual(remoteBuilds, []);
+    console.log('PASS dedicated CrispBASIC DOS profile, 18 gallery entries, both Run controls and offline COM download');
+
+    await typeIntoEditor(page, '10 PRINT "CURRENT DRAFT"\n20 END');
+    const currentDraft = await source.innerText();
+    await basicRun.click();
+    await basicDosTerminal.getByText('CURRENT DRAFT', {exact: false}).waitFor();
+    await page.waitForFunction(() => document.querySelector('[data-testid=bw-basic-run]')?.disabled === false);
+    await openCodeActions(page);
+    const [localDos] = await Promise.all([
+        page.waitForEvent('filechooser'), page.getByTestId('bw-run-local-msdos86').click()
+    ]);
+    await localDos.setFiles({name: basicCom.suggestedFilename(), mimeType: 'application/octet-stream',
+        buffer: await readFile(await basicCom.path())});
+    await basicDosTerminal.getByText('DOS FLAG', {exact: false}).waitFor();
+    assert.equal(await source.innerText(), currentDraft);
+    assert.equal(await profile.inputValue(), 'crispbasic-msdos86');
+    assert.equal(await picker.inputValue(), '');
+    assert.deepEqual(remoteBuilds, []);
+    console.log('PASS reopening a downloaded DOS program runs its bytes and preserves the current BASIC draft');
+
 } catch (error) {
     console.error('Current editor', await picker.inputValue().catch(() => ''),
         await source.innerText().catch(() => ''), await page.getByTestId('bw-code-editor').getAttribute('data-code-operation-status').catch(() => ''));

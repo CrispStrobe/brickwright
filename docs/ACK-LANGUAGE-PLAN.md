@@ -223,6 +223,28 @@ point. The existing finite CWSDPMI proof is useful evidence, not acceptance of
 ACK's complete runtime. Initial 386 work must be integer-only and must record
 actual runtime dependencies; do not assume BASIC is integer-only by appearance.
 
+### DOS386 floating-point execution gate
+
+Use the FreeDOS and CWSDPMI media already pinned for the DOS386 guest. With
+the qualified ACK stack-loader release, run the Algol 68S rectangle lesson
+and a Fortran `REAL` arithmetic and formatting program in Brickwright and
+DOSBox. Retain the artifact hashes, exact output and exit statuses. The
+rectangle program must print `42`; exit zero alone previously passed even
+when the 386 model had discarded x87 operations.
+
+Give the 386 guest a qualified x87 implementation or a qualified software
+floating-point runtime. Preserve the existing behavior for machines configured
+without a coprocessor. Until the implementation is available, a DOS386 run
+advertised for integers must report an unsupported floating-point operation
+before it can display a silently corrupted result. Cover failed and stopped
+runs as well as a subsequent successful run.
+
+Enable the Fortran and Algol 68S profiles in the language-profile registry
+after the corresponding boundary passes. Require all twelve gallery lessons
+per profile, the floating-point probe, and both Scratch Stage and selected
+386 Run entries to produce the expected results. Generate the displayed matrix
+from the updated registry.
+
 The upstream build matrix lists all four languages on most historical native
 targets. This is build intent, not a current end-to-end support certificate.
 Historical backend directories are not ready-made supported platforms.

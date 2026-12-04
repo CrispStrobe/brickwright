@@ -24,12 +24,72 @@ node --import ./scripts/lib/register-gui-scope.mjs scripts/audit-code-example-co
 
 Add `--json` for one row per machine, language, and profile, with the
 distinct lesson count and the number still needed. Use the same hosted
-compiler settings as the intended build. With the Cowgol hosted targets
-enabled, 206 of 278 available source-run profiles have at least twelve
-static catalog titles. The census includes ASM starters and the static
-Pseudocode catalog. Bundled legacy projects and sources discovered at
-runtime remain outside that count. Consult the built picker before treating
-a zero as a confirmed gap. The latest census found 55 zero-title profiles.
+compiler settings as the intended build. The census includes the ASM
+starters and static Pseudocode catalog. It omits bundled legacy projects
+and sources discovered at runtime. Confirm a zero by checking the picker
+in the built app. With the hosted Cowgol profiles enabled, all 276 source-run
+profiles have at least twelve titles. Arduboy Pseudocode supports conversion
+to Scratch Blocks. The CP1 assembler and RCX NQC are the runnable source
+profiles for those trainers. Each Z80 Pseudocode lesson was compiled by
+hosted SDCC and checked against the wired port-0 latch. Each RISC-V
+Pseudocode lesson was compiled by hosted GCC and checked for exact console
+output and exit status.
+The ESP8266 C examples compile on the hosted SDK-free toolchain and
+have exact UART tests. Supplemental circuit fixtures verify GPIO2 LED
+transitions, GPIO4 input pull-up behavior, and the shifted bits.
+
+CrispBASIC is pinned to `d9d2bca72dffa72494dcc6e4711b8d82bd0e1c63`.
+The compiled Wasm browser gate checks a string array bound and a malformed
+numeric DATA field through Open compiled Wasm and the Controller. Both
+cases preserve the compiler's diagnostic in Code.
+[Compiler qualification](https://github.com/CrispStrobe/crispbasic/pull/67)
+
+The December 3 qualification brought all 105 runnable ACK profiles to
+twelve titles each. New guest executions covered Linux 68K, PC/XT, FreeDOS
+386 DPMI, Z80 ROM, and the 8051 profiles. All twelve Occam and all twelve integer
+and text Fortran lessons executed on FreeDOS 386 with CWSDPMI. The FreeDOS
+runner's x87 guard stops an unsupported floating-point instruction and lets a
+subsequent integer program run. STC15 ACK BASIC uses a comparison
+lesson because the `GOSUB` runtime exceeds that profile's RAM limit. Both
+RISC-V C profiles, SmallerC on 8086, the in-app and DOS SQLite profiles,
+and the fe, Forth, Tcl and Logo additions have executable oracles. The
+Spectrum ASM and C lessons boot independently authored ROMs in their
+respective 48K/128K models. Each assembly and C gallery has twelve
+different programs qualified against the real ULA framebuffer. The
+keyboard lessons also check press and release. Hosted SDCC compiles C
+for the Spectrum's 16 KiB ROM and initializes RAM at 0x8000. Screen
+output uses the ULA framebuffer; the profile has no stdio screen driver.
+
+### Code launch qualification
+
+Run `node scripts/verify-code-wired-run.mjs APP_URL` against the assembled
+app. Select STC89C52RC, STC12C5A60S2, or STC15F2K60S2, then load
+Two-tone siren from Code. Use Code Run and the green flag separately
+in Circuit Designer and in the Debugger. In
+each case observe approximately 440 Hz and 880 Hz on the active simulated
+board, then use Stop. In the Debugger case also require the running and
+idle phase transitions. The production browser gate in `crispbasic.yml`
+runs this journey. Use the same single-runtime and Stop checks when
+qualifying another wired machine; ensure that machine, language, and
+profile survive both launch controls.
+
+Use `node scripts/verify-code-pseudocode-roms.mjs APP_URL` to check both
+launch controls for the hosted Z80 ROM and RISC-V console profiles.
+The Z80 oracle reads the wired LED. The RISC-V oracle checks the Controller
+terminal. The guest suite checks all twenty-four lessons and the Z80 input
+buffer with the same hosted compilers:
+
+```sh
+BW_VERIFY_PSEUDOCODE_Z80_HOSTED=1 BW_VERIFY_PSEUDOCODE_RISCV_HOSTED=1 \
+  node --test --import ./scripts/lib/register-gui-scope.mjs test/machine-pseudocode-profiles.test.mjs
+```
+
+The ATmega328P PDIP-28 and ESP8266 GPIO interface come from
+[bw-circuit-ui #192](https://github.com/CrispStrobe/bw-circuit-ui/pull/192).
+Each new Pseudocode lesson runs through the Scratch VM and the circuit
+solver with expected LED transitions. When opening a pin lesson in the
+app, require the correct chip, rail voltage, and visible Circuit Designer
+before Run.
 
 1. For each runnable pair, choose an example with a measurable outcome such
    as exact console text, display pixels, a CPU stop state, or pin edges.
@@ -73,7 +133,7 @@ media. The inventory reads metadata. Record live outcomes independently.
 | C via Blocks | Twelve in-app lessons run through the Code toolbar. The live test checks exact Scratch speech and that compilation stays local. |
 | ACK interpreters and PDP-11 | Twenty-eight profiles have twelve examples each. The new interpreter sources and all 44 new PDP-11 programs executed with exact console output. |
 | ACK C on 8051 | Nine app and machine profile scopes have twelve lessons. Compile and execute with the exact packaged backend and target RAM, UART and SFR contracts. |
-| ASM | Fifteen qualified machine profiles have at least twelve titles. Compile and execute the additions, with a built-app check for the 6502 and 8086 galleries. ZX Spectrum still needs a Spectrum-specific launch path. |
+| ASM | Fifteen qualified machine profiles have at least twelve titles. Compile and execute the additions, with a built-app check for the 6502 and 8086 galleries. The two Spectrum assembly profiles boot their own ROMs and draw in Controller. |
 | Python, MicroPython and JavaScript | All scoped available run profiles have at least twelve titles. Worker checks verify output for Skulpt and JavaScript. |
 | Pseudocode | Twenty-four of 34 audited machine profiles have twelve titles. Arcade-family framebuffer tests and four wired machine profiles now check actual simulated output. |
 | Arduino AVR and RISC-V C | Starters use the shared Code picker. The RISC-V subset and hosted compiler each receive their own sources. |
@@ -93,24 +153,25 @@ routes beyond the live simulator probes. Use the per-profile census above
 to prioritize the next lessons, then qualify them through the app.
 
 The offline Cowgol CP/M pack is pinned to fork revision
-`9f59ac802906dfcc0c5120b9aa7e7dc0d17e1365`. All 37 vendored payload files
+`939b90d340ecc2e3f29662457124f70c87f45a6e`. All 37 vendored payload files
 match the previous pack byte for byte. The supplier's default package now
 contains only the owned compiler and assembler tools. Native Amiga CP/M images
 still need a Brickwright machine and execution check before they can appear as
 a runnable profile.
-[Supplier CP/M build](https://github.com/CrispStrobe/cowgol/actions/runs/46986920709) ·
+[Supplier CP/M build](https://github.com/CrispStrobe/cowgol/actions/runs/47008111771) ·
 [Amiga CP/M image producer](https://github.com/CrispStrobe/cowgol/pull/48)
 
-The CrispBASIC source and C99 compiler are pinned to fork main
-`c4a9d6aed5454428c9f341a3911ded52628bae3c`. The update brings the compiler
+The earlier CrispBASIC update at `327213a483cbf32cc7450bca300b26ceae20a1de` brought the compiler
 structure and PRIVATE binding fixes, native BASIC line breakpoints, and
-physical source line diagnostics across continued expressions.
+physical source line diagnostics across continued expressions, and runtime
+error identity and DATA array lifecycle fixes.
 The restricted interpreter's nine build files match the qualified artifact
 byte for byte. Brickwright verifies its 40 interpreter assets and 11 C99
 compiler assets independently.
 [CrispBASIC debugger and release integration](https://github.com/CrispStrobe/crispbasic/pull/63) ·
 [BASIC line breakpoints](https://github.com/CrispStrobe/crispbasic/pull/64) ·
-[Continued-expression diagnostics](https://github.com/CrispStrobe/crispbasic/pull/65)
+[Continued-expression diagnostics](https://github.com/CrispStrobe/crispbasic/pull/65) ·
+[Runtime error and DATA array parity](https://github.com/CrispStrobe/crispbasic/pull/66)
 
 ### Cowgol source-to-Wasm
 
@@ -1013,18 +1074,14 @@ behind it and still wants its own lane.
 
 ### Lane L — lowered halves to add or complete
 
-**N12. RISC-V from the dialect. OPEN 2026-09-25, unclaimed.** The riscv32
-column joined the matrix on 2026-09-25 (it had been listed as a console while
-two local roads shipped: `riscv-asm.js` assembles RV32IM and shecc-in-wasm
-compiles C, both in the browser, both run on the RV32IMA SoC). Its other five
-rows are open on one road: sb3-creator's `generateC` has no RISC-V core, so the
-dialect -- and every language read into it -- cannot reach this device. N12 is a
-RISC-V *console* profile in `generateC` (print/say, variables, loops, waits;
-no pins, the SoC has none) whose C the same shecc compiles, so the ▶ Run C on
-RISC-V path carries it. Upstream first: sb3-creator is vendored.
-DoD: a dialect program round-trips to C that shecc compiles and the SoC runs,
-printing the expected console output; the five cells flip `viaOpen('c','N12')`
-→ `via('c')`.
+**N12. RISC-V from the dialect. PARTIAL 2026-12-03.** Pseudocode has a
+hosted GCC console profile for output, variables, comparisons and loops.
+The twelve fixtures compile and run on the RV32IMA SoC with exact console
+output and exit status. The remaining Python, JavaScript, BASIC and
+MicroPython cells require a supported reader and a verified RISC-V lowering.
+DoD: for each source dialect, qualify an edited program through Code Run
+and green flag with exact output, verify the reader refuses unsupported
+constructs, and promote the corresponding matrix path only after it passes.
 
 **N13. ESP8266 C on the hosted service. DONE 2026-10-15.** The esp8266
 column joined with sb3-creator's DEVICE ESP8266 back end and bw-board's
@@ -1512,3 +1569,15 @@ delegated agents — N2 first because it is now measurement plus wiring. L1 is t
 | GW-BASIC (2020 source) | N6 candidate | MIT |
 | SDCC z80 port, arm-none-eabi binutils, cc65 | hosted only | GPL, never bundled |
 | NASM | developer oracle for N2 | BSD-2-Clause, not shipped |
+
+### N14 · Portable programs on standalone ZX Spectrum ROMs
+
+Build on the verified 16 KiB SDCC ROM route used by both Spectrum models.
+Start with a bounded Pseudocode subset that writes to the ULA framebuffer
+and reads the keyboard. Reuse the app's dialect readers to lower supported
+Python, JavaScript, BASIC and MicroPython statements through that subset.
+Document unmapped APIs and refuse unsupported statements before launch.
+For each language, admit a profile only after the Code picker runs the
+same authored source on 48K and 128K, with identical expected pixels and
+key press/release behavior. Verify that Stop releases the Controller view
+and that a second run starts from reset.

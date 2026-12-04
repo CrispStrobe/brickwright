@@ -12,7 +12,9 @@ import {buildCowgolNative, rejectSource, cpmMemory, eaterMemory, toolsForTarget}
     from '../overlay/scratch-gui/src/lib/cowgol-wasm/pipeline.js';
 import {createCowgolWorkerCompiler, CowgolLocalUnavailable}
     from '../overlay/scratch-gui/src/lib/cowgol-wasm/client.js';
-import {compileCowgol} from '../overlay/scratch-gui/src/lib/bw-lang/cowgol-compile.js';
+import {runDosProgram} from '../overlay/scratch-gui/src/lib/bw-debug/dos-compile.js';
+import {compileCowgol, COWGOL_DOS_PROFILE, COWGOL_PCXT_PROFILE, cowgolEm22BootRoutes, linkCowgolEm}
+    from '../overlay/scratch-gui/src/lib/bw-lang/cowgol-compile.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const enc = new TextEncoder();
@@ -340,3 +342,79 @@ test('the vendored assemblers build the checked Stage Cowgol lessons for both CP
     assert.equal(refused.success, false);
     assert.equal(refused.stage, 'compile');
 });
+
+for (const model of ['em22', 'em44']) {
+    test(`every Cowgol ${model} gallery lesson builds offline and runs in the full interpreter`, async t => {
+        const [{createCowgolWasmToolchain}, {default: examples}, {ackWasmBundle, loadAckCompiler}, {ackRouteFor, compileAck}] = await Promise.all([
+            import('../overlay/scratch-gui/src/lib/cowgol-wasm/runtime.js'),
+            import('../overlay/scratch-gui/src/lib/code-example-retro.js'),
+            import('./helpers/ack-wasm-package.mjs'),
+            import('../overlay/scratch-gui/src/lib/bw-lang/ack.js')
+        ]);
+        const {createEmRunner} = await import(new URL('em.mjs', ackWasmBundle));
+        const local = createCowgolWasmToolchain({bundledBase: pathToFileURL(dist + '/').href});
+        const runner = createEmRunner({baseURL: ackWasmBundle});
+        t.after(() => runner.dispose());
+        const route = ackRouteFor(`ack-${model}`, null, model);
+        const expected = {
+            message: 'Hello from Cowgol', sum: '42', counter: '8', difference: '18',
+            multiply: '16', negative: '-15', branch: 'below limit', loop: '3\n2\n1', accumulate: '15',
+            'use-two-values': '9\n6', temperature: '14', 'elapsed-time': '2\n3\n4', calibration: '40\n-10',
+            histogram: '2\n2\n4', range: '-4\n27\n31', primes: '2\n3\n5\n7\n11\n13\n17\n19',
+            'insertion-sort': '-2\n3\n3\n5\n12', 'weighted-sum': '40', 'reverse-digits': '4026',
+            'status-flags': '4\nindicator enabled\npower disabled', 'ring-buffer': '24\n19\n30', inventory: '13'
+        };
+        const lessons = examples.filter(example => example.runProfile === `bw-cowgol-in-app-${model}`);
+        assert.equal(lessons.length, Object.keys(expected).length);
+        assert.deepEqual(new Set(lessons.map(lesson => lesson.id)), new Set(
+            Object.keys(expected).map(id => `cowgol-${id}-${model}`)));
+        const pcLessons = examples.filter(example => example.runProfile === `bw-cowgol-in-app-${COWGOL_PCXT_PROFILE}`);
+        const dosAvailable = cowgolEm22BootRoutes().some(route => route.profile === COWGOL_DOS_PROFILE);
+        const dosLessons = examples.filter(example => example.runProfile === `bw-cowgol-in-app-${COWGOL_DOS_PROFILE}`);
+        assert.equal(dosLessons.length, dosAvailable ? Object.keys(expected).length : 0);
+        if (model === 'em22') assert.equal(pcLessons.length, lessons.length);
+        for (const {id, source} of lessons) {
+            await t.test(id, async () => {
+                const module = await compileCowgol(source, model, {local, fetcher: network});
+                assert.equal(module.route, 'wasm');
+                assert.equal(module.compiler_commit, 'ed7ba7e5b5a5087ea5d204488daf9baaacfeedc2');
+                const artifact = await compileAck(new TextDecoder().decode(module.bytes), route, {loadCompiler: loadAckCompiler});
+                const result = await runner.run({artifact});
+                assert.equal(result.exitCode, 0, new TextDecoder().decode(result.stderr));
+                assert.equal(new TextDecoder().decode(result.stdout).trim(), expected[id.slice(7, -5)]);
+            });
+            if (model === 'em22') await t.test(`${id} boots on PC/XT`, async () => {
+                const pcLesson = pcLessons.find(example => example.id === `${id}-pc86`);
+                assert.equal(pcLesson?.source, source);
+                const {createI8086DosBench} = await import('../overlay/scratch-gui/src/lib/bw-debug/i8086-dos-bench.js');
+                const module = await compileCowgol(pcLesson.source, model, {local, fetcher: network});
+                const {bytes} = await linkCowgolEm(module, {exportPlatform: 'pc86', loadCompiler: loadAckCompiler});
+                const guest = await createI8086DosBench({bytes, variant: '8086', format: 'disk'});
+                const output = expected[id.slice(7, -5)].split('\n');
+                const printed = () => {
+                    const screen = guest.screenText().map(line => line.trim());
+                    return screen.some((line, start) => line === output[0] &&
+                        output.every((text, offset) => screen[start + offset] === text));
+                };
+                for (let step = 0; step < 300000; step++) {
+                    guest.step();
+                    if (step % 1024 === 0 && printed()) break;
+                }
+                assert.ok(printed(), guest.screenText().join('\n'));
+            });
+            if (model === 'em22' && dosAvailable) await t.test(`${id} runs in DOS`, async () => {
+                const dosLesson = dosLessons.find(example => example.id === `${id}-msdos86`);
+                assert.equal(dosLesson?.source, source);
+                const module = await compileCowgol(dosLesson.source, model, {local, fetcher: network});
+                const {bytes, filename} = await linkCowgolEm(module, {exportPlatform: 'msdos86', loadCompiler: loadAckCompiler});
+                assert.equal(filename, 'program.com');
+                const dos = await runDosProgram({bytes, maxSteps: 300000});
+                assert.equal(dos.terminated, true);
+                assert.equal(dos.exitCode, 0);
+                assert.equal(dos.screen.replaceAll('\r\n', '\n').trim(), expected[id.slice(7, -5)]);
+            });
+        }
+        await assert.rejects(compileCowgol('include "cowgol.coh"; var x: uint8 := ;', model, {local, fetcher: network}),
+            error => error.message.includes(`cowfe-${model} exited`) && Boolean(error.log));
+    });
+}
