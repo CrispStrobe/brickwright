@@ -1,5 +1,8 @@
 # Load and use x86 guests from CLI and GUI
 
+For the normal Code, Controller, and Machine Manager entry points, start with
+the [machine guide](MACHINES.md).
+
 This guide describes source available on 2026-10-24. A loader accepting an input
 does not establish that its guest boots. Current installed-browser HDD
 export/reload and forward-debug qualification remain pending. Use FreeDOS or
