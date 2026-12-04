@@ -1,7 +1,10 @@
 # ACK execution in Brickwright
 
-Brickwright ships the [ACK Wasm release](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-649ced4135eb152b899a38c39b55dff2416b86af)
-for `649ced4135eb152b899a38c39b55dff2416b86af`. The build receipt identifies the SDK, source tree, and archive hashes.
+Brickwright ships the [ACK Wasm package built by GitHub Actions](https://github.com/CrispStrobe/ack/actions/runs/47234175160)
+at revision `5c3397562c445045bc0b906ef22dd87c2696dc59`. The build receipt
+identifies the SDK, source tree, and archive hashes. This revision fixes division
+of the smallest signed integer by one on the 8086. Brickwright verifies the
+generated programs in DOS and PC/XT at both compiler optimization levels.
 The package manifest lists supported compilation targets and languages.
 Brickwright exposes Run profiles for combinations verified with the production
 machine loaders and guest emulators.
