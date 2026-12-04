@@ -163,7 +163,6 @@ jobs:
     name: change scope
     permissions:
       contents: read
-      pull-requests: read
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -182,27 +181,25 @@ jobs:
       browser_summary: ${{ steps.files.outputs.summary }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { fetch-depth: 2 }
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version: 22 }
       - id: files
         name: Classify the changed files (docs-only by the push paths filter)
         env:
-          GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
-          PR: ${{ github.event.pull_request.number }}
-          PR_FILES: ${{ github.event.pull_request.changed_files }}
-          REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           if [ "$EVENT" != "pull_request" ]; then
             echo "docs_only=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          gh api "repos/$REPO/pulls/$PR/files" --paginate --slurp > "$RUNNER_TEMP/files.json"
-          jq -e --argjson expected "$PR_FILES" 'flatten | length == $expected' "$RUNNER_TEMP/files.json" >/dev/null
-          jq -r 'flatten[] | .filename, (.previous_filename // empty)' "$RUNNER_TEMP/files.json" > /tmp/changed.txt
-          node scripts/ci-docs-only.mjs < /tmp/changed.txt >> "$GITHUB_OUTPUT"
-          node scripts/ci-browser-scope.mjs < /tmp/changed.txt | sed 's/^/scope_/; s/^scope_browser=/browser=/; s/^scope_any=/any=/; s/^scope_summary=/summary=/' >> "$GITHUB_OUTPUT"
+          # Classify the exact tree checked out for this run against its base
+          # parent. Renames contribute both their removed and added paths.
+          git rev-parse --verify HEAD^2 >/dev/null
+          git diff --name-only --no-renames -z HEAD^1 HEAD -- > "$RUNNER_TEMP/changed-files"
+          node scripts/ci-docs-only.mjs --null < "$RUNNER_TEMP/changed-files" >> "$GITHUB_OUTPUT"
+          node scripts/ci-browser-scope.mjs --null < "$RUNNER_TEMP/changed-files" | sed 's/^/scope_/; s/^scope_browser=/browser=/; s/^scope_any=/any=/; s/^scope_summary=/summary=/' >> "$GITHUB_OUTPUT"
       - id: tier
         name: Decide the fast and thorough tiers
         env:

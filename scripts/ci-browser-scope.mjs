@@ -251,8 +251,9 @@ export const outputLines = (result, ctx) => [
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
     const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
     const ctx = loadContext(root);
-    const result = decide(readFileSync(0, 'utf8').split('\n'), ctx);
-    for (const v of result.files) console.error(`${v.shards.join(',') || '-'}\t${v.why}\t${v.file}`);
+    const files = readFileSync(0, 'utf8').split(process.argv.includes('--null') ? '\0' : '\n');
+    const result = decide(files, ctx);
+    for (const v of result.files) console.error(`${v.shards.join(',') || '-'}\t${v.why}\t${JSON.stringify(v.file)}`);
     console.error(`needed: ${result.needed.join(', ') || 'none'} (${result.summary})`);
     for (const line of outputLines(result, ctx)) console.log(line);
 }
