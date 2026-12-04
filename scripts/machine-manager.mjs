@@ -44,6 +44,7 @@ const USAGE = `usage: machine-manager <command> [args]
   import-manifest <brickwright-media.json>   a media manifest -> a machine config
   import-repo     <manifest.json> [more…]    many manifests -> a library (a store)
   activate        <config.json>              a boot plan (targetKind/bootMedia; no fetch)
+  run-program     <program.com> --target msdos86|cpm [--stdin FILE] [--max-steps N]
 `;
 
 const readJson = (io, path) => JSON.parse(io.readFile(path, 'utf8'));
@@ -68,6 +69,10 @@ export async function run(argv, io = {}) {
     const [cmd, ...rest] = argv;
     try {
         switch (cmd) {
+        case 'run-program': {
+            const {runMachineProgram} = await import('./lib/run-machine-program.mjs');
+            return await runMachineProgram(rest, out, err);
+        }
         case 'validate': {
             if (!rest[0]) { err(USAGE); return 2; }
             const {ok, errors} = validateMachineConfig(
@@ -136,5 +141,5 @@ export async function run(argv, io = {}) {
 
 // Run as a program, but not when imported by a test.
 if (process.argv[1] && process.argv[1] === fileURLToPath(import.meta.url)) {
-    run(process.argv.slice(2)).then(code => process.exit(code));
+    run(process.argv.slice(2)).then(code => { process.exitCode = code; });
 }

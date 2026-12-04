@@ -25,11 +25,20 @@ readers as the app. Its `compile` and `transpile` subcommands are aliases for
 | Inspect USB SPIKE ports or run the supported stream subset | `brickwright spike probe`, `brickwright spike run program.bw` |
 | Import or export a LEGO MINDSTORMS archive | `brickwright mindstorms import project.lms --out project.sb3`, `brickwright mindstorms export project.sb3 --template original.lms --out revised.lms` |
 | Compile portable-integer BASIC offline | `brickwright crispbasic build program.bas --target msdos86 --out program.com` |
+| Run a DOS or CP/M program | `brickwright machine run-program program.com --target msdos86` (use `cpm` for Z80 CP/M) |
 | Use an existing repository CLI | `brickwright toolchain ...`, `brickwright machine ...`, `brickwright fpga ...`, `brickwright makecode ...` |
 
-The `machine` command handles emulator configurations and boot plans. It is
-not a headless run/step/debug command for all chip emulators; those controls
-are currently in the app. The terminal conversion readers cover documented
-language subsets and report unmapped constructs. `spike run` accepts a smaller
-USB streaming subset than the general pseudocode compiler, as described in
-the [SPIKE USB guide](../scripts/spike/README-usb-stream.md).
+The `machine` command handles emulator configurations and boot plans. It also
+runs raw DOS 8086 and Z80 CP/M `.COM` files in the terminal. Specify the
+target because both systems use the same extension. Console output goes to
+standard output. DOS returns the program's exit status and CP/M returns zero
+on a normal exit. The instruction budget defaults to 20 million steps. Set
+`--max-steps N` to a positive integer up to 20 million to shorten it. The
+command exits with status 124 if the program uses its entire budget without
+exiting. Use `--stdin FILE` to queue up to 64 KiB of raw console keystrokes.
+Include carriage returns where the program expects Enter.
+
+The terminal conversion readers cover documented language subsets and report
+unmapped constructs. `spike run` accepts a smaller USB streaming subset than
+the general pseudocode compiler, as described in the
+[SPIKE USB guide](../scripts/spike/README-usb-stream.md).
