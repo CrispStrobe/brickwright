@@ -93,21 +93,27 @@ try {
 
     if (runFirmware) {
         const serial = page.getByTestId('bw-machine-terminal');
+        const pin = serial.getByTestId('bw-microbit-p0-output');
         const run = page.getByTestId('bw-basic-run-microbit');
         const running = page.locator('[data-debug-panel][data-debug-phase="running"]');
         await typeIntoEditor(page, 'PRINT "FIRST LABWIRED RUN"\nPRINT 4.25\nEND\n');
         await run.click();
         await serial.filter({hasText: 'FIRST LABWIRED RUN'}).waitFor({timeout: 120_000});
         await serial.filter({hasText: '4.25'}).waitFor();
+        await pin.getByText('P0 input', {exact: false}).waitFor();
         await openCodeDebugger(page);
         await running.waitFor({state: 'visible'});
         await page.getByRole('img', {name: 'Stop', exact: true}).click();
         await running.waitFor({state: 'detached'});
-        await typeIntoEditor(page, 'PROCpinMode(0,"output")\nPROCdigitalWrite(0,1)\nPRINT ;"GREEN FLAG P0=";FNdigitalRead(0)\nEND\n');
+        await typeIntoEditor(page, 'PROCpinMode(0,"output")\nPROCdigitalWrite(0,1)\nPRINT ;"GREEN FLAG P0=";FNdigitalRead(0)\n' +
+            'PROCdelay(2000)\nPROCdigitalWrite(0,0)\nPRINT "P0 LOW"\nEND\n');
         await page.getByTitle('Go', {exact: true}).click();
         await serial.filter({hasText: 'GREEN FLAG P0=1'}).waitFor({timeout: 120_000});
+        await pin.getByText('P0 high', {exact: false}).waitFor();
+        await pin.getByText('P0 low', {exact: false}).waitFor({timeout: 120_000});
         assert.doesNotMatch(await serial.innerText(), /FIRST LABWIRED RUN/);
         await page.getByRole('img', {name: 'Stop', exact: true}).click();
+        await pin.waitFor({state: 'detached'});
         console.log('Code Run and green flag booted native BASIC firmware in LabWired. Controller showed serial and P0 readback across Stop and rerun.');
     }
 
@@ -126,6 +132,7 @@ try {
         await run.click();
         await page.getByTestId('bw-basic-output').filter({hasText: message}).waitFor();
         assert.equal(await machine.inputValue(), '');
+        assert.equal(await page.getByTestId('bw-microbit-p0-output').count(), 0);
     }
     assert.equal(await page.evaluate(() => window.__firmwareLaunches), runFirmware ? 2 : 0);
     await page.getByTestId('bw-settings-menu-trigger').click();

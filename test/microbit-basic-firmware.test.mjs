@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {once} from 'node:events';
 import test from 'node:test';
-import {validateMicrobitBasicHex} from '../overlay/scratch-gui/src/lib/bw-debug/microbit-basic-firmware.js';
+import {readMicrobitP0Output, validateMicrobitBasicHex} from '../overlay/scratch-gui/src/lib/bw-debug/microbit-basic-firmware.js';
 import {createPybadgeCompilerServer} from '../services/pybadge-crispbasic/server.mjs';
 
 function record (address, type, data = []) {
@@ -14,6 +14,22 @@ const vector = record(0, 0, [0, 0, 2, 0x20, 9, 0, 0, 0]);
 const code = record(8, 0, [0xfe, 0xe7]);
 const end = record(0, 1);
 const valid = [vector, code, record(0, 3, [0, 0, 0, 9]), end].join('\n');
+
+test('the edge connector P0 indicator reads the V2 SDK pin from direction and output', () => {
+    const bytes = new Uint8Array(24).subarray(4);
+    const sim = {read_memory (address, length) {
+        assert.equal(address, 0x50000504);
+        assert.equal(length, 20);
+        return bytes;
+    }};
+    bytes[0] = 4;
+    bytes[16] = 1;
+    assert.equal(readMicrobitP0Output(sim), null);
+    bytes[16] = 4;
+    assert.equal(readMicrobitP0Output(sim), true);
+    bytes[0] = 1;
+    assert.equal(readMicrobitP0Output(sim), false);
+});
 
 test('the HEX gate checks reset vectors, target bounds, checksums and EOF', () => {
     assert.equal(validateMicrobitBasicHex(valid), valid);

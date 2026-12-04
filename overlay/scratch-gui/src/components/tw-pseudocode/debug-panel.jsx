@@ -1229,7 +1229,9 @@ class DebugPanel extends React.Component {
                     if (this._guestTerminal?.runner === runner && this._guestTerminal.raw === runner.terminal) {
                         this._guestTerminal.update(ui);
                     }
-                    else if (runner.terminal || runner.pybadgeGpio || ui.serialOutput?.length) this._mountGuestTerminal(runner, ui);
+                    else if (runner.terminal || runner.pybadgeGpio || runner.microbitGpio || ui.serialOutput?.length) {
+                        this._mountGuestTerminal(runner, ui);
+                    }
                     this.setState({ui});
                     // The board only exists after attach, and the tab has to be told:
                     // until it is, the designer is showing a board of its own that
@@ -1386,7 +1388,7 @@ class DebugPanel extends React.Component {
         if (!raw && (!writable && !ui.serialOutput?.length ||
             pc && !runner.i8086MediaIo?.serial)) return;
         const sink = new Set();
-        const gpio = runner.pybadgeGpio;
+        const gpio = runner.pybadgeGpio || runner.microbitGpio;
         const gpioSink = new Set();
         const getText = snapshot => {
             const serial = (snapshot.serialOutput || []).join('\n');
@@ -1415,16 +1417,17 @@ class DebugPanel extends React.Component {
                     new Blob([captureFilesystem()], {type: 'application/octet-stream'}))
             }),
             ...(gpio && {gpio: {
+                kind: runner.microbitGpio ? 'microbit' : 'pybadge',
                 subscribe: listener => {
                     gpioSink.add(listener);
                     listener(pins);
                     return () => gpioSink.delete(listener);
                 },
-                setPressed: pressed => {
+                ...(gpio.setPressed && {setPressed: pressed => {
                     if (pressed && phase !== 'running') return;
                     gpio.setPressed(pressed);
                     if (phase !== 'closed') updatePins();
-                }
+                }})
             }}),
             inputLabel: this.tx('serialSend'),
             send: writable ? line => sendConsoleLine(runner, line) : null,
@@ -1448,7 +1451,7 @@ class DebugPanel extends React.Component {
         };
         this._guestTerminal = {runner, raw, route, close: () => {
             phase = 'closed';
-            gpio?.release();
+            gpio?.release?.();
             route(false);
         }, update: snapshot => {
             phase = snapshot.phase;

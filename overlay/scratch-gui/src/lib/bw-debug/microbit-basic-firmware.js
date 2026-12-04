@@ -5,6 +5,15 @@ export const MICROBIT_BASIC_SOURCE_PROFILE = 'source:microbit-v2';
 export const MICROBIT_BASIC_FIRMWARE_ACTION = 'bw-basic-microbit-hex';
 export const MICROBIT_BASIC_RUN_ACTION = 'bw-basic-run-microbit';
 export const MICROBIT_V2_LABWIRED_BOARD = 'board:microbit-v2';
+
+export function readMicrobitP0Output (sim) {
+    // The V2 SDK maps the board's edge connector P0 to nRF GPIO P0.02.
+    // OUT is at +0x504 and DIR at +0x514 in the P0 peripheral.
+    const bytes = sim.read_memory(0x50000504, 20);
+    const registers = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const pin = 1 << 2;
+    return registers.getUint32(16, true) & pin ? Boolean(registers.getUint32(0, true) & pin) : null;
+}
 let endpoint = null;
 let bundledSimulator = false;
 try {

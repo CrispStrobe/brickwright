@@ -50,6 +50,22 @@ function PybadgePins({gpio}) {
     );
 }
 
+function MicrobitPins({gpio, locale}) {
+    const [pins, setPins] = React.useState(null);
+    React.useEffect(() => gpio.subscribe(setPins), [gpio]);
+    if (!pins) return null;
+    const german = /^de/i.test(locale || '');
+    const state = pins.p0 === null ? (german ? 'Eingang' : 'input') : pins.p0 ? 'high' : 'low';
+    return (
+        <div role="group" aria-label="micro:bit GPIO" style={{padding: '6px 8px', background: '#161d29'}}>
+            <span data-testid="bw-microbit-p0-output">
+                <span aria-hidden="true" style={{color: pins.p0 ? '#ff6363' : '#8291a4'}}>● </span>
+                P0 {state}
+            </span>
+        </div>
+    );
+}
+
 export default function MachineTerminal({session, isFullScreen, onToggleFullScreen, locale}) {
     const [text, setText] = React.useState('');
     const [line, setLine] = React.useState('');
@@ -73,7 +89,8 @@ export default function MachineTerminal({session, isFullScreen, onToggleFullScre
                 onExportFiles={session.exportFiles && (() => runExport(session.exportFiles))}
                 exportImageLabel={session.exportImageLabel}
                 onExportImage={session.exportImage && (() => runExport(session.exportImage))} exportBusy={exportBusy} />
-            {session.gpio && <PybadgePins gpio={session.gpio} />}
+            {session.gpio && (session.gpio.kind === 'microbit' ? <MicrobitPins gpio={session.gpio} locale={locale} /> :
+                <PybadgePins gpio={session.gpio} />)}
             {session.importFile && (
                 <input hidden ref={fileInput} type="file" accept=".bas,.txt,text/plain"
                     aria-label={session.importFileLabel} onChange={event => {

@@ -35,6 +35,7 @@
  */
 
 import {createPybadgeGpio} from './pybadge-gpio.js';
+import {readMicrobitP0Output} from './microbit-basic-firmware.js';
 import {PYBADGE_UART_SIM} from './pybadge-compile.js';
 import {createBasicStartup, isBundledMicrosoftBasic, microsoftBasicLine} from './basic-startup.js';
 import {boardAtClockOrigin} from './board-clock-origin.js';
@@ -2457,6 +2458,9 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             wasm, chip, firmware: built.image, labwiredBoard: labBoard || undefined,
         });
         board = null;
+        if (labBoard?.name === 'microbit-v2' && userFirmware?.device === 'microbit') {
+            runner.microbitGpio = {snapshot: () => ({p0: readMicrobitP0Output(lwAdapter.sim)})};
+        }
         engineNotes = [
             labBoard && labBoard.softdevice
                 ? `Your ${labBoard.name} application on the ${chip.name}, with the Nordic ` +
