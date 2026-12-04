@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
-import {mkdtemp, rm, writeFile} from 'node:fs/promises';
+import {mkdtemp, readFile, readdir, rm, symlink, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import test from 'node:test';
 import {fileURLToPath} from 'node:url';
+import {ackRouteFor, compileAck} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 
 const cli = fileURLToPath(new URL('../bin/bwlite.mjs', import.meta.url));
 const call = (cwd, ...args) => spawnSync(process.execPath, [cli, 'machine', 'run-program', ...args], {
@@ -47,6 +48,111 @@ for (const [target, program, status, printLoop] of [
         assert.match(result.stderr, /instruction limit \(30\)/);
     });
 }
+
+const copySource = `
+#include <errno.h>
+#include <fcntl.h>
+#include <stdio.h>
+#include <unistd.h>
+#if ACKCONF_WANT_O_TEXT_O_BINARY
+#define BINARY O_BINARY
+#else
+#define BINARY 0
+#endif
+static unsigned char data[256];
+int main(void) {
+    int first, second, out, written;
+    first = open("FIRST.DAT", O_RDONLY | BINARY);
+    second = open("SECOND.DAT", O_RDONLY | BINARY);
+    if (first < 0 || second < 0) { puts("open failed"); return 1; }
+    if (read(first, data, 128) != 128 || read(second, data + 128, 128) != 128) {
+        puts("read failed");
+        return 2;
+    }
+    close(first);
+    close(second);
+    out = open("RESULT.DAT", O_WRONLY | O_CREAT | O_TRUNC | BINARY, 0666);
+    if (out < 0) { puts("create failed"); return 3; }
+    written = write(out, data, 256);
+    if (written != 256) { printf("write returned %d (errno %d)\\n", written, errno); return 4; }
+    if (close(out) < 0) { puts("close failed"); return 5; }
+    puts("copied");
+    return 0;
+}
+`;
+
+for (const [target, cpu] of [['msdos86', 'i8086'], ['cpm', 'z80']]) {
+    test(`machine run-program mounts and extracts binary files through an ACK-built ${target} program`, async t => {
+        const {loadAckCompiler} = await import('./helpers/ack-wasm-package.mjs');
+        const program = await compileAck(copySource, ackRouteFor('c', cpu, target), {
+            loadCompiler: loadAckCompiler,
+            fetcher: () => { throw new Error('Test requires the bundled ACK compiler.'); }
+        });
+        const first = Buffer.from(Array.from({length: 128}, (_, i) => i));
+        const second = Buffer.from(Array.from({length: 128}, (_, i) => 255 - i));
+        const cwd = await fixture(t, {'copy.com': program, 'part 1.bin': first, 'part=2.bin': second});
+        const result = call(cwd, 'copy.com', '--target', target,
+            '--mount', 'first.dat=part 1.bin', '--mount', 'SECOND.DAT=part=2.bin',
+            '--extract', 'result.dat=joined.bin');
+        assert.equal(result.status, 0, result.stderr || result.stdout);
+        const extracted = await readFile(join(cwd, 'joined.bin'));
+        assert.equal(result.stdout, 'copied\r\n', `${result.stdout} Extracted ${extracted.length} bytes.`);
+        assert.equal(result.stderr, '');
+        assert.deepEqual(extracted, Buffer.concat([first, second]));
+        assert.deepEqual(await readFile(join(cwd, 'part 1.bin')), first);
+        assert.deepEqual(await readFile(join(cwd, 'part=2.bin')), second);
+        assert.deepEqual((await readdir(cwd)).sort(), ['copy.com', 'joined.bin', 'part 1.bin', 'part=2.bin']);
+    });
+}
+
+const dosExit = com(0xb8, 0, 0x4c, 0xcd, 0x21);
+
+test('machine run-program refuses invalid or ambiguous guest mappings and an oversized mount set', async t => {
+    const half = new Uint8Array(4 * 1024 * 1024 + 1);
+    const cwd = await fixture(t, {'halt.com': dosExit, 'input.bin': 'data', 'large.bin': half});
+    const cases = [
+        [['--mount', 'D:INPUT.DAT=input.bin'], /guest 8.3 file name/],
+        [['--mount', '../A.DAT=input.bin'], /guest 8.3 file name/],
+        [['--mount', 'A.DAT=input.bin', '--mount', 'a.dat=input.bin'], /mounted more than once/],
+        [['--mount', 'A.DAT=large.bin', '--mount', 'B.DAT=large.bin'], /total at most 8 MiB/],
+        [['--extract', 'A.DAT=out', '--extract', 'B.DAT=out2'], /at most one --extract/],
+        [['--extract', 'A.DAT=out'], /A.DAT was not present at exit/]
+    ];
+    for (const [args, message] of cases) {
+        const result = call(cwd, 'halt.com', '--target', 'msdos86', ...args);
+        assert.equal(result.status, 1, result.stderr);
+        assert.equal(result.stdout, '');
+        assert.match(result.stderr, message);
+    }
+    assert.deepEqual((await readdir(cwd)).sort(), ['halt.com', 'input.bin', 'large.bin']);
+});
+
+test('machine run-program preserves existing files and symlinks at the extraction path', async t => {
+    const cwd = await fixture(t, {'halt.com': dosExit, 'input.bin': 'new', 'existing.bin': 'original'});
+    await symlink('existing.bin', join(cwd, 'alias.bin'));
+    for (const path of ['existing.bin', 'alias.bin']) {
+        const result = call(cwd, 'halt.com', '--target', 'msdos86', '--mount', 'A.DAT=input.bin',
+            '--extract', `A.DAT=${path}`);
+        assert.equal(result.status, 1, result.stderr);
+        assert.match(result.stderr, /Extraction destination already exists/);
+        assert.equal(await readFile(join(cwd, path), 'utf8'), 'original');
+    }
+    assert.deepEqual((await readdir(cwd)).sort(), ['alias.bin', 'existing.bin', 'halt.com', 'input.bin']);
+});
+
+test('machine run-program leaves the host disk alone on nonzero DOS exit or an exhausted CP/M run', async t => {
+    const cwd = await fixture(t, {
+        'fail.com': com(0xb8, 42, 0x4c, 0xcd, 0x21),
+        'loop.com': com(0xc3, 0, 1),
+        'input.bin': 'data'
+    });
+    for (const [program, target, status] of [['fail.com', 'msdos86', 42], ['loop.com', 'cpm', 124]]) {
+        const result = call(cwd, program, '--target', target, '--max-steps', '30',
+            '--mount', 'A.DAT=input.bin', '--extract', 'A.DAT=output.bin');
+        assert.equal(result.status, status, result.stderr);
+    }
+    assert.deepEqual((await readdir(cwd)).sort(), ['fail.com', 'input.bin', 'loop.com']);
+});
 
 test('machine run-program requires an explicit supported target and a positive instruction budget', async t => {
     const cwd = await fixture(t, {'test.com': dosEcho});
