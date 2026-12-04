@@ -26,6 +26,7 @@ stores, what its Run control starts, and where to look for output.
 | Goal | Start here |
 | --- | --- |
 | Save, reopen, or recover a project | [Project files and autosave](docs/PROJECT-FILES.md) |
+| Find a program, circuit, or robot example | [Example galleries](docs/EXAMPLE-SURFACES.md) |
 | Wire a board and measure it | [Circuit and instruments](docs/CIRCUIT-WORKFLOWS.md) |
 | Create costumes, animate pixel art, or edit sounds | [Artwork and sound workflows](docs/ARTWORK-WORKFLOWS.md) |
 | Write code or convert it to blocks | [Code, source, and profiles](docs/CODE-WORKFLOWS.md) |
