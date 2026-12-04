@@ -288,6 +288,10 @@ const propertiesForCharacteristic = properties => {
     ]));
 };
 
+const isUnsupportedMethod = error => (
+    error.code === -32601 || /unknown method|method not found/i.test(error.message)
+);
+
 class BluetoothRemoteGATTCharacteristic extends EventTarget {
     constructor (service, uuid, properties) {
         super();
@@ -422,7 +426,7 @@ class BluetoothRemoteGATTCharacteristic extends EventTarget {
             subscription.unsubscribe();
         } catch (e) {
             if (this._subscription !== subscription) return this;
-            if (e.code !== -32601 && !/unknown method|method not found/i.test(e.message)) throw e;
+            if (!isUnsupportedMethod(e)) throw e;
             // Keep the native subscription when an older peer lacks stop.
             // A later start can resume it without registering another callback.
             subscription.canStop = false;
@@ -461,7 +465,7 @@ class BluetoothRemoteGATTService {
         if (this._cache.has(canonical)) return this._cache.get(canonical);
         let properties = null;
         if (this._known) {
-            const match = this._known.find(c => canonicalUuid(c.uuid) === canonical);
+            const match = this._known.find(c => c.uuid === canonical);
             if (!match) {
                 const err = new Error(`No characteristic ${canonical} on service ${this.uuid}.`);
                 err.name = 'NotFoundError';
@@ -474,14 +478,17 @@ class BluetoothRemoteGATTService {
         return characteristic;
     }
 
-    // eslint-disable-next-line require-await -- the API it stands in for returns a promise
-    async getCharacteristics () {
+    async getCharacteristics (uuid) {
         this._requireConnection();
         if (!this._known) {
             throw new Error('Characteristic enumeration is unavailable on this transport.');
         }
-        return Promise.all(this._known.map(c => this.getCharacteristic(c.uuid)));
+        const requested = uuid === undefined ? this._known.map(c => c.uuid) : [uuid];
+        const characteristics = await Promise.all(requested.map(id => this.getCharacteristic(id)));
+        this._requireConnection();
+        return characteristics;
     }
+
 }
 
 class BluetoothRemoteGATTServer {
@@ -489,7 +496,6 @@ class BluetoothRemoteGATTServer {
         this.device = device;
         this.connected = false;
         this._connection = null;
-        this._services = null;
         this._cache = new Map();
     }
 
@@ -528,7 +534,6 @@ class BluetoothRemoteGATTServer {
         const wasConnected = this.connected;
         this._connection = null;
         this.connected = false;
-        this._services = null;
         this._cache.clear();
         connection.offClose();
         connection.notifications.forEach(unsubscribe => unsubscribe());
@@ -543,26 +548,45 @@ class BluetoothRemoteGATTServer {
         this._markDisconnected(connection);
     }
 
-    async _enumerate (connection) {
-        if (this._services) return this._services;
-        let services = null;
+    _enumerate (connection) {
+        if (!connection.enumeration) {
+            connection.enumeration = this._readServices(connection).catch(error => {
+                connection.enumeration = null;
+                throw error;
+            });
+        }
+        return connection.enumeration;
+    }
+
+    async _readServices (connection) {
+        let raw;
         try {
-            const raw = await connection.session.request('getServices', {peripheralId: this.device.id});
-            // Scratch Link sends only service UUIDs. The built-in service can
-            // also include a list of characteristics for each service.
-            services = (raw || []).map(s => (
-                typeof s === 'string'
-                    ? {uuid: canonicalUuid(s), characteristics: null}
-                    : {uuid: canonicalUuid(s.uuid), characteristics: s.characteristics || null}
-            ));
+            raw = await connection.session.request('getServices', {peripheralId: this.device.id});
         } catch (e) {
-            // Older peers may lack enumeration. Named lookups still work.
             this._requireConnection(connection);
+            if (!isUnsupportedMethod(e)) throw e;
             bleLog('warn', 'ble', 'service enumeration unavailable', e.message);
+            // Older peers can still use named lookups with known UUIDs.
+            return null;
         }
         this._requireConnection(connection);
-        this._services = services;
-        return services;
+        if (!Array.isArray(raw)) throw new TypeError('Bluetooth service discovery did not return a list.');
+        return raw.map(service => {
+            if (typeof service === 'string') {
+                return {uuid: canonicalUuid(service), characteristics: null};
+            }
+            const characteristics = service?.characteristics ?? null;
+            if (characteristics !== null && !Array.isArray(characteristics)) {
+                throw new TypeError('Bluetooth characteristic discovery did not return a list.');
+            }
+            return {
+                uuid: canonicalUuid(service?.uuid),
+                characteristics: characteristics?.map(({uuid, properties}) => ({
+                    uuid: canonicalUuid(uuid),
+                    properties
+                })) ?? null
+            };
+        });
     }
 
     async getPrimaryService (uuid) {
@@ -584,13 +608,18 @@ class BluetoothRemoteGATTServer {
         return service;
     }
 
-    async getPrimaryServices () {
+    async getPrimaryServices (uuid) {
         const connection = this._requireConnection();
+        const filter = uuid === undefined ? null : canonicalUuid(uuid);
         const services = await this._enumerate(connection);
         this._requireConnection(connection);
         if (!services) throw new Error('Service enumeration is unavailable on this transport.');
-        return Promise.all(services.map(s => this.getPrimaryService(s.uuid)));
+        const requested = filter === null ? services.map(service => service.uuid) : [filter];
+        const matches = await Promise.all(requested.map(id => this.getPrimaryService(id)));
+        this._requireConnection(connection);
+        return matches;
     }
+
 }
 
 class BluetoothDevice extends EventTarget {
