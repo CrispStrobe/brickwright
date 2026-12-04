@@ -639,7 +639,7 @@ function TerminalWidget({ widget, text = widget.state.text }) {
 // snapped by the host), a corner resize handle and a rotate handle (15deg
 // steps). layout is PLACEMENT — a joystick's state.{x,y} INPUT is unrelated.
 
-function PositionedWidget({ widget, mode, selected, snap, onSelect, onLayout, children, fitCanvas }) {
+function PositionedWidget({ widget, mode, selected, snap, onSelect, onLayout, children, fitCanvas, fullScreen }) {
     const L = widget.layout || {};
     const machine = widget.type === 'machine';
     const ref = React.useRef(null);
@@ -709,12 +709,12 @@ function PositionedWidget({ widget, mode, selected, snap, onSelect, onLayout, ch
             onPointerCancel={end}
             style={{
                 position: 'absolute',
-                left: L.x || 0,
-                top: L.y || 0,
-                width: fitCanvas ? 'calc(100% - 16px)' : L.w || (machine ?
+                left: fullScreen ? 0 : L.x || 0,
+                top: fullScreen ? 0 : L.y || 0,
+                width: fullScreen ? '100%' : fitCanvas ? 'calc(100% - 16px)' : L.w || (machine ?
                     `min(440px, max(180px, calc(100% - ${(L.x || 0) + 8}px)))` : undefined),
-                height: fitCanvas ? 'calc(100% - 16px)' : L.h || (machine ? MACHINE_WIDGET_HEIGHT : undefined),
-                transform: L.rotation ? 'rotate(' + L.rotation + 'deg)' : undefined,
+                height: fullScreen ? '100%' : fitCanvas ? 'calc(100% - 16px)' : L.h || (machine ? MACHINE_WIDGET_HEIGHT : undefined),
+                transform: !fullScreen && L.rotation ? 'rotate(' + L.rotation + 'deg)' : undefined,
                 transformOrigin: 'center center',
                 outline: selected ? '2px solid #7C3AED' : 'none',
                 outlineOffset: 2,
@@ -1561,6 +1561,9 @@ class ControllerPanelView extends React.Component {
     }
 
     componentDidUpdate(prevProps) {
+        if (prevProps.isFullScreen && !this.props.isFullScreen && this.state.machineSurface === 'serial-fullscreen') {
+            this.setState({machineSurface: 'widgets'});
+        }
         if (prevProps.machineTerminal !== this.props.machineTerminal) {
             this._ensureSerialWidget();
             if (this.props.machineTerminal?.focusOnOpen) this.setState({machineSurface: 'widgets'});
@@ -1929,12 +1932,16 @@ class ControllerPanelView extends React.Component {
         const screen = mode === 'play' && !hasSimulator && consoleWidget?.type === 'simplevga' && widgets.includes(consoleWidget)
             ? consoleWidget : null;
         const hasOtherWidgets = screen && widgets.some(widget => widget !== screen);
-        const machineWidget = hasOtherWidgets && this.state.machineSurface === 'widgets' ? null : screen;
-        const machineFullScreen = Boolean(machineWidget && this.props.isFullScreen);
+        const serialFullScreen = this.props.isFullScreen && mode === 'play' && widgets.some(isSerialFace) &&
+            this.state.machineSurface === 'serial-fullscreen';
+        const machineWidget = serialFullScreen || (hasOtherWidgets && this.state.machineSurface === 'widgets') ? null : screen;
+        const machineFullScreen = Boolean(serialFullScreen || (machineWidget && this.props.isFullScreen));
         const aceFullScreen = this.props.isFullScreen && mode === 'play' &&
             !machineWidget && aceKimMachine && widgets.length === 1 && isAceKimFace(widgets[0]);
         const toggleMachineFullScreen = this.props.isFullScreen ?
             this.props.onExitFullScreen : this.props.onEnterFullScreen;
+        const toggleSerialFullScreen = this.props.isFullScreen ? this.props.onExitFullScreen :
+            this.props.onEnterFullScreen && (() => this.setState({machineSurface: 'serial-fullscreen'}, this.props.onEnterFullScreen));
 
         return (
             <div style={{
@@ -2177,13 +2184,14 @@ class ControllerPanelView extends React.Component {
                         onToggleFullScreen={toggleMachineFullScreen}
                         captureFloppy={this.props.machineConsole.captureFloppy}
                         mouseIn={this.props.machineConsole.mouseIn} />}
-                    <div hidden={machineFullScreen || Boolean(showCodeDisplay || simulatorWidget)} style={machineWidget || (cp1WidgetSlot && widgets.length) ? {
+                    <div hidden={(machineFullScreen && !serialFullScreen) || Boolean(showCodeDisplay || simulatorWidget)} style={machineWidget || (cp1WidgetSlot && widgets.length) ? {
                         position: 'relative', minHeight: cp1WidgetSlot ? 240 : undefined
                     } : undefined}>
-                        {widgets.filter(widget => widget !== screen).map(w => (
+                        {widgets.filter(widget => widget !== screen && (!serialFullScreen || isSerialFace(widget))).map(w => (
                             <PositionedWidget
                                 key={w.name}
                                 widget={w}
+                                fullScreen={serialFullScreen}
                                 fitCanvas={widgets.length === 1 && w.layout.x === 8 && w.layout.y === 8 && !w.layout.w &&
                                     (((isCardiacFace(w) || isSerialFace(w)) && w.layout.h === MACHINE_WIDGET_HEIGHT) || isAceKimFace(w))}
                                 mode={mode}
@@ -2198,7 +2206,7 @@ class ControllerPanelView extends React.Component {
                                             inert={mode === 'edit' ? '' : undefined}>
                                             <MachineTerminal session={serialSession} title={w.layout.label || serialSession.title}
                                                 locale={this.props.locale} isFullScreen={this.props.isFullScreen}
-                                                onToggleFullScreen={toggleMachineFullScreen} />
+                                                onToggleFullScreen={mode === 'play' ? toggleSerialFullScreen : null} />
                                         </div>
                                         {mode === 'edit' && <RemoveWidgetButton name={w.name} onRemove={() => {
                                             this._removeWidget(w.name);

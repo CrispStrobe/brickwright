@@ -111,6 +111,10 @@ try {
     await pico.getByTestId('bw-ctl-mode-play').click();
     await widget.getByText('Pico serial widget', {exact: false}).first().waitFor();
     assert.equal((await widget.boundingBox()).width, after.width);
+    await widget.getByRole('button', {name: 'Full screen', exact: true}).click();
+    await pico.waitForFunction(() => document.querySelector('[data-testid=bw-ctl-widget-serial]').offsetWidth > innerWidth * 0.9);
+    await widget.getByRole('button', {name: 'Exit full screen', exact: true}).click();
+    assert.equal((await widget.boundingBox()).width, after.width);
     await pico.close();
     console.log('Pico output appeared in a Controller widget whose edited dimensions remained in Play mode.');
 
