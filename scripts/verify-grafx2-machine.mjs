@@ -134,7 +134,12 @@ try {
     await page.mouse.up();
     await move(1, 0);
     await move(90, 36);
-    await page.waitForTimeout(500);
+    // Wait for the stroke to reach the tile rather than sleeping for it.
+    await page.waitForFunction(original => {
+        const c = document.querySelector('[data-testid="bw-machine-canvas"]');
+        const pixels = c.getContext('2d').getImageData(0, 0, 24, 24).data;
+        return pixels.some((value, index) => value !== original[index]);
+    }, originalDisplay, {timeout: 10000}).catch(() => {});
     assert.notDeepEqual(await crop(), originalDisplay, 'A mouse stroke must change the tile.');
     await aim(183, 132);
     await move(0, 31);

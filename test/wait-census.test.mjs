@@ -122,11 +122,41 @@ const censusJson = () => JSON.parse(execFileSync('node',
 // gates are manual/local (KNOWN_UNWIRED in test/gate-coverage.test.mjs);
 // whoever wires them should replace the trackpad settles with conditions
 // first, since that is when they would start costing CI time.
+//
+// 2026-11-27: 120,080 ms / 197 after replacing the Circuit fixture delay with a
+// model-state wait.
+//
+// RAISED 2026-12-04, `totalSleeps` 197 -> 202, `ciSleeps` 110 -> 115,
+// `ciSleepMs` 120,080 -> 124,120, for a gate ADDED to CI. Measured with
+// scripts/aggregate-timeouts.mjs --census --json on this tree against the
+// 804d6a776 tree that set 197; the per-file delta is exactly:
+//
+//   +8  verify-grafx2-machine.mjs (ported in 914c1cae5, run by
+//       machine-route-qualification.yml since 72abe0f31), 6,290 ms
+//   -1  verify-debug-dock.mjs (d671d75c7), -1,000 ms
+//   -1  verify-example-selector.mjs (d12c0b65e), -250 ms
+//   -1  verify-grafx2-machine.mjs: the 500 ms settle before "a mouse stroke
+//       must change the tile" is now a wait for the tile pixels to change
+//
+// The seven GrafX2 sleeps that remain drive a DOS guest through a relative
+// PS/2 mouse whose driver samples on the guest's own clock, so the page has
+// no condition to wait for until the guest has acted:
+//   - five are button HOLDS (700, 400+450 drag, 600 right-click, 700 ms):
+//     the press must last across the driver's sampling, which IS the
+//     gesture, like verify-cad-fasteners' touchMove spacing above;
+//   - 240 ms after each aiming step lets the guest consume the motion before
+//     the pointer is read again; a clamped move legitimately changes nothing,
+//     so "pointer moved" is not a condition that always arrives;
+//   - 2,200 ms after the overwrite dialog closes covers the guest's write of
+//     TILE.BMP to the floppy, which the page cannot observe without the
+//     download the next line performs.
+// Each click that has an observable effect is already followed by a
+// waitForFunction on that effect. The gate is workflow_dispatch-only, so
+// these cost a manual qualification run, not every push.
 const CEILING = {
-    // 2026-11-27 census after replacing the Circuit fixture delay with a model-state wait.
-    ciSleepMs: 120_080,
-    ciSleeps: 110,
-    totalSleeps: 197,
+    ciSleepMs: 124_120,
+    ciSleeps: 115,
+    totalSleeps: 202,
     scratchFiles: 10        // _tmp- scripts that contain waits
 };
 
