@@ -89,6 +89,36 @@ test('BDOS console status clears stale high bytes in both return register pairs'
     }
 });
 
+test('CP/M starts a COM program with an uppercase tail and both default FCBs', async () => {
+    const args = '  a:foo*.d?t b:output  ';
+    const bench = await createCpmZ80Bench({bytes: Uint8Array.of(0xc9), args});
+    const {mem} = bench.machine;
+    const text = (start, length) => new TextDecoder().decode(mem.subarray(start, start + length));
+    const tail = ' A:FOO*.D?T B:OUTPUT';
+    assert.equal(mem[0x0080], tail.length);
+    assert.equal(text(0x0081, tail.length + 1), tail + '\r');
+    assert.equal(mem[0x005c], 1);
+    assert.equal(text(0x005d, 11), 'FOO?????D?T');
+    assert.equal(mem[0x006c], 2);
+    assert.equal(text(0x006d, 11), 'OUTPUT     ');
+    assert.deepEqual(mem.slice(0x0078, 0x0080), new Uint8Array(8));
+});
+
+test('CP/M reserves the command terminator in page zero and clears arguments on reload', async () => {
+    const program = Uint8Array.of(0xc9);
+    const bench = await createCpmZ80Bench({bytes: program, args: 'a'.repeat(125)});
+    const {mem} = bench.machine;
+    assert.equal(mem[0x0080], 126);
+    assert.equal(mem[0x0081], 0x20);
+    assert.equal(mem[0x00fe], 0x41);
+    assert.equal(mem[0x00ff], 0x0d);
+    assert.equal(mem[TPA], 0xc9);
+    assert.throws(() => bench.cpm.loadCom(Uint8Array.of(0), {args: 'a'.repeat(126)}), /125 characters/);
+    assert.equal(mem[TPA], 0xc9);
+    bench.cpm.loadCom(program);
+    assert.deepEqual(mem.slice(0x005c, TPA), new Uint8Array(TPA - 0x005c));
+});
+
 test('runCpmProgram runs a real Z80 CP/M .COM and captures its console output', async () => {
     const {screen, screenText, terminated, exitCode, exhausted, steps} = await runCpmProgram({
         bytes: PRINT_HI, maxSteps: 200000

@@ -1,0 +1,27 @@
+# Brickwright documentation
+
+| I want to… | Read |
+| --- | --- |
+| Start in the editor | [Application workflows](WORKFLOWS.md) |
+| Use the terminal | [CLI commands and compiler workflows](CLI.md) |
+| Build, test, or contribute | [Development](DEVELOPMENT.md), [vendor and overlay rules](VENDORING-REGIME.md) |
+| Find out what a machine models | [Emulator target matrix](TARGET-EMULATOR-PERFORMANCE.md) |
+| Choose a language and runtime | [Code language and device bridge](CODE-TAB-LANGUAGE-DEVICE-BRIDGE.md), [ACK execution profiles](ACK-EXECUTION-QUALIFICATION.md) |
+| Load a computer or disk image | [x86 loading](I80386-GUI.md), [formats and backends](X86-LOADING-SCOPE.md) |
+| Connect circuitry to a robot | [Robot Lab model builder](ROBOT-LAB-MODEL-BUILDER.md), [circuit/CAD coupling](CIRCUIT-CAD-CO-SIMULATION.md) |
+| Import a MakeCode or MINDSTORMS project | [MakeCode](MAKECODE.md), [MINDSTORMS archives](mindstorms-lms.md) |
+| Check package boundaries or component licenses | [Distribution and licensing](DISTRIBUTION.md), [third-party notices](../THIRD-PARTY-NOTICES.md) |
+
+## Related projects
+
+The [Brickwright README](../README.md#build-and-contribute) links the shared
+board, circuit, conversion, and compiler repositories. Use their manuals
+when working directly with those projects. Use the Brickwright guides for
+the routes exposed in the editor and CLI.
+
+## Engineering references
+
+- [Open development lanes](../LANES.md)
+- [Project roadmap](../ROADMAP.md)
+- [MicroPython firmware build provenance](../BUILD.md)
+- [Repository migration notes](REPOSITORY-RENAME.md)

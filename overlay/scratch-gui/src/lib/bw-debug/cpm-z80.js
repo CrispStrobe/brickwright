@@ -82,6 +82,38 @@ export function cpmFileName (name, defaultExt = 'COM') {
     return `${base}.${ext}`;
 }
 
+// Allow room for the leading space and the final CR in the 128-byte tail area.
+export function normalizeComArguments (value = '') {
+    if (typeof value !== 'string' || /[^\x20-\x7e]/.test(value)) {
+        throw new Error('COM program arguments must use printable ASCII.');
+    }
+    const args = value.trim();
+    if (args.length > 125) throw new Error('COM program arguments must fit 125 characters.');
+    return args;
+}
+
+function fcbField (text, width) {
+    const star = text.indexOf('*');
+    return star < 0 ? text.slice(0, width).padEnd(width) : text.slice(0, Math.min(star, width)).padEnd(width, '?');
+}
+
+function writeDefaultFcb (memory, address, word = '') {
+    const [, drive, name = '', extension = ''] = /^(?:([A-P]):)?([^.:/"\\]*)(?:\.([^.:/"\\]*))?$/.exec(word) ?? [];
+    memory[address] = drive ? drive.charCodeAt(0) - 0x40 : 0;
+    memory.set(new TextEncoder().encode(fcbField(name, 8) + fcbField(extension, 3)), address + 1);
+}
+
+function writeCommandTail (memory, args) {
+    const upper = args.toUpperCase();
+    const [first, second] = upper.split(/[ ,;=<>\[\]]+/).filter(Boolean);
+    writeDefaultFcb(memory, 0x005c, first);
+    writeDefaultFcb(memory, 0x006c, second);
+
+    const tail = upper ? ` ${upper}` : '';
+    memory[DEFAULT_DMA] = tail.length;
+    memory.set(new TextEncoder().encode(tail + '\r'), DEFAULT_DMA + 1);
+}
+
 /** The trap stub placed at BDOS: `JR $` — the Z80 twin of 8086 `jmp $`. */
 const JR_SELF = [0x18, 0xfe];
 /** How much captured console output is retained (see i8086-dos.js for why a cap). */
@@ -532,14 +564,17 @@ export function createCpm80(machine, io = {}) {
          * Load a `.COM` at the TPA (0x0100) the way CP/M's loader does: image at
          * 0x0100, DMA at 0x0080, SP just below BDOS with the warm-boot address
          * (0x0000) pushed so a bare `RET` returns to CP/M and terminates.
+         * Optional arguments initialize the command tail and the two default FCBs.
          */
-        loadCom(bytes) {
+        loadCom(bytes, {args} = {}) {
+            const command = args === undefined ? undefined : normalizeComArguments(args);
             if (bytes.length > MAX_COM_BYTES) {
                 throw new Error(`CP/M .COM image too large for the transient program area (maximum ${MAX_COM_BYTES} bytes)`);
             }
             for (let i = 0; i < bytes.length; i++) wr8(TPA + i, bytes[i]);
-            // Default FCBs (0x005C/0x006C) and the DMA buffer (0x0080) start clear.
-            for (let i = 0x005c; i < 0x0100; i++) wr8(i, 0);
+            // The optional FCBs and tail share page zero with the default DMA buffer.
+            mem.fill(0, 0x005c, TPA);
+            if (command !== undefined) writeCommandTail(mem, command);
             dma = DEFAULT_DMA;
             directorySearch = null;
             lineCount = 0;
