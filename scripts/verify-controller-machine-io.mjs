@@ -94,15 +94,21 @@ try {
     console.log('Edited CP/M C printed the new primes through 59. A syntax error left the guest intact.');
 
     await page.getByTestId('bw-lang-more').click();
-    await page.getByTestId('bw-lang-more-menu').getByRole('menuitem', {name: /Tcl/}).click();
-    const empty = page.getByRole('button', {name: /Open an empty tcl editor/i});
-    await Promise.race([empty.waitFor().then(() => empty.click()),
-        page.getByRole('button', {name: '○ Tcl', exact: true, pressed: true}).waitFor()]);
+    const languages = page.getByTestId('bw-lang-more-menu');
+    const tcl = languages.getByRole('button', {name: 'Tcl', exact: true});
+    assert.equal(await tcl.isDisabled(), true);
+    await languages.getByTestId('bw-code-language-mode-override').click();
+    await tcl.click();
+    const target = page.getByTestId('bw-code-target-dialog');
+    await target.getByRole('combobox').selectOption('i8086');
+    await target.getByRole('button', {name: 'Continue'}).click();
+    await page.locator('[data-code-language-tab=tcl][aria-pressed=true]').waitFor();
+    assert.equal(await page.getByTestId('bw-device-select').inputValue(), 'i8086');
     await typeIntoEditor(page, 'puts "ACTIVE-TCL-FLAG-123"');
     await page.getByTitle('Go', {exact: true}).click();
     await read('[data-testid="bw-tcl-output"]', /ACTIVE-TCL-FLAG-123/);
     assert.deepEqual(errors, []);
-    console.log('The green flag ran the current Tcl source with the prior CP/M guest attached.');
+    console.log('The language selector required a compatible machine for Tcl, then the green flag ran the edited program.');
 } finally {
     await browser.close();
 }
