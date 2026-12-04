@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {codeDocumentEditorClass} from './helpers/code-document-editor.mjs';
+import {ACK_SOURCE_LANGUAGES} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 const source=fs.readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',import.meta.url),'utf8');
 const method=name=>{const match=source.match(new RegExp('^    (?:async )?'+name+' \\([^\\n]*\\) \\{[\\s\\S]*?^    \\}','m'));assert.ok(match,name+' actual method');return match[0];};
 const later=()=>{let resolve,reject;const promise=new Promise((yes,no)=>{resolve=yes;reject=no;});return {promise,resolve,reject};};
@@ -9,7 +10,8 @@ function fixture() {
  const readers=[],effects=[],requests=[],waits=new Map();let stage={},answer='share';
  class Reader{constructor(){this.result=new Uint8Array([1]).buffer;readers.push(this);}readAsArrayBuffer(file){this.file=file;}}
  const names=['currentMakeCodeRequest','openArtefactFile','openMakeCodeShare','applyMakeCodeImport','componentWillUnmount','setMaximizedChrome','disposeCodeRun'];
- const labels=new Function(source.match(/^const LANG_LABEL = .*;$/m)[0]+'\nreturn LANG_LABEL;')();
+ // LANG_LABEL spreads the ACK source languages' labels: give it the production table.
+ const labels=new Function('ACK_SOURCE_LANGUAGES',source.match(/^const LANG_LABEL = .*;$/m)[0]+'\nreturn LANG_LABEL;')(ACK_SOURCE_LANGUAGES);
  // Evaluate only these OWN source methods over authored IO/UI stubs. No JSX,
  // React, DOM, SDK, Scratch VM, browser or translated guest is executed.
  const Editor=codeDocumentEditorClass(source,names.map(method).join('\n'),{

@@ -98,6 +98,27 @@ export const createPartThumbnails = ({read, colors, color, size = THUMBNAIL_PX, 
         return image;
     };
 
+    /**
+     * A palette unit's parts as one group, each at its pose in the unit, and their joint box;
+     * null while a part has no faces yet. Its geometry is the part cache's (never disposed here).
+     */
+    const unitGroup = (part, lines) => {
+        const group = new Group();
+        const box = new Box3();
+        for (const p of unitPoses(part, [0, 0, 0], [1, 0, 0, 0, 1, 0, 0, 0, 1])) {
+            const g = partGeometry(p.part, read, colors);
+            if (!g.attributes.position) return null;
+            if (!g.boundingBox) g.computeBoundingBox();
+            const m = new Mesh(g, faces);
+            m.matrixAutoUpdate = false;
+            m.matrix.copy(poseMatrix(p.position, p.rotation));
+            addEdgeLines(m, partVisual(p.part, read, colors), lines);
+            group.add(m);
+            box.union(g.boundingBox.clone().applyMatrix4(m.matrix));
+        }
+        return {group, box};
+    };
+
     const render = (part, code = color) => {
         if (drawn.has(key(part, code))) return drawn.get(key(part, code));
         let url = null;
@@ -107,46 +128,24 @@ export const createPartThumbnails = ({read, colors, color, size = THUMBNAIL_PX, 
             const info = colors.get(code) || colors.get(16);
             faces[0].color.set(info ? info.value : '#cccccc');
             const lines = linesFor(code);
+            let box;
             if (unitOf(part)) {
                 // A palette unit (editor/units.js): its parts drawn together, as they are put down.
-                mesh = new Group();
-                const box = new Box3();
-                for (const p of unitPoses(part, [0, 0, 0], [1, 0, 0, 0, 1, 0, 0, 0, 1])) {
-                    const g = partGeometry(p.part, read, colors);
-                    if (!g.attributes.position) return null;
-                    if (!g.boundingBox) g.computeBoundingBox();
-                    const m = new Mesh(g, faces);
-                    m.matrixAutoUpdate = false;
-                    m.matrix.copy(poseMatrix(p.position, p.rotation));
-                    addEdgeLines(m, partVisual(p.part, read, colors), lines);
-                    mesh.add(m);
-                    box.union(g.boundingBox.clone().applyMatrix4(m.matrix));
-                }
-                scene.add(mesh);
-                mesh.updateMatrixWorld(true);
-                const view = thumbnailCamera({min: box.min.toArray(), max: box.max.toArray()}, {fov: camera.fov, aspect: 1});
-                camera.position.fromArray(view.position);
-                camera.up.fromArray(view.up);
-                camera.lookAt(...view.target);
-                camera.near = view.near;
-                camera.far = view.far;
-                camera.updateProjectionMatrix();
-                renderer.render(scene, camera);
-                url = renderer.domElement.toDataURL('image/png');
-                const id = key(part, code);
-                remember(id, url);
-                if (persistent) writePartThumbnail(storedKey(id), url);
-                return url;
+                const unit = unitGroup(part, lines);
+                if (!unit) return null; // a part's faces are still coming: drawn when asked again
+                mesh = unit.group;
+                box = unit.box;
+            } else {
+                ring = bandThumbnailGeometry(part);
+                const geometry = ring || partGeometry(part, read, colors);
+                // No faces yet (a part from the LDraw catalogue whose files are still coming): no
+                // picture, and nothing remembered, so it is drawn when asked again.
+                if (!geometry.attributes.position) return null;
+                if (!geometry.boundingBox) geometry.computeBoundingBox();
+                box = geometry.boundingBox;
+                mesh = new Mesh(geometry, faces);
+                if (!ring) addEdgeLines(mesh, partVisual(part, read, colors), lines);
             }
-            ring = bandThumbnailGeometry(part);
-            const geometry = ring || partGeometry(part, read, colors);
-            // No faces yet (a part from the LDraw catalogue whose files are still coming): no
-            // picture, and nothing remembered, so it is drawn when asked again.
-            if (!geometry.attributes.position) return null;
-            if (!geometry.boundingBox) geometry.computeBoundingBox();
-            const box = geometry.boundingBox;
-            mesh = new Mesh(geometry, faces);
-            if (!ring) addEdgeLines(mesh, partVisual(part, read, colors), lines);
             scene.add(mesh);
             const view = thumbnailCamera({min: box.min.toArray(), max: box.max.toArray()}, {fov: camera.fov, aspect: 1});
             camera.position.fromArray(view.position);

@@ -181,7 +181,7 @@ test('N2f production holds device 61 and mixed generation 61 without neutralisat
             }
         }
         assert.deepEqual(report.variants.baseline.counts, {
-            programs: 741, retargetRefused: 569, parsed: 163, parseFailed: 9,
+            programs: 742, retargetRefused: 570, parsed: 163, parseFailed: 9,
             refused: 102, generatedHost: 0, generatedDevice: 61, generatedTotal: 61
         });
         assert.equal(report.variants.literalOnly.counts.generatedTotal, 61);

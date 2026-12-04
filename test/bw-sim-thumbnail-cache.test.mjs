@@ -53,10 +53,22 @@ test('a failed Robot Lab thumbnail draw leaves no mesh in the shared scene', () 
         Mesh: class {}, scene: {add: mesh => meshes.add(mesh), remove: mesh => meshes.delete(mesh)},
         thumbnailCamera: () => ({position: [], up: [], target: []}),
         camera: {position: {fromArray() {}}, up: {fromArray() {}}, lookAt() {}, updateProjectionMatrix() {}},
-        renderer: {render() { throw new Error('WebGL context lost'); }}
+        renderer: {render() { throw new Error('WebGL context lost'); }},
+        // A palette unit (editor/units.js) is drawn as one group of its parts.
+        unitOf: part => (part.startsWith('unit:') ? {} : null),
+        unitGroup: () => ({group: {unit: true}, box: {min: bounds, max: bounds}})
     };
     const render = new Function(...Object.keys(fixtures), `${body}\nreturn render;`)(...Object.values(fixtures));
     assert.equal(render('belt'), null);
     assert.equal(meshes.size, 0);
     assert.equal(ringsDisposed, 1);
+    // A unit whose draw fails leaves its group in the scene no more than a part does.
+    let added = 0;
+    const scene = fixtures.scene;
+    const add = scene.add;
+    scene.add = m => { added++; add(m); };
+    assert.equal(render('unit:pneumatic-pump'), null);
+    assert.equal(added, 1, 'the unit\'s group was put in the scene');
+    assert.equal(meshes.size, 0, 'and taken out again');
+    assert.equal(ringsDisposed, 1, 'a unit has no ring of its own to dispose');
 });

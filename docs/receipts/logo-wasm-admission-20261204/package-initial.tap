@@ -1,0 +1,89 @@
+TAP version 13
+# Subtest: the admitted supplier archive relocates with all original bytes, notices and clean identities
+ok 1 - the admitted supplier archive relocates with all original bytes, notices and clean identities
+  ---
+  duration_ms: 85.468355
+  type: 'test'
+  ...
+# Subtest: the committed static package matches the external supplier lock
+ok 2 - the committed static package matches the external supplier lock
+  ---
+  duration_ms: 10.97083
+  type: 'test'
+  ...
+# Subtest: altered and truncated archives are refused before changing an installed package
+ok 3 - altered and truncated archives are refused before changing an installed package
+  ---
+  duration_ms: 80.780441
+  type: 'test'
+  ...
+# Subtest: archive symlinks are refused before installation
+ok 4 - archive symlinks are refused before installation
+  ---
+  duration_ms: 1.992818
+  type: 'test'
+  ...
+# Subtest: missing notices, extra files and extra directories cannot enter the package
+ok 5 - missing notices, extra files and extra directories cannot enter the package
+  ---
+  duration_ms: 157.724618
+  type: 'test'
+  ...
+# Subtest: unsafe member spellings and noncanonical file modes are refused
+ok 6 - unsafe member spellings and noncanonical file modes are refused
+  ---
+  duration_ms: 47.306477
+  type: 'test'
+  ...
+# Subtest: member, directory and destination symlinks cannot escape package verification
+ok 7 - member, directory and destination symlinks cannot escape package verification
+  ---
+  duration_ms: 50.112591
+  type: 'test'
+  ...
+# Subtest: a self-consistent rehashed manifest cannot bless changed runtime code
+ok 8 - a self-consistent rehashed manifest cannot bless changed runtime code
+  ---
+  duration_ms: 44.375597
+  type: 'test'
+  ...
+# Subtest: rewriting both source receipts still fails the independent package identity
+ok 9 - rewriting both source receipts still fails the independent package identity
+  ---
+  duration_ms: 43.169211
+  type: 'test'
+  ...
+# Subtest: a failed atomic publication restores the previous package and leaves an absent destination absent
+ok 10 - a failed atomic publication restores the previous package and leaves an absent destination absent
+  ---
+  duration_ms: 124.490916
+  type: 'test'
+  ...
+# Previous Pico Logo package retained at /tmp/pico-logo-admission-BbI545/.pico-logo-stage-t6qanH-previous
+# Subtest: a failed rollback retains the complete previous package for recovery
+ok 11 - a failed rollback retains the complete previous package for recovery
+  ---
+  duration_ms: 105.611176
+  type: 'test'
+  ...
+# Subtest: the relocated unchanged WASM executes arithmetic, errors and recovery with increasing native IDs
+ok 12 - the relocated unchanged WASM executes arithmetic, errors and recovery with increasing native IDs
+  ---
+  duration_ms: 54.678411
+  type: 'test'
+  ...
+# Subtest: the real shipping static-copy policy preserves only the exact Pico Logo directory
+ok 13 - the real shipping static-copy policy preserves only the exact Pico Logo directory
+  ---
+  duration_ms: 22.133457
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 959.714551

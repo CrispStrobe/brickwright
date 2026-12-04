@@ -1,0 +1,134 @@
+{
+  "schemaVersion": 1,
+  "format": "brickwright-pico-logo-browser",
+  "source": {
+    "dirty": false,
+    "repository": "https://github.com/CrispStrobe/pico-logo",
+    "revision": "7b9519e3cd0ae07a7d1cd9ec80775d30af6254b4",
+    "tree": "40ee93db21af91a1acc292d357a1e559cd2986a6"
+  },
+  "buildSource": {
+    "dirty": false,
+    "revision": "7b9519e3cd0ae07a7d1cd9ec80775d30af6254b4",
+    "tree": "40ee93db21af91a1acc292d357a1e559cd2986a6"
+  },
+  "archive": {
+    "path": "docs/receipts/logo-wasm-admission-20261204/pico-logo-browser-7b9519e.tar.gz",
+    "bytes": 176423,
+    "sha256": "68c1ae9ddc0e45c6e785875cccff58ca0fa07e36eae874a218b4b04e3c1bde37"
+  },
+  "qualification": {
+    "supplierPullRequest": "https://github.com/CrispStrobe/pico-logo/pull/5",
+    "supplierMerge": "d6e62de4f5109a927fb688609970e2d33e9766ff",
+    "browserRun": "https://github.com/CrispStrobe/pico-logo/actions/runs/47214493965",
+    "browserScenarios": 13,
+    "ciRun": "https://github.com/CrispStrobe/pico-logo/actions/runs/47214493911"
+  },
+  "files": {
+    "README.md": {
+      "bytes": 2407,
+      "sha256": "b2dad5fbc55926d5fe863c114672380487cf840a7848776dea5b5e578a6df56f",
+      "mode": "0644"
+    },
+    "examples/square.lgo": {
+      "bytes": 149,
+      "sha256": "d33fc5b67c544b4b3ac78432968b34addc821949f8fa4e799c941f4e7f392c79",
+      "mode": "0644"
+    },
+    "harness.mjs": {
+      "bytes": 3272,
+      "sha256": "40033895e7e5e0732d5c633af092c5bcd7e7b982e3eb5facc23c847e784b9fce",
+      "mode": "0644"
+    },
+    "index.html": {
+      "bytes": 3385,
+      "sha256": "7c2489a628986722ba3c5a5ff94948220ae652039160b05e9a695e857a775287",
+      "mode": "0644"
+    },
+    "licenses/compiler-rt-Apache-LLVM.txt": {
+      "bytes": 16708,
+      "sha256": "1a8f1058753f1ba890de984e48f0242a3a5c29a6a8f2ed9fd813f36985387e8d",
+      "mode": "0644"
+    },
+    "licenses/emscripten-AUTHORS.txt": {
+      "bytes": 29004,
+      "sha256": "8585fa1b981f576f52806833481323007ccac5c00f31a873215e31c0f42820f0",
+      "mode": "0644"
+    },
+    "licenses/emscripten-MIT-NCSA.txt": {
+      "bytes": 5093,
+      "sha256": "620a78084fc7ca97c0b5dea9abf891f3ffcadfdbf305276f099c9c4e12fc1d86",
+      "mode": "0644"
+    },
+    "licenses/emscripten-runtime-notices.txt": {
+      "bytes": 3053,
+      "sha256": "baa6e9f64c97b6c82b7acb4f0ce5c7b5ef5acc604b74f4bde315ff6e3d757d59",
+      "mode": "0644"
+    },
+    "licenses/musl-MIT.txt": {
+      "bytes": 6204,
+      "sha256": "f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af",
+      "mode": "0644"
+    },
+    "licenses/musl-extra-notices.txt": {
+      "bytes": 1552,
+      "sha256": "459535eaca798b770b7173fd7b521f88e087e9ac68f906dbcb78c9a17d98cc32",
+      "mode": "0644"
+    },
+    "licenses/musl-math-notices.txt": {
+      "bytes": 89973,
+      "sha256": "9beab8831a8c3e2dd7126b254ceb59c88d21f6b0d7e8784dceab4f57c42eb99e",
+      "mode": "0644"
+    },
+    "licenses/pico-logo-MIT.txt": {
+      "bytes": 1072,
+      "sha256": "56797e8f6e7dc62df3b6478ec470142b00fe3e20ace88c51f7ecbef77845a28e",
+      "mode": "0644"
+    },
+    "manifest.json": {
+      "bytes": 3934,
+      "sha256": "64b817f4297f5de8e354f13419cd34e813d3a5dcdb686f950168b9699b365580",
+      "mode": "0644"
+    },
+    "protocol.mjs": {
+      "bytes": 4977,
+      "sha256": "0a1c4a78ce975e59dc7000e1b91cca23d023353053e97f3c88b3753aab8861b5",
+      "mode": "0644"
+    },
+    "runtime/build.json": {
+      "bytes": 17842,
+      "sha256": "1d3b5b0e6f8ba6d0f6c24ef689e44908a5b6661cf3c43f8500c55f0829ed246f",
+      "mode": "0644"
+    },
+    "runtime/pico-logo.mjs": {
+      "bytes": 28829,
+      "sha256": "7a26a75d59315e412b4b66a0e516aff7ec44d42f3f36cb1215b0648b181d477e",
+      "mode": "0644"
+    },
+    "runtime/pico-logo.wasm": {
+      "bytes": 285894,
+      "sha256": "68e72cb839cbcf0db975e35092ede70007778549d4a87fb5ddb9481083f4b728",
+      "mode": "0644"
+    },
+    "session.mjs": {
+      "bytes": 9736,
+      "sha256": "1e4986e963d72b82b625cec49cf09a2db7c3d9548f0e8e0cd629cd3c554b406b",
+      "mode": "0644"
+    },
+    "styles.css": {
+      "bytes": 3271,
+      "sha256": "fbdc1034c21c0e47e760939e4dc6b71d3099fe8946917b3edb7c4ff7e523d455",
+      "mode": "0644"
+    },
+    "turtle.mjs": {
+      "bytes": 1987,
+      "sha256": "961237a4892fcf7d52a3fb4391ab117e2531b36dbf8c7a47c72d1adc66b4eaab",
+      "mode": "0644"
+    },
+    "worker.mjs": {
+      "bytes": 7967,
+      "sha256": "9db5a35a9ffa74495b4b30f86630b1988efb026d04d32bb7a597d17a43f4df26",
+      "mode": "0644"
+    }
+  }
+}

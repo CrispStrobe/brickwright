@@ -24,7 +24,7 @@ const catalog = {
 
 const UI = {
     en: {library: 'Lessons',
-        academy: 'Academy · Python trial', academyNote: 'Three lessons: output, expressions and variables. Opens in Code.',
+        academy: 'Academy · Python trial', academyNote: 'Practise output, expressions, variables, types and strings in Code.',
         collapse: 'Collapse lessons', expand: 'Expand lessons',
         move: 'Move lessons: drag this header or use the arrow keys',
         close: 'Close lessons',
@@ -51,7 +51,7 @@ const UI = {
         manualNote: 'Automatic checks are aids, not tests.',
         benchReady: 'Bench ready — mark this step when you have the reading.'},
     de: {library: 'Lektionen',
-        academy: 'Academy · Python-Erprobung', academyNote: 'Drei Lektionen: Ausgabe, Ausdrücke und Variablen. Öffnet sich in Code.',
+        academy: 'Academy · Python-Erprobung', academyNote: 'Übe Ausgabe, Ausdrücke, Variablen, Datentypen und Zeichenketten im Code-Editor.',
         collapse: 'Lektionen einklappen', expand: 'Lektionen ausklappen',
         move: 'Lektionen verschieben: Kopfzeile ziehen oder Pfeiltasten verwenden',
         close: 'Lektionen schließen',

@@ -256,7 +256,7 @@ const alerts = [
         closeButton: true,
         content: (
             <FormattedMessage
-                defaultMessage="This project was saved by a newer version of Brickwright. Its blocks opened, but its circuit, code and widgets were not applied — what you had is still here."
+                defaultMessage="Brickwright could not open this project. Its workspace data was saved by a newer version."
                 description="Shown when a project's Brickwright sidecar is too new to apply"
                 id="gui.alerts.bwBundleRefusedFuture"
             />
@@ -270,7 +270,7 @@ const alerts = [
         closeButton: true,
         content: (
             <FormattedMessage
-                defaultMessage="This project's Brickwright data could not be read. Its blocks opened, but its circuit, code and widgets were not applied — what you had is still here."
+                defaultMessage="Brickwright could not open this project because its workspace data could not be read."
                 description="Shown when a project's Brickwright sidecar is malformed"
                 id="gui.alerts.bwBundleRefusedInvalid"
             />

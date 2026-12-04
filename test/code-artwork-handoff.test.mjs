@@ -104,12 +104,15 @@ import {scopeAfter} from './helpers/js-scope.mjs';
 import {codeDocumentEditorClass} from './helpers/code-document-editor.mjs';
 const importer = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
 const openBody = scopeAfter(importer, 'openCodeFile (e) {');
+// The importer's own file-type table (module scope, not exported), which openCodeFile reads.
+const CODE_FILES = new Function(`${importer.slice(importer.indexOf('const CODE_FILES = {'),
+    importer.indexOf('\n};\n', importer.indexOf('const CODE_FILES = {')) + 3)}return CODE_FILES;`)();
 const openSetup = () => {
     let reader;
     class Reader {constructor () {reader = this;} readAsText () {}}
     const retained = {original: true};
     const Editor = codeDocumentEditorClass(importer, `openCodeFile (e) ${openBody}`,
-        {FileReader: Reader, isImportableArtefact: name => name.endsWith('.hex')});
+        {FileReader: Reader, isImportableArtefact: name => name.endsWith('.hex'), CODE_FILES});
     const component = Object.assign(new Editor(), {_codeArtwork: retained, state: {lang: 'pseudocode', uploads: [{svg: 'pending'}],
         buffers: {pseudocode: 'old program'}}, publishGameControls () {}, openArtefactFile () {},
         langForFile: name => name.endsWith('.bw') ? 'pseudocode' : null,

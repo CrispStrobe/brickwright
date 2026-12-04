@@ -1,0 +1,97 @@
+# Build and develop Brickwright
+
+Run the following commands from the repository root unless a step changes
+directories. Use Node.js 22, as declared in [`.nvmrc`](../.nvmrc).
+
+## Source-only checks
+
+Use this route for work that touches the owned source, CLI, or package
+contracts.
+
+```sh
+npm ci --ignore-scripts --no-audit --no-fund
+npm run check:setup
+npm run test:source
+```
+
+Look for application source under `overlay/`. Tests that exercise the
+assembled workspace or packaged assets need the integrated GUI setup below.
+See the [vendoring guide](VENDORING-REGIME.md) for the boundary between
+owned source, installed packages, and prepared GUI files.
+
+### Check Code editor changes
+
+After the source-only setup, run the focused Node tests for source drafts,
+example selection, and console lifecycle.
+
+```sh
+node --test test/code-source-document.test.mjs test/code-source-document-bundle.test.mjs \
+  test/code-machine-picker.test.mjs test/code-example-selection-handoff.test.mjs \
+  test/code-document-editor-integration.test.mjs test/code-runtime-source-ownership.test.mjs
+```
+
+These tests exercise draft persistence, example and profile changes, and
+cleanup when a console or VM is replaced. When adapting a test fixture
+that calls real editor methods, run the `setState` callback after applying
+the update. Some example changes wait for that callback before publishing
+the project title or switching the circuit view.
+
+## Build the web editor
+
+```sh
+npm ci --ignore-scripts --no-audit --no-fund
+npm run vendor
+npm run integrate
+(cd packages/scratch-gui && npm install --ignore-scripts --legacy-peer-deps)
+node scripts/apply-vm-overlay.mjs
+node scripts/apply-paint-overlay.mjs
+node scripts/apply-render-overlay.mjs
+npm run check:setup -- --integrated
+NODE_ENV=production npm run build:gui
+```
+
+The build produces `packages/scratch-gui/build/`. For a change to an overlay,
+edit its owned source under `overlay/` and repeat the integration or overlay
+step that installs it. Use [the CLI guide](CLI.md) for terminal workflows and
+`npm link` if you want to invoke `brickwright` from outside the checkout.
+
+## Build or run the native app
+
+Prepare the web editor first, then build the Tauri wrapper:
+
+```sh
+cd apps/tauri
+npm ci
+npx tauri dev
+```
+
+Use the platform SDK for the intended build host and target. The
+[desktop release workflow](../.github/workflows/release.yml) and
+[mobile workflow](../.github/workflows/mobile.yml) list the CI setup.
+For a physical iPad development build that can open offline, run
+`npm run ios:device-build` from `apps/tauri`. That script packages the
+production web assets. See the [local macOS guide](LOCAL-MACOS-ROBOT-CAD.md)
+for preparing a build to test Robot Lab and CAD.
+
+## Find the right repository
+
+| Area | Where to work |
+| --- | --- |
+| App UI, project integration, lessons, and debugger views | `overlay/scratch-gui/` |
+| Built-in Scratch VM extensions | `overlay/scratch-vm/` |
+| Device transport and native app packaging | `apps/tauri/` |
+| Shared emulator and board behavior | [bw-board](https://github.com/CrispStrobe/bw-board) |
+| Shared circuit editor, solvers, and instrument tools | [bw-circuit-ui](https://github.com/CrispStrobe/bw-circuit-ui) |
+| Blocks and text conversion | [sb3-creator](https://github.com/CrispStrobe/sb3-creator) |
+| Compiler and runtime behavior | [ACK](https://github.com/CrispStrobe/ack), [Cowgol](https://github.com/CrispStrobe/cowgol), or [CrispBASIC](https://github.com/CrispStrobe/crispbasic) |
+
+For a shared behavior change, update its owning repository first and then
+update Brickwright's pin or packaged artifact. Check [LANES.md](../LANES.md)
+when choosing a contribution and see the [vendoring guide](VENDORING-REGIME.md)
+for pin updates.
+
+Record which example, machine, profile, and artifact you verified. Compiler
+success, the program's guest output, and a physical hardware test each cover
+different parts of the workflow. The [target matrix](TARGET-EMULATOR-PERFORMANCE.md)
+and [ACK qualification](ACK-EXECUTION-QUALIFICATION.md) describe the checks for
+their supported routes.

@@ -1,0 +1,542 @@
+{
+  "flags": [
+    "-std=c11",
+    "-O2",
+    "-g0",
+    "-DMAX_OP_STACK_DEPTH=512",
+    "--no-entry",
+    "-sMODULARIZE=1",
+    "-sEXPORT_ES6=1",
+    "-sEXPORT_NAME=createPicoLogo",
+    "-sENVIRONMENT=web,worker,node",
+    "-sDYNAMIC_EXECUTION=0",
+    "-sFILESYSTEM=0",
+    "-sMALLOC=emmalloc",
+    "-sALLOW_MEMORY_GROWTH=0",
+    "-sINITIAL_MEMORY=33554432",
+    "-sSTACK_SIZE=1048576",
+    "-sABORTING_MALLOC=0",
+    "-sASSERTIONS=1",
+    "-sEXPORTED_FUNCTIONS=['_logo_wasm_create','_logo_wasm_eval','_logo_wasm_destroy','_malloc','_free']",
+    "-sEXPORTED_RUNTIME_METHODS=['HEAPU8']"
+  ],
+  "inputs": [
+    {
+      "path": "core/atom_memo.h",
+      "sha256": "331e7f72c032ce3030e679983695bb3beff5a0e6d061d4bd53cd26e14bd7951e"
+    },
+    {
+      "path": "core/demons.c",
+      "sha256": "1890305e34a75f581abbc9284aaef41d71c80876eac2ba9590030a2d0e85c115"
+    },
+    {
+      "path": "core/demons.h",
+      "sha256": "317771a1c1655e6ff26b4397b01d977480fbefd605b40d665b7e28bfe4607aac"
+    },
+    {
+      "path": "core/error.c",
+      "sha256": "ee8221ef0b7a8be4c782110a74c9c6fc5c21b2ace87b0ebf24e2e281047b8fd7"
+    },
+    {
+      "path": "core/error.h",
+      "sha256": "8269bc474f1969cb944f00903a90a6f1cb5d64dc2f6401d1e87a976a01fcc957"
+    },
+    {
+      "path": "core/eval.c",
+      "sha256": "a348272016529268e60f014feaf038099d43ad01624567c1ae47d57ffaf49429"
+    },
+    {
+      "path": "core/eval.h",
+      "sha256": "fee54b70d5c9fda28bdff72a0f8fbbaa02dfa82f1ef17c9d84fa438b2c5198c2"
+    },
+    {
+      "path": "core/eval_expr.c",
+      "sha256": "57b1fde31bc3ea57358228672057ae42ea9a243f976feff112bd4aa0c08aa14c"
+    },
+    {
+      "path": "core/eval_internal.h",
+      "sha256": "a1be39d7fb0b0afbf4cd493243faf70d1b8e30490cd47e0f3d7894dcf95f48cb"
+    },
+    {
+      "path": "core/eval_ops.c",
+      "sha256": "9114c8f6b96a1c91e4c4c706bb531d8b20ed50c3ff056321c197daaf4bb89e03"
+    },
+    {
+      "path": "core/eval_ops.h",
+      "sha256": "31215a04c359d409334352065c65fc70179b0c15720fd47dfa0dc45a2d34c1ef"
+    },
+    {
+      "path": "core/eval_steps.c",
+      "sha256": "2d827cb330a9eec85522b460def29bd76750202ce50f560843a8e6eb7375618d"
+    },
+    {
+      "path": "core/format.c",
+      "sha256": "88d53e520494f3b082bfccaeb0177af858486a1651c0bde4e86484fa027156c0"
+    },
+    {
+      "path": "core/format.h",
+      "sha256": "98f923804c446a664bd20e8217a2aa07abffa59c40496ac25d070ac95c8684be"
+    },
+    {
+      "path": "core/frame.c",
+      "sha256": "d64c2673e24cfbac6197a65c11b82e5c0087d5e794e62b588c9ea03a123c2c7c"
+    },
+    {
+      "path": "core/frame.h",
+      "sha256": "50dce62add3f89a79b2a17a9af47d5b2dbd9d8e413a4e138553a78317748bdb8"
+    },
+    {
+      "path": "core/frame_arena.c",
+      "sha256": "808a417ae6a210ced342c9397d45aa51774a767c81c43663b7dc121509e8cfe6"
+    },
+    {
+      "path": "core/frame_arena.h",
+      "sha256": "384e79e4da96301e94f5dff45e84147311e8e4f72cd8112ab367cf67cdf43055"
+    },
+    {
+      "path": "core/frame_sync.c",
+      "sha256": "be460ea11e5b8be1a6bfb895281a910924da1bf5f1bb093a6ff40058aa3f9497"
+    },
+    {
+      "path": "core/frame_sync.h",
+      "sha256": "f0db928d0d60727c2b45b2b2f4ce2bd46349e1b6aa9675566a14b1a0a85eae52"
+    },
+    {
+      "path": "core/help.c",
+      "sha256": "3fcff4f8b2ef14ecd5de72a4835e781d40f9a8b37cd170c1647e3fbaad7f489b"
+    },
+    {
+      "path": "core/help.h",
+      "sha256": "27cf32cae08f845375ab1ed5e150cf1bd836c5a329ee656b1d4daf39c05935f7"
+    },
+    {
+      "path": "core/hot.h",
+      "sha256": "2d1ba3f71cc61ceb3f54a098186a83d6cf49b0ebdbf5365a7ee28026594bcf92"
+    },
+    {
+      "path": "core/httpd.c",
+      "sha256": "8b86654a163ddbe60fffd87633faf95a10c5ce679890a6f91e5bb35d95f3d46e"
+    },
+    {
+      "path": "core/httpd.h",
+      "sha256": "2359cb2b1b06821c498d98d57ac8b3d44b95d192993c0da4d24a7566c6275a30"
+    },
+    {
+      "path": "core/lexer.c",
+      "sha256": "2b93d5ff3277f6a753fc9876f76cb003a648a51d7fccb4a6d7c8f2f334a616b3"
+    },
+    {
+      "path": "core/lexer.h",
+      "sha256": "eb59709cc9acd9f971b8319162c051b394af151593fb084268ab724fa84bf715"
+    },
+    {
+      "path": "core/limits.h",
+      "sha256": "94e661d85176655903113ece32d6750dd01f102044d1a875097262916f607eac"
+    },
+    {
+      "path": "core/memory.c",
+      "sha256": "95b02148b9c8fc92f381d4fac704c4e8d6e9ec2f9d902aaade061eb1ce4cd750"
+    },
+    {
+      "path": "core/memory.h",
+      "sha256": "d77a4012af9f06ea681b8823712fd137aaa1ef8204287fc0473d7dbb39e2379a"
+    },
+    {
+      "path": "core/notation.c",
+      "sha256": "c091296c6431faf9dbc770edfafd2ddff8e2cd8031edf9be294f19d3951edb7c"
+    },
+    {
+      "path": "core/notation.h",
+      "sha256": "d9c5a9979d4f9ab16ccdaf6439fc3640b2a64bb0ba43fe6da20fecb061f724b8"
+    },
+    {
+      "path": "core/parse_list.c",
+      "sha256": "f48066e2378a7d2a46fc0c59e448fb85c574420a7e5ff4c25e8667a84d2dd2a3"
+    },
+    {
+      "path": "core/parse_list.h",
+      "sha256": "ee378df3c233775e829ed44219736109f5c359993b7b51ca8939ce0b5d5d0e9d"
+    },
+    {
+      "path": "core/phonemes.c",
+      "sha256": "2b9c46d36472a231c96b76c193d3523675c56da0fbca3e87840e6b9d9074edff"
+    },
+    {
+      "path": "core/phonemes.h",
+      "sha256": "24883f11cce55c18207390338caaf9d611440b161c4e4ddcd8a4673ecc914f59"
+    },
+    {
+      "path": "core/primitives.c",
+      "sha256": "63e6eba24b0dc2784d72d1a5a2a7e1c3ab5fe4e4077970e5ae3490566a3ada92"
+    },
+    {
+      "path": "core/primitives.h",
+      "sha256": "42863a4251118f37d2e63157258db9bfe20e4aabcca0cc06240a068449d88652"
+    },
+    {
+      "path": "core/primitives_arithmetic.c",
+      "sha256": "c0670023f3d74976cc3e4bfa101dbce6fd2b054250a458ac11aad1ca22e5790b"
+    },
+    {
+      "path": "core/primitives_bitwise.c",
+      "sha256": "d4659b2bc3c079b0087e0d175c5c5e78195acac5a095215c98d5988860d28e23"
+    },
+    {
+      "path": "core/primitives_conditionals.c",
+      "sha256": "11cbce47bdf5c815f1f6bc13e70b68f11117ab66944169dcf7a5e123d5e6486c"
+    },
+    {
+      "path": "core/primitives_control_flow.c",
+      "sha256": "09607bcc4fa9717abd169f8d8c0af6866b82395c103fa54c58de505ec3596262"
+    },
+    {
+      "path": "core/primitives_control_reset.c",
+      "sha256": "60bb6aa7ebd87ee7ad5599c4b0fde181fd381ccb17b6ab5a4f8455eb8718eb07"
+    },
+    {
+      "path": "core/primitives_debug.c",
+      "sha256": "16e0023aa04be533da6f5d002d314a979cae01a18ff63007fd7b79e5bd4c6698"
+    },
+    {
+      "path": "core/primitives_debug_control.c",
+      "sha256": "352e4c6dfb1e12a49e638b8174e3505218aafa19e332f156594b5e10a1121f04"
+    },
+    {
+      "path": "core/primitives_editor.c",
+      "sha256": "276852b8012fae93a1ef3c1e42e998de5659cf699d8206bd1729f78fb5748919"
+    },
+    {
+      "path": "core/primitives_events.c",
+      "sha256": "831d7e0910d2b392369352cb7eff0b4fcfee7f302fcbed2ad35351520c386f50"
+    },
+    {
+      "path": "core/primitives_exceptions.c",
+      "sha256": "3fcf0cefaae8acf199cbfa49e636875390a192aa20ba4078f2d7f8891c86e718"
+    },
+    {
+      "path": "core/primitives_files.c",
+      "sha256": "35574158a4c5056234847966a599773a277c41b33c4dcf69bb99db4372be4f59"
+    },
+    {
+      "path": "core/primitives_files_directory.c",
+      "sha256": "2971d34da0094e7ee1a9eea858adc8171f29d1cdaf47e1bb50755cd694997f7d"
+    },
+    {
+      "path": "core/primitives_files_load_save.c",
+      "sha256": "9b3c561d66110b8a159387f75a849a6c9695952b6080d844fc1d5df237f362b2"
+    },
+    {
+      "path": "core/primitives_hardware.c",
+      "sha256": "cda79d08cd4b598ce38604a113e074327a3a947add87a4058bfca19640c8d031"
+    },
+    {
+      "path": "core/primitives_http.c",
+      "sha256": "1502d949d029c6716c208f0fcdc92dfe26d25f53f3a0c3bebcdc098e1c80e891"
+    },
+    {
+      "path": "core/primitives_httpd.c",
+      "sha256": "ccd79b7b7916b15f1196e51434e2b0db1d1cc460c499bad0b3fec2a03271276a"
+    },
+    {
+      "path": "core/primitives_json.c",
+      "sha256": "04f01608c4b3a7ce6fd68fa48dc91584f98d5761fc03412b05649f99cafb8bb7"
+    },
+    {
+      "path": "core/primitives_list_processing.c",
+      "sha256": "b415c4840dee9b0a01af73a35e403cae65b0d082d3c72c1241cafa8cdb9915bd"
+    },
+    {
+      "path": "core/primitives_logical.c",
+      "sha256": "2e96230fc7ccdb18053474bb992112b60b60b76c283e302c90eb0bd1ca8190d7"
+    },
+    {
+      "path": "core/primitives_network.c",
+      "sha256": "1ff118bbc6fe58f0bd7aac4b2791b4c2baa33b42830bc12267c84415b57e57bb"
+    },
+    {
+      "path": "core/primitives_outside_world.c",
+      "sha256": "c7599debee69d8aef78cf7c94c83a7bef1af07b34a7af5b8183ab5754e52b182"
+    },
+    {
+      "path": "core/primitives_procedures.c",
+      "sha256": "6bd1ef1e8dfdf16c0f3db6a54517ac942c4aecc9c0979e5372d1d824d0721b6a"
+    },
+    {
+      "path": "core/primitives_properties.c",
+      "sha256": "2503281f7161e13e1b5209d1bfdba6fdbd78eafffec8d26b8c46dcb9f80ace6a"
+    },
+    {
+      "path": "core/primitives_sound.c",
+      "sha256": "8da4dc5bf38e1d4dc507ec6c06004add4118dfc223555c04b910f44cc045b15a"
+    },
+    {
+      "path": "core/primitives_speech.c",
+      "sha256": "9e823365eb38edf60889e7c51b6305147a6f444e5755c5992e68bf82cd749888"
+    },
+    {
+      "path": "core/primitives_text.c",
+      "sha256": "55eb4462208433bf1921a9d223fd4b30e1b8a1207ccac8a7c81010f176e96c42"
+    },
+    {
+      "path": "core/primitives_time.c",
+      "sha256": "2f1703201f3fc49c9123a8d5ff1032c9480120fdbb2b2da8b4077058e54beb02"
+    },
+    {
+      "path": "core/primitives_turtle.c",
+      "sha256": "c517a4dd3ba2b00949885c24cd78670d3f0ddb5e9f7d47acfb1c10131a328df3"
+    },
+    {
+      "path": "core/primitives_variables.c",
+      "sha256": "c63deafe5e07797598972bd72c77479318afc5bf034c0368f9e983338b0a4253"
+    },
+    {
+      "path": "core/primitives_wifi.c",
+      "sha256": "5812cda85bcdb45157cb1a6ee7f069a36156ea5c17ddf2579e53d9c3246825cc"
+    },
+    {
+      "path": "core/primitives_words_lists.c",
+      "sha256": "08a15fe1ef8e032f65ee152cec53adbc11b17a34756cfa07f7cae046849385b0"
+    },
+    {
+      "path": "core/primitives_workspace.c",
+      "sha256": "692d2b2e1511a0d4e9291965ef42420c84c2255b887f5a035a5de70b3289051f"
+    },
+    {
+      "path": "core/procedures.c",
+      "sha256": "8fa21fdde263b6b380f9b2ce9182a1283505add8f3c2ea2278c09d0ca15fe90e"
+    },
+    {
+      "path": "core/procedures.h",
+      "sha256": "b5e6daba3db4267fb280be3dd8d2bfee3aa00f2e25f94a1f9947d42c02f9913a"
+    },
+    {
+      "path": "core/properties.c",
+      "sha256": "a0964e435788ea65b5db8edd4b5a8feb113130ee12b9fc8bfb1ceb914e0b3eda"
+    },
+    {
+      "path": "core/properties.h",
+      "sha256": "d3f863159528af96254b49c761e7d53ba7c086bad3baa592c0580e3ae0ede175"
+    },
+    {
+      "path": "core/random.c",
+      "sha256": "b3942a46b307a7c92e12b412f6ae21169af9c85f94c353f10bfc173be828bedf"
+    },
+    {
+      "path": "core/random.h",
+      "sha256": "5953743dc3c025347fbb2e2df8fbfcd4809b6a236a74ac7eab4b705526d110d4"
+    },
+    {
+      "path": "core/repl.c",
+      "sha256": "0fd69e9ae28e82e5099d86983fa3b7141715e54307e2f57cde724cb17aee8e87"
+    },
+    {
+      "path": "core/repl.h",
+      "sha256": "8640721fb0038eedc275bb266ba93803e5a8dbc83e8cc158d4c81264ba30e0c3"
+    },
+    {
+      "path": "core/speech_synth.c",
+      "sha256": "292664e0ada3abdfc9ed3685f1a2e8271aa7f71b6fe437c55b1ad930317cbd67"
+    },
+    {
+      "path": "core/speech_synth.h",
+      "sha256": "a8044a12db5488504210e4edcafa8411ed378d12cdf7f7a141189dffdbc86c76"
+    },
+    {
+      "path": "core/syntax_highlight.c",
+      "sha256": "aefcca54c78feda2f7eda6bb59ca49cac19fe7a18c644f99adaa69aced264ade"
+    },
+    {
+      "path": "core/syntax_highlight.h",
+      "sha256": "1546eb0b01a459db4c7e250a1ed8d8d5d78907f6477ff6b87adfef424aa64934"
+    },
+    {
+      "path": "core/token_source.c",
+      "sha256": "1e95c691a67500fe38ad6291660230a0acaef7dd1c25cbfb5249e8561f0a3511"
+    },
+    {
+      "path": "core/token_source.h",
+      "sha256": "b4ecb6274e2835a5ad8458947fe3078df698650f7062ec29b4c0535084855e92"
+    },
+    {
+      "path": "core/value.c",
+      "sha256": "85b2015a400bf7a9997821b8720b02cab82402dd51061ab5f9a07bf6166003d9"
+    },
+    {
+      "path": "core/value.h",
+      "sha256": "5c964042782ea88a603ae00358d3150e90f752f56f65d50554e06c3954996a46"
+    },
+    {
+      "path": "core/variables.c",
+      "sha256": "6e2ee369291d2e5f1a39bdb8bb71067388af9864931cb5e02390b88c31d38ae5"
+    },
+    {
+      "path": "core/variables.h",
+      "sha256": "88eb94f134ade4855a2f2034ba686a4c68da1f732dfe1b4d0ae73a9544e09bbb"
+    },
+    {
+      "path": "devices/console.c",
+      "sha256": "ef01ce4bf7daffbe88ee375b8490bbd39e851f85e21ef74d9bd4e561cce32d0c"
+    },
+    {
+      "path": "devices/console.h",
+      "sha256": "14c8b33034de36d08716871969f44824592d744da0f20317e6a6efd01b5945ef"
+    },
+    {
+      "path": "devices/hardware.c",
+      "sha256": "97fb6191571a4ba42e18143f209c48b66f8e1e0d954b1198e3c0dd28e1469fab"
+    },
+    {
+      "path": "devices/hardware.h",
+      "sha256": "c5f2cb9c0ed234bf7d5fd6cc4ac78d587251ed57af232e1cfa9260ce0ec05950"
+    },
+    {
+      "path": "devices/host/host_batch.c",
+      "sha256": "419c898e4c32fc12d8884755b5de120cdf08a37e9293b0803dc74b56d77632e4"
+    },
+    {
+      "path": "devices/host/host_batch.h",
+      "sha256": "5bb29b02980cda5b349ac64da807acc8cb02abb7c4c3618117b7f6572d05340d"
+    },
+    {
+      "path": "devices/host/host_session.c",
+      "sha256": "ca694d3d847331b626ba04bd95631cbf75ea040ad916288937e4f17c98bac91c"
+    },
+    {
+      "path": "devices/host/host_session.h",
+      "sha256": "a9783b41e0ab4271f7310fc57fd35d6bbc25c648d7a25a939f1c3783b6dc3cab"
+    },
+    {
+      "path": "devices/io.c",
+      "sha256": "39e7752d721f5796b103470ffbd9867d1f2d4b40d624dc5f8e58fa4f42e95a9f"
+    },
+    {
+      "path": "devices/io.h",
+      "sha256": "517b802810b9b562734417032efd6b1526a12a53462907f239d49eda19ca45c0"
+    },
+    {
+      "path": "devices/palette.h",
+      "sha256": "e621ed73efa6d792577af155750e56f39d6992c38c93f219bdd3dc2a422c812b"
+    },
+    {
+      "path": "devices/storage.c",
+      "sha256": "31e074cc1745732ac04a139f9016d888ff55f49b8b55c34de149c21dc041e5f3"
+    },
+    {
+      "path": "devices/storage.h",
+      "sha256": "c81b1fe24643b25800fa42de602d5924c09c0c5b812081e09831ce9ccad7fb7e"
+    },
+    {
+      "path": "devices/stream.c",
+      "sha256": "b372e83db66e3379594846263c6a7a7099bdc6a766376bde00bf34cbd60f3bc3"
+    },
+    {
+      "path": "devices/stream.h",
+      "sha256": "d7908526d049ad3ac125cc6c72cc305d3a03275006c45cd5b81165a4b0c58b27"
+    },
+    {
+      "path": "devices/wasm/sources.json",
+      "sha256": "460168a6994375a56c0a916bd613d68dc8371439b033e9bb74cbd2b7d3503c53"
+    },
+    {
+      "path": "devices/wasm/wasm_help.c",
+      "sha256": "9e89c7d8b2d9688ef86daedb209e7dde951dbff8e83b243b4e030aa0309460a6"
+    },
+    {
+      "path": "devices/wasm/wasm_host.c",
+      "sha256": "8d27c68749c2c62035a14bce223b7719d65ae8d0b72f54d2cb3be55fa9c0a68c"
+    },
+    {
+      "path": "devices/wasm/wasm_turtle.c",
+      "sha256": "50ca5e1e361d860ce647d8e046fcba7289ecdde72d14cf8e265c764758caafba"
+    },
+    {
+      "path": "scripts/build_wasm.py",
+      "sha256": "2d7d61f6b94ad77d08bcf40c4c6bcc25d382c498381ae9fe16b036da9e304dcc"
+    }
+  ],
+  "linkedArchives": [
+    {
+      "name": "libc-debug.a",
+      "sha256": "16bcf695b86ec89aa7f4df469b3307bf7497ce8977413472a1868311df8a7100"
+    },
+    {
+      "name": "libcompiler_rt.a",
+      "sha256": "f19086ff8ffa71de05ecdb9374f7c8f78c9f1bf05ef24f6cf44e716af567b5e7"
+    },
+    {
+      "name": "libemmalloc-debug.a",
+      "sha256": "1c2d398afb2d5e238e6eac5e237a2bbd7d6c3ed47c6a0996563b0a60a9eede1d"
+    },
+    {
+      "name": "libstubs-debug.a",
+      "sha256": "1cbc81ba090c3129643b12e35df6d356c606a5ee1adcf13a154c471a36d8e0d4"
+    }
+  ],
+  "outputs": [
+    {
+      "path": "pico-logo.mjs",
+      "sha256": "7a26a75d59315e412b4b66a0e516aff7ec44d42f3f36cb1215b0648b181d477e",
+      "size": 28829
+    },
+    {
+      "path": "pico-logo.wasm",
+      "sha256": "68e72cb839cbcf0db975e35092ede70007778549d4a87fb5ddb9481083f4b728",
+      "size": 285894
+    }
+  ],
+  "profile": {
+    "boundaryMode": "window",
+    "filesystem": false,
+    "memoryBytes": 33554432,
+    "memoryGrowth": false,
+    "singleTurtle": true,
+    "stackBytes": 1048576
+  },
+  "schema": "pico-logo-wasm-build-v1",
+  "schemaVersion": 1,
+  "source": {
+    "dirty": false,
+    "revision": "7b9519e3cd0ae07a7d1cd9ec80775d30af6254b4",
+    "tree": "40ee93db21af91a1acc292d357a1e559cd2986a6"
+  },
+  "toolchain": {
+    "emccVersion": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 4.0.23 (7a5d93b50f6a3a35e85a0d2fc9e667b8498e6aed)\nCopyright (C) 2026 the Emscripten authors (see AUTHORS.txt)\nThis is free and open source software under the MIT license.\nThere is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+    "files": [
+      {
+        "path": "emcc",
+        "sha256": "498eba9b6aacffca1c358ba340fc7b37015d7867cb211c7f2d45784ee9310f03"
+      },
+      {
+        "path": "emcc.py",
+        "sha256": "6cbb02e7e6d685ccbb41b11729ea9718fe5acfe999378a54f0a1c2efcc619d2e"
+      },
+      {
+        "path": "emscripten-version.txt",
+        "sha256": "11cf3a07c99d6400d2c3724aa70a60b98035ed13f20cb5e6282dc1eb075d530c"
+      },
+      {
+        "path": "emscripten-revision.txt",
+        "sha256": "d2680f10cbb8ad122aed944c52d550f9c1894ce0e3c46de14904001af170399b"
+      },
+      {
+        "path": "LICENSE",
+        "sha256": "620a78084fc7ca97c0b5dea9abf891f3ffcadfdbf305276f099c9c4e12fc1d86"
+      },
+      {
+        "path": "bin/clang",
+        "sha256": "3963cbebea4c2d841e6a65442ed4f1e744a49c325f2fa60c6727be9c0d54691c"
+      },
+      {
+        "path": "bin/wasm-ld",
+        "sha256": "d8024a5c0010d4070bb305f18df1e178c329a399840344d763e3cb659dade6c6"
+      },
+      {
+        "path": "bin/wasm-opt",
+        "sha256": "26710fe0056e355d4e2945ee3403c1dd25091810acd268cc996a2f8853ef98bb"
+      }
+    ],
+    "name": "emscripten",
+    "revision": "7a5d93b50f6a3a35e85a0d2fc9e667b8498e6aed",
+    "version": "4.0.23"
+  }
+}

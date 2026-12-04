@@ -29,7 +29,8 @@ import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import test from 'node:test';
 import {registeredArraysSource, renderRegisteredArraysCarrier} from '../scripts/lib/arrays-carrier.mjs';
-import {codeDocumentEditorClass} from './helpers/code-document-editor.mjs';
+import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
+import {machinePseudocodeProfileFor} from '../overlay/scratch-gui/src/lib/machine-pseudocode.js';
 
 import {blinkFamily} from '../overlay/scratch-gui/src/lib/bw-asm/blink-machines.js';
 
@@ -225,7 +226,8 @@ const SITES = [
             'const ok = confirm(msg);')}],
         async drive (helper, src) {
             let loading = false;
-            const self = {setState (state) { if (state && state.loadingExample) loading = true; }};
+            // state: a cancelled load clears a pending loadingExample it reads from there.
+            const self = {state: {}, setState (state) { if (state && state.loadingExample) loading = true; }};
             const load = asMethod(methodSource(CIRCUIT, 'loadExample', src[CIRCUIT]), {
                 confirmAsync: helper.confirmAsync, normalizeDeviceId: () => null,
                 noCircuitMessage: () => ({}),
@@ -238,9 +240,9 @@ const SITES = [
         }
     },
     ...[
-        ['ASM example over typed assembly (pseudocode-importer loadAsmExample)', 'loadAsmExample', 'asm'],
-        ['RISC-V C example over typed C (pseudocode-importer loadRiscvCExample)', 'loadRiscvCExample', 'c'],
-        ['Arduino sketch over typed C (pseudocode-importer loadArduinoSketchExample)', 'loadArduinoSketchExample', 'c']
+        // loadRiscvCExample and loadArduinoSketchExample went into chooseCodeExample (e0d06eadf); its
+        // replace confirmation has its own driver below.
+        ['ASM example over typed assembly (pseudocode-importer loadAsmExample)', 'loadAsmExample', 'asm']
     ].map(([name, method, buffer]) => ({
         name,
         files: [IMPORTER],
@@ -253,13 +255,16 @@ const SITES = [
             // The loaders now author a Code document. Exercise their real
             // document adapters, including functional setState, rather than
             // counting any update as a successful source replacement.
-            const Editor = codeDocumentEditorClass(src[IMPORTER],
-                methodSource(IMPORTER, method, src[IMPORTER]), {
+            // loadAsmExample hands the confirmed example to applyAsmExample: run that real method too.
+            const methods = [method, ...(method === 'loadAsmExample' ? ['applyAsmExample'] : [])]
+                .map(name => methodSource(IMPORTER, name, src[IMPORTER])).join('\n');
+            const Editor = codeDocumentEditorClass(src[IMPORTER], methods, {
                     confirmAsync: helper.confirmAsync, pickLocale: () => 'en',
+                    setProjectTitle: title => ({type: 'projectTitle', title}),
                     riscvCExamplesFor: examples, arduinoSketchExamplesFor: examples, blinkFamily
                 });
             const self = new Editor();
-            self.props = {locale: 'en'};
+            self.props = {locale: 'en', dispatch: () => {}};
             self.L = {asmExampleReplace: 'Replace?', asmExampleLoaded: () => 'loaded'};
             self._asmExamples = examples;
             const device = method === 'loadRiscvCExample' ? 'riscv32' : buffer === 'asm' ? 'i8086' : 'arduino-uno';
@@ -280,6 +285,59 @@ const SITES = [
             return replaced;
         }
     })),
+    {
+        // The RISC-V C and Arduino sketch loaders' replace prompt, since e0d06eadf.
+        name: 'Code example over typed code (pseudocode-importer chooseCodeExample confirmReplace)',
+        files: [IMPORTER],
+        reverts: [{[IMPORTER]: s => s.replace('(!await confirmAsync(this.L.asmExampleReplace) || !isCurrent())',
+            '(!window.confirm(this.L.asmExampleReplace) || !isCurrent())')}],
+        async drive (helper, src) {
+            const current = 'int main(void) { return 1; } /* twenty minutes of typing */';
+            // The methods and bindings test/code-example-selection-handoff.test.mjs runs chooseCodeExample with.
+            const methods = [
+                'async chooseCodeExample (example, selectedMachine) {',
+                'revealCodeExampleCircuit (language, source, hasBench = false) {',
+                'async loadCatalogExample (ex, deviceOverride, {useAuthoredTarget = false} = {}) {',
+                'async applyCodeExampleController (example, request) {',
+                'async loadExample (key, {useAuthoredTarget = false} = {}) {',
+                'async restoreMachineSnapshot (snapshot, vm) {',
+                'syncCodeRunRoute () {',
+                'setCodeActionPreference (key, selected) {',
+                'activeCode () {'
+            ].map(signature => codeEditorMethod(src[IMPORTER], signature)).join('\n');
+            const storage = new Map();
+            const Editor = codeDocumentEditorClass(src[IMPORTER], methods, {
+                pickLocale: () => 'en', confirmAsync: helper.confirmAsync, machinePseudocodeProfileFor,
+                setProjectTitle: title => ({title}), resolveExampleBench: example => ({path: example.files.circuit}),
+                GROUPS: [{items: [['game', 'Game']]}], clearControllerPanel: panel => panel.clear(),
+                setCircuitView: () => {},
+                window: {dispatchEvent: () => true, confirm: message => globalThis.confirm(message)},
+                CustomEvent: class { constructor(type, {detail}) { Object.assign(this, {type, detail}); } },
+                localStorage: {getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value)}
+            });
+            const editor = new Editor();
+            editor.props = {vm: {runtime: {}}, dispatch: () => {}, isVisible: false};
+            editor.state = {lang: 'c', buffers: {c: current},
+                codeExampleLibrary: {codeExampleBasicProfile: () => null, codeExampleMachines: () => [],
+                    resolveCodeExampleTarget: () => null}};
+            editor.L = {noChips: 'Stage', stError: String, asmExampleReplace: 'Replace?'};
+            editor.publishGameControls = () => {};
+            editor._normDevice = id => id?.toLowerCase();
+            editor.compile = async () => ({isCurrent: () => true});
+            editor.stopCodeRun = () => {};
+            editor.setState = (update, done) => {
+                Object.assign(editor.state, typeof update === 'function' ? update(editor.state) : update);
+                editor.syncCodeRunRoute();
+                done?.();
+            };
+            editor.setState(editor.authoredCodeState('c', current, null));
+            await editor.chooseCodeExample({id: 'ex', title: 'Example', language: 'c', source: 'NEW', confirmReplace: true}, null);
+            await settle();
+            const replaced = editor.state.codeDocument.code === 'NEW';
+            assert.equal(editor.state.codeDocument.code, replaced ? 'NEW' : current);
+            return replaced;
+        }
+    },
     {
         name: 'Extension from an untrusted URL (extension-library handleItemSelect)',
         files: [EXT_LIBRARY],

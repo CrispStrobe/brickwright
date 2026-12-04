@@ -10,19 +10,24 @@ retain their contracts, and the optional Berkeley Logo guest remains separate.
 
 The initial Linux x86-64 CL01 text CLI and CL00 minimal-package slices are
 complete in merged supplier PR #2. The immutable [qualification receipt](https://github.com/CrispStrobe/pico-logo/blob/568ef32a4381db487248fb53e86aaf9c9a2d1c0b/docs/qualification/2026-12-03-portable-host.md)
-records local checks, package identity and limits; Brickwright has not adopted
-or pinned a runtime package. The native serial CL02 slice is now locally
+records local checks, package identity and limits. At that checkpoint,
+Brickwright had not adopted or pinned a runtime package. The native serial CL02 slice is now locally
 qualified in supplier [PR #4](https://github.com/CrispStrobe/pico-logo/pull/4),
 on implementation [`85c19ea8`](https://github.com/CrispStrobe/pico-logo/commit/85c19ea8342c0f9b31285ab151e50d611fc4b50a); the
 [session checkpoint](docs/LOGO-LANGUAGE-PLAN.md#cl02-serial-session-supplier-checkpoint--3-december-2026)
 records the separate lifecycle, cancellation and limit evidence.
+
+The initial standalone CL03 slice is now qualified in merged supplier #5:
+[13/13 real Chromium scenarios and permanent artifact evidence](https://github.com/CrispStrobe/pico-logo/blob/e4c554af58c61159e67309e115a082230eaaf053/docs/qualification/2026-12-04-browser.md).
+The [CL04 package-admission slice](docs/LOGO-WASM.md) stages the exact hosted
+archive with no supplier byte changes. Shared Code integration remains open.
 
 | Item | Priority and owner | Deliverable and acceptance |
 | --- | --- | --- |
 | CL00 | P0; runtime supplier and consumer admission owners | Initial six-file host package slice done with MIT/BSD notices and integrity/refusal checks. Further source/dependency admission, dialect/capability metadata, corpus curation and consumer admission remain open; no whole-repository or system-library license closure. |
 | CL01 | P0; pico-logo | Initial Linux x86-64 text CLI done: file/eval/source-stream modes, separate program input, deterministic startup, nonzero failures and actual-process semantic/error tests; source-bound local receipt above. Other hosts require separate qualification. |
 | CL02 | P1; pico-logo | Initial Linux x86-64 serial session slice locally qualified: fresh globals, explicit begin/end and borrowed devices, run-tagged output/errors, latched owner-thread Stop and cooperative poll/time/output limits. Repeated runs, cancellation and recovery pass; blocking external callbacks remain the host's responsibility. Browser input, concurrent execution and reentrancy are not qualified. |
-| CL03 | P1; pico-logo | C runtime to WASM with explicit imports and worker-safe lifecycle; Node and browser execution, bounded output, cancellation, recovery, offline loading and declared memory use. |
+| CL03 | P1; pico-logo | Initial Linux Chromium standalone slice qualified: 13/13 real-browser scenarios, pinned Emscripten package, owned worker Stop/restart, bounded transport and local-only HTTP loading. Other browsers and consumer routes remain separate. |
 | CL04 | P0 consumer; Brickwright | Exact authored Logo in Code, console/turtle adapter and preserved save/reopen; integrate a qualified supplier without block conversion, stale output or regressions to existing guest launch. |
 | CL05 | P1; supplier plus shared IDE adapter | Real source pause/continue/step, current line, frames/variables and breakpoints where supported; source/revision ownership, stale-state refusal, Stop/reset and nested-procedure checks. |
 | CL06 | P1; pico-logo | SDL desktop turtle, keyboard and supported sound; first native host, then each declared OS/architecture with graphics/input/close and clean-session evidence. |
@@ -34,8 +39,9 @@ records the separate lifecycle, cancellation and limit evidence.
 | CL12 | P3; pico-logo and board owners | Compact bytecode/VM and selected MCU/retro profiles after measured capacity studies; validate image/version/instruction limits and real destination execution before advertising a target. |
 | CL13 | P1 after CL04; Academy/content owners | Original EN/DE turtle, arithmetic, procedures, recursion, lists and robotics lessons on the existing curriculum engine; provenance, accessible editor journeys, meaningful assessment and saved progress. |
 
-With the native serial CL02 slice qualified, next qualify and admit the first
-browser package through CL03/CL04. Publish
+With the standalone CL03 slice qualified and package admission implemented,
+next qualify the CL04 Code/Controller route after reconciling active
+shared Code work. Publish
 incremental remote checkpoints. CL05/CL06/CL07/CL09 can
 proceed as separately claimed slices on that host contract. CL10/CL11/CL12
 do not block useful interpreted products. A planned device cell, successful

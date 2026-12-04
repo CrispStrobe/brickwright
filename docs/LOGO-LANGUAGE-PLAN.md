@@ -2,9 +2,43 @@
 
 Status: approved scope, recorded 3 December 2026. Runtime and consumer
 implementation are qualified separately. The initial CL01 Linux text CLI,
-CL00 minimal host package and native serial CL02 session slices are locally
-qualified in the supplier. Consumer adoption and the remaining routes retain
-their own acceptance gates.
+CL00 minimal host package, native serial CL02 sessions and initial CL03
+standalone Linux Chromium runtime are qualified in the supplier. The first
+CL04 consumer slice admits the unchanged browser package; Code/Controller
+integration and the remaining routes retain their own acceptance gates.
+
+## CL03 browser qualification and CL04 package admission — 4 December 2026
+
+Supplier [PR #5](https://github.com/CrispStrobe/pico-logo/pull/5) merged at
+`d6e62de4f5109a927fb688609970e2d33e9766ff`. Its [permanent qualification record](https://github.com/CrispStrobe/pico-logo/blob/e4c554af58c61159e67309e115a082230eaaf053/docs/qualification/2026-12-04-browser.md)
+preserves **13/13 real Chromium scenarios**, rendered square pixels, Stop of
+caught and empty infinite loops after native execution began, immediate restart,
+retired-message refusal, disposal, navigation and independent resource bounds.
+All five supplier CI jobs passed; their synthetic merge has the exact tree of
+the tested source and actual merge. These are Linux Chromium results; other
+browsers and consumer UI routes retain separate gates.
+
+The archive admitted by the [CL04 package slice](LOGO-WASM.md) is the exact
+176,423-byte hosted artifact, built and packaged from clean
+`7b9519e3cd0ae07a7d1cd9ec80775d30af6254b4`, tree
+`40ee93db21af91a1acc292d357a1e559cd2986a6`, SHA-256
+`68c1ae9ddc0e45c6e785875cccff58ca0fa07e36eae874a218b4b04e3c1bde37`.
+The earlier `4b0c613` candidate is a different archive; its source receipts
+must not be substituted for the browser-tested package.
+
+The consumer lock and local importer preserve all 21 supplier files and eight
+notices unchanged. Package validation is independent of the package's own
+manifest. The exact static path is protected from production minimization.
+The generated GUI copy follows existing integration; it is not a second tracked
+runtime. No language menu, registry, editor, guest launcher or Controller
+ownership changes in this package-only slice.
+
+CL04 remains open for engine-aware authored-source persistence, selection,
+import/export, real Code/Controller rendering and owned Run/Stop/reset/navigation.
+The live shared Code lanes and PRs #2126, #2164 and #2131 must be reconciled before
+those surfaces change. A staged package does not make the permissive Logo
+profile available in the Code menu. The existing Berkeley DOS guest remains
+separate.
 
 ## Supplier checkpoint — 3 December 2026
 
@@ -173,7 +207,7 @@ responsiveness; it is not by itself a security sandbox.
 | CL00 | P0; pico-logo source/package owner, Brickwright admission owner | Pin source, dependencies and reference engines; preserve original notices; define an explicit shipped-file allowlist and build/package inventory. Review linked runtimes, SDK code, fonts, examples and test fixtures independently. Prove an unapproved or altered input cannot enter the accepted package. Publish capability/dialect and corpus policies before adoption. |
 | CL01 | P0; pico-logo; CL00 | Extend the native console interpreter with file/eval/source-stream modes, separate runtime input and deterministic startup. Exercise definitions, recursion, dynamic lookup, lists, arithmetic and input through the actual process. Batch usage/read/parse/evaluation failures return nonzero and stop later statements; verify missing files, EOF, incomplete/too-long source and startup isolation. Preserve interactive recovery. |
 | CL02 | P1; pico-logo; CL01 | Native Linux x86-64 serial slice locally qualified at the checkpoint above: fresh globals per run, begin/end, borrowed input/time/random/turtle device interfaces, run-tagged output/errors, latched owner-thread Stop and cooperative poll/time/output limits. Repeated sessions, failures, nonterminating empty loops and retired-run Stop refusal are tested. Blocking callbacks remain host-owned; asynchronous browser input and concurrent/reentrant execution are not claimed. Preserve C11/float and board-memory limits. |
-| CL03 | P1; pico-logo portable-host owner; CL00/CL02 | Compile the C core to WASM behind a documented import/session API. Verify Node and real browser workers, loading failures, budget/cancel behavior, input, bounded output, stale replies and a fresh run after failure. Measure package and heap sizes, offline loading and the browser policy requirements; no eval-based integration is assumed compatible with the app's CSP. |
+| CL03 | P1; pico-logo portable-host owner; CL00/CL02 | Initial standalone Linux Chromium profile qualified in merged supplier #5: 13/13 browser scenarios, compiled WASM, parent-owned Stop/restart, bounded queues and exact offline local-HTTP package. The checkpoint above records source, hashes and limits. Other browsers and Brickwright CSP/lifecycle remain separate. |
 | CL04 | P0 consumer; Brickwright Code owner; admitted CL03 or separately qualified JS engine | Add an explicit permissive Logo route using exact authored source, console and turtle view. Preserve selection, source and engine through editing, tab changes and save/reopen. Run/Stop/reset and source changes cannot publish old output. Test the rendered journey and ordinary keyboard use; preserve existing Berkeley guest launch and other languages. |
 | CL05 | P1; pico-logo plus shared IDE owner; CL02/CL04 | Implement source-map/session hooks and consume them through the current Code IDE bridge. Qualify pause/continue, source step, current line, breakpoints, frames and values according to the advertised profile. Nested calls, edits while paused, cancellation and reset must not show stale state. Record limitations in recursive/list-evaluation cases instead of claiming tracing is a full debugger. |
 | CL06 | P1; pico-logo native-host owner; CL00/CL02 | Add an SDL turtle/graphics, keyboard and supported audio host. Use one host-neutral drawing contract where feasible. Test geometry, pen modes, screen clearing, coordinates, input and window close with deterministic assertions and a rendered smoke; expand OS/architecture cells independently. Inventory the exact SDL and supporting assets in distributed binaries. |
@@ -185,8 +219,9 @@ responsiveness; it is not by itself a security sandbox.
 | CL12 | P3; pico-logo compact-runtime and target owners; capacity study and compiler profile | Design a compact bytecode format/VM only for a named constrained workload. Version and validate images, opcodes, stack/heap limits and host imports; reject malformed/incompatible programs predictably. Measure RAM/flash/stack and execute on each claimed emulator or board. Firmware and retro targets may use reduced profiles with explicit limitations. |
 | CL13 | P1 after CL04; Academy/content owners | Deliver original EN/DE lessons through the existing curriculum engine: turtle geometry, arithmetic, repetition, procedures, recursion, lists, then qualified robotics. Preserve code/prose/example provenance and notices; test exact-source run/check/Stop, meaningful incorrect-answer controls, saved work and accessible learning journeys. A few examples are a pilot, not a completed full course. |
 
-With the initial CL00/CL01 and native serial CL02 host slices qualified,
-continue with CL03/CL04; CL08 corpus and cross-engine qualification remains separate.
+With the initial CL00/CL01, native serial CL02 and standalone CL03 slices
+qualified, continue CL04 consumer integration after package admission; CL08
+corpus and cross-engine qualification remains separate.
 The source debugger, SDL host, device services and packaging can be claimed as
 separate slices once their required host interfaces are stable. CL10/CL11/CL12
 remain future compiler/runtime work;

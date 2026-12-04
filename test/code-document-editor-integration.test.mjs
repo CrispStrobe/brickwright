@@ -24,6 +24,10 @@ const methods = [
     'readAutosave () {', 'writeAutosave () {', 'selectedSqlProfile () {', 'async fromBlocks () {',
     'async compile ({strict = false, pseudocode = null, scratchExample = false, preserveHistory = false} = {}) {'
 ].map(signature => codeEditorMethod(source, signature)).join('\n');
+const exampleMethods = [
+    'async chooseCodeExample (example, selectedMachine) {',
+    'revealCodeExampleCircuit (language, source, hasBench = false) {'
+].map(signature => codeEditorMethod(source, signature)).join('\n');
 const turn = () => new Promise(resolve => setImmediate(resolve));
 const deferred = () => {
     let resolve;
@@ -33,6 +37,12 @@ const deferred = () => {
 const ownedJS = '// owned-console-v1: registered async tasks.\n' +
     'registerTask(async () => { console.log(42); });\n';
 const defaultSource = 'DEVICE pico\n# keep this authored comment\nWHEN flag clicked:\n  say 42\n';
+
+function applyEditorState (update, done) {
+    const patch = typeof update === 'function' ? update(this.state) : update;
+    if (patch) this.state = {...this.state, ...patch};
+    done?.();
+}
 
 function fixture ({lang = 'pseudocode', code = defaultSource, target = 'pico', owned = false,
     generatedJavaScript = null, storage = new Map()} = {}) {
@@ -62,11 +72,7 @@ function fixture ({lang = 'pseudocode', code = defaultSource, target = 'pico', o
     const stage = {isStage: true, id: 'stage'};
     const vm = {runtime: {targets: [stage], getTargetForStage: () => stage},
         toJSON: () => JSON.stringify(project)};
-    const apply = (update, done) => {
-        const patch = typeof update === 'function' ? update(editor.state) : update;
-        if (patch) editor.state = {...editor.state, ...patch};
-        done?.();
-    };
+    const apply = applyEditorState.bind(editor);
     Object.assign(editor, {
         props: {vm}, _unmounted: false,
         state: {lang, buffers: {}, busy: false, asmMode: 'source', uploads: [], importedPython: false,
@@ -119,7 +125,7 @@ function fixture ({lang = 'pseudocode', code = defaultSource, target = 'pico', o
 }
 
 test('loading a Code example replaces the old project title with the localized example title', async () => {
-    const Editor = codeDocumentEditorClass(source, codeEditorMethod(source, 'async chooseCodeExample (example, selectedMachine) {'), {
+    const Editor = codeDocumentEditorClass(source, exampleMethods, {
         pickLocale: locale => locale,
         setProjectTitle: title => ({type: 'projectTitle/SET_PROJECT_TITLE', title}),
         confirmAsync: async () => true, DEVICE_BY_ID: {}, window: {}
@@ -132,7 +138,7 @@ test('loading a Code example replaces the old project title with the localized e
     }};
     editor.publishGameControls = () => {};
     editor.L = {stError: message => `Error: ${message}`};
-    editor.setState = update => Object.assign(editor.state, typeof update === 'function' ? update(editor.state) : update);
+    editor.setState = applyEditorState;
     const example = {
         id: 'c-rectangle', title: {en: 'Rectangle area', de: 'Rechteckfläche'},
         language: 'c', machine: 'i8086', source: 'int main(void) { return 6 * 7; }'
@@ -151,8 +157,10 @@ for (const outcome of ['install', 'supersede', 'cancel']) {
         const pause = deferred();
         const example = hardwareCodeExamples.find(item => item.id === 'stm32f030-starter-pa5');
         let circuitSignal;
-        const Editor = codeDocumentEditorClass(source, codeEditorMethod(source, 'async chooseCodeExample (example, selectedMachine) {'), {
+        const views = [];
+        const Editor = codeDocumentEditorClass(source, exampleMethods, {
             pickLocale: () => 'en', confirmAsync: async () => true, setProjectTitle: title => ({title}),
+            setCircuitView: view => views.push(view),
             fetch: (url, {signal}) => {
                 assert.equal(url, 'static/code-examples/stm32f030-pa5-c.json');
                 circuitSignal = signal;
@@ -167,7 +175,7 @@ for (const outcome of ['install', 'supersede', 'cancel']) {
         editor.state = {lang: 'c', libraryTarget: 'i8086', libraryProgram: program, buffers: {c: 'old'},
             codeExampleLibrary: {codeExampleMachines, resolveCodeExampleTarget, codeExampleBasicProfile: () => null}};
         editor.L = {stError: String};
-        editor.setState = update => Object.assign(editor.state, typeof update === 'function' ? update(editor.state) : update);
+        editor.setState = applyEditorState;
         editor.publishGameControls = () => {};
         editor.applyMachineCircuit = async (data, {isCurrent}) => {
             assert.equal(isCurrent(), true);
@@ -188,10 +196,12 @@ for (const outcome of ['install', 'supersede', 'cancel']) {
         if (outcome !== 'install') {
             assert.deepEqual(applied, []);
             assert.deepEqual(titles, []);
+            assert.deepEqual(views, []);
             assert.equal(editor.state.libraryProgram, program);
         } else {
             assert.deepEqual(applied, [data]);
             assert.deepEqual(titles, [example.title.en]);
+            assert.deepEqual(views, [{fullWidth: true, dock: 'off'}]);
             assert.equal(editor.state.libraryProgram, null);
             assert.equal(editor.state.buffers.c, example.source);
             assert.equal(editor.codeDevice(), 'stm32f030');
@@ -202,7 +212,7 @@ for (const outcome of ['install', 'supersede', 'cancel']) {
 
 test('selecting a fallback example never changes the active machine when the user cancels', async () => {
     const prompts = [];
-    const Editor = codeDocumentEditorClass(source, codeEditorMethod(source, 'async chooseCodeExample (example, selectedMachine) {'), {
+    const Editor = codeDocumentEditorClass(source, exampleMethods, {
         pickLocale: () => 'en', DEVICE_BY_ID: {'arduino-nano': {label: 'Arduino Nano'}},
         confirmAsync: async prompt => { prompts.push(prompt); return false; }
     });
@@ -222,7 +232,7 @@ test('selecting a fallback example never changes the active machine when the use
 });
 
 test('a CP1 example keeps the active trainer even when the underlying document names an STC', async () => {
-    const Editor = codeDocumentEditorClass(source, codeEditorMethod(source, 'async chooseCodeExample (example, selectedMachine) {'), {
+    const Editor = codeDocumentEditorClass(source, exampleMethods, {
         pickLocale: () => 'en', confirmAsync: () => assert.fail('same trainer should not prompt'),
         setProjectTitle: title => ({title})
     });
@@ -233,7 +243,7 @@ test('a CP1 example keeps the active trainer even when the underlying document n
         codeExampleMachines, resolveCodeExampleTarget, codeExampleBasicProfile: () => null
     }};
     editor.codeDevice = () => 'stc89c52rc';
-    editor.setState = update => Object.assign(editor.state, update);
+    editor.setState = applyEditorState;
     editor.openTrainerCodeExample = example => { opened.push(example.id); return true; };
     await editor.chooseCodeExample({
         id: 'cp1-double', title: 'Double a number by adding it to itself', language: 'cp1',
@@ -833,7 +843,7 @@ test('a guest worksheet keeps the canonical Code document and its own draft', as
 });
 
 test('opening the generic 8052 gallery example selects its UART machine and ACK Run action', async () => {
-    const Editor = codeDocumentEditorClass(source, codeEditorMethod(source, 'async chooseCodeExample (example, selectedMachine) {'), {
+    const Editor = codeDocumentEditorClass(source, exampleMethods, {
         pickLocale: locale => locale,
         setProjectTitle: title => ({title}),
         confirmAsync: async () => true,
@@ -841,16 +851,18 @@ test('opening the generic 8052 gallery example selects its UART machine and ACK 
         window: {}
     });
     const editor = new Editor();
-    editor.props = {locale: 'en', dispatch: () => {}};
+    const titles = [];
+    editor.props = {locale: 'en', dispatch: action => titles.push(action.title)};
     editor.state = {lang: 'c', buffers: {c: 'return 0;'}, codeExampleLibrary: {
         codeExampleBasicProfile, codeExampleMachines, resolveCodeExampleTarget
     }};
     editor.publishGameControls = () => {};
     editor.L = {noChips: 'Scratch stage', stError: message => `Error: ${message}`};
-    editor.setState = update => Object.assign(editor.state, typeof update === 'function' ? update(editor.state) : update);
+    editor.setState = applyEditorState;
     const example = examplesForCode.find(item => item.language === 'c' && item.routes?.includes('ack:mcs51'));
     await editor.chooseCodeExample(example, 'generic-8052');
     assert.equal(editor.codeDevice(), 'generic-8052');
     assert.equal(editor.state.codeDocument.code, example.source);
     assert.equal(editor.state['run:c:generic-8052'], 'bw-ack-run');
+    assert.deepEqual(titles, [example.title.en]);
 });

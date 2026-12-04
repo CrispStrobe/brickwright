@@ -1,0 +1,129 @@
+TAP version 13
+# Subtest: the admitted supplier archive relocates with all original bytes, notices and clean identities
+ok 1 - the admitted supplier archive relocates with all original bytes, notices and clean identities
+  ---
+  duration_ms: 62.78373
+  type: 'test'
+  ...
+# Subtest: the committed static package matches the external supplier lock
+ok 2 - the committed static package matches the external supplier lock
+  ---
+  duration_ms: 8.343945
+  type: 'test'
+  ...
+# Subtest: an empty directory and an intact installed package both admit the exact supplier archive
+ok 3 - an empty directory and an intact installed package both admit the exact supplier archive
+  ---
+  duration_ms: 95.663855
+  type: 'test'
+  ...
+# Subtest: an unrelated nonempty destination is refused without deleting its contents
+not ok 4 - an unrelated nonempty destination is refused without deleting its contents
+  ---
+  duration_ms: 48.113526
+  type: 'test'
+  location: '/workspace/scratch/fd298fd9c3b8/brickwright/test/pico-logo-package.test.mjs:56:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected rejection.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'rejects'
+  stack: |-
+    async TestContext.<anonymous> (file:///workspace/scratch/fd298fd9c3b8/brickwright/test/pico-logo-package.test.mjs:61:5)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a divergent installed package is refused without discarding local modifications
+not ok 5 - a divergent installed package is refused without discarding local modifications
+  ---
+  duration_ms: 105.421136
+  type: 'test'
+  location: '/workspace/scratch/fd298fd9c3b8/brickwright/test/pico-logo-package.test.mjs:67:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected rejection.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'rejects'
+  stack: |-
+    async TestContext.<anonymous> (file:///workspace/scratch/fd298fd9c3b8/brickwright/test/pico-logo-package.test.mjs:73:5)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: altered and truncated archives are refused before changing an installed package
+ok 6 - altered and truncated archives are refused before changing an installed package
+  ---
+  duration_ms: 63.745437
+  type: 'test'
+  ...
+# Subtest: archive symlinks are refused before installation
+ok 7 - archive symlinks are refused before installation
+  ---
+  duration_ms: 1.943554
+  type: 'test'
+  ...
+# Subtest: missing notices, extra files and extra directories cannot enter the package
+ok 8 - missing notices, extra files and extra directories cannot enter the package
+  ---
+  duration_ms: 142.968393
+  type: 'test'
+  ...
+# Subtest: unsafe member spellings and noncanonical file modes are refused
+ok 9 - unsafe member spellings and noncanonical file modes are refused
+  ---
+  duration_ms: 46.064954
+  type: 'test'
+  ...
+# Subtest: member, directory and destination symlinks cannot escape package verification
+ok 10 - member, directory and destination symlinks cannot escape package verification
+  ---
+  duration_ms: 50.730834
+  type: 'test'
+  ...
+# Subtest: a self-consistent rehashed manifest cannot bless changed runtime code
+ok 11 - a self-consistent rehashed manifest cannot bless changed runtime code
+  ---
+  duration_ms: 42.348977
+  type: 'test'
+  ...
+# Subtest: rewriting both source receipts still fails the independent package identity
+ok 12 - rewriting both source receipts still fails the independent package identity
+  ---
+  duration_ms: 47.272852
+  type: 'test'
+  ...
+# Subtest: a failed atomic publication restores the previous package and leaves an absent destination absent
+ok 13 - a failed atomic publication restores the previous package and leaves an absent destination absent
+  ---
+  duration_ms: 162.719949
+  type: 'test'
+  ...
+# Previous Pico Logo package retained at /tmp/pico-logo-admission-gJJuHN/.pico-logo-stage-NhKKxe-previous
+# Subtest: a failed rollback retains the complete previous package for recovery
+ok 14 - a failed rollback retains the complete previous package for recovery
+  ---
+  duration_ms: 119.972317
+  type: 'test'
+  ...
+# Subtest: the relocated unchanged WASM executes arithmetic, errors and recovery with increasing native IDs
+ok 15 - the relocated unchanged WASM executes arithmetic, errors and recovery with increasing native IDs
+  ---
+  duration_ms: 91.450355
+  type: 'test'
+  ...
+# Subtest: the real shipping static-copy policy preserves only the exact Pico Logo directory
+ok 16 - the real shipping static-copy policy preserves only the exact Pico Logo directory
+  ---
+  duration_ms: 21.282143
+  type: 'test'
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 14
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1205.161568

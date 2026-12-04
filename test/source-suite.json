@@ -33,5 +33,6 @@
   "sync-examples-remote.test.mjs",
   "test-setup.test.mjs",
   "toolchain-integrity.test.mjs",
-  "vector-art-registration.test.mjs"
+  "vector-art-registration.test.mjs",
+  "pico-logo-package.test.mjs"
 ]
