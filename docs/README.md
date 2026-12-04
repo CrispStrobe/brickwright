@@ -9,7 +9,8 @@
 | Switch machines, choose a profile, or work with source | [Code editor workflows](CODE-WORKFLOWS.md), [language and device matrix](generated/LANGUAGE-DEVICE-MATRIX.md) |
 | Run a compiled file, boot a disk, or inspect a machine configuration | [Machine workflows](MACHINES.md), [formats and backends](X86-LOADING-SCOPE.md) |
 | Program or connect a physical device | [Hardware workflows](HARDWARE-WORKFLOWS.md) |
-| Connect circuitry to a robot | [Robot Lab model builder](ROBOT-LAB-MODEL-BUILDER.md), [circuit/CAD coupling](CIRCUIT-CAD-CO-SIMULATION.md) |
+| Check wiring, import a schematic, or reproduce a measurement | [Circuit workflows](CIRCUIT-WORKFLOWS.md) |
+| Run and measure a robot or couple a circuit to CAD | [Robot Lab workflows](ROBOT-LAB-WORKFLOWS.md), [circuit/CAD coupling](CIRCUIT-CAD-CO-SIMULATION.md) |
 | Import a MakeCode or MINDSTORMS project | [MakeCode](MAKECODE.md), [MINDSTORMS archives](mindstorms-lms.md) |
 | Check package boundaries or component licenses | [Distribution and licensing](DISTRIBUTION.md), [third-party notices](../THIRD-PARTY-NOTICES.md) |
 
