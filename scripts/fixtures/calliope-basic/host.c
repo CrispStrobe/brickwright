@@ -39,7 +39,11 @@ void crispbasic_sdk_putchar(unsigned char byte) {
     while (!UART(0x11c)) {}
 }
 void crispbasic_sdk_exit(int status) { (void)status; idle(); }
-int crispbasic_sdk_getchar(void) { return -1; }
+int crispbasic_sdk_getchar(void) {
+    while (!UART(0x108)) {}
+    UART(0x108) = 0;
+    return UART(0x518) & 0xff;
+}
 unsigned long crispbasic_sdk_millis(void) {
     TIMER(0x040) = 1;  // Capture channel 0
     const uint32_t now = TIMER(0x540);

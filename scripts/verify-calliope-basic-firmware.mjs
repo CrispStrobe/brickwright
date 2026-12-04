@@ -22,6 +22,8 @@ START% = FNmillis
 PROCdelay(50)
 PRINT ;"Elapsed ms: "; FNmillis - START%
 PRINT 4.25
+INPUT LINE "Type a line";A$
+PRINT "RECEIVED ";A$
 END
 `;
 
@@ -41,7 +43,8 @@ execFileSync(prefix + 'objcopy', ['-O', 'ihex', elf, hexPath], {timeout: 30_000}
 
 const hex = await readFile(hexPath, 'utf8');
 const {boards: [result]} = await runBoards({
-    boards: [{name: 'BASIC', target: 'calliopemini', hex}],
+    boards: [{name: 'BASIC', target: 'calliopemini', hex,
+        serialInput: {fromMs: 100, bytes: new TextEncoder().encode('Calliope mini 1.x\r')}}],
     seconds: 0.2,
     sliceMs: 5,
     sharedAir: false
@@ -49,7 +52,8 @@ const {boards: [result]} = await runBoards({
 assert.equal(result.model, 'calliope-mini-v1');
 assert.equal(result.fault, null);
 const [first, second, third, timing, real, ...remaining] = result.serial.trim().split(/\r?\n/).map(line => line.trim());
-assert.deepEqual([first, second, third, real, ...remaining], ['CALLIOPE 1', 'CALLIOPE 2', 'CALLIOPE 3', '4.25']);
+assert.deepEqual([first, second, third, real, ...remaining], ['CALLIOPE 1', 'CALLIOPE 2', 'CALLIOPE 3', '4.25',
+    'Type a line?', 'RECEIVED Calliope mini 1.x']);
 assert.match(timing, /^Elapsed ms: \d+$/);
 const delayMs = Number(timing.split(': ')[1]);
 assert.ok(delayMs >= 45 && delayMs <= 60, `50 ms guest delay measured as ${delayMs} ms`);

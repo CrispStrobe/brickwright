@@ -81,13 +81,14 @@ The host interpreter belongs to Scratch stage / In-app. An existing portable or
 explicitly connected circuit project can still use the host to drive its circuit.
 The micro:bit V2 profile exports the source produced by the pinned SDK compiler.
 Its examples are scoped to that profile. Calliope mini 1.x has a simulator
-firmware proof for serial output and timing. Run
+firmware proof for serial input, output, and timing. Run
 `node scripts/verify-calliope-basic-firmware.mjs <new-output-directory>`
 from an integrated checkout with the pinned LabWired assets and ARM GNU
 `arm-none-eabi` GCC, binutils and newlib-nano on PATH. The probe shares the
 CrispBASIC SDK serial ABI, links a separate Cortex-M0 application at
 `0x18000`, and uses UART0 on GPIO 24/25. LabWired printed a three-line count,
-reported 54 ms across a 50 ms delay, and printed `4.25` without a fault.
+reported 54 ms across a 50 ms delay, printed `4.25`, and read a complete
+`INPUT LINE` over UART without a fault.
 The HEX is a simulator fixture. The app currently offers no Calliope BASIC
 profile.
 When a compiler is configured, the download menu also builds a flashable Intel
@@ -104,7 +105,7 @@ over emulated serial.
 | --- | --- |
 | BASIC-NRF-01 | **Code HEX download implemented.** Deploy the configured compiler to the intended distribution and qualify `PRINT` over USB serial and one GPIO lesson on a physical V2. Use the same BASIC source, HEX bytes and board revision when recording the hardware result. |
 | BASIC-NRF-02 | **Firmware execution verified on the micro:bit V2 model.** Code Run, green flag, Stop, edited rerun and Controller serial passed. The Controller P0 indicator shows input, high and low from the modeled GPIO registers and clears on Stop or machine change. |
-| BASIC-NRF-03 | **Calliope mini 1.x serial and timing proof passed.** Implement its own CrispBASIC target, ring-pad mapping, RX and board-specific firmware builder. Test allowed and reserved pins, serial input and output, resource bounds, and a visible GPIO transition in LabWired. Wire Run and Stop to Controller and add twelve runnable examples before exposing the profile. Reject unsupported revisions and micro:bit firmware. Qualify an actual flash image on supported hardware before offering a device download. |
+| BASIC-NRF-03 | **Calliope mini 1.x UART and timing proof passed.** Implement its own CrispBASIC target, ring-pad mapping and board-specific firmware builder. Reuse the qualified UART hooks. Test allowed and reserved pins, serial input and output, resource bounds, and a visible GPIO transition in LabWired. Wire Run and Stop to Controller and add twelve runnable examples before exposing the profile. Reject unsupported revisions and micro:bit firmware. Qualify an actual flash image on supported hardware before offering a device download. |
 
 ### CrispBASIC project profiles
 
@@ -119,7 +120,7 @@ An explicitly connected circuit may use the Circuit host profile.
 | ATmega168P | Board-specific C99 source export and configured simulator Run. Twelve lessons fit the 16 KiB flash and 512-byte static SRAM budgets. Code Run and the green flag both boot on the ATmega168P model. Code reports flash and SRAM refusals and can run a corrected listing. | Deploy a compiler endpoint for release builds that offer simulator Run. |
 | NodeMCU ESP8266 | Board-specific C99 source export and configured simulator Run. All twelve BASIC examples executed on the pinned open-runtime model. The simulator path offers Controller UART and circuit GPIO. The pinned PlatformIO SDK builds hardware firmware through the separate C99 path. | Configure the open-runtime endpoint in release builds that offer simulator Run. |
 | ATtiny85, ATtiny88, STM32F030, generic SAMD51, Arduboy, PyBadge LC | No qualified board-specific CrispBASIC run. | Add and verify target-specific runtime and pin contracts. The STM32F103 and PyBadge M4 toolchains cover their stated boards. |
-| Calliope mini 1.x | Serial and timing qualification fixture. | Finish BASIC-NRF-03. |
+| Calliope mini 1.x | UART input, output and timing qualification fixture. | Finish BASIC-NRF-03. |
 
 ### BASIC-ESP-01. Release the open-runtime ESP8266 simulator profile
 

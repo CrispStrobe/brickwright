@@ -86,7 +86,7 @@ const plain = v => (v instanceof Map ? Object.fromEntries([...v].map(([k, x]) =>
  * Run every board for `seconds` of guest time on one air.
  *
  * @param {object} args
- * @param {Array<{name: string, target: string, hex: string}>} args.boards
+ * @param {Array<{name: string, target: string, hex: string, serialInput?: {fromMs: number, bytes: Uint8Array}}>} args.boards
  * @param {number} [args.seconds=5]
  * @param {number} [args.sliceMs=50] how often the matrix and the lines are sampled
  * @param {Array<{board: string, button: string, from: number, to: number}>} [args.presses]
@@ -119,7 +119,7 @@ export async function runBoards ({boards, seconds = 5, sliceMs = 50, presses = [
             wasm, chip: LABWIRED_CATALOG[board.chip], firmware: new TextEncoder().encode(hex), labwiredBoard: board,
             name: b.name, labAir: sharedAir ? air : new wasm.AirBus()});
         const m = {name: b.name, target: b.target, model, engine: target, adapter, serial: '', frames: [], lastFrame: '',
-            fault: null, cursor: 0,
+            fault: null, cursor: 0, serialInput: b.serialInput,
             lines: (BOARD_LINES[model] || []).map(l => ({...l, edges: 0, active: [], open: null}))};
         adapter.onSerial(byte => {
             const c = String.fromCharCode(byte);
@@ -157,6 +157,10 @@ export async function runBoards ({boards, seconds = 5, sliceMs = 50, presses = [
             emit({type: 'press', board: m.name, button, down, t: ms / 1000});
         }
         for (const m of machines) {
+            if (m.serialInput) {
+                const byte = m.serialInput.bytes[ms - m.serialInput.fromMs];
+                if (byte !== undefined) m.adapter.feedSerial(byte);
+            }
             const rv = m.engine.runFor(1e6);
             if (rv === 'idle' && !m.fault) m.fault = {cause: 'stopped', message: 'the engine stopped running'};
         }
