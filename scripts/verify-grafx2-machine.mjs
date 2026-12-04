@@ -45,6 +45,11 @@ const waitEditor = () => page.waitForFunction(() => {
 }, null, {timeout: 360000, polling: 400});
 
 const crop = () => canvas.evaluate(c => Array.from(c.getContext('2d').getImageData(0, 0, 24, 24).data));
+const waitForGuestTime = async milliseconds => {
+    const now = await page.evaluate(() => Number(window.__benchTarget.timeNs()));
+    await page.waitForFunction(end => Number(window.__benchTarget.timeNs()) >= end,
+        now + milliseconds * 1_000_000, {polling: 50, timeout: 30000});
+};
 const decodeBmp = bytes => page.evaluate(async input => {
     const bitmap = await createImageBitmap(new Blob([Uint8Array.from(input)], {type: 'image/bmp'}));
     const rendering = document.createElement('canvas');
@@ -101,7 +106,15 @@ try {
         x += dx;
         y += dy;
         await page.mouse.move(x, y);
-        await page.waitForTimeout(240);
+        // The DOS mouse driver must sample the movement before the next packet.
+        // The toolbar hides the editing crosshair, so use the guest clock here.
+        await waitForGuestTime(240);
+    };
+    const clickGuest = async (button = 'left', duration = 700) => {
+        await page.mouse.down({button});
+        // Let GrafX2 sample the held button before delivering its release.
+        await waitForGuestTime(duration);
+        await page.mouse.up({button});
     };
     const aim = async (col, row) => {
         for (let step = 0; step < 50; step++) {
@@ -114,9 +127,7 @@ try {
     };
     await aim(258, 133);
     await move(0, 46);
-    await page.mouse.down();
-    await page.waitForTimeout(700);
-    await page.mouse.up();
+    await clickGuest();
     await page.waitForFunction(() => {
         const c = document.querySelector('[data-testid="bw-machine-canvas"]');
         const [r, g, b] = c.getContext('2d').getImageData(244, 151, 1, 1).data;
@@ -128,19 +139,20 @@ try {
     const position = await aim(8, 8);
     console.log(`The Controller pointer reached the tile at ${position.col},${position.row}.`);
     await page.mouse.down();
-    await page.waitForTimeout(400);
+    await waitForGuestTime(400);
     await page.mouse.move(x + 3, y);
-    await page.waitForTimeout(450);
+    await waitForGuestTime(450);
     await page.mouse.up();
     await move(1, 0);
     await move(90, 36);
-    await page.waitForTimeout(500);
-    assert.notDeepEqual(await crop(), originalDisplay, 'A mouse stroke must change the tile.');
+    await page.waitForFunction(original => {
+        const c = document.querySelector('[data-testid="bw-machine-canvas"]');
+        const pixels = c.getContext('2d').getImageData(0, 0, 24, 24).data;
+        return pixels.some((channel, index) => channel !== original[index]);
+    }, originalDisplay, {timeout: 10000});
     await aim(183, 132);
     await move(0, 31);
-    await page.mouse.down({button: 'right'});
-    await page.waitForTimeout(600);
-    await page.mouse.up({button: 'right'});
+    await clickGuest('right', 600);
     const saveDialog = () => {
         const c = document.querySelector('[data-testid="bw-machine-canvas"]');
         return c.getContext('2d').getImageData(120, 94, 1, 1).data[0] > 80;
@@ -150,14 +162,14 @@ try {
     // From the toolbar's disk icon, move the relative mouse into Yes.
     await move(1, 0);
     await move(-36, -56);
-    await page.mouse.down();
-    await page.waitForTimeout(700);
-    await page.mouse.up();
+    await clickGuest();
     await page.waitForFunction(() => {
         const c = document.querySelector('[data-testid="bw-machine-canvas"]');
         return c.getContext('2d').getImageData(120, 94, 1, 1).data[0] === 0;
     }, null, {timeout: 12000});
-    await page.waitForTimeout(2200);
+    // The confirmation closes before DOS flushes the floppy. Give the
+    // emulated drive time to finish, then check both exports for the edit.
+    await waitForGuestTime(2200);
 
     const tile = await download('TILE.BMP');
     console.log('Downloaded', tile.length, 'bytes after saving.');

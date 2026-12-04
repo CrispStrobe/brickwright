@@ -52,7 +52,8 @@ import {
 import {basicProfileFor, basicProfilesFor, basicProfileChoices, basicProfileCompatible, codeLanguageAvailable, hiddenCodeDrafts,
     picoBasicProfileForDialect, standaloneBasicDrafts, codeRunsInApp, gwBasicProfile, basicProfileName, basicProfileAvailable,
     codeProfileLanguages, codeProfileMachines, codeProfileMachineOptions, codeLanguageRoutes, compiledWasmDisplayFor,
-    directCProfile, asmBenchLabel, javascriptProfiles, retroCodeTarget, ACK_BASIC_PROFILE, ackBasicAvailable, basicEditorLanguage} from '../../lib/bw-matrix/code-languages.js';
+    directCProfile, asmBenchLabel, javascriptProfiles, retroCodeTarget, ACK_BASIC_PROFILE, ackBasicAvailable, basicEditorLanguage,
+    isSpectrumDevice} from '../../lib/bw-matrix/code-languages.js';
 import {lowerMachinePseudocode, machinePseudocodeProfileFor} from '../../lib/machine-pseudocode.js';
 import {readLocalCodeProgram} from '../../lib/bw-machines/local-code-program.js';
 import {libraryMedia, loadLibraryFloppy, loadPicoBasicFirmware, openLibraryMedia} from '../../lib/bw-machines/library-media.js';
@@ -291,6 +292,7 @@ const L10N = {
         catalogLoading: 'Loading example catalog…',
         catalogEmpty: 'No catalog examples for this device.',
         catalogNoMatch: 'No examples match that search.',
+        catalogNoExamples: 'No examples for this machine and language.',
         catalogUnavailable: e => `Example catalog unavailable (${e})`,
         infoTitle: 'Click for info', infoAria: 'About the Code tab',
         matrixTitle: 'What runs where: every language on every chip, native or lowered, simulator or silicon',
@@ -714,6 +716,7 @@ const L10N = {
         catalogLoading: 'Beispiel-Katalog wird geladen…',
         catalogEmpty: 'Keine Katalog-Beispiele für dieses Gerät.',
         catalogNoMatch: 'Keine Beispiele passen zur Suche.',
+        catalogNoExamples: 'Keine Beispiele für diese Maschine und Sprache.',
         catalogUnavailable: e => `Beispiel-Katalog nicht verfügbar (${e})`,
         infoTitle: 'Für Infos klicken', infoAria: 'Über den Code-Tab',
         matrixTitle: 'Was läuft wo: jede Sprache auf jedem Chip, nativ oder übersetzt, Simulator oder Hardware',
@@ -1658,13 +1661,24 @@ class PseudocodeImporter extends React.Component {
         const runtime = this.props.vm?.runtime;
         if (selection && runtime?.bwLibraryMachineSelection === selection) delete runtime.bwLibraryMachineSelection;
         const kind = selection?.kind;
-        const device = kind === 'rp2040js' ? 'pico' : kind;
-        if (device !== 'i80386' && !DEVICE_BY_ID[device]) return;
+        const spectrum = [selection?.config?.machine, kind].find(isSpectrumDevice);
+        const device = spectrum || (kind === 'rp2040js' ? 'pico' : kind);
+        if (!spectrum && device !== 'i80386' && !DEVICE_BY_ID[device]) return;
         this.cancelLibraryBuild();
         this.cancelLibraryProgramRun();
         const picoProfile = picoBasicProfileForDialect(selection.picoBasicConsole);
         this.leaveCardiac();
         this.leaveCp1();
+        if (spectrum) {
+            // ROM, tape and snapshot sessions keep their own machine identity.
+            // The authored Code document and any drafts still belong to the editor.
+            this.disposeCodeRun();
+            this.setState({libraryTarget: device, libraryProgram: null, picoBasicMachine: null,
+                asmRunDevice: null, kim1Active: false, microtronicActive: false,
+                basicProfileDevice: null, basicProfileOverride: false, basicDiagnostic: null,
+                quickExamplesOpen: false, catalogVariantKey: null, langMenuOpen: false, output: null, status: ''});
+            return;
+        }
         if (picoProfile) {
             this.setState({
                 basicProfile: picoProfile.id,
@@ -3364,6 +3378,7 @@ class PseudocodeImporter extends React.Component {
     /** Starter programs for the selected device, or none. */
     _asmExamples () {
         const device = this.codeDevice();
+        if (isSpectrumDevice(device)) return [];
         const target = device && asmTargetForDevice(device);
         const examples = asmExamplesFor(device);
         const machine = blinkMachines.find(item => item.device === device || item.device === target);
@@ -9201,8 +9216,9 @@ ${document.code}` : document.code;
     selectedBasicProfile () {
         const {basicProfile, basicEngine} = this.state;
         const device = this.codeDevice();
-        const profile = this.selectedPicoBasicMachine()?.profile || this.state.libraryProgram?.basicProfile ||
-            basicProfileFor(device, basicProfile);
+        const program = this.state.libraryProgram;
+        const guestProfile = program?.machine === device ? program?.basicProfile : undefined;
+        const profile = this.selectedPicoBasicMachine()?.profile || guestProfile || basicProfileFor(device, basicProfile);
         return profile?.id === 'bbc' && basicEngine === 'crispbasic' ? basicProfileFor(device, 'crispbasic') : profile;
     }
 
@@ -10344,11 +10360,7 @@ ${document.code}` : document.code;
         const title = typeof example.title === 'string' ? example.title : example.title?.[locale] || example.title?.en || example.id;
         const selectedProfile = this.state.lang === 'basic' && this.selectedBasicProfile();
         const exampleProfile = library.codeExampleBasicProfile(example);
-        const standaloneExample = example.language === 'basic' && !isCrispBasicConsoleRunProfile(example.runProfile) &&
-            !library.codeExampleMachines(example).length &&
-            selectedProfile?.browser && (!exampleProfile || exampleProfile === selectedProfile.id);
-        const exampleMachine = standaloneExample ? currentMachine :
-            library.resolveCodeExampleTarget(example, selectedMachine, currentMachine);
+        const exampleMachine = library.resolveCodeExampleTarget(example, selectedMachine, currentMachine);
         const changesTarget = (example.source != null || example.files?.program || example.origin === 'bundled') &&
             exampleMachine !== currentMachine;
         if (changesTarget) {
@@ -10570,15 +10582,12 @@ ${document.code}` : document.code;
         const candidates = available.filter(example => {
             if (!full && language === 'asm' && !example.asmStarter &&
                 localAsmTitles.get(example.source) === title(example)) return false;
-            const targets = getMachines(example);
-            const inAppBasic = quickBasic?.browser && !isCrispBasicConsoleRunProfile(quickRunProfile) &&
-                library.matchesCodeExampleScope(example, {
-                    machine: 'stage', language, tags, basicProfile: quickProfile
-                });
-            return (inScope(example) || inAppBasic) &&
+            if (!full && language === 'basic' && !quickBasic) return false;
+            return inScope(example) &&
                 (example.riscvCompiler !== 'server' || Boolean(RISCV_CC_ENDPOINT) && remoteToolchainsAllowed()) &&
                 (!query || [title(example), example.id, getProfile(example) && this.basicProfileLabel(getProfile(example)),
-                    ...targets.map(machineLabel), ...getLanguages(example).map(languageLabel)]
+                    ...(machine ? [machineLabel(machine)] : getMachines(example).map(machineLabel)),
+                    ...(language ? [languageLabel(language)] : getLanguages(example).map(languageLabel))]
                     .some(value => String(value).toLowerCase().includes(query)));
         });
         const rows = library ? library.groupCodeExamples(candidates, title) : [];
@@ -10677,16 +10686,22 @@ ${document.code}` : document.code;
                             return this.chooseCodeExample(compatible.includes(preferred) && preferred !== variant.language &&
                                 variant.source != null ? {...variant, language: preferred} : variant, selectedMachine);
                         };
-                        const describe = variant => [
-                            ...getLanguages(variant).map(languageLabel),
-                            getProfile(variant) && this.basicProfileLabel(getProfile(variant)),
-                            variant.language === 'cowgol' && variant.compilerTarget &&
-                                cowgolCompilerLabel(cowgolEm22BootRoutes().find(route => variant.routes?.includes(route.profile))?.profile ||
-                                    variant.compilerTarget),
-                            ...(getMachines(variant).length ? getMachines(variant).map(machineLabel) :
-                                library.codeExampleSurfaces(variant).includes('stage') ? [this.L.noChips] : []),
-                            ...library.codeExampleSurfaces(variant).filter(id => id !== 'stage').map(id => surfaceNames[id])
-                        ].filter(Boolean).join(' · ');
+                        const describe = variant => {
+                            const targets = getMachines(variant);
+                            const surfaces = library.codeExampleSurfaces(variant);
+                            const target = machine ? machineLabel(machine) : targets.length > 1 ?
+                                local(`${targets.length} machines`, `${targets.length} Maschinen`) :
+                                targets.length ? machineLabel(targets[0]) : surfaces.includes('stage') ? this.L.noChips : null;
+                            return [
+                                ...(full ? getLanguages(variant).map(languageLabel) : []),
+                                full && getProfile(variant) && this.basicProfileLabel(getProfile(variant)),
+                                full && variant.language === 'cowgol' && variant.compilerTarget && cowgolCompilerLabel(
+                                    cowgolEm22BootRoutes().find(route => variant.routes?.includes(route.profile))?.profile ||
+                                        variant.compilerTarget),
+                                full && target,
+                                ...surfaces.filter(id => id !== 'stage').map(id => surfaceNames[id])
+                            ].filter(Boolean).join(' · ');
+                        };
                         const subtitle = multiple ? (full ? [...new Set(variants.flatMap(getLanguages))]
                             .map(languageLabel).join(' · ') : '') :
                             (full ? describe(example) : '');
@@ -10700,7 +10715,9 @@ ${document.code}` : document.code;
                                     border: full ? '1px solid #cbd5e1' : undefined}}
                                 data-overflow-action={!full || undefined} title={multiple ? undefined : example.id}
                                 data-testid="bw-catalog-item">
-                                <span>{group.title}{multiple && <Icon name={expanded ? 'caret' : 'chevronRight'} size={12} />}</span>
+                                <span style={{display: 'inline-flex', alignItems: 'center', gap: 6}}>
+                                    {group.title}{multiple && <Icon name={expanded ? 'caret' : 'chevronRight'} size={12} />}
+                                </span>
                                 {subtitle && <small style={{color: '#475569'}}>{subtitle}</small>}
                             </button>
                             {multiple && expanded && <div style={{paddingInlineStart: 12, display: 'grid', gap: 4, marginBlock: 4}}>
@@ -10709,12 +10726,12 @@ ${document.code}` : document.code;
                                     title={variant.id} data-testid="bw-catalog-variant" data-overflow-action={!full || undefined}
                                     onClick={() => load(variant)}>
                                     {describe(variant) || variant.id}
-                                    {variants.some(other => other !== variant && describe(other) === describe(variant)) &&
+                                    {describe(variant) && variants.some(other => other !== variant && describe(other) === describe(variant)) &&
                                         <small>{variant.id}</small>}
                                 </button>)}
                             </div>}
                         </div>;
-                    }) : this.L.catalogNoMatch}
+                    }) : (query ? this.L.catalogNoMatch : this.L.catalogNoExamples)}
                 {full && rows.length > visibleRows.length && <CatalogScrollEnd onReach={appendRows} />}
             </div>
             {full && catalogError && <span role="status">{this.L.catalogUnavailable(catalogError)}</span>}
@@ -10783,6 +10800,7 @@ ${document.code}` : document.code;
                 {de ? 'Andere Maschinen zulassen' : 'Allow other machines'}
             </button>
             {item('', this.L.noChips)}
+            {isSpectrumDevice(current) && item(current, codeProfileMachines.find(machine => machine.id === current)?.label || current)}
             <button type="button" style={toolStyles(false).button} data-device-option={M68K_SERIAL_MACHINE}
                 onClick={() => choose(M68K_SERIAL_MACHINE)}>{M68K_SERIAL_LABEL}</button>
             {picoBasicMachine && <button type="button" role="menuitemradio" aria-checked="true"
@@ -11519,7 +11537,8 @@ ${document.code}` : document.code;
         const picoBasicMachine = this.selectedPicoBasicMachine();
         const selectedMachine = picoBasicMachine ? 'pico-basic-machine' : this.activeTrainer() || this.state.libraryTarget;
         const machineLabel = (picoBasicMachine && (picoBasicMachine.title || 'Pico BASIC')) || {'kosmos-cp1': 'Kosmos CP1', cardiac: 'CARDIAC', kim1: 'KIM-1',
-            microtronic: 'Microtronic', i80386: '80386', rcx: 'LEGO RCX'}[selectedMachine] || DEVICE_BY_ID[codeDevice]?.label || this.L.noChips;
+            microtronic: 'Microtronic', i80386: '80386', rcx: 'LEGO RCX'}[selectedMachine] ||
+            DEVICE_BY_ID[codeDevice]?.label || codeProfileMachines.find(item => item.id === codeDevice)?.label || this.L.noChips;
         const renderDeviceSelect = menu => (
                         <div data-code-machine-select={menu || undefined} style={menu ? undefined : {display: 'inline-flex', flexShrink: 0}}>
                         {menu && <Icon name="chip" />}
@@ -12725,7 +12744,7 @@ ${document.code}` : document.code;
         const compactToolsSlot = compactCode && this.props.isVisible !== false ?
             document.querySelector('[data-bw-code-compact-tools]') : null;
         const renderCodeExamplePicker = compact => this.renderExamplePicker(compact,
-            (picoBasicMachine ? 'pico' : selectedMachine) || codeDevice, machine || this.state.lang,
+            this.activeCodeMachine(), machine || this.state.lang,
             actionChoice(runChoiceKey, primary.run)?.id);
         const compactTools = <div data-code-max-tools>
             {toolbarActions}

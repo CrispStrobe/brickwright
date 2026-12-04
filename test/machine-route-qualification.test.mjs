@@ -34,8 +34,9 @@ test('media inputs come from literal app bindings, with executable and ambiguous
     assert.throws(() => get('unknown'), /Declared/);
 });
 
-test('all 29 routes resolve their 7 preflight media contracts without a copied payload pin', async () => {
-    assert.equal(Object.keys(MACHINE_ROUTES).length, 29);
+test('all 30 routes resolve their 7 preflight media contracts without a copied payload pin', async () => {
+    assert.equal(Object.keys(MACHINE_ROUTES).length, 30);
+    assert.deepEqual(routeInputs('chip8-pulse-panel-browser'), [], 'the app verifies both downloaded files');
     assert.deepEqual(routeInputs('elks-basic'), [], 'the app downloads its pinned floppy at launch');
     assert.deepEqual(routeInputs('gwbasic-machine'), [], 'the app downloads its pinned floppy at launch');
     const names = [...new Set(Object.values(MACHINE_ROUTES).flat())]

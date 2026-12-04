@@ -11,6 +11,7 @@ on:
           - alice-pascal-machine
           - amb-reader
           - berkeley-logo-machine
+          - chip8-pulse-panel-browser
           - dojs-machine
           - elks-basic
           - floppybird-machine
@@ -112,6 +113,9 @@ jobs:
               ;;
             berkeley-logo-machine)
               node scripts/verify-berkeley-logo-machine.mjs "$PROOF_URL" --download 2>&1 | tee "$EVIDENCE/proof.log"
+              ;;
+            chip8-pulse-panel-browser)
+              node scripts/verify-chip8-pulse-panel-browser.mjs "$PROOF_URL" 2>&1 | tee "$EVIDENCE/proof.log"
               ;;
             dojs-machine)
               node scripts/verify-dojs-machine.mjs "$PROOF_URL" --download 2>&1 | tee "$EVIDENCE/proof.log"
