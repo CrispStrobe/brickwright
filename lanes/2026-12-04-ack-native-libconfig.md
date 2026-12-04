@@ -11,3 +11,7 @@ build stages now install its development package, and the Bookworm runtime
 installs the matching shared library. Shell and YAML checks, a local libconfig
 compile-and-run probe, and all 12 compiler service tests passed. The full
 native build is left to the existing hosted CP/M proof.
+
+The hosted CP/M proof and service-image validation passed on the first PR head.
+The workflow source control caught the build dependency delta. Its exact hunk
+now accounts for the two packages, and the original workflow seal passes.
