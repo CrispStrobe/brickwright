@@ -3,12 +3,18 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {balancedAfter, scopeAfter} from './helpers/js-scope.mjs';
 import {registerEditorMenuActions, runEditorMenuAction} from '../overlay/scratch-gui/src/lib/editor-menu-actions.js';
+import {isDosSourceLanguage} from '../overlay/scratch-gui/src/lib/code-source-document.js';
+import {isAckSourceLanguage} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const importer = read('overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx');
 const menu = read('overlay/scratch-gui/src/components/menu-bar/menu-bar.jsx');
 const method = (source, signature, args, bindings = {}) => new Function(...Object.keys(bindings),
     `return function(${args}) ${scopeAfter(source, signature)}`)(...Object.values(bindings));
+// codeMenuActions' from-blocks availability reads the importer's real language predicates
+// (6b2efcbe0 / 914c1cae5: DOS and ACK sources cannot be regenerated from blocks); bind those
+// same imports. Its standaloneBasicProfile() term is only reached for lang 'basic'.
+const MENU_BINDINGS = {isDosSourceLanguage, isAckSourceLanguage};
 // Use the actual supported-language table, not a duplicate list in the test.
 const TWO_WAY = new Set(new Function(`return ${balancedAfter(importer, 'const TWO_WAY = new Set(')}`)());
 const canCompile = method(importer, '    canCompileToBlocks ()', '', {TWO_WAY});
@@ -33,7 +39,7 @@ test('toolbar and menu share busy, empty, language and supported-ASM availabilit
 
 test('conversion menu calls the bound originals and rechecks busy state and hidden ownership', () => {
     const calls = [];
-    const provider = method(importer, '    codeMenuActions ()', '');
+    const provider = method(importer, '    codeMenuActions ()', '', MENU_BINDINGS);
     const host = {props: {isVisible: true}, state: {revealed: true, busy: false, lang: 'pseudocode'},
         _codeFileInput: {current: null}, activeCode: () => 'say "hello"', canLiftAsm: () => false,
         saveCodeFile: () => {}, compile: () => calls.push('compile'), fromBlocks: () => calls.push('generate')};
