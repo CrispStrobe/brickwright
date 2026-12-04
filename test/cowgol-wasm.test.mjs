@@ -343,6 +343,10 @@ test('the vendored assemblers build the checked Stage Cowgol lessons for both CP
     assert.equal(refused.stage, 'compile');
 });
 
+// EM22 needs Cowgol #75 (8879575e): without it 16-bit MIN / 1 traps on the 8086.
+const COWGOL_EM_REVISIONS = {em22: '8879575e15cb4313b99487f7c0a280fc94ac1fde',
+    em44: 'ed7ba7e5b5a5087ea5d204488daf9baaacfeedc2'};
+
 for (const model of ['em22', 'em44']) {
     test(`every Cowgol ${model} gallery lesson builds offline and runs in the full interpreter`, async t => {
         const [{createCowgolWasmToolchain}, {default: examples}, {ackWasmBundle, loadAckCompiler}, {ackRouteFor, compileAck}] = await Promise.all([
@@ -377,7 +381,7 @@ for (const model of ['em22', 'em44']) {
             await t.test(id, async () => {
                 const module = await compileCowgol(source, model, {local, fetcher: network});
                 assert.equal(module.route, 'wasm');
-                assert.equal(module.compiler_commit, 'ed7ba7e5b5a5087ea5d204488daf9baaacfeedc2');
+                assert.equal(module.compiler_commit, COWGOL_EM_REVISIONS[model]);
                 const artifact = await compileAck(new TextDecoder().decode(module.bytes), route, {loadCompiler: loadAckCompiler});
                 const result = await runner.run({artifact});
                 assert.equal(result.exitCode, 0, new TextDecoder().decode(result.stderr));
@@ -418,3 +422,48 @@ for (const model of ['em22', 'em44']) {
             error => error.message.includes(`cowfe-${model} exited`) && Boolean(error.log));
     });
 }
+
+test('offline Cowgol EM22 divides the 16-bit minimum by one on the 8086 PC/XT and in DOS', async t => {
+    const [{createCowgolWasmToolchain}, {loadAckCompiler}, {createI8086DosBench}] = await Promise.all([
+        import('../overlay/scratch-gui/src/lib/cowgol-wasm/runtime.js'),
+        import('./helpers/ack-wasm-package.mjs'),
+        import('../overlay/scratch-gui/src/lib/bw-debug/i8086-dos-bench.js')
+    ]);
+    const local = createCowgolWasmToolchain({bundledBase: pathToFileURL(dist + '/').href});
+    // An 8086 idiv whose quotient is -32768 raises a divide error, even for
+    // -32768 / 1; Cowgol's EM22 helpers must not reach it. Parameters keep
+    // the operands out of constant folding.
+    const source = `include "cowgol.coh";
+sub divide(a: int16, b: int16) is
+\tprint_hex_i16((a / b) as uint16); print_char(' ');
+\tprint_hex_i16((a % b) as uint16); print_nl();
+end sub;
+divide(-32767 - 1, 1);
+divide(-32767 - 1, 2);
+print("done"); print_nl();
+`;
+    const expected = ['8000 0000', 'c000 0000', 'done'];
+    const module = await compileCowgol(source, 'em22', {local, fetcher: network});
+    assert.equal(module.compiler_commit, COWGOL_EM_REVISIONS.em22);
+    await t.test('PC/XT', async () => {
+        const {bytes} = await linkCowgolEm(module, {exportPlatform: 'pc86', loadCompiler: loadAckCompiler});
+        const guest = await createI8086DosBench({bytes, variant: '8086', format: 'disk'});
+        const printed = () => {
+            const screen = guest.screenText().map(line => line.trim());
+            return screen.some((line, start) => line === expected[0] &&
+                expected.every((text, offset) => screen[start + offset] === text));
+        };
+        for (let step = 0; step < 300000; step++) {
+            guest.step();
+            if (step % 1024 === 0 && printed()) break;
+        }
+        assert.ok(printed(), guest.screenText().join('\n'));
+    });
+    if (cowgolEm22BootRoutes().some(route => route.profile === COWGOL_DOS_PROFILE)) await t.test('DOS', async () => {
+        const {bytes} = await linkCowgolEm(module, {exportPlatform: 'msdos86', loadCompiler: loadAckCompiler});
+        const dos = await runDosProgram({bytes, maxSteps: 300000});
+        assert.equal(dos.terminated, true);
+        assert.equal(dos.exitCode, 0);
+        assert.equal(dos.screen.replaceAll('\r\n', '\n').trim(), expected.join('\n'));
+    });
+});

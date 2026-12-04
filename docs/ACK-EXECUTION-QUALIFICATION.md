@@ -236,7 +236,14 @@ its native host stages compile Cowgol to EM22. Brickwright's bundled ACK
 package links the resulting module to an EM22 interpreter image, an
 8080 CP/M `.COM`, or a PC/XT floppy. The CLI qualification pins Cowgol
 `ed7ba7e5b5a5087ea5d204488daf9baaacfeedc2` and runs its separate arithmetic
-and file workloads on both destinations. Cowgol also qualifies a native
+and file workloads on both destinations. The offline EM22 compiler in Code is
+built from Cowgol `8879575e15cb4313b99487f7c0a280fc94ac1fde`. An 8086 raises
+a divide error for any quotient of -32768, so 16-bit `MIN / 1` and `MIN % 1`
+need Cowgol's divisor-1 guard (Cowgol #75) or ACK's i86 code generator fix
+(ACK #152). The bundled ACK package has the latter, and
+`test/cowgol-wasm.test.mjs` runs the case on the PC/XT and in DOS. Without
+either fix, the 8086 resumes after the fault and the program prints `0001
+ffff` instead of `8000 0000`. Cowgol also qualifies a native
 `pc86` link upstream. Use `--emit-em` to open the readable module in
 Code or export it as a PC/XT floppy from the EM22 tab.
 
