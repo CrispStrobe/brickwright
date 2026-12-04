@@ -226,8 +226,8 @@ The same offline Cowgol package can emit a readable module from the CLI.
 Pass it to ACK's separate Linux i386 linker when you need an ELF.
 
 ```sh
-bwlite cowgol build program.cow --target em44 --out program.e
-bwlite ack em-build program.e --model em44 --target linux386 --out program.elf
+brickwright cowgol build program.cow --target em44 --out program.e
+brickwright ack em-build program.e --model em44 --target linux386 --out program.elf
 ```
 
 ## Cowgol EM22 compiler integration

@@ -34,6 +34,7 @@
     "allow-start-share-server",
     "allow-stop-share-server",
     "allow-share-server-status",
+    "allow-download-machine-media",
     "allow-spike-usb-bridge-run",
     "allow-download-pack",
     "allow-download-pack-zip",

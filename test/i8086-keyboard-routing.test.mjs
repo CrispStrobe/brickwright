@@ -76,7 +76,8 @@ test('the keyboard is offered ONLY when the machine can take a key', () => {
         'and must REMOVE it otherwise, not leave a stale one from a previous machine');
     assert.match(panel, /keyInFn: spectrum[^\n]+\n\s+: typeof runner\.keyIn === 'function' \? sc => runner\.keyIn\(sc\) : null/,
         'the Controller screen receives a scancode handler only for a capable runner');
-    assert.match(panel, /if \(kbd && typeof runner\.keyIn === 'function'[\s\S]*?bwSteerMachineKeyboard\(\{keyInFn: sc => runner\.keyIn\(sc\), widget: kbd\}\)/,
+    // 14914685d added `transient` (an undeclared fallback keyboard is removed again on stop).
+    assert.match(panel, /if \(kbd && typeof runner\.keyIn === 'function'[\s\S]*?bwSteerMachineKeyboard\(\{keyInFn: sc => runner\.keyIn\(sc\), widget: kbd, transient: !declaredKeyboard\}\)/,
         'the Controller keyboard is attached only for a capable runner');
     assert.match(gui, /keyIn: typeof p\.keyInFn === 'function' \? p\.keyInFn : null/,
         'Controller retains the absence of keyboard input when mounting the screen');

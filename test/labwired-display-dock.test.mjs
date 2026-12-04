@@ -23,7 +23,7 @@ test('machine mirror preserves default focus and permits a live background widge
     const factory = new Function('stop', 'setCodeDisplay', 'createMachineVideoMirror', 'controllerPanel',
         'setMachineConsole', 'window', 'CustomEvent', 'props', 'CODE_TAB_INDEX',
         `let mirror; ${gui.slice(start, end)} return start;`);
-    const run = factory(() => calls.push('stop'), display => assert.equal(display, null),
+    const run = factory(() => calls.push('stop'), value => calls.push(['code-display', value]),
         ({videoFn}) => { assert.equal(videoFn(), 'frame'); return mirror; },
         {setMode(mode) { calls.push(['mode', mode]); }}, state => {
             assert.equal(state.widget, widget);
@@ -32,11 +32,11 @@ test('machine mirror preserves default focus and permits a live background widge
         }, win, Event, activate, 42);
     const payload = {widget: {name: 'display'}, videoFn: () => 'frame'};
     run(payload);
-    assert.deepEqual(calls, ['stop', 'start', ['console', 'display'], ['mode', 'play'], ['dock', 'controller'], ['tab', 42]]);
+    assert.deepEqual(calls, ['stop', ['code-display', null], 'start', ['console', 'display'], ['mode', 'play'], ['dock', 'controller'], ['tab', 42]]);
     calls.length = 0;
     const captureDisk = () => Uint8Array.of(42);
     run({...payload, captureDisk, focusController: false});
-    assert.deepEqual(calls, ['stop', 'start', ['console', 'display'], ['mode', 'play']],
+    assert.deepEqual(calls, ['stop', ['code-display', null], 'start', ['console', 'display'], ['mode', 'play']],
         'the display still starts and remains available without changing the visible dock');
     assert.deepEqual(captures, [null, captureDisk]);
 });

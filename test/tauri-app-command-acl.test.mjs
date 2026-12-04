@@ -10,6 +10,9 @@ const BROKER_WEBVIEW = 'capability-broker';
 const ACK_COMMAND = 'native_broker_ready';
 // Peer sessions (task E11): registered and permitted ONLY in a `peers` Cargo-feature build.
 const PEER_CFG = 'feature = "peers"';
+// Ordinary commands registered only on desktop: the native menu, and the reviewed guest-media
+// download (src/machine_media.rs is itself compiled only on desktop).
+const DESKTOP_ONLY_COMMANDS = ['update_editor_menu', 'download_machine_media'];
 const PEER_COMMANDS = ['peer_status', 'peer_enable', 'peer_disable', 'peer_send', 'peer_reply'];
 
 const balanced = (source, marker, open, close) => {
@@ -103,7 +106,8 @@ const audit = ({handler, build, main, mobile, ack, runtime, peers, editor}) => {
 
     const entries = all.filter(entry => entry.cfg !== PEER_CFG);
     const registered = entries.map(entry => entry.name);
-    assert.equal(registered.length, 47, 'review a deliberate command-count change');
+    // 48: download_machine_media (3ec6a62e6, desktop-only reviewed DOS guest media) joined the 47.
+    assert.equal(registered.length, 48, 'review a deliberate command-count change');
     assert.equal(new Set(registered).size, registered.length, 'handler commands must be unique');
     assert.equal(new Set(manifested).size, manifested.length, 'manifest commands must be unique');
     assert.deepEqual(uniqueSorted(manifested), uniqueSorted(registered),
@@ -118,7 +122,7 @@ const audit = ({handler, build, main, mobile, ack, runtime, peers, editor}) => {
         assert.equal(entry.cfg, 'desktop', `${entry.name} must be registered only on desktop`);
     }
     for (const entry of ordinary) {
-        assert.equal(entry.cfg, entry.name === 'update_editor_menu' ? 'desktop' : null, `${entry.name} registration platform`);
+        assert.equal(entry.cfg, DESKTOP_ONLY_COMMANDS.includes(entry.name) ? 'desktop' : null, `${entry.name} registration platform`);
     }
 
     const brokerAllows = broker.map(entry => allowName(entry.name));

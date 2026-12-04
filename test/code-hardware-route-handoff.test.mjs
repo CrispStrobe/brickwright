@@ -8,7 +8,7 @@ import {picoBasicProfileCommands, picoBasicConsoleSpec} from '../overlay/scratch
 const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
     import.meta.url), 'utf8');
 const methods = [
-    'beginCodeBuild (readSource, {running = false} = {}) {',
+    'beginCodeBuild (readSource, {running = false, allowLanguageSwitch = false} = {}) {',
     'syncCodeRunRoute () {',
     'async deployToPico (pythonSource = null) {',
     'async deployPicoUf2 () {',
