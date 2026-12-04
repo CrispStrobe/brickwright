@@ -20,6 +20,7 @@
 | Find a display or connect a widget to a program | [Controller workflows](CONTROLLER-WORKFLOWS.md) |
 | Run a compiled file, boot a disk, or inspect a machine configuration | [Machine workflows](MACHINES.md), [formats and backends](X86-LOADING-SCOPE.md) |
 | Program or connect a physical device | [Hardware workflows](HARDWARE-WORKFLOWS.md) |
+| Connect a hub or capture a Bluetooth self-test | [Hardware connections](HARDWARE-CONNECTIONS.md) |
 | Check wiring, import a schematic, or reproduce a measurement | [Circuit workflows](CIRCUIT-WORKFLOWS.md) |
 | Run and measure a robot | [Robot Lab workflows](ROBOT-LAB-WORKFLOWS.md) |
 | Edit a CAD design, run a physics preview, or couple a circuit to CAD | [CAD workflows](CAD-WORKFLOWS.md), [circuit/CAD coupling](CIRCUIT-CAD-CO-SIMULATION.md) |
