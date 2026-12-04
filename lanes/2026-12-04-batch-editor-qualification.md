@@ -39,3 +39,10 @@ profile selected a default that read the same document snapshot again. Code
 now checks that the state-derived profile exists before using it. The new
 document integration test reproduced the overflow on the old source and
 passed for both Spectrum models after the fix. All 42 tests in that suite passed.
+
+[Production Browser on the corrected source](https://github.com/CrispStrobe/brickwright/actions/runs/47416516399/job/145357539769)
+ran C and Assembly on both Spectrum models and verified the expected red ULA
+border. The next check still expected an empty Spectrum C picker. It now
+compares the rendered list with the Spectrum C catalog and explicitly tests
+that the full library's BASIC filter excludes the Scratch stage countdown
+until the stage is selected.

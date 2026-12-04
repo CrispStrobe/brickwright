@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {selectCodeLanguage} from './lib-code-actions.mjs';
+import spectrumCExamples from '../overlay/scratch-gui/src/lib/code-example-spectrum-c.js';
 
 const url = process.argv[2];
 assert.ok(url, 'Pass the assembled Brickwright URL');
@@ -149,11 +150,19 @@ try {
         await page.waitForFunction(value => document.querySelector('[data-testid="bw-device-select"]')?.value === value, id);
         await openExamples();
         assert.equal(await quick.getByTestId('bw-catalog-panel').getAttribute('data-device'), id);
-        assert.equal(await quick.getByTestId('bw-catalog-item').count(), 0);
+        assert.equal(await profile.inputValue(), 'bw-run-c-spectrum');
+        const spectrumTitles = spectrumCExamples.map(example => example.title.en).sort();
+        const quickTitles = await quick.getByTestId('bw-catalog-item').locator('span').allTextContents();
+        assert.deepEqual(quickTitles.map(title => title.trim()).sort(), spectrumTitles, `${label} C examples`);
         await quick.getByTestId('bw-open-full-example-library').click();
-        await gallery.getByTestId('bw-catalog-machine-filter').selectOption('stage');
+        const machineFilter = gallery.getByTestId('bw-catalog-machine-filter');
+        await machineFilter.selectOption(id);
         await gallery.getByTestId('bw-catalog-language-filter').selectOption('basic');
-        assert.equal(await gallery.getByTestId('bw-catalog-item').filter({hasText: 'A countdown'}).count(), 1);
+        const countdown = gallery.getByTestId('bw-catalog-item').filter({hasText: 'A countdown'});
+        assert.equal(await countdown.count(), 0, `${label} must exclude the Scratch stage BASIC lesson`);
+        await machineFilter.selectOption('stage');
+        await countdown.waitFor();
+        assert.equal(await countdown.count(), 1);
         await gallery.getByRole('button', {name: 'Close', exact: true}).click();
     }
 

@@ -183,3 +183,16 @@ test('the C gallery scopes Z80 and RISC-V sources to their selected compiler', (
     }
     assert.ok(!scoped('attiny85', {}).some(example => example.id === 'ino-hello'));
 });
+
+test('both Spectrum targets have their own C lessons and exclude the stage BASIC countdown', () => {
+    const matches = (machine, language, runProfile) => examplesForCode.filter(example =>
+        matchesCodeExampleScope(example, {machine, language, runProfile}));
+    for (const machine of ['zx48', 'zx128']) {
+        const c = matches(machine, 'c', 'bw-run-c-spectrum');
+        assert.equal(c.length, 12, machine);
+        assert.ok(c.every(example => example.id.startsWith('c-spectrum-')), machine);
+        assert.ok(c.some(example => example.id === 'c-spectrum-border'), machine);
+        assert.equal(matches(machine, 'basic').some(example => title(example) === 'A countdown'), false, machine);
+    }
+    assert.ok(matches('stage', 'basic').some(example => title(example) === 'A countdown'));
+});
