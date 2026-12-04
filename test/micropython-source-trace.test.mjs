@@ -107,3 +107,14 @@ test('breakpoints changed while paused take effect at once', {skip}, () => {
     assert.deepEqual(halts, [1, 3, 3, 3]);
     assert.equal(lines.at(-1), '3');
 });
+
+test('a breakpoint command still applies if the serial link drops the \\x1e marker', {skip}, () => {
+    const lines = run('i = 0\nwhile i < 3:\n    i += 1\nprint(i)\n', [1], 'b3\nc\nc\nc\nc\n');
+    const halts = [];
+    let last = null;
+    for (const line of lines) {
+        if (line.startsWith('\x1eL')) last = Number(line.slice(2));
+        if (line.startsWith('\x1eV')) halts.push(last);
+    }
+    assert.deepEqual(halts, [1, 3, 3, 3]);
+});
