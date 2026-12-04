@@ -66,10 +66,9 @@ separate target settings even when a program uses the same block vocabulary.
 - For SPIKE Prime running LEGO MINDSTORMS MicroPython firmware, identify the
   port with `brickwright spike probe` and follow the
   [SPIKE USB guide](../scripts/spike/README-usb-stream.md).
-- For a Scratch extension that uses Bluetooth, choose its connection route
-  and open **Settings → Connection diagnostics…** if the hub is missing.
-  The [Bluetooth guide](BLUETOOTH.md) documents the app's Scratch Link
-  transports and self-test.
+- For a Scratch extension that uses Bluetooth, follow the
+  [hardware connections guide](HARDWARE-CONNECTIONS.md) to choose a route
+  and capture a self-test if the hub is missing.
 - To exchange a project file with MINDSTORMS, use the
   [LMS archive guide](mindstorms-lms.md). To work with a virtual SPIKE hub,
   use the [independent SPIKE guide](independent-spike/README.md).

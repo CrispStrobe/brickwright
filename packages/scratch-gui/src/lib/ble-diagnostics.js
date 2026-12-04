@@ -110,10 +110,9 @@ export const environmentReport = () => {
     };
 };
 
-const asText = () => {
-    const env = environmentReport();
-    const head = Object.keys(env).map(k => `${k}: ${env[k]}`)
-        .join('\n');
+const reportLines = report => Object.entries(report).map(([key, value]) => `${key}: ${value}`);
+
+const asText = (head = reportLines(environmentReport()).join('\n')) => {
     const body = entries.map(e => {
         const ts = new Date(e.t).toISOString()
             .slice(11, 23);
@@ -175,6 +174,7 @@ export const openPanel = () => {
         'padding:env(safe-area-inset-top) env(safe-area-inset-right)',
         ' env(safe-area-inset-bottom) env(safe-area-inset-left);'
     ].join(''));
+    const activePanel = panel;
 
     const header = el('div', 'display:flex;align-items:center;gap:8px;padding:10px 12px;' +
         'background:#1b2129;border-bottom:1px solid #2a323d;flex:0 0 auto;flex-wrap:wrap;');
@@ -193,9 +193,7 @@ export const openPanel = () => {
     const list = el('div', 'flex:1 1 auto;overflow:auto;padding:8px 12px;-webkit-overflow-scrolling:touch;');
 
     const paintEnv = extra => {
-        const env = environmentReport();
-        const lines = Object.keys(env).map(k => `${k}: ${env[k]}`);
-        envBox.textContent = lines.concat(extra || []).join('\n');
+        envBox.textContent = reportLines(environmentReport()).concat(extra || []).join('\n');
     };
 
     const repaint = () => {
@@ -207,6 +205,7 @@ export const openPanel = () => {
     const selfTest = button('Run Bluetooth self-test', async () => {
         selfTest.disabled = true;
         selfTest.textContent = 'Testing…';
+        let timeout;
         try {
             // Imported lazily so the panel keeps working even if the native
             // module is what is broken. Bound the WHOLE operation, including
@@ -215,14 +214,14 @@ export const openPanel = () => {
             // reaching native-ble's own socket timeout.
             const report = await Promise.race([
                 import('./native-ble.js').then(({selfTestReport}) => selfTestReport()),
-                new Promise(resolve => setTimeout(() => resolve({
-                    'local Bluetooth service':
-                        'UNREACHABLE — diagnostic timed out before the local service could answer'
-                }), 10000))
+                new Promise(resolve => {
+                    timeout = setTimeout(() => resolve({
+                        'local Bluetooth service':
+                            'UNREACHABLE — diagnostic timed out before the local service could answer'
+                    }), 10000);
+                })
             ]);
-            paintEnv(['', '— self-test —'].concat(
-                Object.keys(report).map(k => `${k}: ${report[k]}`)
-            ));
+            paintEnv(['', '— self-test —', ...reportLines(report)]);
         } catch (e) {
             const message = e && e.message ? e.message : e;
             // Loading the transport is itself part of reaching the bundled
@@ -232,23 +231,26 @@ export const openPanel = () => {
             // was unavailable in CI and in screenshots from iPad users.
             paintEnv(['', '— self-test —',
                 `local Bluetooth service: UNREACHABLE — self-test could not load: ${message}`]);
+        } finally {
+            clearTimeout(timeout);
+            selfTest.disabled = false;
+            selfTest.textContent = 'Run Bluetooth self-test';
         }
-        selfTest.disabled = false;
-        selfTest.textContent = 'Run Bluetooth self-test';
     });
 
     button('Copy', async () => {
-        const text = asText();
+        const text = asText(envBox.textContent);
         try {
             await navigator.clipboard.writeText(text);
             bleLog('info', 'diag', 'log copied to the clipboard');
         } catch (e) {
+            if (panel !== activePanel) return;
             // WKWebView refuses the clipboard often enough that a fallback is
             // not optional: show the text so it can be selected by hand.
             const ta = el('textarea', 'position:fixed;inset:10% 5%;z-index:2147483601;' +
                 'width:90%;height:80%;font:inherit;');
             ta.value = text;
-            panel.appendChild(ta);
+            activePanel.appendChild(ta);
             ta.select();
         }
     });

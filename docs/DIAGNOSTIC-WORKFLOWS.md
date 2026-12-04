@@ -46,3 +46,5 @@ A [debugger session](DEBUGGER-WORKFLOWS.md#record-inspect-and-replay) is for
 machine execution. For circuit readings or robot motion, see the
 [Circuit guide](CIRCUIT-WORKFLOWS.md) or
 [Robot Lab measurement guide](ROBOT-LAB-WORKFLOWS.md#record-a-measurement).
+For Bluetooth setup and the adapter self-test, use
+[Connection diagnostics](HARDWARE-CONNECTIONS.md#diagnose-a-missing-device).
