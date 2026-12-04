@@ -1,4 +1,4 @@
-import {downloadGuestNativeArtifact, freedosBootRevision, guestWebMedia} from './guest-downloads.js';
+import {downloadGuestNativeArtifact, downloadGuestWebArtifact, freedosBootRevision, guestWebMedia} from './guest-downloads.js';
 import {createGrafx2Machine, grafx2Download, grafx2License} from './grafx2-dos.js';
 import {cuteMouseDownload} from './freedos-mouse.js';
 import {createSqliteMachine, readSqliteCode, sqliteDownload, sqliteLicense} from './sqlite-dos.js';
@@ -38,7 +38,8 @@ import {parseTaliRecovery} from './tali-recovery.js';
 import {PICOBB_FLASH} from './pico-basic-flash.js';
 
 const mediaInfo = makeT({
-    en: {cpmWorkbench: 'At A> in Controller, try DIR, TYPE GUIDE.TXT, HELLO or SIEVE. A fresh launch restores drive A.',
+    en: {chip8Player: 'Open the saved HTML file in a browser. Press D or Right Arrow to move the marker.',
+        cpmWorkbench: 'At A> in Controller, try DIR, TYPE GUIDE.TXT, HELLO or SIEVE. A fresh launch restores drive A.',
         edrDos: 'Try VER, DIR or TYPE in Controller. Use Save image to keep your work. To reopen it, select the saved floppy under this info button and click Run.',
         mikeosBasic: 'Edit and run BASIC in Code, then answer its prompt in Controller. Save image exports your floppy. Select it here and run to reopen its BASIC source.',
         mikeos: 'In Controller, choose Cancel for the command line and try DIR or LINES. Press Esc to leave the graphics demo. To reopen your work, select a floppy exported with Save image here and run it.',
@@ -61,7 +62,8 @@ const mediaInfo = makeT({
         elksDesmet: 'Run opens C in Code and compiles it on ELKS. Use the original ELKS release images, a prepared work floppy, or a disk exported with Save image in Controller.',
         smallC: 'Build C with the guest compiler, assembler and linker. Edit the sample in C and run it again. Output appears in Controller.',
         ubasic: 'Open the sample in BAS. Edit the program and run it again to see the new output in Controller.'},
-    de: {cpmWorkbench: 'Gib bei A> im Controller DIR, TYPE GUIDE.TXT, HELLO oder SIEVE ein. Ein Neustart stellt Laufwerk A wieder her.',
+    de: {chip8Player: 'Öffne die gespeicherte HTML-Datei in einem Browser. Drücke D oder Pfeil rechts, um die Markierung zu bewegen.',
+        cpmWorkbench: 'Gib bei A> im Controller DIR, TYPE GUIDE.TXT, HELLO oder SIEVE ein. Ein Neustart stellt Laufwerk A wieder her.',
         edrDos: 'Probiere im Controller VER, DIR oder TYPE. Speichere deine Arbeit mit „Abbild speichern“. Wähle zum Öffnen die gespeicherte Diskette hier aus und klicke auf „Starten“.',
         mikeosBasic: 'Bearbeite und starte BASIC im Code-Tab. Antworte dann im Controller. Exportiere die Diskette mit „Abbild speichern“. Wähle sie hier aus und starte sie, um den BASIC-Quelltext wieder zu öffnen.',
         mikeos: 'Wähle im Controller Cancel für die Kommandozeile und probiere DIR oder LINES. Esc beendet die Grafikdemo. Wähle hier ein mit „Abbild speichern“ exportiertes Diskettenabbild und starte es, um deine Arbeit wieder zu öffnen.',
@@ -190,6 +192,10 @@ const gwBasicMedia = {id: gwBasicProfile.guestLibrary, title: 'GW-BASIC (FreeDOS
     revision: 'c5175dad632c609d22c03b7031f52bb5d8b41e1d'};
 
 export const libraryMedia = [
+    {id: 'chip8-octo', title: 'Pulse Panel (CHIP-8)', machine: 'chip8', infoKey: 'chip8Player',
+        license: 'MIT', licenseFile: 'LICENSE', revision: '322937a64254e96117ff02f6a0fc2aabc345d30e',
+        offlinePlayer: {file: 'pulse-panel.html', size: 50465,
+            sha256: '0ec5e2b132a1f8e4e5c4a4d5f8c9a1abc918a5f5dc9e45ec802f809cd5afc960'}},
     {id: 'forth-cpm', title: mediaInfo('en', 'forthCpm'), titleKey: 'forthCpm', machine: 'z80',
         license: 'MIT', licenseFile: 'LICENSE.zforth', revision: 'eb67d8db6145cdbd8f25daa26f0e1bef27d37161',
         cpmForth: {comSha256: '80f30b853e2cd7c886bdf31c2ece93321884e8b5f0994fa16d49a39de897f2a0',
@@ -548,6 +554,14 @@ export async function openLibraryXv6 (item, file, signal) {
     const url = 'local-media:xv6-filesystem';
     config.slots = {...config.slots, filesystem: {url}};
     return {config, fetcher: (ref, opts) => ref.url === url ? {bytes} : defaultImageFetcher(ref, opts)};
+}
+
+export async function saveLibraryPlayer (item, signal) {
+    const {file, size, sha256} = item.offlinePlayer;
+    const url = new URL(file, mediaDirectory(item)).href;
+    const blob = await downloadGuestWebArtifact({url, file, size, sha256}, signal);
+    signal?.throwIfAborted();
+    await downloadBlob(file, blob.slice(0, blob.size, 'text/html'), {allowBrowserShare: false});
 }
 
 export function libraryLicenseUrl (item) {

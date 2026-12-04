@@ -7,11 +7,13 @@ import EditorHelp from '../gui/editor-help.jsx';
 import MachineConsole from './machine-console.jsx';
 import 'bw-circuit-ui/components/kim1-panel.css';
 import MachineScreenHeader from './machine-screen-header.jsx';
+import Chip8Face from './chip8-face.jsx';
+import {chip8Title} from '../../lib/bw-machines/chip8.js';
 import MachineTerminal from './machine-terminal.jsx';
 import {kim1T} from '../../lib/bw-machines/kim1-l10n.js';
 import {browserLocale, makeT} from '../../lib/bw-i18n.js';
 import {activateUndoSurface, notifyUndoState, registerUndoSurface} from '../../lib/global-undo.js';
-import {addAceKimFace, isAceKimFace, addCardiacFace, addKim1Face, addKim1VideoFace, addMicrotronicFace, isCardiacFace, isKim1Face, isKim1VideoFace, isMicrotronicFace, MACHINE_WIDGET_HEIGHT} from '../../lib/controller-machine-faces.js';
+import {addAceKimFace, isAceKimFace, addChip8Face, isChip8Face, addCardiacFace, addKim1Face, addKim1VideoFace, addMicrotronicFace, isCardiacFace, isKim1Face, isKim1VideoFace, isMicrotronicFace, MACHINE_WIDGET_HEIGHT} from '../../lib/controller-machine-faces.js';
 import {LOGIKUS_LAMP_WIDGETS, LOGIKUS_SWITCH_WIDGETS, LOGIKUS_TEST_WIDGET} from '../../lib/logikus/controller-bridge.js';
 import SpikePortMonitor from './spike-port-monitor.jsx';
 import {CONSOLE_6502_CHANGED, isConsoleMonitor, sendConsoleLine} from '../../lib/bw-debug/console-6502.js';
@@ -639,7 +641,7 @@ function TerminalWidget({ widget, text = widget.state.text }) {
 // snapped by the host), a corner resize handle and a rotate handle (15deg
 // steps). layout is PLACEMENT — a joystick's state.{x,y} INPUT is unrelated.
 
-function PositionedWidget({ widget, mode, selected, snap, onSelect, onLayout, children, fitCanvas }) {
+function PositionedWidget({ widget, mode, selected, snap, onSelect, onLayout, children, fitCanvas, immersive }) {
     const L = widget.layout || {};
     const machine = widget.type === 'machine';
     const ref = React.useRef(null);
@@ -709,12 +711,12 @@ function PositionedWidget({ widget, mode, selected, snap, onSelect, onLayout, ch
             onPointerCancel={end}
             style={{
                 position: 'absolute',
-                left: L.x || 0,
-                top: L.y || 0,
+                left: immersive ? 8 : L.x || 0,
+                top: immersive ? 8 : L.y || 0,
                 width: fitCanvas ? 'calc(100% - 16px)' : L.w || (machine ?
                     `min(440px, max(180px, calc(100% - ${(L.x || 0) + 8}px)))` : undefined),
                 height: fitCanvas ? 'calc(100% - 16px)' : L.h || (machine ? MACHINE_WIDGET_HEIGHT : undefined),
-                transform: L.rotation ? 'rotate(' + L.rotation + 'deg)' : undefined,
+                transform: !immersive && L.rotation ? 'rotate(' + L.rotation + 'deg)' : undefined,
                 transformOrigin: 'center center',
                 outline: selected ? '2px solid #7C3AED' : 'none',
                 outlineOffset: 2,
@@ -1861,10 +1863,11 @@ class ControllerPanelView extends React.Component {
     render() {
         const panel = this._getPanel();
         const mode = panel.mode;
-        const {cp1WidgetSlot, cardiacWidgetSlot, aceKimMachine} = this.props;
+        const {cp1WidgetSlot, cardiacWidgetSlot, aceKimMachine, chip8Session} = this.props;
         const widgets = panel.getWidgets().filter(widget => cardiacWidgetSlot || !isCardiacFace(widget));
         const logikusLabel = /^de/i.test(this.props.locale || '') ? 'Logikus-Labor' : 'Logikus Lab';
         const cardiacWidget = widgets.find(isCardiacFace);
+        const chip8Widget = chip8Session && widgets.find(isChip8Face);
         const kimParts = (this.props.board?.parts || []).filter(part => part.kind === 'kim-1');
         const german = /^de/i.test(this.props.locale || '');
         const sendLogikus = (type, detail) => window.dispatchEvent(new CustomEvent(`bw-logikus-${type}`, {detail}));
@@ -1886,6 +1889,10 @@ class ControllerPanelView extends React.Component {
                     disabled: widgets.some(widget => isKim1VideoFace(widget) && widget.config.partId === part.id),
                     run: () => this._addMachineWidget(panel => addKim1VideoFace(panel, part.id))
                 })),
+            chip8Session && {
+                label: chip8Title, disabled: !!chip8Widget,
+                run: () => this._addMachineWidget(addChip8Face)
+            },
             aceKimMachine && {
                 label: 'ACE KIM', disabled: widgets.some(isAceKimFace),
                 run: () => this._addMachineWidget(addAceKimFace)
@@ -1922,6 +1929,8 @@ class ControllerPanelView extends React.Component {
         const machineFullScreen = Boolean((machineWidget || terminal) && this.props.isFullScreen);
         const aceFullScreen = this.props.isFullScreen && mode === 'play' &&
             !machineWidget && !terminal && aceKimMachine && widgets.length === 1 && isAceKimFace(widgets[0]);
+        const chip8FullScreen = this.props.isFullScreen && mode === 'play' && chip8Widget &&
+            !machineWidget && !terminal;
         const toggleMachineFullScreen = this.props.isFullScreen ?
             this.props.onExitFullScreen : this.props.onEnterFullScreen;
 
@@ -1935,7 +1944,7 @@ class ControllerPanelView extends React.Component {
                 zIndex: 10,
             }} onPointerDown={() => activateUndoSurface('widgets')}>
                 <div data-widgets-toolbar style={{
-                    display: machineFullScreen || aceFullScreen ? 'none' : 'flex', alignItems: 'center', flexWrap: 'nowrap', gap: 3,
+                    display: machineFullScreen || aceFullScreen || chip8FullScreen ? 'none' : 'flex', alignItems: 'center', flexWrap: 'nowrap', gap: 3,
                     minWidth: 0, padding: '4px 6px',
                     borderBottom: '1px solid #e2e8f0', background: '#fff', flexShrink: 0
                 }}>
@@ -2171,12 +2180,14 @@ class ControllerPanelView extends React.Component {
                     <div hidden={machineFullScreen || Boolean(terminal || showCodeDisplay)} style={machineWidget || (cp1WidgetSlot && widgets.length) ? {
                         position: 'relative', minHeight: cp1WidgetSlot ? 240 : undefined
                     } : undefined}>
-                        {widgets.filter(widget => widget !== screen).map(w => (
+                        {widgets.filter(widget => widget !== screen && (!chip8FullScreen || widget === chip8Widget)).map(w => (
                             <PositionedWidget
                                 key={w.name}
                                 widget={w}
-                                fitCanvas={widgets.length === 1 && w.layout.x === 8 && w.layout.y === 8 && !w.layout.w &&
-                                    ((isCardiacFace(w) && w.layout.h === MACHINE_WIDGET_HEIGHT) || isAceKimFace(w))}
+                                immersive={Boolean(chip8FullScreen)}
+                                fitCanvas={Boolean(chip8FullScreen) ||
+                                    (widgets.length === 1 && w.layout.x === 8 && w.layout.y === 8 && !w.layout.w &&
+                                    ((isCardiacFace(w) && w.layout.h === MACHINE_WIDGET_HEIGHT) || isAceKimFace(w) || w === chip8Widget))}
                                 mode={mode}
                                 selected={mode === 'edit' && this.state.selected === w.name}
                                 snap={v => this._snap(v)}
@@ -2187,7 +2198,12 @@ class ControllerPanelView extends React.Component {
                                     <section aria-label={w.layout.label || w.name}
                                         style={{background: '#f6f8f4', border: '1px solid #c5d5d8', borderRadius: 8,
                                             height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden'}}>
-                                        {mode === 'play' && isAceKimFace(w) && aceKimMachine ?
+                                        {mode === 'play' && w === chip8Widget ?
+                                            <MachineScreenHeader locale={this.props.locale} title={chip8Title}
+                                                help={german ? 'Drücke D oder Pfeil rechts, um die Markierung zu bewegen.' :
+                                                    'Press D or Right Arrow to move the marker.'}
+                                                isFullScreen={this.props.isFullScreen} onToggleFullScreen={toggleMachineFullScreen} /> :
+                                            mode === 'play' && isAceKimFace(w) && aceKimMachine ?
                                             <MachineScreenHeader locale={this.props.locale} title={kim1T(this.props.locale, 'aceTitle')}
                                                 help={kim1T(this.props.locale, 'aceHelp')}
                                                 isFullScreen={this.props.isFullScreen} onToggleFullScreen={toggleMachineFullScreen} /> :
@@ -2197,7 +2213,9 @@ class ControllerPanelView extends React.Component {
                                                 borderBottom: '1px solid #c5d5d8'}}>
                                                 {w.layout.label || w.name}
                                             </header>}
-                                        {isAceKimFace(w) && aceKimMachine ?
+                                        {w === chip8Widget && mode === 'play' ?
+                                            <Chip8Face session={chip8Session} locale={this.props.locale} /> :
+                                            isAceKimFace(w) && aceKimMachine ?
                                             <div className="kim1-panel" style={{flex: 1, minHeight: 0, overflow: 'auto',
                                                 width: '100%', maxWidth: 520, margin: '0 auto', boxSizing: 'border-box'}}>
                                                 <React.Suspense fallback={null}>

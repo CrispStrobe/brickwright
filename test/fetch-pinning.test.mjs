@@ -460,6 +460,18 @@ const CENSUS = [
         why: 'Browser build loops over the two fixed package names, validates full PACKAGE_PIN, checks out that commit and asserts HEAD before verifying installed bytes.'
     },
     {
+        file: 'overlay/scratch-gui/src/lib/bw-machines/chip8.js', kind: 'raw',
+        text: 'raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${release}/projects/chip8-octo/',
+        class: 'sha-const',
+        why: 'Names a full Media Lab commit. The guest downloader also verifies the size and SHA-256 of both the WASM runtime and the ROM before loading them.'
+    },
+    {
+        file: 'test/machine-library-launch.test.mjs', kind: 'raw',
+        text: 'raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${item.revision}/projects/chip8-octo/pulse-panel.html',
+        class: 'source-link',
+        why: 'Expected URL for an offline fixture. The test substitutes a fetch returning local fixture bytes.'
+    },
+    {
         file: '.github/workflows/cowgol-em.yml', kind: 'codeload',
         text: 'codeload.github.com/CrispStrobe/bw-board/tar.gz/$pin',
         class: 'shell-pin',
@@ -1148,6 +1160,7 @@ const CENSUS = [
 // is the defect that cost seven blind CI commits: `git` will resolve a short
 // sha inside one repo at one moment and nothing else will.
 const SHA_CONSTANTS = [
+    ['overlay/scratch-gui/src/lib/bw-machines/chip8.js', /const\s+release\s*=\s*'([^']+)'/],
     ['test/fixtures/model-files/axis-plotter-source/README.txt', /git -C brickwright-lite checkout ([0-9a-zA-Z]+)/],
     ['scripts/build-cowgol-cpm-wasm.sh', /^emscripten_commit=(\S+)/m],
     ['scripts/vendor.mjs', /const GUI_COMMIT = '([0-9a-zA-Z]+)'/],

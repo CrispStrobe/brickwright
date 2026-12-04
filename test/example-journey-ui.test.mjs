@@ -58,7 +58,8 @@ test('the comment stripper strips, and only comments', () => {
     assert.equal(code('const a = 1;').includes('const a = 1'), true);
 });
 
-const catalogRows = (source, {full = false, machine = 'arduino-uno', language = 'basic', filters = {}, extra = []} = {}) => {
+const catalogRows = (source, {full = false, machine = 'arduino-uno', language = 'basic', filters = {}, extra = [],
+    profile = {id: 'crispbasic', browser: true}} = {}) => {
     const body = scopeAfter(source, 'renderCatalogControl (full, activeMachine, activeLanguage, runProfile)');
     const end = body.indexOf('        const close =');
     assert.ok(end > 0, 'the actual renderer must select its visible rows before creating controls');
@@ -75,7 +76,8 @@ const catalogRows = (source, {full = false, machine = 'arduino-uno', language = 
         {id: 'stage-basic', language: 'basic', surfaces: ['stage'], source: 'PRINT 3'}
     ];
     const context = {props: {locale: 'en'}, L: {noChips: 'Stage'},
-        selectedBasicProfile: () => null, _asmExamples: () => [],
+        selectedBasicProfile: () => profile, _asmExamples: () => [],
+        basicProfileLabel: id => id,
         state: {codeExampleLibrary: {...helpers, examplesForCode: [...examplesForCode, ...extra], existing: []},
             catalog: [{id: 'uno-catalog', devices: ['ARDUINO-UNO'], files: {program: 'program.bw', circuit: 'circuit.json'}}],
             ...filters}};
@@ -90,6 +92,12 @@ const assertCatalogTargets = source => {
     assert.deepEqual(catalogRows(source), ['uno-basic'], 'compact examples match normalized target and language');
     assert.deepEqual(catalogRows(source, {machine: 'pico'}), ['pico-basic']);
     assert.deepEqual(catalogRows(source, {machine: 'stage'}), ['stage-basic']);
+    for (const machine of ['zx48', 'zx128']) {
+        assert.deepEqual(catalogRows(source, {machine}), [], 'a stale host profile cannot add stage examples');
+        assert.deepEqual(catalogRows(source, {machine, profile: null}), []);
+    }
+    assert.deepEqual(catalogRows(source, {machine: 'arduino-uno', filters: {exampleFilter: 'stage'}}), [],
+        'another machine cannot match quick search');
     assert.deepEqual(catalogRows(source, {machine: 'unknown-target'}),
         [], 'a target without examples leaves the scoped list empty');
     assert.deepEqual(catalogRows(source, {full: true}),
@@ -132,11 +140,59 @@ test('the actual catalog selector rejects lost machine and language scoping', ()
     const importer = code(read('components/tw-pseudocode/pseudocode-importer.jsx'));
     for (const [before, after] of [
         ['machine, language, tags, basicProfile: quickProfile', 'machine: null, language, tags, basicProfile: quickProfile'],
-        ['machine, language, tags, basicProfile: quickProfile', 'machine, language: null, tags, basicProfile: quickProfile']
+        ['machine, language, tags, basicProfile: quickProfile', 'machine, language: null, tags, basicProfile: quickProfile'],
+        ['return inScope(example) &&', "return (inScope(example) || (!full && quickBasic?.browser && example.id === 'stage-basic')) &&"]
     ]) {
         assert.equal(importer.split(before).length, 2, 'the mutation must change one actual renderer expression');
         assert.throws(() => assertCatalogTargets(importer.replace(before, after)), assert.AssertionError);
     }
+});
+
+test('compact variants omit machine lists and the full library summarizes generic targets', () => {
+    const source = read('components/tw-pseudocode/pseudocode-importer.jsx');
+    const renderer = scopeAfter(source, 'const describe = variant =>');
+    const describe = new Function('full', 'machine', 'getMachines', 'machineLabel',
+        'library', 'local', 'getLanguages', 'languageLabel', 'getProfile', 'surfaceNames', 'variant', renderer);
+    const targets = ['zx48', 'zx128', 'pico'];
+    const label = (full, machine) => describe.call({L: {noChips: 'Stage'}}, full, machine, variant => variant.machines, id => id,
+        {codeExampleSurfaces: () => ['simulator']}, en => en, () => ['basic'], id => id, () => undefined,
+        {simulator: 'Simulator'}, {machines: targets});
+    assert.equal(label(false, 'pico'), 'Simulator');
+    assert.equal(label(true, 'pico'), 'basic · pico · Simulator');
+    assert.equal(label(true, ''), 'basic · 3 machines · Simulator');
+});
+
+test('both Spectrum media profiles retain their identity and leave the Code draft intact', () => {
+    const source = read('components/tw-pseudocode/pseudocode-importer.jsx');
+    const body = scopeAfter(source, 'onLibraryMachineSelected = event =>');
+    const selected = new Function('isSpectrumDevice', 'DEVICE_BY_ID', 'picoBasicProfileForDialect', 'event', body);
+    for (const id of ['zx48', 'zx128']) {
+        const selection = {kind: 'z80', config: {machine: id}};
+        const runtime = {bwLibraryMachineSelection: selection};
+        const buffers = {basic: 'PRINT 42', pseudocode: 'DEVICE Z80'};
+        const editor = {props: {vm: {runtime}}, state: {buffers, quickExamplesOpen: true, asmRunDevice: 'z80'},
+            cancelLibraryBuild () {}, cancelLibraryProgramRun () {}, leaveCardiac () {}, leaveCp1 () {}, disposeCodeRun () {},
+            setState (patch) { Object.assign(this.state, patch); }};
+        selected.call(editor, device => ['zx48', 'zx128'].includes(device), {z80: {}}, () => undefined,
+            {detail: selection});
+        assert.equal(editor.state.libraryTarget, id);
+        assert.equal(editor.state.quickExamplesOpen, false);
+        assert.equal(editor.state.asmRunDevice, null);
+        assert.equal(editor.state.buffers, buffers);
+        assert.equal(runtime.bwLibraryMachineSelection, undefined);
+    }
+});
+
+test('a guest BASIC profile belongs to its own selected machine', () => {
+    const source = read('components/tw-pseudocode/pseudocode-importer.jsx');
+    const body = scopeAfter(source, 'selectedBasicProfile ()');
+    const profileFor = new Function('basicProfileFor', body);
+    const profile = {id: 'gwbasic-dos'};
+    const editor = {state: {libraryProgram: {machine: 'i8086', basicProfile: profile}},
+        selectedPicoBasicMachine: () => null, codeDevice: () => 'i8086'};
+    assert.equal(profileFor.call(editor, () => assert.fail('expected the mounted guest profile')), profile);
+    editor.codeDevice = () => 'zx48';
+    assert.equal(profileFor.call(editor, () => undefined), undefined);
 });
 
 test('U1-1: the active example reaches the Code tab from BOTH load paths', () => {
