@@ -85,4 +85,5 @@ explain the readers and target contracts.
 - [Language and device matrix](generated/LANGUAGE-DEVICE-MATRIX.md) lists the available combinations and toolchains.
 - [ACK execution profiles](ACK-EXECUTION-QUALIFICATION.md) describe native and EM routes, guest output, and artifact limits.
 - [Code source and execution reference](CODE-DOCUMENT-INTEGRATION-2026-11-27.md#source-and-execution-contract) describes source ownership and project persistence.
+- [MakeCode workflows](MAKECODE-WORKFLOWS.md) cover imported projects, Arcade games, and board firmware.
 - [Hardware workflows](HARDWARE-WORKFLOWS.md) cover transferring a program to a physical device.
