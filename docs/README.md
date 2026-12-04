@@ -12,7 +12,8 @@
 | Run a compiled file, boot a disk, or inspect a machine configuration | [Machine workflows](MACHINES.md), [formats and backends](X86-LOADING-SCOPE.md) |
 | Program or connect a physical device | [Hardware workflows](HARDWARE-WORKFLOWS.md) |
 | Check wiring, import a schematic, or reproduce a measurement | [Circuit workflows](CIRCUIT-WORKFLOWS.md) |
-| Run and measure a robot or couple a circuit to CAD | [Robot Lab workflows](ROBOT-LAB-WORKFLOWS.md), [circuit/CAD coupling](CIRCUIT-CAD-CO-SIMULATION.md) |
+| Run and measure a robot | [Robot Lab workflows](ROBOT-LAB-WORKFLOWS.md) |
+| Edit a CAD design, run a physics preview, or couple a circuit to CAD | [CAD workflows](CAD-WORKFLOWS.md), [circuit/CAD coupling](CIRCUIT-CAD-CO-SIMULATION.md) |
 | Open, run, or export a MakeCode project | [MakeCode workflows](MAKECODE-WORKFLOWS.md) |
 | Exchange a LEGO MINDSTORMS project | [MINDSTORMS archives](mindstorms-lms.md) |
 | Check package boundaries or component licenses | [Distribution and licensing](DISTRIBUTION.md), [third-party notices](../THIRD-PARTY-NOTICES.md) |
