@@ -81,7 +81,7 @@ the actual runtime whose response and execution the verifier asserts.
 
 ## Browser-free PC/XT and 386 checks
 
-With the locked root dependencies installed, run all thirty-six disk routes together or select individual routes.
+With the locked root dependencies installed, run all thirty-seven disk routes together or select individual routes.
 
 ```sh
 node scripts/verify-dos-guests.mjs
@@ -123,7 +123,9 @@ list a file from the original boot image, write a file, and read it after reopen
 saved floppy. The GLaBIOS launch checks the mapped ROM against the catalog
 digest and exercises MS-DOS file commands under that firmware. MINIX 1.7
 boots from the floppy, accepts the date and root login, and reads a synced
-file after reboot. PDOS/86 on the AT verifies a 728-byte copy in PCOMM.
+file after reboot. MINIX 2 boots in protected mode on the 386, accepts a root
+login, and completes a shell pipeline on its 80×50 text console. PDOS/86 on the AT verifies a 728-byte copy in
+PCOMM.
 
 The ELKS BASIC lesson checks original, edited, and reopened worksheets.
 The ELKS DeSmet route builds a work floppy from the publisher images,
@@ -160,11 +162,12 @@ the ROM and display profile handed off by the Run button.
 
 ## Browser-free DOS language checks
 
-With the locked root dependencies installed, run the six catalog launches
+With the locked root dependencies installed, run the ten catalog launches
 through the same media handoff and DOS Console runner used by Machines.
 
 ```sh
 node scripts/verify-dos-languages.mjs
+node scripts/verify-dos-languages.mjs ack-pascal ack-c ack-modula2 small-c
 node scripts/verify-dos-languages.mjs ubasic-dos f83 volksforth
 ```
 
@@ -172,8 +175,11 @@ fe Lisp and partcl Tcl exercise arithmetic and recursion in the mounted
 programs. zForth runs the published word definitions and countdown. uBASIC
 runs the catalog source, then runs an edited Code buffer in a separate guest
 session. F83 and VolksForth identify their own release banners, accept a new
-word through the console, and calculate 49. The script starts no browser and
-retains media in memory.
+word through the console, and calculate 49. The published ACK Pascal and
+Modula-2 samples print the primes through 47. The ACK C sample prints every
+factorial from 1! to 8!. Small-C builds the original and an edited worksheet
+inside DOS and reports the missing header from a deliberately broken source.
+The script starts no browser and retains media in memory.
 
 
 ## Browser-free native 386 benchmarks
@@ -298,8 +304,9 @@ node scripts/verify-pdp11-gallery.mjs /path/to/unix_v7_rl.dsk pascal ack-basic
 
 The verifier uses the same pinned V7 kit and RL02 staging code as Code. It
 compiles all 48 original gallery sources with the packaged ACK compiler and
-runs each executable in the production PDP-11 worker with a deadline. It
-checks every output line and the exit status, then verifies that the original
+runs each executable in the production PDP-11 worker with the same two-minute
+guest deadline as Code. It checks every output line and the exit status, then
+verifies that the original
 RL02 image hash is unchanged. Choose a language or an exact example ID to run
 a smaller set. See the [Ancient UNIX notice](https://github.com/CrispStrobe/brickwright-media-lab/blob/322937a64254e96117ff02f6a0fc2aabc345d30e/projects/pdp11-unix-v7/AncientUnix.pdf)
 for the terms of the hosted kit.
@@ -316,6 +323,62 @@ a short C program, and verifies its exit status in VGA text. A second boot
 from the prepared disk changes the multiplier and checks the new result.
 Pass the original publisher gzip to exercise both the gzip and prepared-image
 paths in the same run.
+
+```sh
+node scripts/verify-minix-native-cc.mjs /path/to/hd-64MB.img.gz reopened
+node scripts/verify-minix-native-cc.mjs /path/to/hd-64MB.img.gz persisted
+```
+
+The `reopened` check verifies the saved source and executable. The
+`persisted` check also rebuilds an edited program on the reopened disk.
+
+The reopen workflow compiles on the hard disk, shuts down MINIX with
+`shutdown -h now`, waits for the boot monitor, then attempts a stopped
+ATA snapshot and fresh boot. The shutdown matters because it lets MINIX
+close the filesystem before the emulator stops.
+
+Earlier runs on the pinned image and `bw-board` revision `b63701e5`
+sometimes stalled at `sync` after a successful build. A separate trace saw
+the final two-sector ATA write complete with status `0x50` and no ATA
+error. Headless QEMU also reproduced the stall on the full publisher disk
+with IDE and 64 MiB of RAM. On another QEMU boot, `cc` returned zero but
+`/bin/sync` failed to return within 60 seconds before the new executable
+had run.
+
+Two QEMU boots used fresh copies of the publisher disk with the boot monitor
+set to the BIOS disk driver. The guest reported `bios-d0` and accepted a
+source-file write. One run printed a zero compiler exit status and did not
+return to the prompt within 50 seconds. In the other, a clean-disk `sync`
+returned, but the compile-and-sync chain did not reach its build marker
+within 65 seconds. The Brickwright CLI also booted with `bios-d0` on a
+copy of its verified prepared disk. It compiled and ran the program, which
+returned 42, then timed out after 120 seconds at `sync`.
+A follow-up in headless QEMU used a checksum-verified publisher disk with
+write-through IDE caching. A single guest command line compiled and ran the
+program, then completed `/bin/sync`. A read-only filesystem inspection
+found the 29-byte C source and the 972-byte executable in the root directory.
+A fresh QEMU boot from that copy invoked unclean-shutdown recovery and did
+not reach login within 65 seconds. The publisher's `/etc/fstab` sets both
+`root` and `usr` to `unknown`, and the recovery branch of `/etc/rc` tries
+to check those names and mount a separate `/usr`. This image has `/usr` on
+the root filesystem. Brickwright's headless runner likewise returned 42,
+confirmed `sync` and accepted the ATA snapshot, then stopped at the same
+recovery sequence during the fresh boot.
+
+The orderly shutdown path passed in QEMU and in the Brickwright CLI at
+`b63701e5`. Both emulators booted the saved disk in a fresh machine, read
+the C source and ran the saved executable to exit status 42. In Brickwright,
+the separate edited rebuild probe reached the guest shell but timed out
+before it returned 48, even with a new source and output filename. QEMU
+confirmed the new source write, then stalled during the build. A separate
+QEMU boot ran `cc -E edit.c` before running the saved executable. It printed
+the correct edited source but did not return to the shell before the
+65-second deadline. Replacing the existing executable is unnecessary to
+reproduce the stall. The edited rebuild and Controller save workflow
+remain open.
+[MINIX shutdown procedure](https://minix1.woodhull.com/current/2.0.4/wwwman/man8/usage.8.html)
+[MINIX boot monitor](https://www.minix3.org/previous-versions/Intel-2.0.4/wwwman/man8/monitor.8.html)
+[Media Lab MINIX evidence](https://github.com/CrispStrobe/brickwright-media-lab/blob/206e77de1b29cdb0be362775e3c06dc4367b8d6b/projects/minix-2.0-native-cc/README.md)
 
 ## Browser-free CHIP-8 Pulse Panel check
 
