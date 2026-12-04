@@ -26,3 +26,9 @@ standalone loader regression now exercises cancel and accept on both models.
 The browser probe observes the project title and the editor's complete text
 across syntax spans, and records the editor state, confirmations and page
 errors on failure. The red ULA pixel still establishes successful execution.
+
+[The title and source observation run](https://github.com/CrispStrobe/brickwright/actions/runs/47403812962/job/145293709185)
+confirmed that the 48K Assembly lesson set the expected project title.
+Neither the editor nor its selected language control was present after the
+load. The next probe reports a caught render error from the Code boundary
+immediately and includes the active tab and any fallback editor in failures.

@@ -48,17 +48,24 @@ try {
             }
             const source = language === '🔧 C' ? 'ula = 2' : 'out (0xfe), a';
             try {
-                // Observe the editor text across syntax-highlighted spans.
-                await page.waitForFunction(({expectedTitle, expectedSource}) => {
+                const result = await page.waitForFunction(({expectedTitle, expectedSource}) => {
+                    // React reports a caught render failure through this panel.
+                    const boundary = document.querySelector('[data-pseudocode-importer-load-error]');
+                    if (boundary) return {boundary: boundary.textContent};
                     const editor = document.querySelector('[data-testid="bw-code-editor"] .cm-content');
-                    return window.__brickwrightStore?.getState().scratchGui.projectTitle === expectedTitle &&
-                        editor?.textContent.includes(expectedSource);
+                    const title = window.__brickwrightStore?.getState().scratchGui.projectTitle;
+                    return title === expectedTitle && editor?.textContent.includes(expectedSource) && {loaded: true};
                 }, {expectedTitle: title, expectedSource: source});
+                const outcome = await result.jsonValue();
+                assert.ok(outcome.loaded, outcome.boundary);
             } catch (error) {
                 const state = await page.evaluate(() => ({
                     title: window.__brickwrightStore?.getState().scratchGui.projectTitle,
                     language: document.querySelector('[data-code-language-tab][aria-pressed="true"]')?.dataset.codeLanguageTab,
-                    editor: document.querySelector('[data-testid="bw-code-editor"] .cm-content')?.textContent.slice(0, 500)
+                    editor: document.querySelector('[data-testid="bw-code-editor"] .cm-content')?.textContent.slice(0, 500),
+                    fallback: document.querySelector('[data-testid="bw-code-editor"] textarea')?.value.slice(0, 500),
+                    activeTab: document.querySelector('[role="tab"][aria-selected="true"]')?.textContent,
+                    boundary: document.querySelector('[data-pseudocode-importer-load-error]')?.textContent
                 }));
                 throw new Error(`${machine} ${language} did not load ${id}: ${JSON.stringify({state, dialogs, errors})}`, {cause: error});
             }
