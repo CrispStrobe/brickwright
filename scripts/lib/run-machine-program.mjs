@@ -3,6 +3,7 @@ import {constants} from 'node:fs';
 import {link, mkdtemp, open, rm, writeFile} from 'node:fs/promises';
 import {basename, dirname, join} from 'node:path';
 import {parseArgs} from 'node:util';
+import {normalizeComArguments} from '../../overlay/scratch-gui/src/lib/bw-debug/cpm-z80.js';
 import {readLocalCodeProgramBytes} from '../../overlay/scratch-gui/src/lib/bw-machines/local-code-program.js';
 
 const stepLimit = 20_000_000;
@@ -65,12 +66,12 @@ async function readMountedFiles (mappings) {
 }
 
 async function extractFile (files, {name, path}) {
-    const bytes = files.get(name);
-    if (bytes === undefined) throw new Error(`Guest file ${name} was not present at exit.`);
+    const savedName = files.has(name) ? name : [...files.keys()].find(key => key.toUpperCase() === name);
+    if (savedName === undefined) throw new Error(`Guest file ${name} was not present at exit.`);
     const work = await mkdtemp(join(dirname(path), '.brickwright-extract-'));
     try {
         const staged = join(work, 'output');
-        await writeFile(staged, bytes);
+        await writeFile(staged, files.get(savedName));
         // Publish the completed file with a single operation that preserves existing destinations.
         await link(staged, path).catch(error => {
             if (error.code === 'EEXIST') throw new Error(`Extraction destination already exists: ${path}`);
@@ -86,7 +87,7 @@ export async function runMachineProgram (argv, out, err) {
         args: argv,
         allowPositionals: true,
         options: {
-            target: {type: 'string'}, stdin: {type: 'string'}, 'max-steps': {type: 'string'},
+            target: {type: 'string'}, stdin: {type: 'string'}, args: {type: 'string'}, 'max-steps': {type: 'string'},
             mount: {type: 'string', multiple: true, default: []},
             extract: {type: 'string', multiple: true, default: []}
         }
@@ -102,12 +103,13 @@ export async function runMachineProgram (argv, out, err) {
     if (values.extract.length > 1) throw new Error('Supply at most one --extract mapping.');
     const [extraction] = values.extract.map(value => fileMapping(value, '--extract'));
     const mounts = values.mount.map(value => fileMapping(value, '--mount'));
+    const args = values.args === undefined ? undefined : normalizeComArguments(values.args);
     const bytes = await withRegularFile(positionals[0], file => readLocalCodeProgramBytes(file, target));
     const input = stdin === undefined ? [] : await withRegularFile(stdin, file =>
         readFileBytes(file, inputLimit, '--stdin must be at most 64 KiB.'));
     const files = await readMountedFiles(mounts);
 
-    const opts = {bytes, keys: Array.from(input), maxSteps, files};
+    const opts = {bytes, keys: Array.from(input), args, maxSteps, files};
     let result;
     if (target === 'msdos86') {
         const {runDosProgram} = await import('../../packages/scratch-gui/src/lib/bw-debug/dos-compile.js');

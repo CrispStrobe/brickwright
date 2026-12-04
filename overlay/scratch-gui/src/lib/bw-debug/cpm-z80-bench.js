@@ -14,7 +14,7 @@
  * is safe however the caller schedules it. When the program warm-boots the CPU
  * is halted rather than left spinning, so the caller's step loop returns.
  *
- * @param {{bytes: Uint8Array, keys?: number[], files?: Map<string,Uint8Array>,
+ * @param {{bytes: Uint8Array, keys?: number[], args?: string, files?: Map<string,Uint8Array>,
  *          onChar?: (ch: string) => void, onExit?: (code: number) => void}} opts
  * @returns {Promise<object>} `{machine, cpm, step, files, sendKeys, screenText,
  *                              report, terminated, exitCode}`
@@ -22,7 +22,7 @@
 import {createCpm80} from './cpm-z80.js';
 
 export async function createCpmZ80Bench(opts = {}) {
-    const {bytes, keys, onChar, onExit, files} = opts;
+    const {bytes, keys, args, onChar, onExit, files} = opts;
     if (!bytes || !bytes.length) throw new Error('the CP/M bench was handed an empty image');
 
     // The CP/M disk: a Map<name, Uint8Array> that BDOS open/read/write/make use.
@@ -49,7 +49,7 @@ export async function createCpmZ80Bench(opts = {}) {
         blockOnKey: true
     }).install();
 
-    cpm.loadCom(bytes);
+    cpm.loadCom(bytes, {args});
 
     let exitAnnounced = false;
     const step = () => {
