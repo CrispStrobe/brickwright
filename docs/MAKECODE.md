@@ -1,13 +1,9 @@
 # MakeCode interop — what we can cover, and what it costs
 
-The question that started this: *can we support .hex files from MakeCode
-Arcade in our micro:bit emulator, and what else from MakeCode Arcade can we
-cover?*
-
-We do **not execute the foreign machine code**. We recover its embedded source,
-translate the game model to ordinary Scratch sprites and run that project on a
-real 160x120 console surface. The distinction matters: imported games play,
-but unsupported engine features are reported instead of being emulated badly.
+For importing, running, and exporting a project, start with the
+[MakeCode workflows](MAKECODE-WORKFLOWS.md). This reference records the
+formats, implementation, and qualification history for source conversion,
+MakeCode simulator execution, and supported firmware routes.
 
 ## Headless CLI prerequisites
 

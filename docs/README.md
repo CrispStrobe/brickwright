@@ -11,7 +11,8 @@
 | Program or connect a physical device | [Hardware workflows](HARDWARE-WORKFLOWS.md) |
 | Check wiring, import a schematic, or reproduce a measurement | [Circuit workflows](CIRCUIT-WORKFLOWS.md) |
 | Run and measure a robot or couple a circuit to CAD | [Robot Lab workflows](ROBOT-LAB-WORKFLOWS.md), [circuit/CAD coupling](CIRCUIT-CAD-CO-SIMULATION.md) |
-| Import a MakeCode or MINDSTORMS project | [MakeCode](MAKECODE.md), [MINDSTORMS archives](mindstorms-lms.md) |
+| Open, run, or export a MakeCode project | [MakeCode workflows](MAKECODE-WORKFLOWS.md) |
+| Exchange a LEGO MINDSTORMS project | [MINDSTORMS archives](mindstorms-lms.md) |
 | Check package boundaries or component licenses | [Distribution and licensing](DISTRIBUTION.md), [third-party notices](../THIRD-PARTY-NOTICES.md) |
 
 ## Related projects

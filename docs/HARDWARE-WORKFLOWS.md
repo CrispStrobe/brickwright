@@ -57,7 +57,8 @@ project when you want to open and edit it in the target's MakeCode editor.
 Export firmware for the board that will run it. The
 [MakeCode toolchain table](MAKECODE.md#the-command-line-every-target-and-run-2026-10-13)
 lists the supported target names and output formats. For Arcade, select the
-device profile when producing a UF2. For micro:bit and Calliope, check the
+device profile when producing firmware. Follow the [MakeCode workflows](MAKECODE-WORKFLOWS.md#export-for-an-editor-or-a-device)
+to build and save it. For micro:bit and Calliope, check the
 separate target settings even when a program uses the same block vocabulary.
 
 ## Connect a LEGO hub
