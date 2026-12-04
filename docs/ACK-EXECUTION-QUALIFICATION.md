@@ -1,10 +1,12 @@
 # ACK execution in Brickwright
 
-Brickwright ships the [ACK Wasm package built by GitHub Actions](https://github.com/CrispStrobe/ack/actions/runs/47234175160)
-at revision `5c3397562c445045bc0b906ef22dd87c2696dc59`. The build receipt
-identifies the SDK, source tree, and archive hashes. This revision fixes division
-of the smallest signed integer by one on the 8086. Brickwright verifies the
-generated programs in DOS and PC/XT at both compiler optimization levels.
+Brickwright ships the [ACK Wasm package built by GitHub Actions](https://github.com/CrispStrobe/ack/actions/runs/47275164700)
+at revision `d4a11b4828d5b6a0f500d9d63bfef38641b0eb4f`. The build receipt
+identifies the SDK, source tree, and archive hashes. This revision updates the
+8051 optimizer. Brickwright checks loop rotation, word wraparound, byte locals,
+volatile stores, and long shifts on the generic 8052 and STC15 at both
+optimization levels. The earlier 8086 signed division fix is covered by the
+DOS and PC/XT tests at both optimization levels.
 The package manifest lists supported compilation targets and languages.
 Brickwright exposes Run profiles for combinations verified with the production
 machine loaders and guest emulators.
@@ -224,8 +226,8 @@ The same offline Cowgol package can emit a readable module from the CLI.
 Pass it to ACK's separate Linux i386 linker when you need an ELF.
 
 ```sh
-bwlite cowgol build program.cow --target em44 --out program.e
-bwlite ack em-build program.e --model em44 --target linux386 --out program.elf
+brickwright cowgol build program.cow --target em44 --out program.e
+brickwright ack em-build program.e --model em44 --target linux386 --out program.elf
 ```
 
 ## Cowgol EM22 compiler integration

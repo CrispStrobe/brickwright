@@ -94,7 +94,8 @@ test('the ASM ▶ hands an ARM image to the debug panel as firmware', () => {
     const panel = read('components/tw-pseudocode/debug-panel.jsx');
     assert.match(panel, /if \(format === 'avr-sketch' \|\| format === 'firmware'\) \{\s*if \(!e\.detail\?\.asmBlink\) return this\._runSketch\(e\.detail\);/);
     const runner = read('lib/bw-debug/debug-runner.js');
-    for (const fn2 of ['attachRp2040js(built)', 'attachStm32F0Target(built)']) {
+    // By name and first parameter: attachStm32F0Target also takes the target kind (d33dc8131).
+    for (const fn2 of ['attachRp2040js(built', 'attachStm32F0Target(built']) {
         const start = runner.indexOf(`async function ${fn2}`);
         assert.ok(start >= 0, `${fn2} moved`);
         assert.match(functionBody(runner, start), /pins: \(declared && declared\.pins\) \|\| \[\]/,

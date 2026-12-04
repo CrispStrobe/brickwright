@@ -34,6 +34,7 @@ test('each drive has pinned hosted media and a selected local file takes precede
     for (const [index, profile] of kim1CpmProfiles.entries()) {
         const url = new URL(profile.hosted.url);
         assert.match(url.pathname, /^\/CrispStrobe\/brickwright-media-lab\/[a-f0-9]{40}\/projects\/kim1-cpm65\//);
+        // gate-shapes-allow (SEGMENT-MATCH): the line above already pins the whole directory; this names the file in it.
         assert.equal(url.pathname.split('/').at(-1), names[index]);
         assert.match(profile.hosted.sha256, /^[a-f0-9]{64}$/);
         await assert.rejects(loadKim1CpmMedia(profile.id, new Blob(['bad ZIP'])), /pinned upstream ZIP/);

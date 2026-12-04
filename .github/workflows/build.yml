@@ -74,6 +74,13 @@ on:
     # test/build-trigger-paths.test.mjs, which is the whole point of it.
     # 2026-10-17: ROBOT-LAB-ARCHITECTURE.md, named by
     # scripts/migrate-parts-v2.mjs and parts.json's $comment (Robot Lab R2).
+    # 2026-12-04: ACK-EXECUTION-QUALIFICATION.md, named by the unwired
+    # verify-code-ack-pdp11.mjs reason in test/gate-coverage.test.mjs
+    # (188f5bf3d). README.md: docs/README.md (#2225) shares its basename with
+    # the root README.md, and the census counts a quoted bare 'README.md' as a
+    # mention of either — so it builds, as the mention rule errs toward.
+    # MACHINE-ROUTE-QUALIFICATION.md: the evidence named by the browser-free
+    # machine verifiers' KNOWN_UNWIRED entries in test/gate-coverage.test.mjs.
     #
     # A skipped run means no Pages deploy for that push. That is correct: the
     # app is byte-identical, and deploy-daily republishes regardless.
@@ -126,6 +133,9 @@ on:
       - 'docs/app-store-metadata.md'
       - 'docs/ARCADE-888-OPEN-FAILURES.md'
       - 'docs/ARCADE-CLASS-LINEAGE.md'
+      - 'docs/ACK-EXECUTION-QUALIFICATION.md'
+      - 'docs/README.md'
+      - 'docs/MACHINE-ROUTE-QUALIFICATION.md'
 permissions:
   contents: read
   pages: write
@@ -845,12 +855,33 @@ jobs:
         id: arrays_number_value_source
         if: ${{ !cancelled() && steps.overlays.outcome == 'success' }}
         run: node scripts/admit-arrays-number-value-test-source.mjs
+      # The AVR and Z80 example tests compile with the real toolchains (avr-gcc/avr-objcopy, sdcc/
+      # makebin). Installed only on a shard whose fast list holds one of them, and the unit run sets
+      # BW_REQUIRE_NATIVE_TOOLCHAINS=1 so a tool that failed to install FAILS those tests rather than
+      # skipping them (test/gate-shapes.test.mjs, AMBIENT-BINDING 14 -> 22). No `id`/gate on the
+      # unit run: a failed install surfaces as those tests' failures, by name. The tools are GPL and
+      # build-time only here; nothing of theirs enters the bundle (verify-no-gpl-in-build).
+      - name: Install the native AVR and SDCC toolchains this shard's example tests compile with
+        if: ${{ !cancelled() && steps.overlays.outcome == 'success' }}
+        timeout-minutes: 6
+        run: |
+          set -euo pipefail
+          files=" $(node scripts/list-tests.mjs fast --shard "${{ matrix.shard }}/8") "
+          need=""
+          case "$files" in *attiny85-c-examples.test.mjs*|*avr-asm-examples.test.mjs*) need="$need gcc-avr binutils-avr avr-libc";; esac
+          case "$files" in *z80-c-examples.test.mjs*|*machine-pseudocode-profiles.test.mjs*) need="$need sdcc";; esac
+          if [ -z "$need" ]; then echo "no native-toolchain example tests on this shard"; exit 0; fi
+          sudo apt-get install -y --no-install-recommends $need
+          for tool in $(echo "$need" | grep -q sdcc && echo sdcc makebin) $(echo "$need" | grep -q gcc-avr && echo avr-gcc avr-objcopy); do
+            command -v "$tool"
+          done
       - name: Run unit tests
         if: ${{ !cancelled() && steps.overlays.outcome == 'success' && steps.unit_playwright.outcome == 'success' && steps.stc_flasher_pin.outcome == 'success' && steps.stc_flasher_source.outcome == 'success' && steps.arrays_number_value_source.outcome == 'success' }}
         env:
           # Fixtures create and remove unique children; never fall back to a host temp root.
           TMPDIR: ${{ runner.temp }}
           BW_TEST_SHARD: ${{ matrix.shard }}/8
+          BW_REQUIRE_NATIVE_TOOLCHAINS: '1'
           BW_ARRAY_MENU_FAILURE_ROOT: ${{ github.workspace }}/test-results
           BW_ARRAY_NUMBER_VALUE_SOURCE: ${{ github.workspace }}/test-results/arrays-number-value-input/arrays.js
           BW_ARRAY_NAMED_JSON_SOURCE: ${{ github.workspace }}/test-results/arrays-number-value-input/arrays.js
@@ -4807,6 +4838,7 @@ jobs:
             bw_browser_audit_0145	${{ steps['bw_browser_audit_0145'].outcome }}	${{ steps['bw_browser_audit_0145'].conclusion }}
             bw_browser_audit_0146	${{ steps['bw_browser_audit_0146'].outcome }}	${{ steps['bw_browser_audit_0146'].conclusion }}
             bw_browser_audit_0147	${{ steps['bw_browser_audit_0147'].outcome }}	${{ steps['bw_browser_audit_0147'].conclusion }}
+            bw_browser_scratch_game_picker	${{ steps['bw_browser_scratch_game_picker'].outcome }}	${{ steps['bw_browser_scratch_game_picker'].conclusion }}
             bw_browser_audit_0148	${{ steps['bw_browser_audit_0148'].outcome }}	${{ steps['bw_browser_audit_0148'].conclusion }}
             bw_browser_audit_0149	${{ steps['bw_browser_audit_0149'].outcome }}	${{ steps['bw_browser_audit_0149'].conclusion }}
             bw_browser_audit_0150	${{ steps['bw_browser_audit_0150'].outcome }}	${{ steps['bw_browser_audit_0150'].conclusion }}
@@ -4876,8 +4908,8 @@ jobs:
             bw_browser_audit_0201	${{ steps['bw_browser_audit_0201'].outcome }}	${{ steps['bw_browser_audit_0201'].conclusion }}
             bw_browser_audit_0202	${{ steps['bw_browser_audit_0202'].outcome }}	${{ steps['bw_browser_audit_0202'].conclusion }}
             bw_browser_audit_0203	${{ steps['bw_browser_audit_0203'].outcome }}	${{ steps['bw_browser_audit_0203'].conclusion }}
-            bw_browser_audit_0204	${{ steps['bw_browser_audit_0204'].outcome }}	${{ steps['bw_browser_audit_0204'].conclusion }}
           BW_BROWSER_RUNNER_TERMINALS_V1_4: |
+            bw_browser_audit_0204	${{ steps['bw_browser_audit_0204'].outcome }}	${{ steps['bw_browser_audit_0204'].conclusion }}
             bw_browser_audit_0205	${{ steps['bw_browser_audit_0205'].outcome }}	${{ steps['bw_browser_audit_0205'].conclusion }}
             bw_browser_audit_0206	${{ steps['bw_browser_audit_0206'].outcome }}	${{ steps['bw_browser_audit_0206'].conclusion }}
             bw_browser_code_arcade_run	${{ steps['bw_browser_code_arcade_run'].outcome }}	${{ steps['bw_browser_code_arcade_run'].conclusion }}

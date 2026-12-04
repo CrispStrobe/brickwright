@@ -192,6 +192,24 @@ in your own work isn't bound by whichever repo it happens to sit in:
   `i8086-timer-demo.bin`, `lcd-hello.bin`, `z80-mirror.bin` -- (c) CrispStrobe,
   demo ROMs assembled from the owner's own sources (bw-board's `rom/` and the
   bw-circuit-ui presets) and vendor-forwarded on 2026-08-17; no third-party code.
+- `overlay/scratch-gui/static/roms/i8086-xt-bios.bin` -- (c) CrispStrobe, MIT:
+  the XT floppy route's BIOS, derived by `scripts/build-i8086-xt-bios.mjs --write`
+  from the vendored `static/roms/i8086-bios.asm` (bw-board `rom/bios.asm`, the
+  source `i8086-bios.provenance.json` pins) plus that script's Alt+letter
+  keyboard patch, assembled with bw-board's own assembler. Running the script
+  without `--write` rebuilds it and compares every byte. The BIOS was written
+  from scratch in bw-board (first commit 5584c3f2b, "A BIOS ROM of our own,
+  assembled by our own assembler"; MIT since 7b8d14041) from the published
+  PC interface only; its header records that no GPL BIOS (GLaBIOS,
+  8088_bios) code, table or string was used.
+- `overlay/scratch-gui/static/roms/z80-acia-echo.bin` -- (c) CrispStrobe,
+  BSD-3-Clause: the 28-byte Z80 ACIA echo lesson, assembled from
+  `static/roms/z80-acia-echo.asm` beside it; no third-party code.
+- `overlay/scratch-gui/static/roms/brickwright-manual.amb` -- (c) CrispStrobe,
+  BSD-3-Clause: the AMB Reader's starter book "Brickwright Machine Notes", three
+  short articles of Brickwright's own help text stored in the AMB1 book format.
+  It contains no third-party text; the AMB Reader program itself is not shipped
+  (`lib/bw-machines/amb-dos.js` takes the user's copy of the upstream archive).
 - `overlay/scratch-gui/src/lib/virtual-hub/spike-prime-peripheral.js`,
   `spike-classic-scratch-link.js`, `spike-hub-state.js` and `spike-panel.js` --
   (c) CrispStrobe, and deliberately **Apache-2.0** rather than this repository's

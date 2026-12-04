@@ -9,6 +9,7 @@ import {ACK_8052_DEVICE} from '../overlay/scratch-gui/src/lib/bw-lang/ack-8052.j
 import {PDP11_DEVICE} from '../overlay/scratch-gui/src/lib/bw-lang/ack-pdp11.js';
 import {isSpectrumAssemblyTarget} from '../overlay/scratch-gui/src/lib/bw-asm/spectrum-assembly.js';
 import {codeEditorMethod} from './helpers/code-document-editor.mjs';
+import {M68K_SERIAL_MACHINE} from '../overlay/scratch-gui/src/lib/bw-machines/m68k-terminal.js';
 
 const importer = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
     import.meta.url), 'utf8');
@@ -17,13 +18,13 @@ const methods = ['codeModeSupported (lang, device) {', 'machinePermitsEditorMode
 const editorType = new Function('isDosSourceLanguage', 'codeLanguageAvailable', 'remoteMachineImagesAllowed',
     'remoteToolchainsAllowed', 'RISCV_CC_ENDPOINT', 'basicProfileChoices', 'basicProfileCompatible',
     'pickLocale', 'DEVICE_GROUPS', 'recordDiagnostic', 'codeRunsInApp', 'basicProfileAvailable',
-    'ACK_BASIC_PROFILE', 'ACK_8052_DEVICE', 'PDP11_DEVICE', 'isSpectrumAssemblyTarget', `return class { ${methods.map(method => codeEditorMethod(importer, method)).join('\n')} }`);
+    'ACK_BASIC_PROFILE', 'ACK_8052_DEVICE', 'PDP11_DEVICE', 'isSpectrumAssemblyTarget', 'M68K_SERIAL_MACHINE', `return class { ${methods.map(method => codeEditorMethod(importer, method)).join('\n')} }`);
 
 function editorFor (lang, device) {
     const choices = [{devices: [{id: 'pico', label: 'Raspberry Pi Pico'}, {id: 'i8086', label: '8086'}]}];
     const Editor = editorType(() => false, codeLanguageAvailable, () => true, () => true,
         null, basicProfileChoices, basicProfileCompatible, () => 'en', choices, () => {}, codeRunsInApp, basicProfileAvailable,
-        ACK_BASIC_PROFILE, ACK_8052_DEVICE, PDP11_DEVICE, isSpectrumAssemblyTarget);
+        ACK_BASIC_PROFILE, ACK_8052_DEVICE, PDP11_DEVICE, isSpectrumAssemblyTarget, M68K_SERIAL_MACHINE);
     const editor = new Editor();
     const calls = [];
     editor.props = {locale: 'en'};

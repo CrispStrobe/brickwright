@@ -68,8 +68,9 @@ async function startMachine (media, profile) {
     }
 
     assert.equal(media.targetKind, 'i80386');
-    assert.equal(profile, 'freedos-vga');
-    const result = await createDebugTarget(media.targetKind, {profile});
+    assert.ok(['freedos-vga', 'PCAT80386_EXPERIMENTAL_4M_HDD_FREEDOS_VGA'].includes(profile),
+        `Unexpected 386 catalog preset ${profile}`);
+    const result = await createDebugTarget(media.targetKind, {profile: 'freedos-vga'});
     const {adapter} = result;
     const {machine} = adapter;
     const applied = applyMedia({kind: media.targetKind, adapter, machine}, {
@@ -511,6 +512,25 @@ const guests = new Map([
         reopened.send('cat /bwprobe.txt\r');
         waitForPrompt(reopened, '#', 'the file read from the reopened MINIX filesystem', {text: /^MINIX-XT PERSISTED$/m});
         return 'MINIX booted from the XT floppy, logged in as root, and recovered a synced file after reboot';
+    }],
+    ['minix20-at', async () => {
+        const signal = AbortSignal.timeout(120_000);
+        const item = libraryMedia.find(entry => entry.id === 'minix-2.0');
+        const config = await openLibraryMedia(item, {signal});
+        const bench = await bootMedia(item.id, {config}, signal);
+        waitForGuestText(bench, 'Minix boot monitor', 120);
+        bench.send('=');
+        waitForGuestText(bench, 'login:', 120);
+        assert.match(bench.screen(), /Executing in 16-bit protected mode/i);
+        bench.send('root\r');
+        waitForPrompt(bench, '#', 'the MINIX 2 root shell');
+        bench.send('ls /\r');
+        waitForPrompt(bench, '#', 'the MINIX 2 root directory', {text: /\bbin\s+etc\s+fd1\s+root\s+usr\b/});
+        // MINIX uses an 80×50 text console. Its next prompt can be below row 25.
+        const console = {...bench, screen: () => bench.screen(50)};
+        console.send('echo BWCLI | cat\r');
+        waitForPrompt(console, '#', 'the MINIX 2 pipeline result', {text: /^BWCLI$/m});
+        return 'MINIX 2 booted in protected mode, listed its root directory and completed a shell pipeline';
     }],
     ['pdos-at', async () => {
         const bench = await bootGuest('pdos86-at');

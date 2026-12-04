@@ -120,7 +120,32 @@ const BASELINE = {
     // at all, and a one-commit checkout of the same files (no `-` lines, so
     // no former pins) each turn the pin test red, because the sealed V10 pin
     // is not the canonical one and nothing else admits it.
-    'AMBIENT-BINDING': 10,
+    //
+    // 10 -> 14 on 2026-12-04: test/cowgol-cpm-upstream-staging.test.mjs
+    // (f03c7c2dd, 2d6272167, 9e0e1d1c0) runs `python3` from PATH at four sites.
+    // Three invoke scripts/stage-cowgol-cpm-upstream.py, which IS the subject
+    // (a `#!/usr/bin/env python3` supplier staging tool), and the fourth appends
+    // a duplicate ZIP entry that JSZip cannot write. Pinning an interpreter
+    // would answer for a program nobody runs, as with ci-serve-threaded.
+    // ABSENCE FAILS CLOSED, MEASURED: with a `python3` on PATH that exits 127,
+    // and with none at all, all five tests go red (the two refusal tests demand
+    // exit status 1 and the script's own message, which a missing interpreter
+    // cannot produce). test/ack-wasm-release-staging.test.mjs's fixture ZIP,
+    // the fifth new site that day, is built with JSZip instead of `python3 -c`.
+    //
+    // 14 -> 22 on 2026-12-04: the AVR and Z80 C/assembly example tests compile with
+    // the real toolchains from PATH: avr-gcc/avr-objcopy in attiny85-c-examples and
+    // avr-asm-examples (d33dc8131), sdcc/makebin in z80-c-examples (e0d06eadf) and
+    // machine-pseudocode-profiles (65780b388). There is no in-repo build of either
+    // (sdcc-wasm is mcs51-only), and the shipped app compiles these on the hosted
+    // service from the same toolchains. They used to SKIP when a tool was missing, and
+    // CI had none, so in CI they never ran. Now build.yml's unit job installs
+    // gcc-avr/binutils-avr/avr-libc/sdcc on any shard whose fast list holds one of
+    // these files and sets BW_REQUIRE_NATIVE_TOOLCHAINS=1, under which they no longer
+    // skip. ABSENCE FAILS CLOSED, MEASURED: with that variable set and a PATH holding
+    // only node, 35 of the four files' tests go red; with the tools present all pass.
+    // Without the variable (a developer machine without the tools) they still skip.
+    'AMBIENT-BINDING': 22,
     // 12 -> 0 on 2026-09-02. The rule now ignores an appearance that is immediately followed by
     // a click/fill/count/evaluate — synchronisation before the real assertion, and the correct
     // way to write a browser gate. The five that survived that narrowing were each triaged at

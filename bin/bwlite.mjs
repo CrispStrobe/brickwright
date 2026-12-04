@@ -23,6 +23,7 @@ const help = `Brickwright CLI
   brickwright convert FILE.bw|.c|.py|.js|.bas|.cow|.cowgol|.sb3 --to pseudocode|sb3|c|host-c|python|javascript|micropython|basic|crispbasic|cowgol [--crispbasic] [--numbered] [--device DEVICE] [--out FILE]
   brickwright transpile PROGRAM.bw --to c|micropython|python|sb3|crispbasic|cowgol [--device DEVICE] [--out FILE]
   brickwright convert PROGRAM.bw|.sb3 --to cowgol --target TARGET [--out FILE]
+  brickwright ack build SOURCE [...] --target TARGET --out FILE [--optimize] [--include FILE]... [--root DIRECTORY]
   brickwright ack em-build MODULE.e|MODULE.k [...] --out FILE [--target em22|cpm|pc86|msdos86|em44|linux386]
   brickwright ack em-run IMAGE [--stdin FILE]
   brickwright cowgol targets
@@ -39,7 +40,7 @@ const help = `Brickwright CLI
   brickwright circuit test [EXAMPLE_ID] [--device DEVICE] [--smoke-only] [--jobs N] [--timeout-ms MS] [--json]
   brickwright machine validate|normalize|import-dosbox|import-manifest|import-repo|activate ...
   brickwright machine run-program PROGRAM.COM --target msdos86|cpm [--stdin FILE] [--max-steps N]
-                    [--mount GUEST=HOST ...] [--extract GUEST=HOST]
+                    [--args TEXT] [--mount GUEST=HOST ...] [--extract GUEST=HOST]
   brickwright fpga ...
   brickwright makecode ...
   brickwright mindstorms import PROJECT.lms --out PROJECT.sb3
@@ -124,9 +125,9 @@ const loadPseudocode = async (file, {portable = false} = {}) => {
 };
 const rejectPortableInputFiles = async (rest, target) => {
     // Delegated hardware tools must not become an escape around the source
-    // requirement. Output paths are destinations, not source files to inspect.
+    // requirement. Skip destinations, auxiliary files, project roots and command tails.
     for (let index = 0; index < rest.length; index++) {
-        if (['--out', '-o', '--output', '--bw', '--emit-em'].includes(rest[index])) { index++; continue; }
+        if (['--out', '-o', '--output', '--bw', '--emit-em', '--include', '--root', '--args'].includes(rest[index])) { index++; continue; }
         const candidate = rest[index];
         if (!candidate.startsWith('-') && /\.(bw|txt)$/i.test(candidate) && existsSync(candidate)) {
             requireSourceTarget(await readFile(candidate, 'utf8'), target);

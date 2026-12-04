@@ -53,6 +53,7 @@ const verify = async (language, source, runs, setup, verifyMachines = false) => 
             const requestsBefore = compilerRequests.length;
             await page.getByTestId('bw-code-primary-run-options').selectOption(route);
             await page.getByTestId(route).click();
+            // gate-shapes-allow (EVENT-AS-STATE): every route prints its own distinct output ('3141', 'ACK <lang> DOS', ...), so only this run satisfies it.
             await page.getByText(output, {exact: true}).first().waitFor();
             const ackTarget = /^bw-ack-in-app-(.+)-run$/.exec(route)?.[1];
             if (capabilities.targets.includes(ackTarget) || route === 'bw-basic-cpm-compiled-run') {

@@ -1,5 +1,8 @@
 # Cowgol in Brickwright
 
+For a complete source, module, and interpreter example, see
+[Compile and link a Cowgol EM module](COMPILER-WORKFLOWS.md#compile-and-link-a-cowgol-em-module).
+
 The Code tab can run the checked Blocks subset on the Scratch stage. From
 **None / In-app**, choose **Cowgol · CP/M (Z80)** or **Cowgol · CP/M (8080)**
 for native programs in the in-app console. The packaged WebAssembly compiler
@@ -33,9 +36,9 @@ npm run cli -- convert example.bw --to cowgol --target z80-cpm --out example.cow
 npm run cli -- cowgol build example.cow --target z80-cpm --out example.com
 ```
 
-Both CP/M CLI targets use the packaged compiler by default. Other CLI targets
-take an explicit `--endpoint` or `BWLITE_COWGOL_ENDPOINT`. The CLI writes the
-validated artifact only after successful compilation.
+The CP/M, EM22, and EM44 targets use the packaged compiler by default.
+For a hosted compiler route, set `--endpoint` or `BWLITE_COWGOL_ENDPOINT`.
+The CLI writes the validated artifact only after successful compilation.
 
 ## Refresh the bundled CP/M compiler
 

@@ -36,8 +36,12 @@ test('the real File menu route and timerdemo dispatch seam remain connected', ()
 
     assert.match(menu, /CustomEvent\('bw-circuit-file', \{detail: \{action: 'load'\}\}\)/,
         'File > Open circuit no longer emits the load action used by the gate');
-    assert.match(designer, /action === 'load'[\s\S]*?input\.type = 'file'[\s\S]*?handleLoad\(JSON\.parse/,
+    // bw-circuit-ui 8e66977 (pinned via 9eda735d): the menu load goes through handleFileLoad, which is
+    // handleLoad plus the host's onCircuitFileLoaded notification.
+    assert.match(designer, /action === 'load'[\s\S]*?input\.type = 'file'[\s\S]*?handleFileLoad\(JSON\.parse/,
         'Circuit Designer no longer turns the menu action into a JSON circuit load');
+    assert.match(designer, /const handleFileLoad = useCallback\(data => \{\s*const loaded = handleLoad\(data\);/,
+        'the menu file load no longer reaches the designer circuit load');
     assert.match(designer, /id: 'timerdemo'[\s\S]*?rom: 'i8086-timer-demo\.bin'[\s\S]*?profile: 'timerdemo'/,
         'the landed timerdemo test id no longer describes the expected ROM/profile');
     assert.match(designer, /CustomEvent\('bw-machine-media-load'/,

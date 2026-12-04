@@ -61,6 +61,15 @@ function withTestImports (node) {
     visit(copy);
     return generate(copy).code;
 }
+// debug-runner.js's media-launch state, from `let mediaLaunch` through checkMediaLaunch: production
+// code, here with no launch pending (bootMedia is null), so a cancelled or replaced launch never applies.
+const mediaLaunchState = (() => {
+    const start = runnerSource.indexOf('    let mediaLaunch = bootMedia?.launchControl || null;');
+    const check = runnerSource.indexOf('    const checkMediaLaunch = () => {', start);
+    const end = runnerSource.indexOf('\n    };\n', check) + '\n    };\n'.length;
+    assert.ok(start > 0 && check > start && end > check, 'the runner\'s media-launch state');
+    return runnerSource.slice(start, end);
+})();
 const runnerFunctions = names => names.map(name => {
     const declaration = runnerDeclaration.body.body.find(node =>
         node.type === 'FunctionDeclaration' && node.id.name === name);
@@ -310,6 +319,7 @@ function runnerLifecycle ({pauseAt, firmware = {name: 'test.bin', bytes: Uint8Ar
         const replayingDebugHistory = false, replayOutputGate = {emit: noop};
         const snapshotEmitter = {immediate: () => phases.push(status.phase)};
         const S = value => value;
+        ${mediaLaunchState}
         class CustomEvent {constructor(type) {this.type = type;}}
         ${exported('runnerCompilesProjectBlocks')}
         ${runnerFunctions(['attach', 'attachLabwiredTarget', 'attachEsp32S040', 'esp32S3BootOptions',
@@ -630,12 +640,18 @@ test('the checked host source connects exact owner, input and live video and rel
         node.expression.callee.property.name === 'releaseEsp32S040Input');
     assert.ok(releaseIndex >= 0, 'unmount unconditionally releases the S040 owner');
     assert.ok(statements.slice(0, releaseIndex).every(node => {
-        if (generate(node, {comments: false}).code === 'this.galleryArtworkRequest = null;') return true;
+        // Invalidating pending gallery loads and unsubscribing the RF failure watcher (a board change
+        // listener, circuit-rf-status.js) touch no runner either.
+        if (['this.galleryArtworkRequest = null;', 'this._galleryExampleRequest = null;', 'this._stopWatchingRf?.();']
+            .includes(generate(node, {comments: false}).code)) return true;
         const call = node.expression;
         return call?.type === 'CallExpression' && call.callee.type === 'MemberExpression' &&
             call.callee.object.name === 'window' && call.callee.property.name === 'removeEventListener';
     }), 'only invalidating pending artwork and detaching window listeners may precede input release');
     assert.doesNotMatch(circuitSource, /data-no-code-indicator/);
-    assert.match(panelSource, /esp32S040McuId: this\.state\.esp32S040McuId \|\| null/);
+    // The panel passes its selected S040 MCU, read from this.state directly or destructured from it.
+    assert.ok(/esp32S040McuId: this\.state\.esp32S040McuId \|\| null/.test(panelSource) ||
+        (/const \{[^}]*\besp32S040McuId\b[^}]*\} = this\.state;/.test(panelSource) &&
+            /esp32S040McuId: esp32S040McuId \|\| null/.test(panelSource)), 'the panel passes its selected S040 MCU');
     assert.match(panelSource, /data-esp32s040-part/);
 });

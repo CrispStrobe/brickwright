@@ -60,10 +60,11 @@ const copySource = `
 #define BINARY 0
 #endif
 static unsigned char data[256];
-int main(void) {
+int main(int argc, char **argv) {
     int first, second, out, written;
-    first = open("FIRST.DAT", O_RDONLY | BINARY);
-    second = open("SECOND.DAT", O_RDONLY | BINARY);
+    if (argc != 4) { puts("expected two input names and one output name"); return 1; }
+    first = open(argv[1], O_RDONLY | BINARY);
+    second = open(argv[2], O_RDONLY | BINARY);
     if (first < 0 || second < 0) { puts("open failed"); return 1; }
     if (read(first, data, 128) != 128 || read(second, data + 128, 128) != 128) {
         puts("read failed");
@@ -71,18 +72,18 @@ int main(void) {
     }
     close(first);
     close(second);
-    out = open("RESULT.DAT", O_WRONLY | O_CREAT | O_TRUNC | BINARY, 0666);
+    out = open(argv[3], O_WRONLY | O_CREAT | O_TRUNC | BINARY, 0666);
     if (out < 0) { puts("create failed"); return 3; }
     written = write(out, data, 256);
     if (written != 256) { printf("write returned %d (errno %d)\\n", written, errno); return 4; }
     if (close(out) < 0) { puts("close failed"); return 5; }
-    puts("copied");
+    printf("copied %s\\n", argv[1]);
     return 0;
 }
 `;
 
 for (const [target, cpu] of [['msdos86', 'i8086'], ['cpm', 'z80']]) {
-    test(`machine run-program mounts and extracts binary files through an ACK-built ${target} program`, async t => {
+    test(`machine run-program passes file arguments to an ACK-built ${target} program`, async t => {
         const {loadAckCompiler} = await import('./helpers/ack-wasm-package.mjs');
         const program = await compileAck(copySource, ackRouteFor('c', cpu, target), {
             loadCompiler: loadAckCompiler,
@@ -91,12 +92,13 @@ for (const [target, cpu] of [['msdos86', 'i8086'], ['cpm', 'z80']]) {
         const first = Buffer.from(Array.from({length: 128}, (_, i) => i));
         const second = Buffer.from(Array.from({length: 128}, (_, i) => 255 - i));
         const cwd = await fixture(t, {'copy.com': program, 'part 1.bin': first, 'part=2.bin': second});
-        const result = call(cwd, 'copy.com', '--target', target,
+        const result = call(cwd, 'copy.com', '--target', target, '--args', '  First.Dat Second.Dat Result.Dat  ',
             '--mount', 'first.dat=part 1.bin', '--mount', 'SECOND.DAT=part=2.bin',
             '--extract', 'result.dat=joined.bin');
         assert.equal(result.status, 0, result.stderr || result.stdout);
         const extracted = await readFile(join(cwd, 'joined.bin'));
-        assert.equal(result.stdout, 'copied\r\n', `${result.stdout} Extracted ${extracted.length} bytes.`);
+        const firstArgument = target === 'cpm' ? 'FIRST.DAT' : 'First.Dat';
+        assert.equal(result.stdout, `copied ${firstArgument}\r\n`, `${result.stdout} Extracted ${extracted.length} bytes.`);
         assert.equal(result.stderr, '');
         assert.deepEqual(extracted, Buffer.concat([first, second]));
         assert.deepEqual(await readFile(join(cwd, 'part 1.bin')), first);
@@ -106,6 +108,33 @@ for (const [target, cpu] of [['msdos86', 'i8086'], ['cpm', 'z80']]) {
 }
 
 const dosExit = com(0xb8, 0, 0x4c, 0xcd, 0x21);
+
+test('machine run-program preserves the largest DOS command tail and its terminator', async t => {
+    // Print the length byte at PSP:80h and the terminator at PSP:FFh, then exit.
+    const program = com(0x8a, 0x16, 0x80, 0x00, 0xb4, 2, 0xcd, 0x21,
+        0x8a, 0x16, 0xff, 0x00, 0xb4, 2, 0xcd, 0x21, 0xb8, 0, 0x4c, 0xcd, 0x21);
+    const cwd = await fixture(t, {'tail.com': program});
+    const result = call(cwd, 'tail.com', '--target', 'msdos86', '--args', 'X'.repeat(125));
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout, '~\r');
+    assert.equal(result.stderr, '');
+});
+
+test('machine run-program rejects oversized and non-ASCII command tails on both targets', async t => {
+    const cwd = await fixture(t, {'program.com': dosEcho});
+    for (const target of ['msdos86', 'cpm']) {
+        for (const [args, message] of [
+            ['X'.repeat(126), /125 characters/],
+            ['café', /printable ASCII/],
+            ['FIRST\rSECOND', /printable ASCII/]
+        ]) {
+            const result = call(cwd, 'program.com', '--target', target, '--args', args);
+            assert.equal(result.status, 1, result.stderr);
+            assert.equal(result.stdout, '');
+            assert.match(result.stderr, message);
+        }
+    }
+});
 
 test('machine run-program refuses invalid or ambiguous guest mappings and an oversized mount set', async t => {
     const half = new Uint8Array(4 * 1024 * 1024 + 1);
@@ -191,5 +220,35 @@ test('machine run-program rejects invalid images and oversized console input bef
         assert.equal(result.status, 1, result.stderr);
         assert.equal(result.stdout, '');
         assert.match(result.stderr, message);
+    }
+});
+
+test('machine run-program executes the three pinned ACK DOS catalog programs', {
+    skip: process.env.BW_VERIFY_MACHINE_RUN_MEDIA !== '1' && 'Opt in to the Media Lab downloads'
+}, async t => {
+    const {libraryMedia, openLibraryMedia} = await import('../overlay/scratch-gui/src/lib/bw-machines/library-media.js');
+    const {defaultImageFetcher} = await import('../overlay/scratch-gui/src/lib/bw-machines/activate.js');
+    const primes = '2 3 5 7 11 13 17 19 23 29 31 37 41 43 47';
+    const cases = [
+        ['ack-c', 'Factorials, compiled by ACK, running on the 8086:', '8! = 40320'],
+        ['ack-pascal', 'Primes up to 50:', primes],
+        ['ack-modula2', 'Primes up to 50, from Modula-2:', primes]
+    ];
+    for (const [id, banner, expected] of cases) {
+        await t.test(id, async t => {
+            const item = libraryMedia.find(entry => entry.id === id);
+            assert.ok(item);
+            const signal = AbortSignal.timeout(30000);
+            const config = await openLibraryMedia(item, {signal});
+            assert.match(config.slots.com.sha256, /^[a-f0-9]{64}$/);
+            const {bytes} = await defaultImageFetcher(config.slots.com, {signal});
+            const cwd = await fixture(t, {[item.sample.file]: bytes});
+            const result = call(cwd, item.sample.file, '--target', 'msdos86');
+            assert.equal(result.status, 0, result.stderr);
+            assert.equal(result.stderr, '');
+            const lines = result.stdout.split(/\r?\n/).map(line => line.trim().replace(/ +/g, ' '));
+            assert.ok(lines.includes(banner), result.stdout);
+            assert.ok(lines.includes(expected), result.stdout);
+        });
     }
 });

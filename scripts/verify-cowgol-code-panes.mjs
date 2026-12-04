@@ -91,6 +91,7 @@ try {
     await page.waitForFunction(() => document.querySelector('[data-testid="bw-device-select"]')?.value === 'z80');
     await run.selectOption('bw-cowgol-native-run');
     await page.getByTestId('bw-cowgol-native-run').click();
+    // gate-shapes-allow (EVENT-AS-STATE): runNativeCowgol clears the output (output: null) before its first await, so the text is this run's.
     await page.getByText('below limit', {exact: true}).first().waitFor();
     assert.equal(await machine.inputValue(), 'z80');
     assert.deepEqual(errors, []);

@@ -348,7 +348,10 @@ test('closing Machines cancels a library guest’s manifest and source downloads
         const run = row.findAllByType('button').find(button => button.props.children === 'Run');
         let launch;
         act(() => { launch = run.props.onClick(); });
-        assert.deepEqual(pending.map(request => request.path.split('/').pop()), ['brickwright-media.json', 'sieve.c']);
+        // The whole pinned path: the cpm-software manifest, then its source.
+        assert.equal(pending.length, 2);
+        assert.match(pending[0].path, /^https:\/\/raw\.githubusercontent\.com\/CrispStrobe\/brickwright-media-lab\/[a-f0-9]{40}\/projects\/cpm-software\/brickwright-media\.json$/);
+        assert.match(pending[1].path, /^https:\/\/raw\.githubusercontent\.com\/CrispStrobe\/brickwright-media-lab\/[a-f0-9]{40}\/projects\/cpm-software\/src\/sieve\.c$/);
         act(() => renderer.root.findByProps({'data-testid': 'bw-mm-close'}).props.onClick());
         await act(async () => {
             pending.forEach(request => request.finish());
@@ -489,7 +492,10 @@ test('closing Machines cancels both ACE KIM firmware downloads', async t => {
         const run = row.findAllByType('button').find(button => button.props.children === 'Run');
         let launch;
         act(() => { launch = run.props.onClick(); });
-        assert.deepEqual(downloads.map(({url}) => url.split('/').pop()), ['bios.rom', 'kc-monitor.rom']);
+        // The whole pinned path: the ACE KIM BIOS, then the monitor ROM.
+        assert.equal(downloads.length, 2);
+        assert.match(downloads[0].url, /^https:\/\/raw\.githubusercontent\.com\/CrispStrobe\/brickwright-media-lab\/[a-f0-9]{40}\/projects\/ace-kim\/bios\.rom$/);
+        assert.match(downloads[1].url, /^https:\/\/raw\.githubusercontent\.com\/CrispStrobe\/brickwright-media-lab\/[a-f0-9]{40}\/projects\/ace-kim\/kc-monitor\.rom$/);
         act(() => renderer.root.findByProps({'data-testid': 'bw-mm-close'}).props.onClick());
         await act(async () => {
             downloads.forEach(download => download.finish());

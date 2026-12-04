@@ -29,6 +29,7 @@ try {
         await page.waitForFunction(() => window.__circuit?.board?.getBuzzers().length > 0);
         await page.getByRole('button', {name: view, exact: true}).first().click();
         const debugPanel = page.locator('[data-debug-panel]:visible').first();
+        // gate-shapes-allow (EVENT-AS-STATE): synchronisation: the Debugger panel must exist before the run it hosts; the verdict follows.
         if (view === 'Debugger') await debugPanel.waitFor();
         const run = page.getByTestId('bw-code-primary-run');
         const greenFlag = page.locator('[class*="green-flag_green-flag"]:visible').first();

@@ -1,0 +1,107 @@
+TAP version 13
+# Subtest: the admitted supplier archive relocates with all original bytes, notices and clean identities
+ok 1 - the admitted supplier archive relocates with all original bytes, notices and clean identities
+  ---
+  duration_ms: 101.931055
+  type: 'test'
+  ...
+# Subtest: the committed static package matches the external supplier lock
+ok 2 - the committed static package matches the external supplier lock
+  ---
+  duration_ms: 14.203281
+  type: 'test'
+  ...
+# Subtest: an empty directory and an intact installed package both admit the exact supplier archive
+ok 3 - an empty directory and an intact installed package both admit the exact supplier archive
+  ---
+  duration_ms: 179.651598
+  type: 'test'
+  ...
+# Subtest: an unrelated nonempty destination is refused without deleting its contents
+ok 4 - an unrelated nonempty destination is refused without deleting its contents
+  ---
+  duration_ms: 4.367231
+  type: 'test'
+  ...
+# Subtest: a divergent installed package is refused without discarding local modifications
+ok 5 - a divergent installed package is refused without discarding local modifications
+  ---
+  duration_ms: 51.382985
+  type: 'test'
+  ...
+# Subtest: altered and truncated archives are refused before changing an installed package
+ok 6 - altered and truncated archives are refused before changing an installed package
+  ---
+  duration_ms: 65.618495
+  type: 'test'
+  ...
+# Subtest: archive symlinks are refused before installation
+ok 7 - archive symlinks are refused before installation
+  ---
+  duration_ms: 4.752411
+  type: 'test'
+  ...
+# Subtest: missing notices, extra files and extra directories cannot enter the package
+ok 8 - missing notices, extra files and extra directories cannot enter the package
+  ---
+  duration_ms: 149.184535
+  type: 'test'
+  ...
+# Subtest: unsafe member spellings and noncanonical file modes are refused
+ok 9 - unsafe member spellings and noncanonical file modes are refused
+  ---
+  duration_ms: 50.79477
+  type: 'test'
+  ...
+# Subtest: member, directory and destination symlinks cannot escape package verification
+ok 10 - member, directory and destination symlinks cannot escape package verification
+  ---
+  duration_ms: 65.568479
+  type: 'test'
+  ...
+# Subtest: a self-consistent rehashed manifest cannot bless changed runtime code
+ok 11 - a self-consistent rehashed manifest cannot bless changed runtime code
+  ---
+  duration_ms: 41.703271
+  type: 'test'
+  ...
+# Subtest: rewriting both source receipts still fails the independent package identity
+ok 12 - rewriting both source receipts still fails the independent package identity
+  ---
+  duration_ms: 45.346352
+  type: 'test'
+  ...
+# Subtest: a failed atomic publication restores the previous package and leaves an absent destination absent
+ok 13 - a failed atomic publication restores the previous package and leaves an absent destination absent
+  ---
+  duration_ms: 123.226827
+  type: 'test'
+  ...
+# Previous Pico Logo package retained at /tmp/pico-logo-admission-lkEMBf/.pico-logo-stage-B4a1v2-previous
+# Subtest: a failed rollback retains the complete previous package for recovery
+ok 14 - a failed rollback retains the complete previous package for recovery
+  ---
+  duration_ms: 84.819255
+  type: 'test'
+  ...
+# Subtest: the relocated unchanged WASM executes arithmetic, errors and recovery with increasing native IDs
+ok 15 - the relocated unchanged WASM executes arithmetic, errors and recovery with increasing native IDs
+  ---
+  duration_ms: 52.84843
+  type: 'test'
+  ...
+# Subtest: the real shipping static-copy policy preserves only the exact Pico Logo directory
+ok 16 - the real shipping static-copy policy preserves only the exact Pico Logo directory
+  ---
+  duration_ms: 22.119934
+  type: 'test'
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 16
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1150.099008

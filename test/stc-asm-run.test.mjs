@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {scopeAfter} from './helpers/js-scope.mjs';
 import {codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {blinkFamily, blinkProgramSource} from '../overlay/scratch-gui/src/lib/bw-asm/blink-machines.js';
+import {isSpectrumAssemblyTarget} from '../overlay/scratch-gui/src/lib/bw-asm/spectrum-assembly.js';
 import {stcRunFor, stcAssemblyFirmware, validate8051Hex, stcFirmwareConfig}
     from '../overlay/scratch-gui/src/lib/bw-asm/stc-image.js';
 
@@ -53,13 +54,16 @@ test('the actual Assemble & Run method publishes loadable STC firmware and opens
         .map(signature => codeEditorMethod(source, signature)).join('\n');
     const Compiler = new Function('requestAssembly', 'asmTargetForDevice', 'asmRouteFor', 'asmBenchLabel', 'stcRunFor',
         'stcAssemblyFirmware', 'blinkFamily', 'blinkProgramSource', 'remoteToolchainsAllowed', 'window', 'localStorage', 'CustomEvent',
+        // c24b3b482: assembleAndRun first asks whether the device is a Spectrum (a separate machine route);
+        // the real predicate answers no for the STC part, so the STC delivery below is what runs.
+        'isSpectrumAssemblyTarget',
         `return class {${methods}};`)(
         async request => {
             requests.push(request);
             return {target: 'stc15w408as', bytes: new TextEncoder().encode(hex), warnings: []};
         },
         d => d, () => 'hosted', () => null, stcRunFor, stcAssemblyFirmware, blinkFamily, blinkProgramSource, () => true,
-        window, localStorage, CustomEvent);
+        window, localStorage, CustomEvent, isSpectrumAssemblyTarget);
     Object.setPrototypeOf(component, Compiler.prototype);
     await component.assembleAndRun();
     assert.deepEqual(requests, [{source: 'mov a,#42', device: 'stc15w408as', dialect: 'auto'}]);

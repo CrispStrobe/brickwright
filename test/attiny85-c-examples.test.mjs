@@ -12,6 +12,9 @@ import {examplesForCode, matchesCodeExampleScope} from '../overlay/scratch-gui/s
 const machine = 'attiny85';
 const prefix = `${machine}-starter-`;
 const examples = examplesForCode.filter(example => example.id.startsWith(prefix));
+// CI's unit job installs these tools for this file's shard and sets BW_REQUIRE_NATIVE_TOOLCHAINS=1:
+// there a missing tool FAILS the test instead of skipping it (test/gate-shapes.test.mjs, AMBIENT-BINDING).
+const requireNativeTools = process.env.BW_REQUIRE_NATIVE_TOOLCHAINS === '1';
 const toolsAvailable = ['avr-gcc', 'avr-objcopy'].every(command =>
     spawnSync(command, ['--version'], {stdio: 'ignore'}).status === 0);
 const runHosted = process.env.BW_TEST_TINY85_HOSTED === '1';
@@ -171,7 +174,7 @@ async function checkBehavior (id, hex) {
 }
 
 test('AVR GNU compiles every ATtiny85 example as C and the debugger simulates its pin outputs', {
-    skip: !toolsAvailable && 'local avr-gcc and avr-objcopy are unavailable'
+    skip: !toolsAvailable && !requireNativeTools && 'local avr-gcc and avr-objcopy are unavailable'
 }, async () => {
     const directory = mkdtempSync(join(tmpdir(), 'bw-tiny85-c-'));
     try {

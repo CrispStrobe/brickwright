@@ -86,7 +86,8 @@ test('Twinpoint reviewed original and authoritative adaptation preserve the conn
 
 test('Twinpoint stock catalogue mass, connector and proxy remain the existing part data',()=>{
  const stock=C.get('32002.dat');assert.equal(stock.massGrams,.2);
- assert.deepEqual(stock.connectors,[{id:'p',type:'pin',position:[-5,0,0],axis:[1,0,0],length:30,friction:false}]);
+ // data.collar only tells the editor where to stop pushing it in (snap.js shaftStop); the joint geometry is unchanged.
+ assert.deepEqual(stock.connectors,[{id:'p',type:'pin',position:[-5,0,0],axis:[1,0,0],length:30,friction:false,data:{collar:5}}]);
  assert.deepEqual(stock.colliders,[{shape:'box',halfExtents:[15,8,8],position:[-5,0,0]}]);
  assert.deepEqual(profile.span,[-pinOf(candidate).length/2,pinOf(candidate).length/2]);
  nominalRetention(profile);

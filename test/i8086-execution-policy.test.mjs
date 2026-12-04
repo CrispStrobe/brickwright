@@ -162,8 +162,16 @@ test('target boundaries, lifecycle and GUI hold actual admission/status and mirr
     assert.match(texts[0], /import\('bw-board\/execution-policy'\)/);
     assert.match(texts[1], /i8086Execution\.construct\(\{context: 'dos'/);
     assert.match(texts[2], /i8086Execution\.construct\(\{context: 'hardware'/);
-    assert.match(texts[2], /destroy\(\{preserveRuntime = false\} = \{\}\) \{\s*publishBasicSerial\(false\);\s*i8086ExecutionLifetime\.abort\(\);\s*i8086Execution\.release/);
-    assert.match(texts[2], /catch \(e\) \{\s*unschedule\(\);\s*i8086Execution\.release/);
+    // destroy() first retires a circuit preparation and a pending media launch (914c1cae5), then, as
+    // before, stops the BASIC serial and aborts and releases the 8086 execution: within its opening.
+    const destroyAt = texts[2].indexOf('destroy({preserveRuntime = false} = {}) {');
+    assert.ok(destroyAt >= 0, 'the runner destroy()');
+    assert.match(texts[2].slice(destroyAt, destroyAt + 600),
+        /publishBasicSerial\(false\);\s*i8086ExecutionLifetime\.abort\(\);\s*i8086Execution\.release/);
+    // A cancelled media launch returns first: checkMediaLaunch() is false only once destroy() (which
+    // releases the execution, above) has run or been started by cancelMediaLaunch.
+    assert.match(texts[2], /catch \(e\) \{\s*(?:if \(!checkMediaLaunch\(\)\) return \{accepted: false, code: 'cancelled'\};\s*finishMediaLaunch\(true, e\);\s*)?unschedule\(\);\s*i8086Execution\.release/);
+    assert.match(texts[2], /const cancelMediaLaunch = \(\) => \{\s*if \(!mediaLaunch\) return;\s*finishMediaLaunch\(true\);\s*runner\.destroy\(\);/);
     assert.match(texts[3], /i8086Execution\.subscribe\(setExecutionState\)/);
     assert.match(texts[3], /Wired digital \(unavailable/);
     assert.match(texts[3], /8086 execution preference \(this browser\)/);

@@ -52,7 +52,7 @@ jobs:
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            build-essential flex bison ninja-build lua5.3 lua-posix python3 ca-certificates git
+            build-essential flex bison ninja-build lua5.3 lua-posix python3 ca-certificates git pkg-config libconfig-dev
 
       - name: Build both ACK platforms with the service's pinned recipe
         run: |

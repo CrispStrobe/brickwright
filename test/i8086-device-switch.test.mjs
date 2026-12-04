@@ -18,6 +18,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {fileURLToPath} from 'node:url';
 import {dirname, join} from 'node:path';
 
@@ -69,8 +70,11 @@ test('loadExample also skips retarget for a pool-less device and switches DEVICE
     const src = readFileSync(IMPORTER, 'utf8');
     // loadExample (bundled examples) guards the same way: no pool → no retarget,
     // switch the DEVICE line so an example loads onto the i8086 DOS bench.
-    assert.match(src, /RETARGET_POOLS\s*&&\s*SB3Creator\.RETARGET_POOLS\[device\]/,
+    // ce05d7ef1d rewrote the guard as optional chaining and moved the result into
+    // `source`; read it inside loadExample itself, not anywhere in the file.
+    const loadExample = codeEditorMethod(src, 'async loadExample (key, {useAuthoredTarget = false} = {}) {');
+    assert.match(loadExample, /if \(!SB3Creator\.RETARGET_POOLS\?\.\[device\]\) \{/,
         'loadExample must gate retarget on the device pool table');
-    assert.match(src, /DEVICE \$\{device\.toUpperCase\(\)\}/,
-        'loadExample must rewrite the DEVICE line for a pool-less target');
+    assert.match(loadExample, /RETARGET_POOLS\?\.\[device\]\) \{\s*source = src\.replace\([^\n]*`DEVICE \$\{device\.toUpperCase\(\)\}`\);\s*\} else \{\s*const result = SB3Creator\.retargetPseudocode\(src, device\);/,
+        'loadExample must rewrite the DEVICE line for a pool-less target, and retarget only otherwise');
 });

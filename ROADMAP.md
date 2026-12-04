@@ -10,19 +10,24 @@ retain their contracts, and the optional Berkeley Logo guest remains separate.
 
 The initial Linux x86-64 CL01 text CLI and CL00 minimal-package slices are
 complete in merged supplier PR #2. The immutable [qualification receipt](https://github.com/CrispStrobe/pico-logo/blob/568ef32a4381db487248fb53e86aaf9c9a2d1c0b/docs/qualification/2026-12-03-portable-host.md)
-records local checks, package identity and limits; Brickwright has not adopted
-or pinned a runtime package. The native serial CL02 slice is now locally
+records local checks, package identity and limits. At that checkpoint,
+Brickwright had not adopted or pinned a runtime package. The native serial CL02 slice is now locally
 qualified in supplier [PR #4](https://github.com/CrispStrobe/pico-logo/pull/4),
 on implementation [`85c19ea8`](https://github.com/CrispStrobe/pico-logo/commit/85c19ea8342c0f9b31285ab151e50d611fc4b50a); the
 [session checkpoint](docs/LOGO-LANGUAGE-PLAN.md#cl02-serial-session-supplier-checkpoint--3-december-2026)
 records the separate lifecycle, cancellation and limit evidence.
+
+The initial standalone CL03 slice is now qualified in merged supplier #5:
+[13/13 real Chromium scenarios and permanent artifact evidence](https://github.com/CrispStrobe/pico-logo/blob/e4c554af58c61159e67309e115a082230eaaf053/docs/qualification/2026-12-04-browser.md).
+The [CL04 package-admission slice](docs/LOGO-WASM.md) stages the exact hosted
+archive with no supplier byte changes. Shared Code integration remains open.
 
 | Item | Priority and owner | Deliverable and acceptance |
 | --- | --- | --- |
 | CL00 | P0; runtime supplier and consumer admission owners | Initial six-file host package slice done with MIT/BSD notices and integrity/refusal checks. Further source/dependency admission, dialect/capability metadata, corpus curation and consumer admission remain open; no whole-repository or system-library license closure. |
 | CL01 | P0; pico-logo | Initial Linux x86-64 text CLI done: file/eval/source-stream modes, separate program input, deterministic startup, nonzero failures and actual-process semantic/error tests; source-bound local receipt above. Other hosts require separate qualification. |
 | CL02 | P1; pico-logo | Initial Linux x86-64 serial session slice locally qualified: fresh globals, explicit begin/end and borrowed devices, run-tagged output/errors, latched owner-thread Stop and cooperative poll/time/output limits. Repeated runs, cancellation and recovery pass; blocking external callbacks remain the host's responsibility. Browser input, concurrent execution and reentrancy are not qualified. |
-| CL03 | P1; pico-logo | C runtime to WASM with explicit imports and worker-safe lifecycle; Node and browser execution, bounded output, cancellation, recovery, offline loading and declared memory use. |
+| CL03 | P1; pico-logo | Initial Linux Chromium standalone slice qualified: 13/13 real-browser scenarios, pinned Emscripten package, owned worker Stop/restart, bounded transport and local-only HTTP loading. Other browsers and consumer routes remain separate. |
 | CL04 | P0 consumer; Brickwright | Exact authored Logo in Code, console/turtle adapter and preserved save/reopen; integrate a qualified supplier without block conversion, stale output or regressions to existing guest launch. |
 | CL05 | P1; supplier plus shared IDE adapter | Real source pause/continue/step, current line, frames/variables and breakpoints where supported; source/revision ownership, stale-state refusal, Stop/reset and nested-procedure checks. |
 | CL06 | P1; pico-logo | SDL desktop turtle, keyboard and supported sound; first native host, then each declared OS/architecture with graphics/input/close and clean-session evidence. |
@@ -34,8 +39,9 @@ records the separate lifecycle, cancellation and limit evidence.
 | CL12 | P3; pico-logo and board owners | Compact bytecode/VM and selected MCU/retro profiles after measured capacity studies; validate image/version/instruction limits and real destination execution before advertising a target. |
 | CL13 | P1 after CL04; Academy/content owners | Original EN/DE turtle, arithmetic, procedures, recursion, lists and robotics lessons on the existing curriculum engine; provenance, accessible editor journeys, meaningful assessment and saved progress. |
 
-With the native serial CL02 slice qualified, next qualify and admit the first
-browser package through CL03/CL04. Publish
+With the standalone CL03 slice qualified and package admission implemented,
+next qualify the CL04 Code/Controller route after reconciling active
+shared Code work. Publish
 incremental remote checkpoints. CL05/CL06/CL07/CL09 can
 proceed as separately claimed slices on that host contract. CL10/CL11/CL12
 do not block useful interpreted products. A planned device cell, successful
@@ -312,7 +318,10 @@ packaging (G3/G4, J4–J6).
 
 ## Examples across the workspace
 
-Use the [example surface audit](docs/EXAMPLE-SURFACES.md) to prioritize examples that leave a stale pane, ship an incomplete bench, or rely on manual setup the example never explains. Use the [repository transition plan](docs/REPOSITORY-RENAME.md) for the Brickwright and Brickwright Legacy cutover.
+Use the [example gallery guide](docs/EXAMPLE-SURFACES.md) to reproduce an
+example's normal entry point when checking a stale pane, incomplete bench,
+or undocumented setup step. Use the [repository transition plan](docs/REPOSITORY-RENAME.md)
+for the Brickwright and Brickwright Legacy cutover.
 
 ## Current status — 2026-11-05
 
@@ -2486,6 +2495,32 @@ the scene's peripherals (`components/tw-pseudocode/sim-lab-pane.jsx`, through `b
 Open Robot Lab PRs edit both files, so the pane wiring is a separate change made after they land.
 That change offers the scene's bricks on these routes while a Lab program connects. It does not
 take over a real serial port or a real bridge on the user's machine.
+
+### 4.12 cowgol-wasm dist: loaded by verified blob URL, which no static scan can follow (2026-12-04)
+
+The offline Cowgol compiler's Emscripten glue under `lib/cowgol-wasm/dist/` is §4.2's situation
+again. `cowfe-16bit.mjs`, `cowbe-8080.mjs`, `cowbe-z80.mjs`, `cowasm-8080.mjs`, `cowasm-z80.mjs`,
+`cowlink-ncpm.mjs` and `cowlink-ncpmz.mjs` (f03c7c2dd), `em22/cowfe-em22.mjs`,
+`em22/cowbe-em22.mjs` and `em22/cowlink-em22.mjs` (1a2951797), and `em44/cowfe-em44.mjs`,
+`em44/cowbe-em44.mjs` and `em44/cowlink-em44.mjs` (fb9002e65) are named only as `module` strings
+in the generated `pins.js`. `cowgol-wasm/runtime.js` fetches each one as bytes, checks its length
+and SHA-256 against that pin, and imports the verified bytes from a `blob:` URL (`importGlue`), so
+the code that runs is the code that was hashed. webpack copies the directory to
+`static/cowgol-wasm/`; nothing imports the files by specifier, and nothing should. The caller is
+wired: `bw-lang/cowgol-compile.js` and `cowgol-wasm/worker.js` import `runtime.js`. The thirteen
+files are in the ALLOWED list of `test/no-dead-overlay-modules.test.mjs` with this section as
+their owner.
+
+### 4.13 Code route labels are English in German too — OPEN (2026-12-04)
+
+The ACK and CrispBASIC route labels "EMVM console", "Linux 68K console" and "PC/XT boot floppy"
+(`lib/bw-lang/ack.js`, `lib/crispbasic-compiler.js`) are admitted as names in
+`test/i18n-no-hardcoded-strings.test.mjs`'s exact-value label sets, like "Z80 bench ROM" and
+"RISC-V console" before them, so main could go green. "console" and "boot floppy" are words, not
+names: a German learner reads "PC/XT boot floppy" in the run menu while the German help already
+says "PC/XT-Startdiskettenprofil". The fix is a route-label lookup in the Code tab (route id →
+`{en, de}`, read with the tab's locale) and the three entries leaving the exemption sets. Owned
+by whoever next works on the Code tab's run menu.
 
 ### 5.1 The stc12 extension lite ships is missing 8 opcodes the emitter emits — FIXED
 

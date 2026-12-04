@@ -1,33 +1,47 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: BSD-3-Clause
 import {mkdtemp, readFile, realpath, rename, rm, stat, writeFile} from 'node:fs/promises';
-import {basename, dirname, extname, join, resolve, sep} from 'node:path';
+import {basename, dirname, extname, isAbsolute, join, relative, resolve, sep} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {parseArgs} from 'node:util';
 import {Worker} from 'node:worker_threads';
 import {verifyAckPackage} from './package-ack-wasm.mjs';
-import {ackDiskImage, validAckLinuxExport, validAckPc86Image, validAckDosCom} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
+import {
+    ACK_PLATFORMS, ACK_SOURCE_LANGUAGES, ackArtifactExportRoutes, ackArtifactFormat, ackDiskImage,
+    ackRouteFor, ackUsesPackagedCompiler, compileAck, compileAckProject, validAckLinuxExport, validAckPc86Image, validAckDosCom
+} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import {ACK_EM_MAX_IMAGE_BYTES, readAckEmImagePlatform, validateAckEmImage}
     from '../overlay/scratch-gui/static/ack-em22/runtime.mjs';
 
 const bundled = new URL('../overlay/scratch-gui/static/ack-wasm-cpm/', import.meta.url);
 const mib = 1024 * 1024;
 const emTargets = {em22: ['em22', 'cpm', 'pc86', 'msdos86'], em44: ['em44', 'linux386']};
-const help = `ACK external EM
+const sourceLanguages = new Map([
+    ['.c', 'c'],
+    ...Object.entries(ACK_SOURCE_LANGUAGES).filter(([, info]) => !info.model)
+        .map(([lang, info]) => [`.${info.suffix}`, lang]),
+    ['.p', 'pascal'],
+    ['.8', 'algol68']
+]);
+const help = `ACK offline compiler and EM runner
 
+  brickwright ack build SOURCE [...] --target TARGET --out FILE [--optimize]
+      [--include FILE]... [--root DIRECTORY]
   brickwright ack em-build MODULE.e|MODULE.k [...] --out FILE
       [--model em22|em44] [--target em22|cpm|pc86|msdos86|em44|linux386] [--optimize]
   brickwright ack em-run IMAGE [--stdin FILE]
 
-Both commands accept --package DIRECTORY and --timeout-ms MILLISECONDS.
+All commands accept --package DIRECTORY and --timeout-ms MILLISECONDS.
+build compiles ${[...sourceLanguages.keys()].join(', ')} source with the bundled ACK compiler.
+It supports packaged Code targets such as cpm, msdos86, pc86, em22, em24, em44 and mcs51.
 em-build links EM22 or EM44 modules against ACK's C runtime. The default is EM44.
 EM22 can produce an EM22 image, an 8080 CP/M .COM, a PC/XT boot image, or a DOS 8086 .COM.
 em-run executes linked EM22, EM24 or EM44 images and returns the guest exit status.
 Buffered stdin is available for images supported by the package's full EM interpreter.
 `;
 
-async function readInput (path, limit) {
-    const info = await stat(path);
+async function readInput (path, limit, info) {
+    info ??= await stat(path);
     if (!info.isFile() || info.size > limit) throw new Error(`${path}: expected a regular file of at most ${limit} bytes`);
     const bytes = await readFile(path);
     if (bytes.length > limit) throw new Error(`${path}: input exceeds ${limit} bytes`);
@@ -53,6 +67,92 @@ async function writeArtifact (path, bytes, executable) {
     } finally {
         await rm(work, {recursive: true, force: true});
     }
+}
+
+async function readSourceInputs (paths, includes, root) {
+    const sourceRoot = resolve(root ?? '.');
+    const project = paths.length > 1 || includes.length > 0 || root !== undefined;
+    const files = Object.create(null);
+    const entrypoints = [];
+    const originals = [];
+    const fromUtf8 = new TextDecoder('utf-8', {fatal: true});
+    let remaining = mib;
+    for (const [index, path] of [...paths, ...includes].entries()) {
+        const source = index < paths.length;
+        const hostPath = resolve(sourceRoot, path);
+        const relativePath = relative(sourceRoot, hostPath);
+        if (project && (!relativePath || relativePath === '..' || relativePath.startsWith(`..${sep}`) ||
+            isAbsolute(relativePath))) {
+            throw new Error(`${path}: project inputs must be inside --root.`);
+        }
+        let name = project ? relativePath.split(sep).join('/') : basename(path);
+        if (project && source) {
+            const suffix = extname(name);
+            name = name.slice(0, -suffix.length) + suffix.toLowerCase();
+        }
+        if (Object.hasOwn(files, name)) throw new Error(`${name}: duplicate ACK project input.`);
+        const actualPath = await realpath(hostPath);
+        const info = await stat(actualPath);
+        const bytes = await readInput(actualPath, source ? Math.min(512 * 1024, remaining) : remaining, info);
+        originals.push(info);
+        remaining -= bytes.length;
+        if (source) entrypoints.push(name);
+        files[name] = source ? fromUtf8.decode(bytes) : bytes;
+    }
+    return {project, files, entrypoints, originals};
+}
+
+async function buildSource (paths, {out, target, optimize, include: includes = [], root, package: directory}, timeoutMs) {
+    if (!out || !target || paths.length < 1 || paths.length > 32 || paths.length + includes.length > 128) {
+        throw new Error('Supply 1–32 source files, up to 128 inputs total, --target TARGET and --out FILE.');
+    }
+    const lang = sourceLanguages.get(extname(paths[0]).toLowerCase());
+    if (!lang) throw new Error(`Choose an ACK source file (${[...sourceLanguages.keys()].join(', ')}).`);
+    if (paths.some(path => sourceLanguages.get(extname(path).toLowerCase()) !== lang)) {
+        throw new Error('All ACK project sources must use the same language.');
+    }
+    const device = Object.hasOwn(ACK_PLATFORMS, target) ? ACK_PLATFORMS[target].device : undefined;
+    const route = ackRouteFor(lang, device, target) ??
+        ackArtifactExportRoutes(lang).find(candidate => candidate.platform === target);
+    if (!route || !ackUsesPackagedCompiler(route)) {
+        throw new Error(`The offline ACK compiler does not support ${lang} for ${target}.`);
+    }
+
+    const {project, files, entrypoints, originals} = await readSourceInputs(paths, includes, root);
+    const destination = resolve(out);
+    const checkDestination = async () => {
+        const existing = await stat(destination).catch(error => {
+            if (error.code !== 'ENOENT') throw error;
+            return null;
+        });
+        if (existing && originals.some(info => existing.dev === info.dev && existing.ino === info.ino)) {
+            throw new Error('The output path must differ from the input source or include files.');
+        }
+    };
+    await checkDestination();
+    const {url, manifest} = await packageFor(directory);
+    if (!manifest.capabilities.targetDetails?.[target]?.languages?.includes(route.language)) {
+        throw new Error(`The selected ACK package does not support ${lang} for ${target}.`);
+    }
+
+    const {createCompiler} = await import(new URL('ack.mjs', url));
+    const options = {
+        optimize: optimize ? 1 : 0,
+        loadCompiler: () => ({createCompiler: () => createCompiler({baseURL: url, timeoutMs})}),
+        fetcher: () => { throw new Error('ACK build requires an offline compiler.'); }
+    };
+    const [main] = entrypoints;
+    const artifact = project ? await compileAckProject(files, entrypoints, route, options) :
+        await compileAck(files[main], route, {...options, filename: main});
+    if (target === 'cpm' && artifact.length > 0xe400 - 0x0100) {
+        throw new Error('ACK returned a .COM that exceeds the CP/M transient program area.');
+    }
+    if ((target === 'cpm' || target === 'msdos86') && !validAckDosCom(artifact)) {
+        throw new Error(`ACK returned an invalid ${target} .COM program.`);
+    }
+    await checkDestination();
+    await writeArtifact(destination, target === 'pc86' ? ackDiskImage(artifact) : artifact,
+        ackArtifactFormat(route) === 'elf');
 }
 
 function supportsExternalEm (manifest, model, target) {
@@ -171,34 +271,42 @@ async function run (path, {stdin, package: directory}, timeoutMs) {
     }
 }
 
+let command;
 try {
     const {values, positionals} = parseArgs({allowPositionals: true, options: {
         out: {type: 'string', short: 'o'}, model: {type: 'string'}, target: {type: 'string'}, optimize: {type: 'boolean'},
         stdin: {type: 'string'}, package: {type: 'string'}, 'timeout-ms': {type: 'string'},
+        include: {type: 'string', multiple: true}, root: {type: 'string'},
         help: {type: 'boolean', short: 'h'}
     }});
-    const [command, ...paths] = positionals;
+    const paths = positionals.slice(1);
+    [command] = positionals;
     if (values.help || !command) {
         console.log(help);
     } else {
-        const timeoutMs = values['timeout-ms'] === undefined ? (command === 'em-build' ? 90000 : 15000) :
+        const timeoutMs = values['timeout-ms'] === undefined ? (command === 'em-run' ? 15000 : 90000) :
             Number(values['timeout-ms']);
         if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 300000) {
             throw new Error('--timeout-ms must be an integer from 1 to 300000.');
         }
-        if (command === 'em-build' && values.stdin === undefined) {
+        const sourceOptions = values.include !== undefined || values.root !== undefined;
+        if (command === 'build' && values.stdin === undefined && values.model === undefined) {
+            await buildSource(paths, values, timeoutMs);
+        } else if (command === 'em-build' && values.stdin === undefined && !sourceOptions) {
             await build(paths, values, timeoutMs);
-        } else if (command === 'em-run' && paths.length === 1 &&
+        } else if (command === 'em-run' && paths.length === 1 && !sourceOptions &&
             !['out', 'model', 'target', 'optimize'].some(name => Object.hasOwn(values, name))) {
             const status = await run(paths[0], values, timeoutMs);
             if (!Number.isInteger(status)) throw new Error('ACK returned an invalid guest exit status.');
             process.exitCode = status & 255;
         } else {
-            throw new Error('Use brickwright ack em-build or brickwright ack em-run. See brickwright ack --help.');
+            throw new Error('Use brickwright ack build, em-build or em-run. See brickwright ack --help.');
         }
     }
 } catch (error) {
-    console.error(`ACK EM: ${error.message}`);
-    if (error.diagnostics && !error.message.includes(error.diagnostics)) console.error(error.diagnostics);
+    console.error(`${command === 'build' ? 'ACK build' : 'ACK EM'}: ${error.message}`);
+    if (typeof error.diagnostics === 'string' && !error.message.includes(error.diagnostics)) {
+        console.error(error.diagnostics);
+    }
     process.exitCode = 2;
 }

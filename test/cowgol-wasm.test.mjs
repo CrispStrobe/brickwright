@@ -60,6 +60,7 @@ const fakeTools = (overrides = {}) => {
     const calls = [];
     const runTool = async (tool, argv, files, outputs) => {
         calls.push({tool, argv, inputs: Object.keys(files)});
+        // gate-shapes-allow (SEGMENT-MATCH): a fake tool's dispatch by program name, not a verdict; the calls are asserted whole below.
         const name = argv[0].split('/').pop();
         if (overrides[name]) return overrides[name](argv, outputs);
         const produced = new Map(outputs.map(path => [path, enc.encode('x')]));

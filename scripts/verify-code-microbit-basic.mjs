@@ -33,6 +33,7 @@ try {
         const selectedRun = page.getByTestId('bw-code-primary-run-options').locator('option:checked');
         assert.match(await selectedRun.textContent(), /Run BASIC in app/);
         await control.click();
+        // gate-shapes-allow (EVENT-AS-STATE): each call prints its own message (BASIC HOST ONE / TWO), so only this run satisfies it.
         await page.getByTestId('bw-basic-output').filter({hasText: message}).waitFor();
         assert.equal(await machine.inputValue(), 'microbit');
     };
