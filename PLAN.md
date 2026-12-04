@@ -38,6 +38,14 @@ Extend the shared contract in this order:
    an application WASM module and native MCU firmware are different artifacts.
    Device WASM retains LP5's runtime/ABI/memory gates; no universal MCU claim.
 
+Shared source debugging (debug information bound to source and image digests,
+statement/line units separate from into/over/out call policies, stop identity)
+now has its first route: authored C on the emulated STC/8051, with gutter
+breakpoints, Run to cursor and source steps in Code
+([contract](docs/CODE-IDE.md#source-level-debugging)). Next: micro:bit
+MicroPython through the same session contract, CP1 as a two-level regression
+case, then CrispBASIC SC06 statement hooks.
+
 Current CrispBASIC runtime capabilities do not supply authored-source pause,
 step, breakpoints, frames or variables. The first IDE slice does not close
 those supplier gates or any unmeasured hardware/mobile qualification.
