@@ -32,8 +32,9 @@ readers as the app. Its `compile` and `transpile` subcommands are aliases for
 The `machine` command handles emulator configurations and boot plans. It can
 run raw DOS 8086 and Z80 CP/M `.COM` files after installing the root dependencies
 with `npm ci`. Specify the target because both systems use the same extension.
-Console output goes to standard output. DOS returns the program's exit status and CP/M returns zero
-on a normal exit. The instruction budget defaults to 20 million steps. Set
+Console output goes to standard output. DOS returns the program's exit status
+and CP/M returns zero on a normal exit. The instruction budget defaults to
+20 million steps. Set
 `--max-steps N` to a positive integer up to 20 million to shorten it. The
 command exits with status 124 if the program uses its entire budget without
 exiting. Use `--stdin FILE` to queue up to 64 KiB of raw console keystrokes.

@@ -18,3 +18,10 @@ After merging the guest-file CLI from #2213, all 74 Machine CLI and CP/M
 checks and all six CrispBASIC CLI checks passed. The combined run exercised
 binary file mounting and extraction through programs built with ACK for DOS
 and CP/M. The GUI mirror was still unprepared.
+
+Merged main through `1acc417f2`, including the guest argument and multi-file
+ACK changes. All 84 Machine, CP/M and CrispBASIC checks passed. All 13 ACK
+source CLI checks passed after materializing the tracked 8052 bench in the
+sparse checkout. Guest tests covered DOS and CP/M command tails and file
+round trips, the pinned ACK DOS programs, and builds for EM22, EM24, EM44,
+PC/XT and 8052. No GUI integration or local browser was used.
