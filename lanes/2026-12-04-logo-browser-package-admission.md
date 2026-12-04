@@ -1,0 +1,56 @@
+# Logo browser package admission — 2026-12-04
+
+Status: CLAIMED.
+Owner: portable Logo integration lane, branch `feat/logo-browser-package-admission-20261204`.
+Isolated checkout: dedicated Brickwright clone for this package-admission task.
+Base: `6015dd3b6cb4ecf6f4c5a838153813830903a3ce`.
+
+## Scope
+
+Admit the immutable standalone Pico Logo browser package qualified by supplier
+PR #5, merged at `d6e62de4f5109a927fb688609970e2d33e9766ff`.
+Compilation and packaging source is clean
+`7b9519e3cd0ae07a7d1cd9ec80775d30af6254b4`; the hosted archive SHA-256 is
+`68c1ae9ddc0e45c6e785875cccff58ca0fa07e36eae874a218b4b04e3c1bde37`.
+Supplier browser run 47214493965 executed all 13 scenarios successfully; its
+runtime and CI provenance are preserved in the supplier qualification record.
+
+Owned paths:
+
+- `pico-logo-browser.lock.json`, `scripts/package-pico-logo.mjs`,
+  `test/pico-logo-package.test.mjs`, and focused original fixtures if needed.
+- The unchanged 21-file package in
+  `overlay/scratch-gui/static/pico-logo/` and its tracked
+  `packages/scratch-gui/static/pico-logo/` mirror.
+- `docs/LOGO-WASM.md`, the Logo sections of `PLAN.md` and `ROADMAP.md`,
+  `docs/LOGO-LANGUAGE-PLAN.md`, package admission receipts under
+  `docs/receipts/logo-wasm-admission-20261204/`, and this claim.
+
+The importer takes a local authenticated archive, preserves supplier bytes and
+notices, and verifies both package trees against externally pinned identities.
+Its staged output is ready for subsequent Code integration.
+
+## Intake and ownership boundary
+
+Supplier PR #5 is merged and Brickwright documentation PR #2198 is merged.
+The non-ancestral supplier checkpoint branches are already integrated by
+content. Active Code IDE claims and open PRs #2126, #2164 and #2131 overlap
+the shared editor/profile/run surfaces. This lane does not edit their files,
+register or enable a Logo profile, change authored-source persistence,
+reimplement the supplier runtime, or alter existing vendor pins and gates.
+Existing Berkeley Logo guest routes retain their own ownership.
+
+CL04 Code/Controller integration remains open until exact-source editing,
+engine-aware save/reopen, import/export, Stop/reset/navigation ownership,
+turtle rendering and existing language regressions pass in the consumer UI.
+
+## Qualification
+
+Verify the trusted archive digest and bounded regular-file inventory before
+extraction. Check source/tree/build identities, every file's bytes/mode/hash,
+all notices, deterministic staged contents and exact mirror equivalence.
+Exercise rejection of altered archives, rewritten self-consistent manifests,
+missing/extra/unsafe/symlink entries and a failed replacement preserving the
+previous package. Execute the staged WASM through its unchanged loader with
+independently expected output and failure recovery. The root test glob admits
+the new tests to the existing automatic qualification; preserve those gates.
