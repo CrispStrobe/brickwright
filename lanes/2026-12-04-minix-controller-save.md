@@ -22,3 +22,11 @@ the Machines loader. The fresh guest read the source and ran the restored
 executable to 42. The first run stopped at the stock image's startup
 daemon stage. The successful replay allowed 220 seconds for each observed
 milestone. JSX parsed and all four tracked component mirrors matched.
+
+After the CLI integration landed, the `reopened` verifier switched to the
+same save and reopen functions as Controller and Machines. It checks refusal
+at the live root shell before editing the disk. The refreshed tree passed all
+14 MINIX media, Controller mirror and CrispBASIC CLI checks. The first live
+replay missed the 120-second login deadline during multiuser startup. The
+verifier uses the previously demonstrated 220-second observation window and
+reports the guest clock and VGA text on a timeout.
