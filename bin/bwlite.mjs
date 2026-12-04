@@ -40,7 +40,7 @@ const help = `Brickwright CLI
   brickwright circuit test [EXAMPLE_ID] [--device DEVICE] [--smoke-only] [--jobs N] [--timeout-ms MS] [--json]
   brickwright machine validate|normalize|import-dosbox|import-manifest|import-repo|activate ...
   brickwright machine run-program PROGRAM.COM --target msdos86|cpm [--stdin FILE] [--max-steps N]
-                    [--mount GUEST=HOST ...] [--extract GUEST=HOST]
+                    [--args TEXT] [--mount GUEST=HOST ...] [--extract GUEST=HOST]
   brickwright fpga ...
   brickwright makecode ...
   brickwright mindstorms import PROJECT.lms --out PROJECT.sb3
@@ -125,9 +125,9 @@ const loadPseudocode = async (file, {portable = false} = {}) => {
 };
 const rejectPortableInputFiles = async (rest, target) => {
     // Delegated hardware tools must not become an escape around the source
-    // requirement. Skip destinations, auxiliary files and project root options.
+    // requirement. Skip destinations, auxiliary files, project roots and command tails.
     for (let index = 0; index < rest.length; index++) {
-        if (['--out', '-o', '--output', '--bw', '--emit-em', '--include', '--root'].includes(rest[index])) { index++; continue; }
+        if (['--out', '-o', '--output', '--bw', '--emit-em', '--include', '--root', '--args'].includes(rest[index])) { index++; continue; }
         const candidate = rest[index];
         if (!candidate.startsWith('-') && /\.(bw|txt)$/i.test(candidate) && existsSync(candidate)) {
             requireSourceTarget(await readFile(candidate, 'utf8'), target);
