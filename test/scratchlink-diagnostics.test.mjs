@@ -132,3 +132,42 @@ describe('the Scratch Link socket reports itself', () => {
         assert.equal(window.WebSocket.OPEN, 1);
     });
 });
+
+test('copy includes the visible self-test report and ignores a closed diagnostics panel', async t => {
+    const node = () => ({
+        children: [],
+        style: {},
+        listeners: {},
+        setAttribute () {},
+        select () {},
+        addEventListener (name, listener) { this.listeners[name] = listener; },
+        appendChild (child) { child.parentNode = this; this.children.push(child); },
+        removeChild (child) { this.children = this.children.filter(value => value !== child); }
+    });
+    const originalDocument = globalThis.document;
+    const diagnostics = window.__brickwrightDiagnostics;
+    t.after(() => {
+        diagnostics.close();
+        define('document', originalDocument);
+        delete navigator.clipboard;
+    });
+    define('document', {body: node(), createElement: node, createTextNode: () => node()});
+    t.mock.method(globalThis, 'WebSocket', function () { throw new Error('test service unavailable'); });
+    const panel = diagnostics.open();
+    const button = label => panel.children[0].children.find(child => child.textContent === label).listeners.click;
+    await button('Run Bluetooth self-test')();
+    assert.match(panel.children[1].textContent, /UNREACHABLE.*test service unavailable/);
+
+    let copied;
+    navigator.clipboard = {writeText: async text => { copied = text; }};
+    await button('Copy')();
+    assert.match(copied, /local Bluetooth service: UNREACHABLE.*test service unavailable/);
+
+    let rejectWrite;
+    navigator.clipboard.writeText = () => new Promise((resolve, reject) => { rejectWrite = reject; });
+    const copy = button('Copy')();
+    diagnostics.close();
+    rejectWrite(new Error('clipboard denied'));
+    await copy;
+    assert.equal(document.body.children.length, 0);
+});
