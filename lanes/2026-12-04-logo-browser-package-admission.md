@@ -20,14 +20,17 @@ Owned paths:
 - `pico-logo-browser.lock.json`, `scripts/package-pico-logo.mjs`,
   `test/pico-logo-package.test.mjs`, and focused original fixtures if needed.
 - The unchanged 21-file package in
-  `overlay/scratch-gui/static/pico-logo/` and its tracked
-  `packages/scratch-gui/static/pico-logo/` mirror.
+  `overlay/scratch-gui/static/pico-logo/` and its generated, untracked
+  `packages/scratch-gui/static/pico-logo/` output, following the ACK pattern.
+- The exact `static/pico-logo/` byte-preservation clause in both tracked
+  `overlay/scratch-gui/webpack.config.js` and
+  `packages/scratch-gui/webpack.config.js`; other build behavior is unchanged.
 - `docs/LOGO-WASM.md`, the Logo sections of `PLAN.md` and `ROADMAP.md`,
   `docs/LOGO-LANGUAGE-PLAN.md`, package admission receipts under
   `docs/receipts/logo-wasm-admission-20261204/`, and this claim.
 
 The importer takes a local authenticated archive, preserves supplier bytes and
-notices, and verifies both package trees against externally pinned identities.
+notices, and verifies package trees against externally pinned identities.
 Its staged output is ready for subsequent Code integration.
 
 ## Intake and ownership boundary
