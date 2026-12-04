@@ -539,6 +539,129 @@ describe('a hub connection, end to end', () => {
         gatt.disconnect();
     });
 
+    const requestWith = filters => navigator.bluetooth.requestDevice({filters});
+    const closeTestChoosers = () => {
+        walk(body).filter(node => node.tagName === 'button' && node.deepText === 'Cancel')
+            .forEach(node => node.click());
+    };
+    const waitForDiscover = async (count = 1) => {
+        for (let i = 0; i < 100; i++) {
+            const scans = native.sent.filter(message => message.method === 'discover');
+            if (scans.length >= count) return scans.at(-1);
+            await new Promise(resolve => setTimeout(resolve, 5));
+        }
+        throw new Error('device request did not start discovery');
+    };
+
+    test('overlapping device requests cannot open two choosers or replace the first scan', async t => {
+        t.after(closeTestChoosers);
+        const first = requestWith([{services: [BOOST_SERVICE]}]);
+        const second = requestWith([{name: 'Different hub'}]);
+        const secondOutcome = second.catch(error => error);
+        const device = await within(pick(first, 'LEGO Move Hub'), 1500, 'first chooser');
+        assert.equal(device.id, 'A1B2');
+        const outcome = await within(secondOutcome, 500, 'second chooser');
+        assert.equal(outcome.name, 'InvalidStateError');
+        assert.equal(native.sent.filter(message => message.method === 'discover').length, 1);
+    });
+
+    test('Cancel settles before a delayed discover reply and lets a new scan start', async t => {
+        t.after(closeTestChoosers);
+        const handle = native.handle.bind(native);
+        let releaseReply;
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'discover' || releaseReply) return handle(socket, message);
+            native.sent.push(message);
+            releaseReply = () => socket.deliver({id: message.id, result: null});
+        });
+        const cancelled = assert.rejects(requestWith([{services: [BOOST_SERVICE]}]), /cancelled/);
+        await waitForDiscover();
+        rowFor(body, 'Cancel').click();
+        try {
+            await within(cancelled, 500, 'cancel while waiting for the discover reply');
+            assert.equal((await within(pickHub(), 1500, 'replacement chooser')).id, 'A1B2');
+        } finally {
+            releaseReply();
+        }
+    });
+
+    test('late results, failure and completion for a previous scan cannot reach the new chooser', async t => {
+        t.after(closeTestChoosers);
+        const handle = native.handle.bind(native);
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'discover') return handle(socket, message);
+            native.sent.push(message);
+            socket.deliver({id: message.id, result: null});
+        });
+
+        const cancelled = assert.rejects(requestWith([{namePrefix: 'Hub'}]), /cancelled/);
+        const first = await waitForDiscover();
+        rowFor(body, 'Cancel').click();
+        await within(cancelled, 1000, 'cancel the first scan');
+        const second = requestWith([{namePrefix: 'Hub'}]);
+        // Keep the rejection handled even when a regression delivers the first scan's failure.
+        second.catch(() => {});
+        const current = await waitForDiscover(2);
+        const socket = native.sockets.at(-1);
+        const notify = (method, params) => socket.onmessage({
+            data: JSON.stringify({method, params})
+        });
+        try {
+            assert.notEqual(current.params.scanId, first.params.scanId);
+            notify('didDiscoverPeripheral', {scanId: first.params.scanId, peripheralId: 'old', name: 'Hub old'});
+            notify('discoverDidFail', {scanId: first.params.scanId, message: 'Previous scan failed'});
+            notify('discoverDidFinish', {scanId: first.params.scanId, count: 0});
+            assert.equal(rowFor(body, 'Hub old'), undefined);
+            notify('didDiscoverPeripheral', {scanId: current.params.scanId, peripheralId: 'new', name: 'Hub new'});
+            assert.equal((await within(pick(second, 'Hub new'), 1500, 'new scan result')).id, 'new');
+        } finally {
+            rowFor(body, 'Cancel')?.click();
+        }
+    });
+
+    test('a disconnected transport dismisses a populated chooser', async t => {
+        t.after(closeTestChoosers);
+        const request = requestWith([{services: [BOOST_SERVICE]}]);
+        const rejection = assert.rejects(request, {name: 'NetworkError'});
+        await waitForDiscover();
+        for (let i = 0; i < 50 && !rowFor(body, 'LEGO Move Hub'); i++) {
+            await new Promise(resolve => setTimeout(resolve, 5));
+        }
+        assert.ok(rowFor(body, 'LEGO Move Hub'));
+        getSession().close();
+        try {
+            await within(rejection, 500, 'chooser on a closed Bluetooth connection');
+            assert.equal(body.children.length, 0);
+        } finally {
+            rowFor(body, 'Cancel')?.click();
+        }
+    });
+
+    test('separate filters retain their service and name constraints at the native boundary', async t => {
+        t.after(closeTestChoosers);
+        const filters = [
+            {namePrefix: 'LEGO', services: [BOOST_SERVICE.toUpperCase()]},
+            {name: 'Another hub', services: [0x180f]}
+        ];
+        await within(pick(requestWith(filters), 'LEGO Move Hub'), 1500, 'combined filters');
+        const message = await waitForDiscover();
+        assert.deepEqual(message.params.filters, [
+            {namePrefix: 'LEGO', services: [BOOST_SERVICE]},
+            {name: 'Another hub', services: ['0000180f-0000-1000-8000-00805f9b34fb']}
+        ]);
+    });
+
+    test('name-only and explicit unfiltered requests are forwarded without inventing a service filter', async t => {
+        t.after(closeTestChoosers);
+        await within(pick(requestWith([{name: 'LEGO Move Hub'}]), 'LEGO Move Hub'), 1500, 'name filter');
+        assert.deepEqual((await waitForDiscover()).params.filters, [{name: 'LEGO Move Hub'}]);
+        const request = navigator.bluetooth.requestDevice({acceptAllDevices: true});
+        await within(pick(request, 'LEGO Move Hub'), 1500, 'unfiltered chooser');
+        const message = await waitForDiscover(2);
+        assert.equal(message.params.acceptAllDevices, true);
+        assert.deepEqual(message.params.filters, []);
+    });
+
     test('a switched-off radio is reported, not scanned past', async () => {
         native.status.usable = false;
         native.status.powerState = 'poweredOff';

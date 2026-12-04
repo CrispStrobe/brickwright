@@ -109,7 +109,9 @@ const L10N = {
         unnamed: 'Gerät ohne Namen',
         finished: 'Suche beendet. Tippe auf ein Gerät, um zu verbinden.',
         none: 'Keine Bluetooth-Geräte gefunden. Prüfe, ob der Hub eingeschaltet und in der Nähe ist.',
-        scanFailed: 'Der Bluetooth-Scan konnte nicht gestartet werden.'
+        scanFailed: 'Der Bluetooth-Scan konnte nicht gestartet werden.',
+        busy: 'Ein Bluetooth-Gerät wird bereits ausgewählt.',
+        disconnected: 'Die Bluetooth-Verbindung wurde getrennt.'
     }
 };
 
@@ -121,7 +123,9 @@ const EN = {
     unnamed: 'Unnamed device',
     finished: 'Search finished. Tap a device to connect.',
     none: 'No Bluetooth devices found. Make sure the hub is switched on and nearby.',
-    scanFailed: 'The Bluetooth scan could not start.'
+    scanFailed: 'The Bluetooth scan could not start.',
+    busy: 'A Bluetooth device chooser is already open.',
+    disconnected: 'The Bluetooth connection closed.'
 };
 
 const currentLocale = () => {
@@ -250,15 +254,12 @@ const chooseDevice = ({onCancel}) => {
          * CALLER is unwinding — a failed scan leaves this dialog on screen with
          * a promise nobody is awaiting, so it has to be closed from outside.
          */
-        dismiss (message) {
+        dismiss (message, name = 'NotFoundError') {
             finish(() => {
                 const err = new Error(message || 'The Bluetooth chooser was dismissed.');
-                err.name = 'NotFoundError';
+                err.name = name;
                 settle.reject(err);
             });
-        },
-        get settled () {
-            return settled;
         }
     };
 };
@@ -548,13 +549,15 @@ const matchesFilters = (device, filters) => {
     });
 };
 
-const requestDevice = async (options = {}) => {
-    const filters = options.acceptAllDevices ? [] : (options.filters || []);
-    const services = [];
-    filters.forEach(f => (f.services || []).forEach(s => services.push(canonicalUuid(s))));
+const findDevice = async (options, scanId) => {
+    const acceptAllDevices = options.acceptAllDevices === true;
+    const filters = acceptAllDevices ? [] : (options.filters || []).map(({name, namePrefix, services}) => ({
+        name,
+        namePrefix,
+        services: services?.map(canonicalUuid)
+    }));
     const optionalServices = (options.optionalServices || []).map(canonicalUuid);
-    bleLog('info', 'ble', 'requestDevice', JSON.stringify({services, optionalServices,
-        filters: filters.length}));
+    bleLog('info', 'ble', 'requestDevice', JSON.stringify({filters, optionalServices, acceptAllDevices}));
 
     // Ask the radio's state BEFORE scanning. On Apple platforms a scan issued
     // against a central that is not powered on is a silent no-op, so without
@@ -572,50 +575,59 @@ const requestDevice = async (options = {}) => {
     const picker = chooseDevice({
         onCancel: () => bleLog('info', 'ble', 'chooser cancelled')
     });
-    // Handle the picker's rejection immediately. `discover` is awaited below,
-    // so without this wrapper a fast Cancel can reject picker.promise before
-    // requestDevice reaches its `await`. Node 24 correctly reports that gap as
-    // an unhandled rejection; in a webview it becomes a noisy console error.
-    // Turn both outcomes into values now, then restore the Web Bluetooth
-    // rejection at the public requestDevice boundary.
-    const pickerResult = picker.promise.then(
-        value => ({value}),
-        error => ({error})
-    );
+    // Stock Scratch Link leaves scanId out. Brickwright echoes it so a late
+    // notification from a cancelled scan cannot reach the replacement chooser.
+    const forThisScan = params => params?.scanId === undefined || params.scanId === scanId;
     const offDiscover = session.on('didDiscoverPeripheral', params => {
+        if (!params || !forThisScan(params)) return;
         const device = {id: params.peripheralId, name: params.name, rssi: params.rssi};
         if (matchesFilters(device, filters)) picker.add(device);
     });
-    const offFail = session.on('discoverDidFail', params =>
-        picker.fail((params && params.message) || tx('scanFailed')));
+    const offFail = session.on('discoverDidFail', params => {
+        if (forThisScan(params)) picker.fail(params?.message || tx('scanFailed'));
+    });
     const offDone = session.on('discoverDidFinish', params => {
+        if (!forThisScan(params)) return;
         if (params && params.count === 0) {
             picker.fail(tx('none'));
         } else {
             picker.setStatus(tx('finished'));
         }
     });
+    const offClose = session.on('sessionDidClose', () => picker.dismiss(tx('disconnected'), 'NetworkError'));
 
     try {
-        await session.request('discover', {
-            filters: services.length ? [{services}] : [],
-            optionalServices
-        });
-        const result = await pickerResult;
-        if (result.error) throw result.error;
-        const chosen = result.value;
+        // Wait for the reply before returning a device, while letting Cancel
+        // reject immediately even if the native peer has not replied yet.
+        const [chosen] = await Promise.all([
+            picker.promise,
+            session.request('discover', {filters, optionalServices, acceptAllDevices, scanId})
+        ]);
         bleLog('info', 'ble', 'chose', `${chosen.name} (${chosen.id})`);
         return new BluetoothDevice(chosen.id, chosen.name);
     } finally {
         offDiscover();
         offFail();
         offDone();
-        // If we are unwinding because the scan itself failed, the chooser is
-        // still on screen — `await picker.promise` is below the line that
-        // threw. Left alone it is a dialog that outlives the call: it can
-        // never find anything, and closing it does nothing useful. Its
-        // rejection is already spoken for by the catch attached at creation.
-        if (!picker.settled) picker.dismiss('The Bluetooth scan could not be started.');
+        offClose();
+        picker.dismiss(tx('scanFailed'));
+    }
+};
+
+let nextScanId = 0;
+let choosingDevice = false;
+
+const requestDevice = async (options = {}) => {
+    if (choosingDevice) {
+        const err = new Error(tx('busy'));
+        err.name = 'InvalidStateError';
+        throw err;
+    }
+    choosingDevice = true;
+    try {
+        return await findDevice(options, ++nextScanId);
+    } finally {
+        choosingDevice = false;
     }
 };
 
