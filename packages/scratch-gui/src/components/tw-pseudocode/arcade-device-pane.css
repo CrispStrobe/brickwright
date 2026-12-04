@@ -1,6 +1,7 @@
 .pane {
     height: 100%;
     min-height: 0;
+    container-type: size;
     overflow: auto;
     box-sizing: border-box;
     padding: 6px;
@@ -10,6 +11,7 @@
 
 .console {
     max-width: 660px;
+    max-width: min(660px, max(240px, calc((100cqh - 174px) * 1.25)));
     margin: 0 auto;
 }
 

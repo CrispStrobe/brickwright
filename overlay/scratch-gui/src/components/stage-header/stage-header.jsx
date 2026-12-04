@@ -82,6 +82,11 @@ const messages = defineMessages({
         description: 'Button to show the Circuit Playground Express board in the right pane',
         id: 'gui.stageHeader.cpxBoard'
     },
+    arcadeConsole: {
+        defaultMessage: 'Game Console',
+        description: 'Button to show the MakeCode Arcade or PyBadge console',
+        id: 'gui.stageHeader.arcadeConsole'
+    },
     controllerPanel: {
         defaultMessage: 'Controller',
         description: 'Button to show the controller panel with interactive widgets',
@@ -225,16 +230,19 @@ const StageViewButtons = ({intl, vm}) => {
                         title: intl.formatMessage(messages.arduboyConsole)
                     }] : []),
                     {
-                        handleClick: () => {
-                            const dock = deviceIsArcade || view === 'arcade' ? 'arcade' : 'controller';
-                            setCircuitView({fullWidth: true, dock});
-                            setView(dock);
-                        },
+                        handleClick: () => { setCircuitView({fullWidth: true, dock: 'controller'}); setView('controller'); },
                         icon: controllerIcon,
                         iconClassName: styles.stageButtonIcon,
                         isSelected: ['controller', 'arcade', 'makecode'].includes(view),
                         title: intl.formatMessage(messages.controllerPanel)
                     },
+                    ...(deviceIsArcade ? [{
+                        handleClick: () => { setCircuitView({fullWidth: true, dock: 'arcade'}); setView('arcade'); },
+                        icon: arcadeIcon,
+                        iconClassName: styles.stageButtonIcon,
+                        isSelected: false,
+                        title: intl.formatMessage(messages.arcadeConsole)
+                    }] : []),
                     ...(cadOn ? [{
                         handleClick: () => { setCircuitView({fullWidth: true, dock: 'cad'}); setView('cad'); },
                         icon: cadIcon,

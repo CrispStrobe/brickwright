@@ -62,7 +62,7 @@ try {
     await dock.getByTestId('bw-ctl-button-next').waitFor();
     await compactControllerSelected();
 
-    await loadExample('Draw a welcome sign', {full: true, machine: 'arcade'});
+    await loadExample('Draw a checkerboard', {full: true, machine: 'arcade'});
     const arcade = dock.getByTestId('bw-arcade-device');
     await arcade.waitFor();
     await compactControllerSelected();
@@ -73,16 +73,54 @@ try {
         return panel && !panel.getWidget('next');
     });
     assert.equal(await page.getByTestId('bw-code-animation-insert-menu').count(), 0);
+    const checkerboardDisplayed = () => page.waitForFunction(() => {
+        const canvas = document.querySelector('[data-testid="bw-arcade-display"]');
+        const context = canvas?.getContext('2d');
+        const pixel = (x, y) => Array.from(context.getImageData(x, y, 1, 1).data).slice(0, 3).join(',');
+        return context && pixel(30, 34) === '135,242,255' && pixel(50, 34) !== pixel(30, 34) &&
+            pixel(50, 54) === pixel(30, 34);
+    });
     await showCircuit();
     await run.click();
-    await page.waitForFunction(() => {
-        const runtime = window.__brickwrightStore.getState().scratchGui.vm.runtime;
-        return new Set(runtime.bwArcadeDeviceState?.sceneFrame?.pixels).size > 1;
-    });
+    await checkerboardDisplayed();
     await arcade.waitFor();
     await showCircuit();
     await flag.click();
+    await checkerboardDisplayed();
     await arcade.waitFor();
+
+    await page.setViewportSize({width: 950, height: 800});
+    const light = arcade.getByRole('slider', {name: 'Light sensor'});
+    await light.waitFor({state: 'hidden'});
+    const settings = arcade.getByTestId('bw-arcade-settings');
+    await settings.click();
+    await light.fill('27');
+    await page.waitForFunction(() => window.__brickwrightStore.getState().scratchGui.vm.runtime.bwArcadeDeviceState.light === 27);
+    await arcade.getByRole('slider', {name: 'Tilt X'}).waitFor();
+    await arcade.getByRole('slider', {name: 'Tilt Y'}).waitFor();
+    await settings.click();
+    await light.waitFor({state: 'hidden'});
+    await arcade.evaluate(element => {
+        const bounds = element.getBoundingClientRect();
+        const controls = ['up', 'down', 'left', 'right', 'a', 'b', 'select', 'start'].map(button =>
+            element.querySelector(`[data-testid="bw-arcade-${button}"]`).getBoundingClientRect());
+        for (const [index, control] of controls.entries()) {
+            if (control.width <= 0 || control.height <= 0 || control.left < bounds.left || control.right > bounds.right ||
+                control.top < bounds.top || control.bottom > bounds.bottom) throw new Error('Arcade control is outside the visible pane');
+            if (controls.slice(index + 1).some(other => control.left < other.right && control.right > other.left &&
+                control.top < other.bottom && control.bottom > other.top)) throw new Error('Arcade controls overlap');
+        }
+        const screen = element.querySelector('[data-testid="bw-arcade-display"]').getBoundingClientRect();
+        if (screen.width < bounds.width * 0.85) throw new Error('Arcade display should use the available width');
+    });
+    await page.evaluate(() => {
+        const runtime = window.__brickwrightStore.getState().scratchGui.vm.runtime;
+        runtime.once('PROJECT_START', () => { window.__bwArcadeWidgetRan = true; });
+    });
+    await arcade.getByTestId('bw-arcade-run').click();
+    await page.waitForFunction(() => window.__bwArcadeWidgetRan);
+    await checkerboardDisplayed();
+    await page.setViewportSize({width: 1200, height: 900});
 
     await page.getByRole('tab', {name: /^(Costumes|Backdrops)$/}).click();
     const pixelCanvas = page.getByTestId('bw-pixel-canvas');
