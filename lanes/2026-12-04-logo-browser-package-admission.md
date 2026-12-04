@@ -18,7 +18,8 @@ runtime and CI provenance are preserved in the supplier qualification record.
 Owned paths:
 
 - `pico-logo-browser.lock.json`, `scripts/package-pico-logo.mjs`,
-  `test/pico-logo-package.test.mjs`, and focused original fixtures if needed.
+  `test/pico-logo-package.test.mjs`, its entry in `test/source-suite.json`,
+  and focused original fixtures if needed.
 - The unchanged 21-file package in
   `overlay/scratch-gui/static/pico-logo/` and its generated, untracked
   `packages/scratch-gui/static/pico-logo/` output, following the ACK pattern.
@@ -60,5 +61,6 @@ all notices, deterministic staged contents and exact mirror equivalence.
 Exercise rejection of altered archives, rewritten self-consistent manifests,
 missing/extra/unsafe/symlink entries and a failed replacement preserving the
 previous package. Execute the staged WASM through its unchanged loader with
-independently expected output and failure recovery. The root test glob admits
-the new tests to the existing automatic qualification; preserve those gates.
+independently expected output and failure recovery. Register the dependency-light package tests in the existing default source
+suite as well as the unchanged full test glob, so ordinary PR qualification
+executes them. Preserve every existing gate and suite entry.
