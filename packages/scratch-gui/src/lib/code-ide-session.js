@@ -55,8 +55,12 @@ export function createCodeIdeSession () {
         const caps = raw.debugCapabilities || raw.capabilities || {};
         // Unknown negotiated schemas fail closed, including legacy fallbacks.
         const validSchema = caps.schema === undefined || caps.schema === 1;
+        // A source map published for the adapter's own source adds its source
+        // step kinds, whichever path (read or direct publish) delivered it.
+        const sourceMap = record.adapter.source && raw.sourceDebug?.source?.id === record.adapter.source &&
+            Array.isArray(raw.sourceDebug.steps) ? raw.sourceDebug.steps : [];
         const steps = validSchema && Array.isArray(caps.steps)
-            ? STEP_KINDS.filter(kind => caps.steps.includes(kind)) : [];
+            ? STEP_KINDS.filter(kind => caps.steps.includes(kind) || sourceMap.includes(kind)) : [];
         const controls = raw.controls || record.adapter.controls || {};
         const attached = raw.attached === true || Boolean(raw.session);
         const phase = typeof raw.phase === 'string' ? raw.phase : 'idle';

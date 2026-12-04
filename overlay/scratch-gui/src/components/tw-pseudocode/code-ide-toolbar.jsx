@@ -182,7 +182,7 @@ export default function CodeIdeToolbar ({locale, snapshot, connected, canAttach,
             {button('debugger', t.advanced, onOpenDebugger, true)}
             <span className="bw-code-ide-status" role="status" data-testid="bw-code-ide-state">
                 {activeLabel}{connected ? ` · ${t[snapshot.phase] || snapshot.phase}` : ''}
-                {stopText ? <span data-testid="bw-code-ide-stop" data-stop-id={snapshot.stopId ?? undefined}> · {stopText}</span> : null}
+                {stopText ? <span data-testid="bw-code-ide-stop-reason" data-stop-id={snapshot.stopId ?? undefined}> · {stopText}</span> : null}
             </span>
         </div>
         <div className="bw-code-ide-help" data-testid="bw-code-ide-help">{help}</div>

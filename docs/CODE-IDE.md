@@ -133,7 +133,9 @@ right tool there.
 Still to do: locals and frames for C, authored MicroPython typed into Code
 (it needs a route that runs and identifies those exact bytes), CP1 and
 CrispBASIC. The [production-browser journey](../scripts/verify-code-source-debug-browser.mjs)
-for the 8051 lesson is written and still has to be run.
+for the 8051 lesson passes all 19 checks in Chromium on macOS
+([receipt](receipts/code-source-debug-20261204/README.md)). It is not yet a CI
+gate, because it needs the opt-in GPL toolchain files staged locally.
 
 ## Compiler host, output and execution
 

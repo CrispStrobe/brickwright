@@ -66,8 +66,8 @@ const phase = (value, timeout = 120000) => page.waitForFunction(expected =>
     document.querySelector('[data-testid="bw-code-ide"]')?.getAttribute('data-debug-phase') === expected,
 value, {timeout});
 const highlighted = () => page.locator('.cm-bw-highlighted-line').allInnerTexts();
-const stopText = () => page.getByTestId('bw-code-ide-stop').innerText().catch(() => '');
-const stopId = () => page.getByTestId('bw-code-ide-stop').getAttribute('data-stop-id').catch(() => null);
+const stopText = () => page.getByTestId('bw-code-ide-stop-reason').innerText().catch(() => '');
+const stopId = () => page.getByTestId('bw-code-ide-stop-reason').getAttribute('data-stop-id').catch(() => null);
 const goToLine = async line => {
     await page.getByTestId('bw-code-ide-goto').click();
     const input = page.locator('.cm-panel input[name="line"]');
@@ -89,7 +89,7 @@ const portBit = (values, bit) => (Number.parseInt(values['Special function regis
 // Wait for the stop that FOLLOWS a command, not the one already on screen.
 const nextStop = async before => {
     await page.waitForFunction(previous => {
-        const node = document.querySelector('[data-testid="bw-code-ide-stop"]');
+        const node = document.querySelector('[data-testid="bw-code-ide-stop-reason"]');
         return document.querySelector('[data-testid="bw-code-ide"]')?.getAttribute('data-debug-phase') === 'paused' &&
             node && node.getAttribute('data-stop-id') !== previous;
     }, before, {timeout: 60000});
@@ -174,6 +174,11 @@ try {
     await runOptions.selectOption('bw-run-direct-c');
     await page.getByTestId('bw-run-direct-c').click();
     await phase('paused', 180000);
+    await page.getByTestId('bw-code-ide-stop-reason').waitFor();
+    const kinds = await page.getByTestId('bw-code-ide-step-kind').locator('option')
+        .evaluateAll(options => options.map(option => option.value));
+    check('Line is the default step size beside the source', kinds[0] === 'line' &&
+        await page.getByTestId('bw-code-ide-step-kind').inputValue() === 'line', kinds);
     let stop = {text: await stopText(), lines: await highlighted()};
     check('the breakpoint stops the real 8051 before the port write runs',
         /Ln 12\b/.test(stop.text) && /breakpoint/.test(stop.text) && stop.lines.some(line => line.includes('P1 ^= 0x01')), stop);
@@ -202,7 +207,13 @@ try {
 
     await goToLine(16);
     stop = await command('bw-code-ide-run-to-cursor');
-    check('Run to cursor stops at the requested line', /Ln 16\b/.test(stop.text) && /reached/.test(stop.text), stop);
+    check('an intervening breakpoint ends Run to cursor first', /Ln 12\b/.test(stop.text) && /breakpoint/.test(stop.text), stop);
+    // Clear the breakpoint from the gutter while paused; the live image rebinds.
+    await page.locator('.cm-bw-breakpoint').first().click();
+    await page.waitForFunction(() => document.querySelectorAll('.cm-bw-breakpoint').length === 0);
+    await goToLine(16);
+    stop = await command('bw-code-ide-run-to-cursor');
+    check('Run to cursor then stops at the requested line', /Ln 16\b/.test(stop.text) && /reached/.test(stop.text), stop);
     await page.screenshot({path: join(artifacts, '02-run-to-cursor.png'), fullPage: true});
 
     // Editing the source invalidates the location; the toolbar says why.

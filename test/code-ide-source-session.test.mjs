@@ -85,3 +85,12 @@ test('inspection carries the port latches, simulated time and the stop it belong
     const result = await bridge.inspect(handle.generation);
     assert.deepEqual(result.value, {registers: {pc: 0xb0, sp: 9}, ports: {P1: 0}, timeNs: '1234', stopId: 7, variables: []});
 });
+
+test('a direct publish of raw runner state still offers the source steps', () => {
+    // The Debugger panel publishes runner.state() directly, bypassing the
+    // adapter's read(). Source steps must not depend on which path published.
+    const {bridge, set} = fixture();
+    set({phase: 'paused'});
+    assert.deepEqual(bridge.read().steps, ['statement', 'line', 'line-over', 'line-out', 'insn', 'over', 'out']);
+    assert.ok(bridge.read().commands.includes('step:line-out'));
+});

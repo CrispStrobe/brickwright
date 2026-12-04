@@ -36,8 +36,9 @@ for C; supplier, firmware or dependency pins; the CI tier.
   recursion, interrupts with and without a breakpoint inside, step limit,
   Pause during a step.
 - Session/adapter/toolbar/editor suites and real CodeMirror transactions.
-- Remaining: rendered production-browser journey (type C, click gutter, run,
-  inspect, step, open Debugger at the same PC) and hosted CI.
+- Production browser: all 19 journey checks pass in Chromium 151 on macOS
+  arm64 ([receipt](../docs/receipts/code-source-debug-20261204/README.md)).
+- Remaining: hosted CI; other browsers and packaged hosts.
 
 ## Local results — 2026-12-04
 
@@ -56,3 +57,18 @@ for C; supplier, firmware or dependency pins; the CI tier.
   main's EM22/EM44 routes. Final recheck: 516 pass, and every one of the 110
   remaining failures also fails on the pre-feature commit.
 - Saved remotely at each checkpoint on this branch.
+
+## Browser journey findings — 2026-12-04
+
+Running the production journey found four defects, all fixed in this branch:
+
+- Code's direct 8051 C run never installed the in-page SDCC routing, so it
+  always used the hosted compiler, even with the local toolchain chosen.
+- The panel publishes raw runner state to the IDE session. Source step kinds
+  were merged only in the adapter's `read()`, so Line/Statement and source
+  Step over/out came and went. The session now merges them on every publish.
+- The stop-reason span reused the Stop button's test id.
+- Journey script selectors and its static server (test-side only).
+
+A Run to cursor that meets an earlier breakpoint stops there first. That is
+intended, and the journey now checks it.
