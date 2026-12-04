@@ -3177,7 +3177,8 @@ class SimLabPane extends React.Component {
     }
 
     partName (part) {
-        const m = this.lib && this.lib.CATALOG.get(part);
+        // A palette unit (a linear actuator, a pneumatic cylinder) is named as the unit.
+        const m = this.lib && ((this.lib.unitOf && this.lib.unitOf(part)) || this.lib.CATALOG.get(part));
         return m ? ((this.locale === 'de' && m.nameDe) || m.name) : part;
     }
 

@@ -65,6 +65,7 @@ export {selectionPivot} from './editor/transform-math.js';
 export {createEditorView3D, DEFAULT_COLOR} from './editor/editor-view3d.js';
 export {snapCandidates, pairedParts} from './editor/snap.js';
 export {paletteFrom, searchPalette, searchCatalogue, pushRecent, partNumber} from './editor/palette.js';
+export {unitOf, leadPart, PART_UNITS} from './editor/units.js';
 export {createPartThumbnails} from './view/part-thumbnails.js';
 export {serializeModel, parseModel} from './model/ldraw-model.js';
 export {openModelFile, saveModelFile, mergeImportIssues, OPEN_ACCEPT, SAVE_FORMATS} from './model/model-file.js';

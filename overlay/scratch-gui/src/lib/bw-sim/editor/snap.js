@@ -551,11 +551,62 @@ export const joinRule = (a, b) => {
 export const isRoundJoin = (shaftType, holeType) => (holeType === 'pinhole' && (shaftType === 'pin' || shaftType === 'axle')) ||
     (shaftType === 'ball' && holeType === 'ballsocket') || (shaftType === 'ballsocket' && holeType === 'ball');
 
-const worldConnector = (pl, c) => {
+// ---- where a shaft stops going in ------------------------------------------------------------
+const IDENTITY3 = Object.freeze([1, 0, 0, 0, 1, 0, 0, 0, 1]);
+/** How far (LDU) the part's own body may reach past a shaft's end before that end counts as stopped by it. */
+const STOP_REACH_LDU = 1.5;
+const stopCache = new WeakMap();
+/**
+ * Where a shaft of part `meta` stops going into a hole: the LDU along its axis from its seat
+ * centre, or null when nothing stops it before its middle (a 2L pin, a 3L pin, an axle).
+ *   - a pin's collar where the catalogue marks it (`data.collar`: the 3/4 pin 32002 is one
+ *     connector over both of its sides, a 20 LDU side and a 10 LDU side meeting at the collar);
+ *   - else the end of a pin or axle segment that runs into the part's own body (a 1/2 pin's stud,
+ *     an axle pin's middle, a 3L pin's centre hole, a towball, a stop bush): that segment goes in
+ *     whole, up to the body. An end counts when the part reaches more than STOP_REACH_LDU past it
+ *     along the shaft's axis, and only one end of the shaft may be stopped.
+ * @returns {number|null}
+ */
+export const shaftStop = (meta, c) => {
+    if (!meta || !c || !isShaftType(c.type) || !(c.length > 0)) return null;
+    let byConn = stopCache.get(meta);
+    if (!byConn) stopCache.set(meta, byConn = new Map());
+    if (byConn.has(c)) return byConn.get(c);
+    let stop = null;
+    const L = connectorSeatLength(c);
+    if (Number.isFinite(c.data?.collar)) {
+        stop = Math.max(-L / 2, Math.min(L / 2, c.data.collar));
+    } else {
+        const box = partBounds({position: [0, 0, 0], rotation: IDENTITY3}, meta);
+        if (box) {
+            const s0 = connectorSeatPosition(c);
+            const u = vecNormalize(c.axis);
+            const reach = side => {
+                let r = -Infinity;
+                for (let k = 0; k < 8; k++) {
+                    const corner = [0, 1, 2].map(i => ((k >> i) & 1 ? box.max[i] : box.min[i]));
+                    r = Math.max(r, side * vecDot(vecSub(corner, s0), u));
+                }
+                return r;
+            };
+            const stopped = [1, -1].filter(side => reach(side) > L / 2 + STOP_REACH_LDU);
+            if (stopped.length === 1) stop = stopped[0] * L / 2;
+        }
+    }
+    byConn.set(c, stop);
+    return stop;
+};
+/** How far a shaft can go in through its end on `side` (±1) before its stop: its whole length when nothing stops it. */
+const reachToStop = (conn, side) => (Number.isFinite(conn.stop) ? conn.length / 2 - side * conn.stop : conn.length);
+
+const worldConnector = (pl, c, meta = null) => {
     const out = {partId: pl.id, connectorId: c.id, id: c.id, type: c.type, position: transformPoint(pl.position, pl.rotation, connectorSeatPosition(c)),
         axis: transformAxis(pl.rotation, c.axis), length: connectorSeatLength(c), friction: c.friction};
     if (c.data?.normal) out.normal = connectorNormal(c,pl.rotation);
     if (c.closedEnd !== undefined) out.closedEnd = c.closedEnd;
+    // The axis keeps its direction from part to world, so the stop's coordinate along it is the same.
+    const stop = meta ? shaftStop(meta, c) : null;
+    if (stop !== null) out.stop = stop;
     return out;
 };
 
@@ -574,7 +625,7 @@ const connsOf = (cache, pl) => {
     let w = cache.conns.get(pl.id);
     if (!w) {
         const meta = cache.catalog.get(pl.part);
-        w = meta ? meta.connectors.map(c => worldConnector(pl, c)) : [];
+        w = meta ? meta.connectors.map(c => worldConnector(pl, c, meta)) : [];
         cache.conns.set(pl.id, w);
     }
     return w;
@@ -647,10 +698,13 @@ export const connectorEntries = (conn, partners = []) => {
         const e = exposure(conn, partners);
         const out = [];
         for (const side of [1, -1]) {
-            const free = side > 0 ? e.plus : e.minus;
+            // Up to its stop (shaftStop): the end that runs into its own part's body is no entry.
+            const reach = reachToStop(conn, side);
+            if (reach < MIN_ENGAGE_LDU - 1e-9) continue;
+            const free = Math.min(side > 0 ? e.plus : e.minus, reach);
             if (!e.fresh && free < MIN_ENGAGE_LDU - 1e-9) continue;
             out.push({point: vecAdd(conn.position, vecScale(conn.axis, side * L / 2)), normal: vecScale(conn.axis, side), side,
-                exposed: e.fresh ? L : free, fresh: e.fresh});
+                exposed: e.fresh ? Math.min(L, reach) : free, fresh: e.fresh});
         }
         return out;
     }
@@ -721,7 +775,7 @@ const seatRotation = (R, u, w, step) => {
 const heldConnectors = (catalogMap, held) => {
     const conns = held.parts.map(pl => {
         const meta = catalogMap.get(pl.part);
-        return meta ? meta.connectors.map(c => worldConnector(pl, c)) : [];
+        return meta ? meta.connectors.map(c => worldConnector(pl, c, meta)) : [];
     });
     const out = [];
     held.parts.forEach((pl, i) => {
@@ -796,24 +850,33 @@ const seatings = (catalogMap, held, h, t, te, centre) => {
         for (const end of h.entries) {
             // This end goes in: its outward direction points into the hole (-n).
             const w = vecScale(n, -end.side);
-            const depth = end.fresh ? (closed ? Math.min(m.length / 2, t.length) : m.length / 2) : Math.min(end.exposed, t.length);
+            // A fresh shaft goes in to its stop (a 1/2 pin's whole pin, a 3/4 pin's long side to its
+            // collar), else half its length; one already in a held part as far as it sticks out.
+            const fresh = Number.isFinite(m.stop) ? end.exposed : m.length / 2;
+            const depth = end.fresh ? (closed ? Math.min(fresh, t.length) : fresh) : Math.min(end.exposed, t.length);
             // The entering tip `depth` inside the face; the shaft's centre L/2 back from the tip.
             const centrePoint = vecAdd(te.point, vecScale(n, m.length / 2 - depth));
             const way = finish(w, () => centrePoint);
             way.end = end.side;
+            // A fresh shaft with a stop goes in by different depths at its two ends: the one that fills the hole leads.
+            way.fit = end.fresh && Number.isFinite(m.stop) ? Math.abs(depth - t.length) : null;
             ways.push(way);
         }
     } else {
-        // A held hole onto the target shaft's free tip, flush with it.
-        const centrePoint = vecSub(te.point, vecScale(n, m.length / 2));
+        // A held hole onto the target shaft's free tip, flush with it; where less of the shaft is free
+        // than the hole is deep (a 3/4 pin's short side, a pin half in another part), on until it meets that.
+        const on = Math.min(m.length, Number.isFinite(te.exposed) ? te.exposed : m.length);
+        const centrePoint = vecSub(te.point, vecScale(n, on - m.length / 2));
         if (m.closedEnd === 1 || m.closedEnd === -1) {
             ways.push(finish(vecScale(n, m.closedEnd), () => centrePoint));
         } else {
             ways.push(finish(n, () => centrePoint), finish(vecScale(n, -1), () => centrePoint));
         }
     }
-    // The preferred way: the held set's centre furthest out on the camera side, then the least turning.
-    const order = ways.map((w, i) => ({w, i})).sort((a, b) => (Math.abs(a.w.side - b.w.side) > 0.5 ? b.w.side - a.w.side : 0) ||
+    // The preferred way: for a stopped shaft the end that fills the hole, then the held set's centre furthest
+    // out on the camera side, then the least turning.
+    const fits = (a, b) => (a.w.fit !== null && a.w.fit !== undefined && b.w.fit !== null && b.w.fit !== undefined && Math.abs(a.w.fit - b.w.fit) > 0.5 ? a.w.fit - b.w.fit : 0);
+    const order = ways.map((w, i) => ({w, i})).sort((a, b) => fits(a, b) || (Math.abs(a.w.side - b.w.side) > 0.5 ? b.w.side - a.w.side : 0) ||
         a.w.rotationChange - b.w.rotationChange || a.i - b.i).map(x => x.w);
     return order;
 };

@@ -95,13 +95,15 @@ import {
 import {TransformControls} from 'three/addons/controls/TransformControls.js';
 import {LDU_M, lduToWorld} from '../contracts.js';
 import {partGeometry, partVisual} from '../view/part-geometry.js';
+import {floorLifts, touchedParts} from './floor-rest.js';
 import {PART_SURFACE, addEdgeLines, addPartLights, edgeMaterials} from '../view/part-style.js';
 import {createInstancedParts, useInstancing} from '../view/instanced-parts.js';
 import {
     SNAP_PX, axisRotation, connectedComponent, connectionLine, connectorUnderPointer, joinRule, pairedParts, snapAtPointer, snapCandidates, rotateAboutSnap,
     turnAboutLine, hingeCandidates
 } from './snap.js';
-import {freeOffset, moveVerdict, rayHitParts, restingPosition, solidOverlaps} from './overlap.js';
+import {freeOffset, moveVerdict, rayHitParts, restingPosition, restingPositionOfSet, solidOverlaps} from './overlap.js';
+import {leadPart as unitLead, unitOf, unitPoses} from './units.js';
 import {chainRound} from './chain-path.js';
 import {mat3MulVec3, vecDot, vecNormalize, vecSub} from '../mech/vec.js';
 import {beltRound, beltPoints, BANDS} from './belt-path.js';
@@ -971,10 +973,14 @@ export const createEditorView3D = ({container, read, colors, catalog, editor,
     };
     /** The same for a new part placed at `pose`. */
     const placeBlockedBy = (part, pose) => {
-        const placed = {id: '__placing__', part, position: pose.position, rotation: pose.rotation};
-        const hit = solidOverlaps(editor.model, catalogMap, placed)[0];
-        const into = hit && partsById().get(hit.part);
-        return hit ? {part: placed.id, into: hit.part, target: into ? into.part : null} : null;
+        // A palette unit: any of its parts (units.js), carried with the lead's pose.
+        for (const p of unitPoses(part, pose.position, pose.rotation)) {
+            const placed = {id: '__placing__', part: p.part, position: p.position, rotation: p.rotation};
+            const hit = solidOverlaps(editor.model, catalogMap, placed)[0];
+            const into = hit && partsById().get(hit.part);
+            if (hit) return {part: placed.id, into: hit.part, target: into ? into.part : null};
+        }
+        return null;
     };
 
     const samePose = (a, b) => a.position.every((v, i) => Math.abs(v - b.position[i]) < 0.5) &&
@@ -1057,6 +1063,11 @@ export const createEditorView3D = ({container, read, colors, catalog, editor,
         ghostTone = tone;
         invalidate();
     };
+    /** The part in hand as ghosts: a palette unit's every part, its lead at `position`/`rotation`. */
+    const showHeldGhost = (part, position, rotation, tone, moves = null) => {
+        const poses = moves || unitPoses(part, position, rotation);
+        poses.forEach((p, i) => (i ? showGhostAlso : showGhost)(p.part, p.position, p.rotation, tone));
+    };
     const snapStatus = found => {
         const pair = found.pairs[0];
         const target = pair && partsById().get(pair.fixed.part);
@@ -1064,10 +1075,35 @@ export const createEditorView3D = ({container, read, colors, catalog, editor,
     };
 
     // ---- committing ------------------------------------------------------------
+    /** How low a placed part's drawn mesh reaches (LDraw y, down), as the floor is measured (its box). */
+    const lowestLdu = pl => {
+        const geometry = partGeometry(pl.part, read, colors);
+        if (!geometry.boundingBox) geometry.computeBoundingBox();
+        const box = new Box3().copy(geometry.boundingBox).applyMatrix4(worldMatrix(pl.position, pl.rotation));
+        return box.isEmpty() ? -Infinity : -box.min.y / LDU_M;
+    };
+    /**
+     * `cmd`, and after it in the same undo step the lift of every island it pushes below the floor
+     * (floor-rest.js): the floor stays where it is and the rest of the model stays on it.
+     */
+    const withFloorLift = cmd => {
+        if (floorY === null) return cmd;
+        let next;
+        try { next = editor.peek(cmd); } catch { return cmd; }
+        let moves = [];
+        try {
+            moves = floorLifts({model: next, catalog: catalogMap, touched: touchedParts(editor.model, next), floor: -floorY / LDU_M, lowestOf: lowestLdu});
+        } catch {
+            moves = [];
+        }
+        if (!moves.length) return cmd;
+        const label = cmd.type === 'batch' ? cmd.label : editor.stepLabel(cmd);
+        return {type: 'batch', label, commands: [cmd, {type: 'moveMany', moves}]};
+    };
     /** Applies a command; a refused one is reported, never thrown at the learner. */
     const run = (cmd, info = {}) => {
         try {
-            editor.apply(cmd);
+            editor.apply(withFloorLift(cmd));
         } catch (error) {
             status({kind: 'refused', reason: 'invalid', detail: error.message});
             return false;
@@ -1114,6 +1150,11 @@ export const createEditorView3D = ({container, read, colors, catalog, editor,
         const meta = catalogMap.get(part);
         const rotation = Array.isArray(rotationOrTurns) ? cleanRotation(rotationOrTurns) :
             cleanRotation(mul3(worldAxisRotation('y', (((rotationOrTurns % 4) + 4) % 4) * QUARTER), defaultRotation(meta)));
+        if (unitOf(part)) {
+            // A palette unit rests as one: all its parts' colliders, the lead's pose returned (units.js).
+            const parts = unitPoses(part, [0, 0, 0], rotation).map(p => ({...p, meta: catalogMap.get(p.part)}));
+            return {position: restingPositionOfSet({parts, point: worldToLdu(point), grid: gridStep}), rotation};
+        }
         if (meta && meta.colliders && meta.colliders.length) {
             return {position: restingPosition({meta, rotation, point: worldToLdu(point), grid: gridStep}), rotation};
         }
@@ -1238,13 +1279,15 @@ export const createEditorView3D = ({container, read, colors, catalog, editor,
     /** The palette ghost's free pose, and what it would push into. */
     const setFreePose = pose => {
         freePose = pose ? {...pose, blocked: placeBlockedBy(tool.part, pose)} : null;
-        if (freePose) showGhost(tool.part, freePose.position, freePose.rotation, freePose.blocked ? 'blocked' : 'free');
+        if (freePose) showHeldGhost(tool.part, freePose.position, freePose.rotation, freePose.blocked ? 'blocked' : 'free');
     };
     const HELD_ID = '__held__';
+    /** What is in hand for snap.js: the part, or a palette unit's parts with its lead first. */
+    const heldSet = (part, rotation) => ({parts: unitPoses(part, [0, 0, 0], rotation).map((p, i) => ({id: i ? `${HELD_ID}${i}` : HELD_ID, ...p}))});
     /** Where the pointer (or, keyboard / a tapped tile, the view's centre) would put the part in hand. */
     const holdResult = () => {
         if (!tool || modifiers.alt) return null;
-        const held = {parts: [{id: HELD_ID, part: tool.part, position: [0, 0, 0], rotation: tool.rotation}]};
+        const held = heldSet(tool.part, tool.rotation);
         const project = projector();
         const common = {eye: eyeLdu(), cycle: tool.cycle, flip: tool.flip, exclude: [...hidden]};
         if (keyboardHold) {
@@ -1273,8 +1316,8 @@ export const createEditorView3D = ({container, read, colors, catalog, editor,
             candidate = {...chosen, position: chosen.moves[0].position, rotation: cleanRotation(chosen.moves[0].rotation)};
             freePose = null;
             const tone = chosen.blocked ? 'blocked' : 'snap';
-            showGhost(tool.part, candidate.position, candidate.rotation, tone);
-            showConnectors(holdingLights(r.lit, chosen, tool.part));
+            showHeldGhost(tool.part, candidate.position, candidate.rotation, tone, unitOf(tool.part) ? chosen.moves : null);
+            showConnectors(holdingLights(r.lit, chosen, unitLead(tool.part)));
             const into = chosen.blocked && partsById().get(chosen.blocked.into);
             status(chosen.blocked ? {kind: 'blocked', target: into ? into.part : null} : snapStatus(candidate));
             announceTarget(candidate, tool.part);
@@ -1308,19 +1351,46 @@ export const createEditorView3D = ({container, read, colors, catalog, editor,
         }
         const snapped = Boolean(candidate);
         const part = tool.part;
-        if (!run({type: 'place', part, position: pose.position, rotation: pose.rotation, color: placeColor}, {placed: part})) return null;
-        const placed = editor.model.parts[editor.model.parts.length - 1];
+        let placed;
+        if (unitOf(part)) {
+            const ids = placeUnit(part, candidate ? candidate.moves : unitPoses(part, pose.position, pose.rotation));
+            if (!ids) return null;
+            placed = {id: ids[0], ids};
+        } else {
+            if (!run({type: 'place', part, position: pose.position, rotation: pose.rotation, color: placeColor}, {placed: part})) return null;
+            placed = editor.model.parts[editor.model.parts.length - 1];
+        }
         status(snapped ? {...snapStatus(candidate), kind: 'snapped'} : {kind: 'placed', part});
         if (!keepTool) {
             // Tinkercad: the new part is selected, ready to be moved or turned.
             setTool(null);
-            setSelection([placed.id]);
+            setSelection(placed.ids || [placed.id]);
         } else {
             // Shift+click: still in hand, aimed again (the spot it took is not free any more).
             tool.prevKey = null;
             updateGhost(null);
         }
         return {id: placed.id, snapped};
+    };
+
+    /**
+     * A palette unit put down (units.js): its parts placed at `poses` and grouped under the unit's
+     * name, in one undo step named for it. Returns the new parts' ids, or null when refused.
+     */
+    const placeUnit = (part, poses) => {
+        const u = unitOf(part);
+        const places = poses.map(p => ({type: 'place', part: p.part, position: p.position.map(tidy), rotation: cleanRotation(p.rotation), color: placeColor}));
+        let ids;
+        try {
+            const next = editor.peek({type: 'batch', commands: places});
+            ids = next.parts.slice(editor.model.parts.length).map(p => p.id);
+        } catch (error) {
+            status({kind: 'refused', reason: 'invalid', detail: error.message});
+            return null;
+        }
+        const commands = ids.length > 1 ? [...places, {type: 'group', ids, name: u.name}] : places;
+        if (!run({type: 'batch', label: `${editor.stepLabel({type: 'place'})} ${u.name}`, commands}, {placed: part})) return null;
+        return ids;
     };
 
     const setTool = (part, {centre = false} = {}) => {
@@ -1419,15 +1489,18 @@ export const createEditorView3D = ({container, read, colors, catalog, editor,
     /** Whether a part from the palette could go into the pinned target (the palette dims the rest). */
     const fitsTarget = part => {
         if (!pinned) return true;
-        const meta = catalogMap.get(part);
         const into = catalogMap.get(pinned.part);
         const t = into && into.connectors.find(c => c.id === pinned.connectorId);
-        return Boolean(meta && t && meta.connectors.some(c => joinRule(c, t)));
+        // A palette unit fits when one of its parts does.
+        return Boolean(t && unitPoses(part, [0, 0, 0], [1, 0, 0, 0, 1, 0, 0, 0, 1]).some(p => {
+            const meta = catalogMap.get(p.part);
+            return meta && meta.connectors.some(c => joinRule(c, t));
+        }));
     };
     /** A palette part straight into the pinned target: placed (one undo step), selected, the target cleared. */
     const placeIntoTarget = part => {
         if (!pinned) return null;
-        const held = {parts: [{id: HELD_ID, part, position: [0, 0, 0], rotation: homeRotation(part)}]};
+        const held = heldSet(part, homeRotation(part));
         const project = projector();
         const eye = eyeLdu();
         const q = project(pinned.point) || [canvas.clientWidth / 2, canvas.clientHeight / 2];
@@ -1443,10 +1516,17 @@ export const createEditorView3D = ({container, read, colors, catalog, editor,
         }
         if (tool) setTool(null);
         const mv = chosen.moves[0];
-        if (!run({type: 'place', part, position: mv.position, rotation: cleanRotation(mv.rotation), color: placeColor}, {placed: part})) return null;
-        const placed = editor.model.parts[editor.model.parts.length - 1];
+        let placed;
+        if (unitOf(part)) {
+            const ids = placeUnit(part, chosen.moves);
+            if (!ids) return null;
+            placed = {id: ids[0], ids};
+        } else {
+            if (!run({type: 'place', part, position: mv.position, rotation: cleanRotation(mv.rotation), color: placeColor}, {placed: part})) return null;
+            placed = editor.model.parts[editor.model.parts.length - 1];
+        }
         pinned = null;
-        setSelection([placed.id]);
+        setSelection(placed.ids || [placed.id]);
         status({...snapStatus({pairs: chosen.pairs}), kind: 'snapped'});
         announceTarget(chosen, part);
         emitHold();
