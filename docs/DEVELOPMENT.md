@@ -78,6 +78,7 @@ for preparing a build to test Robot Lab and CAD.
 | Area | Where to work |
 | --- | --- |
 | App UI, project integration, lessons, and debugger views | `overlay/scratch-gui/` |
+| Shared circuit gallery files and expected behavior | [Circuit example authoring](CIRCUIT-EXAMPLE-AUTHORING.md) |
 | Built-in Scratch VM extensions | `overlay/scratch-vm/` |
 | Device transport and native app packaging | `apps/tauri/` |
 | Shared emulator and board behavior | [bw-board](https://github.com/CrispStrobe/bw-board) |

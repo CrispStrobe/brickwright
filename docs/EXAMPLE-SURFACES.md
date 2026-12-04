@@ -71,6 +71,6 @@ result. If the example uses an attached board, check that the board loaded
 and that the program addresses its pins or ports. If the example shows a
 console or guest display, check the selected [Controller surface](CONTROLLER-WORKFLOWS.md).
 
-For contributor checks, see the [circuit example runner](CIRCUIT-WORKFLOWS.md#check-an-unmodified-gallery-example)
+For contributor checks, see [Circuit example authoring](CIRCUIT-EXAMPLE-AUTHORING.md)
 and [gallery artwork generation](GALLERY-ARTWORK.md). The gallery index lists
 packaged assets. Verify output in the relevant runner when editing an example.
