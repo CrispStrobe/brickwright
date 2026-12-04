@@ -81,6 +81,8 @@ on:
     # mention of either — so it builds, as the mention rule errs toward.
     # MACHINE-ROUTE-QUALIFICATION.md: the evidence named by the browser-free
     # machine verifiers' KNOWN_UNWIRED entries in test/gate-coverage.test.mjs.
+    # DEVELOPMENT.md: scripts/check-test-setup.mjs prints its
+    # #build-the-web-editor section as the setup instruction (c99de3a13, #2251).
     #
     # A skipped run means no Pages deploy for that push. That is correct: the
     # app is byte-identical, and deploy-daily republishes regardless.
@@ -136,6 +138,7 @@ on:
       - 'docs/ACK-EXECUTION-QUALIFICATION.md'
       - 'docs/README.md'
       - 'docs/MACHINE-ROUTE-QUALIFICATION.md'
+      - 'docs/DEVELOPMENT.md'
 permissions:
   contents: read
   pages: write
