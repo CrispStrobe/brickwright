@@ -160,6 +160,15 @@ switching from BAS to C were verified in Chromium. A frame budget and
 cycle-aligned idle deadlines keep the editor responsive when firmware waits
 for an interrupt.
 
+**Board adapter follow-up.** The upstream candidate advances idle time to
+whole CPU cycles. The direct GPIO2 blink test passes, and the adapter suite
+checks sub-cycle budgets and timer delivery. A Chromium preview using the
+candidate passed Code Run, Green Flag, the 191-byte UART echo, Stop, and
+switching languages with the editor workaround removed. After the required
+upstream CI evidence is green for the exact release commit, update the
+bw-board pin and remove the editor's deadline workaround. Keep the
+per-frame wall-time budget. [bw-board PR #835](https://github.com/CrispStrobe/bw-board/pull/835)
+
 The twelve lessons compiled and ran through the hosted builder with checks
 for UART output and timed GPIO. The endpoint accepts BASIC source and audits
 its link inputs. The Code client checks the open-runtime boot receipt. Use
