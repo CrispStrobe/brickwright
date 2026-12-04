@@ -25,7 +25,7 @@ use base64::{engine::general_purpose::STANDARD as B64, Engine};
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
 use std::sync::{
-    atomic::{AtomicBool, Ordering},
+    atomic::{AtomicBool, AtomicUsize, Ordering},
     Arc, Mutex,
 };
 use tokio::sync::{mpsc, watch};
@@ -46,6 +46,7 @@ use super::Outbound;
 /// is process-wide, but permission to address a GATT service is not.
 #[derive(Default)]
 pub struct SessionState {
+    next_ping: AtomicUsize,
     discovery: Mutex<Option<Arc<Discovery>>>,
     connection: Arc<ConnectionState>,
     peripheral: Mutex<Option<ConnectedPeripheral>>,
@@ -370,27 +371,79 @@ impl SessionState {
 
 }
 
-/// Handle one text frame on a `/scratch/ble` socket.
+/// Handle a BLE frame from the WebSocket server or the native bridge.
 pub async fn dispatch(txt: &str, out: &Outbound, session: &SessionState) {
     let req: Value = match serde_json::from_str(txt) {
         Ok(v) => v,
         Err(e) => {
-            log::warn!("[scratchlink/ble] bad JSON: {e}");
+            reply_rpc_error(out, Value::Null, -32700, "Parse error", &e.to_string()).await;
             return;
         }
     };
-    let id = req.get("id").cloned();
-    let method = req.get("method").and_then(Value::as_str).unwrap_or("");
-    let params = req.get("params").cloned().unwrap_or(Value::Null);
+    let id = req
+        .get("id")
+        .filter(|id| id.is_string() || id.is_number() || id.is_null());
+    let has_response = req.get("result").is_some() || req.get("error").is_some();
+    if req.get("method").is_none() && has_response {
+        // Replies to server-initiated pings complete the exchange. There is
+        // no application operation or additional reply to send here.
+        return;
+    }
+
+    let method = req
+        .get("method")
+        .and_then(Value::as_str)
+        .filter(|method| !method.is_empty());
+    let invalid_version = req.get("jsonrpc").is_some_and(|version| version != "2.0");
+    let invalid_id = req.get("id").is_some() && id.is_none();
+    let Some(method) = method.filter(|_| !has_response && !invalid_version && !invalid_id) else {
+        reply_rpc_error(
+            out,
+            id.cloned().unwrap_or(Value::Null),
+            -32600,
+            "Invalid Request",
+            "expected a JSON-RPC method and a valid request ID when supplied",
+        )
+        .await;
+        return;
+    };
+
+    let params = req.get("params").unwrap_or(&Value::Null);
+    if !params.is_null() && !params.is_object() && !params.is_array() {
+        if let Some(id) = id {
+            reply_rpc_error(
+                out,
+                id.clone(),
+                -32602,
+                "Invalid params",
+                "expected an object or array",
+            )
+            .await;
+        }
+        return;
+    }
     log::info!("[scratchlink/ble] ◀ {method}");
 
-    let result = handle(method, &params, out, session).await;
+    if method == "pingMe" {
+        if let Some(id) = id {
+            reply(out, id.clone(), json!("willPing")).await;
+        }
+        let ping = json!({
+            "jsonrpc": "2.0",
+            "id": format!("ble-ping-{}", session.next_ping.fetch_add(1, Ordering::Relaxed)),
+            "method": "ping",
+        });
+        let _ = out.send(Message::Text(ping.to_string())).await;
+        return;
+    }
+
+    let result = handle(method, params, out, session).await;
     if let Some(id) = id {
         match result {
-            Ok(v) => reply(out, id, v).await,
+            Ok(v) => reply(out, id.clone(), v).await,
             Err(e) => {
                 log::warn!("[scratchlink/ble] {method} error: {e}");
-                reply_err(out, id, &e).await;
+                reply_err(out, id.clone(), &e).await;
             }
         }
     }
@@ -417,17 +470,6 @@ async fn handle(
     // here would be a different number wearing the same key.
     if method == "getVersion" {
         return Ok(json!({ "protocol": "1.2" }));
-    }
-    // `pingMe` replies "willPing" and THEN sends the client a `ping` request.
-    // The reply is the acknowledgement; the ping is a separate frame, which is
-    // why it is emitted rather than returned.
-    if method == "pingMe" {
-        let out = out.clone();
-        tauri::async_runtime::spawn(async move {
-            let msg = json!({ "jsonrpc": "2.0", "method": "ping", "params": {} });
-            let _ = out.send(Message::Text(msg.to_string())).await;
-        });
-        return Ok(json!("willPing"));
     }
     // `getStatus` must answer even when the handler failed to initialise: that
     // IS the diagnosis, and swallowing it into a generic error is what made the
@@ -1062,16 +1104,19 @@ pub const UNKNOWN_METHOD: &str = "unknown method: ";
 /// /unknown method/i, because there was no code to test. A client should not
 /// have to read our prose to learn a feature is missing.
 async fn reply_err(out: &Outbound, id: Value, message: &str) {
-    let (code, category) = if let Some(detail) = message.strip_prefix(UNKNOWN_METHOD) {
-        let _ = detail;
+    let (code, category) = if message.starts_with(UNKNOWN_METHOD) {
         (-32601, "Method Not Found")
     } else {
         (-32000, "Server Error")
     };
+    reply_rpc_error(out, id, code, category, message).await;
+}
+
+async fn reply_rpc_error(out: &Outbound, id: Value, code: i32, category: &str, detail: &str) {
     let msg = json!({
         "jsonrpc": "2.0",
         "id": id,
-        "error": { "code": code, "message": category, "data": message }
+        "error": { "code": code, "message": category, "data": detail }
     });
     let _ = out.send(Message::Text(msg.to_string())).await;
 }
@@ -1127,6 +1172,70 @@ mod tests {
     use uuid::uuid;
 
     const BASE: &str = "-0000-1000-8000-00805f9b34fb";
+
+    #[tokio::test]
+    async fn malformed_requests_return_standard_errors_and_preserve_valid_ids() {
+        let session = SessionState::default();
+        let (out, mut replies) = mpsc::channel(4);
+        for (frame, id, code) in [
+            ("{broken", Value::Null, -32700),
+            ("[]", Value::Null, -32600),
+            (r#"{"id":"a","method":3}"#, json!("a"), -32600),
+            (r#"{"id":[],"method":"ping"}"#, Value::Null, -32600),
+            (
+                r#"{"id":2,"jsonrpc":"1.0","method":"ping"}"#,
+                json!(2),
+                -32600,
+            ),
+            (r#"{"id":3,"method":"ping","result":42}"#, json!(3), -32600),
+            (
+                r#"{"id":"b","method":"ping","params":false}"#,
+                json!("b"),
+                -32602,
+            ),
+        ] {
+            dispatch(frame, &out, &session).await;
+            let response = replies.try_recv().unwrap().into_text().unwrap();
+            let response: Value = serde_json::from_str(&response).unwrap();
+            assert_eq!(response["jsonrpc"], "2.0");
+            assert_eq!(response["id"], id);
+            assert_eq!(response["error"]["code"], code);
+        }
+    }
+
+    #[tokio::test]
+    async fn client_replies_and_notifications_do_not_produce_an_error_reply_loop() {
+        let session = SessionState::default();
+        let (out, mut replies) = mpsc::channel(4);
+        for frame in [
+            r#"{"id":"ble-ping-0","result":42}"#,
+            r#"{"id":"ble-ping-1","error":{"code":-32601,"message":"Method Not Found"}}"#,
+            r#"{"id":[],"error":false}"#,
+            r#"{"id":null,"error":{"code":-32000}}"#,
+            r#"{"method":"unknown"}"#,
+            r#"{"method":"ping","params":7}"#,
+        ] {
+            dispatch(frame, &out, &session).await;
+            assert!(replies.try_recv().is_err(), "{frame}");
+        }
+        dispatch(r#"{"id":"still-open","method":"ping"}"#, &out, &session).await;
+        let response = replies.try_recv().unwrap().into_text().unwrap();
+        let response: Value = serde_json::from_str(&response).unwrap();
+        assert_eq!(response["id"], "still-open");
+        assert_eq!(response["result"], 42);
+    }
+
+    #[tokio::test]
+    async fn ping_me_notifications_issue_a_ping_without_an_acknowledgement() {
+        let session = SessionState::default();
+        let (out, mut replies) = mpsc::channel(4);
+        dispatch(r#"{"method":"pingMe"}"#, &out, &session).await;
+        let ping = replies.try_recv().unwrap().into_text().unwrap();
+        let ping: Value = serde_json::from_str(&ping).unwrap();
+        assert_eq!(ping["method"], "ping");
+        assert!(ping["id"].is_string());
+        assert!(replies.try_recv().is_err());
+    }
 
     #[tokio::test]
     async fn every_gatt_operation_requires_the_session_to_own_the_connection() {

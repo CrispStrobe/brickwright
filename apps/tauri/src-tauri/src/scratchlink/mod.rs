@@ -257,10 +257,7 @@ mod tests {
             .await
             .unwrap();
         ws.send(Message::Text(request.to_string())).await.unwrap();
-        // JSON-RPC notifications may legitimately precede the response. In
-        // particular pingMe emits an id-less `ping` request before its
-        // id-bearing acknowledgement, so selecting the first frame makes this
-        // oracle scheduler-dependent.
+        // Discovery notifications can arrive before the JSON-RPC reply.
         loop {
             let msg = ws.next().await.unwrap().unwrap();
             let value: Value = serde_json::from_str(msg.to_text().unwrap()).unwrap();
@@ -293,10 +290,39 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn ping_me_acknowledges_with_will_ping() {
-        let v = roundtrip("/scratch/ble", r#"{"jsonrpc":"2.0","id":8,"method":"pingMe"}"#).await;
-        assert_eq!(v["id"], 8);
-        assert_eq!(v["result"], "willPing");
+    async fn ping_me_acknowledges_before_sending_a_ping_with_its_own_id() {
+        let port = spawn().await;
+        let (mut ws, _) = connect_async(format!("ws://127.0.0.1:{port}/scratch/ble"))
+            .await
+            .unwrap();
+        let mut previous_ping_id = None;
+        for request_id in ["first", "second"] {
+            let request = json!({"jsonrpc": "2.0", "id": request_id, "method": "pingMe"});
+            ws.send(Message::Text(request.to_string())).await.unwrap();
+
+            let response = ws.next().await.unwrap().unwrap();
+            let response: Value = serde_json::from_str(response.to_text().unwrap()).unwrap();
+            assert_eq!(response["id"], request_id);
+            assert_eq!(response["result"], "willPing");
+
+            let ping = ws.next().await.unwrap().unwrap();
+            let ping: Value = serde_json::from_str(ping.to_text().unwrap()).unwrap();
+            assert_eq!(ping["method"], "ping");
+            let id = ping["id"].as_str().unwrap();
+            assert_ne!(id, request_id);
+            assert_ne!(previous_ping_id.as_deref(), Some(id));
+            previous_ping_id = Some(id.to_string());
+
+            let pong = json!({"jsonrpc": "2.0", "id": id, "result": 42});
+            ws.send(Message::Text(pong.to_string())).await.unwrap();
+        }
+
+        let request = json!({"jsonrpc": "2.0", "id": 8, "method": "ping"});
+        ws.send(Message::Text(request.to_string())).await.unwrap();
+        let reply = ws.next().await.unwrap().unwrap();
+        let reply: Value = serde_json::from_str(reply.to_text().unwrap()).unwrap();
+        assert_eq!(reply["id"], 8);
+        assert_eq!(reply["result"], 42);
     }
 
     #[tokio::test]
