@@ -30,3 +30,7 @@ Merged main through #2205 at `6015dd3b6`. All five CLI workloads passed at
 `bw-board` pin `b63701e58f47b949503a0779eb8453bab3262c91`. The 95 focused tests
 passed, including the current CrispBASIC shell harness, Machines dispatch and
 MINIX download tests. The checks ran without launching a browser.
+
+With main through `0f04abb8a`, all five guest checks and all 95 focused tests
+passed again. The previous hosted production attempt timed out installing
+Chromium before it reached the production editor build.
