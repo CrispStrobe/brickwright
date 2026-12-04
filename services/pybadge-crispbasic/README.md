@@ -36,6 +36,11 @@ The service binds to loopback and accepts only explicitly listed editor origins.
 The request contains BASIC source and a contract version. Compiler flags and SDK
 files come from the build recipe.
 
+For a macOS Tauri preview, add `tauri://localhost` to
+`BW_PYBADGE_EDITOR_ORIGINS` and bundle the configured frontend. The preview
+uses the same loopback endpoint as the web build. Start the compiler before
+running BASIC in the app.
+
 ## Verify the editor run
 
 With the configured editor and compiler serving on the ports above, run the
