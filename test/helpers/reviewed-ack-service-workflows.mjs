@@ -268,7 +268,7 @@ const changes = new Map([
             "          set -euo pipefail\n",
             "          sudo apt-get update\n",
             "          sudo apt-get install -y --no-install-recommends \\\n",
-            "            build-essential flex bison ninja-build lua5.3 lua-posix python3 ca-certificates git\n",
+            "            build-essential flex bison ninja-build lua5.3 lua-posix python3 ca-certificates git pkg-config libconfig-dev\n",
             "\n",
             "      - name: Build both ACK platforms with the service's pinned recipe\n",
             "        run: |\n",
