@@ -9,9 +9,13 @@
 
 The optional `minix-native-cc-browser` route checks that Controller refuses
 a save at the running shell, then exports the modified hard disk after an
-orderly shutdown. Machines reopens the download. The guest recovers the C
-source and executable and rebuilds an edited copy. The media stager reads
-the original gzip pin from the same declaration Machines uses.
+orderly shutdown. Machines reopens the download. The guest recovers its C
+source and runs the saved executable. The media stager reads the original
+gzip pin from the same declaration Machines uses.
+
+The separate CLI `persisted` case keeps the edited rebuild in scope for the
+MINIX guest. The known build stall on a reopened disk also reproduces in
+QEMU and is recorded in the machine route qualification guide.
 
 The 11 optional-route contract checks passed, and the real preflight
 fetched the 5,845,622-byte publisher gzip and verified its SHA-256. The

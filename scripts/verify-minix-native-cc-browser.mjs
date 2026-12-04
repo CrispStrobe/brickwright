@@ -103,11 +103,9 @@ async function verifyMinix (page, savedPath) {
         await observe(/(?:^|\n)int main\(\) \{ return 6 \* 7; \}\n(?:\n)*#$/);
         await send('./demo; echo result-$?');
         await observe(exitStatus(42));
-        await send("echo 'int main() { return 6 * 8; }' > demo.c && cc demo.c -o demo && ./demo; echo result-$?");
-        await observe(exitStatus(48));
         assert.deepEqual(downloads, ['minix204-session.img']);
         assert.deepEqual(errors, []);
-        console.log('Machines reopened the Controller download. The guest recovered its C source and executable, and an edited build returned 48.');
+        console.log('Machines reopened the Controller download. The guest recovered its C source and ran the saved executable to exit status 42.');
     } catch (error) {
         console.error(await page.evaluate(readVga).catch(() => 'Screen unavailable'));
         if (await manager.isVisible()) console.error(await manager.getByRole('alert').allTextContents());
