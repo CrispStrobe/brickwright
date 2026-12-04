@@ -33,7 +33,9 @@ const asFileBytes = d => (d instanceof Uint8Array ? d
  * @param {Map<string,Uint8Array>} [opts.files] the disk (mounted inputs; read back after)
  * @param {string|number[]} [opts.keys] keystrokes fed to the program (stdin/INT 16h)
  * @param {string} [opts.variant] cpu variant ('8086' default; '80186' for SmallerC-style)
- * @param {number} [opts.maxSteps=20000000] a bound so a runaway compile cannot hang the tab
+ * @param {number} [opts.maxSteps=20000000] the instruction limit
+ * @param {number} [opts.yieldEvery] instructions per browser event-loop slice
+ * @param {AbortSignal} [opts.signal] cancellation for execution and attachment
  * @returns {Promise<{files: Map, screen: string, screenText: string[], exitCode: number,
  *                    terminated: boolean, exhausted: boolean, steps: number}>}
  */
@@ -99,19 +101,23 @@ export async function runDosProgram(opts = {}) {
  * @param {string|number[]} [opts.runKeys] what to type at the produced program
  * @param {string} [opts.variant]
  * @param {number} [opts.maxSteps]
+ * @param {number} [opts.yieldEvery]
+ * @param {AbortSignal} [opts.signal]
  * @returns {Promise<object>} `{stage, compile, output, ...runResult?}` — `output` is the
  *   produced bytes (or null if the compiler wrote none), `stage` is 'compile' or 'run'.
  */
 export async function compileAndRunOnDos(opts = {}) {
     if (!(opts.compiler instanceof Uint8Array)) throw new Error('compileAndRunOnDos: no compiler bytes');
+    opts.signal?.throwIfAborted();
     const files = opts.files instanceof Map ? opts.files : new Map();
     for (const [name, data] of Object.entries(opts.sources || {})) files.set(name, asFileBytes(data));
     for (const [name, data] of Object.entries(opts.support || {})) files.set(name, asFileBytes(data));
 
+    const execution = {variant: opts.variant, maxSteps: opts.maxSteps, onPortAccess: opts.onPortAccess,
+        yieldEvery: opts.yieldEvery, signal: opts.signal};
     const compile = await runDosProgram({
         bytes: opts.compiler, format: opts.compilerFormat || 'exe', files,
-        keys: opts.compileKeys, variant: opts.variant, maxSteps: opts.maxSteps,
-        onPortAccess: opts.onPortAccess
+        keys: opts.compileKeys, ...execution
     });
 
     const output = opts.outputName ? (files.get(opts.outputName) || null) : null;
@@ -119,8 +125,7 @@ export async function compileAndRunOnDos(opts = {}) {
 
     const run = await runDosProgram({
         bytes: output, format: /\.exe$/i.test(opts.outputName) ? 'exe' : 'com', files,
-        keys: opts.runKeys, variant: opts.variant, maxSteps: opts.maxSteps,
-        onPortAccess: opts.onPortAccess
+        keys: opts.runKeys, ...execution
     });
     return {stage: 'run', compile, run, files, output};
 }

@@ -1,36 +1,58 @@
-# Terminal commands: `bw` and `bwlite`
+# Terminal commands
 
-`.bw` is the **Brickwright pseudocode file extension**. It is not a command.
+`brickwright` is this repository’s CLI. Run `npm link` after the setup in the
+[README](../README.md#quick-start) to invoke it from any directory. From this
+checkout you can also run `npm run cli -- COMMAND`. Existing scripts can keep
+using the `bwlite` alias. If you previously linked this checkout as
+`brickwright-lite`, run `npm unlink -g brickwright-lite` before `npm link` so
+npm can update both command links.
 
-`bw` is the CLI in the separate [sb3-creator compiler repository](https://github.com/CrispStrobe/sb3-creator)
-(`bin/bw.mjs` there). Older architecture and proof documents use commands such
-as `bw transpile` to describe tests run in that repository. The `bw` executable
-is not installed by Brickwright Lite and is not needed to use this checkout.
+The separate [sb3-creator compiler](https://github.com/CrispStrobe/sb3-creator)
+provides the `bw` executable. Brickwright pseudocode files use the `.bw`
+extension. The Brickwright CLI calls the same pinned compiler and language
+readers as the app. Its `compile` and `transpile` subcommands are aliases for
+`convert`. Use `8051 build` or a toolchain command to build firmware.
 
-`bwlite` is this repository's CLI, implemented in [`bin/bwlite.mjs`](../bin/bwlite.mjs).
-After installing dependencies and populating `packages/` as described in the
-[README](../README.md#quick-start), run it as `npm run cli -- COMMAND` from this
-checkout or `npm link` once and invoke `bwlite` from any directory. It calls
-the pinned compiler and language readers shipped with the app. `compile` in
-`bwlite` is retained as a compatibility alias for `convert`; it does not build
-firmware unless you explicitly use `8051 build` or a toolchain command.
-
-| Task | Lite command |
+| Task | Brickwright command |
 | --- | --- |
-| Validate pseudocode | `bwlite check program.bw` |
-| Convert pseudocode to a Scratch project | `bwlite convert program.bw --to sb3 --out program.sb3` |
-| Recover pseudocode from a project or code file | `bwlite read program.sb3 --out program.bw` |
-| Emit C, host C, Python, JavaScript, MicroPython, or BASIC | `bwlite convert program.bw --to c --out program.c` (change `--to`) |
-| List and change target boards | `bwlite devices [program.bw]`, `bwlite retarget program.bw stc15f2k60s2 --out revised.bw` |
-| Compile STC/8051 pseudocode or C to Intel HEX | `bwlite 8051 build program.bw --out program.ihx` (installed SDCC) |
-| Flash an STC/8051 | `bwlite 8051 flash program.ihx --port /dev/cu.usbserial-XXXX` (installed stcgal) |
-| Inspect USB SPIKE ports or run the supported stream subset | `bwlite spike probe`, `bwlite spike run program.bw` |
-| Import or export a LEGO MINDSTORMS archive | `bwlite mindstorms import project.lms --out project.sb3`, `bwlite mindstorms export project.sb3 --template original.lms --out revised.lms` |
-| Use an existing repository CLI | `bwlite toolchain ...`, `bwlite machine ...`, `bwlite fpga ...`, `bwlite makecode ...` |
+| Validate pseudocode | `brickwright check program.bw` |
+| Convert pseudocode to a Scratch project | `brickwright convert program.bw --to sb3 --out program.sb3` |
+| Recover pseudocode from a project or code file | `brickwright read program.sb3 --out program.bw` |
+| Emit C, host C, Python, JavaScript, MicroPython, or BASIC | `brickwright convert program.bw --to c --out program.c` (change `--to`) |
+| List and change target boards | `brickwright devices [program.bw]`, `brickwright retarget program.bw stc15f2k60s2 --out revised.bw` |
+| Compile STC/8051 pseudocode or C to Intel HEX | `brickwright 8051 build program.bw --out program.ihx` (installed SDCC) |
+| Flash an STC/8051 | `brickwright 8051 flash program.ihx --port /dev/cu.usbserial-XXXX` (installed stcgal) |
+| Inspect USB SPIKE ports or run the supported stream subset | `brickwright spike probe`, `brickwright spike run program.bw` |
+| Import or export a LEGO MINDSTORMS archive | `brickwright mindstorms import project.lms --out project.sb3`, `brickwright mindstorms export project.sb3 --template original.lms --out revised.lms` |
+| Compile portable-integer BASIC offline | `brickwright crispbasic build program.bas --target msdos86 --out program.com` |
+| Run a DOS or CP/M program | `brickwright machine run-program program.com --target msdos86` (use `cpm` for Z80 CP/M) |
+| Use an existing repository CLI | `brickwright toolchain ...`, `brickwright machine ...`, `brickwright fpga ...`, `brickwright makecode ...` |
 
-The `machine` command handles emulator configurations and boot plans. It is
-not a headless run/step/debug command for all chip emulators; those controls
-are currently in the app. The terminal conversion readers cover documented
-language subsets and report unmapped constructs. `spike run` accepts a smaller
-USB streaming subset than the general pseudocode compiler, as described in
-the [SPIKE USB guide](../scripts/spike/README-usb-stream.md).
+The `machine` command handles emulator configurations and boot plans. It also
+runs raw DOS 8086 and Z80 CP/M `.COM` files in the terminal. Specify the
+target because both systems use the same extension. Console output goes to
+standard output. DOS returns the program's exit status and CP/M returns zero
+on a normal exit. The instruction budget defaults to 20 million steps. Set
+`--max-steps N` to a positive integer up to 20 million to shorten it. The
+command exits with status 124 if the program uses its entire budget without
+exiting. Use `--stdin FILE` to queue up to 64 KiB of raw console keystrokes.
+Include carriage returns where the program expects Enter.
+
+The terminal conversion readers cover documented language subsets and report
+unmapped constructs. `spike run` accepts a smaller USB streaming subset than
+the general pseudocode compiler, as described in the
+[SPIKE USB guide](../scripts/spike/README-usb-stream.md).
+
+## Guest files
+
+Use repeatable `--mount GUEST=HOST` options to copy host files into the guest’s
+in-memory disk. Guest names are case-insensitive 8.3 filenames, and mounted
+files may total up to 8 MiB. Guest changes stay in memory. Add
+`--extract GUEST=HOST` once to save a guest file after a successful exit. The
+destination must be a new path on a filesystem that supports hard links.
+Extraction preserves the guest file's bytes, including any CP/M record padding.
+
+```sh
+brickwright machine run-program copy.com --target cpm \
+  --mount INPUT.DAT=source.dat --extract OUTPUT.DAT=result.dat
+```

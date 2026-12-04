@@ -85,7 +85,7 @@ const isPrintable = key => typeof key === 'string' && key.length > 0 &&
  *
  * @param {{key: string, code?: string, ctrlKey?: boolean, altKey?: boolean,
  *          shiftKey?: boolean, metaKey?: boolean, isComposing?: boolean,
- *          keyCode?: number}} ev a KeyboardEvent (or its shape)
+ *          keyCode?: number, getModifierState?: (key: string) => boolean}} ev a KeyboardEvent (or its shape)
  * @param {{applicationCursor?: boolean}} [mode] DECCKM, as the guest last set it
  *   (xterm.js: `terminal.modes.applicationCursorKeysMode`); `less`/`vi` turn it on
  * @returns {number[]|null}
@@ -98,21 +98,23 @@ export function keyToBytes (ev, mode = {}) {
     const ctrl = !!ev.ctrlKey, alt = !!ev.altKey, shift = !!ev.shiftKey;
     // Cmd/Meta belongs to the browser and the OS (copy, paste, tab switching).
     if (ev.metaKey) return null;
+    // AltGraph produces text even on keyboards that report it through Alt or Ctrl+Alt.
+    if (isPrintable(key) && ev.getModifierState?.('AltGraph')) return textToBytes(key);
     // Ctrl-Shift-C / Ctrl-Shift-V are a terminal's copy and paste.
     if (ctrl && shift && /^[cv]$/i.test(key)) return null;
     const mods = (shift ? 1 : 0) + (alt ? 2 : 0) + (ctrl ? 4 : 0);
     const meta = bytes => (alt ? [ESC, ...bytes] : bytes);
 
-    if (key in CURSOR) {
+    if (Object.hasOwn(CURSOR, key)) {
         const final = CURSOR[key].charCodeAt(0);
         if (mods) return [...CSI, ...ascii(`1;${1 + mods}`), final];
         return [...(mode.applicationCursor ? SS3 : CSI), final];
     }
-    if (key in TILDE) {
+    if (Object.hasOwn(TILDE, key)) {
         const n = TILDE[key];
         return [...CSI, ...ascii(mods ? `${n};${1 + mods}` : `${n}`), 0x7e];
     }
-    if (key in SS3_FKEYS) {
+    if (Object.hasOwn(SS3_FKEYS, key)) {
         const final = SS3_FKEYS[key].charCodeAt(0);
         return mods ? [...CSI, ...ascii(`1;${1 + mods}`), final] : [...SS3, final];
     }
@@ -129,7 +131,7 @@ export function keyToBytes (ev, mode = {}) {
         let letter = /^[a-z]$/i.test(key) ? key : null;
         if (!letter && /^Key[A-Z]$/.test(ev.code || '') && !isPunct(key)) letter = ev.code.slice(3);
         if (letter) return [letter.toUpperCase().charCodeAt(0) - 0x40];
-        if (key in CTRL_PUNCT) return [CTRL_PUNCT[key]];
+        if (Object.hasOwn(CTRL_PUNCT, key)) return [CTRL_PUNCT[key]];
         return null;
     }
     if (ctrl && alt) {
@@ -144,7 +146,7 @@ export function keyToBytes (ev, mode = {}) {
 }
 
 function isPunct (key) {
-    return typeof key === 'string' && key.length === 1 && key in CTRL_PUNCT;
+    return typeof key === 'string' && key.length === 1 && Object.hasOwn(CTRL_PUNCT, key);
 }
 
 /**

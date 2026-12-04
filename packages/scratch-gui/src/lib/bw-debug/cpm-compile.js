@@ -11,11 +11,9 @@ import {createCpmZ80Bench} from './cpm-z80-bench.js';
 
 const asKeyBytes = k => (typeof k === 'string'
     ? [...k].map(c => c.charCodeAt(0))
-    : Array.isArray(k) ? k : []);
+    : Array.isArray(k) ? k.slice() : []);
 
-const asFileBytes = d => (d instanceof Uint8Array ? d
-    : typeof d === 'string' ? new TextEncoder().encode(d)
-        : new Uint8Array(d || 0));
+const asFileBytes = d => typeof d === 'string' ? new TextEncoder().encode(d) : new Uint8Array(d || 0);
 
 /**
  * Run one Z80 CP/M program to completion with a mounted disk, and return the
@@ -27,35 +25,45 @@ const asFileBytes = d => (d instanceof Uint8Array ? d
  * @param {Map<string,Uint8Array>|Record<string,Uint8Array|string>} [opts.files] the disk
  * @param {string|number[]} [opts.keys] keystrokes fed to the program (console input)
  * @param {number} [opts.maxSteps=20000000] a bound so a runaway program cannot hang the tab
- * @returns {Promise<{files: Map, screen: string, screenText: string[], exitCode: number,
+ * @param {AbortSignal} [opts.signal] allows a running program to be stopped between CPU batches
+ * @returns {Promise<{files: Map, screen: string, screenText: string[], stdoutTruncated: boolean, exitCode: number,
  *                    terminated: boolean, exhausted: boolean, steps: number}>}
  */
 export async function runCpmProgram(opts = {}) {
     if (!(opts.bytes instanceof Uint8Array) || !opts.bytes.length) {
         throw new Error('runCpmProgram: no program bytes');
     }
+    const {signal} = opts;
+    signal?.throwIfAborted();
+    const bytes = new Uint8Array(opts.bytes);
     // CP/M filenames are uppercase 8.3; normalise the mounted disk so a program
     // that opens "FOO.DAT" finds a file mounted as "foo.dat".
     const files = new Map();
     const src = opts.files instanceof Map ? opts.files.entries() : Object.entries(opts.files || {});
     for (const [name, data] of src) files.set(String(name).toUpperCase(), asFileBytes(data));
 
-    const chars = [];
     const bench = await createCpmZ80Bench({
-        bytes: opts.bytes,
+        bytes,
         files,
-        keys: asKeyBytes(opts.keys),
-        onChar: ch => chars.push(ch)
+        keys: asKeyBytes(opts.keys)
     });
     const max = opts.maxSteps || 20_000_000;
+    const batch = signal ? 100_000 : max;
     let steps = 0;
-    while (!bench.terminated && steps < max) { bench.step(); steps += 1; }
+    while (!bench.terminated && steps < max) {
+        signal?.throwIfAborted();
+        const end = Math.min(steps + batch, max);
+        while (!bench.terminated && steps < end) { bench.step(); steps += 1; }
+        if (!bench.terminated && steps < max) await new Promise(resolve => setTimeout(resolve, 0));
+    }
     let screenText = [];
     try { screenText = bench.screenText(); } catch { /* renderer optional */ }
+    const {stdout, stdoutTruncated} = bench.report();
     return {
         files,
-        screen: chars.join(''),
+        screen: stdout,
         screenText,
+        stdoutTruncated,
         exitCode: bench.exitCode,
         terminated: bench.terminated,
         exhausted: !bench.terminated && steps >= max,

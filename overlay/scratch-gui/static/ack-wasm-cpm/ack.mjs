@@ -13,6 +13,65 @@ const SOURCE_LANGUAGES = new Map([
   ['.8', 'algol68'], ['.a68', 'algol68'],
 ]);
 const LANGUAGES = new Set(SOURCE_LANGUAGES.values());
+// External EM ingress (doc/EXTERNAL-EM.md): readable or compact EM from another
+// producer. The model and runtime are explicit request fields, never inferred.
+export const EXTERNAL_EM = Object.freeze({
+  suffixes: Object.freeze(['.e', '.k']),
+  models: Object.freeze({
+    em22: Object.freeze({word: 2, pointer: 2, targets: Object.freeze(['em22', 'cpm', 'pc86', 'msdos86'])}),
+    em44: Object.freeze({word: 4, pointer: 4, targets: Object.freeze(['em44', 'linux386'])}),
+  }),
+  runtimes: Object.freeze(['c']),
+  targets: Object.freeze(['em22', 'cpm', 'pc86', 'msdos86', 'em44', 'linux386']),
+});
+const emSuffix = path => typeof path === 'string' && EXTERNAL_EM.suffixes.includes(path.slice(path.lastIndexOf('.')));
+const COMPACT_EM_MAGIC = [0xad, 0x00];
+
+/** Return [word, pointer] from the leading `mes 2,W,P` of readable EM, else null. */
+export function readableEmModel(bytes) {
+  const text = new TextDecoder('latin1').decode(bytes.subarray(0, 4096));
+  for (const line of text.split('\n')) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    const match = /^mes[ \t]+2[ \t]*,[ \t]*(\d+)[ \t]*,[ \t]*(\d+)$/.exec(trimmed);
+    return match ? [Number(match[1]), Number(match[2])] : null;
+  }
+  return null;
+}
+
+function normalizeExternalEm(request, files, entrypoints, target) {
+  if (!Object.hasOwn(EXTERNAL_EM.models, request.model ?? '')) {
+    throw failure('RangeError', 'UNSUPPORTED_OPTION',
+      'External EM requires an explicit model: ' + Object.keys(EXTERNAL_EM.models).join(', '));
+  }
+  if (!EXTERNAL_EM.runtimes.includes(request.runtime ?? '')) {
+    throw failure('RangeError', 'UNSUPPORTED_OPTION',
+      'External EM requires an explicit runtime: ' + EXTERNAL_EM.runtimes.join(', '));
+  }
+  const {word, pointer, targets} = EXTERNAL_EM.models[request.model];
+  if (!targets.includes(target)) {
+    throw failure('RangeError', 'UNSUPPORTED_TARGET',
+      `External ${request.model} EM is qualified only for ${targets.join(', ')}`);
+  }
+  if (request.defines !== undefined && Reflect.ownKeys(request.defines ?? {}).length) {
+    throw failure('TypeError', 'UNSUPPORTED_OPTION', 'External EM is not preprocessed; defines are not accepted');
+  }
+  for (const path of entrypoints) {
+    const bytes = files[path];
+    if (path.endsWith('.e')) {
+      const found = readableEmModel(bytes);
+      if (!found) {
+        throw failure('TypeError', 'INVALID_REQUEST', `${path} must start with 'mes 2,<word>,<pointer>'`);
+      }
+      if (found[0] !== word || found[1] !== pointer) {
+        throw failure('TypeError', 'INVALID_REQUEST',
+          `${path} declares word/pointer ${found[0]}/${found[1]} but ${request.model} requires ${word}/${pointer}`);
+      }
+    } else if (bytes.length < 2 || bytes[0] !== COMPACT_EM_MAGIC[0] || bytes[1] !== COMPACT_EM_MAGIC[1]) {
+      throw failure('TypeError', 'INVALID_REQUEST', `${path} is not compact EM`);
+    }
+  }
+}
 
 function sourceLanguage(path) {
   return typeof path === 'string' ? SOURCE_LANGUAGES.get(path.slice(path.lastIndexOf('.'))) : undefined;
@@ -79,7 +138,8 @@ function normalizeRequest(request) {
       Array.isArray(request.files)) {
     throw failure('TypeError', 'INVALID_REQUEST', 'files must map relative paths to source text or bytes');
   }
-  const supported = new Set(['files', 'entrypoints', 'language', 'target', 'output', 'optimize', 'defines']);
+  const supported = new Set(['files', 'entrypoints', 'language', 'target', 'output', 'optimize', 'defines',
+    'model', 'runtime']);
   for (const key of Object.keys(request)) {
     if (!supported.has(key)) {
       throw failure('TypeError', 'UNSUPPORTED_OPTION', `Unsupported compiler option: ${key}`);
@@ -129,23 +189,30 @@ function normalizeRequest(request) {
     }
   }
   let language = request.language;
-  if (language !== undefined && !LANGUAGES.has(language)) {
+  if (language !== undefined && language !== 'em' && !LANGUAGES.has(language)) {
     throw failure('RangeError', 'UNSUPPORTED_OPTION',
-      'language must be c, pascal, modula2, basic, fortran, occam, or algol68');
+      'language must be c, pascal, modula2, basic, fortran, occam, algol68, or em');
   }
+  const external = language === 'em';
+  if (!external && (request.model !== undefined || request.runtime !== undefined)) {
+    throw failure('TypeError', 'UNSUPPORTED_OPTION', 'model and runtime apply only to language em');
+  }
+  const admitted = external ? emSuffix : sourceLanguage;
   // A Modula-2 definition module is an auxiliary input, like a C header. Only
   // implementation/program sources become driver arguments. Explicit ordering
   // is preserved because the native driver owns compilation and linking order.
+  // Without language em, .e/.k files remain auxiliary inputs as before.
   const entrypoints = request.entrypoints ?? Object.keys(files).filter(path =>
-    sourceLanguage(path) && (language === undefined || sourceLanguage(path) === language)).sort();
+    admitted(path) && (external || language === undefined || sourceLanguage(path) === language)).sort();
   if (!Array.isArray(entrypoints) || !entrypoints.length || entrypoints.length > 32 ||
-      entrypoints.some(path => !relativePath(path) || !sourceLanguage(path) ||
+      entrypoints.some(path => !relativePath(path) || !admitted(path) ||
         !Object.hasOwn(files, path)) || new Set(entrypoints).size !== entrypoints.length) {
-    throw failure('TypeError', 'INVALID_REQUEST',
-      'entrypoints must name 1–32 distinct supplied .c, .p, .pas, .mod, .bas, .f, .ocm, .8, or .a68 source files');
+    throw failure('TypeError', 'INVALID_REQUEST', external
+      ? 'entrypoints must name 1–32 distinct supplied .e or .k EM files'
+      : 'entrypoints must name 1–32 distinct supplied .c, .p, .pas, .mod, .bas, .f, .ocm, .8, or .a68 source files');
   }
   language ??= sourceLanguage(entrypoints[0]);
-  if (entrypoints.some(path => sourceLanguage(path) !== language)) {
+  if (!external && entrypoints.some(path => sourceLanguage(path) !== language)) {
     throw failure('TypeError', 'INVALID_REQUEST',
       'entrypoints must use one language and match the requested language');
   }
@@ -181,8 +248,10 @@ function normalizeRequest(request) {
   if (optimize !== 0 && optimize !== 1) {
     throw failure('RangeError', 'UNSUPPORTED_OPTION', 'Supported optimization values are 0 and 1');
   }
+  if (external) normalizeExternalEm(request, files, entrypoints, target);
   const defines = normalizeDefines(request.defines);
-  return { files, entrypoints: [...entrypoints], language, target, output, optimize, defines };
+  return { files, entrypoints: [...entrypoints], language, target, output, optimize, defines,
+    ...(external ? { model: request.model, runtime: request.runtime } : {}) };
 }
 
 /**

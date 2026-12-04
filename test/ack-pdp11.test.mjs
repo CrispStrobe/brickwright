@@ -10,6 +10,8 @@ import {codeLanguageRoutes} from '../overlay/scratch-gui/src/lib/bw-matrix/code-
 import examples from '../overlay/scratch-gui/src/lib/code-example-ack-pdp11.js';
 import {createCompiler} from '../overlay/scratch-gui/static/ack-wasm-cpm/ack.mjs';
 import {runV7} from '../overlay/scratch-gui/static/pdp11/v7.mjs';
+import {runV7InWorker} from '../overlay/scratch-gui/static/pdp11/v7-browser.mjs';
+import {Pdp11NodeWorker} from '../scripts/lib/pdp11-node-worker.mjs';
 
 const directory = new URL('../overlay/scratch-gui/static/pdp11/', import.meta.url);
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -50,6 +52,32 @@ test('V7 loader rejects incorrect media and staging rejects executable overflow'
 });
 
 const diskPath = process.env.BW_PDP11_V7_DISK;
+
+for (const [label, complete, expected] of [
+    ['preserves a null cancellation reason', (_worker, controller) => controller.abort(null), reason => reason === null],
+    ['rejects a reply without a result', worker => worker.onmessage({data: {}}), /invalid response/]
+]) {
+    test(`the PDP-11 worker ${label}`, async t => {
+        const workers = [];
+        class WorkerStub {
+            constructor () { workers.push(this); }
+            postMessage () {}
+            terminate () { this.stopped = true; }
+        }
+        const previous = Object.getOwnPropertyDescriptor(globalThis, 'Worker');
+        Object.defineProperty(globalThis, 'Worker', {value: WorkerStub, configurable: true});
+        t.after(() => {
+            if (previous) Object.defineProperty(globalThis, 'Worker', previous);
+            else delete globalThis.Worker;
+        });
+        const controller = new AbortController();
+        const pending = runV7InWorker(new Uint8Array(), 'bwrun', {signal: controller.signal});
+        complete(workers[0], controller);
+        await assert.rejects(pending, expected);
+        assert.equal(workers[0].stopped, true);
+    });
+}
+
 for (const lang of languages) {
     test(`ACK ${lang} Code example boots on the original UNIX V7 RL02 image at -O0 and -O1`,
         {skip: !diskPath && 'Set BW_PDP11_V7_DISK to the original unix_v7_rl.dsk'}, async () => {
@@ -91,32 +119,18 @@ test('V7 BASIC arithmetic executes at both optimization levels with the packaged
 
 test('the PDP-11 production worker boots the staged disk and stops on Abort',
     {skip: !diskPath && 'Set BW_PDP11_V7_DISK to the original unix_v7_rl.dsk'}, async t => {
-        const {Worker: NodeWorker} = await import('node:worker_threads');
         const {runAckPdp11} = await import('../overlay/scratch-gui/src/lib/bw-lang/ack-pdp11.js');
         const disk = await readPdp11Disk(new Blob([await readFile(diskPath)]));
         const source = examples.find(example => example.language === 'c').source;
         const program = await compileAck(source, ackRouteFor('c', PDP11_DEVICE, 'pdpv7'), {loadCompiler});
         const gui = new URL('../overlay/scratch-gui/', import.meta.url);
         const workers = [];
-        class BrowserWorker {
+        class BrowserWorker extends Pdp11NodeWorker {
             constructor (url, options) {
                 assert.equal(url.href, new URL('static/pdp11/v7-worker.mjs', gui).href);
                 assert.equal(options.type, 'module');
-                const bootstrap = `
-                    import {parentPort, workerData} from 'node:worker_threads';
-                    globalThis.self = {postMessage: data => parentPort.postMessage(data)};
-                    await import(workerData);
-                    parentPort.on('message', data => self.onmessage({data}));
-                `;
-                this.worker = new NodeWorker(new URL(`data:text/javascript,${encodeURIComponent(bootstrap)}`), {workerData: url.href});
-                this.worker.on('message', data => this.onmessage?.({data}));
-                this.worker.on('error', error => this.onerror?.(error));
+                super(url);
                 workers.push(this);
-            }
-            postMessage (data, transfer) { this.worker.postMessage(data, transfer); }
-            terminate () {
-                this.stopped = true;
-                return this.worker.terminate();
             }
         }
         for (const [name, value] of Object.entries({document: {baseURI: gui.href}, Worker: BrowserWorker})) {

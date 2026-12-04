@@ -40,9 +40,11 @@ test('CP/M-65 assembles current Code text and cancels outdated or stopped runs',
     assert.ok(offset >= 0);
     const body = balancedFrom(guiSource, offset + marker.length, '{', '}')
         .replace("await import('../../lib/bw-machines/kim1-cpm65-asm.js')", '({createKim1CpmAsmTerminal: prepare})');
-    const open = new Function('vm', 'props', 'window', 'CODE_TAB_INDEX', 'kim1T', 'startKim1Terminal', 'prepare',
-        `return loadMedia => ${body};`)(vm, {intl: {locale: 'en'}, onActivateTab () {}}, new EventTarget(),
-        4, (_locale, key) => key, session => started.push(session), createKim1CpmAsmTerminal);
+    const open = new Function('vm', 'props', 'window', 'CODE_TAB_INDEX', 'kim1T', 'startStandaloneTerminal', 'prepare',
+        'setStandaloneMachine', `return loadMedia => ${body};`)(vm,
+        {intl: {locale: 'en'}, onActivateTab () {}}, new EventTarget(),
+        4, (_locale, key) => key, session => started.push(session), createKim1CpmAsmTerminal,
+        standalone => assert.equal(standalone, false));
     open(async signal => {
         assert.equal(signal.aborted, false);
         return media;

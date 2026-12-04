@@ -66,7 +66,7 @@ test('Machine Manager checkbox persists and runs the 386 native opt-in', async (
     const row = renderer.root.findAllByProps({'data-testid': 'bw-mm-row'})
         .find(r => r.findAllByProps({'data-testid': 'bw-mm-native-blocks'}).length === 1);
     assert.ok(row, 'the 386 row remains visible after saving');
-    row.findByProps({'data-testid': 'bw-mm-run'}).props.onClick();
+    await act(async () => row.findByProps({'data-testid': 'bw-mm-run'}).props.onClick());
     assert.equal(selected.nativeBlocks, true, 'Run receives the persisted setting');
     renderer.unmount();
 });
@@ -756,14 +756,22 @@ test('reviewed media uses an immutable manifest URL and rejects a changed machin
     const item = libraryMedia.find(row => row.id === 'forth-cpm');
     const oldFetch = globalThis.fetch;
     try {
-        const manifest = {title: 'zForth', machine: 'z80', slots: {com: 'FORTH.COM'}, license: 'MIT'};
+        const manifest = {
+            title: 'zForth', machine: 'z80', slots: {com: 'FORTH.COM'}, license: 'MIT',
+            program: {kind: 'cpm'}, mount: {'PROG.FTH': 'samples/demo.fth'}
+        };
         globalThis.fetch = async url => {
             assert.match(String(url), /\/brickwright-media-lab\/[a-f0-9]{40}\/projects\/forth-cpm\/brickwright-media\.json$/);
             return {ok: true, json: async () => manifest};
         };
         const config = await openLibraryMedia(item);
         assert.equal(config.machine, 'z80');
-        assert.match(config.slots.com.url, /\/forth-cpm\/FORTH\.COM$/);
+        assert.match(config.slots.cpmsys.url, /\/forth-cpm\/FORTH\.COM$/);
+        assert.equal(config.slots.cpmsys.sha256, item.cpmForth.comSha256);
+        assert.equal(config.provenance.cpmMount['PROG.FTH'].sha256, item.cpmForth.sourceSha256);
+        manifest.machine = 'i8086';
+        await assert.rejects(openLibraryMedia(item), /reviewed catalog/);
+        manifest.machine = 'z80';
         manifest.license = 'unknown';
         await assert.rejects(openLibraryMedia(item), /reviewed catalog/);
     } finally {
@@ -810,4 +818,133 @@ test('the machine picker launches each reviewed ACK binary with its own hash', a
     } finally {
         renderer.unmount();
     }
+});
+
+test('Machines launches the selected 8086 graphics ROM with its matching display', async () => {
+    const MachineManager = await loadManager();
+    let launch;
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore([]), locale: 'en', preferredMachine: 'i8086',
+            onRun: (config, options) => { launch = {config, options}; }, onClose() {}
+        }));
+    });
+    try {
+        const selector = renderer.root.findByProps({'data-testid': 'bw-mm-8086-graphics'});
+        act(() => selector.props.onChange({target: {value: 'ega-demo'}}));
+        assert.equal(selector.props.value, 'ega-demo');
+        await act(async () => {
+            await renderer.root.findByProps({'data-testid': 'bw-mm-8086-ega-demo'}).props.onClick();
+        });
+        assert.equal(launch.config.machine, 'i8086');
+        assert.equal(launch.config.executionMode, 'functional');
+        assert.equal(launch.config.slots.rom.url, 'static/roms/i8086-ega-demo.bin');
+        assert.deepEqual(launch.config.bootOrder, ['rom']);
+        assert.equal(launch.options.i8086RomProfile, 'egademo');
+    } finally {
+        renderer.unmount();
+    }
+});
+
+test('MINIX native C exposes its local image picker and rejects an invalid disk without switching machines', async () => {
+    const MachineManager = await loadManager();
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore([]), locale: 'en', preferredMachine: 'i80386',
+            onRun: assert.fail, onClose: assert.fail
+        }));
+    });
+    try {
+        const row = renderer.root.findByProps({'data-machine-media': 'minix-native-cc'});
+        const run = () => row.findAllByType('button').find(button => button.props.children === 'Run');
+        const picker = row.findByProps({'data-testid': 'bw-mm-freedos-guest-package'});
+        assert.equal(picker.props.accept, '.gz,.img');
+        assert.equal(run().props.disabled, true);
+        act(() => picker.props.onChange({target: {files: [new Blob([Uint8Array.of(1)])]}}));
+        assert.equal(run().props.disabled, false);
+        await act(async () => run().props.onClick());
+        assert.match(JSON.stringify(renderer.toJSON()), /Choose the original MINIX/);
+    } finally {
+        renderer.unmount();
+    }
+});
+
+test('unmounting Machines cancels a saved boot and discards late state updates', async t => {
+    const MachineManager = await loadManager();
+    const completion = Promise.withResolvers();
+    const errors = t.mock.method(console, 'error', () => {});
+    const store = createMemoryMachineStore([config('i8086', 'Saved DOS')]);
+    let signal;
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store, locale: 'en', preferredMachine: 'i8086',
+            onRun: (_config, options) => {
+                signal = options.signal;
+                return completion.promise;
+            },
+            onClose: assert.fail
+        }));
+    });
+    let pending;
+    act(() => { pending = renderer.root.findByProps({'data-testid': 'bw-mm-run'}).props.onClick(); });
+    await act(async () => renderer.unmount());
+    assert.equal(signal.aborted, true);
+    await act(async () => { completion.resolve(true); await pending; });
+    assert.equal(errors.mock.callCount(), 0, 'React received a state update after unmount');
+});
+
+for (const outcome of ['success', 'failure', 'cancelled']) {
+    test(`dismissing Machines discards a late circuit-open ${outcome}`, async t => {
+        const MachineManager = await loadManager();
+        const completion = Promise.withResolvers();
+        const errors = t.mock.method(console, 'error', () => {});
+        const store = createMemoryMachineStore();
+        let closes = 0;
+        let renderer;
+        await act(async () => {
+            renderer = create(React.createElement(MachineManager, {
+                store, locale: 'en', preferredMachine: 'eater6502',
+                wiredPresets: [{id: 'wired-demo', title: 'Wired demo', run: () => completion.promise}],
+                onClose: () => { closes++; renderer.unmount(); }
+            }));
+        });
+        let pending;
+        const run = renderer.root.findByProps({'data-testid': 'bw-mm-wired-wired-demo'});
+        act(() => { pending = run.props.onClick(); });
+        await act(async () => renderer.root.findByProps({'data-testid': 'bw-mm-close'}).props.onClick());
+        await act(async () => {
+            if (outcome === 'failure') completion.reject(new Error('late failure'));
+            else completion.resolve(outcome === 'cancelled' ? {mode: 'cancelled'} : true);
+            await pending;
+        });
+        assert.equal(closes, 1, 'a stale result cannot dismiss another view');
+        assert.equal(errors.mock.callCount(), 0, 'React received a state update after dismissal');
+    });
+}
+
+test('a cancelled circuit-open leaves Machines available for another run', async t => {
+    const MachineManager = await loadManager();
+    const errors = t.mock.method(console, 'error', () => {});
+    const store = createMemoryMachineStore();
+    let result = {mode: 'cancelled'};
+    let closes = 0;
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store, locale: 'en', preferredMachine: 'eater6502',
+            wiredPresets: [{id: 'wired-demo', title: 'Wired demo', run: () => result}],
+            onClose: () => { closes++; renderer.unmount(); }
+        }));
+    });
+    const button = () => renderer.root.findByProps({'data-testid': 'bw-mm-wired-wired-demo'});
+    await act(async () => button().props.onClick());
+    assert.equal(closes, 0);
+    assert.equal(button().props.disabled, false);
+    result = true;
+    await act(async () => button().props.onClick());
+    assert.equal(closes, 1);
+    assert.equal(errors.mock.callCount(), 0, 'successful dismissal should end state updates');
 });

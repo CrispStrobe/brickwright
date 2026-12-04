@@ -7,7 +7,7 @@ function failure(code, message, details = {}) {
   return Object.assign(new Error(message), {name: 'CpmHostError', code}, details);
 }
 
-async function readBytes(url) {
+export async function readBytes(url) {
   if (url.protocol === 'file:') {
     const {readFile} = await import('node:fs/promises');
     return new Uint8Array(await readFile(url));
@@ -17,19 +17,19 @@ async function readBytes(url) {
   return new Uint8Array(await response.arrayBuffer());
 }
 
-async function sha256(bytes) {
+export async function sha256(bytes) {
   const digest = await crypto.subtle.digest('SHA-256', bytes);
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
-function assetURL(name, baseURL) {
+export function assetURL(name, baseURL) {
   if (typeof name !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(name)) {
     throw failure('PACKAGE_ERROR', 'Invalid runner asset name');
   }
   return new URL(name, baseURL);
 }
 
-async function verifiedAsset(name, manifest, baseURL) {
+export async function verifiedAsset(name, manifest, baseURL) {
   const matches = manifest.files.filter(entry => entry.path === name);
   if (matches.length !== 1 || !Number.isSafeInteger(matches[0].bytes) ||
       matches[0].bytes < 1 || !/^[0-9a-f]{64}$/.test(matches[0].sha256)) {
@@ -42,7 +42,7 @@ async function verifiedAsset(name, manifest, baseURL) {
   return bytes;
 }
 
-async function loadFactory(bytes) {
+export async function loadFactory(bytes) {
   // Execute the verified bytes themselves. Importing the package URL here would
   // perform a second, potentially different request after the integrity check.
   let url;

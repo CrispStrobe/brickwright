@@ -13,13 +13,18 @@ import test, {after, before} from 'node:test';
 import {compileSource} from '../src/compiler/index.mjs';
 import {listCompilerTargets} from '../src/compiler-target-catalog.mjs';
 import {BOARD_PROFILE_CASES} from '../tests/fixtures/board-profile-cases.mjs';
+import {CANONICAL_COMPILER_TARGETS} from '../tests/fixtures/compiler-target-cases.mjs';
+import {consumingValueCases} from '../tests/compiler-consuming-value-cases.mjs';
 
 const root = await realpath(resolve(dirname(fileURLToPath(import.meta.url)), '..'));
-const args = process.argv.slice(2);
-if (args.length && (args.length !== 2 || args[0] !== '--directory')) {
-    throw new TypeError('Usage: node scripts/test-compiled-wasm-browser.mjs [--directory DIR]');
+const options = {directory: '.build/compiled-wasm-applications', errorTrapping: false};
+for (let index = 2; index < process.argv.length; ++index) {
+    const option = process.argv[index];
+    if (option === '--error-trapping') options.errorTrapping = true;
+    else if (option === '--directory' && process.argv[index + 1]) options.directory = process.argv[++index];
+    else throw new TypeError('Usage: node scripts/test-compiled-wasm-browser.mjs [--error-trapping] [--directory DIR]');
 }
-const directory = await realpath(resolve(root, args[1] || '.build/compiled-wasm-applications'));
+const directory = await realpath(resolve(root, options.directory));
 function contained(base, filename) {
     const path = relative(base, filename);
     return path !== '..' && !path.startsWith(`..${sep}`) && !isAbsolute(path);
@@ -35,11 +40,14 @@ const manifest = JSON.parse(manifestBytes);
 assert.equal(manifest.schemaVersion, 1, 'compiled application manifest schema');
 assert.ok(Array.isArray(manifest.fixtures) && manifest.fixtures.length, 'manifest has actual application fixtures');
 const requiredFixtureIds = [
-    ...['portable', 'return-parameters', 'binary-vdu', 'binary-input', 'nonzero-exit'].flatMap(name =>
+    ...['portable', 'return-parameters', 'binary-vdu', 'binary-input', 'nonzero-exit',
+        ...(options.errorTrapping ? ['error-trapping',
+            ...consumingValueCases.filter(fixture => fixture.compiledWasmId).map(fixture => fixture.compiledWasmId)] : [])].flatMap(name =>
         ['wasm32-wasi', 'wasm32-brickwright'].map(target => `${target}-${name}`)),
     ...BOARD_PROFILE_CASES.map(profile => 'board-' + profile.id)
 ];
-assert.equal(requiredFixtureIds.length, 28, 'the qualification requires ten console and eighteen board applications');
+assert.equal(requiredFixtureIds.length, options.errorTrapping ? 38 : 28,
+    'the complete requested console and board application matrix is required');
 assert.deepEqual(manifest.fixtures.map(fixture => fixture.id).sort(), requiredFixtureIds.sort(),
     'browser qualification requires the complete application matrix, not a manifest-selected subset');
 const ids = new Set();
@@ -86,7 +94,8 @@ const expectedEmissions = catalog.map(target => {
     const result = compileSource(catalogSource, {target: target.id, filename: catalogFilename});
     return {id: target.id, cSha256: digest(result.c), metadata: result.metadata};
 });
-assert.equal(catalog.length, 34, 'all planned canonical compiler targets are required');
+assert.deepEqual(catalog.map(target => target.id).sort(), [...CANONICAL_COMPILER_TARGETS].sort(),
+    'all canonical compiler targets are required, including the compact EM44 and EM22 routes');
 
 async function moduleFingerprints() {
     const found = new Map();
@@ -212,8 +221,8 @@ async function withPage(id, run) {
     } finally { await page.close(); }
 }
 
-test('real browser emits identical C and resolves aliases for all 34 compiler targets', {timeout: 30000}, async () => {
-    await withPage('all-34-target-catalog-and-emission', async (page, record) => {
+test(`real browser emits identical C and resolves aliases for all ${CANONICAL_COMPILER_TARGETS.length} compiler targets`, {timeout: 30000}, async () => {
+    await withPage('all-target-catalog-and-emission', async (page, record) => {
         const actual = await page.evaluate(async ({source, filename}) => {
             const targets = crispbasic.listCompilerTargets();
             const hash = async text => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))]

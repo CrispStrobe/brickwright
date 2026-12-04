@@ -39,9 +39,14 @@ mode, so the real app's pinned web downloader acquires its four guest sets (DOjS
 does not qualify the native IPC transport branch. The ALICE Pascal, OpenGEM,
 TPASM, GrafX2 and DOjS selections also use `--download` and continue through
 each guest's interactive acceptance checks. The scripts still accept manual
-media for local qualification. `pdos86-machine` uses the
+media for local qualification. Berkeley Logo, gifsicle, ImgEdit, lDebug and
+SQLite also acquire media in the app. Their verifiers cover drawing, animation
+export, saved bitmap edits, guest stepping and database persistence respectively.
+`pdos86-machine` uses the
 original `--download` route and its default XT profile; it does not claim the
-separate AT profile. The other verifiers receive their existing media arguments. A completed run
+separate AT profile. WDe, Sopwith, MikeOS, MikeOS BASIC and Floppy Bird also start directly from
+Machines. Their checks cover FAT12 edits and reopening the disk, CGA flight
+controls, the MikeOS shell and VGA demo, edited BASIC source and a saved disk, and the original boot game's palette and gameplay. A completed run
 qualifies its selected route at the recorded checkout.
 
 ## Local reproduction
@@ -55,7 +60,7 @@ node scripts/verify-dojs-machine.mjs http://127.0.0.1:8621/ --download
 ```
 
 The media output directory must be fresh. The workflow contains the exact arguments
-for each of the 26 choices. `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` is the original
+for each of the 29 choices. `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` is the original
 verifiers' optional local browser override; hosted execution uses the installed
 pinned Playwright browser. Some original guests download additional runtime
 assets through their existing app contracts, so their real network access is
@@ -73,3 +78,241 @@ gate passing. Its original output is retained with the production artifact.
 The existing broad Build/browser preparation does not stage CrispBASIC WASM on
 a clean checkout. Placing this proof in the dedicated production job supplies
 the actual runtime whose response and execution the verifier asserts.
+
+## Browser-free PC/XT and 386 checks
+
+With the locked root dependencies installed, run all thirty-six disk routes together or select individual routes.
+
+```sh
+node scripts/verify-dos-guests.mjs
+node scripts/verify-dos-guests.mjs elks-basic elks-desmet svardos-at
+```
+
+The CLI uses the Machines archive pins and boot configuration, then runs the
+original guests on the pinned PC/XT with CGA or the 386 VGA profile with the
+bundled firmware. Berkeley Logo draws a 45-unit square from edited Code
+source. Sopwith responds to flight controls by scrolling the terrain and
+lifting the plane. Floppy Bird changes its palette and enters gameplay.
+MikeOS verifies a file after rebooting a guest-saved floppy. MikeOS BASIC
+checks the original and edited results, then reloads the edited source from
+the saved floppy and runs it again.
+
+TinyASM checks the exact COM produced from edited Assembly and runs it from
+the reopened XT floppy. uHex saves a one-byte edit and verifies it after reboot
+on both the XT and AT profiles. Zmiy exercises CGA movement, pause, resume, and
+return to DOS. Sudoku86 verifies selection on the VGA display and the saved
+81-cell puzzle. PDOS/86 checks interactive directory and file reads in PCOMM.
+
+The pinned PDOS/86 floppy reproduces the same `VER` failure on XT and AT.
+After a fresh **A:\]** prompt, enter `VER`. Both report DOS 4.0, print
+`Detected genuine PDOS-16`, and continue executing without returning to PCOMM
+within 31 guest seconds. The matching PCOMM source requests memory-management
+statistics immediately after that message. The two profiles both reached
+code at segment `3479h` after that point. The guest or emulator cause remains
+open. The AT `COPY` and `TYPE` checks passed in a separate session.
+
+GW-BASIC rebuilds an edited worksheet, checks its output file, and runs it
+after a reboot. AMB Reader opens the linked article from the original book
+and a revised local copy. MicroWeb follows both offline links and verifies
+the decoded GIF on the CGA screen. Relay Room restores a Quetzal story save
+after a reboot. EDR-DOS writes a file and reads it after reopening the saved
+floppy on both XT and AT.
+
+The system checks exercise MS-DOS 4 on XT and AT and FreeDOS on XT. They
+list a file from the original boot image, write a file, and read it after reopening the
+saved floppy. The GLaBIOS launch checks the mapped ROM against the catalog
+digest and exercises MS-DOS file commands under that firmware. MINIX 1.7
+boots from the floppy, accepts the date and root login, and reads a synced
+file after reboot. PDOS/86 on the AT verifies a 728-byte copy in PCOMM.
+
+The ELKS BASIC lesson checks original, edited, and reopened worksheets.
+The ELKS DeSmet route builds a work floppy from the publisher images,
+compiles edited C, and rebuilds the restored listing. SvarDOS uses the
+publisher ZIP, exits the installer to SvarCOM, and reads back a file from
+the saved floppy.
+
+The CLI uses the app's native artifact pins for archives downloadable by the
+desktop app. The original guest loaders still validate the downloaded files.
+
+The other checks verify the Intel HEX from edited TPASM source, a live
+SQLite update and follow-up query, keyboard input at the lDebug breakpoint,
+the saved byte inside WDe's FAT12 image, the edited DOjS VGA frame and bitmap
+export after Space, the live OpenGEM pointer, ALICE Pascal's result after F1,
+the timing of the gifsicle animation, the pixel saved by ImgEdit, and the
+GrafX2 pointer.
+
+The downloaded media and guest disks stay in memory. All selected checks run
+before the command reports a failing exit status. The hosted browser workflow
+also covers the Machines dialog, Controller presentation and browser downloads.
+
+### 8086 ROM presets
+
+```sh
+node scripts/verify-8086-rom-presets.mjs
+node scripts/verify-8086-rom-presets.mjs cga-demo keyboard-demo
+```
+
+The CLI launches all ten functional 8086 ROM presets using the same preset
+configuration as Machines. It checks rendered CGA text and graphics, VGA,
+Hercules and EGA frames, live serial echo, keyboard scan codes, timer-driven
+updates and GPIO changes. The Machines render test also selects EGA and checks
+the ROM and display profile handed off by the Run button.
+
+## Browser-free DOS language checks
+
+With the locked root dependencies installed, run the six catalog launches
+through the same media handoff and DOS Console runner used by Machines.
+
+```sh
+node scripts/verify-dos-languages.mjs
+node scripts/verify-dos-languages.mjs ubasic-dos f83 volksforth
+```
+
+fe Lisp and partcl Tcl exercise arithmetic and recursion in the mounted
+programs. zForth runs the published word definitions and countdown. uBASIC
+runs the catalog source, then runs an edited Code buffer in a separate guest
+session. F83 and VolksForth identify their own release banners, accept a new
+word through the console, and calculate 49. The script starts no browser and
+retains media in memory.
+
+
+## Browser-free native 386 benchmarks
+
+With Node 22.15 or later and the locked root dependencies installed, run the
+same verified assets and native engine as the Benchmarks panel.
+
+```sh
+node scripts/verify-native-benchmarks-cli.mjs
+node scripts/verify-native-benchmarks-cli.mjs native-sieve
+```
+
+The Sieve checks Stop during native execution and checks the exact count
+and sum from a fresh run. TOPBENCH verifies the screen score and CGA query
+contract. Whetstone verifies its double-precision module results. The
+checks report guest completion and output.
+
+## Browser-free Z80 and 6502 machine checks
+
+With Node 22.15 or later and the locked root dependencies installed, run the
+production Machines media handoff and debug runner from the CLI.
+
+```sh
+node scripts/verify-8bit-machines.mjs
+node scripts/verify-8bit-machines.mjs cpm-bbc-vdp 6502-bbc-video
+```
+
+- CP/M Workbench lists the mounted files, reads its guide, and runs both
+  programs.
+- The serial and TMS9918 BBC BASIC lessons both evaluate an expression and
+  return to CP/M. The VDP check also verifies a changing 256×192 framebuffer.
+- CP/M zForth runs the edited Code worksheet and leaves it readable on drive A.
+- The virtual Z80 MC6850 echoes two complete serial lines.
+- The 6502 BBC-style video lesson draws in all seven modes after keyboard input.
+- The 6502 Microsoft BASIC lesson gets through both startup prompts and
+  evaluates an expression sent over the ACIA.
+
+These checks cover the guest output and framebuffer through the production
+runner. The hosted browser suite covers Controller layout and focus.
+
+## Browser-free Pico BASIC and Unix guest checks
+
+With Node 22.15 or later and the locked root dependencies installed, run the
+pinned media through the Machines loader and Controller terminal transport.
+
+```sh
+node scripts/verify-pico-linux-machines.mjs
+node scripts/verify-pico-linux-machines.mjs stefan linux-riscv xv6
+```
+
+PicoBB BBC BASIC, CrispBASIC on PicoBB, PiccoloBASIC, and Stefan’s BASIC each
+run a Code worksheet and then run it again from the live UART prompt. The
+PicoBB checks also reject LittleFS startup errors. Linux restores the
+published snapshot and runs `uname -a`. The two-disk xv6 guest runs the
+published fork-and-pipe lesson and a shell pipeline over COM1. It also
+creates a directory and file, exports the writable filesystem, reopens it
+with the reviewed boot disk, and reads and removes the file. The probe
+checks that the stock filesystem stays intact and that the previous session's
+export becomes unavailable after shutdown.
+
+## Browser-free 6502 firmware workloads
+
+Run the published firmware from the Machines catalog through the CLI.
+
+```sh
+node scripts/verify-6502-firmware.mjs
+node scripts/verify-6502-firmware.mjs tali-recovery kim1-tiny-basic ace-kim
+```
+
+The Animation Lab check compares every pixel across two complete loops.
+Tali Forth accepts new and redefined words over the ACIA, then draws a
+grayscale checkerboard. Its separate recovery route runs an edited worksheet
+through stack underflow and an undefined word to the new expected result.
+The KIM-1 Tiny BASIC route runs Total, edits a listing line, and handles
+numeric input. ACE KIM verifies both ROMs, an LCD boot and reset, and keypad
+writes that change guest RAM and remain visible when revisiting the address.
+
+## Browser-free KIM-1 expansion checks
+
+Run the five published Machines tapes on the KIM-1 circuit device with the
+locked dependencies installed.
+
+```sh
+node scripts/verify-kim1-expansions.mjs
+node scripts/verify-kim1-expansions.mjs video sd-read corsham-read
+```
+
+The CLI verifies the downloaded tapes and expansion images against their pins.
+The shared launch routine mounts each expansion and presses GO on the circuit
+device at 1 MHz. The RAM check exercises three backplane modules. The video
+check compares all 8,000 visible K-1008 bytes with the checkerboard. The memory
+card check verifies both the guest write via the keypad and the unmapped reset
+vector. SPI SD and Corsham each return the expected 16 bytes from block 1 with
+only the intended device mounted. The hosted browser probe covers the
+Controller layout and painted canvas.
+
+## Browser-free CP/M-65 assembler and disk checks
+
+With the locked dependencies installed, run the three checksum-pinned hosted
+development archives. Each drive exercises an assembler route and a disk
+persistence route.
+
+```sh
+node scripts/verify-kim1-cpm65-code.mjs --hosted
+node scripts/verify-kim1-cpm65-code.mjs --hosted k1013
+```
+
+SPI SD, Corsham DSK, and K-1013 each assemble an edited worksheet in the guest
+and run the resulting COM file. In a separate session, each device renames
+`HELLO.ASM`, exports the image in memory, and reads the renamed file after
+reopening the saved bytes. The Corsham check also verifies that a bad opcode
+produces a diagnostic and that the terminal accepts a follow-up command.
+For assembler checks on the original local ZIPs, use their directory in place
+of `--hosted`.
+
+## Browser-free UNIX V7 Code gallery
+
+```sh
+node scripts/verify-pdp11-gallery.mjs --hosted
+node scripts/verify-pdp11-gallery.mjs /path/to/unix_v7_rl.dsk pascal ack-basic
+```
+
+The verifier uses the same pinned V7 kit and RL02 staging code as Code. It
+compiles all 48 original gallery sources with the packaged ACK compiler and
+runs each executable in the production PDP-11 worker with a deadline. It
+checks every output line and the exit status, then verifies that the original
+RL02 image hash is unchanged. Choose a language or an exact example ID to run
+a smaller set. See the [Ancient UNIX notice](https://github.com/CrispStrobe/brickwright-media-lab/blob/322937a64254e96117ff02f6a0fc2aabc345d30e/projects/pdp11-unix-v7/AncientUnix.pdf)
+for the terms of the hosted kit.
+
+## Browser-free MINIX native C check
+
+```sh
+node scripts/verify-minix-native-cc.mjs /path/to/hd-64MB.img.gz
+```
+
+The check uses the Machines compiler-disk preparation and the functional AT
+Controller route. It logs in through the emulated keyboard, writes and compiles
+a short C program, and verifies its exit status in VGA text. A second boot
+from the prepared disk changes the multiplier and checks the new result.
+Pass the original publisher gzip to exercise both the gzip and prepared-image
+paths in the same run.

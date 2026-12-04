@@ -1,0 +1,65 @@
+name: Cowgol EM integration
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - '.github/workflows/cowgol-em.yml'
+      - 'bin/bwlite.mjs'
+      - 'scripts/bw-cowgol*.mjs'
+      - 'scripts/bw-cowgol-em-source.py'
+      - 'scripts/bw-ack-em.mjs'
+      - 'overlay/scratch-gui/static/ack-wasm-cpm/**'
+      - 'test/bwlite-cowgol-em.test.mjs'
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  external-em:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: CrispStrobe/cowgol
+          ref: 8879575e15cb4313b99487f7c0a280fc94ac1fde
+          path: .cowgol-em-source
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Install Cowgol host build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld llvm libclang-rt-dev musl-dev ninja-build lua5.4 nasm qemu-user
+      - name: Build native Cowgol EM stages
+        working-directory: .cowgol-em-source
+        run: >-
+          LUA=lua5.4 python3 scripts/build-native.py -j2
+          bin/cowfe-for-em-with-ncgen bin/cowbe-for-em-with-ncgen
+          bin/cowlink-for-em-with-ncgen bin/cowfe-for-em22-with-ncgen
+          bin/cowbe-for-em22-with-ncgen bin/cowlink-for-em22-with-ncgen
+          bin/cowwrap-with-ncgen
+      - name: Stage the pinned 8086 bench
+        run: |
+          set -o pipefail
+          pin=$(node -e "const pin = require('./vendor-pins.json')['bw-board']; if (!/^[0-9a-f]{40}$/.test(pin)) process.exit(1); console.log(pin)")
+          gui_root="$RUNNER_TEMP/cowgol-em-gui"
+          mkdir -p "$gui_root/node_modules/bw-board"
+          echo '{}' > "$gui_root/package.json"
+          curl -fsSL "https://codeload.github.com/CrispStrobe/bw-board/tar.gz/$pin" |
+            tar -xz --strip-components=1 -C "$gui_root/node_modules/bw-board" "bw-board-$pin/package.json" "bw-board-$pin/src"
+          echo "BW_INTEGRATED_ROOT=$gui_root" >> "$GITHUB_ENV"
+          echo "BW_PACKAGE_ROOT=$gui_root" >> "$GITHUB_ENV"
+      - name: Qualify the CLI with native Cowgol and bundled ACK Wasm
+        env:
+          BW_COWGOL_EM_CHECKOUT: .cowgol-em-source
+          BW_COWGOL_EM_I386_RUNNER: qemu-i386
+        run: node --test --import ./scripts/lib/register-gui-scope.mjs test/bwlite-cowgol-em.test.mjs

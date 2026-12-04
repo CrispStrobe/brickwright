@@ -1,11 +1,11 @@
 import {readFile} from 'node:fs/promises';
 import {parseArgs} from 'node:util';
-import {bundle} from './bundle.mjs';
+import {bundle, BUNDLE_TARGETS} from './bundle.mjs';
 import {sourceFromFileBytes} from './file-source.mjs';
 
 export const BUNDLE_HELP = `Usage: crispbasic bundle program.bas [options]
 
-  --target NAME       linux-x64, linux-arm64, linux-armv7, or web (default: host)
+  --target NAME       SDL target listed below (default: host)
   --profile NAME      sdl (default, full graphical host) or headless
   --output PATH, -o   Output executable or HTML file (default: program / program.html)
   --runtime-pack DIR  Select a verified full SDL runtime pack
@@ -18,8 +18,10 @@ export const BUNDLE_HELP = `Usage: crispbasic bundle program.bas [options]
   --json              Print the artifact receipt as JSON
   --help              Show this help
 
+Supported SDL targets: ${BUNDLE_TARGETS.join(', ')}.
 Build SDL first with npm run build:sdl:native or npm run build:sdl:web.
-Native SDL bundles need no Node.js; their embedded runtime extracts privately.
+Native SDL bundles need no Node.js. Linux/Windows executables extract privately;
+macOS applications stay in their extracted .app directory.
 SDL web pages contain all assets; use crispbasic serve for offline loopback HTTP.
 Explicit --profile headless uses build:native / build:wasm; its web page supports file:.
 Each profile retains its interpreter's documented platform boundaries.

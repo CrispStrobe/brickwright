@@ -19,6 +19,14 @@ qualification boundaries.
 
 The [documentation index](docs/README.md) links the authoritative contracts.
 
+The compact EM44 pilot already passes generated C89 through ACK into a linked
+EM load image for its full interpreter. The
+[ACK EM and shared toolchain roadmap](docs/ack-em-roadmap.md) scopes completion
+of that route, richer direct EM output, ACK 64-bit adoption and shared
+infrastructure. Its [desktop delivery milestone](docs/ack-em-roadmap.md#em44-and-desktop-delivery-milestone)
+also qualifies and distributes existing C99/SDL routes independently of future
+ACK native 64-bit backends.
+
 The native process was the first executable vertical slice. It proves
 source preparation, genuine upstream execution, byte-oriented output,
 runtime diagnostics and controlled lifetime without coupling the project to
@@ -292,27 +300,68 @@ stubs; the explicit `mode: 'crispbasic'` emits the supported library calls.
 
 ### 4. Independent compiler and additional embedded profiles
 
-Proposed profiles are Full, Embedded and Minimal. They share syntax while
-advertising validated feature/resource differences. Usable memory, SDK
-overhead, strings, arrays, recursion and timing need measurement on each
-target. Future ESP32/STM32/micro:bit ports remain unvalidated until firmware
-and physical or sufficiently faithful emulated tests exist.
+The implemented profiles are `native-bbcsdl`, `binary64`, `extended` and the
+bounded `portable-integer` C89 profile. The shared parser and original
+generators are in `src/compiler/`; target adapters invoke real C toolchains.
+The [35-route catalog](COMPILATION-TARGETS.md) includes native applications,
+Pico/AVR firmware, PlatformIO micro:bit/ESP8266/STM32/PyBadge/ESP32-family
+firmware packages, freestanding and Linux cross targets, WASM and thirteen
+compact historical-machine routes plus the EM44 pilot. These are compiler-route contracts, not
+identical language/peripheral support on every machine.
 
-The independent compiler already implements a documented structured subset
-with mapped refusals. It emits C99 plus a small runtime, not the upstream
-interpreter, and its target adapters build native executables and real Pico
-and Arduino Uno firmware. The original source parser and generator live in
-`src/compiler/`; `src/compiler-targets.mjs` invokes the selected toolchain.
-Generated output is tested against the matching native or WASM BBCSDL
-numeric profile. The board verifier checks UART bytes, pin traces and
-diagnostics on actual firmware in MCU adapters.
+SDK packaging checks actual image layout and resource budgets. Selected
+AVR/RP2040 machine adapters execute real firmware and check UART, pins,
+timing and diagnostics. Other artifact-build results do not imply physical
+boot or peripheral execution. Broader embedded profiles require measured
+runtime, stack/heap and device capabilities before being advertised.
 
-Broader embedded profiles, additional device adapters, and debugger hosts beyond
-the native process protocol require their own implementation and qualification. Do not
-promise that full BBC BASIC fits a tiny target. Differential testing needs
-fixed anchors and independent implementations; running the same BBCSDL
-core twice is not independent compiler evidence. See [COMPILER.md](COMPILER.md),
+Generated host C is compared with matching native or WASM BBCSDL semantic
+profiles. Those comparisons and actual emitted WASM/CPU execution are separate
+qualification axes. Fixed expected anchors remain necessary; native and WASM
+builds of the same upstream interpreter are not independent language
+implementations. See [COMPILER.md](COMPILER.md),
 [COMPILING-BOARDS.md](COMPILING-BOARDS.md) and [AUDITING.md](AUDITING.md).
+
+### 5. Compact ACK EM44 and planned richer runtime
+
+[EM03](docs/ack-em-roadmap.md#em03) now has a compact EM44 pilot using the
+existing C89 lowering, ACK C, a neutral console adapter and actual
+assembly/link/execution gates. Its broader qualification remains explicit;
+EM22 follows separately. Exporting an EM object does not establish a complete
+VM distribution or support on every native ACK target. The current compact
+ACK machine routes continue with their existing startup and packaging
+contracts.
+
+[EM04](docs/ack-em-roadmap.md#em04) adds common semantic lowering and a direct
+EM emitter. The shared layer must preserve evaluation order, dynamic
+binding capture, owned temporaries, normal/error cleanup and physical/BASIC
+source coordinates across both C and EM backends. The existing parser is
+reused; BBC strings, arrays, structures, LOCAL/PRIVATE, PROC/FN/RETURN and
+error semantics remain CrispBASIC's runtime responsibility.
+
+The rich binary64 profile also needs exact tagged signed64 integers. ACK's
+W64-1 helper/toolchain work supplies that capability before it is assumed by
+the new runtime. W64-2 word/pointer/address models and W64-3 native 64-bit
+backends are separate deliverables; [W64-4](docs/ack-em-roadmap.md#w64-4)
+qualifies their adoption here. No path silently substitutes 32-bit integers
+or binary64 storage for exact wide values. Extended precision has a separate
+profile and acceptance gate.
+
+### 6. Shared infrastructure without shared language semantics
+
+The [SC01–SC08 tasks](docs/ack-em-roadmap.md#sc01) define capability metadata,
+host/lifecycle and graphics contracts, independent semantic regression vectors
+and benchmarks, provider/output/package integrity, dependency policy,
+source-level stepping, artifact/consumer qualification and generated status
+documentation. ACK and Cowgol retain their own language/runtime decisions.
+Each integration uses explicit versions and adapters, with negative controls
+for incompatible profiles and missing host capabilities.
+
+EM05 packages the complete browser pipeline and validates the shipped
+worker/editor assets; EM06 qualifies native and mixed-language ABI routes.
+Neither changes the current POSIX-only compiled debugger boundary. Existing
+source maps and debugger concepts can be reused, but EM/WASM/interpreter
+stepping needs its own hooks, transports and actual execution evidence.
 
 ## Repository and dependency boundaries
 

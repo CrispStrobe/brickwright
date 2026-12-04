@@ -41,7 +41,7 @@ for (const language of languages) {
         assert.ok(!codeLanguageRoutes(language, null).some(row => row.id === 'ack:mcs51'));
         const matching = examplesForCode.filter(example => example.routes?.includes('ack:mcs51') &&
             matchesCodeExampleScope(example, {machine: ACK_8052_DEVICE, language}));
-        assert.equal(matching.length, language === 'c' ? 12 : 1);
+        assert.equal(matching.length, 12);
         assert.equal(matching[0].runProfile, 'bw-ack-run');
         for (const optimize of [0, 1]) {
             const artifact = await compileAck(matching[0].source, route, {loadCompiler: loadAckCompiler, optimize,
@@ -238,4 +238,14 @@ test('the 8052 worker streams UART bytes, reports status and terminates on Abort
     abort.abort();
     await assert.rejects(pending, {name: 'AbortError'});
     assert.equal(workers[1].stopped, true);
+
+    const cancelWithZero = new AbortController();
+    const canceled = runAck8052Worker(bytes, {signal: cancelWithZero.signal});
+    cancelWithZero.abort(0);
+    await assert.rejects(canceled, reason => reason === 0);
+    assert.equal(workers[2].stopped, true);
+
+    await assert.rejects(runAck8052Worker(bytes, {onOutput: () => { throw null; }}),
+        reason => reason === null);
+    assert.equal(workers[3].stopped, true);
 });

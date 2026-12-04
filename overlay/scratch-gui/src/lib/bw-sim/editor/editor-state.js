@@ -553,6 +553,21 @@ export const createEditor = ({model, catalog}) => {
             notify();
             return current;
         },
+        /**
+         * The model `cmd` would make, without making it: no history, no notice, the editor's model
+         * unchanged. Throws where apply would (the build view works out a follow-up step from it).
+         */
+        peek(cmd) {
+            const prev = current;
+            batching++;
+            try {
+                editor.apply(cmd);
+                return current;
+            } finally {
+                batching--;
+                current = prev;
+            }
+        },
         undo() {
             if (!undoStack.length) return current;
             redoStack.push(current);
@@ -594,11 +609,13 @@ export const createEditor = ({model, catalog}) => {
         } finally {
             batching--;
         }
-        pushHistory(prev, cmd.type === 'moveMany' ? stepLabel(cmd) :
+        // A batch may name its step (the build view's edit with the floor's lift after it keeps the edit's name).
+        pushHistory(prev, cmd.type === 'moveMany' ? stepLabel(cmd) : typeof cmd.label === 'string' && cmd.label ? cmd.label :
             steps.every(step => step.type === steps[0].type) ? stepLabel(steps[0]) : 'Edit');
         notify();
         return current;
     };
 
+    editor.stepLabel = stepLabel;
     return editor;
 };

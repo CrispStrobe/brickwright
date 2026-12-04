@@ -4,6 +4,7 @@ import test from 'node:test';
 import {calliopePseudocodeExamples, microbitPseudocodeExamples} from '../overlay/scratch-gui/src/lib/code-example-calliope-pseudocode.js';
 import {examplesForCode, groupCodeExamples, matchesCodeExampleScope}
     from '../overlay/scratch-gui/src/lib/code-example-library.js';
+import {usesMicrobitSensors} from '../overlay/scratch-gui/src/lib/microbit-sensor-use.js';
 import SB3Creator from '../overlay/scratch-gui/src/lib/sb3-creator.js';
 
 const expectedPython = {
@@ -50,6 +51,7 @@ for (const example of [...calliopePseudocodeExamples, ...microbitPseudocodeExamp
         assert.deepEqual(generated.warnings, []);
         assert.match(generated.py, /^from microbit import \*/m);
         const id = example.id.replace(`${machine}-pseudocode-`, '');
+        assert.equal(usesMicrobitSensors(generated.py), ['light-meter', 'temperature', 'tilt'].includes(id));
         const outputs = expectedPython[id].map(pattern => machine === 'microbit' ?
             new RegExp(pattern.source.replaceAll('Calliope', 'micro:bit'), pattern.flags) : pattern);
         for (const expected of outputs) {

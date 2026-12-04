@@ -7,13 +7,17 @@
 
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {
     runCpmProgram, runAckCpmOutput
 } from '../overlay/scratch-gui/src/lib/bw-debug/cpm-compile.js';
-import {createCpm80, BDOS, cpmFileName} from '../overlay/scratch-gui/src/lib/bw-debug/cpm-z80.js';
+import {createCpm80, BDOS, TPA, cpmFileName} from '../overlay/scratch-gui/src/lib/bw-debug/cpm-z80.js';
+import {createCpmZ80Bench} from '../overlay/scratch-gui/src/lib/bw-debug/cpm-z80-bench.js';
 import {
     CPM_TOOLCHAINS, runCpmToolchain, DOS_TOOLCHAINS
 } from '../overlay/scratch-gui/src/lib/bw-debug/dos-toolchain-routes.js';
+import {isCowgolEmTarget} from '../overlay/scratch-gui/src/lib/bw-lang/cowgol-compile.js';
+import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 
 // A tiny real CP/M .COM: BDOS func 9 prints "HI" via CALL 5, then RET → warm
 // boot. Assembled by hand (org 0100h):
@@ -69,6 +73,22 @@ test('the BDOS trap is laid down where a CALL 5 will find it', async () => {
     assert.equal(cpm.bdosAddr, BDOS);
 });
 
+test('BDOS console status clears stale high bytes in both return register pairs', async () => {
+    const bytes = Uint8Array.of(
+        0x21, 0x34, 0x12, // LD HL,1234h
+        0x01, 11, 0x56,   // LD BC,560Bh (console status)
+        0xcd, 5, 0,       // CALL 5
+        0xc9
+    );
+    for (const [keys, status] of [[[], 0], [[65], 0xff]]) {
+        const bench = await createCpmZ80Bench({bytes, keys});
+        for (let step = 0; step < 20 && !bench.terminated; step++) bench.step();
+        assert.equal(bench.terminated, true);
+        const {a, b, hl} = bench.machine.cpu;
+        assert.deepEqual({a, b, hl}, {a: status, b: 0, hl: status});
+    }
+});
+
 test('runCpmProgram runs a real Z80 CP/M .COM and captures its console output', async () => {
     const {screen, screenText, terminated, exitCode, exhausted, steps} = await runCpmProgram({
         bytes: PRINT_HI, maxSteps: 200000
@@ -77,6 +97,113 @@ test('runCpmProgram runs a real Z80 CP/M .COM and captures its console output', 
     assert.equal(exitCode, 0);
     assert.equal(screen, 'HI');
     assert.equal(screenText[0], 'HI');
+});
+
+test('runCpmProgram copies queued console input before loading the emulator', async () => {
+    const bytes = Uint8Array.of(0x0e, 1, 0xcd, 5, 0, 0xc9); // BDOS console input with echo, then RET
+    const keys = [0x41];
+    const pending = runCpmProgram({bytes, keys, maxSteps: 30});
+    keys[0] = 0x42;
+    const result = await pending;
+    assert.ok(result.terminated);
+    assert.equal(result.screen, 'A');
+});
+
+test('the CP/M loader keeps oversized programs out of the return stack and BDOS', async () => {
+    const limit = BDOS - TPA - 2;
+    const largest = new Uint8Array(limit);
+    largest.set(PRINT_HI);
+    const result = await runCpmProgram({bytes: largest, maxSteps: 32});
+    assert.equal(result.screen, 'HI');
+    assert.equal(result.terminated, true);
+
+    await assert.rejects(runCpmProgram({bytes: new Uint8Array(limit + 1), maxSteps: 32}),
+        /CP\/M .*image.*too large/i);
+});
+
+test('a running CP/M program yields to a cancellation request', async () => {
+    const bytes = Uint8Array.of(0x18, 0xfe); // JR $
+    // Warm the same machine loader so the timer can fire during guest execution.
+    await createCpmZ80Bench({bytes});
+    const controller = new AbortController();
+    const reason = new Error('CP/M run stopped');
+    const pending = runCpmProgram({bytes, maxSteps: 500_000, signal: controller.signal});
+    setTimeout(() => controller.abort(reason), 0);
+    await assert.rejects(pending, error => error === reason);
+});
+
+test('a buffered CP/M read echoes typed fragments and allows edits before Enter', async () => {
+    const bytes = Uint8Array.of(
+        0x11, 0x09, 0x01, // LD DE,0109h, the input buffer
+        0x0e, 10,         // LD C,10
+        0xcd, 0x05, 0x00, // CALL 5
+        0xc9,             // RET
+        8, 0              // capacity, then returned character count
+    );
+    const bench = await createCpmZ80Bench({bytes});
+    const advance = () => {
+        for (let step = 0; step < 16 && !bench.terminated; step++) bench.step();
+    };
+    advance();
+    assert.equal(bench.machine.cpu.pc, BDOS);
+    for (const [fragment, echo] of [
+        ['\x7fHX', 'HX'],
+        ['\x7fY', 'HX\b \bY'],
+        ['\bI', 'HX\b \bY\b \bI']
+    ]) {
+        bench.sendKeys(fragment);
+        advance();
+        assert.equal(bench.machine.cpu.pc, BDOS);
+        assert.equal(bench.report().stdout, echo);
+    }
+    bench.sendKeys('\r');
+    advance();
+    assert.equal(bench.terminated, true);
+    assert.deepEqual([...bench.machine.mem.subarray(0x10a, 0x10d)], [2, 72, 73]);
+    assert.equal(bench.report().stdout, 'HX\b \bY\b \bI\r\n');
+    assert.equal(bench.report().keyRequests, 1);
+});
+
+test('bounded CP/M output reaches the Cowgol editor with a truncation notice', async () => {
+    const bytes = new Uint8Array(13 + 4097 + 1).fill(0x41);
+    bytes.set([
+        0x06, 0x00,       // LD B,0 (256 iterations)
+        0x11, 0x0d, 0x01, // LD DE,010Dh (message)
+        0x0e, 9,         // LD C,9 (print string)
+        0xcd, 5, 0,      // CALL 5
+        0x10, 0xfb,      // DJNZ 0107h
+        0xc9              // RET
+    ]);
+    bytes[bytes.length - 1] = 0x24; // '$' terminates the message
+    const result = await runCpmProgram({bytes, maxSteps: 5000});
+    assert.ok(result.terminated);
+    assert.equal(result.screen.length, 1 << 20);
+    assert.equal(result.screenText[0], result.screen);
+    assert.equal(result.stdoutTruncated, true);
+
+    const importer = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
+        import.meta.url), 'utf8');
+    const method = codeEditorMethod(importer, "async runNativeCowgol ({download = false, surface = 'bench', compilerTarget, exportPlatform, bootProfile} = {}) {")
+        .replace("const compiler = await import('../../lib/bw-lang/cowgol-compile.js');", 'const compiler = fixtureCompiler;');
+    const Editor = codeDocumentEditorClass(importer, method, {
+        isCowgolEmTarget,
+        fixtureCompiler: {compileCowgol: async () => ({bytes})},
+        cowgolApplicationAvailable: () => false,
+        cowgolInAppAvailable: target => target === 'z80-cpm',
+        cowgolCompilerAvailable: target => target === 'z80-cpm'
+    });
+    const editor = Object.assign(new Editor(), {
+        state: {lang: 'cowgol'},
+        activeCode: () => 'Cowgol source',
+        codeDevice: () => null,
+        L: {codeNoOutput: '(no output)', cpmOutputTruncated: 'The console output was truncated.'},
+        setState(patch) { Object.assign(this.state, patch); }
+    });
+    await editor.runNativeCowgol({compilerTarget: 'z80-cpm'});
+    assert.equal(editor.state.status, '');
+    assert.equal(editor.state.output.length, result.screen.length + 1 + editor.L.cpmOutputTruncated.length);
+    assert.ok(editor.state.output.startsWith(result.screen));
+    assert.ok(editor.state.output.endsWith(`\n${editor.L.cpmOutputTruncated}`));
 });
 
 test('runCpmProgram runs a program that writes a file, and reads it back off the disk', async () => {
@@ -91,6 +218,19 @@ test('runCpmProgram runs a program that writes a file, and reads it back off the
     // payload is its first two bytes (the rest is the record's zero fill).
     assert.equal(out.length, 128, 'one 128-byte CP/M record');
     assert.equal(new TextDecoder().decode(out.subarray(0, 2)), 'HI');
+});
+
+test('runCpmProgram snapshots the program and does not change the caller’s mounted file', async () => {
+    const writer = FILE_WRITER.slice();
+    // Keep the existing file open for an in-place, same-size write.
+    writer.fill(0, 8, 16); // replace the make-file call with Z80 NOPs
+    const mounted = new Uint8Array(128).fill(0x5a);
+    const run = runCpmProgram({bytes: writer, files: {'out.txt': mounted}, maxSteps: 200000});
+    writer[0] = 0xc9; // a later edit to the source buffer must not change this run
+    const {files, terminated} = await run;
+    assert.ok(terminated);
+    assert.deepEqual([...files.get('OUT.TXT').subarray(0, 2)], [0x48, 0x49]);
+    assert.deepEqual([...mounted.subarray(0, 2)], [0x5a, 0x5a]);
 });
 
 test('runCpmProgram mounts an input file a program can open and read', async () => {
@@ -126,6 +266,251 @@ test('runCpmProgram mounts an input file a program can open and read', async () 
     });
     assert.ok(terminated, 'reader terminated');
     assert.equal(screen, 'Z', 'printed the first byte read from the mounted file');
+});
+
+function fileFcb(name) {
+    const fcb = new Uint8Array(36);
+    fcb.set(new TextEncoder().encode(name), 1);
+    return fcb;
+}
+
+async function runCpmFileCalls(functions, files, fcbData) {
+    const fcb = 0x0200;
+    const bytes = Uint8Array.from([
+        0x11, 0x00, 0x02,                               // LD DE,0200h (FCB)
+        ...functions.flatMap(fn => [0x0e, fn, 0xcd, 5, 0]), // LD C,fn; CALL 5
+        0xc9                                            // RET
+    ]);
+    const bench = await createCpmZ80Bench({bytes, files});
+    const {mem, cpu} = bench.machine;
+    mem.set(fcbData, fcb);
+    mem[0x0080] = 0x67; // payload for writes to the default DMA buffer
+    const result = bench.cpm.run(32);
+    assert.ok(result.terminated);
+    return {readback: mem[0x0080], status: cpu.a, fcb: mem.slice(fcb, fcb + 36)};
+}
+
+async function cpmFileCalls(functions, record, data) {
+    const files = new Map([['RANDOM.DAT', data]]);
+    const fcb = fileFcb('RANDOM  DAT');
+    fcb.set([record & 0xff, (record >> 8) & 0xff, record >> 16], 33);
+    const result = await runCpmFileCalls(functions, files, fcb);
+    return {...result, data: files.get('RANDOM.DAT')};
+}
+
+test('a CP/M random read positions the next sequential read across extent boundaries', async () => {
+    const record = 4098; // beyond the range of EX, requiring S2
+    const data = new Uint8Array((record + 1) * 128);
+    data[2 * 128] = 0x10;
+    data[record * 128] = 0x42;
+    const result = await cpmFileCalls([33, 20], record, data);
+    assert.equal(result.status, 0);
+    assert.equal(result.readback, 0x42);
+});
+
+test('a CP/M random write positions the next sequential read at the written record', async () => {
+    const record = 4098;
+    const data = new Uint8Array(128).fill(0x10);
+    const result = await cpmFileCalls([34, 20], record, data);
+    assert.equal(result.status, 0);
+    assert.equal(result.readback, 0x67);
+    assert.equal(result.data[record * 128], 0x67);
+});
+
+test('CP/M random write with zero fill preserves existing data and fills the new gap', async () => {
+    const data = new Uint8Array(128).fill(0x10);
+    const result = await cpmFileCalls([15, 40, 20], 3, data);
+    assert.equal(result.status, 0);
+    assert.equal(result.readback, 0x67, 'sequential read starts at the written record');
+    assert.deepEqual(result.data.subarray(0, 128), data);
+    assert.deepEqual(result.data.subarray(128, 384), new Uint8Array(256));
+    assert.equal(result.data.length, 512);
+    assert.equal(result.data[384], 0x67);
+});
+
+test('CP/M random I/O rejects records beyond the 8 MiB file limit', async t => {
+    const data = new Uint8Array(128).fill(0x10);
+    for (const [operation, fn] of [['read', 33], ['write', 34]]) {
+        await t.test(operation, async () => {
+            const result = await cpmFileCalls([fn], 65536, data);
+            assert.equal(result.status, 6, 'record out of range');
+            assert.equal(result.data.length, 128);
+            assert.equal(result.readback, 0x67);
+        });
+    }
+    const last = await cpmFileCalls([34], 65535, data);
+    assert.equal(last.status, 0);
+    assert.equal(last.data.length, 8 * 1024 * 1024);
+    assert.equal(last.data[65535 * 128], 0x67);
+});
+
+test('CP/M Set Random Record lets random reads continue from the sequential cursor', async () => {
+    const data = new Uint8Array(4097 * 128);
+    data[7 * 128] = 0x10;
+    data[4095 * 128] = 0x11;
+    data[4096 * 128] = 0x42;
+    const fcb = fileFcb('RANDOM  DAT');
+    fcb[12] = 31;  // EX: extent 31
+    fcb[32] = 127; // CR: reading the last record advances the cursor into S2
+    fcb[33] = 7;   // r0: an old random cursor that must be replaced
+
+    const files = new Map([['RANDOM.DAT', data]]);
+    const result = await runCpmFileCalls([20, 36, 33], files, fcb);
+    assert.equal(result.status, 0);
+    assert.deepEqual([...result.fcb.slice(33)], [0x00, 0x10, 0x00]);
+    assert.equal(result.readback, 0x42);
+});
+
+test('CP/M Rename moves data to the second FCB name and fails if the source is missing', async () => {
+    const data = Uint8Array.of(0x41, 0x42);
+    const files = new Map([['BEFORE.TXT', data], ['OTHER.TXT', Uint8Array.of(0x75)]]);
+    const fcb = fileFcb('BEFORE  TXT');
+    fcb.set(fileFcb('AFTER   TXT').subarray(0, 16), 16);
+
+    const renamed = await runCpmFileCalls([23], files, fcb);
+    assert.equal(renamed.status, 0);
+    assert.equal(files.has('BEFORE.TXT'), false);
+    assert.deepEqual(files.get('AFTER.TXT'), data);
+    assert.deepEqual(files.get('OTHER.TXT'), Uint8Array.of(0x75));
+
+    const missing = await runCpmFileCalls([23], files, fcb);
+    assert.equal(missing.status, 0xff);
+    assert.equal(files.has('BEFORE.TXT'), false);
+    assert.deepEqual(files.get('AFTER.TXT'), data);
+});
+
+test('CP/M Rename preserves files when the target name is already in use', async () => {
+    const source = Uint8Array.of(0x41);
+    const destination = Uint8Array.of(0x42);
+    const files = new Map([['BEFORE.TXT', source], ['AFTER.TXT', destination]]);
+    const fcb = fileFcb('BEFORE  TXT');
+    fcb.set(fileFcb('AFTER   TXT').subarray(0, 16), 16);
+
+    const renamed = await runCpmFileCalls([23], files, fcb);
+    assert.equal(renamed.status, 0xff);
+    assert.deepEqual(files.get('BEFORE.TXT'), source);
+    assert.deepEqual(files.get('AFTER.TXT'), destination);
+});
+
+test('CP/M Make preserves an existing file instead of truncating it', async () => {
+    const data = Uint8Array.of(0x42);
+    const files = new Map([['AFTER.TXT', data]]);
+    const made = await runCpmFileCalls([22], files, fileFcb('AFTER   TXT'));
+    assert.equal(made.status, 0xff);
+    assert.deepEqual(files.get('AFTER.TXT'), data);
+});
+
+test('CP/M Close and writes fail for a file that has not been created', async t => {
+    const fcb = fileFcb('MISSING DAT');
+    for (const [operation, fn, status] of [
+        ['close', 16, 0xff], ['sequential write', 21, 1], ['random write', 34, 4], ['random write with zero fill', 40, 4]
+    ]) {
+        await t.test(operation, async () => {
+            const files = new Map();
+            const result = await runCpmFileCalls([fn], files, fcb);
+            assert.equal(result.status, status);
+            assert.deepEqual(result.fcb, fcb, 'the original FCB stays intact');
+            assert.equal(files.size, 0, 'a failed operation cannot create a file');
+        });
+    }
+
+    const empty = new Map([['MISSING.DAT', new Uint8Array()]]);
+    assert.equal((await runCpmFileCalls([15, 16], empty, fcb)).status, 0);
+});
+
+test('CP/M file calls refuse an unmounted drive without touching the identically named A: file', async () => {
+    const fcb = fileFcb('DRIVE   DAT');
+    fcb[0] = 2;  // B:
+    fcb.set(fileFcb('RENAMED DAT').subarray(0, 16), 16);
+    const functions = [[15, 0xff], [16, 0xff], [20, 1], [21, 1], [23, 0xff], [33, 1], [34, 4], [35, 0xff], [40, 4]];
+    for (const [fn, status] of functions) {
+        const data = Uint8Array.of(0x41);
+        const files = new Map([['DRIVE.DAT', data]]);
+        const result = await runCpmFileCalls([fn], files, fcb);
+        assert.equal(result.status, status, `BDOS function ${fn}`);
+        assert.equal(result.readback, 0x67, 'the DMA contents stay intact');
+        assert.deepEqual(result.fcb, fcb);
+        assert.deepEqual([...files], [['DRIVE.DAT', Uint8Array.of(0x41)]]);
+    }
+
+    const empty = new Map();
+    assert.equal((await runCpmFileCalls([22], empty, fcb)).status, 0xff);
+    assert.equal(empty.size, 0);
+
+    fcb[0] = 1; // Explicit A: still selects the mounted drive.
+    assert.equal((await runCpmFileCalls([22], empty, fcb)).status, 0);
+    assert.deepEqual([...empty.keys()], ['DRIVE.DAT']);
+});
+
+async function runCpmDirectorySearch(files, pattern, functions = [17, 18, 18]) {
+    const dma = 0x0300;
+    const bytes = Uint8Array.from([
+        0x11, 0x00, 0x03, 0x0e, 26, 0xcd, 5, 0, // Set DMA at 0300h
+        0x11, 0x00, 0x02,                       // LD DE,0200h (FCB)
+        ...functions.flatMap(fn => [0x0e, fn, 0xcd, 5, 0]),
+        0xc9
+    ]);
+    const bench = await createCpmZ80Bench({bytes, files});
+    const {mem, cpu} = bench.machine;
+    mem.set(pattern, 0x0200);
+    mem[0x0080] = 0x5a;
+    const matches = [];
+    for (let i = 0; i < 64 && !bench.cpm.terminated; i++) {
+        const search = cpu.pc === BDOS && (cpu.c === 17 || cpu.c === 18);
+        bench.cpm.step();
+        if (search) {
+            const slot = cpu.a;
+            const start = dma + slot * 32;
+            matches.push(slot === 0xff ? null : mem.slice(start, start + 32));
+        }
+    }
+    assert.ok(bench.cpm.terminated);
+    assert.equal(mem[0x0080], 0x5a, 'search uses the selected DMA address');
+    return matches;
+}
+
+test('CP/M directory search returns wildcard matches through DMA and stops when exhausted', async () => {
+    const files = new Map([
+        ['ONE.TXT', Uint8Array.of(1)],
+        ['ONE.COM', Uint8Array.of(2)],
+        ['TWO.TXT', new Uint8Array(129)],
+        ['TOOLONGGG.TXT', Uint8Array.of(3)]
+    ]);
+    const pattern = fileFcb('????????TXT');
+    const matches = await runCpmDirectorySearch(files, pattern, [18, 17, 18, 18, 17]);
+    assert.deepEqual(matches.map(entry => entry && [
+        entry[0],
+        new TextDecoder().decode(entry.subarray(1, 12)),
+        entry[15]
+    ]), [null, [0, 'ONE     TXT', 1], [0, 'TWO     TXT', 2], null, [0, 'ONE     TXT', 1]]);
+});
+
+test('CP/M directory search reports both extents of a file when the FCB extent is ambiguous', async () => {
+    const files = new Map([['LARGE.BIN', new Uint8Array(128 * 128 + 1)]]);
+    const pattern = fileFcb('LARGE   BIN');
+    pattern[12] = 0x3f;
+    const entries = await runCpmDirectorySearch(files, pattern);
+    assert.deepEqual(entries.map(entry => entry && [entry[12], entry[15]]), [[0, 128], [1, 1], null]);
+    pattern[12] = 1;
+    const exact = await runCpmDirectorySearch(files, pattern, [17, 18]);
+    assert.deepEqual(exact.map(entry => entry && [entry[12], entry[15]]), [[1, 1], null]);
+});
+
+test('CP/M wildcard Delete removes only matching files on the addressed drive', async () => {
+    const files = new Map([
+        ['TMP1.BAK', Uint8Array.of(1)],
+        ['TMP2.BAK', Uint8Array.of(2)],
+        ['TMP1.TXT', Uint8Array.of(3)],
+        ['OTHER.BAK', Uint8Array.of(4)]
+    ]);
+    const wrongDrive = fileFcb('TMP1    BAK');
+    wrongDrive[0] = 2;
+    assert.equal((await runCpmFileCalls([19], files, wrongDrive)).status, 0xff);
+    assert.equal(files.size, 4);
+    const pattern = fileFcb('TMP?????BAK');
+    assert.equal((await runCpmFileCalls([19], files, pattern)).status, 0);
+    assert.deepEqual([...files.keys()], ['TMP1.TXT', 'OTHER.BAK']);
+    assert.equal((await runCpmFileCalls([19], files, pattern)).status, 0xff);
 });
 
 test('runAckCpmOutput runs a produced .COM (the ACK stage-two shape)', async () => {
@@ -375,4 +760,327 @@ test('a human title becomes a legal CP/M 8.3 name, dots and all', () => {
     // What the FCB reader in this same module would read back is the same
     // shape it writes, which is why the two live together.
     assert.equal(cpmFileName('BBCBASIC.COM'), 'BBCBASIC.COM'.toUpperCase());
+});
+
+const READ_BUFFER_AT_0200 = Uint8Array.of(
+    0x11, 0x00, 0x02,  // LD DE,0200h (input buffer)
+    0x0e, 10,          // LD C,10 (Read Console Buffer)
+    0xcd, 5, 0,        // CALL 5
+    0x3e, 1,           // LD A,1 (returns here only after a completed read)
+    0xc9               // RET
+);
+
+test('CP/M Ctrl-U and Ctrl-X clear buffered input without returning to the program', async () => {
+    const bench = await createCpmZ80Bench({bytes: READ_BUFFER_AT_0200});
+    const {mem, cpu} = bench.machine;
+    mem[0x0200] = 32;
+    bench.cpm.run(16);
+    for (const [typed, echo] of [
+        ['NO\x15', 'NO\b \b\b \b'],
+        ['BAD\x18', 'NO\b \b\b \bBAD\b \b\b \b\b \b']
+    ]) {
+        bench.sendKeys(typed);
+        bench.cpm.run(16);
+        assert.equal(cpu.pc, BDOS);
+        assert.equal(bench.report().stdout, echo);
+    }
+    bench.sendKeys('OK\r');
+    assert.equal(bench.cpm.run(16).terminated, true);
+    assert.deepEqual([...mem.subarray(0x0201, 0x0204)], [2, 0x4f, 0x4b]);
+    assert.ok(bench.report().stdout.endsWith('OK\r\n'));
+    assert.equal(cpu.a, 1);
+});
+
+test('CP/M Ctrl-C at the start of a buffered read warm boots the guest', async () => {
+    const exits = [];
+    const bench = await createCpmZ80Bench({bytes: READ_BUFFER_AT_0200, onExit: code => exits.push(code)});
+    const {mem, cpu} = bench.machine;
+    mem[0x0200] = 8;
+    for (let i = 0; i < 16; i++) bench.step();
+    assert.equal(cpu.pc, BDOS);
+
+    bench.sendKeys('\x03');
+    for (let i = 0; i < 16; i++) bench.step();
+    assert.equal(bench.terminated, true);
+    assert.equal(cpu.pc, BDOS, 'the transient program did not resume');
+    assert.deepEqual(exits, [0]);
+    assert.equal(bench.report().stdout, '');
+});
+
+test('CP/M sequential I/O cannot cross the 8 MiB random-record boundary', async () => {
+    const fcb = fileFcb('LARGE   DAT');
+    fcb[12] = 31;
+    fcb[14] = 15;
+    fcb[32] = 127; // the last addressable record (65535)
+    const length = 8 * 1024 * 1024;
+    const files = new Map([['LARGE.DAT', new Uint8Array(length)]]);
+    const result = await runCpmFileCalls([21, 21, 36], files, fcb);
+    assert.equal(files.get('LARGE.DAT').length, length);
+    assert.equal(files.get('LARGE.DAT')[length - 128], 0x67, 'the last record is writable');
+    assert.deepEqual([...result.fcb.slice(33)], [0, 0, 1], 'cursor stays at the end');
+
+    const read = await runCpmFileCalls([20], files, result.fcb);
+    assert.equal(read.status, 1, 'sequential read at the end returns EOF');
+    const write = await runCpmFileCalls([21], files, result.fcb);
+    assert.equal(write.status, 1, 'sequential write at the end returns disk full');
+    assert.equal(files.get('LARGE.DAT').length, length);
+
+    files.set('LARGE.DAT', new Uint8Array(length + 128));
+    const oversized = await runCpmFileCalls([20], files, result.fcb);
+    assert.equal(oversized.status, 1, 'the guest cannot read past the limit in an oversized host file');
+    assert.equal(oversized.readback, 0x67, 'a failed read leaves DMA unchanged');
+});
+
+test('CP/M Open preserves the requested extent and record and reports its record count', async () => {
+    const data = new Uint8Array(129 * 128 + 1);
+    data[0] = 0x11;
+    data[129 * 128] = 0x42;
+    const files = new Map([['RESUME.DAT', data]]);
+    const fcb = fileFcb('RESUME  DAT');
+    fcb[12] = 1;    // extent starting at record 128
+    fcb[15] = 99;   // stale extent count
+    fcb[32] = 1;    // second record of the extent
+
+    const opened = await runCpmFileCalls([15], files, fcb);
+    assert.equal(opened.status, 0);
+    assert.equal(opened.fcb[12], 1);
+    assert.equal(opened.fcb[15], 2);
+    assert.equal(opened.fcb[32], 1);
+
+    const read = await runCpmFileCalls([15, 20], files, fcb);
+    assert.equal(read.status, 0);
+    assert.equal(read.readback, 0x42);
+    assert.equal(read.fcb[32], 2);
+
+    fcb[12] = 2;  // no directory entry for this extent
+    const missing = await runCpmFileCalls([15], files, fcb);
+    assert.equal(missing.status, 0xff);
+    assert.deepEqual(missing.fcb, fcb);
+});
+
+test('CP/M Make initializes the extent and allocation fields of an empty file', async () => {
+    const files = new Map();
+    const fcb = fileFcb('NEW     DAT');
+    fcb.fill(0x55, 12, 33);
+    fcb.set([1, 2, 3], 33);
+    const made = await runCpmFileCalls([22], files, fcb);
+    assert.equal(made.status, 0);
+    assert.deepEqual(made.fcb.subarray(12, 33), new Uint8Array(21));
+    assert.deepEqual(made.fcb.subarray(33), fcb.subarray(33), 'the random record is caller-owned');
+    assert.deepEqual(files.get('NEW.DAT'), new Uint8Array());
+});
+
+test('CP/M Get and Set IOBYTE share the page-zero byte with the guest', async () => {
+    const bytes = Uint8Array.of(
+        0x1e, 0xa5,        // LD E,A5h
+        0x0e, 8,           // LD C,8 (Set IOBYTE)
+        0xcd, 5, 0,        // CALL 5
+        0x3a, 3, 0,        // LD A,(0003h)
+        0x32, 0, 2,        // LD (0200h),A
+        0x3e, 0x12,        // LD A,12h
+        0x32, 3, 0,        // LD (0003h),A
+        0x0e, 7,           // LD C,7 (Get IOBYTE)
+        0xcd, 5, 0,        // CALL 5
+        0xc9               // RET
+    );
+    const bench = await createCpmZ80Bench({bytes});
+    assert.equal(bench.cpm.run(32).terminated, true);
+    assert.equal(bench.machine.mem[0x0200], 0xa5, 'Set updates the guest byte');
+    assert.equal(bench.machine.cpu.a, 0x12, 'Get observes the guest write');
+    assert.equal(bench.machine.cpu.l, 0x12, 'BDOS also returns the byte in L');
+});
+
+test('CP/M Ctrl-E moves the console to a new line without submitting the buffer', async () => {
+    const bench = await createCpmZ80Bench({bytes: READ_BUFFER_AT_0200});
+    const {mem, cpu} = bench.machine;
+    mem[0x0200] = 8;
+    bench.sendKeys('AB\x05');
+    bench.cpm.run(16);
+    assert.equal(cpu.pc, BDOS);
+    assert.equal(bench.report().stdout, 'AB\r\n');
+
+    bench.sendKeys('C\r');
+    assert.equal(bench.cpm.run(16).terminated, true);
+    assert.deepEqual([...mem.subarray(0x0201, 0x0205)], [3, 0x41, 0x42, 0x43]);
+    assert.equal(bench.report().stdout, 'AB\r\nC\r\n');
+});
+
+test('CP/M Ctrl-R redraws the edited line at the prompt column', async () => {
+    const bytes = Uint8Array.of(
+        0x1e, 0x3e,        // LD E,'>'
+        0x0e, 2,           // LD C,2 (Console Output)
+        0xcd, 5, 0,        // CALL 5
+        ...READ_BUFFER_AT_0200
+    );
+    const bench = await createCpmZ80Bench({bytes});
+    const {mem, cpu} = bench.machine;
+    mem[0x0200] = 8;
+    bench.sendKeys('XYZ\b\x12');
+    bench.cpm.run(16);
+    assert.equal(cpu.pc, BDOS);
+    assert.equal(bench.report().stdout, '>XYZ\b \b#\r\n XY');
+
+    bench.sendKeys('!\r');
+    assert.equal(bench.cpm.run(16).terminated, true);
+    assert.deepEqual([...mem.subarray(0x0201, 0x0205)], [3, 0x58, 0x59, 0x21]);
+    assert.equal(bench.report().stdout, '>XYZ\b \b#\r\n XY!\r\n');
+});
+
+test('CP/M Console Output and Print String expand tabs without changing Direct Console Output', async () => {
+    const bytes = Uint8Array.of(
+        ...[0x41, 9, 0x42, 8, 9].flatMap(char => [0x1e, char, 0x0e, 2, 0xcd, 5, 0]),
+        0x11, 0x00, 0x02,  // LD DE,0200h (message)
+        0x0e, 9,           // LD C,9 (Print String)
+        0xcd, 5, 0,        // CALL 5
+        0x1e, 9,           // LD E,9 (TAB)
+        0x0e, 6,           // LD C,6 (Direct Console I/O)
+        0xcd, 5, 0,        // CALL 5
+        0xc9               // RET
+    );
+    const bench = await createCpmZ80Bench({bytes});
+    bench.machine.mem.set(new TextEncoder().encode('C\tD\r\n\tE$'), 0x0200);
+    assert.equal(bench.cpm.run(64).terminated, true);
+    const expected = 'A       B\b        C       D\r\n        E\t';
+    const report = bench.report();
+    assert.equal(report.stdout, expected);
+    assert.equal(report.stdoutChars, expected.length);
+});
+
+test('CP/M wildcard Open resolves the first matching file with the requested extent', async () => {
+    const first = new Uint8Array(128 * 128 + 1);
+    first[128 * 128] = 0x42;
+    const second = new Uint8Array(first.length);
+    second[128 * 128] = 0x43;
+    const files = new Map([
+        ['HELP0.TXT', Uint8Array.of(0x41)], // matches the name but has no second extent
+        ['HELP1.COM', second],             // matches the name but has the wrong type
+        ['HELP2.TXT', first],
+        ['HELP3.TXT', second]
+    ]);
+    const pattern = fileFcb('HELP?   TXT');
+    pattern[0] = 1;    // explicit drive A
+    pattern[12] = 1;   // second extent
+    const read = await runCpmFileCalls([15, 20], files, pattern);
+    assert.equal(read.status, 0);
+    assert.equal(read.fcb[0], 1, 'Open preserves the drive');
+    assert.equal(new TextDecoder().decode(read.fcb.subarray(1, 12)), 'HELP2   TXT');
+    assert.equal(read.readback, 0x42);
+    assert.equal(read.fcb[15], 1, 'Open reports the selected extent’s record count');
+
+    pattern[0] = 2;
+    const unmounted = await runCpmFileCalls([15], files, pattern);
+    assert.equal(unmounted.status, 0xff);
+    assert.deepEqual(unmounted.fcb, pattern);
+});
+
+test('CP/M Search First with a question-mark drive scans the mounted directory', async () => {
+    const files = new Map([
+        ['ONE.TXT', new Uint8Array(128 * 128 + 1)],
+        ['TWO.COM', Uint8Array.of(0x42)]
+    ]);
+    const pattern = fileFcb('MISSING BIN');
+    pattern[0] = 0x3f;
+    pattern[12] = 7; // ignored along with name and type
+    const entries = await runCpmDirectorySearch(files, pattern, [17, 18, 18, 18]);
+    assert.deepEqual(entries.map(entry => entry && [
+        new TextDecoder().decode(entry.subarray(1, 12)), entry[12]
+    ]), [['ONE     TXT', 0], ['ONE     TXT', 1], ['TWO     COM', 0], null]);
+});
+
+test('CP/M exact directory extents do not alias extents in higher modules', async () => {
+    const files = new Map([['LARGE.BIN', new Uint8Array(32 * 128 * 128 + 1)]]);
+    const pattern = fileFcb('LARGE   BIN');
+    pattern[14] = 1; // Search First resets S2 for a definite extent
+    const entries = await runCpmDirectorySearch(files, pattern, [17, 18]);
+    assert.deepEqual(entries.map(entry => entry && [entry[12], entry[14], entry[15]]), [[0, 0, 128], null]);
+});
+
+const callCpmBdos = fn => [0x0e, fn, 0xcd, 5, 0]; // LD C,fn; CALL 5
+const cpmUserCode = code => [0x1e, code, ...callCpmBdos(32)]; // LD E,code; Set/Get User
+
+test('CP/M user areas isolate same-named files and report the active user', async () => {
+    const files = new Map([['SAME.DAT', Uint8Array.of(0x41)]]);
+    const bytes = Uint8Array.of(
+        ...cpmUserCode(1),
+        ...cpmUserCode(0xff),
+        0x32, 0x00, 0x03,  // LD (0300h),A (active user)
+        0x11, 0x00, 0x02,  // LD DE,0200h (FCB)
+        ...callCpmBdos(15),
+        0x32, 0x01, 0x03,  // LD (0301h),A (Open in user 1)
+        ...callCpmBdos(22),
+        0x32, 0x02, 0x03,  // LD (0302h),A (Make in user 1)
+        ...callCpmBdos(21),
+        ...cpmUserCode(0),
+        0x11, 0x00, 0x02,
+        0xaf,              // XOR A
+        0x32, 0x20, 0x02,  // LD (0220h),A (rewind CR)
+        ...callCpmBdos(15),
+        ...callCpmBdos(20),
+        0x3a, 0x80, 0x00,  // LD A,(0080h) (original user-0 data)
+        0x32, 0x03, 0x03,  // LD (0303h),A
+        ...callCpmBdos(19), // delete the user-0 file
+        ...cpmUserCode(1),
+        0x11, 0x00, 0x02,
+        0xaf,              // XOR A
+        0x32, 0x20, 0x02,  // LD (0220h),A (rewind CR)
+        ...callCpmBdos(15),
+        ...callCpmBdos(20),
+        0xc9
+    );
+    const bench = await createCpmZ80Bench({bytes, files});
+    const {mem, cpu} = bench.machine;
+    mem.set(fileFcb('SAME    DAT'), 0x0200);
+    mem[0x0080] = 0x42;
+    assert.equal(bench.cpm.run(128).terminated, true);
+    assert.deepEqual([...mem.subarray(0x0300, 0x0304)], [1, 0xff, 0, 0x41]);
+    assert.equal(cpu.a, 0, 'the user-1 read succeeds after deleting the user-0 file');
+    assert.equal(mem[0x0080], 0x42);
+    assert.equal(files.has('SAME.DAT'), false, 'the supplied host map represents user 0');
+});
+
+test('CP/M question-mark drive searches report entries from all user areas', async () => {
+    const files = new Map([['SAME.DAT', Uint8Array.of(0x41)]]);
+    const bytes = Uint8Array.of(
+        ...cpmUserCode(1),
+        0x11, 0x00, 0x02,  // LD DE,0200h (FCB)
+        ...callCpmBdos(22),
+        ...cpmUserCode(0),
+        0x11, 0x00, 0x02,
+        ...callCpmBdos(17),
+        0x32, 0x00, 0x03,  // LD (0300h),A (regular search)
+        ...callCpmBdos(18),
+        0x32, 0x01, 0x03,  // LD (0301h),A (only user-0 entry)
+        0x3e, 0x3f,        // LD A,'?'
+        0x32, 0x00, 0x02,  // LD (0200h),A
+        ...callCpmBdos(17),
+        0x3a, 0x80, 0x00,  // LD A,(0080h) (first DMA entry's user)
+        0x32, 0x02, 0x03,  // LD (0302h),A
+        ...callCpmBdos(18),
+        0x3a, 0x80, 0x00,  // LD A,(0080h) (second DMA entry's user)
+        0x32, 0x03, 0x03,  // LD (0303h),A
+        ...callCpmBdos(18),
+        0xc9
+    );
+    const bench = await createCpmZ80Bench({bytes, files});
+    const {mem, cpu} = bench.machine;
+    mem.set(fileFcb('SAME    DAT'), 0x0200);
+    assert.equal(bench.cpm.run(128).terminated, true);
+    assert.deepEqual([...mem.subarray(0x0300, 0x0304)], [0, 0xff, 0, 1]);
+    assert.equal(cpu.a, 0xff, 'the cross-user search finds exactly two entries');
+});
+
+test('CP/M Compute File Size honors wildcard matches and the guest record limit', async () => {
+    const files = new Map([
+        ['SIZE1.DAT', new Uint8Array(129)],
+        ['SIZE2.DAT', new Uint8Array(257)],
+        ['SIZE3.TXT', new Uint8Array(900)]
+    ]);
+    const result = await runCpmFileCalls([35], files, fileFcb('SIZE?   DAT'));
+    assert.equal(result.status, 0);
+    assert.deepEqual([...result.fcb.subarray(33)], [3, 0, 0], 'the largest matching file has three records');
+
+    files.set('SIZE2.DAT', new Uint8Array(8 * 1024 * 1024 + 1));
+    const oversized = await runCpmFileCalls([35], files, fileFcb('SIZE2   DAT'));
+    assert.equal(oversized.status, 0);
+    assert.deepEqual([...oversized.fcb.subarray(33)], [0, 0, 1], 'the size stops at 65536 accessible records');
 });

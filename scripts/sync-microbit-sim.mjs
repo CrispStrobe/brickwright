@@ -26,7 +26,6 @@
 export const NOTICE = {"name":"micropython-microbit-v2-simulator","licence":"MIT","holder":"Micro:bit Educational Foundation"};
 import {readFile, writeFile, mkdir, copyFile} from 'node:fs/promises';
 import {existsSync} from 'node:fs';
-import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 
@@ -36,14 +35,11 @@ const check = process.argv.includes('--check');
 const dirIdx = process.argv.indexOf('--dir');
 const srcDir = dirIdx !== -1 ? process.argv[dirIdx + 1] : null;
 
-// From upstream: only the sim UI (page + simulator.js). NOT the firmware —
+// From upstream: only the simulator bundle. NOT the firmware —
 // upstream's `make dist` firmware is built with an ancient/mismatched toolchain
 // whose wasm OOBs on `for`-over-generator (the exact shape of our task
 // scheduler), so NOTHING task-shaped ever ran on it. See OURS below.
-const FILES = [
-    ['simulator.html', 'simulator.html'],
-    ['build/simulator.js', 'build/simulator.js']
-];
+const SIMULATOR = 'build/simulator.js';
 
 // Our own firmware + loader, built in the pinned emsdk-3.1.25 container (see
 // build-debug/README.md) — NOT synced from upstream:
@@ -57,58 +53,42 @@ const FILES = [
 const OURS = [
     'build/firmware.js', 'build/firmware.wasm',
     'build-debug/firmware.js', 'build-debug/firmware.wasm',
-    'simulator-debug.html'
+    'simulator.html', 'simulator-debug.html', 'board-face.js', 'calliope-mini.svg'
 ];
 
-// simulator.js is vendored from upstream, but the debug loader needs its wasm
-// fetch to honour window.BW_WASM_URL. Re-apply that one-line patch after any
-// sync so a stock refresh never silently breaks the debug firmware path.
-async function patchSimulatorJs() {
-    const p = path.join(dest, 'build', 'simulator.js');
-    let js = await readFile(p, 'utf8');
-    if (js.includes('self.BW_WASM_URL || "./build/firmware.wasm"')) return false;
-    const before = 'await fetch("./build/firmware.wasm")';
-    const after = 'await fetch(self.BW_WASM_URL || "./build/firmware.wasm")';
-    if (!js.includes(before)) throw new Error('simulator.js: fetchWasm shape changed; update the debug-loader patch');
-    js = js.replace(before, after);
-    await writeFile(p, js);
-    return true;
+// Keep Brickwright's firmware and alternate board-face hooks across upstream refreshes.
+function patchSimulatorJs(js) {
+    const patches = [
+        ['await fetch("./build/firmware.wasm")', 'await fetch(self.BW_WASM_URL || "./build/firmware.wasm")'],
+        ['insertAdjacentHTML("afterbegin", microbit_drawing_default);',
+            'insertAdjacentHTML("afterbegin", window.BW_SIMULATOR_BOARD_FACE || microbit_drawing_default);']
+    ];
+    for (const [before, after] of patches) {
+        if (js.includes(after)) continue;
+        if (!js.includes(before)) throw new Error(`simulator.js: upstream changed ${before}`);
+        js = js.replace(before, after);
+    }
+    return js;
 }
 
 if (srcDir) {
-    await mkdir(path.join(dest, 'build'), {recursive: true});
-    let changed = 0;
-    for (const [src, rel] of FILES) {
-        const srcPath = path.join(srcDir, src);
-        const dstPath = path.join(dest, rel);
-        if (!existsSync(srcPath)) throw new Error(`missing: ${srcPath}`);
-        const srcBuf = await readFile(srcPath);
-        const dstBuf = await readFile(dstPath).catch(() => null);
-        const srcHash = createHash('sha256').update(srcBuf).digest('hex');
-        const dstHash = dstBuf ? createHash('sha256').update(dstBuf).digest('hex') : null;
-        if (srcHash === dstHash) {
-            console.log(`  ok    ${rel} (${srcBuf.length} bytes)`);
-            continue;
-        }
-        changed++;
-        if (check) { console.log(`  STALE ${rel}`); continue; }
-        await writeFile(dstPath, srcBuf);
-        console.log(`  wrote ${rel} (${srcBuf.length} bytes)`);
-    }
-    if (check && changed) {
-        console.error(`\n${changed} stale — run: npm run sync:microbitsim -- --dir <build-dir>`);
+    const src = path.join(srcDir, SIMULATOR);
+    const dst = path.join(dest, SIMULATOR);
+    const updated = patchSimulatorJs(await readFile(src, 'utf8'));
+    const current = await readFile(dst, 'utf8').catch(() => null);
+    if (current === updated) {
+        console.log(`  ok    ${SIMULATOR} (firmware and board-face hooks present)`);
+    } else if (check) {
+        console.error(`  STALE ${SIMULATOR} — run npm run sync:microbitsim -- --dir <build-dir>`);
         process.exit(1);
+    } else {
+        await mkdir(path.dirname(dst), {recursive: true});
+        await writeFile(dst, updated);
+        console.log(`  wrote ${SIMULATOR} (with firmware and board-face hooks)`);
     }
-    if (!check) {
-        const patched = await patchSimulatorJs();
-        console.log(patched ? '  patched build/simulator.js (BW_WASM_URL debug-loader hook)'
-            : '  ok    build/simulator.js debug-loader hook present');
-    }
-    console.log(check ? '\nmicro:bit sim assets up to date.' : '\nsynced micro:bit simulator assets.');
 } else {
-    // Just verify the vendored files exist (stock + our debug additions)
     let missing = 0;
-    for (const [, rel] of [...FILES, ...OURS.map((o) => [o, o])]) {
+    for (const rel of [SIMULATOR, ...OURS]) {
         const p = path.join(dest, rel);
         if (existsSync(p)) {
             const buf = await readFile(p);

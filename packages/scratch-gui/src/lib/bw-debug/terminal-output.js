@@ -24,6 +24,7 @@ export function createTerminalOutput ({replayLimit = TERMINAL_REPLAY_LIMIT} = {}
     let log = [];                  // chunks, oldest first
     let logBytes = 0;
     const sinks = new Set();
+    let delivering = false;
 
     const replayed = () => {
         const out = new Uint8Array(logBytes);
@@ -38,7 +39,7 @@ export function createTerminalOutput ({replayLimit = TERMINAL_REPLAY_LIMIT} = {}
 
         /** Hand this frame's bytes to every sink; returns how many. */
         deliver () {
-            if (!pending.length) return 0;
+            if (delivering || !pending.length) return 0;
             const chunk = Uint8Array.from(pending);
             pending = [];
             if (replayLimit > 0) {
@@ -54,7 +55,15 @@ export function createTerminalOutput ({replayLimit = TERMINAL_REPLAY_LIMIT} = {}
                     logBytes -= discarded;
                 }
             }
-            for (const sink of sinks) sink(chunk);
+            // A subscriber added during delivery already received this frame through replay.
+            delivering = true;
+            try {
+                for (const sink of [...sinks]) {
+                    if (sinks.has(sink)) sink(chunk.slice());
+                }
+            } finally {
+                delivering = false;
+            }
             return chunk.length;
         },
 

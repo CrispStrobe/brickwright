@@ -30,6 +30,25 @@ export function mountCompiledWasiDisplay (application, {vdu, cowgol, onFinish, o
         worker?.terminate();
         onFinish(message);
     };
+    const flushOutput = () => {
+        if (!vdu) append(stdout.decode());
+        append(stderr.decode(), vdu);
+    };
+    const finishError = message => {
+        flushOutput();
+        finish([message, errors.trim()].filter(Boolean).join('\n'));
+    };
+    const draw = (operation, args) => {
+        try {
+            if (!drawing) {
+                drawing = createCowgolControllerCanvas();
+                display.update({canvas: drawing.canvas});
+            }
+            drawing.draw(operation, args);
+        } catch (error) {
+            finishError(error.message);
+        }
+    };
     queueMicrotask(() => {
         if (!active) return;
         try {
@@ -47,28 +66,24 @@ export function mountCompiledWasiDisplay (application, {vdu, cowgol, onFinish, o
                     append(stderr.decode(data.bytes, {stream: true}), vdu);
                     break;
                 case 'draw':
-                    if (!drawing) {
-                        drawing = createCowgolControllerCanvas();
-                        display.update({canvas: drawing.canvas});
-                    }
-                    drawing.draw(data.operation, data.args);
+                    draw(data.operation, data.args);
                     break;
                 case 'done':
-                    drawing?.present();
-                    if (!vdu) append(stdout.decode());
-                    append(stderr.decode(), vdu);
+                    if (drawing) draw('present', []);
+                    if (!active) break;
+                    flushOutput();
                     finish(errors.trim() || `Wasm application finished (exit ${data.exitCode}).`);
                     break;
                 case 'error':
-                    finish(data.message);
+                    finishError(data.message);
                     break;
                 }
             };
             worker.onerror = event => {
                 event.preventDefault();
-                finish(event.message || 'The Wasm application worker failed.');
+                finishError(event.message || 'The Wasm application worker failed.');
             };
-            worker.onmessageerror = () => finish('Could not read the Wasm application worker output.');
+            worker.onmessageerror = () => finishError('Could not read the Wasm application worker output.');
             timer = setTimeout(() => finish('Wasm application exceeded 30 seconds.'), 30000);
             worker.postMessage(cowgol ? {application} : application);
         } catch (error) {

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
-import {basicSdlLessons, extraBasicConsoleLessons} from './code-example-crispbasic.js';
+import {basicEmLessons, basicSdlLessons, extraBasicConsoleLessons} from './code-example-crispbasic.js';
 import {codeLanguageRoutes, codeProfileMachines} from './bw-matrix/code-languages.js';
+import {crispBasicConsoleTargets, crispBasicConsoleLabel, crispBasicConsoleRoute} from './crispbasic-compiler.js';
 
 const lessons = [
     {
@@ -183,16 +184,26 @@ export const codeExampleStage = [
             machine, machine ? 'simulator' : 'stage',
             {routes: ['ack:cpm'], runProfile: machine ? 'bw-ack-run' : 'bw-ack-in-app-cpm-run'})),
         entry(lesson, 'c', c8086(lesson.c), 'i8086', 'simulator', {runProfile: 'bw-run-c-8086'}),
-        entry(lesson, 'c', cRiscv(lesson.c), 'riscv32', 'simulator', {runProfile: 'bw-run-c-riscv'})
+        entry(lesson, 'c', cRiscv(lesson.c), 'riscv32', 'simulator', {routes: ['shecc'],
+            runProfile: 'bw-run-c-riscv', riscvCompiler: 'browser'})
     ]),
     ...[...lessons, ...extraBasicConsoleLessons].flatMap(lesson => [
         entry(lesson, 'basic', lesson.basic + '\nEND', null, 'stage', {profile: 'bbc', engine: 'crispbasic'}),
+        ...crispBasicConsoleTargets.filter(target => crispBasicConsoleRoute(null, target)).map(target =>
+            entry(lesson, 'basic', lesson.basicNumbered || numbered(lesson.basic + '\nEND'), null, 'stage',
+                {profile: `crispbasic-${target}`})),
         entry(lesson, 'basic', lesson.basic + '\nEND', null, 'simulator', {
             id: `basic-crispbasic-host-${lesson.id}`, machines: browserBasicMachines, profile: 'crispbasic'
         }),
         entry(lesson, 'basic', lesson.basic + '\nEND', 'pico', 'simulator', {profile: 'bbc-c99'}),
         ...simulatorBasic.map(profile => basicSimulatorEntry(lesson, profile))
     ]),
+    ...crispBasicConsoleTargets.filter(target => crispBasicConsoleRoute(null, target)).flatMap(target =>
+        basicEmLessons(({pc86: 'PC/XT', msdos86: 'DOS'})[target] ?? crispBasicConsoleLabel(target))
+            .map(lesson => entry(lesson, 'basic', lesson.basic + '\n', null, 'stage', {
+                id: `basic-crispbasic-${target}-${lesson.id}`, profile: `crispbasic-${target}`,
+                routes: [`crispbasic-${target}`]
+            }))),
     ...basicSdlLessons.map(lesson => entry(lesson, 'basic',
         numbered(lesson.basic + '\nEND'), null, 'stage',
         {profile: 'crispbasic-sdl'})),

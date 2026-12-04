@@ -5,6 +5,12 @@ import {spawnSync} from 'node:child_process';
 import {build, execute, workspace} from './compiler-regression-helpers.mjs';
 import {errorLineCases} from './compiler-error-line-cases.mjs';
 import {errorIdentityCases} from './compiler-error-identity-cases.mjs';
+import {arrayErrorCases} from './compiler-array-error-cases.mjs';
+import {arrayLookupCases} from './compiler-array-lookup-cases.mjs';
+import {scalarArgumentCases} from './compiler-scalar-argument-cases.mjs';
+import {scalarReturnCases} from './compiler-scalar-return-cases.mjs';
+import {expressionTemporaryCases} from './compiler-expression-temporary-cases.mjs';
+import {consumingValueCases} from './compiler-consuming-value-cases.mjs';
 
 export const onErrorCases = [
     {
@@ -642,7 +648,9 @@ export const onErrorUncaughtCases = [
 
 export function registerCompilerOnError({name, createSession, numericProfile = 'native-bbcsdl',
     armv7Native = false, binary64Arithmetic = numericProfile === 'binary64'}) {
-    for (const fixture of [...onErrorCases, ...onErrorScopeCases, ...errorLineCases, ...errorIdentityCases]) {
+    for (const fixture of [...onErrorCases, ...onErrorScopeCases, ...errorLineCases, ...errorIdentityCases,
+        ...arrayErrorCases, ...arrayLookupCases, ...scalarArgumentCases, ...scalarReturnCases,
+        ...expressionTemporaryCases, ...consumingValueCases]) {
         test(`compiler ON ERROR / BBCSDL ${name}: ${fixture.name}`, async t => {
             const session = createSession();
             t.after(() => session.dispose());

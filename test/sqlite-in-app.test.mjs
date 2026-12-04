@@ -56,6 +56,13 @@ test('a failed or aborted worksheet leaves the last completed database available
     assert.deepEqual(next.tables[0].rows, [['1']]);
 });
 
+test('SQLite cancellation rejects with the supplied false reason', async () => {
+    const controller = new AbortController();
+    const pending = run('SELECT 1;', null, {signal: controller.signal});
+    controller.abort(false);
+    await assert.rejects(pending, reason => reason === false);
+});
+
 test('result limits, timeout and malformed database refusal work in the production worker', async () => {
     const large = await run('WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<300) SELECT i FROM n;');
     assert.equal(large.tables[0].rows.length, 160);

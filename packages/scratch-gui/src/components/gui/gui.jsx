@@ -777,7 +777,7 @@ const GUIComponent = props => {
             setMachineConsole(null);
         };
         const stopKbd = () => { if (steer) { steer.stop(); steer = null; } };
-        const stopAudio = () => { if (speaker) { speaker.stop(); speaker = null; } };
+        const stopAudio = () => { if (speaker) { speaker.dispose(); speaker = null; } };
         // Play a machine's audio() (an array of {hz,on} voices) through Web Audio
         // — the machine's sound through the attached speakers (design §4.5). A run
         // path calls window.bwPlayMachineAudio({audioFn}) after the runner exists;
@@ -861,6 +861,8 @@ const GUIComponent = props => {
             setMachineTerminal(session);
             if (focus) {
                 controllerPanel.setMode('play');
+                window.dispatchEvent(new CustomEvent('bw-settings-change',
+                    {detail: {key: 'bw-right-pane-hidden', value: '0'}}));
                 window.dispatchEvent(new CustomEvent('bw-settings-change',
                     {detail: {key: 'bw-debug-dock', value: 'controller'}}));
             }
@@ -1068,7 +1070,7 @@ const GUIComponent = props => {
         window.addEventListener('bw-open-machine-manager', open);
         return () => window.removeEventListener('bw-open-machine-manager', open);
     }, []);
-    const startKim1Terminal = session => {
+    const startStandaloneTerminal = session => {
         props.vm.stopAll();
         window.bwStopMachineVideo?.();
         const importFile = session.openBasic && (async (file, signal) => {
@@ -1079,7 +1081,7 @@ const GUIComponent = props => {
             }
             release();
             ownedControllerSession.current = null;
-            startKim1Terminal(replacement);
+            startStandaloneTerminal(replacement);
         });
         const unmirror = window.bwMirrorMachineTerminal(importFile ? {...session, importFile} : session, true);
         const release = () => {
@@ -1135,8 +1137,12 @@ const GUIComponent = props => {
                     }
                     return started;
                 }}
+                onRunM68k={session => {
+                    startStandaloneTerminal(session);
+                    focusMachineController();
+                }}
                 onRunKim1Tty={session => {
-                    startKim1Terminal(session);
+                    startStandaloneTerminal(session);
                     focusMachineController();
                 }}
                 onOpenKim1BasicCode={({title, text, rebuild}) => {
@@ -1150,7 +1156,7 @@ const GUIComponent = props => {
                                 session.dispose();
                                 return;
                             }
-                            publishTerminal(() => startKim1Terminal(session));
+                            publishTerminal(() => startStandaloneTerminal(session));
                             session.send('RUN');
                         }
                     };
@@ -1178,7 +1184,7 @@ const GUIComponent = props => {
                                 signal?.throwIfAborted();
                                 return;
                             }
-                            startKim1Terminal(session);
+                            startStandaloneTerminal(session);
                         }
                     };
                     delete vm.runtime.bwLibraryMachineSelection;

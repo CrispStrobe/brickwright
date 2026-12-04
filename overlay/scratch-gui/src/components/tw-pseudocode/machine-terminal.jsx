@@ -22,7 +22,7 @@ export default function MachineTerminal({session, isFullScreen, onToggleFullScre
             style={{height: '100%', minHeight: 0, display: 'flex', flexDirection: 'column',
                 background: '#0d1117', color: '#d0d7de'}}>
             <MachineScreenHeader locale={locale} title={session.title} help={session.help}
-                isFullScreen={isFullScreen} onToggleFullScreen={onToggleFullScreen}
+                isFullScreen={isFullScreen} onToggleFullScreen={onToggleFullScreen} onReset={session.reset}
                 importFileLabel={session.importFileLabel}
                 onImportFile={session.importFile && (() => fileInput.current.click())}
                 exportFileName={session.exportFileName}
@@ -44,7 +44,7 @@ export default function MachineTerminal({session, isFullScreen, onToggleFullScre
             {session.raw ? (
                 <div style={{flex: 1, minHeight: 0, overflow: 'auto'}}>
                     <React.Suspense fallback={<div data-testid="bw-linux-terminal-loading">…</div>}>
-                        <LinuxTerminal key={session.raw.id} terminal={session.raw} />
+                        <LinuxTerminal key={session.raw.id} terminal={session.raw} locale={locale} />
                     </React.Suspense>
                 </div>
             ) : (

@@ -5,6 +5,7 @@ import {compileSource, CompileError} from '../src/compiler/index.mjs';
 import {registerCompilerParity} from './compiler-parity-runner.mjs';
 import {workspace, build, execute} from './compiler-regression-helpers.mjs';
 import {dataErrorCases} from './compiler-data-error-cases.mjs';
+import {dataSyntaxCases} from './compiler-data-syntax-cases.mjs';
 
 export function registerCompilerData({name, createSession, numericProfile}) {
     const fixtures = [
@@ -39,7 +40,7 @@ export function registerCompilerData({name, createSession, numericProfile}) {
         'READ a%%\nPRINT ;a%%=9007199254740993;",";a%%-9007199254740992\nEND\nDATA 9007199254740993\n'});
     registerCompilerParity({name, createSession, numericProfile, fixtures});
 
-    for (const fixture of dataErrorCases) test(`independent C99 / BBCSDL ${name}: ${fixture.name}`, async t => {
+    for (const fixture of [...dataErrorCases, ...dataSyntaxCases]) test(`independent C99 / BBCSDL ${name}: ${fixture.name}`, async t => {
         const session = createSession();
         t.after(() => session.dispose());
         const reference = await session.run(fixture.source, {filename: 'data-error-identity.bas'});

@@ -3,6 +3,7 @@ import test, {after, beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
 import fixture from './helpers/sim-lab-pane-ux.cjs';
 import * as exampleBrowser from '../overlay/scratch-gui/src/lib/bw-sim/model/example-browser.js';
+import {galleryArtworkUrl} from '../overlay/scratch-gui/src/lib/gallery-artwork.js';
 const {gui, load, paneClass, css, texts, source} = fixture;
 const React = gui('react'), jsdom = gui('jsdom');
 const document = jsdom.JSDOM ? new jsdom.JSDOM('<!doctype html><body></body>', {url: 'http://localhost'}).window.document : jsdom.jsdom('<!doctype html><body></body>');
@@ -53,11 +54,11 @@ test('English close label and native focusable close control', () => {
         assert.equal(document.activeElement, close); assert.equal(close.tabIndex, 0); assert.equal(close.getAttribute('aria-label'), 'Close: Notes about this model');
     } finally {v.close();}
 });
-const loadGallery = details => load('sim-lab-examples.jsx', {
+const loadGallery = (details, artwork = {}) => load('sim-lab-examples.jsx', {
     '../../lib/bw-sim/model/example-catalog.js': {MODEL_LESSONS: details},
     '../../lib/bw-sim/model/experimental-models.js': {EXPERIMENTAL_MODEL_DETAILS: {}},
     '../../lib/bw-sim/model/example-browser.js': exampleBrowser,
-    '../../lib/gallery-artwork.js': {loadGalleryArtwork: async () => ({}), galleryArtworkUrl: () => undefined}
+    '../../lib/gallery-artwork.js': {loadGalleryArtwork: async () => artwork, galleryArtworkUrl}
 }).default;
 
 test('the Robot Lab gallery fallback appends when its pane grows without a window resize', async () => {
@@ -66,12 +67,12 @@ test('the Robot Lab gallery fallback appends when its pane grows without a windo
     const previousResizeObserver = globalThis.ResizeObserver;
     let gallery;
     let resize;
-    let observed;
+    const observed = new Set();
     let disconnected = false;
     globalThis.IntersectionObserver = undefined;
     globalThis.ResizeObserver = class {
         constructor(callback) { resize = callback; }
-        observe(element) { observed = element; }
+        observe(element) { observed.add(element); }
         disconnect() { disconnected = true; }
     };
     try {
@@ -83,7 +84,7 @@ test('the Robot Lab gallery fallback appends when its pane grows without a windo
             clientHeight: {get: () => height},
             scrollHeight: {get: () => cards().length * 100}
         });
-        assert.ok(observed === scroll, 'observe the inner scrolling region');
+        assert.ok(observed.has(scroll), 'observe the inner scrolling region');
         act(() => resize());
         assert.equal(cards().length, 24);
         const firstCard = cards()[0];
@@ -92,6 +93,45 @@ test('the Robot Lab gallery fallback appends when its pane grows without a windo
         assert.equal(cards().length, 26);
         assert.equal(cards()[0], firstCard);
         assert.equal(disconnected, true);
+    } finally {
+        gallery?.close();
+        globalThis.IntersectionObserver = previousObserver;
+        globalThis.ResizeObserver = previousResizeObserver;
+    }
+});
+
+test('the Robot Lab gallery fallback keeps loading when the card grid shrinks without a scroll', async () => {
+    const models = Array.from({length: 26}, (_, index) => ({id: `model-${index}`, title: {en: `Model ${index}`}}));
+    const previousObserver = globalThis.IntersectionObserver;
+    const previousResizeObserver = globalThis.ResizeObserver;
+    let gallery;
+    let resize;
+    const observed = new Set();
+    globalThis.IntersectionObserver = undefined;
+    globalThis.ResizeObserver = class {
+        constructor(callback) { resize = callback; }
+        observe(element) { observed.add(element); }
+        disconnect() {}
+    };
+    try {
+        gallery = await galleryFixture({models});
+        const scroll = gallery.box.querySelector('[data-testid="bw-sim-example-scroll"]');
+        const cards = () => [...scroll.querySelectorAll('article')];
+        const grid = cards()[0].parentElement;
+        let rowHeight = 100;
+        Object.defineProperties(scroll, {
+            clientHeight: {value: 300},
+            scrollHeight: {get: () => cards().length * rowHeight}
+        });
+        scroll.scrollTop = 1700;
+        act(() => { scroll.dispatchEvent(new window.Event('scroll')); });
+        assert.equal(cards().length, 24);
+
+        // A missing cover collapses some grid rows while the dialog itself keeps its size.
+        rowHeight = 90;
+        act(() => { if (observed.has(grid)) resize(); });
+        assert.equal(cards().length, 26);
+        assert.equal(scroll.scrollTop, 1700);
     } finally {
         gallery?.close();
         globalThis.IntersectionObserver = previousObserver;
@@ -187,11 +227,11 @@ for (const withObserver of [true, false]) test(`the Robot Lab gallery appends ca
         else globalThis.IntersectionObserver = previousObserver;
     }
 });
-const galleryFixture = async ({models, onChoose = () => {}, onLesson = () => {}, onClose = () => {}, locale = 'en'}) => {
+const galleryFixture = async ({models, artwork, onChoose = () => {}, onLesson = () => {}, onClose = () => {}, locale = 'en'}) => {
     const details = Object.fromEntries(models.map(({id}) => [id, {
         topic: 'motion', description: {en: 'Test model'}, pieces: 2, motors: 0, hubs: []
     }]));
-    const Gallery = loadGallery(details);
+    const Gallery = loadGallery(details, artwork);
     const box = document.createElement('div');
     document.body.appendChild(box);
     const render = (hidden = false) => act(async () => {
@@ -203,6 +243,28 @@ const galleryFixture = async ({models, onChoose = () => {}, onLesson = () => {},
         box.remove();
     }};
 };
+
+test('a failed Robot Lab gallery cover leaves its card usable and other covers visible', async () => {
+    const models = ['first', 'second'].map(id => ({id, file: `${id}.ldr`, title: {en: id}}));
+    const artwork = {'first.ldr': `${'a'.repeat(64)}.png`, 'second.ldr': `${'b'.repeat(64)}.png`};
+    const opened = [];
+    const gallery = await galleryFixture({models, artwork, onChoose: async key => { opened.push(key); }});
+    try {
+        const [first, second] = gallery.box.querySelectorAll('article');
+        assert.ok(first.querySelector('img'));
+        act(() => { Simulate.error(first.querySelector('img')); });
+        assert.equal(first.querySelectorAll('img').length, 0);
+        assert.ok(second.querySelector('img'));
+        await act(async () => { Simulate.click(first.querySelector('button:last-child')); });
+        assert.deepEqual(opened, ['first']);
+        const search = gallery.box.querySelector('input[type="search"]');
+        const searchFor = value => act(() => { search.value = value; Simulate.change(search); });
+        searchFor('second');
+        searchFor('');
+        assert.equal(gallery.box.querySelector('[data-model="first"] img'), null);
+        assert.ok(gallery.box.querySelector('[data-model="second"] img'));
+    } finally { gallery.close(); }
+});
 
 test('returning from a Robot Lab lesson resumes the filtered batch and restores its trigger', async () => {
     const models = Array.from({length: 27}, (_, n) => ({

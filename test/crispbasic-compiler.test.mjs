@@ -112,6 +112,7 @@ test('an asynchronous compiler load cannot overwrite an edited or replaced docum
 
 test('Code offers every exact supplier source target with the correct C standard', () => {
     const listed = Object.fromEntries(crispBasicSourceTargets.map(route => [route.id, route.compact ? 'crispbasic-c89' : 'crispbasic-c99']));
+    assert.equal(Object.keys(listed).length, crispBasicSourceTargets.length);
     assert.deepEqual(listed, Object.fromEntries(listCompilerTargets().map(route => [route.id, route.backend])));
 });
 
@@ -164,10 +165,10 @@ test('Uno uses the existing C compiler seam with binary64 requirements and uncha
 
 test('checked-in editor and compiler adapter mirrors remain exact', () => {
     for (const name of ['src/components/tw-pseudocode/pseudocode-importer.jsx', 'src/lib/crispbasic-compiler.js',
-        'src/lib/bw-matrix/code-languages.js']) {
+        'src/lib/bw-matrix/code-languages.js', 'src/lib/codemirror-languages.js']) {
         const canonical = readFileSync(new URL(`../overlay/scratch-gui/${name}`, import.meta.url));
         const mirror = readFileSync(new URL(`../packages/scratch-gui/${name}`, import.meta.url));
-        assert.deepEqual(mirror, canonical, name);
+        assert.ok(mirror.equals(canonical), `Package mirror differs from overlay: ${name}`);
     }
     assert.match(source, /data-testid=\{menu \? 'bw-basic-compile-menu' : 'bw-basic-compile'\}/);
 });

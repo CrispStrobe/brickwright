@@ -12,7 +12,7 @@
 // The building instructions' "parts needed" callouts use the same pictures, each
 // in the colour the part has in the model (`render(part, color)`).
 
-import {Mesh, MeshStandardMaterial, PerspectiveCamera, Scene, TorusGeometry, WebGLRenderer} from 'three';
+import {Box3, Group, Matrix4, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene, TorusGeometry, WebGLRenderer} from 'three';
 import {partGeometry, partVisual} from './part-geometry.js';
 import {PART_SURFACE, addEdgeLines, addPartLights, edgeMaterials} from './part-style.js';
 import {webglAvailable} from './sim-view3d.js';
@@ -20,6 +20,14 @@ import {thumbnailCamera} from '../editor/palette.js';
 import {BANDS, BAND_RADIUS_LDU} from '../editor/belt-path.js';
 import {LDU_M} from '../contracts.js';
 import {readPartThumbnail, writePartThumbnail} from './part-thumbnail-cache.js';
+import {unitOf, unitPoses} from '../editor/units.js';
+
+/** A placed pose (LDraw, LDU) as the world matrix the part's geometry (metres, y up) is drawn with. */
+const poseMatrix = (position, r) => new Matrix4().set(
+    r[0], -r[1], -r[2], position[0] * LDU_M,
+    -r[3], r[4], r[5], -position[1] * LDU_M,
+    -r[6], r[7], r[8], -position[2] * LDU_M,
+    0, 0, 0, 1);
 
 /** Marks the thumbnail renderer's canvas (and, for scripts/verify-boot-payload.mjs, this module's chunk). */
 export const THUMBNAIL_TESTID = 'bw-sim-part-thumbnails';
@@ -99,6 +107,37 @@ export const createPartThumbnails = ({read, colors, color, size = THUMBNAIL_PX, 
             const info = colors.get(code) || colors.get(16);
             faces[0].color.set(info ? info.value : '#cccccc');
             const lines = linesFor(code);
+            if (unitOf(part)) {
+                // A palette unit (editor/units.js): its parts drawn together, as they are put down.
+                mesh = new Group();
+                const box = new Box3();
+                for (const p of unitPoses(part, [0, 0, 0], [1, 0, 0, 0, 1, 0, 0, 0, 1])) {
+                    const g = partGeometry(p.part, read, colors);
+                    if (!g.attributes.position) return null;
+                    if (!g.boundingBox) g.computeBoundingBox();
+                    const m = new Mesh(g, faces);
+                    m.matrixAutoUpdate = false;
+                    m.matrix.copy(poseMatrix(p.position, p.rotation));
+                    addEdgeLines(m, partVisual(p.part, read, colors), lines);
+                    mesh.add(m);
+                    box.union(g.boundingBox.clone().applyMatrix4(m.matrix));
+                }
+                scene.add(mesh);
+                mesh.updateMatrixWorld(true);
+                const view = thumbnailCamera({min: box.min.toArray(), max: box.max.toArray()}, {fov: camera.fov, aspect: 1});
+                camera.position.fromArray(view.position);
+                camera.up.fromArray(view.up);
+                camera.lookAt(...view.target);
+                camera.near = view.near;
+                camera.far = view.far;
+                camera.updateProjectionMatrix();
+                renderer.render(scene, camera);
+                url = renderer.domElement.toDataURL('image/png');
+                const id = key(part, code);
+                remember(id, url);
+                if (persistent) writePartThumbnail(storedKey(id), url);
+                return url;
+            }
             ring = bandThumbnailGeometry(part);
             const geometry = ring || partGeometry(part, read, colors);
             // No faces yet (a part from the LDraw catalogue whose files are still coming): no

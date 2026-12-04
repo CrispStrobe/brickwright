@@ -147,16 +147,19 @@ export function assertAckSourceProfile (source, route, {filename} = {}) {
         const diagnostic = ackBasicSourceDiagnostic(source, {filename});
         if (diagnostic) throw new AckSourceProfileError(diagnostic);
     }
-    // The existing consumer qualifies only the compact CP/M-8080 handoff.
-    // Other compact outputs need their standalone startup/packaging adapters;
-    // a shared .c suffix or ACK backend does not establish that contract.
+    // Exact compact target pairs share the ABI and console runtime expected
+    // by their generated C. Other outputs need their own startup adapters.
     const marker = /^\uFEFF?\s*\/\* CrispBASIC C(89|99) target: ([a-z0-9-]+) \*\//.exec(source);
     if (!marker) return;
     const [, standard, target] = marker;
-    if (standard === '89' && target === 'cpm8080' && route.language === 'c' && route.platform === 'cpm') return;
+    if (standard === '89' && route.language === 'c' &&
+        ((target === 'cpm8080' && route.platform === 'cpm') ||
+            (target === 'em22' && route.platform === 'pc86') ||
+            (target === 'msdos' && route.platform === 'msdos86') ||
+            (['em22', 'em44'].includes(target) && route.platform === target))) return;
     const message = standard === '99' ?
         `CrispBASIC C99 target '${target}' requires its selected C99/numeric-profile toolchain. ACK BASIC and the ACK C89 route cannot build this output.` :
-        `CrispBASIC C89 target '${target}' does not match this qualified ACK route. Choose the explicit compact CP/M-8080 C route, or build this target with crispbasic compile.`;
+        `CrispBASIC C89 target '${target}' does not match this qualified ACK route. Choose its matching ACK C route, or build this target with crispbasic compile.`;
     throw new AckSourceProfileError({code: 'ack-crispbasic-profile', filename: filename || 'editor.c',
         line: 1, column: 1, basicLine: null, target, standard: `C${standard}`, message});
 }

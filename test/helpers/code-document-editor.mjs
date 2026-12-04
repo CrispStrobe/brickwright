@@ -20,7 +20,8 @@ import {portableBasicConsoleSource} from '../../overlay/scratch-gui/src/lib/cris
 // Machine-mode hooks the importer calls around retargeting (CP1, CARDIAC,
 // maximized chrome). Fixtures that observe them define their own; otherwise
 // they are neutral here, as they are for an editor with no machine attached.
-import {basicCompilerTarget, compiledBasicTarget, crispBasicAvrAvailable} from '../../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
+import {basicCompilerTarget, compiledBasicTarget, crispBasicAvrAvailable, crispBasicEmTargets, isCrispBasicConsoleRunProfile}
+    from '../../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
 import {editBasicLineNumbers} from '../../overlay/scratch-gui/src/lib/basic-line-numbers.js';
 
 const isDosSourceLanguage = lang => lang === 'sql' || lang === 'logo';
@@ -106,7 +107,8 @@ export const codeDocumentEditorClass = (source, methods, bindings = {}) => {
         // The portable CrispBASIC source guard the conversion methods call (production module).
         validateCrispBasicPseudocode, crispBasicModeError, portableBasicConsoleSource, isDosSourceLanguage,
         basicCompilerTarget, compiledBasicTarget, crispBasicAvrAvailable, editBasicLineNumbers, ACK_SOURCE_LANGUAGES, isAckSourceLanguage, codeRunsInApp, codeProfileMachines, usesMicrobitPythonSimulator,
-        diagnosticErrorFields, recordDiagnostic, TWO_WAY: twoWay ? new Function(`return ${twoWay[1]};`)() : new Set(), ...bindings};
+        crispBasicEmTargets, isCrispBasicConsoleRunProfile, diagnosticErrorFields, recordDiagnostic,
+        TWO_WAY: twoWay ? new Function(`return ${twoWay[1]};`)() : new Set(), ...bindings};
     const adapters = adapterSignatures.map(signature => codeEditorMethod(source, signature)).join('\n');
     // A Function-compiled fixture has no importer module location. Resolve only
     // relative dynamic-import specifiers to the actual production modules;

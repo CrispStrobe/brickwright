@@ -13,10 +13,34 @@ import {keyToBytes, pasteToBytes, textToBytes}
 import {createReadyGatedInput, UART_FIFO_DEPTH}
     from '../overlay/scratch-gui/src/lib/bw-debug/ready-gated-input.js';
 import {createTerminalOutput} from '../overlay/scratch-gui/src/lib/bw-debug/terminal-output.js';
+import {createPcInputQueue} from '../overlay/scratch-gui/src/lib/bw-machines/pc-input-queue.js';
 
 const k = (key, mods = {}, mode) => keyToBytes({key, code: mods.code, ...mods}, mode);
 const hex = bytes => (bytes === null ? null : Buffer.from(bytes).toString('hex'));
 const E = s => Buffer.from(s, 'latin1').toString('hex');   // expected, as hex
+
+test('the PC UART queues raw terminal keys and UTF-8 bytes in order', () => {
+    const sent = [];
+    let occupied = true;
+    const queue = createPcInputQueue(byte => sent.push(byte), () => occupied);
+    assert.ok(queue.enqueue(k('ArrowLeft')));
+    assert.ok(queue.enqueue(Uint8Array.from(textToBytes('é'))));
+    assert.ok(queue.enqueue('ok\r'));
+    queue.pump();
+    assert.deepEqual(sent, []);
+    occupied = false;
+    while (queue.pending) queue.pump();
+    assert.deepEqual(sent, [0x1b, 0x5b, 0x44, 0xc3, 0xa9, 0x6f, 0x6b, 0x0d]);
+});
+
+test('the PC UART refuses an oversized terminal write without taking a partial sequence', () => {
+    const queue = createPcInputQueue(() => {}, () => false);
+    assert.ok(queue.enqueue(new Uint8Array(255)));
+    assert.equal(queue.enqueue([0x1b, 0x5b, 0x44]), false);
+    assert.equal(queue.pending, 255);
+    assert.ok(queue.enqueue(0x0d));
+    assert.equal(queue.pending, 256);
+});
 
 test('Enter is CR, Backspace is DEL, Tab is HT, Escape is ESC', () => {
     assert.equal(hex(k('Enter')), '0d', 'Enter → CR (the guest tty has ICRNL; raw programs want CR)');
@@ -74,6 +98,13 @@ test('printable keys are their UTF-8 bytes; Alt prefixes ESC', () => {
     assert.equal(hex(k('😀')), 'f09f9880', 'an astral character is one key, four bytes');
     assert.equal(hex(k('b', {altKey: true})), E('\x1bb'));
     assert.equal(hex(k('@', {ctrlKey: true, altKey: true})), '40', 'AltGr (Ctrl+Alt) + Q on a German layout is text');
+});
+
+test('an explicit AltGraph printable key is text even when the modifier flags vary', () => {
+    const getModifierState = name => name === 'AltGraph';
+    assert.deepEqual(k('@', {altKey: true, getModifierState}), [0x40]);
+    assert.deepEqual(k('A', {altKey: true, ctrlKey: true, shiftKey: true, getModifierState}), [0x41]);
+    assert.deepEqual(k('a', {altKey: true, ctrlKey: true, getModifierState: () => false}), [0x1b, 0x01]);
 });
 
 test('keys that are not the terminal\'s are left to the browser', () => {
@@ -218,4 +249,71 @@ test('a late terminal subscriber receives the newest bytes across frame boundari
     const reopened = [];
     out.subscribe(bytes => reopened.push(Buffer.from(bytes).toString()));
     assert.deepEqual(reopened, ['fghijklm']);
+});
+
+test('a subscriber added during delivery receives the current output only through replay', () => {
+    const out = createTerminalOutput();
+    const seen = [];
+    let subscribed = false;
+    out.subscribe(() => {
+        if (subscribed) return;
+        subscribed = true;
+        removed();
+        out.subscribe(bytes => seen.push(Buffer.from(bytes).toString()));
+    });
+    const removed = out.subscribe(() => assert.fail('an unsubscribed sink should not get this frame'));
+    out.push(0x41);
+    out.deliver();
+    out.push(0x42);
+    out.deliver();
+
+    assert.deepEqual(seen, ['A', 'B']);
+});
+
+test('unrecognized key names that match Object properties are ignored', () => {
+    for (const key of ['constructor', 'hasOwnProperty', 'toString', '__proto__']) {
+        assert.equal(k(key), null);
+        assert.equal(k(key, {ctrlKey: true}), null);
+    }
+});
+
+test('one terminal sink cannot change bytes in other views or in replay', () => {
+    const out = createTerminalOutput();
+    const seen = [];
+    out.subscribe(bytes => bytes.fill(0));
+    out.subscribe(bytes => seen.push(...bytes));
+    out.push(0x41);
+    out.deliver();
+    assert.deepEqual(seen, [0x41]);
+    assert.deepEqual([...out.replayed()], [0x41]);
+});
+
+test('a terminal sink requesting another delivery keeps the next frame in order', () => {
+    const out = createTerminalOutput();
+    const seen = [];
+    out.subscribe(bytes => {
+        if (bytes[0] !== 0x41) return;
+        out.push(0x42);
+        out.deliver();
+    });
+    out.subscribe(bytes => seen.push(...bytes));
+    out.push(0x41);
+    assert.equal(out.deliver(), 1);
+    assert.equal(out.deliver(), 1);
+    assert.deepEqual(seen, [0x41, 0x42]);
+});
+
+test('input enqueued by a serial callback follows the byte being sent', () => {
+    const sent = [];
+    const input = createReadyGatedInput({
+        isReady: () => true,
+        send: byte => {
+            sent.push(byte);
+            if (sent.length === 1) input.push(0x42);
+        }
+    });
+    input.push(0x41);
+    input.flush();
+    assert.deepEqual(sent, [0x41, 0x42]);
+    assert.equal(input.pending(), 0);
 });

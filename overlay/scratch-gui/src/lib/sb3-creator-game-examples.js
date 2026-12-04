@@ -833,6 +833,7 @@ SPRITE Paddle:
     hide
 
 SPRITE Pulse:
+  LOCAL canSplit
   LOCAL splitX
   LOCAL splitY
   LOCAL splitVX
@@ -863,6 +864,7 @@ SPRITE Pulse:
       prepare reactor serve
 
   WHEN flag clicked:
+    set canSplit to 1
     hide
     FOREVER:
       IF active = 1 THEN:
@@ -913,11 +915,14 @@ SPRITE Pulse:
         set ballVX to 2
       set ballVY to 5.5
   WHEN I receive "split reactor pulse":
-    set splitX to ballX
-    set splitY to ballY
-    set splitVX to 0 - ballVX
-    set splitVY to ballVY
-    create clone of myself
+    IF canSplit = 1 THEN:
+      set splitX to ballX
+      set splitY to ballY
+      set splitVX to 0 - ballVX
+      set splitVY to ballVY
+      set canSplit to 0
+      create clone of myself
+      set canSplit to 1
   WHEN I start as a clone:
     switch costume to split
     go to x: splitX y: splitY
@@ -1004,16 +1009,21 @@ SPRITE Cell:
     delete this clone
 
 SPRITE Capacitor:
+  LOCAL canDrop
   LOCAL fallX
   LOCAL fallY
   SHAPE art reactor-ricochet/power
   SOUND power 1180
   WHEN flag clicked:
+    set canDrop to 1
     hide
   WHEN I receive "drop capacitor":
-    set fallX to dropX
-    set fallY to dropY
-    create clone of myself
+    IF canDrop = 1 THEN:
+      set fallX to dropX
+      set fallY to dropY
+      set canDrop to 0
+      create clone of myself
+      set canDrop to 1
   WHEN I start as a clone:
     go to x: fallX y: fallY
     show
@@ -2429,6 +2439,7 @@ SPRITE Runner:
     play sound "boost"
 
 SPRITE Hazard:
+  LOCAL travelX
   SHAPE art neon-relay/vent
   COSTUME vent art neon-relay/vent
   COSTUME drone art neon-relay/drone
@@ -2446,14 +2457,17 @@ SPRITE Hazard:
       create clone of myself
       wait pick random 1.2 to 2.1 seconds
   WHEN I start as a clone:
+    set travelX to 250
     show
-    REPEAT UNTIL x position < -250:
-      change x by (0 - speed)
+    REPEAT UNTIL travelX < -250:
+      change travelX by (0 - speed)
+      set x to travelX
       wait 0.02 seconds
     broadcast "rooftop cleared"
     delete this clone
 
 SPRITE Battery:
+  LOCAL travelX
   SHAPE art neon-relay/battery
   WHEN flag clicked:
     hide
@@ -2463,10 +2477,12 @@ SPRITE Battery:
       go to x: 250 y: pick random -105 to 40
       create clone of myself
   WHEN I start as a clone:
+    set travelX to 250
     show
-    REPEAT UNTIL x position < -250 or touching Runner:
+    REPEAT UNTIL travelX < -250 or touching Runner:
       turn right 12 degrees
-      change x by (0 - speed)
+      change travelX by (0 - speed)
+      set x to travelX
       wait 0.02 seconds
     IF touching Runner THEN:
       broadcast "battery collected"
@@ -2746,6 +2762,7 @@ SPRITE Racer:
         broadcast "slipstream over"
 
 SPRITE Rival:
+  LOCAL travelY
   SHAPE art slipstream/rival
   WHEN flag clicked:
     hide
@@ -2757,29 +2774,40 @@ SPRITE Rival:
       broadcast "spawn draft"
       wait pick random 1 to 2 seconds
   WHEN I start as a clone:
+    set travelY to 190
     show
-    REPEAT UNTIL y position < -190 or active = 0:
-      change y by (0 - roadSpeed)
+    REPEAT UNTIL travelY < -190 or active = 0:
+      change travelY by (0 - roadSpeed)
+      set y to travelY
       wait 0.02 seconds
     IF active = 1 THEN:
       change score by 2
     delete this clone
 
 SPRITE Draft:
+  LOCAL canSpawn
+  LOCAL travelY
   SHAPE art slipstream/draft
   WHEN flag clicked:
+    set canSpawn to 1
     hide
   WHEN I receive "spawn draft":
-    go to x: spawnLane y: 128
-    create clone of myself
+    IF canSpawn = 1 THEN:
+      go to x: spawnLane y: 128
+      set canSpawn to 0
+      create clone of myself
+      set canSpawn to 1
   WHEN I start as a clone:
+    set travelY to 128
     show
-    REPEAT UNTIL y position < -220 or active = 0:
-      change y by (0 - roadSpeed)
+    REPEAT UNTIL travelY < -220 or active = 0:
+      change travelY by (0 - roadSpeed)
+      set y to travelY
       wait 0.02 seconds
     delete this clone
 
 SPRITE Oil:
+  LOCAL travelY
   SHAPE art slipstream/oil
   WHEN flag clicked:
     hide
@@ -2790,13 +2818,16 @@ SPRITE Oil:
         go to x: pick random -140 to 140 y: 190
         create clone of myself
   WHEN I start as a clone:
+    set travelY to 190
     show
-    REPEAT UNTIL y position < -190 or active = 0:
-      change y by (0 - roadSpeed)
+    REPEAT UNTIL travelY < -190 or active = 0:
+      change travelY by (0 - roadSpeed)
+      set y to travelY
       wait 0.02 seconds
     delete this clone
 
 SPRITE Gate:
+  LOCAL travelY
   SHAPE art slipstream/gate
   WHEN flag clicked:
     hide
@@ -2806,10 +2837,12 @@ SPRITE Gate:
       wait 6 seconds
       IF active = 1 THEN:
         set gateActive to 1
-        go to x: pick random -120 to 120 y: 190
+        set travelY to 190
+        go to x: pick random -120 to 120 y: travelY
         show
-        REPEAT UNTIL y position < -190 or gateActive = 0 or active = 0:
-          change y by (0 - roadSpeed)
+        REPEAT UNTIL travelY < -190 or gateActive = 0 or active = 0:
+          change travelY by (0 - roadSpeed)
+          set y to travelY
           wait 0.02 seconds
         IF gateActive = 1 and active = 1 THEN:
           change fuel by -18
@@ -2929,6 +2962,7 @@ SPRITE Sub:
 
 SPRITE Mine:
   LOCAL mineRun
+  LOCAL travelX
   SHAPE art abyss-lift/mine
   WHEN flag clicked:
     hide
@@ -2941,10 +2975,12 @@ SPRITE Mine:
       ELSE:
         wait 0.1 seconds
   WHEN I start as a clone:
+    set travelX to 250
     show
-    REPEAT UNTIL x position < -250 or active = 0 or mineRun != diveRun:
+    REPEAT UNTIL travelX < -250 or active = 0 or mineRun != diveRun:
       turn right 4 degrees
-      change x by (0 - scroll)
+      change travelX by (0 - scroll)
+      set x to travelX
       wait 0.02 seconds
     IF active = 1 THEN:
       change score by 1
@@ -2952,6 +2988,7 @@ SPRITE Mine:
 
 SPRITE Diver:
   LOCAL diverRun
+  LOCAL travelX
   SHAPE art abyss-lift/diver
   WHEN flag clicked:
     hide
@@ -2965,10 +3002,12 @@ SPRITE Diver:
       ELSE:
         wait 0.1 seconds
   WHEN I start as a clone:
+    set travelX to 250
     show
-    REPEAT UNTIL x position < -250 or touching Sub or active = 0 or diverRun != diveRun:
+    REPEAT UNTIL travelX < -250 or touching Sub or active = 0 or diverRun != diveRun:
       set ghost effect to pick random 0 to 12
-      change x by (0 - scroll)
+      change travelX by (0 - scroll)
+      set x to travelX
       wait 0.02 seconds
     IF touching Sub and active = 1 THEN:
       broadcast "diver rescued"
@@ -3059,15 +3098,20 @@ SPRITE Hunter:
       change ward by -1
 
 SPRITE Orb:
+  LOCAL canCast
+  LOCAL life
   SHAPE art wardlight/orb
   SOUND zap 930
   WHEN flag clicked:
+    set canCast to 1
     hide
   WHEN I receive "cast":
-    IF active = 1 THEN:
+    IF active = 1 and canCast = 1 THEN:
       go to x: 0 y: 0
       point towards mouse-pointer
+      set canCast to 0
       create clone of myself
+      set canCast to 1
   WHEN I start as a clone:
     show
     set life to 180
@@ -3642,16 +3686,20 @@ SPRITE Dragon:
     hide
 
 SPRITE Fireball:
+  LOCAL canFire
   SHAPE art ember-parry/fireball
   SOUND clash 820
   SOUND hit 160
   WHEN flag clicked:
+    set canFire to 1
     hide
   WHEN I receive "dragon fire":
-    IF active = 1 THEN:
+    IF active = 1 and canFire = 1 THEN:
       go to Dragon
       point towards Ronin
+      set canFire to 0
       create clone of myself
+      set canFire to 1
   WHEN I start as a clone:
     show
     REPEAT UNTIL touching Ronin or touching edge or active = 0:
@@ -3804,6 +3852,7 @@ SPRITE Foil:
         broadcast "tidegate over"
 
 SPRITE LockGate:
+  LOCAL travelY
   SHAPE art tidegate-rush/gate
   COSTUME buoy art tidegate-rush/buoy
   SOUND lock 720
@@ -3812,28 +3861,31 @@ SPRITE LockGate:
     hide
   WHEN I receive "start tidegate rush":
     REPEAT UNTIL active = 0:
-      go to x: (pick random -1 to 1) * 110 y: 210
+      set travelY to 210
+      go to x: (pick random -1 to 1) * 110 y: travelY
       IF pick random 1 to 4 = 1 THEN:
         switch costume to buoy
       ELSE:
         switch costume to costume1
       show
-      REPEAT UNTIL y position < -190 or active = 0:
-        change y by 0 - speed
+      REPEAT UNTIL travelY < -190 or active = 0:
+        change travelY by 0 - speed
+        set y to travelY
         IF touching Foil THEN:
-          IF costume name = buoy THEN:
+          IF costume name = "buoy" THEN:
             broadcast "buoy struck"
             play sound "splash"
           ELSE:
             broadcast "blue gate cleared"
             play sound "lock"
           hide
-          set y to -220
+          set travelY to -220
         wait 0.02 seconds
       hide
       wait 0.25 seconds
 
 SPRITE SurgeLock:
+  LOCAL travelY
   SHAPE art tidegate-rush/surge
   WHEN flag clicked:
     hide
@@ -3841,17 +3893,19 @@ SPRITE SurgeLock:
     REPEAT UNTIL active = 0:
       wait pick random 4 to 7 seconds
       IF active = 1 THEN:
-        go to x: (pick random -1 to 1) * 110 y: 210
+        set travelY to 210
+        go to x: (pick random -1 to 1) * 110 y: travelY
         show
-        REPEAT UNTIL y position < -190 or active = 0:
-          change y by 0 - speed
+        REPEAT UNTIL travelY < -190 or active = 0:
+          change travelY by 0 - speed
+          set y to travelY
           IF touching Foil THEN:
             set surge to 3
             change charge by 25
             IF charge > 100 THEN:
               set charge to 100
             hide
-            set y to -220
+            set travelY to -220
           wait 0.02 seconds
         hide
 
@@ -4910,7 +4964,6 @@ GLOBAL speed
 GLOBAL charge
 GLOBAL boosting
 GLOBAL obstacleLane
-GLOBAL obstacleY
 GLOBAL obstacleKind
 GLOBAL started
 GLOBAL active
@@ -5009,6 +5062,7 @@ SPRITE Runner:
         broadcast "helix rush over"
 
 SPRITE TubeHazard:
+  LOCAL travelY
   SHAPE art helix-rush/hazard
   COSTUME cell art helix-rush/cell
   COSTUME gate art helix-rush/gate
@@ -5019,7 +5073,7 @@ SPRITE TubeHazard:
   WHEN I receive "start helix rush":
     REPEAT UNTIL active = 0:
       set obstacleLane to pick random -2 to 2
-      set obstacleY to 190
+      set travelY to 190
       set obstacleKind to pick random 1 to 7
       IF obstacleKind < 5 THEN:
         switch costume to costume1
@@ -5028,10 +5082,11 @@ SPRITE TubeHazard:
           switch costume to cell
         ELSE:
           switch costume to gate
-      go to x: obstacleLane * 82 y: obstacleY
+      go to x: obstacleLane * 82 y: travelY
       show
-      REPEAT UNTIL y position < -190 or active = 0:
-        change y by 0 - speed
+      REPEAT UNTIL travelY < -190 or active = 0:
+        change travelY by 0 - speed
+        set y to travelY
         turn right 5 degrees
         IF touching Runner THEN:
           IF obstacleKind < 5 THEN:
@@ -5052,7 +5107,7 @@ SPRITE TubeHazard:
               ELSE:
                 change score by 5
           hide
-          set y to -220
+          set travelY to -220
         wait 0.02 seconds
       hide
       IF active = 1 THEN:
@@ -5600,13 +5655,18 @@ SPRITE CraneBlock:
     set blockX to -190
 
 SPRITE FrozenFloor:
+  LOCAL canFreeze
   SHAPE art lumen-stack/floor
   WHEN flag clicked:
+    set canFreeze to 1
     hide
   WHEN I receive "freeze floor":
-    go to x: towerX y: landingY
-    set size to blockWidth
-    create clone of myself
+    IF canFreeze = 1 THEN:
+      go to x: towerX y: landingY
+      set size to blockWidth
+      set canFreeze to 0
+      create clone of myself
+      set canFreeze to 1
   WHEN I start as a clone:
     change color effect by level * 13
     show

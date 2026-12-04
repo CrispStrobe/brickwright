@@ -12,6 +12,7 @@ import {compileSource} from '../src/compiler/index.mjs';
 import {buildCompiledC} from '../src/compiler-targets.mjs';
 import {runCompiledWasm} from '../src/compiled-wasm.mjs';
 import {createCompiledWasmSession} from '../src/compiled-wasm-session.mjs';
+import {consumingValueCases} from '../tests/compiler-consuming-value-cases.mjs';
 import {BOARD_PROFILE_CASES, BOARD_PROFILE_EXPECTED_TEXT,
     boardProfileExample, boardProfileExpectedTrace} from '../tests/fixtures/board-profile-cases.mjs';
 
@@ -19,12 +20,13 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const sha256 = value => createHash('sha256').update(value).digest('hex');
 const latin1 = value => [...Buffer.from(value, 'latin1')];
 const targets = ['wasm32-wasi', 'wasm32-brickwright'];
-const options = {directory: path.join(root, '.build/compiled-wasm-applications'), reuse: false};
+const options = {directory: path.join(root, '.build/compiled-wasm-applications'), reuse: false, errorTrapping: false};
 for (let index = 2; index < process.argv.length; ++index) {
     const option = process.argv[index];
     if (option === '--reuse') options.reuse = true;
+    else if (option === '--error-trapping') options.errorTrapping = true;
     else if (option === '--directory' && process.argv[index + 1]) options.directory = path.resolve(process.argv[++index]);
-    else throw new Error('Usage: verify-compiled-wasm.mjs [--reuse] [--directory DIR]');
+    else throw new Error('Usage: verify-compiled-wasm.mjs [--reuse] [--error-trapping] [--directory DIR]');
 }
 const directory = options.directory;
 await mkdir(directory, {recursive: true});
@@ -43,6 +45,25 @@ async function fixtures() {
             expected: [13, 10, 65, 255, 66, 13, 10]},
         {name: 'nonzero-exit', source: 'PRINT "done"\nQUIT 7\n', expected: latin1('done\r\n'), exitCode: 7}
     ];
+    // The pinned Emscripten route implements standalone setjmp/longjmp with
+    // native Wasm exceptions. The separate clang/WASI route does not select
+    // this qualification. Never infer support from nontrapping applications.
+    if (options.errorTrapping) common.push({name: 'error-trapping', source: [
+        '10 ON ERROR PRINT ;ERR;":";ERL;":";REPORT$:END',
+        '15 PROCcheck',
+        '20 DIM a%("bad")',
+        '100 END',
+        '110 DEF PROCcheck',
+        '120 ON ERROR LOCAL PRINT ;ERR;":";ERL;":";REPORT$:ENDPROC',
+        '130 DIM b%("bad")',
+        '140 ENDPROC'
+    ].join('\n') + '\n', expected: latin1('6:130:Type mismatch\r\n6:20:Type mismatch\r\n')});
+    if (options.errorTrapping) {
+        const ownedValues = consumingValueCases.filter(fixture => fixture.compiledWasmId);
+        assert.equal(ownedValues.length, 4, 'all four preserved consuming-value counterexamples are required');
+        common.push(...ownedValues.map(fixture => ({name: fixture.compiledWasmId,
+            source: fixture.source, expected: latin1(fixture.output)})));
+    }
     return [
         ...common.flatMap(fixture => targets.map(target => ({id: `${target}-${fixture.name}`, target,
             source: fixture.source, input: fixture.input || [], expected: fixture.expected,
@@ -59,7 +80,8 @@ async function fixtures() {
 
 async function fingerprintSources() {
     const paths = ['browser.mjs', 'index.mjs', 'package.json', 'scripts/verify-compiled-wasm.mjs',
-        'tests/fixtures/board-profile-cases.mjs', 'tests/fixtures/compiler-wasm-runner.mjs'];
+        'tests/fixtures/board-profile-cases.mjs', 'tests/fixtures/compiler-wasm-runner.mjs',
+        'tests/compiler-consuming-value-cases.mjs'];
     async function walk(relative) {
         for (const entry of await readdir(path.join(root, relative), {withFileTypes: true})) {
             const name = relative + '/' + entry.name;
@@ -98,7 +120,8 @@ function checkResult(result, fixture, route) {
 
 const sourceInputs = await fingerprintSources();
 const expectedFixtures = await fixtures();
-assert.equal(expectedFixtures.length, 28, 'all ten console and eighteen board applications are required');
+assert.equal(expectedFixtures.length, options.errorTrapping ? 38 : 28,
+    'all existing applications and the explicitly requested error-handler programs are required');
 let manifest;
 if (options.reuse) {
     manifest = JSON.parse(await readFile(path.join(directory, 'manifest.json'), 'utf8'));

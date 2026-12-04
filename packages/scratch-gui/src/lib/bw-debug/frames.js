@@ -116,15 +116,12 @@ const MACHINE_STACK = {
         // The pushed value is the address of the JSR's last byte, so the
         // instruction to return TO is one further on. Reporting the raw pushed
         // number would send someone to the wrong address in the listing.
-        decode: (lo, hi) => ((hi << 8) | lo) + 1,
-        order: 'high-first'
+        decode: (lo, hi) => ((hi << 8) | lo) + 1
     },
-    // Z80: CALL pushes the true return address, low byte first, at SP, and SP
-    // descends. No fixup.
+    // Z80: CALL leaves the actual return address at SP. No fixup.
     z80: {
         space: 'mem', width: 2, base: 0x0000, top: 0xFFFF,
-        decode: (lo, hi) => (hi << 8) | lo,
-        order: 'low-first'
+        decode: (lo, hi) => (hi << 8) | lo
     }
 };
 
@@ -168,8 +165,8 @@ export function deriveMachineStack(runner, flavour, limit = 16) {
     for (let a = first; a + 1 <= spec.top && entries.length < limit; a += spec.width) {
         const bytes = runner.readMem(spec.space, a, spec.width);
         if (!bytes || bytes.unsupported || bytes.length < spec.width) break;
-        const [b0, b1] = bytes;
-        const [lo, hi] = spec.order === 'high-first' ? [b1, b0] : [b0, b1];
+        // Both stacks descend. Ascending memory contains the low byte first.
+        const [lo, hi] = bytes;
         entries.push({ at: a, returnTo: spec.decode(lo, hi) & 0xFFFF });
     }
 

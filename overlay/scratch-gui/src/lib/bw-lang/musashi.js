@@ -4,32 +4,32 @@ export const runLinux68kWorker = (bytes, {signal, timeoutMs = 10000} = {}) => ne
     const url = new URL('static/musashi/linux-worker.mjs', globalThis.document.baseURI);
     const worker = new Worker(url, {type: 'module'});
     let settled = false;
-    const finish = (error, value) => {
+    const finish = (complete, value) => {
         if (settled) return;
         settled = true;
         clearTimeout(timeout);
         signal?.removeEventListener('abort', abort);
         worker.terminate();
-        if (error) reject(error);
-        else resolve(value);
+        complete(value);
     };
-    const abort = () => finish(signal.reason);
-    const timeout = setTimeout(() => finish(new Error('Linux 68K execution timed out.')), timeoutMs);
+    const fail = reason => finish(reject, reason);
+    const abort = () => fail(signal.reason);
+    const timeout = setTimeout(() => fail(new Error('Linux 68K execution timed out.')), timeoutMs);
     signal?.addEventListener('abort', abort, {once: true});
     worker.onmessage = ({data}) => {
         const result = data?.result;
-        if (typeof data?.error === 'string') finish(new Error(data.error));
+        if (typeof data?.error === 'string') fail(new Error(data.error));
         else if (typeof result?.stdout === 'string' && typeof result.stderr === 'string' &&
             Number.isInteger(result.exitCode) && result.exitCode >= 0 && result.exitCode <= 255) {
-            finish(null, result);
-        } else finish(new Error('Linux 68K worker returned an invalid response.'));
+            finish(resolve, result);
+        } else fail(new Error('Linux 68K worker returned an invalid response.'));
     };
-    worker.onerror = event => finish(new Error(event.message || 'Linux 68K worker failed to start.'));
-    worker.onmessageerror = () => finish(new Error('Linux 68K worker returned an invalid response.'));
+    worker.onerror = event => fail(new Error(event.message || 'Linux 68K worker failed to start.'));
+    worker.onmessageerror = () => fail(new Error('Linux 68K worker returned an invalid response.'));
     try {
         const program = bytes.slice();
         worker.postMessage(program, [program.buffer]);
     } catch (error) {
-        finish(error);
+        fail(error);
     }
 });

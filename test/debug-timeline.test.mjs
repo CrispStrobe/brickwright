@@ -47,6 +47,23 @@ test('rejects ambiguous ordering and returns defensive views', () => {
     assert.equal(timeline.seekTime({domain: 'wall', ticks: 1}).code, 'time-not-retained');
 });
 
+test('a refused batch publishes neither valid prefixes nor gaps and can be retried', () => {
+    const timeline = createDebugTimeline({capacity: 2});
+    timeline.append([event(1), event(2)]);
+    const before = timeline.state();
+    const gap = {schema: 1, kind: 'gap', dropped: 1, beforeSeq: 3};
+
+    assert.throws(() => timeline.append([gap, event(3), event(2)]), /does not follow/);
+    assert.deepEqual(timeline.state(), before);
+    assert.deepEqual(timeline.range().map(row => row.seq), [1, 2]);
+
+    const after = timeline.append([gap, event(3)]);
+    assert.equal(after.evicted, 1);
+    assert.equal(after.selectedSeq, 2);
+    assert.deepEqual(timeline.range().map(row => row.seq), [2, 3]);
+    assert.deepEqual(after.gaps, [gap]);
+});
+
 test('selected retire resolves its strict after-event boundary without snapshots', () => {
     const timeline = createDebugTimeline();
     assert.deepEqual(timeline.selectedBoundaryCursor(), {accepted: false, code: 'no-selected-event'});

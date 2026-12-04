@@ -1,39 +1,47 @@
 # CrispBASIC
 
-**A BBC BASIC-compatible runtime, independent compiler, and application toolchain for modern computers, the web, and embedded systems.**
+**Run BBC BASIC, compile independent applications, and build for native computers, browsers and small machines.**
 
-CrispBASIC is an open-source programming system for writing new software in BASIC, not just running historical programs. Write ordinary structured BBC BASIC, run it directly, distribute it as a standalone application, or compile a supported subset into C and native machine code. A portable digital-I/O and timing interface connects programs to logical devices, electrical circuit simulation and supported MCU runtimes.
+CrispBASIC provides two independent language implementations: a hosted
+interpreter using the real [BBCSDL](https://github.com/rtrussell/BBCSDL)
+tokenizer and executor, and an original compiler with C99 and compact C89
+generators. Write structured BBC BASIC, run it directly, package it with the
+interpreter, or compile a supported language profile into native code.
 
-The project has two deliberately independent language implementations: a hosted interpreter based on the real [BBCSDL](https://github.com/rtrussell/BBCSDL) engine, and an original BASIC compiler developed here, with C99 and compact C89 code generators. The interpreter is also a reference for differential testing of the compiler. We aim for observable BBC BASIC semantics, not simply syntax that looks like BASIC.
+The CLI, session APIs, application bundlers and digital-I/O interfaces work
+independently. [Brickwright](https://github.com/CrispStrobe/brickwright), where
+CrispBASIC originated, adds an editor, electrical simulation and CAD integration.
+Compiler compatibility is checked against pinned BBCSDL implementations and
+fixed expected results, including exact bytes, numeric behavior and errors.
 
-CrispBASIC originated within [Brickwright](https://github.com/CrispStrobe/brickwright), which remains an important integration and test environment. The compiler, runtime, CLI, bundler and simulation interfaces are independently usable; they do not require the Brickwright GUI.
+## Choose a route
 
-## What makes CrispBASIC different
-
-- **Run real BBC BASIC.** Native Linux processes and restricted WebAssembly workers use the upstream tokenizer and executor. Our host adapters provide source maps, raw VDU byte streams, interactive input, structured errors, cancellation, and bounded execution sessions.
-- **Compile BASIC, rather than package an interpreter.** Our independent lexer, parser, C99 code generator and support runtime translate a documented language subset. Generated programs contain compiled control flow and functions, not a BASIC parser, evaluator or bytecode dispatch loop.
-- **Distribute applications.** Produce Linux executables, macOS ARM64/x64 `.app` ZIPs (with optional Developer ID signing/notarization hooks), or Windows x64/ARM64 executables containing the full SDL interpreter and program. The web route produces a single offline HTML application with WASM, JavaScript, source, resources and notices. Explicit headless bundles are available too.
-- **Share the SDL graphics path.** Stream compiled WASM output — or opt-in native compiled graphics on Linux/macOS (`--allow-native-graphics`) — into the full SDL renderer, with ordered `POINT`/`TINT`/`POS`/`VPOS`/`GET(x,y)`/`WIDTH(string$)` queries, keyboard/mouse input, waits, `SOUND` and `ENVELOPE`. Captured VDU output can also use `render` for a viewer or offline web page. [The shared interface, supported operations and target boundaries are explicit](GRAPHICS.md).
-- **Compile for modern and historical machines.** The [34 compiler targets](COMPILATION-TARGETS.md) cover native hosts, AVR, RP2040, Espressif, STM32, micro:bit, PyBadge, WASM, Linux cross targets, CP/M, DOS, BBC/Eater 6502, FUZIX, BK, Atari TOS and CP/M-68K. Small targets use an explicit checked-integer profile.
-- **Use the compiler and compiled WASM in browser applications.** Browser code can discover every compiler target and generate its C. The [portable application host](COMPILED-WASM.md) executes generated WASI and Brickwright WASM in Node or browser workers, with exact byte I/O, fresh state, cancellation and all 18 logical board profiles. Final C compilation still uses the selected external toolchain.
-- **Connect software to physical-computing models.** The opt-in simulation bridge supports 18 named logical controller profiles, deterministic pin and clock traces, and custom host adapters. Brickwright can connect it to its electrical solver and CAD motor/physics world.
-- **Test compatibility against real implementations.** Compare generated programs with pinned native and WASM BBCSDL, including numeric behavior, string operations, error locations, exact output bytes and GPIO traces. Record unsupported features rather than silently accepting different semantics.
-
-## Choose an execution or distribution route
-
-| Route | What executes | Targets |
+| Goal | Route | Current scope |
 | --- | --- | --- |
-| Native CLI (default) | Real BBCSDL in a headless process | Linux x86-64, ARM64, ARMv7 hard-float |
-| `--backend wasm` | Real BBCSDL in a restricted WASM worker | Browser and Node; qualified portable CLI on Linux, macOS and Windows |
-| `bundle` | Original BASIC source plus full SDL interpreter | Native Linux executables; single offline HTML application |
-| `bundle --profile headless` | Original source plus restricted/console interpreter | Native console executable; restricted single-file web page |
-| `compile` | Independently generated C99 and support runtime | Native executable or C source |
-| `compile --target pico` / `arduino-uno` | Generated C and a real MCU cross toolchain | Pico UF2/ELF/BIN; Uno HEX/ELF |
-| `compile --target NAME` | CrispBASIC C99 or compact C89 plus the selected C toolchain | [Target-specific firmware and OS executables](COMPILATION-TARGETS.md) |
-| Browser `compileSource` and `createCompiledWasmSession` | Shared compiler catalog/C generation; portable WASI command host | C for all 34 targets; execution of built WASM applications and 18 logical profiles |
-| PicoBB | Unmodified pinned PicoBB firmware executing BASIC plus our library | RP2040 console interpreter |
+| Run BASIC in a native console | Default CLI or native session API | BBCSDL in a Linux x86-64, ARM64 or ARMv7 hard-float process |
+| Run BASIC in a bounded worker | `--backend wasm` or WASM session API | Restricted BBCSDL in browsers and Node; portable CLI on Linux, macOS and Windows |
+| Distribute a graphical application | `bundle` | Source plus full SDL interpreter: Linux executables, macOS ARM64/x64 `.app` ZIPs, Windows x64/ARM64 executables, or a single offline HTML application |
+| Distribute a console application | `bundle --profile headless` | Source plus a console interpreter, or a restricted single-file web page |
+| Compile an independent program | `compile` / `compile --target NAME` | Generated C99 or compact C89 plus a selected external toolchain; [36 target routes](COMPILATION-TARGETS.md), including the EM44 pilot and EM22 |
+| Embed the compiler or run compiled WASM | `compileSource` / `createCompiledWasmSession` | C generation for every target; execution of built WASI and Brickwright WASM applications in Node/browser workers |
+| Use digital pins and simulated time | Simulation host or compiled firmware | 18 logical controller profiles; separately qualified MCU compiler/execution routes |
+| Run an interpreter on RP2040 | [PicoBB](docs/picobb.md) | Pinned console firmware plus the portable BASIC library |
+| Run the upstream BASIC IDE or check whether it compiles | [IDE build and compilation status](docs/ide-build-status.md) | Full SDL runtime route; original SDLIDE launch and Run checked on Linux x64; independent compilation still refuses both full IDE sources |
 
-The [platform support matrix](PLATFORM-SUPPORT.md), [portability guide](PORTABILITY.md) and [compiler specification](COMPILER.md) define the exact platform, language and host boundaries. A logical GPIO target is **not** a firmware target, and a successful build is not proof of execution on a physical board.
+The compiler catalog covers modern hosts, AVR/RP2040 and SDK board families,
+WASM, Linux cross targets, thirteen compact historical-machine routes and
+the compact EM44 interpreter pilot.
+Each target has its own language, memory, peripheral and toolchain contract.
+Logical GPIO simulation, artifact builds, CPU execution and physical hardware
+are separate qualification stages. See [platform support](PLATFORM-SUPPORT.md),
+[portability](PORTABILITY.md) and the [compiler specification](COMPILER.md).
+
+The commands below build from source. Versioned desktop SDKs, tools, runtime
+packs and sample applications are the next
+[delivery milestone](docs/ack-em-roadmap.md#em44-and-desktop-delivery-milestone).
+CI artifacts and successful test runs do not establish that a durable release
+is available; the [active plan](PLAN.md) records the current release and
+qualification state.
 
 ## Try it
 
@@ -109,7 +117,8 @@ packages from independent compilation and records the remaining target gaps.
 
 ### Compile to C and native code
 
-Choose `compile` when you want independent generated C rather than an interpreter in your executable.
+Choose `compile` to generate C and a support runtime containing the program's
+compiled control flow and functions.
 
 ```sh
 mkdir -p .build
@@ -120,9 +129,29 @@ node bin/crispbasic.mjs compile examples/structured.bas --emit-c -o .build/struc
 gcc -std=c99 -O2 .build/structured.c -lm -o .build/structured
 ```
 
-The compiler supports typed numeric and string variables, arrays (including whole-array copies/arithmetic, matrix dot product `.`, and `RETURN` array parameters), user-defined structures and structure arrays (including `s{()}` parameters and `DIM(s{()})` queries), procedures and functions (including recursion, dynamic `LOCAL` and persistent `PRIVATE` scope, and single-line `DEF FN`), structured loops, conditionals, `GOTO`/`GOSUB`/`RETURN`/`ON`, scoped `ON ERROR` / `ON ERROR LOCAL` / `ERR` / `ERL` / `REPORT$`, `DATA`/`READ`/`RESTORE`, multi-segment `INPUT` prompts, `PRINT` `TAB`/`SPC` tabulation, string operations, maths, and VDU/graphics commands that emit bytes. Native builds can explicitly opt in to byte-stream and default binary-record file I/O (`--allow-file-io`, including `PRINT#`/`INPUT#`) and, on Linux/macOS, the native compiled SDL graphics pipe host (`--allow-native-graphics`); both remain refused by default. It preserves target-specific numeric and conversion behavior rather than relying on C's accidental overflow or rounding behavior.
+With the host toolchain, `native` produces real Linux ELF, macOS Mach-O or
+Windows PE applications on x86-64 and ARM64. These are compiled programs,
+separate from the SDL packages that embed a BASIC interpreter. `native`
+selects the current host; it is not a cross-OS target. See the
+[desktop matrix and toolchain contracts](PLATFORM-SUPPORT.md) before building
+on another host. This existing C99 route does not depend on planned ACK
+native 64-bit backends.
 
-It is **not a full BBCSDL replacement**: unsupported constructs receive mapped diagnostics. Compiled VDU output can be displayed through the [shared SDL replay route](GRAPHICS.md):
+The C99 profile supports typed numbers and byte strings; arrays and structures;
+recursive PROC/FN calls with dynamic `LOCAL`, persistent `PRIVATE` and `RETURN`
+parameters; structured control flow and supported jumps; scoped errors;
+DATA/input; formatting; maths; and VDU/graphics output. The
+[language contract](COMPILER.md) specifies supported forms, numeric profiles
+and positioned refusals. Native builds can opt in to byte-stream and binary
+record file I/O with `--allow-file-io`, including `PRINT#`/`INPUT#`.
+
+The compact `portable-integer` profile is a separate, smaller language:
+checked signed32 arithmetic, static arrays, supported loops and static-target
+jumps, literal byte strings and console output. It has no heap strings,
+real arithmetic, PROC/FN or scoped error handlers. Its static-data and GOSUB
+limits are explicit in the [target guide](COMPILATION-TARGETS.md).
+
+Compiled VDU output can be displayed through the [shared SDL replay route](GRAPHICS.md):
 
 ```sh
 node bin/crispbasic.mjs compile examples/compiler/graphics.bas -o .build/graphics
@@ -131,7 +160,12 @@ node bin/crispbasic.mjs render .build/graphics.vdu --target web -o .build/graphi
 node bin/crispbasic.mjs serve .build/graphics.html
 ```
 
-Replay displays captured bytes. The browser `createSDLStream` API also displays bytes from a running compiled WASM worker and answers interactive requests through the same SDL host. Both WASM compiler targets — and Linux/macOS `native` builds opting in via `--allow-native-graphics` — support pixel/cursor/character/width queries, keyboard/mouse input, waits and sound through the [typed graphics ABI](docs/compiled-graphics-abi.md). Consult [COMPILER.md](COMPILER.md) for the actual subset and numeric profiles, and [PLATFORM-SUPPORT.md](PLATFORM-SUPPORT.md) for native Windows/macOS and architecture qualification.
+Replay displays captured bytes. The browser `createSDLStream` API also
+connects a running compiled WASM worker to the same SDL host. Both WASM
+compiler targets, and Linux/macOS native programs opting in with
+`--allow-native-graphics`, support ordered pixel/cursor/character/width
+queries, keyboard/mouse input, waits and sound through the
+[typed graphics ABI](docs/compiled-graphics-abi.md).
 
 ### Debug a compiled program
 
@@ -148,8 +182,9 @@ follow procedure/function calls; `vars`, `print` and `watch` inspect exact scala
 values. Program input comes from `--input FILE`, leaving the terminal for
 debug commands. The [debugger guide](docs/debug-protocol.md#command-line-debugger)
 describes scripting, limits and process cleanup. This initial debugger covers
-compiled native POSIX programs; Windows, WASM and interpreter debugging remain
-outside its supported routes.
+compiled native POSIX C99 programs with scalar inspection. Arrays/structures,
+combined native graphics/debug sessions, Windows, WASM, interpreter and compact
+debugging require separate work in the [shared roadmap](docs/ack-em-roadmap.md#sc06).
 
 ### Compile to microcontroller firmware
 
@@ -270,13 +305,26 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the runtime, process and worker proto
 
 ## Compatibility and qualification
 
-Our goal is observable correctness across independently implemented execution paths. The actual BBCSDL interpreter is the language reference, not an approximation or an expected output generated by the compiler under test.
+Compatibility means observable behavior across independently implemented
+execution paths. Pinned BBCSDL provides the language reference; fixed expected
+results and original counterexamples preserve independent anchors.
 
 - The [repository audit](AUDITING.md) inventories every tracked BASIC program, including tokenized inputs, plus shared fixtures. It compares native and binary64 C output with their corresponding real interpreter references, records supported outcomes and explicit refusals, and checks compiler generation for Pico and Uno.
 - Native/WASM interpreter parity, source/token boundaries and source-mapped errors have separate tests. The interpreter paths share an upstream core; the independent compiler provides a distinct implementation to compare.
 - Full SDL packaging tests exercise the real graphical hosts, including Chromium. Headless VDU streams alone are not graphical execution evidence.
 - Board qualification uses real toolchains and two cold boots of actual firmware per fixture in MCU adapters, comparing UART output, numeric behavior, error prefixes and GPIO transitions. See [COMPILING-BOARDS.md](COMPILING-BOARDS.md).
 - Builds and receipts retain revisions, digests, tool identities and validation scope. Missing required artifacts fail the relevant qualification gate.
+
+Semantic profile comparisons and artifact execution have different scopes.
+For example, `test:compiler:wasm-parity` compares generated host C with the
+WASM BBCSDL reference; it does not execute every generated WASM artifact.
+Actual WASM, native, compact-CPU and MCU package executions have their own
+gates. Supplier main, a qualified consumer pin and a release are also distinct.
+The [active plan](PLAN.md#active-intake-and-next-work) records current repairs
+and integration boundaries, including call ownership and standalone-WASM errors.
+The trapping WASM application matrix includes the original rejected-value
+programs, exercising unary operations, builtins and numeric stores through
+both compiled targets and their production direct/worker hosts.
 
 ### Test suites
 
@@ -311,20 +359,50 @@ See [BRICKWRIGHT.md](BRICKWRIGHT.md), [BOARD-SIMULATION.md](BOARD-SIMULATION.md)
 - Full SDL web/native bundles have a different host contract from the restricted session. Native SDL needs system libraries and drivers; ARMv7 SDL requires NEON. Browser facilities remain subject to the upstream WASM host's documented limits.
 - Source is UTF-8 text with representable Latin-1 contents; numbered and unnumbered statements must not be mixed. Source maps retain physical lines. Text takes precedence over binary in automatic file detection; explicit byte-array APIs can preserve tokenized semantics. The independent compiler rejects tokenized input. See [CLI.md](CLI.md) and [COMPILER.md](COMPILER.md).
 - Logical pins, electrical networks, emulated MCU instructions and physical hardware are distinct environments. MCU evidence is simulation/qualification evidence, not a claim of physical-board testing. The portable library currently covers digital I/O and timing, not arbitrary peripherals.
-- Source-level debugging and the deferred [ACK compatibility work](ACK-INTEGRATION.md) remain separate development tasks.
 
-## How the pieces fit
+## Compact EM44 and further ACK work
 
-| Component | Purpose |
-| --- | --- |
-| `src/source.mjs` | Source preparation and physical-line mapping |
-| `src/native-session.mjs`, `native/` | Native host and process lifecycle |
-| `src/wasm-session.mjs`, `src/wasm-worker.mjs`, `wasm/` | Restricted WASM host and worker lifecycle |
-| `src/compiler/`, `src/compiler-targets.mjs` | Independent compiler, runtime and target toolchains |
-| `src/bundle.mjs` | Application bundling |
-| `src/simulation-host.mjs`, `src/simulation-protocol.mjs`, `src/board-targets.mjs` | Logical device and simulation contracts |
-| [`pico/`](pico) | PicoBB library, source lock and qualification fixtures |
-| `upstream.lock.json`, `scripts/`, `tests/` | Reproducible inputs, builds and compatibility checks |
+Existing compact C89 routes use ACK for selected native targets. The `em44`
+pilot exports readable EM and links that same module with ACK's C runtime
+for execution in the full `em_int` interpreter. It keeps the checked signed32
+compact language profile. Its compiler/compact qualification remains separate
+from the earlier 34-target receipts and from downstream adoption.
+The [EM44 build-and-run example](COMPILATION-TARGETS.md#compile-and-run-compact-em44)
+uses the separately pinned ACK tools and the full EM interpreter.
+
+Further EM and wide-model work has scoped owners, dependencies and acceptance tests in the
+[shared roadmap](docs/ack-em-roadmap.md) and [PLAN.md](PLAN.md):
+
+- **Desktop delivery (SC04/SC05/SC07):** publish durable, versioned packages
+  for Linux, macOS and Windows on x86-64 and ARM64, with tool/runtime licences,
+  hashes, fresh-install and relocation checks, and exact execution receipts.
+  Each C99, SDL and hosted-EM route retains its own qualification status.
+- **Compact EM (EM03):** complete EM44 artifact, corpus, provider and packaging
+  qualification. Qualify EM22 separately with its smaller memory model.
+- **Rich EM later (EM04):** share semantic lowering with the C backend and
+  implement a direct emitter/runtime for BBC strings, arrays, scope, errors,
+  exact integers and binary64. BBC source keeps its own language semantics.
+- **Wide integers and targets (W64-1–W64-4):** adopt exact 64-bit arithmetic
+  support, separately versioned word/pointer models and native 64-bit backends.
+  Existing C99 tagged signed64 values do not establish ACK 64-bit support;
+  the compact signed32 profile remains explicit. Extended floating precision
+  requires its own profile and evidence.
+- **Shared infrastructure (SC01–SC08, EM05–EM06):** capability metadata, host
+  and debugger contracts, semantic vectors/benchmarks, provider identity,
+  reproducible and relocated packages, dependency policy, exact-artifact
+  receipts, complete browser toolchains and qualified native/foreign calls.
+
+The full EM runner provides an intermediate-code reference for compiler
+comparisons; BBCSDL remains the BBC BASIC language reference. ACK's smaller
+EMVM is an integer-only runtime with a separate supported-operation contract.
+Browser producer-chain integration, deterministic EM instruction budgets and
+resumable source stepping remain planned work. After the desktop delivery
+gates, Linux RISC-V64, FreeBSD and RP2350/Pico 2 are selective follow-ons with
+their own ABI, SDK and execution requirements.
+
+The [ACK integration plan](ACK-INTEGRATION.md) records current consumer pins
+and dialect/source-preservation boundaries. The EM44 pilot does not deliver
+the rich EM runtime, EM22, browser EM stages or a 64-bit machine model.
 
 ## Documentation
 
@@ -341,8 +419,7 @@ Start with the [documentation index](docs/README.md) for a task-oriented map of 
 | Host portability and CPU emulation | [PORTABILITY.md](PORTABILITY.md), [CPU-EMULATION.md](CPU-EMULATION.md) |
 | Verification | [AUDITING.md](AUDITING.md), [VALIDATION.md](VALIDATION.md) |
 | Consumer integration and repository coordination | [BRICKWRIGHT.md](BRICKWRIGHT.md), [.github/README.md](.github/README.md), [ACK-INTEGRATION.md](ACK-INTEGRATION.md) |
-
-For the earlier extended session API examples and detailed command reference, see the [previous README snapshot](https://github.com/CrispStrobe/crispbasic/blob/3cf0ec84/README.md).
+| Source debugging and planned shared work | [Debugger protocol](docs/debug-protocol.md), [ACK EM and shared roadmap](docs/ack-em-roadmap.md), [PLAN.md](PLAN.md) |
 
 ## Provenance and naming
 

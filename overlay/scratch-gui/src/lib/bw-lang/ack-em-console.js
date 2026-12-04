@@ -7,35 +7,50 @@ export function runAckEmWorker (platform, image, {signal, onOutput, timeoutMs = 
     const worker = new Worker(url, {type: 'module'});
     return new Promise((resolve, reject) => {
         let settled = false;
-        const finish = (error, status) => {
+        const finish = (complete, value) => {
             if (settled) return;
             settled = true;
             worker.terminate();
             clearTimeout(timer);
             signal?.removeEventListener('abort', abort);
-            if (error) reject(error);
-            else resolve(status);
+            complete(value);
         };
-        const timer = setTimeout(() => finish(new Error(`${name} execution timed out.`)), timeoutMs);
-        const abort = () => finish(signal.reason);
+        const fail = reason => finish(reject, reason);
+        const timer = setTimeout(() => fail(new Error(`${name} execution timed out.`)), timeoutMs);
+        const abort = () => fail(signal.reason);
         signal?.addEventListener('abort', abort, {once: true});
-        worker.onerror = event => finish(new Error(event.message || `${name} worker failed.`));
-        worker.onmessageerror = () => finish(new Error(`${name} returned an invalid response.`));
+        worker.onerror = event => fail(new Error(event.message || `${name} worker failed.`));
+        worker.onmessageerror = () => fail(new Error(`${name} returned an invalid response.`));
         worker.onmessage = ({data}) => {
             if (settled) return;
             if (data?.type === 'output' && data.bytes instanceof Uint8Array) {
-                try { onOutput(data.bytes); } catch (error) { finish(error); }
+                try { onOutput?.(data.bytes); } catch (error) { fail(error); }
             } else if (data?.type === 'done' && Number.isInteger(data.status) && data.status >= 0 && data.status <= 255) {
-                finish(null, data.status);
+                finish(resolve, data.status);
             } else {
-                finish(new Error(data?.message || `Unexpected ${name} worker response.`));
+                fail(new Error(data?.message || `Unexpected ${name} worker response.`));
             }
         };
         try {
             const copy = new Uint8Array(image);
             worker.postMessage({image: copy, platform}, [copy.buffer]);
         } catch (error) {
-            finish(error);
+            fail(error);
         }
     });
+}
+
+const loadFullEmRunner = () => import(/* webpackIgnore: true */ new URL('static/ack-wasm-cpm/em.mjs',
+    globalThis.document?.baseURI || globalThis.location?.href).href);
+
+export async function runAckExternalEm (artifact, {signal, loadRunner = loadFullEmRunner} = {}) {
+    signal?.throwIfAborted();
+    const {createEmRunner} = await loadRunner();
+    signal?.throwIfAborted();
+    const runner = createEmRunner({timeoutMs: 15000});
+    try {
+        return await runner.run({artifact}, {signal});
+    } finally {
+        runner.dispose();
+    }
 }

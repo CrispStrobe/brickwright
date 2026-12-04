@@ -2,15 +2,20 @@ import {cell, deviceById, DEVICES, LANGUAGES, STATUS} from './capabilities.js';
 import {PDP11_DEVICE} from '../bw-lang/ack-pdp11.js';
 import {ACK_8052_DEVICE} from '../bw-lang/ack-8052.js';
 import {ackAvailableRoutes, ackInAppRoutes, ackProfileLabel, ACK_SOURCE_LANGUAGES} from '../bw-lang/ack.js';
-import {cowgolApplicationAvailable, COWGOL_APPLICATION_TARGETS, cowgolCompilerLabel, cowgolCompilerAvailable, cowgolInAppAvailable, COWGOL_IN_APP_TARGETS, COWGOL_MACHINES} from '../bw-lang/cowgol-compile.js';
+import {cowgolApplicationAvailable, COWGOL_APPLICATION_TARGETS, cowgolCompilerLabel, cowgolCompilerAvailable,
+    cowgolInAppAvailable, cowgolEm22BootRoutes, COWGOL_IN_APP_TARGETS, COWGOL_MACHINES}
+    from '../bw-lang/cowgol-compile.js';
 
 import {asmRouteFor, asmTargetForDevice, cRouteFor} from '../bw-asm/assemble-route.js';
 import {DOS_SOURCE_LANGUAGES, OWNED_CONSOLE_EXECUTION} from '../code-source-document.js';
+import {isSpectrumAssemblyTarget, SPECTRUM_C_PROFILE} from '../bw-asm/spectrum-assembly.js';
 import {armRunFor} from '../bw-asm/arm-image.js';
 import {stcRunFor} from '../bw-asm/stc-image.js';
 import {sketchBoardFor} from '../bw-debug/arduino-sketch.js';
+import {machinePseudocodeProfileFor} from '../machine-pseudocode.js';
 import {pythonCodeProfiles, usesMicrobitPythonSimulator} from '../python-code-profiles.js';
-import {crispBasicAvrAvailable, crispBasicCpmAvailable, crispBasicSourceTargets} from '../crispbasic-compiler.js';
+import {crispBasicAvrAvailable, crispBasicCpmAvailable, crispBasicConsoleLabel, crispBasicConsoleRoute, crispBasicConsoleTargets,
+    crispBasicSourceTargets} from '../crispbasic-compiler.js';
 
 export const ACK_BASIC_PROFILE = 'ack-basic';
 
@@ -35,6 +40,8 @@ const basicProfiles = [
     // PicoBB runs the portable library as BASIC source on its original firmware.
     {id: 'pico-crispbasic', device: 'pico', dialect: 'bbc', media: 'picobb-rp2040', standalone: true, library: 'crispbasic'},
     {id: 'crispbasic-sdl', dialect: 'bbc', standalone: true, inApp: true},
+    ...crispBasicConsoleTargets.map(ackTarget => ({id: `crispbasic-${ackTarget}`, dialect: 'bbc',
+        standalone: true, inApp: true, ackTarget})),
     {id: 'bbc-c99', device: 'pico', dialect: 'bbc', compiled: true},
     {id: 'bbc-c99', device: 'arduino-uno', dialect: 'bbc', compiled: true},
     {id: 'bbc-c99', device: 'atmega328p', dialect: 'bbc', compiled: true}
@@ -92,17 +99,20 @@ const basicLabels = {
     'i8086-dos': '8086 BASIC (MS-DOS 2.0)', 'i8086-ubasic': 'uBASIC (DOS)',
     'gwbasic-dos': 'GW-BASIC (FreeDOS XT)', 'pico-bbcbasic': 'PicoBB BBC BASIC',
     'pico-piccolo': 'PiccoloBASIC', 'pico-stefan': 'Stefan’s BASIC', 'pico-crispbasic': 'CrispBASIC (PicoBB)',
-    crispbasic: 'CrispBASIC (in app)', 'crispbasic-sdl': 'CrispBASIC · SDL (Controller)', 'bbc-c99': 'BBC BASIC (compiled C99)'
+    crispbasic: 'CrispBASIC (in app)', 'crispbasic-sdl': 'CrispBASIC · SDL (Controller)',
+    ...Object.fromEntries(crispBasicConsoleTargets.map(target =>
+        [`crispbasic-${target}`, `CrispBASIC · ${crispBasicConsoleLabel(target)} (Controller)`])), 'bbc-c99': 'BBC BASIC (compiled C99)'
 };
 
 export const basicProfileName = id => basicLabels[id] || id;
 export const basicProfileAvailable = (profile, {remoteImages = true} = {}) =>
-    Boolean(profile && (!(profile.media || profile.guestLibrary) || remoteImages));
+    Boolean(profile && (!(profile.media || profile.guestLibrary) || remoteImages) &&
+        (!profile.ackTarget || crispBasicConsoleRoute(null, profile.ackTarget)));
 
 const profileRowsForBasic = ({device, remoteImages}) => {
     const rows = basicProfilesFor(device).filter(profile => basicProfileCompatible(profile, device))
         .map(profile => run(profile.id, basicProfileName(profile.id),
-            profile.compiled && !crispBasicAvrAvailable(device) ? 'build' :
+            profile.compiled && !crispBasicAvrAvailable(device) ? 'build' : profile.ackTarget ? 'simulator' :
                 (profile.browser || profile.inApp) ? 'browser' : 'simulator',
             basicProfileAvailable(profile, {remoteImages})));
     const target = device ? sourceTargets.get(device) : crispBasicSourceTargets[0];
@@ -132,6 +142,9 @@ const cowgolRows = ({device}) => {
     const ids = device ? COWGOL_MACHINES[device]?.targets || [] : COWGOL_IN_APP_TARGETS;
     const rows = ids.filter(device ? cowgolCompilerAvailable : cowgolInAppAvailable).map(id => run(id,
         `Cowgol · ${cowgolCompilerLabel(id)}`));
+    if (!device && cowgolCompilerAvailable('em22')) {
+        rows.push(...cowgolEm22BootRoutes().map(({profile}) => run(profile, `Cowgol · ${cowgolCompilerLabel(profile)}`)));
+    }
     if (compiledWasmDisplayFor('cowgol', device)) {
         rows.push(...COWGOL_APPLICATION_TARGETS.filter(cowgolApplicationAvailable).map(target =>
             run(target, `Cowgol · ${cowgolCompilerLabel(target)}`, 'browser')));
@@ -196,7 +209,11 @@ const cRows = context => {
         device ? 'simulator' : 'browser'));
     if (device && cRouteFor(device) === 'local') rows.push(run('smallerc', 'SmallerC · 8086'));
     if (device && asmTargetForDevice(device) === 'riscv32') rows.push(run('shecc', 'shecc · RISC-V'));
-    if (device && asmTargetForDevice(device) === 'z80') rows.push(run('sdcc-z80', 'SDCC · Z80', 'simulator', remoteToolchains));
+    if (isSpectrumAssemblyTarget(device)) {
+        rows.push(run(SPECTRUM_C_PROFILE, 'SDCC · Spectrum ROM', 'simulator', remoteToolchains));
+    } else if (device && asmTargetForDevice(device) === 'z80') {
+        rows.push(run('sdcc-z80', 'SDCC · Z80', 'simulator', remoteToolchains));
+    }
     if (device && sketchBoardFor(device)) rows.push(run('arduino', 'Arduino sketch', 'simulator', remoteToolchains));
     return rows;
 };
@@ -214,10 +231,16 @@ const trainerLanguages = {'kosmos-cp1': 'cp1', cardiac: 'cardiac', kim1: 'kim1',
 
 const definitions = {
     pseudocode: {
-        inApp: true, editor: device => device !== 'i80386', routes: ({device}) => usesMicrobitPythonSimulator(device) ?
-            [run('microbit-pseudocode', 'MicroPython simulator')] :
-            [device ? run('blocks-circuit', 'Blocks / circuit simulation', 'conversion') :
-                run('stage', 'Scratch stage', 'browser')]
+        inApp: true, editor: device => device !== 'i80386' && device !== 'rcx' && !isSpectrumAssemblyTarget(device),
+        routes: ({device, remoteToolchains, riscvHosted}) => {
+            if (device === 'arduboy') return [{...run('blocks', 'Scratch Blocks', 'conversion'), runnable: false}];
+            const profile = machinePseudocodeProfileFor(device);
+            if (profile) return [run(profile.id, profile.label, 'simulator',
+                remoteToolchains && (device !== 'riscv32' || riscvHosted))];
+            if (usesMicrobitPythonSimulator(device)) return [run('microbit-pseudocode', 'MicroPython simulator')];
+            return [device ? run('blocks-circuit', 'Blocks / circuit simulation', 'conversion') :
+                run('stage', 'Scratch stage', 'browser')];
+        }
     },
     python: {inApp: true, editor: device => device === 'spike' || hasNative('python', device), routes: pythonRows},
     micropython: {editor: device => device === 'pico' || hasNative('micropython', device), routes: pythonRows},
@@ -275,8 +298,7 @@ export function codeLanguageAvailable (lang, device, options) {
     if (device === ACK_8052_DEVICE || device === PDP11_DEVICE) {
         return lang === 'basic' ? ackBasicAvailable(device, options) : ackAvailableRoutes(lang, device).length > 0;
     }
-    if (Object.hasOwn(trainerLanguages, device)) return lang === trainerLanguages[device] ||
-        (device === 'kosmos-cp1' && lang === 'pseudocode');
+    if (Object.hasOwn(trainerLanguages, device)) return lang === trainerLanguages[device];
     const profile = definitions[lang];
     if (!device) return true;
     if (device === 'spike' && !['pseudocode', 'basic', 'cowgol', 'python'].includes(lang)) return false;

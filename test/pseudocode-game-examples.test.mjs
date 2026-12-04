@@ -121,6 +121,109 @@ test('approved games state attainable goals instead of endless survival non-goal
     }
 });
 
+test('spawning broadcasts add one clone without resetting existing objects', async t => {
+    const cases = [
+        ['reactor_ricochet', 'Pulse', 'split reactor pulse', {ballX: -100, ballY: 72, ballVX: 1, ballVY: 2}, {ballX: 120}],
+        ['reactor_ricochet', 'Capacitor', 'drop capacitor', {dropX: -100, dropY: 70}, {dropX: 120}],
+        ['turbo_chicane', 'Draft', 'spawn draft', {spawnLane: -100, roadSpeed: 4}, {spawnLane: 120}],
+        ['specter_sweep', 'Orb', 'cast', {}, {}],
+        ['ember_dojo', 'Fireball', 'dragon fire', {fireSpeed: 5}, {}],
+        ['prism_spire', 'FrozenFloor', 'freeze floor', {towerX: -40, landingY: -115, blockWidth: 100},
+            {towerX: 40, landingY: -95, blockWidth: 70}]
+    ];
+    for (const [game, sprite, broadcast, firstState, secondState] of cases) {
+        await t.test(sprite, async () => {
+            const creator = new SB3Creator();
+            creator.parse(games[game]);
+            const vm = new VM();
+            try {
+                await vm.loadProject(Buffer.from(await (await creator.generateSB3()).arrayBuffer()));
+                const runtime = vm.runtime;
+                let now = runtime.currentMSecs;
+                runtime.updateCurrentMSecs = () => { runtime.currentMSecs = now += 34; };
+                const step = frames => { for (let frame = 0; frame < frames; frame++) runtime._step(); };
+                const setStage = values => {
+                    for (const [name, value] of Object.entries(values)) {
+                        runtime.getTargetForStage().lookupVariableByNameAndType(name, '').value = value;
+                    }
+                };
+                const clones = () => runtime.targets.filter(target => !target.isOriginal && target.getName() === sprite);
+                const spawn = () => runtime.startHats('event_whenbroadcastreceived', {BROADCAST_OPTION: broadcast});
+
+                vm.start();
+                vm.greenFlag();
+                vm.quit();
+                step(3);
+                setStage({active: 1, brickwrightFlagPending: 0, ...firstState});
+                vm.postIOData('mouse', {x: 400, y: 180, canvasWidth: 480, canvasHeight: 360});
+                spawn();
+                step(10);
+                assert.equal(clones().length, 1, 'first broadcast creates one object');
+                const first = clones()[0];
+                const position = [first.x, first.y];
+
+                setStage(secondState);
+                if (sprite === 'Fireball') runtime.getSpriteTargetByName('Dragon').setXY(-120, 110);
+                if (sprite === 'Orb') vm.postIOData('mouse', {x: 100, y: 180, canvasWidth: 480, canvasHeight: 360});
+                spawn();
+                step(3);
+                assert.equal(clones().length, 2, 'second broadcast adds one object');
+                assert.ok(clones().includes(first), 'first object survives the next broadcast');
+                assert.ok(Math.hypot(first.x - position[0], first.y - position[1]) <= 35,
+                    'existing object advances from its current position');
+                if (sprite === 'FrozenFloor') {
+                    assert.equal(first.y, -115, 'an earlier floor keeps its level');
+                    assert.equal(clones().find(target => target !== first).y, -95);
+                }
+            } finally {
+                vm.quit();
+                clearStrayTimers();
+            }
+        });
+    }
+});
+
+test('Slipstream Circuit retires and respawns checkpoints when the renderer fences their position', async () => {
+    const creator = new SB3Creator();
+    creator.parse(games.turbo_chicane);
+    const vm = new VM();
+    try {
+        await vm.loadProject(Buffer.from(await (await creator.generateSB3()).arrayBuffer()));
+        const runtime = vm.runtime;
+        const stage = runtime.getTargetForStage();
+        const variable = name => stage.lookupVariableByNameAndType(name, '');
+        let now = runtime.currentMSecs;
+        runtime.updateCurrentMSecs = () => { runtime.currentMSecs = now += 34; };
+        vm.start();
+        vm.greenFlag();
+        vm.quit();
+        for (let frame = 0; frame < 3; frame++) runtime._step();
+        variable('brickwrightFlagPending').value = 0;
+        variable('active').value = 1;
+
+        const gate = runtime.getSpriteTargetByName('Gate');
+        const setXY = gate.setXY.bind(gate);
+        // Scratch's renderer clamps the shipped gate costume at these bounds.
+        // Preserve the movement script and reproduce that fence for this target.
+        gate.setXY = (x, y, force) => setXY(x, Math.min(186, Math.max(-186, y)), force);
+        runtime.startHats('event_whenbroadcastreceived', {BROADCAST_OPTION: 'start slipstream'}, gate);
+        let starts = 0;
+        let wasActive = false;
+        for (let frame = 0; frame < 700 && starts < 2; frame++) {
+            runtime._step();
+            const active = Number(variable('gateActive').value) === 1;
+            if (active && !wasActive) starts++;
+            wasActive = active;
+        }
+        assert.equal(starts, 2, 'the second checkpoint spawns after the first one passes the screen edge');
+        assert.equal(Number(variable('fuel').value), 82, 'only the first missed checkpoint costs fuel');
+        assert.equal(gate.visible, true, 'the new checkpoint is visible');
+    } finally {
+        vm.quit();
+        clearStrayTimers();
+    }
+});
+
 test('green flag actually starts every game in the real Scratch VM without Space', async () => {
     for (const [name, source] of Object.entries(games)) {
         const startVariable = name === 'g2048' ? 'started' :
@@ -943,7 +1046,7 @@ test('Slipstream Circuit separates drafting, collisions, and skill-based checkpo
     assert.match(games.turbo_chicane, /broadcast "circuit checkpoint"/);
     assert.match(games.turbo_chicane, /IF checkpoints = 3 THEN:/);
     assert.match(games.turbo_chicane, /broadcast "slipstream over"/);
-    assert.match(games.turbo_chicane, /REPEAT UNTIL y position < -190 or active = 0:/);
+    assert.match(games.turbo_chicane, /REPEAT UNTIL travelY < -190 or active = 0:/);
     assert.match(games.turbo_chicane, /THREE CHECKPOINTS • PRESS SPACE OR TAP START TO RACE AGAIN/);
     const stage = project.targets.find(target => target.isStage);
     assert.deepEqual(stage.costumes.map(costume => costume.name), ['backdrop1', 'intro', 'circuit']);
@@ -2630,7 +2733,7 @@ test('each new game keeps its signature playable mechanic', () => {
         twinwall: [/SPRITE LeftWall/, /SPRITE RightWall/, /set bricks to 24/, /change score by rally/],
         turbo_chicane: [/touching Rival/, /touching Draft/, /touching Gate/, /broadcast "circuit checkpoint"/,
             /change checkpoints by 1/, /broadcast "slipstream over"/,
-            /REPEAT UNTIL y position < -190 or active = 0/],
+            /REPEAT UNTIL travelY < -190 or active = 0/],
         abyss_rescue: [/change vy by 0.65/, /sin of timer/, /touching Sub/, /broadcast "diver rescued"/,
             /broadcast "abyss lift over"/, /change diveRun by 1/, /mineRun != diveRun/, /diverRun != diveRun/],
         specter_sweep: [/if on edge bounce/, /touching Orb/, /set ward to 3/,

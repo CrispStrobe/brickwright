@@ -145,3 +145,20 @@ test('shutdown removes only a transient display created by this mirror', () => {
 test('the installed-package mirror matches the overlay', () => {
     assert.equal(readFileSync(new URL('../packages/scratch-gui/src/lib/bw-machines/video-mirror.js', import.meta.url), 'utf8'), source);
 });
+
+test('a restarted mirror repaints the first frame onto its existing screen', () => {
+    const panel = new ControllerPanel();
+    const screen = panel.addWidget('vga', 'simplevga');
+    const {mirror, step} = fixture(panel);
+    mirror.start();
+    step();
+    mirror.stop();
+    panel.setVgaFrame('vga', {signal: false});
+    assert.equal(screen.state.signal, false);
+
+    mirror.start();
+    step();
+    assert.equal(screen.state.signal, true);
+    assert.equal(mirror.frameCount, 2);
+    mirror.stop();
+});

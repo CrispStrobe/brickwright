@@ -10,7 +10,7 @@ const openShipped=new Function('fetch','modelKey',`return ({${method}}).openShip
 const make=(mat=null)=>{
  const builds=[],events=[],busy=[],entry={file:'example.ldr',mat:'wall',example:'example.bw',title:{en:'Example'}};
  const p={lib:{MODELS:[entry]},state:{mat,status:'ready'},session:{worker:true},locale:'en',props:{onSetProjectTitle:t=>events.push(t)},pause(){events.push('pause');},setState(next,done){Object.assign(this.state,next);queueMicrotask(()=>done?.());},
-  async openText(_text,_name,_key,options){busy.push(Boolean(options?.programLoading));builds.push(this.state.mat);this.session={worker:true};this.state.status='ready';},
+  async openText(_text,_name,_key,options){if(options?.mat!==undefined)this.state.mat=options.mat;busy.push(Boolean(options?.programLoading));builds.push(this.state.mat);this.session={worker:true};this.state.status='ready';},
   async loadExample(){events.push('program');if(this.state.mat!==entry.mat){this.state.mat=entry.mat;await this.openText();}return true;},text:{exampleOffer:'offer'},withIntro:x=>x,shippedModel:()=>entry,spikeLoaded:()=>true};
  return{p,builds,events,busy};
 };
@@ -20,10 +20,10 @@ test('dropdown prepares the example mat before one model build and program impor
 test('model-only API load preserves the caller mat and leaves its program alone',async()=>{
  const{p,builds,events}=make('line-oval');await openShipped.call(p,'example.ldr');assert.deepEqual(builds,['line-oval']);assert.deepEqual(events,[]);
 });
-test('an automatic example mat change ends the challenge on the previous mat',async()=>{
+test('an automatic example mat change leaves the challenge attached until scene admission',async()=>{
  const {p,builds}=make('sumo');p.state.challenge='sumo-stay';p.lib.CHALLENGES=[{id:'sumo-stay',mat:'sumo'}];let ended=0;
  p.endChallenge=()=>{ended++;p.state.challenge=null;};
- await openShipped.call(p,'example.ldr',{includeProgram:true});assert.equal(ended,1);assert.equal(p.state.challenge,null);assert.deepEqual(builds,['wall']);
+ await openShipped.call(p,'example.ldr',{includeProgram:true});assert.equal(ended,0);assert.equal(p.state.challenge,'sumo-stay');assert.deepEqual(builds,['wall']);
 });
 
 for (const outcome of ['success', 'failure']) {
@@ -140,7 +140,7 @@ test('a refused gallery model leaves the existing program and title alone', asyn
     const openText = source.slice(textStart, source.indexOf('\n    /**', textStart));
     const methods = new Function('fetch', 'modelKey', `return ({${method}, ${galleryMethod}, ${openText}});`)(
         async () => ({ok: true, text: async () => 'new model text'}), entry => entry.file);
-    const {p, events} = make();
+    const {p, events} = make('line-oval');
     const previousSession = p.session;
     const reason = 'Four model histories are retained';
     Object.assign(p, methods, {
@@ -152,7 +152,56 @@ test('a refused gallery model leaves the existing program and title alone', asyn
     await assert.rejects(p.openGalleryExample('example.ldr', true), new RegExp(reason));
     assert.deepEqual(events, ['pause']);
     assert.equal(p.session, previousSession);
+    assert.equal(p.state.mat, 'line-oval', 'the original scene still owns the original mat');
 });
+
+for (const failure of ['download', 'admission']) test(`a failed gallery ${failure} leaves the active Build editor intact`, async () => {
+    const textStart = source.indexOf('    async openText (');
+    const openText = source.slice(textStart, source.indexOf('\n    /**', textStart));
+    const methods = new Function('fetch', 'modelKey', `return ({${method}, ${galleryMethod}, ${openText}});`)(
+        async () => ({ok: failure !== 'download', status: 404, text: async () => 'new model'}), entry => entry.file);
+    const {p} = make();
+    const editor = {model: 'unsaved build'};
+    const selection = ['selected part'];
+    Object.assign(p, methods, {
+        editor, session: null,
+        teardownEditor () { this.editor = null; },
+        rememberMeasurementHistory () { throw new Error('Export a history first'); },
+        t: (_key, {error}) => error
+    });
+    Object.assign(p.state, {mode: 'build', selection, placing: 'brick.dat'});
+    await assert.rejects(p.openGalleryExample('example.ldr', false), /HTTP 404|Export a history first/);
+    assert.equal(p.editor, editor);
+    assert.equal(p.state.mode, 'build');
+    assert.equal(p.state.status, 'ready');
+    assert.equal(p.state.selection, selection);
+    assert.equal(p.state.placing, 'brick.dat');
+});
+
+for (const failure of ['network', 'HTTP', 'response body']) {
+    test(`a Robot Lab dropdown ${failure} failure leaves the existing model available`, async () => {
+        const open = new Function('fetch', 'modelKey', `return ({${method}}).openShipped;`)(
+            async () => {
+                if (failure === 'network') throw new Error('Offline');
+                if (failure === 'HTTP') return {ok: false, status: 404};
+                return {ok: true, text: async () => { throw new Error('Connection interrupted'); }};
+            }, entry => entry.file);
+        const {p, builds, events} = make();
+        const previousSession = p.session;
+        const oldProgram = p.programRequest = new AbortController();
+        p.state.programLoading = true;
+        p.t = (_key, {error}) => error;
+
+        assert.equal(await open.call(p, 'example.ldr', {includeProgram: true, updateTitle: true}), false);
+        assert.match(p.state.message, /Offline|HTTP 404|Connection interrupted/);
+        assert.equal(oldProgram.signal.aborted, true);
+        assert.equal(p.state.programLoading, false);
+        assert.equal(p.state.status, 'ready');
+        assert.equal(p.session, previousSession);
+        assert.deepEqual(builds, []);
+        assert.deepEqual(events, ['pause']);
+    });
+}
 
 for (const outcome of ['newer selection', 'newer model', 'newer route', 'current model']) {
     test(`a Robot Lab route change preserves the ${outcome}`, () => {
@@ -173,26 +222,27 @@ for (const outcome of ['newer selection', 'newer model', 'newer route', 'current
             pane.opened = {text: 'new model', name: 'new.ldr'};
             pane.state.shipped = 'new';
         }
-        if (outcome === 'newer route') pane.state.route = 'scratch';
+        if (outcome === 'newer route') setRoute.call(pane, 'scratch');
         finish();
-        assert.deepEqual(reloaded, outcome === 'current model' ? [['original model', 'original.ldr', 'original']] : []);
+        assert.deepEqual(reloaded, outcome === 'current model'
+            ? [['original model', 'original.ldr', 'original', {route: 'firmware'}]] : []);
     });
 }
 
-for (const outcome of ['newer selection', 'newer scene', 'newer mat', 'current scene']) {
+for (const outcome of ['newer selection', 'newer scene', 'newer mat', 'newer request', 'current scene']) {
     test(`a Robot Lab mat change keeps a ${outcome} intact`, async () => {
         const start = source.indexOf('    async setMat (');
         const code = source.slice(start, source.indexOf('    // ---- Challenges:', start));
         const setMat = new Function(`return ({${code}}).setMat;`)();
         const opened = [];
-        let finish;
+        const finishes = [];
         const pane = {
             session: {model: 'original model'},
             state: {modelFile: 'original.ldr', shipped: 'original'},
             lib: {serializeModel: model => model},
             pause() {},
-            setState(update, callback) { Object.assign(this.state, update); finish = callback; },
-            openText: async (...args) => { opened.push(args); }
+            setState(update, callback) { Object.assign(this.state, update); finishes.push(callback); },
+            async openText (...args) { opened.push(args); this.state.mat = args[3].mat; }
         };
         const pending = setMat.call(pane, 'line-oval');
         if (outcome === 'newer selection') pane.shippedRequest = new AbortController();
@@ -201,11 +251,35 @@ for (const outcome of ['newer selection', 'newer scene', 'newer mat', 'current s
             Object.assign(pane.state, {modelFile: 'new.ldr', shipped: 'new'});
         }
         if (outcome === 'newer mat') pane.state.mat = 'wall';
-        finish();
-        await pending;
-        assert.deepEqual(opened, outcome === 'current scene' ? [['original model', 'original.ldr', 'original']] : []);
+        const successor = outcome === 'newer request' && setMat.call(pane, 'wall');
+        finishes.forEach(finish => finish());
+        assert.equal(await pending, outcome === 'current scene');
+        if (successor) assert.equal(await successor, true);
+        const openedMat = outcome === 'current scene' ? 'line-oval' : outcome === 'newer request' ? 'wall' : null;
+        assert.deepEqual(opened, openedMat ? [['original model', 'original.ldr', 'original', {mat: openedMat, preserveRcxProgram: true}]] : []);
     });
 }
+
+test('a refused mat rebuild keeps the existing scene, mat, and challenge', async () => {
+    const textStart = source.indexOf('    async openText (');
+    const openText = source.slice(textStart, source.indexOf('\n    /**', textStart));
+    const matStart = source.indexOf('    async setMat (');
+    const setMat = source.slice(matStart, source.indexOf('    // ---- Challenges:', matStart));
+    const methods = new Function(`return ({${openText}, ${setMat}});`)();
+    const session = {model: 'original'};
+    const pane = Object.assign({
+        session, state: {status: 'ready', mat: 'sumo', challenge: 'sumo-stay'},
+        lib: {serializeModel: model => model, CHALLENGES: [{id: 'sumo-stay', mat: 'sumo'}]},
+        pause () {}, endChallenge () { this.state.challenge = null; },
+        setState (update, done) { Object.assign(this.state, update); done?.(); },
+        rememberMeasurementHistory () { throw new Error('Export a history first'); }
+    }, methods);
+    assert.equal(await pane.setMat('wall'), false);
+    assert.equal(pane.session, session);
+    assert.equal(pane.state.mat, 'sumo');
+    assert.equal(pane.state.challenge, 'sumo-stay');
+    assert.equal(pane.state.message, 'Export a history first');
+});
 
 for (const outcome of ['newer selection', 'current import']) {
     test(`a Robot Lab file read handles a ${outcome}`, async () => {
@@ -234,6 +308,35 @@ for (const outcome of ['newer selection', 'current import']) {
     });
 }
 
+test('a refused Robot Lab file leaves the previous Reset source and import issues intact', async () => {
+    const importStart = source.indexOf('    async openImported (');
+    const textStart = source.indexOf('    async openText (', importStart);
+    const importer = source.slice(importStart, textStart);
+    const textLoader = source.slice(textStart, source.indexOf('\n    /**', textStart));
+    const methods = new Function('MODEL_TITLE', `return ({${importer}, ${textLoader}});`)('Robot Lab');
+    const originalIssues = [{message: 'Original issue'}];
+    const warnings = [{message: 'Unsupported new part'}];
+    const pane = Object.assign({
+        state: {issues: originalIssues}, lastText: 'original model',
+        lib: {
+            async openModelFile () { return {text: 'new model', name: 'new.ldr', refusals: warnings}; },
+            mergeImportIssues: (refusals, issues) => [...issues, ...refusals]
+        },
+        setState (update) { Object.assign(this.state, typeof update === 'function' ? update(this.state) : update); },
+        rememberMeasurementHistory () { throw new Error('Export a history first'); }
+    }, methods);
+    const file = {name: 'new.ldr', arrayBuffer: async () => new ArrayBuffer(0)};
+    await pane.openImported({target: {files: [file]}});
+    assert.equal(pane.lastText, 'original model');
+    assert.equal(pane.state.issues, originalIssues);
+    assert.equal(pane.state.message, 'Export a history first');
+
+    pane.openText = async () => { pane.loadToken = {}; };
+    await pane.openImported({target: {files: [file]}});
+    assert.equal(pane.lastText, 'new model');
+    assert.deepEqual(pane.state.issues, [...originalIssues, ...warnings]);
+});
+
 test('a later Robot Lab program request aborts an older response body', async () => {
     const start = source.indexOf('    async loadExample (');
     const loader = source.slice(start, source.indexOf('\n    /**', start));
@@ -261,7 +364,7 @@ test('a later Robot Lab program request aborts an older response body', async ()
     assert.equal(reads[1].signal?.aborted, false);
 });
 
-for (const outcome of ['model changed', 'sprite changed', 'extension failed', 'success']) {
+for (const outcome of ['model changed', 'VM changed', 'sprite changed', 'extension failed', 'success']) {
     test(`Robot Lab Blocks import handles ${outcome} during extension loading`, async () => {
         const methodSource = (name, next) => {
             const start = source.indexOf(`    async ${name} (`);
@@ -297,6 +400,14 @@ for (const outcome of ['model changed', 'sprite changed', 'extension failed', 's
         const pending = pane.loadExample();
         await started;
         if (outcome === 'model changed') pane.programRequest = {};
+        if (outcome === 'VM changed') {
+            const previousProps = pane.props;
+            pane.toolbarStarting = {};
+            pane.props = {vm: {editingTarget: {id: 'replacement'}}};
+            paneMethod('componentDidUpdate (', '\n    editorMenuActions (', {notifyEditorMenuActions () {}})
+                .call(pane, previousProps, {...pane.state});
+            assert.equal(pane.toolbarStarting, null);
+        }
         if (outcome === 'sprite changed') vm.editingTarget = {id: 'replacement'};
         finish();
         const loaded = await pending;
@@ -304,10 +415,54 @@ for (const outcome of ['model changed', 'sprite changed', 'extension failed', 's
         assert.equal(loaded, outcome === 'success');
         assert.equal(pane.state.info, outcome === 'success' ? 'Loaded' : undefined);
         assert.equal(pane.state.message, outcome === 'extension failed' ? 'Extension failed' : undefined);
+        if (outcome === 'VM changed') assert.equal(pane.state.programLoading, false);
     });
 }
 
-for (const outcome of ['compile failed', 'model changed', 'download superseded', 'success']) {
+test('a Robot Lab extension rejection without an Error clears program loading and permits retry', async () => {
+    const loadStart = source.indexOf('    async loadExample (');
+    const loadExample = source.slice(loadStart, source.indexOf('\n    /**', loadStart));
+    const blocksStart = source.indexOf('    async loadBlocksExample (');
+    const loadBlocksExample = source.slice(blocksStart, source.indexOf('\n    spikeLoaded', blocksStart));
+    const methods = new Function('fetch', `return ({${loadExample}, ${loadBlocksExample}});`)(async () => ({
+        ok: true, text: async () => '{"extensions":["legonxt"],"blocks":[]}'
+    }));
+    for (const [failure, expected] of [['Extension service is offline', 'Extension service is offline'], [null, 'No details']]) {
+        let attempts = 0;
+        const entry = {example: 'bot.blocks.json'};
+        const pane = Object.assign({
+            state: {}, shippedModel: () => entry,
+            setState (update, done) { Object.assign(this.state, update); done?.(); },
+            text: {exampleFailedUnknown: 'No details', exampleGoal: {}, exampleLoaded: 'Loaded'},
+            withIntro: text => text, t: (_key, {error}) => error, lib: {vmBlocksOf: blocks => blocks},
+            props: {vm: {editingTarget: {id: 'target'}, extensionManager: {
+                isExtensionLoaded: () => false,
+                async loadExtensionURL () { if (!attempts++) throw failure; }
+            }, async shareBlocksToTarget () {}, emitWorkspaceUpdate () {}}}
+        }, methods);
+        assert.equal(await pane.loadExample(), false);
+        assert.equal(pane.state.message, expected);
+        assert.equal(pane.state.programLoading, false);
+        assert.equal(await pane.loadExample(), true);
+        assert.equal(pane.state.info, 'Loaded');
+    }
+});
+
+test('a Robot Lab program fetch rejection without a reason clears program loading', async () => {
+    const loadStart = source.indexOf('    async loadExample (');
+    const loader = source.slice(loadStart, source.indexOf('\n    /**', loadStart));
+    const loadExample = new Function('fetch', `return ({${loader}}).loadExample;`)(async () => { throw null; });
+    const entry = {example: 'bot.bw'};
+    const pane = {
+        state: {}, lib: {PROGRAMS_BASE: ''}, shippedModel: () => entry,
+        text: {exampleFailedUnknown: 'No details'}, t: (_key, {error}) => error,
+        setState (update) { Object.assign(this.state, update); }
+    };
+    assert.equal(await loadExample.call(pane), false);
+    assert.deepEqual(pane.state, {programLoading: false, message: 'No details'});
+});
+
+for (const outcome of ['compile failed', 'model changed', 'VM changed', 'download superseded', 'success']) {
     test(`Code-triggered RCX example handles ${outcome}`, async () => {
         const requestStart = source.indexOf('    openRequestedCodeExample =');
         const requestBody = source.slice(requestStart, source.indexOf('\n    /**', requestStart));
@@ -328,7 +483,7 @@ for (const outcome of ['compile failed', 'model changed', 'download superseded',
                 return new Promise(resolve => { download = resolve; });
             }
         };
-        const hub = {status: 'ready'};
+        const hub = {status: 'idle'};
         const pane = Object.assign(new request(), {
             lib: {ROBOT_LAB_RCX_TARGET: 'robot-lab', selectRcxTarget() {}}, api: {}, session: {},
             props: {vm: {runtime}}, async openGalleryExample() { return true; }, rcxHub: () => hub,
@@ -339,6 +494,7 @@ for (const outcome of ['compile failed', 'model changed', 'download superseded',
         pane.openRequestedCodeExample({detail: {example: 'rcx-demo', source: 'task main() {}'}});
         await flush();
         if (outcome === 'model changed') pane.session = {};
+        if (outcome === 'VM changed') pane.props = {vm: {runtime: {}}};
         compile(outcome === 'compile failed' ? {ok: false, log: 'Invalid program'} : {ok: true, bytes: Uint8Array.of(1)});
         await flush();
         if (outcome === 'download superseded') pane.shippedRequest = {};
@@ -418,7 +574,7 @@ for (const stage of ['reload', 'start', 'stop']) {
 test('a stale Robot Lab reset does not arm a challenge for the replacement model', async () => {
     const pending = gate();
     let armed = 0;
-    const reset = paneMethod('async reset ()', '\n    setManualOverride');
+    const reset = paneMethod('async reset (', '\n    setManualOverride');
     const pane = {
         session: {}, state: {shipped: 'old', challenge: 'line'}, hub: {},
         openShipped() { this.shippedRequest = new AbortController(); return pending.promise; },
@@ -428,6 +584,21 @@ test('a stale Robot Lab reset does not arm a challenge for the replacement model
     pane.shippedRequest = new AbortController();
     pending.resolve();
     await resetting;
+    assert.equal(armed, 0);
+});
+
+test('a refused Robot Lab reset does not arm a fresh challenge on the retained scene', async () => {
+    const reset = paneMethod('async reset (', '\n    setManualOverride');
+    const scene = {};
+    let armed = 0;
+    const pane = {
+        state: {status: 'ready', shipped: 'example', challenge: 'line'},
+        session: scene, hub: {},
+        async openShipped() { return false; },
+        armChallenge() { armed++; }
+    };
+    await reset.call(pane);
+    assert.equal(pane.session, scene);
     assert.equal(armed, 0);
 });
 
@@ -443,6 +614,7 @@ test('an earlier Robot Lab challenge setup does not arm the newer challenge', as
     };
     const starting = startChallenge.call(pane, 'line');
     await Promise.resolve();
+    pane.challengeStart = {};
     pane.state.challenge = 'another';
     pending.resolve(true);
     await starting;
@@ -451,19 +623,21 @@ test('an earlier Robot Lab challenge setup does not arm the newer challenge', as
 
 test('a same-mat Robot Lab challenge arms once after its selection is committed', async () => {
     let armed = 0;
-    let commit;
+    const commit = gate();
     const startChallenge = paneMethod('async startChallenge (id)', '\n    /**');
-    const reset = paneMethod('async reset ()', '\n    setManualOverride');
+    const reset = paneMethod('async reset (', '\n    setManualOverride');
     const pane = {
         state: {mat: 'line-oval', shipped: 'example'}, session: {}, hub: {},
         lib: {CHALLENGES: [{id: 'line', mat: 'line-oval'}]},
-        setState(patch, callback) { commit = () => { applyState.call(this, patch); callback(); }; },
-        async openShipped() { assert.equal(this.state.challenge, 'line'); },
+        setState(patch, callback) { commit.resolve(() => { applyState.call(this, patch); callback(); }); },
+        async openShipped() { assert.equal(this.state.challenge, undefined); },
         armChallenge() { armed++; }, reset
     };
     const starting = startChallenge.call(pane, 'line');
     assert.equal(armed, 0);
-    commit();
+    const show = await commit.promise;
+    assert.equal(pane.state.challenge, undefined);
+    show();
     await starting;
     assert.equal(armed, 1);
 });
@@ -473,12 +647,11 @@ test('Simulate restores the previous model after Robot Lab Build fails before cr
     const opened = [];
     const pane = {
         state: {mode: 'build', shipped: 'example'}, opened: {text: 'retained model', name: 'retained.ldr'},
-        measurements: [], teardownEditor() {}, setState: applyState,
+        measurements: [],
         openText: async (...args) => { opened.push(args); }
     };
     await exitBuild.call(pane);
-    assert.equal(pane.state.mode, 'simulate');
-    assert.deepEqual(opened, [['retained model', 'retained.ldr', 'example', {measurements: []}]]);
+    assert.deepEqual(opened, [['retained model', 'retained.ldr', 'example', {measurements: [], openInSimulate: true}]]);
 });
 
 test('Robot Lab reports a failed model export without starting a download', async () => {
@@ -586,3 +759,290 @@ for (const outcome of ['replacement', 'current scene']) {
         assert.equal(starts, outcome === 'current scene' ? 1 : 0);
     });
 }
+
+test('a replaced Robot Lab scene can start its example before the old example settles', async () => {
+    const run = paneMethod('async runFromToolbar', '\n    /**');
+    const sessions = [{id: 'original'}, {id: 'replacement'}];
+    const entry = {example: 'bot.blocks.json'};
+    const loads = [];
+    const starts = [];
+    const pane = {
+        state: {}, session: sessions[0], props: {vm: {}}, shippedModel: () => entry, setState: applyState,
+        loadExample (options) {
+            const pending = gate();
+            options.onReady({session: this.session});
+            loads.push(pending);
+            return pending.promise;
+        },
+        hasRobotProgram: () => true,
+        async run () { starts.push(this.session.id); }
+    };
+    const original = run.call(pane, {loadExample: true});
+    pane.session = sessions[1];
+    const current = run.call(pane, {loadExample: true});
+    assert.equal(loads.length, 2);
+    loads[0].resolve(true);
+    await original;
+    const duplicate = run.call(pane, {loadExample: true});
+    assert.equal(loads.length, 2, 'late completion cannot remove the replacement lock');
+    await duplicate;
+    loads[1].resolve(true);
+    await current;
+    assert.deepEqual(starts, ['replacement']);
+});
+
+test('running a prepared replacement scene retires an older Robot Lab toolbar start', async () => {
+    const run = paneMethod('async runFromToolbar', '\n    /**');
+    const pending = gate();
+    const entry = {example: 'bot.blocks.json'};
+    let ready;
+    let starts = 0;
+    const pane = {
+        state: {}, session: {}, props: {vm: {}}, shippedModel: () => entry, setState: applyState,
+        loadExample (options) { ready = options.onReady; return pending.promise; },
+        hasRobotProgram: () => true,
+        async run () { starts++; }
+    };
+    const original = run.call(pane, {loadExample: true});
+    // The first import can rebuild the scene for its preferred mat before acknowledging readiness.
+    pane.session = {};
+    await run.call(pane);
+    assert.equal(starts, 1, 'the replacement runs before the old example reports readiness');
+    ready({session: pane.session});
+    pending.resolve(true);
+    await original;
+    assert.equal(starts, 1);
+});
+
+test('a failed local Robot Lab file read releases the canceled program loading state', async () => {
+    const openImported = paneMethod('async openImported (event)', '    async openText (');
+    const oldProgram = new AbortController();
+    const session = {};
+    const pane = {
+        programRequest: oldProgram, session, state: {status: 'ready', programLoading: true},
+        text: {fileErrors: {}}, setState: applyState, t: (_key, {error}) => error
+    };
+    const file = {name: 'local.ldr', async arrayBuffer () { throw new Error('File unavailable'); }};
+    await openImported.call(pane, {target: {files: [file]}});
+    assert.equal(oldProgram.signal.aborted, true);
+    assert.equal(pane.state.programLoading, false);
+    assert.equal(pane.session, session);
+    assert.equal(pane.state.status, 'ready');
+    assert.equal(pane.state.message, 'File unavailable');
+});
+
+test('entering Robot Lab Build clears loading for the program request it cancels', async () => {
+    const ready = gate();
+    const enterBuild = paneMethod('async enterBuild ()', '\n    /**');
+    const oldProgram = new AbortController();
+    const pane = {
+        programRequest: oldProgram, session: {model: {}}, state: {programLoading: true},
+        lib: {loadFullCatalog: () => ready.promise}, pause () {}, teardown () {}, teardownEditor () {},
+        setState: applyState
+    };
+    const building = enterBuild.call(pane);
+    pane.disposed = true;
+    ready.resolve();
+    await building;
+    assert.equal(oldProgram.signal.aborted, true);
+    assert.equal(pane.state.mode, 'build');
+    assert.equal(pane.state.programLoading, false);
+});
+
+test('a refused switch to Simulate retains unsaved Robot Lab edits and their previous Reset source', async () => {
+    const exitBuild = paneMethod('async exitBuild ()', '\n    /**', {MODEL_TITLE: 'Robot Lab'});
+    const openText = paneMethod('async openText (', '\n    /**');
+    const editor = {model: 'unsaved build'};
+    const pane = {
+        editor, openText, lastText: 'original model',
+        state: {status: 'ready', mode: 'build', selection: ['brick'], placing: 'part.dat'},
+        lib: {serializeModel: model => model}, setState: applyState,
+        teardownEditor () { this.editor = null; },
+        rememberMeasurementHistory () { throw new Error('Export a history first'); }
+    };
+    await exitBuild.call(pane);
+    assert.equal(pane.editor, editor);
+    assert.equal(pane.state.mode, 'build');
+    assert.deepEqual(pane.state.selection, ['brick']);
+    assert.equal(pane.state.placing, 'part.dat');
+    assert.equal(pane.lastText, 'original model');
+    assert.equal(pane.state.message, 'Export a history first');
+});
+
+test('a refused stored Robot Lab model preserves the active mat, Reset source and notes', async () => {
+    const record = {ldraw: 'replacement', name: 'replacement.ldr', mat: 'wall'};
+    const openStored = paneMethod('async openStored ()', '\n    /**', {
+        simLabSaveFailure: () => null,
+        readSimLabStorage: () => ({record, refusals: [{message: 'Replacement note'}]}),
+        SIM_LAB_STORAGE_KEY: 'test-model',
+        localStorage: {getItem: () => null}
+    });
+    const pane = {
+        state: {status: 'ready', mat: 'sumo', issues: [{message: 'Active note'}]}, lastText: 'original',
+        setState (update) { Object.assign(this.state, typeof update === 'function' ? update(this.state) : update); },
+        openText: paneMethod('async openText (', '\n    /**'),
+        rememberMeasurementHistory () { throw new Error('Export a history first'); }
+    };
+    await openStored.call(pane);
+    assert.equal(pane.state.mat, 'sumo');
+    assert.equal(pane.lastText, 'original');
+    assert.deepEqual(pane.state.issues, [{message: 'Active note'}]);
+    assert.equal(pane.state.message, 'Export a history first');
+
+    pane.openText = async (_text, _name, _shipped, {mat}) => { pane.state.mat = mat; };
+    await openStored.call(pane);
+    assert.equal(pane.state.mat, 'wall');
+    assert.equal(pane.lastText, 'replacement');
+    assert.deepEqual(pane.state.issues, [{message: 'Replacement note'}, {message: 'Active note'}]);
+});
+
+test('a refused inline Robot Lab model releases the canceled program loading state', async () => {
+    const openText = paneMethod('async openText (', '\n    /**');
+    const oldProgram = new AbortController();
+    const session = {};
+    const pane = {
+        state: {status: 'ready', programLoading: true}, session, programRequest: oldProgram,
+        setState: applyState, rememberMeasurementHistory () { throw new Error('Export a history first'); }
+    };
+    assert.equal(await openText.call(pane, 'replacement', 'replacement.ldr'), false);
+    assert.equal(oldProgram.signal.aborted, true);
+    assert.equal(pane.state.programLoading, false);
+    assert.equal(pane.programRequest, null);
+    assert.equal(pane.session, session);
+});
+
+test('a refused Robot Lab route change preserves the retained scene and its route', async () => {
+    const setRoute = paneMethod('setRoute (route)', '\n    /**');
+    const session = {};
+    const pane = {
+        state: {status: 'ready', route: 'scratch', shipped: 'original'},
+        opened: {text: 'original model', name: 'original.ldr'}, session,
+        setState (update, done) { Object.assign(this.state, update); done?.(); },
+        openText: paneMethod('async openText (', '\n    /**'),
+        rememberMeasurementHistory () { throw new Error('Export a history first'); }
+    };
+    setRoute.call(pane, 'firmware');
+    assert.equal(pane.state.route, 'scratch');
+    assert.equal(pane.session, session);
+    assert.equal(pane.state.message, 'Export a history first');
+});
+
+for (const failure of ['refused start', 'fault', 'fault without a code']) {
+    test(`a current Robot Lab firmware ${failure} makes Run available again`, () => {
+        const publish = paneMethod('onFirmwareProgram (control)', '\n    frame (');
+        const control = {
+            running: false,
+            idle: true,
+            failed: failure === 'refused start' ? new Error('START refused') : null,
+            stateName: failure === 'refused start' ? 'ready' : 'fault',
+            fault: failure === 'fault' ? 7 : null
+        };
+        const pane = {
+            firmware: {program: control}, state: {status: 'running'}, setState: applyState,
+            text: {exampleFailedUnknown: 'no details'}, t: (key, {error}) => `${key}: ${error}`
+        };
+        publish.call(pane, control);
+        assert.equal(pane.state.status, 'paused');
+        assert.equal(pane.state.message, failure === 'refused start' ? 'firmwareControlFailed: START refused' :
+            `firmwareFault: ${control.fault ?? 'no details'}`);
+    });
+}
+
+test('a stale Robot Lab firmware fault cannot change the active program', () => {
+    const publish = paneMethod('onFirmwareProgram (control)', '\n    frame (');
+    const pane = {firmware: {program: {}}, state: {status: 'running'}, setState: applyState};
+    publish.call(pane, {stateName: 'fault', fault: 7, idle: true});
+    assert.deepEqual(pane.state, {status: 'running'});
+});
+
+test('a Robot Lab firmware retry keeps stepping until the new START is answered', () => {
+    const publish = paneMethod('onFirmwareProgram (control)', '\n    frame (');
+    const control = {stateName: 'fault', fault: null, idle: false, running: false};
+    const pane = {firmware: {program: control}, state: {status: 'running', message: ''}, setState: applyState};
+    publish.call(pane, control);
+    assert.deepEqual(pane.state, {status: 'running', message: ''});
+});
+
+test('Reset stops the current Robot Lab program before waiting for a model download', async () => {
+    const reset = paneMethod('async reset (', '\n    setManualOverride');
+    const download = gate();
+    const events = [];
+    const original = {};
+    const pane = {
+        session: original, state: {status: 'running', shipped: 'example'}, hub: {},
+        pause () { events.push('pause'); this.state.status = 'paused'; },
+        openShipped () { events.push('download'); return download.promise; },
+        armChallenge () { assert.fail('a failed download must not rearm the scene'); }
+    };
+    const resetting = reset.call(pane);
+    const ordered = [...events];
+    download.resolve(false);
+    await resetting;
+    assert.deepEqual(ordered, ['pause', 'download']);
+    assert.equal(pane.state.status, 'paused');
+    assert.equal(pane.session, original);
+});
+
+for (const mat of ['wall', 'line-oval']) {
+    test(`a refused Robot Lab challenge ${mat === 'wall' ? 'mat change' : 'reset'} leaves the current result in place`, async () => {
+        const startChallenge = paneMethod('async startChallenge (id)', '\n    /**');
+        const admission = gate();
+        const activeRun = {};
+        const result = {status: 'done'};
+        const pane = {
+            session: {}, challengeRun: activeRun,
+            state: {mat, challenge: 'original', challengeResult: result},
+            lib: {CHALLENGES: [{id: 'replacement', mat: 'line-oval'}]},
+            reset: () => admission.promise, setMat: () => admission.promise,
+            armChallenge () { assert.fail('a refused challenge must not arm'); },
+            setState(value, done) { Object.assign(this.state, value); done?.(); }
+        };
+        const starting = startChallenge.call(pane, 'replacement');
+        await Promise.resolve();
+        const whileOpening = {challenge: pane.state.challenge, result: pane.state.challengeResult};
+        admission.resolve(false);
+        await starting;
+        assert.deepEqual(whileOpening, {challenge: 'original', result});
+        assert.equal(pane.state.challenge, 'original');
+        assert.equal(pane.state.challengeResult, result);
+        assert.equal(pane.challengeRun, activeRun);
+    });
+}
+
+test('an RCX compiler rejection without an error clears the bundled example busy state', async () => {
+    const loadStart = source.indexOf('    async loadExample (');
+    const example = source.slice(loadStart, source.indexOf('\n    /**', loadStart));
+    const loadExample = new Function('fetch', `return ({${example}}).loadExample;`)(async () => ({
+        ok: true, text: async () => 'task main() {}'
+    }));
+    const loadRcxExample = paneMethod('async loadRcxExample (', '\n    /**', {
+        window: {dispatchEvent () {}}, CustomEvent: class {}
+    });
+    const entry = {example: 'bot.nqc'};
+    const pane = {
+        state: {}, lib: {PROGRAMS_BASE: ''}, shippedModel: () => entry,
+        props: {vm: {runtime: {async nqcCompile () { throw null; }, rcxDownload () { assert.fail('failed compiler'); }}}},
+        loadExample, loadRcxExample, text: {exampleFailedUnknown: 'No details'}, t: (_key, {error}) => error,
+        setState (update) { Object.assign(this.state, update); }
+    };
+    assert.equal(await pane.loadExample(), false);
+    assert.deepEqual(pane.state, {programLoading: false, message: 'No details'});
+});
+
+test('a shipped Robot Lab model cannot import its program into a replacement VM', async () => {
+    const building = gate();
+    const {p, events} = make();
+    p.props.vm = {};
+    p.openText = async (_text, _name, _key, options) => {
+        p.state.programLoading = options.programLoading;
+        await building.promise;
+    };
+    const opening = openShipped.call(p, 'example.ldr', {includeProgram: true, updateTitle: true});
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(p.state.programLoading, true);
+    p.props.vm = {};
+    building.resolve();
+    assert.equal(await opening, false);
+    assert.equal(p.state.programLoading, false);
+    assert.deepEqual(events, ['pause']);
+});

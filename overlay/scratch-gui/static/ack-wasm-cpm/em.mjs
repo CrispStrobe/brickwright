@@ -1,0 +1,192 @@
+/* Run an EM22 or EM44 load image in ACK's full checked EM interpreter (em_int), with a
+ * fresh worker and interpreter instance for each run. The deadline and worker
+ * termination bound every run; an optional instructionLimit is a deterministic
+ * em_int instruction budget (em_int -n) that ends the run as INSTRUCTION_LIMIT. */
+export const EM_LIMITS = Object.freeze({
+  artifactBytes: 16 * 1024 * 1024,
+  stdinBytes: 1024 * 1024,
+  fileBytes: 1024 * 1024,
+  files: 128,
+  defaultOutputBytes: 1024 * 1024,
+  maximumOutputBytes: 4 * 1024 * 1024,
+  defaultTimeoutMs: 30000,
+  maximumTimeoutMs: 300000,
+  maximumInstructions: 1e12,
+});
+
+export const EM_FILE_NAME = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$/;
+const RESERVED = new Set(['program.out', 'int.mess']);
+
+/** Word and pointer sizes from an EM load image header (magic 0x0EAD), else null. */
+export function emLoadImageModel(bytes) {
+  if (!(bytes instanceof Uint8Array) || bytes.length < 16 || bytes[0] !== 0xad || bytes[1] !== 0x0e) return null;
+  return {word: bytes[8] | bytes[9] << 8, pointer: bytes[10] | bytes[11] << 8};
+}
+
+function failure(name, code, message, details = {}) {
+  return Object.assign(new Error(message), {name, code}, details);
+}
+
+function integer(value, maximum, label) {
+  if (!Number.isSafeInteger(value) || value < 1 || value > maximum) {
+    throw failure('RangeError', 'INVALID_REQUEST', `${label} must be an integer from 1 to ${maximum}`);
+  }
+  return value;
+}
+
+function deadline(value) {
+  if (!Number.isFinite(value) || value <= 0 || value > EM_LIMITS.maximumTimeoutMs) {
+    throw failure('RangeError', 'INVALID_REQUEST', 'timeoutMs must be greater than zero and at most 300000');
+  }
+  return value;
+}
+
+function normalize(request) {
+  if (!request || typeof request !== 'object' || Array.isArray(request)) {
+    throw failure('TypeError', 'INVALID_REQUEST', 'Supply an EM run request');
+  }
+  const supported = new Set(['artifact', 'stdin', 'args', 'files', 'maxOutputBytes', 'instructionLimit']);
+  for (const key of Object.keys(request)) {
+    if (!supported.has(key)) throw failure('TypeError', 'UNSUPPORTED_OPTION', `Unsupported runner option: ${key}`);
+  }
+  if (!(request.artifact instanceof Uint8Array)) {
+    throw failure('TypeError', 'INVALID_REQUEST', 'artifact must be a Uint8Array');
+  }
+  if (!request.artifact.length || request.artifact.length > EM_LIMITS.artifactBytes) {
+    throw failure('RangeError', 'INPUT_LIMIT', `EM load image must contain 1–${EM_LIMITS.artifactBytes} bytes`);
+  }
+  const sizes = emLoadImageModel(request.artifact);
+  if (!sizes) throw failure('TypeError', 'INVALID_REQUEST', 'artifact is not an EM load image');
+  const {word, pointer} = sizes;
+  if (word !== pointer || (word !== 2 && word !== 4)) {
+    throw failure('RangeError', 'UNSUPPORTED_OPTION',
+      `EM load image is ${word}/${pointer}; this runner supports EM22 (2/2) and EM44 (4/4)`);
+  }
+  const input = request.stdin ?? new Uint8Array();
+  if (typeof input !== 'string' && !(input instanceof Uint8Array)) {
+    throw failure('TypeError', 'INVALID_REQUEST', 'stdin must be text or a Uint8Array');
+  }
+  // Reject oversized inputs before allocating a copy. UTF-8 may use more than
+  // one byte per code unit, so encoded text also needs the byte-length check.
+  if (input.length > EM_LIMITS.stdinBytes) throw failure('RangeError', 'INPUT_LIMIT', 'stdin exceeds 1 MiB');
+  const stdin = typeof input === 'string' ? new TextEncoder().encode(input) : Uint8Array.from(input);
+  if (stdin.length > EM_LIMITS.stdinBytes) throw failure('RangeError', 'INPUT_LIMIT', 'stdin exceeds 1 MiB');
+  const args = request.args ?? [];
+  if (!Array.isArray(args) || args.length > 32 || args.some(value =>
+    typeof value !== 'string' || !/^[\x20-\x7e]*$/.test(value)) || args.join(' ').length > 4096) {
+    throw failure('TypeError', 'INVALID_REQUEST', 'args must be at most 32 printable ASCII strings of 4096 bytes in total');
+  }
+  const suppliedFiles = request.files ?? {};
+  if (typeof suppliedFiles !== 'object' || suppliedFiles === null || Array.isArray(suppliedFiles)) {
+    throw failure('TypeError', 'INVALID_REQUEST', 'files must map flat filenames to Uint8Array values');
+  }
+  const entries = Object.entries(suppliedFiles);
+  if (entries.length > EM_LIMITS.files) throw failure('RangeError', 'INPUT_LIMIT', 'Too many input files');
+  const files = Object.create(null);
+  let fileBytes = 0;
+  for (const [name, contents] of entries) {
+    const normalized = name;
+    if (!EM_FILE_NAME.test(name) || RESERVED.has(name) || Object.hasOwn(files, normalized)) {
+      throw failure('TypeError', 'INVALID_REQUEST', 'Use distinct flat filenames; program.out and int.mess are reserved');
+    }
+    if (!(contents instanceof Uint8Array)) throw failure('TypeError', 'INVALID_REQUEST', `Expected Uint8Array for ${name}`);
+    fileBytes += contents.length;
+    if (fileBytes > EM_LIMITS.fileBytes) throw failure('RangeError', 'INPUT_LIMIT', 'Input files exceed 1 MiB');
+    files[normalized] = Uint8Array.from(contents);
+  }
+  return {
+    // Buffer is a Uint8Array subclass whose slice() aliases its input. Always
+    // allocate owned storage, including for Node fs.readFile() results.
+    artifact: Uint8Array.from(request.artifact), model: `em${word}${pointer}`, stdin, args: [...args], files,
+    maxOutputBytes: integer(request.maxOutputBytes ?? EM_LIMITS.defaultOutputBytes,
+      EM_LIMITS.maximumOutputBytes, 'maxOutputBytes'),
+    instructionLimit: request.instructionLimit === undefined ? null
+      : integer(request.instructionLimit, EM_LIMITS.maximumInstructions, 'instructionLimit'),
+  };
+}
+
+/** Buffered console input/output and an ephemeral flat working directory. No
+ * host directories or environment are exposed. Guest nonzero exits are results;
+ * host limits (including INSTRUCTION_LIMIT when request.instructionLimit EM
+ * instructions have run), interpreter failures and cancellation are errors. Error
+ * stdout/stderr, when present, are Uint8Array values like result streams.
+ */
+export function createEmRunner({baseURL = new URL('./', import.meta.url), timeoutMs = EM_LIMITS.defaultTimeoutMs} = {}) {
+  const packageURL = new URL(baseURL, import.meta.url);
+  deadline(timeoutMs);
+  let active = null;
+  let disposed = false;
+  return {
+    async run(request, options = {}) {
+      if (disposed) throw failure('Error', 'DISPOSED', 'EM runner has been disposed');
+      if (active) throw failure('Error', 'BUSY', 'This runner already has an active job');
+      const normalized = normalize(request);
+      const timeout = deadline(options.timeoutMs ?? timeoutMs);
+      const signal = options.signal;
+      if (signal != null && (typeof signal.aborted !== 'boolean' ||
+          typeof signal.addEventListener !== 'function' || typeof signal.removeEventListener !== 'function')) {
+        throw failure('TypeError', 'INVALID_REQUEST', 'signal must be an AbortSignal');
+      }
+      if (signal?.aborted) throw failure('AbortError', 'ABORTED', 'EM execution cancelled');
+      return await new Promise((resolve, reject) => {
+        let worker = null;
+        let settled = false;
+        let timer;
+        const finish = (error, result) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          signal?.removeEventListener('abort', abort);
+          if (worker) void worker.terminate();
+          active = null;
+          if (error) reject(error);
+          else resolve(result);
+        };
+        const abort = () => finish(failure('AbortError', 'ABORTED', 'EM execution cancelled'));
+        active = {abort};
+        signal?.addEventListener('abort', abort, {once: true});
+        timer = setTimeout(() => finish(failure('TimeoutError', 'TIMEOUT', `EM execution exceeded ${timeout} ms`)), timeout);
+        const receive = message => {
+          if (settled) return;
+          if (message.type === 'progress') {
+            if (typeof options.onProgress === 'function') {
+              try { options.onProgress(message.progress); }
+              catch (error) { finish(error); }
+            }
+          } else if (message.type === 'result') finish(null, message.result);
+          else if (message.type === 'error') {
+            const {name, code, message: text, ...details} = message.error;
+            finish(failure(name, code, text, details));
+          }
+        };
+        const start = async () => {
+          try {
+            const workerURL = new URL('em-worker.mjs', packageURL);
+            if (typeof globalThis.Worker === 'function') {
+              worker = new globalThis.Worker(workerURL, {type: 'module'});
+              worker.addEventListener('message', event => receive(event.data));
+              worker.addEventListener('error', event => finish(failure('Error', 'WORKER_ERROR', event.message)));
+              worker.addEventListener('messageerror', () => finish(failure('Error', 'WORKER_ERROR', 'Invalid worker message')));
+            } else {
+              const {Worker} = await import('node:worker_threads');
+              if (settled) return;
+              worker = new Worker(workerURL, {type: 'module', execArgv: []});
+              worker.on('message', receive);
+              worker.on('error', error => finish(failure('Error', 'WORKER_ERROR', error.message)));
+              worker.on('exit', code => {
+                if (!settled) finish(failure('Error', 'WORKER_ERROR', `EM worker exited before returning a result (${code})`));
+              });
+            }
+            if (settled) { void worker.terminate(); return; }
+            worker.postMessage({type: 'run', request: normalized, baseURL: packageURL.href});
+          } catch (error) { finish(failure('Error', 'WORKER_ERROR', error.message)); }
+        };
+        void start();
+      });
+    },
+    dispose() {
+      disposed = true;
+      active?.abort();
+    },
+  };
+}

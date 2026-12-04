@@ -104,6 +104,7 @@ test('Direct C runs deliver the exact target artifact in the existing simulator 
         const [detail] = f.launched;
         assert.equal(detail.target, target);
         assert.equal(detail.kind || null, kind);
+        assert.equal(Boolean(detail.firmware?.focusController), device === 'esp8266');
         if (format === 'ihx') {
             assert.equal(detail.firmware.text, image);
             assert.equal(detail.firmware.device, device);

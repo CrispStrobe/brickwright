@@ -9,10 +9,11 @@ import {listCompilerTargets} from '../src/compiler-targets.mjs';
 import {workspace} from './compiler-regression-helpers.mjs';
 import {structArrayQueryCases, structArrayQueryRefusals, structArrayArgumentCases} from './compiler-struct-cases.mjs';
 import {structDimAllocationCases, structLayoutCallRefusals} from './compiler-struct-dim-cases.mjs';
+import {structArgumentCases} from './compiler-struct-argument-cases.mjs';
 
 const smoke = 'DIM p{x%, s$}\np.x% = 7 : p.s$ = "ok"\nPRINT ;p.x%;p.s$\n';
 
-test('structures emit on all 21 C99 targets and explicitly refuse all 13 compact targets', () => {
+test('structures emit on all 21 C99 targets and explicitly refuse all 15 compact targets', () => {
     for (const target of listCompilerTargets()) {
         if (target.numericProfile === 'portable-integer') {
             assert.throws(() => compileSource(smoke, {target: target.id, filename: 'struct.bas'}), error =>
@@ -112,9 +113,10 @@ test('structure-array query syntax preserves source-mapped refusal on every targ
     }
 });
 
-test('structure-array queries and staged arguments preserve allocations under ASan/UBSan', async t => {
+test('structure queries and staged arguments preserve allocations under ASan/UBSan', async t => {
     const fixtures = [structArrayQueryCases.find(fixture => fixture.name.includes('releases local arrays')),
-        ...structArrayArgumentCases.filter(fixture => fixture.allocationProbe), ...structDimAllocationCases];
+        ...structArrayArgumentCases.filter(fixture => fixture.allocationProbe), ...structDimAllocationCases,
+        ...structArgumentCases.filter(fixture => fixture.allocationProbe)];
     // Count actual generated-runtime ownership independently of LSan, whose
     // ptrace support is unavailable in some executor environments. First and
     // repeated failures may retain the final REPORT$ but no per-query array.
@@ -138,11 +140,12 @@ static void tracked_free(void *p) { if(p)--live_allocations; free(p); }
 static void report_allocations(void) { fprintf(stderr,"%zu\\n",live_allocations); }
 int main(void) { atexit(report_allocations); return cb_example_main(); }
 `;
-    for (const {name, source} of fixtures) for (const numericProfile of ['native-bbcsdl', 'binary64']) {
+    for (const {name, source, output = 'clean\r\n', allocationIterations = 10} of fixtures)
+        for (const numericProfile of ['native-bbcsdl', 'binary64']) {
         const counts = [];
         for (const iterations of [1, 25]) {
             const dir = await workspace(t), file = join(dir, 'query.c'), bin = join(dir, 'query');
-            await writeFile(file, preamble + compileSource(source.replace('TO 10', `TO ${iterations}`), {numericProfile}).c + harness);
+            await writeFile(file, preamble + compileSource(source.replace(`TO ${allocationIterations}`, `TO ${iterations}`), {numericProfile}).c + harness);
             const built = spawnSync(process.env.CRISP_BASIC_C99_CC || 'gcc',
                 ['-std=c99', '-pedantic-errors', '-O1', '-g', '-fsanitize=address,undefined', '-fno-sanitize-recover=all',
                     file, '-lm', '-o', bin], {encoding: 'utf8', timeout: 30000});
@@ -152,10 +155,24 @@ int main(void) { atexit(report_allocations); return cb_example_main(); }
                 env: {...process.env, ASAN_OPTIONS: 'detect_leaks=0'}});
             assert.ifError(run.error);
             assert.equal(run.status, 0, run.stderr.toString());
-            assert.equal(run.stdout.toString('latin1'), 'clean\r\n');
+            assert.equal(run.stdout.toString('latin1'), output);
             assert.match(run.stderr.toString(), /^\d+\n$/);
             counts.push(Number(run.stderr.toString()));
         }
         assert.equal(counts[1], counts[0], `${numericProfile} retains resources: ${name}`);
+    }
+});
+
+test('scalar structure argument cleanup retains every target boundary', () => {
+    for (const fixture of [structArgumentCases[0], structArgumentCases.at(-1)]) {
+        for (const target of listCompilerTargets()) {
+            if (target.numericProfile === 'portable-integer') {
+                assert.throws(() => compileSource(fixture.source, {target: target.id, filename: 'struct-arguments.bas'}),
+                    error => error instanceof CompileError && error.code === 'target-profile' && error.line === 1);
+            } else {
+                const result = compileSource(fixture.source, {target: target.id});
+                assert.equal(result.metadata.target, target.id);
+            }
+        }
     }
 });

@@ -816,6 +816,7 @@ test('asciiToScancodes maps ASCII to XT set-1 make/break sequences', () => {
     assert.deepEqual(asciiToScancodes(8), [0x0e, 0x8e]);    // Backspace
     assert.deepEqual(asciiToScancodes(' '.charCodeAt(0)), [0x39, 0xb9]);
     assert.deepEqual(asciiToScancodes(300), []);            // unmapped → nothing typed
+    assert.deepEqual(asciiToScancodes(0x10061), [], 'non-ASCII code points cannot wrap to an ASCII letter');
 });
 
 test('the steerer drains a real keyboard widget FIFO into keyIn', () => {
@@ -846,6 +847,52 @@ test('the steerer drains a real keyboard widget FIFO into keyIn', () => {
     assert.deepEqual(sent, [...expected, 0x1e, 0x9e]);
     steer.stop();
     assert.equal(steer.running, false);
+});
+
+test('a busy guest keyboard retains the rest of a shifted key and the following input', () => {
+    const panel = new ControllerPanel();
+    panel.addWidget('kbd', 'keyboard');
+    for (const char of 'Ab') panel.pushKeyboardKey('kbd', char.charCodeAt(0));
+    const sent = [];
+    let space = 1;
+    const steer = createKeyboardSteer({panel, widgetName: 'kbd', keyIn(code) {
+        if (!space) return false;
+        space--;
+        sent.push(code);
+        return true;
+    }});
+    assert.equal(steer.tick(), 1);
+    assert.deepEqual(sent, [0x2a]);
+    assert.ok(panel.hasKeyboardInput('kbd'));
+    space = 5;
+    assert.equal(steer.tick(), 5);
+    assert.deepEqual(sent, [0x2a, 0x1e, 0x9e, 0xaa, 0x30, 0xb0]);
+    assert.equal(steer.keysSent, 6);
+});
+
+test('a busy guest keypad retries blocked scans in order', () => {
+    const panel = new ControllerPanel();
+    panel.addWidget('pad', 'keypad', {rows: 1, cols: 2, labels: ['A', '1']});
+    const sched = manualScheduler();
+    const sent = [];
+    let ready = false;
+    const steer = createKeyboardSteer({panel, widgetName: 'pad', schedule: sched.schedule, cancel: sched.cancel,
+        keyIn(code) {
+            if (!ready) return false;
+            sent.push(code);
+            return true;
+        }});
+    steer.start();
+    try {
+        panel.setKeypadInput('pad', 0);
+        panel.setKeypadInput('pad', 1);
+        assert.deepEqual(sent, []);
+        assert.equal(steer.keysSent, 0);
+        ready = true;
+        sched.flush();
+        assert.deepEqual(sent, [0x2a, 0x1e, 0x9e, 0xaa, 0x02, 0x82]);
+        assert.equal(steer.keysSent, 6);
+    } finally { steer.stop(); }
 });
 
 test('the machine keyboard survives a rename and ignores another keyboard with the old name', () => {

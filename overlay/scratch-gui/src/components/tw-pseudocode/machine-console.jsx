@@ -62,6 +62,11 @@ export default function MachineConsole({widget, keyIn, serialIn, mouseIn, keyboa
         if (el.height !== height) el.height = height;
         ctx.putImageData(new ImageData(new Uint8ClampedArray(rgba), width, height), 0, 0);
     }, [widget?.state?.rgba, widget?.state?.signal, widget?.state?.frame, widget?.config?.width, widget?.config?.height]);
+    const releasePointer = () => {
+        if (buttons.current) mouseIn?.({dx: 0, dy: 0, buttons: 0});
+        buttons.current = 0;
+        point.current = null;
+    };
     const release = () => {
         if (keyboardSet === 'spectrum') {
             if (held.current.size) keyIn?.([]);
@@ -71,9 +76,7 @@ export default function MachineConsole({widget, keyIn, serialIn, mouseIn, keyboa
             }
         }
         held.current.clear();
-        if (buttons.current) mouseIn?.({dx: 0, dy: 0, buttons: 0});
-        buttons.current = 0;
-        point.current = null;
+        releasePointer();
     };
     React.useEffect(() => {
         // Window deactivation can leave the console as document.activeElement,
@@ -134,14 +137,15 @@ export default function MachineConsole({widget, keyIn, serialIn, mouseIn, keyboa
     }, [keyIn, serialIn, keyboardSet]);
     const pointerMove = e => {
         if (!mouseIn) return;
+        const previousButtons = buttons.current;
+        // Chord changes arrive on pointermove after the first press.
+        if (previousButtons && typeof e.buttons === 'number') buttons.current = e.buttons & 7;
         const next = {x: e.clientX, y: e.clientY};
         const prev = point.current;
         point.current = next;
-        if (prev) {
-            const dx = ps2Delta(next.x - prev.x);
-            const dy = ps2Delta(next.y - prev.y);
-            if (dx || dy) mouseIn({dx, dy, buttons: buttons.current});
-        }
+        const dx = prev ? ps2Delta(next.x - prev.x) : 0;
+        const dy = prev ? ps2Delta(next.y - prev.y) : 0;
+        if (dx || dy || buttons.current !== previousButtons) mouseIn({dx, dy, buttons: buttons.current});
     };
     const pointerDown = e => {
         root.current?.focus();
@@ -154,7 +158,9 @@ export default function MachineConsole({widget, keyIn, serialIn, mouseIn, keyboa
     };
     const pointerUp = e => {
         if (!mouseIn) return;
-        buttons.current &= ~ps2ButtonBit(e.button);
+        const remaining = buttons.current & ~ps2ButtonBit(e.button);
+        if (remaining === buttons.current) return;
+        buttons.current = remaining;
         mouseIn({dx: 0, dy: 0, buttons: buttons.current});
     };
     const toggleFull = () => {
@@ -181,10 +187,7 @@ export default function MachineConsole({widget, keyIn, serialIn, mouseIn, keyboa
                     saveDiskImage('freedos-session.img', captureFloppy(), isCurrent)))} exportBusy={exportBusy} />
             {exportError && <div role="alert" style={{padding: '4px 8px', color: '#fecaca'}}>{exportError}</div>}
             <div onPointerMove={pointerMove} onPointerDown={pointerDown} onPointerUp={pointerUp}
-                onLostPointerCapture={() => {
-                    if (buttons.current) { buttons.current = 0; mouseIn?.({dx: 0, dy: 0, buttons: 0}); }
-                    point.current = null;
-                }}
+                onPointerLeave={releasePointer} onPointerCancel={releasePointer} onLostPointerCapture={releasePointer}
                 onContextMenu={e => { if (mouseIn) e.preventDefault(); }}
                 style={{flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
                     containerType: hasDisplayAspect ? 'size' : undefined}}>

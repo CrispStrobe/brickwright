@@ -6,8 +6,9 @@ export function createPcInputQueue(deliver, occupied) {
     const bytes = [];
     return {
         enqueue(data) {
-            const incoming = typeof data === 'number' ? [data] : Array.from(String(data),
-                character => character.charCodeAt(0));
+            const incoming = typeof data === 'number' ? [data] : typeof data === 'string' ?
+                Array.from(data, character => character.charCodeAt(0)) : data;
+            if (!Array.isArray(incoming) && !(incoming instanceof Uint8Array)) return false;
             if (bytes.length + incoming.length > 256) return false;
             for (const byte of incoming) bytes.push(byte & 0xff);
             return true;

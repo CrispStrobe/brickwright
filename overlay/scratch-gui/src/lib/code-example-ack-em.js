@@ -67,7 +67,84 @@ END Bench.`,
 30 END`
 };
 
-export default [...Object.keys(ACK_EM_MODELS), 'emvm'].flatMap(platform => {
+const moduleLessons = word => {
+    const model = 'EM' + word + word;
+    const newline = [' loc 10', ' cal $putchar', ` asp ${word}`];
+    const numericExample = (ops, {locals = 0, procedures = []} = {}) => [
+        ` mes 2,${word},${word}`, ' exp $main', ' exp $putchar', ...procedures,
+        ` pro $main,${locals}`, ...ops, ...newline, ' loc 0', ` ret ${word}`, ` end ${locals}`, ''
+    ].join('\n');
+
+    return [
+        ['hello', `Print from an ${model} module`, `Aus einem ${model}-Modul ausgeben`, [
+            ` mes 2,${word},${word}`, ' exp $main', ' exp $write', 'greeting', ` rom 'Hello, ${model}!',10U1`,
+            ' pro $main,0', ' loc 13', ' lae greeting', ' loc 1', ' cal $write', ` asp ${3 * word}`,
+            ' loc 0', ` ret ${word}`, ' end 0', ''
+        ].join('\n')],
+        ['add', 'Add two values on the EM stack', 'Zwei Werte auf dem EM-Stack addieren', numericExample([
+            ' loc 3', ' loc 4', ` adu ${word}`, ' loc 48', ` adu ${word}`, ' cal $putchar', ` asp ${word}`
+        ])],
+        ['multiply', 'Multiply two values on the EM stack', 'Zwei Werte auf dem EM-Stack multiplizieren', numericExample([
+            ' loc 3', ' loc 3', ` mlu ${word}`, ' loc 48', ` adu ${word}`, ' cal $putchar', ` asp ${word}`
+        ])],
+        ['procedure', `Call an ${model} procedure`, `Eine ${model}-Prozedur aufrufen`, numericExample([
+            ' loc 4', ' cal $double', ` asp ${word}`, ` lfr ${word}`, ' loc 48', ` adu ${word}`, ' cal $putchar', ` asp ${word}`
+        ], {procedures: [' pro $double,0', ' lol 0', ' loc 2', ` mlu ${word}`, ` ret ${word}`, ' end 0']})],
+        ['countdown', `Count down with an ${model} branch`, `Mit einem ${model}-Sprung herunterzählen`, numericExample([
+            ' loc 3', ` stl -${word}`, '1', ` lol -${word}`, ' loc 48', ` adu ${word}`, ' cal $putchar', ` asp ${word}`,
+            ` lol -${word}`, ' loc 1', ` sbu ${word}`, ` dup ${word}`, ` stl -${word}`, ' zne *1'
+        ], {locals: word})],
+        ...[
+            ['subtract', 'Subtract two stack values', 'Zwei Stackwerte subtrahieren', [' loc 9', ' loc 4', ` sbu ${word}`]],
+            ['divide', 'Take the integer quotient', 'Den ganzzahligen Quotienten bilden', [' loc 17', ' loc 4', ` dvu ${word}`]],
+            ['remainder', 'Find the remainder on the EM stack', 'Den Rest auf dem EM-Stack berechnen', [' loc 17', ' loc 5', ` rmu ${word}`]],
+            ['mask', 'Mask the low bits of a value', 'Die unteren Bits eines Werts maskieren', [' loc 13', ' loc 7', ` and ${word}`]],
+            ['shift', 'Shift a value left', 'Einen Wert nach links verschieben', [' loc 2', ' loc 2', ` slu ${word}`]],
+            ['local', 'Store and reload a local value', 'Einen lokalen Wert speichern und wieder laden',
+                [' loc 7', ` stl -${word}`, ` lol -${word}`], {locals: word}],
+            ['branch', `Choose a value with an ${model} branch`, `Mit einem ${model}-Sprung einen Wert auswählen`,
+                [' loc 0', ' zeq *1', ' loc 9', ' bra *2', '1', ' loc 6', '2']]
+        ].map(([id, en, de, ops, options]) => [id, en, de, numericExample(
+            [...ops, ' loc 48', ` adu ${word}`, ' cal $putchar', ` asp ${word}`], options
+        )])
+    ];
+};
+
+const moduleExamples = [['em44', 4], ['em22', 2]].flatMap(([platform, word]) => {
+    const language = `ack-${platform}`;
+    const route = ackInAppRoutes(language).find(candidate => candidate.platform === platform);
+    if (!route) return [];
+    return moduleLessons(word).map(([name, en, de, source]) => {
+        const id = `${language}-module-${name}`;
+        return {id, key: `code:${id}`, title: {en, de}, language, kind: 'stage', origin: 'code', source,
+            routes: [`ack:${platform}`], runProfile: `${ackActionPrefix(route, null)}-run`};
+    });
+});
+
+const cpmKeyboardModule = [
+    ' mes 2,2,2', ' exp $main', ' exp $puts', ' exp $getchar', ' exp $putchar', ' ina prompt',
+    'prompt', " rom 'Type a letter and press Enter',0", ' pro $main,0', ' lae prompt', ' cal $puts', ' asp 2',
+    ' cal $getchar', ' lfr 2', ' loc 1', ' adu 2', ' cal $putchar', ' asp 2',
+    ' loc 10', ' cal $putchar', ' asp 2', ' loc 0', ' ret 2', ' end 0', ''
+].join('\n');
+
+for (const route of ackInAppRoutes('ack-em22').filter(candidate => candidate.bootDevice)) {
+    const machine = {cpm: 'CP/M', pc86: 'PC/XT', msdos86: 'DOS'}[route.platform];
+    const titleSuffix = route.platform === 'pc86' ? 'on the PC/XT' : `on ${machine}`;
+    const lessons = moduleLessons(2);
+    if (route.platform === 'cpm') {
+        lessons.push(['keyboard', 'Read a letter and print the next one', 'Einen Buchstaben lesen und den nächsten ausgeben',
+            cpmKeyboardModule]);
+    }
+    for (const [name, en, de, source] of lessons) {
+        const id = `ack-em22-${route.platform}-${name}`;
+        moduleExamples.push({id, key: `code:${id}`, title: {en: `${en} ${titleSuffix}`, de: `${de} (${machine})`},
+            language: 'ack-em22', kind: 'stage', origin: 'code', source, routes: [`ack:${route.platform}`],
+            runProfile: `${ackActionPrefix(route, null)}-run`});
+    }
+}
+
+const frontendExamples = [...Object.keys(ACK_EM_MODELS), 'emvm'].flatMap(platform => {
     const label = platform.toUpperCase();
     const title = {en: `Print 42 in ${label}`, de: `42 in ${label} ausgeben`};
     const programs = platform === 'emvm' ? emvmPrograms : {
@@ -85,3 +162,5 @@ export default [...Object.keys(ACK_EM_MODELS), 'emvm'].flatMap(platform => {
             routes: [`ack:${platform}`], runProfile: `${ackActionPrefix(route, null)}-run`}];
     }));
 });
+
+export default [...frontendExamples, ...moduleExamples];

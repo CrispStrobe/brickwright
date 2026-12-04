@@ -43,8 +43,8 @@
       "sha256": "3b9380ab1882c609b5a49313dc8a4c7653ec88d2531f2d63a0ed50519a9bc04c"
     },
     "v7-browser.mjs": {
-      "bytes": 1311,
-      "sha256": "e30e58367e922102251ef255f72a55603017c24a8714f4ec79a8e9ec3f5971c8"
+      "bytes": 1771,
+      "sha256": "cdf3c304d6991649be39503335d8989dd4b1a150d5655a915116aca3155c8b65"
     },
     "v7-worker.mjs": {
       "bytes": 235,

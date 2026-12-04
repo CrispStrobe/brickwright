@@ -10,6 +10,14 @@ import {resolveToolCommand} from '../src/toolchain-command.mjs';
 import {workspace} from './compiler-regression-helpers.mjs';
 import {errorIdentityCases} from './compiler-error-identity-cases.mjs';
 import {dataErrorCases} from './compiler-data-error-cases.mjs';
+import {arrayErrorCases} from './compiler-array-error-cases.mjs';
+import {arrayLookupCases} from './compiler-array-lookup-cases.mjs';
+import {dataSyntaxCases} from './compiler-data-syntax-cases.mjs';
+import {structArgumentCases} from './compiler-struct-argument-cases.mjs';
+import {scalarArgumentCases} from './compiler-scalar-argument-cases.mjs';
+import {scalarReturnCases} from './compiler-scalar-return-cases.mjs';
+import {expressionTemporaryCases} from './compiler-expression-temporary-cases.mjs';
+import {consumingValueCases} from './compiler-consuming-value-cases.mjs';
 
 // Every anchor is independently checked by the native/WASM parity suites.
 // Execute real host artifacts here as well, including both Windows compiler
@@ -17,7 +25,9 @@ import {dataErrorCases} from './compiler-data-error-cases.mjs';
 // suite retains its full address/undefined sanitizer and ownership checks.
 for (const numericProfile of ['native-bbcsdl', 'binary64']) {
     const binary64Arithmetic = numericProfile === 'binary64' || ['arm', 'arm64'].includes(process.arch);
-    for (const fixture of [...errorIdentityCases, ...dataErrorCases]) {
+    for (const fixture of [...errorIdentityCases, ...dataErrorCases, ...arrayErrorCases,
+        ...arrayLookupCases, ...dataSyntaxCases, ...structArgumentCases, ...scalarArgumentCases,
+        ...scalarReturnCases, ...expressionTemporaryCases, ...consumingValueCases]) {
         test(`portable error identity ${process.platform}/${process.arch} ${numericProfile}: ${fixture.name}`, async t => {
             const directory = await workspace(t), cPath = join(directory, 'program.c');
             const binary = join(directory, process.platform === 'win32' ? 'program.exe' : 'program');

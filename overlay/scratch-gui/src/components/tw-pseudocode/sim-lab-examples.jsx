@@ -36,9 +36,11 @@ const SimLabExamples = ({models, locale, selected, hidden, onChoose, onLesson, o
     const [pending, setPending] = useState(null);
     const [error, setError] = useState('');
     const [artwork, setArtwork] = useState({});
+    const [missingArtwork, setMissingArtwork] = useState(() => new Set());
     const search = useRef(null);
     const dialog = useRef(null);
     const scrollArea = useRef(null);
+    const cardGrid = useRef(null);
     const loadSentinel = useRef(null);
     const mounted = useRef(true);
     const opening = useRef(false);
@@ -112,7 +114,7 @@ const SimLabExamples = ({models, locale, selected, hidden, onChoose, onLesson, o
         const {button, scrollTop} = lessonReturn.current;
         lessonReturn.current = null;
         scrollArea.current.scrollTop = scrollTop;
-        (button.isConnected ? button : search.current)?.focus({preventScroll: true});
+        (scrollArea.current.contains(button) ? button : search.current)?.focus({preventScroll: true});
     }, [hidden]);
     useLayoutEffect(() => {
         const root = scrollArea.current;
@@ -126,6 +128,8 @@ const SimLabExamples = ({models, locale, selected, hidden, onChoose, onLesson, o
             };
             const resizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(checkScroll) : null;
             resizeObserver?.observe(root);
+            // Images can change the grid height while the scrolling region keeps its size.
+            resizeObserver?.observe(cardGrid.current);
             root.addEventListener('scroll', checkScroll, {passive: true});
             window.addEventListener('resize', checkScroll);
             checkScroll();
@@ -188,7 +192,7 @@ const SimLabExamples = ({models, locale, selected, hidden, onChoose, onLesson, o
                 <div ref={scrollArea} data-testid="bw-sim-example-scroll" role="region" aria-label={T.results}
                     tabIndex={visible.length ? 0 : undefined} style={{overflow: 'auto', minHeight: 0, padding: '0 12px 12px'}}>
                     {!filtered.length && <p>{T.empty}</p>}
-                    <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))', gap: 12}}>
+                    <div ref={cardGrid} style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))', gap: 12}}>
                         {visible.map(entry => {
                             const key = entry.id || entry.file;
                             const d = EXAMPLE_DETAILS[key];
@@ -202,9 +206,10 @@ const SimLabExamples = ({models, locale, selected, hidden, onChoose, onLesson, o
                                 <article key={key} data-testid="bw-sim-example-card" data-model={key}
                                     style={{background: '#fff', border: `2px solid ${selected === key ? '#7c3aed' : '#e2e8f0'}`, borderRadius: 8, padding: 12,
                                         display: 'flex', flexDirection: 'column', minWidth: 0}}>
-                                    {artworkUrl && (
+                                    {artworkUrl && !missingArtwork.has(artworkUrl) && (
                                         <img src={artworkUrl} alt="" width={384} height={240}
                                             loading="lazy" decoding="async" data-testid="bw-sim-example-artwork"
+                                            onError={() => setMissingArtwork(missing => new Set(missing).add(artworkUrl))}
                                             style={{width: '100%', height: 'auto', borderRadius: 5, marginBottom: 8}} />
                                     )}
                                     <h3 style={{fontSize: 15, margin: '0 0 6px'}}>{title}</h3>

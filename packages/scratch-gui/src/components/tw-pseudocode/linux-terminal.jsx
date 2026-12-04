@@ -3,6 +3,12 @@ import PropTypes from 'prop-types';
 
 import {keyToBytes, textToBytes} from '../../lib/bw-debug/terminal-keys.js';
 import {confirmAsync} from '../../lib/native-dialog.js';
+import {makeT} from '../../lib/bw-i18n.js';
+
+const t = makeT({
+    en: {inputBlocked: 'The terminal could not send that input. Try again.'},
+    de: {inputBlocked: 'Die Eingabe konnte nicht gesendet werden. Bitte versuche es erneut.'}
+});
 
 /**
  * An OSC 8 hyperlink the guest printed was clicked. xterm's default handler does
@@ -58,7 +64,7 @@ class LinuxTerminal extends React.Component {
         this.unsubscribe = null;
         this.resizeObserver = null;
         this.disposed = false;
-        this.state = {phase: 'loading', error: null};
+        this.state = {phase: 'loading', error: null, inputBlocked: false};
     }
 
     componentDidMount () {
@@ -70,22 +76,31 @@ class LinuxTerminal extends React.Component {
             installCss(css.default || css);
             this.open(xterm.Terminal);
         }).catch(error => {
-            if (!this.disposed) this.setState({phase: 'error', error: String(error && error.message || error)});
+            if (this.disposed) return;
+            this.closeTerminal();
+            this.setState({phase: 'error', error: String(error && error.message || error)});
         });
     }
 
     shouldComponentUpdate (nextProps, nextState) {
         return nextState.phase !== this.state.phase || nextState.error !== this.state.error ||
-            nextProps.hint !== this.props.hint;
+            nextState.inputBlocked !== this.state.inputBlocked ||
+            nextProps.hint !== this.props.hint || nextProps.locale !== this.props.locale;
     }
 
     componentWillUnmount () {
         this.disposed = true;
+        this.closeTerminal();
+    }
+
+    closeTerminal () {
+        const terminal = this.term;
+        this.term = null;
         if (this.unsubscribe) this.unsubscribe();
         this.unsubscribe = null;
         this.resizeObserver?.disconnect();
-        if (this.term) this.term.dispose();
-        this.term = null;
+        this.resizeObserver = null;
+        terminal?.dispose();
     }
 
     open (Terminal) {
@@ -107,7 +122,11 @@ class LinuxTerminal extends React.Component {
             // the replay log. Suppress the duplicate CPR on the visible face.
             term.parser.registerCsiHandler({final: 'n'}, params => params.length === 1 && params[0] === 6);
         }
-        const send = bytes => terminal.send(bytes);
+        const send = bytes => {
+            if (this.term !== term) return;
+            const blocked = terminal.send(bytes) === false;
+            this.setState(({inputBlocked}) => blocked === inputBlocked ? null : {inputBlocked: blocked});
+        };
         term.attachCustomKeyEventHandler(ev => {
             const bytes = keyToBytes(ev, {applicationCursor: term.modes.applicationCursorKeysMode});
             if (bytes === null) return true;              // xterm's own input path
@@ -124,10 +143,13 @@ class LinuxTerminal extends React.Component {
         // onBinary carries byte strings (mouse reports in X10 mode): one char, one byte.
         term.onBinary(data => send(Array.from(data, ch => ch.charCodeAt(0) & 0xff)));
         term.open(this.host.current);
-        this.unsubscribe = terminal.subscribe(bytes => term.write(bytes));
+        this.unsubscribe = terminal.subscribe(bytes => {
+            if (this.term === term) term.write(bytes);
+        });
         const viewport = this.host.current.parentElement?.parentElement;
         if (viewport && typeof ResizeObserver !== 'undefined') {
             this.resizeObserver = new ResizeObserver(([entry]) => {
+                if (this.term !== term) return;
                 const {width, height} = entry.contentRect;
                 const size = Math.max(10, Math.min(24, Math.floor(Math.min(
                     (width - 12) / (term.cols * 0.61),
@@ -141,7 +163,7 @@ class LinuxTerminal extends React.Component {
     }
 
     render () {
-        const {phase, error} = this.state;
+        const {phase, error, inputBlocked} = this.state;
         return (
             <div>
                 <div
@@ -157,6 +179,9 @@ class LinuxTerminal extends React.Component {
                     style={{color: error ? '#e74c3c' : '#7f8c8d', fontSize: 11, marginTop: 4}}>
                     {error || this.props.hint}
                 </div>}
+                {inputBlocked && <div role="status" style={{color: '#f5bc63', fontSize: 11, marginTop: 4}}>
+                    {t(this.props.locale, 'inputBlocked')}
+                </div>}
             </div>
         );
     }
@@ -170,7 +195,8 @@ LinuxTerminal.propTypes = {
         subscribe: PropTypes.func.isRequired,
         send: PropTypes.func.isRequired
     }).isRequired,
-    hint: PropTypes.string
+    hint: PropTypes.string,
+    locale: PropTypes.string
 };
 
 /** xterm's stylesheet, once per document (its class names are global). */

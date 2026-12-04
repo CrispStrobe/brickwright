@@ -1502,6 +1502,7 @@ class ControllerPanelView extends React.Component {
             snap: true,     // grid snapping for move/resize
             grid: 8,        // snap step in px
             libraryOpen: false, // the image widget's Scratch-library picker
+            machineSurface: props.machineTerminal?.focusOnOpen ? 'terminal' : null,
         };
         this._onPanelEvent = this._onPanelEvent.bind(this);
         this._binding = null;

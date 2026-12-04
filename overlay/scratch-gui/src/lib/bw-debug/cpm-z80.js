@@ -28,10 +28,10 @@
  * WHAT IT ANSWERS. The console group a CP/M program needs for output (1/2/6/9
  * console I/O, 10 buffered read, 11 status, 12 version) and the sequential
  * FCB file group against a `Map<name, Uint8Array>` disk (13 reset, 15 open,
- * 16 close, 19 delete, 20 read, 21 write, 22 make, 26 set-DMA, plus 33/34
- * random). The Map is the disk: mount inputs by putting them in it, and read
- * back the files a program WROTE the same way i8086-dos.js's `files` Map lets
- * a DOS compiler toolchain run in the browser.
+ * 16 close, 17/18 search, 19 delete, 20 read, 21 write, 22 make, 23 rename,
+ * 26 set-DMA, 32 user code, plus 33/34/40 random). The supplied Map is user 0
+ * on drive A. Mount inputs and read back outputs there as with the `files` Map
+ * in i8086-dos.js. Other user areas stay local to this bench.
  *
  * @module
  */
@@ -44,6 +44,9 @@ export const BDOS = 0xfe00;
 export const TPA = 0x0100;
 /** Default DMA (disk transfer) address CP/M sets at cold start. */
 export const DEFAULT_DMA = 0x0080;
+const IOBYTE = 0x0003;                // page-zero byte exposed by BDOS 7/8
+const MAX_COM_BYTES = BDOS - TPA - 2;  // leave the initial return address on the stack
+const MAX_FILE_RECORDS = 0x10000; // CP/M 2.2 addresses up to 8 MiB in 128-byte records
 /**
  * A human name — a machine title, an upload's filename — as a CP/M 8.3 key.
  *
@@ -100,30 +103,60 @@ export function createCpm80(machine, io = {}) {
     const blockOnKey = io.blockOnKey === true;
     /** Pending keystrokes as ASCII bytes; funcs 1/6/10 drink here. */
     const keys = io.keys ? [...io.keys] : [];
-    /** The virtual disk. A teaching sandbox has no business touching a real one. */
-    const files = io.files || new Map();
+    /** The host mount is user 0. Other user areas belong to this bench. */
+    const userZeroFiles = io.files || new Map();
+    const userDisks = new Map([[0, userZeroFiles]]);
+    let currentUser = 0;
 
     let terminated = false;
     let exitCode = 0;
     let dma = DEFAULT_DMA;
+    let directorySearch = null;
     let stdout = '';
     let stdoutChars = 0;
     let keyRequests = 0;
+    let consoleColumn = 0;
+    let lineCount = 0;
+    let lineStartColumn = null;
     const unsupported = new Map();           // "fn" -> count
 
     const rd8 = (a) => mem[a & 0xffff];
     const wr8 = (a, v) => { mem[a & 0xffff] = v & 0xff; };
     const rd16 = (a) => rd8(a) | (rd8(a + 1) << 8);
 
-    const emit = (b) => {
-        const ch = String.fromCharCode(b & 0xff);
+    const toTabStop = () => 8 - (consoleColumn % 8);
+    const emit = (byte) => {
+        const b = byte & 0xff;
+        // The BDOS column counter is a byte and resets on line feed.
+        if (b === 10) consoleColumn = 0;
+        else if (b === 8) consoleColumn = Math.max(0, consoleColumn - 1);
+        else if (b === 9) consoleColumn = (consoleColumn + toTabStop()) & 0xff;
+        else if (b >= 0x20 && b !== 0x7f) consoleColumn = (consoleColumn + 1) & 0xff;
+        const ch = String.fromCharCode(b);
         stdoutChars++;
         if (stdout.length < MAX_STDOUT) stdout += ch;
         if (onChar) onChar(ch);
     };
-    /** CP/M returns a byte result in A, and (for compatibility) mirrors it in L. */
-    const setA = (v) => { cpu.a = v & 0xff; cpu.l = v & 0xff; };
+    const emitConsole = (byte) => {
+        if (byte !== 9) { emit(byte); return; }
+        const spaces = toTabStop();
+        for (let i = 0; i < spaces; i++) emit(0x20);
+    };
+    const consoleNewline = () => { emit(13); emit(10); };
+    // Return a byte in A and L, and clear the high byte of the BDOS result in B and H.
+    const setA = value => {
+        cpu.hl = value & 0xff;
+        cpu.a = cpu.l;
+        cpu.b = 0;
+    };
     const note = (fn) => unsupported.set(String(fn), (unsupported.get(String(fn)) || 0) + 1);
+    const warmBoot = () => { terminated = true; exitCode = 0; };
+    const eraseInput = (count) => {
+        lineCount -= count;
+        for (let i = 0; i < count; i++) {
+            emit(0x08); emit(0x20); emit(0x08);
+        }
+    };
 
     /** Read the 8.3 filename out of an FCB at `p` into an uppercase "NAME.EXT" key. */
     const fcbName = (p) => {
@@ -139,32 +172,79 @@ export function createCpm80(machine, io = {}) {
         }
         return (ext ? `${name}.${ext}` : name).toUpperCase();
     };
+    // Both the default drive (0) and explicit drive A (1) use the active user area.
+    const mountedFileName = p => rd8(p) <= 1 ? fcbName(p) : null;
+    const recordCount = data => Math.min(MAX_FILE_RECORDS, Math.ceil(data.length / 128));
 
-    /** Absolute byte offset a sequential FCB currently points at (extent*128 + cr, ×128 bytes). */
-    const seqOffset = (p) => {
-        const ex = mem[(p + 12) & 0xffff] & 0x1f;
-        const s2 = mem[(p + 14) & 0xffff] & 0x3f;   // high extent bits
-        const cr = mem[(p + 32) & 0xffff] & 0x7f;
-        return (((s2 << 5) | ex) * 128 + cr) * 128;
-    };
-    /** Advance the FCB's current record after a sequential read/write. */
-    const seqAdvance = (p) => {
-        let cr = (mem[(p + 32) & 0xffff] & 0x7f) + 1;
-        let ex = mem[(p + 12) & 0xffff] & 0x1f;
-        let s2 = mem[(p + 14) & 0xffff] & 0x3f;
-        if (cr > 127) { cr = 0; ex += 1; if (ex > 31) { ex = 0; s2 += 1; } }
-        mem[(p + 32) & 0xffff] = cr;
-        mem[(p + 12) & 0xffff] = ex & 0x1f;
-        mem[(p + 14) & 0xffff] = s2 & 0x3f;
-    };
-    /** Zero the FCB fields an open/make resets so a following sequential op starts clean. */
-    const fcbResetRecords = (p) => {
-        mem[(p + 12) & 0xffff] = 0;   // ex
-        mem[(p + 13) & 0xffff] = 0;   // s1
-        mem[(p + 14) & 0xffff] = 0;   // s2
-        mem[(p + 32) & 0xffff] = 0;   // cr
+    function* matchingFiles(p, scanAll = false) {
+        if (!scanAll && rd8(p) > 1) return;
+        const pattern = scanAll ? null : Array.from({length: 11}, (_, i) =>
+            String.fromCharCode((rd8(p + i + 1) & 0x7f) || 0x20).toUpperCase());
+        const areas = scanAll ? userDisks : [[currentUser, userDisks.get(currentUser)]];
+        for (const [user, area] of areas) {
+            for (const [key, data] of area) {
+                const [base, ext = '', extra] = key.toUpperCase().split('.');
+                if (!base || base.length > 8 || ext.length > 3 || extra !== undefined) continue;
+                const name = base.padEnd(8) + ext.padEnd(3);
+                if (!pattern || pattern.every((char, i) => char === '?' || char === name[i])) yield {key, name, data, user};
+            }
+        }
+    }
+
+    const fileCandidates = (p, fileName, files) =>
+        fileName?.includes('?') ? matchingFiles(p) : [{data: files.get(fileName)}];
+
+    function* directoryEntries(p) {
+        const scanAll = rd8(p) === 0x3f;
+        const requestedExtent = rd8(p + 12);
+        const allExtents = scanAll || requestedExtent === 0x3f;
+        if (!allExtents) wr8(p + 14, 0); // Search First resets the module for a definite extent.
+        for (const {name, data, user} of matchingFiles(p, scanAll)) {
+            const records = recordCount(data);
+            const extents = Math.max(1, Math.ceil(records / 128));
+            for (let extent = 0; extent < extents; extent++) {
+                if (!allExtents && extent !== (requestedExtent & 0x1f)) continue;
+                yield {name, extent, user, records: Math.min(128, records - extent * 128)};
+            }
+        }
+    }
+
+    const nextDirectoryEntry = () => {
+        const entry = directorySearch?.next().value;
+        if (!entry) {
+            directorySearch = null;
+            setA(0xff);
+            return;
+        }
+        // The Map has no physical directory sectors or allocation blocks.
+        // Return a synthetic DMA record with the match in slot 0 and three unused slots.
+        for (let i = 0; i < 128; i++) wr8(dma + i, 0);
+        for (let i = 32; i < 128; i += 32) wr8(dma + i, 0xe5);
+        wr8(dma, entry.user);
+        for (let i = 0; i < 11; i++) wr8(dma + i + 1, entry.name.charCodeAt(i));
+        wr8(dma + 12, entry.extent & 0x1f);
+        wr8(dma + 14, (entry.extent >> 5) & 0x3f);
+        wr8(dma + 15, entry.records);
+        setA(0);
     };
 
+    /** Record number encoded as extent (S2:EX) and current record (CR). */
+    const seqRecord = (p) => {
+        const ex = rd8(p + 12) & 0x1f;
+        const s2 = rd8(p + 14) & 0x3f;
+        const cr = rd8(p + 32) & 0x7f;
+        return (s2 << 12) | (ex << 7) | cr;
+    };
+    const setSeqRecord = (p, rec) => {
+        wr8(p + 32, rec & 0x7f);
+        wr8(p + 12, (rec >> 7) & 0x1f);
+        wr8(p + 14, (rec >> 12) & 0x3f);
+    };
+    const setRandomRecord = (p, rec) => {
+        wr8(p + 33, rec);
+        wr8(p + 34, rec >> 8);
+        wr8(p + 35, rec >> 16);
+    };
     /** A blocking call with nothing to give it — declined in service() so the JR $ can spin. */
     const waitingForKey = (fn) => {
         if (keys.length) return false;
@@ -173,18 +253,19 @@ export function createCpm80(machine, io = {}) {
         return false;
     };
 
-    /** BDOS dispatch. Register results are written here; service() does the RET. */
+    /** BDOS dispatch. Return false to keep a buffered read pending at the trap. */
     const bdos = (fn) => {
+        const files = userDisks.get(currentUser);
         switch (fn) {
-        case 0:  terminated = true; exitCode = 0; return;              // System Reset
+        case 0:  warmBoot(); return;                                  // System Reset
         case 1: {                                                      // Console Input (echo)
             keyRequests++;
             const c = keys.length ? keys.shift() : 0;
-            if (c) emit(c);
+            if (c) emitConsole(c);
             setA(c);
             return;
         }
-        case 2:  emit(cpu.e); return;                                  // Console Output
+        case 2:  emitConsole(cpu.e); return;                           // Console Output
         case 3:  setA(0x1a); return;                                  // Reader In → EOF
         case 4:  return;                                              // Punch Out → sink
         case 5:  emit(cpu.e); return;                                  // List Out → console
@@ -196,75 +277,130 @@ export function createCpm80(machine, io = {}) {
             else emit(e);
             return;
         }
-        case 7:  setA(0); return;                                     // Get IOBYTE
-        case 8:  return;                                              // Set IOBYTE
+        case 7:  setA(rd8(IOBYTE)); return;                           // Get IOBYTE
+        case 8:  wr8(IOBYTE, cpu.e); return;                          // Set IOBYTE
         case 9: {                                                     // Print $-terminated String
             let a = cpu.de;
             for (let i = 0; i < 0x10000; i++) {
                 const ch = rd8(a);
                 if (ch === 0x24) break;                               // '$'
-                emit(ch);
+                emitConsole(ch);
                 a = (a + 1) & 0xffff;
             }
             return;
         }
         case 10: {                                                    // Read Console Buffer
-            keyRequests++;
             const buf = cpu.de & 0xffff;
             const max = rd8(buf);
-            let count = 0;
-            while (count < max) {
-                if (!keys.length) break;
+            lineStartColumn ??= consoleColumn;
+            let ended = false;
+            while (lineCount < max && keys.length) {
                 const ch = keys.shift();
-                if (ch === 13 || ch === 10) break;
-                wr8(buf + 2 + count, ch);
+                if (ch === 13 || ch === 10) {
+                    ended = true;
+                    break;
+                }
+                if (ch === 0x03 && lineCount === 0) {                 // Ctrl-C at the input prompt
+                    warmBoot();
+                    return;
+                }
+                if (ch === 0x05) {                                    // Ctrl-E moves the display only
+                    consoleNewline();
+                    lineStartColumn = 0;
+                    continue;
+                }
+                if (ch === 0x15 || ch === 0x18) {                      // Ctrl-U / Ctrl-X clear the line
+                    eraseInput(lineCount);
+                    continue;
+                }
+                if (ch === 0x08 || ch === 0x7f) {
+                    if (lineCount > 0) eraseInput(1);
+                    continue;
+                }
+                if (ch === 0x12) {                                    // Ctrl-R retypes the current buffer
+                    emit(0x23);
+                    consoleNewline();
+                    for (let i = 0; i < lineStartColumn; i++) emit(0x20);
+                    for (let i = 0; i < lineCount; i++) emit(rd8(buf + 2 + i));
+                    continue;
+                }
+                wr8(buf + 2 + lineCount, ch);
+                lineCount++;
                 emit(ch);
-                count++;
             }
-            wr8(buf + 1, count);
-            emit(13); emit(10);
+            if (blockOnKey && !ended && lineCount < max) return false;
+            wr8(buf + 1, lineCount);
+            lineCount = 0;
+            lineStartColumn = null;
+            keyRequests++;
+            consoleNewline();
             return;
         }
         case 11: setA(keys.length ? 0xff : 0); return;                // Console Status
-        case 12: cpu.h = 0; cpu.l = 0x22; cpu.b = 0; cpu.a = 0x22; return; // Version → CP/M 2.2
-        case 13: dma = DEFAULT_DMA; setA(0); return;                  // Reset Disk System
+        case 12: setA(0x22); return;                                  // Version → CP/M 2.2
+        case 13:                                                     // Reset Disk System
+            dma = DEFAULT_DMA;
+            directorySearch = null;
+            setA(0);
+            return;
         case 14: setA(0); return;                                     // Select Disk
         case 15: {                                                    // Open File
             const p = cpu.de & 0xffff;
-            if (files.has(fcbName(p))) { fcbResetRecords(p); setA(0); }
-            else setA(0xff);
+            const fileName = mountedFileName(p);
+            const extentStart = seqRecord(p) & ~0x7f;
+            for (const {name, data} of fileCandidates(p, fileName, files)) {
+                if (!data) continue;
+                const remainingRecords = recordCount(data) - extentStart;
+                if (extentStart && remainingRecords <= 0) continue;
+                // Replace a wildcard name with the concrete match so later I/O opens the same file.
+                if (name) {
+                    for (let i = 0; i < name.length; i++) wr8(p + i + 1, name.charCodeAt(i));
+                }
+                wr8(p + 13, 0); // S1 is reserved by BDOS.
+                wr8(p + 15, Math.min(128, remainingRecords));
+                setA(0);
+                return;
+            }
+            setA(0xff);
             return;
         }
-        case 16: setA(0); return;                                     // Close File (Map already holds it)
-        case 17: {                                                    // Search First
-            const p = cpu.de & 0xffff;
-            setA(files.has(fcbName(p)) ? 0 : 0xff);
+        case 16:                                                      // Close File (Map already holds it)
+            setA(files.has(mountedFileName(cpu.de & 0xffff)) ? 0 : 0xff);
             return;
-        }
-        case 18: setA(0xff); return;                                  // Search Next (single-match model)
+        case 17:                                                     // Search First
+            directorySearch = directoryEntries(cpu.de & 0xffff);
+            nextDirectoryEntry();
+            return;
+        case 18: nextDirectoryEntry(); return;                        // Search Next
         case 19: {                                                    // Delete File
-            const p = cpu.de & 0xffff;
-            setA(files.delete(fcbName(p)) ? 0 : 0xff);
+            let result = 0xff;
+            for (const {key} of matchingFiles(cpu.de & 0xffff)) {
+                files.delete(key);
+                result = 0;
+            }
+            setA(result);
             return;
         }
         case 20: {                                                    // Read Sequential
             const p = cpu.de & 0xffff;
-            const data = files.get(fcbName(p));
-            if (!data) { setA(1); return; }
-            const off = seqOffset(p);
-            if (off >= data.length) { setA(1); return; }              // EOF
+            const data = files.get(mountedFileName(p));
+            const rec = seqRecord(p);
+            const off = rec * 128;
+            if (!data || rec >= MAX_FILE_RECORDS || off >= data.length) { setA(1); return; } // EOF
             for (let i = 0; i < 128; i++) {
                 wr8(dma + i, (off + i) < data.length ? data[off + i] : 0x1a);
             }
-            seqAdvance(p);
+            setSeqRecord(p, rec + 1);
             setA(0);
             return;
         }
         case 21: {                                                    // Write Sequential
             const p = cpu.de & 0xffff;
-            const name = fcbName(p);
-            let data = files.get(name) || new Uint8Array(0);
-            const off = seqOffset(p);
+            const name = mountedFileName(p);
+            let data = files.get(name);
+            const rec = seqRecord(p);
+            if (!data || rec >= MAX_FILE_RECORDS) { setA(1); return; }
+            const off = rec * 128;
             if (off + 128 > data.length) {
                 const grown = new Uint8Array(off + 128);
                 grown.set(data);
@@ -272,59 +408,96 @@ export function createCpm80(machine, io = {}) {
             }
             for (let i = 0; i < 128; i++) data[off + i] = rd8(dma + i);
             files.set(name, data);
-            seqAdvance(p);
+            setSeqRecord(p, rec + 1);
             setA(0);
             return;
         }
         case 22: {                                                    // Make File
             const p = cpu.de & 0xffff;
-            files.set(fcbName(p), new Uint8Array(0));
-            fcbResetRecords(p);
+            const name = mountedFileName(p);
+            if (name === null || files.has(name)) { setA(0xff); return; }
+            files.set(name, new Uint8Array(0));
+            // The new extent has no records or allocation blocks.
+            for (let i = 12; i <= 32; i++) wr8(p + i, 0);
             setA(0);
             return;
         }
-        case 23: setA(0); return;                                     // Rename (minimal)
-        case 24: cpu.hl = 0x0001; setA(0x01); return;                 // Login Vector (drive A)
+        case 23: {                                                    // Rename File
+            const p = cpu.de & 0xffff;
+            const source = mountedFileName(p);
+            // CP/M selects the drive from the first filename and ignores the second drive byte.
+            const destination = fcbName(p + 16);
+            const data = files.get(source);
+            // The bench models a single directory entry per name.
+            if (!data || (destination !== source && files.has(destination))) {
+                setA(0xff);
+                return;
+            }
+            if (destination !== source) {
+                files.set(destination, data);
+                files.delete(source);
+            }
+            setA(0);
+            return;
+        }
+        case 24: setA(0x01); return;                                  // Login Vector (drive A)
         case 25: setA(0); return;                                     // Current Disk → A
         case 26: dma = cpu.de & 0xffff; return;                       // Set DMA Address
-        case 32: setA(0); return;                                     // Get/Set User → 0
+        case 32:                                                      // Get/Set User
+            if (cpu.e === 0xff) { setA(currentUser); return; }
+            currentUser = cpu.e & 0x0f;
+            if (!userDisks.has(currentUser)) userDisks.set(currentUser, new Map());
+            setA(0);
+            return;
+        // CP/M 2.2 random I/O accepts records 0 through 65535.
         case 33: {                                                    // Read Random
             const p = cpu.de & 0xffff;
-            const data = files.get(fcbName(p));
+            if (rd8(p + 35) !== 0) { setA(6); return; }
+            const data = files.get(mountedFileName(p));
             if (!data) { setA(1); return; }
-            const rec = rd8(p + 33) | (rd8(p + 34) << 8) | (rd8(p + 35) << 16);
+            const rec = rd16(p + 33);
             const off = rec * 128;
             if (off >= data.length) { setA(1); return; }
             for (let i = 0; i < 128; i++) wr8(dma + i, (off + i) < data.length ? data[off + i] : 0x1a);
-            // random read seeds the sequential cursor at this record
-            mem[(p + 32) & 0xffff] = rec & 0x7f;
-            mem[(p + 12) & 0xffff] = (rec >> 7) & 0x1f;
+            setSeqRecord(p, rec);
             setA(0);
             return;
         }
-        case 34: {                                                    // Write Random
+        case 34:                                                      // Write Random
+        case 40: {                                                    // Write Random with Zero Fill
             const p = cpu.de & 0xffff;
-            const name = fcbName(p);
-            let data = files.get(name) || new Uint8Array(0);
-            const rec = rd8(p + 33) | (rd8(p + 34) << 8) | (rd8(p + 35) << 16);
+            if (rd8(p + 35) !== 0) { setA(6); return; }
+            const name = mountedFileName(p);
+            let data = files.get(name);
+            if (!data) { setA(4); return; }
+            const rec = rd16(p + 33);
             const off = rec * 128;
+            // Growing the Map-backed file already zero-fills newly allocated bytes.
             if (off + 128 > data.length) { const g = new Uint8Array(off + 128); g.set(data); data = g; }
             for (let i = 0; i < 128; i++) data[off + i] = rd8(dma + i);
             files.set(name, data);
+            setSeqRecord(p, rec);
             setA(0);
             return;
         }
         case 35: {                                                    // Compute File Size
             const p = cpu.de & 0xffff;
-            const data = files.get(fcbName(p));
-            const recs = data ? Math.ceil(data.length / 128) : 0;
-            wr8(p + 33, recs & 0xff);
-            wr8(p + 34, (recs >> 8) & 0xff);
-            wr8(p + 35, (recs >> 16) & 0xff);
+            const name = mountedFileName(p);
+            if (name === null) { setA(0xff); return; }
+            let recs = 0;
+            for (const {data} of fileCandidates(p, name, files)) {
+                if (data) recs = Math.max(recs, recordCount(data));
+            }
+            setRandomRecord(p, recs);
             setA(0);
             return;
         }
-        case 36: setA(0); return;                                     // Set Random Record (no-op stub)
+        case 36: {                                                    // Set Random Record
+            const p = cpu.de & 0xffff;
+            setRandomRecord(p, seqRecord(p));
+            setA(0);
+            return;
+        }
         case 37: setA(0); return;                                     // Reset Drive
         default: note(fn); setA(0xff); return;                        // unimplemented: fail, and say so
         }
@@ -341,6 +514,7 @@ export function createCpm80(machine, io = {}) {
          */
         install() {
             wr8(0x0000, 0x76);                       // warm boot → HALT (also trapped as terminate)
+            wr8(IOBYTE, 0);                          // default logical device assignments
             wr8(0x0005, 0xc3);                       // JP BDOS
             wr8(0x0006, BDOS & 0xff);
             wr8(0x0007, (BDOS >> 8) & 0xff);
@@ -360,10 +534,16 @@ export function createCpm80(machine, io = {}) {
          * (0x0000) pushed so a bare `RET` returns to CP/M and terminates.
          */
         loadCom(bytes) {
+            if (bytes.length > MAX_COM_BYTES) {
+                throw new Error(`CP/M .COM image too large for the transient program area (maximum ${MAX_COM_BYTES} bytes)`);
+            }
             for (let i = 0; i < bytes.length; i++) wr8(TPA + i, bytes[i]);
             // Default FCBs (0x005C/0x006C) and the DMA buffer (0x0080) start clear.
             for (let i = 0x005c; i < 0x0100; i++) wr8(i, 0);
             dma = DEFAULT_DMA;
+            directorySearch = null;
+            lineCount = 0;
+            lineStartColumn = null;
             cpu.pc = TPA;
             cpu.sp = BDOS & 0xffff;                  // top of the transient stack, just under BDOS
             cpu._push16(0x0000);                     // RET-to-0000 trapdoor (warm boot → terminate)
@@ -386,13 +566,13 @@ export function createCpm80(machine, io = {}) {
          */
         service() {
             if (terminated) return null;
-            if (cpu.pc === 0x0000) { terminated = true; exitCode = 0; return 0; }  // warm boot
+            if (cpu.pc === 0x0000) { warmBoot(); return 0; }
             if (cpu.pc !== BDOS) return null;
             const fn = cpu.c & 0xff;
             // Decline a blocking read with nothing to read: leave the CPU on the
             // JR $ so it spins, time passes, and the next step asks again.
             if (blockOnKey && waitingForKey(fn)) return null;
-            bdos(fn);
+            if (bdos(fn) === false) return null;
             if (!terminated) cpu.pc = cpu._pop16();   // RET back past the CALL 5
             return fn;
         },
@@ -414,7 +594,7 @@ export function createCpm80(machine, io = {}) {
         get exitCode() { return exitCode; },
         get stdout() { return stdout; },
         get stdoutChars() { return stdoutChars; },
-        get files() { return files; },
+        get files() { return userZeroFiles; },
 
         /** The console stream as lines (CP/M is a teletype, not a text page). */
         screenText() {

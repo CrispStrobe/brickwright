@@ -9,6 +9,7 @@ import {readFileSync} from 'node:fs';
 import {balancedFrom} from './helpers/js-scope.mjs';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {basicProfileCompatible, codeLanguageRoutes, gwBasicProfile} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
+import {compiledBasicTarget, crispBasicEmTargets} from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
 import {fromMediaManifest} from '../overlay/scratch-gui/src/lib/bw-machines/importers.js';
 import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
 import {createAlicePascalMachine} from '../overlay/scratch-gui/src/lib/bw-machines/alice-pascal.js';
@@ -71,6 +72,32 @@ test('partcl launch sends its 80186 variant and mounted script to the live runne
     assert.equal(seen.dosFiles.get('PROG.TCL'), script);
     await assert.rejects(runMachineConfig(config, {...opts, dispatch: detail =>
         detail.bootCompletion.reject(new Error('boot failed'))}), /boot failed/);
+});
+
+test('uBASIC Run replaces only the declared guest source for that launch', async () => {
+    const baseUrl = 'https://example.test/ubasic/';
+    const exe = Uint8Array.of(0x4d, 0x5a);
+    const original = new TextEncoder().encode('10 PRINT 42\r\n');
+    const config = fromMediaManifest({
+        machine: 'i8086', program: {kind: 'dos', variant: '80186'},
+        slots: {exe: 'UBASIC.EXE'}, mount: {'PROG.BAS': 'demo.bas'}
+    }, {baseUrl});
+    const options = {fetcher: ref => ({bytes: ref.url.endsWith('/demo.bas') ? original : exe})};
+    await runMachineConfig(config, {...options,
+        dosSource: {name: 'PROG.BAS', text: '10 PRINT 54'},
+        dispatch: detail => {
+            assert.equal(detail.dosVariant, '80186');
+            assert.deepEqual(detail.bytes, exe);
+            assert.equal(new TextDecoder().decode(detail.dosFiles.get('PROG.BAS')), '10 print 54\n');
+        }
+    });
+    await assert.rejects(runMachineConfig(config, {...options,
+        dosSource: {name: 'OTHER.BAS', text: '10 PRINT 54'},
+        dispatch: () => assert.fail('an undeclared source reached the debugger')
+    }), /does not declare this program file/);
+    await runMachineConfig(config, {...options,
+        dispatch: detail => assert.deepEqual(detail.dosFiles.get('PROG.BAS'), original)
+    });
 });
 
 test('Start 386 runs the bundled BIOS as the boot slot without requiring any disk', async () => {
@@ -680,6 +707,7 @@ ${handoff};}`)(
         const program = {language: 'basic', machine: 'i80386', basicProfile: profile, text: 'PRINT 54\nEND\n'};
         const saved = {lang: 'basic', code: 'PRINT 42\nEND\n'};
         const pending = [];
+        let microbitSourcesSynced = 0;
         const editor = Object.assign(new Editor(), {
             props: {vm: {runtime: {on () {}, ...(withHandoff && {bwLibraryCode: program})}}},
             state: {revealed: false, buffers: {basic: '', pseudocode: ''}},
@@ -696,9 +724,11 @@ ${handoff};}`)(
             syncCodeRunRoute () {},
             updateCompactChrome () {},
             updateMicrotronicPart () {},
+            syncMicrobitSensorSource () { microbitSourcesSynced++; },
             invalidateArcadeReport () {}
         });
         editor.componentDidMount();
+        assert.equal(microbitSourcesSynced, 1);
         for (const update of pending) {
             Object.assign(editor.state, typeof update === 'function' ? update(editor.state) : update);
         }
@@ -731,9 +761,14 @@ test('opening DeSmet C from Arduboy retargets the document and keeps Run on the 
     assert.equal(editor.codeDevice(), 'i8086');
     assert.equal(editor.activeCode(), program.text);
 
-    const profileExpression = source.match(/const cProfiles = ([^;]+);/)[1];
-    const profiles = new Function('codeDevice', 'profileEnvironment', 'codeLanguageRoutes', `return ${profileExpression}`);
-    const cProfiles = profiles.bind(editor, editor.codeDevice(), {}, codeLanguageRoutes);
+    const start = source.indexOf('        const compiledBasicC = ');
+    const end = source.indexOf('        const ackCodeRoutes = ', start);
+    assert.ok(start >= 0 && end > start);
+    const profileDeclarations = source.slice(start, end);
+    const profiles = new Function('codeDevice', 'profileEnvironment', 'codeLanguageRoutes', 'compiledBasicTarget',
+        'crispBasicEmTargets', `${profileDeclarations} return cProfiles;`);
+    const cProfiles = (device = editor.codeDevice()) => profiles.call(editor, device, {}, codeLanguageRoutes,
+        compiledBasicTarget, crispBasicEmTargets);
     assert.deepEqual(cProfiles(), []);
     editor.setState({buffers: {...editor.state.buffers, c: 'int main() { return 7; }\n'}});
     await editor.runLibraryProgram();
@@ -741,6 +776,11 @@ test('opening DeSmet C from Arduboy retargets the document and keeps Run on the 
     assert.equal(editor.state.busy, false);
     editor.setState({libraryProgram: null});
     assert.ok(cProfiles().some(profile => profile.id === 'smallerc'));
+    for (const target of ['em22', 'em44']) {
+        const c = `/* CrispBASIC C89 target: ${target} */\nint main() { return 7; }\n`;
+        editor.setState({buffers: {...editor.state.buffers, c}});
+        assert.deepEqual(cProfiles(null).map(profile => profile.id), [`ack:${target}`]);
+    }
 });
 
 test('GW-BASIC opens a pinned 720 KiB PC/XT floppy with a Controller display', async t => {

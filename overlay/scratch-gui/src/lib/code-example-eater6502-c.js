@@ -178,7 +178,7 @@ void main(void) {
 ];
 
 export default recipes.map(([id, en, de, body, needsPause = true]) => ({
-    id: `c-eater6502-${id}`, title: {en, de}, language: 'c', machine: 'eater6502',
+    id: `c-eater6502-${id}`, title: {en, de}, language: 'c', machine: 'eater6502', machines: ['eater6502', 'w65c02'],
     kind: 'circuit', routes: ['direct-c'], runProfile: 'bw-run-direct-c',
     circuitId: 'eater6502-blink', confirmReplace: true,
     source: [leds, ...(needsPause ? [pause] : []), body.trim()].join('\n\n') + '\n'

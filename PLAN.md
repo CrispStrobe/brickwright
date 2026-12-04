@@ -42,6 +42,70 @@ Current CrispBASIC runtime capabilities do not supply authored-source pause,
 step, breakpoints, frames or variables. The first IDE slice does not close
 those supplier gates or any unmeasured hardware/mobile qualification.
 
+## Code profile and example execution qualification
+
+The [language and device qualification plan](docs/LANGUAGE-DEVICE-MATRIX-PLAN.md)
+tracks the remaining example and launch journeys. The Code Profile registry
+supplies the matrix, picker scope, and run-profile identity. For each
+advertised run path, verify an authored example on its intended engine
+using both Code Run and the green flag, then verify Stop and a machine or
+language switch. Check measurable output through the normal Controller,
+Circuit Designer, stage, or Debugger view. Admit examples for a new
+machine only after the compiler, runner, display or I/O, and source
+selection have passed together. Track pending supplier pins and unavailable
+media in the corresponding profile's qualification record.
+
+## Permissive Logo runtime and compiler programme — 2026-12-03
+
+Approved scope: develop a portable Logo implementation in the existing
+[CrispStrobe/pico-logo fork](https://github.com/CrispStrobe/pico-logo), with
+Brickwright as a consumer. The [Logo language plan](docs/LOGO-LANGUAGE-PLAN.md)
+defines ownership, priorities, supported-profile decisions and acceptance.
+The fork owns the C runtime, native CLI, portable host API, WASM/SDL ports,
+standalone packaging and future compiler work. Brickwright owns exact-source
+Code integration, turtle rendering, the shared IDE/stepper adapter, simulator
+connections and Academy content. Use jslogo as a separately pinned Apache-2.0
+reference and evaluate its browser adapter; do not assume both dialects agree.
+
+The initial CL01 Linux x86-64 text CLI and CL00 six-file host package slices
+are complete in the supplier; the [qualification receipt](https://github.com/CrispStrobe/pico-logo/blob/568ef32a4381db487248fb53e86aaf9c9a2d1c0b/docs/qualification/2026-12-03-portable-host.md)
+records local execution and the remaining system-library license boundary.
+The native serial CL02 session slice is now locally qualified in supplier
+[PR #4](https://github.com/CrispStrobe/pico-logo/pull/4), on implementation
+[`85c19ea8`](https://github.com/CrispStrobe/pico-logo/commit/85c19ea8342c0f9b31285ab151e50d611fc4b50a). It adds fresh interpreter globals per run,
+explicit lifecycle callbacks, run-tagged output/errors, latched Stop and
+cooperative poll, elapsed-time and output limits; the
+[session checkpoint](docs/LOGO-LANGUAGE-PLAN.md#cl02-serial-session-supplier-checkpoint--3-december-2026)
+records the evidence and blocking-callback limits. Next qualify browser
+WASM and an owned Code session through CL03/CL04 with editable source,
+console and turtle graphics, followed by source stepping, native SDL graphics,
+GPIO/robotics and executable/offline-web bundling. Reuse existing Code/IDE,
+runtime-package, simulator and curriculum contracts; land supplier work before
+adopting a reviewed immutable package identity. Keep language execution,
+firmware compilation, emulation and physical-device results separate.
+
+The later compiler track specifies supported semantics before implementing
+Logo-to-JavaScript, Logo-to-C99 and a compact bytecode runtime. Interpreter
+bundling is a separate deliverable. Runtime procedure definitions, dynamic
+scope and lists evaluated as code must be implemented or explicitly refused
+by each declared compiler profile. Larger 32-bit boards are port candidates;
+AVR, 8051 and historical 8/16-bit machines require separately measured reduced
+profiles, not an assumed port of the full Pico runtime.
+
+Production inputs must satisfy the owner's permissive, non-NC/non-copyleft
+policy file by file, including libraries, SDK components, fonts, examples and
+generated packages. Curate the existing private Logo research corpus before
+using it as a compatibility denominator; its tiers do not authorize a bulk
+product import. Original and reviewed permissive fixtures can start the work.
+The existing optional Berkeley Logo DOS guest and its 5.3 AT route
+remain independently owned and qualified. This new programme does not replace
+their machine/media routes or change their distribution policy.
+
+Status: **initial CL01/CL00 and native serial CL02 supplier slices locally
+qualified; consumer adoption remains planned**. The matching [roadmap](ROADMAP.md) records CL00 through
+CL13. This documentation handoff adds no runtime payload, package pin,
+compiler claim, board capability or completed Academy course.
+
 ## Bill Shen standalone retrocomputers — independent implementation — 2026-11-29
 
 Status: **planned, unclaimed; documentation only**. Owner decision: do what we
@@ -675,6 +739,18 @@ Drive: a 68000 CPU, ROM, RAM, a memory-mapped MC6850 console, and optionally the
 existing latch/buffer parts for LEDs and switches. That is enough to teach the
 architecture and exercise the machine/debugger contracts without pretending
 that a famous computer's custom chipset has been emulated.
+
+[bw-board #818](https://github.com/CrispStrobe/bw-board/pull/818) adds a
+minimal Musashi 68000 machine at `66ca0fd8a217c2499059b3cc9de525199f8c5f01`.
+It has 64 KiB of ROM at address zero, 1 MiB of RAM at `0x100000`, and
+serial status and data registers at `0xf00000` and `0xf00002`. A ROM probe
+using Brickwright's packaged Musashi Wasm verified reset vectors and UART
+output across two resets. Brickwright's 68000 serial bench is available
+from the machine picker and Manage machines. The bundled serial echo demo
+and user-provided raw ROMs run in a worker. Controller supplies the UART
+terminal, reset, and return to the existing Code draft. The live browser
+gate checks both ROM sources, input, reset, invalid media and Stop.
+MC6850 wiring and the generic debugger remain further milestones.
 
 The outcome is accepted only when all of these are true:
 

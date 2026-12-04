@@ -63,7 +63,8 @@ test('the browser server preserves prefixed packages and refuses unrelated stati
     const origin = await browserServer(t);
     for (const [pathname, file] of [
         ['/workbench/static/crispbasic/browser.mjs', '../packages/crisp-basic/browser.mjs'],
-        ['/workbench/static/crispbasic-compiler/src/compiler/index.mjs', '../packages/crisp-basic/src/compiler/index.mjs']
+        ['/workbench/static/crispbasic-compiler/src/compiler/index.mjs', '../packages/crisp-basic/src/compiler/index.mjs'],
+        ['/packages/crisp-basic/src/compiler/compact-platforms.mjs', '../packages/crisp-basic/src/compiler/compact-platforms.mjs']
     ]) {
         const response = await fetch(new URL(pathname, origin));
         assert.equal(response.status, 200);
@@ -150,7 +151,7 @@ function initialRenderBindings (editor, source = generated) {
     const body = start + '    render() {'.length;
     const end = source.indexOf('        return <main>', body);
     assert.ok(start >= 0 && end > body, 'the actual generated render initializer must be present');
-    assert.match(source.slice(end), /guestBasic \? `▶ \$\{this\.state\.libraryProgram\.title\}`\s*:\s*basicInBrowser \?/,
+    assert.match(source.slice(end), /guestBasic \? `▶ \$\{this\.state\.libraryProgram\.title\}`/,
         'the extracted BASIC Run control must still read the guest-profile binding');
     assert.match(source.slice(end), /\{showBasicVdu \? \(/,
         'the extracted output must still read the actual VDU visibility binding');
@@ -215,6 +216,19 @@ test('the generated browser control uses the active BASIC interpreter label bind
     const binding = "        const basicInBrowser = this.state.lang === 'basic' && this.usesCrispBasicInterpreter();";
     assert.throws(() => createCrispBasicEditorHarness(editorSource.replace(binding, '')),
         /CrispBASIC editor harness boundary changed: const basicInBrowser =/);
+});
+
+test('BASIC console controls follow the selected profile in the generated browser shell', () => {
+    const guard = generated.match(/basicRunProfile\?\.ackTarget && crispBasicConsoleRoute\(codeDevice, basicRunProfile.ackTarget\)/)?.[0];
+    assert.ok(guard, 'the shell must use the same download predicate as the editor');
+    assert.match(generated, /this\.basicProfileLabel\(basicRunProfile\.id\)/);
+    assert.match(generated, /import \{[^}]*crispBasicConsoleRoute[^}]*\} from '\/test-gui\/lib\/crispbasic-compiler\.js';/);
+    const available = new Function('codeDevice', 'basicRunProfile', 'crispBasicConsoleRoute', `return Boolean(${guard});`);
+    for (const target of ['em22', 'em44', 'pc86', 'msdos86']) {
+        assert.equal(available(null, {ackTarget: target}, compilerApi.crispBasicConsoleRoute), true);
+        assert.equal(available('zx48', {ackTarget: target}, compilerApi.crispBasicConsoleRoute), false);
+    }
+    assert.equal(available(null, {id: 'crispbasic'}, compilerApi.crispBasicConsoleRoute), false);
 });
 
 test('the browser render can select the BASIC source download label for micro:bit', () => {
@@ -408,4 +422,22 @@ test('Run BASIC reaches the browser interpreter after recording the production d
     editor.setActiveCode('PRINT "browser run"\n');
     await editor.runBasic();
     assert.equal(source, 'PRINT "browser run"\n');
+});
+
+test('the browser server serves the exact compact profile dependency at its resolved URL', async t => {
+    const origin = await browserServer(t);
+    const moduleUrl = new URL('/test-gui/lib/crispbasic-compiler.js', origin);
+    const moduleResponse = await fetch(moduleUrl);
+    assert.equal(moduleResponse.status, 200);
+    const source = await moduleResponse.text();
+    const [specifier] = [...source.matchAll(/from ['"]([^'"]*\/compact-platforms\.mjs)['"]/g)].map(match => match[1]);
+    assert.ok(specifier, 'the production compiler module must import its compact profile catalog');
+    const url = new URL(specifier, moduleUrl);
+    assert.equal(url.pathname, '/packages/crisp-basic/src/compiler/compact-platforms.mjs');
+    const response = await fetch(url);
+    assert.equal(response.status, 200, 'the browser must be able to link the production module');
+    assert.equal(response.headers.get('content-type'), 'text/javascript');
+    const sourcePath = new URL('../overlay/scratch-gui/src/lib/crispbasic-compiler.js', import.meta.url);
+    assert.equal(await response.text(), readFileSync(new URL(specifier, sourcePath), 'utf8'));
+    assert.equal((await fetch(new URL('/packages/crisp-basic/package.json', origin))).status, 404);
 });

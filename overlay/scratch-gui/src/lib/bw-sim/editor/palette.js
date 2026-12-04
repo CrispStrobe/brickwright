@@ -5,6 +5,7 @@
 // German labels, and the set of solid colours for recolouring.
 
 import {parseLDConfig} from '../view/ldraw-colors.js';
+import {PALETTE_HIDDEN, PART_UNITS, unitAvailable, unitOf} from './units.js';
 
 export const PALETTE_CATEGORIES = [
     {id: 'hub', en: 'Hub', de: 'Hub'},
@@ -29,11 +30,23 @@ export const PALETTE_CATEGORIES = [
 
 const CATEGORY_ORDER = PALETTE_CATEGORIES.map(c => c.id);
 
-export const paletteFrom = (catalog, {locale = 'en'} = {}) => {
+/**
+ * What the palette offers from `catalog`, by palette id: every part but those only offered inside
+ * a unit or a hub (units.js PALETTE_HIDDEN), and every unit whose parts are all there.
+ * @returns {[string, {name: string, nameDe?: string, category: string}][]}
+ */
+export const paletteEntries = catalog => {
     const map = catalog instanceof Map ? catalog : new Map(Object.entries(catalog || {}));
+    const out = [];
+    for (const [part, meta] of map.entries()) if (!PALETTE_HIDDEN.has(part)) out.push([part, meta]);
+    for (const u of PART_UNITS) if (unitAvailable(u, map)) out.push([u.id, u]);
+    return out;
+};
+
+export const paletteFrom = (catalog, {locale = 'en'} = {}) => {
     const groups = new Map();
     for (const cat of CATEGORY_ORDER) groups.set(cat, []);
-    for (const [part, meta] of map.entries()) {
+    for (const [part, meta] of paletteEntries(catalog)) {
         const cat = CATEGORY_ORDER.includes(meta.category) ? meta.category : 'other';
         const label = locale === 'de' && meta.nameDe ? meta.nameDe : meta.name;
         groups.get(cat).push({part, name: label, nameEn: meta.name, nameDe: meta.nameDe});
@@ -58,7 +71,11 @@ export const RECENT_CAP = 6;
 export const pushRecent = (list, part, cap = RECENT_CAP) => [part, ...(list || []).filter(p => p !== part)].slice(0, cap);
 
 /** The part number a learner reads on the box or on BrickLink: the LDraw file name without `.dat`. */
-export const partNumber = part => String(part).replace(/\.dat$/i, '');
+export const partNumber = part => {
+    // A unit is bought as its parts: their numbers.
+    const u = unitOf(part);
+    return u ? u.parts.map(p => partNumber(p.part)).join(' + ') : String(part).replace(/\.dat$/i, '');
+};
 
 /**
  * Text folded for search: lower case, accents dropped, and the German umlaut
@@ -88,7 +105,8 @@ export const searchScore = (part, meta, query) => {
     if (!words.length) return 0;
     const names = [meta.name, meta.nameDe].filter(Boolean);
     const nameText = foldSearch(names.join(' '));
-    const number = partNumber(part).toLowerCase();
+    const u = unitOf(part);
+    const numbers = (u ? u.parts.map(p => p.part) : [part]).map(p => partNumber(p).toLowerCase());
     const cat = PALETTE_CATEGORIES.find(c => c.id === meta.category) || PALETTE_CATEGORIES.at(-1);
     const catText = foldSearch(`${cat.en} ${cat.de} ${cat.id}`);
     const nameNumbers = new Set(names.flatMap(numbersIn));
@@ -97,9 +115,9 @@ export const searchScore = (part, meta, query) => {
         if (/^\d+$/.test(word)) {
             if (nameNumbers.has(word)) score += 3;
             // A part number is typed whole or nearly: "5" alone is a size, not the start of 54696.
-            else if (word.length >= 3 && number.startsWith(word)) score += 4;
+            else if (word.length >= 3 && numbers.some(n => n.startsWith(word))) score += 4;
             else return 0;
-        } else if (number.startsWith(word)) score += 4;
+        } else if (numbers.some(n => n.startsWith(word))) score += 4;
         else if (nameText.includes(word)) score += nameText.split(/[\s-]+/).some(w => w.startsWith(word)) ? 3 : 2;
         else if (catText.includes(word)) score += 1;
         else return 0;
@@ -147,9 +165,8 @@ export const searchCatalogue = (list, query, limit = CATALOGUE_LIMIT) => {
  * @returns {{part: string, name: string, nameEn: string, nameDe: string, number: string}[]}
  */
 export const searchPalette = (catalog, query, {locale = 'en'} = {}) => {
-    const map = catalog instanceof Map ? catalog : new Map(Object.entries(catalog || {}));
     const found = [];
-    for (const [part, meta] of map.entries()) {
+    for (const [part, meta] of paletteEntries(catalog)) {
         const score = searchScore(part, meta, query);
         if (score > 0) found.push({score, part, name: locale === 'de' && meta.nameDe ? meta.nameDe : meta.name, nameEn: meta.name, nameDe: meta.nameDe, number: partNumber(part)});
     }

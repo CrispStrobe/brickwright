@@ -1,4 +1,6 @@
 /* Internal worker runtime. The ACK driver owns stage selection and flags. */
+import {EXTERNAL_EM} from './ack.mjs';
+
 const MAX_DIAGNOSTIC_BYTES = 64 * 1024;
 const MAX_ARTIFACT_BYTES = 16 * 1024 * 1024;
 const MAX_STAGES = 256;
@@ -82,8 +84,39 @@ export function compilerCapabilities(manifest) {
   }
   const defaultTarget = caps.defaultTarget ?? (caps.targets.includes('cpm') ? 'cpm' : caps.targets[0]);
   if (!caps.targets.includes(defaultTarget)) throw manifestError('Invalid default compiler target');
+  // Optional external-EM ingress declaration (doc/EXTERNAL-EM.md).
+  let externalEm = null;
+  if (caps.externalEm !== undefined) {
+    const em = caps.externalEm;
+    if (!em || typeof em !== 'object' || Array.isArray(em) || !em.models ||
+        typeof em.models !== 'object' || Array.isArray(em.models) || !Object.keys(em.models).length ||
+        JSON.stringify(em.runtimes) !== '["c"]' ||
+        !Array.isArray(em.targets) || !em.targets.length ||
+        new Set(em.targets).size !== em.targets.length ||
+        !Object.hasOwn(manifest.stages, '/ack/lib/ack/em_encode')) {
+      throw manifestError('Invalid external EM capability');
+    }
+    const models = {};
+    for (const [model, detail] of Object.entries(em.models)) {
+      const qualified = Object.hasOwn(EXTERNAL_EM.models, model) && EXTERNAL_EM.models[model];
+      // Older packages advertise only EM44 and put its targets at the top level.
+      const targets = detail?.targets ?? (model === 'em44' && Object.keys(em.models).length === 1 ? em.targets : null);
+      if (!qualified || detail?.word !== qualified.word || detail.pointer !== qualified.pointer ||
+          !Array.isArray(targets) || !targets.length || new Set(targets).size !== targets.length ||
+          targets.some(target => !qualified.targets.includes(target) ||
+            !targetDetails[target]?.stages.includes('/ack/lib/ack/em_encode'))) {
+        throw manifestError('Invalid external EM model: ' + model);
+      }
+      models[model] = {word: detail.word, pointer: detail.pointer, targets: [...targets]};
+    }
+    const targets = new Set(Object.values(models).flatMap(model => model.targets));
+    if (targets.size !== em.targets.length || em.targets.some(target => !targets.has(target))) {
+      throw manifestError('Invalid external EM target list');
+    }
+    externalEm = {models, runtimes: ['c'], targets: [...em.targets]};
+  }
   return {languages: [...caps.languages], targets: [...caps.targets],
-    optimization: [...caps.optimization], defaultTarget, targetDetails};
+    optimization: [...caps.optimization], defaultTarget, targetDetails, externalEm};
 }
 
 export async function readCompilerCapabilities(base) {
@@ -123,7 +156,15 @@ function compilationTarget(manifest, request) {
       {name: 'CompileError', code: 'UNSUPPORTED_TARGET', target, language: request.language});
   }
   const detail = capabilities.targetDetails[target];
-  if (!detail.languages.includes(request.language)) {
+  if (request.language === 'em') {
+    const em = capabilities.externalEm;
+    if (!em || !em.models[request.model]?.targets?.includes(target) ||
+        !em.runtimes.includes(request.runtime)) {
+      throw Object.assign(new Error('Compiler package does not support external ' + request.model +
+        ' EM with the ' + request.runtime + ' runtime on ' + target),
+        {name: 'CompileError', code: 'UNSUPPORTED_LANGUAGE', target, language: request.language});
+    }
+  } else if (!detail.languages.includes(request.language)) {
     throw Object.assign(new Error('Compiler package does not support ' + request.language + ' on ' + target),
       {name: 'CompileError', code: 'UNSUPPORTED_LANGUAGE', target, language: request.language});
   }
@@ -327,7 +368,10 @@ export async function runCompilation(base, request, onProgress = () => {}) {
     // The driver already runs in /work. Keep the caller's logical filenames:
     // Pascal embeds its source name, and C's __FILE__ must match the same
     // relative invocation used by the native compiler oracle.
+    // External EM names its runtime explicitly: ACK otherwise selects startup
+    // code and libraries only from a source-language suffix.
     exitCode = runMain(driver, ['-m' + target, '-O' + request.optimize,
+      ...(request.language === 'em' ? ['-.' + request.runtime] : []),
       ...Object.entries(request.defines ?? {}).map(([name, value]) =>
         '-D' + name + (value === null ? '' : '=' + value)),
       ...request.entrypoints, '-o', outputName]);

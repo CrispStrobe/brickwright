@@ -6,7 +6,8 @@ import {codeLanguageRoutes, codeProfileLanguages, codeProfileMachines}
     from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {examplesForCode, groupCodeExamples, matchesCodeExampleScope}
     from '../overlay/scratch-gui/src/lib/code-example-library.js';
-import {COWGOL_IN_APP_TARGETS, COWGOL_MACHINES} from '../overlay/scratch-gui/src/lib/bw-lang/cowgol-compile.js';
+import {cowgolEm22BootRoutes, COWGOL_IN_APP_TARGETS, COWGOL_MACHINES}
+    from '../overlay/scratch-gui/src/lib/bw-lang/cowgol-compile.js';
 import {toolsForTarget} from '../overlay/scratch-gui/src/lib/cowgol-wasm/pipeline.js';
 import {COWGOL_WASM_PINS} from '../overlay/scratch-gui/src/lib/cowgol-wasm/pins.js';
 
@@ -27,7 +28,7 @@ function examplesForRoute (language, machine, route) {
         if (!matchesCodeExampleScope(example, scope) &&
             !(scope.basicProfile === 'crispbasic' && route.id === 'crispbasic' &&
                 matchesCodeExampleScope(example, {...scope, machine: 'stage'}))) return false;
-        if (language === 'cowgol') return example.compilerTarget === route.id;
+        if (language === 'cowgol') return example.routes?.includes(route.id);
         if (ackBasic || (language === 'c' && route.id !== 'direct-c') || route.id.startsWith('ack:')) {
             return example.routes?.includes(route.id);
         }
@@ -42,9 +43,11 @@ function sourceRoutes (language, machine) {
     if (language !== 'cowgol') return routes;
     // In Node the browser worker client is absent. Account for the exact
     // targets whose local tools are packaged in every shipping browser build.
-    const targets = machine ? COWGOL_MACHINES[machine]?.targets || [] : COWGOL_IN_APP_TARGETS;
+    const bootProfiles = new Set(cowgolEm22BootRoutes().map(({profile}) => profile));
+    const targets = machine ? COWGOL_MACHINES[machine]?.targets || [] :
+        [...COWGOL_IN_APP_TARGETS, ...bootProfiles];
     const packaged = targets.filter(id => {
-        const tools = toolsForTarget(id);
+        const tools = toolsForTarget(bootProfiles.has(id) ? 'em22' : id);
         return tools.length && tools.every(tool => COWGOL_WASM_PINS.bundled.tools[tool]);
     }).filter(id => !routes.some(route => route.id === id));
     return [...routes, ...packaged.map(id => ({id, kind: 'simulator'}))];
@@ -54,7 +57,7 @@ const rows = [];
 for (const {id: language} of codeProfileLanguages) {
     for (const {id: machine} of codeProfileMachines) {
         for (const route of sourceRoutes(language, machine)) {
-            if (route.available === false || !runnable.has(route.kind)) continue;
+            if (route.available === false || route.runnable === false || !runnable.has(route.kind)) continue;
             if (language === 'basic' && route.id.startsWith('ack:')) continue; // Same profile, separate internal editor ID.
             const variants = language === 'c' && route.id === 'shecc' ?
                 [{...route, riscvCompiler: 'browser'}, {...route, id: 'shecc', riscvCompiler: 'server'}] : [route];

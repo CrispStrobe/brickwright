@@ -2,7 +2,9 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
+import {crispBasicEmTargets} from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
+import {machinePseudocodeProfileFor} from '../overlay/scratch-gui/src/lib/machine-pseudocode.js';
 
 const read = file => readFileSync(new URL(`../overlay/scratch-gui/src/components/tw-pseudocode/${file}.jsx`,
     import.meta.url), 'utf8');
@@ -29,7 +31,7 @@ function fixture (bindings = {}) {
     const storage = new Map();
     const window = {dispatchEvent: event => { events.push(event); return true; }};
     const Editor = codeDocumentEditorClass(importer, methods, {
-        pickLocale: () => 'en', confirmAsync: async () => true,
+        pickLocale: () => 'en', confirmAsync: async () => true, machinePseudocodeProfileFor,
         setProjectTitle: title => ({title}), resolveExampleBench: example => ({path: example.files.circuit}),
         GROUPS: [{items: [['game', 'Game']]}],
         clearControllerPanel: panel => panel.clear(),
@@ -155,6 +157,23 @@ test('a bundled pin example opens the Circuit Designer after successful compilat
         [{fullWidth: true, dock: 'off'}]);
 });
 
+test('a source pin example prepares its circuit declarations before revealing the designer', async () => {
+    const {editor, events, titles} = fixture();
+    editor.compile = async options => {
+        assert.deepEqual(options, {preserveHistory: true});
+        assert.match(editor.state.codeDocument.code, /PIN led = PA0 OUTPUT/);
+        assert.equal(events.some(event => event.type === 'circuit-view'), false);
+        return {isCurrent: () => true};
+    };
+    await editor.chooseCodeExample({
+        id: 'night-light', title: 'Night light', machine: 'stm32f030', language: 'pseudocode',
+        source: 'DEVICE STM32F030\nPIN led = PA0 OUTPUT'
+    });
+    assert.deepEqual(events.filter(event => event.type === 'circuit-view').map(event => event.detail),
+        [{fullWidth: true, dock: 'off'}]);
+    assert.deepEqual(titles, ['Night light']);
+});
+
 test('a stage-only source example keeps its current right pane', async () => {
     const {editor, events} = fixture();
     await editor.chooseCodeExample({id: 'hello', title: 'Hello', language: 'pseudocode', machine: 'z80',
@@ -250,4 +269,50 @@ test('a wired example is cancelled if Code switches routes before Circuit reads 
     download.resolve({ok: true, json: async () => ({parts: [], wires: []})});
     assert.deepEqual(await run, {ok: false, cancelled: true});
     assert.deepEqual(changes, [{loadingExample: 'wired', examplesError: null}, {loadingExample: null}]);
+});
+
+for (const target of crispBasicEmTargets) {
+    const runProfile = `bw-basic-${target}-compiled-run`;
+    test(`a regular BASIC example leaves the ${target} Run action`, async () => {
+        const {editor} = fixture();
+        editor.setState(editor.authoredCodeState('basic', 'PRINT ;42', null));
+        editor.setCodeActionPreference('run:basic:', runProfile);
+        const source = 'PRINT 1.5';
+        await editor.chooseCodeExample({id: 'fraction', title: 'Print a fraction', language: 'basic', source}, null);
+        assert.equal(editor.state.codeDocument.code, source);
+        assert.equal(editor.codeActionPreference('run:basic:'), 'bw-basic-run');
+    });
+
+    test(`a compiled ${target} example leaves the wired BASIC route for In-app`, async () => {
+        const prompts = [];
+        const {editor} = fixture({confirmAsync: async prompt => { prompts.push(prompt); return true; }});
+        editor.setState(editor.authoredCodeState('basic', 'PRINT 1.5', 'z80'));
+        editor.selectedBasicProfile = () => ({id: 'crispbasic', browser: true});
+        editor.state.codeExampleLibrary.codeExampleBasicProfile = () => 'crispbasic';
+        editor.state.codeExampleLibrary.resolveCodeExampleTarget = () => null;
+        const source = '10 PRINT ;42\n20 END\n';
+        assert.equal(editor.activeCodeMachine(), 'z80');
+        await editor.chooseCodeExample({id: target, title: target, language: 'basic', runProfile, source}, null);
+        assert.match(prompts[0], /switch from/);
+        assert.equal(editor.activeCodeMachine(), null);
+        assert.equal(editor.state.codeDocument.code, source);
+        assert.equal(editor.codeActionPreference('run:basic:'), runProfile);
+    });
+}
+
+test('loading an EM22 example keeps the separate EM44 BASIC draft', async () => {
+    const {editor} = fixture();
+    const em44Draft = '10 PRINT "EM44 draft"';
+    const em22Example = '10 PRINT "EM22 example"';
+    editor.setState({...editor.authoredCodeState('basic', '', null), basicProfile: 'crispbasic-em22'});
+    editor.setState(state => ({buffers: {...state.buffers, 'crispbasic-em44': em44Draft}}));
+    editor.selectedBasicProfile = () => ({id: 'crispbasic-em22'});
+    editor.state.codeExampleLibrary.codeExampleBasicProfile = example => example.profile;
+    editor.state.codeExampleLibrary.resolveCodeExampleTarget = () => null;
+    await editor.chooseCodeExample({
+        id: 'em22', title: 'EM22', language: 'basic', profile: 'crispbasic-em22', source: em22Example
+    }, 'stage');
+    assert.equal(editor.state.codeDocument.code, em22Example);
+    assert.equal(editor.state.buffers['crispbasic-em22'], em22Example);
+    assert.equal(editor.state.buffers['crispbasic-em44'], em44Draft);
 });
