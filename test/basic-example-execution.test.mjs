@@ -31,7 +31,7 @@ test('CrispBASIC in-app lessons have one gallery entry without advertised chip t
 
 test('PyBadge has one board profile and twelve lessons that compile to its pinned SDK target', () => {
     const profile = 'source:pybadge';
-    assert.deepEqual(codeLanguageRoutes('basic', 'pybadge'), [{id: profile,
+    assert.deepEqual(codeLanguageRoutes('basic', 'pybadge').filter(route => route.kind === 'export'), [{id: profile,
         label: 'CrispBASIC · PyBadge (C99 source)', kind: 'export', available: true, runnable: false}]);
     const host = basicProfileChoices('pybadge').find(candidate => candidate.id === 'crispbasic');
     assert.ok(host);

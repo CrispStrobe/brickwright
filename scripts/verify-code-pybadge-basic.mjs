@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
+import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
 import {openCodeActions} from './lib-code-actions.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
@@ -49,6 +50,19 @@ try {
     await matrix.waitFor({state: 'detached'});
     await page.getByTestId('bw-code-examples-trigger').click();
     await page.getByTestId('bw-code-examples-picker').getByText('Send a greeting over USB serial', {exact: true}).click();
+    await openCodeActions(page);
+    const [download] = await Promise.all([
+        page.waitForEvent('download'),
+        page.getByTestId('bw-basic-compile-menu').filter({hasText: 'Download C source for PyBadge'}).click()
+    ]);
+    assert.equal(download.suggestedFilename(), 'pybadge-basic.c');
+    const downloaded = await readFile(await download.path(), 'utf8');
+    assert.match(downloaded, /^\/\* CrispBASIC C99 target: pybadge \*\//);
+    assert.match(downloaded, /crispbasic_sdk_init/);
+    assert.match(downloaded, /HELLO, PYBADGE!/);
+    assert.equal(requests.length, 0, 'C99 export uses the bundled compiler');
+    assert.equal(await machine.inputValue(), 'pybadge');
+    assert.equal(await page.getByTestId('bw-basic-profile').inputValue(), 'source:pybadge');
     const serial = page.locator('[data-bw-stage-dock=controller]').getByTestId('bw-serial-console');
     const debuggerPanel = page.locator('[data-debug-panel]');
     const firmware = debuggerPanel.locator('[data-firmware-chip]');
@@ -106,7 +120,7 @@ try {
     await firmware.waitFor({state: 'detached'});
     await pins.waitFor({state: 'detached'});
     assert.equal(pickers, 0);
-    console.log('PyBadge CrispBASIC passed the Code matrix, Code Run, the timed green-flag countdown, GPIO, Stop, and target change.');
+    console.log('PyBadge CrispBASIC passed the Code matrix, C99 Download, Code Run, the timed green-flag countdown, GPIO, Stop, and target change.');
 } finally {
     await browser.close();
 }

@@ -56,6 +56,17 @@ test('PyBadge keeps its conditional simulator distinct from the C99 export in bo
     }
 });
 
+test('SAMD51 and Spectrum machine profiles do not fall back to the in-app BASIC interpreter', () => {
+    for (const device of ['arcade', 'samd51', 'pybadge-lc', 'zx48', 'zx128']) {
+        assert.ok(!codeLanguageRoutes('basic', device).some(route => route.id === 'crispbasic'), device);
+        const host = basicProfileChoices(device).find(profile => profile.id === 'crispbasic');
+        assert.ok(host, device);
+        assert.equal(basicProfileCompatible(host, device), false, device);
+        assert.equal(basicProfileCompatible(host, null), true);
+    }
+    assert.ok(codeLanguageRoutes('basic', null).some(route => route.id === 'crispbasic' && route.available));
+});
+
 test('CrispBASIC EM44 runs in app and remains discoverable from a hardware project', () => {
     const id = 'crispbasic-em44';
     assert.deepEqual(codeLanguageRoutes('basic', null).find(route => route.id === id), {
