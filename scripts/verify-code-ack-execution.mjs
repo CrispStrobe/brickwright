@@ -117,6 +117,7 @@ const verify = async ([language, label]) => {
                         console.log(JSON.stringify({...last, x87Guard: true, integerRestart: true}));
                     }
                 } else {
+                    // gate-shapes-allow (EVENT-AS-STATE): each run prints its own text, so only this run's output can satisfy the wait.
                     await page.getByTestId('bw-serial-console').filter({hasText: text}).first().waitFor();
                 }
                 assert.equal(compilerRequests.length, requestsBefore);

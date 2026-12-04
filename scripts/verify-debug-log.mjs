@@ -21,6 +21,7 @@ try {
     const open = async () => {
         await page.getByTestId('bw-settings-menu-trigger').click();
         await page.getByText('Debug log…', {exact: true}).click();
+        // gate-shapes-allow (EVENT-AS-STATE): synchronisation: the dialog must be open before its controls are read, and every verdict after it reads those controls.
         await dialog.waitFor({state: 'visible'});
     };
     await open();

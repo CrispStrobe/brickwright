@@ -33,6 +33,7 @@ try {
             await example.waitFor();
             assert.ok(await catalog.getByTestId('bw-catalog-item').count() >= 12);
             await example.click();
+            // gate-shapes-allow (EVENT-AS-STATE): the clicked example's own source appearing IS the verdict that it loaded.
             await page.getByTestId('bw-code-editor').locator('.cm-content').getByText(/WHEN flag clicked/i).first().waitFor();
             await page.getByTestId(action).waitFor();
             const start = useFlag ? page.locator('[class*="green-flag_green-flag"]:visible').first() : page.getByTestId(action);
