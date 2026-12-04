@@ -107,7 +107,8 @@ class FakeNative {
             scanning: false,
             connected: false,
             advice: null,
-            handler: true
+            handler: true,
+            scanFilters: {serviceData: true, exclusionFilters: true}
         };
         this.peripherals = [{peripheralId: 'A1B2', name: 'LEGO Move Hub', rssi: -55}];
         this.characteristicProperties = {read: true, write: true, notify: true};
@@ -1180,14 +1181,61 @@ describe('a hub connection, end to end', () => {
         assert.equal(body.children.length, 0);
     });
 
-    test('unsupported advertisement filters are reported before the adapter starts scanning', async () => {
+    test('service-data and exclusion filters preserve UUIDs, masks and optional service permissions', async t => {
+        t.after(closeTestChoosers);
+        const bytes = new Uint8Array([0xcc, 0x40, 0xdd]);
+        const request = navigator.bluetooth.requestDevice({
+            filters: [{serviceData: [{
+                service: 0x180f,
+                dataPrefix: new DataView(bytes.buffer, 1, 1),
+                mask: new Uint8Array([0xff, 0xf0]).subarray(1)
+            }]}],
+            exclusionFilters: [{namePrefix: 'Test', serviceData: [{service: BOOST_SERVICE}]}],
+            optionalServices: [BOOST_SERVICE]
+        });
+        await within(pick(request, 'LEGO Move Hub'), 1500, 'service-data filter');
+        const {params} = await waitForDiscover();
+        assert.deepEqual(params.filters, [{serviceData: {
+            '0000180f-0000-1000-8000-00805f9b34fb': {dataPrefix: [0x40], mask: [0xf0]}
+        }}]);
+        assert.deepEqual(params.exclusionFilters, [{
+            namePrefix: 'Test', serviceData: {[BOOST_SERVICE]: {dataPrefix: []}}
+        }]);
+        assert.deepEqual(params.optionalServices, [BOOST_SERVICE]);
+    });
+
+    test('malformed service-data and exclusion filters fail before opening the chooser', async () => {
         for (const options of [
-            {filters: [{name: 'LEGO Move Hub', serviceData: [{service: BOOST_SERVICE}]}]},
-            {filters: [{namePrefix: 'LEGO'}], exclusionFilters: [{name: 'LEGO Move Hub'}]}
+            {filters: [{serviceData: [{service: 0x180f}, {service: 'battery_service'}]}]},
+            {filters: [{serviceData: [{service: BOOST_SERVICE, mask: new Uint8Array(0)}]}]},
+            {filters: [{name: 'Hub'}], exclusionFilters: []},
+            {filters: [{name: 'Hub'}], exclusionFilters: [{}]},
+            {acceptAllDevices: true, exclusionFilters: [{name: 'Hub'}]}
         ]) {
-            await assert.rejects(navigator.bluetooth.requestDevice(options), {name: 'NotSupportedError'});
+            await assert.rejects(navigator.bluetooth.requestDevice(options), TypeError);
         }
         assert.equal(native.sent.length, 0);
+        assert.equal(body.children.length, 0);
+    });
+
+    test('peers must advertise each requested filter capability before scanning', async () => {
+        for (const [scanFilters, options, missing] of [
+            [undefined, {filters: [{serviceData: [{service: BOOST_SERVICE}]}]}, 'serviceData'],
+            [{serviceData: true}, {
+                filters: [{namePrefix: 'LEGO'}], exclusionFilters: [{name: 'LEGO Move Hub'}]
+            }, 'exclusionFilters'],
+            [{exclusionFilters: true}, {
+                filters: [{namePrefix: 'LEGO'}], exclusionFilters: [{serviceData: [{service: BOOST_SERVICE}]}]
+            }, 'serviceData']
+        ]) {
+            native.status.scanFilters = scanFilters;
+            await assert.rejects(navigator.bluetooth.requestDevice(options), {
+                name: 'NotSupportedError',
+                message: new RegExp(missing)
+            });
+        }
+        assert.ok(native.sent.some(message => message.method === 'getStatus'));
+        assert.ok(!native.sent.some(message => message.method === 'discover'));
         assert.equal(body.children.length, 0);
     });
 
