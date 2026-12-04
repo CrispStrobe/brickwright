@@ -298,8 +298,9 @@ node scripts/verify-pdp11-gallery.mjs /path/to/unix_v7_rl.dsk pascal ack-basic
 
 The verifier uses the same pinned V7 kit and RL02 staging code as Code. It
 compiles all 48 original gallery sources with the packaged ACK compiler and
-runs each executable in the production PDP-11 worker with a deadline. It
-checks every output line and the exit status, then verifies that the original
+runs each executable in the production PDP-11 worker with the same two-minute
+guest deadline as Code. It checks every output line and the exit status, then
+verifies that the original
 RL02 image hash is unchanged. Choose a language or an exact example ID to run
 a smaller set. See the [Ancient UNIX notice](https://github.com/CrispStrobe/brickwright-media-lab/blob/322937a64254e96117ff02f6a0fc2aabc345d30e/projects/pdp11-unix-v7/AncientUnix.pdf)
 for the terms of the hosted kit.
