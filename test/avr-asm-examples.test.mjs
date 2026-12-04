@@ -15,7 +15,10 @@ const sourceExamples = asmExamplesFor('atmega328p');
 const supportedBoards = ['atmega328p', 'arduino-uno', 'arduino-nano'];
 const compileTargets = ['atmega328p', 'atmega168p', 'atmega2560'];
 const hasTool = command => spawnSync(command, ['--version'], {stdio: 'ignore'}).status === 0;
-const unavailable = !hasTool('avr-gcc') || !hasTool('avr-objcopy') ? 'local AVR GNU toolchain is unavailable' : false;
+// CI's unit job installs these tools for this file's shard and sets BW_REQUIRE_NATIVE_TOOLCHAINS=1:
+// there a missing tool FAILS the test instead of skipping it (test/gate-shapes.test.mjs, AMBIENT-BINDING).
+const requireNativeTools = process.env.BW_REQUIRE_NATIVE_TOOLCHAINS === '1';
+const unavailable = !requireNativeTools && (!hasTool('avr-gcc') || !hasTool('avr-objcopy')) ? 'local AVR GNU toolchain is unavailable' : false;
 
 test('all supported ATmega328P editors offer at least twelve distinct ASM examples', () => {
     for (const board of supportedBoards) {

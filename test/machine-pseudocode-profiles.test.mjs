@@ -62,6 +62,9 @@ test('Z80 refuses source outside the executable ROM and I/O contract', () => {
 });
 
 const hostedZ80 = process.env.BW_VERIFY_PSEUDOCODE_Z80_HOSTED === '1';
+// CI's unit job installs these tools for this file's shard and sets BW_REQUIRE_NATIVE_TOOLCHAINS=1:
+// there a missing tool FAILS the test instead of skipping it (test/gate-shapes.test.mjs, AMBIENT-BINDING).
+const requireNativeTools = process.env.BW_REQUIRE_NATIVE_TOOLCHAINS === '1';
 const nativeSdcc = ['sdcc', 'makebin'].every(tool => spawnSync(tool, ['--version']).error?.code !== 'ENOENT');
 
 async function z80Rom (source) {
@@ -87,7 +90,7 @@ async function z80Rom (source) {
 }
 
 test('Z80 Pseudocode runs all twelve lessons and drives the wired bench latch', {
-    skip: !hostedZ80 && !nativeSdcc && 'SDCC and makebin are required for local qualification'
+    skip: !hostedZ80 && !nativeSdcc && !requireNativeTools && 'SDCC and makebin are required for local qualification'
 }, async t => {
     const {extractZ80Machine} = await importPackageSource('bw-board/z80-extract.js');
     const {createZ80Adapter} = await importPackageSource('bw-board/z80-adapter.js');

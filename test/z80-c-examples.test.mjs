@@ -36,6 +36,9 @@ const sdccOutput = new Map([
 ]);
 
 const hosted = process.env.BW_VERIFY_SDCC_Z80_EXAMPLES === '1';
+// CI's unit job installs these tools for this file's shard and sets BW_REQUIRE_NATIVE_TOOLCHAINS=1:
+// there a missing tool FAILS the test instead of skipping it (test/gate-shapes.test.mjs, AMBIENT-BINDING).
+const requireNativeTools = process.env.BW_REQUIRE_NATIVE_TOOLCHAINS === '1';
 const hasNativeSdcc = ['sdcc', 'makebin'].every(tool => spawnSync(tool, ['--version']).error?.code !== 'ENOENT');
 const benchRoute = ackRouteFor('c', 'z80', 'z80bench');
 const {createZ80Adapter} = await import(pathToFileURL(join(packageSourceRoot('bw-board'), 'z80-adapter.js')).href);
@@ -108,7 +111,7 @@ test('ACK Wasm ROM examples print the expected result on the actual Z80 adapter'
 });
 
 test('SDCC ROM examples write the expected hardware patterns on the actual Z80 adapter', {
-    skip: !hosted && !hasNativeSdcc && 'SDCC and makebin are required for local qualification'
+    skip: !hosted && !hasNativeSdcc && !requireNativeTools && 'SDCC and makebin are required for local qualification'
 }, async t => {
     for (const [name, expected] of sdccOutput) {
         await t.test(name, async () => {
