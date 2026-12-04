@@ -39,11 +39,19 @@ validated artifact only after successful compilation.
 
 ## Refresh the bundled CP/M compiler
 
-The current compiler comes from Cowgol revision
-`91be4e4a028616d179f7ac47b755d733f5763c03`. Download the
-`cowgol-cpm-wasm-tools` artifact from GitHub Actions. Its ZIP SHA-256 is
-`2b8c73abd2e352cbcc2ea2cc984c87cb144b36d6f2f60c166fb537486ab73405`.
-[Supplier qualification run](https://github.com/CrispStrobe/cowgol/actions/runs/46781843193)
+The bundled compiler comes from Cowgol revision
+`6c50cbb71a1d06813c8eb0a1098c5043a5cd9787`. The
+`cowgol-cpm-wasm-tools` artifact ZIP has SHA-256
+`cd8a07b91036c2c28b3a468ea954f53f659baeb96a78577520eb2e2b99a64afb`.
+[Main-branch artifact](https://github.com/CrispStrobe/cowgol/actions/runs/47043240799)
+
+The merge tree matches the qualified [native Linux i386 LLVM update](https://github.com/CrispStrobe/cowgol/pull/55).
+All 37 CP/M payload files match the [qualified PR build](https://github.com/CrispStrobe/cowgol/actions/runs/47040011550)
+and the previously bundled package byte for byte.
+Cowgol main and master moved to `967d2cd42d8f3afe20ab582e8c6c1451bfbd35e5`
+with the [native Linux i386 qualification evidence](https://github.com/CrispStrobe/cowgol/pull/56).
+Those changes are confined to reports and documentation. The bundled
+package retains the exact revision of its upstream build.
 
 The staging script accepts the original Actions ZIP and the supplier's wrapped
 ZIP layout. It copies the verified compiler, assemblers, runtime, and notices.

@@ -147,7 +147,8 @@ export function assertAckSourceProfile (source, route, {filename} = {}) {
         const diagnostic = ackBasicSourceDiagnostic(source, {filename});
         if (diagnostic) throw new AckSourceProfileError(diagnostic);
     }
-    // Match each compact adapter's console ABI to its qualified ACK target.
+    // Exact compact target pairs share the ABI and console runtime expected
+    // by their generated C. Other outputs need their own startup adapters.
     const marker = /^\uFEFF?\s*\/\* CrispBASIC C(89|99) target: ([a-z0-9-]+) \*\//.exec(source);
     if (!marker) return;
     const [, standard, target] = marker;
@@ -158,7 +159,7 @@ export function assertAckSourceProfile (source, route, {filename} = {}) {
             (['em22', 'em44'].includes(target) && route.platform === target))) return;
     const message = standard === '99' ?
         `CrispBASIC C99 target '${target}' requires its selected C99/numeric-profile toolchain. ACK BASIC and the ACK C89 route cannot build this output.` :
-        `CrispBASIC C89 target '${target}' does not match this qualified ACK route. Choose the matching compact ACK route, or build this target with crispbasic compile.`;
+        `CrispBASIC C89 target '${target}' does not match this qualified ACK route. Choose its matching ACK C route, or build this target with crispbasic compile.`;
     throw new AckSourceProfileError({code: 'ack-crispbasic-profile', filename: filename || 'editor.c',
         line: 1, column: 1, basicLine: null, target, standard: `C${standard}`, message});
 }

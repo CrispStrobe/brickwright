@@ -20,7 +20,7 @@ const expected = new Map([
 
 for (const language of ['fortran', 'occam']) {
     test(`${language} offers only the qualified offline Code routes`, async () => {
-        assert.deepEqual(ackInAppRoutes(language).map(route => route.platform), ['cpm', 'msdos86', 'em22', 'em24', 'em44', 'linux68k']);
+        assert.deepEqual(ackInAppRoutes(language).map(route => route.platform), ['cpm', 'msdos86', 'em22', 'em24', 'em44', 'linux68k', 'msdos386']);
         assert.deepEqual(codeLanguageRoutes(language, 'pico'), []);
         assert.equal(ackRouteFor(language, 'z80', 'z80bench'), null);
         const route = ackRouteFor(language, 'z80', 'cpm');

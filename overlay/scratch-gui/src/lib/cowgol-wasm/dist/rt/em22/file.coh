@@ -1,0 +1,143 @@
+# Files use ACK's V7-style C library: open/creat/read/write/lseek/close.
+# EM22: int and pointers are one word; lseek's off_t (long) is two words.
+# Values passed to EM instructions are copied into variables of those sizes.
+
+const FCB_BUFFER_SIZE := 512;
+typedef FCBIndexType is uint16;
+
+record RawFCB is
+	fd: uint16;
+end record;
+
+include "fileio.coh";
+
+sub fcb_i_seek(fd: uint16, pos: uint32, whence: uint16): (result: int32) is
+	@asm "loe ", whence;
+	@asm "lde ", pos;
+	@asm "loe ", fd;
+	@asm "cal $lseek";
+	@asm "asp 8";
+	@asm "lfr 4";
+	@asm "sde ", result;
+end sub;
+
+@impl sub FCBRawRead is
+	var fd := fcb.fd;
+	var dma := &fcb.buffer[0];
+	var count := len;
+	var i: int16 := -1;
+	var seek: int32;
+	(seek) := fcb_i_seek(fd, pos, 0);
+	if seek >= 0 then
+		@asm "loe ", count;
+		@asm "loe ", dma;
+		@asm "loe ", fd;
+		@asm "cal $read";
+		@asm "asp 6";
+		@asm "lfr 2";
+		@asm "ste ", i;
+	end if;
+
+	if i < 0 then
+		amount := 0;
+		fcb.flags := fcb.flags | FCB_FLAG_ERROR;
+	else
+		amount := i as FCBIndexType;
+	end if;
+end sub;
+
+@impl sub FCBRawWrite is
+	var fd := fcb.fd;
+	var dma := &fcb.buffer[0];
+	var count := len;
+	var i: int16 := -1;
+	var seek: int32;
+	(seek) := fcb_i_seek(fd, pos, 0);
+	if seek >= 0 then
+		@asm "loe ", count;
+		@asm "loe ", dma;
+		@asm "loe ", fd;
+		@asm "cal $write";
+		@asm "asp 6";
+		@asm "lfr 2";
+		@asm "ste ", i;
+	end if;
+
+	# A successful write must account for the whole buffer. A zero or short
+	# write otherwise makes FCBFlush discard bytes that were never written.
+	if i != (len as int16) then
+		fcb.flags := fcb.flags | FCB_FLAG_ERROR;
+	end if;
+end sub;
+
+sub fcb_i_open(fcb: [FCB], filename: [uint8], mode: uint16): (errno: uint8) is
+	_fcb_init(fcb);
+	var fd: int16;
+	@asm "loe ", mode;
+	@asm "loe ", filename;
+	@asm "cal $open";
+	@asm "asp 4";
+	@asm "lfr 2";
+	@asm "ste ", fd;
+	fcb.fd := fd as uint16;
+	if fd < 0 then
+		errno := 1;
+	else
+		errno := 0;
+	end if;
+end sub;
+
+sub FCBOpenIn(fcb: [FCB], filename: [uint8]): (errno: uint8) is
+	(errno) := fcb_i_open(fcb, filename, 0);
+end sub;
+
+sub FCBOpenUp(fcb: [FCB], filename: [uint8]): (errno: uint8) is
+	(errno) := fcb_i_open(fcb, filename, 2);
+end sub;
+
+sub FCBOpenOut(fcb: [FCB], filename: [uint8]): (errno: uint8) is
+	# V7 open cannot create; creat truncates, then reopen for update.
+	var mode: uint16 := 0o666;
+	var fd: int16;
+	@asm "loe ", mode;
+	@asm "loe ", filename;
+	@asm "cal $creat";
+	@asm "asp 4";
+	@asm "lfr 2";
+	@asm "ste ", fd;
+	if fd < 0 then
+		_fcb_init(fcb);
+		errno := 1;
+		return;
+	end if;
+	@asm "loe ", fd;
+	@asm "cal $close";
+	@asm "asp 2";
+	(errno) := fcb_i_open(fcb, filename, 2);
+end sub;
+
+sub FCBClose(fcb: [FCB]): (errno: uint8) is
+	FCBFlush(fcb);
+	var fd := fcb.fd;
+	var result: int16;
+	@asm "loe ", fd;
+	@asm "cal $close";
+	@asm "asp 2";
+	@asm "lfr 2";
+	@asm "ste ", result;
+	# Close even after a failed flush, but preserve that failure for callers
+	# (including the compiler emitters) that check only FCBClose's result.
+	errno := FCBError(fcb);
+	if result < 0 then
+		errno := 1;
+	end if;
+end sub;
+
+sub FCBExt(fcb: [FCB]): (len: uint32) is
+	FCBFlush(fcb);
+	var end_pos: int32;
+	(end_pos) := fcb_i_seek(fcb.fd, 0, 2);
+	len := end_pos as uint32;
+end sub;
+
+include "common-file.coh";

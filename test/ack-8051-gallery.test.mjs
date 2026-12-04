@@ -73,36 +73,52 @@ async function runStc (route, bytes, watchPin) {
     }
 }
 
-for (const [platform, machine] of Object.entries(targets)) {
-    test(`ACK C gallery runs on ${machine} and exposes the correct profile`, async t => {
-        const route = ackAvailableRoutes('c', machine).find(candidate => candidate.platform === platform);
-        assert.ok(route);
-        const matches = scope => examplesForCode.filter(example => example.routes?.includes(`ack:${platform}`) &&
-            matchesCodeExampleScope(example, {machine: scope, language: 'c'}));
-        const board = matches(machine);
-        const stage = matches('stage');
-        assert.equal(board.length, 12);
-        assert.equal(new Set(board.map(example => example.title.en)).size, 12);
-        assert.ok(board.every(example => example.runProfile === `${ackActionPrefix(route, machine)}-run`));
-        if (platform === 'mcs51') {
-            assert.equal(stage.length, 0);
-        } else {
-            assert.deepEqual(stage.map(example => example.source), board.map(example => example.source));
-            assert.ok(stage.every(example => example.runProfile === `${ackActionPrefix(route, null)}-run`));
-        }
-        for (const example of board) {
-            if (example.id === 'c-ack-check-8052-uart') continue; // Covered at -O0 and -O1 in ack-8052-console.
-            const prefix = `c-ack-${machine}-${platform}-`;
-            assert.ok(example.id.startsWith(prefix), example.id);
-            const lesson = example.id.slice(prefix.length);
-            await t.test(lesson, async () => {
-                const oracle = expected.get(lesson);
-                assert.ok(oracle, example.id);
-                const bytes = await compileAck(example.source, route, {loadCompiler: loadAckCompiler,
-                    fetcher: () => assert.fail('8051 examples compile offline')});
-                const output = platform === 'mcs51' ? await runGeneric(bytes) : await runStc(route, bytes, lesson === 'port-pin');
-                assert.equal(output.trim().split(/\r?\n/).join('|'), oracle);
-            });
-        }
-    });
+const consoleOutput = new Map([
+    ['greeting', 'Hello, Brickwright!'], ['rectangle-area', '42'],
+    ['count-up', '1|2|3|4|5'], ['count-down', '5|4|3|2|1|Go!'], ['choose-message', 'Level complete'],
+    ['sum', '15'], ['squares', '1|4|9|16|25'], ['coordinates', '11|12|13|21|22|23'],
+    ['powers-of-two', '1|2|4|8|16|32'], ['swap', '25|14'], ['minutes-and-seconds', '12|34'], ['cube-function', '64'], ['smallest-reading', '4']
+]);
+for (const [platform, languages] of Object.entries({
+    mcs51: ['c', 'pascal', 'modula2', 'ack-basic'],
+    stc12: ['c', 'pascal'],
+    stc15: ['c', 'pascal', 'modula2', 'ack-basic'],
+    stc15w: ['c'],
+    stc89: ['c']
+})) {
+    const machine = targets[platform];
+    for (const language of languages) {
+        test(`ACK ${language} gallery runs on ${machine} and exposes the correct profile`, async t => {
+            const route = ackAvailableRoutes(language, machine).find(candidate => candidate.platform === platform);
+            assert.ok(route);
+            const scope = target => examplesForCode.filter(example => example.routes?.includes(`ack:${platform}`) &&
+                matchesCodeExampleScope(example, {machine: target, language}));
+            const board = scope(machine);
+            const stage = scope('stage');
+            assert.equal(board.length, 12);
+            assert.equal(new Set(board.map(example => example.title.en)).size, 12);
+            assert.ok(board.every(example => example.runProfile === `${ackActionPrefix(route, machine)}-run`));
+            if (platform === 'mcs51') {
+                assert.equal(stage.length, 0);
+            } else {
+                assert.deepEqual(stage.map(example => example.source), board.map(example => example.source));
+                assert.ok(stage.every(example => example.runProfile === `${ackActionPrefix(route, null)}-run`));
+            }
+            for (const example of board) {
+                if (example.id === `${language}-ack-check-8052-uart`) continue;
+                const prefix = `${language}-ack-${machine}-${platform}-`;
+                assert.ok(example.id.startsWith(prefix), example.id);
+                const lesson = example.id.slice(prefix.length);
+                await t.test(lesson, async () => {
+                    const oracle = (language === 'c' ? expected : consoleOutput).get(lesson);
+                    assert.ok(oracle, example.id);
+                    const bytes = await compileAck(example.source, route, {loadCompiler: loadAckCompiler,
+                        fetcher: () => assert.fail('8051 examples compile offline')});
+                    const output = platform === 'mcs51' ? await runGeneric(bytes) :
+                        await runStc(route, bytes, lesson === 'port-pin');
+                    assert.equal(output.trim().split(/\r?\n/).map(line => line.trim()).join('|'), oracle);
+                });
+            }
+        });
+    }
 }

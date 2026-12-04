@@ -137,7 +137,9 @@ test('the C gallery scopes Z80 and RISC-V sources to their selected compiler', (
     }
     for (const [compiler, ids] of [['browser', ['rvc-hello', 'rvc-fib']], ['server', ['rvc-floats']]]) {
         const starters = scoped('riscv32', {riscvCompiler: compiler}).filter(example => example.riscvCompiler);
-        assert.deepEqual(starters.map(example => example.id), ids);
+        assert.equal(starters.length, 12);
+        assert.ok(ids.every(id => starters.some(example => example.id === id)), compiler);
+        assert.equal(new Set(starters.map(example => example.id)).size, 12);
     }
     for (const machine of ['arduino-uno', 'arduino-nano', 'atmega328p', 'arduino-mega']) {
         const starters = scoped(machine, {runProfile: 'bw-run-arduino-sketch'});

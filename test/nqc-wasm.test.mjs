@@ -174,3 +174,18 @@ test('no webpack asset syntax reaches the bundle from a Node-only branch', async
     assert.deepEqual(sites.map(m => m[0]), [],
         'a literal first argument makes webpack resolve and emit this path at build time');
 });
+
+test('all twelve in-app Robot Lab examples compile for the virtual RCX', async () => {
+    const {examplesForCode, matchesCodeExampleScope} =
+        await import('../overlay/scratch-gui/src/lib/code-example-library.js');
+    const entries = examplesForCode.filter(example => matchesCodeExampleScope(example, {
+        machine: 'stage', language: 'nqc'
+    }));
+    assert.equal(new Set(entries.map(example => example.title)).size, 12);
+    for (const example of entries) {
+        assert.deepEqual(example.routes, ['robot-lab-rcx']);
+        const output = await compileWithToolchain(example.source, 'RCX2', toolchain);
+        assert.equal(output.ok, true, `${example.id}: ${output.log}`);
+        assert.ok(isRcxImage(output.bytes));
+    }
+});

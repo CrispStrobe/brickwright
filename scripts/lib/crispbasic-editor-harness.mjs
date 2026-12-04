@@ -44,7 +44,7 @@ export function createCrispBasicEditorHarness(sourceText) {
         extract(sourceText, '    cancelLibraryProgramRun () {', '    runActiveCode = ') +
         extract(sourceText, '    genOpts (lang = this.state.lang) {', '    // The portable pin library is a preference');
     const controls = extract(sourceText,
-        "                        {this.state.lang === 'basic' && !this.selectedBasicProfile()?.compiled && this.activeCode().trim() ? (",
+        '                        {basicRunProfile && !basicRunProfile.compiled ? (',
         "                        {isAckSourceLanguage(this.state.lang) &&");
     const circuitControls = extract(sourceText,
         '                {this.usesCrispBasicInterpreter(basicProfile) && <>',
@@ -58,6 +58,7 @@ export function createCrispBasicEditorHarness(sourceText) {
     const output = [terminal, diagnostic, textOutput].join('\n');
     const browserBasic = extract(sourceText, '        const basicInBrowser = ', '\n');
     const microbitBasic = extract(sourceText, '        const basicMicrobitSource = ', '\n');
+    const basicRunBindings = extract(sourceText, '        const basicRunProfile = ', '        const basicMicrobitSource = ');
     const guestBasicProfile = extract(sourceText, '        const guestBasic = ', '\n');
     const basicVduVisibility = extract(sourceText, '        const showBasicVdu = ', '        const codeInput = ');
     return `
@@ -65,12 +66,12 @@ import React from 'react';
 import {createRoot} from 'react-dom/client';
 import {createCrispBasicRunner} from '/adapter.js';
 import {prepareCompiledBasic, basicCompilerTarget, crispBasicAvrAvailable, crispBasicCpmAvailable,
-    crispBasicConsoleTargets, crispBasicConsoleRoute, crispBasicConsoleLabel} from '/test-gui/lib/crispbasic-compiler.js';
+    crispBasicConsoleRoute} from '/test-gui/lib/crispbasic-compiler.js';
 import {ACK_SOURCE_LANGUAGES} from '/test-gui/lib/bw-lang/ack.js';
 import {recordDiagnostic} from '/test-gui/lib/bw-diagnostic-log.js';
 import {Icon} from '/test/toolbar/sim-lab-toolbar.js';
 import VduTerminal from '/terminal.js';
-import {basicProfileFor, basicProfilesFor, basicProfileChoices, hiddenCodeDrafts, standaloneBasicDrafts}
+import {basicProfileFor, basicProfilesFor, basicProfileChoices, basicProfileName, hiddenCodeDrafts, standaloneBasicDrafts}
     from '/test-gui/lib/bw-matrix/code-languages.js';
 import {createCodeDocument, editCodeDocument, selectCodeDocumentLanguage, addCodeProjection,
     restoreCodeDocumentState, codeTargetFromSource, OWNED_CONSOLE_EXECUTION}
@@ -105,6 +106,7 @@ export default class CrispBasicEditorHarness extends React.Component {
         this.props.onReady?.(this);
     }
     get L() { return L10N[this.props.locale === 'de' ? 'de' : 'en']; }
+    basicProfileLabel(id) { return basicProfileName(id); }
     async loadCrispBasicRunner() { return {createCrispBasicRunner}; }
 ${methods}
     render() {
@@ -118,6 +120,7 @@ ${microbitBasic}
 ${basicVduVisibility}
         const basicProfile = this.selectedBasicProfile();
         const compilerActionDisabled = this.state.busy || this.state.running || !this.activeCode().trim();
+${basicRunBindings}
         return <main>
             <h1>CrispBASIC editor integration qualification</h1>
             <textarea data-testid="bw-crispbasic-source" aria-label="BASIC source"
