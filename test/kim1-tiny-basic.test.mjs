@@ -74,7 +74,7 @@ test('Tiny BASIC Code keeps the old terminal until validation and survives its o
     const marker = 'onOpenKim1BasicCode={({title, text, rebuild}) =>';
     const offset = gui.indexOf(marker);
     assert.ok(offset >= 0);
-    const open = new Function('vm', 'props', 'window', 'CODE_TAB_INDEX', 'startKim1Terminal', 'setStandaloneMachine',
+    const open = new Function('vm', 'props', 'window', 'CODE_TAB_INDEX', 'startStandaloneTerminal', 'setStandaloneMachine',
         `return ({title, text, rebuild}) => ${balancedFrom(gui, offset + marker.length, '{', '}')};`
     )(vm, {onActivateTab: tab => assert.equal(tab, 3)}, window, 3, start, () => {});
     const editor = {
@@ -274,7 +274,7 @@ test('Tiny BASIC file operations wait for the guest and cancel when their termin
 
 test('the Controller adopts a verified listing only while its original terminal still owns the pane', async () => {
     const source = readFileSync(new URL('../overlay/scratch-gui/src/components/gui/gui.jsx', import.meta.url), 'utf8');
-    const body = scopeAfter(source, 'const startKim1Terminal = session =>');
+    const body = scopeAfter(source, 'const startStandaloneTerminal = session =>');
     const owned = {current: null};
     const window = new EventTarget();
     let shown;
@@ -284,7 +284,7 @@ test('the Controller adopts a verified listing only while its original terminal 
     };
     const props = {vm: {stopAll () { owned.current?.(); owned.current = null; }}};
     const start = Function('window', 'props', 'ownedControllerSession',
-        `const startKim1Terminal = session => ${body}; return startKim1Terminal;`)(window, props, owned);
+        `const startStandaloneTerminal = session => ${body}; return startStandaloneTerminal;`)(window, props, owned);
 
     const opened = new Blob(['10 END']);
     const signal = new AbortController().signal;

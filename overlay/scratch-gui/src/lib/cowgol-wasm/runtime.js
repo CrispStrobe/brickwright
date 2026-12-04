@@ -22,7 +22,7 @@
  * MEMFS: nothing one stage leaves behind can be mistaken for the next stage's
  * input. Only the files the pipeline names cross between stages.
  */
-import {buildCowgolNative, toolsForTarget, BUNDLE} from './pipeline.js';
+import {buildCowgolNative, toolsForTarget, BUNDLE, COWGOL_EM_HEADERS} from './pipeline.js';
 import {COWGOL_WASM_PINS} from './pins.js';
 
 export const COWGOL_GPL_CACHE = 'bw-cowgol-wasm-gpl-v1';
@@ -144,20 +144,26 @@ export function createCowgolWasmToolchain ({bundledBase, gplBase = null, pins = 
         }
         return tools.get(tool);
     };
-    let runtimeFiles = null;
-    const loadRuntimeFiles = () => {
-        runtimeFiles ||= (async () => {
-            const entries = Object.keys(pins.bundled.files).filter(path => path.startsWith('rt/'));
-            const files = {};
-            await Promise.all(entries.map(async path => { files[`${BUNDLE}/${path}`] = await readers.bundled(path); }));
-            return files;
-        })();
-        runtimeFiles.catch(() => { runtimeFiles = null; });
-        return runtimeFiles;
+    const runtimeFiles = new Map();
+    const loadRuntimeFiles = model => {
+        if (!runtimeFiles.has(model)) {
+            const pending = (async () => {
+                const entries = Object.keys(pins.bundled.files).filter(path =>
+                    path.startsWith('rt/') && (model ? path.startsWith(`rt/${model}/`) :
+                        !Object.hasOwn(COWGOL_EM_HEADERS, path.split('/')[1])));
+                const files = {};
+                await Promise.all(entries.map(async path => { files[`${BUNDLE}/${path}`] = await readers.bundled(path); }));
+                return files;
+            })();
+            pending.catch(() => runtimeFiles.delete(model));
+            runtimeFiles.set(model, pending);
+        }
+        return runtimeFiles.get(model);
     };
 
     const runTool = async (tool, argv, files, outputs) => {
-        const [{factory, compiled, explicitMain}, rt] = await Promise.all([loadTool(tool), loadRuntimeFiles()]);
+        const model = Object.keys(COWGOL_EM_HEADERS).find(id => tool.endsWith(`-${id}`));
+        const [{factory, compiled, explicitMain}, rt] = await Promise.all([loadTool(tool), loadRuntimeFiles(model)]);
         const stdout = [];
         const stderr = [];
         let status = 0;
@@ -220,7 +226,8 @@ export function createCowgolWasmToolchain ({bundledBase, gplBase = null, pins = 
             if (!supports(req.target)) {
                 throw new CowgolWasmUnavailable(`Offline Cowgol does not build ${req.target} in this installation.`);
             }
-            return buildCowgolNative(req, {runTool, commit: pins.bundled.cowgolCommit});
+            const commit = pins.bundled[`${req.target}Commit`] || pins.bundled.cowgolCommit;
+            return buildCowgolNative(req, {runTool, commit});
         }
     };
 }

@@ -48,6 +48,26 @@ try {
         await page.close();
     }
 
+    const esp = await open('esp8266', '🔧 C');
+    await esp.page.getByTestId('bw-c-profile').selectOption('bw-run-direct-c');
+    await esp.page.getByTestId('bw-code-examples-trigger').click();
+    const espExamples = esp.page.getByTestId('bw-code-examples-picker');
+    const greeting = espExamples.getByRole('button', {name: 'Send a message on ESP8266 UART0', exact: true});
+    await greeting.waitFor();
+    assert.equal(await espExamples.getByTestId('bw-catalog-item').count(), 12);
+    await greeting.click();
+    await esp.page.locator('.cm-content').getByText(/Hello from ESP8266!/).waitFor();
+    await esp.page.getByTestId('bw-run-direct-c').click();
+    await esp.page.locator('[data-bw-stage-dock=controller]').getByText('Hello from ESP8266!', {exact: false}).first()
+        .waitFor({timeout: 15000}).catch(async error => {
+            const panel = await esp.page.locator('[data-debug-panel]:visible').allTextContents();
+            const notes = await esp.page.getByTestId('bw-code-editor').getAttribute('data-code-operation-status');
+            throw new Error(JSON.stringify({panel, notes}), {cause: error});
+        });
+    assert.equal(await esp.machine.inputValue(), 'esp8266');
+    await esp.page.close();
+    console.log('ESP8266 direct C ran from Examples and printed the expected UART text.');
+
     const {page, machine} = await open('z80', '🔧 C');
     await page.getByTestId('bw-c-profile').selectOption('bw-ack-run');
     await page.getByTestId('bw-code-examples-trigger').click();
@@ -125,6 +145,7 @@ try {
     const riscvExamples = riscv.page.getByTestId('bw-code-examples-picker');
     const subset = riscvExamples.getByRole('button', {name: 'Hello + loop (subset)', exact: true});
     await subset.waitFor();
+    assert.equal(await riscvExamples.getByTestId('bw-catalog-item').count(), 12);
     assert.equal(await riscvExamples.getByRole('button', {name: /Floats & qsort/}).count(), 0);
     await subset.click();
     assert.equal(await riscv.machine.inputValue(), 'riscv32');
@@ -135,6 +156,21 @@ try {
             throw new Error(await riscvDebug.innerText() + '\n' +
                 await riscv.page.getByTestId('bw-code-editor').getAttribute('data-code-operation-status'), {cause: error});
         });
+    const compiler = riscv.page.getByTestId('bw-riscv-c-route');
+    await compiler.selectOption('server');
+    await riscv.page.getByTestId('bw-code-examples-trigger').click();
+    const average = riscvExamples.getByRole('button', {name: 'Average decimal readings', exact: true});
+    await average.waitFor();
+    assert.equal(await riscvExamples.getByTestId('bw-catalog-item').count(), 12);
+    assert.equal(await subset.count(), 0);
+    await average.click();
+    assert.equal(await compiler.inputValue(), 'server');
+    assert.equal(await riscv.machine.inputValue(), 'riscv32');
+    const hosted = riscv.page.waitForRequest(req => req.method() === 'POST' &&
+        req.url() === 'https://stc-compiler.vercel.app/compile');
+    await riscv.page.getByTestId('bw-run-c-riscv').click();
+    assert.equal((await hosted).postDataJSON().target, 'riscv32-gcc');
+    await riscv.page.getByText('21.75', {exact: true}).first().waitFor();
     await riscv.page.close();
     console.log('micro:bit Python, Z80 C (CP/M and ROM), Uno C++ and RISC-V C ran from the shared Examples menu.');
 } finally {

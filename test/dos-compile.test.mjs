@@ -8,6 +8,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
+import {requestAssembly} from '../overlay/scratch-gui/src/lib/bw-asm/assemble-route.js';
 import {
     runDosProgram, compileAndRunOnDos
 } from '../overlay/scratch-gui/src/lib/bw-debug/dos-compile.js';
@@ -73,6 +74,40 @@ test('compileAndRunOnDos mounts sources, runs the compiler, extracts its output'
     assert.equal(new TextDecoder().decode(r.output), 'HI');
     // the source was on the disk the compiler saw (mounting works)
     assert.ok(r.files.get('SOURCE.PAS'), 'the source was mounted for the compiler');
+});
+
+test('the DOS toolchain yields during guest execution and observes a later cancellation', async () => {
+    const {bytes: compiler} = await requestAssembly({device: 'i8086', source: `
+    .MODEL SMALL
+    .STACK 100H
+    .CODE
+START:
+    MOV DX, 378H
+    XOR AX, AX
+    OUT DX, AL
+spin:
+    JMP spin
+    END START
+`});
+    const controller = new AbortController();
+    const reason = new Error('test changed the DOS profile');
+    let reachedGuest = false;
+    await assert.rejects(runDosToolchain('fe', '(print 1)', {
+        fetchToolchain: async () => ({compiler}), maxSteps: 100_000, yieldEvery: 512, signal: controller.signal,
+        onPortAccess: event => {
+            if (event.dir !== 'out' || event.port !== 0x378) return;
+            reachedGuest = true;
+            setTimeout(() => controller.abort(reason), 0);
+        }
+    }), {message: reason.message});
+    assert.equal(reachedGuest, true);
+});
+
+test('an already-aborted DOS toolchain launch does not fetch its interpreter', async () => {
+    const reason = new Error('test cancelled before loading the DOS profile');
+    await assert.rejects(runDosToolchain('fe', '(print 1)', {
+        signal: AbortSignal.abort(reason), fetchToolchain: () => assert.fail('an aborted launch fetched its interpreter')
+    }), {message: reason.message});
 });
 
 test('routes split DOS-native (uBASIC verified, GW-BASIC not) from hosted (ACK)', () => {

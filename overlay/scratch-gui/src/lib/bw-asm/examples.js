@@ -37,9 +37,12 @@
 // the ASM tab, the gate and the local-assembly list all read this.
 import {sketchBoardFor} from '../bw-debug/arduino-sketch.js';
 import {avrGpioExamples} from '../code-example-avr-gpio.js';
+import {hostedRiscvCLessons} from '../code-example-riscv-c-hosted.js';
 import I8086_ALL, {I8086_EXAMPLES} from './examples-i8086.js';
 import AVR_TEACHING_EXAMPLES from './examples-avr.js';
 import STC8051_TEACHING_EXAMPLES from './examples-stc8051.js';
+import SPECTRUM from './examples-spectrum.js';
+import {isSpectrumAssemblyTarget} from './spectrum-assembly.js';
 
 /**
  * @typedef {{id: string, label: string, labelDe: string, source: string,
@@ -373,7 +376,8 @@ export function asmExamplesFor (device) {
     if (/^stc/.test(d)) return STC;
     if (/^(atmega328p|arduino-uno|arduino-nano)$/.test(d)) return AVR;
     if (/^(eater6502|6502|w65c02)$/.test(d)) return EATER6502;
-    if (/^(z80|zx48|zx128)$/.test(d)) return Z80;
+    if (isSpectrumAssemblyTarget(d)) return SPECTRUM;
+    if (d === 'z80') return Z80;
     // The 8088 answers here too: same instruction set, same encodings, so
     // the same assembler and the same programs. Only the bus width differs,
     // and no source file can tell.
@@ -387,6 +391,7 @@ export const ALL_ASM_EXAMPLES = [
     ...STC.map(e => ({...e, target: 'stc12c5a60s2'})),
     ...EATER6502.map(e => ({...e, target: 'eater6502'})),
     ...Z80.map(e => ({...e, target: 'z80'})),
+    ...SPECTRUM.map(e => ({...e, target: 'z80'})),
     ...AVR.map(e => ({...e, target: 'atmega328p'})),
     ...I8086_ALL.map(e => ({...e, target: 'i8086'})),
     ...RISCV.map(e => ({...e, target: 'riscv32'}))
@@ -455,7 +460,8 @@ int main(void) {
     return 0;
 }
 `
-    }
+    },
+    ...hostedRiscvCLessons
 ];
 
 /** RISC-V C starter programs for a device, or [] for non-riscv devices. */

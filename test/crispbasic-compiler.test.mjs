@@ -112,6 +112,7 @@ test('an asynchronous compiler load cannot overwrite an edited or replaced docum
 
 test('Code offers every exact supplier source target with the correct C standard', () => {
     const listed = Object.fromEntries(crispBasicSourceTargets.map(route => [route.id, route.compact ? 'crispbasic-c89' : 'crispbasic-c99']));
+    assert.equal(Object.keys(listed).length, crispBasicSourceTargets.length);
     assert.deepEqual(listed, Object.fromEntries(listCompilerTargets().map(route => [route.id, route.backend])));
 });
 

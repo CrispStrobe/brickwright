@@ -33,6 +33,20 @@ test('micro:bit BASIC has a browser runtime and an SDK source export; its Python
     assert.ok(codeLanguageRoutes('asm', 'microbit').every(route => route.kind !== 'simulator'));
 });
 
+test('CrispBASIC EM44 runs in app and remains discoverable from a hardware project', () => {
+    const id = 'crispbasic-em44';
+    assert.deepEqual(codeLanguageRoutes('basic', null).find(route => route.id === id), {
+        id, label: 'CrispBASIC · EM44 (Controller)', kind: 'simulator', available: true
+    });
+    for (const {id: machine} of codeProfileMachines.filter(profile => profile.id)) {
+        assert.ok(!codeLanguageRoutes('basic', machine).some(route => route.id === id), machine);
+    }
+    const option = basicProfileChoices('z80').find(profile => profile.id === id);
+    assert.ok(option);
+    assert.equal(basicProfileCompatible(option, 'z80'), false);
+    assert.equal(basicProfileCompatible(option, null), true);
+});
+
 test('library and trainer machines also participate in the matrix', () => {
     assert.ok(codeProfileMachines.some(machine => machine.id === 'i80386'));
     assert.deepEqual(codeLanguageRoutes('sql', 'i80386').map(route => route.kind), ['guest']);
@@ -40,6 +54,18 @@ test('library and trainer machines also participate in the matrix', () => {
     assert.equal(codeLanguageRoutes('nqc', 'rcx')[0].id, 'robot-lab-rcx');
     assert.deepEqual(codeLanguageRoutes('basic', 'cardiac'), []);
     assert.equal(codeLanguageRoutes('cardiac', 'cardiac')[0].kind, 'simulator');
+});
+
+test('Pseudocode can convert to Scratch Blocks on Arduboy and the trainers keep their native routes', () => {
+    assert.equal(codeLanguageAvailable('pseudocode', 'arduboy'), true);
+    assert.deepEqual(codeLanguageRoutes('pseudocode', 'arduboy'), [
+        {id: 'blocks', label: 'Scratch Blocks', kind: 'conversion', available: true, runnable: false}
+    ]);
+    for (const [machine, language, route] of [['kosmos-cp1', 'cp1', 'cp1'], ['rcx', 'nqc', 'robot-lab-rcx']]) {
+        assert.equal(codeLanguageAvailable('pseudocode', machine), false, machine);
+        assert.deepEqual(codeLanguageRoutes('pseudocode', machine), []);
+        assert.equal(codeLanguageRoutes(language, machine)[0].id, route);
+    }
 });
 
 test('profile machine choices are the executable routes, including in-app ACK', () => {

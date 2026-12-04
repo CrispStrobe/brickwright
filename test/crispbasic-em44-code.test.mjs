@@ -55,8 +55,7 @@ test('the locked CrispBASIC compiler and ACK provide both EM models', () => {
 for (const target of crispBasicEmTargets) {
     const model = target.toUpperCase();
     const route = `crispbasic-${target}`;
-    const runProfile = `bw-basic-${target}-compiled-run`;
-    const examples = examplesForCode.filter(example => example.routes?.includes(route));
+    const examples = examplesForCode.filter(example => example.profile === route);
     test(`CrispBASIC ${model} offers a Stage-only Run action and its own gallery examples`, () => {
         assert.equal(crispBasicEmAvailable(null, target), true);
         assert.ok(codeLanguageRoutes('basic', null).some(candidate => candidate.id === route));
@@ -64,10 +63,11 @@ for (const target of crispBasicEmTargets) {
             assert.equal(crispBasicEmAvailable(device, target), false);
             assert.ok(!codeLanguageRoutes('basic', device).some(candidate => candidate.id === route));
         }
-        assert.equal(examples.length, target === 'em22' ? 6 : 5);
-        assert.ok(examples.every(example => example.runProfile === runProfile));
-        assert.deepEqual(examplesForCode.filter(example => matchesCodeExampleScope(example,
-            {machine: 'stage', language: 'basic', basicProfile: 'crispbasic', runProfile})), examples);
+        assert.equal(examples.length, target === 'em22' ? 18 : 17);
+        const scope = {machine: 'stage', language: 'basic', basicProfile: route};
+        assert.ok(examples.every(example => matchesCodeExampleScope(example, scope)));
+        assert.ok(examples.every(example =>
+            !matchesCodeExampleScope(example, {...scope, basicProfile: 'crispbasic'})));
     });
     for (const example of examples) {
         test(`CrispBASIC ${model} runs ${example.title.en} through the locked compiler and ACK`, async () => {
@@ -81,7 +81,7 @@ for (const target of crispBasicEmTargets) {
             assert.equal(result.exitCode, 0);
             assert.equal(result.model, target);
             const id = example.id.replace(`basic-crispbasic-${target}-`, '');
-            assert.equal(Buffer.from(result.stdout).toString(), id === 'greeting' ? `HELLO, ${model}\r\n` : expected.get(id));
+            assert.deepEqual(normalizedLines(Buffer.from(result.stdout).toString()), expectedLesson(id, model));
         });
     }
 }
@@ -103,13 +103,13 @@ const methods = ['async runCrispBasicConsole (target, download = false) {',
     'async runAckConsole (route, image, signal, current) {', 'crispBasicDiagnostic (error, filename) {',
     'stopCodeRun () {', 'syncCodeRunRoute () {'].map(signature => codeEditorMethod(importer, signature)).join('\n');
 
-function editor (source, inject = {}) {
+function editor (source, inject = {}, target = 'em44') {
     const transcript = [];
     const downloads = [];
     const window = {bwMirrorMachineTerminal: session => session.subscribe(text => transcript.push(text))};
     const Editor = codeDocumentEditorClass(importer, methods, {
         ackArtifactFormat, ackAvailableRoutes, ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler, isAckEm,
-        crispBasicConsoleLabel, crispBasicConsoleRoute, ackDiskImage, ackMachineConfig, runMachineConfig, window,
+        crispBasicEmTargets, crispBasicConsoleLabel, crispBasicConsoleRoute, ackDiskImage, ackMachineConfig, runMachineConfig, window,
         prepareCompiledBasic: options => prepareCompiledBasic({...options, baseURL}),
         compileAck: build, runAckExternalEm: run,
         downloadBlob: async (name, blob) => downloads.push([name, new Uint8Array(await blob.arrayBuffer())]),
@@ -117,8 +117,10 @@ function editor (source, inject = {}) {
     });
     const pane = new Editor();
     pane.props = {vm: {runtime: {}}, isVisible: false};
-    pane.state = {lang: 'basic', basicProfile: 'crispbasic', basicFilename: 'source.bas', buffers: {basic: source},
+    pane.state = {lang: 'basic', basicProfile: `crispbasic-${target}`, basicFilename: 'source.bas', buffers: {basic: source},
         codeDocument: createCodeDocument({lang: 'basic', code: source})};
+    pane.selectedBasicProfile = () => ({ackTarget: target});
+    pane.basicProfileLabel = id => id;
     pane.activeCode = () => pane.state.buffers[pane.state.lang];
     pane.setHighlightedLine = () => {};
     pane.L = {basicEmCompiling: model => `Compiling BASIC for ${model}…`, codeNoOutput: '(no output)'};
@@ -132,7 +134,7 @@ function editor (source, inject = {}) {
 
 for (const target of crispBasicEmTargets) {
     test(`Run and Download on ${target} preserve the authored BASIC and produce a linked image`, async () => {
-        const {pane, transcript, downloads} = editor('10 PRINT "CrispBASIC"\n20 END\n');
+        const {pane, transcript, downloads} = editor('10 PRINT "CrispBASIC"\n20 END\n', {}, target);
         const before = pane.state.codeDocument;
         await pane.runCrispBasicConsole(target);
         assert.equal(pane.state.output, 'CrispBASIC\r\n', pane.state.status);
@@ -148,7 +150,7 @@ for (const target of crispBasicEmTargets) {
 
 for (const target of crispBasicEmTargets) {
     test(`the ${target} program reports checked 32-bit overflow through Controller`, async () => {
-        const {pane, transcript} = editor('10 A%=50000\n20 PRINT ;A%*A%\n30 END\n');
+        const {pane, transcript} = editor('10 A%=50000\n20 PRINT ;A%*A%\n30 END\n', {}, target);
         await pane.runCrispBasicConsole(target);
         assert.match(transcript.at(-1), /BASIC line 2: portable-integer overflow/);
         assert.match(pane.state.status, /exited with status 1/);
@@ -207,6 +209,19 @@ test('generated DOS BASIC C requires the qualified 8086 DOS route', async () => 
     }
 });
 
+const commonLessons = {
+    greeting: 'HELLO, BRICKWRIGHT!', 'rectangle-area': '42', 'count-up': '1|2|3|4|5',
+    'count-down': '5|4|3|2|1|GO!', 'choose-message': 'LEVEL COMPLETE', sum: '15',
+    squares: '1|4|9|16|25', coordinates: '11|12|13|21|22|23',
+    'powers-of-two': '1|2|4|8|16|32', swap: '2514', 'reading-average': '24',
+    'account-balance': '39|37|34|30'
+};
+const normalizedLines = text => text.trim().split(/\r?\n/).map(line => line.trim());
+const expectedLesson = (id, model) => {
+    if (id === 'compact-greeting') return [`HELLO, ${model}`];
+    return commonLessons[id]?.split('|') ?? (expected.has(id) ? normalizedLines(expected.get(id)) : undefined);
+};
+
 const nativeProfiles = [
     {target: 'pc86', label: 'PC/XT', sourceTarget: 'em22', extension: 'img', slot: 'disk'},
     {target: 'msdos86', label: 'DOS', sourceTarget: 'msdos', extension: 'com', slot: 'com'}
@@ -214,8 +229,8 @@ const nativeProfiles = [
 for (const {target, label, sourceTarget, extension, slot} of nativeProfiles) {
     const route = crispBasicConsoleRoute(null, target);
     const id = `crispbasic-${target}`;
-    const examples = examplesForCode.filter(example => example.routes?.includes(id));
-    test(`CrispBASIC exposes a ${label} Run profile and six scoped lessons in Code`, () => {
+    const examples = examplesForCode.filter(example => example.profile === id);
+    test(`CrispBASIC exposes a ${label} Run profile and eighteen scoped lessons in Code`, () => {
         assert.equal(route?.device, 'i8086');
         assert.equal(route.sourceTarget, sourceTarget);
         assert.ok(codeLanguageRoutes('basic', null).some(candidate => candidate.id === id));
@@ -223,9 +238,9 @@ for (const {target, label, sourceTarget, extension, slot} of nativeProfiles) {
             assert.equal(crispBasicConsoleRoute(device, target), null);
             assert.ok(!codeLanguageRoutes('basic', device).some(candidate => candidate.id === id));
         }
-        assert.equal(examples.length, 6);
+        assert.equal(examples.length, 18);
         assert.deepEqual(examplesForCode.filter(example => matchesCodeExampleScope(example, {
-            machine: 'stage', language: 'basic', basicProfile: 'crispbasic', runProfile: `bw-basic-${target}-compiled-run`
+            machine: 'stage', language: 'basic', basicProfile: id
         })), examples);
     });
 
@@ -235,18 +250,23 @@ for (const {target, label, sourceTarget, extension, slot} of nativeProfiles) {
             assert.ok(c.startsWith(`/* CrispBASIC C89 target: ${sourceTarget} */\n`));
             const binary = await build(c, route);
             const lesson = example.id.replace(`basic-${id}-`, '');
-            const output = lesson === 'greeting' ? `HELLO, ${label}\r\n` : expected.get(lesson);
-            assert.ok(output);
+            const output = expectedLesson(lesson, label);
+            assert.ok(output, example.id);
             if (extension === 'com') {
                 const result = await runDosProgram({bytes: binary, maxSteps: 300000});
-                assert.deepEqual([result.terminated, result.exitCode, result.screen], [true, 0, output]);
+                assert.deepEqual([result.terminated, result.exitCode, normalizedLines(result.screen).join('\n')], [true, 0, output.join('\n')], result.screen);
             } else {
                 const guest = await createI8086DosBench({bytes: ackDiskImage(binary), variant: '8086', format: 'disk'});
+                const printed = () => {
+                    const lines = guest.screenText().map(line => line.trim());
+                    return lines.some((line, start) => line === output[0] &&
+                        output.every((value, offset) => lines[start + offset] === value));
+                };
                 for (let step = 0; step < 300000; step++) {
                     guest.step();
-                    if (step % 1024 === 0 && guest.screenText().some(line => line.trim() === output.trim())) break;
+                    if (step % 1024 === 0 && printed()) break;
                 }
-                assert.ok(guest.screenText().some(line => line.trim() === output.trim()), guest.screenText().join('\n'));
+                assert.ok(printed(), guest.screenText().join('\n'));
             }
         });
     }
@@ -257,7 +277,7 @@ for (const {target, label, sourceTarget, extension, slot} of nativeProfiles) {
             const source = '10 PRINT ;42\n20 END\n';
             const {pane, downloads} = editor(source, {
                 runMachineConfig: (config, hooks) => runMachineConfig(config, {...hooks, dispatch})
-            });
+            }, target);
             const document = pane.state.codeDocument;
             const pending = pane.runCrispBasicConsole(target);
             t.after(async () => {

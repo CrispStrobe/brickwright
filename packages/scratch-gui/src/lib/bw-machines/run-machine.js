@@ -137,6 +137,9 @@ export async function runMachineConfig(config, opts = {}) {
     };
     if (launchControl) detail.launchControl = launchControl;
     if (opts.codeRoute) detail.codeRoute = opts.codeRoute;
+    if (opts.ackDos386 && detail.kind === 'i80386' && detail.machinePreset === 'freedos-vga') {
+        detail.ackDos386 = opts.ackDos386;
+    }
     if (opts.taliRecovery) {
         if (detail.kind !== 'eater6502' || bm.slot !== 'rom') throw new Error('Tali Forth recovery requires a 65C02 ROM.');
         detail.taliRecovery = opts.taliRecovery;

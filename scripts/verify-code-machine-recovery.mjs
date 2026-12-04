@@ -15,33 +15,36 @@ await page.addInitScript(() => {
     localStorage.setItem('bw-right-pane-hidden', '0');
 });
 const controller = page.locator('[data-bw-stage-dock="controller"]');
-const openLanguage = async name => {
-    await page.getByTestId('bw-lang-more').click();
-    await page.getByTestId('bw-lang-more-menu').getByRole('menuitem', {name, exact: true}).click();
-};
+const machine = page.getByTestId('bw-device-select');
 try {
     await page.goto(url, {waitUntil: 'domcontentloaded'});
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
-    await openLanguage('CP1');
+    await machine.selectOption('kosmos-cp1');
     const cp1 = page.locator('[data-cp1-code-editor] .cm-content');
     await cp1.waitFor({timeout: 30000});
     const cp1Source = await cp1.innerText();
     assert.match(cp1Source, /AKO/);
-    await page.getByRole('button', {name: /BAS$/}).click();
+    await page.getByTestId('bw-lang-more').click();
+    await page.getByTestId('bw-code-language-mode-override').click();
+    await page.getByTestId('bw-lang-more-menu').getByRole('button', {name: 'BASIC', exact: true}).click();
+    const target = page.getByTestId('bw-code-target-dialog');
+    await target.getByRole('combobox').selectOption('i8086');
+    await target.getByRole('button', {name: 'Continue', exact: true}).click();
+    await page.getByTestId('bw-basic-profile').waitFor();
     await typeIntoEditor(page, '10 PRINT 73*2\n20 END\n');
     await page.getByRole('combobox', {name: /Profile/}).selectOption('i8086-dos');
     await page.getByTitle('Go', {exact: true}).click();
     const dos = controller.getByTestId('bw-serial-console');
     await dos.filter({hasText: /MS-DOS version 2\.00[\s\S]*146/}).waitFor({timeout: 45000});
 
-    await openLanguage('CP1');
+    await machine.selectOption('kosmos-cp1');
     await cp1.filter({hasText: /AKO/}).waitFor();
     assert.equal(await cp1.innerText(), cp1Source);
     await controller.locator('[data-cp1-controller-face]').waitFor();
     assert.equal(await controller.getByTestId('bw-serial-console').count(), 0);
     console.log('PASS returning to CP1 after real DOS restores the editor and Controller.');
 
-    await openLanguage('CARDIAC');
+    await machine.selectOption('cardiac');
     const cardiac = controller.locator('[data-cardiac-controller]');
     await cardiac.waitFor();
     await page.getByRole('combobox', {name: 'Example program'}).selectOption('cardiac-echo');

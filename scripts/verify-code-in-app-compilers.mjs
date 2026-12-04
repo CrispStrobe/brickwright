@@ -7,7 +7,8 @@ import {typeIntoEditor} from './lib/type-into-editor.mjs';
 
 const [url, ...args] = process.argv.slice(2);
 assert.ok(url, 'Pass a Brickwright preview with the ACK DOS and CP/M profiles enabled');
-assert.ok(args.length === 0 || (args.length === 1 && args[0] === '--ack-cowgol-only'), 'Unknown compiler gate option');
+assert.ok(args.length === 0 || (args.length === 1 && ['--ack-cowgol-only', '--ack-cpm-input-only'].includes(args[0])),
+    'Unknown compiler gate option');
 const includeCrispBasic = args.length === 0;
 const browser = await chromium.launch({headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 const verify = async (language, source, runs, setup, verifyMachines = false) => {
@@ -90,7 +91,51 @@ const verify = async (language, source, runs, setup, verifyMachines = false) => 
         await page.close();
     }
 };
-try {
+const verifyAckCpmInput = async () => {
+    const page = await browser.newPage({locale: 'en-US', viewport: {width: 1650, height: 1050}, serviceWorkers: 'block'});
+    page.setDefaultTimeout(25000);
+    await page.addInitScript(() => localStorage.setItem('bw-starter-v1-complete', '1'));
+    page.on('dialog', dialog => dialog.accept());
+    try {
+        await page.goto(url, {waitUntil: 'domcontentloaded'});
+        await page.getByRole('tab', {name: 'Code', exact: true}).click();
+        const machine = page.getByTestId('bw-device-select');
+        await machine.selectOption('z80');
+        await page.locator('[data-code-language-tab="c"]').click();
+        await typeIntoEditor(page, [
+            '#include <stdio.h>',
+            '#include <cpm.h>',
+            'int main(void) {',
+            '    uint8_t input[11] = {8, 0};',
+            '    puts("Type a code");',
+            '    fflush(stdout);',
+            '    cpm_readline(input);',
+            '    input[2 + input[1]] = 0;',
+            '    printf("Accepted %s (%u)\\n", input + 2, (unsigned) input[1]);',
+            '    return 0;',
+            '}'
+        ].join('\n'));
+        await page.getByTestId('bw-code-primary-run-options').selectOption('bw-ack-run');
+        await page.getByTestId('bw-ack-run').click();
+        const controller = page.locator('[data-bw-stage-dock=controller]');
+        const serial = controller.getByTestId('bw-serial-console');
+        await serial.filter({hasText: 'Type a code'}).waitFor();
+        const input = controller.getByTestId('bw-serial-input');
+        await input.fill('S42');
+        assert.doesNotMatch(await serial.innerText(), /Accepted/);
+        await input.press('Enter');
+        await serial.filter({hasText: 'Accepted S42 (3)'}).waitFor().catch(async error => {
+            throw new Error(`The CP/M read did not return the submitted line. Controller output: ${await serial.innerText()}`,
+                {cause: error});
+        });
+        assert.equal(await machine.inputValue(), 'z80');
+        console.log('ACK C on Z80 read the Controller line and returned its three characters.');
+    } finally {
+        await page.close();
+    }
+};
+
+const verifyCompilers = async () => {
     await verify('🐄 Cowgol', output => `include "cowgol.coh";\ninclude "brickwright.coh";\nbw_print_number(${output} as int32);`,
         [['bw-cowgol-in-app-z80-cpm', '3141'], ['bw-cowgol-in-app-i8080-cpm', '3142']]);
     const ackRuns = language => [
@@ -112,6 +157,11 @@ try {
     }
     const tested = includeCrispBasic ? 'Cowgol, ACK, and CrispBASIC' : 'Cowgol and ACK';
     console.log(`${tested} executed with the Code machine selector left at None / In-app.`);
+};
+
+try {
+    if (args[0] !== '--ack-cpm-input-only') await verifyCompilers();
+    await verifyAckCpmInput();
 } finally {
     await browser.close();
 }

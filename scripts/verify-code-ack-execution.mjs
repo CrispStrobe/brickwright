@@ -11,6 +11,7 @@ const [url, mediaDir, ...filter] = process.argv.slice(2);
 assert.ok(url, 'Pass a Brickwright preview URL and optionally a directory with pinned FreeDOS and CWSDPMI media');
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 const targetFilter = new Set((process.env.BW_ACK_VERIFY_TARGETS || '').split(',').map(id => id.trim()).filter(Boolean));
+const verifyX87 = process.env.BW_ACK_VERIFY_DOS386_X87 === '1';
 const verified = new Set();
 // The in-app compiler probe covers the four original frontends on CP/M and DOS 8086.
 // Separate probes also cover the Z80 ROM and the user-supplied V7 disk.
@@ -83,16 +84,38 @@ const verify = async ([language, label]) => {
                 if (await runOptions.count()) await runOptions.selectOption(testId);
                 const requestsBefore = compilerRequests.length;
                 // Require a new guest before accepting any bytes from the old VGA buffer.
-                await page.evaluate(() => { window.__ackPriorBench = window.__benchTarget; });
-                await page.getByTestId(testId).click();
+                const start = async () => {
+                    await page.evaluate(() => { window.__ackPriorBench = window.__benchTarget; });
+                    await page.getByTestId(testId).click();
+                };
+                const waitForVga = expected => page.waitForFunction(value => {
+                    const target = window.__benchTarget;
+                    if (!target || target === window.__ackPriorBench) return false;
+                    const bytes = target.readMem('mem', 0xb8000, 4000);
+                    return bytes && String.fromCharCode(...bytes.filter((_, offset) => offset % 2 === 0)).includes(value);
+                }, expected, {timeout: 240000, polling: 200});
+                await start();
                 if (route.guest) {
-                    await page.waitForFunction(expected => {
-                        const target = window.__benchTarget;
-                        if (!target || target === window.__ackPriorBench) return false;
-                        const bytes = target.readMem('mem', 0xb8000, 4000);
-                        const textPage = bytes && String.fromCharCode(...bytes.filter((_, offset) => offset % 2 === 0));
-                        return textPage?.includes(expected);
-                    }, text, {timeout: 240000, polling: 200});
+                    await waitForVga(text);
+                    if (verifyX87 && language === 'c' && route.platform === 'msdos386') {
+                        await typeIntoEditor(page, '#include <stdio.h>\nvolatile double val = 1.5;\n' +
+                            'int main(void) { volatile double sum = val + 2.25;\n' +
+                            'puts(sum == 3.75 ? "FLOAT RAN" : "FLOAT CORRUPTED"); return 0; }\n');
+                        await start();
+                        await page.waitForFunction(() => {
+                            const target = window.__benchTarget;
+                            const status = document.querySelector('[data-testid="bw-code-editor"]')
+                                ?.getAttribute('data-code-operation-status');
+                            return target && target !== window.__ackPriorBench && status?.includes('no x87 floating-point coprocessor');
+                        }, null, {timeout: 240000, polling: 200});
+                        const output = await page.evaluate(() => String.fromCharCode(...window.__benchTarget
+                            .readMem('mem', 0xb8000, 4000).filter((_, offset) => offset % 2 === 0)));
+                        assert.doesNotMatch(output, /FLOAT (RAN|CORRUPTED)/);
+                        await typeIntoEditor(page, code);
+                        await start();
+                        await waitForVga(text);
+                        console.log(JSON.stringify({...last, x87Guard: true, integerRestart: true}));
+                    }
                 } else {
                     await page.getByTestId('bw-serial-console').filter({hasText: text}).first().waitFor();
                 }

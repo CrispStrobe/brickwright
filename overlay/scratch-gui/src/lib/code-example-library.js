@@ -2,6 +2,7 @@ import stage from './code-example-stage.js';
 import stageConsole from './code-example-stage-console.js';
 import {stageCExamples} from './code-example-stage-c.js';
 import arcadePseudocode from './code-example-arcade-pseudocode.js';
+import machinePseudocode from './code-example-machine-pseudocode.js';
 import gpioPseudocode from './code-example-pseudocode-pins.js';
 import retro from './code-example-retro.js';
 import ackFrontends from './code-example-ack-frontends.js';
@@ -10,9 +11,12 @@ import ack8052 from './code-example-ack-8052.js';
 import ackEm from './code-example-ack-em.js';
 import hardware from './code-example-hardware.js';
 import z80C from './code-example-z80-c.js';
+import spectrumC from './code-example-spectrum-c.js';
+import smallercExamples from './code-example-smallerc.js';
 import eater6502C from './code-example-eater6502-c.js';
 import picoC from './code-example-pico-c.js';
 import stcC from './code-example-stc-c.js';
+import esp8266C from './code-example-esp8266-c.js';
 import {arduinoSketchExamplesFor, riscvCExamplesFor} from './bw-asm/examples.js';
 import {ARDUINO_SKETCH_BOARDS} from './bw-debug/arduino-sketch.js';
 import unoBasic from './code-example-uno-basic.js';
@@ -110,8 +114,8 @@ const riscvStarters = riscvCExamplesFor('riscv32').map(example => ({
 
 export const examplesForCode = [
     ...stage, ...stageConsole, ...stageCExamples, ...arcadePseudocode, ...gpioPseudocode, ...retro, ...ackFrontends, ...ackEm, ...ack8052, ...ackPdp11,
-    ...hardware, ...unoBasic, ...z80C, ...eater6502C,
-    ...picoC, ...stcC,
+    ...hardware, ...machinePseudocode, ...unoBasic, ...z80C, ...spectrumC, ...smallercExamples, ...eater6502C,
+    ...picoC, ...stcC, ...esp8266C,
     ...arduinoStarters.values(), ...riscvStarters,
     ...(process.env.BW_ENABLE_CAD ? CAD_ROBOT_EXAMPLES.map(example => ({
         id: example.id, key: `cad:${example.id}`, title: example.name, language: 'pseudocode',

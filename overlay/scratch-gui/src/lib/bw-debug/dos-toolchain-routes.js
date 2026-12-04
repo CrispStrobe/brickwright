@@ -183,6 +183,8 @@ export async function runCpmToolchain(routeId, com, opts = {}) {
  * @param {(route: object) => Promise<{compiler: Uint8Array, support?: object}>} opts.fetchToolchain
  * @param {string} [opts.variant]
  * @param {number} [opts.maxSteps]
+ * @param {number} [opts.yieldEvery]
+ * @param {AbortSignal} [opts.signal]
  * @returns {Promise<object>} the compileAndRunOnDos result
  */
 export async function runDosToolchain(routeId, source, opts = {}) {
@@ -198,7 +200,9 @@ export async function runDosToolchain(routeId, source, opts = {}) {
     if (typeof opts.fetchToolchain !== 'function') {
         throw new Error('runDosToolchain needs a fetchToolchain(route) => {compiler, support?}');
     }
+    opts.signal?.throwIfAborted();
     const {compiler, support} = await opts.fetchToolchain(route);
+    opts.signal?.throwIfAborted();
     if (!(compiler instanceof Uint8Array)) throw new Error('fetchToolchain returned no compiler bytes');
     return compileAndRunOnDos({
         compiler, compilerFormat: route.compilerFormat,
@@ -210,6 +214,7 @@ export async function runDosToolchain(routeId, source, opts = {}) {
         // 80186 core: ia16-elf-gcc emits 186 opcodes). An explicit opts.variant
         // still wins, for a caller that knows better.
         variant: opts.variant || route.variant, maxSteps: opts.maxSteps,
+        yieldEvery: opts.yieldEvery, signal: opts.signal,
         // Pass a port observer through to the 8086 bench. A DOS Forth `pin!`
         // OUTs to 0x378+pin, so the Code-tab run path uses this to drive a GPIO
         // widget; routes that do not pass it see the bench behave as before.
