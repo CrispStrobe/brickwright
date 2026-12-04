@@ -51,6 +51,13 @@ export const TOOLCHAIN_FILES = Object.freeze(sdccPackage.files.slice());
 const integrity = Object.freeze({...sdccPackage.integrity});
 const artifacts = Object.freeze(Object.fromEntries(TOOLCHAIN_FILES.map(name =>
     [name, Object.freeze({...integrity.artifacts?.[name]})])));
+// Optional, separately pinned members fetched only when a build asks for
+// them (e.g. the large-model runtime). Never part of TOOLCHAIN_FILES, so an
+// installation is complete without them and a missing supplement cannot
+// break an ordinary compile.
+const supplements = Object.freeze(Object.fromEntries(Object.entries(integrity.supplements || {}).map(([name, record]) =>
+    [name, Object.freeze({...record})])));
+export const TOOLCHAIN_SUPPLEMENTS = Object.freeze(Object.keys(supplements));
 
 const IS_NODE = typeof process === 'object' && typeof process?.versions?.node === 'string';
 
@@ -181,6 +188,10 @@ const requireIntegrity = () => {
             !Number.isSafeInteger(artifacts[name].bytes) || artifacts[name].bytes <= 0)) {
         throw new Error('The SDCC package has no complete pinned SHA-256 manifest.');
     }
+    if (Object.values(supplements).some(record => !/^[a-f0-9]{64}$/.test(record.sha256 || '') ||
+        !Number.isSafeInteger(record.bytes) || record.bytes <= 0)) {
+        throw new Error('An SDCC package supplement has no complete pinned SHA-256 record.');
+    }
     if (!globalThis.crypto?.subtle?.digest) {
         throw new Error('SDCC package verification requires Web Crypto SHA-256.');
     }
@@ -200,8 +211,10 @@ const bodyBytes = async body => {
 };
 
 const verifyBytes = async (name, bytes) => {
-    const expected = artifacts[name];
-    if (!Object.hasOwn(artifacts, name)) throw new Error(`Unknown SDCC package member: ${name}`);
+    const expected = Object.hasOwn(artifacts, name) ? artifacts[name] : supplements[name];
+    if (!Object.hasOwn(artifacts, name) && !Object.hasOwn(supplements, name)) {
+        throw new Error(`Unknown SDCC package member: ${name}`);
+    }
     if (bytes.byteLength !== expected.bytes) throw integrityFailure(name);
     const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes);
     const hex = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
@@ -395,10 +408,29 @@ export async function removeToolchain (base = GPL_TOOLCHAIN_ORIGIN, deps = {}) {
     const store = defaultStore(deps);
     if (!store) return [];
     const removed = [];
-    for (const name of TOOLCHAIN_FILES) {
+    for (const name of [...TOOLCHAIN_FILES, ...TOOLCHAIN_SUPPLEMENTS]) {
         if (await store.remove(fileUrl(base, name))) removed.push(name);
     }
     return removed;
+}
+
+/**
+ * One verified supplement's bytes, from the store or (once) from the origin.
+ * Same policy, pinning and cache as the required members.
+ */
+export async function cachedSupplement (name, base = GPL_TOOLCHAIN_ORIGIN, deps = {}) {
+    requireToolchainPolicy();
+    requireIntegrity();
+    if (!Object.hasOwn(supplements, name)) throw new Error(`Unknown SDCC package supplement: ${name}`);
+    const store = defaultStore(deps);
+    const fetch_ = deps.fetch || (typeof fetch === 'undefined' ? null : fetch);
+    const url = fileUrl(base, name);
+    const entry = await storedEntry(store, url, name);
+    if (entry.bytes) return entry.bytes;
+    if (entry.invalid) await store.remove(url);
+    const bytes = await fetchVerified(base, name, fetch_, deps.signal);
+    if (store) await store.put(url, verifiedResponse(name, bytes));
+    return bytes;
 }
 
 /**

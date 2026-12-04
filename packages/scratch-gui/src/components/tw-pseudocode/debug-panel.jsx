@@ -19,6 +19,8 @@ import DebugCorrelatedTargets from './debug-correlated-targets.jsx';
 import {mergeTargetKinds} from '../../lib/bw-debug/target-kinds.js';
 import {reverseCycleControlStatus} from '../../lib/bw-debug/reverse-cycle-ui.js';
 import {createRunnerOwnership} from '../../lib/bw-debug/runner-ownership.js';
+import {codeIdeSessionFor} from '../../lib/code-ide-session.js';
+import {createCodeDebugAdapter} from '../../lib/code-ide-debug-adapter.js';
 import {confirmAsync, promptAsync} from '../../lib/native-dialog.js';
 import downloadBlob from '../../lib/download-blob.js';
 import {createRawHddDownload} from '../../lib/bw-machines/raw-hdd-download.js';
@@ -122,6 +124,10 @@ const L10N = {
         unreachable: 'cannot be stopped at',
         unreachableWhy: 'The program only stops at a wait or a loop, so these marks have ' +
             'nowhere to land in this build. They are kept in case a later edit gives them one.',
+        sourceAt: 'Source', sourceLine: 'line', sourceInside: 'inside line', sourceUnmapped: 'no source line here (runtime or library code)',
+        sourceDiverged: 'code memory here no longer matches the compiled program',
+        sourceReasons: {breakpoint: 'breakpoint', step: 'step', 'run-to': 'reached', return: 'returned to caller',
+            pause: 'paused', 'step-limit': 'step limit reached'},
         yieldNote: 'The program can only stop at a wait or a loop — so the highlight marks ' +
             'the last one it passed, not every block in between.',
         watchHit: 'Stopped on a write to',
@@ -206,6 +212,10 @@ const L10N = {
         unreachableWhy: 'Das Programm hält nur bei einem Warten oder einer Schleife an; diese ' +
             'Markierungen haben in diesem Build keinen Platz. Sie bleiben erhalten, falls eine ' +
             'spätere Änderung einen schafft.',
+        sourceAt: 'Quelltext', sourceLine: 'Zeile', sourceInside: 'innerhalb Zeile', sourceUnmapped: 'hier keine Quelltextzeile (Laufzeit- oder Bibliothekscode)',
+        sourceDiverged: 'der Programmspeicher stimmt hier nicht mehr mit dem übersetzten Programm überein',
+        sourceReasons: {breakpoint: 'Haltepunkt', step: 'Schritt', 'run-to': 'erreicht', return: 'zurück beim Aufrufer',
+            pause: 'angehalten', 'step-limit': 'Schrittgrenze erreicht'},
         yieldNote: 'Das Programm kann nur bei einem Warten oder einer Schleife anhalten — die ' +
             'Markierung zeigt also die letzte solche Stelle, nicht jeden Block dazwischen.',
         watchHit: 'Angehalten bei einem Schreibzugriff auf',
@@ -480,7 +490,7 @@ class DebugPanel extends React.Component {
             i8086Hardware,
             i8086Assembly,
             asmBlink: e.detail?.asmBlink,
-            codeRoute: Boolean(e.detail?.codeRoute),
+            codeRoute: e.detail?.codeRoute || null,
             dosArgs,
             dosFiles,
             dosVariant,
@@ -935,6 +945,7 @@ class DebugPanel extends React.Component {
         this._teardownRunner();
         this._bootMedia = null;
         this._codeFirmware = false;
+        this._codeFirmwareRoute = null;
         this._userFirmware = null;
         this._lastMediaDetail = null;
         this._lastAsmDetail = null;
@@ -1004,6 +1015,7 @@ class DebugPanel extends React.Component {
             bytes: isText ? null : buf,
             text: isText ? new TextDecoder().decode(buf) : null
         };
+        this._codeFirmwareRoute = null;
         // The next Start must attach fresh with this image.
         this._teardownRunner();
         this.setState({firmwareName: file.name, runner: null, ui: {phase: 'idle', message: ''}});
@@ -1029,6 +1041,7 @@ class DebugPanel extends React.Component {
             !this._runnerStoppedExplicitly && this.state.ui.phase !== 'error') return;
         this._userFirmware = firmware;
         this._codeFirmware = Boolean(detail?.codeRoute);
+        this._codeFirmwareRoute = detail?.codeRoute || null;
         this._teardownRunner();
         return new Promise(resolve => this.setState({
             firmwareName: firmware.name,
@@ -1044,6 +1057,7 @@ class DebugPanel extends React.Component {
 
     onFirmwareClear () {
         this._userFirmware = null;
+        this._codeFirmwareRoute = null;
         this._teardownRunner();
         this.setState({firmwareName: null, runner: null, ui: {phase: 'idle', message: ''}});
     }
@@ -1146,6 +1160,8 @@ class DebugPanel extends React.Component {
         const p = this._runnerPromise;
         this._runnerPromise = null;
         this._runnerOwnership.release();
+        this._ideDebug?.release();
+        this._ideDebug = null;
         this._consolePanel?.removeListener(this._onConsoleWidgetsChanged);
         this._consolePanel = null;
         if (this._routed6502Console) this._publish6502Console();
@@ -1195,6 +1211,8 @@ class DebugPanel extends React.Component {
         const {kind, machineConfig, labwiredChip, esp32s3Console, esp32S040McuId} = this.state;
         const bootMedia = this._bootMedia;
         const userFirmware = this._userFirmware;
+        const codeRoute = bootMedia ? bootMedia.codeRoute || null : userFirmware ? this._codeFirmwareRoute || null : null;
+        let idePublication = null;
         const {createDebugRunner} = await import(
             /* webpackChunkName: "bw-debug" */ '../../lib/bw-debug/debug-runner.js');
         const runner = createDebugRunner({
@@ -1217,6 +1235,7 @@ class DebugPanel extends React.Component {
                 // render/commit passes. Batching changes only when React flushes
                 // these synchronous consumers, not which snapshot either sees.
                 ReactDOM.unstable_batchedUpdates(() => {
+                    idePublication?.publish(ui);
                     if (runner.console6502Source) {
                         this._watchConsoleWidgets(runner);
                         this._publish6502Console(runner, ui);
@@ -1241,6 +1260,15 @@ class DebugPanel extends React.Component {
         // Torn down while the chunk import was pending: the teardown destroys
         // this instance, so it must not become the panel's runner either.
         if (!this._runnerOwnership.isCurrent(claim)) return runner;
+        idePublication = codeIdeSessionFor(vm).register(createCodeDebugAdapter({
+            runner, target: kind, route: codeRoute,
+            // Only an image delivered by Code WITH its debug map names the
+            // authored source; picked files and blocks builds stay unmapped.
+            source: codeRoute && userFirmware?.debugInfo?.source?.id || null,
+            onStop: () => this.onStop(),
+            beforeCommand: () => this._invalidateHddDownload()
+        }));
+        this._ideDebug = idePublication;
         if (this.props.onRunnerChange) this.props.onRunnerChange(runner, this.state.ui);
         // setState is async, so hand the instance back directly rather than
         // reading it out of state on the very next line.
@@ -2899,7 +2927,20 @@ class DebugPanel extends React.Component {
                                 </div>
                             </div>
                         ) : null}
-                        <div style={{fontSize: 11, marginTop: 4}}>{this.tx('yieldNote')}</div>
+                        {ui.sourceDebug ? (
+                            // The same stop Code shows: the image's own source map,
+                            // stop reason and identity. The block-yield note does
+                            // not apply to a mapped program.
+                            <div style={{fontSize: 11, marginTop: 4}} data-debug-source-stop
+                                data-stop-id={ui.sourceDebug.stop?.id ?? undefined}>
+                                {`${this.tx('sourceAt')}: `}
+                                {ui.location?.line ? `${ui.sourceDebug.source?.path || ''} ${this.tx('sourceLine')} ${ui.location.line}` +
+                                    (ui.location.exact ? '' : ` (${this.tx('sourceInside')})`) :
+                                    this.tx(ui.location?.diverged ? 'sourceDiverged' : 'sourceUnmapped')}
+                                {ui.sourceDebug.stop?.reason ? ` · ${this.tx('sourceReasons')[ui.sourceDebug.stop.reason] ||
+                                    ui.sourceDebug.stop.reason}` : ''}
+                            </div>
+                        ) : <div style={{fontSize: 11, marginTop: 4}}>{this.tx('yieldNote')}</div>}
                     </div>
                 ) : null}
             </div>

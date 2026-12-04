@@ -1,5 +1,26 @@
 # Brickwright roadmap
 
+## Shared Code IDE — 2026-12-01
+
+The [implementation PR](https://github.com/CrispStrobe/brickwright/pull/1984)
+adds shared Code/Debugger execution controls, editor navigation and explicit
+compiler/output/execution details. See [the design and target boundaries](docs/CODE-IDE.md)
+and [qualification record](lanes/2026-12-01-code-ide.md). Source-level debugging
+remains an adapter capability, independently qualified for each runtime.
+
+| Phase | Delivery | Acceptance |
+| --- | --- | --- |
+| IDE-0 | Shared editor and execution session; implemented in PR #1984 | Actual Code/Debugger commands address one owner, supported step granularity is visible, Stop and replacement revoke ownership, no stale source highlight or inspection; rendered and browser evidence recorded in the claim. |
+| IDE-1 | Language services and source-runtime adapters | Revision-bound diagnostics/outline; CrispBASIC statement hooks and browser-safe asynchronous control, then admitted Python/JS modes; source breakpoints, frames and scopes only where tested. |
+| IDE-2 | Compiled source debugging | Compiler/lowering maps reach the existing image owner; exact source and artifact identity; step and breakpoint semantics proven per backend, with instruction/cycle fallback where maps are absent. Routes implemented: authored C on STC/8051, compiled BASIC on the STC89C52RC (local SDCC, large-model supplement), and typed MicroPython on the micro:bit simulator ([source-level debugging](docs/CODE-IDE.md#source-level-debugging), [claim](lanes/2026-12-04-code-ide-source-debug.md)); rendered browser journey pending. |
+| IDE-3 | Planned boards and host applications | Reuse LP2–LP4 and the workbench machine roadmap; browser, Windows/macOS/Linux, Android/iOS, offline lifecycle and physical deployment qualified separately. |
+| IDE-4 | Application and device WASM | Real module and import/ABI/memory contract; no promotion of WASM-hosted compiler or C source export to executable module; device interpretation/AOT remains LP5. |
+
+Use the existing language/machine and compiler catalogs as authorities. Target
+discovery preserves unavailable and source-export states and cannot introduce
+new executable routes. No supplier, firmware or dependency pin changes belong
+to the shared UI foundation.
+
 ## Permissive Logo runtime and compiler programme — 2026-12-03
 
 See the [Logo language plan](docs/LOGO-LANGUAGE-PLAN.md) and

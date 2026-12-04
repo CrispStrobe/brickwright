@@ -8,6 +8,10 @@ import {usesScratchStage} from './code-example-view.js';
 import {isMachinePickerBackdrop} from './machine-picker-view.js';
 import {collectCodeNotices} from './code-notices.js';
 import {collectCodeToolbarActions, runCodeActionFromFlag, selectCodeAction} from './code-toolbar-options.js';
+import CodeIdeToolbar from './code-ide-toolbar.jsx';
+import {codeIdeOwnsRoute, codeIdeSessionFor} from '../../lib/code-ide-session.js';
+import {codeIdeRouteSummary} from '../../lib/code-ide-routes.js';
+import {sdccSourceDebugInfo, sdccDataSymbols, sourceDigest} from '../../lib/code-debug-info.js';
 import {editBasicLineNumbers} from '../../lib/basic-line-numbers.js';
 import {Icon, Popup, toolStyles} from './sim-lab-toolbar.jsx';
 import ScrollRow from './toolbar-scroll-row.jsx';
@@ -33,6 +37,7 @@ import {blinkChoices, blinkMachineLabel, blinkFamily, blinkMachines, blinkProgra
 import {isArduboySketch, requestSketchBuild, sketchBoardFor, sketchFirmware} from '../../lib/bw-debug/arduino-sketch.js';
 import {prepareCompiledBasic, compiledBasicTarget, basicCompilerTarget, assertCompiledBasicRoute,
     requestCompiledBasicBuild, crispBasicAvrAvailable, crispBasicAvrEndpoint, crispBasicSourceTargets,
+    crispBasicStcAvailable, requestCompiledBasicStcBuild,
     crispBasicCpmAvailable, crispBasicEmAvailable, crispBasicEmTargets, crispBasicConsoleRoute,
     crispBasicConsoleLabel, isCrispBasicConsoleRunProfile} from '../../lib/crispbasic-compiler.js';
 import {armRunFor, imageFromIntelHex} from '../../lib/bw-asm/arm-image.js';
@@ -1543,6 +1548,12 @@ class PseudocodeImporter extends React.Component {
             codeNotices: [], codeNoticeId: 0,
             showArt: false, output: null, running: false, picoSimRunning: false,
             codeSessionRunning: false, codeInput: null, codeInputValue: '', codeRunLabel: '',
+            ideSnapshot: null, ideAttachedGeneration: null, ideAttachedRoute: null, ideAttachedVm: null,
+            ideCursor: null, ideEditorReady: false, ideStepKind: null,
+            ideInspection: null, ideInspectionIdentity: null, ideError: '', ideHighlightedLine: null, ideHighlightIdentity: null,
+            // Source breakpoint lines requested in the C editor; the running
+            // image's answer (bound/adjusted/unbound) arrives in ideSnapshot.
+            ideBreakpoints: [],
             // Hardware-extension codegen options (see reference/runtime-drivers.md): the emitted
             // driver (shim / remote / on-brick), plus async/await and event-hat switches.
             driverMode: 'shim', asyncMode: false, eventsMode: false, jsExecution: 'classic',
@@ -1936,6 +1947,7 @@ class PseudocodeImporter extends React.Component {
     updateCompactChrome = () => this.setState({compactChrome: document.body.classList.contains('bw-compact-chrome')});
 
     componentDidMount () {
+        this.bindCodeIde();
         window.addEventListener('bw-project-ribbon-changed', this.updateCompactChrome);
         this.updateCompactChrome();
         window.addEventListener('beforeunload', this._onAcademyBeforeUnload);
@@ -2311,6 +2323,7 @@ class PseudocodeImporter extends React.Component {
         if (prevProps.vm !== this.props.vm) {
             if (this._sqliteDatabase || this._sqliteRequest) this.clearInAppSql();
             this.bindCodeStopRuntime();
+            this.bindCodeIde();
         }
         if (prevState.lang !== this.state.lang || prevProps.isVisible !== this.props.isVisible && this.props.isVisible === false) {
             this.stopInAppSql();
@@ -4393,6 +4406,8 @@ class PseudocodeImporter extends React.Component {
         if (this._activeMicrobitFlash) this.clearCodeMicrobitFlash();
         if (this._spikeCodeRun) this.cancelSpikeCodeRun();
         this._codeBuild?.controller?.abort();
+        this._unsubscribeCodeIde?.();
+        this._unsubscribeCodeIde = null;
         if (this._academyRecord) this.retainAcademyWorkspace();
         if (this._academyDraftTimer) clearTimeout(this._academyDraftTimer);
         window.removeEventListener('bw-hardware-state', this.onHardwareState);
@@ -5720,6 +5735,57 @@ ${pseudo}`;
         return String(t).trim() || 'program';
     }
 
+    /** The identity a source map is bound to: language plus exact text. */
+    codeSourceDebugIdentity (text = this.activeCode(), lang = 'c') {
+        if (this._sourceDebugIdentity?.text !== text) {
+            this._sourceDebugIdentity = {text, digest: sourceDigest(text)};
+        }
+        return {id: `${lang}-source:${this._sourceDebugIdentity.digest}`, digest: this._sourceDebugIdentity.digest};
+    }
+
+    /**
+     * Python the user typed for the micro:bit simulator: the Python tab on a
+     * micro:bit, or a document authored in MicroPython. The MicroPython view
+     * generated from blocks is not typed text.
+     */
+    typedMicrobitPython () {
+        if (!usesMicrobitPythonSimulator(this.codeDevice())) return false;
+        return this.state.lang === 'python' ||
+            (this.state.lang === 'micropython' && this.state.codeDocument?.lang === 'micropython');
+    }
+
+    /** Languages whose editor can show a running image's source map here. */
+    codeSourceDebugLanguage () {
+        if (this.state.lang === 'c') return 'c';
+        if (this.typedMicrobitPython()) return this.state.lang;
+        return this.state.lang === 'basic' && this.codeDevice() === 'stc89c52rc' ? 'basic' : null;
+    }
+
+    /**
+     * Attach the compiler's map for THIS image and the editor's current
+     * breakpoints, so they are bound before the first instruction runs. A
+     * listing that cannot be read leaves the image runnable and unmapped:
+     * instruction stepping still works, source lines are not invented.
+     */
+    withSourceDebugInfo (detail, listing, source, {authoredFile = 'main.c', lang = 'c', statementStride = 0} = {}) {
+        if (!listing || listing.format !== 'sdcc') return detail;
+        try {
+            const debugInfo = sdccSourceDebugInfo(listing, {source: this.codeSourceDebugIdentity(source, lang),
+                imageText: detail.firmware.text, authoredFile, statementStride});
+            return {...detail, firmware: {...detail.firmware, debugInfo,
+                sourceBreakpoints: [...this.state.ideBreakpoints], sourceVariables: sdccDataSymbols(listing.asm)}};
+        } catch (error) {
+            console.warn('No source map for this 8051 image:', error.message);
+            return detail;
+        }
+    }
+
+    async installLocalCompilerRouting () {
+        const {installWasmCompilerIntercept} = await import(
+            /* webpackChunkName: "sdcc-wasm" */ '../../lib/sdcc-wasm/intercept.js');
+        installWasmCompilerIntercept();
+    }
+
     directCExecutionTarget () {
         const route = directCProfile(this.codeDevice(), remoteToolchainsAllowed());
         return route?.kind === 'stage' ? {...route, label: this.L.noChips} : route;
@@ -5754,6 +5820,16 @@ ${pseudo}`;
             // between states. The hosted ESP compiler promotes this to an error.
             const options = route.target === 'esp8266' && source.includes('@bw device esp8266') ?
                 {options: ['-Wno-error=implicit-fallthrough']} : {};
+            // The 8051 route asks for the relocated listing WITH the image, so
+            // the source map describes exactly the bytes the Debugger loads.
+            if (route.kind === 'emulator') {
+                options.disassemble = true;
+                // The in-page SDCC route answers this request only through the
+                // compiler intercept, which the Debugger used to install only for
+                // block builds. It still applies the user's toolchain setting per
+                // request, so installing it here sends nothing new anywhere.
+                await this.installLocalCompilerRouting();
+            }
             const built = await this.hostedCompileC(source, route.target, route.format, 'c', options, build.signal);
             if (!build.current()) { build.finish(); return; }
             const bytes = Uint8Array.from(atob(built.base64), character => character.charCodeAt(0));
@@ -5761,7 +5837,8 @@ ${pseudo}`;
                 'The compiler returned an empty program.');
             const wired6502 = route.target === 'eater6502' ? await this.wired6502FirmwareRoute() : null;
             detail = route.kind === 'emulator' ?
-                stcAssemblyFirmware({target: route.target, bytes}, built.f_cpu || this.currentStc()?.clock) :
+                this.withSourceDebugInfo(stcAssemblyFirmware({target: route.target, bytes},
+                    built.f_cpu || this.currentStc()?.clock), built.listing, source) :
                 route.kind === 'rom' ? {rom: bytes, target: route.target, slotId: 'rom', format: 'rom', ...wired6502} :
                     {format: 'firmware', kind: route.kind, target: route.target,
                         firmware: {name: built.filename || 'program.bin', bytes, device,
@@ -8087,8 +8164,33 @@ ${pseudo}`;
         try { localStorage.setItem('bw-microbit-debug-level', level); } catch { /* noop */ }
     }
 
+    /** Typed MicroPython runs under the line tracer with its own line numbers. */
+    async flashMicrobitSimDebugAuthored () {
+        const lang = this.state.lang;
+        const source = this.activeCode();
+        const build = this.beginCodeBuild(() => this.state.lang === lang ? this.activeCode() : null);
+        if (!build) return;
+        this.setState({busy: true});
+        let status;
+        try {
+            const {withAuthoredTrace} = await import('../../lib/micropython-source-trace.js');
+            if (!build.current()) return;
+            const traced = withAuthoredTrace(source, {breakpoints: this.state.ideBreakpoints});
+            if (!build.current()) return;
+            this.publishMicrobitFlash({code: traced.code, trace: true, lineMap: traced.lineMap,
+                authoredSource: this.codeSourceDebugIdentity(source, lang)});
+        } catch (error) {
+            status = this.L.stError(error.message);
+        } finally {
+            if (build.finish()) this.setState({busy: false, ...(status !== undefined && {status})});
+        }
+    }
+
     async flashMicrobitSimDebug () {
         if (this.state.busy) return;
+        // An authored MicroPython document debugs the text the user typed,
+        // not Python regenerated from blocks.
+        if (this.typedMicrobitPython()) return this.flashMicrobitSimDebugAuthored();
         const vm = this.props.vm;
         const stage = vm.runtime?.getTargetForStage?.();
         const level = this.state.debugLevel;
@@ -8766,6 +8868,24 @@ ${document.code}` : document.code;
                 if (current()) this.setState({status: ''});
                 return;
             }
+            if (runOnBoard && built.target === 'stc89c52rc') {
+                // The editor stays on the authored BASIC: the image carries a
+                // source map whose lines are BASIC lines, plus the breakpoints.
+                await this.installLocalCompilerRouting();
+                const image = await requestCompiledBasicStcBuild({c: built.c, basicSource: source,
+                    compile: (...args) => this.hostedCompileC(...args)});
+                if (!current()) return;
+                const mapped = this.withSourceDebugInfo(
+                    stcAssemblyFirmware({target: 'stc89c52rc', bytes: image.bytes}, image.fCpu),
+                    image.listing, source, {authoredFile: 'editor.bas', lang: 'basic', statementStride: image.statementStride});
+                // A BASIC program talks over its UART: bring the Controller's
+                // serial terminal forward, as other console routes do.
+                const detail = {...mapped, firmware: {...mapped.firmware, focusController: true}};
+                showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
+                    window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
+                this.deliverAssembly(detail, null, this.L.basicC99Ready);
+                return;
+            }
             if (runOnBoard) {
                 const firmware = await requestCompiledBasicBuild({source: built.c, device,
                     compile: (...args) => this.hostedCompileC(...args)});
@@ -9406,7 +9526,10 @@ ${document.code}` : document.code;
 
     async runBasic () {
         const selection = this.selectedBasicProfile();
-        if (selection?.compiled) return this.compileCrispBasic({runOnBoard: crispBasicAvrAvailable(this.codeDevice())});
+        if (selection?.compiled) {
+            return this.compileCrispBasic({runOnBoard: crispBasicAvrAvailable(this.codeDevice()) ||
+                crispBasicStcAvailable(this.codeDevice())});
+        }
         const profile = selection?.id;
         if (!profile || this.state.busy || this.state.running || this.state.basicResetting) return;
         const code = this.activeCode();
@@ -10229,12 +10352,219 @@ ${document.code}` : document.code;
         }
     }
 
-    /** Imperative API: highlight a source line (1-based) in the editor.
-     *  Used by the debugger for BASIC TRACE glow and current-PC highlight. */
-    setHighlightedLine (n) {
-        if (this._cmEditor && this._cmEditor.setHighlightedLine) {
-            this._cmEditor.setHighlightedLine(n);
+    bindCodeIde () {
+        this._unsubscribeCodeIde?.();
+        const vm = this.props.vm;
+        const session = vm ? codeIdeSessionFor(vm) : null;
+        this._ideSession = session;
+        const ownsView = () => !this._unmounted && this.props.vm === vm && this._ideSession === session;
+        this.setState(() => ownsView() ? {ideAttachedGeneration: null, ideAttachedRoute: null,
+            ideAttachedVm: null, ideSnapshot: session?.read() || null, ideInspection: null, ideError: ''} : null);
+        this._unsubscribeCodeIde = session?.subscribe(snapshot => {
+            if (!ownsView()) return;
+            // Breakpoints toggled while the image was still loading reach it
+            // as soon as the session can bind them.
+            const previous = this.state.ideSnapshot;
+            if (snapshot.canBreak && (!previous?.canBreak || previous.generation !== snapshot.generation)) {
+                Promise.resolve().then(() => ownsView() && this.pushCodeIdeBreakpoints());
+            }
+            this.setState(state => ownsView() ? {ideSnapshot: snapshot,
+                ideInspection: snapshot.phase === 'paused' && !snapshot.pending &&
+                    state.ideSnapshot?.generation === snapshot.generation &&
+                    state.ideSnapshot?.phase === snapshot.phase ? state.ideInspection : null} : null);
+        });
+    }
+
+    // Buffers have revision identity even for independent ASM/guest drafts.
+    // Comparing text alone would let edit-and-revert revive an old location.
+    ideEditorIdentity () {
+        const key = [this.props.vm, this.state.buffers, this.state.lang, this.state.asmMode,
+            this.state.basicProfile, this.state.codeDocument];
+        if (!this._ideEditorKey || key.some((value, i) => value !== this._ideEditorKey[i])) {
+            this._ideEditorKey = key;
+            this._ideEditorRevision = (this._ideEditorRevision || 0) + 1;
         }
+        return `code-editor-${this._ideEditorRevision}`;
+    }
+
+    captureCodeIdeEditor = editor => {
+        this._cmEditor = editor;
+        if (!this._unmounted && this.state.ideEditorReady !== Boolean(editor)) {
+            this.setState({ideEditorReady: Boolean(editor)});
+        }
+    };
+
+    onCodeIdeCursor = cursor => {
+        if (!this._unmounted) this.setState({ideCursor: cursor});
+    };
+
+    codeIdeHostRunLabel () {
+        if (this.state.crispBasicActive) return 'CrispBASIC';
+        if (this.state.codeSessionRunning) return this.state.codeRunLabel || LANG_LABEL[this.state.lang];
+        if (this.state.picoSimRunning) return 'MicroPython';
+        if (this.state.running) return this.state.codeRunLabel || LANG_LABEL[this.state.lang] || 'Code';
+        return null;
+    }
+
+    codeIdeHostCanStop () {
+        return Boolean(this.state.crispBasicActive || this._codeSession || this._retroBasicRun ||
+            this._picoSimRequest || this._picoSimStop);
+    }
+
+    codeIdeConnected (snapshot = this.state.ideSnapshot) {
+        if (!snapshot || this.codeIdeHostRunLabel()) return false;
+        const route = this.props.vm?.runtime?.bwCodeRunRoute;
+        return codeIdeOwnsRoute(snapshot, route) || (snapshot.attached &&
+            this.state.ideAttachedVm === this.props.vm && snapshot.generation === this.state.ideAttachedGeneration &&
+            route === this.state.ideAttachedRoute);
+    }
+
+    attachCodeIde = () => {
+        const snapshot = this._ideSession?.read();
+        if (!snapshot?.attached || this.codeIdeHostRunLabel()) return;
+        this.setState({ideAttachedGeneration: snapshot.generation, ideAttachedVm: this.props.vm,
+            ideAttachedRoute: this.props.vm?.runtime?.bwCodeRunRoute, ideError: '', ideInspection: null});
+    };
+
+    codeIdeCommand = async command => {
+        const session = this._ideSession;
+        const snapshot = session?.read();
+        if (!snapshot || !this.codeIdeConnected(snapshot)) return false;
+        this.setState({ideError: '', ideInspection: null});
+        const route = this.props.vm?.runtime?.bwCodeRunRoute;
+        const result = await session.command(snapshot.generation, command,
+            codeIdeOwnsRoute(snapshot, route) ? route : undefined);
+        const ownsResult = () => !this._unmounted && this._ideSession === session &&
+            this.props.vm?.runtime?.bwCodeRunRoute === route && !this.codeIdeHostRunLabel() &&
+            (session.read().generation === snapshot.generation || result.accepted);
+        if (ownsResult()) this.setState(() => ownsResult() ?
+            {ideError: result.accepted ? '' : result.reason || result.code} : null);
+        return result.accepted;
+    };
+
+    inspectCodeIde = async () => {
+        const session = this._ideSession;
+        const snapshot = session?.read();
+        if (!snapshot || !this.codeIdeConnected(snapshot)) return;
+        const route = this.props.vm?.runtime?.bwCodeRunRoute;
+        const source = this.ideEditorIdentity();
+        const result = await session.inspect(snapshot.generation);
+        const ownsResult = () => !this._unmounted && this._ideSession === session &&
+            session.read().generation === snapshot.generation && session.read().canInspect &&
+            this.props.vm?.runtime?.bwCodeRunRoute === route && this.codeIdeConnected(session.read()) &&
+            this.ideEditorIdentity() === source;
+        if (!ownsResult()) return;
+        this.setState(() => ownsResult() ? {ideInspection: result.accepted ? result.value : null,
+            ideInspectionIdentity: result.accepted ? source : null,
+            ideError: result.accepted ? '' : result.reason || result.code} : null);
+    };
+
+    stopCodeIdeHost = () => {
+        if (!this.codeIdeHostCanStop()) return;
+        if (this.state.crispBasicActive) this.stopCrispBasic();
+        else this.stopCodeRun();
+    };
+
+    onCodeIdeKeyDown = event => {
+        if (event.defaultPrevented || event.repeat || event.altKey || event.ctrlKey || event.metaKey ||
+            this.props.isVisible === false || !event.target.closest?.('.cm-editor,textarea')) return;
+        const snapshot = this._ideSession?.read();
+        const connected = this.codeIdeConnected(snapshot);
+        const commands = connected ? snapshot.commands : [];
+        const debugActive = connected && (snapshot.pending ||
+            ['building', 'attaching', 'running', 'stepping', 'paused'].includes(snapshot.phase));
+        const step = snapshot?.steps.includes(this.state.ideStepKind) ? this.state.ideStepKind :
+            ['line', 'statement', 'cp1', 'block', 'insn', 'cycle'].find(kind => snapshot?.steps.includes(kind));
+        let command;
+        if (event.key === 'F5' && event.shiftKey) {
+            if (this.codeIdeHostRunLabel()) {
+                if (this.codeIdeHostCanStop()) { event.preventDefault(); this.stopCodeIdeHost(); }
+                return;
+            }
+            command = 'stop';
+        } else if (event.key === 'F5') {
+            if (commands.includes('continue')) command = 'continue';
+            else if (!debugActive && !this.codeIdeHostRunLabel() && !this.state.busy && !this.state.running && this._committedCodeRun?.choice &&
+                !this._committedCodeRun.choice.disabled && !this._committedCodeRun.choice.explicit) {
+                this.runActiveCode({detail: {}, preventDefault: () => event.preventDefault()});
+                return;
+            }
+        } else if (event.key === 'F10' && !event.shiftKey) {
+            command = ['step:line-over', 'step:over'].find(name => commands.includes(name)) || `step:${step}`;
+        } else if (event.key === 'F11') {
+            command = event.shiftKey ? ['step:line-out', 'step:out'].find(name => commands.includes(name)) : `step:${step}`;
+        }
+        if (commands.includes(command)) {
+            event.preventDefault();
+            this.codeIdeCommand(command);
+        }
+    };
+
+    renderCodeIde (readOnly) {
+        const snapshot = this.state.ideSnapshot;
+        const connected = this.codeIdeConnected(snapshot);
+        const language = this.activeTrainer() || this.state.lang;
+        const device = this.activeTrainer() || this.codeDevice();
+        const options = this.codeProfileEnvironment();
+        const key = JSON.stringify([language, device, options]);
+        if (this._ideSummaryKey !== key) {
+            this._ideSummaryKey = key;
+            this._ideSummary = codeIdeRouteSummary(language, device, options);
+        }
+        return <CodeIdeToolbar locale={this.props.locale} snapshot={snapshot} connected={connected}
+            canAttach={Boolean(snapshot?.attached && !connected && !this.codeIdeHostRunLabel())}
+            onAttach={this.attachCodeIde} onCommand={this.codeIdeCommand} onInspect={this.inspectCodeIde}
+            onOpenDebugger={() => showCircuitDebugger()}
+            inspection={connected && snapshot.canInspect && this.state.ideInspectionIdentity === this.ideEditorIdentity() ?
+                this.state.ideInspection : null}
+            error={this.state.ideError} cursor={this.state.ideCursor}
+            onEditorCommand={command => this._cmEditor?.runCommand(command)}
+            editorReady={this.state.ideEditorReady} readOnly={readOnly} summary={this._ideSummary}
+            hostRunLabel={this.codeIdeHostRunLabel()} hostCanStop={this.codeIdeHostCanStop()} onHostStop={this.stopCodeIdeHost}
+            stepKind={this.state.ideStepKind} onStepKind={ideStepKind => this.setState({ideStepKind})}
+            sourceState={connected && snapshot?.source && !snapshot.sourceText ?
+                (this.codeIdeSourceMatches(snapshot) ? 'match' : 'changed') : null}
+            onRunToCursor={this.runCodeIdeToCursor} />;
+    }
+
+    /** The connected session's map describes the text now in the C editor. */
+    codeIdeSourceMatches (snapshot = this.state.ideSnapshot) {
+        const lang = this.codeSourceDebugLanguage();
+        return Boolean(snapshot?.source && lang &&
+            snapshot.source === this.codeSourceDebugIdentity(this.activeCode(), lang).id && this.codeIdeConnected(snapshot));
+    }
+
+    onCodeIdeBreakpoints = lines => {
+        if (this._unmounted) return;
+        this.setState({ideBreakpoints: lines}, () => this.pushCodeIdeBreakpoints());
+    };
+
+    /** Rebind the editor's breakpoints in the live image (same source only). */
+    pushCodeIdeBreakpoints = async () => {
+        const session = this._ideSession;
+        const snapshot = session?.read();
+        if (!snapshot?.canBreak || !this.codeIdeSourceMatches(snapshot)) return;
+        const result = await session.setBreakpoints(snapshot.generation, this.state.ideBreakpoints, snapshot.source);
+        if (!this._unmounted && !result.accepted && session === this._ideSession) {
+            this.setState({ideError: result.reason || result.code});
+        }
+    };
+
+    runCodeIdeToCursor = async () => {
+        const session = this._ideSession;
+        const snapshot = session?.read();
+        const line = this.state.ideCursor?.line;
+        if (!snapshot?.canRunToLine || !line || !this.codeIdeSourceMatches(snapshot)) return;
+        this.setState({ideError: '', ideInspection: null});
+        const result = await session.runToLine(snapshot.generation, line, snapshot.source);
+        if (!this._unmounted && session === this._ideSession) {
+            this.setState({ideError: result.accepted ? '' : result.reason || result.code});
+        }
+    };
+
+    /** A validated position belongs to the source revision visible on arrival. */
+    setHighlightedLine (n) {
+        this.setState({ideHighlightedLine: n, ideHighlightIdentity: this.ideEditorIdentity()});
     }
 
     setMaximizedChrome (active) {
@@ -11911,7 +12241,8 @@ ${document.code}` : document.code;
                             </button>
                         ) : null}
                         {this.state.lang === 'basic' && this.selectedBasicProfile()?.compiled &&
-                            crispBasicAvrAvailable(codeDevice) && <button type="button" data-code-action="run"
+                            (crispBasicAvrAvailable(codeDevice) || crispBasicStcAvailable(codeDevice)) &&
+                            <button type="button" data-code-action="run"
                             style={actionBtn} disabled={compilerActionDisabled} data-testid="bw-basic-compiled-run"
                             onClick={() => this.runBasic()}>{this.L.basicC99Emulate}</button>}
                         {this.state.lang === 'basic' && this.usesCrispBasicInterpreter() && crispBasicCpmAvailable(codeDevice) &&
@@ -12387,6 +12718,14 @@ ${document.code}` : document.code;
                     detail: {example: 'rcx-bumper-car.ldr', source: this.activeCode()}
                 }))});
         }
+        // Typed Python on the micro:bit: debug the editor text line by line
+        // in the simulator, beside the ordinary Run.
+        if (!machine && this.typedMicrobitPython() && primary.run.length) {
+            primary.run.push({id: 'bw-microbit-python-debug', testId: 'bw-microbit-python-debug',
+                label: german ? 'Im Simulator debuggen' : 'Debug in simulator',
+                action: () => this.flashMicrobitSimDebugAuthored(),
+                disabled: this.state.busy || !this.activeCode().trim()});
+        }
         const nativeRiscv = codeDevice === 'riscv32' ? `bw-${this.state.lang}-run-riscv` : null;
         const defaultC = !codeDevice && this.state.lang === 'c' && !this.state.libraryProgram &&
             !/^\/\* @bw-program\b/m.test(this.activeCode()) ? 'bw-ack-in-app-cpm-run' : null;
@@ -12734,7 +13073,7 @@ ${document.code}` : document.code;
             {maximizeButton}
         </div>;
         return (
-            <div style={{...wrap, position: 'relative'}} data-testid="bw-code-editor"
+            <div style={{...wrap, position: 'relative'}} data-testid="bw-code-editor" onKeyDown={this.onCodeIdeKeyDown}
                 ref={node => {
                     this._committedCodeRun = node ? {language, device: codeDevice, choice: actionChoice(runChoiceKey, primary.run)} : null;
                 }}
@@ -12820,6 +13159,7 @@ ${document.code}` : document.code;
                 {this.renderAcademyPanel()}
                 {this.renderBlinkMachinePicker()}
                 {this.renderCodeTargetDialog()}
+                {this.renderCodeIde(!TWO_WAY.has(this.state.lang) && !EDITABLE_ONE_WAY(this.state.lang, this.state.asmMode) || academyReadOnly)}
                 {this.renderPdp11DiskDialog()}
                 {this.state.microtronicActive ? (
                     <div style={{minHeight: 0, overflow: 'auto'}} ref={node => { this.machineCodeRoot = node; }}>
@@ -12979,12 +13319,21 @@ ${document.code}` : document.code;
                     />
                     }>
                         <CMEditor
-                            ref={ref => { this._cmEditor = ref; }}
+                            ref={this.captureCodeIdeEditor}
                             value={this.activeCode()}
                             onChange={text => this.setActiveCode(text)}
                             readOnly={!TWO_WAY.has(this.state.lang) && !EDITABLE_ONE_WAY(this.state.lang, this.state.asmMode) || academyReadOnly}
                             lang={this.state.lang}
                             isVisible={this.props.isVisible}
+                            sourceIdentity={this.ideEditorIdentity()}
+                            highlightedLine={this.codeIdeSourceMatches() && this.state.ideSnapshot.line ? this.state.ideSnapshot.line :
+                                this.state.ideHighlightIdentity === this.ideEditorIdentity() ? this.state.ideHighlightedLine : null}
+                            onCursorChange={this.onCodeIdeCursor}
+                            {...(this.codeSourceDebugLanguage() && !this.state.libraryProgram ? {
+                                breakpoints: this.state.ideBreakpoints,
+                                breakpointBindings: this.codeIdeSourceMatches() ? this.state.ideSnapshot.breakpoints : undefined,
+                                onBreakpointsChange: this.onCodeIdeBreakpoints
+                            } : {})}
                         />
                     </React.Suspense>
                 ) : (
