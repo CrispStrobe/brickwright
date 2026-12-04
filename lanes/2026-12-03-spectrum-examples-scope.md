@@ -53,3 +53,9 @@ Spectrum 48K and 128K runners passed their framebuffer and keyboard checks.
 The wired Z80 latch and its twelve Pseudocode lessons passed at board pin
 `b63701e58f47b949503a0779eb8453bab3262c91`. The twelve RISC-V Pseudocode lessons
 also executed with their expected output. No local browser was launched.
+
+The full profile-picker run also passed all twelve packaged ACK CP/M examples.
+Its EM44 assertion still expected the retired per-target Run action. Updated
+it to exercise the two current BASIC profiles and verify that neither leaks
+into a machine picker. Both that control and the Spectrum control passed on
+rerun. All 46 Code journey, BASIC shell and compiler-load tests passed.
