@@ -73,6 +73,58 @@ async function runStc (route, bytes, watchPin) {
     }
 }
 
+const optimizerProbe = `#include <stdio.h>
+static volatile unsigned char trials = 5;
+static volatile unsigned char limit = 3;
+static volatile unsigned int initial = 65534u;
+static volatile unsigned int counter = 0;
+static unsigned char table[4];
+static unsigned char adjust(unsigned char value, unsigned char offset) {
+    const unsigned char low = 17;
+    if (value < 10) return value + low + offset;
+    return value - low + offset;
+}
+int main(void) {
+    unsigned char i;
+    unsigned int total = 0;
+    unsigned int word = initial;
+    unsigned long wide = 0x12345678UL;
+    for (i = 0; i < trials; i++) total += i * (i + 1);
+    if (total != 40) return 1;
+    printf("loop %u\\n", total);
+    for (i = 0; i < limit; i++) word++;
+    if (word != 1) return 2;
+    printf("word %u\\n", word);
+    for (i = 0; i < 4; i++) table[i] = adjust(i * 6, 2);
+    if (table[0] != 19 || table[1] != 25 || table[2] != 253 || table[3] != 3) return 3;
+    printf("bytes %u %u %u %u\\n", (unsigned)table[0], (unsigned)table[1],
+        (unsigned)table[2], (unsigned)table[3]);
+    do { counter++; } while (counter < limit);
+    if (counter != 3) return 4;
+    printf("volatile %u\\n", counter);
+    for (i = 0; i < limit; i++) wide <<= 1;
+    if (wide != 0x91a2b3c0UL) return 5;
+    printf("wide %lx\\n", wide);
+    return 0;
+}
+`;
+
+test('ACK 8051 optimizer preserves loops, word wrap, byte locals, volatile stores and long shifts', async t => {
+    const oracle = ['loop 40', 'word 1', 'bytes 19 25 253 3', 'volatile 3', 'wide 91a2b3c0'];
+    for (const platform of ['mcs51', 'stc15']) {
+        const route = ackAvailableRoutes('c', targets[platform]).find(candidate => candidate.platform === platform);
+        assert.ok(route);
+        for (const optimize of [0, 1]) {
+            await t.test(`${platform} O${optimize}`, async () => {
+                const bytes = await compileAck(optimizerProbe, route, {optimize, loadCompiler: loadAckCompiler,
+                    fetcher: () => assert.fail('8051 firmware compiles offline')});
+                const output = platform === 'mcs51' ? await runGeneric(bytes) : await runStc(route, bytes, false);
+                assert.deepEqual(output.trim().split(/\r?\n/), oracle);
+            });
+        }
+    }
+});
+
 const consoleOutput = new Map([
     ['greeting', 'Hello, Brickwright!'], ['rectangle-area', '42'],
     ['count-up', '1|2|3|4|5'], ['count-down', '5|4|3|2|1|Go!'], ['choose-message', 'Level complete'],
