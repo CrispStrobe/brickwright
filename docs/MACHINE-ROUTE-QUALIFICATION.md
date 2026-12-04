@@ -331,6 +331,16 @@ and 64 MiB of RAM. In control boots from fresh copies of the same disk,
 `sync` returned both directly after login and after creating the C source
 file. In another fresh boot, `cc` returned zero after linking an executable
 in the root directory. `/bin/sync` then failed to return within 60 seconds,
-before the new executable had been run. The stall still blocks verification
-of the saved-disk reopen and Controller save workflow.
+before the new executable had been run.
+
+Two QEMU boots used fresh copies of the publisher disk with the boot monitor
+set to the BIOS disk driver. The guest reported `bios-d0` and accepted a
+source-file write. One run printed a zero compiler exit status and did not
+return to the prompt within 50 seconds. In the other, a clean-disk `sync`
+returned, but the compile-and-sync chain did not reach its build marker
+within 65 seconds. The Brickwright CLI also booted with `bios-d0` on a
+copy of its verified prepared disk. It compiled and ran the program, which
+returned 42, then timed out after 120 seconds at `sync`. Saved-disk reopen
+and the Controller save workflow remain unverified.
+[MINIX boot monitor](https://www.minix3.org/previous-versions/Intel-2.0.4/wwwman/man8/monitor.8.html)
 [Media Lab MINIX evidence](https://github.com/CrispStrobe/brickwright-media-lab/blob/206e77de1b29cdb0be362775e3c06dc4367b8d6b/projects/minix-2.0-native-cc/README.md)
