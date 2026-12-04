@@ -6,6 +6,7 @@
 | Save, share, or restore a project | [Project files and autosave](PROJECT-FILES.md) |
 | Use the terminal | [CLI commands and compiler workflows](CLI.md) |
 | Build, test, or contribute | [Development](DEVELOPMENT.md), [vendor and overlay rules](VENDORING-REGIME.md) |
+| Pause execution, inspect a target, or replay a trace | [Debugger workflows](DEBUGGER-WORKFLOWS.md) |
 | Find out what a machine models | [Emulator target matrix](TARGET-EMULATOR-PERFORMANCE.md) |
 | Switch machines, choose a profile, or work with source | [Code editor workflows](CODE-WORKFLOWS.md), [language and device matrix](generated/LANGUAGE-DEVICE-MATRIX.md) |
 | Run a compiled file, boot a disk, or inspect a machine configuration | [Machine workflows](MACHINES.md), [formats and backends](X86-LOADING-SCOPE.md) |
