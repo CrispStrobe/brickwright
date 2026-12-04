@@ -583,6 +583,90 @@ describe('a hub connection, end to end', () => {
         gatt.disconnect();
     });
 
+    const BATTERY_SERVICE = '0000180f-0000-1000-8000-00805f9b34fb';
+    const BATTERY_LEVEL = '00002a19-0000-1000-8000-00805f9b34fb';
+
+    const provideServices = (t, first) => {
+        const handle = native.handle.bind(native);
+        const services = [
+            {uuid: BOOST_SERVICE, characteristics: [{uuid: BOOST_CHAR}]},
+            {uuid: BATTERY_SERVICE, characteristics: [{uuid: 0x2a19}, {uuid: '2a1a'}]}
+        ];
+        let count = 0;
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'getServices') return handle(socket, message);
+            native.sent.push(message);
+            const response = count++ === 0 && first !== undefined ? first : {result: services};
+            socket.deliver({id: message.id, ...response});
+        });
+    };
+
+    test('parallel service lookups share one native discovery and reuse service objects', async t => {
+        provideServices(t);
+        const {gatt} = await pickHub();
+        await gatt.connect();
+        t.after(() => gatt.disconnect());
+        const [all, battery, boost] = await Promise.all([
+            gatt.getPrimaryServices(),
+            gatt.getPrimaryService('battery_service'),
+            gatt.getPrimaryService(BOOST_SERVICE)
+        ]);
+        assert.deepEqual(all.map(service => service.uuid), [BOOST_SERVICE, BATTERY_SERVICE]);
+        assert.equal(all[0], boost);
+        assert.equal(all[1], battery);
+        assert.equal(native.sent.filter(message => message.method === 'getServices').length, 1);
+    });
+
+    test('plural service and characteristic lookups honor optional UUID filters', async t => {
+        provideServices(t);
+        const {gatt} = await pickHub();
+        await gatt.connect();
+        t.after(() => gatt.disconnect());
+        const onlyBattery = await gatt.getPrimaryServices(0x180f);
+        assert.deepEqual(onlyBattery.map(service => service.uuid), [BATTERY_SERVICE]);
+        const [battery] = onlyBattery;
+        const levels = await battery.getCharacteristics('2A19');
+        assert.deepEqual(levels.map(characteristic => characteristic.uuid), [BATTERY_LEVEL]);
+        assert.equal(levels[0], await battery.getCharacteristic(0x2a19));
+        assert.equal((await battery.getCharacteristics()).length, 2);
+        await assert.rejects(gatt.getPrimaryServices(0x180a), {name: 'NotFoundError'});
+        await assert.rejects(battery.getCharacteristics(0x2a1b), {name: 'NotFoundError'});
+    });
+
+    test('a failed native service discovery is reported and can be retried', async t => {
+        provideServices(t, {error: {code: -32000, message: 'adapter temporarily unavailable'}});
+        const {gatt} = await pickHub();
+        await gatt.connect();
+        t.after(() => gatt.disconnect());
+        await Promise.all([
+            assert.rejects(gatt.getPrimaryService('battery_service'), /temporarily unavailable/),
+            assert.rejects(gatt.getPrimaryServices(), /temporarily unavailable/)
+        ]);
+        assert.equal(native.sent.filter(message => message.method === 'getServices').length, 1);
+        assert.equal((await gatt.getPrimaryService('battery_service')).uuid, BATTERY_SERVICE);
+        assert.equal(native.sent.filter(message => message.method === 'getServices').length, 2);
+    });
+
+    test('a malformed discovery reply cannot become an empty service cache', async t => {
+        provideServices(t, {result: null});
+        const {gatt} = await pickHub();
+        await gatt.connect();
+        t.after(() => gatt.disconnect());
+        await assert.rejects(gatt.getPrimaryServices(), TypeError);
+        assert.equal((await gatt.getPrimaryServices()).length, 2);
+    });
+
+    test('an empty discovered service list stays cached and rejects a specific lookup', async t => {
+        provideServices(t, {result: []});
+        const {gatt} = await pickHub();
+        await gatt.connect();
+        t.after(() => gatt.disconnect());
+        assert.deepEqual(await gatt.getPrimaryServices(), []);
+        await assert.rejects(gatt.getPrimaryServices(0x180f), {name: 'NotFoundError'});
+        await assert.rejects(gatt.getPrimaryService(0x180f), {name: 'NotFoundError'});
+        assert.equal(native.sent.filter(message => message.method === 'getServices').length, 1);
+    });
+
     test('a service reply from a closed connection cannot populate the GATT cache', async t => {
         const {gatt} = await pickHub();
         await gatt.connect();
@@ -1059,6 +1143,8 @@ describe('a hub connection, end to end', () => {
         const service = await device.gatt.getPrimaryService(BOOST_SERVICE);
         assert.equal(service.uuid, BOOST_SERVICE);
         await assert.rejects(() => device.gatt.getPrimaryServices(), /unavailable/);
+        assert.equal((await device.gatt.getPrimaryService(0x180f)).uuid, BATTERY_SERVICE);
+        assert.equal(native.sent.filter(message => message.method === 'getServices').length, 1);
     });
 });
 
