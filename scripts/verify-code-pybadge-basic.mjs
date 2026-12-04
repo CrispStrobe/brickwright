@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
-import {openCodeActions} from './lib-code-actions.mjs';
+import {compileSource} from '../packages/crisp-basic/src/compiler/index.mjs';
+import pybadgeExamples from '../overlay/scratch-gui/src/lib/code-example-pybadge-basic.js';
+import {openCodeActions, selectCodeLanguage} from './lib-code-actions.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
 
 const url = process.argv[2];
@@ -59,7 +61,11 @@ try {
     const downloaded = await readFile(await download.path(), 'utf8');
     assert.match(downloaded, /^\/\* CrispBASIC C99 target: pybadge \*\//);
     assert.match(downloaded, /crispbasic_sdk_init/);
-    assert.match(downloaded, /HELLO, PYBADGE!/);
+    const greeting = pybadgeExamples.find(example => example.id === 'basic-pybadge-usb-greeting');
+    const expectedC = '/* CrispBASIC C99 target: pybadge */\n' +
+        compileSource(greeting.source, {target: 'pybadge', filename: 'editor.bas'}).c;
+    const digest = bytes => createHash('sha256').update(bytes).digest('hex');
+    assert.equal(digest(downloaded), digest(expectedC), 'the download must compile the selected BASIC listing');
     assert.equal(requests.length, 0, 'C99 export uses the bundled compiler');
     assert.equal(await machine.inputValue(), 'pybadge');
     assert.equal(await page.getByTestId('bw-basic-profile').inputValue(), 'source:pybadge');
@@ -119,8 +125,17 @@ try {
     await serial.waitFor({state: 'detached'});
     await firmware.waitFor({state: 'detached'});
     await pins.waitFor({state: 'detached'});
+    await machine.selectOption('');
+    await selectCodeLanguage(page, '📺 BAS');
+    assert.equal(await page.getByTestId('bw-basic-profile').inputValue(), 'crispbasic');
+    await typeIntoEditor(page, 'FOR I = 1 TO 5\nPRINT I\nNEXT I\nEND');
+    await page.getByTestId('bw-basic-run').click();
+    const output = page.getByTestId('bw-basic-output');
+    await output.filter({hasText: /1\s+2\s+3\s+4\s+5/}).waitFor();
+    assert.deepEqual((await output.innerText()).trim().split(/\s+/), ['1', '2', '3', '4', '5']);
+    assert.equal(requests.length, 3, 'in-app execution uses the bundled interpreter');
     assert.equal(pickers, 0);
-    console.log('PyBadge CrispBASIC passed the Code matrix, C99 Download, Code Run, the timed green-flag countdown, GPIO, Stop, and target change.');
+    console.log('BASIC passed in-app interpretation, the PyBadge matrix, C99 Download, Code Run, green flag, GPIO, Stop, and target change.');
 } finally {
     await browser.close();
 }

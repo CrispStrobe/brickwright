@@ -79,6 +79,21 @@ button, and the D5 and D13 indicators. Debugger can step or stop the firmware.
 The SDK source export is available for a physical-board build. TFT support has
 its own qualification.
 
+## Generic ATSAMD51J19 CrispBASIC follow-up
+
+Use the authored SAMD51 software profile to qualify a console-first BASIC
+target. Give the target its own reset/vector and link map, clock initialization,
+SERCOM configuration and pin contract. The PyBadge SDK build derives these from
+the PyBadge board package, including its application vectors at `0x4000` and
+Arduino digital pin numbers.
+
+Start with `PRINT`, an integer loop, and a timed GPIO transition on a named
+MCU pad. Compile a fresh ELF from each listing, boot it on the pinned LabWired
+engine, and compare the emitted serial bytes and simulated pin timing. Show
+serial in Controller and confirm Code Run, green flag, Stop, and a machine
+change in the built editor. Qualify firmware download against a specific
+physical board and startup configuration when one is selected.
+
 ## Historical 3b adoption record
 
 The following supplier and consumer records describe the earlier

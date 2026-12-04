@@ -60,6 +60,20 @@ KIM comparison references include schematics, ROMs, documentation, and independe
 | MACHINE-06 | Verify Logikus and CARDIAC machine-specific Controller widgets can be added, moved, removed, and used alongside ordinary widgets. Show Logikus only for projects with its machine or controls. Open circuit-less CARDIAC lessons with Code and Controller. Fit its layout to the canvas, keep status at the bottom, align the listing, preserve the example name, and verify the input deck, output tray, memory, and reset behavior. |
 | MACHINE-07 | Re-test every supported machine and simulator profile after the integration. Exercise the normal GUI handoff and verify guest output and input. Keep CLI, unit, firmware, browser, and desktop evidence labeled by scope. Track physical hardware and untested third-party media separately. |
 
+### CrispBASIC on the Spectrum models
+
+Build a compact CrispBASIC ROM using the existing SDCC Z80 toolchain and the
+Spectrum reset layout. Link a guest console adapter that writes character pixels
+to ULA screen RAM. Keep the first profile to integer arithmetic, control flow
+and text output. The current Spectrum console boots a standalone 16 KiB
+ROM. The CP/M BASIC artifacts depend on BDOS, and a stock Sinclair ROM would
+provide a different BASIC dialect.
+
+Qualify the same freshly built ROM on both 48K and 128K simulators. Check its
+reset vector and memory bounds, render the output of a greeting and counting
+loop in Controller, and exercise rerun, Stop and ROM download in Code. Add the
+profile and machine-scoped examples to the shared registry after those gates.
+
 ## Workbench UI and circuit examples
 
 | ID | Request and acceptance |
