@@ -205,7 +205,18 @@ export const openPanel = () => {
     const selfTest = button('Run Bluetooth self-test', async () => {
         selfTest.disabled = true;
         selfTest.textContent = 'Testing…';
+        const controller = new AbortController();
+        let completed = {};
+        let pending = 'local Bluetooth service';
         let timeout;
+        const showReport = report => {
+            if (panel === activePanel) paintEnv(['', '— self-test —', ...reportLines(report)]);
+        };
+        const onProgress = (report, step) => {
+            completed = report;
+            pending = step;
+            showReport({...report, [step]: 'Testing…'});
+        };
         try {
             // Imported lazily so the panel keeps working even if the native
             // module is what is broken. Bound the WHOLE operation, including
@@ -213,15 +224,19 @@ export const openPanel = () => {
             // indefinitely in WKWebView and headless Chromium without ever
             // reaching native-ble's own socket timeout.
             const report = await Promise.race([
-                import('./native-ble.js').then(({selfTestReport}) => selfTestReport()),
+                import('./native-ble.js').then(({selfTestReport}) =>
+                    selfTestReport({signal: controller.signal, onProgress})),
                 new Promise(resolve => {
-                    timeout = setTimeout(() => resolve({
-                        'local Bluetooth service':
-                            'UNREACHABLE — diagnostic timed out before the local service could answer'
-                    }), 10000);
+                    timeout = setTimeout(() => {
+                        const message = pending === 'local Bluetooth service' ?
+                            'UNREACHABLE — diagnostic timed out before the local service could answer' :
+                            'TIMED OUT before this check finished';
+                        resolve({...completed, [pending]: message});
+                        controller.abort();
+                    }, 10000);
                 })
             ]);
-            paintEnv(['', '— self-test —', ...reportLines(report)]);
+            showReport(report);
         } catch (e) {
             const message = e && e.message ? e.message : e;
             // Loading the transport is itself part of reaching the bundled
@@ -229,8 +244,8 @@ export const openPanel = () => {
             // when webpack/chunk loading fails before native-ble can return
             // its normal report; a bare "self-test failed" hid which service
             // was unavailable in CI and in screenshots from iPad users.
-            paintEnv(['', '— self-test —',
-                `local Bluetooth service: UNREACHABLE — self-test could not load: ${message}`]);
+            showReport({...completed, [pending]: pending === 'local Bluetooth service' ?
+                `UNREACHABLE — self-test could not load: ${message}` : `FAILED — ${message}`});
         } finally {
             clearTimeout(timeout);
             selfTest.disabled = false;
