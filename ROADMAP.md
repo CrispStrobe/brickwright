@@ -2517,6 +2517,32 @@ Open Robot Lab PRs edit both files, so the pane wiring is a separate change made
 That change offers the scene's bricks on these routes while a Lab program connects. It does not
 take over a real serial port or a real bridge on the user's machine.
 
+### 4.12 cowgol-wasm dist: loaded by verified blob URL, which no static scan can follow (2026-12-04)
+
+The offline Cowgol compiler's Emscripten glue under `lib/cowgol-wasm/dist/` is §4.2's situation
+again. `cowfe-16bit.mjs`, `cowbe-8080.mjs`, `cowbe-z80.mjs`, `cowasm-8080.mjs`, `cowasm-z80.mjs`,
+`cowlink-ncpm.mjs` and `cowlink-ncpmz.mjs` (f03c7c2dd), `em22/cowfe-em22.mjs`,
+`em22/cowbe-em22.mjs` and `em22/cowlink-em22.mjs` (1a2951797), and `em44/cowfe-em44.mjs`,
+`em44/cowbe-em44.mjs` and `em44/cowlink-em44.mjs` (fb9002e65) are named only as `module` strings
+in the generated `pins.js`. `cowgol-wasm/runtime.js` fetches each one as bytes, checks its length
+and SHA-256 against that pin, and imports the verified bytes from a `blob:` URL (`importGlue`), so
+the code that runs is the code that was hashed. webpack copies the directory to
+`static/cowgol-wasm/`; nothing imports the files by specifier, and nothing should. The caller is
+wired: `bw-lang/cowgol-compile.js` and `cowgol-wasm/worker.js` import `runtime.js`. The thirteen
+files are in the ALLOWED list of `test/no-dead-overlay-modules.test.mjs` with this section as
+their owner.
+
+### 4.13 Code route labels are English in German too — OPEN (2026-12-04)
+
+The ACK and CrispBASIC route labels "EMVM console", "Linux 68K console" and "PC/XT boot floppy"
+(`lib/bw-lang/ack.js`, `lib/crispbasic-compiler.js`) are admitted as names in
+`test/i18n-no-hardcoded-strings.test.mjs`'s exact-value label sets, like "Z80 bench ROM" and
+"RISC-V console" before them, so main could go green. "console" and "boot floppy" are words, not
+names: a German learner reads "PC/XT boot floppy" in the run menu while the German help already
+says "PC/XT-Startdiskettenprofil". The fix is a route-label lookup in the Code tab (route id →
+`{en, de}`, read with the tab's locale) and the three entries leaving the exemption sets. Owned
+by whoever next works on the Code tab's run menu.
+
 ### 5.1 The stc12 extension lite ships is missing 8 opcodes the emitter emits — FIXED
 
 A gate that needs two checkouts side by side runs on a developer machine and **skips in CI**, where

@@ -1,0 +1,13 @@
+{
+  "note": "The AMB Reader's starter book \"Brickwright Machine Notes\": three short articles of Brickwright's own help text (index.ama, paths.ama, disks.ama) in the AMB1 book format (a 20-byte directory entry and a 16-bit BSD checksum per member; scripts/prepare-machine-route-media.mjs reads and revises it for the machine-route media). No third-party text. The AMB Reader program itself is not shipped: lib/bw-machines/amb-dos.js takes the user's copy of the upstream archive.",
+  "rom": "brickwright-manual.amb",
+  "source": {
+    "repo": "CrispStrobe/brickwright",
+    "path": "overlay/scratch-gui/static/roms/brickwright-manual.amb",
+    "addedIn": "914c1cae5"
+  },
+  "license": "BSD-3-Clause",
+  "holder": "Christian Ströbele (CrispStrobe)",
+  "bytes": 796,
+  "sha256": "ef26cb0d601ff390958f7496a4ff23d80e83b47cc97ed13c3a1c9eb92957109e"
+}

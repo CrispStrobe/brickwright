@@ -122,8 +122,14 @@ const censusJson = () => JSON.parse(execFileSync('node',
 // gates are manual/local (KNOWN_UNWIRED in test/gate-coverage.test.mjs);
 // whoever wires them should replace the trackpad settles with conditions
 // first, since that is when they would start costing CI time.
+//
+// 2026-11-27: 120,080 ms / 197 after replacing the Circuit fixture delay with a
+// model-state wait.
+//
+// 2026-12-04: restored the November ceilings after replacing the GrafX2
+// verifier's seven remaining wall-clock sleeps with guest progress checks.
+// The resulting census counts 195 sleeps overall and 108 in CI, at 118.8 s.
 const CEILING = {
-    // 2026-11-27 census after replacing the Circuit fixture delay with a model-state wait.
     ciSleepMs: 120_080,
     ciSleeps: 110,
     totalSleeps: 197,

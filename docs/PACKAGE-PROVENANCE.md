@@ -1,5 +1,7 @@
 # Package metadata and installed-content verification
 
+For pin changes and regeneration, follow [Dependency updates](DEPENDENCY-UPDATES.md).
+
 `node scripts/pin-packages.mjs --check` checks exact package specs, lock root
 specs, and resolved GitHub owner/repository/full commit. It does **not** prove
 what is installed. Package versions, `_resolved`, and a matching lockfile are
@@ -32,7 +34,7 @@ unit tests use the root install; the app bundles the GUI install. Each repeated
 working directory; every package in every supplied root must pass. Omitting
 the option verifies only this repository's root install, never implicitly the
 GUI install. Missing roots fail, not skip. Metadata checks remain root-scoped;
-the existing integrated GUI spec test checks its derived manifest separately.
+the `pinned-packages` test checks the integrated GUI manifest and lockfile separately.
 After byte verification, each UI must resolve `bw-board/package.json` to its
 own verified sibling engine's physical path. A nested UI engine copy is refused,
 even with identical version or bytes; an absent sibling cannot fall back to an

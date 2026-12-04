@@ -35,14 +35,13 @@ const setPackages = async row => {
     await row.getByTestId('bw-mm-grafx2-djgpp').setInputFiles(coprocessor);
     await row.getByTestId('bw-mm-grafx2-mouse').setInputFiles(mouse);
 };
-const waitEditor = () => page.waitForFunction(() => {
-    const c = document.querySelector('[data-testid="bw-machine-canvas"]');
+const waitEditor = async () => page.waitForFunction(c => {
     if (c?.width !== 320 || c.height !== 200) return false;
     const context = c.getContext('2d');
     const cross = context.getImageData(11, 11, 1, 1).data;
     const palette = context.getImageData(257, 164, 1, 1).data;
     return cross[0] > 80 && cross[0] < 165 && cross[0] === cross[1] && palette[2] > 160;
-}, null, {timeout: 360000, polling: 400});
+}, await canvas.elementHandle(), {timeout: 360000, polling: 400});
 
 const crop = () => canvas.evaluate(c => Array.from(c.getContext('2d').getImageData(0, 0, 24, 24).data));
 const waitForGuestTime = async milliseconds => {
@@ -128,11 +127,10 @@ try {
     await aim(258, 133);
     await move(0, 46);
     await clickGuest();
-    await page.waitForFunction(() => {
-        const c = document.querySelector('[data-testid="bw-machine-canvas"]');
+    await page.waitForFunction(c => {
         const [r, g, b] = c.getContext('2d').getImageData(244, 151, 1, 1).data;
         return Math.max(r, g, b) > 32;
-    }, null, {timeout: 10000});
+    }, await canvas.elementHandle(), {timeout: 10000});
     // Pointer capture release clears the Controller's previous position.
     await move(1, 0);
     await move(0, -60);
@@ -145,28 +143,25 @@ try {
     await page.mouse.up();
     await move(1, 0);
     await move(90, 36);
-    await page.waitForFunction(original => {
-        const c = document.querySelector('[data-testid="bw-machine-canvas"]');
+    await page.waitForFunction(([c, original]) => {
         const pixels = c.getContext('2d').getImageData(0, 0, 24, 24).data;
-        return pixels.some((channel, index) => channel !== original[index]);
-    }, originalDisplay, {timeout: 10000});
+        return pixels.some((value, index) => value !== original[index]);
+    }, [await canvas.elementHandle(), originalDisplay], {timeout: 10000});
     await aim(183, 132);
     await move(0, 31);
     await clickGuest('right', 600);
-    const saveDialog = () => {
-        const c = document.querySelector('[data-testid="bw-machine-canvas"]');
+    const saveDialog = c => {
         return c.getContext('2d').getImageData(120, 94, 1, 1).data[0] > 80;
     };
-    await page.waitForFunction(saveDialog, null, {timeout: 12000});
+    await page.waitForFunction(saveDialog, await canvas.elementHandle(), {timeout: 12000});
     console.log('GrafX2 opened its overwrite confirmation.');
     // From the toolbar's disk icon, move the relative mouse into Yes.
     await move(1, 0);
     await move(-36, -56);
     await clickGuest();
-    await page.waitForFunction(() => {
-        const c = document.querySelector('[data-testid="bw-machine-canvas"]');
+    await page.waitForFunction(c => {
         return c.getContext('2d').getImageData(120, 94, 1, 1).data[0] === 0;
-    }, null, {timeout: 12000});
+    }, await canvas.elementHandle(), {timeout: 12000});
     // The confirmation closes before DOS flushes the floppy. Give the
     // emulated drive time to finish, then check both exports for the edit.
     await waitForGuestTime(2200);

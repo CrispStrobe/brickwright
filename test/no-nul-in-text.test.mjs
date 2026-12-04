@@ -81,8 +81,19 @@ export const BINARY_BY_ROLE = {
     // CrispBASIC's pinned compiler-main-boards-20261128.tar.xz is a real XZ
     // stream containing its firmware qualification tar archive. Its NULs are
     // compressed binary data, as for .gz, not accidental NULs in source text.
-    archive: ['zip', 'sb3', 'sb2', 'sprite3', 'sprite2', 'gz', 'tgz', 'io', 'lxf', 'pack', 'xz'],
-    object: ['lib', 'o', 'a'],
+    // `.amb` joined 2026-12-04 with static/roms/brickwright-manual.amb, the AMB
+    // Reader's starter book: an AMB1 book is an archive of articles behind a
+    // binary directory (16-bit entry count, then 12-byte NUL-padded names with
+    // 32-bit offsets and 16-bit lengths; lib/bw-machines/amb-dos.js reads it).
+    // Its NULs are that directory, not a mistake in text.
+    archive: ['zip', 'sb3', 'sb2', 'sprite3', 'sprite2', 'gz', 'tgz', 'io', 'lxf', 'pack', 'xz', 'amb'],
+    // `.coo` joined 2026-12-04 with lib/cowgol-wasm/dist/rt/*/cowgol.coo: the
+    // Cowgol runtime library as object files, cowbe's output and cowlink's input
+    // (lib/cowgol-wasm/pipeline.js links main.coo against them). A .coo is a
+    // stream of tagged records with little-endian 16-bit lengths, so its NULs
+    // are the record format; the em22/em44 runtime is the 3-byte empty object
+    // `E\x00\x00`.
+    object: ['lib', 'o', 'a', 'coo'],
     // Typefaces. A font is binary by role in the same way a ROM is: the bytes
     // ARE the artefact. Added 2026-09-07 with the vendored replacement for the
     // CC BY-SA pixel face (overlay/scratch-gui/src/lib/render-fonts/), which
