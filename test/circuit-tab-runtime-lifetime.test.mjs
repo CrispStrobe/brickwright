@@ -11,7 +11,9 @@ const circuit = readFileSync(join(root,
     'overlay/scratch-gui/src/components/tw-pseudocode/circuit-tab.jsx'), 'utf8');
 
 test('the debugger portal keeps one identity through Code, designer loading, and Circuit', () => {
-    const portal = /ReactDOM\.createPortal\(\s*this\.renderDebugPanel\(\),\s*this\._ensureDebugHost\(\),\s*'([^']+)'\s*\)/g;
+    // f9bd52e2a: the Code-tab debugger dock passes renderDebugPanel(true) (projectRunInDebugger, a
+    // plain prop on the same DebugPanel element), so the panel's identity is still the portal key.
+    const portal = /ReactDOM\.createPortal\(\s*this\.renderDebugPanel\((?:true)?\),\s*this\._ensureDebugHost\(\),\s*'([^']+)'\s*\)/g;
     const keys = [...circuit.matchAll(portal)].map(match => match[1]);
     assert.deepEqual(keys, ['debug-panel', 'debug-panel', 'debug-panel'],
         'every tab layout must render the debugger into the same keyed portal');
