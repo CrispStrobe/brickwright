@@ -11,6 +11,7 @@ const read = file => readFileSync(new URL(`../overlay/scratch-gui/src/components
 const importer = read('pseudocode-importer');
 const methods = [
     'async chooseCodeExample (example, selectedMachine) {',
+    'replaceCatalogExample (example = null) {',
     'revealCodeExampleOutput (language, source, hasBench = false, hasController = false) {',
     'async loadCatalogExample (ex, deviceOverride, {useAuthoredTarget = false} = {}) {',
     'async applyCodeExampleController (example, request) {',
@@ -39,7 +40,8 @@ function fixture (bindings = {}) {
         hasArcadeConsole: device => ['arcade', 'pybadge', 'pybadge-lc', 'samd51'].includes(device),
         setCircuitView: detail => events.push({type: 'circuit-view', detail}),
         window, CustomEvent: class { constructor(type, {detail}) { Object.assign(this, {type, detail}); } },
-        localStorage: {getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value)},
+        localStorage: {getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value),
+            removeItem: key => storage.delete(key)},
         ...bindings
     });
     const editor = new Editor();

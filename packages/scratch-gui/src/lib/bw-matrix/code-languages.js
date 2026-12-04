@@ -312,6 +312,11 @@ export function codeLanguageRoutes (lang, device, options) {
     return definitions[lang]?.routes(profileContext(lang, device, options)) || [];
 }
 
+export function codeProfileMatrixMachines (options) {
+    return codeProfileMachines.filter(machine => machine.programmable !== false ||
+        codeProfileLanguages.some(({id}) => codeLanguageRoutes(id, machine.id, options).length > 0));
+}
+
 export function codeProfileMachineOptions (language, options) {
     return codeProfileMachines.filter(({id}) => codeLanguageRoutes(language, id, options)
         .some(route => route.available !== false && ['browser', 'simulator', 'hardware', 'guest'].includes(route.kind)));

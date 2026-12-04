@@ -51,7 +51,7 @@ import {
 } from '../../lib/bw-matrix/capabilities.js';
 import {basicProfileFor, basicProfilesFor, basicProfileChoices, basicProfileCompatible, codeLanguageAvailable, hiddenCodeDrafts,
     picoBasicProfileForDialect, standaloneBasicDrafts, codeRunsInApp, gwBasicProfile, basicProfileName, basicProfileAvailable,
-    codeProfileLanguages, codeProfileMachines, codeProfileMachineOptions, codeLanguageRoutes, compiledWasmDisplayFor,
+    codeProfileLanguages, codeProfileMachines, codeProfileMatrixMachines, codeProfileMachineOptions, codeLanguageRoutes, compiledWasmDisplayFor,
     directCProfile, asmBenchLabel, javascriptProfiles, retroCodeTarget, ACK_BASIC_PROFILE, ackBasicAvailable, basicEditorLanguage} from '../../lib/bw-matrix/code-languages.js';
 import {lowerMachinePseudocode, machinePseudocodeProfileFor} from '../../lib/machine-pseudocode.js';
 import {readLocalCodeProgram} from '../../lib/bw-machines/local-code-program.js';
@@ -9598,6 +9598,19 @@ ${document.code}` : document.code;
         return true;
     }
 
+    replaceCatalogExample (example = null) {
+        if (this._lastCatalogExample?.files?.controller && this._lastCatalogExample !== example) {
+            const runtime = this.props.vm?.runtime;
+            if (runtime?.controllerPanel) {
+                clearControllerPanel(runtime.controllerPanel);
+                runtime.controllerPanel.setHideBindings?.(false);
+            }
+            if (runtime?.stc) delete runtime.stc.controller;
+            try { localStorage.removeItem('bw-ctl-widgets'); } catch { /* live panel already cleared */ }
+        }
+        this._lastCatalogExample = example;
+    }
+
     revealCodeExampleOutput (language, source, hasBench = false, hasController = false) {
         if (language === 'pseudocode' && hasArcadeConsole(codeTargetFromSource(language, source))) {
             setCircuitView({fullWidth: true, dock: 'arcade'});
@@ -9660,7 +9673,7 @@ ${document.code}` : document.code;
             this.leaveCardiac();
             this.leaveCp1();
             this.publishGameControls(null);
-            this._lastCatalogExample = ex;
+            this.replaceCatalogExample(ex);
             this._codeArtwork = null;
             this._animationImport = null;
             this._makeCodeRequest = null;
@@ -9758,7 +9771,7 @@ ${document.code}` : document.code;
             this._codeArtwork = null;
             this._animationImport = null;
             this._makeCodeRequest = null;
-            this._lastCatalogExample = null;
+            this.replaceCatalogExample();
             delete window.__bwExampleBench;
             this.publishGameControls(GROUPS[0].items.some(([gameKey]) => gameKey === key) ? key : null);
             request.busy = true;
@@ -10487,7 +10500,7 @@ ${document.code}` : document.code;
             this.leaveCardiac();
             this.leaveCp1();
             this.disposeCodeRun();
-            this._lastCatalogExample = null;
+            this.replaceCatalogExample();
             delete window.__bwExampleBench;
             this.publishGameControls(null);
             if (this.state.picoBasicMachine && (machine !== 'pico' || profileId !== this.state.picoBasicMachine.profile.id)) {
@@ -11426,11 +11439,11 @@ ${document.code}` : document.code;
         const machineFilter = this.state.matrixMachineFilter ?? (current || 'stage');
         const languageFilter = this.state.matrixLanguageFilter === ACK_BASIC_PROFILE ?
             'basic' : this.state.matrixLanguageFilter || '';
-        const machines = codeProfileMachines.filter(machine => machine.programmable !== false);
+        const options = this.codeProfileEnvironment();
+        const machines = codeProfileMatrixMachines(options);
         const visibleMachines = machines.filter(machine => !machineFilter || (machine.id || 'stage') === machineFilter);
         const matrixLanguages = codeProfileLanguages.filter(language => language.id !== ACK_BASIC_PROFILE);
         const languages = matrixLanguages.filter(language => !languageFilter || language.id === languageFilter);
-        const options = this.codeProfileEnvironment();
         const cellStyle = {padding: '5px 8px', border: '1px solid #bfdbfe', textAlign: 'left'};
         const kinds = german ?
             {browser: 'In der App', simulator: 'Simulator', hardware: 'Gerät', export: 'Export',
@@ -11476,7 +11489,7 @@ ${document.code}` : document.code;
                                 <td style={cellStyle}>
                                     {routes.length ? routes.map(route =>
                                         <div key={route.id} data-profile-id={route.id} data-profile-kind={route.kind}
-                                            data-profile-available={route.available !== false}>
+                                            data-profile-available={route.available !== false} data-profile-runnable={route.runnable !== false}>
                                             {route.label} · {kinds[route.kind]}
                                             {route.available === false && (german ? ' · Nicht verfügbar' : ' · Unavailable')}
                                         </div>) : '–'}

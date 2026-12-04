@@ -3569,6 +3569,11 @@ jobs:
         timeout-minutes: 3  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
         if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
         run: node scripts/verify-scratch-game-picker.mjs http://127.0.0.1:8617/
+      - name: Browser gate — Controller example routing and Arcade output
+        id: bw_browser_code_example_controller
+        timeout-minutes: 5  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        run: node scripts/verify-code-example-controller.mjs http://127.0.0.1:8617/
       - name: Browser gate — both BASIC profiles execute on real machines
         id: bw_browser_audit_0148
         timeout-minutes: 3  # derived: p95 3 s × 3 → 3 min over 20 green runs to 36823340082; max 3 s in run 34117114146 (gen-gate-budgets.mjs)

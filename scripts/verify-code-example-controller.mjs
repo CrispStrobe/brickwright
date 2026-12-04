@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
+import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
+import {openCodeActions} from './lib-code-actions.mjs';
 
 const url = process.argv[2];
 assert.ok(url, 'Pass the assembled Brickwright URL');
@@ -21,11 +23,12 @@ try {
         await page.goto(url, {waitUntil: 'domcontentloaded'});
         await page.getByRole('tab', {name: 'Code', exact: true}).click();
     };
-    const loadExample = async (name, {full = false} = {}) => {
+    const loadExample = async (name, {full = false, machine} = {}) => {
         await page.getByTestId('bw-code-examples-trigger').click();
         const picker = page.getByTestId('bw-code-examples-picker');
         if (full) await picker.getByTestId('bw-open-full-example-library').click();
         const catalog = full ? page.getByRole('dialog', {name: 'Examples library'}) : picker;
+        if (machine) await catalog.getByTestId('bw-catalog-machine-filter').selectOption(machine);
         await catalog.getByTestId('bw-catalog-search').fill(name);
         await catalog.getByTestId('bw-catalog-item').filter({hasText: name}).click();
     };
@@ -49,11 +52,15 @@ try {
         return Object.values(stage.variables).some(variable => variable.name === 'screen' && Number(variable.value) > 0);
     });
 
-    await openCode();
-    await page.getByTestId('bw-device-select').selectOption('arcade');
-    await loadExample('Draw a welcome sign');
+    await loadExample('Draw a welcome sign', {full: true, machine: 'arcade'});
     const arcade = dock.getByTestId('bw-arcade-device');
     await arcade.waitFor();
+    assert.equal(await page.getByTestId('bw-device-select').inputValue(), 'arcade');
+    assert.equal(await dock.getByTestId('bw-ctl-button-next').isVisible(), false);
+    await page.waitForFunction(() => {
+        const panel = window.__brickwrightStore.getState().scratchGui.vm.runtime.controllerPanel;
+        return panel && !panel.getWidget('next');
+    });
     assert.equal(await page.getByTestId('bw-code-animation-insert-menu').count(), 0);
     await showCircuit();
     await run.click();
@@ -81,8 +88,33 @@ try {
     await page.getByTestId('bw-code-animation-insert-menu').click();
     await page.getByTestId('bw-code-animation-insert-frames').click();
     await page.getByTestId('bw-code-editor').getByText(/arcade animation frames resource/).waitFor();
+    const versions = await page.request.get(new URL('static/makecode/VERSIONS.json', url).href);
+    assert.ok(versions.ok(), 'Sync the pinned MakeCode runtime for the direct Arcade test');
+    assert.ok((await versions.json()).arcade);
+    await openCodeActions(page);
+    const input = page.locator('input[type="file"][accept*=".hex"][accept*=".mkcd"]');
+    await input.setInputFiles(fileURLToPath(new URL('../test/fixtures/makecode/arcade-assets.hex', import.meta.url)));
+    await page.getByTestId('bw-code-editor').getByText(/GLOBAL mySprite/).waitFor();
+    await openCodeActions(page);
+    const simulation = page.waitForEvent('framenavigated', {
+        predicate: frame => frame.url().includes('/makecode/arcade/sim/simulator.html')
+    });
+    await page.getByTestId('bw-makecode-run').click();
+    await dock.getByTestId('bw-makecode-frame').waitFor();
+    const frame = await simulation;
+    await frame.waitForFunction(() => {
+        const canvas = document.querySelector('canvas');
+        if (!canvas?.width || !canvas.height) return false;
+        const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+        const background = pixels.slice(0, 3);
+        for (let i = 4; i < pixels.length; i += 4) {
+            if (pixels[i] !== background[0] || pixels[i + 1] !== background[1] ||
+                pixels[i + 2] !== background[2]) return true;
+        }
+        return false;
+    });
     assert.deepEqual(errors, []);
-    console.log('Controller opens on load and run. The animation menu appears after publishing a Pixel timeline.');
+    console.log('Controller opens for widget layouts and both Arcade engines. Switching examples clears widgets, and Pixel publishing enables Insert.');
 } finally {
     await browser.close();
 }
