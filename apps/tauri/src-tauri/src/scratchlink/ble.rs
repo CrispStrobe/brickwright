@@ -35,7 +35,7 @@ use tokio_tungstenite::tungstenite::{
 };
 use uuid::Uuid;
 
-use tauri_plugin_blec::models::{BleDevice, ScanFilter, WriteType};
+use tauri_plugin_blec::models::{BleDevice, ScanFilter, Service, WriteType};
 
 use super::Outbound;
 
@@ -48,6 +48,12 @@ use super::Outbound;
 pub struct SessionState {
     allowed_services: Mutex<Option<HashSet<Uuid>>>,
     connection: Arc<ConnectionState>,
+    peripheral: Mutex<Option<ConnectedPeripheral>>,
+}
+
+struct ConnectedPeripheral {
+    address: String,
+    services: Vec<Service>,
 }
 
 #[derive(Default)]
@@ -56,11 +62,31 @@ struct ConnectionState {
     closed: AtomicBool,
 }
 
-// blec has one process-wide connection. Serialize connecting and releasing it
-// so an old client cannot disconnect a hub while a new client is connecting.
+// blec has one process-wide connection. A GATT operation holds this lock
+// from the ownership check through its last native call, so a reconnect
+// cannot change the peripheral underneath the operation.
 static ADAPTER_CONNECTION: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 impl SessionState {
+    fn require_connection(&self) -> Result<(), String> {
+        if self.connection.owned.load(Ordering::Acquire) {
+            Ok(())
+        } else {
+            Err("Bluetooth session has no connected peripheral".into())
+        }
+    }
+
+    fn connected_services(&self, params: &Value) -> Result<Value, String> {
+        let peripheral = self.peripheral.lock().map_err(|e| e.to_string())?;
+        let peripheral = peripheral.as_ref().ok_or("Bluetooth services are unavailable")?;
+        if let Some(address) = params.get("peripheralId").and_then(Value::as_str) {
+            if !address.eq_ignore_ascii_case(&peripheral.address) {
+                return Err("peripheralId does not match the connected Bluetooth peripheral".into());
+            }
+        }
+        self.retain_allowed_services(json!(peripheral.services))
+    }
+
     /// Replace the allowance at the start of each discovery, exactly as the
     /// reference BLESession replaces `allowedServices` rather than growing it.
     fn begin_discovery(&self, params: &Value, specs: &[ScanFilterSpec]) -> Result<(), String> {
@@ -187,8 +213,23 @@ async fn handle(
         v["handler"] = json!(h.is_some());
         return Ok(v);
     }
+    let adapter = if matches!(
+        method,
+        "read" | "write" | "startNotifications" | "stopNotifications" | "getServices"
+    ) {
+        let adapter = ADAPTER_CONNECTION.lock().await;
+        session.require_connection()?;
+        Some(adapter)
+    } else {
+        None
+    };
+    if method == "getServices" {
+        let services = session.connected_services(params)?;
+        session.require_connection()?;
+        return Ok(services);
+    }
     let h = tauri_plugin_blec::get_handler().map_err(|e| e.to_string())?;
-    match method {
+    let result = match method {
         // Returns immediately; discovered devices stream back as notifications.
         "discover" => {
             // Validate BEFORE scanning, as the reference does: a malformed
@@ -233,12 +274,12 @@ async fn handle(
                 }
             }
             // Populate blec's characteristic registry for send/recv/subscribe.
-            h.discover_services(&addr)
-                .await
-                .map_err(|e| e.to_string())?;
-            if !session.connection.owned.load(Ordering::Acquire) {
-                return Err("Bluetooth peripheral disconnected during connection".into());
-            }
+            let services = h.discover_services(&addr).await.map_err(|e| e.to_string())?;
+            session.require_connection()?;
+            *session.peripheral.lock().map_err(|e| e.to_string())? = Some(ConnectedPeripheral {
+                address: addr,
+                services,
+            });
             Ok(Value::Null)
         }
         "write" => {
@@ -246,7 +287,11 @@ async fn handle(
             check_blocklist(params, true)?;
             let uuid = parse_uuid(params.get("characteristicId"))?;
             let data = decode_message(params)?;
-            let write_type = choose_write_type(h, uuid, params).await;
+            let write_type = {
+                let peripheral = session.peripheral.lock().map_err(|e| e.to_string())?;
+                let services = peripheral.as_ref().map_or(&[][..], |p| p.services.as_slice());
+                choose_write_type(services, uuid, params)
+            };
             let n = data.len();
             h.send_data(uuid, &data, write_type)
                 .await
@@ -288,22 +333,12 @@ async fn handle(
             h.unsubscribe(uuid).await.map_err(|e| e.to_string())?;
             Ok(Value::Null)
         }
-        // Non-standard; see the module header. The address is optional so the
-        // shim can ask about whatever is currently connected.
-        "getServices" => {
-            let addr = match params.get("peripheralId").and_then(Value::as_str) {
-                Some(a) => a.to_string(),
-                None => h
-                    .connected_device()
-                    .await
-                    .map_err(|e| e.to_string())?
-                    .address,
-            };
-            let services = h.discover_services(&addr).await.map_err(|e| e.to_string())?;
-            session.retain_allowed_services(json!(services))
-        }
         other => Err(format!("{UNKNOWN_METHOD}{other}")),
+    };
+    if adapter.is_some() && result.is_ok() {
+        session.require_connection()?;
     }
+    result
 }
 
 /// Subscribe to a characteristic; each notification is forwarded to the web VM
@@ -714,20 +749,15 @@ fn encode_message(data: &[u8], encoding: Option<&str>) -> Result<Value, String> 
 /// Otherwise, write with response." We hardcoded without-response, which is
 /// right for the LEGO hubs and wrong for any characteristic that does not
 /// support it — there the write silently goes nowhere.
-async fn choose_write_type(h: &tauri_plugin_blec::Handler, uuid: Uuid, params: &Value) -> WriteType {
+fn choose_write_type(services: &[Service], uuid: Uuid, params: &Value) -> WriteType {
     if let Some(with_response) = params.get("withResponse").and_then(Value::as_bool) {
         return if with_response { WriteType::WithResponse } else { WriteType::WithoutResponse };
     }
-    let supports_without = async {
-        let addr = h.connected_device().await.ok()?.address;
-        let services = h.discover_services(&addr).await.ok()?;
-        let ch = services
-            .iter()
-            .flat_map(|s| s.characteristics.iter())
-            .find(|c| c.uuid == uuid)?;
-        Some(c_supports_write_without_response(ch))
-    }
-    .await;
+    let supports_without = services
+        .iter()
+        .flat_map(|service| service.characteristics.iter())
+        .find(|characteristic| characteristic.uuid == uuid)
+        .map(c_supports_write_without_response);
     // Unknown properties fall back to without-response: that is what this
     // always did, so a lookup failure cannot make a working hub stop working.
     match supports_without {
@@ -871,6 +901,9 @@ pub async fn cleanup(session: &SessionState) {
     // must not disconnect the peripheral another client is using.
     let _adapter = ADAPTER_CONNECTION.lock().await;
     session.connection.closed.store(true, Ordering::Release);
+    if let Ok(mut peripheral) = session.peripheral.lock() {
+        *peripheral = None;
+    }
     if session.connection.owned.swap(false, Ordering::AcqRel) {
         if let Ok(h) = tauri_plugin_blec::get_handler() {
             if h.is_connected() {
@@ -884,8 +917,111 @@ pub async fn cleanup(session: &SessionState) {
 mod tests {
     use super::*;
     use serde_json::json;
+    use uuid::uuid;
 
     const BASE: &str = "-0000-1000-8000-00805f9b34fb";
+
+    #[tokio::test]
+    async fn every_gatt_operation_requires_the_session_to_own_the_connection() {
+        let session = SessionState::default();
+        let params = json!({
+            "filters": [{"services": [LEGO_SERVICE]}],
+            "serviceId": LEGO_SERVICE,
+            "characteristicId": "00001624-1212-efde-1623-785feabcd123",
+            "message": "test"
+        });
+        session
+            .begin_discovery(&params, &parse_filters(&params).unwrap())
+            .unwrap();
+        let (out, _rx) = mpsc::channel(4);
+        for method in ["read", "write", "startNotifications", "stopNotifications", "getServices"] {
+            let error = handle(method, &params, &out, &session).await.unwrap_err();
+            assert_eq!(error, "Bluetooth session has no connected peripheral", "{method}");
+        }
+    }
+
+    #[tokio::test]
+    async fn queued_gatt_work_revalidates_ownership_after_the_adapter_is_available() {
+        let session = SessionState::default();
+        session.connection.owned.store(true, Ordering::Release);
+        let adapter = ADAPTER_CONNECTION.lock().await;
+        let (out, _rx) = mpsc::channel(4);
+        let params = json!({});
+        let request = handle("getServices", &params, &out, &session);
+        tokio::pin!(request);
+        assert!(futures_util::poll!(&mut request).is_pending());
+
+        session.connection.owned.store(false, Ordering::Release);
+        drop(adapter);
+        assert_eq!(
+            request.await.unwrap_err(),
+            "Bluetooth session has no connected peripheral"
+        );
+    }
+
+    #[tokio::test]
+    async fn service_enumeration_uses_only_the_owning_sessions_peripheral_snapshot() {
+        let session = SessionState::default();
+        let params = json!({"filters": [{"services": [LEGO_SERVICE]}]});
+        session
+            .begin_discovery(&params, &parse_filters(&params).unwrap())
+            .unwrap();
+        *session.peripheral.lock().unwrap() = Some(ConnectedPeripheral {
+            address: "AA:BB:CC:DD:EE:FF".into(),
+            services: vec![
+                Service { uuid: Uuid::parse_str(LEGO_SERVICE).unwrap(), characteristics: vec![] },
+                Service { uuid: uuid!("0000180f-0000-1000-8000-00805f9b34fb"), characteristics: vec![] },
+            ],
+        });
+        session.connection.owned.store(true, Ordering::Release);
+        let (out, _rx) = mpsc::channel(4);
+        let expected = json!([{"uuid": LEGO_SERVICE, "characteristics": []}]);
+        for params in [json!({}), json!({"peripheralId": "aa:bb:cc:dd:ee:ff"})] {
+            assert_eq!(handle("getServices", &params, &out, &session).await.unwrap(), expected);
+        }
+        let other_peripheral = json!({"peripheralId": "AA:BB:CC:DD:EE:00"});
+        assert_eq!(
+            handle("getServices", &other_peripheral, &out, &session).await.unwrap_err(),
+            "peripheralId does not match the connected Bluetooth peripheral"
+        );
+        session.connection.owned.store(false, Ordering::Release);
+        assert!(handle("getServices", &json!({}), &out, &session).await.is_err());
+    }
+
+    #[test]
+    fn write_mode_uses_cached_properties_and_honors_the_explicit_override() {
+        use tauri_plugin_blec::models::{CharProps, Characteristic};
+        let characteristic = uuid!("00001624-1212-efde-1623-785feabcd123");
+        let mut services = [Service {
+            uuid: Uuid::parse_str(LEGO_SERVICE).unwrap(),
+            characteristics: vec![Characteristic {
+                uuid: characteristic,
+                descriptors: vec![],
+                properties: CharProps::Write.into(),
+            }],
+        }];
+        assert!(matches!(
+            choose_write_type(&services, characteristic, &json!({})),
+            WriteType::WithResponse
+        ));
+        assert!(matches!(
+            choose_write_type(&services, characteristic, &json!({"withResponse": false})),
+            WriteType::WithoutResponse
+        ));
+        services[0].characteristics[0].properties.insert(CharProps::WriteWithoutResponse);
+        assert!(matches!(
+            choose_write_type(&services, characteristic, &json!({})),
+            WriteType::WithoutResponse
+        ));
+        assert!(matches!(
+            choose_write_type(&services, characteristic, &json!({"withResponse": true})),
+            WriteType::WithResponse
+        ));
+        assert!(matches!(
+            choose_write_type(&[], characteristic, &json!({})),
+            WriteType::WithoutResponse
+        ));
+    }
 
     #[tokio::test]
     async fn peripheral_drop_closes_its_client_and_releases_ownership() {
