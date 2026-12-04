@@ -13,3 +13,8 @@ with that mirror file still absent. The media tests verified the Machines hashes
 and ran the C, Pascal and Modula-2 samples through the public runner. Fresh
 BASIC builds ran on DOS and CP/M, with EM22, EM44 and PC/XT also passing. No
 local browser was launched.
+
+After merging the guest-file CLI from #2213, all 74 Machine CLI and CP/M
+checks and all six CrispBASIC CLI checks passed. The combined run exercised
+binary file mounting and extraction through programs built with ACK for DOS
+and CP/M. The GUI mirror was still unprepared.
