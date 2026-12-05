@@ -4,6 +4,7 @@ import bindAll from 'lodash.bindall';
 import ConnectionModalComponent, {PHASES} from '../components/connection-modal/connection-modal.jsx';
 import VM from 'scratch-vm';
 import analytics from '../lib/analytics';
+import log from '../lib/log.js';
 import extensionData from '../lib/libraries/extensions/index.jsx';
 import {connect} from 'react-redux';
 
@@ -16,6 +17,8 @@ class ConnectionModal extends React.Component {
         super(props);
         bindAll(this, [
             'handleScanning',
+            'handleStartScan',
+            'stopPendingAttempt',
             'handleCancel',
             'handleConnected',
             'handleConnecting',
@@ -27,6 +30,8 @@ class ConnectionModal extends React.Component {
         ]);
         this._updateIntent = null;
         this._updateDisposed = false;
+        this._pendingAttempt = null;
+        this._closing = false;
         this.state = {
             failureReason: null,
             phase: props.vm.getPeripheralIsConnected(props.extensionId) ?
@@ -41,9 +46,7 @@ class ConnectionModal extends React.Component {
     componentDidUpdate (previousProps) {
         if (previousProps.extensionId === this.props.extensionId) return;
         this._updateIntent = null;
-        if (!this.props.vm.getPeripheralIsConnected(previousProps.extensionId)) {
-            this.props.vm.disconnectPeripheral(previousProps.extensionId);
-        }
+        this.stopPendingAttempt();
         this.setState({
             phase: this.props.vm.getPeripheralIsConnected(this.props.extensionId) ? PHASES.connected : PHASES.scanning,
             failureReason: null
@@ -55,15 +58,41 @@ class ConnectionModal extends React.Component {
         this.props.vm.removeListener('PERIPHERAL_CONNECTED', this.handleConnected);
         this.props.vm.removeListener('PERIPHERAL_REQUEST_ERROR', this.handleError);
         this.props.vm.removeListener('PERIPHERAL_CONNECTION_LOST_ERROR', this.handleError);
+        this.stopPendingAttempt();
+    }
+    stopPendingAttempt () {
+        const attempt = this._pendingAttempt;
+        this._pendingAttempt = null;
+        if (!attempt) return;
+        const {vm, extensionId} = attempt;
+        try {
+            if (!vm.getPeripheralIsConnected(extensionId)) vm.disconnectPeripheral(extensionId);
+        } catch (error) {
+            log.warn('Could not close the peripheral connection attempt', error);
+        }
+    }
+    handleStartScan () {
+        if (this._updateDisposed || this._closing || this.state.phase !== PHASES.scanning) return;
+        const {extensionId, vm} = this.props;
+        this._pendingAttempt = {extensionId, vm};
+        try {
+            vm.scanForPeripheral(extensionId);
+        } catch (error) {
+            this.handleError({extensionId, reason: error?.message});
+        }
     }
     handleScanning () {
         this._updateIntent = null;
+        this.stopPendingAttempt();
         this.setState({phase: PHASES.scanning, failureReason: null});
     }
     handleConnecting (peripheralId) {
+        if (this._updateDisposed || this._closing || this.state.phase !== PHASES.scanning) return;
         const {extensionId, vm} = this.props;
+        const attempt = {extensionId, vm};
+        this._pendingAttempt = attempt;
         this.setState({phase: PHASES.connecting, failureReason: null}, () => {
-            if (this._updateDisposed || this.props.extensionId !== extensionId ||
+            if (this._pendingAttempt !== attempt || this.props.extensionId !== extensionId ||
                 this.state.phase !== PHASES.connecting) return;
             analytics.event({category: 'extensions', action: 'connecting', label: extensionId});
             try {
@@ -75,6 +104,8 @@ class ConnectionModal extends React.Component {
     }
     handleDisconnect () {
         this._updateIntent = null;
+        this._pendingAttempt = null;
+        this._closing = true;
         try {
             this.props.vm.disconnectPeripheral(this.props.extensionId);
         } finally {
@@ -83,33 +114,30 @@ class ConnectionModal extends React.Component {
     }
     handleCancel () {
         this._updateIntent = null;
-        try {
-            // If we're not connected to a peripheral, close the websocket so we stop scanning.
-            if (!this.props.vm.getPeripheralIsConnected(this.props.extensionId)) {
-                this.props.vm.disconnectPeripheral(this.props.extensionId);
-            }
-        } finally {
-            // Close the modal.
-            this.props.onCancel();
-        }
+        this._closing = true;
+        this.stopPendingAttempt();
+        this.props.onCancel();
     }
     handleError (event) {
         const {extensionId, vm} = this.props;
         const {phase} = this.state;
-        if (!peripheralEventMatches(extensionId, event) || phase === PHASES.updatePeripheral) return;
+        if (this._closing || !peripheralEventMatches(extensionId, event) || phase === PHASES.updatePeripheral) return;
         if (!event?.extensionId && phase === PHASES.connected && vm.getPeripheralIsConnected(extensionId)) return;
         const failureReason = typeof event?.reason === 'string' ? event.reason.trim().slice(0, 240) : '';
         if (!failureReason && phase === PHASES.error && this.state.failureReason) return;
         const waitingForService = !failureReason && (phase === PHASES.scanning || phase === PHASES.unavailable);
         this.setState({phase: waitingForService ? PHASES.unavailable : PHASES.error, failureReason});
+        this.stopPendingAttempt();
         if (!waitingForService && phase !== PHASES.error) {
             analytics.event({category: 'extensions', action: 'connecting error', label: extensionId});
         }
     }
     handleConnected (event) {
         const {extensionId, vm} = this.props;
-        if (!peripheralEventMatches(extensionId, event) || this.state.phase === PHASES.updatePeripheral ||
+        if (this._closing || !peripheralEventMatches(extensionId, event) ||
+            this.state.phase === PHASES.updatePeripheral ||
             this.state.phase === PHASES.connected || !vm.getPeripheralIsConnected(extensionId)) return;
+        this._pendingAttempt = null;
         this.setState({phase: PHASES.connected, failureReason: null});
         analytics.event({category: 'extensions', action: 'connected', label: extensionId});
     }
@@ -127,6 +155,7 @@ class ConnectionModal extends React.Component {
         this.setState({
             phase: PHASES.updatePeripheral
         });
+        this.stopPendingAttempt();
         analytics.event({
             category: 'extensions',
             action: 'enter peripheral update flow',
@@ -181,6 +210,8 @@ class ConnectionModal extends React.Component {
                 onDisconnect={this.handleDisconnect}
                 onHelp={this.handleHelp}
                 onScanning={this.handleScanning}
+                onStartScan={this.handleStartScan}
+                onStopScan={this.stopPendingAttempt}
                 onSendPeripheralUpdate={canUpdatePeripheral ? this.handleSendUpdate : null}
                 onUpdatePeripheral={canUpdatePeripheral ? this.handleUpdatePeripheral : null}
             />

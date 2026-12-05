@@ -129,6 +129,9 @@ Stock BLE and Bluetooth Classic events carry the extension ID, so a scan or
 connection in one extension cannot update another extension’s dialog. When a
 scan finishes, any hubs still in the list remain selectable. If a Scratch Link
 server provides no completion notification, Brickwright ends the scan after 15 seconds.
+An empty scan releases its connection attempt. Cancelling an active search,
+closing the dialog, or entering the micro:bit update flow also releases any
+pending attempt. Closing the dialog after connecting leaves the hub connected.
 
 ## Gates
 
