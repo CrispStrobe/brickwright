@@ -1078,11 +1078,8 @@ const serviceDataFilters = entries => {
     return filters;
 };
 
-const unsupportedScanFilter = option => {
-    const error = new Error(`${option} is unavailable on the native Bluetooth transport.`);
-    error.name = 'NotSupportedError';
-    return error;
-};
+const unsupportedScanFilter = option =>
+    new DOMException(`${option} is unavailable on the native Bluetooth transport.`, 'NotSupportedError');
 
 const scanFilterName = (value, field) => {
     if (value === undefined) return undefined;
@@ -1150,6 +1147,15 @@ const findDevice = async ({filters, exclusionFilters, optionalServices, acceptAl
     // this the only symptom is an empty chooser — which reads as "no hub here"
     // when the real answer is "Bluetooth is off" or "permission denied".
     const status = await getNativeStatus();
+    const stock = status === null;
+    if (stock && acceptAllDevices) {
+        throw new DOMException('Stock Scratch Link requires at least one discovery filter. Supply filters instead of acceptAllDevices.',
+            'NotSupportedError');
+    }
+    if (stock && filters.some(filter => Object.keys(filter.manufacturerData ?? {}).length > 1)) {
+        throw new DOMException('Stock Scratch Link supports one manufacturer identifier per filter.',
+            'NotSupportedError');
+    }
     const usesServiceData = filters.some(f => f.serviceData) || exclusionFilters?.some(f => f.serviceData);
     if (usesServiceData && status?.scanFilters?.serviceData !== true) {
         throw unsupportedScanFilter('serviceData');
@@ -1166,7 +1172,6 @@ const findDevice = async ({filters, exclusionFilters, optionalServices, acceptAl
     }
     // Stock discover replaces connection state on the same socket, and
     // closing that socket is the only way to cancel an abandoned scan.
-    const stock = status === null;
     if (stock && stockConnections.size) {
         throw new DOMException(tx('stockConnectionActive'), 'InvalidStateError');
     }

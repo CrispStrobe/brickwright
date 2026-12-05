@@ -3116,6 +3116,76 @@ describe('a hub connection, end to end', () => {
         assert.deepEqual(message.params.filters, []);
     });
 
+    test('stock Scratch Link refuses acceptAllDevices before opening a chooser', async t => {
+        t.after(() => getSession().close());
+        native.refuse.add('getStatus');
+        const request = navigator.bluetooth.requestDevice({acceptAllDevices: true});
+        await assert.rejects(within(request, 1000, 'stock unfiltered discovery'), {
+            name: 'NotSupportedError', message: /requires at least one discovery filter/
+        });
+        assert.deepEqual(native.sent.map(message => message.method), ['getStatus']);
+        assert.equal(body.children.length, 0);
+    });
+
+    test('refusing stock unfiltered discovery preserves the previous selection', async t => {
+        t.after(() => getSession().close());
+        native.refuse.add('getStatus');
+        const device = await pickHub();
+        const socket = native.sockets.at(-1);
+        await assert.rejects(navigator.bluetooth.requestDevice({acceptAllDevices: true}),
+            {name: 'NotSupportedError'});
+        assert.equal(native.sockets.at(-1), socket);
+        assert.equal(await device.gatt.connect(), device.gatt);
+        assert.equal(native.sent.filter(message => message.method === 'discover').length, 1);
+    });
+
+    test('stock Scratch Link rejects a single filter requiring two companies', async t => {
+        t.after(() => getSession().close());
+        native.refuse.add('getStatus');
+        const request = requestWith([{
+            namePrefix: 'LEGO',
+            manufacturerData: [{companyIdentifier: 1}, {companyIdentifier: 2}]
+        }]);
+        await assert.rejects(within(request, 1000, 'stock multi-company filter'), {
+            name: 'NotSupportedError', message: /one manufacturer identifier per filter/
+        });
+        assert.equal(native.sent.some(message => message.method === 'discover'), false);
+        assert.equal(body.children.length, 0);
+    });
+
+    test('separate stock filters can match either company', async t => {
+        t.after(() => getSession().close());
+        native.refuse.add('getStatus');
+        const request = requestWith([
+            {manufacturerData: [{companyIdentifier: 1}]},
+            {manufacturerData: [{companyIdentifier: 2, dataPrefix: Uint8Array.of(9)}]}
+        ]);
+        await within(pick(request, 'LEGO Move Hub'), 1000, 'stock alternatives');
+        const {params} = native.sent.find(message => message.method === 'discover');
+        assert.deepEqual(params.filters, [
+            {manufacturerData: {'1': {dataPrefix: []}}},
+            {manufacturerData: {'2': {dataPrefix: [9]}}}
+        ]);
+    });
+
+    test('stock discovery preserves the requested service grant when filtering by company', async t => {
+        t.after(() => getSession().close());
+        native.refuse.add('getStatus');
+        const request = navigator.bluetooth.requestDevice({
+            filters: [{namePrefix: 'LEGO', manufacturerData: [{
+                companyIdentifier: 919, dataPrefix: Uint8Array.of(0x40), mask: Uint8Array.of(0xf0)
+            }]}],
+            optionalServices: [BOOST_SERVICE]
+        });
+        await within(pick(request, 'LEGO Move Hub'), 1000, 'stock manufacturer mask');
+        const {params} = native.sent.find(message => message.method === 'discover');
+        assert.deepEqual(params.filters, [{
+            namePrefix: 'LEGO',
+            manufacturerData: {'919': {dataPrefix: [0x40], mask: [0xf0]}}
+        }]);
+        assert.deepEqual(params.optionalServices, [BOOST_SERVICE]);
+    });
+
     test('manufacturer filter prefixes and masks preserve the selected bytes of buffer views', async t => {
         t.after(closeTestChoosers);
         const bytes = new Uint8Array([0xcc, 0x00, 0x40, 0xdd]);
