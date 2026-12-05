@@ -227,10 +227,36 @@ assert output == [0, 255]
 
 The worker accepts up to 49,149 source bytes, which produce 65,532 characters. It copies the input to the encoder's private Wasm memory and preserves the caller's data. Excess input raises `RangeError` in JavaScript and `ValueError` in Python. Python rejects noninteger elements (including booleans) with `TypeError` and out-of-range integers with `ValueError`.
 
+## Calculate CRC-8/SMBUS
+
+Start with state zero. Pass each byte and the previous result to the byte
+step, with the state as the first argument. The result for the ASCII bytes
+of `123456789` is 244 (0xF4). Feeding that byte into the same state gives
+the zero residue.
+
+```js
+const packet = new Uint8Array([49, 50, 51, 52, 53, 54, 55, 56, 57]);
+const checksum = packet.reduce(crispLib.crc8Update, 0);
+console.log(checksum); // 244
+```
+
+```python
+from crisplib import crc8_update
+state = 0
+for byte in [49, 50, 51, 52, 53, 54, 55, 56, 57]:
+    state = crc8_update(state, byte)
+print(state)  # 244
+```
+
+The provider uses polynomial 0x07, processes the high bit first and applies
+a final XOR of zero. Both arguments must be integers. A state or octet outside
+0–255 returns −1, including large integers. Booleans, strings and fractional
+values raise `TypeError`.
+
 ## Updating the embedded module
 
 The portable implementation, generator and upstream inventory are pinned to
-[CrispLib 3d17a609](https://github.com/CrispStrobe/CrispLib/tree/3d17a609dae7fe29d1c93a977ec6609fd4447a52).
+[CrispLib cce870d0](https://github.com/CrispStrobe/CrispLib/tree/cce870d63ab725fbbbf9d819c8ec93677c646c9d).
 Use the LLVM installation from Emscripten SDK 4.0.23 for an identical build.
 Run the following from the Brickwright checkout with `CRISPLIB` set to
 the pinned source directory and `WASM_CC` set to that SDK's Clang executable.
