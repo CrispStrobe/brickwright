@@ -82,6 +82,7 @@ const CHARACTERISTIC_NAMES = {
 const BASE_UUID_SUFFIX = '-0000-1000-8000-00805f9b34fb';
 const FULL_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const MAX_GATT_VALUE_BYTES = 512;
+const MAX_PENDING_NOTIFICATIONS = 32;
 
 const resolveUuid = (value, names) => {
     if (typeof value === 'number') {
@@ -560,9 +561,11 @@ class BluetoothRemoteGATTCharacteristic extends EventTarget {
             throw new DOMException('Stock Scratch Link supports one unqualified notification subscription at a time.',
                 'NotSupportedError');
         }
-        const subscription = {deliver: true, canStop: true};
+        const subscription = {deliver: true, canStop: true, pendingValues: []};
+        const canDeliver = () => this._subscription === subscription &&
+            subscription.deliver && !this._pendingNotificationStops;
         const off = session.on('characteristicDidChange', params => {
-            if (!subscription.deliver || this._pendingNotificationStops) return;
+            if (!canDeliver()) return;
             if (typeof params?.message !== 'string') return;
             if (params.encoding != null && params.encoding !== 'base64') return;
             let value;
@@ -577,9 +580,21 @@ class BluetoothRemoteGATTCharacteristic extends EventTarget {
             } catch {
                 return;
             }
-            this._publishValue(value);
+            if (value.byteLength > MAX_GATT_VALUE_BYTES) return;
+            const pending = subscription.pendingValues;
+            if (pending) {
+                if (pending.length === MAX_PENDING_NOTIFICATIONS) pending.shift();
+                pending.push(value);
+            } else {
+                this._publishValue(value);
+            }
         });
+        subscription.discardPending = () => {
+            clearTimeout(subscription.deliveryTimer);
+            subscription.pendingValues = null;
+        };
         subscription.unsubscribe = () => {
+            subscription.discardPending();
             off();
             if (unqualifiedSubscriptions.get(session) === subscription) unqualifiedSubscriptions.delete(session);
             connection.notifications.delete(subscription.unsubscribe);
@@ -598,6 +613,19 @@ class BluetoothRemoteGATTCharacteristic extends EventTarget {
             subscription.unsubscribe();
             throw e;
         }
+        if (subscription.pendingValues.length) {
+            // Let callers attach their handlers after startNotifications resolves.
+            subscription.deliveryTimer = setTimeout(() => {
+                const pending = subscription.pendingValues;
+                subscription.discardPending();
+                for (const value of pending) {
+                    if (!canDeliver()) break;
+                    this._publishValue(value);
+                }
+            }, 0);
+        } else {
+            subscription.discardPending();
+        }
         bleLog('info', 'ble', 'notifications started', this.uuid);
         return this;
     }
@@ -606,6 +634,7 @@ class BluetoothRemoteGATTCharacteristic extends EventTarget {
         const subscription = this._subscription;
         if (!subscription) return this;
         subscription.deliver = false;
+        subscription.discardPending();
         if (!subscription.canStop) return this;
         try {
             await this.service._request('stopNotifications', {

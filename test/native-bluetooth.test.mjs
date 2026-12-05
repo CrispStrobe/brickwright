@@ -1579,6 +1579,81 @@ describe('a hub connection, end to end', () => {
         })
     });
 
+    const replyWithEarlyNotifications = (t, values, error) => {
+        const handle = native.handle.bind(native);
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'startNotifications') return handle(socket, message);
+            native.sent.push(message);
+            for (const byte of values) {
+                deliverCharacteristicValue({message: btoa(String.fromCharCode(byte))});
+            }
+            const reply = error ? {error} : {result: null};
+            socket.onmessage({data: JSON.stringify({id: message.id, ...reply})});
+        });
+    };
+
+    test('early notifications arrive in order after the caller can attach a listener', async t => {
+        const characteristic = await characteristicFixture(t);
+        replyWithEarlyNotifications(t, [1, 2]);
+        const values = [];
+        await characteristic.startNotifications().then(() => Promise.resolve());
+        assert.equal(characteristic.value, null);
+        characteristic.addEventListener('characteristicvaluechanged', event => {
+            values.push(event.target.value.getUint8(0));
+        });
+        deliverCharacteristicValue({message: 'Aw=='});
+        await new Promise(resolve => setTimeout(resolve, 0));
+        assert.deepEqual(values, [1, 2, 3]);
+    });
+
+    test('early values from a refused subscription never update the characteristic', async t => {
+        const characteristic = await characteristicFixture(t);
+        replyWithEarlyNotifications(t, [1], {code: -32000, message: 'subscription refused'});
+        const values = [];
+        characteristic.addEventListener('characteristicvaluechanged', event => values.push(event.target.value));
+        await assert.rejects(characteristic.startNotifications(), /subscription refused/);
+        await new Promise(resolve => setTimeout(resolve, 0));
+        assert.deepEqual(values, []);
+        assert.equal(characteristic.value, null);
+    });
+
+    test('stopping immediately after acknowledgement discards buffered notifications', async t => {
+        const characteristic = await characteristicFixture(t);
+        replyWithEarlyNotifications(t, [1]);
+        const values = [];
+        characteristic.addEventListener('characteristicvaluechanged', event => values.push(event.target.value));
+        await characteristic.startNotifications();
+        await characteristic.stopNotifications();
+        await new Promise(resolve => setTimeout(resolve, 0));
+        assert.deepEqual(values, []);
+        assert.equal(characteristic.value, null);
+    });
+
+    test('disconnecting before the delivery task discards buffered notifications', async t => {
+        const characteristic = await characteristicFixture(t);
+        replyWithEarlyNotifications(t, [1]);
+        const values = [];
+        characteristic.addEventListener('characteristicvaluechanged', event => values.push(event.target.value));
+        await characteristic.startNotifications();
+        characteristic.service.device.gatt.disconnect();
+        await new Promise(resolve => setTimeout(resolve, 0));
+        assert.deepEqual(values, []);
+        assert.equal(characteristic.value, null);
+    });
+
+    test('the startup buffer keeps the newest values when a peripheral sends a burst', async t => {
+        const characteristic = await characteristicFixture(t);
+        const sent = Array.from({length: 40}, (_, index) => index);
+        replyWithEarlyNotifications(t, sent);
+        const values = [];
+        characteristic.addEventListener('characteristicvaluechanged', event => {
+            values.push(event.target.value.getUint8(0));
+        });
+        await characteristic.startNotifications();
+        await new Promise(resolve => setTimeout(resolve, 0));
+        assert.deepEqual(values, sent.slice(-32));
+    });
+
     const stockCharacteristics = async t => {
         native.refuse.add('getStatus');
         native.plainServices = true;
