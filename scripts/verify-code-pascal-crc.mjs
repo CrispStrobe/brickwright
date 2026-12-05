@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
+import {pathToFileURL} from 'node:url';
+import {chromium} from 'playwright';
 import {readFile} from 'node:fs/promises';
 import JSZip from 'jszip';
 import {selectCodeLanguage} from './lib-code-actions.mjs';
@@ -93,5 +95,16 @@ export async function verifyPascalCrc (browser, url, {c89 = false} = {}) {
         console.log(`Pascal CRC on EM44 (${provider}): Code Run 10673, edited green flag 14736, reopened SB3 14736.`);
     } finally {
         await reopened.close();
+    }
+}
+
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+    const url = process.argv[2];
+    assert.ok(url, 'Pass the URL of the assembled Brickwright frontend.');
+    const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
+    try {
+        await verifyPascalCrc(browser, url);
+    } finally {
+        await browser.close();
     }
 }

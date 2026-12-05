@@ -655,6 +655,8 @@ node scripts/verify-pascal-crc-modules.mjs --c89 "$ACK_CANDIDATE"
 node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-code-in-app-compilers.mjs "$APP_URL" --pascal-c89-only
 ```
 
+The combined SB3 regression saves a project with [G-Pascal](GPASCAL-EXECUTION.md) selected and independently edited standalone and C89 ACK drafts. A fresh store restores the 6502 source, both Stage inputs, their original line endings and the capability check on the saved C89 provider. The test is in `test/code-source-document-bundle.test.mjs`.
+
 [Standalone SDK and source map](https://github.com/CrispStrobe/CrispLib/pull/13) ·
 [Public compiler qualification](https://github.com/CrispStrobe/ack/pull/171) ·
 [Pascal-main/C89 package candidate](https://github.com/CrispStrobe/ack/pull/172)

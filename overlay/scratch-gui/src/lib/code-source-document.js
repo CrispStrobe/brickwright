@@ -4,6 +4,7 @@
 // One authored source, with disposable generated views. This record travels in
 // the existing bw-code-autosave / project-bundle code section. lang/code remain
 // the authored text so older readers recover that source, not a derived view.
+import {GPASCAL_ACTION} from './bw-machines/gpascal.js';
 import {ACK_PASCAL_C89_PROVIDER, ACK_SOURCE_LANGUAGES, ackInAppRoutes, ackAvailableRoutes, ackActionPrefix} from './bw-lang/ack.js';
 
 export const CODE_DOCUMENT_VERSION = 1;
@@ -111,6 +112,12 @@ export const adoptLegacyPascalProfile = (document, preferred) => {
 export const pascalRouteRefusal = (document, target, platform, c89Available = false) => {
     const selection = document?.pascal;
     if (!selection) return null;
+    if (selection.engine === 'gpascal') {
+        if (target !== 'eater6502' || platform) return 'G-Pascal requires the 6502 Breadboard resident compiler.';
+        if (selection.provider) return 'G-Pascal has no qualified CrispLib provider.';
+        const profile = pascalRunProfile(document, target);
+        return profile && profile !== GPASCAL_ACTION ? `Pascal profile “${profile}” is unavailable.` : null;
+    }
     if (selection.engine !== 'ack') return `Pascal engine “${selection.engine}” is unavailable.`;
     if (selection.provider && !crcProvider(selection.provider)) {
         return `Pascal provider “${selection.provider}” is unavailable.`;
@@ -154,7 +161,9 @@ export const selectPascalEngine = (document, engine) => {
     const current = document.pascal || defaultPascal();
     if (current.engine === engine) return document;
     const drafts = {...current.drafts};
-    const next = own(drafts, engine) ? drafts[engine] : {code: '', provider: null, profiles: {}};
+    const next = own(drafts, engine) ? drafts[engine] : engine === 'gpascal' ?
+        {code: 'begin writeln(6 * 7) end.', provider: null, profiles: {eater6502: GPASCAL_ACTION}} :
+        {code: '', provider: null, profiles: {}};
     delete drafts[engine];
     drafts[current.engine] = {
         code: currentPascalText(document), provider: current.provider, profiles: current.profiles, ...savedProviderDrafts(current)

@@ -12,7 +12,7 @@ import {runAckExternalEm} from '../overlay/scratch-gui/src/lib/bw-lang/ack-em-co
 import {CODE_AUTOSAVE_KEY} from '../overlay/scratch-gui/src/lib/hard-reload.js';
 import {ackWasmBundle, loadAckCompiler} from './helpers/ack-wasm-package.mjs';
 import {createCodeDocument, addCodeProjection, editCodeDocument, serializeCodeDocument,
-    restoreCodeDocumentState, selectPascalCrcProvider, selectPascalEngine} from '../overlay/scratch-gui/src/lib/code-source-document.js';
+    restoreCodeDocumentState, selectPascalCrcProvider, selectPascalEngine, pascalRouteRefusal} from '../overlay/scratch-gui/src/lib/code-source-document.js';
 import {attachBrickwrightState, extractBrickwrightState, BUNDLE_PATH,
     BUNDLE_FORMAT, BUNDLE_VERSION} from '../overlay/scratch-gui/src/lib/bw-project-bundle.js';
 
@@ -332,5 +332,39 @@ test('the gallery Pascal checksum runs in Controller before and after editing an
         await fresh.runAck();
         assert.match(fresh.state.status, /other-dialect.*unavailable/);
         assert.deepEqual(transcript, []);
+    });
+});
+
+test('real SB3 preserves both ACK provider drafts while G-Pascal is selected', async () => {
+    const {crispLibPascalCrcSource} = await import('../overlay/scratch-gui/src/lib/code-example-pascal-crc.js');
+    const {c89Files, c89Request} = await import('../overlay/scratch-gui/src/lib/bw-lang/crisplib-pascal-c89.js');
+    const standalone = crispLibPascalCrcSource.replace('123456789', '123456788').replaceAll('\n', '\r\n');
+    const linked = c89Files['checksum.p'].replace('123456789', '123456780');
+    const guest = 'begin\r\n  writeln(6 * 9)\r\nend.';
+    const initial = createCodeDocument({lang: 'pascal', code: standalone,
+        pascal: {engine: 'ack', provider: 'standalone-pascal', profiles: {'scratch-stage': 'bw-ack-in-app-em44-run'}}});
+    const withC89 = selectPascalCrcProvider(initial, c89Request.pascalProvider.id, c89Files['checksum.p']);
+    const edited = editCodeDocument(withC89, {lang: 'pascal', code: linked});
+    const onBoard = editCodeDocument(selectPascalEngine(edited, 'gpascal'), {lang: 'pascal', target: 'eater6502', code: guest});
+    await withBrowser(async () => {
+        globalThis.localStorage = memoryStorage({[CODE_AUTOSAVE_KEY]: serializeCodeDocument(onBoard)});
+        const packed = await attachBrickwrightState(new Blob([await archive()]));
+        globalThis.localStorage = memoryStorage({});
+        assert.equal((await extractBrickwrightState(await packed.arrayBuffer())).outcome, 'loaded');
+        const saved = JSON.parse(globalThis.localStorage.getItem(CODE_AUTOSAVE_KEY));
+        const restored = restoreCodeDocumentState(saved).codeDocument;
+        assert.equal(restored.code, guest);
+        assert.equal(restored.pascal.engine, 'gpascal');
+        assert.equal(pascalRouteRefusal(restored, restored.target), null);
+        const ack = selectPascalEngine(restored, 'ack');
+        assert.equal(ack.code, linked);
+        assert.equal(ack.pascal.provider, c89Request.pascalProvider.id);
+        assert.match(pascalRouteRefusal(ack, ack.target, undefined, true), /Stage/);
+        const stage = editCodeDocument(ack, {lang: 'pascal', target: null, code: ack.code});
+        assert.match(pascalRouteRefusal(stage, null, 'em44', false), /provider v1/);
+        assert.equal(pascalRouteRefusal(stage, null, 'em44', true), null);
+        const original = selectPascalCrcProvider(stage, 'standalone-pascal', crispLibPascalCrcSource);
+        assert.equal(original.code, standalone);
+        assert.equal(selectPascalEngine(original, 'gpascal').code, guest);
     });
 });
