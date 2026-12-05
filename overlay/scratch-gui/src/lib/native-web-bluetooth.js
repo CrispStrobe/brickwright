@@ -37,26 +37,53 @@ import {getSession, getNativeStatus, isNativeApp} from './native-ble.js';
 
 /* ------------------------------------------------------------------ uuids */
 
-/**
- * Web Bluetooth accepts a 16/32-bit number, a short assigned name, or a full
- * 128-bit string; the native side wants one canonical lowercase form. Only the
- * few assigned names a LEGO/maker extension plausibly uses are listed — an
- * unknown name throws, because silently treating "heart_rate" as a literal UUID
- * would produce a characteristic that never fires and no explanation.
- */
-const ASSIGNED = {
+// Common Web Bluetooth assigned names. Use a numeric or full UUID for entries
+// outside these tables. Some names (such as current_time) exist in both tables.
+const SERVICE_NAMES = {
     generic_access: 0x1800,
     generic_attribute: 0x1801,
+    current_time: 0x1805,
+    health_thermometer: 0x1809,
     device_information: 0x180a,
+    heart_rate: 0x180d,
     battery_service: 0x180f,
-    // Nordic UART, which a large share of hobby BLE firmware uses.
-    nordic_uart: 0x0001
+    cycling_speed_and_cadence: 0x1816,
+    environmental_sensing: 0x181a,
+    // Brickwright alias for the vendor-specific Nordic UART service.
+    nordic_uart: '6e400001-b5a3-f393-e0a9-e50e24dcca9e'
+};
+
+const CHARACTERISTIC_NAMES = {
+    'gap.device_name': 0x2a00,
+    'gap.appearance': 0x2a01,
+    'gatt.service_changed': 0x2a05,
+    battery_level: 0x2a19,
+    temperature_measurement: 0x2a1c,
+    system_id: 0x2a23,
+    model_number_string: 0x2a24,
+    serial_number_string: 0x2a25,
+    firmware_revision_string: 0x2a26,
+    hardware_revision_string: 0x2a27,
+    software_revision_string: 0x2a28,
+    manufacturer_name_string: 0x2a29,
+    current_time: 0x2a2b,
+    heart_rate_measurement: 0x2a37,
+    body_sensor_location: 0x2a38,
+    heart_rate_control_point: 0x2a39,
+    csc_measurement: 0x2a5b,
+    csc_feature: 0x2a5c,
+    sensor_location: 0x2a5d,
+    elevation: 0x2a6c,
+    pressure: 0x2a6d,
+    temperature: 0x2a6e,
+    humidity: 0x2a6f
 };
 
 const BASE_UUID_SUFFIX = '-0000-1000-8000-00805f9b34fb';
 const FULL_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const MAX_GATT_VALUE_BYTES = 512;
 
-export const canonicalUuid = value => {
+const resolveUuid = (value, names) => {
     if (typeof value === 'number') {
         if (!Number.isInteger(value) || value < 0 || value > 0xffffffff) {
             throw new TypeError(`Bluetooth UUID must be a 32-bit unsigned integer: ${value}`);
@@ -67,11 +94,14 @@ export const canonicalUuid = value => {
     const lower = value.toLowerCase();
     if (FULL_UUID.test(lower)) return lower;
     if (/^(0x)?[0-9a-f]{1,8}$/.test(lower)) {
-        return canonicalUuid(parseInt(lower.replace(/^0x/, ''), 16));
+        return resolveUuid(parseInt(lower.replace(/^0x/, ''), 16), names);
     }
-    if (Object.prototype.hasOwnProperty.call(ASSIGNED, lower)) return canonicalUuid(ASSIGNED[lower]);
+    if (Object.prototype.hasOwnProperty.call(names, lower)) return resolveUuid(names[lower], names);
     throw new TypeError(`unrecognised Bluetooth UUID: ${value}`);
 };
+
+export const canonicalUuid = value => resolveUuid(value, SERVICE_NAMES);
+const characteristicUuid = value => resolveUuid(value, CHARACTERISTIC_NAMES);
 
 const toDataView = value => {
     if (value instanceof DataView) return value;
@@ -113,6 +143,8 @@ const L10N = {
         finished: 'Suche beendet. Tippe auf ein Gerät, um zu verbinden.',
         none: 'Keine Bluetooth-Geräte gefunden. Prüfe, ob der Hub eingeschaltet und in der Nähe ist.',
         scanFailed: 'Der Bluetooth-Scan konnte nicht gestartet werden.',
+        adapterUnavailable: 'Der Bluetooth-Dienst konnte den Adapter nicht initialisieren.',
+        bluetoothUnavailable: 'Bluetooth ist auf diesem Gerät nicht verfügbar.',
         busy: 'Ein Bluetooth-Gerät wird bereits ausgewählt.',
         disconnected: 'Die Bluetooth-Verbindung wurde getrennt.',
         selectionExpired: 'Die Bluetooth-Sitzung wurde beendet. Wähle das Gerät erneut aus.',
@@ -131,6 +163,8 @@ const EN = {
     finished: 'Search finished. Tap a device to connect.',
     none: 'No Bluetooth devices found. Make sure the hub is switched on and nearby.',
     scanFailed: 'The Bluetooth scan could not start.',
+    adapterUnavailable: 'The Bluetooth service could not initialize the adapter.',
+    bluetoothUnavailable: 'Bluetooth is unavailable on this device.',
     busy: 'A Bluetooth device chooser is already open.',
     disconnected: 'The Bluetooth connection closed.',
     selectionExpired: 'The Bluetooth session ended. Select the device again.',
@@ -407,6 +441,10 @@ class BluetoothRemoteGATTCharacteristic extends EventTarget {
     }
 
     async readValue () {
+        this.service._requireConnection();
+        if (!this.properties.read) {
+            throw new DOMException('This Bluetooth characteristic does not support reads.', 'NotSupportedError');
+        }
         const result = await this.service._request('read', {
             serviceId: this.service.uuid,
             characteristicId: this.uuid,
@@ -449,14 +487,27 @@ class BluetoothRemoteGATTCharacteristic extends EventTarget {
 
     async _writeValue (value, withResponse) {
         const view = toDataView(value);
+        if (view.byteLength > MAX_GATT_VALUE_BYTES) {
+            throw new DOMException('A Bluetooth characteristic value cannot exceed 512 bytes.',
+                'InvalidModificationError');
+        }
+        this.service._requireConnection();
+        const canWriteWithResponse = withResponse !== false && this.properties.write;
+        const canWriteWithoutResponse = withResponse !== true && this.properties.writeWithoutResponse;
+        if (!canWriteWithResponse && !canWriteWithoutResponse) {
+            throw new DOMException('This Bluetooth characteristic does not support the requested write mode.',
+                'NotSupportedError');
+        }
+        const bytes = new Uint8Array(view.buffer, view.byteOffset, view.byteLength).slice();
         await this.service._request('write', {
             serviceId: this.service.uuid,
             characteristicId: this.uuid,
-            message: toBase64(view),
+            message: toBase64(bytes),
             encoding: 'base64',
             withResponse
         });
         this.service._requireConnection();
+        this.value = new DataView(bytes.buffer);
     }
 
     startNotifications () {
@@ -504,7 +555,7 @@ class BluetoothRemoteGATTCharacteristic extends EventTarget {
             if (params.encoding != null && params.encoding !== 'base64') return;
             let value;
             try {
-                if (canonicalUuid(params.characteristicId) !== this.uuid) return;
+                if (characteristicUuid(params.characteristicId) !== this.uuid) return;
                 if (params.serviceId != null && canonicalUuid(params.serviceId) !== this.service.uuid) return;
                 // Older Scratch Link peers can omit the encoding tag on notifications.
                 value = fromBase64(params.message);
@@ -585,7 +636,7 @@ class BluetoothRemoteGATTService {
     // eslint-disable-next-line require-await -- the API it stands in for returns a promise
     async getCharacteristic (uuid) {
         this._requireConnection();
-        const canonical = canonicalUuid(uuid);
+        const canonical = characteristicUuid(uuid);
         if (this._cache.has(canonical)) return this._cache.get(canonical);
         let properties = null;
         if (this._known) {
@@ -783,7 +834,7 @@ class BluetoothRemoteGATTServer {
             return {
                 uuid: canonicalUuid(service?.uuid),
                 characteristics: characteristics?.map(({uuid, properties}) => ({
-                    uuid: canonicalUuid(uuid),
+                    uuid: characteristicUuid(uuid),
                     properties
                 })) ?? null
             };
@@ -1004,9 +1055,10 @@ const findDevice = async ({filters, exclusionFilters, optionalServices, acceptAl
     if (exclusionFilters && status?.scanFilters?.exclusionFilters !== true) {
         throw unsupportedScanFilter('exclusionFilters');
     }
-    if (status && !status.usable) {
-        const err = new Error(status.advice || 'Bluetooth is unavailable on this device.');
-        err.name = 'NotFoundError';
+    if (status?.usable === false || status?.handler === false) {
+        const advice = status.usable === false && status.advice;
+        const fallback = status.handler === false ? tx('adapterUnavailable') : tx('bluetoothUnavailable');
+        const err = new DOMException(advice || fallback, 'NotFoundError');
         bleLog('error', 'ble', 'refusing to scan', err.message);
         throw err;
     }
@@ -1126,6 +1178,20 @@ const requestDevice = async (options = {}) => {
     }
 };
 
+const getAvailability = async () => {
+    try {
+        const status = await getNativeStatus();
+        // A powered-off adapter still provides Bluetooth support. Keep the
+        // stock Scratch Link fallback when the peer has no getStatus method.
+        return status?.handler !== false &&
+            status?.powerState !== 'unsupported' && status?.powerState !== 'unauthorized' &&
+            status?.authorization !== 'denied' && status?.authorization !== 'restricted';
+    } catch (error) {
+        bleLog('warn', 'ble', 'could not check Bluetooth availability', error.message);
+        return false;
+    }
+};
+
 let installed = false;
 
 /**
@@ -1146,12 +1212,7 @@ export default function installNativeWebBluetooth () {
     const shim = {
         __brickwrightShim: true,
         requestDevice,
-        // Truthful: the app has a radio. The real API resolves false only when
-        // there is no adapter at all, which `getStatus` reports separately.
-        getAvailability: async () => {
-            const status = await getNativeStatus();
-            return status ? !!status.usable : true;
-        },
+        getAvailability,
         // The native service holds permissions only for the open session.
         // eslint-disable-next-line require-await -- the API it stands in for returns a promise
         getDevices: async () => (getSession().isOpen ? [...selectedDevices.values()] : [])

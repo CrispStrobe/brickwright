@@ -129,7 +129,8 @@ class FakeNative {
             scanFilters: {serviceData: true, exclusionFilters: true}
         };
         this.peripherals = [{peripheralId: 'A1B2', name: 'LEGO Move Hub', rssi: -55}];
-        this.characteristicProperties = {read: true, write: true, notify: true};
+        this.characteristicProperties = {read: true, write: true, writeWithoutResponse: true, notify: true};
+        this.plainServices = false;
         this.sockets = [];
         this.refuse = new Set();
     }
@@ -502,9 +503,12 @@ describe('canonicalUuid', () => {
     });
 
     test('refuses a name it does not know rather than inventing a UUID', () => {
-        // Silently passing "heart_rate" through as a literal would produce a
-        // characteristic that never fires and no way to find out why.
-        assert.throws(() => canonicalUuid('heart_rate'), /unrecognised/);
+        assert.throws(() => canonicalUuid('unknown_service'), /unrecognised/);
+    });
+
+    test('the Nordic UART alias keeps its vendor UUID separate from a short Bluetooth UUID', () => {
+        assert.equal(canonicalUuid('nordic_uart'), '6e400001-b5a3-f393-e0a9-e50e24dcca9e');
+        assert.equal(canonicalUuid(0x0001), '00000001-0000-1000-8000-00805f9b34fb');
     });
 });
 
@@ -562,6 +566,34 @@ describe('a hub connection, end to end', () => {
         assert.deepEqual(discover.params.optionalServices, [battery]);
     });
 
+    test('service aliases become canonical UUIDs in filters, service data, and optional grants', async () => {
+        await pick(navigator.bluetooth.requestDevice({
+            filters: [{services: ['heart_rate'], serviceData: [{service: 'environmental_sensing'}]}],
+            optionalServices: ['nordic_uart', 'health_thermometer']
+        }), 'LEGO Move Hub');
+
+        const {params} = native.sent.find(message => message.method === 'discover');
+        assert.deepEqual(params.filters, [{
+            services: ['0000180d-0000-1000-8000-00805f9b34fb'],
+            serviceData: {'0000181a-0000-1000-8000-00805f9b34fb': {dataPrefix: []}}
+        }]);
+        assert.deepEqual(params.optionalServices, [
+            '6e400001-b5a3-f393-e0a9-e50e24dcca9e',
+            '00001809-0000-1000-8000-00805f9b34fb'
+        ]);
+    });
+
+    test('a characteristic name cannot be used to request a service grant', async () => {
+        for (const options of [
+            {filters: [{services: ['battery_level']}]},
+            {filters: [{serviceData: [{service: 'battery_level'}]}]},
+            {acceptAllDevices: true, optionalServices: ['battery_level']}
+        ]) {
+            await assert.rejects(navigator.bluetooth.requestDevice(options), TypeError);
+        }
+        assert.equal(native.sent.some(message => message.method === 'discover'), false);
+    });
+
     test('connect → service → characteristic → notify → write all reach the radio', async () => {
         const device = await pick(
             navigator.bluetooth.requestDevice({filters: [{services: [BOOST_SERVICE]}]}),
@@ -597,6 +629,50 @@ describe('a hub connection, end to end', () => {
         navigator.bluetooth.requestDevice({filters: [{services: [BOOST_SERVICE]}]}),
         'LEGO Move Hub'
     );
+
+    test('named, numeric, and full UUID lookups share the discovered GATT objects', async t => {
+        const currentTimeService = '00001805-0000-1000-8000-00805f9b34fb';
+        const currentTimeCharacteristic = '00002a2b-0000-1000-8000-00805f9b34fb';
+        native.status.gattServiceGrants = true;
+        const handle = native.handle.bind(native);
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'getServices') return handle(socket, message);
+            assert.equal(message.params.includeAllowedServices, true);
+            socket.deliver({id: message.id, result: {
+                allowedServices: [currentTimeService],
+                services: [{uuid: currentTimeService, characteristics: [{uuid: currentTimeCharacteristic}]}]
+            }});
+        });
+        const {gatt} = await pick(navigator.bluetooth.requestDevice({
+            filters: [{services: ['current_time']}]
+        }), 'LEGO Move Hub');
+        await gatt.connect();
+        t.after(() => gatt.disconnect());
+
+        const service = await gatt.getPrimaryService('current_time');
+        const characteristic = await service.getCharacteristic('current_time');
+        assert.equal(service.uuid, currentTimeService);
+        assert.equal(characteristic.uuid, currentTimeCharacteristic);
+        assert.equal(await gatt.getPrimaryService(0x1805), service);
+        assert.deepEqual(await gatt.getPrimaryServices('current_time'), [service]);
+        assert.equal(await service.getCharacteristic(0x2a2b), characteristic);
+        assert.deepEqual(await service.getCharacteristics('current_time'), [characteristic]);
+        assert.deepEqual(await service.getCharacteristics(currentTimeCharacteristic), [characteristic]);
+        await assert.rejects(service.getCharacteristic('device_information'), TypeError);
+        await assert.rejects(gatt.getPrimaryService('heart_rate'), {name: 'SecurityError'});
+    });
+
+    test('legacy named characteristic lookup sends the canonical characteristic ID on reads', async t => {
+        native.plainServices = true;
+        const {gatt} = await pickHub();
+        await gatt.connect();
+        t.after(() => gatt.disconnect());
+        const service = await gatt.getPrimaryService(BOOST_SERVICE);
+        const characteristic = await service.getCharacteristic('battery_level');
+        await characteristic.readValue();
+        const read = native.sent.find(message => message.method === 'read');
+        assert.equal(read.params.characteristicId, '00002a19-0000-1000-8000-00805f9b34fb');
+    });
 
     test('the disconnect handler property receives the event after GATT closes', async () => {
         const device = await pickHub();
@@ -1160,10 +1236,12 @@ describe('a hub connection, end to end', () => {
         });
         await assert.rejects(characteristic.writeValueWithoutResponse(new Uint8Array([9])), {name: 'NetworkError'});
         assert.equal(gatt.connected, false);
+        assert.equal(characteristic.value, null);
     });
 
     test('a write refusal on a live connection keeps the native error detail', async t => {
         const characteristic = await characteristicFixture(t);
+        const previousValue = await characteristic.readValue();
         const handle = native.handle.bind(native);
         t.mock.method(native, 'handle', (socket, message) => {
             if (message.method !== 'write') return handle(socket, message);
@@ -1175,6 +1253,7 @@ describe('a hub connection, end to end', () => {
             name: 'Error', code: -32000, message: 'write was refused'
         });
         assert.equal(characteristic.service.device.gatt.connected, true);
+        assert.equal(characteristic.value, previousValue);
     });
 
     test('old characteristics stop receiving notifications and cannot write after reconnect', async () => {
@@ -1371,6 +1450,55 @@ describe('a hub connection, end to end', () => {
             serviceId: BOOST_SERVICE, characteristicId: BOOST_CHAR, message: '/4A=', encoding: 'base64'
         };
         assert.deepEqual(writes, [payload, {...payload, withResponse: false}, {...payload, withResponse: true}]);
+    });
+
+    test('a characteristic without the read flag rejects before sending a read', async t => {
+        native.characteristicProperties = 0x10;
+        const characteristic = await characteristicFixture(t);
+        await assert.rejects(characteristic.readValue(), {name: 'NotSupportedError'});
+        assert.equal(characteristic.value, null);
+        assert.equal(native.sent.some(message => message.method === 'read'), false);
+    });
+
+    for (const {flag, supported, unsupported} of [
+        {flag: 0x08, supported: 'writeValueWithResponse', unsupported: 'writeValueWithoutResponse'},
+        {flag: 0x04, supported: 'writeValueWithoutResponse', unsupported: 'writeValueWithResponse'}
+    ]) {
+        test(`an explicit ${unsupported} call respects the reported write capabilities`, async t => {
+            native.characteristicProperties = flag;
+            const characteristic = await characteristicFixture(t);
+            const bytes = Uint8Array.of(7);
+            await assert.rejects(characteristic[unsupported](bytes), {name: 'NotSupportedError'});
+            assert.equal(native.sent.some(message => message.method === 'write'), false);
+            await characteristic.writeValue(bytes);
+            await characteristic[supported](bytes);
+            const writes = native.sent.filter(message => message.method === 'write');
+            assert.deepEqual(writes.map(message => message.params.withResponse), [undefined, flag === 0x08]);
+        });
+    }
+
+    test('the 512-byte write limit applies to the view rather than its backing buffer', async t => {
+        const characteristic = await characteristicFixture(t);
+        const bytes = new Uint8Array(514).fill(7);
+        await assert.rejects(characteristic.writeValue(bytes.subarray(0, 513)), {name: 'InvalidModificationError'});
+        assert.equal(native.sent.some(message => message.method === 'write'), false);
+        await characteristic.writeValue(new DataView(bytes.buffer, 1, 512));
+        assert.deepEqual(new Uint8Array(characteristic.value.buffer), bytes.subarray(1, 513));
+    });
+
+    test('a successful write caches a copy of the transmitted bytes without firing a value event', async t => {
+        native.plainServices = true;
+        const characteristic = await characteristicFixture(t);
+        let changed = 0;
+        characteristic.addEventListener('characteristicvaluechanged', () => changed++);
+        const bytes = Uint8Array.of(9, 2, 3, 8);
+        const writing = characteristic.writeValueWithoutResponse(bytes.subarray(1, 3));
+        assert.equal(characteristic.value, null);
+        bytes.fill(0);
+        await writing;
+        assert.equal(native.sent.find(message => message.method === 'write').params.message, 'AgM=');
+        assert.deepEqual([...new Uint8Array(characteristic.value.buffer)], [2, 3]);
+        assert.equal(changed, 0);
     });
 
     const notificationMethods = () => native.sent
@@ -2395,6 +2523,67 @@ describe('a hub connection, end to end', () => {
         await within(missing, 1000, 'scan completed with no matching chooser results');
         assert.equal(body.children.length, 0);
         assert.equal((await within(pickHub(), 1500, 'repeat the chooser after an empty scan')).id, 'A1B2');
+    });
+
+    test('a powered-off adapter still reports Bluetooth support', async () => {
+        native.status.powerState = 'poweredOff';
+        native.status.usable = false;
+        assert.equal(await navigator.bluetooth.getAvailability(), true);
+        assert.deepEqual(native.sent.map(message => message.method), ['getStatus']);
+    });
+
+    test('availability is false when Bluetooth access is denied or restricted', async () => {
+        for (const authorization of ['denied', 'restricted']) {
+            native.status.authorization = authorization;
+            assert.equal(await navigator.bluetooth.getAvailability(), false);
+        }
+        native.status.authorization = 'allowed';
+        native.status.powerState = 'unauthorized';
+        assert.equal(await navigator.bluetooth.getAvailability(), false);
+        native.status.powerState = 'poweredOn';
+        assert.equal(await navigator.bluetooth.getAvailability(), true);
+    });
+
+    test('an unsupported adapter or failed handler reports unavailable', async () => {
+        native.status.powerState = 'unsupported';
+        assert.equal(await navigator.bluetooth.getAvailability(), false);
+        native.status.powerState = 'unknown';
+        native.status.handler = false;
+        assert.equal(await navigator.bluetooth.getAvailability(), false);
+        delete native.status.handler;
+        assert.equal(await navigator.bluetooth.getAvailability(), true);
+    });
+
+    test('the chooser reports failed handler initialization before starting discovery and can retry', async t => {
+        t.after(closeTestChoosers);
+        native.status.handler = false;
+        const request = requestWith([{services: [BOOST_SERVICE]}]);
+        await assert.rejects(within(request, 1000, 'request against a failed handler'), {
+            name: 'NotFoundError',
+            message: /could not initialize the adapter/
+        });
+        assert.equal(native.sent.some(message => message.method === 'discover'), false);
+        assert.equal(body.children.length, 0);
+
+        native.status.usable = false;
+        native.status.advice = 'Bluetooth is switched off.';
+        await assert.rejects(requestWith([{services: [BOOST_SERVICE]}]), /switched off/);
+        native.status.usable = true;
+        native.status.handler = true;
+        assert.equal((await pickHub()).id, 'A1B2');
+    });
+
+    test('availability resolves false on transport loss and retries without caching the result', async t => {
+        const handle = native.handle.bind(native);
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'getStatus') return handle(socket, message);
+            socket.onclose({code: 1006});
+        });
+        assert.equal(await navigator.bluetooth.getAvailability(), false);
+        native.handle.mock.restore();
+        assert.equal(await navigator.bluetooth.getAvailability(), true);
+        native.refuse.add('getStatus');
+        assert.equal(await navigator.bluetooth.getAvailability(), true, 'stock Scratch Link fallback');
     });
 
     test('a switched-off radio is reported, not scanned past', async () => {

@@ -250,6 +250,15 @@ Successful reads and incoming notifications both update the characteristic's
 `ongattserverdisconnected` handler runs after its GATT connection closes.
 Starting notifications on a characteristic whose reported flags support
 neither notifications nor indications returns `NotSupportedError`.
+Reads and writes also check the reported characteristic flags. Writes accept
+up to 512 bytes and update the cached `value` from the transmitted bytes after
+the transport reports success. A write does not emit a value-change event.
+
+Use a numeric or full UUID for any device-specific service or characteristic.
+The shim also recognizes common names such as the `heart_rate` and
+`environmental_sensing` services and the `heart_rate_measurement` and
+`battery_level` characteristics. The Brickwright service alias `nordic_uart`
+resolves to Nordic's vendor UUID `6e400001-b5a3-f393-e0a9-e50e24dcca9e`.
 
 Connection attempts, reads, and writes report `NetworkError` if the transport
 drops while they are pending. A write still rejects if the connection closes
@@ -262,6 +271,12 @@ connection and keeps the selected device available for retry. A retry waits
 for the radio to finish cleaning up the previous attempt.
 
 ## Filtering BLE advertisements
+
+On the built-in transport, `getAvailability()` still reports Bluetooth
+support when the adapter is switched off. It returns false for unsupported
+hardware, denied or restricted system access, a failed native handler, or a
+failed status request. A later call checks again. The chooser checks whether
+the adapter can scan and surfaces available system advice before opening.
 
 In the desktop app, `navigator.bluetooth.requestDevice()` can match names,
 advertised services, manufacturer data and service data through the built-in
