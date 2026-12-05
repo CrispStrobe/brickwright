@@ -1717,12 +1717,6 @@ const GUIComponent = props => {
                                             isFullScreen={isFullScreen} onEnterFullScreen={props.onEnterFullScreen} />
                                     </div>
                                 </React.Suspense>
-                            ) : dockMode === 'makecode' ? (
-                                <React.Suspense fallback={<div style={{padding: 24, color: '#64748b'}}>Loading MakeCode simulator…</div>}>
-                                    <div style={dockFullScreenStyle || {position: 'relative', flex: 1, minHeight: 0}}>
-                                        <MakeCodeSimPane vm={vm} />
-                                    </div>
-                                </React.Suspense>
                             ) : dockMode === 'arduboy' ? (
                                 <React.Suspense fallback={<div style={{padding: 24, color: '#64748b'}}>Loading Arduboy…</div>}>
                                     <div style={dockFullScreenStyle || {position: 'relative', flex: 1, minHeight: 0}}>
@@ -1735,13 +1729,7 @@ const GUIComponent = props => {
                                         <CpxDevicePane vm={vm} />
                                     </div>
                                 </React.Suspense>
-                            ) : dockMode === 'arcade' ? (
-                                <React.Suspense fallback={<div style={{padding: 24, color: '#64748b'}}>Loading game console…</div>}>
-                                    <div style={dockFullScreenStyle || {position: 'relative', flex: 1, minHeight: 0}}>
-                                        <ArcadeDevicePane vm={vm} />
-                                    </div>
-                                </React.Suspense>
-                            ) : ['controller', 'microbit'].includes(dockMode) ? (
+                            ) : ['controller', 'microbit', 'arcade', 'makecode'].includes(dockMode) ? (
                                 <React.Suspense fallback={
                                     <div style={{padding: 24, color: '#64748b'}}>Loading controller…</div>
                                 }>
@@ -1757,6 +1745,10 @@ const GUIComponent = props => {
                                             microbitWidget={dockMode === 'microbit' ? (
                                                 <React.Suspense fallback={null}><MicrobitSimPane vm={vm} /></React.Suspense>
                                             ) : null}
+                                            simulatorWidget={
+                                                dockMode === 'arcade' ? <ArcadeDevicePane vm={vm} /> :
+                                                    dockMode === 'makecode' ? <MakeCodeSimPane vm={vm} locale={intl.locale} /> : null
+                                            }
                                             aceKimMachine={aceKimMachine}
                                             chip8Session={chip8Session}
                                             sendBasicLine={vm?.runtime?.bwBasicSerial}

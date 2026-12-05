@@ -67,7 +67,23 @@ async function run(command, args, options, commands) {
     });
 }
 
-export function decodeIntelHex(text, {minimum = 0, maximum = 0x10000} = {}) {
+const kim1LoadAddress = 0x2000;
+const kim1ImageEnd = 0x3c00;
+
+function encodeKim1Hex(bytes) {
+    const records = [];
+    for (let offset = 0; offset < bytes.length; offset += 16) {
+        const address = kim1LoadAddress + offset;
+        const payload = bytes.subarray(offset, offset + 16);
+        const record = Buffer.concat([Buffer.from([payload.length, address >>> 8, address & 255, 0]), payload]);
+        const sum = record.reduce((total, byte) => total + byte, 0);
+        records.push(':' + record.toString('hex') + ((-sum) & 255).toString(16).padStart(2, '0'));
+    }
+    records.push(':00000001ff');
+    return records.join('\n').toUpperCase() + '\n';
+}
+
+export function decodeIntelHex(text, {minimum = 0, maximum = 0x10000, allowExtended = true} = {}) {
     const memory = new Map();
     let upper = 0, ended = false;
     for (const line of text.trim().split(/\r?\n/)) {
@@ -76,6 +92,7 @@ export function decodeIntelHex(text, {minimum = 0, maximum = 0x10000} = {}) {
         assert.equal(data.length, count + 5, 'Invalid Intel HEX record length');
         assert.equal([...data].reduce((sum, value) => sum + value, 0) & 255, 0, 'Intel HEX checksum mismatch');
         const address = data.readUInt16BE(1), type = data[3];
+        assert.ok(allowExtended || type === 0 || type === 1, 'Expected only Intel HEX data and EOF records');
         if (type === 0) {
             for (let i = 0; i < count; i++) {
                 const location = upper + address + i;
@@ -202,6 +219,16 @@ export function validateCompactArtifact(targetName, bytes) {
     const target = resolveCompactCompilerTarget(targetName);
     assert.ok(bytes.length > 0, 'Toolchain produced an empty artifact');
     const info = {format: target.format, bytes: bytes.length, sha256: digest(bytes)};
+    if (target.format === 'kim1-ihex') {
+        const memory = decodeIntelHex(bytes.toString('ascii'), {
+            minimum: kim1LoadAddress, maximum: kim1ImageEnd, allowExtended: false
+        });
+        for (let address = kim1LoadAddress; address < kim1LoadAddress + memory.size; address++) {
+            assert.ok(memory.has(address), 'KIM-1 image must be contiguous from $2000');
+        }
+        return {...info, loadAddress: kim1LoadAddress, executionAddress: kim1LoadAddress,
+            imageBytes: memory.size, stackBytes: 1024};
+    }
     if (target.format === 'ihex') {
         const memory = decodeIntelHex(bytes.toString('ascii'), {maximum: 8192});
         assert.ok(memory.has(0), '8051 firmware must include its reset vector');
@@ -220,6 +247,13 @@ export function validateCompactArtifact(targetName, bytes) {
         const resetVector = bytes.readUInt16LE(0x7ffc);
         assert.ok(resetVector >= 0x8000 && resetVector < 0xfffa, 'Eater reset vector points outside ROM code');
         return {...info, loadAddress: 0x8000, resetVector, stackBytes: 1024};
+    } else if (target.format === 'spectrum-rom') {
+        assert.equal(bytes.length, 0x4000, 'Spectrum ROM must cover $0000..$3fff');
+        assert.equal(bytes[0], 0xc3, 'Spectrum ROM must jump from reset');
+        const resetVector = bytes.readUInt16LE(1);
+        assert.ok(resetVector >= 3 && resetVector < 0x4000, 'Spectrum reset jump points outside ROM');
+        assert.notEqual(bytes[resetVector], 0xff, 'Spectrum reset jump points into ROM padding');
+        return {...info, loadAddress: 0, resetVector, flashLimitBytes: 0x4000, stackBytes: 4096};
     } else if (target.format === 'bbc-tube') {
         assert.ok(bytes.length <= 0x6a00, 'BBC MOS image exceeds the configured load region');
         return {...info, loadAddress: 0x0e00, executionAddress: 0x0e00, stackBytes: 2048};
@@ -376,6 +410,21 @@ export async function buildCompactC({sourcePath, target: name, output, cc, build
             const image = Buffer.alloc(Math.max(...memory.keys()) - 0x100 + 1);
             for (const [location, value] of memory) image[location - 0x100] = value;
             await writeFile(binary, image);
+        } else if (target.id === 'zx-spectrum-rom') {
+            const ihex = path.join(work, 'program.ihx');
+            await run(cc || executable(process.env.SDCC) || 'sdcc', ['-mz80', '--std-c89',
+                '--opt-code-size', '--code-loc', '0x0200', '--data-loc', '0x8000', cfile, '-o', ihex],
+                options, commands);
+            const map = await readFile(path.join(work, 'program.map'), 'utf8');
+            const sizes = Object.fromEntries([...map.matchAll(/^\s*([0-9a-f]+)\s+l__([A-Z]+)\s*$/gmi)]
+                .map(match => [match[2], Number.parseInt(match[1], 16)]));
+            assert.ok(Number.isInteger(sizes.DATA) && sizes.DATA + (sizes.INITIALIZED || 0) +
+                (sizes.BSS || 0) <= 0x7000, 'Spectrum static storage must fit in $8000..$efff');
+            const memory = decodeIntelHex(await readFile(ihex, 'ascii'), {maximum: 0x4000});
+            assert.ok(memory.has(0), 'Spectrum ROM lacks its reset instruction');
+            const image = Buffer.alloc(0x4000, 0xff);
+            for (const [location, value] of memory) image[location] = value;
+            await writeFile(binary, image);
         } else if (target.id === 'eater6502') {
             const compiler = cc || executable(process.env.CL65) || 'cl65';
             const startup = path.join(work, 'crt0.s');
@@ -383,6 +432,14 @@ export async function buildCompactC({sourcePath, target: name, output, cc, build
             await run(compiler, [...await cc65Paths(compiler), '-t', 'none', '--cpu', '65c02', '-O',
                 '-C', path.join(support, 'eater6502.cfg'), startup,
                 cfile, '-o', binary], options, commands);
+        } else if (target.id === 'kim1') {
+            const compiler = cc || executable(process.env.CL65) || 'cl65';
+            const startup = path.join(work, 'crt0.s');
+            const rawImage = path.join(work, 'kim1.bin');
+            await copyFile(path.join(support, 'kim1-crt0.s'), startup);
+            await run(compiler, [...await cc65Paths(compiler), '-t', 'none', '--cpu', '6502', '-O',
+                '-C', path.join(support, 'kim1.cfg'), startup, cfile, '-o', rawImage], options, commands);
+            await writeFile(binary, encodeKim1Hex(await readFile(rawImage)));
         } else if (['bbct', 'bbctiny', 'bbct6502'].includes(target.id)) {
             const compiler = cc || executable(process.env.CL65) || 'cl65';
             const startup = path.join(work, 'crt0.s');

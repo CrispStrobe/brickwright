@@ -1,0 +1,38 @@
+{
+  "reviewed_commit": "166945b7c843d64ea40b4aa78ff9cd364329ddf2",
+  "reviewed_files": {
+    "scripts/run-sdl-native.mjs": "7a963ee6f6c90cdffbdf89909444695844f3cb0b6e58a562f54b595ad3a34880",
+    "tests/run-sdl-native.test.mjs": "f292fcaa4710a518aedee711a01b69178b2853810a962699ee22165fa20eb082",
+    "tests/sdl-child-launch.test.mjs": "97a90d8bcaaa49d447edbd543b666bd8663b75b3a72a495f85f2ead17d36422b"
+  },
+  "worktree_clean": true,
+  "findings": [],
+  "checks": [
+    {
+      "command": "node --test tests/run-sdl-native.test.mjs",
+      "passed": 11,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "command": "CRISP_BASIC_SDL_RUNTIME_PACK=/tmp/crispbasic-ide-minimal-277b/runtime SDL_VIDEODRIVER=offscreen node --test tests/sdl-child-launch.test.mjs",
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0
+    }
+  ],
+  "runtime": {
+    "path": "/tmp/crispbasic-ide-minimal-277b/runtime",
+    "receipt_sha256": "c398dea19502c8195500f22d5974b438e74a3644495dbb5f333b9ef6ddd11ab0",
+    "binary_sha256": "a73d79008131cc998cb0fa4d1420563e3631618c851d5290f0bba2a97bb91342"
+  },
+  "independent_source_review": {
+    "upstream": "https://github.com/rtrussell/BBCSDL/blob/6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f/src/bbcsdl.c",
+    "confirmed": "Native argv loader copies256 bytes then terminates szAutoRun[255]; the new UTF-8 byte limit matches it. Native loader reads tokenized bytes directly. CWD and lifetime are still consumed by existing parent patch before BASIC execution."
+  },
+  "limitations": [
+    "Linux x64 execution only in this review; macOS/Windows/ARM hosted jobs remain required.",
+    "Runtime binary is the supplied local pack; this review does not qualify its build provenance or current-branch hosted checkout.",
+    "No whole-IDE interaction or installed distribution claim."
+  ]
+}

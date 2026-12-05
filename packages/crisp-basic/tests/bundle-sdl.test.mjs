@@ -89,6 +89,17 @@ test('full SDL embeds application resources accessed through @dir$', async t => 
     assert.equal(result.status, 0, result.stderr.toString()); assert.match(result.stdout.toString(), /1742255\r\n/);
     assert.deepEqual(await readdir(join(directory, 'extract')), []);
 });
+test('ordinary application assets named entrypoint never select a binary program', async t => {
+    const directory = await fixture(t), asset = join(directory, 'entrypoint');
+    await writeFile(asset, Buffer.from([81, 0, 255]));
+    const source = 'PRINT "ORDINARY_ENTRYPOINT_ASSET"\nEND';
+    const {path} = await bundleSDL(source, {filename: join(directory, 'main.bas'), output: join(directory, 'app'),
+        runtimePack, target, assets: [{source: asset, path: 'entrypoint'}]});
+    const result = run(path, [], {cwd: join(directory, 'caller'), env: {...env, TMPDIR: join(directory, 'extract')}});
+    assert.equal(result.status, 0, result.stderr.toString());
+    assert.match(result.stdout.toString('latin1'), /ORDINARY_ENTRYPOINT_ASSET\r\n/);
+    assert.deepEqual(await readdir(join(directory, 'extract')), []);
+});
 test('direct source runner preserves original @dir$ and matches the bundle', async t => {
     const directory = await fixture(t), filename = join(directory, 'unnumbered.bas'), asset = join(directory, 'payload.bin');
     const source = 'f%=OPENIN(@dir$+"payload.bin")\nPRINT BGET#f%\nCLOSE#f%\nf%=OPENOUT("runner-output.bin")\nBPUT#f%,88\nCLOSE#f%\nEND';

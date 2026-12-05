@@ -1,0 +1,15 @@
+✔ process identity accepts an unowned kernel record with zero group and session (1.76125ms)
+✔ ordinary process identity preserves positive ownership and exact start time (0.211392ms)
+✔ process identity still refuses malformed or negative identity fields (0.892668ms)
+✔ exited leader with descendant-held pipes times out and its group is cleaned up (399.509871ms)
+✔ cleanup kills a TERM-resistant descendant after leader and output streams close (288.963981ms)
+✔ cleanup stops a TERM-resistant separate runtime group by discovering owned ancestry before cleanup (310.901143ms)
+✔ cleanup stops a TERM-resistant separate runtime group after explicit verified registration (311.393819ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1419.998136

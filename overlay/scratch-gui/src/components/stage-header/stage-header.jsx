@@ -137,8 +137,8 @@ const readCircuitView = () => {
         // A fresh Scratch editor starts with its normal stage selected. The
         // circuit/debugger choices become active only after the user chooses
         // them or selects them in Settings.
-        if (coding !== '1') return 'scratch';
-        return viewForDock(localStorage.getItem('bw-debug-dock') || 'right');
+        const dock = localStorage.getItem('bw-debug-dock') || 'right';
+        return coding === '1' || dock === 'controller' ? viewForDock(dock) : 'scratch';
     } catch {
         return 'scratch';
     }
@@ -169,9 +169,9 @@ const StageViewButtons = ({intl, vm}) => {
         const sync = event => {
             const {key, value} = event.detail || {};
             if (key === 'bw-stage-circuit') {
-                setView(value === '1' ? viewForDock(localStorage.getItem('bw-debug-dock') || 'right') : 'scratch');
+                setView(readCircuitView());
             } else if (key === 'bw-debug-dock') {
-                setView(localStorage.getItem('bw-stage-circuit') === '1' ? viewForDock(value) : 'scratch');
+                setView(value === 'controller' || localStorage.getItem('bw-stage-circuit') === '1' ? viewForDock(value) : 'scratch');
             } else if (key === 'bw-device-id') {
                 setDeviceIsMicrobit(MICROPYTHON_DEVICES.includes(value));
                 setDeviceIsArduboy(value === 'arduboy');
@@ -215,13 +215,6 @@ const StageViewButtons = ({intl, vm}) => {
                         isSelected: view === 'microbit',
                         title: intl.formatMessage(messages.microbitSim)
                     }] : []),
-                    ...(deviceIsArcade ? [{
-                        handleClick: () => { setCircuitView({fullWidth: true, dock: 'arcade'}); setView('arcade'); },
-                        icon: arcadeIcon,
-                        iconClassName: styles.stageButtonIcon,
-                        isSelected: view === 'arcade',
-                        title: intl.formatMessage(messages.arcadeConsole)
-                    }] : []),
                     ...(deviceIsCpx ? [{
                         handleClick: () => { setCircuitView({fullWidth: true, dock: 'cpx'}); setView('cpx'); },
                         icon: cpxIcon,
@@ -240,9 +233,16 @@ const StageViewButtons = ({intl, vm}) => {
                         handleClick: () => { setCircuitView({fullWidth: true, dock: 'controller'}); setView('controller'); },
                         icon: controllerIcon,
                         iconClassName: styles.stageButtonIcon,
-                        isSelected: view === 'controller',
+                        isSelected: ['controller', 'arcade', 'makecode'].includes(view),
                         title: intl.formatMessage(messages.controllerPanel)
                     },
+                    ...(deviceIsArcade ? [{
+                        handleClick: () => { setCircuitView({fullWidth: true, dock: 'arcade'}); setView('arcade'); },
+                        icon: arcadeIcon,
+                        iconClassName: styles.stageButtonIcon,
+                        isSelected: false,
+                        title: intl.formatMessage(messages.arcadeConsole)
+                    }] : []),
                     ...(cadOn ? [{
                         handleClick: () => { setCircuitView({fullWidth: true, dock: 'cad'}); setView('cad'); },
                         icon: cadIcon,

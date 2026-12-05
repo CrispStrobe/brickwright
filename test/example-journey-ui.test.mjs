@@ -33,6 +33,7 @@ import {resolve, dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {scopeAfter} from './helpers/js-scope.mjs';
 import {normalizeDeviceId} from '../overlay/scratch-gui/src/lib/example-bench.js';
+import {codeLanguageRoutes, codeProfileMachines} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {pythonCodeProfiles} from '../overlay/scratch-gui/src/lib/python-code-profiles.js';
 import {asmExamplesFor} from '../overlay/scratch-gui/src/lib/bw-asm/examples.js';
 import {blinkChoices, blinkFamily, blinkSource} from '../overlay/scratch-gui/src/lib/bw-asm/blink-machines.js';
@@ -114,16 +115,16 @@ const catalogRows = (source, {full = false, machine = 'arduino-uno', language = 
         {id: 'stage-basic', language: 'basic', surfaces: ['stage'], source: 'PRINT 3'}
     ];
     const context = {props: {locale: 'en'}, L: {noChips: 'Stage'},
-        selectedBasicProfile: () => profile, _asmExamples: () => [],
+        selectedBasicProfile: () => profile, codeProfileEnvironment: () => ({}), _asmExamples: () => [],
         basicProfileLabel: id => id,
         state: {codeExampleLibrary: {...helpers, examplesForCode: [...examplesForCode, ...extra], existing: []},
             catalog: [{id: 'uno-catalog', devices: ['ARDUINO-UNO'], files: {program: 'program.bw', circuit: 'circuit.json'}}],
             ...filters}};
     const select = new Function('pickLocale', 'LANG_LABEL', 'DEVICE_CHIP_LABELS', 'DEVICE_BY_ID',
-        'CATALOG_BATCH_SIZE', 'full', 'activeMachine', 'activeLanguage', 'runProfile',
+        'CATALOG_BATCH_SIZE', 'full', 'activeMachine', 'activeLanguage', 'runProfile', 'codeLanguageRoutes', 'codeProfileMachines',
         body.slice(1, end) + '\nreturn visibleRows;');
     return select.call(context, locale => locale, {basic: 'BASIC', python: 'Python', pseudocode: 'Pseudocode'},
-        {}, {}, 48, full, machine, language).map(group => group.variants[0].id);
+        {}, {}, 48, full, machine, language, undefined, codeLanguageRoutes, codeProfileMachines).map(group => group.variants[0].id);
 };
 
 const assertCatalogTargets = source => {

@@ -34,6 +34,10 @@
  * @module
  */
 
+import {createPybadgeGpio} from './pybadge-gpio.js';
+import {CALLIOPE_BASIC_TARGET, readCalliopeOutputs} from './calliope-basic-firmware.js';
+import {readMicrobitP0Output} from './microbit-basic-firmware.js';
+import {PYBADGE_UART_SIM} from './pybadge-compile.js';
 import {createBasicStartup, isBundledMicrosoftBasic, microsoftBasicLine} from './basic-startup.js';
 import {boardAtClockOrigin} from './board-clock-origin.js';
 import {readCpmDriveImage} from '../bw-machines/cpm-drive-image.js';
@@ -934,6 +938,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
     let conditionErrors = {};
     /** Serial output buffer — bytes received from adapter.onSerial, decoded as UTF-8. */
     let serialLines = [];
+    let serialTail = '';
+    let espSerialInput = null;
     let basicStartup = null;
     /**
      * The serial face is a TERMINAL, not a log: set for a booted Linux, whose
@@ -1330,7 +1336,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             glowing: [...glowing],
             yieldBlocks: [...yieldOf.keys()],
             /** Serial output lines from the AVR USART (print statements). */
-            serialOutput: serialLines.length ? [...serialLines] : undefined,
+            serialOutput: serialTail ? [...serialLines, serialTail] : serialLines.length ? [...serialLines] : undefined,
             /**
              * Named limits of the ATTACHED engine — the refusal ledger, plus any
              * caveat that only becomes true once a particular engine is running.
@@ -2377,11 +2383,11 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             }
             return attachEsp32S3MergedFlash(built, wasm, createDebugTarget, createDebugSession);
         }
-        if (labwiredChip === 'software:samd51-no-asf-simulation') {
+        if (labwiredChip === 'software:samd51-no-asf-simulation' || labwiredChip === PYBADGE_UART_SIM) {
             if (labwiredBoardVariant !== null) {
                 throw new Error('the SAMD software profile cannot replace a selected circuit variant');
             }
-            return attachSamdSoftwareProfile(built, wasm, createDebugTarget, createDebugSession);
+            return attachSamdSoftwareProfile(built, wasm, createDebugTarget, createDebugSession, labwiredChip === PYBADGE_UART_SIM);
         }
         if (labwiredChip) {
             if (labwiredBoardVariant !== null) {
@@ -2509,6 +2515,12 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             wasm, chip, firmware: built.image, labwiredBoard: labBoard || undefined,
         });
         board = null;
+        if (labBoard?.name === CALLIOPE_BASIC_TARGET && userFirmware?.device === 'calliopemini') {
+            runner.calliopeGpio = {snapshot: () => readCalliopeOutputs(lwAdapter.sim)};
+        }
+        if (labBoard?.name === 'microbit-v2' && userFirmware?.device === 'microbit') {
+            runner.microbitGpio = {snapshot: () => ({p0: readMicrobitP0Output(lwAdapter.sim)})};
+        }
         engineNotes = [
             labBoard && labBoard.softdevice
                 ? `Your ${labBoard.name} application on the ${chip.name}, with the Nordic ` +
@@ -2625,31 +2637,67 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         return finishLabwiredAttach(lwTarget, lwAdapter, built.image.length, [], createDebugSession, true);
     }
 
-    async function attachSamdSoftwareProfile (built, wasm, createDebugTarget, createDebugSession) {
+    async function attachSamdSoftwareProfile (built, wasm, createDebugTarget, createDebugSession, pybadgeUart) {
         if (!built || !['elf', 'uf2'].includes(built.format) || !(built.image instanceof Uint8Array)) {
             throw new Error('the SAMD software profile needs addressed .elf or .uf2 firmware');
         }
-        const {loadSamdSoftwareProfile} = await import(
+        const {loadSamdSoftwareProfile, pybadgeSdkSoftwareProfile, enablePybadgeIdleSkipping} = await import(
             /* webpackChunkName: "samd-software-profile" */ './samd-software-profile.js');
         const base = (typeof document !== 'undefined' && document.baseURI) || null;
         const {profile, inputs} = await loadSamdSoftwareProfile({base});
+        const assembly = pybadgeUart ? pybadgeSdkSoftwareProfile(profile) :
+            {chipYaml: profile.chip_yaml, systemYaml: profile.system_yaml};
         const {target: lwTarget, adapter: lwAdapter} = await createDebugTarget('labwired', {
             wasm, firmware: built.image, softwareProfile: {
-                name: profile.profile, kind: profile.kind, physicalCapture: profile.physical_capture,
-                chipYaml: profile.chip_yaml, systemYaml: profile.system_yaml,
-                blobs: inputs, clockHz: 120_000_000, displays: [{id: 'controller_memory'}]
+                name: pybadgeUart ? 'pybadge-crispbasic-uart' : profile.profile, kind: profile.kind, physicalCapture: profile.physical_capture,
+                ...assembly,
+                blobs: inputs, clockHz: 120_000_000, displays: pybadgeUart ? [] : [{id: 'controller_memory'}]
             }
         });
         board = null;
-        engineNotes = ['Authored SAMD software simulation with controller-memory display; no physical panel or circuit is represented.'];
+        if (pybadgeUart) {
+            const gpio = createPybadgeGpio(() => lwAdapter.sim);
+            const releaseTarget = lwTarget.destroy.bind(lwTarget);
+            let released = false;
+            lwTarget.destroy = () => {
+                if (released) return;
+                released = true;
+                try {
+                    gpio.release();
+                } finally {
+                    try { releaseTarget(); }
+                    finally { lwAdapter.sim.free(); }
+                }
+            };
+            if (destroyed) { lwTarget.destroy(); return; }
+            enablePybadgeIdleSkipping(lwAdapter.sim);
+            runner.pybadgeGpio = gpio;
+            const reset = lwAdapter.resetToProgram.bind(lwAdapter);
+            lwAdapter.resetToProgram = () => {
+                gpio.release();
+                const previous = lwAdapter.sim;
+                try {
+                    reset();
+                    enablePybadgeIdleSkipping(lwAdapter.sim);
+                }
+                finally { if (previous !== lwAdapter.sim) previous.free(); }
+            };
+        }
+        engineNotes = [pybadgeUart ? 'PyBadge CrispBASIC simulator · SERCOM5 serial' :
+            'Authored SAMD software simulation with controller-memory display; no physical panel or circuit is represented.'];
         emit();
-        return finishLabwiredAttach(lwTarget, lwAdapter, built.image.length, [], createDebugSession, true);
+        // A SAMD51 frame can run millions of cycles. Keep individual
+        // simulation slices short enough that the editor can accept input.
+        const sessionOptions = pybadgeUart ? {wallBudgetMs: 6, maxQuantumNs: 250_000} : {};
+        return finishLabwiredAttach(lwTarget, lwAdapter, built.image.length, [], createDebugSession, !pybadgeUart,
+            sessionOptions);
     }
 
     /** What every labwired attach does once it has a target: the console (out
      *  AND in), the runner's target/session, and the ready line. Shared by the
      *  bench attach and the firmware-only one so the two cannot drift. */
-    function finishLabwiredAttach (lwTarget, lwAdapter, programBytes, pins, createDebugSession, allowPendingVideo = false) {
+    function finishLabwiredAttach (lwTarget, lwAdapter, programBytes, pins, createDebugSession, allowPendingVideo = false,
+        sessionOptions = {}) {
         if (lwAdapter && lwAdapter.onSerial) {
             let lineBuf = '';
             serialLines = [];
@@ -2660,8 +2708,9 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                     lineBuf = '';
                     if (serialLines.length > 200) serialLines.shift();
                 } else if (ch !== '\r') {
-                    lineBuf += ch;
+                    lineBuf = (lineBuf + ch).slice(-4096);
                 }
+                if (runner.calliopeGpio) serialTail = lineBuf;
             });
         }
 
@@ -2734,6 +2783,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         if (vm && vm.runtime) vm.runtime._bwDebugVariables = () => runner.variables();
 
         session = createDebugSession(target, {
+            ...sessionOptions,
             // No symbols means no glow and no variable trace — the block/yield
             // machinery the other tiers use has nothing to work from. The panel
             // still has to follow the target, so emit on every change.
@@ -2860,32 +2910,24 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         if (!image) throw new Error('the ESP8266 build produced no flash image');
 
         const { target: espTarget, adapter: espAdapter } = await createDebugTarget('esp8266', { board, image });
-
-        if (espAdapter && espAdapter.onSerial) {
-            let lineBuf = '';
-            serialLines = [];
-            espAdapter.onSerial((byte) => {
-                const ch = String.fromCharCode(byte);
-                if (ch === '\n') {
-                    serialLines.push(lineBuf);
-                    lineBuf = '';
-                    if (serialLines.length > 200) serialLines.shift();
-                } else if (ch !== '\r') {
-                    lineBuf += ch;
-                }
-            });
-        }
-        // RX: the adapter takes a byte or a byte list (a typed line arrives
-        // as a string, the SerialConsole sends single keycodes as numbers).
-        if (espAdapter && espAdapter.sendSerial) {
-            runner.sendSerial = (data) => {
-                if (typeof data === 'number') {
-                    espAdapter.sendSerial(data & 0xff);
-                    return;
-                }
-                espAdapter.sendSerial(Array.from(String(data), ch => ch.charCodeAt(0) & 0xff));
-            };
-        }
+        serialLines = [];
+        serialTail = '';
+        espAdapter.onSerial(byte => {
+            if (byte === 10) {
+                serialLines.push(serialTail);
+                serialTail = '';
+                if (serialLines.length > 200) serialLines.shift();
+            } else if (byte !== 13) {
+                serialTail = (serialTail + String.fromCharCode(byte)).slice(-4096);
+            }
+        });
+        // The modeled UART returns false when its receive FIFO is full.
+        // Leave those bytes queued until a later frame drains the FIFO.
+        espSerialInput = createReadyGatedInput({isReady: () => true,
+            send: byte => espAdapter.esp.uart[0].feedByte(byte), limit: 4096});
+        runner.sendSerial = data => typeof data === 'number' ? espSerialInput.push(data) :
+            espSerialInput.write(Uint8Array.from(String(data), char => char.charCodeAt(0)));
+        terminalFrame = espSerialInput.flush;
 
         setValueResolver((blockId) => runner.valuesAtBlock(blockId));
         if (vm && vm.runtime) vm.runtime._bwDebugVariables = () => runner.variables();
@@ -2895,6 +2937,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
 
         target = espTarget;
         session = createDebugSession(target, {
+            wallBudgetMs: 6,
+            maxQuantumNs: 250_000,
             onChange: (st) => {
                 if (st.halted) {
                     if (shouldSkip(st)) { skipped++; skipRequested = true; return; }
@@ -4997,6 +5041,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             }
             xtKeyboard?.clear();
             pcSerialInput?.clear();
+            espSerialInput?.clear();
+            serialTail = '';
             publishBasicSerial(false);
             cancelCp2Recording();
             cp1LessonBatch?.clear();
@@ -5257,7 +5303,17 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         },
 
         /** Reset registers only, or reset and clear RAM. The TUI's R) and W). */
-        resetCpu() { if (target) { target.reset(); trace.record(target, 'reset', {variables: runner.variables()}); emit(); } },
+        resetCpu() {
+            if (!target) return;
+            if (espSerialInput) {
+                espSerialInput.clear();
+                serialLines = [];
+                serialTail = '';
+            }
+            target.reset();
+            trace.record(target, 'reset', {variables: runner.variables()});
+            emit();
+        },
         wipe() {
             if (!target || typeof target.wipe !== 'function') return { refused: 'this engine cannot wipe memory' };
             target.wipe();

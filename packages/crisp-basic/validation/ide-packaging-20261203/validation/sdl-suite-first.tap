@@ -1,0 +1,39 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @crispstrobe/crispbasic@0.1.0-dev.8 test:bundle:sdl-native
+> node --test tests/bundle-sdl.test.mjs tests/vdu-replay-sdl.test.mjs tests/sdl-child-launch.test.mjs tests/ide-resources-native.test.mjs tests/ide-bundle-native.test.mjs
+
+✔ SDL asset paths reject traversal, absolute paths, controls and empty segments (2.539926ms)
+✔ full SDL source/bundle bytes: graphics draw and pixel readback (1451.040104ms)
+✔ full SDL source/bundle bytes: sound and envelope through real SDL audio queue (915.201736ms)
+✔ full SDL source/bundle bytes: EVAL raw memory and native SDL system call (1018.107786ms)
+✔ full SDL source/bundle bytes: ON ERROR trap keeps batch lifetime (597.793378ms)
+✔ full SDL source/bundle bytes: interactive-state APIs and VDU bytes (570.8795ms)
+✔ full SDL source/bundle bytes: relative external file write and read (747.188908ms)
+✔ full SDL source/bundle bytes: QUIT preserves exit code (409.726003ms)
+✔ full SDL source/bundle bytes: linux-x64 inline assembly and USR execution (328.579703ms)
+✔ full SDL embeds application resources accessed through @dir$ (192.972136ms)
+✔ direct source runner preserves original @dir$ and matches the bundle (396.18346ms)
+✔ full SDL packaging rejects duplicate assets and overwriting an input (45.87145ms)
+✔ native Linux SDLIDE package preserves binary identity, relocates and runs twice without its input stage (4249.496308ms)
+✔ Linux SDLIDE resources survive relocation and unchanged editor startup/automatic clean quit (1866.936665ms)
+✔ full SDL consumes launch overrides before an IDE starts a child program (919.298124ms)
+✔ full SDL retains the parent batch lifetime after clearing overrides: ordinary END (337.229106ms)
+✔ full SDL retains the parent batch lifetime after clearing overrides: caught error END (264.647389ms)
+✔ direct full SDL preserves tokenized UTF-8/C1/Latin-1 bytes, original resources and caller cwd (592.497516ms)
+✔ direct full SDL retains original tokenized error record 0 and caught-END lifetime (1025.587615ms)
+✔ direct full SDL retains original tokenized error record 400 and caught-END lifetime (668.031011ms)
+✔ native SDL replay preserves empty (843.663325ms)
+✔ native SDL replay preserves all octets in valid user-glyph commands (579.475565ms)
+✔ native SDL replay preserves NUL, high bytes and CR/LF (561.864738ms)
+✔ native SDL replay preserves unfinished plot command (731.813887ms)
+✔ native SDL binary reader matches independent drawing POINT and TINT observations (1312.316322ms)
+✔ native default hold forwards cancellation and removes its extracted runtime (506.924993ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 26
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6925.160618

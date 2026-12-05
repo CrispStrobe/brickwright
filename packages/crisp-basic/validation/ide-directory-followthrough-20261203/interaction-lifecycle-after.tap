@@ -1,0 +1,10 @@
+✔ exited leader with descendant-held pipes times out and its group is cleaned up (353.597891ms)
+✔ cleanup kills a TERM-resistant descendant after leader and output streams close (322.094884ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 837.589134

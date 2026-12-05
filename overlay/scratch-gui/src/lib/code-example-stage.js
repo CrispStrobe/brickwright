@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import {basicEmLessons, basicSdlLessons, extraBasicConsoleLessons} from './code-example-crispbasic.js';
-import {codeLanguageRoutes, codeProfileMachines} from './bw-matrix/code-languages.js';
 import {crispBasicConsoleTargets, crispBasicConsoleLabel, crispBasicConsoleRoute} from './crispbasic-compiler.js';
+import {MICROBIT_BASIC_SOURCE_PROFILE} from './bw-debug/microbit-basic-firmware.js';
 
 const lessons = [
     {
@@ -160,9 +160,6 @@ const simulatorBasic = [
     {machine: 'pico', profile: 'pico-crispbasic'}
 ];
 
-const browserBasicMachines = codeProfileMachines.map(({id}) => id)
-    .filter(id => id && codeLanguageRoutes('basic', id).some(route => route.id === 'crispbasic'));
-
 const basicSimulatorEntry = (lesson, {machine, profile, engine}) => {
     const compiled = ['i8086', 'i8086-dos'].includes(profile);
     const body = ['i8086-ubasic', 'pico-piccolo'].includes(profile) && lesson.basicWithoutStep || lesson.basic;
@@ -192,10 +189,8 @@ export const codeExampleStage = [
         ...crispBasicConsoleTargets.filter(target => crispBasicConsoleRoute(null, target)).map(target =>
             entry(lesson, 'basic', lesson.basicNumbered || numbered(lesson.basic + '\nEND'), null, 'stage',
                 {profile: `crispbasic-${target}`})),
-        entry(lesson, 'basic', lesson.basic + '\nEND', null, 'simulator', {
-            id: `basic-crispbasic-host-${lesson.id}`, machines: browserBasicMachines, profile: 'crispbasic'
-        }),
         entry(lesson, 'basic', lesson.basic + '\nEND', 'pico', 'simulator', {profile: 'bbc-c99'}),
+        entry(lesson, 'basic', lesson.basic + '\nEND', 'microbit', 'circuit', {profile: MICROBIT_BASIC_SOURCE_PROFILE}),
         ...simulatorBasic.map(profile => basicSimulatorEntry(lesson, profile))
     ]),
     ...crispBasicConsoleTargets.filter(target => crispBasicConsoleRoute(null, target)).flatMap(target =>

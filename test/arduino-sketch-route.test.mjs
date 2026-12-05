@@ -231,12 +231,14 @@ test('the C tab ▶ is gated by the route table and uses the one hosted compile'
     assert.doesNotMatch(src, /bw-arduino-sketch-examples/);
     const handler = src.slice(src.indexOf('async runSketchOnAvr ()'));
     const body = handler.slice(0, handler.indexOf('\n    /**'));
-    assert.match(body, /await this\.hostedCompileC\(code, target, format, language, extra\)/,
+    assert.match(body, /await this\.hostedCompileC\(code, target, format, language, extra, build\.signal\)/,
         'the sketch must compile through hostedCompileC, not a fetch of its own');
     assert.doesNotMatch(body, /fetch\(/);
     assert.match(body, /format: 'avr-sketch'/);
     assert.match(body, /firmware: sketchFirmware\(built\)/);
     assert.match(body, /kind: built\.kind/);
+    assert.doesNotMatch(body, /output: built\.prototypes/);
+    assert.match(body, /generatedPrototypes: built\.prototypes\.length/);
     assert.match(src, /async hostedCompileC \(code, target, format, language = 'c', extra = \{\}, signal\)/);
     assert.match(src, /body: JSON\.stringify\(\{code, language, target, format, \.\.\.extra\}\)/);
     for (const key of ['runSketch', 'runSketchTitle', 'runSketchBuilding', 'runSketchBuilt',
@@ -247,11 +249,11 @@ test('the C tab ▶ is gated by the route table and uses the one hosted compile'
 
 test('the debug panel boots a sketch as firmware, on the engine the route named', async () => {
     const src = read('components/tw-pseudocode/debug-panel.jsx');
-    const Panel = new Function(`return class {
+    const Panel = new Function('MICROBIT_V2_LABWIRED_BOARD', `return class {
         _ownsCodeMedia(detail) ${scopeAfter(src, '_ownsCodeMedia (detail)')}
         _onAsmRomReady(e) ${scopeAfter(src, '_onAsmRomReady (e)')}
         _runSketch(detail) ${scopeAfter(src, '_runSketch (detail)')}
-    }`)();
+    }`)('board:microbit-v2');
     // Exercise the ordinary firmware route through the actual event handler.
     // ASM blink has a completion branch around this same boot operation.
     for (const format of ['avr-sketch', 'firmware', 'unknown-format']) {

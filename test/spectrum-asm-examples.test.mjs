@@ -1,11 +1,20 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
+import {spawnSync} from 'node:child_process';
+import {mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {FUNSCII} from 'bw-board/funscii-font.js';
 import test from 'node:test';
 import {asmExamplesFor} from '../overlay/scratch-gui/src/lib/bw-asm/examples.js';
 import {requestAssembly} from '../overlay/scratch-gui/src/lib/bw-asm/assemble-route.js';
 import {asmProfileEnabled, selectedAsmEditorProfile} from '../overlay/scratch-gui/src/lib/bw-asm/editor-profiles.js';
 import spectrumC from '../overlay/scratch-gui/src/lib/code-example-spectrum-c.js';
+import spectrumBasic from '../overlay/scratch-gui/src/lib/code-example-spectrum-basic.js';
+import {buildCrispBasicSpectrumRom, crispBasicSpectrumProfile} from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
+import {buildCompactC} from '../packages/crisp-basic/src/compiler-compact-targets.mjs';
+import {compileSource} from '../packages/crisp-basic/src/compiler/index.mjs';
 import {examplesForCode, matchesCodeExampleScope} from '../overlay/scratch-gui/src/lib/code-example-library.js';
 import {codeLanguageRoutes} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {SPECTRUM_C_PROFILE, spectrumAssemblyMedia} from '../overlay/scratch-gui/src/lib/bw-asm/spectrum-assembly.js';
@@ -40,7 +49,7 @@ const assertColor = ({width, rgba}, x, y, color, id) => {
     assert.deepEqual([...rgba.subarray(offset, offset + 4)], [...palette[color], 255], `${id} at (${x}, ${y})`);
 };
 
-async function runSpectrum (machine, out, observe) {
+async function runSpectrum (machine, out, observe, duration = 200_000_000) {
     const {config, fetcher} = spectrumAssemblyMedia(machine, out);
     const {activated, detail} = await runMachineConfig(config, {fetcher, dispatch () {}});
     assert.equal(detail.kind, 'z80');
@@ -59,7 +68,7 @@ async function runSpectrum (machine, out, observe) {
         assert.ok(target, machine);
         assert.equal(target.debugTime().hz, machine === 'zx48' ? 3500000 : 3546900);
         target.run();
-        target.runFor(200_000_000);
+        target.runFor(duration);
         const frame = runner.video();
         assert.deepEqual([frame.width, frame.height], [288, 224], machine);
         await observe(frame, target, runner);
@@ -184,3 +193,95 @@ test('hosted SDCC crt0 initializes target RAM for initialized and BSS variables'
         await runSpectrum(machine, out, frame => assertColor(frame, 0, 0, 2, machine));
     }
 });
+
+
+const spectrumCompilerModule = async () => ({compileSource});
+const spectrumCompilerBase = 'https://unused.invalid/';
+
+test('Spectrum BASIC exposes twelve compatible lessons per model and respects toolchain policy', () => {
+    for (const machine of models) {
+        const profile = crispBasicSpectrumProfile(machine);
+        const routes = codeLanguageRoutes('basic', machine);
+        assert.equal(routes.find(route => route.id === profile).available, true);
+        assert.equal(codeLanguageRoutes('basic', machine, {remoteToolchains: false})
+            .find(route => route.id === profile).available, false);
+        assert.ok(!routes.some(route => route.kind === 'browser'));
+        const lessons = examplesForCode.filter(example => matchesCodeExampleScope(example,
+            {machine, language: 'basic', basicProfile: profile}));
+        assert.equal(lessons.length, 12);
+        assert.equal(new Set(lessons.map(example => example.source)).size, 12);
+        for (const lesson of lessons) {
+            assert.match(compileSource(lesson.source, {target: 'zx-spectrum-rom'}).c, /cb_zx_screen/, lesson.id);
+        }
+    }
+});
+
+test('Spectrum BASIC rejects incompatible or oversized hosted images', async () => {
+    const compile = async () => ({toolchain: 'sdcc-z80', origin: 0, base64: 'wwoAABCABlEA'});
+    const options = {source: 'PRINT "HI"', device: 'zx48', loadCompiler: spectrumCompilerModule,
+        baseURL: spectrumCompilerBase};
+    await assert.rejects(buildCrispBasicSpectrumRom({...options, compile}), /16 KiB Spectrum ROM/);
+    const image = Buffer.alloc(32768, 0xff);
+    image.set([0xc3, 0x03, 0x00, 0x76]);
+    image[0x4000] = 0x76;
+    const output = () => ({toolchain: 'sdcc-z80', origin: 0, base64: image.toString('base64')});
+    await assert.rejects(buildCrispBasicSpectrumRom({...options, compile: output}), /16 KiB Spectrum ROM/);
+    image[0x4000] = 0xff;
+    assert.equal((await buildCrispBasicSpectrumRom({...options, compile: output})).length, 0x4000);
+});
+
+const spectrumBasicOutput = {
+    greeting: ['HELLO, SPECTRUM!'],
+    count: ['1', '2', '3', '4', '5'],
+    countdown: ['5', '4', '3', '2', '1', 'GO!'],
+    rectangle: ['AREA = 48'],
+    table: Array.from({length: 10}, (_, i) => `${i + 1} X 7 = ${(i + 1) * 7}`),
+    'even-odd': ['ODD', 'EVEN', 'ODD', 'EVEN', 'ODD', 'EVEN'],
+    triangle: Array.from({length: 6}, (_, i) => '*'.repeat(i + 1)),
+    sum: ['SUM = 55'],
+    remainder: ['QUOTIENT = 7', 'REMAINDER = 2'],
+    factorial: ['5! = 120'],
+    squares: Array.from({length: 6}, (_, i) => `${i + 1} SQUARED = ${(i + 1) ** 2}`),
+    array: ['LARGEST = 31']
+};
+
+function assertSpectrumText ({rgba, width}, expected, id) {
+    for (const [row, line] of expected.entries()) {
+        for (const [column, char] of Array.from(line.padEnd(32)).entries()) {
+            const glyph = char.charCodeAt(0) * 8;
+            for (let scan = 0; scan < 8; scan++) {
+                let pixels = 0;
+                for (let bit = 0; bit < 8; bit++) {
+                    const offset = ((16 + row * 8 + scan) * width + 16 + column * 8 + bit) * 4;
+                    if (rgba[offset] === 255) pixels |= 1 << bit;
+                }
+                assert.equal(pixels, FUNSCII[glyph + scan], `${id} row ${row + 1}, column ${column + 1}`);
+            }
+        }
+    }
+}
+
+const sdcc = process.env.SDCC || 'sdcc';
+test('every Spectrum BASIC lesson renders its expected text on both models',
+    {skip: spawnSync(sdcc, ['--version']).status !== 0 && 'SDCC unavailable'}, async t => {
+        const directory = await mkdtemp(join(tmpdir(), 'bw-spectrum-basic-'));
+        t.after(() => rm(directory, {force: true, recursive: true}));
+        for (const lesson of spectrumBasic.filter(example => example.machine === 'zx48')) {
+            const sourcePath = join(directory, lesson.id + '.c');
+            const output = join(directory, lesson.id + '.bin');
+            const rom = await buildCrispBasicSpectrumRom({source: lesson.source, device: 'zx48',
+                loadCompiler: spectrumCompilerModule, baseURL: spectrumCompilerBase,
+                compile: async (code, target, format, language) => {
+                    assert.deepEqual([target, format, language], ['z80', 'bin', 'c']);
+                    await writeFile(sourcePath, code);
+                    await buildCompactC({sourcePath, target: 'zx-spectrum-rom', output, cc: sdcc});
+                    return {toolchain: 'sdcc-z80', origin: 0, base64: (await readFile(output)).toString('base64')};
+                }});
+            const expected = spectrumBasicOutput[lesson.id.replace('basic-zx48-', '')];
+            assert.ok(expected, lesson.id);
+            for (const machine of models) {
+                await runSpectrum(machine, {bytes: rom}, frame => assertSpectrumText(frame, expected, `${machine} ${lesson.id}`),
+                    2_000_000_000);
+            }
+        }
+    });

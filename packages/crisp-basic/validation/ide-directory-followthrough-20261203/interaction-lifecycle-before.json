@@ -1,0 +1,15 @@
+{
+  "probe": "Exited parent with descendant retaining inherited stdout/stderr",
+  "node": "v24.22.3",
+  "parentExit": {
+    "code": 0,
+    "signal": null
+  },
+  "exitCode": 0,
+  "closePendingAfterParentExit": true,
+  "existingCleanupPredicate": false,
+  "closeAfterGroupCleanup": {
+    "code": 0,
+    "signal": null
+  }
+}

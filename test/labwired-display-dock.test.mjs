@@ -47,14 +47,15 @@ test('the interactive Controller console stays on its renamed display', () => {
     const start = view.indexOf('        const consoleWidget =');
     const end = view.indexOf('        const session =', start);
     assert.ok(start >= 0 && end > start);
-    const findScreen = new Function('mode', 'widgets', `${view.slice(start, end)} return screen;`);
+    const findScreen = new Function('mode', 'widgets', 'hasSimulator', `${view.slice(start, end)} return screen;`);
     const original = {name: 'display', type: 'simplevga'};
     const controller = {props: {machineConsole: {widget: original}}};
-    assert.equal(findScreen.call(controller, 'play', [original]), original);
+    assert.equal(findScreen.call(controller, 'play', [original], false), original);
     original.name = 'Renamed display';
     const replacement = {name: 'display', type: 'simplevga'};
-    assert.equal(findScreen.call(controller, 'play', [replacement, original]), original);
-    assert.equal(findScreen.call(controller, 'play', [replacement]), null);
+    assert.equal(findScreen.call(controller, 'play', [replacement, original], false), original);
+    assert.equal(findScreen.call(controller, 'play', [replacement], false), null);
+    assert.equal(findScreen.call(controller, 'play', [original], true), null);
 });
 
 test('microbit mirror keeps debugger visible while other LabWired defaults remain', () => {

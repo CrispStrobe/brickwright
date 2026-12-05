@@ -9,7 +9,11 @@
 
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {requestRiscvCBuild} from '../overlay/scratch-gui/src/lib/bw-asm/assemble-route.js';
 import {compileRiscvC} from '../overlay/scratch-gui/src/lib/bw-debug/riscv-compile.js';
+import riscvBasicExamples from '../overlay/scratch-gui/src/lib/code-example-riscv-basic.js';
+import {CRISPBASIC_RISCV_PROFILE, prepareCrispBasicRiscv} from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
+import * as crispBasicCompiler from '../packages/crisp-basic/src/compiler/index.mjs';
 import {RiscV32Machine} from 'bw-board/riscv32-machine.js';
 
 const ENDPOINT = 'https://stc-compiler.vercel.app';
@@ -39,6 +43,50 @@ const online = await (async () => {
     } catch { return false; }
 })();
 const SKIP = online ? false : 'the deployed stc-compiler is not reachable';
+
+const basicOutputs = {
+    banner: ['RISCV BASIC READY'],
+    countdown: ['5', '4', '3', '2', '1', 'GO!'],
+    sum: ['SUM=55'],
+    threshold: ['LOW', 'OK', 'OK'],
+    identifier: ['RV32', '042'],
+    procedure: ['START=1', 'FINISH=2'],
+    function: ['FAHRENHEIT=68'],
+    minimum: ['MIN=2'],
+    data: ['AVERAGE=20'],
+    clock: ['SIMULATED MS=500'],
+    diagonal: ['DIAGONAL=5'],
+    checkerboard: ['#.#.', '.#.#', '#.#.']
+};
+const prepareBasic = (source, filename) => prepareCrispBasicRiscv({source, filename,
+    baseURL: 'https://brickwright.invalid/static/crispbasic-compiler/', loadCompiler: async () => crispBasicCompiler});
+
+test('all twelve RISC-V BASIC example sources compile for the console profile', async () => {
+    assert.equal(riscvBasicExamples.length, Object.keys(basicOutputs).length);
+    assert.equal(new Set(riscvBasicExamples.map(example => example.source)).size, riscvBasicExamples.length);
+    for (const {id, source, language, machine, profile} of riscvBasicExamples) {
+        assert.equal(language, 'basic');
+        assert.equal(machine, 'riscv32');
+        assert.equal(profile, CRISPBASIC_RISCV_PROFILE);
+        const {target, c} = await prepareBasic(source, `${id}.bas`);
+        assert.equal(target, 'riscv32');
+        assert.match(c, /^\/\* CrispBASIC C99 target: riscv32 \*\//);
+        assert.match(c, /void cb_board_putchar\(unsigned char byte\) \{ \(void\)putchar\(byte\); \}/);
+    }
+    await assert.rejects(prepareBasic('PRINT "unterminated', 'broken.bas'), /broken\.bas:1:/);
+});
+
+test('live hosted GCC images for all twelve CrispBASIC examples run on the RISC-V CPU', {skip: SKIP}, async () => {
+    for (const {id, source} of riscvBasicExamples) {
+        const {c} = await prepareBasic(source, `${id}.bas`);
+        const artifact = await requestRiscvCBuild({source: c, endpoint: ENDPOINT, route: 'server'});
+        assert.equal(artifact.route, 'hosted');
+        const machine = boot(artifact.image);
+        assert.ok(machine.halted, `${id}: the RISC-V program must halt`);
+        assert.deepEqual(machine.output.trim().split(/\r?\n/).map(line => line.trim()),
+            basicOutputs[id.slice('basic-riscv32-'.length)], id);
+    }
+});
 
 test('the deployed service compiles FULL C (riscv32-gcc) and the image boots',
     {skip: SKIP}, async () => {

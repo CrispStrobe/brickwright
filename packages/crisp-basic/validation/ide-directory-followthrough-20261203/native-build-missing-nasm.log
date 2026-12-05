@@ -1,0 +1,16 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @crispstrobe/crispbasic@0.1.0-dev.8 build:native
+> node scripts/build-native.mjs
+
+file:///tmp/crispbasic-ide-721059a4/scripts/build-native.mjs:36
+    throw new Error(target.nasm ?
+          ^
+
+Error: Install GCC and NASM, or set CC and NASM to their executable paths.
+    at file:///tmp/crispbasic-ide-721059a4/scripts/build-native.mjs:36:11
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.22.3

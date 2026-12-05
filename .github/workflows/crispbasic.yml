@@ -47,6 +47,10 @@ on:
       - 'scripts/verify-code-linked-ack-images.mjs'
       - 'scripts/verify-code-board-example-profiles.mjs'
       - 'scripts/verify-code-machine-profile-regressions.mjs'
+      - 'scripts/verify-code-machine-and-serial-widget.mjs'
+      - 'overlay/scratch-gui/src/components/tw-pseudocode/controller-panel-view.jsx'
+      - 'overlay/scratch-gui/src/components/tw-pseudocode/machine-terminal.jsx'
+      - 'overlay/scratch-gui/src/lib/controller-machine-faces.js'
       - 'scripts/verify-code-example-profile-picker.mjs'
       - 'scripts/verify-matrix-ui.mjs'
       - 'scripts/verify-asm-profile-gallery.mjs'
@@ -57,6 +61,7 @@ on:
       - 'scripts/verify-code-arduboy-python.mjs'
       - 'test/machine-pseudocode-profiles.test.mjs'
       - 'scripts/verify-code-spectrum-examples.mjs'
+      - 'scripts/verify-code-spectrum-basic.mjs'
       - 'scripts/verify-code-compiled-wasm.mjs'
       - 'overlay/scratch-gui/static/crispbasic-sdl/**'
       - 'overlay/scratch-gui/src/lib/compiled-wasi-display.js'
@@ -137,6 +142,10 @@ on:
       - 'scripts/verify-code-linked-ack-images.mjs'
       - 'scripts/verify-code-board-example-profiles.mjs'
       - 'scripts/verify-code-machine-profile-regressions.mjs'
+      - 'scripts/verify-code-machine-and-serial-widget.mjs'
+      - 'overlay/scratch-gui/src/components/tw-pseudocode/controller-panel-view.jsx'
+      - 'overlay/scratch-gui/src/components/tw-pseudocode/machine-terminal.jsx'
+      - 'overlay/scratch-gui/src/lib/controller-machine-faces.js'
       - 'scripts/verify-code-example-profile-picker.mjs'
       - 'scripts/verify-matrix-ui.mjs'
       - 'scripts/verify-asm-profile-gallery.mjs'
@@ -147,6 +156,7 @@ on:
       - 'scripts/verify-code-arduboy-python.mjs'
       - 'test/machine-pseudocode-profiles.test.mjs'
       - 'scripts/verify-code-spectrum-examples.mjs'
+      - 'scripts/verify-code-spectrum-basic.mjs'
       - 'scripts/verify-code-compiled-wasm.mjs'
       - 'overlay/scratch-gui/static/crispbasic-sdl/**'
       - 'overlay/scratch-gui/src/lib/compiled-wasi-display.js'
@@ -467,10 +477,9 @@ jobs:
           BW_ENABLE_CAD: '1'
           BW_ENABLE_FPGA: '1'
           BW_SYNTHESIS_ENDPOINT: https://synth.crispstro.be/api
-        # Optional external firmware/SDK downloads used by unrelated hardware
-        # gates are not prerequisites for CrispBASIC; the standard app's
-        # unavailable-engine paths remain intact. No source or UI is stubbed.
+        # The Controller regression boots the hash-locked Pico firmware.
         run: |
+          npm run sync:picomicropython
           mkdir -p artifacts/crispbasic-production
           node -e 'console.log(JSON.stringify({commit: process.env.GITHUB_SHA, node: process.version, nodeEnv: process.env.NODE_ENV, cad: process.env.BW_ENABLE_CAD, fpga: process.env.BW_ENABLE_FPGA}, null, 2))' > artifacts/crispbasic-production/environment.json
           npm --prefix packages/scratch-gui run build 2>&1 | tee artifacts/crispbasic-production/build.log
@@ -502,6 +511,7 @@ jobs:
           node scripts/verify-code-microbit-basic.mjs http://127.0.0.1:8619/ 2>&1 | tee artifacts/crispbasic-production/microbit-basic.log
           node scripts/verify-code-board-example-profiles.mjs http://127.0.0.1:8619/ 2>&1 | tee artifacts/crispbasic-production/board-example-profiles.log
           node scripts/verify-code-machine-profile-regressions.mjs http://127.0.0.1:8619/ 2>&1 | tee artifacts/crispbasic-production/machine-profile-regressions.log
+          node scripts/verify-code-machine-and-serial-widget.mjs http://127.0.0.1:8619/ 2>&1 | tee artifacts/crispbasic-production/machine-and-serial-widget.log
           node scripts/verify-code-wired-examples.mjs http://127.0.0.1:8619/ 2>&1 | tee artifacts/crispbasic-production/wired-examples.log
           node scripts/verify-code-wired-run.mjs http://127.0.0.1:8619/ 2>&1 | tee artifacts/crispbasic-production/wired-run.log
           node scripts/verify-code-pseudocode-roms.mjs http://127.0.0.1:8619/ 2>&1 | tee artifacts/crispbasic-production/pseudocode-roms.log
@@ -511,6 +521,16 @@ jobs:
           node scripts/verify-asm-profile-gallery.mjs http://127.0.0.1:8619/ 2>&1 | tee artifacts/crispbasic-production/asm-gallery.log
           node scripts/verify-code-example-profile-picker.mjs http://127.0.0.1:8619/ 2>&1 | tee artifacts/crispbasic-production/profile-picker.log
           PROOF_URL=http://127.0.0.1:8619/ node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-matrix-ui.mjs 2>&1 | tee artifacts/crispbasic-production/matrix.log
+      - name: Compile edited BASIC and run it on both ZX Spectrum models
+        if: ${{ !cancelled() && steps.build_editor.outcome == 'success' }}
+        timeout-minutes: 4
+        run: |
+          set -euo pipefail
+          python3 -m http.server 8620 --bind 127.0.0.1 --directory packages/scratch-gui/build > artifacts/crispbasic-production/spectrum-basic-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          curl --silent --show-error --fail --retry 5 --retry-connrefused --retry-delay 1 http://127.0.0.1:8620/ >/dev/null
+          node scripts/verify-code-spectrum-basic.mjs http://127.0.0.1:8620/ 2>&1 | tee artifacts/crispbasic-production/spectrum-basic.log
       - name: Restore this run's compiled graphics fixtures
         if: ${{ !cancelled() && steps.build_editor.outcome == 'success' }}
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0

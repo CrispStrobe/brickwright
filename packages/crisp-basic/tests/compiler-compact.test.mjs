@@ -2,13 +2,15 @@
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {existsSync} from 'node:fs';
-import {mkdtemp, rm, writeFile} from 'node:fs/promises';
+import {mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import {parseCompilerSource} from '../src/compiler/index.mjs';
 import {generateCompactC} from '../src/compiler/compact.mjs';
 import {createNativeSession} from '../src/native-session.mjs';
+import {buildCompactC, validateCompactArtifact} from '../src/compiler-compact-targets.mjs';
+import {compactPlatform} from '../src/compiler/compact-platforms.mjs';
 
 function compile(source, filename = 'compact.bas') {
     return generateCompactC({...parseCompilerSource(source, {filename}), target: 'compact-host'});
@@ -208,3 +210,36 @@ for (const [source, code] of [
         Number.isInteger(error.line) && error.line >= 1 && Number.isInteger(error.column) && error.column >= 1 &&
         error.diagnostics?.[0]?.code === code);
 });
+
+
+test('the Spectrum adapter and ROM format are bound to the standalone Z80 target', async () => {
+    const source = await readFile(new URL('../compiler-platforms/retro/zx-spectrum-rom.c', import.meta.url), 'utf8');
+    assert.equal(compactPlatform('zx-spectrum-rom'), source);
+    const rom = Buffer.alloc(0x4000, 0xff);
+    rom.set([0xc3, 0x00, 0x02]);
+    rom[0x200] = 0x76;
+    assert.equal(validateCompactArtifact('zx-spectrum-rom', rom).resetVector, 0x200);
+    assert.throws(() => validateCompactArtifact('zx-spectrum-rom', rom.subarray(0, -1)), /must cover/);
+    rom[2] = 0x40;
+    assert.throws(() => validateCompactArtifact('zx-spectrum-rom', rom), /outside ROM/);
+    rom[2] = 0x02;
+    rom[0x200] = 0xff;
+    assert.throws(() => validateCompactArtifact('zx-spectrum-rom', rom), /padding/);
+});
+
+const sdcc = process.env.SDCC || 'sdcc';
+test('SDCC links a Spectrum reset ROM for compact BASIC',
+    {skip: spawnSync(sdcc, ['--version']).status !== 0 && 'SDCC unavailable'}, async t => {
+        const directory = await mkdtemp(path.join(os.tmpdir(), 'crispbasic-spectrum-'));
+        t.after(() => rm(directory, {recursive: true, force: true}));
+        const target = 'zx-spectrum-rom';
+        const source = 'PRINT "HELLO, SPECTRUM!"\nFOR I = 1 TO 5\nPRINT ;I\nNEXT I\nEND';
+        const {c} = generateCompactC({...parseCompilerSource(source), target});
+        const sourcePath = path.join(directory, 'program.c');
+        const output = path.join(directory, 'program.bin');
+        await writeFile(sourcePath, c);
+        await buildCompactC({sourcePath, target, output, cc: sdcc});
+        const result = validateCompactArtifact(target, await readFile(output));
+        assert.equal(result.bytes, 0x4000);
+        assert.equal(result.loadAddress, 0);
+    });

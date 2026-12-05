@@ -185,9 +185,12 @@ void loop(void) {
     shift_out(0x59);
     _delay_ms(400);
 }`]
-].map(([id, title, wiring, body]) => [id, title, `/* ${wiring} */
+].map(([id, title, wiring, body]) => {
+    const circuitPath = wiring === threeLeds ? 'examples/14-traffic-light/circuit.attiny85.json' : null;
+    return [id, title, `/* ${wiring} */
 #include <avr/io.h>
 #include <util/delay.h>
 
 ${body.trim()}
-`, 'simulator', {runProfile: 'bw-run-arduino-sketch'}]);
+`, circuitPath ? 'circuit' : 'simulator', {runProfile: 'bw-run-arduino-sketch', ...(circuitPath && {circuitPath})}];
+});

@@ -1,5 +1,5 @@
 const path = require('path');
-const {readFileSync} = require('node:fs');
+const {existsSync, readFileSync} = require('node:fs');
 const webpack = require('webpack');
 const {artworkDirectory, buildGalleryArtworkIndexes} = require('./gallery-artwork-index.cjs');
 
@@ -325,7 +325,24 @@ const baseConfig = new ScratchWebpackConfigBuilder(
             null : process.env.BW_COWGOL_APPLICATION_ENDPOINT || null),
         'process.env.BW_COWGOL_HOSTED_TARGETS': JSON.stringify(process.env.BW_COWGOL_HOSTED_TARGETS ??
             'dos,riscv32,eater6502,atmega328p,arduino-nano,atmega168p'),
+        'process.env.BW_CRISPBASIC_PYBADGE_ENDPOINT': JSON.stringify(
+            ['labwired_wasm.js', 'labwired_wasm_bg.wasm', 'samd-no-asf-profile.json'].every(asset =>
+                existsSync(path.join(__dirname, 'static/labwired', asset))) ? process.env.BW_CRISPBASIC_PYBADGE_ENDPOINT || null : null),
+        'process.env.BW_CRISPBASIC_ESP8266_ENDPOINT': JSON.stringify(distributionPolicy.executableToolchains === 'deny' ?
+            null : process.env.BW_CRISPBASIC_ESP8266_ENDPOINT || null),
+        'process.env.BW_CRISPBASIC_AVR_BOARD_ENDPOINT': JSON.stringify(distributionPolicy.executableToolchains === 'deny' ?
+            null : process.env.BW_CRISPBASIC_AVR_BOARD_ENDPOINT || null),
         'process.env.BW_CRISPBASIC_AVR_ENDPOINT': JSON.stringify(process.env.BW_CRISPBASIC_AVR_ENDPOINT || null),
+        'process.env.BW_CRISPBASIC_CALLIOPE_ENDPOINT': JSON.stringify(distributionPolicy.executableToolchains === 'deny' ||
+            !['labwired_wasm.js', 'labwired_wasm_bg.wasm'].every(asset =>
+                existsSync(path.join(__dirname, 'static/labwired', asset))) ? null :
+                process.env.BW_CRISPBASIC_CALLIOPE_ENDPOINT || null),
+        'process.env.BW_CRISPBASIC_MICROBIT_ENDPOINT': JSON.stringify(distributionPolicy.executableToolchains === 'deny' ?
+            null : process.env.BW_CRISPBASIC_MICROBIT_ENDPOINT || null),
+        'process.env.BW_CRISPBASIC_KIM1_ENDPOINT': JSON.stringify(distributionPolicy.executableToolchains === 'deny' ?
+            null : process.env.BW_CRISPBASIC_KIM1_ENDPOINT || null),
+        'process.env.BW_MICROBIT_BASIC_SIMULATOR': JSON.stringify(['labwired_wasm.js', 'labwired_wasm_bg.wasm']
+            .every(asset => existsSync(path.join(__dirname, 'static/labwired', asset)))),
         'process.env.BW_ACK_COMPILE_ENDPOINT': JSON.stringify(process.env.BW_ACK_COMPILE_ENDPOINT || null),
         'process.env.BW_ACK_COMPILE_PROFILES': JSON.stringify(process.env.BW_ACK_COMPILE_PROFILES || ''),
         // Optional separately distributed GPL linkers, gated by an explicit opt-in.

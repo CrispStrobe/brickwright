@@ -138,7 +138,7 @@ const runtime=readFileSync(join(output,target.runtime)),launcher=readFileSync(jo
 const receipt={schemaVersion:1,format:'crispbasic-sdl-runtime',target:target.name,architecture:target.architecture,linkage:'static',
     profile:'bbcsdl-full-native',upstreamCommit:lock.commit,cpuRequirement:target.architecture,
     compiler:run(cc,['--version'],{stdio:'pipe'}).toString().split('\n')[0],crossCompiled:cross,
-    launcher:{path:target.launcher,sha256:digest(launcher)},files:entries,
+    launcher:{path:target.launcher,sha256:digest(launcher),programEntry:'crispbasic-sdl-entry-v1'},files:entries,
     systemDependencies:target.platform==='win32'?[`Windows ${target.architecture} system DLLs and its selected MinGW C runtime; no SDL or FreeType installation required`]:
         target.platform==='darwin'?['macOS system libraries and frameworks; no Homebrew or SDL installation required']:
             ['Linux loader and C library, display/audio drivers selected by SDL'],
@@ -147,7 +147,7 @@ const receipt={schemaVersion:1,format:'crispbasic-sdl-runtime',target:target.nam
     commands:commands.map(({command,args})=>({command,args:args.map((value,index)=>args[index-1]==='--keychain'?'<signing-keychain>':value)})),
     localInputs:Object.fromEntries(['scripts/build-sdl-desktop.mjs','scripts/sdl-native-targets.mjs','scripts/sdl-desktop-tools.mjs','sdl/desktop/CMakeLists.txt',
         'sdl/desktop-dependencies.lock.json','sdl/upstream.lock.json','sdl/patch-upstream.mjs','sdl/source-loader.h',
-        'sdl/launcher.c','sdl/launcher-macos.c','sdl/launcher-windows.c','src/sdl-macos-signing.mjs',
+        'sdl/launcher.c','sdl/launcher-macos.c','sdl/launcher-windows.c','sdl/launch-entry.h','src/sdl-macos-signing.mjs',
         'sdl/macos-runtime-entitlements.plist'].map(path=>[path,digest(readFileSync(join(root,path)))]))};
 writeFileSync(join(output,'runtime.json'),JSON.stringify(receipt,null,2)+'\n');
 console.log('Built statically linked full SDL runtime pack '+output);

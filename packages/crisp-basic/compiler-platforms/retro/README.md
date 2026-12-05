@@ -88,3 +88,12 @@ PDP-11 and 68000 execution and executable container behavior separately.
 CPU/ABI qualification does not claim full OS boot, graphics, storage or
 physical-board execution. The builder itself reports `build-only`; execution
 receipts are produced only by the test that actually ran the artifact.
+
+
+### ZX Spectrum
+
+`zx-spectrum-rom.c` uses the stock SDCC Z80 startup with code at `0x0200`,
+static RAM at `0x8000`, and the stack at the top of RAM. The build checks
+the 16 KiB ROM boundary and reserves the top 4 KiB of RAM for stack. ASCII
+`PRINT` writes to the ULA bitmap with wrapping and scrolling. Keyboard
+input and Sinclair BASIC ROM calls are outside this compact target.

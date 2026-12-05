@@ -1,0 +1,16 @@
+{
+  "topology": {
+    "launcher": 27,
+    "descendant": 29,
+    "runtimeGroup": 28
+  },
+  "cleanup": {
+    "code": null,
+    "signal": "SIGKILL"
+  },
+  "descendantStillAlive": false,
+  "finalExit": {
+    "code": null,
+    "signal": "SIGKILL"
+  }
+}

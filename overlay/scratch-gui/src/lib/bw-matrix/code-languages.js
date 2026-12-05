@@ -10,15 +10,33 @@ import {cowgolApplicationAvailable, COWGOL_APPLICATION_TARGETS, cowgolCompilerLa
 import {asmRouteFor, asmTargetForDevice, cRouteFor} from '../bw-asm/assemble-route.js';
 import {DOS_SOURCE_LANGUAGES, OWNED_CONSOLE_EXECUTION} from '../code-source-document.js';
 import {isSpectrumAssemblyTarget, SPECTRUM_C_PROFILE} from '../bw-asm/spectrum-assembly.js';
+import {pybadgeBasicRunAvailable, PYBADGE_BASIC_PROFILE} from '../bw-debug/pybadge-compile.js';
+import {calliopeBasicRunAvailable, CALLIOPE_BASIC_PROFILE, CALLIOPE_BASIC_RUN_ACTION}
+    from '../bw-debug/calliope-basic-firmware.js';
+import {microbitBasicFirmwareAvailable, microbitBasicRunAvailable, MICROBIT_BASIC_SOURCE_PROFILE,
+    MICROBIT_BASIC_FIRMWARE_ACTION, MICROBIT_BASIC_RUN_ACTION}
+    from '../bw-debug/microbit-basic-firmware.js';
 import {armRunFor} from '../bw-asm/arm-image.js';
+import {esp8266BasicRunAvailable, ESP8266_BASIC_PROFILE, ESP8266_BASIC_RUN_ACTION} from '../bw-debug/esp8266-basic-firmware.js';
+import {AVR_BASIC_DEVICES, AVR_BASIC_RUN_ACTION, avrBasicRunAvailable} from '../bw-debug/avr-basic-firmware.js';
+import {KIM1_BASIC_RUN_ACTION, kim1BasicRunAvailable} from '../bw-machines/kim1-basic.js';
 import {stcRunFor} from '../bw-asm/stc-image.js';
 import {sketchBoardFor} from '../bw-debug/arduino-sketch.js';
 import {machinePseudocodeProfileFor} from '../machine-pseudocode.js';
 import {pythonCodeProfiles, usesMicrobitPythonSimulator} from '../python-code-profiles.js';
 import {crispBasicAvrAvailable, crispBasicStcAvailable, crispBasicCpmAvailable, crispBasicConsoleLabel, crispBasicConsoleRoute, crispBasicConsoleTargets,
-    crispBasicSourceTargets} from '../crispbasic-compiler.js';
+    crispBasicSourceTargets, CRISPBASIC_RISCV_PROFILE,
+    crispBasicSpectrumProfile, CRISPBASIC_SPECTRUM_TARGET} from '../crispbasic-compiler.js';
 
 export const ACK_BASIC_PROFILE = 'ack-basic';
+
+export const pybadgeBasicSimulatorProfile = Object.freeze({
+    id: 'crispbasic-pybadge-uart',
+    device: 'pybadge',
+    label: 'CrispBASIC · PyBadge simulator',
+    kind: 'simulator',
+    requirement: 'Configured PyBadge BASIC compiler, bundled LabWired assets and toolchain access'
+});
 
 export const elksBasicProfile = {id: 'elks-basic', device: 'i8086', dialect: 'elks', standalone: true};
 export const mikeosBasicProfile = {id: 'mikeos-basic', device: 'i80386', dialect: 'mikeos', standalone: true};
@@ -28,6 +46,7 @@ export const gwBasicProfile = {
     guestLibrary: 'gwbasic-dos'
 };
 
+const sourceTargets = new Map(crispBasicSourceTargets.flatMap(route => route.devices.map(device => [device, route])));
 const basicProfiles = [
     {id: 'bbc', device: 'z80', dialect: 'bbc'},
     {id: 'ms', device: 'eater6502', dialect: 'ms'},
@@ -43,6 +62,11 @@ const basicProfiles = [
     {id: 'crispbasic-sdl', dialect: 'bbc', standalone: true, inApp: true},
     ...crispBasicConsoleTargets.map(ackTarget => ({id: `crispbasic-${ackTarget}`, dialect: 'bbc',
         standalone: true, inApp: true, ackTarget})),
+    {id: CRISPBASIC_RISCV_PROFILE, device: 'riscv32', dialect: 'bbc', compiled: true, sourceTarget: 'riscv32'},
+    {id: PYBADGE_BASIC_PROFILE, device: 'pybadge', dialect: 'bbc', compiled: true, sourceTarget: 'pybadge'},
+    {id: MICROBIT_BASIC_SOURCE_PROFILE, device: 'microbit', dialect: 'bbc', compiled: true, sourceTarget: 'microbit-v2'},
+    ...['zx48', 'zx128'].map(device => ({id: crispBasicSpectrumProfile(device), device, dialect: 'bbc', compiled: true,
+        sourceTarget: CRISPBASIC_SPECTRUM_TARGET})),
     {id: 'bbc-c99', device: 'pico', dialect: 'bbc', compiled: true},
     {id: 'bbc-c99', device: 'arduino-uno', dialect: 'bbc', compiled: true},
     {id: 'bbc-c99', device: 'atmega328p', dialect: 'bbc', compiled: true},
@@ -51,22 +75,24 @@ const basicProfiles = [
     {id: 'bbc-c89', device: 'stc89c52rc', dialect: 'bbc', compiled: true, afterDefault: true}
 ];
 
-// A browser interpreter executes the authored program on the host. Its
-// optional Circuit connection validates the displayed board separately; this
-// profile does not claim a native interpreter or a firmware toolchain.
-const browserBasicProfile = Object.freeze({id: 'crispbasic', dialect: 'bbc', browser: true});
+// A board with a compiler target but no integrated runtime still has an
+// editor and a board-specific source export. It has no in-app interpreter.
+// A later-added choice (afterDefault) does not displace that export as the
+// machine's default.
+const basicSourceProfiles = [...sourceTargets]
+    .filter(([device]) => deviceById(device) &&
+        !basicProfiles.some(profile => profile.device === device && !profile.afterDefault))
+    .map(([device, target]) => ({id: `source:${target.id}`, device, dialect: 'bbc', compiled: true, sourceTarget: target.id}));
+
+const browserBasicProfile = Object.freeze({id: 'crispbasic', dialect: 'bbc', browser: true, inApp: true});
 export const isSpectrumDevice = device => device === 'zx48' || device === 'zx128';
-const supportsHostBasic = device => !isSpectrumDevice(device) && !['arduboy', ACK_8052_DEVICE, PDP11_DEVICE].includes(device);
 
 export const basicProfilesFor = device => {
-    const matching = basicProfiles.filter(profile => device ? profile.device === device :
+    const matching = [...basicProfiles, ...basicSourceProfiles].filter(profile => device ? profile.device === device :
         profile.inApp);
-    const profiles = matching.filter(profile => !profile.afterDefault);
     // Choices added later never become a machine's default (profiles[0]).
-    const later = matching.filter(profile => profile.afterDefault);
-    // Preserve existing machine/profile defaults. Generic BBC BASIC already
-    // offers CrispBASIC; other targets need a separate public browser choice.
-    return supportsHostBasic(device) ? [...profiles, browserBasicProfile, ...later] : [...profiles, ...later];
+    const profiles = [...matching.filter(profile => !profile.afterDefault), ...matching.filter(profile => profile.afterDefault)];
+    return device ? profiles : [...profiles, browserBasicProfile];
 };
 
 export const basicProfileFor = (device, preferred) => {
@@ -78,13 +104,13 @@ export const basicProfileFor = (device, preferred) => {
 // one of these modes picks its machine, even when the document has no target.
 export const basicProfileChoices = device => {
     const candidates = [...basicProfilesFor(device), {id: ACK_BASIC_PROFILE}, browserBasicProfile,
-        ...basicProfiles.filter(profile => !profile.compiled)];
+        ...[...basicProfiles, ...basicSourceProfiles].filter(profile => !profile.compiled || profile.sourceTarget)];
     return [...new Map(candidates.map(profile => [profile.id, profile])).values()];
 };
 
 export const basicProfileCompatible = (profile, device) =>
     Boolean(profile && (profile.id === ACK_BASIC_PROFILE ? ackBasicAvailable(device) :
-        profile.browser ? supportsHostBasic(device) : device ? profile.device === device : profile.inApp));
+        device ? profile.device === device : profile.inApp));
 
 export const picoBasicProfileForDialect = dialect => basicProfiles.find(profile => profile.media && profile.dialect === dialect);
 
@@ -124,33 +150,80 @@ export function compiledWasmDisplayFor (language, device, basicProfile) {
     return language === 'basic' && basicProfile === 'crispbasic-sdl' ? 'graphics' : null;
 }
 
-const sourceTargets = new Map(crispBasicSourceTargets.flatMap(route => route.devices.map(device => [device, route])));
 const basicLabels = {
     [ACK_BASIC_PROFILE]: ACK_SOURCE_LANGUAGES[ACK_BASIC_PROFILE].label,
     bbc: 'BBC BASIC (Z80)', ms: '6502 BASIC', i8086: '8086 BASIC (native)',
     'i8086-dos': '8086 BASIC (MS-DOS 2.0)', 'i8086-ubasic': 'uBASIC (DOS)',
     'gwbasic-dos': 'GW-BASIC (FreeDOS XT)', 'pico-bbcbasic': 'PicoBB BBC BASIC',
     'pico-piccolo': 'PiccoloBASIC', 'pico-stefan': 'Stefan’s BASIC', 'pico-crispbasic': 'CrispBASIC (PicoBB)',
+    [CRISPBASIC_RISCV_PROFILE]: 'CrispBASIC · RISC-V',
+    'source:pybadge': 'CrispBASIC · PyBadge (C99 source)',
+    [MICROBIT_BASIC_SOURCE_PROFILE]: 'CrispBASIC · micro:bit V2',
+    [crispBasicSpectrumProfile('zx48')]: 'CrispBASIC · Spectrum 48K ROM',
+    [crispBasicSpectrumProfile('zx128')]: 'CrispBASIC · Spectrum 128K ROM',
+    ...Object.fromEntries(basicSourceProfiles.map(({id, device}) => {
+        const {label, compact} = sourceTargets.get(device);
+        return [id, `CrispBASIC · ${label} (${compact ? 'C89' : 'C99'} source)`];
+    })),
     crispbasic: 'CrispBASIC (in app)', 'crispbasic-sdl': 'CrispBASIC · SDL (Controller)',
     ...Object.fromEntries(crispBasicConsoleTargets.map(target =>
         [`crispbasic-${target}`, `CrispBASIC · ${crispBasicConsoleLabel(target)} (Controller)`])), 'bbc-c99': 'BBC BASIC (compiled C99)',
     'bbc-c89': 'BBC BASIC (compiled C89)'
 };
 
-export const basicProfileName = id => basicLabels[id] || id;
+export const basicProfileName = id => {
+    const avrDevice = AVR_BASIC_DEVICES.find(device => id === `source:${device}`);
+    if (avrDevice && avrBasicRunAvailable(avrDevice)) return `CrispBASIC · ${sourceTargets.get(avrDevice).label}`;
+    if (id === CALLIOPE_BASIC_PROFILE && calliopeBasicRunAvailable('calliopemini'))
+        return 'CrispBASIC · Calliope mini 1.x';
+    if (id === ESP8266_BASIC_PROFILE && esp8266BasicRunAvailable('esp8266')) return 'CrispBASIC · NodeMCU ESP8266';
+    if (id === PYBADGE_BASIC_PROFILE && pybadgeBasicRunAvailable('pybadge')) return 'CrispBASIC · PyBadge';
+    return basicLabels[id] || id;
+};
 export const basicProfileAvailable = (profile, {remoteImages = true} = {}) =>
     Boolean(profile && (!(profile.media || profile.guestLibrary) || remoteImages) &&
         (!profile.ackTarget || crispBasicConsoleRoute(null, profile.ackTarget)));
 
-const profileRowsForBasic = ({device, remoteImages}) => {
+const profileRowsForBasic = ({device, remoteImages, remoteToolchains, riscvHosted}) => {
     const rows = basicProfilesFor(device).filter(profile => basicProfileCompatible(profile, device))
-        .map(profile => run(profile.id, basicProfileName(profile.id),
+        .map(profile => profile.id === CRISPBASIC_RISCV_PROFILE ?
+            run(profile.id, basicProfileName(profile.id), 'simulator', remoteToolchains && riscvHosted) :
+            profile.id === crispBasicSpectrumProfile(device) ?
+                run(profile.id, basicProfileName(profile.id), 'simulator', remoteToolchains) :
+            profile.sourceTarget ? {...run(profile.id, basicLabels[profile.id], 'export'), runnable: false} : run(profile.id, basicProfileName(profile.id),
             profile.compiled && !crispBasicAvrAvailable(device) && !crispBasicStcAvailable(device) ? 'build' :
                 profile.ackTarget ? 'simulator' :
                 (profile.browser || profile.inApp) ? 'browser' : 'simulator',
             basicProfileAvailable(profile, {remoteImages})));
+    if (device === pybadgeBasicSimulatorProfile.device) {
+        rows.push({...pybadgeBasicSimulatorProfile, available: pybadgeBasicRunAvailable(device, remoteToolchains)});
+    }
+    if (device === 'esp8266') {
+        rows.push(run(ESP8266_BASIC_RUN_ACTION, 'CrispBASIC · NodeMCU ESP8266 simulator', 'simulator',
+            esp8266BasicRunAvailable(device, remoteToolchains)));
+    }
+    if (AVR_BASIC_DEVICES.includes(device)) {
+        rows.push(run(AVR_BASIC_RUN_ACTION, `CrispBASIC · ${sourceTargets.get(device).label} simulator`, 'simulator',
+            avrBasicRunAvailable(device, remoteToolchains)));
+    }
+    if (device === 'calliopemini') {
+        rows.push(run(CALLIOPE_BASIC_RUN_ACTION, 'Run CrispBASIC on Calliope mini 1.x', 'simulator',
+            calliopeBasicRunAvailable(device, remoteToolchains)));
+    }
+    if (device === 'kim1') {
+        rows.push(run(KIM1_BASIC_RUN_ACTION, 'Run CrispBASIC on expanded KIM-1', 'simulator',
+            kim1BasicRunAvailable(device, remoteToolchains)));
+    }
+    if (device === 'microbit') {
+        rows.push(run(MICROBIT_BASIC_RUN_ACTION, 'Run CrispBASIC on micro:bit V2', 'simulator',
+            microbitBasicRunAvailable(device, remoteToolchains)));
+        rows.push({...run(MICROBIT_BASIC_FIRMWARE_ACTION, 'Build and download micro:bit V2 HEX', 'build',
+            microbitBasicFirmwareAvailable(device, remoteToolchains)), runnable: false});
+    }
     const target = device ? sourceTargets.get(device) : crispBasicSourceTargets[0];
-    if (target) rows.push(run(`source:${target.id}`, `${target.compact ? 'C89' : 'C99'} source · ${target.label}`, 'export'));
+    if (target && !rows.some(row => row.id === `source:${target.id}`)) rows.push({
+        ...run(`source:${target.id}`, `${target.compact ? 'C89' : 'C99'} source · ${target.label}`, 'export'), runnable: false
+    });
     if (crispBasicCpmAvailable(device)) rows.push(run('crispbasic-cpm', 'CrispBASIC · CP/M (8080)'));
     if (compiledWasmDisplayFor('basic', device, 'crispbasic-sdl')) {
         rows.push(run('crispbasic-wasm-file', 'CrispBASIC · Wasm graphics', 'artifact'));
@@ -332,7 +405,10 @@ export function codeLanguageAvailable (lang, device, options) {
     if (device === ACK_8052_DEVICE || device === PDP11_DEVICE) {
         return lang === 'basic' ? ackBasicAvailable(device, options) : ackAvailableRoutes(lang, device).length > 0;
     }
-    if (Object.hasOwn(trainerLanguages, device)) return lang === trainerLanguages[device];
+    if (Object.hasOwn(trainerLanguages, device)) {
+        return lang === trainerLanguages[device] ||
+            (lang === 'basic' && basicProfilesFor(device).length > 0);
+    }
     const profile = definitions[lang];
     if (!device) return true;
     if (device === 'spike' && !['pseudocode', 'basic', 'cowgol', 'python'].includes(lang)) return false;
@@ -344,6 +420,11 @@ export function codeLanguageAvailable (lang, device, options) {
 export function codeLanguageRoutes (lang, device, options) {
     if (!codeLanguageAvailable(lang, device, options)) return [];
     return definitions[lang]?.routes(profileContext(lang, device, options)) || [];
+}
+
+export function codeProfileMatrixMachines (options) {
+    return codeProfileMachines.filter(machine => machine.programmable !== false ||
+        codeProfileLanguages.some(({id}) => codeLanguageRoutes(id, machine.id, options).length > 0));
 }
 
 export function codeProfileMachineOptions (language, options) {

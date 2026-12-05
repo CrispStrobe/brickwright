@@ -110,6 +110,64 @@ Windows ARM64 requires actual ARM64 runtime and launcher PE files; executing
 x64 files under emulation does not qualify this route. Its native `SYS`
 argument handling and inline ARM64 assembly have separate execution checks.
 
+## Package the unchanged SDLIDE
+
+Use the dedicated IDE route after building a current native runtime and staging
+the locked resources. The following example is for a native Apple Silicon Mac:
+
+```sh
+CRISP_BASIC_TARGET=macos-arm64 npm run build:sdl:native
+npm run stage:ide -- --upstream .build/BBCSDL \
+  --runtime-pack .build/sdl/native/macos-arm64/runtime \
+  --output .build/ide/macos-arm64
+npm run bundle:ide -- --runtime-pack .build/ide/macos-arm64 \
+  --output .build/CrispBASIC-IDE-macos-arm64.app.zip
+```
+
+Both outputs must be new. For Linux, select its native target and an output
+without the `.app.zip` suffix; for Windows select the native Windows target and
+an `.exe` output. The target is inferred from the verified stage unless supplied
+explicitly. An older runtime pack lacking the `crispbasic-sdl-entry-v1` launcher
+capability is refused: rebuild the runtime before staging it.
+
+`bundle:ide` verifies the checked-in IDE manifest, original runtime receipt,
+complete expected inventory, every resource hash and the original tokenized
+editor. It preserves those bytes at `examples/tools/SDLIDE.bbc`, which the
+unchanged editor also uses to parse its command line. It neither decodes the
+editor into text nor renames it to `main.bas`. Generic application bundling
+keeps its existing text contract and user asset namespace. Malformed or
+nonboolean executable flags, symlink inputs, altered/missing/extra inventory
+and path collisions fail before replacing an output.
+
+| macOS IDE item | Location inside `CrispBASIC.app/Contents` |
+| --- | --- |
+| Native launcher and runtime | `MacOS/launcher`, `MacOS/bbcsdl` |
+| BASIC libraries | `Resources/lib/` |
+| Original editor, toolbar and keyword files | `Resources/examples/` |
+| Verified binary entry descriptor | `Resources/crispbasic/entrypoint` |
+| Compatibility path for original child execution | `Resources/bbcsdl` is a relative symlink to `../MacOS/bbcsdl` |
+
+The ZIP writer accepts only that generated internal symlink and requires its
+included executable target. On macOS, assembly creates the real link before
+resource sealing; strict signature verification, archive round-trip and
+relocation tests check it afterward. The existing native ad-hoc signing and
+cross-host `unsealed-cross-host` distinction still apply. Developer ID signing,
+notarization and complete native IDE interaction require their own evidence.
+
+The Linux and Windows self-extracting IDE launchers retain extracted resources
+until owned descendants finish, while preserving the original editor's exit
+status. This is necessary because unchanged SDLIDE's automatic run/quit path
+can exit before the generated program finishes reading runtime resources.
+Linux uses a subreaper and a separate runtime process group; Windows observes
+its job's active process count. Ordinary text applications retain their existing
+lifetime behavior. The macOS application stays on disk.
+
+The [IDE guide](docs/ide-build-status.md) records the exact development-package
+scope and [Linux interaction evidence](validation/ide-packaging-20261203/README.md).
+The staged inventory excludes the upstream Create Application tool and other
+unqualified optional extensions. A working interpreter-backed package does
+not establish whole-IDE independent compilation or a published release.
+
 ## Versioned desktop delivery
 
 These builders produce runtime packs and application bundles from source.

@@ -254,7 +254,7 @@ export const RISCV_CC_ENDPOINT = process.env.BW_RISCV_CC_ENDPOINT || null;
  */
 export async function requestRiscvCBuild ({source, endpoint = RISCV_CC_ENDPOINT,
     fetchImpl = null, route = 'browser', hostedTarget = 'riscv32-gcc',
-    preferHosted = false} = {}) {
+    preferHosted = false, signal} = {}) {
     // The user CHOOSES the path (a subset that runs with no server, or the full
     // compiler on the service). 'browser' = in-browser shecc.wasm (a C subset,
     // no server); 'server' = the hosted service — full C via native gcc+picolibc
@@ -285,7 +285,7 @@ export async function requestRiscvCBuild ({source, endpoint = RISCV_CC_ENDPOINT,
         }
     }
     const {compileRiscvC} = await import(/* webpackChunkName: "riscv-compile" */ '../bw-debug/riscv-compile.js');
-    const r = await compileRiscvC({source, endpoint, target: hostedTarget, fetchImpl});
+    const r = await compileRiscvC({source, endpoint, target: hostedTarget, fetchImpl, signal});
     if (!r.ok) {
         throw new AsmRouteError(r.reason || 'the RISC-V C compiler refused this program',
             {route: 'hosted', target: hostedTarget,

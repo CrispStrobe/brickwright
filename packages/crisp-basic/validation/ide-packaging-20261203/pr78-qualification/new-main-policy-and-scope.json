@@ -1,0 +1,14 @@
+{
+  "base": "8f705a6630ce8d3eb77e12cefaecfeae9452aefa",
+  "policyUnchanged": true,
+  "policySha256": "bd1f12ececb983c0ba6057072a54fdd1c1037e06fb069b2af518ac2aacb384ac",
+  "ciCompilerJobs": 26,
+  "ciCompilerPlusCompactJobs": 27,
+  "workflowChanges": [
+    "Both Windows compiler steps add tests/compiler-em22-output.test.mjs.",
+    "Compact qualification adds tests/compiler-em22.test.mjs and tests/compiler-em22-output.test.mjs; compact target count15."
+  ],
+  "catalogTargets": 36,
+  "documentationNote": "PLAN/shared roadmap include historical35target and EM22-future snapshots; preserve receipts and add updated current status.",
+  "recommendation": "Use ci:compiler plus ci:compact for composed continuation, qualifying27jobs on current main; trusted policy nonMarkdown floor remains ci:compiler26."
+}

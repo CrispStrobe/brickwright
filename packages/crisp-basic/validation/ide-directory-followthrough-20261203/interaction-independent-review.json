@@ -1,0 +1,431 @@
+{
+  "schemaVersion": 1,
+  "format": "crispbasic-independent-linux-ide-interaction-review",
+  "capturedAt": "2026-12-03T15:41:51Z",
+  "reviewedCommit": "81c7af5ad62c0eff3611fcabba09656869317b1b",
+  "fixCommit": "628603b0d6b65d1c76d4259733c09eb967349263",
+  "fixBase": "51a3655e7f5a90ecd7a6b66965e536f6c5573c2d",
+  "result": "One reproducible verifier lifecycle defect fixed; the unchanged original SDLIDE replay passes after the fix.",
+  "reviewedFiles": [
+    "scripts/verify-ide-linux.mjs",
+    "tests/fixtures/ide-event-driver.c"
+  ],
+  "originalReplay": {
+    "path": "/tmp/crispbasic-ide-interaction-replay-721059a4/report.json",
+    "sha256": "21eb9e9f85bf75a7ff90b6f4e6319a2fb447aae186fafcf380c3cf874bb6f74d",
+    "status": "passed",
+    "checks": 13,
+    "verifierSourceMatches": true,
+    "helperSourceMatches": true,
+    "screenshotsVisuallyReviewed": [
+      "opened.ppm",
+      "saved.ppm",
+      "returned.ppm"
+    ],
+    "visualResult": "The original three-line source is visible on open; the saved and returned views show the exact edited five-line program."
+  },
+  "findings": [
+    {
+      "id": "IDE-CLOSE-001",
+      "severity": "medium",
+      "status": "fixed",
+      "source": "scripts/verify-ide-linux.mjs at reviewedCommit, lines 157, 174 and 193-199",
+      "problem": "The verifier awaited child close without a deadline after observing parent exitCode. A surviving descendant could retain inherited stdout/stderr indefinitely. Cleanup skipped the owned group once its leader had exited, including descendants with no inherited output descriptors.",
+      "reproduced": {
+        "path": "/tmp/crispbasic-ide-close-lifecycle-probe-721059a4.json",
+        "bytes": 322,
+        "sha256": "7f0d9f233bf6349af225c875ffd047bae4cbb6ca792b1bda05b03fb07df09df7",
+        "content": {
+          "probe": "Exited parent with descendant retaining inherited stdout/stderr",
+          "node": "v24.22.3",
+          "parentExit": {
+            "code": 0,
+            "signal": null
+          },
+          "exitCode": 0,
+          "closePendingAfterParentExit": true,
+          "existingCleanupPredicate": false,
+          "closeAfterGroupCleanup": {
+            "code": 0,
+            "signal": null
+          }
+        }
+      },
+      "resolution": "Bound stream completion waits, stop the owned process group independently of leader exit or stream closure, escalate TERM to KILL after a grace period, and record cleanup errors as failed evidence.",
+      "newFiles": [
+        "scripts/ide-process-lifecycle.mjs",
+        "tests/ide-process-lifecycle.test.mjs"
+      ],
+      "focusedTests": {
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0,
+        "tap": "/tmp/crispbasic-ide-lifecycle-after-721059a4.tap",
+        "sha256": "8a0a308509109a425e6458aad7a54de41963657d2b2c29464613cf3550b79c80"
+      },
+      "additionalBounds": "Helper compiler has a 30-second timeout. Each normal stream-completion wait has a 10-second timeout. Cleanup uses a 1-second TERM grace and 1-second final stream-completion timeout."
+    }
+  ],
+  "fixedReplay": {
+    "path": "/tmp/crispbasic-ide-lifecycle-replay-721059a4/report.json",
+    "sha256": "8fb35644300ead811298648d2762187e9576a6b92cea5a903a897c5f57f06d26",
+    "status": "passed",
+    "checks": 13,
+    "verifier": {
+      "sha256": "7e2760170c91f1755cd0dfbba4270de03a7a22e3c31a3e7aa7be0ae661510f03",
+      "node": "v24.22.3",
+      "processLifecycleSha256": "2bd2bf9595f717c67dc1821ec48146d9cbf15295d4fb19027de09a19e0596b96",
+      "platform": "linux",
+      "architecture": "x64"
+    },
+    "runtime": {
+      "target": "linux-x64",
+      "receiptSha256": "97616becde9d5b44cc02ed3186aad83f76bc4ddfda5089ce2d4aa7febd391758",
+      "binarySha256": "a73d79008131cc998cb0fa4d1420563e3631618c851d5290f0bba2a97bb91342"
+    },
+    "original": {
+      "path": "examples/tools/SDLIDE.bbc",
+      "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+      "bytes": 137727,
+      "sha256": "9544c4d7e03d287c3c01914ec1b1404bff39eb5bdafdfc9892cddf92ddcb56dc"
+    },
+    "saved": {
+      "bytes": 120,
+      "sha256": "06f9ceed8df5655487f99f18c40b27a21155c6b25c4beb5d89cc19d58e986f50"
+    },
+    "childExit": {
+      "pid": 56,
+      "code": 0,
+      "mechanism": "test-only passive GNU on_exit observer for the exact generated child path"
+    },
+    "firstExit": {
+      "code": 0,
+      "signal": null
+    },
+    "secondExit": {
+      "code": 0,
+      "signal": null
+    }
+  },
+  "evidenceAssessment": [
+    "Original SDLIDE bytes match the pinned upstream commit and are unchanged after editing, running and quitting.",
+    "Injected public SDL events are consumed by exactly one parent IDE process; the generated child has a separate PID and receives only a passive normal-exit observer.",
+    "Save checks compare exact authored bytes, including SDLIDE's six-column margin and CRLF records; they do not derive expected content from the saved file.",
+    "F9 must create an exact one-byte marker, print a separate completion marker and yield a recorded normal child exit status of zero before the parent must render again.",
+    "SDL_QUIT must complete with status zero and write preferences. A second original invocation, with no event injector, must reopen the saved file, run it and exit zero.",
+    "No additional actionable correctness defect found in the event injector or these evidence assertions."
+  ],
+  "limits": [
+    "This is Linux x64 software/offscreen SDL interaction evidence, not physical keyboard, window-manager, native desktop presentation, macOS, Windows, ARM or mobile interaction qualification.",
+    "The event helper depends on Linux LD_PRELOAD, /proc, GNU on_exit and interposable SDL symbols; the tested runtime uses dynamically linked SDL.",
+    "The captures establish the reviewed visible states; this is a bounded open/edit/save/run/return/quit scenario, not complete IDE feature coverage.",
+    "This runs the unchanged BBC BASIC SDLIDE program through the staged runtime; it does not demonstrate a self-contained compiled native IDE executable or distributable macOS app.",
+    "Group cleanup covers owned descendants that stay in the spawned process group; intentionally detached new sessions require a separate containment mechanism."
+  ],
+  "github": {
+    "prAndMainObservedAt": "2026-12-03T15:40:56Z",
+    "selectedJobsObservedAt": "2026-12-03T15:41:51Z",
+    "main": "a46472e6835824469250a5584f7e8c3cb4f4f70a",
+    "mainUrl": "https://github.com/CrispStrobe/crispbasic/tree/a46472e6835824469250a5584f7e8c3cb4f4f70a",
+    "pullRequests": [
+      {
+        "number": 76,
+        "url": "https://github.com/CrispStrobe/crispbasic/pull/76",
+        "state": "open",
+        "merged": false,
+        "head": "ec49f4bf516b163bdd87176fa7dba2d7b02853db",
+        "headRef": "work/ide-build-audit-20261203",
+        "base": "a46472e6835824469250a5584f7e8c3cb4f4f70a",
+        "testMerge": "f91463bd505f7230747bd09e74a6fd16388384fd",
+        "mergeable": true,
+        "mergeableState": "clean",
+        "labels": [
+          "ci:compiler"
+        ]
+      },
+      {
+        "number": 77,
+        "url": "https://github.com/CrispStrobe/crispbasic/pull/77",
+        "state": "open",
+        "merged": false,
+        "head": "2eab983e1f014bcc2098c0978de67ee7b41eac72",
+        "headRef": "work/em22-compact-20261203",
+        "base": "a46472e6835824469250a5584f7e8c3cb4f4f70a",
+        "testMerge": "a4bb527aa777b4ff17a0d75d41d2af4c9531a694",
+        "mergeable": true,
+        "mergeableState": "unstable",
+        "labels": [
+          "ci:compiler",
+          "ci:compact"
+        ]
+      }
+    ],
+    "pr76SelectedJobs": {
+      "successful": 26,
+      "total": 26,
+      "jobs": [
+        {
+          "runId": 47118637460,
+          "id": 144296551368,
+          "name": "imported-history",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/47118637460/job/144296551368"
+        },
+        {
+          "runId": 47118637460,
+          "id": 144296551624,
+          "name": "board-targets",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/47118637460/job/144296551624"
+        },
+        {
+          "runId": 47118637460,
+          "id": 144296551695,
+          "name": "wasm",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/47118637460/job/144296551695"
+        },
+        {
+          "runId": 47118637460,
+          "id": 144296551832,
+          "name": "Native arm64",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/47118637460/job/144296551832"
+        },
+        {
+          "runId": 47118637460,
+          "id": 144296551955,
+          "name": "source",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/47118637460/job/144296551955"
+        },
+        {
+          "runId": 47118637460,
+          "id": 144296552063,
+          "name": "Native x64",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/47118637460/job/144296552063"
+        },
+        {
+          "runId": 47118637460,
+          "id": 144319201459,
+          "name": "Native compiled C on Windows x64",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/47118637460/job/144319201459"
+        },
+        {
+          "runId": 47118637460,
+          "id": 144319201577,
+          "name": "Native compiled C on macOS arm64",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/47118637460/job/144319201577"
+        },
+        {
+          "runId": 47118637460,
+          "id": 144319201644,
+          "name": "Portable CLI ubuntu-24.04-arm",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/47118637460/job/144319201644"
+        },
+        {
+          "runId": 47118637460,
+          "id": 144319201702,
+          "name": "Native compiled C on Windows ARM64",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/47118637460/job/144319201702"
+        },
+        {
+          "runId": 47118637460,
+          "id": 144319201709,
+          "name": "Portable CLI windows-2025",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/47118637460/job/144319201709"
+        },
+        {
+          "runId": 47118637460,
+          "id": 144319201741,
+          "name": "Native compiled C on macOS x64",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/47118637460/job/144319201741"
+        },
+        {
+          "runId": 47118637460,
+          "id": 144319201817,
+          "name": "Portable CLI windows-11-arm",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/47118637460/job/144319201817"
+        },
+        {
+          "runId": 47118637460,
+          "id": 144319201870,
+          "name": "Portable CLI macos-15",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/47118637460/job/144319201870"
+        },
+        {
+          "runId": 47118637460,
+          "id": 144319201924,
+          "name": "Portable CLI macos-15-intel",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/47118637460/job/144319201924"
+        },
+        {
+          "runId": 47118637778,
+          "id": 144296593516,
+          "name": "Full SDL linux-x64",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/47118637778/job/144296593516"
+        },
+        {
+          "runId": 47118637778,
+          "id": 144296593721,
+          "name": "Full native SDL windows-x64",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/47118637778/job/144296593721"
+        },
+        {
+          "runId": 47118637778,
+          "id": 144296593768,
+          "name": "Full SDL single offline HTML page",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/47118637778/job/144296593768"
+        },
+        {
+          "runId": 47118637778,
+          "id": 144296593868,
+          "name": "Full SDL linux-arm64",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/47118637778/job/144296593868"
+        },
+        {
+          "runId": 47118637778,
+          "id": 144296594066,
+          "name": "Full SDL ARMv7 CPU execution",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/47118637778/job/144296594066"
+        },
+        {
+          "runId": 47118637778,
+          "id": 144296594082,
+          "name": "Full native SDL macos-x64",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/47118637778/job/144296594082"
+        },
+        {
+          "runId": 47118637778,
+          "id": 144296594226,
+          "name": "Full native SDL macos-arm64",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/47118637778/job/144296594226"
+        },
+        {
+          "runId": 47118637778,
+          "id": 144296595639,
+          "name": "Full native SDL windows-arm64",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/47118637778/job/144296595639"
+        },
+        {
+          "runId": 47118637507,
+          "id": 144296545731,
+          "name": "linux-armv7 on cortex-a7",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/47118637507/job/144296545731"
+        },
+        {
+          "runId": 47118637507,
+          "id": 144296546290,
+          "name": "linux-arm64 on cortex-a53",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/47118637507/job/144296546290"
+        },
+        {
+          "runId": 47118637548,
+          "id": 144296391607,
+          "name": "Windows x64 builds and executes WebAssembly",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/47118637548/job/144296391607"
+        }
+      ]
+    },
+    "pr77LatestRuns": [
+      {
+        "id": 47123167781,
+        "name": "Windows WebAssembly toolchain qualification",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/47123167781"
+      },
+      {
+        "id": 47123167748,
+        "name": "Compact CrispBASIC CPU qualification",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/47123167748"
+      },
+      {
+        "id": 47123167771,
+        "name": "CrispBASIC native and WASM runtimes",
+        "status": "queued",
+        "conclusion": null,
+        "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/47123167771"
+      },
+      {
+        "id": 47123167973,
+        "name": "Direct CrispBASIC target qualification",
+        "status": "completed",
+        "conclusion": "skipped",
+        "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/47123167973"
+      },
+      {
+        "id": 47123167743,
+        "name": "CrispBASIC ARM CPU emulation",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/47123167743"
+      },
+      {
+        "id": 47123167912,
+        "name": "Full BBCSDL executable and offline page bundles",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/47123167912"
+      }
+    ],
+    "gateBlocker": {
+      "source": "Parent agent's independent inspection reported during review; no duplicate gate investigation performed.",
+      "runId": 47137231666,
+      "jobId": 144362570723,
+      "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/47137231666/job/144362570723",
+      "result": "The gh CLI refused checkout logs containing terminal escape sequences, so the trusted gate could not verify the checkout for any of the 26 successful jobs.",
+      "consequence": "All selected job conclusions are successful, but trusted checkout-log qualification remains blocked and PR #76 remains open.",
+      "followup": "Parent assigned a separate minimal compatibility fix based on main; no manual merge or gate bypass performed."
+    }
+  }
+}

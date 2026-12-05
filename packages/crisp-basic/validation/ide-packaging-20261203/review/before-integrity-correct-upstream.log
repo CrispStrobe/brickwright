@@ -1,0 +1,74 @@
+▶ locked IDE package refuses corrupted staging without replacing an existing output
+  ✖ nonboolean executable flag "yes" (133.83411ms)
+  ✖ nonboolean executable flag 1 (137.483902ms)
+  ✖ nonboolean executable flag "false" (103.272433ms)
+  ✔ nonboolean executable flag 0 (5.828938ms)
+  ✔ nonboolean executable flag null (4.25665ms)
+  ✔ missing locked editor inventory entry (3.430948ms)
+  ✔ extra unqualified inventory entry (3.371127ms)
+  ✔ altered editor bytes (14.844833ms)
+  ✔ altered locked resource manifest (2.942561ms)
+  ✔ missing editor file (12.285783ms)
+  ✔ editor replaced by a link to identical bytes (15.33347ms)
+✖ locked IDE package refuses corrupted staging without replacing an existing output (887.661116ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 8
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1055.660944
+
+✖ failing tests:
+
+test at tests/ide-bundle-integrity.test.mjs:38:17
+✖ nonboolean executable flag "yes" (133.83411ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (file:///workspace/scratch/8c57e779053b/ide-bundle-integrity/tests/ide-bundle-integrity.test.mjs:42:17)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async refusal (file:///workspace/scratch/8c57e779053b/ide-bundle-integrity/tests/ide-bundle-integrity.test.mjs:38:9)
+      at async TestContext.<anonymous> (file:///workspace/scratch/8c57e779053b/ide-bundle-integrity/tests/ide-bundle-integrity.test.mjs:48:9)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at tests/ide-bundle-integrity.test.mjs:38:17
+✖ nonboolean executable flag 1 (137.483902ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (file:///workspace/scratch/8c57e779053b/ide-bundle-integrity/tests/ide-bundle-integrity.test.mjs:42:17)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async refusal (file:///workspace/scratch/8c57e779053b/ide-bundle-integrity/tests/ide-bundle-integrity.test.mjs:38:9)
+      at async TestContext.<anonymous> (file:///workspace/scratch/8c57e779053b/ide-bundle-integrity/tests/ide-bundle-integrity.test.mjs:48:9)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at tests/ide-bundle-integrity.test.mjs:38:17
+✖ nonboolean executable flag "false" (103.272433ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (file:///workspace/scratch/8c57e779053b/ide-bundle-integrity/tests/ide-bundle-integrity.test.mjs:42:17)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async refusal (file:///workspace/scratch/8c57e779053b/ide-bundle-integrity/tests/ide-bundle-integrity.test.mjs:38:9)
+      at async TestContext.<anonymous> (file:///workspace/scratch/8c57e779053b/ide-bundle-integrity/tests/ide-bundle-integrity.test.mjs:48:9)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }

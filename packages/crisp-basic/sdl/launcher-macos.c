@@ -11,10 +11,13 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include "launch-entry.h"
 static volatile sig_atomic_t child_pid;
 static void forward_signal(int signal) { if (child_pid > 0) kill(child_pid, signal); }
 int main(int argc, char **argv) {
-    char executable[PATH_MAX], canonical[PATH_MAX], runtime[PATH_MAX], source[PATH_MAX], metadata[PATH_MAX];
+    char executable[PATH_MAX], canonical[PATH_MAX], runtime[PATH_MAX], source[PATH_MAX], metadata[PATH_MAX], descriptor[PATH_MAX];
+    char entry[CRISP_SDL_ENTRY_CAPACITY];
+    int binary = 0;
     uint32_t length = sizeof(executable);
     if (_NSGetExecutablePath(executable, &length) || !realpath(executable, canonical)) return 125;
     char *slash = strrchr(canonical, '/'); if (!slash) return 125; *slash = 0;
@@ -26,6 +29,14 @@ int main(int argc, char **argv) {
         int c; while ((c = fgetc(file)) != EOF) putchar(c);
         int result = ferror(file) ? 125 : 0; fclose(file); return result;
     }
+    if (snprintf(descriptor, sizeof(descriptor), "%s/../Resources/crispbasic/entrypoint", canonical) >= (int)sizeof(descriptor)) return 125;
+    FILE *entry_file = fopen(descriptor, "rb");
+    if (entry_file) {
+        int valid = crisp_sdl_read_entry(entry_file, entry, sizeof(entry));
+        fclose(entry_file);
+        if (!valid || snprintf(source, sizeof(source), "%s/../Resources/%s", canonical, entry + 8) >= (int)sizeof(source)) return 125;
+        binary = 1;
+    } else if (errno != ENOENT) return 125;
     char resolved_source[PATH_MAX];
     if (!realpath(source, resolved_source) || strlen(resolved_source) > 240) {
         fprintf(stderr, "CrispBASIC: .app path is too long for the pinned SDL host\n"); return 125;
@@ -48,7 +59,9 @@ int main(int argc, char **argv) {
     if (!child) {
         signal(SIGINT, SIG_DFL); signal(SIGTERM, SIG_DFL); signal(SIGHUP, SIG_DFL);
         sigprocmask(SIG_SETMASK, &original_mask, NULL);
-        setenv("CRISP_BASIC_SOURCE", resolved_source, 1); setenv("CRISP_BASIC_PROGRAM_PATH", resolved_source, 1);
+        if (binary) unsetenv("CRISP_BASIC_SOURCE");
+        else setenv("CRISP_BASIC_SOURCE", resolved_source, 1);
+        setenv("CRISP_BASIC_PROGRAM_PATH", resolved_source, 1);
         setenv("CRISP_BASIC_BATCH", "1", 1); setenv("CRISP_BASIC_CWD", cwd, 1);
         execv(runtime, arguments); perror("CrispBASIC SDL runtime"); _exit(126);
     }

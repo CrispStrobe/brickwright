@@ -4,8 +4,8 @@ There is no single universal support level. CrispBASIC has an interpreter,
 an independent compiler, SDL application bundles, and logical simulation
 adapters. A target in one route does not automatically exist in the others.
 
-The compiler catalog contains **35 canonical application targets**, including
-the compact EM44 pilot with its separate qualification gate, and covers
+The compiler catalog contains **37 canonical application targets**, including
+expanded KIM-1, EM44 and EM22 with compact CPU qualification, and covers
 the application routes in the [pinned target reference](compiler-platforms/target-reference.json).
 The full target names, formats, CPU requirements and language profiles are in
 [COMPILATION-TARGETS.md](COMPILATION-TARGETS.md). This page records the host and
@@ -22,7 +22,7 @@ graphics distinctions that a target count alone cannot describe.
 | macOS x86-64 | `native`, dedicated Intel Mach-O compiler execution gate | No headless native CLI backend | Native `.app` ZIP and replay viewer; dedicated Intel execution gate | Dedicated Intel Node CLI gate |
 | Windows x86-64 | `native`, MinGW C99; real PE execution gate | No headless native CLI backend | Native self-extracting `.exe` and replay viewer; dedicated native execution gate | Node CLI plus fresh Windows Emscripten interpreter/application build gates |
 | Windows ARM64 | `native`, pinned native LLVM-MinGW; dedicated ARM64 PE execution gate | No | Native self-extracting ARM64 `.exe`; dedicated native execution gate, with results recorded separately | Dedicated ARM64 Node CLI execution gate |
-| Browser with required WASM features | Portable compiled WASI/Brickwright application host, page or disposable worker; C generation for all 35 targets | Not applicable | Full SDL WASM pack, captured replay and live VDU stream | Interpreter worker runtime; separate compiled-application browser gate |
+| Browser with required WASM features | Portable compiled WASI/Brickwright application host, page or disposable worker; C generation for all 37 targets | Not applicable | Full SDL WASM pack, captured replay and live VDU stream | Interpreter worker runtime; separate compiled-application browser gate |
 
 Windows native compiled programs use binary C standard streams, preserving
 VDU bytes and byte `0x1a` input. Staging uses `program.exe`; CLI output defaults
@@ -75,6 +75,28 @@ superseded for native execution by the combined qualification above.
 SDL web qualification runs Chromium, Firefox and Linux WebKit. Android/iOS
 packaging, credentialed Developer ID/notarization qualification, and actual
 Safari/device qualification remain separate work.
+
+The BASIC-written IDE has a separate [build and execution status](docs/ide-build-status.md).
+`stage:ide` assembles a verified SDLIDE development directory for a built native
+runtime; `bundle:ide` packages that exact stage with the unchanged `SDLIDE.bbc`
+entry identity. Linux x64 has recorded 16 checks through a relocated executable:
+open/edit/exact-save/run/return/quit, an uninstrumented saved-file reopen/run,
+resource verification and cleanup. The direct stage retains its separate
+13-check evidence. These offscreen/software-rendering checks open documents by
+command-line path; native window-manager, file-picker, debugger and add-in
+workflows remain separate.
+
+The macOS IDE layout places code in `Contents/MacOS`, resources in
+`Contents/Resources`, and one validated internal compatibility link for the
+original editor's child-runtime lookup. Native signing/relocation tests and
+Windows descendant-lifetime tests are selected in the changed candidate's
+existing SDL jobs. Local Linux structural checks do not qualify macOS signing,
+Windows execution or complete IDE interaction on those hosts. Linux ARM64
+selects installed startup/run/cleanup checks; ARMv7 retains its QEMU stage
+startup check, with installed child execution explicitly separate. Every changed
+candidate still needs its own hosted qualification. Whole-IDE independent C
+compilation remains refused on every audited target. See the
+[package evidence](validation/ide-packaging-20261203/README.md).
 
 ## From implemented hosts to downloadable releases
 
@@ -229,6 +251,7 @@ count toward its qualification.
 | SDK boards | `microbit-v2`, `esp8266`, `stm32`, `pybadge`, `esp32`, `esp32-c3`, `esp32-s3` | Complete pinned SDK builds and firmware packaging, with actual target/flash/RAM checks | Console and digital I/O; on-board displays and general peripherals are not automatically supported |
 | Generic RV32 | `riscv32` | Real RV32IMAC/ILP32 binary and repeated console-machine execution | Console only; no input or GPIO in this generic contract |
 | 8080 / Z80 | `cpm8080`, `cpmz80` | Compact C89, CP/M COM image and CPU execution | Compact console subset |
+| ZX Spectrum 48K and 128K | `zx-spectrum-rom` | Compact C89, standalone reset ROM and ASCII text through ULA screen RAM | Output-only compact subset |
 | 8086 / PDP-11 | `msdos`, `unixv7`, `bk10dx` | Compact C89; real DOS MZ, UNIX V7 or BK image and CPU/OS-call harnesses | Compact console subset; BK additionally requires its EIS ROM contract |
 | 6502 / 65C02 | `bbct`, `bbctiny`, `bbct6502`, `eater6502` | Compact C89; MOS images or Eater ROM with reset vector | Compact console subset |
 | 8051 / 6303 | `stc89c52rc`, `fuzix6303` | Compact C89; bounded flash/FUZIX images and machine execution harnesses | Compact console subset |
