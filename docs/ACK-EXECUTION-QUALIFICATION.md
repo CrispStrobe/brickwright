@@ -607,8 +607,54 @@ node scripts/verify-pascal-crc-modules.mjs
 node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-code-in-app-compilers.mjs "$APP_URL" --pascal-crc-only
 ```
 
-The Pascal-main/C89 adapter needs an ACK package supporting the mixed-source
-request and a separate consumer qualification on that pin.
+### C89 provider for the EM44 checksum
+
+The **Library provider** menu in the CRC lesson reads the installed ACK package’s
+public capabilities. The production pin `d4a11b4828d5` offers standalone Pascal
+and disables C89 with the required capability in its label. A saved C89 draft
+remains editable there. Run and export report the missing capability and preserve
+the selected provider. Switching to standalone restores its own draft.
+
+An installation advertising Pascal C provider v1 for EM44 with C, Pascal and
+the full EM runner can also select **CrispLib · C89**. The first switch carries
+the input and caller across a change in library declarations. If the learner has
+changed the declarations, the previous provider retains the complete source.
+For a completely rearranged program the editor opens the destination template
+and reports where to find the original. Subsequent switches restore each
+provider’s edited source, including after project save and reopen.
+
+The consumer imports five virtual compiler files from [CrispLib’s C89 SDK](https://github.com/CrispStrobe/CrispLib/pull/14).
+The ZIP is 8,117 bytes with SHA-256 `f23d235f688f094262bb82162306ecf2c81c9a1de59efd93e40522447b140e7c`.
+The importer verifies that digest and each member digest. The package supplies
+the Pascal main, C adapter, CRC implementation and two C89 headers. Build and
+Run submit the **current editor text** as `checksum.p` alongside the unchanged C
+and header files. The checked result must report the requested provider, both C
+sources, the correct output filename and a linked EM44 image before replacing
+the previous Controller session or offering a download.
+
+Chromium 151.0.7922.34 and Node ran the ACK #172 candidate whose manifest hash
+is `5522d379ddb525e30e27bb6d7ae80984e3249df6135b246be1bf67cb32d078a9`.
+Both outputs exited zero with empty stderr. A fresh Chromium context imported
+the edited program and provider from the real SB3 sidecar and rebuilt the same
+3,509-byte image. With a missing C source or a provider declaring EM22, the
+compiler refused the request and the editor retained the successful Controller
+session. The assembled GUI has its own replay command below. Run it on the actual
+release installation when updating the ACK pin.
+
+| Input | Output | SHA-256 of editor text | SHA-256 of linked EM44 image |
+| --- | --- | --- | --- |
+| `123456789` | `10673` | `d267ed7280d7149157ef17d87b9f68adf658e88c3b91140eb900792e3850909b` | `a57af92db7c3319a515dad638e4387f95a304ad2afb51470ccf27d94ba4f8509` |
+| `123456788` | `14736` | `12ab53f14303f6098126da94aedcd5eaf98526a887fcd4158d9ee323161fff7a` | `6f438d228cb11a82a7ed26608cf70cbcb95056c7783d0de4134daf1c72a8ddb8` |
+
+```sh
+node scripts/import-pascal-crc-c89.mjs "$CRISPLIB_C89_ZIP" --check
+node --test --test-concurrency=1 --import ./scripts/lib/register-gui-scope.mjs test/ack-pascal-c89.test.mjs test/code-source-document-bundle.test.mjs
+BW_REQUIRE_PASCAL_C89=1 BW_ACK_WASM_PACKAGE="$ACK_CANDIDATE" BW_ACK_WASM_REVISION=734ac2999c30323dda7d699130ee4fa4abbd3ff5 \
+  node --test --test-concurrency=1 --import ./scripts/lib/register-gui-scope.mjs test/ack-pascal-c89.test.mjs test/code-source-document-bundle.test.mjs
+node scripts/verify-pascal-crc-modules.mjs --c89 "$ACK_CANDIDATE"
+node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-code-in-app-compilers.mjs "$APP_URL" --pascal-c89-only
+```
+
 [Standalone SDK and source map](https://github.com/CrispStrobe/CrispLib/pull/13) ·
 [Public compiler qualification](https://github.com/CrispStrobe/ack/pull/171) ·
 [Pascal-main/C89 package candidate](https://github.com/CrispStrobe/ack/pull/172)
