@@ -106,3 +106,72 @@ test('CP/M-65 assembles current Code text and cancels outdated or stopped runs',
     assert.equal(started.length, 2);
     assert.equal(editor.state.busy, false);
 });
+
+test('the Pascal-M worksheet runs edited text and owns the whole guest operation', async () => {
+    const {createKim1PascalWorksheet, KIM1_PASCAL_TARGET} = await import('../overlay/scratch-gui/src/lib/bw-machines/kim1-pascal-worksheet.js');
+    const editorSource = sourceFile('tw-pseudocode/pseudocode-importer.jsx');
+    const vm = {runtime: {}};
+    const editor = {
+        props: {vm},
+        state: {busy: false, lang: 'pseudocode', buffers: {pseudocode: 'DEVICE pico\n'}},
+        activeCode () { return this.state.buffers[this.state.lang]; },
+        setState (update) { Object.assign(this.state, typeof update === 'function' ? update(this.state) : update); },
+        cancelLibraryBuild () {},
+        invalidateArcadeReport () {},
+        academyOwnsDocument () { return false; }
+    };
+    const method = (signature, declaration = 'function ()') => new Function(
+        'KIM1_PASCAL_TARGET', 'isDosSourceLanguage', `return ${declaration} ${scopeAfter(editorSource, signature)};`
+    )(KIM1_PASCAL_TARGET, () => false).bind(editor);
+    const run = method('runLibraryProgram = async () =>', 'async function ()');
+    const stop = method('stopCodeRun ()');
+    editor.cancelLibraryProgramRun = method('cancelLibraryProgramRun ()');
+
+    let mediaRequested;
+    const fetchPending = new Promise(resolve => { mediaRequested = resolve; });
+    let finishDownload;
+    const open = method('openLibraryCode = event =>', 'function (event)');
+    const edit = method('setActiveCode (text, onChange)', 'function (text, onChange)');
+    const guiSource = sourceFile('gui/gui.jsx');
+    const onOpen = 'onOpenKim1PascalCode={loadMedia =>';
+    const window = {dispatchEvent: open};
+    const offset = guiSource.indexOf(onOpen);
+    assert.ok(offset >= 0);
+    const callback = balancedFrom(guiSource, offset + onOpen.length, '{', '}');
+    const openFromMachines = new Function(
+        'vm', 'props', 'window', 'CODE_TAB_INDEX', 'createKim1PascalWorksheet', 'startStandaloneTerminal', 'setStandaloneMachine',
+        `return loadMedia => ${callback};`
+    )(vm, {intl: {locale: 'en'}, onActivateTab: tab => assert.equal(tab, 4)}, window, 4, createKim1PascalWorksheet,
+        () => assert.fail('an obsolete transfer mounted a terminal'), standalone => assert.equal(standalone, false));
+    openFromMachines(signal => {
+        mediaRequested(signal);
+        return new Promise(resolve => { finishDownload = resolve; });
+    });
+    const program = editor.state.libraryProgram;
+    assert.equal(editor.state.lang, 'pascal-m');
+    assert.equal(editor.state.libraryTarget, 'kim1');
+    assert.equal(editor.state.buffers.pseudocode, 'DEVICE pico\n');
+    assert.equal(editor.activeCode(), program.text);
+    edit('program Changed; begin writeln(48) end.');
+    assert.equal(finishDownload, undefined, 'opening the worksheet is lazy');
+
+    const pending = run();
+    const signal = await fetchPending;
+    assert.equal(editor.state.busy, true);
+    stop();
+    assert.equal(signal.aborted, true);
+    finishDownload(null);
+    await pending;
+    assert.equal(editor.state.busy, false);
+
+    editor.state.libraryProgram = {...program, run: async (source, options) => {
+        assert.equal(source, 'program Changed; begin writeln(48) end.');
+        assert.ok(options.isCurrent());
+        options.publishTerminal(stop); // attaching Controller stops the VM synchronously
+        assert.ok(options.isCurrent());
+        throw new Error('guest compilation failed');
+    }};
+    await run();
+    assert.equal(editor.state.status, 'guest compilation failed');
+    assert.equal(editor.state.busy, false);
+});
