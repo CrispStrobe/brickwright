@@ -77,22 +77,26 @@ try {
         assert.equal(await terminal.count(), 0);
 
         await typeIntoEditor(page, 'PRINT "PENDING MUST STOP"\nEND\n');
-        const held = Promise.withResolvers();
         const release = Promise.withResolvers();
+        const isCompile = request => request.url() === compiler && request.method() === 'POST';
         await page.route(compiler, async route => {
-            if (route.request().method() !== 'POST') return route.continue();
-            held.resolve();
+            if (!isCompile(route.request())) return route.continue();
             await release.promise;
             await route.continue().catch(() => {});
         });
-        await run.click();
-        await held.promise;
-        await stop.click();
-        release.resolve();
+        await Promise.all([page.waitForRequest(isCompile), run.click()]);
+        const aborted = page.waitForEvent('requestfailed', {predicate: isCompile});
+        try { await stop.click(); }
+        finally { release.resolve(); }
+        await aborted;
+        await page.unroute(compiler);
         await run.waitFor({state: 'visible'});
         await page.waitForFunction(() => !document.querySelector('[data-testid="bw-basic-run-kim1"]')?.disabled);
         assert.equal(await terminal.count(), 0);
-        console.log('KIM-1 BASIC passed Code Run, green flag, Stop, route cleanup, diagnostics and pending compile cancellation.');
+        await typeIntoEditor(page, 'PRINT "KIM-1 RECOVERED"\nEND\n');
+        assert.ok((await compileOn(run)).ok());
+        await terminal.getByText('KIM-1 RECOVERED', {exact: false}).waitFor();
+        console.log('KIM-1 BASIC passed Code Run, green flag, Stop, route cleanup, diagnostics, cancellation and recovery.');
     } else {
         assert.equal(await page.getByTestId('bw-code-primary-run-options').count(), 0);
     }

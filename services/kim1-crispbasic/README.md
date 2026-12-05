@@ -20,3 +20,10 @@ The shared service accepts at most one build at a time and cancels work on
 disconnect or deadline. The linker and app validate the image in expanded
 RAM at `$2000–$3BFF`. Brickwright launches the image through its monitor and
 displays the terminal in Controller.
+
+Run the end-to-end editor check against a configured build and a shared
+Chromium installation.
+
+```sh
+node scripts/verify-code-kim1-basic.mjs http://127.0.0.1:4198/basic-kim1-run/ http://127.0.0.1:8838/compile/kim1
+```
