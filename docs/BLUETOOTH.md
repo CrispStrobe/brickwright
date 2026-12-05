@@ -158,8 +158,10 @@ unsubscribe on the hub.
 |---|---|
 | Scratch micro:bit, LEGO BOOST, WeDo 2.0, Vernier Go Direct | Shared Scratch VM BLE client |
 | Scratch LEGO MINDSTORMS EV3 | Shared Scratch VM Bluetooth Classic client |
-| LEGO SPIKE Prime and Essential | SPIKE extension transports, including BLE and Classic for legacy firmware |
-| WeDo 2.0 Unified, BOOST Unified, EV3 Comprehensive, LEGO NXT | Extension-specific drivers. Depending on the extension and selected mode, these can use Scratch Link or Web Bluetooth. |
+| LEGO SPIKE Prime and Essential | SPIKE extension BLE transports. Legacy SPIKE Prime firmware can use Scratch Link Classic. |
+| WeDo 2.0 Unified | Extension-specific Scratch Link BLE and Web Bluetooth drivers |
+| BOOST Unified | Extension-specific Web Bluetooth driver |
+| EV3 Comprehensive and LEGO NXT | Extension-specific Scratch Link Classic drivers. USB and bridge modes have separate paths. |
 
 The VM lifecycle tests exercise scoped discovery through all five stock
 drivers. They also run a micro:bit sensor update and an EV3 Classic poll over
