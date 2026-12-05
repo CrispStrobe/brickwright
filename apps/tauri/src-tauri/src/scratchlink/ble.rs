@@ -593,6 +593,7 @@ async fn handle(
         let mut v = super::ble_state::status(scanning, connected);
         v["handler"] = json!(h.is_some());
         v["stopDiscovery"] = json!(true);
+        v["sessionSelections"] = json!(true);
         v["gattDisconnect"] = json!(true);
         v["gattDisconnectNotification"] = json!(true);
         v["scanFilters"] = json!({"serviceData": true, "exclusionFilters": true});
