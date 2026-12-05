@@ -117,6 +117,9 @@ classroom can do. So **Settings › Connection diagnostics…** opens an in-app 
 - **Copy**, with a select-the-text fallback for when WKWebView refuses the clipboard.
 
 Also reachable as `#ble-debug` in the URL and as `window.__brickwrightDiagnostics.open()`.
+The Scratch Link discovery probe uses its own socket. Its device list reflects
+advertisement updates and removals through scan completion, or through the
+probe deadline if discovery is still in progress.
 
 ## Gates
 
@@ -208,6 +211,9 @@ to a device selected earlier in the same Scratch Link session.
 Other clients can continue using the shared scan. Brickwright stops scanning
 at the adapter after the last client leaves.
 
+If a device becomes unavailable before its selection is confirmed, the chooser
+reopens once with the original filters so you can pick again.
+
 The native shim uses the `stopDiscovery` capability to check whether the
 selected peer supports early stop. Older Scratch Link peers finish their scan
 on their own.
@@ -224,6 +230,9 @@ Use the chooser again before connecting from a new session.
 Call `await device.forget()` to remove a device from this session and release
 its GATT connection if active. Select that device again to grant it service
 access. Other selected devices keep their grants.
+New connection calls for that device return `NetworkError` while the forget
+request is pending. If the request fails, the existing selection can still
+connect.
 
 Reselect a connected hub with additional `optionalServices` to use them on
 its existing GATT connection. Brickwright refreshes the service list after
@@ -237,7 +246,67 @@ one short scan for that device's address and retries the connection if the
 device appears. A device with the same advertised name has its own address.
 The reconnect retains the services you previously approved.
 
+On the built-in transport, looking up a service UUID outside the device's
+grants rejects with `SecurityError`. A granted service that the peripheral
+does not expose returns `NotFoundError`.
+
+Successful reads and incoming notifications both update the characteristic's
+`value` before dispatching `characteristicvaluechanged`. Use
+`oncharacteristicvaluechanged` or `addEventListener` to receive it. The device's
+`ongattserverdisconnected` handler runs after its GATT connection closes.
+Starting notifications on a characteristic whose reported flags support
+neither notifications nor indications returns `NotSupportedError`.
+When values arrive during subscription startup, the shim retains the latest
+32 and delivers them in order after `startNotifications()` resolves, so callers
+can attach a handler after awaiting it. A failed subscription, stop, or
+disconnect discards buffered notifications.
+On the built-in transport, each characteristic subscription also has a
+32-value queue for temporary client congestion. Values are sent in order
+within that subscription. If the queue fills, newly arriving values are
+dropped until space opens.
+The Bluetooth self-test reports how many values this queue dropped on the
+shim's current Scratch Link session. It counts native queue overflow and
+starts at zero on a new session.
+Stock Scratch Link sends notification values without service or characteristic
+UUIDs. The shim supports one subscribed characteristic at a time on that
+transport. Stop that subscription before subscribing to another characteristic.
+Reads and writes also check the reported characteristic flags. Writes accept
+up to 512 bytes and update the cached `value` from the transmitted bytes after
+the transport reports success. A write does not emit a value-change event.
+
+Use a numeric or full UUID for any device-specific service or characteristic.
+The shim also recognizes common names such as the `heart_rate` and
+`environmental_sensing` services and the `heart_rate_measurement` and
+`battery_level` characteristics. The Brickwright service alias `nordic_uart`
+resolves to Nordic's vendor UUID `6e400001-b5a3-f393-e0a9-e50e24dcca9e`.
+
+Connection attempts, reads, and writes report `NetworkError` if the transport
+drops while they are pending. A write still rejects if the connection closes
+after acknowledgement and before the operation finishes. Refusals on a live
+connection keep their original error details.
+When stock Scratch Link reports that the radio or peripheral disconnected,
+the session closes and any pending requests or open chooser receive a
+`NetworkError` with the peer's reason.
+
+Call `gatt.disconnect()` while `gatt.connect()` is pending to cancel the
+attempt with `AbortError`. The built-in transport releases that attempted
+connection and keeps the selected device available for retry. A retry waits
+for the radio to finish cleaning up the previous attempt.
+If the radio connects but GATT discovery fails, the built-in transport
+releases the partial connection and keeps the selected device available for
+retry. If release fails, the next attempt retries it before opening a fresh
+link.
+
 ## Filtering BLE advertisements
+
+On the built-in transport, `getAvailability()` still reports Bluetooth
+support when the adapter is switched off. It returns false for unsupported
+hardware, denied or restricted system access, a failed native handler, or a
+failed status request. A later call checks again. The chooser checks whether
+the adapter can scan and surfaces available system advice before opening.
+While the chooser is open, it keeps keyboard focus inside the dialog and
+disables background controls added during the scan. If the focused device
+disappears, focus moves to a neighboring row or to Cancel.
 
 In the desktop app, `navigator.bluetooth.requestDevice()` can match names,
 advertised services, manufacturer data and service data through the built-in
@@ -248,6 +317,31 @@ The built-in chooser refreshes each listed device's name and signal strength
 as its advertisements arrive. If an updated advertisement stops passing the
 filters, the chooser removes the peripheral and cancels that scan's
 provisional permission. A later matching advertisement can bring it back.
+Once discovery ends or the peer reports a timeout, the chooser closes if it
+has no selectable devices. If a scan fails with devices still listed, the
+chooser keeps the failure message visible while those devices remain selectable.
+For stock Scratch Link, the chooser stops collecting results after 15 seconds
+if the peer hasn't reported completion. Devices already listed remain selectable.
+Cancelling or closing an empty stock chooser releases its scan socket. A
+successful selection keeps the socket open for the connection. Stock Scratch
+Link shares connection and discovery state, so disconnect the current device
+before opening another chooser on that transport.
+A new stock scan or a closed socket expires the previous selection. Use the
+chooser again before reconnecting in either case.
+Cancelling a scan releases its place in the adapter queue. When the transport
+closes, its discovery stops while the native service waits to release any
+connection owned by that session.
+If the chooser's connection is busy, the scanner retries pending rows from
+the latest advertisement snapshot as space becomes available. It delivers
+those rows before reporting that discovery has finished.
+The scanner still revokes a nonmatching device's provisional permission
+while its removal notice waits for room. If the device matches again, the
+chooser receives the removal before the new result.
+
+Filter names and prefixes use a 248-byte UTF-8 limit, and prefixes must be
+nonempty. Supply at least one entry when including a service or advertisement
+data filter list. Invalid criteria cause `requestDevice()` to reject before
+opening the chooser.
 
 For example, to find production sensors by the high nibble of a service data
 byte while leaving development devices out of the chooser:
@@ -271,6 +365,9 @@ Include any services you intend to access in `filters[].services` or
 shim checks for service-data and exclusion support before scanning and reports
 `NotSupportedError` when the selected Scratch Link peer lacks either requested
 feature.
+Stock Scratch Link requires at least one filter and supports one manufacturer
+identifier per filter. To match any of several identifiers, use a separate
+filter for each one.
 
 ## Our Rust vs the reference, line by line (2026-08-28)
 
