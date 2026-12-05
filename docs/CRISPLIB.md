@@ -188,10 +188,29 @@ assert q8_mul_sat(-32768, -256) == 32767
 
 JavaScript checks both operands before Wasm integer conversion. Values outside the signed 16-bit range raise `RangeError`, and noninteger inputs raise `TypeError`. Python requires `int`, rejects booleans and floats with `TypeError`, and raises `ValueError` for out-of-range integers.
 
+## Decode a Base64 payload
+
+Each worker accepts the standard Base64 alphabet, with `=` padding for a final one- or two-byte group. The unused bits in the last digit must be zero. For example, `Zg==` decodes to the single byte 102. The decoder rejects `Zh==`, embedded whitespace, missing or extra padding, and the URL-safe characters `-` and `_`.
+
+```js
+const payload = new Uint8Array(3);
+const n = crispLib.base64DecodeInto("AID/", payload); // 3 bytes: 0, 128, 255
+console.log(crispLib.crc16(payload.subarray(0, n)));  // 51700
+```
+
+```python
+from crisplib import base64_decode_into, crc16
+payload = [0] * 3
+n = base64_decode_into("AID/", payload)
+print(crc16(payload[:n]))  # 51700
+```
+
+The limit is 65,532 input characters and 49,149 decoded bytes. Empty input returns zero. The function writes only the decoded prefix. Malformed input raises JavaScript `SyntaxError`. Exceeding the input limit or passing a short destination raises `RangeError`. Python reports these cases with `ValueError`. Incompatible argument types raise `TypeError` in both languages. On failure the caller's entire destination retains its original contents.
+
 ## Updating the embedded module
 
 The portable implementation, generator and upstream inventory are pinned to
-[CrispLib d0503e1f](https://github.com/CrispStrobe/CrispLib/tree/d0503e1f8d49543793ecc281bfd2fe01abbeffb5).
+[CrispLib d2f08bf0](https://github.com/CrispStrobe/CrispLib/tree/d2f08bf074e8a21fb3f55805b6dc60caf2ed7102).
 Use the LLVM installation from Emscripten SDK 4.0.23 for an identical build.
 Run the following from the Brickwright checkout with `CRISPLIB` set to
 the pinned source directory and `WASM_CC` set to that SDK's Clang executable.
