@@ -107,3 +107,30 @@ Requested by the repository owner in the same session.
   while paused and at the next stop while running; CP1's teaching-command step
   is no longer dropped by the shared session.
 - Open: hosted CI.
+
+## 2026-12-05: EM line stepping (tranche 2)
+
+- ACK (branch `work/em-source-stepping-20261205`): em_int stops at source line
+  events (one executed LIN/LNI). `-E<k>` skips events, `-B<line>` (≤64) sets
+  breakpoints, `-Si`/`-So<LB>`/`-Su<LB>` step into/over/out, comparing frames
+  by Local Base (the EM stack grows down). Natively one stderr line + SIGXCPU,
+  in Wasm `Module.onLineStop`. The EM runner exposes `request.lineStop` and
+  returns `result.lineStop`; the compiler gains `lineNumbers` (`ack -NL`).
+  `scripts/test-em-int-lines.py` (28 checks) runs in ccpp CI.
+- Runs are deterministic for fixed stdin, so no paused interpreter is kept:
+  Continue and every step replay the image to the next stop.
+- Brickwright: `bw-lang/em-source-session.js` drives that runner with the
+  instruction-level debugger's stop shape (id, reason, location). Fake-runner
+  tests plus a real-runner test (`ACK_EM_PACKAGE`, `ACK_EM_LINES_IMAGE`).
+- Measured: C and Pascal emit lines with `-NL`; ACK BASIC does not build in
+  the Dec 1 native staging at all (driver "fatal internal error"), so it was
+  not checked. Cowgol's EM22 backend emits no `lin` (its IR has no line
+  numbers): a Cowgol change, not started.
+- Next: re-vendor the ACK package after the ACK PR, compile in-app EM routes
+  with `lineNumbers`, wire the session to the Code tab's gutter and step
+  buttons, then CrispBASIC EM targets via `#line` lowering.
+- Build note: the native ACK archive step (`ar cqs`) appends, so an
+  incremental `util/int` rebuild links stale objects; delete
+  `.obj/util/int/+interpreter_lib/interpreter.a` first. The pinned
+  Emscripten 4.0.23 lives in `~/.cache/emsdk-4.0.23`; `build-wasm.py` needs
+  GNU Make 4 (`/opt/homebrew/opt/make/libexec/gnubin` first in PATH).
