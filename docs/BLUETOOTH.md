@@ -322,6 +322,10 @@ has no selectable devices. If a scan fails with devices still listed, the
 chooser keeps the failure message visible while those devices remain selectable.
 For stock Scratch Link, the chooser stops collecting results after 15 seconds
 if the peer hasn't reported completion. Devices already listed remain selectable.
+Cancelling or closing an empty stock chooser releases its scan socket. A
+successful selection keeps the socket open for the connection. Stock Scratch
+Link shares connection and discovery state, so disconnect the current device
+before opening another chooser on that transport.
 Cancelling a scan releases its place in the adapter queue. When the transport
 closes, its discovery stops while the native service waits to release any
 connection owned by that session.
