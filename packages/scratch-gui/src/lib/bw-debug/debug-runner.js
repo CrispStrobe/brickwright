@@ -2249,7 +2249,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         // PicoBB probes for the current position, then the right edge, and
         // restores the position it was given. Keep the parser alive offscreen
         // so queries work with the Controller hidden or after it remounts.
-        const cursor = new Terminal({cols: TERMINAL_COLS, rows: TERMINAL_ROWS, scrollback: 0});
+        const convertEol = bootMedia.picoConvertEol === true;
+        const cursor = new Terminal({cols: TERMINAL_COLS, rows: TERMINAL_ROWS, scrollback: 0, convertEol});
         cursor.onData(reply => {
             if (/^\x1b\[\d+;\d+R$/.test(reply)) input.write(new TextEncoder().encode(reply));
         });
@@ -2290,7 +2291,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         runner.sendSerial = data => input.write(typeof data === 'number' ? [data] :
             typeof data === 'string' ? new TextEncoder().encode(data) : data);
         runner.terminal = {id: `pico-uart-${++picoTerminalSequence}`, kind: 'pico',
-            rows: TERMINAL_ROWS, cols: TERMINAL_COLS, subscribe: output.subscribe, send: input.write};
+            rows: TERMINAL_ROWS, cols: TERMINAL_COLS, convertEol,
+            subscribe: output.subscribe, send: input.write};
         terminalFrame = () => {
             output.deliver();
             input.flush();

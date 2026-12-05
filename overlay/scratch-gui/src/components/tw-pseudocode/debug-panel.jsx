@@ -502,6 +502,7 @@ class DebugPanel extends React.Component {
             cpmFiles,
             launchControl,
             picoWakeOnPrompt,
+            picoConvertEol: e.detail?.picoConvertEol === true,
             picoBasicConsole,
             picoBasicCommands,
             picoFlashStorage,

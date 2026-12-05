@@ -61,7 +61,9 @@ const mediaInfo = makeT({
         dosForth: 'In Controller, enter : SQUARE DUP * ; and then 7 SQUARE . on separate lines.',
         elksDesmet: 'Run opens C in Code and compiles it on ELKS. Use the original ELKS release images, a prepared work floppy, or a disk exported with Save image in Controller.',
         smallC: 'Build C with the guest compiler, assembler and linker. Edit the sample in C and run it again. Output appears in Controller.',
-        ubasic: 'Open the sample in BAS. Edit the program and run it again to see the new output in Controller.'},
+        ubasic: 'Open the sample in BAS. Edit the program and run it again to see the new output in Controller.',
+        picoLogoHello: 'Run the compiled Logo application and read its greeting in Controller.',
+        picoLogoParcel: 'Type blue or gold at each prompt in the Controller terminal.'},
     de: {chip8Player: 'Öffne die gespeicherte HTML-Datei in einem Browser. Drücke D oder Pfeil rechts, um die Markierung zu bewegen.',
         cpmWorkbench: 'Gib bei A> im Controller DIR, TYPE GUIDE.TXT, HELLO oder SIEVE ein. Ein Neustart stellt Laufwerk A wieder her.',
         edrDos: 'Probiere im Controller VER, DIR oder TYPE. Speichere deine Arbeit mit „Abbild speichern“. Wähle zum Öffnen die gespeicherte Diskette hier aus und klicke auf „Starten“.',
@@ -85,7 +87,9 @@ const mediaInfo = makeT({
         dosForth: 'Gib im Controller : SQUARE DUP * ; und danach 7 SQUARE . in zwei Zeilen ein.',
         elksDesmet: 'Starten öffnet C im Code-Tab und kompiliert es unter ELKS. Verwende die Originalabbilder von ELKS, eine vorbereitete Arbeitsdiskette oder ein im Controller gespeichertes Abbild.',
         smallC: 'Kompiliere, assembliere und linke C im DOS-Gast. Bearbeite das Beispiel im C-Tab. Die Ausgabe erscheint im Controller.',
-        ubasic: 'Öffne das Beispiel in BAS. Bearbeite das Programm und starte es erneut, um die neue Ausgabe im Controller zu sehen.'}
+        ubasic: 'Öffne das Beispiel in BAS. Bearbeite das Programm und starte es erneut, um die neue Ausgabe im Controller zu sehen.',
+        picoLogoHello: 'Starte das kompilierte Logo-Programm und lies die Begrüßung im Controller.',
+        picoLogoParcel: 'Gib bei jeder Aufforderung im Controller-Terminal blue oder gold ein.'}
 });
 
 export function localizedMedia (item, locale) {
@@ -101,6 +105,12 @@ const floppyBirdImage = `https://raw.githubusercontent.com/icebreaker/floppybird
 const taliRecoveryRevision = '8bb4288034e4ceeb0a7ace60c368d0fc5ac9170c';
 const elksDesmetRevision = '590a17a09bc9f6878952d1a3f66e1494914858e7';
 const kim1TinyBasicRevision = 'cceb7b34277a7d189129321f930a70baf2d9f951';
+const picoLogoRevision = 'fa14267f8edbcad94b30d14cbf3aed9907ccebc4';
+const picoLogoMedia = {
+    project: 'pico-logo-rp2040', machine: 'rp2040js', revision: picoLogoRevision,
+    license: 'MIT AND BSD-3-Clause AND LicenseRef-Arm-GNU-Runtime',
+    licenseFile: `https://github.com/CrispStrobe/brickwright-media-lab/blob/${picoLogoRevision}/projects/pico-logo-rp2040/NOTICES.md`
+};
 const MEDIA_REVISION = '081bd4156797cf8b14b9ceef7245ff9e100577e5';
 const mediaDirectory = item => new URL(`https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${item.revision || MEDIA_REVISION}/projects/${item.project || item.id}/`);
 
@@ -437,7 +447,11 @@ export const libraryMedia = [
         licenseFile: 'README.md', revision: 'b1931dbdc0f17978b5db95ac7e9018b19913eaf7'},
     {id: 'stefan-basic-rp2040', title: 'Stefan’s BASIC (UART)', machine: 'rp2040js',
         license: 'BSD-3-Clause AND LGPL-2.1-or-later', licenseFile: 'README.md',
-        revision: 'ac3da4ed3ba0d79168903062dbef6667c361c614'}
+        revision: 'ac3da4ed3ba0d79168903062dbef6667c361c614'},
+    {...picoLogoMedia, id: 'pico-logo-hello', title: 'Pico Logo · Hello', manifestFile: 'hello.json',
+        infoKey: 'picoLogoHello'},
+    {...picoLogoMedia, id: 'pico-logo-parcel', title: 'Pico Logo · Parcel', manifestFile: 'parcel.json',
+        infoKey: 'picoLogoParcel'}
 ];
 
 export async function readMediaManifest (url, {signal} = {}) {
