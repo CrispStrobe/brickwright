@@ -89,7 +89,7 @@ const method = (source, name) => {
 };
 const modal = select => {
     const names = ['componentDidUpdate', 'componentWillUnmount', 'handleScanning', 'handleDisconnect',
-        'handleCancel', 'handleUpdatePeripheral', 'handleSendUpdate'];
+        'handleCancel', 'handleUpdatePeripheral', 'handleSendUpdate', 'stopPendingAttempt'];
     const functions = names.map(name => method(read(modalPath), name)).join(',\n');
     const object = new Function('selectAndUpdateMicroBit', 'analytics', 'PHASES', `return ({${functions}});`)(
         select, {event () {}}, {scanning: 'scanning', updatePeripheral: 'updatePeripheral'});

@@ -27,11 +27,11 @@ function loadContainer (name) {
     const start = source.indexOf('\nclass ');
     const end = source.indexOf('    render () {', start);
     assert.ok(start >= 0 && end > start);
-    return new Function('React', 'bindAll', 'PHASES', 'analytics', 'peripheralEventMatches', `
+    return new Function('React', 'bindAll', 'PHASES', 'analytics', 'peripheralEventMatches', 'log', `
         return ${source.slice(start, end).trimStart()} };
     `)({Component}, (target, methods) => methods.forEach(method => {
         target[method] = target[method].bind(target);
-    }), PHASES, {event () {}}, peripheralEventMatches);
+    }), PHASES, {event () {}}, peripheralEventMatches, {warn () {}});
 }
 
 function vmFixture () {
@@ -124,7 +124,7 @@ test('the dialog tracks only its extension and keeps the Bluetooth failure reaso
     assert.match(readGui('components/connection-modal/error-step.jsx'), /\{props\.failureReason \|\| <FormattedMessage/);
 });
 
-test('a synchronous connect failure appears in the dialog and changing extensions retires the old scan', t => {
+test('a synchronous connect failure retires the attempt and switching extensions clears the error', t => {
     const ConnectionModal = loadContainer('connection-modal');
     const {vm, disconnected} = vmFixture();
     const modal = new ConnectionModal({vm, extensionId: 'boost'});
@@ -138,6 +138,7 @@ test('a synchronous connect failure appears in the dialog and changing extension
     modal.handleConnecting('hub');
     assert.equal(modal.state.phase, PHASES.error);
     assert.equal(modal.state.failureReason, 'Hub refused pairing');
+    assert.deepEqual(disconnected, ['boost']);
     const previous = modal.props;
     modal.props = {...previous, extensionId: 'wedo2'};
     modal.componentDidUpdate(previous);
@@ -152,7 +153,12 @@ test('a synchronous connect failure appears in the dialog and changing extension
 test('the manual scanner subscribes before discovery and ignores another extension’s scan events', async t => {
     const ScanningStep = loadContainer('scanning-step');
     const {vm} = vmFixture();
-    const scanner = new ScanningStep({vm, extensionId: 'boost'});
+    const scanner = new ScanningStep({
+        vm,
+        extensionId: 'boost',
+        onStartScan: () => vm.scanForPeripheral('boost'),
+        onStopScan: () => vm.disconnectPeripheral('boost')
+    });
     let scans = 0;
     vm.scanForPeripheral = extensionId => {
         scans++;
@@ -188,7 +194,13 @@ test('the auto scanner ignores unrelated devices and connects only once per scan
     const AutoScanningStep = loadContainer('auto-scanning-step');
     const {vm} = vmFixture();
     const selected = [];
-    const scanner = new AutoScanningStep({vm, extensionId: 'boost', onConnecting: id => selected.push(id)});
+    const scanner = new AutoScanningStep({
+        vm,
+        extensionId: 'boost',
+        onConnecting: id => selected.push(id),
+        onStartScan () {},
+        onStopScan () {}
+    });
     scanner.handleStartScan();
     t.after(() => scanner.componentWillUnmount());
     const list = id => ({[id]: {peripheralId: id}});
@@ -206,7 +218,9 @@ test('the first synchronous scan failure reaches the mounted parent dialog', asy
     const {vm} = vmFixture();
     const props = {vm, extensionId: 'boost'};
     const modal = new ConnectionModal(props);
-    const scanner = new ScanningStep(props);
+    const scanner = new ScanningStep({
+        ...props, onStartScan: modal.handleStartScan, onStopScan: modal.stopPendingAttempt
+    });
     vm.scanForPeripheral = extensionId => {
         vm.emit('PERIPHERAL_REQUEST_ERROR', {extensionId, reason: 'Bluetooth permission denied'});
     };
@@ -217,4 +231,129 @@ test('the first synchronous scan failure reaches the mounted parent dialog', asy
     await Promise.resolve();
     assert.equal(modal.state.phase, PHASES.error);
     assert.equal(modal.state.failureReason, 'Bluetooth permission denied');
+});
+
+test('cancelling an auto scan closes its transport and permits a fresh attempt', t => {
+    const ConnectionModal = loadContainer('connection-modal');
+    const AutoScanningStep = loadContainer('auto-scanning-step');
+    const {vm, disconnected} = vmFixture();
+    const modal = new ConnectionModal({vm, extensionId: 'boost'});
+    const scanner = new AutoScanningStep({
+        ...modal.props,
+        onStartScan: modal.handleStartScan,
+        onStopScan: modal.stopPendingAttempt,
+        onConnecting: modal.handleConnecting
+    });
+    let started = 0;
+    vm.scanForPeripheral = () => { started++; };
+    vm.connectPeripheral = () => assert.fail('an aborted scan cannot connect');
+    modal.componentDidMount();
+    t.after(() => scanner.componentWillUnmount());
+    t.after(() => modal.componentWillUnmount());
+
+    scanner.handleStartScan();
+    scanner.handleStartScan();
+    assert.equal(started, 1);
+    scanner.handleRefresh();
+    assert.equal(scanner.state.phase, PHASES.prescan);
+    assert.deepEqual(disconnected, ['boost']);
+    vm.emit('PERIPHERAL_LIST_UPDATE', {old: {peripheralId: 'old'}}, {extensionId: 'boost'});
+    scanner.handleStartScan();
+    assert.equal(started, 2);
+    vm.emit('PERIPHERAL_SCAN_TIMEOUT', {extensionId: 'boost'});
+    assert.equal(scanner.state.phase, PHASES.notfound);
+    assert.deepEqual(disconnected, ['boost', 'boost']);
+    scanner.handleRefresh();
+    assert.deepEqual(disconnected, ['boost', 'boost']);
+});
+
+test('queued scan and connect callbacks cannot reopen a closed dialog', async () => {
+    const ConnectionModal = loadContainer('connection-modal');
+    const ScanningStep = loadContainer('scanning-step');
+    const {vm, disconnected} = vmFixture();
+    let closed = 0;
+    vm.scanForPeripheral = () => assert.fail('a deferred scan cannot start after close');
+    vm.connectPeripheral = () => assert.fail('a deferred connect cannot start after close');
+    const modal = new ConnectionModal({vm, extensionId: 'boost', onCancel: () => closed++});
+    const scanner = new ScanningStep({...modal.props, onStartScan: modal.handleStartScan});
+    let connect;
+    scanner.componentDidMount();
+    modal.componentDidMount();
+    modal.setState = (state, callback) => {
+        Object.assign(modal.state, state);
+        connect = callback;
+    };
+    modal.handleConnecting('hub');
+    modal.handleCancel();
+    connect();
+    await Promise.resolve();
+    scanner.componentWillUnmount();
+    modal.componentWillUnmount();
+    assert.equal(closed, 1);
+    assert.deepEqual(disconnected, ['boost']);
+});
+
+test('a queued auto scan is retired on cancel or unmount before it starts', () => {
+    const AutoScanningStep = loadContainer('auto-scanning-step');
+    const {vm} = vmFixture();
+    for (const retire of ['handleRefresh', 'componentWillUnmount']) {
+        const scanner = new AutoScanningStep({
+            vm,
+            extensionId: 'boost',
+            onStartScan: () => assert.fail('a retired scan cannot start'),
+            onStopScan () {}
+        });
+        let start;
+        scanner.setState = (state, callback) => {
+            Object.assign(scanner.state, state);
+            if (callback) start = callback;
+        };
+        scanner.handleStartScan();
+        scanner[retire]();
+        start();
+        assert.equal(vm.listenerCount('PERIPHERAL_LIST_UPDATE'), 0);
+    }
+});
+
+test('update, extension replacement, and modal unmount release the scan they own', () => {
+    const ConnectionModal = loadContainer('connection-modal');
+    const {vm, disconnected} = vmFixture();
+    const modal = new ConnectionModal({vm, extensionId: 'microbit'});
+    modal.componentDidMount();
+    modal.handleStartScan();
+    modal.handleUpdatePeripheral();
+    assert.deepEqual(disconnected, ['microbit']);
+    modal.handleScanning();
+    modal.handleStartScan();
+    const previous = modal.props;
+    modal.props = {...previous, extensionId: 'boost'};
+    modal.componentDidUpdate(previous);
+    assert.deepEqual(disconnected, ['microbit', 'microbit']);
+    modal.handleStartScan();
+    modal.componentWillUnmount();
+    assert.deepEqual(disconnected, ['microbit', 'microbit', 'boost']);
+});
+
+test('closing the modal preserves a connected hub and a scan failure is shown once', () => {
+    const ConnectionModal = loadContainer('connection-modal');
+    const {vm, connected, disconnected} = vmFixture();
+    const props = {vm, extensionId: 'boost', onCancel () {}};
+    const modal = new ConnectionModal(props);
+    modal.componentDidMount();
+    vm.scanForPeripheral = () => { throw new Error('Bluetooth permission denied'); };
+    modal.handleStartScan();
+    assert.equal(modal.state.phase, PHASES.error);
+    assert.equal(modal.state.failureReason, 'Bluetooth permission denied');
+    assert.deepEqual(disconnected, ['boost']);
+
+    vm.scanForPeripheral = () => {};
+    modal.handleScanning();
+    modal.handleStartScan();
+    modal.handleConnecting('hub');
+    connected.add('boost');
+    vm.emit('PERIPHERAL_CONNECTED', {extensionId: 'boost'});
+    assert.equal(modal.state.phase, PHASES.connected);
+    modal.handleCancel();
+    modal.componentWillUnmount();
+    assert.deepEqual(disconnected, ['boost']);
 });

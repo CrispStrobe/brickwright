@@ -14,28 +14,30 @@ class AutoScanningStep extends React.Component {
             'handleStartScan',
             'handleRefresh'
         ]);
+        this._scanIntent = null;
         this.state = {
             phase: PHASES.prescan
         };
     }
     componentWillUnmount () {
-        // @todo: stop the peripheral scan here
+        this._scanIntent = null;
         this.unbindPeripheralUpdates();
     }
     handlePeripheralScanTimeout (event) {
-        if (!peripheralEventMatches(this.props.extensionId, event)) return;
-        this.setState({
-            phase: PHASES.notfound
-        });
+        if (!this._scanIntent || !peripheralEventMatches(this.props.extensionId, event)) return;
+        this._scanIntent = null;
         this.unbindPeripheralUpdates();
+        this.setState({phase: PHASES.notfound});
+        this.props.onStopScan();
     }
     handlePeripheralListUpdate (newList, event) {
-        if (!peripheralEventMatches(this.props.extensionId, event)) return;
+        if (!this._scanIntent || !peripheralEventMatches(this.props.extensionId, event)) return;
         // TODO: sort peripherals by signal strength? so they don't jump around
         const peripheralArray = Object.keys(newList).map(id =>
             newList[id]
         );
         if (peripheralArray.length > 0) {
+            this._scanIntent = null;
             this.unbindPeripheralUpdates();
             this.props.onConnecting(peripheralArray[0].peripheralId);
         }
@@ -53,19 +55,20 @@ class AutoScanningStep extends React.Component {
             'PERIPHERAL_SCAN_TIMEOUT', this.handlePeripheralScanTimeout);
     }
     handleRefresh () {
-        // @todo: stop the peripheral scan here, it is more important for auto scan
-        // due to timeout and cancellation
-        this.setState({
-            phase: PHASES.prescan
-        });
+        this._scanIntent = null;
         this.unbindPeripheralUpdates();
+        this.props.onStopScan();
+        this.setState({phase: PHASES.prescan});
     }
     handleStartScan () {
-        this.unbindPeripheralUpdates();
-        this.bindPeripheralUpdates();
-        this.setState({
-            phase: PHASES.pressbutton
-        }, () => this.props.vm.scanForPeripheral(this.props.extensionId));
+        if (this._scanIntent) return;
+        const intent = {};
+        this._scanIntent = intent;
+        this.setState({phase: PHASES.pressbutton}, () => {
+            if (this._scanIntent !== intent) return;
+            this.bindPeripheralUpdates();
+            this.props.onStartScan();
+        });
     }
     render () {
         return (
@@ -85,6 +88,8 @@ AutoScanningStep.propTypes = {
     connectionTipIconURL: PropTypes.string,
     extensionId: PropTypes.string.isRequired,
     onConnecting: PropTypes.func.isRequired,
+    onStartScan: PropTypes.func.isRequired,
+    onStopScan: PropTypes.func.isRequired,
     onUpdatePeripheral: PropTypes.func,
     vm: PropTypes.instanceOf(VM).isRequired
 };
