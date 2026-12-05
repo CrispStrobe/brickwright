@@ -233,8 +233,8 @@ P5 package uses the release identities in the Stage package section.
 
 ### Replay a deployment with a warmed Code tab
 
-Prepare two production Brickwright builds, each with a different P5 package
-ID. Keep their build directories. The [deployment verifier](../../../scripts/verify-code-pascal-p5-upgrade.mjs)
+Prepare two production Brickwright builds with different P5 packages. The
+older build may also use the original flat asset paths. Keep both directories. The [deployment verifier](../../../scripts/verify-code-pascal-p5-upgrade.mjs)
 serves them successively at the same local origin. It checks that an already
 open editor can run its original package offline and online after the new
 deployment removes the old files. The test navigates that browser to the updated
@@ -246,6 +246,27 @@ node --import ./scripts/lib/register-gui-scope.mjs \
     scripts/verify-code-pascal-p5-upgrade.mjs /path/to/previous/build /path/to/next/build
 ```
 
-This transition starts with an editor that already embeds a package ID. For an
-open tab from the earlier flat-path implementation, load the newly deployed
-editor while online and run P5 once to warm its versioned assets.
+On 5 December 2026 the two production webpack builds used public ACK releases
+[`734ac299`](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-734ac2999c30323dda7d699130ee4fa4abbd3ff5)
+and [`d4a11b48`](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-d4a11b4828d5b6a0f500d9d63bfef38641b0eb4f).
+The builds used the normal editor entry point with minification disabled. Both
+passed the emitted-directory check. Their package IDs were
+`f4fbcc78e6ced718c724039a7cb79fe632a88419c8670493785d8d22daacb0b2` and
+`ed78bb8a19704ee7d4fc85f22ba421d371fe9c783fca8b8a4ac3b257e45d2a27`.
+The first build also passed the full disconnected Code, CRC and File-menu gate
+above, including fresh-storage reopen. Both public hosts delivered completed
+output. The pending-output qualification uses the separate polling host.
+
+| Chromium 158.0.8127.0, Playwright 1.62.1 | Versioned `734ac299` → versioned `d4a11b48` | Original flat `734ac299` → versioned `d4a11b48` |
+| --- | --- | --- |
+| Warm the first editor | `42` | `42` |
+| New origin returns HTTP 404 for the previous adapter, old editor runs offline | `48`, previous workers | `48`, original flat workers |
+| Old editor runs again online | `49`, previous workers | `49`, original flat workers |
+| Navigate the same browser storage to the new editor | `50`, new workers | `50`, new workers |
+| Open fresh storage, then disconnect it | `51` online, `52` offline | `51` online, `52` offline |
+
+Each run checked the compiler and interpreter worker URLs and observed zero
+compiler-service POSTs. In the earlier flat-to-flat deployment experiment, the
+first edit after the switch failed the interpreter module's digest check, and
+the second edit failed the manifest check. The first reload still saw the
+manifest error. The second reload recovered.

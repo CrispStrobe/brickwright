@@ -9,13 +9,16 @@ import {typeIntoEditor} from './lib/type-into-editor.mjs';
 
 const builds = process.argv.slice(2).map(dir => path.resolve(dir));
 assert.equal(builds.length, 2, 'Pass the previous and next assembled Brickwright build directories.');
-const ids = await Promise.all(builds.map(async dir => {
-    const [id, ...others] = await readdir(path.join(dir, 'static/pascal-p5'));
-    assert.deepEqual(others, []);
+const ids = await Promise.all(builds.map(async (dir, index) => {
+    const entries = await readdir(path.join(dir, 'static/pascal-p5'));
+    if (index === 0 && entries.includes('worker.mjs')) return '';
+    assert.equal(entries.length, 1, 'A fingerprinted build emits exactly one P5 package.');
+    const [id] = entries;
     assert.match(id, /^[0-9a-f]{64}$/);
     return id;
 }));
 assert.notEqual(ids[0], ids[1], 'The two sites must contain different P5 packages.');
+const asset = (id, file) => `/static/pascal-p5/${id ? id + '/' : ''}${file}`;
 let site = builds[0];
 const types = {'.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript',
     '.json': 'application/json', '.wasm': 'application/wasm', '.css': 'text/css', '.svg': 'image/svg+xml'};
@@ -73,7 +76,7 @@ async function run (page, number, id) {
         const out = page.locator('[data-bw-stage-dock=controller]').getByTestId('bw-controller-wasm-console');
         await out.filter({hasText: new RegExp(`^\\s*${number}\\s*$`)}).waitFor();
         await page.getByTestId('bw-code-stop').waitFor({state: 'detached'});
-        const worker = `/static/pascal-p5/${id}/ack/em-worker.mjs`;
+        const worker = asset(id, 'ack/em-worker.mjs');
         assert.deepEqual(workers, [worker, worker], 'compiler and interpreter both use the editor’s package');
     } finally {
         page.off('worker', observe);
@@ -85,7 +88,7 @@ try {
     const warmed = await freshEditor();
     await run(warmed, 42, ids[0]);
     site = builds[1];
-    const previous = await fetch(new URL(`static/pascal-p5/${ids[0]}/worker.mjs`, origin));
+    const previous = await fetch(new URL(asset(ids[0], 'worker.mjs'), origin));
     assert.equal(previous.status, 404, 'the new origin no longer serves the previous runtime');
     await warmed.context().setOffline(true);
     await run(warmed, 48, ids[0]);
@@ -98,7 +101,7 @@ try {
     await fresh.context().setOffline(true);
     await run(fresh, 52, ids[1]);
     assert.deepEqual(compilerRequests, []);
-    console.log(JSON.stringify({chromium: browser.version(), previous: ids[0], next: ids[1],
+    console.log(JSON.stringify({chromium: browser.version(), previous: ids[0] || 'flat', next: ids[1],
         warmed: [42, 48, 49], afterNavigation: 50, fresh: [51, 52], compilerRequests: 0}));
 } finally {
     await browser?.close();
