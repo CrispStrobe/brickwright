@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Export edited Pascal as a self-contained, rebuildable Linux C source ZIP."""
+"""Export edited Pascal as a self-contained, rebuildable desktop C or browser Wasm application ZIP."""
 
 import argparse
 import hashlib
@@ -159,7 +159,23 @@ def package(project, output, manifest, work):
     archive.replace(output)
 
 
-def export(source, output, pascual, crisplib, cc):
+def build_browser(project, emcc):
+    # The pinned runtime uses LP64 longs for decimal conversion. wasm32 uses ILP32.
+    number = project / "runtime/number.c"
+    replace_once(number, '  unsigned long mag = neg ? -(long)num : num;',
+                 '  uint64_t mag = neg ? -(int64_t)num : num;')
+    replace_once(number, "const unsigned long kMaxMantissa = ~9ul / 10;",
+                 "const uint64_t kMaxMantissa = (UINT64_MAX - 9) / 10;")
+    for name, value in (("mantissa", "0"), ("mantissa", "num"), ("rounder", "1"),
+                        ("rem", "mantissa % rounder"), ("divisor", "1000000000000000ul")):
+        replace_once(number, f"unsigned long {name} = {value};", f"uint64_t {name} = {value};")
+    shutil.copytree(HERE / "browser", project / "browser", ignore=shutil.ignore_patterns("README.export.txt"))
+    shutil.copyfile(HERE / "browser/README.export.txt", project / "README.txt")
+    receipt = subprocess.check_output([sys.executable, project / "browser/build.py", "--emcc", emcc], text=True)
+    return json.loads(receipt)
+
+
+def export(source, output, pascual, crisplib, cc, profile="desktop-c", emcc="emcc"):
     source = source.absolute()
     output = output.absolute()
     if output.suffix.lower() != ".zip" or output == source:
@@ -188,13 +204,18 @@ def export(source, output, pascual, crisplib, cc):
         shutil.copyfile(HERE.parents[2] / "LICENSE", project / "LICENSE.Brickwright")
         if crisplib:
             add_provider(crisplib, project)
-        subprocess.run(["make", "CC=" + compiler], cwd=project, check=True)
-        subprocess.run(["make", "clean"], cwd=project, check=True)
         manifest = {"format": "brickwright-pascual-c-v1", "entry": "source/" + source.name,
                     "generated": "program.c", "pascualRevision": PASCUAL,
                     "compilerAdapterSha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
                     "crisplibRevision": CRISPLIB if crisplib else None, "cc": version, "target": target,
                     "build": "make CC=clang", "run": "./app"}
+        if profile == "browser-wasm":
+            manifest.update(build_browser(project, emcc), format="brickwright-pascual-browser-wasm-v1",
+                            compilerHost=target, target="wasm32-emscripten", build="python3 browser/build.py",
+                            run="Open app.html in Chromium", module="app.wasm")
+        else:
+            subprocess.run(["make", "CC=" + compiler], cwd=project, check=True)
+            subprocess.run(["make", "clean"], cwd=project, check=True)
         package(project, output, manifest, work)
 
 
@@ -205,9 +226,11 @@ def main():
     parser.add_argument("--pascual", required=True, type=Path, help="Pascual Git checkout containing the pinned commit")
     parser.add_argument("--crisplib", type=Path, help="CrispLib Git checkout to enable the CrispCRC16 function")
     parser.add_argument("--cc", default="clang", help="Clang executable")
+    parser.add_argument("--target", choices=("desktop-c", "browser-wasm"), default="desktop-c")
+    parser.add_argument("--emcc", default="emcc", help="Application compiler for browser-wasm")
     args = parser.parse_args()
     try:
-        export(args.source, args.output, args.pascual, args.crisplib, args.cc)
+        export(args.source, args.output, args.pascual, args.crisplib, args.cc, args.target, args.emcc)
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         sys.exit(str(error))
     print(f"Exported {args.output}")
