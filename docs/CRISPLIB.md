@@ -236,7 +236,7 @@ values raise `TypeError`.
 ## Updating the embedded module
 
 The portable implementation, generator and upstream inventory are pinned to
-[CrispLib d2f08bf0](https://github.com/CrispStrobe/CrispLib/tree/d2f08bf074e8a21fb3f55805b6dc60caf2ed7102).
+[CrispLib 8d1856cd](https://github.com/CrispStrobe/CrispLib/tree/8d1856cd791e2b592032e6c724242325d6720620).
 Use the LLVM installation from Emscripten SDK 4.0.23 for an identical build.
 Run the following from the Brickwright checkout with `CRISPLIB` set to
 the pinned source directory and `WASM_CC` set to that SDK's Clang executable.
