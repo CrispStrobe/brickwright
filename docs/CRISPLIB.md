@@ -65,10 +65,29 @@ Int16Array. Selected array slots must be writable for ranges of at least
 two elements. Python takes a mutable list. Each call updates the original
 container and returns JavaScript `undefined` or Python `None`.
 
+## Decode a packed BCD byte
+
+Use `crispLib.bcdDecode(value)` in JavaScript or import `bcd_decode` from
+`crisplib` in Python. Each nibble holds a decimal digit. For example, the
+clock-register bytes `0x23` and `0x59` decode to 23 hours and 59 minutes.
+
+```js
+const minutes = crispLib.bcdDecode(0x23) * 60 + crispLib.bcdDecode(0x59);
+console.log(minutes); // 1439
+```
+
+```python
+from crisplib import bcd_decode
+print(bcd_decode(0x23) * 60 + bcd_decode(0x59))  # 1439
+```
+
+An integer outside 0–255 or a byte with a nibble above 9 returns `-1`.
+Both languages raise a type error for booleans, strings and fractional values.
+
 ## Updating the embedded module
 
 The source and generator are MIT-licensed and pinned to
-[CrispLib 08c26a51](https://github.com/CrispStrobe/CrispLib/tree/08c26a51778de3a2a2a24c6f5822eb4b8474a530).
+[CrispLib 2bdbe435](https://github.com/CrispStrobe/CrispLib/tree/2bdbe4353e5dfaf697e3d3a36177d404c5c840b8).
 Use the LLVM installation from Emscripten SDK 4.0.23 for an identical build.
 Run the following from the Brickwright checkout with `CRISPLIB` set to
 the pinned source directory and `WASM_CC` set to that SDK's Clang executable.
@@ -78,6 +97,6 @@ python3 "$CRISPLIB/tools/build-worker-sdk.py" overlay/scratch-gui/src/lib/crispl
 cp overlay/scratch-gui/src/lib/crisplib-worker.js packages/scratch-gui/src/lib/crisplib-worker.js
 ```
 
-The generated module includes the MIT notice. The production session, worker
+The generated module includes the CrispLib and jsmn MIT notices and the inih BSD-3-Clause notice. The production session, worker
 builders, and browser fixture can be replayed with CrispLib's
 `tools/test-brickwright.mjs --integrated`.
