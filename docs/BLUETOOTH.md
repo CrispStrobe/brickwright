@@ -207,6 +207,14 @@ The native shim uses the `stopDiscovery` capability to check whether the
 selected peer supports early stop. Older Scratch Link peers finish their scan
 on their own.
 
+## Reconnecting to an earlier selection
+
+If a later scan replaces the adapter's discovery cache, Brickwright can still
+look for a peripheral you selected in the same Scratch Link session. It makes
+one short scan for that device's address and retries the connection if the
+device appears. A device with the same advertised name has its own address.
+The reconnect retains the services you previously approved.
+
 ## Filtering BLE advertisements
 
 In the desktop app, `navigator.bluetooth.requestDevice()` can match names,
