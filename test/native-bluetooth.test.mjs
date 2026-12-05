@@ -629,6 +629,95 @@ describe('a hub connection, end to end', () => {
         assert.equal(gatt.connected, false);
     });
 
+    test('cancelling a pending native connect keeps the selection and waits to retry until release', async t => {
+        t.after(() => getSession().close());
+        Object.assign(native.status, {
+            stopDiscovery: true, sessionSelections: true, gattDisconnect: true,
+            gattDisconnectNotification: true, cancelGattConnect: true
+        });
+        const handle = native.handle.bind(native);
+        let sawConnect;
+        const connectSent = new Promise(resolve => {
+            sawConnect = resolve;
+        });
+        let sawRelease;
+        const releaseSent = new Promise(resolve => {
+            sawRelease = resolve;
+        });
+        let first = true;
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method === 'connect' && first) {
+                first = false;
+                native.sent.push(message);
+                sawConnect(() => socket.deliver({id: message.id, result: null}));
+                return;
+            }
+            if (message.method === 'disconnect') {
+                native.sent.push(message);
+                sawRelease(() => socket.deliver({id: message.id, result: null}));
+                return;
+            }
+            return handle(socket, message);
+        });
+        const device = await pickHub();
+        const {gatt} = device;
+        const aborted = assert.rejects(gatt.connect(), {name: 'AbortError'});
+        const lateConnect = await within(connectSent, 1000, 'pending native connect');
+        gatt.disconnect();
+        const finishRelease = await within(releaseSent, 1000, 'cancelled attempt release');
+        const retry = gatt.connect();
+        try {
+            await within(aborted, 1000, 'cancelled connect promise');
+            assert.equal(gatt.connected, false);
+            assert.equal(getSession().isOpen, true);
+            assert.deepEqual(await navigator.bluetooth.getDevices(), [device]);
+            const connects = native.sent.filter(message => message.method === 'connect');
+            assert.equal(connects.length, 1);
+            const release = native.sent.find(message => message.method === 'disconnect');
+            assert.deepEqual(release.params, connects[0].params);
+            lateConnect();
+        } finally {
+            finishRelease();
+        }
+        await within(retry, 1000, 'retry after native release');
+        const connects = native.sent.filter(message => message.method === 'connect');
+        assert.equal(connects.length, 2);
+        assert.notEqual(connects[1].params.disconnectToken, connects[0].params.disconnectToken);
+        assert.equal(gatt.connected, true);
+    });
+
+    test('cancelling before a connect frame is sent releases no active device and leaves the session open', async t => {
+        t.after(() => getSession().close());
+        Object.assign(native.status, {
+            stopDiscovery: true, sessionSelections: true, gattDisconnect: true,
+            gattDisconnectNotification: true, cancelGattConnect: true
+        });
+        const {gatt} = await pickHub();
+        const aborted = assert.rejects(gatt.connect(), {name: 'AbortError'});
+        gatt.disconnect();
+        await within(aborted, 1000, 'connect cancelled before sending');
+        assert.equal(native.sent.filter(message => message.method === 'connect').length, 0);
+        const release = native.sent.find(message => message.method === 'disconnect');
+        assert.ok(Number.isInteger(release.params.disconnectToken));
+        assert.equal(getSession().isOpen, true);
+        await gatt.connect();
+        assert.equal(gatt.connected, true);
+    });
+
+    test('legacy cancellation before the connect continuation reports AbortError', async t => {
+        const {gatt} = await pickHub();
+        const handle = native.handle.bind(native);
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'connect') return handle(socket, message);
+            socket.onmessage({data: JSON.stringify({id: message.id, result: null})});
+            gatt.disconnect();
+        });
+        await assert.rejects(gatt.connect(), {name: 'AbortError'});
+        assert.equal(getSession().isOpen, false);
+        assert.equal(gatt.connected, false);
+        assert.ok(!native.sent.some(message => message.method === 'disconnect'));
+    });
+
     test('reconnecting from the disconnect event fetches fresh service metadata', async () => {
         const device = await pickHub();
         const {gatt} = device;
