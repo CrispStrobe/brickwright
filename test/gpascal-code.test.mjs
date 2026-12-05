@@ -120,3 +120,26 @@ test('program text resembling the resident completion prompt cannot acknowledge 
     assert.ok(appeared);
     assert.ok(guest.sent().endsWith('RU\n'));
 });
+
+test('LOAD retains the executable suffix beyond column 512 on one physical source line', async () => {
+    const guest = board();
+    const long = 'begin' + ' '.repeat(510) + 'writeln(6 * 9) end.';
+    await guest.serial.run(long);
+    assert.match(guest.output(), /Running\n54\n/);
+    await guest.serial.run(long.replace('6 * 9', '6 * 8'));
+    assert.match(guest.output(), /Running\n48\n/);
+});
+
+test('a debugger pause with no guest time advancing still allows a transfer to be cancelled', async () => {
+    const controller = new AbortController();
+    let now = 0;
+    let count = 0;
+    const output = [];
+    const serial = createGPascalSerial({sendByte(byte) { output.push(byte); }, timeMs: () => now,
+        atFinish: () => false, wait: () => {
+            if (++count === 4) controller.abort();
+        }});
+    for (const ch of 'Type H for help.\n: ') serial.receive(ch.charCodeAt(0));
+    await assert.rejects(serial.run('begin end.', {signal: controller.signal}), {name: 'AbortError'});
+    assert.deepEqual(output, [68]); // first D of DEL ALL was sent before the pause
+});

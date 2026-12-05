@@ -2228,6 +2228,7 @@ class PseudocodeImporter extends React.Component {
         const trainer = this.activeTrainer();
         const machine = trainer || device;
         const action = trainer ? null : this.codeActionPreference(`run:${lang}:${device || ''}`);
+        const pascalEngine = lang === 'pascal' ? this.state.codeDocument?.pascal?.engine || 'ack' : null;
         const profile = lang === 'basic' ? basicProfile : ['python', 'micropython'].includes(lang) ? pythonRunProfile :
             lang === 'asm' ? this.state.asmDialect || 'auto' : lang === 'javascript' ? this.state.jsExecution : action;
         const cToolchain = lang === 'c' && device === 'riscv32' ? this.state.riscvCRoute : null;
@@ -2238,8 +2239,8 @@ class PseudocodeImporter extends React.Component {
         if (this._libraryBuild?.matchesSource?.() === false) this.cancelLibraryBuild();
         if (before && before.machine === machine && before.lang === lang && before.profile === profile &&
             before.action === action && before.cToolchain === cToolchain && before.usbTransport === usbTransport &&
-            before.picoBasicMachine === picoBasicMachine && before.vm === vm) return;
-        this._codeRunRoute = {device, machine, lang, profile, action, cToolchain, usbTransport, picoBasicMachine, vm};
+            before.pascalEngine === pascalEngine && before.picoBasicMachine === picoBasicMachine && before.vm === vm) return;
+        this._codeRunRoute = {device, machine, lang, profile, action, cToolchain, usbTransport, pascalEngine, picoBasicMachine, vm};
         recordDiagnostic('code', 'route selected', {machine: machine || 'scratch-stage', language: trainer || lang, profile});
         if (vm?.runtime) vm.runtime.bwCodeRunRoute = this._codeRunRoute;
         if (!before) return;

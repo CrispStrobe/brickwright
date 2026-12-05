@@ -38,7 +38,7 @@ const verify = async (language, source, runs, setup, verifyMachines = false) => 
             const picker = page.getByTestId('bw-code-target-dialog');
             const choices = picker.getByRole('combobox');
             const ids = await choices.locator('option:not([disabled])').evaluateAll(options => options.map(option => option.value));
-            const expected = new Set(['', ...ackAvailableRoutes('pascal').map(route => route.device ?? '')]);
+            const expected = new Set(['', 'eater6502', ...ackAvailableRoutes('pascal').map(route => route.device ?? '')]);
             assert.deepEqual(ids.sort(), [...expected].sort());
             await choices.selectOption({label: 'None / In-app (Scratch stage)'});
             await picker.getByRole('button', {name: 'Continue'}).click();
