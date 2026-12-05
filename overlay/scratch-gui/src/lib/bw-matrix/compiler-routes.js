@@ -73,9 +73,10 @@ export const compilerMatrix = Object.freeze([
             available: () => cowgolInAppAvailable(target), requirement: 'Packaged Cowgol and ACK WASM compilers'
         }] : [];
     }),
-    ...cowgolEm22BootRoutes().map(({profile}) => ({
+    ...cowgolEm22BootRoutes().map(({profile, platform}) => ({
         label: 'Cowgol EM22', machine: 'None / In-app', execution: cowgolCompilerLabel(profile),
-        available: () => cowgolCompilerAvailable('em22'), requirement: 'Packaged Cowgol and ACK WASM compilers and 8086 emulator'
+        available: () => cowgolCompilerAvailable('em22'),
+        requirement: `Packaged Cowgol and ACK WASM compilers and ${platform === 'cpm' ? 'CP/M machine' : '8086 emulator'}`
     })),
     ...cowgol, ...ack, ...ackBoot, ...ackExports,
     // The 8051 C compile routes, labelled and gated by their capability records.
