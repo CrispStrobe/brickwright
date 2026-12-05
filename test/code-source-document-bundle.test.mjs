@@ -2,8 +2,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import JSZip from 'jszip';
+import {readFileSync} from 'node:fs';
+import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
+import * as library from '../overlay/scratch-gui/src/lib/code-example-library.js';
+import {ackArtifactFormat, ackAvailableRoutes, ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler,
+    compileAck, isAckEm} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
+import {runAckExternalEm} from '../overlay/scratch-gui/src/lib/bw-lang/ack-em-console.js';
+import {CODE_AUTOSAVE_KEY} from '../overlay/scratch-gui/src/lib/hard-reload.js';
+import {ackWasmBundle, loadAckCompiler} from './helpers/ack-wasm-package.mjs';
 import {createCodeDocument, addCodeProjection, editCodeDocument, serializeCodeDocument,
-    restoreCodeDocumentState} from '../overlay/scratch-gui/src/lib/code-source-document.js';
+    restoreCodeDocumentState, selectPascalEngine} from '../overlay/scratch-gui/src/lib/code-source-document.js';
 import {attachBrickwrightState, extractBrickwrightState, BUNDLE_PATH,
     BUNDLE_FORMAT, BUNDLE_VERSION} from '../overlay/scratch-gui/src/lib/bw-project-bundle.js';
 
@@ -175,3 +183,91 @@ for (const [name, stored] of [
         });
     });
 }
+
+test('the gallery Pascal checksum runs in Controller before and after editing and reopening its .sb3', async () => {
+    const lesson = library.examplesForCode.find(example => example.id === 'pascal-crisplib-crc16-em44');
+    assert.ok(lesson);
+    assert.deepEqual(lesson.routes, ['ack:em44']);
+    assert.equal(lesson.runProfile, 'bw-ack-in-app-em44-run');
+    const scoped = (machine, language, runProfile) =>
+        library.matchesCodeExampleScope(lesson, {machine, language, runProfile});
+    assert.ok(scoped('stage', 'pascal', lesson.runProfile));
+    assert.equal(scoped('stage', 'pascal', 'bw-ack-in-app-em22-run'), false);
+    assert.equal(scoped('z80', 'pascal', lesson.runProfile), false);
+    assert.equal(scoped('stage', 'ack-em44', lesson.runProfile), false);
+
+    const importer = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
+        import.meta.url), 'utf8');
+    const methods = [
+        'async chooseCodeExample (example, selectedMachine) {', 'revealCodeExampleCircuit (language, source, hasBench = false) {',
+        'activeCode () {', 'setActiveCode (text, onChange) {', 'invalidateArcadeReport () {',
+        'async runAck (download = false, compilerDevice = this.codeDevice(), platform) {',
+        'async runAckConsole (route, image, signal, current) {', 'writeAutosave () {', 'readAutosave () {'
+    ].map(signature => codeEditorMethod(importer, signature)).join('\n');
+    const Editor = codeDocumentEditorClass(importer, methods, {
+        pickLocale: locale => locale, setProjectTitle: title => ({title}), BW_AUTOSAVE_KEY: CODE_AUTOSAVE_KEY,
+        ackArtifactFormat, ackAvailableRoutes, ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler, isAckEm,
+        compileAck: (source, route, hooks) => compileAck(source, route, {...hooks, loadCompiler: loadAckCompiler}),
+        runAckExternalEm: (image, hooks) => runAckExternalEm(image, {
+            ...hooks, loadRunner: () => import(new URL('em.mjs', ackWasmBundle))
+        })
+    });
+    const makeEditor = () => {
+        const pane = new Editor();
+        pane.props = {locale: 'en', vm: {runtime: {}}, dispatch () {}};
+        pane.state = {lang: 'pseudocode', buffers: {}, codeExampleLibrary: library};
+        pane.L = {stError: String, ackLoading: 'Preparing ACK', stCompiling: 'Compiling ACK'};
+        pane.publishGameControls = () => {};
+        pane.setState = (patch, done) => {
+            pane.state = {...pane.state, ...(typeof patch === 'function' ? patch(pane.state) : patch)};
+            done?.();
+        };
+        return pane;
+    };
+
+    await withBrowser(async () => {
+        globalThis.localStorage = memoryStorage({});
+        const transcript = [];
+        window.bwMirrorMachineTerminal = session => session.subscribe(text => transcript.push(text));
+        const run = async (pane, expected) => {
+            transcript.length = 0;
+            await pane.runAck();
+            assert.equal(pane.state.status, '');
+            assert.equal(pane.state.busy, false);
+            assert.equal(pane.state.output, expected);
+            assert.equal(transcript.at(-1), expected);
+        };
+        const pane = makeEditor();
+        await pane.chooseCodeExample(lesson, 'stage');
+        assert.equal(pane.activeCode(), lesson.source, pane.state.status);
+        assert.equal(pane.state.codeDocument.pascal.engine, 'ack');
+        assert.equal(pane.state.codeDocument.pascal.provider, 'standalone-pascal');
+        await run(pane, '10673\n');
+
+        const edited = lesson.source.replace('123456789', '123456788');
+        pane.setActiveCode(edited);
+        await run(pane, '14736\n');
+        assert.equal(pane.writeAutosave(), true);
+        const packed = await attachBrickwrightState(new Blob([await archive()]));
+
+        globalThis.localStorage = memoryStorage({});
+        const opened = await extractBrickwrightState(await packed.arrayBuffer());
+        assert.equal(opened.outcome, 'loaded');
+        const fresh = makeEditor();
+        fresh.setState(fresh.codeDocumentState(fresh.readAutosave()));
+        assert.equal(fresh.activeCode(), edited);
+        assert.equal(fresh.codeDevice(), null);
+        assert.deepEqual(fresh.state.codeDocument.pascal, pane.state.codeDocument.pascal);
+        assert.equal(fresh.state.codeDocument.pascal.profiles['scratch-stage'], lesson.runProfile);
+        await run(fresh, '14736\n');
+        transcript.length = 0;
+        await fresh.runAck(false, null, 'em22');
+        assert.match(fresh.state.status, /requires the Stage ACK EM44 profile/);
+        const unknown = selectPascalEngine(fresh.codeDocumentSnapshot(), 'other-dialect');
+        fresh.setState(fresh.codeDocumentState(unknown));
+        fresh.setActiveCode(edited);
+        await fresh.runAck();
+        assert.match(fresh.state.status, /other-dialect.*unavailable/);
+        assert.deepEqual(transcript, []);
+    });
+});
