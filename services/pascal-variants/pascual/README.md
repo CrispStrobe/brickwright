@@ -167,3 +167,38 @@ The checksum Wasm was 16,751 bytes. Its five function imports were
 `fd_close` and `fd_seek`. Two exports produced identical ZIP bytes. After
 relocation, rebuilding produced identical `app.wasm` and `app.html`. A missing
 backend compiler preserved the last successful ZIP.
+
+## Translate edited Pascal in the offline browser
+
+The standalone translator cross-compiles the Pascual compiler itself to
+WebAssembly. Once built, open `compiler.html` directly in Chromium, edit
+`main.pas`, choose **Translate to C** and follow **Download C project**.
+The ZIP includes the exact text in the editor, generated C, native runtime,
+CrispLib CRC-16 provider, license texts, Makefile and a source hash manifest.
+Extract it on Linux and run `make CC=clang` followed by `./app`.
+
+This editor accepts one source file and registers `CrispCRC16`. The CLI
+exporter supports includes and optional provider selection. The browser
+worker starts with fresh memory on each translation. Editing and Stop both
+invalidate the active translation. Diagnostics use Pascual's original file,
+row and column. The desktop C compiler diagnoses backend-specific errors
+when the project is built, including unsupported nested C functions.
+
+Build the page using the supplier checkouts from the command-line export,
+native Clang, the repository's locked npm dependencies and Emscripten 4.0.23.
+
+```sh
+p=services/pascal-variants/pascual
+mkdir -p /tmp/pascual-translator
+python3 "$p/build-translator.py" --pascual /tmp/pascual-src \
+  --crisplib /tmp/crisplib-src -o /tmp/pascual-translator/compiler.html
+node "$p/verify-translator.mjs" --compiler /tmp/pascual-translator/compiler.html \
+  --results /tmp/pascual-translator
+```
+
+The focused workflow opens the page with networking disabled, edits and
+downloads projects through the UI, compares the generated C with the native
+translator's recorded hashes, builds the extracted projects using Clang and
+compares their output. The successful job uploads the HTML, a sample project
+ZIP and the replay receipt as `pascual-browser-translator`. This entry point
+is independent of Brickwright's Code tab.

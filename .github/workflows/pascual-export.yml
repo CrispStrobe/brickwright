@@ -75,3 +75,16 @@ jobs:
           name: pascual-browser-wasm
           path: ${{ runner.temp }}/pascual-browser
           if-no-files-found: error
+
+      - name: Translate edited Pascal offline and rebuild downloaded C projects
+        shell: bash
+        run: |
+          source emsdk/emsdk_env.sh
+          mkdir -p "$RUNNER_TEMP/pascual-translator"
+          python3 "$PASCUAL_EXPORT/build-translator.py" --pascual pascual-src --crisplib crisplib-src -o "$RUNNER_TEMP/pascual-translator/compiler.html"
+          node "$PASCUAL_EXPORT/verify-translator.mjs" --compiler "$RUNNER_TEMP/pascual-translator/compiler.html" --results "$RUNNER_TEMP/pascual-translator"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pascual-browser-translator
+          path: ${{ runner.temp }}/pascual-translator
+          if-no-files-found: error
