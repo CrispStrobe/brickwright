@@ -16,7 +16,7 @@ function byteText (bytes) {
 // pint shares one byte stream between program output and its own framing. A
 // possible suffix belongs to the guest as soon as a later byte rules out a
 // trailer. Only the exit status can distinguish a literal, complete trailer.
-function guestStream (onStdout) {
+export function createP5OutputStream (onStdout) {
     const fault = '\n*** Runtime error';
     let header = 0;
     let pending = '';
@@ -105,6 +105,7 @@ export async function createP5Runner ({ackURL, imagesURL, signal: loadSignal}) {
 
     return async function run (source, {stdin = '', signal, onProgress, timeoutMs, maxOutputChars, onStdout} = {}) {
         if (typeof source !== 'string' || typeof stdin !== 'string') throw new TypeError('Expected text for source and stdin');
+        if (onStdout != null && typeof onStdout !== 'function') throw new TypeError('onStdout must be a function');
         const unsupportedSource = asciiError(source, sourceName);
         if (unsupportedSource) return {status: 'compile-error', ...unsupportedSource};
         const unsupportedInput = asciiError(stdin, 'stdin');
@@ -131,7 +132,7 @@ export async function createP5Runner ({ackURL, imagesURL, signal: loadSignal}) {
             }
             const code = compile.files['program.p5'];
             if (!code?.length) throw new Error('P5 compiler returned an empty instruction file');
-            const stream = onStdout && guestStream(onStdout);
+            const stream = onStdout && createP5OutputStream(onStdout);
             const executeOptions = options('execute');
             if (stream) executeOptions.onStdout = stream.write;
             const execute = await em.run({
@@ -141,7 +142,7 @@ export async function createP5Runner ({ackURL, imagesURL, signal: loadSignal}) {
             }, executeOptions);
             const transcript = byteText(execute.stdout);
             if (execute.exitCode !== 0 || !transcript.startsWith(runHeader) || !transcript.endsWith(runFooter)) {
-                const marked = /^\*\*\* Runtime error \[(\d+)\]:/gm;
+                const marked = /^\*\*\* Runtime error(?: \[(\d+)\])?: /gm;
                 const last = [...transcript.matchAll(marked)].at(-1);
                 const line = last?.[1];
                 if (last && transcript.startsWith(runHeader)) {

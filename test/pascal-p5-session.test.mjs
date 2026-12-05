@@ -75,3 +75,36 @@ test('P5 failures identify the source line and expose the shared output limit', 
     assert.equal(result.status, 'output-limit');
     assert.ok(result.truncated);
 });
+
+test('Controller receives P5 output while the worker runs, then stops without late output', async () => {
+    let read, finish;
+    const observed = new Promise(resolve => { read = resolve; });
+    const seen = [];
+    const session = createP5CodeSession({code: 'loop', onOutput: text => {
+        seen.push(text);
+        read(text);
+    }, loadRunner: async () => async (_source, {onStdout}) => {
+        onStdout('ready');
+        await new Promise(resolve => { finish = resolve; });
+        onStdout(' stale');
+        return {status: 'ok', stdout: 'ready stale'};
+    }});
+    assert.equal(await observed, 'ready');
+    session.stop();
+    finish();
+    assert.equal((await session.promise).output, 'ready');
+    await Promise.resolve();
+    assert.deepEqual(seen, ['ready']);
+});
+
+test('the final result delivers each P5 character once across transports', async () => {
+    for (const prefix of ['', 'a', 'abc']) {
+        const session = createP5CodeSession({code: 'write', loadRunner: async () => async (_source, {onStdout}) => {
+            if (prefix) onStdout(prefix);
+            return {status: 'ok', stdout: 'abc'};
+        }});
+        const result = await session.promise;
+        assert.equal(result.status, 'completed');
+        assert.equal(result.output, 'abc');
+    }
+});

@@ -25,7 +25,9 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          sparse-checkout: services/pascal-variants/p5
+          sparse-checkout: |
+            services/pascal-variants/p5
+            overlay/scratch-gui/src/lib/bw-lang
           persist-credentials: false
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -80,6 +82,21 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/p5-harness" --ignore-scripts --no-package-lock --no-save playwright@1.62.1
           "$RUNNER_TEMP/p5-harness/node_modules/.bin/playwright" install --with-deps chromium
           node "$RUNNER_TEMP/p5-harness/verify-browser.mjs" "$RUNNER_TEMP/staged-p5" "$RUNNER_TEMP/staged-p5/ack" "$RUNNER_TEMP/p5-results/native.json" "$RUNNER_TEMP/p5-results/crc-cases.json" | tee "$RUNNER_TEMP/p5-results/browser.txt"
+        shell: bash
+      - name: Check out the candidate stdout transport for qualification
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: CrispStrobe/ack
+          ref: 8bcb959ec9fdc35f6a7abfcab84c24d046d6f667
+          path: ack-stdout
+          sparse-checkout: wasm
+          persist-credentials: false
+      - name: Observe guest output before stopping Pascal-P5 and restart the Code session
+        env:
+          P5_STDOUT_CANDIDATE: ${{ github.workspace }}/ack-stdout/wasm
+          P5_CODE_LIB: ${{ github.workspace }}/overlay/scratch-gui/src/lib
+        run: |
+          node "$RUNNER_TEMP/p5-harness/verify-browser.mjs" "$RUNNER_TEMP/staged-p5" "$RUNNER_TEMP/staged-p5/ack" "$RUNNER_TEMP/p5-results/native.json" | tee "$RUNNER_TEMP/p5-results/stdout-candidate.txt"
         shell: bash
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
