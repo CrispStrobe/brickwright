@@ -72,6 +72,10 @@ for (const language of ['python', 'javascript']) {
             'const r = crispLib.lowerBoundI16([-9, -2, -2, 7], -2); console.log(r.position, +r.found);' :
             'from crisplib import lower_bound_i16\np, hit = lower_bound_i16([-9, -2, -2, 7], -2)\nprint(p, int(hit))';
         assert.equal(normalize(await runWorker(runtime, searchExample)), '1 1');
+        const sortExample = language === 'javascript' ?
+            'const a = [50, 6, -2, 3, -50]; crispLib.sortI16(a, 1, 4); console.log(a.join(" "));' :
+            'from crisplib import sort_i16\na = [50, 6, -2, 3, -50]\nsort_i16(a, 1, 4)\nprint(*a)';
+        assert.equal(normalize(await runWorker(runtime, sortExample)), '50 -2 3 6 -50');
         const popcountExample = language === 'javascript' ?
             'const crc = crispLib.crc16([49,50,51,52,53,54,55,56,57]);' +
             'console.log(crispLib.popcount16(crc >> 8, crc & 255), crispLib.popcount16(256, 0));' :
