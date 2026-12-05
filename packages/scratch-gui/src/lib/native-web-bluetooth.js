@@ -407,6 +407,10 @@ const isUnsupportedMethod = error => (
     error.code === -32601 || /unknown method|method not found/i.test(error.message)
 );
 
+// Stock Scratch Link sends only the value. One subscription per socket
+// gives that value an unambiguous characteristic.
+const unqualifiedSubscriptions = new WeakMap();
+
 const defineEventHandler = (prototype, type) => {
     const handlers = new WeakMap();
     Object.defineProperty(prototype, `on${type}`, {
@@ -551,15 +555,23 @@ class BluetoothRemoteGATTCharacteristic extends EventTarget {
             return this;
         }
 
+        const {session, unqualifiedNotifications} = connection;
+        if (unqualifiedNotifications && unqualifiedSubscriptions.has(session)) {
+            throw new DOMException('Stock Scratch Link supports one unqualified notification subscription at a time.',
+                'NotSupportedError');
+        }
         const subscription = {deliver: true, canStop: true};
-        const off = connection.session.on('characteristicDidChange', params => {
+        const off = session.on('characteristicDidChange', params => {
             if (!subscription.deliver || this._pendingNotificationStops) return;
             if (typeof params?.message !== 'string') return;
             if (params.encoding != null && params.encoding !== 'base64') return;
             let value;
             try {
-                if (characteristicUuid(params.characteristicId) !== this.uuid) return;
-                if (params.serviceId != null && canonicalUuid(params.serviceId) !== this.service.uuid) return;
+                const unqualified = params.characteristicId === undefined && params.serviceId === undefined;
+                if (!unqualified || unqualifiedSubscriptions.get(session) !== subscription) {
+                    if (characteristicUuid(params.characteristicId) !== this.uuid) return;
+                    if (params.serviceId != null && canonicalUuid(params.serviceId) !== this.service.uuid) return;
+                }
                 // Older Scratch Link peers can omit the encoding tag on notifications.
                 value = fromBase64(params.message);
             } catch {
@@ -569,10 +581,12 @@ class BluetoothRemoteGATTCharacteristic extends EventTarget {
         });
         subscription.unsubscribe = () => {
             off();
+            if (unqualifiedSubscriptions.get(session) === subscription) unqualifiedSubscriptions.delete(session);
             connection.notifications.delete(subscription.unsubscribe);
             if (this._subscription === subscription) this._subscription = null;
         };
         this._subscription = subscription;
+        if (unqualifiedNotifications) unqualifiedSubscriptions.set(session, subscription);
         connection.notifications.add(subscription.unsubscribe);
         try {
             await this.service._request('startNotifications', {
@@ -691,8 +705,10 @@ const supportsSessionSelections = status => (
 let nextDisconnectToken = 0;
 
 class BluetoothRemoteGATTServer {
-    constructor (device, capabilities = {}) {
+    constructor (device, status) {
+        const capabilities = status ?? {};
         this.device = device;
+        this._unqualifiedNotifications = status === null;
         this._canDisconnect = capabilities.gattDisconnect === true;
         this._watchDisconnect = capabilities.gattDisconnectNotification === true;
         this._canCancelConnect = capabilities.cancelGattConnect === true;
@@ -712,7 +728,13 @@ class BluetoothRemoteGATTServer {
         }
         if (this._connection) return this._connection.ready;
         const disconnectToken = this._watchDisconnect ? ++nextDisconnectToken : undefined;
-        const connection = {session, disconnectToken, notifications: new Set(), abort: new AbortController()};
+        const connection = {
+            session,
+            disconnectToken,
+            unqualifiedNotifications: this._unqualifiedNotifications,
+            notifications: new Set(),
+            abort: new AbortController()
+        };
         this._connection = connection;
         // Start opening the transport before subscribing. Opening can retire
         // a previous socket and emit its close event synchronously.
@@ -1134,7 +1156,7 @@ const findDevice = async ({filters, exclusionFilters, optionalServices, acceptAl
             }
             bleLog('info', 'ble', 'chose', `${chosen.name} (${chosen.id})`);
             if (!supportsSessionSelections(status)) {
-                return new BluetoothDevice(chosen.id, chosen.name, status || undefined);
+                return new BluetoothDevice(chosen.id, chosen.name, status);
             }
             const existing = selectedDevices.get(chosen.id);
             if (existing) {

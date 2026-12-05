@@ -1579,6 +1579,86 @@ describe('a hub connection, end to end', () => {
         })
     });
 
+    const stockCharacteristics = async t => {
+        native.refuse.add('getStatus');
+        native.plainServices = true;
+        const characteristic = await characteristicFixture(t);
+        const second = await characteristic.service.getCharacteristic(0x2a19);
+        return [characteristic, second];
+    };
+
+    test('stock Scratch Link values with no endpoint IDs reach the subscribed characteristic', async t => {
+        const [characteristic] = await stockCharacteristics(t);
+        const values = [];
+        characteristic.addEventListener('characteristicvaluechanged', event => {
+            values.push([...new Uint8Array(event.target.value.buffer)]);
+        });
+        await characteristic.startNotifications();
+        deliverCharacteristicValue({
+            serviceId: undefined, characteristicId: undefined, message: '/4A=', encoding: 'base64'
+        });
+        assert.deepEqual(values, [[255, 128]]);
+        deliverCharacteristicValue({serviceId: undefined, characteristicId: 0x2a19});
+        assert.deepEqual(values, [[255, 128]]);
+    });
+
+    test('stock subscriptions reject a second endpoint until the first has stopped', async t => {
+        const [first, second] = await stockCharacteristics(t);
+        const started = first.startNotifications();
+        await assert.rejects(second.startNotifications(), {name: 'NotSupportedError'});
+        await started;
+        assert.deepEqual(notificationMethods(), ['startNotifications']);
+        await first.stopNotifications();
+        await second.startNotifications();
+        deliverCharacteristicValue({serviceId: undefined, characteristicId: undefined});
+        assert.equal(first.value, null);
+        assert.equal(second.value.getUint8(0), 5);
+        assert.deepEqual(notificationMethods(), ['startNotifications', 'stopNotifications', 'startNotifications']);
+    });
+
+    test('a rejected stock subscription frees the endpoint slot', async t => {
+        const [first, second] = await stockCharacteristics(t);
+        const handle = native.handle.bind(native);
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'startNotifications' || message.params.characteristicId !== first.uuid) {
+                return handle(socket, message);
+            }
+            socket.deliver({id: message.id, error: {code: -32500, message: 'subscription refused'}});
+        });
+        await assert.rejects(first.startNotifications(), /subscription refused/);
+        await second.startNotifications();
+        deliverCharacteristicValue({serviceId: undefined, characteristicId: undefined});
+        assert.equal(first.value, null);
+        assert.equal(second.value.getUint8(0), 5);
+    });
+
+    test('closing a stock connection clears the endpoint held by its subscription', async t => {
+        const [old] = await stockCharacteristics(t);
+        await old.startNotifications();
+        const {gatt} = old.service.device;
+        gatt.disconnect();
+        await gatt.connect();
+        const service = await gatt.getPrimaryService(BOOST_SERVICE);
+        const current = await service.getCharacteristic(0x2a19);
+        await current.startNotifications();
+        deliverCharacteristicValue({serviceId: undefined, characteristicId: undefined});
+        assert.equal(old.value, null);
+        assert.equal(current.value.getUint8(0), 5);
+    });
+
+    test('qualified peers still support multiple subscriptions and require characteristic identifiers', async t => {
+        native.plainServices = true;
+        const first = await characteristicFixture(t);
+        const second = await first.service.getCharacteristic(0x2a19);
+        await Promise.all([first.startNotifications(), second.startNotifications()]);
+        deliverCharacteristicValue({serviceId: undefined, characteristicId: undefined});
+        assert.equal(first.value, null);
+        assert.equal(second.value, null);
+        deliverCharacteristicValue({characteristicId: second.uuid});
+        assert.equal(first.value, null);
+        assert.equal(second.value.getUint8(0), 5);
+    });
+
     test('a completed characteristic read publishes its value before resolving', async t => {
         const characteristic = await characteristicFixture(t);
         const values = [];

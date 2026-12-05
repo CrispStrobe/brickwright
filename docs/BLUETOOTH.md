@@ -253,6 +253,9 @@ Successful reads and incoming notifications both update the characteristic's
 `ongattserverdisconnected` handler runs after its GATT connection closes.
 Starting notifications on a characteristic whose reported flags support
 neither notifications nor indications returns `NotSupportedError`.
+Stock Scratch Link sends notification values without service or characteristic
+UUIDs. The shim supports one subscribed characteristic at a time on that
+transport. Stop that subscription before subscribing to another characteristic.
 Reads and writes also check the reported characteristic flags. Writes accept
 up to 512 bytes and update the cached `value` from the transmitted bytes after
 the transport reports success. A write does not emit a value-change event.
