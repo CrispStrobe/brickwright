@@ -77,6 +77,7 @@ try {
         await terminal.waitFor({state: 'detached'});
         await machine.selectOption('kim1');
         await page.waitForFunction(() => document.querySelector('[data-testid="bw-basic-profile"]')?.value === 'source:kim1');
+        await typeIntoEditor(page, 'PRINT "PROXY FAILURE MUST NOT RUN"\nEND\n');
         await page.route(compiler, route => route.request().method() === 'POST' ? route.fulfill({
             status: 503,
             contentType: 'text/html',
