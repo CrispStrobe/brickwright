@@ -332,10 +332,26 @@ crc = crc16(b"123456789")
 assert popcount16(crc >> 8, crc & 255) == 7
 ```
 
+## Integer square root
+
+In the Stage console, `isqrt` returns the largest integer whose square is at most the input. Inputs range from 0 to 32,767. The examples cross the last perfect square in that range and print `180 181 -1`.
+
+```js
+const root = crispLib.isqrt;
+console.log(root(32760), root(32761), root(32768));
+```
+
+```python
+from crisplib import isqrt
+print(isqrt(32760), isqrt(32761), isqrt(32768))
+```
+
+Out-of-range integers return `-1`. JavaScript accepts integer `Number` values and Python accepts `int` values. Booleans, fractions and strings raise `TypeError`. Both workers load the same embedded C89 WebAssembly provider on their first valid call.
+
 ## Updating the embedded module
 
 The portable implementation, generator and upstream inventory are pinned to
-[CrispLib cce870d0](https://github.com/CrispStrobe/CrispLib/tree/cce870d63ab725fbbbf9d819c8ec93677c646c9d).
+[CrispLib b9107fdb](https://github.com/CrispStrobe/CrispLib/tree/b9107fdbdfb2d91693212aa03bff986745b51299).
 Use the LLVM installation from Emscripten SDK 4.0.23 for an identical build.
 Run the following from the Brickwright checkout with `CRISPLIB` set to
 the pinned source directory and `WASM_CC` set to that SDK's Clang executable.
