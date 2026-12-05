@@ -8610,6 +8610,10 @@ ${pseudo}`;
                 const scratchStage = !device && !applied.stc?.device;
                 recordDiagnostic('code', 'starting Pseudocode VM', {scratchStage});
                 this.props.vm.start();
+                if (!scratchStage) {
+                    // Arm the Designer synchronously, before the VM can write its first GPIO.
+                    window.dispatchEvent(new CustomEvent('bw-green-flag', {detail: {runMachine: false}}));
+                }
                 this.props.vm.greenFlag({scratchStage});
             }
         } catch (error) {
