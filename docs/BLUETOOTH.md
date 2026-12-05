@@ -417,6 +417,9 @@ Two things a reader will otherwise rediscover the hard way:
 `scripts/gen-scratchlink-swift.mjs` produces the buildable copy and exits
 non-zero if any patch rule stops matching — a patch that silently applies to
 nothing is worse than one that fails.
+The generated scanner checks the company identifier and payload length before
+applying a manufacturer data filter. Incomplete advertisements are skipped
+for that filter.
 
 ## Still unverified, and only a device can settle it
 
