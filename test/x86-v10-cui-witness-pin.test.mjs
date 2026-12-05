@@ -38,7 +38,8 @@ const witnessesOf = text => {
 // in this file would itself be a stale pin to test/pin-move-chain), and their
 // witnesses are re-measured against the install only while that is today's pin.
 const formerCuiPins = () => {
-    const log = execFileSync('git', ['-C', root, 'log', '-p', '--format=', '--', 'vendor-pins.json'], {encoding: 'utf8', maxBuffer: 64 << 20});
+    // Git reads this checkout's own pin history. A missing Git or unusable history fails the witness check.
+    const log = execFileSync('git', ['-C', root, 'log', '-p', '--format=', '--', 'vendor-pins.json'], {encoding: 'utf8', maxBuffer: 64 << 20}); // gate-shapes-allow
     return new Set([...log.matchAll(/^-\s*"bw-circuit-ui":\s*"([0-9a-f]{40})"/gm)].map(m => m[1]));
 };
 const sealedCui = () => {
