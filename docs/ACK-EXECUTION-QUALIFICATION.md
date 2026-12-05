@@ -1,12 +1,12 @@
 # ACK execution in Brickwright
 
-Brickwright ships the [ACK Wasm package built by GitHub Actions](https://github.com/CrispStrobe/ack/actions/runs/47275164700)
-at revision `d4a11b4828d5b6a0f500d9d63bfef38641b0eb4f`. The build receipt
-identifies the SDK, source tree, and archive hashes. This revision updates the
-8051 optimizer. Brickwright checks loop rotation, word wraparound, byte locals,
-volatile stores, and long shifts on the generic 8052 and STC15 at both
-optimization levels. The earlier 8086 signed division fix is covered by the
-DOS and PC/XT tests at both optimization levels.
+Brickwright ships the [ACK Wasm release at `734ac299`](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-734ac2999c30323dda7d699130ee4fa4abbd3ff5).
+The build receipt identifies the SDK, source tree, and archive hashes. This
+revision adds mixed C and external EM linking and reports the executed
+instruction count and next EM program counter when the full interpreter
+reaches its instruction limit. It includes the earlier 8051 optimizer and
+8086 signed division fixes. Brickwright checks the compiler and guest output
+through its existing Code and CLI routes.
 The package manifest lists supported compilation targets and languages.
 Brickwright exposes Run profiles for combinations verified with the production
 machine loaders and guest emulators.
@@ -237,8 +237,14 @@ Cowgol [PR #66](https://github.com/CrispStrobe/cowgol/pull/66) added a
 its native host stages compile Cowgol to EM22. Brickwright's bundled ACK
 package links the resulting module to an EM22 interpreter image, an
 8080 CP/M `.COM`, or a PC/XT floppy. The CLI qualification pins Cowgol
-`ed7ba7e5b5a5087ea5d204488daf9baaacfeedc2` and runs its separate arithmetic
-and file workloads on both destinations. Cowgol also qualifies a native
+`8879575e15cb4313b99487f7c0a280fc94ac1fde` and runs its separate arithmetic
+and file workloads on both destinations. The offline EM22 compiler in Code is
+built from the same revision. An 8086 raises a divide error for any quotient
+of -32768, so 16-bit `MIN / 1` and `MIN % 1` need Cowgol's divisor-1 guard
+(Cowgol #75) or ACK's i86 code generator fix (ACK #152). The bundled ACK
+package has the latter, and `test/cowgol-wasm.test.mjs` runs the case on the
+PC/XT and in DOS. Without either fix, the 8086 resumes after the fault and
+the program prints `0001 ffff` instead of `8000 0000`. Cowgol also qualifies a native
 `pc86` link upstream. Use `--emit-em` to open the readable module in
 Code or export it as a PC/XT floppy from the EM22 tab.
 
@@ -247,6 +253,13 @@ Code or export it as a PC/XT floppy from the EM22 tab.
 link an EM22 image, and execute it in Controller. Download produces
 a linked `program.em` that **Run linked EM image…** can reopen. All
 22 gallery programs are checked against their expected output.
+
+**Cowgol · CP/M (8080, via EM22)** offers a second route to the CP/M
+machine beside Cowgol's own Z80 and 8080 backends: the same EM22 module is
+linked by ACK's 8080 code generator and booted under CP/M. The two routes
+produce different code from the same source, so they can be compared on
+one machine. `test/cowgol-wasm.test.mjs` runs all 22 gallery programs this
+way.
 
 The offline compiler package builds Cowgol's
 `cowfe-for-em22-with-ncgen`, `cowbe-for-em22-with-ncgen`, and
@@ -271,6 +284,13 @@ Chromium. A fresh worker successfully compiled the arithmetic fixture
 again after that error.
 
 The two Cowgol EM profiles each share the 22 qualified console lessons.
+The EM22 package pins Cowgol `8879575e15cb4313b99487f7c0a280fc94ac1fde`.
+Its linker emits guards for signed 16-bit minimum divided by one and the
+corresponding remainder on 8086 and 8088. The package regression checks
+both guards in the generated EM and verifies the expected output on DOS
+and PC/XT. The EM44 package pins Cowgol
+`ed7ba7e5b5a5087ea5d204488daf9baaacfeedc2`.
+
 The package records the source revision, compiler flags, hashes of
 the generated C and wrapped runtime, and the relevant notices. It
 adds its files to the existing Cowgol integrity manifest and keeps the

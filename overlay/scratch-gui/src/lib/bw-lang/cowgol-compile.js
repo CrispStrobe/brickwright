@@ -2,7 +2,7 @@ import {remoteToolchainsAllowed} from '../distribution-policy.js';
 import {defaultCowgolLocalCompiler} from '../cowgol-wasm/client.js';
 import {ackWasmExternalEm22Targets, ackWasmExternalEm44Targets} from './ack-packaged-profiles.js';
 import {COWGOL_EM_HEADERS} from '../cowgol-wasm/pipeline.js';
-import {ackArtifactExportRoutes, ackDiskImage, ackRouteFor, compileAck} from './ack.js';
+import {ackArtifactExportRoutes, ackArtifactFormat, ackDiskImage, ackRouteFor, compileAck} from './ack.js';
 export {cowgolDosConfig, cowgolDosVariantForDevice, COWGOL_DOS_VARIANTS} from './cowgol-dos.js';
 export {cowgolDosDiskConfig, prepareCowgolDosDisk, COWGOL_DOS_DISK_VARIANTS} from './cowgol-dos-disk.js';
 
@@ -42,16 +42,23 @@ export const cowgolEmExportRoute = (target, platform = emExportPlatforms[target]
 
 export const COWGOL_PCXT_PROFILE = 'em22-pc86';
 export const COWGOL_DOS_PROFILE = 'em22-msdos86';
+// The same CP/M machine as the native Z80 and 8080 backends, reached through
+// EM22 and ACK's 8080 code generator instead: a second route to compare.
+export const COWGOL_CPM_EM22_PROFILE = 'em22-cpm';
 
 export const cowgolEm22BootRoutes = () =>
-    [[COWGOL_PCXT_PROFILE, 'pc86'], [COWGOL_DOS_PROFILE, 'msdos86']].flatMap(([profile, platform]) => {
-        const route = ackRouteFor('ack-em22', null, platform);
-        return route ? [{...route, profile}] : [];
-    });
+    [[COWGOL_PCXT_PROFILE, 'pc86'], [COWGOL_DOS_PROFILE, 'msdos86'], [COWGOL_CPM_EM22_PROFILE, 'cpm']]
+        .flatMap(([profile, platform]) => {
+            const route = ackRouteFor('ack-em22', null, platform);
+            return route ? [{...route, profile}] : [];
+        });
 
 export async function linkCowgolEm (artifact, {exportPlatform, ...options} = {}) {
     const {target, bytes} = artifact;
-    const route = exportPlatform ? cowgolEmExportRoute(target, exportPlatform) : ackRouteFor(`ack-${target}`, null, target);
+    // A boot platform without a download export (CP/M) links through its run route.
+    const route = !exportPlatform ? ackRouteFor(`ack-${target}`, null, target) :
+        cowgolEmExportRoute(target, exportPlatform) ||
+        (target === 'em22' ? cowgolEm22BootRoutes().find(boot => boot.platform === exportPlatform) : undefined);
     if (!isCowgolEmTarget(target) || !route || (exportPlatform && route.platform !== exportPlatform)) {
         throw new Error('This Cowgol EM link target is unavailable.');
     }
@@ -60,7 +67,7 @@ export async function linkCowgolEm (artifact, {exportPlatform, ...options} = {})
     return {
         route,
         bytes: route.format === 'img' ? ackDiskImage(image) : image,
-        filename: `program.${exportPlatform ? route.format : 'em'}`
+        filename: `program.${exportPlatform ? ackArtifactFormat(route) : 'em'}`
     };
 }
 
@@ -126,6 +133,7 @@ export const cowgolCompilerLabel = target => ({
     em44: 'EM44 (Controller)',
     [COWGOL_PCXT_PROFILE]: 'PC/XT boot floppy',
     [COWGOL_DOS_PROFILE]: 'DOS 8086',
+    [COWGOL_CPM_EM22_PROFILE]: 'CP/M (8080, via EM22)',
     'z80-cpm': 'CP/M (Z80)',
     'i8080-cpm': 'CP/M (8080)',
     'wasm32-wasi': 'WASI console',

@@ -12,7 +12,12 @@ import subprocess
 import tempfile
 
 
-COWGOL = "ed7ba7e5b5a5087ea5d204488daf9baaacfeedc2"
+# Cowgol revision per model. EM22 needs 8879575e or later: Cowgol #75 keeps
+# 16-bit MIN / 1 and MIN % 1 from the 8086 divide trap on the PC/XT and DOS.
+COWGOL_REVISIONS = {
+    "em22": "8879575e15cb4313b99487f7c0a280fc94ac1fde",
+    "em44": "ed7ba7e5b5a5087ea5d204488daf9baaacfeedc2",
+}
 ARCHITECTURES = {"em22": "em22", "em44": "em"}
 TOOLS = ("cowfe", "cowbe", "cowlink")
 FLAGS = [
@@ -37,12 +42,13 @@ def identity(path):
 def build(args):
     model = args.model
     architecture = ARCHITECTURES[model]
+    revision = COWGOL_REVISIONS[model]
     checkout = args.checkout.resolve()
     generated = (args.generated or checkout).resolve()
-    if run("git", "-C", checkout, "rev-parse", "HEAD") != COWGOL or run(
+    if run("git", "-C", checkout, "rev-parse", "HEAD") != revision or run(
         "git", "-C", checkout, "status", "--porcelain", "--untracked-files=no"
     ):
-        raise ValueError(f"expected a clean Cowgol checkout at {COWGOL}")
+        raise ValueError(f"expected a clean Cowgol checkout at {revision}")
     sdk = run("emcc", "--version").splitlines()[0]
     if not re.search(r"\b6\.0\.2(?:-git)?(?:\s|$)", sdk):
         raise ValueError("use Emscripten 6.0.2 for the EM stages")
@@ -53,8 +59,17 @@ def build(args):
         shutil.copytree(args.base, payload)
         manifest_path = payload / "manifest.json"
         manifest = json.loads(manifest_path.read_text())
-        if manifest.get("stageApi") != "callMain" or manifest.get(f"{model}Commit"):
-            raise ValueError(f"expected a callMain base payload without {model.upper()} stages")
+        stale = set()
+        if args.replace and manifest.get(f"{model}Commit"):
+            # Rebuild this model's stages and runtime and keep every other
+            # file. Entries are rewritten in place so the manifest order holds.
+            stale = {name for name in manifest["files"] if name.startswith((f"{model}/", f"rt/{model}/"))}
+            shutil.rmtree(payload / model)
+            shutil.rmtree(payload / "rt" / model)
+        elif manifest.get(f"{model}Commit"):
+            raise ValueError(f"the base payload already has {model.upper()} stages; pass --replace to rebuild them")
+        if manifest.get("stageApi") != "callMain":
+            raise ValueError("expected a callMain base payload")
         (payload / model).mkdir()
         inputs = {}
         for name in TOOLS:
@@ -89,17 +104,20 @@ def build(args):
         for name, origin in notices.items():
             shutil.copyfile(origin, licenses / name)
         (payload / model / "build.json").write_text(json.dumps({
-            "cowgolCommit": COWGOL, "compiler": sdk, "flags": FLAGS, "inputs": inputs,
+            "cowgolCommit": revision, "compiler": sdk, "flags": FLAGS, "inputs": inputs,
         }, indent=2) + "\n")
-        manifest[f"{model}Commit"] = COWGOL
+        manifest[f"{model}Commit"] = revision
         for path in sorted(payload.rglob("*")):
             if path.is_file() and path != manifest_path:
                 name = path.relative_to(payload).as_posix()
                 info = identity(path)
                 entry = {"bytes": info["size"], "sha256": info["sha256"]}
-                if name in manifest["files"] and manifest["files"][name] != entry:
+                if name in manifest["files"] and name not in stale and manifest["files"][name] != entry:
                     raise ValueError(f"base payload checksum mismatch for {name}")
                 manifest["files"][name] = entry
+                stale.discard(name)
+        for name in stale:
+            del manifest["files"][name]
         manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
         shutil.copytree(payload, args.output, dirs_exist_ok=True)
 
@@ -113,4 +131,6 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--model", choices=ARCHITECTURES, default="em22")
     parser.add_argument("--generated", type=Path, help="directory with the pinned checkout's generated .obj tree")
+    parser.add_argument("--replace", action="store_true",
+                        help="rebuild the model's stages and runtime in a base payload that already has them")
     build(parser.parse_args())

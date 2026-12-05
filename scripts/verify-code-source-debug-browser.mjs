@@ -249,6 +249,7 @@ try {
 
     await page.getByTestId('bw-code-ide-stop').click();
     await phase('idle');
+    await page.locator('.cm-bw-highlighted-line').waitFor({state: 'detached'});
     check('the local journey makes no hosted compiler request', hosted.length === 0, hosted);
     check('the SDCC toolchain came from the opt-in download path', toolchainServed.includes('sdcc.wasm'), toolchainServed);
     check('the production GUI has no uncaught JavaScript error', pageErrors.length === 0, pageErrors);
