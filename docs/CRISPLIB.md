@@ -117,10 +117,26 @@ A short output buffer or an input beyond the worker limit raises
 Both workers raise `TypeError` for incompatible container types and
 preserve the caller's output on failure.
 
+## Greatest common divisor
+
+Use `crispLib.gcd(a, b)` in JavaScript or import `gcd` in Python. Both
+operands range from 0 to 32,767. A zero operand returns the other operand,
+and two zeros return zero. An integer outside the range returns −1.
+Booleans, strings and fractional operands raise a type error.
+
+```js
+console.log(crispLib.gcd(84, 30)); // 6
+```
+
+```python
+from crisplib import gcd
+print(gcd(0, 32767))  # 32767
+```
+
 ## Updating the embedded module
 
 The source and generator are MIT-licensed and pinned to
-[CrispLib c26eb5b9](https://github.com/CrispStrobe/CrispLib/tree/c26eb5b9b186a8d5d216bfbe7dcd05c8c478ffdf).
+[CrispLib b3ef7050](https://github.com/CrispStrobe/CrispLib/tree/b3ef7050e607e1d4c47fb0dff8af600a4aaf63e6).
 Use the LLVM installation from Emscripten SDK 4.0.23 for an identical build.
 Run the following from the Brickwright checkout with `CRISPLIB` set to
 the pinned source directory and `WASM_CC` set to that SDK's Clang executable.
