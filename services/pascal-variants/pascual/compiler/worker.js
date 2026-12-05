@@ -1,6 +1,7 @@
 // A new worker and Emscripten filesystem are created for each translation.
 self.onmessage = async ({data}) => {
     const diagnostics = [];
+    let includeError;
     const encoder = new TextEncoder();
     try {
         for (const [index, line] of data.source.split('\n').entries()) {
@@ -13,7 +14,9 @@ self.onmessage = async ({data}) => {
             printErr: line => {
                 if (!line.startsWith('BW-PASCUAL-INPUT:')) diagnostics.push(line);
                 else if (line !== 'BW-PASCUAL-INPUT:./main.pas') {
-                    throw Error('This editor accepts a single main.pas. Use the CLI exporter for include files.');
+                    // C stdio may convert the thrown exception to a generic Wasm abort.
+                    includeError = 'This editor accepts a single main.pas. Use the CLI exporter for include files.';
+                    throw Error(includeError);
                 }
             }});
         app.FS.chdir('/tmp');
@@ -42,6 +45,6 @@ self.onmessage = async ({data}) => {
         postMessage({bytes}, [bytes.buffer]);
     } catch (error) {
         diagnostics.push(String(error));
-        postMessage({error: diagnostics.join('\n')});
+        postMessage({error: includeError || diagnostics.join('\n')});
     }
 };

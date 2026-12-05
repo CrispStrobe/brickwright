@@ -15,11 +15,7 @@
 <p>Translate a single Pascal program offline. Extract the exported ZIP on Linux,
 run <code>make CC=clang</code>, then run <code>./app</code>.</p>
 <label for="source">main.pas</label>
-<textarea id="source" rows="13" spellcheck="false">program Checksum;
-begin
-  writeln(CrispCRC16('123456789'))
-end.
-</textarea>
+<textarea id="source" rows="13" spellcheck="false">@@EXAMPLE@@</textarea>
 <button id="compile">Translate to C</button><button id="stop" disabled>Stop</button>
 <a id="download" download="pascual-project.zip" hidden>Download C project</a>
 <output id="status" aria-live="polite"></output>

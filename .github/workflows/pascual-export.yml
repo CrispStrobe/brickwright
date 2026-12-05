@@ -81,8 +81,9 @@ jobs:
         run: |
           source emsdk/emsdk_env.sh
           mkdir -p "$RUNNER_TEMP/pascual-translator"
-          python3 "$PASCUAL_EXPORT/build-translator.py" --pascual pascual-src --crisplib crisplib-src -o "$RUNNER_TEMP/pascual-translator/compiler.html"
-          node "$PASCUAL_EXPORT/verify-translator.mjs" --compiler "$RUNNER_TEMP/pascual-translator/compiler.html" --results "$RUNNER_TEMP/pascual-translator"
+          python3 "$PASCUAL_EXPORT/build-translator.py" --pascual pascual-src --crisplib crisplib-src -o "$RUNNER_TEMP/pascual-translator/pascual-offline-editor.zip"
+          unzip -q "$RUNNER_TEMP/pascual-translator/pascual-offline-editor.zip" -d "$RUNNER_TEMP/extracted-translator"
+          node "$PASCUAL_EXPORT/verify-translator.mjs" --compiler "$RUNNER_TEMP/extracted-translator/compiler.html" --results "$RUNNER_TEMP/pascual-translator"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: pascual-browser-translator

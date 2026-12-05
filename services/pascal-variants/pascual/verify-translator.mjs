@@ -36,6 +36,7 @@ try {
     const page = await context.newPage();
     await page.goto(pathToFileURL(path.resolve(values.compiler)).href);
     const source = page.getByLabel('main.pas');
+    assert.equal(await source.inputValue(), crc, 'portable editor opens with the distributed checksum source');
     const translate = page.getByRole('button', {name: 'Translate to C'});
     const link = page.getByRole('link', {name: 'Download C project'});
     const receipt = {browser: browser.version(), compilerHtmlSha256: hash(await readFile(values.compiler)),

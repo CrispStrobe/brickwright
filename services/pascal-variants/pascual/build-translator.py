@@ -10,6 +10,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from export import HERE, PASCUAL, CRISPLIB, adapt_wasm_numbers, add_provider, prepare
 
@@ -74,6 +75,7 @@ def build(args, work):
     fields = {"@@COMPILER_JS@@": encoded(script.read_bytes()), "@@WASM@@": encoded(wasm),
               "@@JSZIP@@": encoded((packages / "jszip/dist/jszip.min.js").read_bytes()),
               "@@RUNTIME@@": json.dumps(seed), "@@IDENTITY@@": json.dumps(identity),
+              "@@EXAMPLE@@": html.escape((HERE / "fixtures/checksum.pas").read_text()),
               "@@WORKER@@": (HERE / "compiler/worker.js").read_text(),
               "@@NOTICES@@": html.escape("\n\n".join(notices))}
     bundle = (HERE / "compiler/editor.html").read_text()
@@ -81,6 +83,16 @@ def build(args, work):
         bundle = bundle.replace(marker, value)
     output = work / "compiler.html"
     output.write_text(bundle)
+    if args.output.suffix.lower() == ".zip":
+        archive = work / "editor.zip"
+        with ZipFile(archive, "w") as zipped:
+            for name, file in (("compiler.html", output), ("checksum.pas", HERE / "fixtures/checksum.pas"),
+                               ("README.txt", HERE / "compiler/README.portable.txt")):
+                entry = ZipInfo(name, (1980, 1, 1, 0, 0, 0))
+                entry.create_system = 3
+                entry.external_attr = 0o100644 << 16
+                zipped.writestr(entry, file.read_bytes(), compress_type=ZIP_DEFLATED, compresslevel=9)
+        output = archive
     output.replace(args.output)
 
 
@@ -92,5 +104,7 @@ if __name__ == "__main__":
     parser.add_argument("--emcc", default="emcc")
     parser.add_argument("-o", "--output", required=True, type=Path)
     arguments = parser.parse_args()
+    if arguments.output.suffix.lower() not in (".html", ".zip"):
+        parser.error("Choose a .html page or .zip archive")
     with tempfile.TemporaryDirectory(dir=arguments.output.resolve().parent) as directory:
         build(arguments, Path(directory))
