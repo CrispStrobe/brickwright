@@ -61,7 +61,9 @@ async function runStc (route, bytes, watchPin) {
         try {
             target.reset();
             target.run();
-            for (let slice = 0; slice < 120 && !output.includes('\0'); slice++) target.runFor(250000);
+            for (let cycles = 0; cycles < 30000000 && !output.includes('\0'); cycles += 10000) {
+                target.runFor(10000);
+            }
             assert.ok(output.endsWith('\0'), `STC did not exit with UART status 0: ${JSON.stringify(output)}`);
             if (watchPin) assert.deepEqual(pinLevels.slice(-3), [true, false, true]);
             return output.slice(0, -1);
@@ -140,6 +142,7 @@ for (const [platform, languages] of Object.entries({
 })) {
     const machine = targets[platform];
     for (const language of languages) {
+        const optimizations = language === 'pascal' && ['stc15w', 'stc89'].includes(platform) ? [0, 1] : [1];
         test(`ACK ${language} gallery runs on ${machine} and exposes the correct profile`, async t => {
             const route = ackAvailableRoutes(language, machine).find(candidate => candidate.platform === platform);
             assert.ok(route);
@@ -164,8 +167,7 @@ for (const [platform, languages] of Object.entries({
                 await t.test(lesson, async () => {
                     const oracle = (language === 'c' ? expected : consoleOutput).get(lesson);
                     assert.ok(oracle, example.id);
-                    const compactPascal = language === 'pascal' && ['stc15w', 'stc89'].includes(platform);
-                    for (const optimize of compactPascal ? [0, 1] : [1]) {
+                    for (const optimize of optimizations) {
                         const bytes = await compileAck(example.source, route, {optimize, loadCompiler: loadAckCompiler,
                             fetcher: () => assert.fail('8051 examples compile offline')});
                         const output = platform === 'mcs51' ? await runGeneric(bytes) :

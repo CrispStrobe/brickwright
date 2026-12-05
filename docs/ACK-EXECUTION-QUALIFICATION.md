@@ -48,8 +48,15 @@ SHA-256 matches the independently reassembled loader from ACK #128.
 | `mcs51` | Generic 8052, 32 KiB XDATA and a UART output console | C, Pascal, Modula-2, ACK BASIC |
 | `stc12` | STC12C5A60S2 firmware and serial | Small C and Pascal programs |
 | `stc15` | STC15F2K60S2 firmware and serial | C, Pascal, Modula-2, ACK BASIC within the board's RAM limits |
-| `stc15w` | STC15W408AS firmware and serial | Compact C |
-| `stc89` | STC89C52RC firmware and serial | Compact C |
+| `stc15w` | STC15W408AS firmware and serial | Compact C and Pascal |
+| `stc89` | STC89C52RC firmware and serial | Compact C and Pascal |
+
+For STC15W408AS and STC89C52RC, select Pascal and the board in Code. The
+small integer and text lessons run through the packaged firmware compiler
+and the serial console. From the CLI use `ack build` with `--target stc15w`
+or `--target stc89` to export Intel HEX. The qualified lessons fit both
+boards at optimization levels 0 and 1. Large libraries can exceed flash,
+and the guest runtime and data share a tight RAM budget.
 
 Choose Fortran or Occam from the Code tab’s **+** menu. The Examples
 gallery offers a greeting and a sum-of-squares program for both CP/M and

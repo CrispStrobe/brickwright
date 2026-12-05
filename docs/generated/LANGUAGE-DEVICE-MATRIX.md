@@ -151,10 +151,14 @@ question from whether the row agrees with the code.
 | ACK Modula-2 | None / In-app | STC15F2K60S2 (limited RAM) | Packaged ACK WASM compiler |
 | ACK BASIC | STC15F2K60S2 (limited RAM) | 8051 firmware | Packaged ACK WASM compiler |
 | ACK BASIC | None / In-app | STC15F2K60S2 (limited RAM) | Packaged ACK WASM compiler |
-| ACK C | STC15W408AS (compact C) | 8051 firmware | Packaged ACK WASM compiler |
-| ACK C | None / In-app | STC15W408AS (compact C) | Packaged ACK WASM compiler |
-| ACK C | STC89C52RC (compact C) | 8051 firmware | Packaged ACK WASM compiler |
-| ACK C | None / In-app | STC89C52RC (compact C) | Packaged ACK WASM compiler |
+| ACK C | STC15W408AS (compact) | 8051 firmware | Packaged ACK WASM compiler |
+| ACK C | None / In-app | STC15W408AS (compact) | Packaged ACK WASM compiler |
+| ACK Pascal | STC15W408AS (compact) | 8051 firmware | Packaged ACK WASM compiler |
+| ACK Pascal | None / In-app | STC15W408AS (compact) | Packaged ACK WASM compiler |
+| ACK C | STC89C52RC (compact) | 8051 firmware | Packaged ACK WASM compiler |
+| ACK C | None / In-app | STC89C52RC (compact) | Packaged ACK WASM compiler |
+| ACK Pascal | STC89C52RC (compact) | 8051 firmware | Packaged ACK WASM compiler |
+| ACK Pascal | None / In-app | STC89C52RC (compact) | Packaged ACK WASM compiler |
 | ACK EM22 | None / In-app | CP/M (8080) | Packaged ACK WASM compiler and Z80 CP/M bench |
 | ACK EM22 | None / In-app | PC/XT boot floppy | Packaged ACK WASM compiler and 8086 emulator |
 | ACK EM22 | None / In-app | DOS 8086 | Packaged ACK WASM compiler and 8086 emulator |
