@@ -353,23 +353,6 @@ print(isqrt(32760), isqrt(32761), isqrt(32768))
 
 Out-of-range integers return `-1`. JavaScript accepts integer `Number` values and Python accepts `int` values. Booleans, fractions and strings raise `TypeError`. Both workers load the same embedded C89 WebAssembly provider on their first valid call.
 
-## Updating the embedded module
-
-The portable implementation, generator and upstream inventory are pinned to
-[CrispLib 3fa1ec9b](https://github.com/CrispStrobe/CrispLib/tree/3fa1ec9b6d5bdee8f05d743d336aaaf55225555b).
-Use the LLVM installation from Emscripten SDK 4.0.23 for an identical build.
-Run the following from the Brickwright checkout with `CRISPLIB` set to
-the pinned source directory and `WASM_CC` set to that SDK's Clang executable.
-
-```sh
-python3 "$CRISPLIB/tools/build-worker-sdk.py" overlay/scratch-gui/src/lib/crisplib-worker.js
-cp overlay/scratch-gui/src/lib/crisplib-worker.js packages/scratch-gui/src/lib/crisplib-worker.js
-```
-
-The generated module includes the CrispLib and jsmn MIT notices and the original inih BSD-3-Clause notice. The production session, worker
-builders, and browser fixture can be replayed with CrispLib's
-`tools/test-brickwright.mjs --integrated`.
-
 ## Calculate how many blocks a payload needs
 
 `crispLib.ceilDiv(numerator, denominator)` in JavaScript and
@@ -391,3 +374,20 @@ print(blocks, ceil_div(blocks, 16))  # 256 blocks in 16 batches
 Supply a numerator from 0 to 32,767 and a denominator from 1 to 32,767.
 An out-of-range integer, including a zero denominator, returns −1. Booleans,
 strings and fractional values raise `TypeError` in both languages.
+
+## Updating the embedded module
+
+The portable implementation, generator and upstream inventory are pinned to
+[CrispLib 45660cec](https://github.com/CrispStrobe/CrispLib/tree/45660cec85a6232e8901056aa0d7f9de900a02a2).
+Use the LLVM installation from Emscripten SDK 4.0.23 for an identical build.
+Run the following from the Brickwright checkout with `CRISPLIB` set to
+the pinned source directory and `WASM_CC` set to that SDK's Clang executable.
+
+```sh
+python3 "$CRISPLIB/tools/build-worker-sdk.py" overlay/scratch-gui/src/lib/crisplib-worker.js
+cp overlay/scratch-gui/src/lib/crisplib-worker.js packages/scratch-gui/src/lib/crisplib-worker.js
+```
+
+The generated module includes the CrispLib and jsmn MIT notices and the original inih BSD-3-Clause notice. The production session, worker
+builders, and browser fixture can be replayed with CrispLib's
+`tools/test-brickwright.mjs --integrated`.
