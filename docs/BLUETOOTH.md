@@ -240,6 +240,11 @@ one short scan for that device's address and retries the connection if the
 device appears. A device with the same advertised name has its own address.
 The reconnect retains the services you previously approved.
 
+Connection attempts, reads, and writes report `NetworkError` if the transport
+drops while they are pending. A write still rejects if the connection closes
+after acknowledgement and before the operation finishes. Refusals on a live
+connection keep their original error details.
+
 ## Filtering BLE advertisements
 
 In the desktop app, `navigator.bluetooth.requestDevice()` can match names,
