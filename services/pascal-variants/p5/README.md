@@ -280,6 +280,17 @@ BW_BROWSER_ENGINE=webkit node --import ./scripts/lib/register-gui-scope.mjs \\
     scripts/verify-code-pascal-p5.mjs --build packages/scratch-gui/build
 ```
 
+For Firefox on Linux, the assembled Scratch editor needs a working WebGL context. On the Debian runner, Firefox 153.0 supplied it in a headed X11 session using software OpenGL. Use a logged-in X11 display or start an authenticated virtual display with `xvfb-run`:
+
+```sh
+GDK_BACKEND=x11 LIBGL_ALWAYS_SOFTWARE=1 BW_BROWSER_ENGINE=firefox BW_BROWSER_HEADED=1 \\
+    xvfb-run -a -s '-screen 0 1720x1120x24 +extension GLX' \\
+    node --import ./scripts/lib/register-gui-scope.mjs \\
+    scripts/verify-code-pascal-p5.mjs --build packages/scratch-gui/build
+```
+
+For a separately staged live-output candidate, set `P5_EXPECT_LIVE_STDOUT=burst` to require all 30 lines while Stop is visible. `PLAYWRIGHT_FIREFOX_EXECUTABLE_PATH` may select an existing matching Playwright Firefox build. The reference API and the rendered editor are separate replays: only the latter requires Scratch's WebGL surface.
+
 On 5 December 2026 the full rendered test passed in Linux WebKit 26.5 (Playwright 1.62.1, headless WPE, browser build 2336) with the published `734ac299` ACK host. The assembled editor used the versioned P5 package `f4fbcc78e6ced718c724039a7cb79fe632a88419c8670493785d8d22daacb0b2`. The warm-up printed `36`. With the origin closed, Controller printed `42`, then `48` after a source edit. An undeclared identifier pointed to `main.pas:3`, an excessive writer reached the 65,536-character output limit, and a new program ran successfully after each error. Both Stop and switching to ACK closed the active interpreter worker. The original and edited CRC examples printed `10673` and `14736`.
 
 File → Save to your computer produced the edited `.sb3`. A fresh browser context reopened its exact source, Stage profile, standalone Pascal provider and separate ACK draft. Controller printed `14736` after reopening, then `10673` and `14736` with the origin closed again. The verifier observed zero compiler-service POSTs across both contexts. This published host delivers completed output. The test used the same 30-second phase deadline as the production adapter.
