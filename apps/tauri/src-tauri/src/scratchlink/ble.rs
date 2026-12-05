@@ -15,7 +15,7 @@
 
 use base64::{engine::general_purpose::STANDARD as B64, Engine};
 use serde_json::{json, Value};
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::future::Future;
 use std::sync::{
     atomic::{AtomicBool, AtomicUsize, Ordering},
@@ -103,12 +103,12 @@ impl Discovery {
         Ok(true)
     }
 
-    async fn until_stopped(&self, task: impl Future<Output = ()>) {
+    async fn until_stopped<T>(&self, task: impl Future<Output = T>) -> Option<T> {
         let mut stopped = self.stopped.subscribe();
         tokio::select! {
             biased;
-            _ = stopped.wait_for(|stopped| *stopped) => {}
-            _ = task => {}
+            _ = stopped.wait_for(|stopped| *stopped) => None,
+            result = task => Some(result),
         }
     }
 
@@ -120,15 +120,16 @@ impl Discovery {
         })
     }
 
-    fn report_device(&self, out: &Outbound, device: &BleDevice) {
+    // Returns false if the report needs to be retried when the client drains.
+    fn report_device(&self, out: &Outbound, device: &BleDevice) -> bool {
         let Ok(mut reported) = self.reported.lock() else {
-            return;
+            return true;
         };
         let Some(devices) = reported.as_mut() else {
-            return;
+            return true;
         };
         if *self.stopped.borrow() {
-            return;
+            return true;
         }
         // Scratch Link uses 127 for unknown RSSI and expects a numeric value.
         let rssi = device.rssi.unwrap_or(127);
@@ -139,11 +140,11 @@ impl Discovery {
             {
                 "didUpdatePeripheral"
             }
-            Some(_) => return,
+            Some(_) => return true,
         };
         // Authorize an address and remember its data only when we can queue the report.
         let Ok(permit) = out.try_reserve() else {
-            return;
+            return false;
         };
         devices.insert(
             device.address.clone(),
@@ -163,6 +164,7 @@ impl Discovery {
             method,
             json!({"peripheralId": device.address, "name": device.name, "rssi": rssi}),
         ));
+        true
     }
 
     fn withdraw_device(&self, address: &str) -> bool {
@@ -193,6 +195,10 @@ impl Discovery {
         let Ok(permit) = out.reserve().await else {
             return;
         };
+        self.send_notification(permit, method, params);
+    }
+
+    fn send_notification(&self, permit: mpsc::Permit<'_, Message>, method: &str, params: Value) {
         let Ok(reported) = self.reported.lock() else {
             return;
         };
@@ -255,14 +261,12 @@ struct ConnectedPeripheral {
 // The adapter can already have queued a callback when unsubscribe completes.
 // Dropping the entry closes its gate before the stop reply is sent.
 struct NotificationSubscription {
-    active: Arc<Mutex<bool>>,
+    active: watch::Sender<bool>,
 }
 
 impl Drop for NotificationSubscription {
     fn drop(&mut self) {
-        if let Ok(mut active) = self.active.lock() {
-            *active = false;
-        }
+        self.active.send_replace(false);
     }
 }
 
@@ -271,6 +275,7 @@ struct ConnectionState {
     owned: AtomicBool,
     disconnecting: AtomicBool,
     closed: AtomicBool,
+    notification_queue_drops: AtomicUsize,
 }
 
 // blec has one process-wide connection. A GATT operation holds this lock
@@ -280,11 +285,20 @@ static ADAPTER_CONNECTION: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_ne
 
 impl SessionState {
     fn require_connection(&self) -> Result<(), String> {
-        if self.connection.owned.load(Ordering::Acquire) {
+        if self.connection.closed.load(Ordering::Acquire) {
+            Err("Bluetooth session closed".into())
+        } else if self.connection.owned.load(Ordering::Acquire) {
             Ok(())
         } else {
             Err("Bluetooth session has no connected peripheral".into())
         }
+    }
+
+    fn has_connected_services(&self) -> Result<bool, String> {
+        let peripheral = self.peripheral.lock().map_err(|error| error.to_string())?;
+        Ok(peripheral
+            .as_ref()
+            .is_some_and(|device| device.services.is_some()))
     }
 
     fn connected_services(&self, params: &Value) -> Result<Value, String> {
@@ -512,6 +526,32 @@ impl SessionState {
         Ok(())
     }
 
+    // Called under ADAPTER_CONNECTION. Keep ownership if native teardown
+    // fails so the next attempt can retry cleanup before touching the radio.
+    async fn initialize_connection(
+        &self,
+        address: &str,
+        token: Option<u64>,
+        initialize: impl Future<Output = Result<Vec<Service>, String>>,
+        release: impl Future<Output = Result<(), String>>,
+    ) -> Result<(), String> {
+        if self.connection.closed.load(Ordering::Acquire) {
+            return Err("Bluetooth session closed".into());
+        }
+        self.prepare_connection(address)?;
+        self.watch_peripheral_drop(token)?;
+        self.connection.owned.store(true, Ordering::Release);
+        let result = initialize
+            .await
+            .and_then(|services| self.set_connected_services(services));
+        if result.is_err() {
+            if let Err(error) = self.disconnect_peripheral(address, token, release).await {
+                log::warn!("[scratchlink/ble] could not release a failed connection: {error}");
+            }
+        }
+        result
+    }
+
     fn with_subscriptions<T>(
         &self,
         operation: impl FnOnce(&mut HashMap<GattEndpoint, NotificationSubscription>) -> T,
@@ -528,7 +568,7 @@ impl SessionState {
     async fn start_notifications<F>(
         &self,
         endpoint: GattEndpoint,
-        register: impl FnOnce(Arc<Mutex<bool>>) -> F,
+        register: impl FnOnce(watch::Receiver<bool>) -> F,
     ) -> Result<(), String>
     where
         F: std::future::Future<Output = Result<(), String>>,
@@ -536,10 +576,9 @@ impl SessionState {
         if self.with_subscriptions(|subscriptions| subscriptions.contains_key(&endpoint))? {
             return Ok(());
         }
-        let subscription = NotificationSubscription {
-            active: Arc::new(Mutex::new(true)),
-        };
-        register(Arc::clone(&subscription.active)).await?;
+        let (active, gate) = watch::channel(true);
+        let subscription = NotificationSubscription { active };
+        register(gate).await?;
         self.require_connection()?;
         self.with_subscriptions(|subscriptions| {
             subscriptions.insert(endpoint, subscription);
@@ -693,6 +732,8 @@ async fn handle(
         v["gattDisconnect"] = json!(true);
         v["gattDisconnectNotification"] = json!(true);
         v["cancelGattConnect"] = json!(true);
+        v["notificationQueueDrops"] =
+            json!(session.connection.notification_queue_drops.load(Ordering::Relaxed));
         v["scanFilters"] = json!({"serviceData": true, "exclusionFilters": true});
         return Ok(v);
     }
@@ -702,6 +743,9 @@ async fn handle(
     ) {
         let _adapter = ADAPTER_CONNECTION.lock().await;
         session.require_connection()?;
+        if !session.has_connected_services()? {
+            return Err("Bluetooth services are unavailable".into());
+        }
         let result = if method == "getServices" {
             session.connected_services(params)
         } else {
@@ -790,31 +834,39 @@ async fn handle(
                 if !session.connection.owned.load(Ordering::Acquire) || !same_peripheral {
                     return Err("a Bluetooth peripheral is already connected".into());
                 }
-                session.watch_peripheral_drop(token)?;
-            } else {
-                session.prepare_connection(&addr)?;
-                session.watch_peripheral_drop(token)?;
-                session.connection.owned.store(true, Ordering::Release);
-                let result = connect_with_cache_refresh(
-                    session.has_confirmed_selection(&addr),
-                    || h.connect(&addr, peripheral_disconnect(out.clone(), session)),
-                    rediscover_peripheral(h, &addr),
-                )
-                .await;
-                if let Err(e) = result {
-                    // The radio may have connected before service discovery failed.
-                    if !h.is_connected() {
-                        session.connection.owned.store(false, Ordering::Release);
-                        if let Ok(mut peripheral) = session.peripheral.lock() {
-                            *peripheral = None;
-                        }
-                    }
-                    return Err(e.to_string());
+                if session.has_connected_services()? {
+                    session.watch_peripheral_drop(token)?;
+                    return Ok(Value::Null);
                 }
+                session
+                    .disconnect_peripheral(&addr, None, release_adapter_peripheral())
+                    .await?;
             }
-            // Populate blec's characteristic registry for send/recv/subscribe.
-            let services = h.discover_services(&addr).await.map_err(|e| e.to_string())?;
-            session.set_connected_services(services)?;
+            session
+                .initialize_connection(
+                    &addr,
+                    token,
+                    async {
+                        connect_with_cache_refresh(
+                            session.has_confirmed_selection(&addr),
+                            || h.connect(&addr, peripheral_disconnect(out.clone(), session)),
+                            rediscover_peripheral(h, &addr),
+                        )
+                        .await
+                        .map_err(|error| error.to_string())?;
+                        h.discover_services(&addr)
+                            .await
+                            .map_err(|error| error.to_string())
+                    },
+                    async {
+                        if h.is_connected() {
+                            release_adapter_peripheral().await
+                        } else {
+                            Ok(())
+                        }
+                    },
+                )
+                .await?;
             Ok(Value::Null)
         }
         other => Err(format!("{UNKNOWN_METHOD}{other}")),
@@ -954,7 +1006,80 @@ async fn handle_characteristic(
     }
 }
 
-/// Forward native notifications without waiting on the outbound channel.
+const PENDING_CHARACTERISTIC_VALUES: usize = 32;
+
+fn enqueue_characteristic_value(
+    values: &mpsc::Sender<Vec<u8>>,
+    active: &watch::Receiver<bool>,
+    connection: &ConnectionState,
+    data: Vec<u8>,
+) {
+    if matches!(
+        values.try_send(data),
+        Err(mpsc::error::TrySendError::Full(_))
+    ) && *active.borrow()
+        && connection.owned.load(Ordering::Acquire)
+        && !connection.closed.load(Ordering::Acquire)
+    {
+        connection
+            .notification_queue_drops
+            .fetch_add(1, Ordering::Relaxed);
+    }
+}
+
+fn characteristic_notification_queue(
+    mut active: watch::Receiver<bool>,
+    connection: Arc<ConnectionState>,
+    service_id: Value,
+    characteristic_id: Value,
+    out: Outbound,
+) -> mpsc::Sender<Vec<u8>> {
+    let (values, mut pending) = mpsc::channel::<Vec<u8>>(PENDING_CHARACTERISTIC_VALUES);
+    tokio::spawn(async move {
+        loop {
+            let data = tokio::select! {
+                biased;
+                _ = active.wait_for(|active| !*active) => return,
+                _ = out.closed() => return,
+                data = pending.recv() => match data {
+                    Some(data) => data,
+                    None => return,
+                },
+            };
+            let permit = tokio::select! {
+                biased;
+                _ = active.wait_for(|active| !*active) => return,
+                permit = out.reserve() => match permit {
+                    Ok(permit) => permit,
+                    Err(_) => return,
+                },
+            };
+            // Hold the gate through publication so unsubscribe can close it
+            // before returning, even if a permit became available concurrently.
+            let gate = active.borrow();
+            if !*gate
+                || !connection.owned.load(Ordering::Acquire)
+                || connection.closed.load(Ordering::Acquire)
+            {
+                return;
+            }
+            let note = json!({
+                "jsonrpc": "2.0",
+                "method": "characteristicDidChange",
+                "params": {
+                    "serviceId": service_id,
+                    "characteristicId": characteristic_id,
+                    "message": B64.encode(&data),
+                    "encoding": "base64"
+                }
+            });
+            permit.send(Message::Text(note.to_string()));
+        }
+    });
+    values
+}
+
+/// Forward native notifications without blocking the adapter's callback.
 async fn subscribe(
     session: &SessionState,
     h: &tauri_plugin_blec::Handler,
@@ -970,25 +1095,19 @@ async fn subscribe(
     let connection = Arc::clone(&session.connection);
     session
         .start_notifications(endpoint, |active| async move {
+            let callback_gate = active.clone();
+            let values = characteristic_notification_queue(
+                active,
+                Arc::clone(&connection),
+                service_id,
+                characteristic_id,
+                out,
+            );
             h.subscribe_with_service(
                 endpoint.characteristic,
                 endpoint.service,
                 move |data: Vec<u8>| {
-                    let Ok(active) = active.lock() else { return };
-                    if !*active || !connection.owned.load(Ordering::Acquire) {
-                        return;
-                    }
-                    let note = json!({
-                        "jsonrpc": "2.0",
-                        "method": "characteristicDidChange",
-                        "params": {
-                            "serviceId": service_id,
-                            "characteristicId": characteristic_id,
-                            "message": B64.encode(&data),
-                            "encoding": "base64"
-                        }
-                    });
-                    let _ = out.try_send(Message::Text(note.to_string()));
+                    enqueue_characteristic_value(&values, &callback_gate, &connection, data);
                 },
             )
             .await
@@ -1003,9 +1122,13 @@ static ADAPTER_SCAN: tokio::sync::Mutex<Weak<ScanUpdates>> =
 
 async fn join_scan(
     active: &tokio::sync::Mutex<Weak<ScanUpdates>>,
+    scan: &Discovery,
     start: impl Future<Output = Result<Arc<ScanUpdates>, String>>,
 ) -> Result<Arc<ScanUpdates>, String> {
-    let mut active = active.lock().await;
+    let mut active = scan
+        .until_stopped(active.lock())
+        .await
+        .ok_or("discovery was stopped")?;
     if let Some(updates) = active
         .upgrade()
         .filter(|updates| updates.has_changed().is_ok())
@@ -1030,8 +1153,11 @@ async fn stop_idle_scan(
     }
 }
 
-async fn start_adapter_scan() -> Result<Arc<ScanUpdates>, String> {
-    let _adapter = ADAPTER_CONNECTION.lock().await;
+async fn start_adapter_scan(scan: &Discovery) -> Result<Arc<ScanUpdates>, String> {
+    let _adapter = scan
+        .until_stopped(ADAPTER_CONNECTION.lock())
+        .await
+        .ok_or("discovery was stopped")?;
     let h = tauri_plugin_blec::get_handler().map_err(|e| format!("BLE is unavailable: {e}"))?;
     let status = super::ble_state::status(false, false);
     if status["usable"] == json!(false) {
@@ -1043,6 +1169,8 @@ async fn start_adapter_scan() -> Result<Arc<ScanUpdates>, String> {
     let (batches, mut receiver) = mpsc::channel::<Vec<BleDevice>>(16);
     // Each client applies its own filters. The adapter scans for all devices
     // and only starts again once its current scan has finished.
+    // Let native startup finish once called so its watch can release the
+    // adapter even if the requesting chooser closes during the call.
     h.discover(Some(batches), 15_000, ScanFilter::None)
         .await
         .map_err(|e| format!("scan failed: {e}"))?;
@@ -1082,25 +1210,21 @@ fn start_discover(
     out: Outbound,
 ) {
     tokio::spawn(async move {
-        let updates = join_scan(&ADAPTER_SCAN, async {
-            if *scan.stopped.borrow() {
-                return Err("discovery was stopped".into());
-            }
-            start_adapter_scan().await
-        })
-        .await;
-        scan.until_stopped(async {
-            match updates {
-                Ok(updates) => {
-                    stream_scan(&scan, &specs, &exclusions, &out, updates.as_ref().clone()).await
+        let updates = join_scan(&ADAPTER_SCAN, &scan, start_adapter_scan(&scan)).await;
+        let _ = scan
+            .until_stopped(async {
+                match updates {
+                    Ok(updates) => {
+                        stream_scan(&scan, &specs, &exclusions, &out, updates.as_ref().clone())
+                            .await
+                    }
+                    Err(error) => {
+                        log::warn!("[scratchlink/ble] {error}");
+                        scan_failed(&scan, &out, &error).await;
+                    }
                 }
-                Err(error) => {
-                    log::warn!("[scratchlink/ble] {error}");
-                    scan_failed(&scan, &out, &error).await;
-                }
-            }
-        })
-        .await;
+            })
+            .await;
     });
 }
 
@@ -1111,34 +1235,55 @@ async fn stream_scan(
     out: &Outbound,
     mut updates: ScanUpdates,
 ) {
+    let mut adapter_finished = false;
+    let mut withdrawn = VecDeque::new();
     loop {
-        let mut withdrawn = Vec::new();
-        if let Some(devices) = updates.borrow_and_update().as_ref() {
-            for device in devices {
-                let matches_inclusion = device_matches(specs, device);
+        let reports_blocked = {
+            let snapshot = updates.borrow_and_update();
+            let mut matching = Vec::new();
+            for device in snapshot.iter().flatten() {
                 let excluded = device_matches(exclusions, device);
-                if matches_inclusion && !excluded {
-                    scan.report_device(out, device);
+                if !excluded && device_matches(specs, device) {
+                    matching.push(device);
                 } else if (excluded || scan.scan_id.is_some())
                     && scan.withdraw_device(&device.address)
                 {
-                    withdrawn.push(device.address.clone());
+                    withdrawn.push_back(device.address.clone());
                 }
             }
-        }
-        // Revoke selection before waiting for room to notify the client.
-        for address in withdrawn {
-            scan.notify(out, "didLosePeripheral", json!({"peripheralId": address}))
-                .await;
+
+            // Keep processing snapshots while loss notices are waiting for room.
+            // Flush those notices before reporting any device again.
+            while let Some(address) = withdrawn.front() {
+                let Ok(permit) = out.try_reserve() else {
+                    break;
+                };
+                scan.send_notification(
+                    permit,
+                    "didLosePeripheral",
+                    json!({"peripheralId": address}),
+                );
+                withdrawn.pop_front();
+            }
+            !withdrawn.is_empty()
+                || matching
+                    .into_iter()
+                    .any(|device| !scan.report_device(out, device))
+        };
+
+        if adapter_finished && !reports_blocked {
+            scan.finish(out).await;
+            return;
         }
         tokio::select! {
+            biased;
             _ = out.closed() => return,
-            result = updates.changed() => {
-                if result.is_err() {
-                    scan.finish(out).await;
-                    return;
-                }
+            result = updates.changed(), if !adapter_finished => {
+                adapter_finished = result.is_err();
             }
+            // Retry from the latest snapshot when this client can receive
+            // again. The watch retains one snapshot while it is blocked.
+            _ = out.reserve(), if reports_blocked => {}
         }
     }
 }
@@ -1610,16 +1755,21 @@ fn peripheral_disconnect(
 }
 
 pub async fn cleanup(session: &SessionState) {
-    // Diagnostic probes and scans use their own sessions. Closing one of those
-    // must not disconnect the peripheral another client is using.
-    let _adapter = ADAPTER_CONNECTION.lock().await;
+    // Stop discovery before waiting for a native connect or GATT operation
+    // to finish. begin_discovery checks this flag under the discovery lock.
     session.connection.closed.store(true, Ordering::Release);
     if let Ok(mut discovery) = session.discovery.lock() {
-        discovery.selections.clear();
-        discovery.forgotten.clear();
         if let Some(scan) = discovery.current.take() {
             scan.cancel();
         }
+    }
+
+    // Diagnostic probes and scans use their own sessions. Closing one of those
+    // must not disconnect the peripheral another client is using.
+    let _adapter = ADAPTER_CONNECTION.lock().await;
+    if let Ok(mut discovery) = session.discovery.lock() {
+        discovery.selections.clear();
+        discovery.forgotten.clear();
     }
     if let Ok(mut peripheral) = session.peripheral.lock() {
         *peripheral = None;
@@ -2097,13 +2247,13 @@ mod tests {
             })
             .await
             .unwrap();
-        assert!(*gate.as_ref().unwrap().lock().unwrap());
+        assert!(*gate.as_ref().unwrap().borrow());
 
         session
             .stop_notifications(endpoint, async { Ok(()) })
             .await
             .unwrap();
-        assert!(!*gate.as_ref().unwrap().lock().unwrap());
+        assert!(!*gate.as_ref().unwrap().borrow());
         session
             .stop_notifications(endpoint, async {
                 panic!("a repeated stop must not unsubscribe again");
@@ -2124,7 +2274,7 @@ mod tests {
             .await
             .unwrap_err();
         assert_eq!(error, "subscribe failed");
-        assert!(!*first_gate.unwrap().lock().unwrap());
+        assert!(!*first_gate.unwrap().borrow());
 
         let mut retry_gate = None;
         session
@@ -2134,7 +2284,7 @@ mod tests {
             })
             .await
             .unwrap();
-        assert!(*retry_gate.unwrap().lock().unwrap());
+        assert!(*retry_gate.unwrap().borrow());
     }
 
     #[tokio::test]
@@ -2155,7 +2305,7 @@ mod tests {
             .await
             .unwrap_err();
         assert_eq!(error, "unsubscribe failed");
-        assert!(*gate.lock().unwrap());
+        assert!(*gate.borrow());
         session
             .start_notifications(endpoint, |_| async {
                 panic!("a refused stop must not make a second subscription possible");
@@ -2167,7 +2317,7 @@ mod tests {
             .stop_notifications(endpoint, async { Ok(()) })
             .await
             .unwrap();
-        assert!(!*gate.lock().unwrap());
+        assert!(!*gate.borrow());
         let mut next_gate = None;
         session
             .start_notifications(endpoint, |active| {
@@ -2176,8 +2326,8 @@ mod tests {
             })
             .await
             .unwrap();
-        assert!(!*gate.lock().unwrap());
-        assert!(*next_gate.unwrap().lock().unwrap());
+        assert!(!*gate.borrow());
+        assert!(*next_gate.unwrap().borrow());
     }
 
     #[tokio::test]
@@ -2199,7 +2349,187 @@ mod tests {
         }
 
         cleanup(&session).await;
-        assert!(gates.iter().all(|gate| !*gate.lock().unwrap()));
+        assert!(gates.iter().all(|gate| !*gate.borrow()));
+    }
+
+    fn notification_queue_fixture(
+        session: &SessionState,
+        out: Outbound,
+    ) -> (NotificationSubscription, mpsc::Sender<Vec<u8>>) {
+        let (active, gate) = watch::channel(true);
+        let values = characteristic_notification_queue(
+            gate,
+            Arc::clone(&session.connection),
+            json!(LEGO_SERVICE),
+            json!(0x2a19),
+            out,
+        );
+        (NotificationSubscription { active }, values)
+    }
+
+    async fn notification_frame(messages: &mut mpsc::Receiver<Message>) -> Value {
+        let frame = tokio::time::timeout(Duration::from_secs(1), messages.recv())
+            .await
+            .expect("client did not receive a characteristic change")
+            .unwrap();
+        serde_json::from_str(&frame.into_text().unwrap()).unwrap()
+    }
+
+    #[tokio::test]
+    async fn backpressured_characteristic_values_are_sent_in_order_when_the_client_drains() {
+        let (session, _) = subscription_fixture();
+        let (out, mut messages) = mpsc::channel(1);
+        out.try_send(Message::Text("busy".into())).unwrap();
+        let (_subscription, values) = notification_queue_fixture(&session, out);
+        for value in [vec![0xff, 0x80], vec![5]] {
+            values.try_send(value).unwrap();
+        }
+        assert_eq!(messages.try_recv().unwrap().into_text().unwrap(), "busy");
+        for encoded in ["/4A=", "BQ=="] {
+            let frame = notification_frame(&mut messages).await;
+            assert_eq!(frame["method"], "characteristicDidChange");
+            assert_eq!(
+                frame["params"],
+                json!({
+                    "serviceId": LEGO_SERVICE,
+                    "characteristicId": 0x2a19,
+                    "message": encoded,
+                    "encoding": "base64"
+                })
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn a_characteristic_queue_rejects_overflow_without_dropping_older_values() {
+        let (session, _) = subscription_fixture();
+        let (out, mut messages) = mpsc::channel(1);
+        let (_subscription, values) = notification_queue_fixture(&session, out);
+        for byte in 0..PENDING_CHARACTERISTIC_VALUES as u8 {
+            values.try_send(vec![byte]).unwrap();
+        }
+        assert!(matches!(
+            values.try_send(vec![255]),
+            Err(mpsc::error::TrySendError::Full(_))
+        ));
+        for byte in 0..PENDING_CHARACTERISTIC_VALUES as u8 {
+            let frame = notification_frame(&mut messages).await;
+            assert_eq!(frame["params"]["message"], B64.encode([byte]));
+        }
+    }
+
+    #[tokio::test]
+    async fn unsubscribe_retires_a_worker_waiting_to_publish_a_value() {
+        let (session, _) = subscription_fixture();
+        let (out, mut messages) = mpsc::channel(1);
+        out.try_send(Message::Text("busy".into())).unwrap();
+        let (subscription, values) = notification_queue_fixture(&session, out);
+        values.try_send(vec![5]).unwrap();
+        tokio::time::timeout(Duration::from_secs(1), async {
+            while values.capacity() == PENDING_CHARACTERISTIC_VALUES - 1 {
+                tokio::task::yield_now().await;
+            }
+        })
+        .await
+        .unwrap();
+        drop(subscription);
+        tokio::time::timeout(Duration::from_secs(1), values.closed())
+            .await
+            .unwrap();
+        assert_eq!(messages.try_recv().unwrap().into_text().unwrap(), "busy");
+        assert!(messages.try_recv().is_err());
+    }
+
+    #[tokio::test]
+    async fn closing_a_connection_suppresses_values_waiting_for_a_client() {
+        let (session, _) = subscription_fixture();
+        let (out, mut messages) = mpsc::channel(1);
+        out.try_send(Message::Text("busy".into())).unwrap();
+        let (_subscription, values) = notification_queue_fixture(&session, out);
+        values.try_send(vec![5]).unwrap();
+        session.connection.closed.store(true, Ordering::Release);
+        assert_eq!(messages.try_recv().unwrap().into_text().unwrap(), "busy");
+        tokio::time::timeout(Duration::from_secs(1), values.closed())
+            .await
+            .unwrap();
+        assert!(messages.try_recv().is_err());
+    }
+
+    #[tokio::test]
+    async fn an_idle_characteristic_queue_releases_its_receiver_when_the_client_closes() {
+        let (session, _) = subscription_fixture();
+        let (out, messages) = mpsc::channel(1);
+        let (_subscription, values) = notification_queue_fixture(&session, out);
+        drop(messages);
+        tokio::time::timeout(Duration::from_secs(1), values.closed())
+            .await
+            .unwrap();
+    }
+
+    #[test]
+    fn only_overflow_on_an_active_subscription_counts_as_a_queue_drop() {
+        let (session, _) = subscription_fixture();
+        let (values, mut received) = mpsc::channel(1);
+        let (_active, gate) = watch::channel(true);
+        enqueue_characteristic_value(&values, &gate, &session.connection, vec![1]);
+        assert_eq!(
+            session
+                .connection
+                .notification_queue_drops
+                .load(Ordering::Relaxed),
+            0
+        );
+        enqueue_characteristic_value(&values, &gate, &session.connection, vec![2]);
+        assert_eq!(received.try_recv().unwrap(), vec![1]);
+        drop(received);
+        enqueue_characteristic_value(&values, &gate, &session.connection, vec![3]);
+        assert_eq!(
+            session
+                .connection
+                .notification_queue_drops
+                .load(Ordering::Relaxed),
+            1
+        );
+    }
+
+    #[test]
+    fn retired_callbacks_do_not_count_when_their_queue_is_full() {
+        let (session, _) = subscription_fixture();
+        let (values, _received) = mpsc::channel(1);
+        let (active, gate) = watch::channel(true);
+        values.try_send(vec![1]).unwrap();
+        active.send_replace(false);
+        enqueue_characteristic_value(&values, &gate, &session.connection, vec![2]);
+        active.send_replace(true);
+        session.connection.closed.store(true, Ordering::Release);
+        enqueue_characteristic_value(&values, &gate, &session.connection, vec![3]);
+        assert_eq!(
+            session
+                .connection
+                .notification_queue_drops
+                .load(Ordering::Relaxed),
+            0
+        );
+    }
+
+    #[tokio::test]
+    async fn get_status_reports_only_the_requesting_sessions_queue_drops() {
+        let (session, _) = subscription_fixture();
+        let (values, _received) = mpsc::channel(1);
+        let (_active, gate) = watch::channel(true);
+        values.try_send(vec![1]).unwrap();
+        for byte in [2, 3] {
+            enqueue_characteristic_value(&values, &gate, &session.connection, vec![byte]);
+        }
+        let (out, _messages) = mpsc::channel(1);
+        let status = handle("getStatus", &json!({}), &out, &session)
+            .await
+            .unwrap();
+        assert_eq!(status["notificationQueueDrops"], 2);
+        let other = handle("getStatus", &json!({}), &out, &SessionState::default())
+            .await
+            .unwrap();
+        assert_eq!(other["notificationQueueDrops"], 0);
     }
 
     #[tokio::test]
@@ -2289,7 +2619,7 @@ mod tests {
         session.prepare_connection(&hub.address).unwrap();
         session.watch_peripheral_drop(Some(15)).unwrap();
         session.connection.owned.store(true, Ordering::Release);
-        let gate = Arc::new(Mutex::new(true));
+        let (active, gate) = watch::channel(true);
         session
             .with_subscriptions(|subscriptions| {
                 subscriptions.insert(
@@ -2297,9 +2627,7 @@ mod tests {
                         service: short_uuid(0x180f),
                         characteristic: short_uuid(0x2a19),
                     },
-                    NotificationSubscription {
-                        active: Arc::clone(&gate),
-                    },
+                    NotificationSubscription { active },
                 );
             })
             .unwrap();
@@ -2319,7 +2647,7 @@ mod tests {
 
         assert!(!session.connection.closed.load(Ordering::Acquire));
         assert!(session.require_connection().is_err());
-        assert!(!*gate.lock().unwrap());
+        assert!(!*gate.borrow());
         assert!(rx.try_recv().is_err());
         session.prepare_connection(&hub.address).unwrap();
         assert!(session
@@ -2487,18 +2815,26 @@ mod tests {
         assert!(messages.try_recv().is_err());
     }
 
+    fn test_scan(session: &SessionState) -> Arc<Discovery> {
+        let params = json!({"filters": [{"namePrefix": "Hub"}], "scanId": 1});
+        session
+            .begin_discovery(&params, &parse_filters(&params).unwrap())
+            .unwrap()
+    }
+
     #[tokio::test]
     async fn overlapping_scans_share_the_adapter_and_filter_the_latest_batch_independently() {
         let active = tokio::sync::Mutex::new(Weak::new());
+        let scan = test_scan(&SessionState::default());
         let (feed, updates) = watch::channel(None);
-        let first = join_scan(&active, async { Ok(Arc::new(updates)) })
+        let first = join_scan(&active, &scan, async { Ok(Arc::new(updates)) })
             .await
             .unwrap();
         let first_hub = device("Hub A", &[], &[]);
         let mut second_hub = device("Hub B", &[], &[]);
         second_hub.address = "11:22:33:44:55:66".into();
         feed.send_replace(Some(vec![first_hub.clone(), second_hub.clone()]));
-        let second = join_scan(&active, async {
+        let second = join_scan(&active, &scan, async {
             panic!("overlapping scans must share the adapter")
         })
         .await
@@ -2529,7 +2865,7 @@ mod tests {
         }
 
         let (_next_feed, next_updates) = watch::channel(None);
-        let next = join_scan(&active, async { Ok(Arc::new(next_updates)) })
+        let next = join_scan(&active, &scan, async { Ok(Arc::new(next_updates)) })
             .await
             .unwrap();
         assert!(next.borrow().is_none());
@@ -2538,11 +2874,12 @@ mod tests {
     #[tokio::test]
     async fn last_scan_subscriber_releases_the_watch_and_stale_stop_spares_a_replacement() {
         let active = tokio::sync::Mutex::new(Weak::new());
+        let scan = test_scan(&SessionState::default());
         let (feed, updates) = watch::channel(None);
-        let first = join_scan(&active, async { Ok(Arc::new(updates)) })
+        let first = join_scan(&active, &scan, async { Ok(Arc::new(updates)) })
             .await
             .unwrap();
-        let second = join_scan(&active, async { panic!("adapter scan was not shared") })
+        let second = join_scan(&active, &scan, async { panic!("adapter scan was not shared") })
             .await
             .unwrap();
         let idle = Arc::downgrade(&first);
@@ -2552,7 +2889,7 @@ mod tests {
         assert!(feed.is_closed());
 
         let (_replacement_feed, updates) = watch::channel(None);
-        let replacement = join_scan(&active, async { Ok(Arc::new(updates)) })
+        let replacement = join_scan(&active, &scan, async { Ok(Arc::new(updates)) })
             .await
             .unwrap();
         stop_idle_scan(&active, &idle, async {
@@ -2567,6 +2904,93 @@ mod tests {
         stop_idle_scan(&active, &idle, async { stopped = true }).await;
         assert!(stopped);
         assert!(!active.lock().await.ptr_eq(&idle));
+    }
+
+    #[tokio::test]
+    async fn a_cancelled_chooser_stops_waiting_for_the_shared_scan_lock() {
+        let session = SessionState::default();
+        let scan = test_scan(&session);
+        let active = tokio::sync::Mutex::new(Weak::new());
+        let guard = active.lock().await;
+        let joining = join_scan(&active, &scan, async { panic!("cancelled scan started") });
+        tokio::pin!(joining);
+        tokio::select! {
+            biased;
+            _ = &mut joining => panic!("chooser acquired a held scan lock"),
+            _ = std::future::ready(()) => {}
+        }
+        session.stop_discovery(1, None).unwrap();
+        let error = tokio::time::timeout(Duration::from_secs(1), joining)
+            .await
+            .unwrap()
+            .unwrap_err();
+        assert_eq!(error, "discovery was stopped");
+        drop(guard);
+    }
+
+    #[tokio::test]
+    async fn a_stopped_chooser_never_joins_an_existing_scan() {
+        let (_feed, updates) = watch::channel(None);
+        let updates = Arc::new(updates);
+        let active = tokio::sync::Mutex::new(Arc::downgrade(&updates));
+        let session = SessionState::default();
+        let scan = test_scan(&session);
+        session.stop_discovery(1, None).unwrap();
+        let result = join_scan(&active, &scan, async { panic!("cancelled scan started") }).await;
+        assert!(result.is_err());
+        assert_eq!(Arc::strong_count(&updates), 1);
+    }
+
+    #[tokio::test]
+    async fn a_cancelled_chooser_stops_waiting_for_the_adapter_lock() {
+        let guard = ADAPTER_CONNECTION.lock().await;
+        let session = SessionState::default();
+        let scan = test_scan(&session);
+        let starting = start_adapter_scan(&scan);
+        tokio::pin!(starting);
+        tokio::select! {
+            biased;
+            _ = &mut starting => panic!("chooser acquired a held adapter lock"),
+            _ = std::future::ready(()) => {}
+        }
+        session.stop_discovery(1, None).unwrap();
+        let result = tokio::time::timeout(Duration::from_secs(1), starting)
+            .await
+            .unwrap();
+        assert!(result.is_err());
+        drop(guard);
+    }
+
+    #[tokio::test]
+    async fn transport_cleanup_stops_its_scan_before_waiting_for_the_adapter() {
+        let guard = ADAPTER_CONNECTION.lock().await;
+        let session = SessionState::default();
+        let scan = test_scan(&session);
+        let other = test_scan(&SessionState::default());
+        let cleanup = cleanup(&session);
+        tokio::pin!(cleanup);
+        tokio::select! {
+            biased;
+            _ = &mut cleanup => panic!("cleanup acquired a held adapter lock"),
+            _ = std::future::ready(()) => {}
+        }
+        assert!(*scan.stopped.borrow());
+        assert!(!*other.stopped.borrow());
+        assert!(session.begin_discovery(&json!({}), &[]).is_err());
+        drop(guard);
+        cleanup.await;
+    }
+
+    #[test]
+    fn a_closing_session_rejects_gatt_operations_while_it_still_owns_the_adapter() {
+        let session = SessionState::default();
+        session.connection.owned.store(true, Ordering::Release);
+        assert!(session.require_connection().is_ok());
+        session.connection.closed.store(true, Ordering::Release);
+        assert_eq!(
+            session.require_connection().unwrap_err(),
+            "Bluetooth session closed"
+        );
     }
 
     #[tokio::test]
@@ -2680,6 +3104,160 @@ mod tests {
         .await
         .unwrap();
         assert_eq!(attempts, 2);
+    }
+
+    #[tokio::test]
+    async fn a_successful_connection_publishes_its_services_without_releasing_the_link() {
+        let session = SessionState::default();
+        session
+            .initialize_connection("hub", Some(7), async { Ok(test_services()) }, async {
+                panic!("successful connection was released")
+            })
+            .await
+            .unwrap();
+        assert!(session.require_connection().is_ok());
+        assert!(session.has_connected_services().unwrap());
+        let peripheral = session.peripheral.lock().unwrap();
+        assert!(peripheral.as_ref().unwrap().disconnect_tokens.contains(&7));
+    }
+
+    #[tokio::test]
+    async fn an_unreported_device_does_not_start_connection_initialization() {
+        let session = SessionState::default();
+        let _scan = test_scan(&session);
+        let error = session
+            .initialize_connection(
+                "unknown hub",
+                None,
+                async { panic!("unreported device reached the adapter") },
+                async { panic!("unreported device had nothing to release") },
+            )
+            .await
+            .unwrap_err();
+        assert_eq!(error, "invalid peripheralId: unknown hub");
+        assert!(!session.connection.owned.load(Ordering::Acquire));
+    }
+
+    #[tokio::test]
+    async fn a_failed_connection_rolls_back_but_keeps_confirmed_grants_for_retry() {
+        let session = SessionState::default();
+        let hub = device("Hub", &[LEGO_SERVICE], &[]);
+        let params = json!({"filters": [{"services": [LEGO_SERVICE]}], "scanId": 1});
+        let scan = session
+            .begin_discovery(&params, &parse_filters(&params).unwrap())
+            .unwrap();
+        let (out, _messages) = mpsc::channel(1);
+        scan.report_device(&out, &hub);
+        session.stop_discovery(1, Some(&hub.address)).unwrap();
+        let mut released = false;
+        let error = session
+            .initialize_connection(
+                &hub.address,
+                Some(7),
+                async { Err("GATT discovery failed".into()) },
+                async {
+                    released = true;
+                    Ok(())
+                },
+            )
+            .await
+            .unwrap_err();
+        assert!(released);
+        assert_eq!(error, "GATT discovery failed");
+        assert!(session.require_connection().is_err());
+        assert!(session.peripheral.lock().unwrap().is_none());
+        assert!(session.has_confirmed_selection(&hub.address));
+        session
+            .initialize_connection(&hub.address, Some(8), async { Ok(vec![]) }, async {
+                panic!("successful retry was released")
+            })
+            .await
+            .unwrap();
+        assert!(session
+            .check_allowed_service(&json!({"serviceId": LEGO_SERVICE}))
+            .is_ok());
+    }
+
+    #[tokio::test]
+    async fn failed_rollback_keeps_the_link_owned_but_refuses_gatt_calls() {
+        let session = SessionState::default();
+        let error = session
+            .initialize_connection(
+                "hub",
+                Some(7),
+                async { Err("GATT discovery failed".into()) },
+                async { Err("disconnect failed".into()) },
+            )
+            .await
+            .unwrap_err();
+        assert_eq!(error, "GATT discovery failed");
+        assert!(session.connection.owned.load(Ordering::Acquire));
+        assert!(!session.has_connected_services().unwrap());
+        let (out, _messages) = mpsc::channel(1);
+        let error = handle("write", &json!({}), &out, &session)
+            .await
+            .unwrap_err();
+        assert_eq!(error, "Bluetooth services are unavailable");
+        session
+            .disconnect_peripheral("hub", None, async { Ok(()) })
+            .await
+            .unwrap();
+        assert!(!session.connection.owned.load(Ordering::Acquire));
+    }
+
+    #[tokio::test]
+    async fn a_session_closed_during_initialization_releases_the_link_without_publishing_services()
+    {
+        let session = SessionState::default();
+        let mut released = false;
+        let error = session
+            .initialize_connection(
+                "hub",
+                Some(7),
+                async {
+                    session.connection.closed.store(true, Ordering::Release);
+                    Ok(vec![])
+                },
+                async {
+                    released = true;
+                    Ok(())
+                },
+            )
+            .await
+            .unwrap_err();
+        assert_eq!(error, "Bluetooth session closed");
+        assert!(released);
+        assert!(!session.has_connected_services().unwrap());
+        let retry = session
+            .initialize_connection(
+                "hub",
+                Some(8),
+                async { panic!("closed session began another connection") },
+                async { panic!("closed session had nothing to release") },
+            )
+            .await
+            .unwrap_err();
+        assert_eq!(retry, "Bluetooth session closed");
+    }
+
+    #[tokio::test]
+    async fn failed_initialization_does_not_release_a_link_that_already_dropped() {
+        let session = SessionState::default();
+        let error = session
+            .initialize_connection(
+                "hub",
+                None,
+                async {
+                    session.connection.owned.store(false, Ordering::Release);
+                    *session.peripheral.lock().unwrap() = None;
+                    Err("link lost".into())
+                },
+                async { panic!("dropped link was released again") },
+            )
+            .await
+            .unwrap_err();
+        assert_eq!(error, "link lost");
+        assert!(session.peripheral.lock().unwrap().is_none());
     }
 
     #[tokio::test]
@@ -2939,9 +3517,10 @@ mod tests {
                 .is_err()
         );
         client.stop_discovery(8, None).unwrap();
-        tokio::time::timeout(std::time::Duration::from_secs(1), worker)
+        assert!(tokio::time::timeout(Duration::from_secs(1), worker)
             .await
-            .unwrap();
+            .unwrap()
+            .is_none());
         assert!(client.connection_allowance(&hub.address).is_err());
     }
 
@@ -3311,6 +3890,310 @@ mod tests {
         assert!(messages.try_recv().is_ok());
         scan.report_device(&out, &hub);
         assert!(messages.try_recv().is_err());
+    }
+
+    async fn scan_frame(messages: &mut mpsc::Receiver<Message>) -> Value {
+        let frame = tokio::time::timeout(Duration::from_secs(1), messages.recv())
+            .await
+            .expect("client did not receive a scan notification")
+            .unwrap();
+        serde_json::from_str(&frame.into_text().unwrap()).unwrap()
+    }
+
+    async fn expect_pending_scan(mut worker: std::pin::Pin<&mut impl Future<Output = ()>>) {
+        tokio::select! {
+            biased;
+            _ = &mut worker => panic!("scan ended while a notification was pending"),
+            _ = std::future::ready(()) => {}
+        }
+    }
+
+    #[tokio::test]
+    async fn a_blocked_loss_does_not_delay_revoking_a_second_device() {
+        let session = SessionState::default();
+        let scan = test_scan(&session);
+        let specs = [ScanFilterSpec {
+            name_prefix: Some("Hub".into()),
+            ..Default::default()
+        }];
+        let mut first = device("Hub A", &[], &[]);
+        let mut second = device("Hub B", &[], &[]);
+        second.address = "11:22:33:44:55:66".into();
+        let (out, mut messages) = mpsc::channel(1);
+        assert!(scan.report_device(&out, &first));
+        assert!(messages.try_recv().is_ok());
+        assert!(scan.report_device(&out, &second));
+
+        first.name = "Excluded A".into();
+        let (feed, updates) = watch::channel(Some(vec![first.clone(), second.clone()]));
+        let worker = stream_scan(&scan, &specs, &[], &out, updates);
+        tokio::pin!(worker);
+        expect_pending_scan(worker.as_mut()).await;
+        assert!(session.connection_allowance(&first.address).is_err());
+        assert!(session.connection_allowance(&second.address).is_ok());
+
+        second.name = "Excluded B".into();
+        feed.send_replace(Some(vec![first, second.clone()]));
+        expect_pending_scan(worker.as_mut()).await;
+        assert!(session.connection_allowance(&second.address).is_err());
+        assert!(session.stop_discovery(1, Some(&second.address)).is_err());
+    }
+
+    #[tokio::test]
+    async fn a_rediscovered_device_is_reported_after_its_queued_loss() {
+        let session = SessionState::default();
+        let scan = test_scan(&session);
+        let specs = [ScanFilterSpec {
+            name_prefix: Some("Hub".into()),
+            ..Default::default()
+        }];
+        let (out, mut messages) = mpsc::channel(1);
+        let hub = device("Hub", &[], &[]);
+        assert!(scan.report_device(&out, &hub));
+
+        let mut renamed = hub.clone();
+        renamed.name = "Excluded".into();
+        let (feed, updates) = watch::channel(Some(vec![renamed]));
+        let worker = stream_scan(&scan, &specs, &[], &out, updates);
+        tokio::pin!(worker);
+        expect_pending_scan(worker.as_mut()).await;
+        feed.send_replace(Some(vec![hub.clone()]));
+        drop(feed);
+
+        let consumer = async {
+            for expected in [
+                "didDiscoverPeripheral",
+                "didLosePeripheral",
+                "didDiscoverPeripheral",
+            ] {
+                let frame = scan_frame(&mut messages).await;
+                assert_eq!(frame["method"], expected);
+                assert_eq!(frame["params"]["peripheralId"], hub.address);
+            }
+            assert_eq!(scan_frame(&mut messages).await["params"]["count"], 1);
+            assert!(session.connection_allowance(&hub.address).is_ok());
+        };
+        tokio::join!(worker, consumer);
+    }
+
+    #[tokio::test]
+    async fn repeated_nonmatching_snapshots_send_one_loss_before_completion() {
+        let session = SessionState::default();
+        let scan = test_scan(&session);
+        let specs = [ScanFilterSpec {
+            name_prefix: Some("Hub".into()),
+            ..Default::default()
+        }];
+        let (out, mut messages) = mpsc::channel(1);
+        let mut hub = device("Hub", &[], &[]);
+        assert!(scan.report_device(&out, &hub));
+        hub.name = "Excluded".into();
+        let (feed, updates) = watch::channel(Some(vec![hub.clone()]));
+        let worker = stream_scan(&scan, &specs, &[], &out, updates);
+        tokio::pin!(worker);
+        expect_pending_scan(worker.as_mut()).await;
+        feed.send_replace(Some(vec![hub]));
+        expect_pending_scan(worker.as_mut()).await;
+        drop(feed);
+
+        let consumer = async {
+            assert_eq!(
+                scan_frame(&mut messages).await["method"],
+                "didDiscoverPeripheral"
+            );
+            assert_eq!(
+                scan_frame(&mut messages).await["method"],
+                "didLosePeripheral"
+            );
+            let finish = scan_frame(&mut messages).await;
+            assert_eq!(finish["method"], "discoverDidFinish");
+            assert_eq!(finish["params"]["count"], 0);
+        };
+        tokio::join!(worker, consumer);
+    }
+
+    #[tokio::test]
+    async fn pending_losses_leave_the_queue_when_the_chooser_cancels() {
+        let session = SessionState::default();
+        let scan = test_scan(&session);
+        let specs = [ScanFilterSpec {
+            name_prefix: Some("Hub".into()),
+            ..Default::default()
+        }];
+        let (out, mut messages) = mpsc::channel(1);
+        let mut hub = device("Hub", &[], &[]);
+        assert!(scan.report_device(&out, &hub));
+        hub.name = "Excluded".into();
+        let (_feed, updates) = watch::channel(Some(vec![hub]));
+        let worker = async {
+            let _ = scan
+                .until_stopped(stream_scan(&scan, &specs, &[], &out, updates))
+                .await;
+        };
+        tokio::pin!(worker);
+        expect_pending_scan(worker.as_mut()).await;
+        session.stop_discovery(1, None).unwrap();
+        tokio::time::timeout(Duration::from_secs(1), worker)
+            .await
+            .unwrap();
+        assert!(messages.try_recv().is_ok());
+        assert!(messages.try_recv().is_err());
+    }
+
+    #[tokio::test]
+    async fn queued_losses_precede_new_results_in_the_same_snapshot() {
+        let session = SessionState::default();
+        let scan = test_scan(&session);
+        let specs = [ScanFilterSpec {
+            name_prefix: Some("Hub".into()),
+            ..Default::default()
+        }];
+        let (out, mut messages) = mpsc::channel(1);
+        let mut first = device("Hub A", &[], &[]);
+        let mut second = device("Hub B", &[], &[]);
+        second.address = "11:22:33:44:55:66".into();
+        assert!(scan.report_device(&out, &first));
+        assert!(messages.try_recv().is_ok());
+        first.name = "Excluded".into();
+        let (feed, updates) = watch::channel(Some(vec![second, first]));
+        drop(feed);
+
+        let consumer = async {
+            assert_eq!(
+                scan_frame(&mut messages).await["method"],
+                "didLosePeripheral"
+            );
+            assert_eq!(
+                scan_frame(&mut messages).await["method"],
+                "didDiscoverPeripheral"
+            );
+            assert_eq!(
+                scan_frame(&mut messages).await["method"],
+                "discoverDidFinish"
+            );
+        };
+        tokio::join!(stream_scan(&scan, &specs, &[], &out, updates), consumer);
+    }
+
+    #[tokio::test]
+    async fn discovery_flushes_all_matching_rows_before_sending_the_final_count() {
+        let session = SessionState::default();
+        let scan = test_scan(&session);
+        let specs = parse_filters(&json!({"filters": [{"namePrefix": "Hub"}]})).unwrap();
+        let first = device("Hub A", &[], &[]);
+        let mut second = device("Hub B", &[], &[]);
+        second.address = "11:22:33:44:55:66".into();
+        let (feed, updates) = watch::channel(Some(vec![first.clone(), second.clone()]));
+        drop(feed);
+        let (out, mut messages) = mpsc::channel(1);
+        let consumer = async {
+            for hub in [&first, &second] {
+                let row = scan_frame(&mut messages).await;
+                assert_eq!(row["method"], "didDiscoverPeripheral");
+                assert_eq!(row["params"]["peripheralId"], hub.address);
+                assert!(session.connection_allowance(&hub.address).is_ok());
+            }
+            let finish = scan_frame(&mut messages).await;
+            assert_eq!(finish["method"], "discoverDidFinish");
+            assert_eq!(finish["params"]["count"], 2);
+        };
+        tokio::join!(stream_scan(&scan, &specs, &[], &out, updates), consumer);
+    }
+
+    #[tokio::test]
+    async fn a_blocked_update_retries_without_another_advertisement() {
+        let session = SessionState::default();
+        let scan = test_scan(&session);
+        let specs = parse_filters(&json!({"filters": [{"namePrefix": "Hub"}]})).unwrap();
+        let (out, mut messages) = mpsc::channel(1);
+        let mut hub = device("Hub", &[], &[]);
+        assert!(scan.report_device(&out, &hub));
+        hub.rssi = Some(-72);
+        let (feed, updates) = watch::channel(Some(vec![hub]));
+        let consumer = async {
+            assert_eq!(
+                scan_frame(&mut messages).await["method"],
+                "didDiscoverPeripheral"
+            );
+            let updated = scan_frame(&mut messages).await;
+            assert_eq!(updated["method"], "didUpdatePeripheral");
+            assert_eq!(updated["params"]["rssi"], -72);
+            drop(feed);
+        };
+        tokio::join!(stream_scan(&scan, &specs, &[], &out, updates), consumer);
+    }
+
+    #[tokio::test]
+    async fn a_later_snapshot_can_disqualify_a_blocked_device_before_it_is_reported() {
+        let session = SessionState::default();
+        let scan = test_scan(&session);
+        let specs = parse_filters(&json!({"filters": [{"namePrefix": "Hub"}]})).unwrap();
+        let (out, mut messages) = mpsc::channel(1);
+        out.try_send(Message::Text("busy".into())).unwrap();
+        let mut hub = device("Hub", &[], &[]);
+        let (feed, updates) = watch::channel(Some(vec![hub.clone()]));
+        let consumer = async {
+            assert!(session.connection_allowance(&hub.address).is_err());
+            hub.name = "Excluded".into();
+            feed.send_replace(Some(vec![hub.clone()]));
+            drop(feed);
+            assert_eq!(messages.try_recv().unwrap().into_text().unwrap(), "busy");
+            let done = scan_frame(&mut messages).await;
+            assert_eq!(done["method"], "discoverDidFinish");
+            assert_eq!(done["params"]["count"], 0);
+            assert!(session.connection_allowance(&hub.address).is_err());
+        };
+        tokio::join!(stream_scan(&scan, &specs, &[], &out, updates), consumer);
+    }
+
+    #[tokio::test]
+    async fn a_saturated_client_does_not_delay_other_clients_on_the_shared_scan() {
+        let slow_session = SessionState::default();
+        let slow = test_scan(&slow_session);
+        let fast_session = SessionState::default();
+        let fast = test_scan(&fast_session);
+        let specs = parse_filters(&json!({"filters": [{"namePrefix": "Hub"}]})).unwrap();
+        let hub = device("Hub", &[], &[]);
+        let (_feed, updates) = watch::channel(Some(vec![hub.clone()]));
+        let (slow_out, _slow_messages) = mpsc::channel(1);
+        slow_out.try_send(Message::Text("busy".into())).unwrap();
+        let (fast_out, mut fast_messages) = mpsc::channel(2);
+        let inspect = async {
+            let row = scan_frame(&mut fast_messages).await;
+            assert_eq!(row["method"], "didDiscoverPeripheral");
+            assert!(fast_session.connection_allowance(&hub.address).is_ok());
+            assert!(slow_session.connection_allowance(&hub.address).is_err());
+            slow_session.stop_discovery(1, None).unwrap();
+            fast_session.stop_discovery(1, None).unwrap();
+        };
+        tokio::join!(
+            slow.until_stopped(stream_scan(&slow, &specs, &[], &slow_out, updates.clone())),
+            fast.until_stopped(stream_scan(&fast, &specs, &[], &fast_out, updates)),
+            inspect,
+        );
+    }
+
+    #[tokio::test]
+    async fn closing_the_outbound_queue_releases_a_worker_with_pending_reports() {
+        let session = SessionState::default();
+        let scan = test_scan(&session);
+        let specs = parse_filters(&json!({"filters": [{"namePrefix": "Hub"}]})).unwrap();
+        let hub = device("Hub", &[], &[]);
+        let (_feed, updates) = watch::channel(Some(vec![hub.clone()]));
+        let (out, messages) = mpsc::channel(1);
+        out.try_send(Message::Text("busy".into())).unwrap();
+        let worker = stream_scan(&scan, &specs, &[], &out, updates);
+        tokio::pin!(worker);
+        tokio::select! {
+            biased;
+            _ = &mut worker => panic!("worker ended with reports still queued"),
+            _ = std::future::ready(()) => {}
+        }
+        drop(messages);
+        tokio::time::timeout(Duration::from_secs(1), worker)
+            .await
+            .unwrap();
+        assert!(session.connection_allowance(&hub.address).is_err());
     }
 
     #[tokio::test]
