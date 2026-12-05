@@ -240,6 +240,10 @@ one short scan for that device's address and retries the connection if the
 device appears. A device with the same advertised name has its own address.
 The reconnect retains the services you previously approved.
 
+On the built-in transport, looking up a service UUID outside the device's
+grants rejects with `SecurityError`. A granted service that the peripheral
+does not expose returns `NotFoundError`.
+
 Connection attempts, reads, and writes report `NetworkError` if the transport
 drops while they are pending. A write still rejects if the connection closes
 after acknowledgement and before the operation finishes. Refusals on a live

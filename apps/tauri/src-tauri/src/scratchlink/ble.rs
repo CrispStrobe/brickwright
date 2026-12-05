@@ -303,6 +303,15 @@ impl SessionState {
             .iter()
             .filter(|service| peripheral.allowed_services.contains(&service.uuid))
             .collect();
+        if params
+            .get("includeAllowedServices")
+            .and_then(Value::as_bool)
+            == Some(true)
+        {
+            let mut allowed: Vec<_> = peripheral.allowed_services.iter().copied().collect();
+            allowed.sort_unstable();
+            return Ok(json!({"services": visible, "allowedServices": allowed}));
+        }
         Ok(json!(visible))
     }
 
@@ -680,6 +689,7 @@ async fn handle(
         v["stopDiscovery"] = json!(true);
         v["sessionSelections"] = json!(true);
         v["forgetDevice"] = json!(true);
+        v["gattServiceGrants"] = json!(true);
         v["gattDisconnect"] = json!(true);
         v["gattDisconnectNotification"] = json!(true);
         v["cancelGattConnect"] = json!(true);
@@ -1776,6 +1786,49 @@ mod tests {
         );
         session.connection.owned.store(false, Ordering::Release);
         assert!(handle("getServices", &json!({}), &out, &session).await.is_err());
+    }
+
+    #[tokio::test]
+    async fn service_enumeration_distinguishes_declared_grants_from_visible_services() {
+        let session = SessionState::default();
+        let hub = device("Hub", &[LEGO_SERVICE, BATTERY_SERVICE], &[]);
+        let optional = short_uuid(0x180a);
+        let params =
+            json!({"filters": [{"services": [LEGO_SERVICE]}], "optionalServices": [optional]});
+        let scan = session
+            .begin_discovery(&params, &parse_filters(&params).unwrap())
+            .unwrap();
+        let (out, _messages) = mpsc::channel(4);
+        scan.report_device(&out, &hub);
+        session.prepare_connection(&hub.address).unwrap();
+        session.connection.owned.store(true, Ordering::Release);
+        session.set_connected_services(test_services()).unwrap();
+
+        let visible = json!([{"uuid": LEGO_SERVICE, "characteristics": []}]);
+        let extended = handle(
+            "getServices",
+            &json!({
+                "peripheralId": hub.address,
+                "includeAllowedServices": true
+            }),
+            &out,
+            &session,
+        )
+        .await
+        .unwrap();
+        assert_eq!(
+            extended,
+            json!({
+                "services": visible,
+                "allowedServices": [LEGO_SERVICE, optional]
+            })
+        );
+        assert_eq!(
+            handle("getServices", &json!({}), &out, &session)
+                .await
+                .unwrap(),
+            visible
+        );
     }
 
     #[tokio::test]
