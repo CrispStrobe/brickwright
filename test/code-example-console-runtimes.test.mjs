@@ -64,6 +64,10 @@ for (const language of ['python', 'javascript']) {
             const readRuntime = path => readFileSync(requireGui.resolve(`skulpt/dist/${path}`), 'utf8');
             return createPythonWorkerSource({core: readRuntime('skulpt.min.js'), stdlib: readRuntime('skulpt-stdlib.js')});
         })();
+        const crcExample = language === 'javascript' ?
+            'console.log(crispLib.crc16([0, 128, 255]));' :
+            'from crisplib import crc16\nprint(crc16([0, 128, 255]))';
+        assert.equal(normalize(await runWorker(runtime, crcExample)), '51700');
         const stage = machineExamples('stage', language);
         assert.equal(stage.length, 12);
         for (const {id, source} of stage) {
