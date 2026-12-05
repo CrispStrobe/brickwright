@@ -67,6 +67,9 @@ struct ReportedAdvertisement {
     rssi: i16,
 }
 
+const SELECTION_UNAVAILABLE: i32 = -32001;
+const UNAVAILABLE_PERIPHERAL: &str = "invalid peripheralId: ";
+
 impl Discovery {
     fn notification(&self, method: &str, mut params: Value) -> Message {
         if let Some(scan_id) = self.scan_id {
@@ -91,7 +94,7 @@ impl Discovery {
             let devices = reported
                 .as_mut()
                 .filter(|devices| devices.contains_key(address))
-                .ok_or_else(|| format!("invalid peripheralId: {address}"))?;
+                .ok_or_else(|| format!("{UNAVAILABLE_PERIPHERAL}{address}"))?;
             devices.retain(|device, _| device == address);
         } else {
             *reported = None;
@@ -345,7 +348,10 @@ impl SessionState {
             .as_ref()
             .filter(|scan| scan.scan_id == Some(scan_id))
         else {
-            return Ok(());
+            return match selection {
+                Some(address) => Err(format!("{UNAVAILABLE_PERIPHERAL}{address}")),
+                None => Ok(()),
+            };
         };
         if scan.stop(selection)? {
             if let Some(address) = selection {
@@ -365,6 +371,11 @@ impl SessionState {
                         peripheral.allowed_services.extend(allowed);
                     }
                 }
+            }
+        } else if let Some(address) = selection {
+            // A repeated confirmation is valid only for a selection still held by this session.
+            if !scan.was_reported(address) || !discovery.selections.contains_key(address) {
+                return Err(format!("{UNAVAILABLE_PERIPHERAL}{address}"));
             }
         }
         Ok(())
@@ -620,7 +631,7 @@ pub async fn dispatch(txt: &str, out: &Outbound, session: &SessionState) {
             Ok(v) => reply(out, id.clone(), v).await,
             Err(e) => {
                 log::warn!("[scratchlink/ble] {method} error: {e}");
-                reply_err(out, id.clone(), &e).await;
+                reply_err(out, id.clone(), method, &e).await;
             }
         }
     }
@@ -1493,9 +1504,11 @@ pub const UNKNOWN_METHOD: &str = "unknown method: ";
 /// `native-ble.js` detects an unsupported call by STRING-MATCHING
 /// /unknown method/i, because there was no code to test. A client should not
 /// have to read our prose to learn a feature is missing.
-async fn reply_err(out: &Outbound, id: Value, message: &str) {
+async fn reply_err(out: &Outbound, id: Value, method: &str, message: &str) {
     let (code, category) = if message.starts_with(UNKNOWN_METHOD) {
         (-32601, "Method Not Found")
+    } else if method == "stopDiscovery" && message.starts_with(UNAVAILABLE_PERIPHERAL) {
+        (SELECTION_UNAVAILABLE, "Peripheral no longer available")
     } else {
         (-32000, "Server Error")
     };
@@ -2730,6 +2743,67 @@ mod tests {
         assert!(session
             .check_allowed_service(&json!({"serviceId": LEGO_SERVICE}))
             .is_ok());
+    }
+
+    #[tokio::test]
+    async fn a_stale_or_withdrawn_selection_gets_a_retryable_rpc_error() {
+        let session = SessionState::default();
+        let hub = device("Hub", &[LEGO_SERVICE], &[]);
+        let (out, mut replies) = mpsc::channel(8);
+
+        for id in [1, 2] {
+            let params = json!({"scanId": id, "filters": [{"services": [LEGO_SERVICE]}]});
+            let scan = session
+                .begin_discovery(&params, &parse_filters(&params).unwrap())
+                .unwrap();
+            scan.report_device(&out, &hub);
+            assert!(replies.try_recv().is_ok());
+            if id == 2 {
+                assert!(scan.withdraw_device(&hub.address));
+            }
+        }
+
+        for id in [1, 2] {
+            let frame = json!({
+                "jsonrpc": "2.0", "id": id, "method": "stopDiscovery",
+                "params": {"scanId": id, "peripheralId": hub.address}
+            });
+            dispatch(&frame.to_string(), &out, &session).await;
+            let response: Value =
+                serde_json::from_str(&replies.try_recv().unwrap().into_text().unwrap()).unwrap();
+            assert_eq!(response["error"]["code"], SELECTION_UNAVAILABLE);
+            assert!(!session.has_confirmed_selection(&hub.address));
+        }
+    }
+
+    #[tokio::test]
+    async fn a_closed_scan_confirms_only_an_existing_selection() {
+        let session = SessionState::default();
+        let hub = device("Hub", &[LEGO_SERVICE], &[]);
+        let params = json!({"scanId": 3, "filters": [{"services": [LEGO_SERVICE]}]});
+        let scan = session
+            .begin_discovery(&params, &parse_filters(&params).unwrap())
+            .unwrap();
+        let (out, _messages) = mpsc::channel(4);
+        scan.report_device(&out, &hub);
+        session.stop_discovery(3, Some(&hub.address)).unwrap();
+        session.stop_discovery(3, Some(&hub.address)).unwrap();
+        assert!(session.stop_discovery(3, Some("another device")).is_err());
+        assert!(session.stop_discovery(2, None).is_ok());
+
+        session
+            .forget_device(&hub.address, async { panic!("no connection to release") })
+            .await
+            .unwrap();
+        assert!(session.stop_discovery(3, Some(&hub.address)).is_err());
+
+        let params = json!({"scanId": 4, "filters": [{"services": [LEGO_SERVICE]}]});
+        let replacement = session
+            .begin_discovery(&params, &parse_filters(&params).unwrap())
+            .unwrap();
+        replacement.report_device(&out, &hub);
+        session.stop_discovery(4, None).unwrap();
+        assert!(session.stop_discovery(4, Some(&hub.address)).is_err());
     }
 
     #[tokio::test]
