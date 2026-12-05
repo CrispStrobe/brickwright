@@ -2,6 +2,21 @@
 
 This is the BW-ENG-01 handoff for a classical Pascal Stage profile. The adapter compiles editor text using Pascal-P5 1.4 and runs the resulting P-code on its matching P-machine. Both tools rebuild as EM44 executables. A native ACK interpreter and the full interpreter from the ACK Wasm release run the same images. The Stage package and shared Code session are described below.
 
+## Run P5 from the editor
+
+1. Open **Code**, select **Pascal**, leave the machine on **None / In-app**, and choose **Pascal-P5 1.4** as the dialect.
+2. Run the starter program. Change `6 * 7` to `6 * 8` and press the green flag. The two expected Controller results are `42` and `48`.
+3. Under **Examples**, choose **CRC-16 checksum (CrispLib · P5)**. Run it, change `'123456789'` to `'123456788'`, and run again. The expected results are `10673` and `14736`.
+4. Use **File → Save to your computer**. In another editor, **File → Load from your computer** restores the edited source, P5 Stage profile, standalone provider and the other Pascal drafts. Each installation needs the P5 toolchain available locally. An online run can warm the web app's service-worker cache before disconnecting.
+
+The editor accepts ASCII program text for compilation and retains the original text in the project. The Stage profile passes EOF on standard input. Controller displays a completed program's output or the diagnostic for `main.pas`. **Stop** and switching away from P5 cancel the active run.
+
+The [assembled Chromium test](../../../scripts/verify-code-pascal-p5.mjs) uses the File menu and separate browser storage contexts. It also checks source diagnostics, the 65,536-character output limit, termination of the interpreter worker on Stop and dialect change, and recovery. For a locally served production build run the following from the repository root.
+
+```sh
+node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-code-pascal-p5.mjs http://127.0.0.1:8617/
+```
+
 ## Rebuild on Linux x86-64
 
 Start in the Brickwright checkout with Git, GitHub CLI and Python 3. The native SDK is available in the [ACK supplier run](https://github.com/CrispStrobe/ack/actions/runs/47364995067/artifacts/15860094022). Its Actions artifact has finite retention. The [Pascal-P5 replay workflow](../../../.github/workflows/pascal-p5.yml) also rebuilds the needed EM44 tools from the exact ACK commit and runs the supplier's packaging script.
@@ -102,4 +117,4 @@ and delivers it to Controller when the program returns. Code caps guest output a
 and the interpreter terminates an excessive writer inside its worker. The Stage session has a 60-second overall budget,
 with the supplier's 30-second limit per compiler or interpreter phase. Compilation errors and runtime faults report
 the logical `main.pas` line when P5 supplies it. The browser replay checks the staged assets, including checksum edits.
-The editor integration adds separate checks for the toolbar, green flag, Stop and saved projects.
+The rendered gate runs the Step-by-step editor journey above.
