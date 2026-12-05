@@ -107,9 +107,11 @@ class FakeNative {
             scanning: false,
             connected: false,
             advice: null,
-            handler: true
+            handler: true,
+            scanFilters: {serviceData: true, exclusionFilters: true}
         };
         this.peripherals = [{peripheralId: 'A1B2', name: 'LEGO Move Hub', rssi: -55}];
+        this.characteristicProperties = {read: true, write: true, notify: true};
         this.sockets = [];
         this.refuse = new Set();
     }
@@ -147,8 +149,13 @@ class FakeNative {
                 method: 'discoverDidFinish',
                 params: {count: this.peripherals.length}
             });
+        case 'stopDiscovery':
+            return reply(null);
         case 'connect':
             this.status.connected = true;
+            return reply(null);
+        case 'disconnect':
+            this.status.connected = false;
             return reply(null);
         case 'getServices':
             if (this.refuse.has('getServices')) {
@@ -167,11 +174,19 @@ class FakeNative {
                 uuid: BOOST_SERVICE,
                 characteristics: [{
                     uuid: BOOST_CHAR,
-                    properties: {read: true, write: true, notify: true},
+                    properties: this.characteristicProperties,
                     descriptors: []
                 }]
             }]);
         case 'startNotifications':
+            return reply(null);
+        case 'stopNotifications':
+            if (this.refuse.has('stopNotifications')) {
+                return socket.deliver({
+                    id: msg.id,
+                    error: {code: -32601, message: 'Method Not Found', data: 'stopNotifications'}
+                });
+            }
             return reply(null);
         case 'write':
             return reply(msg.params.message.length);
@@ -254,7 +269,7 @@ const {selfTestReport, getSession, scratchLinkRouteReport} = await import(`${LIB
 
 /* ------------------------------------------------------------------ tests */
 
-test('a late close from a timed-out socket cannot interrupt a Bluetooth retry', async t => {
+const useControlledSockets = t => {
     const session = getSession();
     session.close();
     const sockets = [];
@@ -273,6 +288,12 @@ test('a late close from a timed-out socket cannot interrupt a Bluetooth retry', 
         for (const socket of sockets) socket.finishClose();
         define('WebSocket', FakeWebSocket);
     });
+    return sockets;
+};
+
+test('a late close from a timed-out socket cannot interrupt a Bluetooth retry', async t => {
+    const session = getSession();
+    const sockets = useControlledSockets(t);
     const schedule = globalThis.setTimeout;
     let expireOpen;
     t.mock.method(globalThis, 'setTimeout', (callback, delay, ...args) => {
@@ -317,13 +338,113 @@ test('a late close from a timed-out socket cannot interrupt a Bluetooth retry', 
 
     session.close();
     replacement.finishClose();
-    const cancelled = assert.rejects(session.open(), /refused the connection/);
+    const cancelled = assert.rejects(session.open(), /Bluetooth connection closed/);
     const opening = sockets[3];
     session.close();
     assert.equal(opening.readyState, 2, 'disconnect closes a socket that is still opening');
     opening.finishClose();
     await cancelled;
     assert.equal(session.isOpen, false);
+});
+
+describe('closing the shared native Bluetooth socket', () => {
+    test('an opening socket can be cancelled and replaced before its close event', async t => {
+        const sockets = useControlledSockets(t);
+        const session = getSession();
+        const cancelled = assert.rejects(session.open(), /Bluetooth connection closed/);
+        cancelled.catch(() => {});
+        const old = sockets[0];
+        const staleOpen = old.onopen;
+        const staleClose = old.onclose;
+        session.close();
+        const reconnect = session.open();
+        reconnect.catch(() => {});
+
+        assert.equal(sockets.length, 2);
+        assert.equal(old.readyState, 2);
+        await within(cancelled, 1000, 'cancel the opening socket');
+        sockets[1].open();
+        await reconnect;
+        staleOpen();
+        staleClose({code: 1006});
+        assert.equal(session.isOpen, true);
+    });
+
+    test('a socket already closing is replaced even if the handshake never completed', async t => {
+        const sockets = useControlledSockets(t);
+        const session = getSession();
+        const cancelled = assert.rejects(session.open(), /Bluetooth connection closed/);
+        cancelled.catch(() => {});
+        sockets[0].close();
+        const reconnect = session.open();
+        reconnect.catch(() => {});
+
+        assert.equal(sockets.length, 2);
+        sockets[1].open();
+        await reconnect;
+        await within(cancelled, 1000, 'retire a socket already closing');
+        assert.equal(session.isOpen, true);
+    });
+
+    test('closing rejects pending requests and starts teardown before notifying reconnect listeners', async t => {
+        const sockets = useControlledSockets(t);
+        const session = getSession();
+        const opening = session.open();
+        const old = sockets[0];
+        old.open();
+        await opening;
+
+        const request = assert.rejects(session.request('ping', {}), /Bluetooth connection closed/);
+        request.catch(() => {});
+        await Promise.resolve();
+        let reconnect;
+        let callbacks = 0;
+        const staleClose = old.onclose;
+        const off = session.on('sessionDidClose', () => {
+            callbacks++;
+            if (callbacks === 1) {
+                assert.equal(old.readyState, 2);
+                reconnect = session.open();
+            }
+        });
+        t.after(off);
+        session.close();
+        assert.equal(callbacks, 1);
+        assert.equal(session.isOpen, false);
+        assert.equal(session._pending.size, 0);
+        await within(request, 1000, 'reject a request before the close event');
+        sockets[1].open();
+        await reconnect;
+        staleClose({code: 1006});
+        assert.equal(callbacks, 1);
+        assert.equal(session.isOpen, true);
+    });
+
+    test('a transport close failure releases the session for retry', async t => {
+        const sockets = useControlledSockets(t);
+        const session = getSession();
+        const opening = session.open();
+        const old = sockets[0];
+        old.open();
+        await opening;
+        t.mock.method(old, 'close', () => { throw new Error('native close failed'); });
+
+        session.close();
+        const retry = session.open();
+        assert.equal(sockets.length, 2);
+        sockets[1].open();
+        await retry;
+        assert.equal(session.isOpen, true);
+    });
+
+    test('a peer that refuses the handshake still reports the refusal', async t => {
+        const sockets = useControlledSockets(t);
+        const session = getSession();
+        const opening = assert.rejects(session.open(), /refused the connection/);
+        sockets[0].finishClose();
+        await opening;
+        assert.equal(session.isOpen, false);
+    });
 });
 
 describe('canonicalUuid', () => {
@@ -468,6 +589,296 @@ describe('a hub connection, end to end', () => {
         gatt.disconnect();
     });
 
+    test('a radio drop reconnects on the selected socket and ignores delayed notifications', async t => {
+        native.status.gattDisconnectNotification = true;
+        const handle = native.handle.bind(native);
+        let selectedSocket;
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method === 'discover') selectedSocket = socket;
+            if (message.method === 'connect' || message.method === 'getServices') {
+                assert.equal(socket, selectedSocket, 'GATT must use the socket that authorized the device');
+            }
+            return handle(socket, message);
+        });
+        const device = await pickHub();
+        const {gatt} = device;
+        await gatt.connect();
+        const oldService = await gatt.getPrimaryService(BOOST_SERVICE);
+        const first = native.sent.find(message => message.method === 'connect').params;
+        let reconnect;
+        let disconnects = 0;
+        device.addEventListener('gattserverdisconnected', () => {
+            if (++disconnects === 1) reconnect = gatt.connect();
+        });
+        const drop = (peripheralId, disconnectTokens) => selectedSocket.onmessage({data: JSON.stringify({
+            method: 'peripheralDidDisconnect',
+            params: {peripheralId, disconnectTokens}
+        })});
+
+        drop('another peripheral', [first.disconnectToken]);
+        assert.equal(gatt.connected, true);
+        drop(device.id, [first.disconnectToken]);
+        assert.ok(reconnect);
+        await within(reconnect, 1000, 'same-session reconnect after a radio drop');
+        await assert.rejects(oldService.getCharacteristic(BOOST_CHAR), {name: 'NetworkError'});
+        assert.notEqual(await gatt.getPrimaryService(BOOST_SERVICE), oldService);
+
+        const second = native.sent.filter(message => message.method === 'connect').at(-1).params;
+        assert.notEqual(second.disconnectToken, first.disconnectToken);
+        drop(device.id, [first.disconnectToken]);
+        assert.equal(gatt.connected, true);
+        assert.equal(disconnects, 1);
+        getSession().close();
+    });
+
+    test('a radio drop during connect rejects the pending attempt and ignores its late reply', async t => {
+        native.status.gattDisconnectNotification = true;
+        const handle = native.handle.bind(native);
+        let acknowledge;
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'connect') return handle(socket, message);
+            const {peripheralId, disconnectToken} = message.params;
+            acknowledge = () => socket.deliver({id: message.id, result: null});
+            socket.deliver({
+                method: 'peripheralDidDisconnect',
+                params: {peripheralId, disconnectTokens: [disconnectToken]}
+            });
+        });
+        const device = await pickHub();
+        let disconnects = 0;
+        device.addEventListener('gattserverdisconnected', () => disconnects++);
+        await within(assert.rejects(device.gatt.connect(), {name: 'NetworkError'}), 1000, 'pending connect');
+        acknowledge();
+        assert.equal(device.gatt.connected, false);
+        assert.equal(disconnects, 0);
+        assert.equal(getSession().isOpen, true);
+        getSession().close();
+    });
+
+    test('native disconnect keeps the grant and orders reconnect after radio release', async t => {
+        native.status.gattDisconnect = true;
+        const handle = native.handle.bind(native);
+        let selectionSocket;
+        let release;
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method === 'discover') selectionSocket = socket;
+            if (message.method === 'connect' || message.method === 'getServices') {
+                assert.equal(socket, selectionSocket, 'GATT must retain the socket that authorized the device');
+            }
+            if (message.method !== 'disconnect') return handle(socket, message);
+            native.sent.push(message);
+            release = () => socket.deliver({id: message.id, result: null});
+        });
+        const device = await pickHub();
+        const {gatt} = device;
+        await gatt.connect();
+        const service = await gatt.getPrimaryService(BOOST_SERVICE);
+        let reconnect;
+        device.addEventListener('gattserverdisconnected', () => {
+            reconnect = gatt.connect();
+        }, {once: true});
+
+        gatt.disconnect();
+        assert.equal(gatt.connected, false);
+        assert.ok(reconnect);
+        await assert.rejects(service.getCharacteristic(BOOST_CHAR), {name: 'NetworkError'});
+        assert.deepEqual(native.sent.find(m => m.method === 'disconnect').params, {peripheralId: device.id});
+        assert.equal(native.sent.filter(m => m.method === 'connect').length, 1);
+        release();
+        await within(reconnect, 1000, 'reconnect after radio release');
+        assert.notEqual(await gatt.getPrimaryService(BOOST_SERVICE), service);
+        assert.equal(native.sent.filter(m => m.method === 'connect').length, 2);
+        getSession().close();
+    });
+
+    test('a refused native disconnect closes the session and lets a queued reconnect proceed', async t => {
+        native.status.gattDisconnect = true;
+        const handle = native.handle.bind(native);
+        let original;
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'disconnect') {
+                if (message.method === 'connect') original ??= socket;
+                return handle(socket, message);
+            }
+            native.sent.push(message);
+            socket.deliver({id: message.id, error: {code: -32000, message: 'radio refused release'}});
+        });
+        const {gatt} = await pickHub();
+        await gatt.connect();
+        gatt.disconnect();
+        await within(gatt.connect(), 1000, 'reconnect after closing the refused disconnect session');
+        assert.notEqual(native.sockets.at(-1), original);
+        assert.notEqual(original.readyState, WebSocket.OPEN);
+        getSession().close();
+    });
+
+    test('transport loss during a native disconnect lets the next socket stay open', async t => {
+        native.status.gattDisconnect = true;
+        const handle = native.handle.bind(native);
+        let releaseSocket;
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'disconnect') return handle(socket, message);
+            native.sent.push(message);
+            releaseSocket = socket;
+        });
+        const {gatt} = await pickHub();
+        await gatt.connect();
+        gatt.disconnect();
+        for (let i = 0; i < 50 && !releaseSocket; i++) {
+            await new Promise(resolve => setTimeout(resolve, 5));
+        }
+        assert.ok(releaseSocket, 'disconnect should reach the original socket');
+        getSession().close();
+        await within(gatt.connect(), 1000, 'reconnect after transport loss');
+        assert.notEqual(native.sockets.at(-1), releaseSocket);
+        assert.equal(getSession().isOpen, true);
+        getSession().close();
+    });
+
+    const BATTERY_SERVICE = '0000180f-0000-1000-8000-00805f9b34fb';
+    const BATTERY_LEVEL = '00002a19-0000-1000-8000-00805f9b34fb';
+
+    const provideServices = (t, first) => {
+        const handle = native.handle.bind(native);
+        const services = [
+            {uuid: BOOST_SERVICE, characteristics: [{uuid: BOOST_CHAR}]},
+            {uuid: BATTERY_SERVICE, characteristics: [{uuid: 0x2a19}, {uuid: '2a1a'}]}
+        ];
+        let count = 0;
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'getServices') return handle(socket, message);
+            native.sent.push(message);
+            const response = count++ === 0 && first !== undefined ? first : {result: services};
+            socket.deliver({id: message.id, ...response});
+        });
+    };
+
+    test('reselecting a connected device refreshes its service list and keeps existing objects', async t => {
+        t.after(() => getSession().close());
+        native.status.stopDiscovery = true;
+        native.status.sessionSelections = true;
+        provideServices(t, {result: [{uuid: BOOST_SERVICE, characteristics: [{uuid: BOOST_CHAR}]}]});
+        const device = await pickHub();
+        const {gatt} = device;
+        await gatt.connect();
+        const original = await gatt.getPrimaryService(BOOST_SERVICE);
+        await assert.rejects(gatt.getPrimaryService(BATTERY_SERVICE), {name: 'NotFoundError'});
+
+        const again = await pick(navigator.bluetooth.requestDevice({
+            filters: [{name: device.name}],
+            optionalServices: [BATTERY_SERVICE]
+        }), device.name);
+        assert.equal(again, device);
+        assert.ok(gatt.connected);
+        assert.equal(await gatt.getPrimaryService(BOOST_SERVICE), original);
+        const battery = await gatt.getPrimaryService(BATTERY_SERVICE);
+        assert.equal((await battery.getCharacteristic(BATTERY_LEVEL)).uuid, BATTERY_LEVEL);
+        assert.deepEqual(await gatt.getPrimaryServices(), [original, battery]);
+        assert.equal(native.sent.filter(message => message.method === 'connect').length, 1);
+        assert.equal(native.sent.filter(message => message.method === 'getServices').length, 2);
+    });
+
+    test('a service reply from before reselection cannot clear the new enumeration', async t => {
+        t.after(() => getSession().close());
+        native.status.stopDiscovery = true;
+        native.status.sessionSelections = true;
+        const handle = native.handle.bind(native);
+        const replies = [];
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'getServices') return handle(socket, message);
+            replies.push(response => socket.deliver({id: message.id, ...response}));
+        });
+        const waitForReply = async index => {
+            for (let i = 0; i < 50 && !replies[index]; i++) {
+                await new Promise(resolve => setTimeout(resolve, 5));
+            }
+            assert.ok(replies[index], 'expected a native service request');
+            return replies[index];
+        };
+
+        const {gatt} = await pickHub();
+        await gatt.connect();
+        const stale = assert.rejects(gatt.getPrimaryServices(), /delayed error/);
+        const rejectStale = await waitForReply(0);
+        await pickHub();
+        const fresh = gatt.getPrimaryService(BATTERY_SERVICE);
+        const resolveFresh = await waitForReply(1);
+        rejectStale({error: {code: -32000, message: 'delayed error'}});
+        await stale;
+
+        const parallel = gatt.getPrimaryServices();
+        resolveFresh({result: [{uuid: BATTERY_SERVICE, characteristics: []}]});
+        const service = await within(fresh, 1000, 'fresh enumeration');
+        assert.deepEqual(await within(parallel, 1000, 'shared fresh enumeration'), [service]);
+        assert.equal(replies.length, 2);
+    });
+
+    test('parallel service lookups share one native discovery and reuse service objects', async t => {
+        provideServices(t);
+        const {gatt} = await pickHub();
+        await gatt.connect();
+        t.after(() => gatt.disconnect());
+        const [all, battery, boost] = await Promise.all([
+            gatt.getPrimaryServices(),
+            gatt.getPrimaryService('battery_service'),
+            gatt.getPrimaryService(BOOST_SERVICE)
+        ]);
+        assert.deepEqual(all.map(service => service.uuid), [BOOST_SERVICE, BATTERY_SERVICE]);
+        assert.equal(all[0], boost);
+        assert.equal(all[1], battery);
+        assert.equal(native.sent.filter(message => message.method === 'getServices').length, 1);
+    });
+
+    test('plural service and characteristic lookups honor optional UUID filters', async t => {
+        provideServices(t);
+        const {gatt} = await pickHub();
+        await gatt.connect();
+        t.after(() => gatt.disconnect());
+        const onlyBattery = await gatt.getPrimaryServices(0x180f);
+        assert.deepEqual(onlyBattery.map(service => service.uuid), [BATTERY_SERVICE]);
+        const [battery] = onlyBattery;
+        const levels = await battery.getCharacteristics('2A19');
+        assert.deepEqual(levels.map(characteristic => characteristic.uuid), [BATTERY_LEVEL]);
+        assert.equal(levels[0], await battery.getCharacteristic(0x2a19));
+        assert.equal((await battery.getCharacteristics()).length, 2);
+        await assert.rejects(gatt.getPrimaryServices(0x180a), {name: 'NotFoundError'});
+        await assert.rejects(battery.getCharacteristics(0x2a1b), {name: 'NotFoundError'});
+    });
+
+    test('a failed native service discovery is reported and can be retried', async t => {
+        provideServices(t, {error: {code: -32000, message: 'adapter temporarily unavailable'}});
+        const {gatt} = await pickHub();
+        await gatt.connect();
+        t.after(() => gatt.disconnect());
+        await Promise.all([
+            assert.rejects(gatt.getPrimaryService('battery_service'), /temporarily unavailable/),
+            assert.rejects(gatt.getPrimaryServices(), /temporarily unavailable/)
+        ]);
+        assert.equal(native.sent.filter(message => message.method === 'getServices').length, 1);
+        assert.equal((await gatt.getPrimaryService('battery_service')).uuid, BATTERY_SERVICE);
+        assert.equal(native.sent.filter(message => message.method === 'getServices').length, 2);
+    });
+
+    test('a malformed discovery reply cannot become an empty service cache', async t => {
+        provideServices(t, {result: null});
+        const {gatt} = await pickHub();
+        await gatt.connect();
+        t.after(() => gatt.disconnect());
+        await assert.rejects(gatt.getPrimaryServices(), TypeError);
+        assert.equal((await gatt.getPrimaryServices()).length, 2);
+    });
+
+    test('an empty discovered service list stays cached and rejects a specific lookup', async t => {
+        provideServices(t, {result: []});
+        const {gatt} = await pickHub();
+        await gatt.connect();
+        t.after(() => gatt.disconnect());
+        assert.deepEqual(await gatt.getPrimaryServices(), []);
+        await assert.rejects(gatt.getPrimaryServices(0x180f), {name: 'NotFoundError'});
+        await assert.rejects(gatt.getPrimaryService(0x180f), {name: 'NotFoundError'});
+        assert.equal(native.sent.filter(message => message.method === 'getServices').length, 1);
+    });
+
     test('a service reply from a closed connection cannot populate the GATT cache', async t => {
         const {gatt} = await pickHub();
         await gatt.connect();
@@ -507,6 +918,37 @@ describe('a hub connection, end to end', () => {
         gatt.disconnect();
     });
 
+    test('disconnect retires a pending unsubscribe before the next connection', async t => {
+        native.status.gattDisconnect = true;
+        const {gatt} = await pickHub();
+        await gatt.connect();
+        t.after(() => gatt.disconnect());
+        const service = await gatt.getPrimaryService(BOOST_SERVICE);
+        const characteristic = await service.getCharacteristic(BOOST_CHAR);
+        await characteristic.startNotifications();
+
+        const handle = native.handle.bind(native);
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'stopNotifications') return handle(socket, message);
+            native.sent.push(message);
+        });
+        const stopping = characteristic.stopNotifications();
+        stopping.catch(() => {});
+        for (let i = 0; i < 100 && !native.sent.some(message => message.method === 'stopNotifications'); i++) {
+            await new Promise(resolve => setTimeout(resolve, 5));
+        }
+        assert.equal(native.sent.filter(message => message.method === 'stopNotifications').length, 1);
+        gatt.disconnect();
+        await within(stopping, 1000, 'unsubscribe on the disconnected session');
+        await gatt.connect();
+        const newService = await gatt.getPrimaryService(BOOST_SERVICE);
+        const current = await newService.getCharacteristic(BOOST_CHAR);
+        await current.startNotifications();
+
+        await characteristic.stopNotifications();
+        assert.equal(native.sent.filter(message => message.method === 'stopNotifications').length, 1);
+    });
+
     test('a rejected notification subscription detaches and can be retried', async t => {
         const {gatt} = await pickHub();
         await gatt.connect();
@@ -539,6 +981,667 @@ describe('a hub connection, end to end', () => {
         gatt.disconnect();
     });
 
+    const characteristicFixture = async t => {
+        const {gatt} = await pickHub();
+        await gatt.connect();
+        t.after(() => gatt.disconnect());
+        const service = await gatt.getPrimaryService(BOOST_SERVICE);
+        const characteristic = await service.getCharacteristic(BOOST_CHAR);
+        return characteristic;
+    };
+
+    test('readValue requests base64 and preserves bytes that are invalid UTF-8', async t => {
+        const characteristic = await characteristicFixture(t);
+        const handle = native.handle.bind(native);
+        let read;
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'read') return handle(socket, message);
+            read = message.params;
+            socket.deliver({id: message.id, result: read.encoding === 'base64'
+                ? {message: 'AP+Afg==', encoding: 'base64'}
+                : {message: 'wrong encoding'}});
+        });
+        const value = await characteristic.readValue();
+        assert.deepEqual(read, {serviceId: BOOST_SERVICE, characteristicId: BOOST_CHAR, encoding: 'base64'});
+        assert.ok(value instanceof DataView);
+        assert.deepEqual([...new Uint8Array(value.buffer)], [0, 255, 128, 126]);
+        assert.equal(characteristic.value, value);
+    });
+
+    test('an untagged read reply represents UTF-8 text', async t => {
+        const characteristic = await characteristicFixture(t);
+        const handle = native.handle.bind(native);
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'read') return handle(socket, message);
+            socket.deliver({id: message.id, result: {message: 'é🙂'}});
+        });
+        const value = await characteristic.readValue();
+        assert.deepEqual([...new Uint8Array(value.buffer)], [195, 169, 240, 159, 153, 130]);
+    });
+
+    test('empty reads work and malformed read replies keep the last value', async t => {
+        const characteristic = await characteristicFixture(t);
+        const handle = native.handle.bind(native);
+        const responses = [
+            {message: '', encoding: 'base64'},
+            {message: 'AA==', encoding: 'hex'},
+            null,
+            {message: '###', encoding: 'base64'}
+        ];
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'read') return handle(socket, message);
+            socket.deliver({id: message.id, result: responses.shift()});
+        });
+        const empty = await characteristic.readValue();
+        assert.equal(empty.byteLength, 0);
+        await assert.rejects(characteristic.readValue(), /unsupported Bluetooth read encoding: hex/i);
+        await assert.rejects(characteristic.readValue(), /missing a message/i);
+        await assert.rejects(characteristic.readValue(), {name: 'InvalidCharacterError'});
+        assert.equal(characteristic.value, empty);
+    });
+
+    test('native capability bits become Web Bluetooth properties', async t => {
+        native.characteristicProperties = 0x80 | 0x40 | 0x20 | 0x04 | 0x01;
+        const {properties} = await characteristicFixture(t);
+        assert.deepEqual(properties, {
+            broadcast: true, read: false, writeWithoutResponse: true, write: false,
+            notify: false, indicate: true, authenticatedSignedWrites: true,
+            reliableWrite: false, writableAuxiliaries: false
+        });
+    });
+
+    test('a zero capability bitmask is distinct from missing metadata', async t => {
+        native.characteristicProperties = 0;
+        const {properties} = await characteristicFixture(t);
+        assert.equal(properties.read, false);
+        assert.equal(properties.writeWithoutResponse, false);
+        assert.equal(properties.notify, false);
+    });
+
+    test('missing capability metadata preserves the legacy characteristic fallback', async t => {
+        native.characteristicProperties = undefined;
+        const {properties} = await characteristicFixture(t);
+        assert.equal(properties.read, true);
+        assert.equal(properties.write, true);
+        assert.equal(properties.writeWithoutResponse, true);
+        assert.equal(properties.notify, true);
+        assert.equal(properties.indicate, false);
+    });
+
+    test('object capability metadata supplies booleans and leaves unsupported fields false', async t => {
+        native.characteristicProperties = {read: true, reliableWrite: true};
+        const {properties} = await characteristicFixture(t);
+        assert.equal(properties.read, true);
+        assert.equal(properties.reliableWrite, true);
+        assert.equal(properties.writeWithoutResponse, false);
+        assert.equal(properties.writableAuxiliaries, false);
+    });
+
+    test('default writes let the peer choose the mode while explicit writes preserve it', async t => {
+        const characteristic = await characteristicFixture(t);
+        const bytes = new Uint8Array([0, 0xff, 0x80, 0]);
+        const value = new DataView(bytes.buffer, 1, 2);
+        await characteristic.writeValue(value);
+        await characteristic.writeValueWithoutResponse(value);
+        await characteristic.writeValueWithResponse(value);
+        const writes = native.sent.filter(message => message.method === 'write').map(message => message.params);
+        const payload = {
+            serviceId: BOOST_SERVICE, characteristicId: BOOST_CHAR, message: '/4A=', encoding: 'base64'
+        };
+        assert.deepEqual(writes, [payload, {...payload, withResponse: false}, {...payload, withResponse: true}]);
+    });
+
+    const notificationMethods = () => native.sent
+        .map(message => message.method)
+        .filter(method => method === 'startNotifications' || method === 'stopNotifications');
+
+    const deliverCharacteristicValue = () => native.sockets.at(-1).onmessage({
+        data: JSON.stringify({
+            method: 'characteristicDidChange',
+            params: {serviceId: BOOST_SERVICE, characteristicId: BOOST_CHAR, message: 'BQ=='}
+        })
+    });
+
+    test('stopping notifications sends a qualified unsubscribe and mutes delivery immediately', async t => {
+        const characteristic = await characteristicFixture(t);
+        let received = 0;
+        characteristic.addEventListener('characteristicvaluechanged', () => received++);
+        await characteristic.startNotifications();
+        deliverCharacteristicValue();
+        assert.equal(received, 1);
+
+        const stopped = characteristic.stopNotifications();
+        const repeated = characteristic.stopNotifications();
+        deliverCharacteristicValue();
+        assert.equal(received, 1);
+        assert.deepEqual(await Promise.all([stopped, repeated]), [characteristic, characteristic]);
+        const stops = native.sent.filter(message => message.method === 'stopNotifications');
+        assert.equal(stops.length, 1);
+        assert.deepEqual(stops[0].params, {serviceId: BOOST_SERVICE, characteristicId: BOOST_CHAR});
+        await characteristic.stopNotifications();
+        assert.deepEqual(notificationMethods(), ['startNotifications', 'stopNotifications']);
+    });
+
+    test('stop waits for a pending native start, then a later start subscribes again', async t => {
+        const characteristic = await characteristicFixture(t);
+        let received = 0;
+        characteristic.addEventListener('characteristicvaluechanged', () => received++);
+        const handle = native.handle.bind(native);
+        let acknowledge;
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'startNotifications' || acknowledge) return handle(socket, message);
+            native.sent.push(message);
+            acknowledge = () => socket.deliver({id: message.id, result: null});
+        });
+
+        const starting = characteristic.startNotifications();
+        for (let i = 0; i < 100 && !acknowledge; i++) {
+            await new Promise(resolve => setTimeout(resolve, 5));
+        }
+        assert.ok(acknowledge);
+        const stopping = characteristic.stopNotifications();
+        const restarting = characteristic.startNotifications();
+        const transitions = Promise.all([starting, stopping, restarting]);
+        transitions.catch(() => {});
+        try {
+            deliverCharacteristicValue();
+            assert.equal(received, 0);
+            assert.deepEqual(notificationMethods(), ['startNotifications']);
+        } finally {
+            acknowledge();
+        }
+        await within(transitions, 1500, 'notification transitions');
+        assert.deepEqual(notificationMethods(), ['startNotifications', 'stopNotifications', 'startNotifications']);
+        deliverCharacteristicValue();
+        assert.equal(received, 1);
+    });
+
+    test('a second stop after a queued restart still reaches the adapter', async t => {
+        const characteristic = await characteristicFixture(t);
+        await characteristic.startNotifications();
+        await Promise.all([
+            characteristic.stopNotifications(),
+            characteristic.startNotifications(),
+            characteristic.stopNotifications()
+        ]);
+        assert.deepEqual(notificationMethods(), [
+            'startNotifications', 'stopNotifications', 'startNotifications', 'stopNotifications'
+        ]);
+    });
+
+    test('a legacy peer without unsubscribe reuses its native subscription after a local stop', async t => {
+        const characteristic = await characteristicFixture(t);
+        native.refuse.add('stopNotifications');
+        let received = 0;
+        characteristic.addEventListener('characteristicvaluechanged', () => received++);
+        await characteristic.startNotifications();
+        await characteristic.stopNotifications();
+        deliverCharacteristicValue();
+        assert.equal(received, 0);
+        await characteristic.startNotifications();
+        deliverCharacteristicValue();
+        assert.equal(received, 1);
+        await characteristic.stopNotifications();
+        assert.deepEqual(notificationMethods(), ['startNotifications', 'stopNotifications']);
+    });
+
+    test('a refused unsubscribe reports the error and can be retried', async t => {
+        const characteristic = await characteristicFixture(t);
+        let received = 0;
+        characteristic.addEventListener('characteristicvaluechanged', () => received++);
+        await characteristic.startNotifications();
+        const handle = native.handle.bind(native);
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'stopNotifications') return handle(socket, message);
+            native.sent.push(message);
+            socket.deliver({id: message.id, error: {code: -32000, message: 'radio refused unsubscribe'}});
+        });
+        await assert.rejects(characteristic.stopNotifications(), /radio refused unsubscribe/);
+        deliverCharacteristicValue();
+        assert.equal(received, 0);
+        native.handle.mock.restore();
+        await characteristic.stopNotifications();
+        assert.deepEqual(notificationMethods(), ['startNotifications', 'stopNotifications', 'stopNotifications']);
+    });
+
+    const requestWith = filters => navigator.bluetooth.requestDevice({filters});
+    const closeTestChoosers = () => {
+        walk(body).filter(node => node.tagName === 'button' && node.deepText === 'Cancel')
+            .forEach(node => node.click());
+    };
+    const waitForDiscover = async (count = 1) => {
+        for (let i = 0; i < 100; i++) {
+            const scans = native.sent.filter(message => message.method === 'discover');
+            if (scans.length >= count) return scans.at(-1);
+            await new Promise(resolve => setTimeout(resolve, 5));
+        }
+        throw new Error('device request did not start discovery');
+    };
+
+    test('overlapping device requests cannot open two choosers or replace the first scan', async t => {
+        t.after(closeTestChoosers);
+        const first = requestWith([{services: [BOOST_SERVICE]}]);
+        const second = requestWith([{name: 'Different hub'}]);
+        const secondOutcome = second.catch(error => error);
+        const device = await within(pick(first, 'LEGO Move Hub'), 1500, 'first chooser');
+        assert.equal(device.id, 'A1B2');
+        const outcome = await within(secondOutcome, 500, 'second chooser');
+        assert.equal(outcome.name, 'InvalidStateError');
+        assert.equal(native.sent.filter(message => message.method === 'discover').length, 1);
+    });
+
+    test('Cancel settles before a delayed discover reply and lets a new scan start', async t => {
+        t.after(closeTestChoosers);
+        const handle = native.handle.bind(native);
+        let releaseReply;
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'discover' || releaseReply) return handle(socket, message);
+            native.sent.push(message);
+            releaseReply = () => socket.deliver({id: message.id, result: null});
+        });
+        const cancelled = assert.rejects(requestWith([{services: [BOOST_SERVICE]}]), /cancelled/);
+        const held = await waitForDiscover();
+        rowFor(body, 'Cancel').click();
+        try {
+            await within(cancelled, 500, 'cancel while waiting for the discover reply');
+            assert.equal(getSession()._pending.has(held.id), false);
+            assert.ok(!native.sent.some(message => message.method === 'stopDiscovery'));
+            assert.equal((await within(pickHub(), 1500, 'replacement chooser')).id, 'A1B2');
+        } finally {
+            releaseReply();
+        }
+    });
+
+    test('Cancel sends the current scan ID to native even if discover has yet to reply', async t => {
+        t.after(closeTestChoosers);
+        native.status.stopDiscovery = true;
+        const handle = native.handle.bind(native);
+        let releaseStop;
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method === 'discover' && !releaseStop) {
+                native.sent.push(message);
+                return;
+            }
+            if (message.method === 'stopDiscovery' && !releaseStop) {
+                native.sent.push(message);
+                releaseStop = () => socket.deliver({id: message.id, result: null});
+                return;
+            }
+            return handle(socket, message);
+        });
+        const cancelled = assert.rejects(requestWith([{services: [BOOST_SERVICE]}]), /cancelled/);
+        const first = await waitForDiscover();
+        rowFor(body, 'Cancel').click();
+        await within(cancelled, 500, 'cancel while waiting for the discover reply');
+        try {
+            assert.deepEqual(native.sent.find(message => message.method === 'stopDiscovery').params, {
+                scanId: first.params.scanId
+            });
+            assert.equal((await within(pickHub(), 1500, 'replacement chooser')).id, 'A1B2');
+        } finally {
+            releaseStop?.();
+        }
+    });
+
+    test('choosing a device tells native to retain its grant before sending connect', async t => {
+        t.after(closeTestChoosers);
+        native.status.stopDiscovery = true;
+        const device = await pickHub();
+        await device.gatt.connect();
+        const discover = native.sent.find(message => message.method === 'discover');
+        const stopIndex = native.sent.findIndex(message => message.method === 'stopDiscovery');
+        const connectIndex = native.sent.findIndex(message => message.method === 'connect');
+        assert.ok(stopIndex > 0 && connectIndex > stopIndex);
+        assert.deepEqual(native.sent[stopIndex].params, {scanId: discover.params.scanId, peripheralId: device.id});
+        device.gatt.disconnect();
+    });
+
+    test('the chooser waits for native confirmation of the selection before resolving', async t => {
+        t.after(closeTestChoosers);
+        native.status.stopDiscovery = true;
+        const handle = native.handle.bind(native);
+        let acknowledge;
+        let sawSelection;
+        const confirmation = new Promise(resolve => {
+            sawSelection = resolve;
+        });
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'stopDiscovery') return handle(socket, message);
+            native.sent.push(message);
+            acknowledge = () => socket.deliver({id: message.id, result: null});
+            sawSelection(message.params);
+        });
+        let resolved = false;
+        const request = pickHub().then(device => {
+            resolved = true;
+            return device;
+        });
+        try {
+            const params = await within(confirmation, 1000, 'selection confirmation request');
+            assert.equal(params.peripheralId, 'A1B2');
+            assert.equal(resolved, false);
+            await assert.rejects(requestWith([{services: [BOOST_SERVICE]}]), {name: 'InvalidStateError'});
+        } finally {
+            acknowledge?.();
+        }
+        assert.equal((await within(request, 1000, 'confirmation reply')).id, 'A1B2');
+    });
+
+    test('a rejected selection ends discovery and permits a fresh chooser', async t => {
+        t.after(closeTestChoosers);
+        t.after(() => getSession().close());
+        native.status.stopDiscovery = true;
+        native.status.sessionSelections = true;
+        const handle = native.handle.bind(native);
+        let rejected = false;
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'stopDiscovery' || rejected) return handle(socket, message);
+            native.sent.push(message);
+            rejected = true;
+            socket.deliver({id: message.id, error: {code: -32000, message: 'selection was refused'}});
+        });
+        await within(assert.rejects(pickHub(), /selection was refused/), 1000, 'rejected selection');
+        const [selection, cancellation] = native.sent.filter(message => message.method === 'stopDiscovery');
+        assert.equal(selection.params.peripheralId, 'A1B2');
+        assert.deepEqual(cancellation.params, {scanId: selection.params.scanId});
+        assert.deepEqual(await navigator.bluetooth.getDevices(), []);
+        assert.equal((await within(pickHub(), 1000, 'replacement chooser')).id, 'A1B2');
+    });
+
+    test('getDevices returns only confirmed selections without opening a socket or scanning', async t => {
+        t.after(() => getSession().close());
+        getSession().close();
+        native.status.stopDiscovery = true;
+        native.status.sessionSelections = true;
+        const socketCount = native.sockets.length;
+        assert.deepEqual(await navigator.bluetooth.getDevices(), []);
+        assert.equal(native.sockets.length, socketCount);
+        assert.equal(native.sent.length, 0);
+
+        native.peripherals.push({peripheralId: 'C3D4', name: 'Other hub'});
+        const first = await pickHub();
+        let before = native.sent.length;
+        const devices = await navigator.bluetooth.getDevices();
+        assert.deepEqual(devices, [first]);
+        devices.length = 0;
+        assert.deepEqual(await navigator.bluetooth.getDevices(), [first]);
+        assert.equal(native.sent.length, before);
+
+        const second = await pick(requestWith([{services: [BOOST_SERVICE]}]), 'Other hub');
+        native.status.powerState = 'poweredOff';
+        native.status.usable = false;
+        before = native.sent.length;
+        assert.deepEqual(await navigator.bluetooth.getDevices(), [first, second]);
+        assert.equal(native.sent.length, before);
+    });
+
+    test('reselecting a device reuses its object and GATT connection after a native release', async t => {
+        t.after(() => getSession().close());
+        native.status.stopDiscovery = true;
+        native.status.sessionSelections = true;
+        native.status.gattDisconnect = true;
+        const first = await pickHub();
+        await first.gatt.connect();
+        const again = await pickHub();
+        assert.equal(again, first);
+        assert.equal(again.gatt.connected, true);
+        assert.equal(await again.gatt.connect(), first.gatt);
+        assert.equal(native.sent.filter(message => message.method === 'connect').length, 1);
+        first.gatt.disconnect();
+        assert.equal(first.gatt.connected, false);
+        assert.deepEqual(await navigator.bluetooth.getDevices(), [first]);
+        await first.gatt.connect();
+        assert.equal(native.sent.filter(message => message.method === 'connect').length, 2);
+    });
+
+    test('closing the Bluetooth session retires its selections and prevents a stale reconnect', async t => {
+        t.after(() => getSession().close());
+        native.status.stopDiscovery = true;
+        native.status.sessionSelections = true;
+        const first = await pickHub();
+        getSession().close();
+        assert.deepEqual(await navigator.bluetooth.getDevices(), []);
+        await assert.rejects(first.gatt.connect(), {name: 'NetworkError', message: /Select the device again/});
+        assert.ok(!native.sent.some(message => message.method === 'connect'));
+
+        const again = await pickHub();
+        assert.notEqual(again, first);
+        assert.deepEqual(await navigator.bluetooth.getDevices(), [again]);
+        await assert.rejects(first.gatt.connect(), {name: 'NetworkError'});
+        await again.gatt.connect();
+        assert.equal(again.gatt.connected, true);
+    });
+
+    test('a socket closed immediately after confirming selection cannot leave a remembered device', async t => {
+        t.after(() => getSession().close());
+        native.status.stopDiscovery = true;
+        native.status.sessionSelections = true;
+        const handle = native.handle.bind(native);
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'stopDiscovery') return handle(socket, message);
+            socket.onmessage({data: JSON.stringify({id: message.id, result: null})});
+            getSession().close();
+        });
+        await within(assert.rejects(pickHub(), {name: 'NetworkError'}), 1000, 'selection on a closed socket');
+        assert.deepEqual(await navigator.bluetooth.getDevices(), []);
+    });
+
+    test('peers without session selections keep their existing chooser behavior', async () => {
+        native.status.stopDiscovery = true;
+        const first = await pickHub();
+        const again = await pickHub();
+        assert.notEqual(again, first);
+        assert.deepEqual(await navigator.bluetooth.getDevices(), []);
+    });
+
+    test('late results, failure and completion for a previous scan cannot reach the new chooser', async t => {
+        t.after(closeTestChoosers);
+        const handle = native.handle.bind(native);
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'discover') return handle(socket, message);
+            native.sent.push(message);
+            socket.deliver({id: message.id, result: null});
+        });
+
+        const cancelled = assert.rejects(requestWith([{namePrefix: 'Hub'}]), /cancelled/);
+        const first = await waitForDiscover();
+        rowFor(body, 'Cancel').click();
+        await within(cancelled, 1000, 'cancel the first scan');
+        const second = requestWith([{namePrefix: 'Hub'}]);
+        // Keep the rejection handled even when a regression delivers the first scan's failure.
+        second.catch(() => {});
+        const current = await waitForDiscover(2);
+        const socket = native.sockets.at(-1);
+        const notify = (method, params) => socket.onmessage({
+            data: JSON.stringify({method, params})
+        });
+        try {
+            assert.notEqual(current.params.scanId, first.params.scanId);
+            notify('didDiscoverPeripheral', {scanId: first.params.scanId, peripheralId: 'old', name: 'Hub old'});
+            notify('discoverDidFail', {scanId: first.params.scanId, message: 'Previous scan failed'});
+            notify('discoverDidFinish', {scanId: first.params.scanId, count: 0});
+            assert.equal(rowFor(body, 'Hub old'), undefined);
+            notify('didDiscoverPeripheral', {scanId: current.params.scanId, peripheralId: 'new', name: 'Hub new'});
+            assert.equal((await within(pick(second, 'Hub new'), 1500, 'new scan result')).id, 'new');
+        } finally {
+            rowFor(body, 'Cancel')?.click();
+        }
+    });
+
+    test('a disconnected transport dismisses a populated chooser', async t => {
+        t.after(closeTestChoosers);
+        const request = requestWith([{services: [BOOST_SERVICE]}]);
+        const rejection = assert.rejects(request, {name: 'NetworkError'});
+        await waitForDiscover();
+        for (let i = 0; i < 50 && !rowFor(body, 'LEGO Move Hub'); i++) {
+            await new Promise(resolve => setTimeout(resolve, 5));
+        }
+        assert.ok(rowFor(body, 'LEGO Move Hub'));
+        getSession().close();
+        try {
+            await within(rejection, 500, 'chooser on a closed Bluetooth connection');
+            assert.equal(body.children.length, 0);
+        } finally {
+            rowFor(body, 'Cancel')?.click();
+        }
+    });
+
+    test('separate filters retain their service and name constraints at the native boundary', async t => {
+        t.after(closeTestChoosers);
+        const filters = [
+            {namePrefix: 'LEGO', services: [BOOST_SERVICE.toUpperCase()]},
+            {name: 'Another hub', services: [0x180f]}
+        ];
+        await within(pick(requestWith(filters), 'LEGO Move Hub'), 1500, 'combined filters');
+        const message = await waitForDiscover();
+        assert.deepEqual(message.params.filters, [
+            {namePrefix: 'LEGO', services: [BOOST_SERVICE]},
+            {name: 'Another hub', services: ['0000180f-0000-1000-8000-00805f9b34fb']}
+        ]);
+    });
+
+    test('name-only and explicit unfiltered requests are forwarded without inventing a service filter', async t => {
+        t.after(closeTestChoosers);
+        await within(pick(requestWith([{name: 'LEGO Move Hub'}]), 'LEGO Move Hub'), 1500, 'name filter');
+        assert.deepEqual((await waitForDiscover()).params.filters, [{name: 'LEGO Move Hub'}]);
+        const request = navigator.bluetooth.requestDevice({acceptAllDevices: true});
+        await within(pick(request, 'LEGO Move Hub'), 1500, 'unfiltered chooser');
+        const message = await waitForDiscover(2);
+        assert.equal(message.params.acceptAllDevices, true);
+        assert.deepEqual(message.params.filters, []);
+    });
+
+    test('manufacturer filter prefixes and masks preserve the selected bytes of buffer views', async t => {
+        t.after(closeTestChoosers);
+        const bytes = new Uint8Array([0xcc, 0x00, 0x40, 0xdd]);
+        const masks = new Uint8Array([0xaa, 0x00, 0xff, 0xbb]);
+        const filters = [{
+            namePrefix: 'LEGO',
+            services: [BOOST_SERVICE],
+            manufacturerData: [{
+                companyIdentifier: 0x0397,
+                dataPrefix: new DataView(bytes.buffer, 1, 2),
+                mask: masks.subarray(1, 3)
+            }]
+        }, {name: 'Other hub'}];
+        const chosen = await within(pick(requestWith(filters), 'LEGO Move Hub'), 1500, 'manufacturer filter');
+        assert.equal(chosen.id, 'A1B2');
+        assert.deepEqual((await waitForDiscover()).params.filters, [{
+            namePrefix: 'LEGO',
+            services: [BOOST_SERVICE],
+            manufacturerData: {'919': {dataPrefix: [0x00, 0x40], mask: [0x00, 0xff]}}
+        }, {name: 'Other hub'}]);
+    });
+
+    test('manufacturer-only discovery can match the presence of company data', async t => {
+        t.after(closeTestChoosers);
+        const request = navigator.bluetooth.requestDevice({
+            filters: [{manufacturerData: [
+                {companyIdentifier: 0},
+                {companyIdentifier: 0xffff, dataPrefix: new Uint8Array([0x42]).buffer}
+            ]}],
+            optionalServices: [BOOST_SERVICE]
+        });
+        await within(pick(request, 'LEGO Move Hub'), 1500, 'manufacturer presence filter');
+        const {params} = await waitForDiscover();
+        assert.deepEqual(params.filters, [{
+            manufacturerData: {'0': {dataPrefix: []}, '65535': {dataPrefix: [0x42]}}
+        }]);
+        assert.deepEqual(params.optionalServices, [BOOST_SERVICE]);
+    });
+
+    test('invalid manufacturer identifiers, duplicates and masks fail before scanning', async () => {
+        const cases = [
+            [{companyIdentifier: 0x10000}],
+            [{companyIdentifier: -1}],
+            [{companyIdentifier: 7}, {companyIdentifier: 7}],
+            [{companyIdentifier: 7, mask: new Uint8Array(0)}],
+            [{companyIdentifier: 7, dataPrefix: new Uint8Array(2), mask: new Uint8Array(1)}],
+            [{companyIdentifier: 7, dataPrefix: [0, 1]}]
+        ];
+        for (const manufacturerData of cases) {
+            await assert.rejects(requestWith([{manufacturerData}]), TypeError);
+        }
+        assert.equal(native.sent.length, 0);
+        assert.equal(body.children.length, 0);
+    });
+
+    test('conflicting or empty filter options fail before opening the chooser', async () => {
+        for (const options of [{}, {filters: []}, {filters: [{}]}, {
+            filters: [{name: 'LEGO Move Hub'}], acceptAllDevices: true
+        }]) {
+            await assert.rejects(navigator.bluetooth.requestDevice(options), TypeError);
+        }
+        assert.equal(native.sent.length, 0);
+        assert.equal(body.children.length, 0);
+    });
+
+    test('service-data and exclusion filters preserve UUIDs, masks and optional service permissions', async t => {
+        t.after(closeTestChoosers);
+        const bytes = new Uint8Array([0xcc, 0x40, 0xdd]);
+        const request = navigator.bluetooth.requestDevice({
+            filters: [{serviceData: [{
+                service: 0x180f,
+                dataPrefix: new DataView(bytes.buffer, 1, 1),
+                mask: new Uint8Array([0xff, 0xf0]).subarray(1)
+            }]}],
+            exclusionFilters: [{namePrefix: 'Test', serviceData: [{service: BOOST_SERVICE}]}],
+            optionalServices: [BOOST_SERVICE]
+        });
+        await within(pick(request, 'LEGO Move Hub'), 1500, 'service-data filter');
+        const {params} = await waitForDiscover();
+        assert.deepEqual(params.filters, [{serviceData: {
+            '0000180f-0000-1000-8000-00805f9b34fb': {dataPrefix: [0x40], mask: [0xf0]}
+        }}]);
+        assert.deepEqual(params.exclusionFilters, [{
+            namePrefix: 'Test', serviceData: {[BOOST_SERVICE]: {dataPrefix: []}}
+        }]);
+        assert.deepEqual(params.optionalServices, [BOOST_SERVICE]);
+    });
+
+    test('malformed service-data and exclusion filters fail before opening the chooser', async () => {
+        for (const options of [
+            {filters: [{serviceData: [{service: 0x180f}, {service: 'battery_service'}]}]},
+            {filters: [{serviceData: [{service: BOOST_SERVICE, mask: new Uint8Array(0)}]}]},
+            {filters: [{name: 'Hub'}], exclusionFilters: []},
+            {filters: [{name: 'Hub'}], exclusionFilters: [{}]},
+            {acceptAllDevices: true, exclusionFilters: [{name: 'Hub'}]}
+        ]) {
+            await assert.rejects(navigator.bluetooth.requestDevice(options), TypeError);
+        }
+        assert.equal(native.sent.length, 0);
+        assert.equal(body.children.length, 0);
+    });
+
+    test('peers must advertise each requested filter capability before scanning', async () => {
+        for (const [scanFilters, options, missing] of [
+            [undefined, {filters: [{serviceData: [{service: BOOST_SERVICE}]}]}, 'serviceData'],
+            [{serviceData: true}, {
+                filters: [{namePrefix: 'LEGO'}], exclusionFilters: [{name: 'LEGO Move Hub'}]
+            }, 'exclusionFilters'],
+            [{exclusionFilters: true}, {
+                filters: [{namePrefix: 'LEGO'}], exclusionFilters: [{serviceData: [{service: BOOST_SERVICE}]}]
+            }, 'serviceData']
+        ]) {
+            native.status.scanFilters = scanFilters;
+            await assert.rejects(navigator.bluetooth.requestDevice(options), {
+                name: 'NotSupportedError',
+                message: new RegExp(missing)
+            });
+        }
+        assert.ok(native.sent.some(message => message.method === 'getStatus'));
+        assert.ok(!native.sent.some(message => message.method === 'discover'));
+        assert.equal(body.children.length, 0);
+    });
+
+    test('a completed scan with no visible matches closes the chooser', async t => {
+        t.after(closeTestChoosers);
+        const missing = assert.rejects(requestWith([{name: 'Unavailable hub'}]), {name: 'NotFoundError'});
+        await within(missing, 1000, 'scan completed with no matching chooser results');
+        assert.equal(body.children.length, 0);
+        assert.equal((await within(pickHub(), 1500, 'repeat the chooser after an empty scan')).id, 'A1B2');
+    });
+
     test('a switched-off radio is reported, not scanned past', async () => {
         native.status.usable = false;
         native.status.powerState = 'poweredOff';
@@ -567,6 +1670,238 @@ describe('a hub connection, end to end', () => {
         const service = await device.gatt.getPrimaryService(BOOST_SERVICE);
         assert.equal(service.uuid, BOOST_SERVICE);
         await assert.rejects(() => device.gatt.getPrimaryServices(), /unavailable/);
+        assert.equal((await device.gatt.getPrimaryService(0x180f)).uuid, BATTERY_SERVICE);
+        assert.equal(native.sent.filter(message => message.method === 'getServices').length, 1);
+    });
+});
+
+describe('native Bluetooth JSON-RPC frames', () => {
+    const receive = (socket, frame) => socket.onmessage({data: JSON.stringify(frame)});
+
+    test('malformed frames leave a pending request intact until its valid reply', async t => {
+        const session = getSession();
+        await session.open();
+        t.mock.method(native, 'handle', (socket, message) => {
+            socket.onmessage({data: '{broken JSON'});
+            for (const frame of [
+                null,
+                [],
+                {id: message.id},
+                {id: message.id, error: 'invalid error'},
+                {id: message.id, result: 99, error: {code: -32000}},
+                {id: message.id, method: 7, result: 99},
+                {id: message.id, result: null, jsonrpc: '1.0'}
+            ]) {
+                receive(socket, frame);
+                assert.ok(session._pending.has(message.id));
+            }
+            receive(socket, {id: message.id, result: null});
+        });
+        assert.equal(await session.request('ping', {}), null);
+    });
+
+    test('a peer ping with the same ID as an outgoing request is answered independently', async t => {
+        const session = getSession();
+        await session.open();
+        const responses = [];
+        let id;
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (!message.method) {
+                responses.push(message);
+                return;
+            }
+            id = message.id;
+            receive(socket, {id, method: 'ping'});
+            assert.ok(session._pending.has(id));
+            receive(socket, {id, result: 'original request reply'});
+        });
+        assert.equal(await session.request('getStatus', {}), 'original request reply');
+        assert.deepEqual(responses, [{jsonrpc: '2.0', id, result: 42}]);
+    });
+
+    test('native requests and notifications use separate dispatch paths', async t => {
+        const session = getSession();
+        await session.open();
+        const notifications = [];
+        const off = session.on('didDiscoverPeripheral', params => notifications.push(params));
+        t.after(off);
+        const responses = [];
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (!message.method) {
+                responses.push(message);
+                return;
+            }
+            receive(socket, {id: 'request', method: 'didDiscoverPeripheral', params: {name: 'request'}});
+            receive(socket, {id: [], method: 'ping'});
+            receive(socket, {method: 'didDiscoverPeripheral', params: {name: 'notification'}});
+            receive(socket, {method: 'ping'});
+            receive(socket, {id: message.id, result: 42});
+        });
+
+        assert.equal(await session.request('ping', {}), 42);
+        assert.deepEqual(notifications, [{name: 'notification'}]);
+        assert.deepEqual(responses, [{
+            jsonrpc: '2.0',
+            id: 'request',
+            error: {code: -32601, message: 'Method not found'}
+        }]);
+    });
+
+    test('failure to answer a peer ping leaves the local request usable', async t => {
+        const session = getSession();
+        await session.open();
+        let replyAttempts = 0;
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (!message.method) {
+                replyAttempts++;
+                throw new Error('could not send the peer reply');
+            }
+            receive(socket, {id: 'other', method: 'ping'});
+            receive(socket, {id: message.id, result: 42});
+        });
+        assert.equal(await session.request('ping', {}), 42);
+        assert.equal(replyAttempts, 1);
+    });
+});
+
+describe('cancelling native Bluetooth work', () => {
+    test('an already-aborted request never sends a frame', async () => {
+        const session = getSession();
+        const controller = new AbortController();
+        const before = native.sent.length;
+        controller.abort();
+        await assert.rejects(
+            session.request('ping', {}, {signal: controller.signal}),
+            {name: 'AbortError'}
+        );
+        assert.equal(native.sent.length, before);
+    });
+
+    test('cancellation while preparing a request prevents the frame from being sent', async () => {
+        const session = getSession();
+        const controller = new AbortController();
+        const reason = new Error('cancel during serialization');
+        const before = native.sent.length;
+        const params = {
+            toJSON () {
+                controller.abort(reason);
+                return {};
+            }
+        };
+        await assert.rejects(
+            session.request('ping', params, {signal: controller.signal}),
+            error => error === reason
+        );
+        assert.equal(native.sent.length, before);
+    });
+
+    test('cancelling a self-test mid-handshake leaves other callers free to finish opening', async t => {
+        const session = getSession();
+        session.close();
+        const sockets = [];
+        class ControlledSocket {
+            static OPEN = 1;
+            readyState = 0;
+            constructor () { sockets.push(this); }
+            open () { this.readyState = 1; this.onopen?.(); }
+            close () { this.readyState = 3; this.onclose?.({code: 1000}); }
+        }
+        define('WebSocket', ControlledSocket);
+        t.after(() => {
+            session.close();
+            define('WebSocket', FakeWebSocket);
+        });
+
+        const controller = new AbortController();
+        const report = selfTestReport({signal: controller.signal});
+        const otherCaller = session.open();
+        const requestController = new AbortController();
+        const abortedRequest = assert.rejects(
+            session.request('ping', {}, {signal: requestController.signal}),
+            {name: 'AbortError'}
+        );
+        abortedRequest.catch(() => {});
+        controller.abort();
+        requestController.abort();
+        try {
+            const result = await within(report, 1000, 'cancel the opening self-test');
+            assert.equal(result['local Bluetooth service'], undefined);
+            await within(abortedRequest, 1000, 'cancel a request waiting for the socket');
+            assert.equal(sockets.length, 1);
+            assert.equal(sockets[0].readyState, 0);
+        } finally {
+            sockets[0].open();
+        }
+        assert.equal(await otherCaller, session);
+        assert.equal(session.isOpen, true);
+    });
+
+    test('aborting a pending ping leaves an active hub and a concurrent request intact', async t => {
+        const session = getSession();
+        await session.request('connect', {peripheralId: 'A1B2'});
+        const controller = new AbortController();
+        const original = native.handle.bind(native);
+        let socket;
+        let pingId;
+        t.mock.method(native, 'handle', (candidate, message) => {
+            if (message.method !== 'ping') return original(candidate, message);
+            socket = candidate;
+            pingId = message.id;
+            controller.abort();
+        });
+        const report = selfTestReport({signal: controller.signal});
+        const read = session.request('read', {characteristicId: BOOST_CHAR});
+        try {
+            assert.equal((await read).message, 'AQID');
+            const result = await within(report, 1000, 'cancel the pending self-test ping');
+            assert.equal(result['local Bluetooth service'], 'reachable');
+            assert.equal(result.ping, undefined);
+            assert.equal(session._pending.has(pingId), false);
+            assert.equal(socket.readyState, 1);
+            assert.equal(native.status.connected, true);
+        } finally {
+            socket?.deliver({id: pingId, result: 42});
+        }
+    });
+
+    test('cancelling adapter status preserves previous steps and skips the route probe', async t => {
+        const session = getSession();
+        await session.open();
+        const controller = new AbortController();
+        const original = native.handle.bind(native);
+        let socket;
+        let statusId;
+        t.mock.method(native, 'handle', (candidate, message) => {
+            if (message.method !== 'getStatus') return original(candidate, message);
+            socket = candidate;
+            statusId = message.id;
+            controller.abort();
+        });
+        const socketCount = native.sockets.length;
+        try {
+            const report = await within(selfTestReport({signal: controller.signal}), 1000, 'cancel adapter status');
+            assert.equal(report.ping, 'ok');
+            assert.equal(report.adapter, undefined);
+            assert.equal(report.platform, undefined);
+            assert.equal(session._pending.has(statusId), false);
+            assert.equal(native.sockets.length, socketCount);
+        } finally {
+            socket?.deliver({id: statusId, result: native.status});
+        }
+    });
+
+    test('a progress listener can cancel a step before it sends its request', async () => {
+        const controller = new AbortController();
+        const sentBefore = native.sent.length;
+        const report = await selfTestReport({
+            signal: controller.signal,
+            onProgress: (partial, step) => {
+                if (step === 'ping') controller.abort();
+            }
+        });
+        assert.equal(report['local Bluetooth service'], 'reachable');
+        assert.equal(report.ping, undefined);
+        assert.deepEqual(native.sent.slice(sentBefore), []);
     });
 });
 
@@ -727,6 +2062,111 @@ describe('the Scratch Link route reports itself, on its own socket', () => {
             'discover resolves with null by design; "no reply" is the failure');
         assert.match(String(route['devices seen']), /LEGO Move Hub/,
             'didDiscoverPeripheral notifications must reach this socket, not just the shared one');
+    });
+
+    test('an empty completed scan returns promptly and reports zero devices', async t => {
+        t.mock.method(native, 'handle', (socket, message) => {
+            socket.deliver({id: message.id, result: null});
+            socket.deliver({method: 'discoverDidFinish', params: {count: 0}});
+        });
+        const route = await within(scratchLinkRouteReport(), 1500, 'completed empty scan');
+        assert.match(route['discover reply'], /accepted/);
+        assert.equal(route['scan finished'], '0 device(s)');
+        assert.equal(route['devices seen'], 'none');
+    });
+
+    test('scan completion can arrive before the discover acknowledgement', async t => {
+        let acknowledgementSent = false;
+        const responses = [];
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (!message.method) {
+                responses.push(message);
+                return;
+            }
+            const row = {method: 'didDiscoverPeripheral', params: {peripheralId: 'A1', name: 'Hub'}};
+            socket.deliver(row);
+            socket.deliver(row);
+            socket.deliver({method: 'discoverDidFinish', params: {count: 1}});
+            socket.deliver(null);
+            socket.deliver({id: message.id, method: 'ping'});
+            setTimeout(() => {
+                acknowledgementSent = true;
+                socket.deliver({id: message.id, result: null});
+            }, 10);
+        });
+        const route = await within(scratchLinkRouteReport(), 1500, 'completion before acknowledgement');
+        assert.equal(acknowledgementSent, true);
+        assert.deepEqual(responses, [{jsonrpc: '2.0', id: 1, result: 42}]);
+        assert.match(route['discover reply'], /accepted/);
+        assert.equal(route['scan finished'], '1 device(s)');
+        assert.equal(route['devices seen'], 'Hub');
+    });
+
+    test('the native scan failure notification reports its reason promptly', async t => {
+        t.mock.method(native, 'handle', (socket, message) => {
+            socket.deliver({method: 'discoverDidFail', params: {message: 'Bluetooth permission denied'}});
+            socket.deliver({method: 'userDidNotPickPeripheral', params: {}});
+            socket.deliver({id: message.id, result: null});
+        });
+        const route = await within(scratchLinkRouteReport(), 1500, 'failed native scan');
+        assert.match(route['discover reply'], /accepted/);
+        assert.equal(route['scan failed'], 'Bluetooth permission denied');
+        assert.equal(route['scan finished'], undefined);
+    });
+
+    test('the legacy no-selection notification completes the probe', async t => {
+        t.mock.method(native, 'handle', (socket, message) => {
+            socket.deliver({id: message.id, result: null});
+            socket.deliver({method: 'userDidNotPickPeripheral', params: {}});
+        });
+        const route = await within(scratchLinkRouteReport(), 1500, 'legacy scan completion');
+        assert.equal(route['scan finished'], '0 device(s)');
+        assert.equal(route['devices seen'], 'none');
+    });
+
+    test('a legacy session error preserves its native reason', async t => {
+        t.mock.method(native, 'handle', (socket, message) => {
+            socket.deliver({id: message.id, result: null});
+            socket.deliver({
+                id: null,
+                error: {code: -32000, message: 'Server Error', data: 'Bluetooth became unavailable'}
+            });
+        });
+        const route = await within(scratchLinkRouteReport(), 1500, 'legacy session error');
+        assert.equal(route['scan failed'], 'Bluetooth became unavailable');
+    });
+
+    test('a rejected discover reply preserves the native error detail', async t => {
+        t.mock.method(native, 'handle', (socket, message) => {
+            socket.deliver({
+                id: message.id,
+                error: {code: -32000, message: 'Server Error', data: 'Radio is unavailable'}
+            });
+        });
+        const route = await within(scratchLinkRouteReport(), 1500, 'rejected discovery');
+        assert.equal(route['discover reply'], 'ERROR — Radio is unavailable');
+    });
+
+    test('a synchronous send failure is captured and closes the probe socket', async t => {
+        let probe;
+        t.mock.method(native, 'handle', socket => {
+            probe = socket;
+            throw new Error('socket refused the frame');
+        });
+        const route = await within(scratchLinkRouteReport(), 1500, 'discovery send failure');
+        assert.match(route['second socket'], /open/);
+        assert.equal(route['discover request'], 'FAILED — socket refused the frame');
+        assert.equal(probe.readyState, 3);
+    });
+
+    test('a close after opening is reported separately from the handshake', async t => {
+        t.mock.method(native, 'handle', socket => {
+            setTimeout(() => socket.close(), 0);
+        });
+        const route = await within(scratchLinkRouteReport(), 1500, 'probe socket closed after open');
+        assert.match(route['second socket'], /open/);
+        assert.equal(route['socket closed'], 'code 1000');
+        assert.equal(route['discover reply'], 'socket closed before the reply');
     });
 
     test('it stops before connect, so it is safe with a hub already in use', async () => {

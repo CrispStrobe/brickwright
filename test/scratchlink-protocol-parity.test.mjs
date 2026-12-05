@@ -118,7 +118,7 @@ test('discovery scans unfiltered at the adapter and matches in software', () => 
         'an adapter-level service filter would hide devices a name filter wants');
 });
 
-test('the Web Bluetooth GATT blocklist is present and enforced', () => {
+test('the Web Bluetooth GATT blocklist contains the reference entries', () => {
     // The reference refuses these for security and privacy — HID because
     // "direct access to HID devices would let web pages become keyloggers",
     // the serial number because it is a tracking id, firmware-update and
@@ -139,31 +139,24 @@ test('the Web Bluetooth GATT blocklist is present and enforced', () => {
     for (const uuid of BLOCKED) {
         assert.match(BLE, new RegExp(uuid), `${uuid} is missing from the blocklist`);
     }
-    // Enforced where the reference enforces it: read, write, and both
-    // notification calls. A list nothing consults is decoration.
-    // Count CALL SITES only. Matching `check_blocklist(params` also matched the
-    // function's own definition, so removing a call still left four and the
-    // test passed — it was counting the thing it was supposed to be measuring.
-    const checks = BLE.match(/check_blocklist\(params,\s*(?:true|false)\)/g) || [];
-    assert.equal(checks.length, 4,
-        `the blocklist is consulted at ${checks.length} call sites; the reference checks read, write, startNotifications and stopNotifications`);
 });
 
-test('GATT access is bounded by the services declared during discovery', () => {
-    assert.match(BLE, /struct SessionState[\s\S]*allowed_services/,
-        'allowed services must belong to a client session, not a process-global list');
-    assert.match(BLE, /optionalServices/,
-        'the allowance must include Web Bluetooth optionalServices');
-    const checks = BLE.match(/session\.check_allowed_service\(params\)\?/g) || [];
-    assert.equal(checks.length, 4,
-        `allowedServices is consulted at ${checks.length} call sites; read, write and both notification calls need it`);
-    for (const operation of ['"write"', '"read"', '"startNotifications"', '"stopNotifications"']) {
-        const start = BLE.indexOf(operation);
-        const allowed = BLE.indexOf('session.check_allowed_service(params)?', start);
-        const blocked = BLE.indexOf('check_blocklist(params,', start);
-        assert.ok(start >= 0 && allowed > start && blocked > allowed,
-            `${operation} must check the session allowance before the universal blocklist`);
+test('each characteristic operation checks the session allowance and blocklist', () => {
+    const dispatch = BLE.match(/if matches!\(\s*method,([^)]*)\)\s*\{([\s\S]*?)return result;/);
+    assert.ok(dispatch, 'missing GATT operation dispatch');
+    for (const method of ['write', 'read', 'startNotifications', 'stopNotifications']) {
+        assert.match(dispatch[1], new RegExp(`"${method}"`));
     }
+    assert.match(dispatch[2], /handle_characteristic\(method, params, out, session\)\.await/);
+
+    const handler = BLE.split('async fn handle_characteristic(')[1]?.split('\nasync fn ')[0];
+    assert.ok(handler, 'missing characteristic handler');
+    const allowed = handler.indexOf('session.check_allowed_service(params)?');
+    const blocked = handler.indexOf('check_blocklist(params, method == "write")?');
+    const operations = handler.indexOf('match method');
+    assert.ok(allowed >= 0 && blocked > allowed && operations > blocked,
+        'the service allowance and blocklist must run before dispatching a characteristic operation');
+    assert.match(BLE, /optionalServices/, 'the service allowance must include optionalServices');
 });
 
 test('message encoding follows the reference, including the default', () => {
@@ -201,18 +194,17 @@ test('BT discovery filters by the device class the client asked for', () => {
         'the fallback direction is the whole safety argument — keep it documented');
 });
 
-test('connect is bounded by what discovery actually reported', () => {
-    // The reference keeps reportedPeripherals, clears it on each discover, and
-    // refuses a connect to anything not in it. Accepting any address makes the
-    // discovery filter — and the GATT blocklist behind it — decorative: an
-    // extension that knows a MAC reaches hardware the user never chose.
-    assert.match(BLE, /static REPORTED/, 'nothing tracks what was reported');
-    assert.match(BLE, /invalid peripheralId/, 'an unreported id must be refused by name');
-    assert.match(BLE, /fn reset_reported/, 'a new discovery must invalidate the old set');
-    // Open before the first discovery: a reconnect after a restart must still
-    // work, so the boundary starts permissive and closes once a scan has run.
-    assert.match(BLE, /None => true/,
-        'with no discovery yet the set must not refuse everything');
+test('connect uses the client discovery allowance before calling the adapter', () => {
+    const connect = BLE.split('"connect" => {')[1]?.split('other =>')[0];
+    assert.ok(connect, 'missing connect handler');
+    const prepare = connect.indexOf('session.prepare_connection(&addr)?');
+    const native = connect.indexOf('h.connect(');
+    assert.ok(prepare >= 0 && native > prepare, 'connect must check the client allowance first');
+    assert.match(BLE, /let allowed_services = self\.connection_allowance\(address\)\?/);
+    assert.match(BLE, /Some\(scan\) if scan\.was_reported\(address\)/);
+    assert.match(BLE, /Some\(_\) => Err\(format!\("invalid peripheralId:/);
+    assert.match(BLE, /None => Ok\(HashSet::new\(\)\)/,
+        'direct reconnects may start without granting any services');
 });
 
 test('a discovered peripheral always reports a numeric rssi', () => {

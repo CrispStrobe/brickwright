@@ -109,7 +109,10 @@ const L10N = {
         unnamed: 'Gerät ohne Namen',
         finished: 'Suche beendet. Tippe auf ein Gerät, um zu verbinden.',
         none: 'Keine Bluetooth-Geräte gefunden. Prüfe, ob der Hub eingeschaltet und in der Nähe ist.',
-        scanFailed: 'Der Bluetooth-Scan konnte nicht gestartet werden.'
+        scanFailed: 'Der Bluetooth-Scan konnte nicht gestartet werden.',
+        busy: 'Ein Bluetooth-Gerät wird bereits ausgewählt.',
+        disconnected: 'Die Bluetooth-Verbindung wurde getrennt.',
+        selectionExpired: 'Die Bluetooth-Sitzung wurde beendet. Wähle das Gerät erneut aus.'
     }
 };
 
@@ -121,7 +124,10 @@ const EN = {
     unnamed: 'Unnamed device',
     finished: 'Search finished. Tap a device to connect.',
     none: 'No Bluetooth devices found. Make sure the hub is switched on and nearby.',
-    scanFailed: 'The Bluetooth scan could not start.'
+    scanFailed: 'The Bluetooth scan could not start.',
+    busy: 'A Bluetooth device chooser is already open.',
+    disconnected: 'The Bluetooth connection closed.',
+    selectionExpired: 'The Bluetooth session ended. Select the device again.'
 };
 
 const currentLocale = () => {
@@ -245,25 +251,52 @@ const chooseDevice = ({onCancel}) => {
                 settle.reject(err);
             });
         },
+        complete () {
+            if (seen.size > 0) this.setStatus(tx('finished'));
+            else this.fail(tx('none'));
+        },
         /**
          * Take the chooser down without anyone having chosen. Used when the
          * CALLER is unwinding — a failed scan leaves this dialog on screen with
          * a promise nobody is awaiting, so it has to be closed from outside.
          */
-        dismiss (message) {
+        dismiss (message, name = 'NotFoundError') {
             finish(() => {
                 const err = new Error(message || 'The Bluetooth chooser was dismissed.');
-                err.name = 'NotFoundError';
+                err.name = name;
                 settle.reject(err);
             });
-        },
-        get settled () {
-            return settled;
         }
     };
 };
 
 /* -------------------------------------------------------------- GATT tree */
+
+// blec serializes its characteristic flags as a numeric GATT bitmask.
+// The extended-properties flag alone does not describe the descriptor's bits.
+const GATT_PROPERTY_BITS = {
+    broadcast: 0x01,
+    read: 0x02,
+    writeWithoutResponse: 0x04,
+    write: 0x08,
+    notify: 0x10,
+    indicate: 0x20,
+    authenticatedSignedWrites: 0x40,
+    reliableWrite: 0,
+    writableAuxiliaries: 0
+};
+
+const propertiesForCharacteristic = properties => {
+    const reported = properties ?? {read: true, write: true, writeWithoutResponse: true, notify: true};
+    return Object.fromEntries(Object.entries(GATT_PROPERTY_BITS).map(([name, bit]) => [
+        name,
+        typeof reported === 'number' ? Boolean(reported & bit) : reported[name] === true
+    ]));
+};
+
+const isUnsupportedMethod = error => (
+    error.code === -32601 || /unknown method|method not found/i.test(error.message)
+);
 
 class BluetoothRemoteGATTCharacteristic extends EventTarget {
     constructor (service, uuid, properties) {
@@ -271,78 +304,107 @@ class BluetoothRemoteGATTCharacteristic extends EventTarget {
         this.service = service;
         this.uuid = uuid;
         this.value = null;
-        this.properties = properties || {
-            read: true, write: true, writeWithoutResponse: true, notify: true
-        };
+        this.properties = propertiesForCharacteristic(properties);
         this._subscription = null;
+        this._notificationChange = null;
+        this._pendingNotificationStops = 0;
     }
 
     async readValue () {
         const result = await this.service._request('read', {
             serviceId: this.service.uuid,
-            characteristicId: this.uuid
+            characteristicId: this.uuid,
+            encoding: 'base64'
         });
         this.service._requireConnection();
-        this.value = fromBase64(result.message);
+        if (typeof result?.message !== 'string') {
+            throw new TypeError('Bluetooth read reply is missing a message.');
+        }
+        if (result.encoding === 'base64') {
+            this.value = fromBase64(result.message);
+        } else if (result.encoding === undefined || result.encoding === null) {
+            // Scratch Link represents an untagged value as UTF-8 text.
+            this.value = toDataView(new TextEncoder().encode(result.message));
+        } else {
+            throw new TypeError(`Unsupported Bluetooth read encoding: ${result.encoding}`);
+        }
         return this.value;
     }
 
-    async writeValue (value) {
-        const view = toDataView(value);
-        await this.service._request('write', {
-            serviceId: this.service.uuid,
-            characteristicId: this.uuid,
-            message: toBase64(view),
-            encoding: 'base64',
-            withResponse: false
-        });
+    writeValue (value) {
+        // Scratch Link chooses a supported mode when withResponse is omitted.
+        return this._writeValue(value);
     }
 
-    /**
-     * Both explicit spellings, so callers that use either behave the same.
-     * @param {ArrayBuffer|ArrayBufferView} value the bytes to send.
-     * @returns {Promise} resolves once the native side has accepted the write.
-     */
     writeValueWithoutResponse (value) {
-        return this.writeValue(value);
+        return this._writeValue(value, false);
     }
 
-    async writeValueWithResponse (value) {
+    writeValueWithResponse (value) {
+        return this._writeValue(value, true);
+    }
+
+    async _writeValue (value, withResponse) {
         const view = toDataView(value);
         await this.service._request('write', {
             serviceId: this.service.uuid,
             characteristicId: this.uuid,
             message: toBase64(view),
             encoding: 'base64',
-            withResponse: true
+            withResponse
         });
     }
 
-    // eslint-disable-next-line require-await -- keep synchronous validation errors as rejections
-    async startNotifications () {
-        const connection = this.service._requireConnection();
-        if (this._subscription) return this._subscription.ready;
+    startNotifications () {
+        return this._changeNotifications(true);
+    }
 
+    stopNotifications () {
+        return this._changeNotifications(false);
+    }
+
+    _changeNotifications (enabled) {
+        const previous = this._notificationChange;
+        if (previous?.enabled === enabled) return previous.result;
+
+        const change = {enabled};
+        if (!enabled) this._pendingNotificationStops++;
+        const ready = previous ? previous.result.catch(() => {}) : Promise.resolve();
+        // Keep start and stop RPCs ordered even when callers do not await
+        // each step. Share consecutive requests for the same state.
+        change.result = ready.then(() => (
+            enabled ? this._startNotifications() : this._stopNotifications()
+        )).finally(() => {
+            if (!enabled) this._pendingNotificationStops--;
+            if (this._notificationChange === change) this._notificationChange = null;
+        });
+        this._notificationChange = change;
+        return change.result;
+    }
+
+    async _startNotifications () {
+        const connection = this.service._requireConnection();
+        if (this._subscription) {
+            this._subscription.deliver = true;
+            return this;
+        }
+
+        const subscription = {deliver: true, canStop: true};
         const off = connection.session.on('characteristicDidChange', params => {
+            if (!subscription.deliver || this._pendingNotificationStops) return;
             if (!params || canonicalUuid(params.characteristicId) !== this.uuid) return;
             if (params.serviceId && canonicalUuid(params.serviceId) !== this.service.uuid) return;
             this.value = fromBase64(params.message);
             // Web Bluetooth puts the payload on event.target.value.
             this.dispatchEvent(new Event('characteristicvaluechanged'));
         });
-        const unsubscribe = () => {
+        subscription.unsubscribe = () => {
             off();
-            connection.notifications.delete(unsubscribe);
+            connection.notifications.delete(subscription.unsubscribe);
             if (this._subscription === subscription) this._subscription = null;
         };
-        const subscription = {unsubscribe};
         this._subscription = subscription;
-        connection.notifications.add(unsubscribe);
-        subscription.ready = this._requestNotifications(subscription);
-        return subscription.ready;
-    }
-
-    async _requestNotifications ({unsubscribe}) {
+        connection.notifications.add(subscription.unsubscribe);
         try {
             await this.service._request('startNotifications', {
                 serviceId: this.service.uuid,
@@ -350,19 +412,34 @@ class BluetoothRemoteGATTCharacteristic extends EventTarget {
             });
             this.service._requireConnection();
         } catch (e) {
-            unsubscribe();
+            subscription.unsubscribe();
             throw e;
         }
         bleLog('info', 'ble', 'notifications started', this.uuid);
         return this;
     }
 
-    // eslint-disable-next-line require-await -- the API it stands in for returns a promise
-    async stopNotifications () {
-        // The native protocol has no unsubscribe. Detach the local listener.
-        this._subscription?.unsubscribe();
+    async _stopNotifications () {
+        const subscription = this._subscription;
+        if (!subscription) return this;
+        subscription.deliver = false;
+        if (!subscription.canStop) return this;
+        try {
+            await this.service._request('stopNotifications', {
+                serviceId: this.service.uuid,
+                characteristicId: this.uuid
+            });
+            subscription.unsubscribe();
+        } catch (e) {
+            if (this._subscription !== subscription) return this;
+            if (!isUnsupportedMethod(e)) throw e;
+            // Keep the native subscription when an older peer lacks stop.
+            // A later start can resume it without registering another callback.
+            subscription.canStop = false;
+        }
         return this;
     }
+
 }
 
 class BluetoothRemoteGATTService {
@@ -384,7 +461,8 @@ class BluetoothRemoteGATTService {
     }
 
     _request (method, params) {
-        return this._requireConnection().session.request(method, params);
+        const {session, abort} = this._requireConnection();
+        return session.request(method, params, {signal: abort.signal});
     }
 
     // eslint-disable-next-line require-await -- the API it stands in for returns a promise
@@ -394,7 +472,7 @@ class BluetoothRemoteGATTService {
         if (this._cache.has(canonical)) return this._cache.get(canonical);
         let properties = null;
         if (this._known) {
-            const match = this._known.find(c => canonicalUuid(c.uuid) === canonical);
+            const match = this._known.find(c => c.uuid === canonical);
             if (!match) {
                 const err = new Error(`No characteristic ${canonical} on service ${this.uuid}.`);
                 err.name = 'NotFoundError';
@@ -407,34 +485,63 @@ class BluetoothRemoteGATTService {
         return characteristic;
     }
 
-    // eslint-disable-next-line require-await -- the API it stands in for returns a promise
-    async getCharacteristics () {
+    async getCharacteristics (uuid) {
         this._requireConnection();
         if (!this._known) {
             throw new Error('Characteristic enumeration is unavailable on this transport.');
         }
-        return Promise.all(this._known.map(c => this.getCharacteristic(c.uuid)));
+        const requested = uuid === undefined ? this._known.map(c => c.uuid) : [uuid];
+        const characteristics = await Promise.all(requested.map(id => this.getCharacteristic(id)));
+        this._requireConnection();
+        return characteristics;
     }
+
 }
 
+const selectedDevices = new Map();
+
+const supportsSessionSelections = status => (
+    status?.sessionSelections === true && status.stopDiscovery === true
+);
+
+let nextDisconnectToken = 0;
+
 class BluetoothRemoteGATTServer {
-    constructor (device) {
+    constructor (device, capabilities = {}) {
         this.device = device;
+        this._canDisconnect = capabilities.gattDisconnect === true;
+        this._watchDisconnect = capabilities.gattDisconnectNotification === true;
+        this._requiresSelection = supportsSessionSelections(capabilities);
+        this._disconnecting = null;
         this.connected = false;
         this._connection = null;
-        this._services = null;
         this._cache = new Map();
     }
 
     connect () {
-        if (this._connection) return this._connection.ready;
+        if (this._disconnecting) return this._disconnecting.then(() => this.connect());
         const session = getSession();
-        const connection = {session, notifications: new Set()};
+        if (this._requiresSelection && (!session.isOpen || selectedDevices.get(this.device.id) !== this.device)) {
+            return Promise.reject(new DOMException(tx('selectionExpired'), 'NetworkError'));
+        }
+        if (this._connection) return this._connection.ready;
+        const connection = {session, notifications: new Set(), abort: new AbortController()};
         this._connection = connection;
         // Start opening the transport before subscribing. Opening can retire
         // a previous socket and emit its close event synchronously.
-        const request = session.request('connect', {peripheralId: this.device.id});
+        const disconnectToken = this._watchDisconnect ? ++nextDisconnectToken : undefined;
+        const request = session.request('connect', {peripheralId: this.device.id, disconnectToken}, {
+            signal: connection.abort.signal
+        });
         connection.offClose = session.on('sessionDidClose', () => this._markDisconnected(connection));
+        if (disconnectToken !== undefined) {
+            connection.offDrop = session.on('peripheralDidDisconnect', params => {
+                if (params?.peripheralId === this.device.id &&
+                    Array.isArray(params.disconnectTokens) && params.disconnectTokens.includes(disconnectToken)) {
+                    this._markDisconnected(connection);
+                }
+            });
+        }
         connection.ready = request.then(() => {
             this._requireConnection(connection);
             this.connected = true;
@@ -461,41 +568,85 @@ class BluetoothRemoteGATTServer {
         const wasConnected = this.connected;
         this._connection = null;
         this.connected = false;
-        this._services = null;
         this._cache.clear();
         connection.offClose();
+        connection.offDrop?.();
         connection.notifications.forEach(unsubscribe => unsubscribe());
+        connection.abort.abort(new DOMException('Bluetooth GATT connection closed', 'NetworkError'));
         if (wasConnected) this.device.dispatchEvent(new Event('gattserverdisconnected'));
     }
 
     disconnect () {
         const connection = this._connection;
         if (!connection) return;
-        // The native service drops the peripheral when this socket closes.
-        connection.session.close();
+        const {session} = connection;
+        if (!this.connected || !this._canDisconnect) {
+            session.close();
+            this._markDisconnected(connection);
+            return;
+        }
+
+        const release = new AbortController();
+        const offClose = session.on('sessionDidClose', () => release.abort());
+        this._disconnecting = session.request('disconnect', {peripheralId: this.device.id}, {
+            signal: release.signal
+        }).catch(error => {
+            if (release.signal.aborted) return;
+            bleLog('warn', 'ble', 'could not release Bluetooth peripheral', error.message);
+            session.close();
+        }).finally(() => {
+            offClose();
+            this._disconnecting = null;
+        });
         this._markDisconnected(connection);
     }
 
-    async _enumerate (connection) {
-        if (this._services) return this._services;
-        let services = null;
+    _invalidateServiceEnumeration () {
+        if (this._connection) this._connection.enumeration = null;
+    }
+
+    _enumerate (connection) {
+        if (!connection.enumeration) {
+            const enumeration = this._readServices(connection).catch(error => {
+                if (connection.enumeration === enumeration) connection.enumeration = null;
+                throw error;
+            });
+            connection.enumeration = enumeration;
+        }
+        return connection.enumeration;
+    }
+
+    async _readServices (connection) {
+        let raw;
         try {
-            const raw = await connection.session.request('getServices', {peripheralId: this.device.id});
-            // Scratch Link sends only service UUIDs. The built-in service can
-            // also include a list of characteristics for each service.
-            services = (raw || []).map(s => (
-                typeof s === 'string'
-                    ? {uuid: canonicalUuid(s), characteristics: null}
-                    : {uuid: canonicalUuid(s.uuid), characteristics: s.characteristics || null}
-            ));
+            raw = await connection.session.request('getServices', {peripheralId: this.device.id}, {
+                signal: connection.abort.signal
+            });
         } catch (e) {
-            // Older peers may lack enumeration. Named lookups still work.
             this._requireConnection(connection);
+            if (!isUnsupportedMethod(e)) throw e;
             bleLog('warn', 'ble', 'service enumeration unavailable', e.message);
+            // Older peers can still use named lookups with known UUIDs.
+            return null;
         }
         this._requireConnection(connection);
-        this._services = services;
-        return services;
+        if (!Array.isArray(raw)) throw new TypeError('Bluetooth service discovery did not return a list.');
+        return raw.map(service => {
+            if (typeof service === 'string') {
+                return {uuid: canonicalUuid(service), characteristics: null};
+            }
+            const characteristics = service?.characteristics ?? null;
+            if (characteristics !== null && !Array.isArray(characteristics)) {
+                throw new TypeError('Bluetooth characteristic discovery did not return a list.');
+            }
+            return {
+                uuid: canonicalUuid(service?.uuid),
+                characteristics: characteristics?.map(({uuid, properties}) => ({
+                    uuid: canonicalUuid(uuid),
+                    properties
+                })) ?? null
+            };
+        });
     }
 
     async getPrimaryService (uuid) {
@@ -517,21 +668,26 @@ class BluetoothRemoteGATTServer {
         return service;
     }
 
-    async getPrimaryServices () {
+    async getPrimaryServices (uuid) {
         const connection = this._requireConnection();
+        const filter = uuid === undefined ? null : canonicalUuid(uuid);
         const services = await this._enumerate(connection);
         this._requireConnection(connection);
         if (!services) throw new Error('Service enumeration is unavailable on this transport.');
-        return Promise.all(services.map(s => this.getPrimaryService(s.uuid)));
+        const requested = filter === null ? services.map(service => service.uuid) : [filter];
+        const matches = await Promise.all(requested.map(id => this.getPrimaryService(id)));
+        this._requireConnection(connection);
+        return matches;
     }
+
 }
 
 class BluetoothDevice extends EventTarget {
-    constructor (id, name) {
+    constructor (id, name, capabilities) {
         super();
         this.id = id;
         this.name = name;
-        this.gatt = new BluetoothRemoteGATTServer(this);
+        this.gatt = new BluetoothRemoteGATTServer(this, capabilities);
     }
 }
 
@@ -548,19 +704,103 @@ const matchesFilters = (device, filters) => {
     });
 };
 
-const requestDevice = async (options = {}) => {
-    const filters = options.acceptAllDevices ? [] : (options.filters || []);
-    const services = [];
-    filters.forEach(f => (f.services || []).forEach(s => services.push(canonicalUuid(s))));
+const bytesForFilter = value => {
+    const view = toDataView(value);
+    return Array.from(new Uint8Array(view.buffer, view.byteOffset, view.byteLength));
+};
+
+const advertisementPattern = (dataPrefix, mask) => {
+    const prefix = dataPrefix === undefined ? [] : bytesForFilter(dataPrefix);
+    const maskBytes = mask === undefined ? undefined : bytesForFilter(mask);
+    if (maskBytes && (dataPrefix === undefined || maskBytes.length !== prefix.length)) {
+        throw new TypeError('An advertisement data mask requires a prefix of the same length.');
+    }
+    return {dataPrefix: prefix, mask: maskBytes};
+};
+
+const manufacturerFilters = entries => {
+    if (entries === undefined) return undefined;
+    if (!Array.isArray(entries)) throw new TypeError('manufacturerData must be an array of filters.');
+    if (entries.length === 0) return undefined;
+
+    const filters = {};
+    for (const {companyIdentifier, dataPrefix, mask} of entries) {
+        if (!Number.isInteger(companyIdentifier) || companyIdentifier < 0 || companyIdentifier > 0xffff) {
+            throw new TypeError('companyIdentifier must be a 16-bit unsigned integer.');
+        }
+        if (Object.prototype.hasOwnProperty.call(filters, companyIdentifier)) {
+            throw new TypeError('A manufacturer can appear only once in each Bluetooth filter.');
+        }
+        filters[companyIdentifier] = advertisementPattern(dataPrefix, mask);
+    }
+    return filters;
+};
+
+const serviceDataFilters = entries => {
+    if (entries === undefined) return undefined;
+    if (!Array.isArray(entries)) throw new TypeError('serviceData must be an array of filters.');
+    if (entries.length === 0) return undefined;
+
+    const filters = {};
+    for (const {service, dataPrefix, mask} of entries) {
+        const uuid = canonicalUuid(service);
+        if (Object.prototype.hasOwnProperty.call(filters, uuid)) {
+            throw new TypeError('A service can appear only once in each Bluetooth service data filter.');
+        }
+        filters[uuid] = advertisementPattern(dataPrefix, mask);
+    }
+    return filters;
+};
+
+const unsupportedScanFilter = option => {
+    const error = new Error(`${option} is unavailable on the native Bluetooth transport.`);
+    error.name = 'NotSupportedError';
+    return error;
+};
+
+const normalizeScanFilter = ({name, namePrefix, services, manufacturerData, serviceData}) => {
+    const filter = {
+        name,
+        namePrefix,
+        services: services?.map(canonicalUuid),
+        manufacturerData: manufacturerFilters(manufacturerData),
+        serviceData: serviceDataFilters(serviceData)
+    };
+    if (!name && !namePrefix && !filter.services?.length && !filter.manufacturerData && !filter.serviceData) {
+        throw new TypeError('Each Bluetooth filter must specify what to match.');
+    }
+    return filter;
+};
+
+const findDevice = async (options, scanId) => {
+    const acceptAllDevices = options.acceptAllDevices === true;
+    if (acceptAllDevices && options.filters !== undefined) {
+        throw new TypeError('Choose either filters or acceptAllDevices.');
+    }
+    if (!acceptAllDevices && (!Array.isArray(options.filters) || !options.filters.length)) {
+        throw new TypeError('Provide Bluetooth filters or set acceptAllDevices.');
+    }
+    const exclusions = options.exclusionFilters;
+    if (exclusions !== undefined && (acceptAllDevices || !Array.isArray(exclusions) || !exclusions.length)) {
+        throw new TypeError('Provide nonempty exclusionFilters together with inclusion filters.');
+    }
+    const exclusionFilters = exclusions?.map(normalizeScanFilter);
+    const filters = acceptAllDevices ? [] : options.filters.map(normalizeScanFilter);
     const optionalServices = (options.optionalServices || []).map(canonicalUuid);
-    bleLog('info', 'ble', 'requestDevice', JSON.stringify({services, optionalServices,
-        filters: filters.length}));
+    bleLog('info', 'ble', 'requestDevice', JSON.stringify({filters, exclusionFilters, optionalServices, acceptAllDevices}));
 
     // Ask the radio's state BEFORE scanning. On Apple platforms a scan issued
     // against a central that is not powered on is a silent no-op, so without
     // this the only symptom is an empty chooser — which reads as "no hub here"
     // when the real answer is "Bluetooth is off" or "permission denied".
     const status = await getNativeStatus();
+    const usesServiceData = filters.some(f => f.serviceData) || exclusionFilters?.some(f => f.serviceData);
+    if (usesServiceData && status?.scanFilters?.serviceData !== true) {
+        throw unsupportedScanFilter('serviceData');
+    }
+    if (exclusionFilters && status?.scanFilters?.exclusionFilters !== true) {
+        throw unsupportedScanFilter('exclusionFilters');
+    }
     if (status && !status.usable) {
         const err = new Error(status.advice || 'Bluetooth is unavailable on this device.');
         err.name = 'NotFoundError';
@@ -572,50 +812,87 @@ const requestDevice = async (options = {}) => {
     const picker = chooseDevice({
         onCancel: () => bleLog('info', 'ble', 'chooser cancelled')
     });
-    // Handle the picker's rejection immediately. `discover` is awaited below,
-    // so without this wrapper a fast Cancel can reject picker.promise before
-    // requestDevice reaches its `await`. Node 24 correctly reports that gap as
-    // an unhandled rejection; in a webview it becomes a noisy console error.
-    // Turn both outcomes into values now, then restore the Web Bluetooth
-    // rejection at the public requestDevice boundary.
-    const pickerResult = picker.promise.then(
-        value => ({value}),
-        error => ({error})
-    );
+    // Stock Scratch Link leaves scanId out. Brickwright echoes it so a late
+    // notification from a cancelled scan cannot reach the replacement chooser.
+    const forThisScan = params => params?.scanId === undefined || params.scanId === scanId;
     const offDiscover = session.on('didDiscoverPeripheral', params => {
+        if (!params || !forThisScan(params)) return;
         const device = {id: params.peripheralId, name: params.name, rssi: params.rssi};
         if (matchesFilters(device, filters)) picker.add(device);
     });
-    const offFail = session.on('discoverDidFail', params =>
-        picker.fail((params && params.message) || tx('scanFailed')));
+    const offFail = session.on('discoverDidFail', params => {
+        if (forThisScan(params)) picker.fail(params?.message || tx('scanFailed'));
+    });
     const offDone = session.on('discoverDidFinish', params => {
-        if (params && params.count === 0) {
-            picker.fail(tx('none'));
-        } else {
-            picker.setStatus(tx('finished'));
-        }
+        if (forThisScan(params)) picker.complete();
+    });
+    let sessionClosed = false;
+    const offClose = session.on('sessionDidClose', () => {
+        sessionClosed = true;
+        picker.dismiss(tx('disconnected'), 'NetworkError');
     });
 
+    const scan = new AbortController();
+    const canStopDiscovery = status?.stopDiscovery === true;
+    let selectionConfirmed = false;
     try {
-        await session.request('discover', {
-            filters: services.length ? [{services}] : [],
-            optionalServices
-        });
-        const result = await pickerResult;
-        if (result.error) throw result.error;
-        const chosen = result.value;
+        // Wait for the reply before returning a device, while letting Cancel
+        // reject immediately even if the native peer has not replied yet.
+        const [chosen] = await Promise.all([
+            picker.promise,
+            session.request('discover', {
+                filters, exclusionFilters, optionalServices, acceptAllDevices, scanId
+            }, {signal: scan.signal})
+        ]);
+        if (canStopDiscovery && !sessionClosed && session.isOpen) {
+            await session.request('stopDiscovery', {scanId, peripheralId: chosen.id}, {signal: scan.signal});
+            selectionConfirmed = true;
+        }
+        if (sessionClosed || !session.isOpen) {
+            throw new DOMException(tx('disconnected'), 'NetworkError');
+        }
         bleLog('info', 'ble', 'chose', `${chosen.name} (${chosen.id})`);
-        return new BluetoothDevice(chosen.id, chosen.name);
+        if (!supportsSessionSelections(status)) {
+            return new BluetoothDevice(chosen.id, chosen.name, status || undefined);
+        }
+        const existing = selectedDevices.get(chosen.id);
+        if (existing) {
+            existing.name = chosen.name;
+            existing.gatt._invalidateServiceEnumeration();
+            return existing;
+        }
+        const device = new BluetoothDevice(chosen.id, chosen.name, status);
+        selectedDevices.set(chosen.id, device);
+        return device;
     } finally {
+        scan.abort();
         offDiscover();
         offFail();
         offDone();
-        // If we are unwinding because the scan itself failed, the chooser is
-        // still on screen — `await picker.promise` is below the line that
-        // threw. Left alone it is a dialog that outlives the call: it can
-        // never find anything, and closing it does nothing useful. Its
-        // rejection is already spoken for by the catch attached at creation.
-        if (!picker.settled) picker.dismiss('The Bluetooth scan could not be started.');
+        offClose();
+        picker.dismiss(tx('scanFailed'));
+        if (canStopDiscovery && !selectionConfirmed && !sessionClosed && session.isOpen) {
+            session.request('stopDiscovery', {scanId}).catch(error => {
+                bleLog('debug', 'ble', 'could not stop Bluetooth discovery', error.message);
+            });
+        }
+    }
+};
+
+let nextScanId = 0;
+let choosingDevice = false;
+
+const requestDevice = async (options = {}) => {
+    if (choosingDevice) {
+        const err = new Error(tx('busy'));
+        err.name = 'InvalidStateError';
+        throw err;
+    }
+    choosingDevice = true;
+    try {
+        return await findDevice(options, ++nextScanId);
+    } finally {
+        choosingDevice = false;
     }
 };
 
@@ -645,16 +922,16 @@ export default function installNativeWebBluetooth () {
             const status = await getNativeStatus();
             return status ? !!status.usable : true;
         },
-        // No persisted permissions on this transport, so there is never a
-        // previously-granted device to hand back.
+        // The native service holds permissions only for the open session.
         // eslint-disable-next-line require-await -- the API it stands in for returns a promise
-        getDevices: async () => []
+        getDevices: async () => (getSession().isOpen ? [...selectedDevices.values()] : [])
     };
     try {
         Object.defineProperty(navigator, 'bluetooth', {value: shim, configurable: true});
     } catch (e) {
         navigator.bluetooth = shim;
     }
+    getSession().on('sessionDidClose', () => selectedDevices.clear());
     installed = true;
     bleLog('info', 'ble', 'installed the native Web Bluetooth shim');
     return 'installed';

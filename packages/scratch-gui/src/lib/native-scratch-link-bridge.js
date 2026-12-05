@@ -109,6 +109,8 @@ class BridgedSocket {
         this._closed = false;
         this._starting = null;
         this._closing = null;
+        this._outboundFrames = [];
+        this._sending = false;
     }
 
     addEventListener (type, fn) {
@@ -157,6 +159,7 @@ class BridgedSocket {
         if (this._closed) return;
         this._closed = true;
         this.readyState = 3;
+        this._outboundFrames.length = 0;
         this._releaseListener();
         let reason = String(error);
         try {
@@ -215,11 +218,30 @@ class BridgedSocket {
     send (data) {
         if (this.readyState !== 1 || this._closed || nativeOwner !== this) return;
         try {
-            const t = tauri();
-            if (!t) throw new Error('the native bridge is unavailable');
-            t.invoke('scratchlink_bridge_send', {frame: String(data), sessionId: this._sessionId}).catch(e => this._fail(e));
+            const frame = String(data);
+            if (this._closed) return;
+            this._outboundFrames.push(frame);
+            if (!this._sending) this._drainOutbound();
         } catch (e) {
             this._fail(e);
+        }
+    }
+
+    async _drainOutbound () {
+        this._sending = true;
+        try {
+            // The socket backend awaits each frame's dispatch before reading
+            // the next. IPC invocations need the same ordering.
+            while (this._outboundFrames.length) {
+                const t = tauri();
+                if (!t) throw new Error('the native bridge is unavailable');
+                const frame = this._outboundFrames.shift();
+                await t.invoke('scratchlink_bridge_send', {frame, sessionId: this._sessionId});
+            }
+        } catch (e) {
+            await this._fail(e);
+        } finally {
+            this._sending = false;
         }
     }
 
@@ -231,6 +253,7 @@ class BridgedSocket {
         if (this._closed) return;
         this._closed = true;
         this.readyState = 3;
+        this._outboundFrames.length = 0;
         this._releaseListener();
         this._releaseNative().catch(() => {
             // Keep nativeOwner on failure. A subsequent open must fail rather

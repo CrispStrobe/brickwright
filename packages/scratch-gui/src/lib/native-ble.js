@@ -32,8 +32,79 @@ export const bleEndpoint = () => `ws://${HOST}:${PORT}/scratch/ble`;
 export const isNativeApp = () =>
     typeof window !== 'undefined' && typeof window.__TAURI__ !== 'undefined';
 
+const SOCKET_CONNECTING = 0;
 const OPEN_TIMEOUT_MS = 8000;
 const REQUEST_TIMEOUT_MS = 20000;
+
+const abortReason = signal => (signal.reason === undefined
+    ? new DOMException('Bluetooth request cancelled', 'AbortError')
+    : signal.reason);
+
+// A caller can stop waiting for the shared socket without cancelling its
+// handshake or interfering with the other callers waiting for it.
+const waitForOpen = (opening, signal) => {
+    if (!signal) return opening;
+    return new Promise((resolve, reject) => {
+        const onAbort = () => reject(abortReason(signal));
+        if (signal.aborted) {
+            onAbort();
+        } else {
+            signal.addEventListener('abort', onAbort, {once: true});
+        }
+        opening.then(
+            value => {
+                signal.removeEventListener('abort', onAbort);
+                resolve(value);
+            },
+            error => {
+                signal.removeEventListener('abort', onAbort);
+                reject(error);
+            }
+        );
+    });
+};
+
+const hasField = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
+const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+
+const decodeRpcFrame = data => {
+    let message;
+    try {
+        message = JSON.parse(data);
+    } catch (e) {
+        return null;
+    }
+    if (!isRecord(message) || (hasField(message, 'jsonrpc') && message.jsonrpc !== '2.0')) return null;
+
+    const hasId = hasField(message, 'id');
+    if (hasId && message.id !== null && typeof message.id !== 'string' && !Number.isFinite(message.id)) {
+        return null;
+    }
+
+    const hasResult = hasField(message, 'result');
+    const hasError = hasField(message, 'error');
+    if (hasField(message, 'method')) {
+        if (typeof message.method !== 'string' || !message.method || hasResult || hasError) return null;
+        return {kind: hasId ? 'request' : 'notification', message};
+    }
+    if (!hasId || hasResult === hasError || (hasError && !isRecord(message.error))) return null;
+    return {kind: 'reply', message};
+};
+
+const rpcErrorDetail = error => {
+    const detail = typeof error.data === 'string' && error.data;
+    return detail || error.message || 'Bluetooth request failed';
+};
+
+const replyToRpcRequest = (socket, {id, method}) => {
+    if (socket.readyState !== WebSocket.OPEN) return;
+    const response = method === 'ping' ? {result: 42} : {error: {code: -32601, message: 'Method not found'}};
+    try {
+        socket.send(JSON.stringify({jsonrpc: '2.0', id, ...response}));
+    } catch (e) {
+        bleLog('warn', 'ble', `could not reply to ${method}`, e.message);
+    }
+};
 
 class BleSession {
     constructor () {
@@ -49,107 +120,129 @@ class BleSession {
      * @returns {Promise} resolves with this session; concurrent callers share one attempt.
      */
     open () {
-        if (this._ws && !this._opening && !this.isOpen) {
-            // A reconnect can start before the closing socket dispatches its close event.
-            this._retireSocket(1006);
+        if (this._ws && !this.isOpen && this._ws.readyState !== SOCKET_CONNECTING) {
+            // The browser can enter CLOSING before it delivers the close event.
+            this._retireSocket(this._ws, 1006);
         }
-        if (this._opening) return this._opening;
+        if (this._opening) return this._opening.promise;
         if (this.isOpen) return Promise.resolve(this);
+
         const url = bleEndpoint();
-        bleLog('info', 'ble', 'opening', url);
         let ws;
         try {
             ws = new WebSocket(url);
         } catch (e) {
-            bleLog('error', 'ble', 'WebSocket constructor threw', e);
+            bleLog('error', 'ble', 'WebSocket constructor threw', e.message);
             return Promise.reject(new Error(`cannot reach the built-in Bluetooth service: ${e.message}`));
         }
+        const opening = {};
         this._ws = ws;
-        this._opening = new Promise((resolve, reject) => {
+        this._opening = opening;
+        opening.promise = new Promise((resolve, reject) => {
             const timer = setTimeout(() => {
-                if (this._ws !== ws) return;
-                bleLog('error', 'ble', 'connect timed out', url);
-                reject(new Error(
+                if (this._opening !== opening) return;
+                const error = new Error(
                     'the built-in Bluetooth service did not answer. ' +
                     'It runs inside the Brickwright app — this will not work in a web browser.'
-                ));
-                this._retireSocket(1006);
-                try { ws.close(); } catch (e) { /* already dead */ }
+                );
+                this._retireSocket(ws, 1006, {closeTransport: true, error});
+                bleLog('error', 'ble', 'connect timed out', url);
             }, OPEN_TIMEOUT_MS);
+            opening.reject = error => {
+                clearTimeout(timer);
+                reject(error);
+            };
 
             ws.onopen = () => {
-                if (this._ws !== ws) return;
+                if (this._opening !== opening) return;
                 clearTimeout(timer);
                 this._opening = null;
-                bleLog('info', 'ble', 'connected to the built-in Bluetooth service');
                 resolve(this);
+                bleLog('info', 'ble', 'connected to the built-in Bluetooth service');
             };
             ws.onerror = () => {
-                // `onerror` carries no detail by design; `onclose` follows and
-                // the timeout above covers the case where it does not.
+                // The close event or handshake timeout carries the outcome.
                 if (this._ws === ws) bleLog('error', 'ble', 'socket error', url);
             };
             ws.onclose = event => {
-                clearTimeout(timer);
                 if (this._ws !== ws) return;
-                const wasOpen = !this._opening;
-                bleLog(wasOpen ? 'warn' : 'error', 'ble',
+                const wasOpening = !!this._opening;
+                const error = wasOpening && new Error('the built-in Bluetooth service refused the connection');
+                this._retireSocket(ws, event.code, {error});
+                bleLog(wasOpening ? 'error' : 'warn', 'ble',
                     'socket closed', `code=${event.code} reason=${event.reason || '(none)'}`);
-                if (!wasOpen) {
-                    reject(new Error('the built-in Bluetooth service refused the connection'));
-                }
-                this._retireSocket(event.code);
             };
             ws.onmessage = event => {
-                if (this._ws === ws) this._onMessage(event.data);
+                if (this._ws === ws) this._onMessage(ws, event.data);
             };
         });
-        return this._opening;
+        bleLog('info', 'ble', 'opening', url);
+        return opening.promise;
     }
 
-    _retireSocket (code) {
+    _retireSocket (ws, code, {closeTransport = false, error} = {}) {
+        if (this._ws !== ws) return;
+        const opening = this._opening;
         this._ws = null;
         this._opening = null;
+        ws.onopen = null;
+        ws.onerror = null;
+        ws.onclose = null;
+        ws.onmessage = null;
+        opening?.reject(error || new Error('Bluetooth connection closed'));
         this._pending.forEach(request => request.reject(new Error('Bluetooth connection closed')));
         this._pending.clear();
+
+        // Start native cleanup before a disconnect listener opens a replacement.
+        if (closeTransport) {
+            try {
+                ws.close();
+            } catch (e) {
+                bleLog('warn', 'ble', 'could not close Bluetooth socket', e.message);
+            }
+        }
         this._emit('sessionDidClose', {code});
     }
 
-    _onMessage (data) {
-        let msg;
-        try {
-            msg = JSON.parse(data);
-        } catch (e) {
-            bleLog('error', 'ble', 'unparseable frame', String(data).slice(0, 200));
+    _onMessage (socket, data) {
+        const frame = decodeRpcFrame(data);
+        if (!frame) {
+            bleLog('warn', 'ble', 'invalid JSON-RPC frame', String(data).slice(0, 200));
             return;
         }
-        if (typeof msg.id !== 'undefined' && this._pending.has(msg.id)) {
-            const {resolve, reject, method} = this._pending.get(msg.id);
-            this._pending.delete(msg.id);
-            if (msg.error) {
-                // JSON-RPC puts the CATEGORY in `message` ("Method Not Found")
-                // and the detail in `data`. Reporting `message` alone would
-                // show the user a category where a sentence belongs, so prefer
-                // the detail — and carry the code, so callers can branch on it
-                // instead of reading our prose.
-                const detail = msg.error.data || msg.error.message || 'Bluetooth request failed';
-                bleLog('error', 'ble', `◀ ${method} failed`, detail);
-                const err = new Error(detail);
-                err.code = msg.error.code;
-                reject(err);
-            } else {
-                bleLog('debug', 'ble', `◀ ${method}`, msg.result);
-                resolve(msg.result);
+        const {kind, message} = frame;
+        if (kind === 'request') {
+            replyToRpcRequest(socket, message);
+            return;
+        }
+        if (kind === 'notification') {
+            // Characteristic notifications are frequent enough to drown the log.
+            if (message.method !== 'characteristicDidChange') {
+                bleLog('info', 'ble', `◀ ${message.method}`, message.params);
+            }
+            this._emit(message.method, message.params);
+            return;
+        }
+
+        // JSON-RPC IDs are independent in each direction. Only replies can
+        // settle a local request, even when the peer sends a call with its ID.
+        const pending = this._pending.get(message.id);
+        if (!pending) {
+            if (message.id === null && message.error) {
+                bleLog('warn', 'ble', 'Scratch Link session error', rpcErrorDetail(message.error));
             }
             return;
         }
-        if (msg.method) {
-            // characteristicDidChange is per-notification and would drown the
-            // log; everything else is rare and worth a line.
-            if (msg.method !== 'characteristicDidChange') {
-                bleLog('info', 'ble', `◀ ${msg.method}`, msg.params);
-            }
-            this._emit(msg.method, msg.params);
+        this._pending.delete(message.id);
+        if (message.error) {
+            const detail = rpcErrorDetail(message.error);
+            bleLog('error', 'ble', `◀ ${pending.method} failed`, detail);
+            const err = new Error(detail);
+            err.code = message.error.code;
+            pending.reject(err);
+        } else {
+            bleLog('debug', 'ble', `◀ ${pending.method}`, message.result);
+            pending.resolve(message.result);
         }
     }
 
@@ -180,44 +273,52 @@ class BleSession {
         return () => this._handlers.get(method).delete(fn);
     }
 
-    async request (method, params) {
+    async request (method, params, {signal} = {}) {
+        if (signal?.aborted) throw abortReason(signal);
         const opening = this.open();
         const ws = this._ws;
-        await opening;
+        await waitForOpen(opening, signal);
+        if (signal?.aborted) throw abortReason(signal);
         if (this._ws !== ws || ws?.readyState !== WebSocket.OPEN) throw new Error('Bluetooth connection closed');
         const id = this._nextId++;
-        bleLog('debug', 'ble', `▶ ${method}`, params);
+        const frame = JSON.stringify({jsonrpc: '2.0', id, method, params});
+        bleLog('debug', 'ble', `▶ ${method}`);
+        if (signal?.aborted) throw abortReason(signal);
+        if (this._ws !== ws || ws?.readyState !== WebSocket.OPEN) throw new Error('Bluetooth connection closed');
         return new Promise((resolve, reject) => {
-            const timer = setTimeout(() => {
+            const cleanup = () => {
+                clearTimeout(timer);
+                signal?.removeEventListener('abort', onAbort);
                 this._pending.delete(id);
-                reject(new Error(`Bluetooth request "${method}" timed out`));
-            }, REQUEST_TIMEOUT_MS);
+            };
+            const fail = error => {
+                cleanup();
+                reject(error);
+            };
+            const onAbort = () => fail(abortReason(signal));
+            const timer = setTimeout(() => fail(new Error(`Bluetooth request "${method}" timed out`)),
+                REQUEST_TIMEOUT_MS);
             this._pending.set(id, {
                 method,
-                resolve: v => {
-                    clearTimeout(timer);
-                    resolve(v);
+                resolve: value => {
+                    cleanup();
+                    resolve(value);
                 },
-                reject: e => {
-                    clearTimeout(timer);
-                    reject(e);
-                }
+                reject: fail
             });
+            signal?.addEventListener('abort', onAbort, {once: true});
             try {
-                ws.send(JSON.stringify({jsonrpc: '2.0', id, method, params}));
+                ws.send(frame);
             } catch (e) {
-                clearTimeout(timer);
-                this._pending.delete(id);
-                reject(e);
+                fail(e);
             }
         });
     }
 
     close () {
-        if (this._ws) {
-            bleLog('info', 'ble', 'closing session');
-            this._ws.close();
-        }
+        if (!this._ws) return;
+        this._retireSocket(this._ws, 1000, {closeTransport: true});
+        bleLog('info', 'ble', 'closed session');
     }
 
     get isOpen () {
@@ -243,10 +344,11 @@ export const getSession = () => {
  * `getStatus` with method-not-found), which is a missing feature and not a
  * failure.
  */
-export const getNativeStatus = async () => {
+export const getNativeStatus = async ({signal} = {}) => {
     try {
-        return await getSession().request('getStatus', {});
+        return await getSession().request('getStatus', {}, {signal});
     } catch (e) {
+        if (signal?.aborted) throw e;
         // getStatus is OURS, not part of Scratch Link's protocol, so a real
         // Scratch Link answers "method not found" and that is not an error —
         // it means "this peer is the stock implementation". -32601 is the
@@ -278,6 +380,7 @@ export const scratchLinkRouteReport = ({signal} = {}) => new Promise(resolve => 
     const out = {};
     const url = bleEndpoint();
     if (signal?.aborted) return resolve(out);
+    const devices = new Map();
     let ws;
     let done = false;
     let discoverTimeout;
@@ -296,21 +399,21 @@ export const scratchLinkRouteReport = ({signal} = {}) => new Promise(resolve => 
         }
         resolve(out);
     };
-    // Whole-probe cap. A step that never answers is the finding, so the timer
-    // must report rather than hang: an unresolved promise here would freeze the
-    // diagnostics panel, which is the one thing that must keep working.
-    // SHORT on purpose. This runs inside the self-test, which a person is
-    // watching a button for — and the CI gate waits on that report too, which
-    // is how a 15s cap here was caught: the whole self-test stopped rendering
-    // within the time anyone waits for it.
-    //
-    // The diagnosis needs "did the socket open and was discover answered",
-    // which a local service answers in milliseconds. Finding a hub is a bonus,
-    // and the chooser is where someone actually looks for one.
-    const overall = setTimeout(() => {
-        out['second socket'] = out['second socket'] || 'TIMED OUT before it opened';
+
+    const timedOut = deadline => {
+        if (!out['second socket']) {
+            out['second socket'] = 'TIMED OUT before it opened';
+        } else {
+            if (!out['discover reply']) out['discover reply'] = `NO REPLY ${deadline}`;
+            if (!out['devices seen'] && !out['scan failed']) {
+                out['devices seen'] = 'none yet (scan still in progress)';
+            }
+        }
         finish();
-    }, 5000);
+    };
+    // Bound the handshake and the observation window independently. The
+    // overall timer also covers a socket that opens just before the deadline.
+    const overall = setTimeout(() => timedOut('before probe deadline'), 5000);
     signal?.addEventListener('abort', finish, {once: true});
 
     try {
@@ -320,42 +423,73 @@ export const scratchLinkRouteReport = ({signal} = {}) => new Promise(resolve => 
         return finish();
     }
 
-    ws.onerror = () => { out['second socket'] = out['second socket'] || 'ERROR before open'; };
+    ws.onerror = () => {
+        if (out['second socket']) {
+            out['socket error'] = 'Bluetooth connection interrupted';
+            if (!out['discover reply']) out['discover reply'] = 'socket error before the reply';
+        } else {
+            out['second socket'] = 'ERROR before open';
+        }
+        finish();
+    };
     ws.onclose = event => {
-        if (!out['second socket']) out['second socket'] = `closed before open (code ${event.code})`;
+        if (out['second socket']) {
+            out['socket closed'] = event.reason ? `code ${event.code} — ${event.reason}` : `code ${event.code}`;
+            if (!out['discover reply']) out['discover reply'] = 'socket closed before the reply';
+        } else {
+            out['second socket'] = `closed before open (code ${event.code})`;
+        }
         finish();
     };
     ws.onopen = () => {
         out['second socket'] = 'open — a concurrent client is accepted';
-        ws.send(JSON.stringify({
-            jsonrpc: '2.0', id: 1, method: 'discover',
-            params: {filters: [{services: [BOOST_SERVICE]}]}
-        }));
         out['discover request'] = 'sent';
-        // The extension waits for didDiscoverPeripheral notifications, not for
-        // discover's reply — which is null by design. Both are reported, because
-        // "which of the two never arrived" is the whole diagnosis.
-        discoverTimeout = setTimeout(() => {
-            out['discover reply'] = out['discover reply'] || 'NO REPLY within 3s';
-            out['devices seen'] = out['devices seen'] ||
-                'none yet (3s is long enough to prove the route works, not to find a hub)';
+        discoverTimeout = setTimeout(() => timedOut('within 3s'), 3000);
+        try {
+            ws.send(JSON.stringify({
+                jsonrpc: '2.0', id: 1, method: 'discover',
+                params: {filters: [{services: [BOOST_SERVICE]}]}
+            }));
+        } catch (e) {
+            out['discover request'] = `FAILED — ${e.message}`;
             finish();
-        }, 3000);
+        }
     };
     ws.onmessage = event => {
-        let msg;
-        try { msg = JSON.parse(event.data); } catch (e) { return; }
-        if (msg.id === 1) {
-            out['discover reply'] = msg.error
-                ? `ERROR — ${msg.error.message || JSON.stringify(msg.error)}`
-                : 'accepted (result is null by design)';
-        } else if (msg.method === 'didDiscoverPeripheral') {
-            const n = (msg.params && msg.params.name) || 'unnamed';
-            out['devices seen'] = out['devices seen'] === undefined || String(out['devices seen']).startsWith('none')
-                ? n : `${out['devices seen']}, ${n}`;
-        } else if (msg.method === 'discoverDidFinish') {
-            out['scan finished'] = `${(msg.params && msg.params.count) || 0} device(s)`;
+        const frame = decodeRpcFrame(event.data);
+        if (!frame) return;
+        const {kind, message: msg} = frame;
+        if (kind === 'request') {
+            replyToRpcRequest(ws, msg);
+            return;
         }
+
+        if (msg.error && (msg.id === 1 || msg.id === null)) {
+            const reason = rpcErrorDetail(msg.error);
+            if (msg.id === 1) {
+                out['discover reply'] = `ERROR — ${reason}`;
+                return finish();
+            }
+            // Stock Scratch Link can send a session error without a request ID.
+            out['scan failed'] = reason;
+        } else if (msg.id === 1) {
+            out['discover reply'] = 'accepted (result is null by design)';
+        } else if (msg.method === 'didDiscoverPeripheral') {
+            const name = msg.params?.name || 'unnamed';
+            devices.set(msg.params?.peripheralId ?? name, name);
+            out['devices seen'] = [...devices.values()].join(', ');
+        } else if (msg.method === 'discoverDidFail') {
+            out['scan failed'] = msg.params?.message || 'Bluetooth discovery failed';
+        } else if (msg.method === 'discoverDidFinish' || msg.method === 'userDidNotPickPeripheral') {
+            if (!out['scan failed'] && !out['scan finished']) {
+                const count = Number.isInteger(msg.params?.count) ? msg.params.count : devices.size;
+                out['scan finished'] = `${count} device(s)`;
+                if (!out['devices seen']) out['devices seen'] = count ? 'no device details received' : 'none';
+            }
+        }
+
+        // Scan notifications can arrive before the JSON-RPC acknowledgement.
+        if (out['discover reply'] && (out['scan finished'] || out['scan failed'])) finish();
     };
 });
 
@@ -366,27 +500,29 @@ export const selfTestReport = async ({onProgress, signal} = {}) => {
     const begin = step => {
         if (signal?.aborted) return false;
         onProgress?.({...report}, step);
-        return true;
+        return !signal?.aborted;
     };
     if (!begin('local Bluetooth service')) return report;
     const s = getSession();
     try {
-        await s.open();
+        await waitForOpen(s.open(), signal);
         report['local Bluetooth service'] = 'reachable';
     } catch (e) {
+        if (signal?.aborted) return report;
         report['local Bluetooth service'] = `UNREACHABLE — ${e.message}`;
         return report;
     }
     if (!begin('ping')) return report;
     try {
-        const pong = await s.request('ping', {});
+        const pong = await s.request('ping', {}, {signal});
         report.ping = pong === 42 ? 'ok' : `unexpected reply: ${JSON.stringify(pong)}`;
     } catch (e) {
+        if (signal?.aborted) return report;
         report.ping = `FAILED — ${e.message}`;
     }
     if (!begin('adapter status')) return report;
     try {
-        const status = await getNativeStatus();
+        const status = await getNativeStatus({signal});
         if (status) {
             report.platform = status.platform;
             report['bluetooth permission'] = status.authorization;
@@ -399,6 +535,7 @@ export const selfTestReport = async ({onProgress, signal} = {}) => {
             report.adapter = 'not reported (talking to a stock Scratch Link)';
         }
     } catch (e) {
+        if (signal?.aborted) return report;
         report.adapter = `FAILED — ${e.message}`;
     }
     // Probe the extension route on a separate socket after reporting the adapter.
@@ -407,6 +544,7 @@ export const selfTestReport = async ({onProgress, signal} = {}) => {
         const route = await scratchLinkRouteReport({signal});
         for (const k of Object.keys(route)) report[`Scratch Link · ${k}`] = route[k];
     } catch (e) {
+        if (signal?.aborted) return report;
         report['Scratch Link route'] = `FAILED — ${e.message}`;
     }
     return report;
