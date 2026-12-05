@@ -88,6 +88,10 @@ for (const language of ['python', 'javascript']) {
             `console.log(crispLib.jsonTokens('{"a":[1,true]}', 5), crispLib.jsonTokens("[]", 0), crispLib.jsonTokenField('["Ada"]', 1, 1));` :
             `from crisplib import json_tokens, json_token_field\nprint(json_tokens('{"a":[1,true]}', 5), json_tokens("[]", 0), json_token_field('["Ada"]', 1, 1))`;
         assert.equal(normalize(await runWorker(runtime, jsonExample)), '5 -3 2');
+        const iniExample = language === 'javascript' ?
+            'console.log(crispLib.iniLookup("name=Ada", "", "name", 3), crispLib.iniLookup("name=Ada", "", "name", 2));' :
+            'from crisplib import ini_lookup\nprint(ini_lookup("name=Ada", "", "name", 3), ini_lookup("name=Ada", "", "name", 2))';
+        assert.equal(normalize(await runWorker(runtime, iniExample)), 'Ada -3');
         const stage = machineExamples('stage', language);
         assert.equal(stage.length, 12);
         for (const {id, source} of stage) {

@@ -157,10 +157,24 @@ length, capacity, token index or field outside the profile. Incorrect
 argument types raise `TypeError`. Input may contain printable ASCII,
 tab, carriage return and line feed.
 
+## Read a value from an INI document
+
+```js
+const config = "[display]\ncolor=blue\n";
+console.log(crispLib.iniLookup(config, "display", "color", 4)); // blue
+```
+
+```python
+from crisplib import ini_lookup
+assert ini_lookup("[display]\ncolor=blue\n", "display", "color", 3) == -3
+```
+
+An empty section string selects global keys. The optional fourth argument gives the maximum value length in bytes (default 127). A successful call returns a string, including the empty string for an empty value. Errors return −1 for malformed input, −2 for an absent key, −3 for insufficient capacity and −4 for a length or capacity outside the profile. Names are case-sensitive. The first matching assignment wins, and parsing continues to validate the whole document. Section, key, two LF separators and the ASCII document together may occupy 127 bytes. Each query name may occupy 31 bytes.
+
 ## Updating the embedded module
 
-The source and generator are MIT-licensed and pinned to
-[CrispLib 64733199](https://github.com/CrispStrobe/CrispLib/tree/64733199b95db6ce59120aa8c1de882bedc3462a).
+The portable implementation, generator and upstream inventory are pinned to
+[CrispLib 78b02261](https://github.com/CrispStrobe/CrispLib/tree/78b0226130769fcf81b71bceaea0e1e75a8201b7).
 Use the LLVM installation from Emscripten SDK 4.0.23 for an identical build.
 Run the following from the Brickwright checkout with `CRISPLIB` set to
 the pinned source directory and `WASM_CC` set to that SDK's Clang executable.
@@ -170,6 +184,6 @@ python3 "$CRISPLIB/tools/build-worker-sdk.py" overlay/scratch-gui/src/lib/crispl
 cp overlay/scratch-gui/src/lib/crisplib-worker.js packages/scratch-gui/src/lib/crisplib-worker.js
 ```
 
-The generated module includes the CrispLib and jsmn MIT notices. The production session, worker
+The generated module includes the CrispLib and jsmn MIT notices and the original inih BSD-3-Clause notice. The production session, worker
 builders, and browser fixture can be replayed with CrispLib's
 `tools/test-brickwright.mjs --integrated`.
