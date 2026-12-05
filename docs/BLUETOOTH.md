@@ -137,6 +137,10 @@ starts pairing with that hub in Brickwright.
 If the built-in BLE or Bluetooth Classic client receives no pairing reply
 within 30 seconds, Brickwright closes the attempt and offers **Try again**. An open connection dialog also
 offers a retry when the connected hub disconnects.
+During a connection, unanswered read, write, send, and notification setup
+requests also time out after 30 seconds. Brickwright closes the stalled
+session, reports which operation timed out, and settles requests still waiting
+on that session.
 
 ## Gates
 

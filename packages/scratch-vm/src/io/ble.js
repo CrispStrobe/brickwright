@@ -42,10 +42,7 @@ class BLE extends ScratchLinkDevice {
             characteristicId
         };
         this._characteristicDidChangeCallback = onCharacteristicChanged;
-        return this.sendRemoteRequest('startNotifications', params)
-            .catch(e => {
-                this.handleDisconnectError(e);
-            });
+        return this._sendPeripheralRequest('startNotifications', params);
     }
 
     /**
@@ -67,10 +64,7 @@ class BLE extends ScratchLinkDevice {
         if (onCharacteristicChanged) {
             this._characteristicDidChangeCallback = onCharacteristicChanged;
         }
-        return this.sendRemoteRequest('read', params)
-            .catch(e => {
-                this.handleDisconnectError(e);
-            });
+        return this._sendPeripheralRequest('read', params);
     }
 
     /**
@@ -90,10 +84,7 @@ class BLE extends ScratchLinkDevice {
         if (withResponse !== null) {
             params.withResponse = withResponse;
         }
-        return this.sendRemoteRequest('write', params)
-            .catch(e => {
-                this.handleDisconnectError(e);
-            });
+        return this._sendPeripheralRequest('write', params);
     }
 
     /**

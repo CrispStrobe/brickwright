@@ -2,6 +2,7 @@ const JSONRPC = require('./jsonrpc');
 
 // Give the carrier time to report its own pairing error first.
 const CONNECT_TIMEOUT_MS = 30000;
+const PERIPHERAL_REQUEST_TIMEOUT_MS = 30000;
 
 /** Connection lifetime shared by the BLE and Classic Scratch Link clients. */
 class ScratchLinkDevice extends JSONRPC {
@@ -73,6 +74,11 @@ class ScratchLinkDevice extends JSONRPC {
                 if (this._connectAttempt === attempt) this._endConnectionAttempt();
                 this._handleRequestError(error);
             });
+    }
+
+    _sendPeripheralRequest (method, params) {
+        return this.sendRemoteRequest(method, params, PERIPHERAL_REQUEST_TIMEOUT_MS)
+            .catch(error => this.handleDisconnectError(error));
     }
 
     _endConnectionAttempt () {
