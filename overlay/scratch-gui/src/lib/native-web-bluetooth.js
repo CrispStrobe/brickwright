@@ -254,6 +254,7 @@ const chooseDevice = ({onCancel}) => {
 
     let settle = null;
     let settled = false;
+    let noRowsMessage = null;
     const seen = new Map();
 
     const finish = fn => {
@@ -279,6 +280,17 @@ const chooseDevice = ({onCancel}) => {
         settle.reject(err);
     });
 
+    const rejectEmptyChooser = () => finish(() => {
+        settle.reject(new DOMException(noRowsMessage, 'NotFoundError'));
+    });
+
+    const endScan = (message, emptyMessage = message) => {
+        if (settled || noRowsMessage !== null) return;
+        noRowsMessage = emptyMessage;
+        if (seen.size) statusLine.textContent = message;
+        else rejectEmptyChooser();
+    };
+
     const onKeyDown = event => {
         // The modal owns the keyboard while it is open. Leave native button activation intact.
         event.stopPropagation();
@@ -302,7 +314,11 @@ const chooseDevice = ({onCancel}) => {
     return {
         promise,
         add (device) {
-            if (settled || seen.has(device.id)) return;
+            if (settled || noRowsMessage !== null) return;
+            if (seen.has(device.id)) {
+                this.update(device);
+                return;
+            }
             statusLine.textContent = tx('tap');
             const button = el('button', 'display:block;width:100%;text-align:left;background:none;' +
                 'border:0;border-bottom:1px solid #f0f3f6;padding:13px 18px;font:inherit;cursor:pointer;outline-offset:-3px;');
@@ -336,30 +352,17 @@ const chooseDevice = ({onCancel}) => {
             seen.delete(id);
             list.removeChild(row.button);
             if (hadFocus) (list.children[0] || cancel).focus();
-            if (seen.size === 0) this.setStatus(tx('searching'));
+            if (seen.size === 0) {
+                if (noRowsMessage !== null) rejectEmptyChooser();
+                else this.setStatus(tx('searching'));
+            }
         },
         setStatus (text) {
             if (!settled) statusLine.textContent = text;
         },
-        /**
-         * Give up with a reason.
-         * @param {string} message shown instead, once a device is already listed —
-         *   the user can still pick it, so this must not close the chooser.
-         */
-        fail (message) {
-            if (seen.size > 0) {
-                this.setStatus(message);
-                return;
-            }
-            finish(() => {
-                const err = new Error(message);
-                err.name = 'NotFoundError';
-                settle.reject(err);
-            });
-        },
+        fail: endScan,
         complete () {
-            if (seen.size > 0) this.setStatus(tx('finished'));
-            else this.fail(tx('none'));
+            endScan(tx('finished'), tx('none'));
         },
         /**
          * Take the chooser down without anyone having chosen. Used when the
@@ -1071,15 +1074,22 @@ const findDevice = async ({filters, exclusionFilters, optionalServices, acceptAl
     // Stock Scratch Link leaves scanId out. Brickwright echoes it so a late
     // notification from a cancelled scan cannot reach the replacement chooser.
     const forThisScan = params => params?.scanId === undefined || params.scanId === scanId;
+    const advertisedDevice = params => {
+        if (typeof params?.peripheralId !== 'string' || !params.peripheralId) return null;
+        const {peripheralId: id, name, rssi} = params;
+        return {id, name: typeof name === 'string' ? name : undefined, rssi};
+    };
     const offDiscover = session.on('didDiscoverPeripheral', params => {
-        if (!params || !forThisScan(params)) return;
-        const device = {id: params.peripheralId, name: params.name, rssi: params.rssi};
-        if (matchesFilters(device, filters)) picker.add(device);
+        if (!forThisScan(params)) return;
+        const device = advertisedDevice(params);
+        if (device && matchesFilters(device, filters)) picker.add(device);
     });
     const offUpdate = session.on('didUpdatePeripheral', params => {
-        if (params?.scanId === scanId) {
-            picker.update({id: params.peripheralId, name: params.name, rssi: params.rssi});
-        }
+        if (params?.scanId !== scanId) return;
+        const device = advertisedDevice(params);
+        if (!device) return;
+        if (matchesFilters(device, filters)) picker.update(device);
+        else picker.remove(device.id);
     });
     const offLost = session.on('didLosePeripheral', params => {
         if (params?.scanId === scanId) picker.remove(params.peripheralId);
@@ -1088,6 +1098,9 @@ const findDevice = async ({filters, exclusionFilters, optionalServices, acceptAl
         if (forThisScan(params)) picker.fail(params?.message || tx('scanFailed'));
     });
     const offDone = session.on('discoverDidFinish', params => {
+        if (forThisScan(params)) picker.complete();
+    });
+    const offTimeout = session.on('userDidNotPickPeripheral', params => {
         if (forThisScan(params)) picker.complete();
     });
     let sessionClosed = false;
@@ -1147,6 +1160,7 @@ const findDevice = async ({filters, exclusionFilters, optionalServices, acceptAl
         offLost();
         offFail();
         offDone();
+        offTimeout();
         offClose();
         picker.dismiss(tx('scanFailed'));
         if (canStopDiscovery && !selectionConfirmed && !sessionClosed && session.isOpen) {
