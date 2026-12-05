@@ -26,8 +26,30 @@ P5_NOTICES = ("notices/Pascal-P5.txt", "notices/ACK-Copyright.txt")
 ADAPTERS = ("worker.mjs",)
 
 
+def unlinked(path):
+    if path.is_symlink():
+        raise ValueError(f"Unexpected link in P5 package inputs: {path}")
+    return path
+
+
+def cache_archive(source, target, digest):
+    # A supplied offline archive must remain available after a fresh vendor or
+    # integration. Verify the copy before publication, even if the source
+    # changes while it is being read.
+    verify_file(unlinked(source), digest)
+    if unlinked(target).is_file():
+        verify_file(target, digest)
+        return target
+    with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
+        copy = Path(tmp) / "archive"
+        shutil.copyfile(source, copy)
+        verify_file(copy, digest)
+        copy.replace(target)
+    return target
+
+
 def obtain(path, expected, url):
-    if path.is_file():
+    if unlinked(path).is_file():
         verify_file(path, expected)
         return path
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -62,14 +84,15 @@ def ack_members(manifest_bytes):
 def check(destination):
     if destination.is_symlink():
         raise ValueError(f"Unexpected linked P5 directory: {destination}")
+    paths = list(destination.rglob("*"))
+    if any(path.is_symlink() or not (path.is_dir() or path.is_file()) for path in paths):
+        raise ValueError("Unexpected link or special file in P5 package")
     expected = {**IMAGE_HASHES, "build.json": P5_RECEIPT, "ack/manifest.json": ACK_MANIFEST}
     for name, digest in ack_members((destination / "ack/manifest.json").read_bytes()).items():
         expected[f"ack/{name}"] = digest
+    unlinked(HERE / "notices")
     for name in (*P5_NOTICES, *ADAPTERS):
-        expected[name] = hashlib.sha256((HERE / name).read_bytes()).hexdigest()
-    paths = list(destination.rglob("*"))
-    if any(path.is_symlink() for path in paths):
-        raise ValueError("Unexpected link in P5 package")
+        expected[name] = hashlib.sha256(unlinked(HERE / name).read_bytes()).hexdigest()
     if {p.relative_to(destination).as_posix() for p in paths if not p.is_dir()} != set(expected):
         raise ValueError("P5 package inventory has changed")
     for name, digest in expected.items():
@@ -77,18 +100,37 @@ def check(destination):
 
 
 def stage(args):
-    cache = args.cache.resolve()
+    destination = unlinked(args.destination).resolve()
+    # Avoid any network or cache requirement for an already integrated tree.
+    # Explicit inputs always take the verification path.
+    if destination.is_dir() and not (args.ack_zip or args.p5_zip or args.source):
+        try:
+            check(destination)
+            return
+        except (FileNotFoundError, ValueError):
+            pass
+    cache = unlinked(args.cache).resolve()
     cache.mkdir(parents=True, exist_ok=True)
-    ack_zip = args.ack_zip or obtain(cache / f"ack-{ACK_ZIP}.zip", ACK_ZIP,
-        f"https://github.com/CrispStrobe/ack/releases/download/brickwright-wasm-{ACK_REVISION}/ack-wasm.zip")
-    verify_file(ack_zip, ACK_ZIP)
-    p5_zip = args.p5_zip or cache / f"p5-{P5_ZIP}.zip"
-    if not p5_zip.exists() and args.p5_zip is None:
-        source = args.source or cache / P5_REVISION
-        if args.source is None:
-            for name, digest in SOURCE_HASHES.items():
-                obtain(source / "source" / name, digest,
+    ack_zip = cache / f"ack-{ACK_ZIP}.zip"
+    if args.ack_zip:
+        cache_archive(args.ack_zip, ack_zip, ACK_ZIP)
+    else:
+        obtain(ack_zip, ACK_ZIP,
+               f"https://github.com/CrispStrobe/ack/releases/download/brickwright-wasm-{ACK_REVISION}/ack-wasm.zip")
+    p5_zip = unlinked(cache / f"p5-{P5_ZIP}.zip")
+    if args.p5_zip:
+        cache_archive(args.p5_zip, p5_zip, P5_ZIP)
+    if args.source or not p5_zip.exists():
+        source = unlinked(args.source or cache / P5_REVISION)
+        source_dir = unlinked(source / "source")
+        for name, digest in SOURCE_HASHES.items():
+            path = unlinked(source_dir / name)
+            if args.source:
+                verify_file(path, digest)
+            else:
+                obtain(path, digest,
                        f"https://raw.githubusercontent.com/samiam95124/Pascal-P5/{P5_REVISION}/source/{name}")
+    if not p5_zip.exists():
         with tempfile.TemporaryDirectory(dir=cache) as tmp:
             work = Path(tmp)
             host = work / "host"
@@ -99,7 +141,6 @@ def stage(args):
             verify_file(product, P5_ZIP)
             product.replace(p5_zip)
     verify_file(p5_zip, P5_ZIP)
-    destination = args.destination.resolve()
     destination.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=destination.parent) as tmp:
         candidate = Path(tmp) / "pascal-p5"
@@ -117,8 +158,6 @@ def stage(args):
         # integrate owns this generated package directory. Preserve unrelated
         # contents if present. Replace known generated files atomically so a
         # refreshed adapter or interrupted build can be staged again.
-        if args.destination.is_symlink():
-            raise ValueError(f"Refusing linked destination: {args.destination}")
         if not destination.exists():
             try:
                 candidate.rename(destination)
