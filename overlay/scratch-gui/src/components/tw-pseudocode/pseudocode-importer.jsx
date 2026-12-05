@@ -11,7 +11,7 @@ import {collectCodeToolbarActions, runCodeActionFromFlag, selectCodeAction} from
 import CodeIdeToolbar from './code-ide-toolbar.jsx';
 import {codeIdeOwnsRoute, codeIdeSessionFor} from '../../lib/code-ide-session.js';
 import {codeIdeRouteSummary} from '../../lib/code-ide-routes.js';
-import {sdccSourceDebugInfo, sourceDigest} from '../../lib/code-debug-info.js';
+import {sdccSourceDebugInfo, sdccDataSymbols, sourceDigest} from '../../lib/code-debug-info.js';
 import {editBasicLineNumbers} from '../../lib/basic-line-numbers.js';
 import {Icon, Popup, toolStyles} from './sim-lab-toolbar.jsx';
 import ScrollRow from './toolbar-scroll-row.jsx';
@@ -5786,13 +5786,13 @@ ${pseudo}`;
      * listing that cannot be read leaves the image runnable and unmapped:
      * instruction stepping still works, source lines are not invented.
      */
-    withSourceDebugInfo (detail, listing, source, {authoredFile = 'main.c', lang = 'c'} = {}) {
+    withSourceDebugInfo (detail, listing, source, {authoredFile = 'main.c', lang = 'c', statementStride = 0} = {}) {
         if (!listing || listing.format !== 'sdcc') return detail;
         try {
             const debugInfo = sdccSourceDebugInfo(listing, {source: this.codeSourceDebugIdentity(source, lang),
-                imageText: detail.firmware.text, authoredFile});
+                imageText: detail.firmware.text, authoredFile, statementStride});
             return {...detail, firmware: {...detail.firmware, debugInfo,
-                sourceBreakpoints: [...this.state.ideBreakpoints]}};
+                sourceBreakpoints: [...this.state.ideBreakpoints], sourceVariables: sdccDataSymbols(listing.asm)}};
         } catch (error) {
             console.warn('No source map for this 8051 image:', error.message);
             return detail;
@@ -8192,11 +8192,9 @@ ${pseudo}`;
         this.setState({busy: true});
         let status;
         try {
-            const [{BW_JSON_PY}, {withAuthoredTrace}] = await Promise.all([
-                this.lib(),
-                import('../../lib/micropython-source-trace.js')]);
+            const {withAuthoredTrace} = await import('../../lib/micropython-source-trace.js');
             if (!build.current()) return;
-            const traced = withAuthoredTrace(source, {breakpoints: this.state.ideBreakpoints, jsonHelper: BW_JSON_PY});
+            const traced = withAuthoredTrace(source, {breakpoints: this.state.ideBreakpoints});
             if (!build.current()) return;
             this.publishMicrobitFlash({code: traced.code, trace: true, lineMap: traced.lineMap,
                 authoredSource: this.codeSourceDebugIdentity(source, lang)});
@@ -8898,7 +8896,7 @@ ${document.code}` : document.code;
                 if (!current()) return;
                 const mapped = this.withSourceDebugInfo(
                     stcAssemblyFirmware({target: 'stc89c52rc', bytes: image.bytes}, image.fCpu),
-                    image.listing, source, {authoredFile: 'editor.bas', lang: 'basic'});
+                    image.listing, source, {authoredFile: 'editor.bas', lang: 'basic', statementStride: image.statementStride});
                 // A BASIC program talks over its UART: bring the Controller's
                 // serial terminal forward, as other console routes do.
                 const detail = {...mapped, firmware: {...mapped.firmware, focusController: true}};
@@ -10496,7 +10494,7 @@ ${document.code}` : document.code;
         const debugActive = connected && (snapshot.pending ||
             ['building', 'attaching', 'running', 'stepping', 'paused'].includes(snapshot.phase));
         const step = snapshot?.steps.includes(this.state.ideStepKind) ? this.state.ideStepKind :
-            ['line', 'statement', 'block', 'insn', 'cycle'].find(kind => snapshot?.steps.includes(kind));
+            ['line', 'statement', 'cp1', 'block', 'insn', 'cycle'].find(kind => snapshot?.steps.includes(kind));
         let command;
         if (event.key === 'F5' && event.shiftKey) {
             if (this.codeIdeHostRunLabel()) {

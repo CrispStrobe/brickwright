@@ -235,3 +235,15 @@ test('a stop in a generated program shows that exact text, its block and stop re
         assert.equal(f.root().findAll(node => node.props?.['data-testid'] === 'bw-code-ide-generated-stop').length, 0);
     } finally { f.close(); }
 });
+
+test('a CP1 session offers its teaching-command step first and the 8049 instruction beside it', () => {
+    const session = createCodeIdeSession();
+    session.register({target: 'cp1', read: () => ({phase: 'paused', session: {}, capabilities: {steps: ['insn', 'cp1']}}), execute () {}});
+    const f = fixture({snapshot: session.read(), connected: true});
+    try {
+        assert.deepEqual(f.find('step-kind').findAllByType('option').map(option => words(option)), ['CP1 command', 'Instruction']);
+        assert.equal(words(f.find('step')), 'Step · CP1 command');
+        f.update({locale: 'de'});
+        assert.equal(words(f.find('step')), 'Schritt · CP1-Befehl');
+    } finally { f.close(); }
+});

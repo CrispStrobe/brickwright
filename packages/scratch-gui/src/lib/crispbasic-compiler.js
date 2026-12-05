@@ -6,7 +6,7 @@ import {remoteToolchainsAllowed} from './distribution-policy.js';
 import {ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler} from './bw-lang/ack.js';
 import {isCompactTarget} from '../../../../packages/crisp-basic/src/compiler/compact-platforms.mjs';
 import {localToolchainEnabled} from './sdcc-wasm/toolchain-source.js';
-import {withBasicLineMarkers} from './basic-source-lines.js';
+import {withBasicLineMarkers, STATEMENT_STRIDE} from './basic-source-lines.js';
 
 const emModels = ['em44', 'em22'];
 export const crispBasicEmTargets = Object.freeze(emModels.filter(isCompactTarget));
@@ -143,7 +143,7 @@ export async function requestCompiledBasicStcBuild ({c, basicSource, compile}) {
         {disassemble: true, model: 'large', xramLoc: 8, sources: {'/work/editor.bas': basicSource}});
     if (!out?.base64) throw new Error('The 8051 compiler returned no image.');
     const bytes = Uint8Array.from(atob(out.base64), character => character.charCodeAt(0));
-    return {bytes, listing: out.listing || null, fCpu: Number(out.f_cpu) || 11059200};
+    return {bytes, listing: out.listing || null, fCpu: Number(out.f_cpu) || 11059200, statementStride: STATEMENT_STRIDE};
 }
 
 /** Same output object as requestSketchBuild, so the existing firmware/flash

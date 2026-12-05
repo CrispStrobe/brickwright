@@ -126,6 +126,14 @@ try {
         stop.lines.some(line => line.includes('display.scroll')), stop);
     stop = await command('bw-code-ide-continue');
     check('Continue runs the loop and stops at the breakpoint again', /Ln 4\b/.test(stop.text) && /breakpoint/.test(stop.text), stop);
+    // Move the breakpoint while paused: line 4 off, line 5 on, then Continue.
+    await page.locator('.cm-bw-breakpoint').first().click();
+    await goToLine(5);
+    await page.locator('.cm-content').first().press('F9');
+    await page.waitForFunction(() => document.querySelectorAll('.cm-bw-breakpoint-bound').length === 1);
+    stop = await command('bw-code-ide-continue');
+    check('a breakpoint moved while paused takes effect on Continue', /Ln 5\b/.test(stop.text) &&
+        /breakpoint/.test(stop.text), stop);
     await page.getByTestId('bw-code-ide-stop').click();
     // The micro:bit pane releases its session on Stop: Code is then idle or
     // no longer connected to any machine.
