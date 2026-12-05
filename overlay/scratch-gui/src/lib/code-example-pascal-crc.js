@@ -2,7 +2,7 @@
 // Each span begins at upstream line 1 of the pinned routine in the unedited example.
 export const crispLibPascalCrcOrigins = [
     {path: 'pascal/core/crc16-type.p.inc', firstLine: 5, lastLine: 6,
-        sha256: '2390c686a8af580a026a09f94532bfd31d6879926684f8eaeec4ad3430f355f0'},
+        sha256: '0fffdad4d09f0d563c1221747b272e7d75d8f20fb5c278c1f280c4ca8e4e7d43'},
     {path: 'pascal/core/crc16.p.inc', firstLine: 8, lastLine: 48,
         sha256: '939e461d87533444dadb571c58afc56e987d7b0b214fe1a9073f4ce4814d5184'}
 ];
@@ -11,7 +11,7 @@ export const crispLibPascalCrcSource = `program checksum(output);
 { Edit the text and run again. Use a string of at least two ASCII characters. }
 const input = '123456789';
 
-{ SPDX-License-Identifier: MIT }
+{ Generated from abi/bindings/ack-v1.json. SPDX-License-Identifier: MIT }
 type clcrcdata = packed array[1..16] of char;
 
 { SPDX-License-Identifier: MIT }
@@ -70,7 +70,7 @@ begin
 end.
 
 { CrispLib routines from https://github.com/CrispStrobe/CrispLib
-  at c01a533da25b42ab70c35d2cbcabfff32e487dd2.
+  at 505ecb6803dff500fe5f908851c3946592f7439c.
 MIT License
 
 Copyright (c) 2026 CrispLib contributors

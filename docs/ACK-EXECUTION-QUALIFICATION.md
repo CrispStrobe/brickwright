@@ -576,7 +576,7 @@ The example selects `standalone-pascal` and `bw-ack-in-app-em44-run`. Its linked
 image runs in the full EM interpreter with four-byte words and pointers.
 CrispLib's routine offsets and digests are in
 [the authored example](../overlay/scratch-gui/src/lib/code-example-pascal-crc.js).
-[Upstream routines and license](https://github.com/CrispStrobe/CrispLib/tree/c01a533da25b42ab70c35d2cbcabfff32e487dd2)
+[Upstream routines and license](https://github.com/CrispStrobe/CrispLib/tree/505ecb6803dff500fe5f908851c3946592f7439c)
 
 Chromium 151.0.7922.34 loaded the gallery record, Code document model,
 `compileAck`, and `runAckExternalEm` from a local origin with external HTTP
@@ -584,10 +584,10 @@ blocked. Both linked images were 3,601 bytes. Each execution returned status 0
 and empty stderr. Serializing and reading the edited document reproduced the
 second image and output.
 
-| ASCII input | Controller text | SHA-256 of editor source (2,871 bytes) | SHA-256 of linked EM44 image |
+| ASCII input | Controller text | SHA-256 of editor source (2,912 bytes) | SHA-256 of linked EM44 image |
 | --- | ---: | --- | --- |
-| `123456789` | `10673` | `247d95ecddd595491d9038139f0f13cedf4ea8f9976f949ea44789234fecd567` | `e5cf8f075c9dde3bd4a2bde8ac7487af3e244cc3242bc19cba46de38e970c492` |
-| `123456788` | `14736` | `f65aa3ed0c373e0609876ea5dbf1b61b1d51e27f9ce4408aa5ec8d48a176f590` | `56d4e9fb2d486678baa8b573bc2bebab468f0c0320685296c3a484eebab9d27d` |
+| `123456789` | `10673` | `b68d13820a3f9cdece1d81da42c7fe90ec6d5fbf7022ba005d163b86bec04666` | `e5cf8f075c9dde3bd4a2bde8ac7487af3e244cc3242bc19cba46de38e970c492` |
+| `123456788` | `14736` | `282a0f20f8b36833260ec0edbd31c36be75ed1fce789736f9905b2f0734efb3f` | `56d4e9fb2d486678baa8b573bc2bebab468f0c0320685296c3a484eebab9d27d` |
 
 The Node worker regression runs all seven pinned vectors through both routines,
 checks a malformed edit at its authored line, and compiles a correction. The
