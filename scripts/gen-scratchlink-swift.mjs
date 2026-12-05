@@ -38,11 +38,6 @@ const SKIP = new Set(['BTSession.swift']);
  * exact string that either matches or fails loudly.
  */
 const EDITS = [{
-    file: 'BLESession.swift',
-    from: '            endpoint.service.peripheral.setNotifyValue(false, for: endpoint)',
-    to: '            endpoint.service?.peripheral?.setNotifyValue(false, for: endpoint)',
-    why: 'CBCharacteristic.service and CBService.peripheral are weak optionals since iOS 15',
-}, {
     file: 'Session.swift',
     from: '    private let sessionSemaphore = DispatchSemaphore(value: 1)',
     to: '    private let requests = ScratchLinkRequestQueue()',
@@ -280,7 +275,7 @@ const REWRITES = [{
         onBluetoothReadyTasks.removeAll()
         characteristicDiscoveryCompletion.removeAll()
         valueUpdateHandlers.removeAll()
-        watchedCharacteristics.removeAll()
+        notificationChanges.removeAll()
         reportedPeripherals = nil
     }
 
@@ -308,10 +303,10 @@ const REWRITES = [{
         connectionCompletion = nil
         characteristicDiscoveryCompletion.removeAll()
         valueUpdateHandlers.removeAll()
-        watchedCharacteristics.removeAll()
         reportedPeripherals = nil
 
         let error = JSONRPCError.applicationError(data: reason)
+        notificationChanges.removeAll(failingWith: error)
         connection?(nil, error)
         let nativeError = NSError(domain: "ScratchLinkOriginal", code: error.code,
                                   userInfo: [NSLocalizedDescriptionKey: reason])
@@ -385,14 +380,89 @@ $1`,
     why: 'keep late callbacks from consuming a different peripheral’s pending discovery',
 }, {
     file: 'BLESession.swift',
-    pattern: /(^    private func stopNotifications[\s\S]*?^                completion\(nil, error\))(?=\n            })/m,
-    replace: '$1\n                return',
-    why: 'avoid completing a failed unsubscribe twice',
+    pattern: /^    private var watchedCharacteristics: Set<CBCharacteristic>$/m,
+    replace: '    private let notificationChanges = ScratchLinkNotificationChanges<ObjectIdentifier>()',
+    why: 'retain notification requests until the characteristic confirms a state change',
 }, {
     file: 'BLESession.swift',
-    pattern: /(^            endpoint\.service\.peripheral\.setNotifyValue\(false, for: endpoint\))$/m,
-    replace: '$1\n            completion(nil, nil)',
-    why: 'acknowledge a successful unsubscribe so the request queue advances',
+    pattern: /^        self\.watchedCharacteristics = \[\]\n/m,
+    replace: '',
+    why: 'the current notification state comes from CoreBluetooth',
+}, {
+    file: 'BLESession.swift',
+    pattern: /(^                completion\(json, nil\)\n            })\n\n            if startNotifications \{[\s\S]*?\n            }(?=\n\n            peripheral\.readValue)/m,
+    replace: `                if startNotifications {
+                    self.setNotifications(true, for: endpoint, on: peripheral) { error in
+                        completion(error == nil ? json : nil, error)
+                    }
+                } else {
+                    completion(json, nil)
+                }
+            }`,
+    why: 'read before enabling notifications and wait for confirmation before replying',
+}, {
+    file: 'BLESession.swift',
+    pattern: /^    private func startNotifications\([\s\S]*?(?=^    func peripheral\(_ peripheral: CBPeripheral, didUpdateValueFor)/m,
+    replace: `    private func changeNotifications(_ enabled: Bool, withParams params: [String: Any],
+                                     completion: @escaping JSONRPCCompletionHandler) {
+        getEndpoint(for: "notification request", withParams: params, blockedBy: .ExcludeReads) { endpoint, error in
+            if let error {
+                completion(nil, error)
+                return
+            }
+            guard let peripheral = self.connectedPeripheral, let endpoint else {
+                completion(nil, JSONRPCError.internalError(data: "Missing notification endpoint"))
+                return
+            }
+            self.setNotifications(enabled, for: endpoint, on: peripheral) { error in
+                completion(nil, error)
+            }
+        }
+    }
+
+    private func setNotifications(_ enabled: Bool, for characteristic: CBCharacteristic, on peripheral: CBPeripheral,
+                                  completion: @escaping (JSONRPCError?) -> Void) {
+        notificationChanges.set(enabled, for: ObjectIdentifier(characteristic), current: characteristic.isNotifying,
+            issue: { peripheral.setNotifyValue(enabled, for: characteristic) }, completion: completion)
+    }
+
+    func peripheral(_ peripheral: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic, error: Error?) {
+        guard peripheral == connectedPeripheral else { return }
+        notificationChanges.resolve(ObjectIdentifier(characteristic), current: characteristic.isNotifying, error: error)
+    }
+
+`,
+    why: 'complete notification changes from the CoreBluetooth delegate',
+}, {
+    file: 'BLESession.swift',
+    pattern: /^(        if let handlers = valueUpdateHandlers\.removeValue\(forKey: characteristic\) \{)$/m,
+    replace: '        let wasNotifying = characteristic.isNotifying\n$1',
+    why: 'capture the source state before a combined read starts notifications',
+}, {
+    file: 'BLESession.swift',
+    pattern: /^        if watchedCharacteristics\.contains\(characteristic\) \{$/m,
+    replace: '        if error == nil && wasNotifying {',
+    why: 'drop failed value updates and forward only while notifications are confirmed',
+}, {
+    file: 'BLESession.swift',
+    pattern: /^    private func stopNotifications\([\s\S]*?(?=^    typealias GetEndpointCompletionHandler)/m,
+    replace: '',
+    why: 'enable and disable notifications through the same confirmed operation',
+}, {
+    file: 'BLESession.swift',
+    pattern: /^(            )(startNotifications|stopNotifications)\(withParams: params, completion: completion\)$/gm,
+    replace: (_, indent, method) => `${indent}changeNotifications(${method === 'startNotifications'}, withParams: params, completion: completion)`,
+    why: 'route both RPCs through the shared notification path',
+}, {
+    file: 'BLESession.swift',
+    pattern: /(^        if peripheral\.state != \.connected \{\n)            central\.cancelPeripheralConnection\(peripheral\)\n            connectedPeripheral = nil\n(            completion\(nil, [^\n]*\n)/m,
+    replace: '$1$2            connectionWasLost("Peripheral disconnected")\n',
+    why: 'retire GATT work when a request detects a link loss before the delegate does',
+}, {
+    file: 'BLESession.swift',
+    pattern: /^        if var handlers = registry\[key\] \{[\s\S]*?^        }(?=\n    })/m,
+    replace: '        registry[key, default: []].append(callback)',
+    why: 'retain additional registered read and discovery callbacks',
 }];
 
 const check = process.argv.includes('--check');

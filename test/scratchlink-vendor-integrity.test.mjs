@@ -159,7 +159,7 @@ test('the generated Swift session can abandon unfinished BLE work', () => {
     assert.doesNotMatch(session, /sessionSemaphore/);
     assert.match(ble, /if central\.isScanning \{ central\.stopScan\(\) \}/);
     assert.match(ble, /connectedPeripheral \?\? connectingPeripheral/);
-    assert.match(ble, /setNotifyValue\(false, for: endpoint\)[^\n]*\n\s+completion\(nil, nil\)/);
+    assert.match(ble, /notificationChanges\.removeAll\(\)/);
 });
 
 test('the generated Swift session releases GATT requests when its peripheral drops', () => {
@@ -228,6 +228,31 @@ precondition(queue.closed, "closing does not wait for the pending reply")
 `);
     execFileSync('swiftc', [path.join(PLUGIN, 'ScratchLinkRequestQueue.swift'), main, '-o', runner]);
     execFileSync(runner);
+});
+
+test('the generated Swift session confirms subscriptions through the peripheral delegate', () => {
+    const ble = readFileSync(path.join(PLUGIN, 'vendored/BLESession.swift'), 'utf8');
+    assert.match(ble, /didUpdateNotificationStateFor[^\n]*\n[^\n]*peripheral == connectedPeripheral[^\n]*\n\s+notificationChanges\.resolve/);
+    assert.match(ble, /changeNotifications\(true, withParams: params, completion: completion\)/);
+    assert.match(ble, /changeNotifications\(false, withParams: params, completion: completion\)/);
+    assert.match(ble, /if startNotifications \{\n\s+self.setNotifications\(true,[^\n]*\n\s+completion\(error == nil \? json : nil, error\)/);
+    assert.match(ble, /if error == nil && wasNotifying \{/);
+    assert.match(ble, /notificationChanges\.removeAll\(failingWith: error\)/);
+});
+
+test('Swift notification changes wait for confirmation and handle errors and disconnects', {
+    skip: process.platform !== 'darwin'
+}, t => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'brickwright-scratchlink-notifications-'));
+    t.after(() => rmSync(dir, {recursive: true, force: true}));
+    const runner = path.join(dir, 'notification-test');
+    execFileSync('swiftc', [
+        path.join(PLUGIN, 'ScratchLinkNotificationChanges.swift'),
+        path.join(PLUGIN, 'vendored/JSONRPCError.swift'),
+        path.join(import.meta.dirname, 'fixtures/scratchlink-notifications/main.swift'),
+        '-o', runner
+    ], {timeout: 30000});
+    execFileSync(runner, {timeout: 5000});
 });
 
 test('the generated Swift session exchanges JSON-RPC frames over the production socket shim', {
