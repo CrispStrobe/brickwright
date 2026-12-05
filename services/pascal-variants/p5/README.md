@@ -1,6 +1,6 @@
 # Pascal-P5 reference compiler and interpreter
 
-This is the BW-ENG-01 handoff for a classical Pascal Stage profile. The adapter compiles editor text using Pascal-P5 1.4 and runs the resulting P-code on its matching P-machine. Both tools rebuild as EM44 executables. A native ACK interpreter and the full interpreter from the ACK Wasm release run the same images. The Code tab, Controller and project persistence are the next BW-PAS-02 integration.
+This is the BW-ENG-01 handoff for a classical Pascal Stage profile. The adapter compiles editor text using Pascal-P5 1.4 and runs the resulting P-code on its matching P-machine. Both tools rebuild as EM44 executables. A native ACK interpreter and the full interpreter from the ACK Wasm release run the same images. The Stage package and shared Code session are described below.
 
 ## Rebuild on Linux x86-64
 
@@ -75,4 +75,31 @@ node "$p5/verify-browser.mjs" "$work/images" "$work/ack-wasm" "$work/native.json
 | ACK browser host | The pinned ACK Wasm release separately supplies the full EM interpreter and its notices. Preserve those when staging the host. P5 compiles Pascal programs to P-code. |
 | Fixtures, validation suites and supplier sources | The local fixtures were written for this replay. P5's manual describes separate rights for historical validation suites. The ZIP includes only the two tools, receipt and notices. The separately composed CRC caller and routines carry CrispLib's MIT notice. |
 
-For BW-PAS-02, stage the verified ZIP and exact ACK host before wiring the adapter to the existing Code execution session. Qualify Run, green flag, Stop and fresh File-menu SB3 reopen with a distinct persisted P5 profile in the assembled app.
+## Stage package and Code session
+
+`npm run integrate` stages the classically compiled P5 tools in `packages/scratch-gui/static/pascal-p5/`.
+On a cold cache it obtains the SHA-256-pinned ACK Wasm release and three hash-checked Pascal-P5 sources.
+Python 3 and the running Node executable build the two EM images for any host supported by the released Wasm compiler.
+The build uses the published ACK compiler stages with the same default optimizer selection as the native command.
+A private build-only copy of the Wasm driver adapter omits its explicit `-O0` switch.
+Both tool images, the receipt and the 57,693-byte archive must match the native reference digests before staging.
+The Wasm compiler stays in the build cache. The emitted application ships the two P5 tools, receipt, browser adapter,
+seven ACK runtime files, the exact ACK manifest and the notices from both archives.
+
+A repeat integration reuses the checked archives in `.build/pascal-p5/`. For a disconnected build provide both archives locally.
+The check compares every staged image, module, notice and manifest with the locked inputs. It also checks the emitted webpack directory.
+
+```sh
+python3 services/pascal-variants/p5/stage.py --ack-zip "$work/ack-wasm.zip" --p5-zip "$work/images/pascal-p5-em44.zip"
+python3 services/pascal-variants/p5/stage.py --check
+python3 services/pascal-variants/p5/stage.py --check --destination packages/scratch-gui/build/static/pascal-p5
+```
+
+`createP5CodeSession({code, onOutput})` returns the shared Code session immediately.
+One owned session spans asset loading, compilation and execution. Stop, replacement and timeout abort the current operation.
+Each successful program uses two disposable ACK workers. Code provides EOF on stdin. The ACK interpreter buffers output
+and delivers it to Controller when the program returns. Code caps guest output at 65,536 one-byte characters,
+and the interpreter terminates an excessive writer inside its worker. The Stage session has a 60-second overall budget,
+with the supplier's 30-second limit per compiler or interpreter phase. Compilation errors and runtime faults report
+the logical `main.pas` line when P5 supplies it. The browser replay checks the staged assets, including checksum edits.
+The editor integration adds separate checks for the toolbar, green flag, Stop and saved projects.
