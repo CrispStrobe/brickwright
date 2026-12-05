@@ -67,6 +67,9 @@ struct ReportedAdvertisement {
     rssi: i16,
 }
 
+const SELECTION_UNAVAILABLE: i32 = -32001;
+const UNAVAILABLE_PERIPHERAL: &str = "invalid peripheralId: ";
+
 impl Discovery {
     fn notification(&self, method: &str, mut params: Value) -> Message {
         if let Some(scan_id) = self.scan_id {
@@ -91,7 +94,7 @@ impl Discovery {
             let devices = reported
                 .as_mut()
                 .filter(|devices| devices.contains_key(address))
-                .ok_or_else(|| format!("invalid peripheralId: {address}"))?;
+                .ok_or_else(|| format!("{UNAVAILABLE_PERIPHERAL}{address}"))?;
             devices.retain(|device, _| device == address);
         } else {
             *reported = None;
@@ -300,6 +303,15 @@ impl SessionState {
             .iter()
             .filter(|service| peripheral.allowed_services.contains(&service.uuid))
             .collect();
+        if params
+            .get("includeAllowedServices")
+            .and_then(Value::as_bool)
+            == Some(true)
+        {
+            let mut allowed: Vec<_> = peripheral.allowed_services.iter().copied().collect();
+            allowed.sort_unstable();
+            return Ok(json!({"services": visible, "allowedServices": allowed}));
+        }
         Ok(json!(visible))
     }
 
@@ -345,7 +357,10 @@ impl SessionState {
             .as_ref()
             .filter(|scan| scan.scan_id == Some(scan_id))
         else {
-            return Ok(());
+            return match selection {
+                Some(address) => Err(format!("{UNAVAILABLE_PERIPHERAL}{address}")),
+                None => Ok(()),
+            };
         };
         if scan.stop(selection)? {
             if let Some(address) = selection {
@@ -365,6 +380,11 @@ impl SessionState {
                         peripheral.allowed_services.extend(allowed);
                     }
                 }
+            }
+        } else if let Some(address) = selection {
+            // A repeated confirmation is valid only for a selection still held by this session.
+            if !scan.was_reported(address) || !discovery.selections.contains_key(address) {
+                return Err(format!("{UNAVAILABLE_PERIPHERAL}{address}"));
             }
         }
         Ok(())
@@ -409,7 +429,8 @@ impl SessionState {
                 .as_ref()
                 .is_some_and(|peripheral| peripheral.address == address);
         if owns_peripheral {
-            self.disconnect_peripheral(address, disconnect).await?;
+            self.disconnect_peripheral(address, None, disconnect)
+                .await?;
         }
         let mut discovery = self.discovery.lock().map_err(|error| error.to_string())?;
         discovery.selections.remove(address);
@@ -447,6 +468,7 @@ impl SessionState {
     async fn disconnect_peripheral(
         &self,
         address: &str,
+        disconnect_token: Option<u64>,
         disconnect: impl Future<Output = Result<(), String>>,
     ) -> Result<(), String> {
         {
@@ -455,10 +477,15 @@ impl SessionState {
             if !self.connection.owned.load(Ordering::Acquire) {
                 return Ok(());
             }
-            if !peripheral
+            let target = peripheral
                 .as_ref()
-                .is_some_and(|peripheral| peripheral.address.eq_ignore_ascii_case(address))
-            {
+                .filter(|peripheral| peripheral.address.eq_ignore_ascii_case(address));
+            if let Some(token) = disconnect_token {
+                // A cancelled attempt may have failed while another device was active.
+                if !target.is_some_and(|peripheral| peripheral.disconnect_tokens.contains(&token)) {
+                    return Ok(());
+                }
+            } else if target.is_none() {
                 return Err("peripheralId does not match the connected Bluetooth peripheral".into());
             }
             self.connection.disconnecting.store(true, Ordering::Release);
@@ -620,7 +647,7 @@ pub async fn dispatch(txt: &str, out: &Outbound, session: &SessionState) {
             Ok(v) => reply(out, id.clone(), v).await,
             Err(e) => {
                 log::warn!("[scratchlink/ble] {method} error: {e}");
-                reply_err(out, id.clone(), &e).await;
+                reply_err(out, id.clone(), method, &e).await;
             }
         }
     }
@@ -662,8 +689,10 @@ async fn handle(
         v["stopDiscovery"] = json!(true);
         v["sessionSelections"] = json!(true);
         v["forgetDevice"] = json!(true);
+        v["gattServiceGrants"] = json!(true);
         v["gattDisconnect"] = json!(true);
         v["gattDisconnectNotification"] = json!(true);
+        v["cancelGattConnect"] = json!(true);
         v["scanFilters"] = json!({"serviceData": true, "exclusionFilters": true});
         return Ok(v);
     }
@@ -709,44 +738,39 @@ async fn handle(
             .ok_or("missing or invalid peripheralId")?;
         let _adapter = ADAPTER_CONNECTION.lock().await;
         session
-            .forget_device(address, async {
-                let handler =
-                    tauri_plugin_blec::get_handler().map_err(|error| error.to_string())?;
-                handler
-                    .disconnect()
-                    .await
-                    .map_err(|error| error.to_string())
-            })
+            .forget_device(address, release_adapter_peripheral())
+            .await?;
+        return Ok(Value::Null);
+    }
+
+    if method == "discover" {
+        // Validate the filters before starting discovery.
+        let specs = parse_filters(params)?;
+        let exclusions = parse_exclusion_filters(params)?;
+        tauri_plugin_blec::get_handler().map_err(|error| error.to_string())?;
+        let scan = session.begin_discovery(params, &specs)?;
+        start_discover(scan, specs, exclusions, out.clone());
+        return Ok(Value::Null);
+    }
+
+    if method == "disconnect" {
+        let address = params
+            .get("peripheralId")
+            .and_then(Value::as_str)
+            .ok_or("missing or invalid peripheralId")?;
+        let token = params
+            .get("disconnectToken")
+            .map(|value| value.as_u64().ok_or("invalid disconnectToken"))
+            .transpose()?;
+        let _adapter = ADAPTER_CONNECTION.lock().await;
+        session
+            .disconnect_peripheral(address, token, release_adapter_peripheral())
             .await?;
         return Ok(Value::Null);
     }
 
     let h = tauri_plugin_blec::get_handler().map_err(|e| e.to_string())?;
     match method {
-        // Returns immediately; discovered devices stream back as notifications.
-        "discover" => {
-            // Validate BEFORE scanning, as the reference does: a malformed
-            // request must be an error, not fifteen seconds of offering the
-            // user every device in the building.
-            let specs = parse_filters(params)?;
-            let exclusions = parse_exclusion_filters(params)?;
-            let scan = session.begin_discovery(params, &specs)?;
-            start_discover(scan, specs, exclusions, out.clone());
-            Ok(Value::Null)
-        }
-        "disconnect" => {
-            let addr = params
-                .get("peripheralId")
-                .and_then(Value::as_str)
-                .ok_or("missing or invalid peripheralId")?;
-            let _adapter = ADAPTER_CONNECTION.lock().await;
-            session
-                .disconnect_peripheral(addr, async {
-                    h.disconnect().await.map_err(|error| error.to_string())
-                })
-                .await?;
-            Ok(Value::Null)
-        }
         "connect" => {
             let addr = params
                 .get("peripheralId")
@@ -795,6 +819,14 @@ async fn handle(
         }
         other => Err(format!("{UNKNOWN_METHOD}{other}")),
     }
+}
+
+async fn release_adapter_peripheral() -> Result<(), String> {
+    let handler = tauri_plugin_blec::get_handler().map_err(|error| error.to_string())?;
+    handler
+        .disconnect()
+        .await
+        .map_err(|error| error.to_string())
 }
 
 async fn connect_with_cache_refresh<F>(
@@ -1157,23 +1189,43 @@ impl AdvertisementPattern {
     }
 }
 
+fn scan_filter_name(filter: &Value, field: &str) -> Result<Option<String>, String> {
+    let Some(value) = filter.get(field) else {
+        return Ok(None);
+    };
+    let name = value
+        .as_str()
+        .filter(|name| name.len() <= 248)
+        .ok_or_else(|| format!("{field} must be a string of at most 248 UTF-8 bytes"))?;
+    if field == "namePrefix" && name.is_empty() {
+        return Err("namePrefix must be nonempty".into());
+    }
+    Ok(Some(name.to_string()))
+}
+
 impl ScanFilterSpec {
     /// Parse one filter, rejecting what the reference rejects.
     fn parse(json: &Value) -> Result<Self, String> {
-        let mut spec = ScanFilterSpec::default();
-        if let Some(n) = json.get("name").and_then(Value::as_str) {
-            spec.name = Some(n.to_string());
-        }
-        if let Some(p) = json.get("namePrefix").and_then(Value::as_str) {
-            spec.name_prefix = Some(p.to_string());
-        }
-        if let Some(svcs) = json.get("services").and_then(Value::as_array) {
+        let mut spec = ScanFilterSpec {
+            name: scan_filter_name(json, "name")?,
+            name_prefix: scan_filter_name(json, "namePrefix")?,
+            ..Default::default()
+        };
+        if let Some(value) = json.get("services") {
+            let svcs = value
+                .as_array()
+                .filter(|svcs| !svcs.is_empty())
+                .ok_or("services must be a nonempty array")?;
             for s in svcs {
                 spec.services.push(parse_uuid(Some(s))?);
             }
         }
         if let Some(md) = json.get("manufacturerData") {
-            for (key, value) in md.as_object().ok_or("could not parse manufacturerData")? {
+            let entries = md
+                .as_object()
+                .filter(|entries| !entries.is_empty())
+                .ok_or("manufacturerData must be a nonempty object")?;
+            for (key, value) in entries {
                 let company_id = key
                     .parse()
                     .map_err(|_| format!("could not parse manufacturer id: {key}"))?;
@@ -1182,7 +1234,11 @@ impl ScanFilterSpec {
             }
         }
         if let Some(sd) = json.get("serviceData") {
-            for (key, value) in sd.as_object().ok_or("could not parse serviceData")? {
+            let entries = sd
+                .as_object()
+                .filter(|entries| !entries.is_empty())
+                .ok_or("serviceData must be a nonempty object")?;
+            for (key, value) in entries {
                 let uuid = parse_uuid(Some(&json!(key)))?;
                 spec.service_data
                     .push((uuid, AdvertisementPattern::parse(value)?));
@@ -1194,8 +1250,8 @@ impl ScanFilterSpec {
     /// A filter that constrains nothing. The reference refuses these rather
     /// than letting a malformed request quietly offer every device in range.
     fn is_empty(&self) -> bool {
-        self.name.as_deref().unwrap_or("").is_empty()
-            && self.name_prefix.as_deref().unwrap_or("").is_empty()
+        self.name.is_none()
+            && self.name_prefix.is_none()
             && self.services.is_empty()
             && self.manufacturer_data.is_empty()
             && self.service_data.is_empty()
@@ -1203,22 +1259,15 @@ impl ScanFilterSpec {
 
     /// Web Bluetooth's "matches a filter", against what blec reports.
     fn matches(&self, d: &BleDevice) -> bool {
-        let has_name = !d.name.is_empty();
-        if has_name {
-            if let Some(n) = self.name.as_deref() {
-                if !n.is_empty() && d.name != n {
-                    return false;
-                }
-            }
-            if let Some(p) = self.name_prefix.as_deref() {
-                if !p.is_empty() && !d.name.starts_with(p) {
-                    return false;
-                }
-            }
-        } else if !self.name.as_deref().unwrap_or("").is_empty()
-            || !self.name_prefix.as_deref().unwrap_or("").is_empty()
+        if self
+            .name
+            .as_deref()
+            .is_some_and(|name| d.name.is_empty() || d.name != name)
+            || self
+                .name_prefix
+                .as_deref()
+                .is_some_and(|prefix| !d.name.starts_with(prefix))
         {
-            // Asked for a name, device has none.
             return false;
         }
 
@@ -1443,8 +1492,8 @@ fn parse_uuid(v: Option<&Value>) -> Result<Uuid, String> {
             return Ok(short_uuid(n));
         }
     }
-    if let Some(n) = v.as_u64() {
-        return Ok(short_uuid(n as u32));
+    if let Some(n) = v.as_u64().and_then(|n| u32::try_from(n).ok()) {
+        return Ok(short_uuid(n));
     }
     Err(format!("invalid uuid: {v}"))
 }
@@ -1477,9 +1526,11 @@ pub const UNKNOWN_METHOD: &str = "unknown method: ";
 /// `native-ble.js` detects an unsupported call by STRING-MATCHING
 /// /unknown method/i, because there was no code to test. A client should not
 /// have to read our prose to learn a feature is missing.
-async fn reply_err(out: &Outbound, id: Value, message: &str) {
+async fn reply_err(out: &Outbound, id: Value, method: &str, message: &str) {
     let (code, category) = if message.starts_with(UNKNOWN_METHOD) {
         (-32601, "Method Not Found")
+    } else if method == "stopDiscovery" && message.starts_with(UNAVAILABLE_PERIPHERAL) {
+        (SELECTION_UNAVAILABLE, "Peripheral no longer available")
     } else {
         (-32000, "Server Error")
     };
@@ -1735,6 +1786,49 @@ mod tests {
         );
         session.connection.owned.store(false, Ordering::Release);
         assert!(handle("getServices", &json!({}), &out, &session).await.is_err());
+    }
+
+    #[tokio::test]
+    async fn service_enumeration_distinguishes_declared_grants_from_visible_services() {
+        let session = SessionState::default();
+        let hub = device("Hub", &[LEGO_SERVICE, BATTERY_SERVICE], &[]);
+        let optional = short_uuid(0x180a);
+        let params =
+            json!({"filters": [{"services": [LEGO_SERVICE]}], "optionalServices": [optional]});
+        let scan = session
+            .begin_discovery(&params, &parse_filters(&params).unwrap())
+            .unwrap();
+        let (out, _messages) = mpsc::channel(4);
+        scan.report_device(&out, &hub);
+        session.prepare_connection(&hub.address).unwrap();
+        session.connection.owned.store(true, Ordering::Release);
+        session.set_connected_services(test_services()).unwrap();
+
+        let visible = json!([{"uuid": LEGO_SERVICE, "characteristics": []}]);
+        let extended = handle(
+            "getServices",
+            &json!({
+                "peripheralId": hub.address,
+                "includeAllowedServices": true
+            }),
+            &out,
+            &session,
+        )
+        .await
+        .unwrap();
+        assert_eq!(
+            extended,
+            json!({
+                "services": visible,
+                "allowedServices": [LEGO_SERVICE, optional]
+            })
+        );
+        assert_eq!(
+            handle("getServices", &json!({}), &out, &session)
+                .await
+                .unwrap(),
+            visible
+        );
     }
 
     #[tokio::test]
@@ -2216,7 +2310,7 @@ mod tests {
         };
 
         session
-            .disconnect_peripheral(&hub.address, async {
+            .disconnect_peripheral(&hub.address, None, async {
                 disconnected();
                 Ok(())
             })
@@ -2237,30 +2331,78 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn cancelling_a_connect_only_releases_its_matching_peripheral_and_token() {
+        let session = SessionState::default();
+        let hub = device("Hub", &[LEGO_SERVICE], &[]);
+        let params = json!({"scanId": 1, "filters": [{"services": [LEGO_SERVICE]}]});
+        let scan = session
+            .begin_discovery(&params, &parse_filters(&params).unwrap())
+            .unwrap();
+        let (out, _messages) = mpsc::channel(4);
+        scan.report_device(&out, &hub);
+        session.stop_discovery(1, Some(&hub.address)).unwrap();
+        session.prepare_connection(&hub.address).unwrap();
+        session.watch_peripheral_drop(Some(42)).unwrap();
+        session.connection.owned.store(true, Ordering::Release);
+
+        for (address, token) in [("another hub", 42), (hub.address.as_str(), 17)] {
+            let params = json!({"peripheralId": address, "disconnectToken": token});
+            assert_eq!(
+                handle("disconnect", &params, &out, &session).await.unwrap(),
+                Value::Null
+            );
+            assert!(session.require_connection().is_ok());
+        }
+        let malformed = json!({"peripheralId": hub.address, "disconnectToken": "42"});
+        assert_eq!(
+            handle("disconnect", &malformed, &out, &session)
+                .await
+                .unwrap_err(),
+            "invalid disconnectToken"
+        );
+        assert!(session.require_connection().is_ok());
+
+        let mut released = false;
+        session
+            .disconnect_peripheral(&hub.address, Some(42), async {
+                released = true;
+                Ok(())
+            })
+            .await
+            .unwrap();
+        assert!(released);
+        assert!(session.require_connection().is_err());
+        assert!(session.has_confirmed_selection(&hub.address));
+        assert!(!session.connection.closed.load(Ordering::Acquire));
+    }
+
+    #[tokio::test]
     async fn disconnect_checks_ownership_and_allows_retry_after_failure() {
         let session = SessionState::default();
         session.prepare_connection("Hub address").unwrap();
         assert!(session
-            .disconnect_peripheral("Hub address", async {
+            .disconnect_peripheral("Hub address", None, async {
                 panic!("an unowned connection reached the adapter")
             })
             .await
             .is_ok());
         session.connection.owned.store(true, Ordering::Release);
         assert!(session
-            .disconnect_peripheral("Other address", async {
+            .disconnect_peripheral("Other address", None, async {
                 panic!("the wrong peripheral reached the adapter")
             })
             .await
             .is_err());
         assert!(session
-            .disconnect_peripheral("hub address", async { Err("could not disconnect".into()) })
+            .disconnect_peripheral("hub address", None, async {
+                Err("could not disconnect".into())
+            })
             .await
             .is_err());
         assert!(session.require_connection().is_ok());
         assert!(!session.connection.disconnecting.load(Ordering::Acquire));
         session
-            .disconnect_peripheral("hub address", async { Ok(()) })
+            .disconnect_peripheral("hub address", None, async { Ok(()) })
             .await
             .unwrap();
         assert!(session.require_connection().is_err());
@@ -2717,6 +2859,67 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_stale_or_withdrawn_selection_gets_a_retryable_rpc_error() {
+        let session = SessionState::default();
+        let hub = device("Hub", &[LEGO_SERVICE], &[]);
+        let (out, mut replies) = mpsc::channel(8);
+
+        for id in [1, 2] {
+            let params = json!({"scanId": id, "filters": [{"services": [LEGO_SERVICE]}]});
+            let scan = session
+                .begin_discovery(&params, &parse_filters(&params).unwrap())
+                .unwrap();
+            scan.report_device(&out, &hub);
+            assert!(replies.try_recv().is_ok());
+            if id == 2 {
+                assert!(scan.withdraw_device(&hub.address));
+            }
+        }
+
+        for id in [1, 2] {
+            let frame = json!({
+                "jsonrpc": "2.0", "id": id, "method": "stopDiscovery",
+                "params": {"scanId": id, "peripheralId": hub.address}
+            });
+            dispatch(&frame.to_string(), &out, &session).await;
+            let response: Value =
+                serde_json::from_str(&replies.try_recv().unwrap().into_text().unwrap()).unwrap();
+            assert_eq!(response["error"]["code"], SELECTION_UNAVAILABLE);
+            assert!(!session.has_confirmed_selection(&hub.address));
+        }
+    }
+
+    #[tokio::test]
+    async fn a_closed_scan_confirms_only_an_existing_selection() {
+        let session = SessionState::default();
+        let hub = device("Hub", &[LEGO_SERVICE], &[]);
+        let params = json!({"scanId": 3, "filters": [{"services": [LEGO_SERVICE]}]});
+        let scan = session
+            .begin_discovery(&params, &parse_filters(&params).unwrap())
+            .unwrap();
+        let (out, _messages) = mpsc::channel(4);
+        scan.report_device(&out, &hub);
+        session.stop_discovery(3, Some(&hub.address)).unwrap();
+        session.stop_discovery(3, Some(&hub.address)).unwrap();
+        assert!(session.stop_discovery(3, Some("another device")).is_err());
+        assert!(session.stop_discovery(2, None).is_ok());
+
+        session
+            .forget_device(&hub.address, async { panic!("no connection to release") })
+            .await
+            .unwrap();
+        assert!(session.stop_discovery(3, Some(&hub.address)).is_err());
+
+        let params = json!({"scanId": 4, "filters": [{"services": [LEGO_SERVICE]}]});
+        let replacement = session
+            .begin_discovery(&params, &parse_filters(&params).unwrap())
+            .unwrap();
+        replacement.report_device(&out, &hub);
+        session.stop_discovery(4, None).unwrap();
+        assert!(session.stop_discovery(4, Some(&hub.address)).is_err());
+    }
+
+    #[tokio::test]
     async fn cancelling_discovery_releases_a_worker_waiting_to_publish_completion() {
         let client = SessionState::default();
         let params = json!({"filters": [{"namePrefix": "Hub"}], "scanId": 8});
@@ -2740,6 +2943,74 @@ mod tests {
             .await
             .unwrap();
         assert!(client.connection_allowance(&hub.address).is_err());
+    }
+
+    #[test]
+    fn malformed_fields_are_rejected_even_when_other_scan_criteria_are_valid() {
+        for (field, invalid) in [
+            ("name", json!(false)),
+            ("namePrefix", json!("")),
+            ("namePrefix", json!("é".repeat(125))),
+            ("services", json!([])),
+            ("services", json!(LEGO_SERVICE)),
+            ("services", json!([4_294_967_296u64])),
+            ("manufacturerData", json!({})),
+            ("serviceData", json!({})),
+        ] {
+            let mut filter = json!({"name": "Hub", "namePrefix": "Hub"});
+            filter[field] = invalid;
+            assert!(
+                parse_filters(&json!({"filters": [filter.clone()]})).is_err(),
+                "{field}"
+            );
+            assert!(
+                parse_exclusion_filters(&json!({"exclusionFilters": [filter]})).is_err(),
+                "{field}"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn malformed_discovery_is_refused_before_the_radio_is_needed() {
+        let session = SessionState::default();
+        let (out, _messages) = mpsc::channel(4);
+        let params = json!({"filters": [{"name": "Hub", "services": null}]});
+        let error = handle("discover", &params, &out, &session)
+            .await
+            .unwrap_err();
+        assert_eq!(error, "services must be a nonempty array");
+        assert!(session.discovery.lock().unwrap().current.is_none());
+    }
+
+    #[test]
+    fn name_filters_use_utf8_byte_lengths_and_empty_exact_names_are_restrictive() {
+        let name = "é".repeat(124);
+        let specs =
+            parse_filters(&json!({"filters": [{"name": name, "namePrefix": name}]})).unwrap();
+        assert!(device_matches(&specs, &device(&name, &[], &[])));
+        assert!(!device_matches(&specs, &device("Hub", &[], &[])));
+
+        let exact_empty =
+            parse_filters(&json!({"filters": [{"name": "", "services": [LEGO_SERVICE]}]})).unwrap();
+        assert!(!device_matches(
+            &exact_empty,
+            &device("Hub", &[LEGO_SERVICE], &[])
+        ));
+        assert!(!device_matches(
+            &exact_empty,
+            &device("", &[LEGO_SERVICE], &[])
+        ));
+    }
+
+    #[test]
+    fn uuid_numbers_must_fit_the_short_uuid_width() {
+        assert_eq!(
+            parse_uuid(Some(&json!(u32::MAX))).unwrap(),
+            short_uuid(u32::MAX)
+        );
+        for invalid in [json!(-1), json!(1.5), json!(4_294_967_296u64)] {
+            assert!(parse_uuid(Some(&invalid)).is_err());
+        }
     }
 
     #[test]

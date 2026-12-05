@@ -84,6 +84,10 @@ for (const language of ['python', 'javascript']) {
             'const out = new Uint8Array(3); console.log(crispLib.hexDecodeInto("00Ff", out), out.join(" "));' :
             'from crisplib import hex_decode_into\nout = [0, 0, 0]\nprint(hex_decode_into("00Ff", out), *out)';
         assert.equal(normalize(await runWorker(runtime, hexExample)), '2 0 255 0');
+        const calendarExample = language === 'javascript' ?
+            'console.log(crispLib.daysInMonth(1900, 2), crispLib.daysInMonth(2000, 2), crispLib.daysInMonth(2000, 13));' :
+            'from crisplib import days_in_month\nprint(days_in_month(1900, 2), days_in_month(2000, 2), days_in_month(2000, 13))';
+        assert.equal(normalize(await runWorker(runtime, calendarExample)), '28 29 0');
         const stage = machineExamples('stage', language);
         assert.equal(stage.length, 12);
         for (const {id, source} of stage) {

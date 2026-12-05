@@ -133,3 +133,27 @@ cp overlay/scratch-gui/src/lib/crisplib-worker.js packages/scratch-gui/src/lib/c
 The generated module includes the MIT notice. The production session, worker
 builders, and browser fixture can be replayed with CrispLib's
 `tools/test-brickwright.mjs --integrated`.
+
+## Gregorian month length
+
+The Stage console can calculate month lengths offline. Years run from 1 to
+9999 and January is month 1. The Gregorian leap-year rule applies throughout
+the range, including dates before its historical introduction.
+
+```js
+console.log(crispLib.daysInMonth(1900, 2)); // 28
+console.log(crispLib.daysInMonth(2000, 2)); // 29
+```
+
+```python
+from crisplib import days_in_month
+print(days_in_month(2024, 4))   # 30
+print(days_in_month(2024, 13))  # 0
+```
+
+Out-of-range integers return zero. Booleans, strings and other non-integers
+raise `TypeError`. JavaScript accepts integer `Number` values and Python
+accepts `int` values. Each worker first instantiates the shared C provider
+when a valid calendar call needs it. The embedded SDK was built with
+Emscripten 4.0.23's Clang and
+[CrispLib's worker builder](https://github.com/CrispStrobe/CrispLib/blob/0f151569ed12effd87ee21c5b89f9924a2251351/tools/build-worker-sdk.py).

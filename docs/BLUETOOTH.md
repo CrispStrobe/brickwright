@@ -208,6 +208,9 @@ to a device selected earlier in the same Scratch Link session.
 Other clients can continue using the shared scan. Brickwright stops scanning
 at the adapter after the last client leaves.
 
+If a device becomes unavailable before its selection is confirmed, the chooser
+reopens once with the original filters so you can pick again.
+
 The native shim uses the `stopDiscovery` capability to check whether the
 selected peer supports early stop. Older Scratch Link peers finish their scan
 on their own.
@@ -237,6 +240,36 @@ one short scan for that device's address and retries the connection if the
 device appears. A device with the same advertised name has its own address.
 The reconnect retains the services you previously approved.
 
+On the built-in transport, looking up a service UUID outside the device's
+grants rejects with `SecurityError`. A granted service that the peripheral
+does not expose returns `NotFoundError`.
+
+Successful reads and incoming notifications both update the characteristic's
+`value` before dispatching `characteristicvaluechanged`. Use
+`oncharacteristicvaluechanged` or `addEventListener` to receive it. The device's
+`ongattserverdisconnected` handler runs after its GATT connection closes.
+Starting notifications on a characteristic whose reported flags support
+neither notifications nor indications returns `NotSupportedError`.
+Reads and writes also check the reported characteristic flags. Writes accept
+up to 512 bytes and update the cached `value` from the transmitted bytes after
+the transport reports success. A write does not emit a value-change event.
+
+Use a numeric or full UUID for any device-specific service or characteristic.
+The shim also recognizes common names such as the `heart_rate` and
+`environmental_sensing` services and the `heart_rate_measurement` and
+`battery_level` characteristics. The Brickwright service alias `nordic_uart`
+resolves to Nordic's vendor UUID `6e400001-b5a3-f393-e0a9-e50e24dcca9e`.
+
+Connection attempts, reads, and writes report `NetworkError` if the transport
+drops while they are pending. A write still rejects if the connection closes
+after acknowledgement and before the operation finishes. Refusals on a live
+connection keep their original error details.
+
+Call `gatt.disconnect()` while `gatt.connect()` is pending to cancel the
+attempt with `AbortError`. The built-in transport releases that attempted
+connection and keeps the selected device available for retry. A retry waits
+for the radio to finish cleaning up the previous attempt.
+
 ## Filtering BLE advertisements
 
 In the desktop app, `navigator.bluetooth.requestDevice()` can match names,
@@ -248,6 +281,11 @@ The built-in chooser refreshes each listed device's name and signal strength
 as its advertisements arrive. If an updated advertisement stops passing the
 filters, the chooser removes the peripheral and cancels that scan's
 provisional permission. A later matching advertisement can bring it back.
+
+Filter names and prefixes use a 248-byte UTF-8 limit, and prefixes must be
+nonempty. Supply at least one entry when including a service or advertisement
+data filter list. Invalid criteria cause `requestDevice()` to reject before
+opening the chooser.
 
 For example, to find production sensors by the high nibble of a service data
 byte while leaving development devices out of the chooser:
