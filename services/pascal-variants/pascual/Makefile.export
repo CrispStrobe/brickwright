@@ -1,0 +1,21 @@
+# Desktop build for a Brickwright Pascual source export.
+CC = clang
+APP_FLAGS = -std=gnu11 -O2 -iquote runtime
+RUNTIME = $(wildcard runtime/*.c)
+HEADERS = $(wildcard runtime/*.h)
+
+ifneq ($(wildcard crisplib/adapter.c),)
+APP_FLAGS += -Icrisplib/include -include crisplib/adapter.h
+PROVIDER = crisplib/adapter.c crc16.o
+endif
+
+.PHONY: clean
+.DELETE_ON_ERROR:
+app: program.c $(RUNTIME) $(HEADERS) $(PROVIDER) $(wildcard crisplib/adapter.h)
+	$(CC) $(APP_FLAGS) program.c $(RUNTIME) $(PROVIDER) -lm -o $@
+
+crc16.o: crisplib/crc16.c crisplib/include/crisp/crc16.h crisplib/include/crisp/types.h
+	$(CC) -std=c89 -pedantic-errors -O2 -Icrisplib/include -c $< -o $@
+
+clean:
+	$(RM) app crc16.o

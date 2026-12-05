@@ -1,0 +1,170 @@
+#!/usr/bin/env python3
+"""Export edited Pascal as a self-contained, rebuildable Linux C source ZIP."""
+
+import argparse
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
+
+HERE = Path(__file__).resolve().parent
+PASCUAL = "a99dc89fe39ad6949fa20fce614e2a48f7218001"
+CRISPLIB = "35655fae4ed1acf40c93c156fbc273fdbf642821"
+# These additions are applied in a temporary copy of the pinned compiler.
+TRACE = "  writeln(Filename);\n"
+REGISTER_CRC = """  AddFunction(MakeFunction1('CRISPCRC16', PrimitiveTypes.PtInteger,
+              MakeConstArg('TEXT', PrimitiveTypes.PtString)));
+"""
+
+
+def git_files(repo, revision, *paths):
+    data = subprocess.check_output(["git", "-C", repo, "archive", revision, "--", *paths])
+    with tarfile.open(fileobj=io.BytesIO(data)) as archive:
+        return {member.name: (archive.extractfile(member).read(), member.mode)
+                for member in archive if member.isfile()}
+
+
+def insert_before(path, anchor, addition):
+    source = path.read_text()
+    if source.count(anchor) != 1:
+        raise ValueError(f"Unexpected pinned compiler source in {path.name}")
+    path.write_text(source.replace(anchor, addition + anchor))
+
+
+def prepare(work, pascual, cc, crisplib):
+    tool = work / "pascual"
+    for name, (data, mode) in git_files(pascual, PASCUAL, "Makefile", "LICENSE", "compiler", "runtime").items():
+        file = tool / name
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_bytes(data)
+        file.chmod(mode & 0o777)
+    insert_before(tool / "compiler/lexer.inc.pas", "  Lexer.Input.Name := Filename;\n", TRACE)
+    if crisplib:
+        insert_before(tool / "compiler/globals.inc.pas", "  RegisterGlobals_Strings;\n", REGISTER_CRC)
+    subprocess.run(["make", "CC=" + cc, "CFLAGS=-Os -std=gnu11"], cwd=tool, check=True)
+    return tool
+
+
+def translate(compiler, root, entry, destination):
+    # Pascual reports the files its own lexer opens, including nested directives.
+    # Names are relative to the entry point's directory, just as in the editor draft.
+    result = subprocess.run([compiler, "./" + entry, "-o", destination], cwd=root, check=True,
+                            stdout=subprocess.PIPE)
+    names = {os.fsdecode(line) for line in result.stdout.splitlines()}
+    if "./" + entry not in names:
+        raise ValueError("Pascual did not report its entry source")
+    return names
+
+
+def stage_sources(compiler, source, project, work):
+    first = work / "first.c"
+    names = translate(compiler, source.parent, source.name, first)
+    source_root = project / "source"
+    for name in sorted(names):
+        path = Path(name)
+        if path.is_absolute():
+            raise ValueError(f"Export needs relative include paths: {name}")
+        # Keep original relative layout; an archive may be extracted anywhere.
+        original = source.parent / path
+        normalized = Path(os.path.normpath(path))
+        if not original.resolve().is_relative_to(source.parent.resolve()) or ".." in normalized.parts:
+            raise ValueError(f"Include is outside the Pascal source directory: {name}")
+        target = source_root / normalized
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(original.read_bytes())
+    second = project / "program.c"
+    if translate(compiler, source_root, source.name, second) != names or first.read_bytes() != second.read_bytes():
+        raise ValueError("Exported Pascal inputs did not reproduce the generated C")
+
+
+def add_provider(repo, project):
+    provider = project / "crisplib"
+    files = {"c/core/crc16.c": "crc16.c", "include/crisp/types.h": "include/crisp/types.h",
+             "include/crisp/crc16.h": "include/crisp/crc16.h", "LICENSE": "LICENSE"}
+    upstream = git_files(repo, CRISPLIB, *files)
+    for name, dest in files.items():
+        target = provider / dest
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(upstream[name][0])
+    for name in ("adapter.c", "adapter.h"):
+        shutil.copyfile(HERE / "crc16" / name, provider / name)
+
+
+def package(project, output, manifest, work):
+    files = {file.relative_to(project).as_posix(): file.read_bytes()
+             for file in sorted(project.rglob("*")) if file.is_file()}
+    manifest["files"] = {name: {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+                         for name, data in files.items()}
+    files["manifest.json"] = (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode()
+    archive = work / "export.zip"
+    with ZipFile(archive, "w") as zipped:
+        for name, data in sorted(files.items()):
+            info = ZipInfo(name, (1980, 1, 1, 0, 0, 0))
+            info.create_system = 3
+            info.external_attr = 0o100644 << 16
+            zipped.writestr(info, data, compress_type=ZIP_DEFLATED, compresslevel=9)
+    archive.replace(output)
+
+
+def export(source, output, pascual, crisplib, cc):
+    source = source.absolute()
+    output = output.absolute()
+    if output.suffix.lower() != ".zip" or output == source:
+        raise ValueError("Choose a separate .zip destination")
+    compiler = shutil.which(cc)
+    if not compiler:
+        raise ValueError(f"C compiler not found: {cc}")
+    version = subprocess.check_output([compiler, "--version"], text=True).splitlines()[0]
+    if "clang" not in version.lower():
+        raise ValueError("This export profile requires Clang")
+    target = subprocess.check_output([compiler, "-dumpmachine"], text=True).strip()
+    with tempfile.TemporaryDirectory(dir=output.parent) as temporary:
+        work = Path(temporary)
+        tool = prepare(work, pascual, compiler, crisplib)
+        project = work / "export"
+        project.mkdir()
+        stage_sources(tool / "dist/pascual", source, project, work)
+        runtime = project / "runtime"
+        runtime.mkdir()
+        for file in (tool / "runtime").iterdir():
+            if file.suffix in (".c", ".h"):
+                shutil.copyfile(file, runtime / file.name)
+        shutil.copyfile(tool / "LICENSE", runtime / "LICENSE")
+        shutil.copyfile(HERE / "Makefile.export", project / "Makefile")
+        shutil.copyfile(HERE.parents[2] / "LICENSE", project / "LICENSE.Brickwright")
+        if crisplib:
+            add_provider(crisplib, project)
+        subprocess.run(["make", "CC=" + compiler], cwd=project, check=True)
+        subprocess.run(["make", "clean"], cwd=project, check=True)
+        manifest = {"format": "brickwright-pascual-c-v1", "entry": "source/" + source.name,
+                    "generated": "program.c", "pascualRevision": PASCUAL,
+                    "compilerAdapterSha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+                    "crisplibRevision": CRISPLIB if crisplib else None, "cc": version, "target": target,
+                    "build": "make CC=clang", "run": "./app"}
+        package(project, output, manifest, work)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("source", type=Path)
+    parser.add_argument("-o", "--output", required=True, type=Path)
+    parser.add_argument("--pascual", required=True, type=Path, help="Pascual Git checkout containing the pinned commit")
+    parser.add_argument("--crisplib", type=Path, help="CrispLib Git checkout to enable the CrispCRC16 function")
+    parser.add_argument("--cc", default="clang", help="Clang executable")
+    args = parser.parse_args()
+    try:
+        export(args.source, args.output, args.pascual, args.crisplib, args.cc)
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        sys.exit(str(error))
+    print(f"Exported {args.output}")
+
+
+if __name__ == "__main__":
+    main()
