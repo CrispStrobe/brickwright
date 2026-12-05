@@ -694,6 +694,117 @@ test('BLE replacing one subscription and closing the session clear only the expe
     assert.equal(device._notificationCallbacks.size, 0);
 });
 
+test('BLE stops the requested endpoint immediately and keeps other subscriptions active', async t => {
+    const {device, socket, acknowledge, notify} = await connectedBle(t);
+    const received = [];
+    const subscribe = (id, name) => {
+        const request = device.startNotifications(0x1800, id, value => received.push([name, value]));
+        acknowledge(null);
+        return request;
+    };
+    await subscribe(0x2a00, 'first');
+    await subscribe(0x2a01, 'second');
+
+    const stopped = device.stopNotifications('1800', '2A00');
+    assert.equal(device.stopNotifications(0x1800, 0x2a00), stopped);
+    assert.deepEqual(socket.sent.at(-1).params, {serviceId: '1800', characteristicId: '2A00'});
+    assert.equal(socket.sent.at(-1).method, 'stopNotifications');
+    notify({serviceId: 0x1800, characteristicId: 0x2a00, message: 'AQ=='});
+    notify({serviceId: 0x1800, characteristicId: 0x2a01, message: 'Ag=='});
+    acknowledge(null);
+    await stopped;
+    notify({serviceId: 0x1800, characteristicId: 0x2a00, message: 'Aw=='});
+    await device.stopNotifications(0x1800, 0x2a00);
+    assert.deepEqual(received, [['second', 'Ag==']]);
+    assert.equal(socket.sent.filter(message => message.method === 'stopNotifications').length, 1);
+});
+
+test('BLE does not issue a stop request for a characteristic it has never subscribed to', async t => {
+    const {device, socket} = await connectedBle(t);
+    assert.equal(await device.stopNotifications(0x1800, 0x2a00), null);
+    assert.equal(socket.sent.some(frame => frame.method === 'stopNotifications'), false);
+});
+
+test('a late BLE stop reply cannot erase a subsequent subscription on the same endpoint', async t => {
+    const {device, socket, acknowledge, notify} = await connectedBle(t);
+    const received = [];
+    const start = device.startNotifications(0x1800, 0x2a00, message => received.push(['old', message]));
+    acknowledge(null);
+    await start;
+
+    const stopped = device.stopNotifications(0x1800, 0x2a00);
+    const stopRequest = socket.sent.at(-1);
+    const restarted = device.startNotifications(0x1800, 0x2a00, message => received.push(['new', message]));
+    assert.equal(socket.sent.at(-1).method, 'startNotifications');
+    acknowledge(null);
+    await restarted;
+    socket.receive({id: stopRequest.id, result: null});
+    await stopped;
+    notify({characteristicId: 0x2a00, message: 'AQ=='});
+    assert.deepEqual(received, [['new', 'AQ==']]);
+});
+
+test('a combined read can restart a stopped BLE subscription without supplying a callback', async t => {
+    const {device, socket, acknowledge} = await connectedBle(t);
+    const started = device.startNotifications(0x1800, 0x2a00);
+    acknowledge(null);
+    await started;
+
+    const firstStop = device.stopNotifications(0x1800, 0x2a00);
+    const stopRequest = socket.sent.at(-1);
+    const read = device.read(0x1800, 0x2a00, true);
+    acknowledge({message: 'AQ=='});
+    await read;
+    socket.receive({id: stopRequest.id, result: null});
+    await firstStop;
+    const secondStop = device.stopNotifications(0x1800, 0x2a00);
+    const secondStopRequest = socket.sent.at(-1);
+    assert.equal(secondStopRequest.method, 'stopNotifications');
+    assert.notEqual(secondStopRequest.id, stopRequest.id);
+    acknowledge(null);
+    await secondStop;
+});
+
+test('a legacy BLE peer without stop support stays connected and cannot misroute muted updates', async t => {
+    const {device, socket, acknowledge, notify} = await connectedBle(t);
+    const received = [];
+    const handler = message => received.push(message);
+    const first = device.startNotifications(0x1800, 0x2a00, handler);
+    acknowledge(null);
+    const second = device.startNotifications(0x1800, 0x2a01, handler);
+    acknowledge(null);
+    await Promise.all([first, second]);
+
+    const stopped = device.stopNotifications(0x1800, 0x2a00);
+    socket.receive({id: socket.sent.at(-1).id, error: {code: -32601, message: 'Method not found'}});
+    await stopped;
+    await device.stopNotifications(0x1800, 0x2a00);
+    notify({message: 'AQ=='});
+    notify({characteristicId: 0x2a00, message: 'Ag=='});
+    notify({characteristicId: 0x2a01, message: 'Aw=='});
+    assert.deepEqual(received, ['Aw==']);
+    assert.equal(device.isConnected(), true);
+    assert.equal(socket.sent.filter(frame => frame.method === 'stopNotifications').length, 1);
+});
+
+test('an unanswered BLE stop closes the stalled connection and clears the subscriptions', async t => {
+    const {device, acknowledge, notify} = await connectedBle(t);
+    const started = device.startNotifications(0x1800, 0x2a00, () => assert.fail('stopping must mute delivery'));
+    acknowledge(null);
+    await started;
+
+    const timers = deviceTimers(t, globalThis);
+    const stopped = device.stopNotifications(0x1800, 0x2a00);
+    const [{callback: expire, delay}] = timers.values();
+    assert.equal(delay, 30_000);
+    notify({characteristicId: 0x2a00, message: 'AQ=='});
+    expire();
+    await stopped;
+    assert.equal(device.isConnected(), false);
+    assert.equal(device._notificationCallbacks.size, 0);
+    assert.equal(device._openRequests.size, 0);
+});
+
 test('the stock VM socket can reopen after a close from the iOS Swift channel', async t => {
     transportFixture(t);
     const oldStorage = globalThis.localStorage;
