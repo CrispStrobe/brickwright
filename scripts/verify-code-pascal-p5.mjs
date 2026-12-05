@@ -11,8 +11,19 @@ assert.ok(url, 'Pass the URL of the assembled Brickwright frontend.');
 const runProfile = 'bw-pascal-p5-run';
 const ackDraft = "program separate(output); begin writeln('ACK draft') end.";
 const badSource = 'program spelling(output);\nbegin\n  writeln(missing)\nend.';
-const requireLiveOutput = process.env.P5_EXPECT_LIVE_STDOUT === '1';
+const liveOutput = process.env.P5_EXPECT_LIVE_STDOUT || '0';
+assert.ok(['0', '1', 'burst'].includes(liveOutput), 'P5_EXPECT_LIVE_STDOUT must be 0, 1, or burst.');
 const loop = "program loop(output); begin writeln('ready'); while true do begin end end.";
+// Exceed the EM host's prompt-line allowance and leave it no later write to trigger a flush.
+const burst = [
+    'program burst(output); var i: integer;',
+    'begin',
+    "  for i := 1 to 30 do writeln('prelude ', i:1);",
+    "  writeln('ready');",
+    '  while true do begin end',
+    'end.'
+].join('\n');
+const burstLines = [...Array.from({length: 30}, (_, i) => `prelude ${i + 1}`), 'ready'].join('\n');
 const excessive = [
     'program large(output); var i: integer;',
     'begin',
@@ -52,18 +63,20 @@ async function run (page, expected, {flag = false} = {}) {
     await page.getByTestId('bw-code-stop').waitFor({state: 'detached'});
 }
 
-async function startLoop (page) {
+async function startLoop (page, source, expected) {
     // pcom and pint start separate EM workers. Return the interpreter so the caller
     // can verify the worker really terminates when the UI releases the session.
-    await typeIntoEditor(page, loop);
+    await typeIntoEditor(page, source);
     let workers = 0;
     const [interpreter] = await Promise.all([
         page.waitForEvent('worker', worker =>
             /\/em-worker\.mjs$/.test(new URL(worker.url()).pathname) && ++workers === 2),
         page.getByTestId(runProfile).click()
     ]);
-    if (requireLiveOutput) {
-        await output(page).filter({hasText: /^\s*ready\s*$/}).waitFor();
+    if (liveOutput !== '0') {
+        const controller = output(page);
+        await controller.filter({hasText: /ready$/}).waitFor();
+        assert.equal(await controller.textContent(), expected);
         assert.ok(await page.getByTestId('bw-code-stop').isVisible());
     }
     return interpreter;
@@ -135,13 +148,14 @@ try {
     await typeIntoEditor(page, editedProduct);
     await run(page, /^\s*48\s*$/);
 
-    const stopped = await startLoop(page);
+    const stopped = liveOutput === 'burst' ?
+        await startLoop(page, burst, burstLines) : await startLoop(page, loop, 'ready');
     await Promise.all([stopped.waitForEvent('close'), page.getByTestId('bw-code-stop').click()]);
     await page.getByTestId('bw-code-stop').waitFor({state: 'detached'});
     await typeIntoEditor(page, product);
     await run(page, /^\s*42\s*$/);
 
-    const switched = await startLoop(page);
+    const switched = await startLoop(page, loop, 'ready');
     await Promise.all([switched.waitForEvent('close'), engine(page).selectOption('ack')]);
     await page.getByTestId('bw-code-stop').waitFor({state: 'detached'});
     assert.equal(await editorText(page), ackDraft);
@@ -178,7 +192,8 @@ try {
     await typeIntoEditor(reopened, editedChecksum);
     await run(reopened, /^\s*14736\s*$/);
     assert.deepEqual(compilerRequests, []);
-    if (requireLiveOutput) console.log('Controller displayed ready before Stop and before the dialect switch.');
+    if (liveOutput !== '0') console.log('Controller displayed ready before Stop and before the dialect switch.');
+    if (liveOutput === 'burst') console.log('Controller preserved all 30 numbered lines and ready before Stop.');
     console.log('Pascal-P5 Stage: offline 42 → 48, main.pas:3 and output-limit recovery, interpreter closed on Stop and dialect switch, ' +
         'CRC-16 10673 → 14736, fresh SB3 reopen 14736, separate ACK draft and disconnected rerun.');
 } finally {
