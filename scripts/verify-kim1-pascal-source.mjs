@@ -2,14 +2,19 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
+import {parseArgs} from 'node:util';
 import {
-    createKim1PascalSourceTerminal, createKim1CpmTerminal, loadKim1CpmMedia, loadKim1PascalMedia
+    createKim1PascalSourceTerminal, createKim1CpmTerminal, createKim1PascalTerminal,
+    kim1CpmProfiles, loadKim1CpmMedia, loadKim1PascalMedia
 } from '../overlay/scratch-gui/src/lib/bw-machines/kim1-cpm65.js';
 
 import {createKim1PascalWorksheet} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-pascal-worksheet.js';
 
-const [bundle] = process.argv.slice(2);
-assert.ok(bundle, 'Pass the local Media Lab spi-pascal.zip.');
+const {positionals: [bundle], values: {drive}} = parseArgs({
+    options: {drive: {type: 'string', default: 'sdcard'}}, allowPositionals: true
+});
+const profile = kim1CpmProfiles.find(entry => entry.id === drive);
+assert.ok(bundle && profile, 'Pass a pinned Media Lab Pascal ZIP and its --drive (sdcard, sdshield or k1013).');
 // Retain the regular guest cycle budget while avoiding timer clamping in a headless probe.
 const nativeTimeout = globalThis.setTimeout;
 const nativeClearTimeout = globalThis.clearTimeout;
@@ -17,14 +22,33 @@ globalThis.setTimeout = (task, delay, ...args) =>
     delay === 0 ? setImmediate(task, ...args) : nativeTimeout(task, delay, ...args);
 globalThis.clearTimeout = handle => { clearImmediate(handle); nativeClearTimeout(handle); };
 const archive = new Blob([await readFile(bundle)]);
+let downloads = 0;
+globalThis.fetch = url => {
+    assert.equal(url, profile.pascalHosted.url);
+    downloads++;
+    return new Response(archive);
+};
+const hosted = await loadKim1PascalMedia(drive);
+assert.equal(downloads, 1);
 globalThis.fetch = () => assert.fail('Unexpected download after choosing a local archive');
-const media = await loadKim1PascalMedia('sdcard', archive);
+const media = await loadKim1PascalMedia(drive, archive);
+assert.deepEqual(hosted.disk, media.disk);
+const sample = await createKim1PascalTerminal(hosted, 'en');
+let sampleOutput = '';
+sample.subscribe(value => {sampleOutput = value;});
+try {
+    await sample.prepare(AbortSignal.timeout(420000));
+    assert.match(sampleOutput, /Hello from Pascal!/);
+    console.log(`${drive}: pinned download booted and ran the Machines sample`);
+} finally {
+    sample.dispose();
+}
 const baseHash = createHash('sha256').update(media.disk).digest('hex');
 let saved;
 // Capture the exported bytes at the browser download boundary.
 globalThis.document = {
     body: {appendChild() {}, removeChild() {}},
-    createElement: () => ({click() {assert.equal(this.download, 'cpm65-sdcard.img');}})
+    createElement: () => ({click() {assert.equal(this.download, `cpm65-${drive}.img`);}})
 };
 globalThis.HTMLAnchorElement = class {};
 HTMLAnchorElement.prototype.download = '';
@@ -63,7 +87,11 @@ for (const [expression, expected] of [['6*7', '42'], ['6*8', '48']]) {
         session?.dispose();
     }
 }
-assert.equal(saved.size, 33554432);
+assert.equal(saved.size, profile.rawDiskSize ?? profile.diskSize);
+if (drive !== 'sdcard') {
+    const other = drive === 'k1013' ? 'sdshield' : 'k1013';
+    await assert.rejects(loadKim1CpmMedia(other, null, 'en', undefined, saved), /wrong boot track/);
+}
 for (const [text, message, diagnostic] of [
     [program('6+ '), /could not compile DEMO.PAS/, /Syntax: ill-formed expr/],
     ['program Edited; var z: integer; begin z := 0; writeln(42 div z) end.\n', /did not run to completion/, /Div by zero at [0-9A-F]{4}/i]
@@ -88,7 +116,7 @@ await assert.rejects(pending, {name: 'AbortError'});
 assert.throws(() => cancelled.exportImage(), /finish successfully/);
 assert.equal(cancelled.send('DIR'), false);
 assert.equal(createHash('sha256').update(media.disk).digest('hex'), baseHash);
-const restored = await loadKim1CpmMedia('sdcard', archive, 'en', undefined, saved);
+const restored = await loadKim1CpmMedia(drive, archive, 'en', undefined, saved);
 const terminal = await createKim1CpmTerminal(restored, 'en');
 try {
     await terminal.prepare(AbortSignal.timeout(120000));

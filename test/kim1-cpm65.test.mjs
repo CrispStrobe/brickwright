@@ -83,6 +83,7 @@ test('a pinned local K-1013 development ZIP uses the development image length', 
     const fetch = t.mock.method(globalThis, 'fetch', () => assert.fail('no download is needed'));
     const media = await loadKim1CpmMedia(profile.id, new Blob([bytes]));
     assert.equal(media.profile, profile);
+    assert.equal(media.pascal, false);
     assert.equal(media.program, tape);
     assert.deepEqual(media.disk, disk);
     assert.equal(fetch.mock.callCount(), 0);
@@ -114,7 +115,9 @@ test('restricted builds block the hosted path before fetching', async t => {
         throw new Error('unexpected download');
     });
     await assert.rejects(loadKim1CpmMedia('sdcard'), /restricted build/);
-    await assert.rejects(loadKim1PascalMedia('sdcard'), /restricted build/);
+    for (const {id} of kim1CpmProfiles) {
+        await assert.rejects(loadKim1PascalMedia(id), /restricted build/);
+    }
     await assert.rejects(loadKim1CpmMedia('sdcard', new Blob(['bad ZIP'])), /pinned upstream ZIP/);
     assert.equal(fetch.mock.callCount(), 0);
 });
@@ -154,8 +157,8 @@ test('compact Pascal ZIP refuses oversized or altered boot members before mounti
     const oversized = await localZip('T'.repeat(spi.tapeSize + 100000));
     await assert.rejects(loadKim1CpmMedia(spi.id, altered), /checksum differs/);
     await assert.rejects(loadKim1CpmMedia(spi.id, oversized), /unexpected lengths/);
-    await assert.rejects(loadKim1CpmMedia(corsham.id, altered), /pinned upstream ZIP/);
-    assert.throws(() => createKim1PascalTerminal({profile: spi, pascal: false}), /original SPI ZIP/);
+    await assert.rejects(loadKim1CpmMedia(corsham.id, altered), /unexpected lengths/);
+    assert.throws(() => createKim1PascalTerminal({profile: spi, pascal: false}), /original ZIP for the selected drive/);
     assert.equal(fetch.mock.callCount(), 0);
 });
 
@@ -167,36 +170,59 @@ test('compact Pascal import honors cancellation before reading the local file', 
     await assert.rejects(readKim1CpmArchive(spi.id, file, 'en', stop.signal), {name: 'AbortError'});
 });
 
-test('Pascal-M offers a download only on SPI with downloads enabled or a suitable local ZIP', () => {
-    const [spi, ...otherDrives] = kim1CpmProfiles;
-    assert.equal(canRunKim1PascalSample(spi, null, true), true);
-    assert.equal(canRunKim1PascalSample(spi, null, false), false);
-    assert.equal(canRunKim1PascalSample(spi, {size: spi.pascalHosted.size}, false), true);
-    assert.equal(canRunKim1PascalSample(spi, {size: spi.size}, false), true);
-    assert.equal(canRunKim1PascalSample(spi, {size: spi.hosted.size}, true), false);
-    for (const drive of otherDrives) {
-        assert.equal(canRunKim1PascalSample(drive, null, true), false);
-        assert.equal(canRunKim1PascalSample(drive, {size: drive.size}, true), false);
+test('all drives offer Pascal-M subject to the download policy and local media selection', async t => {
+    const controller = new AbortController();
+    const fetch = t.mock.method(globalThis, 'fetch', async (url, options) => {
+        const profile = kim1CpmProfiles.find(entry => entry.pascalHosted.url === url);
+        assert.ok(profile);
+        assert.equal(options.signal, controller.signal);
+        return new Response(new Uint8Array(profile.pascalHosted.size));
+    });
+    for (const profile of kim1CpmProfiles) {
+        assert.match(profile.pascalHosted.url, new RegExp(
+            `^https://raw[.]githubusercontent[.]com/CrispStrobe/brickwright-media-lab/[a-f0-9]{40}/projects/kim1-cpm65/${profile.diskKind}-pascal[.]zip$`));
+        assert.equal(canRunKim1PascalSample(profile, null, true), true);
+        assert.equal(canRunKim1PascalSample(profile, null, false), false);
+        assert.equal(canRunKim1PascalSample(profile, {size: profile.pascalHosted.size}, false), true);
+        assert.equal(canRunKim1PascalSample(profile, {size: profile.size}, false), true);
+        assert.equal(canRunKim1PascalSample(profile, {size: profile.hosted.size}, true), false);
+        const before = fetch.mock.callCount();
+        await assert.rejects(loadKim1PascalMedia(profile.id, new Blob(['bad ZIP']), 'en', controller.signal),
+            /pinned upstream ZIP/);
+        assert.equal(fetch.mock.callCount(), before);
+        await assert.rejects(loadKim1PascalMedia(profile.id, null, 'en', controller.signal), /sha256 mismatch/);
     }
+    await assert.rejects(loadKim1PascalMedia('unknown'), /original ZIP for the selected drive/);
+    assert.equal(fetch.mock.callCount(), kim1CpmProfiles.length);
 });
 
-test('Pascal-M selects the pinned bundle, rejects corruption and keeps local ZIP precedence', async t => {
-    const [spi, corsham] = kim1CpmProfiles;
-    const controller = new AbortController();
-    const ref = spi.pascalHosted;
-    assert.match(ref.url, /^https:\/\/raw\.githubusercontent\.com\/CrispStrobe\/brickwright-media-lab\/[a-f0-9]{40}\/projects\/kim1-cpm65\/spi-pascal[.]zip$/);
-    const fetch = t.mock.method(globalThis, 'fetch', async (url, options) => {
-        assert.equal(url, ref.url);
-        assert.equal(options.signal, controller.signal);
-        return new Response(new Uint8Array(ref.size));
-    });
-    await assert.rejects(loadKim1PascalMedia(spi.id, new Blob(['bad ZIP']), 'en', controller.signal),
-        /pinned upstream ZIP/);
-    await assert.rejects(loadKim1PascalMedia(corsham.id, null, 'en', controller.signal), /original SPI ZIP/);
+test('each compact floppy validates its own tape and disk format independently of the ZIP wrapper', async t => {
+    const [, corsham, k1013] = kim1CpmProfiles;
+    const fetch = t.mock.method(globalThis, 'fetch', () => assert.fail('supplied local media must not fetch'));
+    for (const [profile, other] of [[corsham, k1013], [k1013, corsham]]) {
+        const pins = profile.pascalLocal;
+        const tape = 'T'.repeat(profile.tapeSize);
+        const disk = Uint8Array.of(1, 2, 3);
+        const hash = data => createHash('sha256').update(data).digest('hex');
+        profile.pascalLocal = {...pins, diskSize: disk.length, tapeHash: hash(tape), diskHash: hash(disk)};
+        try {
+            const zip = new JSZip();
+            zip.file(profile.tape, tape);
+            zip.file(profile.disk, disk);
+            const file = new Blob([await zip.generateAsync({type: 'nodebuffer'})]);
+            const media = await loadKim1PascalMedia(profile.id, file);
+            assert.equal(media.profile, profile);
+            assert.equal(media.pascal, true);
+            assert.deepEqual(media.disk, disk);
+            await assert.rejects(loadKim1PascalMedia(other.id, file), /unexpected lengths/);
+            zip.file(profile.disk, Uint8Array.of(1, 2, 4));
+            const corrupt = new Blob([await zip.generateAsync({type: 'nodebuffer'})]);
+            await assert.rejects(loadKim1PascalMedia(profile.id, corrupt), /checksum differs/);
+        } finally {
+            profile.pascalLocal = pins;
+        }
+    }
     assert.equal(fetch.mock.callCount(), 0);
-
-    await assert.rejects(loadKim1PascalMedia(spi.id, null, 'en', controller.signal), /sha256 mismatch/);
-    assert.equal(fetch.mock.callCount(), 1);
 });
 
 test('the verified Pascal-M download returns SPI media with the Pascal startup enabled', async t => {

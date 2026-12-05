@@ -323,7 +323,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const [freeMedia, setFreeMedia] = React.useState({});
     const [freeNativeBlocks, setFreeNativeBlocks] = React.useState(false);
     const t = k => tr(locale, k);
-    const kim = key => kim1T(locale, key);
+    const kim = (key, values) => kim1T(locale, key, values);
 
     const listRequest = React.useRef(null);
     const refresh = React.useCallback(async () => {
@@ -1177,8 +1177,8 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                         info={<>{cpmCanDownload && <p>{kim('cpmHostedInfo')}</p>}{kim('cpmChooseArchive')} <a href={cpmProfile.url}
                                             target="_blank" rel="noreferrer">{kim('cpmArchiveLink')}</a>. {' '}{kim('cpmArchiveInfo')}
                                             {cpmProfile.pascalHosted && <p>{mediaAllowed &&
-                                                <>{kim('cpmPascalHostedInfo')} {' '}</>}{kim('cpmPascalInfo')} {' '}
-                                                <a href={kim1PascalRecipe} target="_blank" rel="noreferrer">{kim('cpmPascalRecipe')}</a></p>}
+                                                <>{kim('cpmPascalHostedInfo', {kb: Math.round(cpmProfile.pascalHosted.size / 1000)})} {' '}</>}{kim('cpmPascalInfo')} {' '}
+                                                <a href={kim1PascalRecipe(cpmProfile)} target="_blank" rel="noreferrer">{kim('cpmPascalRecipe')}</a></p>}
                                             <label style={fieldsStyle}>
                                                 {kim('cpmSavedDisk')}
                                                 <input key={cpmProfile.id} type="file" accept=".img" aria-label={kim('cpmSavedDisk')}
