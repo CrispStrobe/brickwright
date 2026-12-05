@@ -176,7 +176,7 @@ print(gcd(0, 32767))  # 32767
 ## Updating the embedded module
 
 The source and generator are MIT-licensed and pinned to
-[the GCD and JSON integration](https://github.com/CrispStrobe/CrispLib/pull/18).
+[CrispLib c345c19d](https://github.com/CrispStrobe/CrispLib/tree/c345c19d8f6c4321823ed623c9116fd7a5805453).
 Use the LLVM installation from Emscripten SDK 4.0.23 for an identical build.
 Run the following from the Brickwright checkout with `CRISPLIB` set to
 the pinned source directory and `WASM_CC` set to that SDK's Clang executable.
