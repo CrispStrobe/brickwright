@@ -1333,6 +1333,141 @@ test('stock EV3 reconnect cancels the last connection watchdog', async t => {
     }
 });
 
+async function connectedStockBoost (t) {
+    const {peripheral, sockets} = stockPeripheralFixture(t, 'boost', 'boost');
+    const timers = deviceTimers(t, globalThis);
+    window.setTimeout = globalThis.setTimeout;
+    window.clearTimeout = globalThis.clearTimeout;
+    const intervals = new Map();
+    let nextInterval = 0;
+    window.setInterval = callback => {
+        intervals.set(++nextInterval, callback);
+        return nextInterval;
+    };
+    window.clearInterval = id => intervals.delete(id);
+    const connect = async socket => {
+        socket.open();
+        socket.receive({id: 0, result: null});
+        peripheral.connect('boost');
+        socket.receive({id: 1, result: null});
+        await flush();
+        const subscription = socket.sent.at(-1);
+        assert.equal(subscription.method, 'startNotifications');
+        socket.receive({id: subscription.id, result: null});
+        await flush();
+        return bytes => socket.receive({method: 'characteristicDidChange', params: {
+            ...subscription.params, message: Buffer.from(bytes).toString('base64')
+        }});
+    };
+    peripheral.scan();
+    const notify = await connect(sockets[0]);
+    return {peripheral, sockets, timers, intervals, connect, notify};
+}
+
+test('stock BOOST resolves a pending motor rotation when the link drops', async t => {
+    const {peripheral, sockets, notify, intervals, timers} = await connectedStockBoost(t);
+    try {
+        notify([7, 0, 0x04, 0, 1, 0x27, 0]);
+        const motor = peripheral.motor(0);
+        motor.turnOnForDegrees(90, 1);
+        const rotation = Promise.withResolvers();
+        motor.pendingRotationPromise = rotation.resolve;
+        sockets[0].drop('BOOST switched off');
+        await rotation.promise;
+        assert.equal(motor.pendingRotationPromise, null);
+        assert.equal(peripheral.motor(0), undefined);
+        assert.equal(intervals.size, 0);
+        assert.equal(timers.size, 0);
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+test('stock BOOST detaching a motor retires its timer and repeated attach keeps the motor', async t => {
+    const {peripheral, sockets, notify, timers} = await connectedStockBoost(t);
+    try {
+        const attach = [7, 0, 0x04, 0, 1, 0x27, 0];
+        notify(attach);
+        const motor = peripheral.motor(0);
+        motor.turnOnFor(800);
+        const delayed = [...timers.values()].find(timer => timer.delay === 800);
+        notify(attach);
+        assert.equal(peripheral.motor(0), motor);
+        notify([5, 0, 0x04, 0, 0]);
+        assert.equal(peripheral.motor(0), null);
+        assert.equal(motor.pendingDurationTimeoutDelay, null);
+        notify(attach);
+        const replacement = peripheral.motor(0);
+        assert.notEqual(replacement, motor);
+        const frameCount = sockets[0].sent.length;
+        delayed.callback();
+        assert.equal(sockets[0].sent.length, frameCount);
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+test('a replaced stock BOOST connection does not run its old firmware query or ping', async t => {
+    const {peripheral, sockets, connect, timers, intervals} = await connectedStockBoost(t);
+    try {
+        const oldQuery = [...timers.values()].find(timer => timer.delay === 500);
+        const [oldPing] = intervals.values();
+        peripheral.scan();
+        const replacement = sockets[2];
+        await connect(replacement);
+        assert.equal(intervals.size, 1);
+        const sent = replacement.sent.length;
+        oldQuery.callback();
+        oldPing();
+        assert.equal(replacement.sent.length, sent);
+        const query = [...timers.values()].find(timer => timer.delay === 500);
+        query.callback();
+        const request = replacement.sent.at(-1);
+        assert.equal(request.method, 'write');
+        assert.equal(Buffer.from(request.params.message, 'base64')[3], 0x03);
+        replacement.receive({id: request.id, result: null});
+        await flush();
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+test('stock BOOST coalesces pings until the pending BLE read settles', async t => {
+    const {peripheral, sockets, intervals} = await connectedStockBoost(t);
+    try {
+        const socket = sockets[0];
+        const [ping] = intervals.values();
+        ping();
+        const request = socket.sent.at(-1);
+        assert.equal(request.method, 'read');
+        ping();
+        assert.equal(socket.sent.at(-1), request);
+        socket.receive({id: request.id, result: {message: ''}});
+        await flush();
+        ping();
+        assert.notEqual(socket.sent.at(-1), request);
+        assert.equal(socket.sent.at(-1).method, 'read');
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+test('stock BOOST restores the default motor port mapping on reconnect', async t => {
+    const {peripheral, sockets, connect, notify} = await connectedStockBoost(t);
+    try {
+        assert.equal(peripheral.portMap.A, 0);
+        notify([9, 0, 0x01, 0x03, 0x06, 0x23, 0x02, 0, 0x10]);
+        assert.equal(peripheral.portMap.A, 55);
+        peripheral.scan();
+        const replacementNotify = await connect(sockets[2]);
+        assert.equal(peripheral.portMap.A, 0);
+        replacementNotify([9, 0, 0x01, 0x03, 0x06, 0x24, 0x02, 0, 0x10]);
+        assert.equal(peripheral.portMap.A, 0);
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
 function goDirectDevice () {
     const sensor = new EventEmitter();
     Object.assign(sensor, {
