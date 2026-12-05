@@ -51,7 +51,12 @@ Keyboard entry stays within the focused panel. Text editors retain normal editin
 ### Compiled CrispBASIC
 
 Choose **KIM-1** and **BAS** in Code to open the expanded KIM-1 CrispBASIC
-source profile. Its download action offers C89. To produce Intel HEX, save
+profile. With the compiler endpoint configured, Code Run and the green flag
+execute the current listing and open the monitor terminal in Controller.
+Stop closes the terminal or cancels an active build. The download action
+offers C89. [Compiler setup](../services/kim1-crispbasic/README.md)
+
+To produce Intel HEX locally, save
 the BASIC listing as `program.bas` and use the vendored CrispBASIC CLI with
 cc65 installed.
 

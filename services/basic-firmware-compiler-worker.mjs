@@ -8,7 +8,7 @@ const {compileSource} = await import(compilerEntry);
 try {
     const {c} = compileSource(source, {target, filename: 'main.bas'});
     if (typeof c !== 'string' || Buffer.byteLength(c) > 4 * 1024 * 1024) {
-        throw new Error('Generated Calliope C source exceeds the compiler output limit.');
+        throw new Error('Generated BASIC compiler C source exceeds the compiler output limit.');
     }
     parentPort.postMessage({c});
 } catch (error) {

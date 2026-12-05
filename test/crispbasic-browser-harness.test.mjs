@@ -16,6 +16,7 @@ import {createCrispBasicEditorHarness} from '../scripts/lib/crispbasic-editor-ha
 import {createCrispBasicBrowserServer} from '../scripts/lib/crispbasic-browser-server.mjs';
 import * as pybadgeApi from '../overlay/scratch-gui/src/lib/bw-debug/pybadge-compile.js';
 import * as calliopeBasicApi from '../overlay/scratch-gui/src/lib/bw-debug/calliope-basic-firmware.js';
+import * as kim1BasicApi from '../overlay/scratch-gui/src/lib/bw-machines/kim1-basic.js';
 import * as avrBasicApi from '../overlay/scratch-gui/src/lib/bw-debug/avr-basic-firmware.js';
 import * as esp8266BasicApi from '../overlay/scratch-gui/src/lib/bw-debug/esp8266-basic-firmware.js';
 import * as microbitBasicApi from '../overlay/scratch-gui/src/lib/bw-debug/microbit-basic-firmware.js';
@@ -118,6 +119,7 @@ function shell (source = generated, compiler = compilerApi, {batched = false} = 
         ['/test-gui/lib/crispbasic-compiler.js', {...compilerApi, ...compiler}],
         ['/test-gui/lib/bw-debug/pybadge-compile.js', pybadgeApi],
         ['/test-gui/lib/bw-debug/calliope-basic-firmware.js', calliopeBasicApi],
+        ['/test-gui/lib/bw-machines/kim1-basic.js', kim1BasicApi],
         ['/test-gui/lib/bw-debug/avr-basic-firmware.js', avrBasicApi],
         ['/test-gui/lib/bw-debug/esp8266-basic-firmware.js', esp8266BasicApi],
         ['/test-gui/lib/bw-debug/microbit-basic-firmware.js', microbitBasicApi],

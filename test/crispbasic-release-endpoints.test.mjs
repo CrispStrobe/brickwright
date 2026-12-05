@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 
-const boards = ['AVR_BOARD', 'CALLIOPE', 'ESP8266', 'MICROBIT', 'PYBADGE'];
+const boards = ['AVR_BOARD', 'CALLIOPE', 'ESP8266', 'KIM1', 'MICROBIT', 'PYBADGE'];
 const bundleSteps = {
     build: 'Build the editor',
     mobile: 'Build web bundle (vendor + integrate + webpack)',

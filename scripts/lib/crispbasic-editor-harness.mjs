@@ -70,6 +70,8 @@ import {prepareCompiledBasic, basicCompilerTarget, crispBasicAvrAvailable, crisp
 import {pybadgeBasicRunAvailable, PYBADGE_BASIC_PROFILE} from '/test-gui/lib/bw-debug/pybadge-compile.js';
 import {CALLIOPE_BASIC_PROFILE, CALLIOPE_BASIC_RUN_ACTION, calliopeBasicRunAvailable}
     from '/test-gui/lib/bw-debug/calliope-basic-firmware.js';
+import {KIM1_BASIC_PROFILE, KIM1_BASIC_RUN_ACTION, kim1BasicRunAvailable}
+    from '/test-gui/lib/bw-machines/kim1-basic.js';
 import {AVR_BASIC_RUN_ACTION, avrBasicRunAvailable}
     from '/test-gui/lib/bw-debug/avr-basic-firmware.js';
 import {ESP8266_BASIC_PROFILE, ESP8266_BASIC_RUN_ACTION, esp8266BasicRunAvailable}

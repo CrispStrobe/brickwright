@@ -5,7 +5,7 @@ import {chromium} from 'playwright';
 import {selectCodeLanguage} from './lib-code-actions.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
 
-const [url] = process.argv.slice(2);
+const [url, compiler] = process.argv.slice(2);
 assert.ok(url, 'Pass the assembled Brickwright URL.');
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 try {
@@ -45,7 +45,57 @@ try {
     assert.ok((await listing.innerText()).includes(marker));
     assert.equal(await machine.inputValue(), 'kim1');
     assert.equal(await profile.inputValue(), 'source:kim1');
-    assert.equal(await page.getByTestId('bw-code-primary-run-options').count(), 0);
+    if (compiler) {
+        const run = page.getByTestId('bw-basic-run-kim1');
+        const terminal = page.getByTestId('bw-machine-terminal');
+        const stop = page.getByRole('img', {name: 'Stop', exact: true});
+        const compileOn = async button => {
+            const [response] = await Promise.all([
+                page.waitForResponse(reply => reply.url() === compiler && reply.request().method() === 'POST'),
+                button.click()
+            ]);
+            return response;
+        };
+        assert.ok((await compileOn(run)).ok());
+        await terminal.getByText(marker, {exact: false}).waitFor();
+        await stop.click();
+        await terminal.waitFor({state: 'detached'});
+
+        const rerun = 'KIM-1 GREEN FLAG';
+        await typeIntoEditor(page, `PRINT "${rerun}"\nEND\n`);
+        assert.ok((await compileOn(page.getByTitle('Go', {exact: true}))).ok());
+        await terminal.getByText(rerun, {exact: false}).waitFor();
+        await machine.selectOption('');
+        await terminal.waitFor({state: 'detached'});
+        await machine.selectOption('kim1');
+        await page.waitForFunction(() => document.querySelector('[data-testid="bw-basic-profile"]')?.value === 'source:kim1');
+        await typeIntoEditor(page, 'PRINT 1.25');
+        assert.equal((await compileOn(run)).status(), 422);
+        await page.waitForFunction(() => /fraction|integer|numeric/i.test(
+            document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus || ''));
+        assert.match(await listing.innerText(), /PRINT 1\.25/);
+        assert.equal(await terminal.count(), 0);
+
+        await typeIntoEditor(page, 'PRINT "PENDING MUST STOP"\nEND\n');
+        const held = Promise.withResolvers();
+        const release = Promise.withResolvers();
+        await page.route(compiler, async route => {
+            if (route.request().method() !== 'POST') return route.continue();
+            held.resolve();
+            await release.promise;
+            await route.continue().catch(() => {});
+        });
+        await run.click();
+        await held.promise;
+        await stop.click();
+        release.resolve();
+        await run.waitFor({state: 'visible'});
+        await page.waitForFunction(() => !document.querySelector('[data-testid="bw-basic-run-kim1"]')?.disabled);
+        assert.equal(await terminal.count(), 0);
+        console.log('KIM-1 BASIC passed Code Run, green flag, Stop, route cleanup, diagnostics and pending compile cancellation.');
+    } else {
+        assert.equal(await page.getByTestId('bw-code-primary-run-options').count(), 0);
+    }
     assert.deepEqual(errors, []);
     console.log('KIM-1 BASIC passed machine and profile selection, twelve lessons, and edited C89 download.');
 } finally {

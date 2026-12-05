@@ -99,7 +99,7 @@ monitor workflow uses an Intel HEX image linked at `$2000`. [Build and import th
 
 | ID | Request and acceptance |
 | --- | --- |
-| BASIC-KIM-01 | Connect Code Run and the green flag to the expanded KIM-1 simulator. Build edited BASIC with the qualified cc65 recipe and validate contiguous Intel HEX data in `$2000–$3BFF` before loading it. Start through the existing monitor TTY and show output in the Controller widget. Both Run controls must execute edited source, Stop or machine switching must cancel pending compilation and prevent stale output, and a failed build must preserve the authored listing. Keep physical hardware qualification separate. |
+| BASIC-KIM-01 | Configured Code Run and the green flag compile the active listing with cc65 and boot it through the monitor TTY in Controller. Both the service and app validate the image in `$2000–$3BFF`. Set `BW_CRISPBASIC_KIM1_ENDPOINT` for the intended distribution and qualify this route on native WebViews. |
 
 Run the firmware probe with the packaged compiler, LabWired assets, ARM GNU
 GCC, binutils, and newlib-nano on PATH.

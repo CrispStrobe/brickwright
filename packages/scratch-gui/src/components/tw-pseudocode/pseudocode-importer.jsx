@@ -29,6 +29,8 @@ import {IMPORT_ACCEPT, isImportableArtefact} from '../../lib/bw-makecode/accept.
 import {asmExamplesFor} from '../../lib/bw-asm/examples.js';
 import {isSpectrumAssemblyTarget, spectrumAssemblyMedia, SPECTRUM_C_PROFILE} from '../../lib/bw-asm/spectrum-assembly.js';
 import {M68K_SERIAL_LABEL, M68K_SERIAL_MACHINE} from '../../lib/bw-machines/m68k-terminal.js';
+import {buildKim1BasicHex, createKim1BasicTerminal, kim1BasicRunAvailable,
+    KIM1_BASIC_PROFILE, KIM1_BASIC_RUN_ACTION} from '../../lib/bw-machines/kim1-basic.js';
 import {blinkChoices, blinkMachineLabel, blinkFamily, blinkMachines, blinkProgramSource, blinkSource, blinkStarter} from '../../lib/bw-asm/blink-machines.js';
 import {isArduboySketch, requestSketchBuild, sketchBoardFor, sketchFirmware} from '../../lib/bw-debug/arduino-sketch.js';
 import {prepareCompiledBasic, compiledBasicTarget, basicCompilerTarget, assertCompiledBasicRoute,
@@ -7546,6 +7548,7 @@ ${pseudo}`;
     }
 
     stopCodeRun () {
+        this._kim1BasicTerminal?.();
         const pending = globalThis.window?.__bwPendingMedia?.detail;
         if (pending && pending.codeRoute === this._codeRunRoute && (pending.firmware?.clearOnStop ||
             (pending.labwiredChip === MICROBIT_V2_LABWIRED_BOARD && pending.firmware?.device === 'microbit'))) delete window.__bwPendingMedia;
@@ -7578,6 +7581,7 @@ ${pseudo}`;
     }
 
     disposeCodeRun () {
+        this._kim1BasicTerminal?.();
         if (this._sqliteRequest) this.stopInAppSql();
         if (this._pdp11DiskRequest?.controller) {
             this._pdp11DiskRequest.controller.abort();
@@ -9543,6 +9547,46 @@ ${document.code}` : document.code;
         }
     }
 
+    async runKim1Basic () {
+        const source = this.activeCode();
+        if (!kim1BasicRunAvailable(this.codeDevice()) || !source.trim() || this.state.basicGenerationFailed ||
+            this.basicGenerationPlaceholder(source)) return;
+        const build = this.beginCodeBuild(() => this.activeCode(), {allowLanguageSwitch: true});
+        if (!build) return;
+        this._codeBuild.stopOnCodeStop = true;
+        this._kim1BasicTerminal?.();
+        const german = pickLocale(this.props.locale) === 'de';
+        this.setState({busy: true, status: german ? 'KIM-1-BASIC wird kompiliert …' : 'Compiling KIM-1 BASIC…',
+            output: null, basicDiagnostic: null});
+        let session, accepted;
+        try {
+            const hex = await buildKim1BasicHex(source, build.signal);
+            if (build.current()) session = await createKim1BasicTerminal(hex, german ? 'de' : 'en');
+            accepted = build.finish();
+            if (!accepted) {
+                session?.dispose();
+                return;
+            }
+            this.props.vm.stopAll?.();
+            window.bwStopMachineVideo?.();
+            const unmirror = window.bwMirrorMachineTerminal(session, true);
+            this._kim1BasicTerminal = () => {
+                this._kim1BasicTerminal = null;
+                unmirror();
+                session.dispose();
+            };
+            session.start();
+            this.setState({busy: false, status: ''});
+        } catch (error) {
+            if (!accepted && !build.finish()) return;
+            if (this._kim1BasicTerminal) this._kim1BasicTerminal();
+            else session?.dispose();
+            const diagnostic = this.crispBasicDiagnostic(error, this.state.basicFilename || 'editor.bas');
+            this.setState({busy: false, status: diagnostic.message, basicDiagnostic: diagnostic});
+            this.setHighlightedLine(diagnostic.line);
+        }
+    }
+
     async runMicrobitBasic ({download = false} = {}) {
         const source = this.activeCode();
         const available = download ? microbitBasicFirmwareAvailable : microbitBasicRunAvailable;
@@ -9611,6 +9655,7 @@ ${document.code}` : document.code;
 
     async runBasic () {
         const selection = this.selectedBasicProfile();
+        if (selection?.id === KIM1_BASIC_PROFILE) return this.runKim1Basic();
         if (selection?.id === PYBADGE_BASIC_PROFILE) return this.runPybadgeBasic();
         if (selection?.id === CALLIOPE_BASIC_PROFILE) return this.runCalliopeBasic();
         if (selection?.id === MICROBIT_BASIC_SOURCE_PROFILE) return this.runMicrobitBasic();
@@ -12201,6 +12246,12 @@ ${document.code}` : document.code;
                                 data-testid={menu ? `${CALLIOPE_BASIC_RUN_ACTION}-menu` : CALLIOPE_BASIC_RUN_ACTION}
                                 style={actionBtn} disabled={basicRunDisabled} onClick={() => this.runBasic()}>
                                 {german ? '▶ CrispBASIC auf Calliope mini 1.x ausführen' : '▶ Run CrispBASIC on Calliope mini 1.x'}
+                            </button>}
+                        {basicRunProfile?.id === KIM1_BASIC_PROFILE && kim1BasicRunAvailable(codeDevice) &&
+                            <button type="button" data-code-action="run"
+                                data-testid={menu ? `${KIM1_BASIC_RUN_ACTION}-menu` : KIM1_BASIC_RUN_ACTION}
+                                style={actionBtn} disabled={basicRunDisabled} onClick={() => this.runBasic()}>
+                                {german ? 'CrispBASIC auf dem erweiterten KIM-1 ausführen' : 'Run CrispBASIC on expanded KIM-1'}
                             </button>}
                         {basicRunProfile?.id === MICROBIT_BASIC_SOURCE_PROFILE && microbitBasicFirmwareAvailable(codeDevice) &&
                             <button type="button" data-code-action="download"

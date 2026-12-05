@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
+import {once} from 'node:events';
 import {mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -9,8 +10,10 @@ import {controlKim1Machine, createKim1Machine, stepKim1Machine} from 'bw-board/k
 import {codeLanguageRoutes} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {examplesForCode, matchesCodeExampleScope} from '../overlay/scratch-gui/src/lib/code-example-library.js';
 import {prepareCompiledBasic} from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
+import {createKim1BasicTerminal, KIM1_BASIC_RUN_ACTION} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-basic.js';
 import {buildCompactC} from '../packages/crisp-basic/src/compiler-compact-targets.mjs';
 import {compileSource} from '../packages/crisp-basic/src/compiler/index.mjs';
+import {createKim1CompilerServer} from '../services/kim1-crispbasic/server.mjs';
 
 const profile = 'source:kim1';
 const lessons = examplesForCode.filter(example => matchesCodeExampleScope(example, {
@@ -27,7 +30,7 @@ const compile = lesson => prepareCompiledBasic({source: lesson.source, device: '
 test('KIM-1 offers the BASIC source exporter alongside the trainer and scopes twelve lessons to it', async () => {
     assert.deepEqual(codeLanguageRoutes('basic', 'kim1', {remoteToolchains: false}), [{
         id: profile, label: 'CrispBASIC · Expanded KIM-1 (C89 source)', kind: 'export', runnable: false, available: true
-    }]);
+    }, {id: KIM1_BASIC_RUN_ACTION, label: 'Run CrispBASIC on expanded KIM-1', kind: 'simulator', available: false}]);
     assert.ok(codeLanguageRoutes('kim1', 'kim1').some(route => route.available));
     assert.equal(lessons.length, 12);
     assert.equal(new Set(lessons.map(lesson => lesson.source)).size, 12);
@@ -40,6 +43,41 @@ test('KIM-1 offers the BASIC source exporter alongside the trainer and scopes tw
 });
 
 const cl65 = process.env.CL65 || 'cl65';
+test('KIM-1 terminal refuses non-Intel HEX, wrong address, gaps and out-of-range data', async () => {
+    for (const hex of [
+        '2000: EA', ':01200000EAF5', ':01200100EAF4\n:00000001FF',
+        ':01200000EAF5\n:01200200EAF3\n:00000001FF',
+        ':01200000EAF5\n:013C0000EAD9\n:00000001FF',
+        ':01200000EAF5\n:0400000500002000D7\n:00000001FF'
+    ]) await assert.rejects(createKim1BasicTerminal(hex), /contiguous KIM-1 Intel HEX/);
+});
+
+test('the KIM-1 HTTP build runs edited source in the monitor and reports source errors', {
+    skip: spawnSync(cl65, ['--version']).status !== 0 && 'cc65 toolchain unavailable', timeout: 15000
+}, async t => {
+    const origin = 'http://127.0.0.1:4198';
+    const server = createKim1CompilerServer({origins: [origin]}).listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    t.after(() => new Promise(resolve => server.close(resolve)));
+    const url = `http://127.0.0.1:${server.address().port}/compile/kim1`;
+    const request = (source, requestOrigin = origin) => fetch(url, {method: 'POST',
+        headers: {'Content-Type': 'application/json', Origin: requestOrigin}, body: JSON.stringify({source, contract: 1})});
+    assert.equal((await request('END', 'https://other.invalid')).status, 403);
+    const invalid = await request('PRINT 1.25');
+    assert.equal(invalid.status, 422);
+    assert.equal((await invalid.json()).line, 1);
+    const response = await request('PRINT "EDITED KIM-1"\nEND');
+    assert.equal(response.status, 200);
+    const {contract, target, hex} = await response.json();
+    assert.deepEqual([contract, target], [1, 'kim1']);
+    const session = await createKim1BasicTerminal(hex);
+    t.after(() => session.dispose());
+    let transcript;
+    session.subscribe(text => { transcript = text; });
+    await session.prepare();
+    assert.match(transcript, /KIM>[\s\S]*EDITED KIM-1\r\n\r\nKIM>$/);
+});
+
 test('all twelve exported BASIC listings execute in the expanded KIM-1 monitor', {
     skip: spawnSync(cl65, ['--version']).status !== 0 && 'cc65 toolchain unavailable'
 }, async t => {

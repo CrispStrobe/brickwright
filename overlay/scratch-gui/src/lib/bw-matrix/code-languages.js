@@ -19,6 +19,7 @@ import {microbitBasicFirmwareAvailable, microbitBasicRunAvailable, MICROBIT_BASI
 import {armRunFor} from '../bw-asm/arm-image.js';
 import {esp8266BasicRunAvailable, ESP8266_BASIC_PROFILE, ESP8266_BASIC_RUN_ACTION} from '../bw-debug/esp8266-basic-firmware.js';
 import {AVR_BASIC_DEVICES, AVR_BASIC_RUN_ACTION, avrBasicRunAvailable} from '../bw-debug/avr-basic-firmware.js';
+import {KIM1_BASIC_RUN_ACTION, kim1BasicRunAvailable} from '../bw-machines/kim1-basic.js';
 import {stcRunFor} from '../bw-asm/stc-image.js';
 import {sketchBoardFor} from '../bw-debug/arduino-sketch.js';
 import {machinePseudocodeProfileFor} from '../machine-pseudocode.js';
@@ -197,6 +198,10 @@ const profileRowsForBasic = ({device, remoteImages, remoteToolchains, riscvHoste
     if (device === 'calliopemini') {
         rows.push(run(CALLIOPE_BASIC_RUN_ACTION, 'Run CrispBASIC on Calliope mini 1.x', 'simulator',
             calliopeBasicRunAvailable(device, remoteToolchains)));
+    }
+    if (device === 'kim1') {
+        rows.push(run(KIM1_BASIC_RUN_ACTION, 'Run CrispBASIC on expanded KIM-1', 'simulator',
+            kim1BasicRunAvailable(device, remoteToolchains)));
     }
     if (device === 'microbit') {
         rows.push(run(MICROBIT_BASIC_RUN_ACTION, 'Run CrispBASIC on micro:bit V2', 'simulator',
