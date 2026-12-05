@@ -45,6 +45,19 @@ async function run (page, expected, {flag = false} = {}) {
     await page.getByTestId('bw-code-stop').waitFor({state: 'detached'});
 }
 
+async function startLoop (page) {
+    // pcom and pint start separate EM workers. Return the interpreter so the caller
+    // can verify the worker really terminates when the UI releases the session.
+    await typeIntoEditor(page, loop);
+    let workers = 0;
+    const [interpreter] = await Promise.all([
+        page.waitForEvent('worker', worker =>
+            /\/em-worker\.mjs$/.test(new URL(worker.url()).pathname) && ++workers === 2),
+        page.getByTestId(runProfile).click()
+    ]);
+    return interpreter;
+}
+
 async function openChecksum (page) {
     await page.getByTestId('bw-code-examples-trigger').click();
     const picker = page.getByTestId('bw-code-examples-picker');
@@ -53,6 +66,7 @@ async function openChecksum (page) {
     await page.waitForFunction(() =>
         document.querySelector('[data-testid="bw-code-editor"] .cm-content')?.cmTile.root.view.state.doc
             .toString().includes("'123456789'"));
+    assert.equal(await page.getByTestId('bw-pascal-provider').innerText(), 'CrispLib · Standalone Pascal');
     const text = await editorText(page);
     assert.equal(text.split("'123456789'").length, 2, 'the checksum example contains one editable input');
     return text;
@@ -105,19 +119,18 @@ try {
     await typeIntoEditor(page, editedProduct);
     await run(page, /^\s*48\s*$/);
 
-    // pcom and pint start separate EM workers. Wait for pint before exercising
-    // Stop, so cancelling a package fetch or compilation cannot pass the probe.
-    await typeIntoEditor(page, loop);
-    let workers = 0;
-    await Promise.all([
-        page.waitForEvent('worker', worker =>
-            /\/em-worker\.mjs$/.test(new URL(worker.url()).pathname) && ++workers === 2),
-        page.getByTestId(runProfile).click()
-    ]);
-    await page.getByTestId('bw-code-stop').click();
+    const stopped = await startLoop(page);
+    await Promise.all([stopped.waitForEvent('close'), page.getByTestId('bw-code-stop').click()]);
     await page.getByTestId('bw-code-stop').waitFor({state: 'detached'});
     await typeIntoEditor(page, product);
     await run(page, /^\s*42\s*$/);
+
+    const switched = await startLoop(page);
+    await Promise.all([switched.waitForEvent('close'), engine(page).selectOption('ack')]);
+    await page.getByTestId('bw-code-stop').waitFor({state: 'detached'});
+    assert.equal(await editorText(page), ackDraft);
+    await engine(page).selectOption('pascal-p5');
+    assert.equal(await editorText(page), loop);
 
     assert.equal(await openChecksum(page), checksum);
     await run(page, /^\s*10673\s*$/);
@@ -149,7 +162,7 @@ try {
     await typeIntoEditor(reopened, editedChecksum);
     await run(reopened, /^\s*14736\s*$/);
     assert.deepEqual(compilerRequests, []);
-    console.log('Pascal-P5 Stage: offline 42 → 48, main.pas:3 and recovery, interpreter Stop and recovery, ' +
+    console.log('Pascal-P5 Stage: offline 42 → 48, main.pas:3 and recovery, interpreter closed on Stop and dialect switch, ' +
         'CRC-16 10673 → 14736, fresh SB3 reopen 14736, separate ACK draft and disconnected rerun.');
 } finally {
     await browser.close();
