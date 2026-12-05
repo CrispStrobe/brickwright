@@ -92,6 +92,10 @@ for (const language of ['python', 'javascript']) {
             'console.log(crispLib.iniLookup("name=Ada", "", "name", 3), crispLib.iniLookup("name=Ada", "", "name", 2));' :
             'from crisplib import ini_lookup\nprint(ini_lookup("name=Ada", "", "name", 3), ini_lookup("name=Ada", "", "name", 2))';
         assert.equal(normalize(await runWorker(runtime, iniExample)), 'Ada -3');
+        const q8Example = language === 'javascript' ?
+            'const mul = crispLib.q8MulSat; console.log(mul(384, -128), mul(-1, 128), mul(-32768, -256));' :
+            'from crisplib import q8_mul_sat as mul\nprint(mul(384, -128), mul(-1, 128), mul(-32768, -256))';
+        assert.equal(normalize(await runWorker(runtime, q8Example)), '-192 -1 32767');
         const stage = machineExamples('stage', language);
         assert.equal(stage.length, 12);
         for (const {id, source} of stage) {
