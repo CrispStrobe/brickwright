@@ -285,3 +285,40 @@ for (const handler of ['onPointerLeave', 'onPointerCancel']) {
             } finally { await act(async () => { renderer.unmount(); }); }
         }));
 }
+
+test('the VGA Controller saves its hard-disk image through the rendered Save image action',
+    async () => withConsole(async MachineConsole => {
+        const downloads = [];
+        const bytes = Uint8Array.of(1, 2, 3);
+        const oldAnchor = globalThis.HTMLAnchorElement;
+        globalThis.HTMLAnchorElement = class Anchor {};
+        globalThis.HTMLAnchorElement.prototype.download = '';
+        let pending;
+        let renderer;
+        try {
+            window.URL = {
+                createObjectURL(blob) { pending = blob; return 'blob:minix-disk'; },
+                revokeObjectURL() {}
+            };
+            window.setTimeout = callback => callback();
+            document.body = {appendChild() {}, removeChild() {}};
+            document.createElement = () => ({
+                click () { downloads.push({name: this.download, blob: pending}); }
+            });
+            await act(async () => {
+                renderer = create(React.createElement(MachineConsole, {
+                    widget: {...widget, config: {...widget.config, diskImageFileName: 'minix204-session.img'}},
+                    captureDisk: async () => bytes
+                }));
+            });
+            const save = renderer.root.findAllByType('button').find(button => button.children.join('') === 'Save image');
+            assert.ok(save);
+            await act(async () => { await save.props.onClick(); });
+            assert.equal(downloads[0].name, 'minix204-session.img');
+            assert.deepEqual(new Uint8Array(await downloads[0].blob.arrayBuffer()), bytes);
+        } finally {
+            if (renderer) await act(async () => { renderer.unmount(); });
+            if (oldAnchor) globalThis.HTMLAnchorElement = oldAnchor;
+            else delete globalThis.HTMLAnchorElement;
+        }
+    }));

@@ -815,6 +815,10 @@ jobs:
             curl -fsS --max-time 120 -o "$DEST/$f" "$ORIGIN/$f" || { ok=0; break; }
           done
           if [ "$ok" = "1" ]; then
+            # Optional large-model supplement (CrispBASIC on the STC89C52RC).
+            # Until its origin publishes it, the gates that need it skip by name.
+            curl -fsS --max-time 120 -o "$DEST/runtime-large.json" "$ORIGIN/runtime-large.json" ||
+              { rm -f "$DEST/runtime-large.json"; echo "::notice::SDCC large-model supplement not available"; }
             cp -r "$DEST" packages/scratch-gui/src/lib/sdcc-wasm/dist 2>/dev/null || true
             echo "SDCC toolchain fetched from the GPL origin ($(du -sh "$DEST" | cut -f1))"
           else
@@ -1427,6 +1431,10 @@ jobs:
             curl -fsS --max-time 120 -o "$DEST/$f" "$ORIGIN/$f" || { ok=0; break; }
           done
           if [ "$ok" = "1" ]; then
+            # Optional large-model supplement (CrispBASIC on the STC89C52RC).
+            # Until its origin publishes it, the gates that need it skip by name.
+            curl -fsS --max-time 120 -o "$DEST/runtime-large.json" "$ORIGIN/runtime-large.json" ||
+              { rm -f "$DEST/runtime-large.json"; echo "::notice::SDCC large-model supplement not available"; }
             cp -r "$DEST" packages/scratch-gui/src/lib/sdcc-wasm/dist 2>/dev/null || true
             echo "SDCC toolchain fetched from the GPL origin ($(du -sh "$DEST" | cut -f1))"
           else

@@ -326,7 +326,7 @@ function panelFixture (f = fixture(), asyncState = false) {
     const start = panelSource.indexOf(marker) + marker.length;
     const end = panelSource.indexOf('\n            })\n        });', start);
     assert.ok(end > start);
-    const onChange = new Function('runner', 'ReactDOM', `return function (ui) {${panelSource.slice(start, end)}\n};`)(
+    const onChange = new Function('runner', 'ReactDOM', 'idePublication', `return function (ui) {${panelSource.slice(start, end)}\n};`)(
         runner, {unstable_batchedUpdates: fn => fn()}).bind(panel);
     return {panel, runner, f, events, onChange, flush: () => {for (const state of pendingState.splice(0)) Object.assign(panel.state, state);}};
 }

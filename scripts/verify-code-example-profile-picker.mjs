@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {selectCodeLanguage} from './lib-code-actions.mjs';
+import spectrumCExamples from '../overlay/scratch-gui/src/lib/code-example-spectrum-c.js';
 
 const url = process.argv[2];
 assert.ok(url, 'Pass the assembled Brickwright URL');
@@ -140,7 +141,32 @@ try {
         console.log(`Checked ${summary} live gallery machine × language filters.`);
     }
 
-    console.log('Grouped examples, explicit variants, C profiles, and an offline CP/M execution passed.');
+    // The Machines handoff names the execution core z80 for both Spectrum variants.
+    // The picker must use the machine in the boot config and must not inherit a BASIC host route.
+    for (const [id, label] of [['zx48', 'ZX Spectrum 48K'], ['zx128', 'ZX Spectrum 128K']]) {
+        await page.evaluate(({id, label}) => window.dispatchEvent(new CustomEvent('bw-code-machine-selected', {
+            detail: {kind: 'z80', config: {machine: id}, title: label}
+        })), {id, label});
+        await page.waitForFunction(value => document.querySelector('[data-testid="bw-device-select"]')?.value === value, id);
+        await openExamples();
+        assert.equal(await quick.getByTestId('bw-catalog-panel').getAttribute('data-device'), id);
+        assert.equal(await profile.inputValue(), 'bw-run-c-spectrum');
+        const spectrumTitles = spectrumCExamples.map(example => example.title.en).sort();
+        const quickTitles = await quick.getByTestId('bw-catalog-item').locator('span').allTextContents();
+        assert.deepEqual(quickTitles.map(title => title.trim()).sort(), spectrumTitles, `${label} C examples`);
+        await quick.getByTestId('bw-open-full-example-library').click();
+        const machineFilter = gallery.getByTestId('bw-catalog-machine-filter');
+        await machineFilter.selectOption(id);
+        await gallery.getByTestId('bw-catalog-language-filter').selectOption('basic');
+        const countdown = gallery.getByTestId('bw-catalog-item').filter({hasText: 'A countdown'});
+        assert.equal(await countdown.count(), 0, `${label} must exclude the Scratch stage BASIC lesson`);
+        await machineFilter.selectOption('stage');
+        await countdown.waitFor();
+        assert.equal(await countdown.count(), 1);
+        await gallery.getByRole('button', {name: 'Close', exact: true}).click();
+    }
+
+    console.log('Grouped examples, explicit variants, C profiles, Spectrum machine scope, and an offline CP/M execution passed.');
 } finally {
     await browser.close();
 }

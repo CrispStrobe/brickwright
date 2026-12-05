@@ -28,7 +28,7 @@ import {fileURLToPath} from 'node:url';
 
 // Deliberately NOT importing sb3-creator.js — this file must never register anything
 // itself, or it becomes the third false green.
-import SB3Creator from '../overlay/scratch-gui/src/lib/sb3-creator-register-art.js';
+import SB3Creator, {BW_JSON_PY} from '../overlay/scratch-gui/src/lib/sb3-creator-register-art.js';
 import games from '../overlay/scratch-gui/src/lib/sb3-creator-game-examples.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -41,6 +41,10 @@ test('importing the door registers this app\'s artwork, with no help from the ca
     // registration — can never pass.
     assert.ok(names.length >= 246,
         `registry holds ${names.length} entries; the door did not inject the artwork`);
+});
+
+test('the registered compiler exposes the MicroPython debugger serializer', () => {
+    assert.equal(BW_JSON_PY[0], 'def _bw_json(o):');
 });
 
 test('a game example parsed through the door keeps its authored SVG BYTES', () => {

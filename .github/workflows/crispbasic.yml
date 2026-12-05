@@ -191,6 +191,7 @@ concurrency:
   cancel-in-progress: ${{ github.ref_type != 'tag' && (github.event_name == 'push' || github.event_name == 'pull_request') }}
 jobs:
   compiler:
+    if: ${{ github.event_name != 'pull_request' || github.workflow != 'CrispBASIC native and WASM runtimes' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:crispbasic')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:crispbasic')) }}
     name: Locked C99 compiler assets and editor action
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -215,6 +216,7 @@ jobs:
           node --test test/crispbasic-compiler*.test.mjs test/code-device-languages.test.mjs
 
   native:
+    if: ${{ github.event_name != 'pull_request' || github.workflow != 'CrispBASIC native and WASM runtimes' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:crispbasic')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:crispbasic')) }}
     name: Native ${{ matrix.arch }}
     strategy:
       fail-fast: false
@@ -372,6 +374,7 @@ jobs:
         run: node scripts/verify-crispbasic-browser.mjs
 
   portable-cli:
+    if: ${{ github.event_name != 'pull_request' || github.workflow != 'CrispBASIC native and WASM runtimes' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:crispbasic')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:crispbasic')) }}
     name: Portable CLI ${{ matrix.runner }}
     needs: wasm
     strategy:

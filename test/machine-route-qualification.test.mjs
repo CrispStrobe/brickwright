@@ -34,13 +34,14 @@ test('media inputs come from literal app bindings, with executable and ambiguous
     assert.throws(() => get('unknown'), /Declared/);
 });
 
-test('all 29 routes resolve their 7 preflight media contracts without a copied payload pin', async () => {
-    assert.equal(Object.keys(MACHINE_ROUTES).length, 29);
+test('all 31 routes resolve their 8 preflight media contracts without a copied payload pin', async () => {
+    assert.equal(Object.keys(MACHINE_ROUTES).length, 31);
+    assert.deepEqual(routeInputs('chip8-pulse-panel-browser'), [], 'the app verifies both downloaded files');
     assert.deepEqual(routeInputs('elks-basic'), [], 'the app downloads its pinned floppy at launch');
     assert.deepEqual(routeInputs('gwbasic-machine'), [], 'the app downloads its pinned floppy at launch');
     const names = [...new Set(Object.values(MACHINE_ROUTES).flat())]
         .filter(name => !name.startsWith('--') && name !== 'revised-amb');
-    assert.equal(names.length, 7);
+    assert.equal(names.length, 8);
     for (const name of names) {
         const pin = await mediaPin(name);
         assert.equal(hash(await readFile(path.join(root, pin.sourceFile))), pin.sourceSha256);
@@ -48,6 +49,16 @@ test('all 29 routes resolve their 7 preflight media contracts without a copied p
         assert.ok(pin.size > 0 && pin.size < 64 * 1024 * 1024);
         assert.equal(new URL(pin.url).protocol, 'https:');
     }
+});
+
+test('the MINIX browser proof uses the original publisher gzip accepted by Machines', async () => {
+    const [name] = routeInputs('minix-native-cc-browser');
+    assert.equal(mediaFilename(name), 'hd-64MB.img.gz');
+    const {minixCompilerArchive} = await import('../overlay/scratch-gui/src/lib/bw-machines/minix-native-cc.js');
+    const {sourceFile, sourceSha256, ...pin} = await mediaPin(name);
+    assert.match(sourceFile, /\/minix-native-cc\.js$/);
+    assert.equal(sourceSha256, hash(await readFile(path.join(root, sourceFile))));
+    assert.deepEqual(pin, minixCompilerArchive);
 });
 
 test('Sopwith qualification uses the desktop downloader’s pinned original archive', async () => {

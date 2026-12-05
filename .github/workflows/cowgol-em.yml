@@ -12,6 +12,7 @@ on:
       - 'overlay/scratch-gui/static/ack-wasm-cpm/**'
       - 'test/bwlite-cowgol-em.test.mjs'
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
     paths: *paths
   workflow_dispatch:
 
@@ -19,11 +20,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ (github.event.action == 'labeled' || github.event.action == 'unlabeled') && format('label-{0}', github.event.label.name) || 'code' }}
   cancel-in-progress: ${{ github.ref_type != 'tag' && (github.event_name == 'push' || github.event_name == 'pull_request') }}
 
 jobs:
   external-em:
+    if: ${{ github.event_name != 'pull_request' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:cowgol')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:cowgol')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:

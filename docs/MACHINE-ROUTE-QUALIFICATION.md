@@ -393,3 +393,18 @@ browser journey have separate qualification.
 [MINIX shutdown procedure](https://minix1.woodhull.com/current/2.0.4/wwwman/man8/usage.8.html)
 [MINIX boot monitor](https://www.minix3.org/previous-versions/Intel-2.0.4/wwwman/man8/monitor.8.html)
 [Media Lab MINIX evidence](https://github.com/CrispStrobe/brickwright-media-lab/blob/206e77de1b29cdb0be362775e3c06dc4367b8d6b/projects/minix-2.0-native-cc/README.md)
+
+## Browser-free CHIP-8 Pulse Panel check
+
+```sh
+node scripts/verify-chip8-pulse-panel.mjs
+```
+
+The check uses the same pinned runtime and ROM as **Machines → CHIP-8 →
+Run in Controller**. It compares all 2,048 pixels at boot, after simulated
+keypad and keyboard input, and after reset. The component tests exercise the
+canvas, input release on unmount, widget persistence, and cancelled downloads.
+
+Run the optional hosted `chip8-pulse-panel-browser` route to exercise the full
+app. It downloads the pinned WASM and ROM, checks the rendered frames and both
+inputs, and verifies full screen, widget removal and re-addition, and reset.

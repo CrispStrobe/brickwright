@@ -19,6 +19,8 @@ Where things are:
   line range to its file.
 - `lanes/PROTOCOL.md` — the protocol, the qualification rules and the
   operational notices that used to live here, verbatim.
+- `docs/CI-ON-DEMAND.md` — the CI policy: which jobs run on every PR, the
+  `ci:*` labels that run the rest, batching merges to `main` and folding PRs.
 - `CI-POINTERS.md` — "Skips that execute elsewhere" and "Steps that run
   elsewhere", read by `scripts/lib/skip-pointers.mjs`.
 - `node scripts/gen-lanes-index.mjs` prints an index of every claim (newest

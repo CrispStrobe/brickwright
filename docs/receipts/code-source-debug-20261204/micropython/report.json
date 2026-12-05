@@ -1,0 +1,64 @@
+{
+  "url": "http://127.0.0.1:<ephemeral>/",
+  "browser": "151.0.7922.34",
+  "checks": [
+    {
+      "name": "F9 places a breakpoint on the typed line",
+      "passed": true
+    },
+    {
+      "name": "the simulator stops on the typed breakpoint line",
+      "passed": true,
+      "detail": {
+        "text": " \u00b7 Ln 4 \u00b7 breakpoint",
+        "lines": [
+          "    n += 1"
+        ]
+      }
+    },
+    {
+      "name": "a typed program is not shown as a generated excerpt",
+      "passed": true
+    },
+    {
+      "name": "a line step moves to the next typed line",
+      "passed": true,
+      "detail": {
+        "text": " \u00b7 Ln 5 \u00b7 step",
+        "lines": [
+          "    display.scroll(n)"
+        ]
+      }
+    },
+    {
+      "name": "Continue runs the loop and stops at the breakpoint again",
+      "passed": true,
+      "detail": {
+        "text": " \u00b7 Ln 4 \u00b7 breakpoint",
+        "lines": [
+          "    n += 1"
+        ]
+      }
+    },
+    {
+      "name": "a breakpoint moved while paused takes effect on Continue",
+      "passed": true,
+      "detail": {
+        "text": " \u00b7 Ln 5 \u00b7 breakpoint",
+        "lines": [
+          "    display.scroll(n)"
+        ]
+      }
+    },
+    {
+      "name": "Stop ends the simulator session and its stop location",
+      "passed": true
+    },
+    {
+      "name": "the production GUI has no uncaught JavaScript error",
+      "passed": true,
+      "detail": []
+    }
+  ],
+  "pageErrors": []
+}

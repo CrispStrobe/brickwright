@@ -4,6 +4,8 @@ import {connect} from 'react-redux';
 
 import {usesMicrobitSensors} from '../../lib/microbit-sensor-use.js';
 import {createMicrobitDebugController} from '../../lib/bw-debug/microbit-debug.js';
+import {codeIdeSessionFor} from '../../lib/code-ide-session.js';
+import {sourceDigest} from '../../lib/code-debug-info.js';
 
 const L10N = {
     en: {
@@ -156,9 +158,12 @@ class MicrobitSimPane extends React.Component {
         this._pendingCode = null;
         this._pendingDebug = null;   // {positions} when the pending flash is a debug run
         this._autostart = false;
+        this._unmounted = false;
+        this._ideDebug = null;
         this._onMessage = this._onMessage.bind(this);
         this._onFlashEvent = this._onFlashEvent.bind(this);
         this._onSettingsChange = this._onSettingsChange.bind(this);
+        this._onCodeRunRouteChange = this._onCodeRunRouteChange.bind(this);
 
         // The debug controller. Its highlight sink is vm.runtime.glowBlock —
         // read at call time so it survives a late-arriving vm — and its
@@ -172,7 +177,11 @@ class MicrobitSimPane extends React.Component {
                 }
             },
             sendSerialIn: (text) => this._serialIn(text),
-            onChange: (dbg) => this.setState({dbg})
+            onChange: (dbg) => {
+                if (this._unmounted) return;
+                this.setState({dbg});
+                this._publishIdeDebug(dbg);
+            }
         });
     }
 
@@ -181,6 +190,7 @@ class MicrobitSimPane extends React.Component {
         window.addEventListener('bw-microbit-flash', this._onFlashEvent);
         window.addEventListener('bw-microbit-unload', this._onUnload);
         window.addEventListener('bw-settings-change', this._onSettingsChange);
+        window.addEventListener('bw-code-run-route-change', this._onCodeRunRouteChange);
         window.addEventListener('bw-microbit-sensor-source', this._onSensorSource);
         // Mount race: the importer opens the dock (mounting THIS pane) and
         // dispatches the flash in the SAME tick — before this listener exists,
@@ -193,17 +203,160 @@ class MicrobitSimPane extends React.Component {
     }
 
     componentWillUnmount () {
+        this._unmounted = true;
         this._activeFlash = null;
+        this._releaseIdeDebug();
+        this._pendingCode = null;
+        this._pendingDebug = null;
+        this._autostart = false;
         window.removeEventListener('message', this._onMessage);
         window.removeEventListener('bw-microbit-flash', this._onFlashEvent);
         window.removeEventListener('bw-microbit-unload', this._onUnload);
         window.removeEventListener('bw-settings-change', this._onSettingsChange);
+        window.removeEventListener('bw-code-run-route-change', this._onCodeRunRouteChange);
         window.removeEventListener('bw-microbit-sensor-source', this._onSensorSource);
         // Clear any lingering block highlight when the pane goes away.
         this._dbg.stop();
     }
 
+    componentDidUpdate (previous) {
+        if (previous.vm !== this.props.vm) this._stop();
+    }
+
     _onFlashEvent (e) { this._handleFlash((e && e.detail) || {}); }
+
+    _onCodeRunRouteChange ({detail}) {
+        if (detail?.vm !== this.props.vm) return;
+        const owner = this._ideDebug;
+        if (owner && owner.route !== detail.vm?.runtime?.bwCodeRunRoute) this._releaseIdeDebug();
+    }
+
+    _releaseIdeDebug () {
+        const owner = this._ideDebug;
+        this._ideDebug = null;
+        owner?.handle?.release();
+    }
+
+    _ideDebugCurrent (owner) {
+        return !this._unmounted && this._ideDebug === owner && this.props.vm === owner.vm &&
+            owner.route === owner.vm?.runtime?.bwCodeRunRoute &&
+            this._iframeRef.current?.contentWindow === owner.frame && owner.handle?.isCurrent();
+    }
+
+    _ideDebugSnapshot (owner, dbg = this._dbg.state()) {
+        const current = !this._unmounted && this._ideDebug === owner && this.props.vm === owner.vm &&
+            owner.route === owner.vm?.runtime?.bwCodeRunRoute &&
+            this._iframeRef.current?.contentWindow === owner.frame;
+        const snapshot = {
+            phase: current && dbg.active ? (dbg.halted ? 'paused' : 'running') : 'idle',
+            attached: current && dbg.active,
+            capabilities: this._dbg.capabilities()
+        };
+        // Trace mode stops on lines of the EXACT program that was flashed
+        // (instrumentation markers are stripped without changing the line
+        // count). That program is published as a generated source, never as
+        // the authored Code buffer.
+        if (!owner.source || !current || !dbg.active) return snapshot;
+        const sourceDebug = {source: {id: owner.source}, steps: [], lines: owner.lines,
+            breakpoints: owner.bindings || []};
+        // A typed program's map stays published while it runs, so breakpoint
+        // changes can be accepted (and applied at the next stop).
+        if (!dbg.halted || !Number.isSafeInteger(dbg.index)) {
+            return owner.authored ? {...snapshot, sourceDebug: {...sourceDebug, stop: null}} : snapshot;
+        }
+        const key = `${dbg.trace?.length || 0}:${dbg.index}`;
+        if (owner.stopKey !== key) {
+            owner.stopKey = key;
+            owner.stop = Object.freeze({id: ++owner.stopSeq, reason: owner.lastCommand === 'step' ? 'step' : 'breakpoint',
+                block: dbg.block || null});
+            owner.lastCommand = null;
+        }
+        return {...snapshot,
+            location: {source: owner.source, line: dbg.index, exact: true},
+            sourceDebug: {...sourceDebug, stop: owner.stop}};
+    }
+
+    /**
+     * Typed programs: the tracer reads serial input only while halted (the
+     * program's own input() owns it otherwise), so a breakpoint change is
+     * sent at once when paused and held until the next stop when running.
+     */
+    _setIdeBreakpoints (owner, lines) {
+        if (!this._ideDebugCurrent(owner)) return {unsupported: 'The micro:bit debug session has changed.'};
+        const last = owner.lines[owner.lines.length - 1] || 0;
+        const requested = [...new Set((lines || []).filter(Number.isSafeInteger))].sort((a, b) => a - b);
+        owner.pendingBreaks = requested.filter(line => line >= 1 && line <= last);
+        owner.bindings = Object.freeze(requested.map(line => Object.freeze({requested: line,
+            status: line >= 1 && line <= last ? 'requested' : 'unbound', line: line <= last ? line : null, addresses: []})));
+        if (this._dbg.halted) this._flushIdeBreakpoints(owner);
+        owner.handle.publish(this._ideDebugSnapshot(owner));
+        return owner.bindings;
+    }
+
+    _flushIdeBreakpoints (owner) {
+        if (!owner.pendingBreaks) return;
+        this._serialIn(`${'\x1e'}b${owner.pendingBreaks.join(',')}\r`);
+        owner.pendingBreaks = null;
+        owner.bindings = Object.freeze((owner.bindings || []).map(binding => binding.status === 'requested'
+            ? Object.freeze({...binding, status: 'bound'}) : binding));
+    }
+
+    _publishIdeDebug (dbg) {
+        const owner = this._ideDebug;
+        if (!owner) return;
+        if (!this._ideDebugCurrent(owner)) {
+            this._releaseIdeDebug();
+            return;
+        }
+        if (owner.authored && dbg.halted) this._flushIdeBreakpoints(owner);
+        owner.handle.publish(this._ideDebugSnapshot(owner, dbg));
+    }
+
+    _registerIdeDebug (debug, code) {
+        const vm = this.props.vm;
+        const frame = this._iframeRef.current?.contentWindow;
+        if (!debug || !vm || !frame || this._unmounted || !this._dbg.active) return;
+        const owner = {vm, route: vm.runtime?.bwCodeRunRoute, frame, handle: null,
+            ...(debug.trace && typeof code === 'string' ? {
+                // Typed MicroPython runs under the tracer with the editor's own
+                // line numbers, so its stops belong to the authored source.
+                source: debug.authoredSource || `micropython-generated:${sourceDigest(code)}`,
+                authored: Boolean(debug.authoredSource), text: code, stopSeq: 0, stopKey: null,
+                stop: null, lastCommand: null,
+                lines: Object.freeze(Object.keys(debug.lineMap || {}).map(Number).filter(Number.isSafeInteger)
+                    .sort((a, b) => a - b))
+            } : {})};
+        this._ideDebug = owner;
+        const kind = debug.trace ? 'line' : 'block';
+        owner.handle = codeIdeSessionFor(vm).register({
+            target: debug.trace ? 'microbit-generated-python' : 'microbit-generated-blocks',
+            route: owner.route,
+            controls: {pause: false, continue: true, stop: true},
+            ...(owner.source ? {source: owner.source,
+                ...(owner.authored ? {setBreakpoints: lines => this._setIdeBreakpoints(owner, lines)} :
+                    {sourceKind: 'generated', sourceText: owner.text})} : {}),
+            // Read the controller, not React state: a halt and an IDE command
+            // can arrive before the queued setState has committed.
+            read: () => this._ideDebugSnapshot(owner),
+            execute: command => {
+                if (!this._ideDebugCurrent(owner)) return {accepted: false, code: 'stale-session',
+                    reason: 'The micro:bit debug session has changed.'};
+                if (command === 'stop') {
+                    this._stop();
+                    return {accepted: true, stopped: true};
+                }
+                if (!this._dbg.active || !this._dbg.halted) return {accepted: false,
+                    code: 'not-paused', reason: 'Pause at a micro:bit breakpoint before continuing or stepping.'};
+                if (command === 'continue') this._dbg.cont();
+                else if (command === `step:${kind}`) { owner.lastCommand = 'step'; this._dbg.step(); }
+                else return {accepted: false, code: 'unsupported-command',
+                    reason: 'This micro:bit debug mode does not support that operation.'};
+                return {accepted: true};
+            }
+            // Trace line numbers locate the generated program published above,
+            // not the authored Code buffer; marker indices identify blocks only.
+        });
+    }
 
     _onSettingsChange (event) {
         const detail = (event && event.detail) || {};
@@ -247,6 +400,7 @@ class MicrobitSimPane extends React.Component {
     _onUnload = event => {
         if (this._activeFlash !== event.detail) return;
         this._activeFlash = null;
+        this._releaseIdeDebug();
         this._pendingCode = null;
         this._pendingDebug = null;
         this._autostart = false;
@@ -257,6 +411,7 @@ class MicrobitSimPane extends React.Component {
     };
 
     _handleFlash (detail) {
+        if (this._unmounted) return;
         if (window.__bwMicrobitPendingFlash === detail) delete window.__bwMicrobitPendingFlash;
         const code = detail.code;
         if (!code || !this._ownsFlash(detail) || this._activeFlash === detail) return;
@@ -264,8 +419,12 @@ class MicrobitSimPane extends React.Component {
         this._selectDevice(detail.codeRoute?.device);
         this._showProgramSensors(code);
         this._activeFlash = detail;
+        // A staged replacement may wait for a play gesture or a new firmware
+        // iframe. Its predecessor must no longer control the Code IDE.
+        this._releaseIdeDebug();
         const debug = detail.trace
-            ? {trace: true, lineMap: detail.lineMap || {}}
+            ? {trace: true, lineMap: detail.lineMap || {},
+                ...(typeof detail.authoredSource?.id === 'string' ? {authoredSource: detail.authoredSource.id} : {})}
             : detail.debug
                 ? {positions: detail.positions || [], procNames: detail.procNames || []}
                 : null;
@@ -296,6 +455,7 @@ class MicrobitSimPane extends React.Component {
     }
 
     _onMessage (e) {
+        if (this._unmounted) return;
         const iframe = this._iframeRef.current;
         if (!iframe || e.source !== iframe.contentWindow || e.source === this._retiredFrame ||
             !this._ownsFlash(this._activeFlash)) return;
@@ -363,16 +523,19 @@ class MicrobitSimPane extends React.Component {
     }
 
     _flash (code, debug) {
-        const iframe = this._iframeRef.current;
-        if (!iframe?.contentWindow || iframe.contentWindow === this._retiredFrame ||
-            !this._ownsFlash(this._activeFlash)) return;
-        // A new flash ends any prior debug run (clears the old highlight).
+        if (this._unmounted) return;
+        if (!this._ownsFlash(this._activeFlash)) return;
+        this._releaseIdeDebug();
         this._dbg.stop();
+        const iframe = this._iframeRef.current;
+        if (!iframe?.contentWindow || iframe.contentWindow === this._retiredFrame) return;
         if (debug && debug.trace) { this._dbg.beginTrace(debug.lineMap); this._wireConditions(); }
         else if (debug) { this._dbg.begin(debug.positions, debug.procNames); this._wireConditions(); }
         const encoder = new TextEncoder();
         const filesystem = {'main.py': encoder.encode(code)};
-        iframe.contentWindow.postMessage({kind: 'flash', filesystem}, '*');
+        try { iframe.contentWindow.postMessage({kind: 'flash', filesystem}, '*'); }
+        catch (error) { this._dbg.stop(); throw error; }
+        this._registerIdeDebug(debug, code);
         this.setState({running: true, serial: ''});
         return true;
     }
@@ -454,19 +617,29 @@ class MicrobitSimPane extends React.Component {
     }
 
     _stop () {
+        this._releaseIdeDebug();
+        this._pendingCode = null;
+        this._pendingDebug = null;
+        this._autostart = false;
         const iframe = this._iframeRef.current;
-        if (!iframe || !iframe.contentWindow) return;
-        iframe.contentWindow.postMessage({kind: 'stop'}, '*');
-        this._dbg.stop();
-        this.setState({running: false});
+        try { iframe?.contentWindow?.postMessage({kind: 'stop'}, '*'); }
+        finally {
+            this._dbg.stop();
+            if (!this._unmounted) this.setState({running: false});
+        }
     }
 
     _reset () {
+        this._releaseIdeDebug();
+        this._pendingCode = null;
+        this._pendingDebug = null;
+        this._autostart = false;
         const iframe = this._iframeRef.current;
-        if (!iframe || !iframe.contentWindow) return;
-        iframe.contentWindow.postMessage({kind: 'reset'}, '*');
-        this._dbg.stop();
-        this.setState({serial: '', running: true});
+        try { iframe?.contentWindow?.postMessage({kind: 'reset'}, '*'); }
+        finally {
+            this._dbg.stop();
+            if (!this._unmounted) this.setState({serial: '', running: Boolean(iframe?.contentWindow)});
+        }
     }
 
     render () {

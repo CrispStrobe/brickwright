@@ -23,7 +23,7 @@ import {
 import {
     newMachineConfig, usesWiredCircuit, validateMachineConfig, i8086RomPreset, virtual8086Presets, graphics8086Presets
 } from '../../lib/bw-machines/machine-config.js';
-import {openMinixCompilerDisk} from '../../lib/bw-machines/minix-native-cc.js';
+import {openMinixCompilerDisk, openMinixSavedCompilerDisk} from '../../lib/bw-machines/minix-native-cc.js';
 import {localDosboxMachine} from '../../lib/bw-machines/local-dosbox.js';
 import {readDosPackageZip, DOS_PACKAGE_LIMITS} from '../../lib/bw-machines/dos-package-zip.js';
 import {localDosPackage} from '../../lib/bw-machines/local-dos-package.js';
@@ -38,8 +38,9 @@ import {CIRCUIT_LIBRARY_MACHINES, libraryCircuitPrograms} from '../../lib/bw-mac
 import {
     createLibraryKim1TinyBasic, libraryMedia, libraryLicenseUrl, loadLibraryFloppy, localizedMedia, openLibraryMedia,
     openLibraryXv6, readKim1LibraryTape, readKim1TinyBasicSample, readLibraryCode, readMediaManifest,
-    readTaliRecovery, readTaliRecoverySource
+    readTaliRecovery, readTaliRecoverySource, saveLibraryPlayer
 } from '../../lib/bw-machines/library-media.js';
+import {chip8RuntimeNotices, loadChip8PulsePanel} from '../../lib/bw-machines/chip8.js';
 import {createTaliWorksheetCode} from '../../lib/bw-machines/tali-recovery.js';
 import {aceKimLicenses, createLibraryAceKim} from '../../lib/bw-machines/ace-kim-library.js';
 import {createXkimTerminal, readXkimMedia, XKIM_SOURCE} from '../../lib/bw-machines/kim1-xkim.js';
@@ -96,6 +97,7 @@ const T = {
         autoGuest: 'Run downloads the verified boot disk and program files. Choose local files here to override those downloads.',
         guestDownloadFailed: 'Download failed. Open ⓘ to use local files. ',
         localMediaOverride: 'optional local override',
+        minixSavedDisk: 'Open saved MINIX disk',
         autoGuestBoot: 'Run downloads the FreeDOS boot floppy if you leave its field empty.',
         nativeFloppy: 'Run downloads the verified publisher ZIP. You can also use a local copy.',
         autoFloppy: 'Run downloads the verified image from Media Lab. You can also use a local copy.',
@@ -111,6 +113,8 @@ const T = {
         zipFile: 'ZIP file',
         floppy: 'Floppy',
         title: 'Machines', empty: 'No machines yet — import one below.',
+        runInController: 'Run in Controller', runtimeNotices: 'Runtime notices',
+        downloadPlayer: 'Download offline player', downloadingPlayer: 'Downloading player…',
         run: 'Run', dup: 'Duplicate', del: 'Delete', close: 'Close',
         importL: 'Import a manifest URL, machine JSON, or DOSBox .conf',
         importB: 'Import', exportB: 'Export all',
@@ -167,6 +171,7 @@ const T = {
         autoGuest: 'Starten lädt die geprüfte Startdiskette und Programmdateien. Hier kannst du stattdessen lokale Dateien wählen.',
         guestDownloadFailed: 'Download fehlgeschlagen. Öffne ⓘ, um lokale Dateien zu verwenden. ',
         localMediaOverride: 'optionale lokale Datei',
+        minixSavedDisk: 'Gespeicherte MINIX-Festplatte öffnen',
         autoGuestBoot: 'Wenn das Diskettenfeld leer bleibt, lädt Starten die FreeDOS-Startdiskette herunter.',
         nativeFloppy: 'Starten lädt die geprüfte ZIP-Datei des Herausgebers. Du kannst auch eine lokale Kopie verwenden.',
         autoFloppy: 'Starten lädt das geprüfte Abbild aus dem Media Lab. Du kannst auch eine lokale Kopie verwenden.',
@@ -182,6 +187,8 @@ const T = {
         zipFile: 'ZIP-Datei',
         floppy: 'Diskette',
         title: 'Maschinen', empty: 'Noch keine Maschinen vorhanden.',
+        runInController: 'Im Controller starten', runtimeNotices: 'Runtime-Lizenzen',
+        downloadPlayer: 'Offline-Player herunterladen', downloadingPlayer: 'Player wird heruntergeladen…',
         run: 'Starten', dup: 'Duplizieren', del: 'Löschen', close: 'Schließen',
         importL: 'Manifest-URL, Maschinen-JSON oder DOSBox-Konfiguration importieren',
         importB: 'Importieren', exportB: 'Alle exportieren',
@@ -196,7 +203,7 @@ const modeBadge = m => (m === 'wired' ? '🔌 wired' : m === 'auto' ? '◐ auto'
 
 const machineLabels = {i8086: '8086', i80286: '80286', i80386: '80386',
     eater6502: '6502', kim1: 'KIM-1 (6502)', z80: 'Z80',
-    cp1: 'Kosmos CP1 (8049)', microtronic: 'Busch Microtronic (TMS1600)', cardiac: 'CARDIAC',
+    cp1: 'Kosmos CP1 (8049)', microtronic: 'Busch Microtronic (TMS1600)', cardiac: 'CARDIAC', chip8: 'CHIP-8',
     riscv32: 'RISC-V (RV32IMA)', rp2040js: 'Raspberry Pi Pico (RP2040)', [M68K_SERIAL_MACHINE]: M68K_SERIAL_LABEL};
 const machineOrder = Object.keys(machineLabels);
 const machineRank = kind => {
@@ -234,7 +241,7 @@ function MachineEntry({title, info, infoPrefix, actions, children, rowAttributes
     );
 }
 
-export default function MachineManager({store, onRun, onClose, locale, preferredMachine, wiredPresets, onOpenExample, onRunKim1Tty, onOpenKim1Code, onOpenKim1BasicCode, onRunAceKim, onRunM68k}) {
+export default function MachineManager({store, onRun, onClose, locale, preferredMachine, wiredPresets, onOpenExample, onRunKim1Tty, onOpenKim1Code, onOpenKim1BasicCode, onRunAceKim, onRunChip8, onRunM68k}) {
     // WHERE THE SCREEN IS, not where the page is. `inset: 0` covers the LAYOUT
     // viewport, which this app floors at 1024px wide — so on a 430pt phone the
     // modal centred at x=512 and its buttons sat off the side of the screen.
@@ -504,12 +511,12 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
         return () => { current = false; };
     }, [canOpenExample]);
     const matchingCircuits = circuits?.filter(example => matchesType(example.machine) && matchesTitle(circuitTitle(example))) || [];
-    const launch = async (id, action) => {
+    const launch = async (id, action, status = /^de/i.test(locale) ? 'Wird gestartet…' : 'Starting…') => {
         invalidateDosPackage();
         const owner = {};
         launchOwner.current = owner;
         setLaunching(id);
-        setStatus(/^de/i.test(locale) ? 'Wird gestartet…' : 'Starting…');
+        setStatus(status);
         try {
             const result = await action();
             if (launchOwner.current !== owner || result === false || result?.mode === 'cancelled') return;
@@ -552,7 +559,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
         }
         onClose?.();
     };
-    const launchWithMedia = (id, action) => launch(id, async () => {
+    const launchWithMedia = (id, action, status) => launch(id, async () => {
         const request = new AbortController();
         mediaLaunch.current = request;
         const {signal} = request;
@@ -565,7 +572,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
         } finally {
             if (mediaLaunch.current === request) mediaLaunch.current = null;
         }
-    });
+    }, status);
     const m68kDemoTitle = /^de/i.test(locale) ? 'Serielles Echo' : 'Serial echo';
     const m68kImportTitle = /^de/i.test(locale) ? '68000-ROM laden' : 'Load 68000 ROM';
     const runM68k = file => launchWithMedia(M68K_SERIAL_MACHINE, async signal => {
@@ -909,6 +916,32 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                     ))}
                                     {group.media.length > 0 && <div data-testid="bw-mm-downloadable-media">
                                         {group.media.map(item => {
+                                            if (item.id === 'chip8-octo') return <MachineEntry key={item.id} title={item.title}
+                                                infoPrefix={infoPrefix} rowAttributes={{'data-machine-media': item.id}}
+                                                info={<>
+                                                    <div>{item.summary}</div>
+                                                    <a href={libraryLicenseUrl(item)} target="_blank" rel="noopener noreferrer">
+                                                        {item.license}
+                                                    </a>{' · '}
+                                                    <a href={chip8RuntimeNotices} target="_blank" rel="noopener noreferrer">
+                                                        {t('runtimeNotices')}
+                                                    </a>
+                                                </>}
+                                                actions={<>
+                                                    {onRunChip8 && <button type="button" style={primary} disabled={launching !== null}
+                                                        data-testid="bw-mm-chip8-run" onClick={() => launchWithMedia(item.id, async signal => {
+                                                            const session = await loadChip8PulsePanel(signal);
+                                                            signal.throwIfAborted();
+                                                            onRunChip8(session);
+                                                        })}>{t('runInController')}</button>}
+                                                    <button type="button" style={btn} disabled={launching !== null}
+                                                        onClick={() => launchWithMedia(item.id, async signal => {
+                                                            await saveLibraryPlayer(item, signal);
+                                                            signal.throwIfAborted();
+                                                            setStatus('');
+                                                            return false;
+                                                        }, t('downloadingPlayer'))}>{t('downloadPlayer')}</button>
+                                                </>} />;
                                             const inputs = item.guestFiles || (item.guestFile ? [item.guestFile] : []);
                                             const selectedFiles = inputs.map(input => guestFiles[`${item.id}/${input.testId}`]);
                                             const nativeFloppy = mediaAllowed && nativeGuestDownloads && Boolean(item.localFloppy?.nativeArtifact);
@@ -1139,6 +1172,20 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                         onClick={() => runWiredMedia(item, true)}>{t('runTaliRecoveryWired')}</button>}
                                             </>}>
                                             {!autoGuest && fileInputs}
+                                            {item.minixNativeCc && onRun && <label style={fieldsStyle}>
+                                                {t('minixSavedDisk')}{' '}
+                                                <input type="file" accept=".img" data-testid="bw-mm-minix-saved-disk"
+                                                    disabled={launching !== null}
+                                                    onChange={event => {
+                                                        const file = event.target.files?.[0];
+                                                        event.target.value = '';
+                                                        if (!file) return;
+                                                        launchWithMedia(item.id, async signal => {
+                                                            const {config, fetcher} = await openMinixSavedCompilerDisk(file, signal);
+                                                            return onRun(config, {fetcher, signal, controllerConsole: true});
+                                                        });
+                                                    }} />
+                                            </label>}
                                         </MachineEntry>;
                                         })}
                                     </div>}

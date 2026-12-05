@@ -1,5 +1,56 @@
 # Brickwright improvement plan
 
+## Shared Code IDE across languages and targets — 2026-12-01
+
+Implementation: [PR #1984](https://github.com/CrispStrobe/brickwright/pull/1984),
+following the [merged coordination claim](lanes/2026-12-01-code-ide.md).
+The [Code IDE contract](docs/CODE-IDE.md) describes the shared editor, execution
+owners, target discovery and remaining qualification. SDLIDE is an interaction
+reference; its BASIC-specific native debugger is not the common runtime.
+
+The first slice adds Find/Replace/Go to line, cursor status, revision-bound
+highlights and capability-gated Pause/Continue/Step/Stop/Inspect beside source.
+Code and Debugger observe the same runner. The micro:bit generated-program
+adapter keeps block and runtime-line steps distinct. Host console execution
+retains its own cancellation owner; unrelated machines require explicit
+attachment. Source editing, route changes, VM replacement and late asynchronous
+replies cannot silently transfer control or stale inspection into another run.
+
+Extend the shared contract in this order:
+
+1. Qualify the integrated editor and actual Code-to-machine handoffs, including
+   paused inspection and clean Stop/rerun. Keep commands unavailable unless the
+   live owner supports them; retain domain-specific trainer editors.
+2. Add language services (diagnostic positions, symbols and procedure navigation)
+   independently of execution. Add source-debug adapters for each runtime:
+   CrispBASIC statement hooks and asynchronous WASM worker control first,
+   then the admitted Python/JavaScript modes. Bind every source location and
+   breakpoint to exact source identity; frames, scopes and step-over/out each
+   need runtime evidence.
+3. Carry compiler diagnostics and source maps through existing build/image
+   loaders, including BASIC-to-C lowering. Instruction/cycle stepping remains
+   useful before authored-source maps exist. No inferred PC-to-line mapping.
+4. Expand the existing LP2–LP4 board routes and qualify packaged web/native
+   hosts separately. Use the existing language/machine and compiler registries;
+   discovery never creates a Run action from a catalog-only compiler target.
+5. Qualify application WASM through an actual source → module → declared
+   imports/runtime route. A compiler hosted in WASM, C source for a WASM target,
+   an application WASM module and native MCU firmware are different artifacts.
+   Device WASM retains LP5's runtime/ABI/memory gates; no universal MCU claim.
+
+Shared source debugging (debug information bound to source and image digests,
+statement/line units separate from into/over/out call policies, stop identity)
+has three routes: authored C on the emulated STC/8051 (gutter
+breakpoints, Run to cursor and source steps in Code), compiled BASIC on the
+STC89C52RC (through a `#line` lowering), and typed MicroPython on the
+micro:bit simulator ([contract](docs/CODE-IDE.md#source-level-debugging)).
+Next: browser qualification of the two new routes, CP1 as a two-level
+regression case, then CrispBASIC SC06 statement hooks for its other targets.
+
+Current CrispBASIC runtime capabilities do not supply authored-source pause,
+step, breakpoints, frames or variables. The first IDE slice does not close
+those supplier gates or any unmeasured hardware/mobile qualification.
+
 ## Code profile and example execution qualification
 
 The [language and device qualification plan](docs/LANGUAGE-DEVICE-MATRIX-PLAN.md)

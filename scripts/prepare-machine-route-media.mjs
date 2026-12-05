@@ -13,6 +13,7 @@ export const MACHINE_ROUTES = Object.freeze({
     'alice-pascal-machine': ['--download'],
     'amb-reader': ['freedos14', 'amb', 'revised-amb'],
     'berkeley-logo-machine': ['--download'],
+    'chip8-pulse-panel-browser': [],
     'dojs-machine': ['--download'],
     'elks-basic': [],
     'floppybird-machine': [],
@@ -26,6 +27,7 @@ export const MACHINE_ROUTES = Object.freeze({
     'microweb-machine': ['freedos14', 'microweb'],
     'mikeos-basic': ['--hosted'],
     'mikeos-machine': ['--hosted'],
+    'minix-native-cc-browser': ['minix-native-cc'],
     'msbasic-machine-paths': [],
     'opengem-machine': ['--download'],
     'pdos86-machine': ['--download'],
@@ -45,7 +47,11 @@ export function routeInputs (route) {
     assert.ok(Object.hasOwn(MACHINE_ROUTES, route), `Unknown qualification route: ${route}`);
     return [...MACHINE_ROUTES[route]];
 }
-export const mediaFilename = name => name === 'revised-amb' ? 'revised.amb' : `${name}.zip`;
+const mediaFilenames = new Map([
+    ['revised-amb', 'revised.amb'],
+    ['minix-native-cc', 'hd-64MB.img.gz']
+]);
+export const mediaFilename = name => mediaFilenames.get(name) || `${name}.zip`;
 
 // Read only literal data from the actual app's const declarations. No source is
 // evaluated, no private app function is executed, and no URL/hash is duplicated.
@@ -102,6 +108,7 @@ const appArchives = {
     imgedit: ['imgedit-dos.js', 'imgEdit', 'imgEditDownload'],
     ldebug: ['ldebug-dos.js', 'release', 'ldebugDownload'],
     microweb: ['microweb-dos.js', 'release', 'microWebDownload'],
+    'minix-native-cc': ['minix-native-cc.js', 'minixCompilerArchive'],
     sudoku86: ['sudoku86.js', 'release', 'sudoku86DownloadUrl'],
     tinyasm: ['tinyasm-dos.js', 'release', 'tinyasmDownloadUrl'],
     uhex: ['uhex-dos.js', 'release', 'uhexDownloadUrl'],
@@ -135,7 +142,7 @@ export async function mediaPin (name, sourceRoot = root) {
         };
         else {
             const [, record, url] = appArchives[name];
-            pin = {url: get(url), size: get(record, 'size'), sha256: get(record, 'sha256')};
+            pin = {url: url ? get(url) : get(record, 'url'), size: get(record, 'size'), sha256: get(record, 'sha256')};
         }
     }
     return {...validPin(pin), sourceFile, sourceSha256: digest(source)};

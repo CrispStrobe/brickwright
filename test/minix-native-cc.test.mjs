@@ -7,8 +7,9 @@ import {canDownloadGuest, canDownloadGuestOnWeb, resolveGuestDownloads}
     from '../overlay/scratch-gui/src/lib/bw-machines/guest-downloads.js';
 import {libraryLicenseUrl, libraryMedia} from '../overlay/scratch-gui/src/lib/bw-machines/library-media.js';
 import {localDosboxMachine} from '../overlay/scratch-gui/src/lib/bw-machines/local-dosbox.js';
-import {minixCompilerArchive, openMinixCompilerDisk}
-    from '../overlay/scratch-gui/src/lib/bw-machines/minix-native-cc.js';
+import {sha256Hex} from '../overlay/scratch-gui/src/lib/bw-machines/activate.js';
+import {captureMinixCompilerDisk, minixCompilerArchive, minixCompilerDisk, openMinixCompilerDisk,
+    openMinixSavedCompilerDisk} from '../overlay/scratch-gui/src/lib/bw-machines/minix-native-cc.js';
 import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
 
 test('MINIX observes a result and prompt below row 25 within the first console page', () => {
@@ -77,4 +78,57 @@ test('an opted-in 386 video launch selects Controller, and generic HDD launches 
             }
         });
     }
+});
+
+function savedDiskFixture () {
+    const bytes = new Uint8Array(minixCompilerDisk.size);
+    const header = new DataView(bytes.buffer);
+    header.setUint16(510, 0xaa55, true);
+    header.setUint8(446, 0x80);
+    header.setUint8(450, 0x81);
+    header.setUint32(454, 1, true);
+    header.setUint32(458, bytes.length / 512 - 1, true);
+    header.setUint16(512 + 1024 + 16, 0x2468, true);
+    return {bytes, file: {size: bytes.length, arrayBuffer: async () => bytes.buffer}};
+}
+
+test('reopen admits the saved raw image only through the explicit MINIX disk picker', async () => {
+    const {bytes, file} = savedDiskFixture();
+    await assert.rejects(openMinixCompilerDisk(file), /prepared disk checksum differs/);
+    const {config, fetcher} = await openMinixSavedCompilerDisk(file);
+    assert.deepEqual(config.slots.hdd.geometry, {cylinders: 130, heads: 16, sectors: 63});
+    assert.equal(config.widgets[0].config.minixNativeCc, true);
+    assert.equal(config.widgets[0].config.diskImageFileName, 'minix204-session.img');
+    assert.equal(fetcher(config.slots.hdd).bytes.buffer, bytes.buffer);
+    bytes[512 + 1024 + 16] = 0;
+    await assert.rejects(openMinixSavedCompilerDisk(file), /partition layout/);
+    await assert.rejects(openMinixSavedCompilerDisk(file, AbortSignal.abort()), {name: 'AbortError'});
+});
+
+test('Controller saves the checked ATA snapshot after reaching the MINIX boot monitor', async () => {
+    const {bytes} = savedDiskFixture();
+    const snapshot = {schema: 'bw.i80386-master-hdd-copy.v1', drive: 'master',
+        byteLength: bytes.length, geometry: {cylinders: 130, heads: 16, sectors: 63},
+        bytes, sha256: await sha256Hex(bytes)};
+    const events = [];
+    let line = '#';
+    const runner = {
+        readMem (space, addr, size) {
+            assert.deepEqual([space, addr, size], ['mem', 0xb8000, 4000]);
+            const screen = new Uint8Array(size);
+            for (const [index, char] of Array.from(line).entries()) screen[index * 2] = char.charCodeAt(0);
+            return screen;
+        },
+        pause () { events.push('pause'); },
+        async snapshotAtaMaster () { events.push('snapshot'); return snapshot; }
+    };
+    await assert.rejects(captureMinixCompilerDisk(runner), /shutdown -h now/);
+    assert.deepEqual(events, []);
+    line = 'c0d0p0>';
+    assert.equal(await captureMinixCompilerDisk(runner), bytes);
+    assert.deepEqual(events, ['pause', 'snapshot']);
+    snapshot.sha256 = 'f'.repeat(64);
+    await assert.rejects(captureMinixCompilerDisk(runner), /saved disk checksum differs/);
+    runner.snapshotAtaMaster = async () => ({refused: {reason: 'The current machine changed'}});
+    await assert.rejects(captureMinixCompilerDisk(runner), /current machine changed/);
 });

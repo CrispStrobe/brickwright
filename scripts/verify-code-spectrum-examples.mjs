@@ -11,8 +11,12 @@ try {
         for (const language of ['🔧 C', '🔩 ASM']) {
             const page = await browser.newPage({viewport: {width: 1600, height: 980}, locale: 'en-US', serviceWorkers: 'block'});
             const errors = [];
+            const dialogs = [];
             page.on('pageerror', error => errors.push(error.message));
-            page.on('dialog', dialog => dialog.accept());
+            page.on('dialog', async dialog => {
+                dialogs.push(dialog.message());
+                await dialog.accept();
+            });
             await page.addInitScript(() => localStorage.setItem('bw-starter-v1-complete', '1'));
             await page.goto(url, {waitUntil: 'domcontentloaded'});
             await page.getByRole('tab', {name: 'Code', exact: true}).click();
@@ -34,10 +38,37 @@ try {
             await page.getByTestId('bw-code-examples-trigger').click();
             const examples = page.getByTestId('bw-code-examples-picker');
             const title = language === '🔧 C' ? 'Set the border to red' : 'Set the border color';
-            await examples.getByRole('button', {name: title, exact: true}).click();
-            const code = page.getByTestId('bw-code-editor').locator('.cm-content');
-            // gate-shapes-allow (EVENT-AS-STATE): the clicked example's own source appearing IS the verdict that it loaded.
-            await code.getByText(language === '🔧 C' ? /ula = 2/ : /out \(0xfe\), a/).waitFor();
+            const id = language === '🔧 C' ? 'c-spectrum-border' : 'spectrum-border';
+            const example = examples.getByRole('button', {name: title, exact: true});
+            const grouped = await example.getAttribute('aria-expanded') !== null;
+            if (!grouped) assert.equal(await example.getAttribute('title'), id);
+            await example.click();
+            if (grouped) {
+                await examples.getByTestId('bw-catalog-variant').and(examples.getByTitle(id, {exact: true})).click();
+            }
+            const source = language === '🔧 C' ? 'ula = 2' : 'out (0xfe), a';
+            try {
+                const result = await page.waitForFunction(({expectedTitle, expectedSource}) => {
+                    // React reports a caught render failure through this panel.
+                    const boundary = document.querySelector('[data-pseudocode-importer-load-error]');
+                    if (boundary) return {boundary: boundary.textContent};
+                    const editor = document.querySelector('[data-testid="bw-code-editor"] .cm-content');
+                    const title = window.__brickwrightStore?.getState().scratchGui.projectTitle;
+                    return title === expectedTitle && editor?.textContent.includes(expectedSource) && {loaded: true};
+                }, {expectedTitle: title, expectedSource: source});
+                const outcome = await result.jsonValue();
+                assert.ok(outcome.loaded, outcome.boundary);
+            } catch (error) {
+                const state = await page.evaluate(() => ({
+                    title: window.__brickwrightStore?.getState().scratchGui.projectTitle,
+                    language: document.querySelector('[data-code-language-tab][aria-pressed="true"]')?.dataset.codeLanguageTab,
+                    editor: document.querySelector('[data-testid="bw-code-editor"] .cm-content')?.textContent.slice(0, 500),
+                    fallback: document.querySelector('[data-testid="bw-code-editor"] textarea')?.value.slice(0, 500),
+                    activeTab: document.querySelector('[role="tab"][aria-selected="true"]')?.textContent,
+                    boundary: document.querySelector('[data-pseudocode-importer-load-error]')?.textContent
+                }));
+                throw new Error(`${machine} ${language} did not load ${id}: ${JSON.stringify({state, dialogs, errors})}`, {cause: error});
+            }
             assert.equal(await picker.inputValue(), machine);
             const trigger = language === '🔧 C' ? page.getByTestId('bw-run-c-spectrum') :
                 page.getByTestId('bw-asm-assemble');

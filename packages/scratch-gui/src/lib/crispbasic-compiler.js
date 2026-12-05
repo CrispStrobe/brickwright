@@ -5,6 +5,8 @@ import {hexImageBytes} from './bw-debug/arduino-sketch.js';
 import {remoteToolchainsAllowed} from './distribution-policy.js';
 import {ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler} from './bw-lang/ack.js';
 import {isCompactTarget} from '../../../../packages/crisp-basic/src/compiler/compact-platforms.mjs';
+import {localToolchainEnabled} from './sdcc-wasm/toolchain-source.js';
+import {withBasicLineMarkers, STATEMENT_STRIDE} from './basic-source-lines.js';
 
 const emModels = ['em44', 'em22'];
 export const crispBasicEmTargets = Object.freeze(emModels.filter(isCompactTarget));
@@ -25,7 +27,7 @@ export const crispBasicSourceTargets = Object.freeze([
     {id: 'eater6502', label: 'Ben Eater 6502', devices: ['eater6502'], compact: true},
     {id: 'stc89c52rc', label: 'STC89C52RC', devices: ['stc89c52rc'], compact: true},
     {id: 'microbit-v2', label: 'micro:bit V2', devices: ['microbit']},
-    {id: 'stm32', label: 'STM32F103 Blue Pill', devices: []},
+    {id: 'stm32', label: 'STM32F103 Blue Pill', devices: ['stm32f103']},
     {id: 'esp32', label: 'ESP32 DevKit', devices: []},
     {id: 'esp32-c3', label: 'ESP32-C3 DevKitM-1', devices: []},
     {id: 'esp32-s3', label: 'ESP32-S3 DevKitC-1', devices: []},
@@ -70,6 +72,13 @@ export const isCrispBasicConsoleRunProfile = id => crispBasicConsoleTargets.some
 let avrEndpoint = null;
 try { avrEndpoint = process.env.BW_CRISPBASIC_AVR_ENDPOINT || null; } catch { /* Unbundled browser. */ }
 export const crispBasicAvrEndpoint = avrEndpoint;
+/**
+ * Compiled BASIC on the emulated STC89C52RC: CrispBASIC C89 built by the
+ * user's opted-in local SDCC with the large memory model. The hosted service
+ * does not offer that build, so the route exists only with the local toolchain.
+ */
+export const crispBasicStcAvailable = device => device === 'stc89c52rc' && remoteToolchainsAllowed() &&
+    localToolchainEnabled();
 export const crispBasicAvrAvailable = device => ['arduino-uno', 'atmega328p'].includes(device) &&
     Boolean(crispBasicAvrEndpoint && remoteToolchainsAllowed());
 
@@ -113,12 +122,28 @@ export function assertCompiledBasicRoute (source, target, language = 'c') {
         throw new Error('This BASIC program requires the Pico SDK. Build with crispbasic compile --target pico, then load the resulting UF2/ELF with the existing firmware route. The hosted SRAM C compiler does not supply the Pico SDK.');
     }
     if (compiled === 'native') throw new Error('This BASIC program targets native gcc. Save the C file or use crispbasic compile to build it locally.');
+    if (compiled === 'stc89c52rc' && target === 'stc89c52rc' && language === 'c') return;
     if (compiled !== 'arduino-uno') {
         throw new Error(`Build this platform-specific program with crispbasic compile --target ${compiled}.`);
     }
     if (target !== 'atmega328p' || language !== 'c') {
         throw new Error('Compiled Uno BASIC requires the atmega328p C route, not the Arduino C++ sketch route.');
     }
+}
+
+/**
+ * Build compiled STC89C52RC BASIC with the in-browser SDCC (large model,
+ * xram at 8 as the supplier's profile declares) and return the image with
+ * its relocated listing. Each C line of a BASIC statement carries a #line
+ * for its editor line, so the listing maps machine code to the BASIC text.
+ */
+export async function requestCompiledBasicStcBuild ({c, basicSource, compile}) {
+    if (compiledBasicTarget(c) !== 'stc89c52rc') throw new Error('This C is not compiled STC89C52RC BASIC.');
+    const out = await compile(withBasicLineMarkers(c), 'stc89c52rc', 'ihx', 'c',
+        {disassemble: true, model: 'large', xramLoc: 8, sources: {'/work/editor.bas': basicSource}});
+    if (!out?.base64) throw new Error('The 8051 compiler returned no image.');
+    const bytes = Uint8Array.from(atob(out.base64), character => character.charCodeAt(0));
+    return {bytes, listing: out.listing || null, fCpu: Number(out.f_cpu) || 11059200, statementStride: STATEMENT_STRIDE};
 }
 
 /** Same output object as requestSketchBuild, so the existing firmware/flash
