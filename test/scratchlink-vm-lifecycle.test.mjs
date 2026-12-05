@@ -1112,7 +1112,8 @@ test('stock EV3 pairs over Classic and sends a base64 poll before cleaning up on
 });
 
 async function connectedStockEv3 (t) {
-    const {peripheral, sockets} = stockPeripheralFixture(t, 'ev3', 'ev3');
+    const {peripheral, sockets, events} = stockPeripheralFixture(t, 'ev3', 'ev3');
+    const timers = deviceTimers(t);
     let poll;
     window.setInterval = callback => {
         poll = callback;
@@ -1131,7 +1132,7 @@ async function connectedStockEv3 (t) {
     const notify = (socket, chunk) => socket.receive({method: 'didReceiveMessage', params: {
         encoding: 'base64', message: chunk.toString('base64')
     }});
-    return {peripheral, sockets, connect, notify, poll: () => poll()};
+    return {peripheral, sockets, events, timers, connect, notify, poll: () => poll(), isPolling: () => Boolean(poll)};
 }
 
 function ev3DirectReply (payload, type = 0x02) {
@@ -1236,6 +1237,97 @@ test('stock EV3 rescanning discards a partial reply and restarts with a device-l
         replacement.receive({id: request.id, result: null});
         notify(replacement, ev3DeviceList());
         assert.equal(peripheral._sensorPorts[0], 'touch');
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+test('stock EV3 reports a lost brick when sends are acknowledged without a sensor reply', async t => {
+    const {peripheral, sockets, events, timers, poll, isPolling} = await connectedStockEv3(t);
+    try {
+        poll();
+        const socket = sockets[0];
+        const send = socket.sent.at(-1);
+        assert.equal(send.method, 'send');
+        socket.receive({id: send.id, result: null});
+        const [{callback: expire, delay}] = timers.values();
+        assert.equal(delay, 4500);
+        expire();
+        assert.equal(isPolling(), false);
+        assert.equal(peripheral.isConnected(), false);
+        assert.equal(socket.closeCount, 1);
+        assert.equal(timers.size, 0);
+        assert.equal(events.at(-1)[1].reason, 'EV3 stopped replying to sensor polls');
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+test('stock EV3 keeps the watchdog deadline for partial, short and error replies', async t => {
+    const {peripheral, sockets, timers, notify} = await connectedStockEv3(t);
+    try {
+        const deadline = [...timers.keys()];
+        const socket = sockets[0];
+        notify(socket, ev3DirectReply(Buffer.alloc(32), 0x04));
+        notify(socket, ev3DirectReply(Buffer.from([0])));
+        const partial = ev3DeviceList().subarray(0, 10);
+        notify(socket, partial);
+        assert.deepEqual([...timers.keys()], deadline);
+        assert.equal(peripheral.isConnected(), true);
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+test('valid stock EV3 device and sensor replies renew the watchdog', async t => {
+    const {peripheral, sockets, timers, notify} = await connectedStockEv3(t);
+    try {
+        const [first] = timers.values();
+        notify(sockets[0], ev3DeviceList());
+        const [second] = timers.values();
+        notify(sockets[0], ev3SensorValues(1, 21));
+        const [third] = timers.values();
+        assert.notEqual(first, second);
+        assert.notEqual(second, third);
+        first.callback();
+        second.callback();
+        assert.equal(peripheral.isConnected(), true);
+        assert.equal(timers.size, 1);
+        assert.equal(peripheral._motors[0].position, 21);
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+test('stock EV3 retries the device-list poll until the first list arrives', async t => {
+    const {peripheral, sockets, notify, poll} = await connectedStockEv3(t);
+    try {
+        const socket = sockets[0];
+        const allocation = () => {
+            poll();
+            const request = socket.sent.at(-1);
+            socket.receive({id: request.id, result: null});
+            return Buffer.from(request.params.message, 'base64')[5];
+        };
+        assert.equal(allocation(), 33);
+        assert.equal(allocation(), 33);
+        notify(socket, ev3DeviceList());
+        assert.equal(allocation(), 32);
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+test('stock EV3 reconnect cancels the last connection watchdog', async t => {
+    const {peripheral, sockets, timers, connect} = await connectedStockEv3(t);
+    try {
+        const [{callback: oldDeadline}] = timers.values();
+        peripheral.scan();
+        assert.equal(timers.size, 0);
+        await connect(sockets[2]);
+        oldDeadline();
+        assert.equal(peripheral.isConnected(), true);
+        assert.equal(timers.size, 1);
     } finally {
         peripheral.disconnect();
     }
