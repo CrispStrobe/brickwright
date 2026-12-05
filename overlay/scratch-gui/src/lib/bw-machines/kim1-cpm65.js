@@ -3,6 +3,7 @@ import {defaultImageFetcher, sha256Hex} from './activate.js';
 import {createKim1Tty} from './kim1-tty.js';
 import {kim1T} from './kim1-l10n.js';
 import {saveDiskImage} from './disk-image-download.js';
+import {stageSourceDisk} from './cpm65-media/stage-source.mjs';
 const upstream = 'https://github.com/davidgiven/cpm65/releases/download/dev/';
 const corshamDevelopmentRevision = 'a497e3b36938e9e273fe95ad3ce61df5d0534522';
 const developmentRevision = 'ffa863cf74fc249268796fd646d61e5aba4e5c71';
@@ -216,15 +217,49 @@ export function createKim1CpmTerminal ({profile, program, disk}, locale = 'en', 
     });
 }
 
-export function createKim1PascalTerminal (media, locale) {
+function createKim1PascalSession (media, locale, {name, prepareDisk, helpKey, checkRun}) {
     if (!media.pascal || media.profile.id !== 'sdcard') throw new Error(kim1T(locale, 'cpmPascalMedia'));
-    const check = (pattern, message) => output => pattern.test(output) ? null : kim1T(locale, message);
-    return createKim1CpmTerminal(media, locale, {helpKey: 'cpmPascalHelp', startup: [
-        {line: 'PINT PASC.OBB HELLO.PAS HELLO.OBP',
+    const files = {source: `${name}.PAS`, object: `${name}.OBP`, program: `${name}.OBB`};
+    const check = (pattern, message) => output => pattern.test(output) ? null : kim1T(locale, message, files);
+    const listed = extension => new RegExp(`(?:^|[\\r\\n])A: ${name} +${extension}\\b`, 'i');
+    return createKim1CpmTerminal(media, locale, {prepareDisk, helpKey, startup: [
+        {line: `PINT PASC.OBB ${files.source} ${files.object}`,
             check: check(/Compilation successful\.[\s\S]*No compilation errors/i, 'cpmPascalCompile')},
-        {line: 'DIR HELLO.OBP', check: check(/A: HELLO +OBP\b/i, 'cpmPascalCompile')},
-        {line: 'PLOAD HELLO.OBP HELLO.OBB', check: check(/(?:^|\r?\n)Success\./, 'cpmPascalLink')},
-        {line: 'DIR HELLO.OBB', check: check(/A: HELLO +OBB\b/i, 'cpmPascalLink')},
-        {line: 'PINT HELLO.OBB', check: check(/(?:^|\r?\n)[ \t]*Hello from Pascal![ \t]*\r?\n/i, 'cpmPascalRunFailed')}
+        {line: `DIR ${files.object}`, check: check(listed('OBP'), 'cpmPascalCompile')},
+        {line: `PLOAD ${files.object} ${files.program}`, check: check(/(?:^|\r?\n)Success\./, 'cpmPascalLink')},
+        {line: `DIR ${files.program}`, check: check(listed('OBB'), 'cpmPascalLink')},
+        {line: `PINT ${files.program}`, check: checkRun}
     ]});
+}
+
+export function createKim1PascalTerminal (media, locale) {
+    return createKim1PascalSession(media, locale, {
+        name: 'HELLO',
+        helpKey: 'cpmPascalHelp',
+        checkRun: output => /(?:^|\r?\n)[ \t]*Hello from Pascal![ \t]*\r?\n/i.test(output) ? null :
+            kim1T(locale, 'cpmPascalRunFailed')
+    });
+}
+
+export async function createKim1PascalSourceTerminal (media, source, locale) {
+    let finished = false;
+    const session = await createKim1PascalSession(media, locale, {
+        name: 'DEMO',
+        helpKey: 'cpmPascalSourceHelp',
+        prepareDisk: disk => stageSourceDisk(disk, 'spi', source, 'DEMO.PAS'),
+        checkRun: output => {
+            const started = /^PINT DEMO\.OBB[\r\n]+Pascal-M interpreter for CP\/M-65: [0-9A-F]+ bytes free[\r\n]+/i.test(output);
+            const fault = /(?:^|\n)(?:Out of stack|Not implemented|Div by zero|Case index|Write to nil) at [0-9A-F]{4}\r?[\r\n]*A>\s*$/i.test(output);
+            if (!started || fault) return kim1T(locale, 'cpmPascalProgramFailed');
+            finished = true;
+            return null;
+        }
+    });
+    return {
+        ...session,
+        exportImage: () => {
+            if (!finished) throw new Error(kim1T(locale, 'cpmPascalExportNotReady'));
+            return session.exportImage();
+        }
+    };
 }
