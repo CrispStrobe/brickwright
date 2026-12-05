@@ -145,6 +145,7 @@ import {mathWithRandom, runWithReplayedInput} from '../../lib/replay-input.js';
 import {mountCrispBasicSdl} from '../../lib/crispbasic-sdl-session.js';
 import {mountCompiledWasiDisplay} from '../../lib/compiled-wasi-display.js';
 import {createCodeExecutionSession} from '../../lib/code-execution-session.js';
+import {createP5CodeSession} from '../../lib/bw-lang/pascal-p5.js';
 import {JAVASCRIPT_WORKER_SOURCE, createPythonWorkerSource} from '../../lib/code-execution-workers.js';
 import AcademyPanel from './academy-panel.jsx';
 import {academyLocale, academyUI} from '../../lib/academy-ui-text.mjs';
@@ -160,7 +161,7 @@ import {
     createCodeDocument, readCodeDocument, editCodeDocument, selectCodeDocumentLanguage,
     addCodeProjection, restoreCodeDocumentState, serializeCodeDocument,
     codeDocumentConversionRefusal, codeTargetFromSource, OWNED_CONSOLE_EXECUTION,
-    pascalEditorText, applyPascalEditorText, adoptLegacyPascalProfile, pascalRunProfile, selectPascalRunProfile, selectPascalEngine, pascalRouteRefusal, savedPascalRunRoute, retainPascalExampleDrafts,
+    PASCAL_P5_ACTION, pascalEditorText, applyPascalEditorText, adoptLegacyPascalProfile, pascalRunProfile, selectPascalRunProfile, selectPascalEngine, pascalRouteRefusal, savedPascalRunRoute, retainPascalExampleDrafts,
     selectPascalCrcProvider, DOS_SOURCE_LANGUAGES, isDosSourceLanguage
 } from '../../lib/code-source-document.js';
 // F10: an imported MakeCode project's own files, kept in the .sb3 and marked stale once the program changes.
@@ -1982,7 +1983,8 @@ class PseudocodeImporter extends React.Component {
     }
 
     componentDidMount () {
-        if (this.state.lang === 'pascal' && this.state.codeDocument?.pascal?.provider) this.probePascalProvider();
+        if (this.state.lang === 'pascal' && this.state.codeDocument?.pascal?.engine === 'ack' &&
+            this.state.codeDocument.pascal.provider) this.probePascalProvider();
         window.addEventListener('bw-project-ribbon-changed', this.updateCompactChrome);
         this.updateCompactChrome();
         window.addEventListener('beforeunload', this._onAcademyBeforeUnload);
@@ -2338,8 +2340,10 @@ class PseudocodeImporter extends React.Component {
     }
 
     componentDidUpdate (prevProps, prevState) {
-        if (this.state.lang === 'pascal' && this.state.codeDocument?.pascal?.provider &&
-            (prevState.lang !== 'pascal' || prevState.codeDocument?.pascal?.provider !== this.state.codeDocument.pascal.provider)) {
+        if (this.state.lang === 'pascal' && this.state.codeDocument?.pascal?.engine === 'ack' &&
+            this.state.codeDocument.pascal.provider && (prevState.lang !== 'pascal' ||
+                prevState.codeDocument?.pascal?.engine !== 'ack' ||
+                prevState.codeDocument.pascal.provider !== this.state.codeDocument.pascal.provider)) {
             this.probePascalProvider();
         }
         this.updateAcademyOwnership(prevProps, prevState);
@@ -2356,7 +2360,9 @@ class PseudocodeImporter extends React.Component {
             !this.selectedPicoBasicMachine() && !this.allowsCodeLanguage(this.state.lang)) {
             this.setState({lang: 'pseudocode', output: null, emptyTabOffer: null, langMenuOpen: false});
         }
-        if (prevProps.vm !== this.props.vm || prevState.codeTarget !== this.state.codeTarget) {
+        if (prevProps.vm !== this.props.vm || prevState.codeTarget !== this.state.codeTarget ||
+            (this._codeSession && this._codeRunRequest?.pascalDocument &&
+                this._codeRunRequest.pascalDocument !== this.state.codeDocument)) {
             this.disposeCodeRun();
             if (this._picoSimRequest || this._picoSimStop) this.stopPicoSim();
         }
@@ -7621,9 +7627,11 @@ ${pseudo}`;
         const session = this._codeSession;
         // Revoke the component owner BEFORE cleanup callbacks or lazy loads can
         // publish. A subsequent run must not inherit this run's final output.
+        const display = this._codeRunRequest?.display;
         this._codeRunRequest = null;
         this._codeSession = null;
         this._retroBasicRun = null;
+        display?.close();
         if (session) session.dispose();
         if (owned && !this._unmounted) this.setState(() => this._unmounted || this._codeRunRequest || this._retroBasicRun ? null : {
             running: false, codeSessionRunning: false, codeInput: null, codeInputValue: '', codeRunLabel: '',
@@ -7677,6 +7685,9 @@ ${pseudo}`;
             this.academyContext()?.activity.kind === 'prediction' && !this.state.academy.result) return;
         if (!academyCheck) this._academyCheckRequestId = null;
         const lang = this.state.lang;
+        const p5 = lang === 'pascal' && this.state.codeDocument?.pascal?.engine === 'pascal-p5';
+        if (lang === 'pascal' && (!p5 || this.state.busy || this.state.running ||
+            pascalRouteRefusal(this.state.codeDocument, this.codeDevice()))) return;
         this.disposeCodeRun();
         const document = this.codeDocumentSnapshot();
         const expectedRuntime = this.codeRuntimeFor(lang, document.target);
@@ -7700,8 +7711,13 @@ ${pseudo}`;
         const code = this.activeCode();
         const request = {vm: this.props.vm, lang, code, runtime: document.runtime,
             target: document.target, sourceRevision: document.revision};
+        if (p5) {
+            request.pascalDocument = this.state.codeDocument;
+            request.display = window.bwMountCodeDisplay?.({console: true, output: ''});
+        }
         this._codeRunRequest = request;
-        const ownsRequest = () => !this._unmounted && this._codeRunRequest === request && this.props.vm === request.vm;
+        const ownsRequest = () => !this._unmounted && this._codeRunRequest === request && this.props.vm === request.vm &&
+            (!p5 || (this.state.codeDocument === request.pascalDocument && this.state.lang === 'pascal' && !this.codeDevice()));
         const python = lang === 'python' || lang === 'micropython';
         // Preserve the existing interactive board route until R4 provides the
         // shared worker/board bridge. It has no worker Stop guarantee; do not
@@ -7712,7 +7728,7 @@ ${pseudo}`;
         this.setState(() => ownsRequest() ? {
             output: '', running: true, status: python ? this.L.stLoadingPy : '',
             codeSessionRunning: !legacySimulator, codeInput: null, codeInputValue: '',
-            codeRunLabel: legacySimulator ? this.L.codeLegacySimulator :
+            codeRunLabel: p5 ? 'Pascal-P5 1.4' : legacySimulator ? this.L.codeLegacySimulator :
                 (python ? this.L.codeConsolePython : this.L.codeConsoleJs)
         } : null);
         if (legacySimulator) {
@@ -7727,7 +7743,12 @@ ${pseudo}`;
             } : null);
             return;
         }
-        const session = createCodeExecutionSession({
+        const onOutput = output => {
+            if (!ownsRequest() || this._codeSession !== session) return;
+            request.display?.update({output});
+            this.setState(() => ownsRequest() && this._codeSession === session ? {output} : null);
+        };
+        const session = p5 ? createP5CodeSession({code, onOutput}) : createCodeExecutionSession({
             code,
             workerSource: python ? async () => {
                 const sources = await this.skulptSource();
@@ -7735,10 +7756,7 @@ ${pseudo}`;
                     ownsRequest() && this._codeSession === session ? {status: ''} : null);
                 return createPythonWorkerSource(sources);
             } : JAVASCRIPT_WORKER_SOURCE,
-            onOutput: output => {
-                if (ownsRequest() && this._codeSession === session) this.setState(() =>
-                    ownsRequest() && this._codeSession === session ? {output} : null);
-            },
+            onOutput,
             onInput: input => {
                 if (ownsRequest() && this._codeSession === session) this.setState(() =>
                     ownsRequest() && this._codeSession === session ? {codeInput: input, codeInputValue: ''} : null);
@@ -7752,8 +7770,10 @@ ${pseudo}`;
         const note = result.status === 'timeout' ? this.L.codeTimeout :
             result.status === 'stopped' ? this.L.codeStopped :
                 result.status === 'output-limit' ? this.L.codeOutputLimit : result.error;
+        const output = result.output + (note ? `${result.output ? '\n' : ''}${note}` : '');
+        request.display?.update({output});
         this.setState(() => ownsRequest() ? {
-            output: result.output + (note ? `${result.output ? '\n' : ''}${note}` : '') || this.L.codeNoOutput,
+            output: output || this.L.codeNoOutput,
             running: false, status: '', codeSessionRunning: false, codeInput: null, codeInputValue: '', codeRunLabel: ''
         } : null);
     }
@@ -8439,7 +8459,7 @@ ${pseudo}`;
         const device = this.codeDevice();
         const source = this.activeCode();
         if ((device && device !== compilerDevice) || this.state.busy || this.state.running || !source.trim()) return;
-        if (lang === 'pascal' && this.state.codeDocument?.pascal?.engine === 'gpascal') return;
+        if (lang === 'pascal' && ['gpascal', 'pascal-p5'].includes(this.state.codeDocument?.pascal?.engine)) return;
         const refusal = lang === 'pascal' && pascalRouteRefusal(this.state.codeDocument, device, platform, this.state.pascalC89Available);
         if (refusal) {
             this.setState({status: refusal});
@@ -10626,7 +10646,8 @@ ${document.code}` : document.code;
             }
             const options = {basicProfile: profileId, basicLineNumbers: /^\s*\d+\s/m.test(source)};
             const pascal = language === 'pascal' && nextRunProfile ? {
-                engine: 'ack', provider: example.pascalProvider || null, profiles: {[machine || 'scratch-stage']: nextRunProfile}
+                engine: example.pascalEngine || 'ack', provider: example.pascalProvider || null,
+                profiles: {[machine || 'scratch-stage']: nextRunProfile}
             } : undefined;
             const document = createCodeDocument({lang: language, code: source, target: machine,
                 runtime: this.codeRuntimeFor(language, machine), generationOptions: options, pascal});
@@ -11737,6 +11758,8 @@ ${document.code}` : document.code;
         const is8086Pseudocode = this.state.lang === 'pseudocode' && asmTargetForDevice(this.currentDevice()) === 'i8086';
         const pascalDocument = this.state.lang === 'pascal' && this.state.codeDocument;
         const gPascal = pascalDocument?.pascal?.engine === 'gpascal';
+        const pascalP5 = pascalDocument?.pascal?.engine === 'pascal-p5';
+        const showAckProfiles = !gPascal && !pascalP5;
         const pascalRefusal = pascalDocument && pascalRouteRefusal(pascalDocument, codeDevice, undefined, this.state.pascalC89Available);
         const actionChoice = (stateKey, options) => {
             if (pascalRefusal && stateKey.startsWith('run:pascal:')) return {
@@ -12122,17 +12145,20 @@ ${document.code}` : document.code;
                                 {this.L.basicCrispReset}
                             </button>
                         ) : null}
+                        {pascalP5 && <button type="button" data-code-action="run" data-testid={PASCAL_P5_ACTION}
+                            style={actionBtn} disabled={compilerActionDisabled || Boolean(pascalRefusal)}
+                            onClick={this.run}>▶ Pascal-P5 1.4</button>}
                         {gPascal && <button type="button" data-code-action="run" data-testid={GPASCAL_ACTION}
                             style={actionBtn} disabled={compilerActionDisabled || Boolean(pascalRefusal)}
                             onClick={() => this.runGPascal()}>▶ G-Pascal v4.07 · VIA</button>}
-                        {!gPascal && isAckSourceLanguage(this.state.lang) &&
+                        {showAckProfiles && isAckSourceLanguage(this.state.lang) &&
                             !(codeDevice ? ackRouteAvailable(this.state.lang, codeDevice) : ackInAppRoutes(this.state.lang).length) &&
                             <div data-overflow-action data-testid="bw-ack-compiler-unavailable">
                                 {german ? 'Für diese Auswahl gibt es kein ausführbares ACK-Profil.' :
                                     'No runnable ACK profile is available for this selection.'}
                             </div>}
                         {pascalRefusal && <div data-overflow-action data-testid="bw-pascal-unavailable">{pascalRefusal}</div>}
-                        {!gPascal && ackCodeRoutes.map(route => {
+                        {showAckProfiles && ackCodeRoutes.map(route => {
                             const id = ackActionPrefix(route, codeDevice);
                             const disabled = compilerActionDisabled || Boolean(pascalDocument &&
                                 pascalRouteRefusal(pascalDocument, codeDevice, route.platform, this.state.pascalC89Available));
@@ -12151,7 +12177,7 @@ ${document.code}` : document.code;
                                 </button>
                             </React.Fragment>;
                         })}
-                        {!gPascal && !codeDevice && !basicEmTarget && ackArtifactExportRoutes(this.state.lang)
+                        {showAckProfiles && !codeDevice && !basicEmTarget && ackArtifactExportRoutes(this.state.lang)
                             .filter(route => !ackCodeRoutes.some(candidate => candidate.platform === route.platform)).map(route => (
                             <button key={route.platform} type="button" data-code-action="download"
                                 data-testid={`bw-ack-export-${route.platform}`} style={actionBtn}
@@ -12852,19 +12878,20 @@ ${document.code}` : document.code;
             const key = primary.run.length ? runChoiceKey : 'download:' + language + ':' + (codeDevice || '');
             const choice = actionChoice(key, genericProfiles);
             const pascal = pascalDocument?.pascal;
-            const engines = pascal && [...new Set(['ack', 'gpascal', pascal.engine, ...Object.keys(pascal.drafts || {})])];
+            const engines = pascal && [...new Set(['ack', 'pascal-p5', 'gpascal', pascal.engine, ...Object.keys(pascal.drafts || {})])];
             return <>
                 {pascal && <label>
                     {german ? 'Dialekt' : 'Dialect'}{' '}
                     <select data-testid="bw-pascal-engine" value={pascal.engine}
-                        disabled={engines.length === 1 || this.state.busy || this.state.running}
+                        disabled={engines.length === 1 || this.state.busy || (this.state.running && !pascalP5)}
                         onChange={event => {
                             const engine = event.target.value;
                             this.setState(state => ({...this.codeDocumentState(selectPascalEngine(this.codeDocumentSnapshot(state), engine)),
                                 output: null, status: ''}));
                         }}>
                         {engines.map(engine => <option key={engine} value={engine}>
-                            {engine === 'ack' ? 'ACK Pascal' : engine === 'gpascal' ? 'G-Pascal' : engine}
+                            {engine === 'ack' ? 'ACK Pascal' : engine === 'gpascal' ? 'G-Pascal' :
+                                engine === 'pascal-p5' ? 'Pascal-P5 1.4' : engine}
                         </option>)}
                     </select>
                 </label>}
@@ -12877,7 +12904,7 @@ ${document.code}` : document.code;
                             if (file) this.importGPascalRom(file);
                         }} />
                 </label>}
-                {pascal?.provider && (['standalone-pascal', ACK_PASCAL_C89_PROVIDER].includes(pascal.provider) ?
+                {pascal?.provider && (pascal.engine === 'ack' && ['standalone-pascal', ACK_PASCAL_C89_PROVIDER].includes(pascal.provider) ?
                     <label>{german ? 'Bibliothek' : 'Library provider'}{' '}
                         <select data-testid="bw-pascal-provider" value={pascal.provider}
                             disabled={this.state.busy || this.state.running || pascal.engine !== 'ack'}
@@ -12889,7 +12916,9 @@ ${document.code}` : document.code;
                                     'CrispLib · C89 (requires ACK EM44 Pascal C v1)'}
                             </option>
                         </select>
-                    </label> : <span data-testid="bw-pascal-provider">{pascal.provider}</span>)}
+                    </label> : <span data-testid="bw-pascal-provider">
+                        {pascal.provider === 'standalone-pascal' ? 'CrispLib · Standalone Pascal' : pascal.provider}
+                    </span>)}
                 {pascalRefusal && <span role="status">{pascalRefusal}</span>}
                 <label>{ackBasicActive ? (german ? 'Ziel' : 'Target') : this.L.profile}{' '}
                     <select data-testid={`bw-${language}-profile`} value={choice?.id || ''}
