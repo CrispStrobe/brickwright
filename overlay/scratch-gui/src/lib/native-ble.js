@@ -568,6 +568,8 @@ export const selfTestReport = async ({onProgress, signal} = {}) => {
             report['radio usable'] = status.usable ? 'yes' : 'NO';
             report['native handler'] = status.handler ? 'initialised' : 'FAILED TO INITIALISE';
             report.connected = status.connected ? 'a hub is connected' : 'no hub connected';
+            const drops = status.notificationQueueDrops;
+            if (Number.isSafeInteger(drops) && drops >= 0) report['notification queue drops this session'] = drops;
             if (status.advice) report['what to do'] = status.advice;
         } else {
             report.adapter = 'not reported (talking to a stock Scratch Link)';

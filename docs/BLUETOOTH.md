@@ -261,6 +261,9 @@ On the built-in transport, each characteristic subscription also has a
 32-value queue for temporary client congestion. Values are sent in order
 within that subscription. If the queue fills, newly arriving values are
 dropped until space opens.
+The Bluetooth self-test reports how many values this queue dropped on the
+shim's current Scratch Link session. It counts native queue overflow and
+starts at zero on a new session.
 Stock Scratch Link sends notification values without service or characteristic
 UUIDs. The shim supports one subscribed characteristic at a time on that
 transport. Stop that subscription before subscribing to another characteristic.

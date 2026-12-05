@@ -275,6 +275,7 @@ struct ConnectionState {
     owned: AtomicBool,
     disconnecting: AtomicBool,
     closed: AtomicBool,
+    notification_queue_drops: AtomicUsize,
 }
 
 // blec has one process-wide connection. A GATT operation holds this lock
@@ -698,6 +699,8 @@ async fn handle(
         v["gattDisconnect"] = json!(true);
         v["gattDisconnectNotification"] = json!(true);
         v["cancelGattConnect"] = json!(true);
+        v["notificationQueueDrops"] =
+            json!(session.connection.notification_queue_drops.load(Ordering::Relaxed));
         v["scanFilters"] = json!({"serviceData": true, "exclusionFilters": true});
         return Ok(v);
     }
@@ -961,6 +964,25 @@ async fn handle_characteristic(
 
 const PENDING_CHARACTERISTIC_VALUES: usize = 32;
 
+fn enqueue_characteristic_value(
+    values: &mpsc::Sender<Vec<u8>>,
+    active: &watch::Receiver<bool>,
+    connection: &ConnectionState,
+    data: Vec<u8>,
+) {
+    if matches!(
+        values.try_send(data),
+        Err(mpsc::error::TrySendError::Full(_))
+    ) && *active.borrow()
+        && connection.owned.load(Ordering::Acquire)
+        && !connection.closed.load(Ordering::Acquire)
+    {
+        connection
+            .notification_queue_drops
+            .fetch_add(1, Ordering::Relaxed);
+    }
+}
+
 fn characteristic_notification_queue(
     mut active: watch::Receiver<bool>,
     connection: Arc<ConnectionState>,
@@ -1029,9 +1051,10 @@ async fn subscribe(
     let connection = Arc::clone(&session.connection);
     session
         .start_notifications(endpoint, |active| async move {
+            let callback_gate = active.clone();
             let values = characteristic_notification_queue(
                 active,
-                connection,
+                Arc::clone(&connection),
                 service_id,
                 characteristic_id,
                 out,
@@ -1040,7 +1063,7 @@ async fn subscribe(
                 endpoint.characteristic,
                 endpoint.service,
                 move |data: Vec<u8>| {
-                    let _ = values.try_send(data);
+                    enqueue_characteristic_value(&values, &callback_gate, &connection, data);
                 },
             )
             .await
@@ -2397,6 +2420,72 @@ mod tests {
         tokio::time::timeout(Duration::from_secs(1), values.closed())
             .await
             .unwrap();
+    }
+
+    #[test]
+    fn only_overflow_on_an_active_subscription_counts_as_a_queue_drop() {
+        let (session, _) = subscription_fixture();
+        let (values, mut received) = mpsc::channel(1);
+        let (_active, gate) = watch::channel(true);
+        enqueue_characteristic_value(&values, &gate, &session.connection, vec![1]);
+        assert_eq!(
+            session
+                .connection
+                .notification_queue_drops
+                .load(Ordering::Relaxed),
+            0
+        );
+        enqueue_characteristic_value(&values, &gate, &session.connection, vec![2]);
+        assert_eq!(received.try_recv().unwrap(), vec![1]);
+        drop(received);
+        enqueue_characteristic_value(&values, &gate, &session.connection, vec![3]);
+        assert_eq!(
+            session
+                .connection
+                .notification_queue_drops
+                .load(Ordering::Relaxed),
+            1
+        );
+    }
+
+    #[test]
+    fn retired_callbacks_do_not_count_when_their_queue_is_full() {
+        let (session, _) = subscription_fixture();
+        let (values, _received) = mpsc::channel(1);
+        let (active, gate) = watch::channel(true);
+        values.try_send(vec![1]).unwrap();
+        active.send_replace(false);
+        enqueue_characteristic_value(&values, &gate, &session.connection, vec![2]);
+        active.send_replace(true);
+        session.connection.closed.store(true, Ordering::Release);
+        enqueue_characteristic_value(&values, &gate, &session.connection, vec![3]);
+        assert_eq!(
+            session
+                .connection
+                .notification_queue_drops
+                .load(Ordering::Relaxed),
+            0
+        );
+    }
+
+    #[tokio::test]
+    async fn get_status_reports_only_the_requesting_sessions_queue_drops() {
+        let (session, _) = subscription_fixture();
+        let (values, _received) = mpsc::channel(1);
+        let (_active, gate) = watch::channel(true);
+        values.try_send(vec![1]).unwrap();
+        for byte in [2, 3] {
+            enqueue_characteristic_value(&values, &gate, &session.connection, vec![byte]);
+        }
+        let (out, _messages) = mpsc::channel(1);
+        let status = handle("getStatus", &json!({}), &out, &session)
+            .await
+            .unwrap();
+        assert_eq!(status["notificationQueueDrops"], 2);
+        let other = handle("getStatus", &json!({}), &out, &SessionState::default())
+            .await
+            .unwrap();
+        assert_eq!(other["notificationQueueDrops"], 0);
     }
 
     #[tokio::test]
