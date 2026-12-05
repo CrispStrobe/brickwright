@@ -83,9 +83,9 @@ explicitly connected circuit project can still use the host to drive its circuit
 The micro:bit V2 profile exports the source produced by the pinned SDK compiler.
 Its examples are scoped to that profile. Calliope mini 1.x uses the
 board-specific C99 source target. The browser compiler and vendored interpreter
-source both use CrispBASIC `864811d84c7c20740efa17bd7a2da5347481b7df`.
+source both use CrispBASIC `79779be25eea70d6179bb0f62e6207107860c185`.
 This revision includes Calliope C99 generation, Spectrum C89 ROM generation,
-and the micro:bit V2 SDK linker change for floating-point output. The GUI
+the micro:bit V2 SDK linker change for floating-point output, and numeric READ support for a bare decimal point in DATA. The GUI
 needs a configured compiler endpoint and bundled LabWired to offer Run.
 [CrispBASIC PR #86](https://github.com/CrispStrobe/crispbasic/pull/86)
 [CrispBASIC PR #90](https://github.com/CrispStrobe/crispbasic/pull/90)

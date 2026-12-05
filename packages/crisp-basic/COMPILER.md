@@ -908,9 +908,11 @@ errors retain precedence. An invalid separator is diagnosed at the next read
 position. Finished or unfinished string operands are released when a deferred
 parse error abandons the expression, including a READ inside a staged scalar
 structure or structure-array call. String READ behavior and later cursor restoration remain
-separate. Bare decimal points, incomplete exponent suffixes and malformed
-unclosed array operands retain the explicit residual limits in PLAN; this is
-not a claim of complete malformed-DATA compatibility.
+separate. A numeric READ consumes a bare decimal point as real zero. For
+example, `DATA .,.E-2+8` supplies zero and eight. A second point in `..5`
+leaves an invalid separator for the next READ. A string READ preserves the
+literal spelling. The remaining numeric DATA differences are recorded in
+[the plan](PLAN.md).
 
 Relative `RESTORE +n`, `LOCAL DATA` and `RESTORE DATA` are not supported. Put
 fractional/exponent expressions or expressions beginning with literal zero in

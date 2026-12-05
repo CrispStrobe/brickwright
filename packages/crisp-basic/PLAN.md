@@ -1579,9 +1579,12 @@ continues to apply.
   repeated-error allocation checks and all 34 target boundaries are retained.
 - **Preserved residuals outside this continuation**: bare-LOCAL left-dot and
   some right-null-dot programs fault in the native reference and report 6 in WASM; they remain
-  evidence, not successful parity anchors. Numeric DATA containing a bare
-  decimal point, incomplete exponent suffixes (`1E`, `1E+`) or an unclosed
-  array operand retains older parsing/first-error differences. Empty whole-array
+  evidence, not successful parity anchors. Numeric DATA now reads a bare decimal point as real zero,
+  including arithmetic and subsequent READ cursor behavior. Both pinned
+  interpreters cover signed zero and exponent-range differences. The IDE
+  branch handles digit-led incomplete exponents (`1E`, `1E+`) in
+  [`878a034`](https://github.com/CrispStrobe/crispbasic/commit/878a03414be89a953ca27e5a0a300d8410acb369). Unclosed array
+  operands retain their earlier first-error differences. Empty whole-array
   DATA and continued SWAP retain their explicit compile refusals. Original
   sources and unchanged-baseline comparisons remain in independent review.
   No complete array/DATA error parity claim is made. The observed unstable
