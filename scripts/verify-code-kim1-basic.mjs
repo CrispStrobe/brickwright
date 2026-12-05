@@ -17,7 +17,8 @@ try {
     page.on('pageerror', error => errors.push(error.message));
     page.on('dialog', dialog => dialog.accept());
     await page.addInitScript(() => localStorage.setItem('bw-starter-v1-complete', '1'));
-    await page.goto(url, {waitUntil: 'domcontentloaded'});
+    const documentResponse = await page.goto(url, {waitUntil: 'domcontentloaded'});
+    assert.ok(documentResponse?.ok(), `Brickwright editor returned HTTP ${documentResponse?.status()} at ${url}`);
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
     await selectCodeLanguage(page, '📺 BAS');
     const machine = page.getByTestId('bw-device-select');
