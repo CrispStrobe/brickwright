@@ -192,3 +192,36 @@ Run the rendered test from the Brickwright repository in a second terminal.
 P5_EXPECT_LIVE_STDOUT=1 node --import ./scripts/lib/register-gui-scope.mjs \
     scripts/verify-code-pascal-p5.mjs http://127.0.0.1:8617/
 ```
+
+### Pending output after a burst
+
+The [assembled editor verifier](../../../scripts/verify-code-pascal-p5.mjs)
+also exercises the case where a guest fills the host's short-line allowance
+and then keeps the CPU busy. Its Pascal program writes 30 numbered lines,
+writes `ready`, and loops without another write. Run the verifier against a
+site staged with an interpreter that polls for pending output.
+
+```sh
+P5_EXPECT_LIVE_STDOUT=burst node --import ./scripts/lib/register-gui-scope.mjs \
+    scripts/verify-code-pascal-p5.mjs http://127.0.0.1:8617/
+```
+
+The test requires the exact 326-character Controller transcript, from
+`prelude 1` through `prelude 30` and `ready`, while the Stop button is
+still visible. It waits for the interpreter worker to close on Stop and
+starts a fresh edited program. A second interpreter prints a single
+`ready` before a dialect switch. The verifier also exercises authored-line
+diagnostics, output-limit recovery, both checksum inputs and File-menu
+reopen in a fresh browser context. Use `P5_EXPECT_LIVE_STDOUT=1` for the
+earlier single-line observer and `0` for a completion-only host.
+
+On 5 December 2026, the [tracked verifier](https://github.com/CrispStrobe/brickwright/commit/16a7e5475ee48a17216ad10676478ea919e6a048)
+passed the complete offline journey with Playwright 1.62.1 and
+Chromium 158.0.8127.0 using the locally built ACK `0b0cedb2` polling
+interpreter. The seven staged ACK files matched the candidate manifest
+(SHA-256 `bb6eb6219e46f754aa9be5f9151c93bc4d025cd4e4a01bae56924844e330f99b`).
+The two interpreter files and three EM JavaScript modules also matched the
+[supplier's qualification record](https://github.com/CrispStrobe/ack/blob/1e0e794a5689a8fc840695461f9e1703f8a1c8bd/doc/audit/2026-12-05/em-stdout-poll.json).
+The same test timed out waiting for `ready` on the earlier `8bcb959e`
+JavaScript observer over the `734ac299` release interpreter. The production
+P5 package uses the release identities in the Stage package section.
