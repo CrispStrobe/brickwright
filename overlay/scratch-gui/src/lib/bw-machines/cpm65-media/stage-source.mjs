@@ -2,13 +2,16 @@
 import {drives} from './profiles.mjs';
 
 const encoder = new TextEncoder();
-const sourceName = 'BWDEMO  ASM';
 const recordSize = 128;
 const sourceLimit = 128 * recordSize;
 const erased = 0xe5;
 const entrySize = 32;
 
-export function stageSourceDisk(image, kind, text) {
+export function stageSourceDisk(image, kind, text, filename = 'BWDEMO.ASM') {
+    const parts = /^([A-Z0-9_]{1,8})\.(ASM|PAS)$/.exec(filename);
+    if (!parts) throw new Error('Use an uppercase CP/M-65 ASM or PAS filename');
+    const [, name, extension] = parts;
+    const sourceName = name.padEnd(8) + extension;
     const drive = drives.find(profile => profile.kind === kind);
     if (!drive) throw new Error('Unknown CP/M-65 drive');
     const {bootBytes, blockSize, directoryEntries, allocationBytes, rawBytes} = drive;
@@ -33,7 +36,7 @@ export function stageSourceDisk(image, kind, text) {
         }
         if (user > 15) throw new Error('Unsupported CP/M-65 directory entry');
         const name = String.fromCharCode(...image.subarray(offset + 1, offset + 12).map(value => value & 0x7f));
-        if (user === 0 && name === sourceName) throw new Error('The source disk already contains BWDEMO.ASM');
+        if (user === 0 && name === sourceName) throw new Error(`The source disk already contains ${filename}`);
         for (let slot = offset + 16; slot < offset + entrySize; slot += allocationBytes) {
             const block = allocationBytes === 2 ? image[slot] | (image[slot + 1] << 8) : image[slot];
             if (block === 0) continue;
