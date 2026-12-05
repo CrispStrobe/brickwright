@@ -443,3 +443,42 @@ test('a chooser reply and a tile click before React commits start only one conne
     queued[0].callback();
     assert.deepEqual(connections, [['boost', 'hub']]);
 });
+
+test('the dialog recovers when its connected hub disconnects and shows a later loss reason', t => {
+    const ConnectionModal = loadContainer('connection-modal');
+    const {vm, connected} = vmFixture();
+    connected.add('boost');
+    const modal = new ConnectionModal({vm, extensionId: 'boost'});
+    modal.componentDidMount();
+    t.after(() => modal.componentWillUnmount());
+    vm.emit('PERIPHERAL_DISCONNECTED', {extensionId: 'boost'});
+    assert.equal(modal.state.phase, PHASES.connected);
+    connected.delete('boost');
+    vm.emit('PERIPHERAL_DISCONNECTED', {extensionId: 'wedo2'});
+    assert.equal(modal.state.phase, PHASES.connected);
+    vm.emit('PERIPHERAL_DISCONNECTED', {extensionId: 'boost'});
+    assert.equal(modal.state.phase, PHASES.error);
+    vm.emit('PERIPHERAL_CONNECTION_LOST_ERROR', {extensionId: 'boost', reason: 'Hub moved out of range'});
+    assert.equal(modal.state.failureReason, 'Hub moved out of range');
+    modal.handleScanning();
+    assert.equal(modal.state.phase, PHASES.scanning);
+    assert.equal(modal.state.failureReason, null);
+});
+
+test('a disconnect while pairing can retire the active attempt for its own extension', t => {
+    const ConnectionModal = loadContainer('connection-modal');
+    const {vm, disconnected} = vmFixture();
+    const modal = new ConnectionModal({vm, extensionId: 'boost'});
+    modal.componentDidMount();
+    t.after(() => modal.componentWillUnmount());
+    vm.emit('PERIPHERAL_DISCONNECTED', {extensionId: 'boost'});
+    assert.equal(modal.state.phase, PHASES.scanning);
+    modal.handleConnecting('hub');
+    vm.emit('PERIPHERAL_DISCONNECTED');
+    vm.emit('PERIPHERAL_DISCONNECTED', {extensionId: 'wedo2'});
+    assert.equal(modal.state.phase, PHASES.connecting);
+    vm.emit('PERIPHERAL_DISCONNECTED', {extensionId: 'boost'});
+    assert.equal(modal.state.phase, PHASES.error);
+    modal.handleScanning();
+    assert.deepEqual(disconnected, []);
+});

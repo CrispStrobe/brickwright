@@ -12,9 +12,8 @@ class BLE extends ScratchLinkDevice {
      * @param {object} resetCallback - a callback for resetting extension state.
      */
     constructor (runtime, extensionId, peripheralOptions, connectCallback, resetCallback = null) {
-        super(runtime, extensionId, 'BLE', resetCallback);
+        super(runtime, extensionId, 'BLE', connectCallback, resetCallback);
 
-        this._connectCallback = connectCallback;
         this._characteristicDidChangeCallback = null;
         this._peripheralOptions = peripheralOptions;
 
@@ -27,17 +26,7 @@ class BLE extends ScratchLinkDevice {
      * @param {number} id - the id of the peripheral to connect to
      */
     connectPeripheral (id) {
-        this._endDiscovery();
-        this.sendRemoteRequest('connect', {peripheralId: id})
-            .then(() => {
-                if (this._transportClosed) return;
-                this._connected = true;
-                this._emitPeripheralEvent(this._runtime.constructor.PERIPHERAL_CONNECTED);
-                this._connectCallback();
-            })
-            .catch(e => {
-                this._handleRequestError(e);
-            });
+        this._connectPeripheral({peripheralId: id});
     }
 
     /**

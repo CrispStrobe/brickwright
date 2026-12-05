@@ -24,6 +24,7 @@ class ConnectionModal extends React.Component {
             'handleConnecting',
             'handlePeripheralPicked',
             'handleDisconnect',
+            'handleDisconnected',
             'handleError',
             'handleHelp',
             'handleSendUpdate',
@@ -41,6 +42,7 @@ class ConnectionModal extends React.Component {
     }
     componentDidMount () {
         this.props.vm.on('PERIPHERAL_CONNECTED', this.handleConnected);
+        this.props.vm.on('PERIPHERAL_DISCONNECTED', this.handleDisconnected);
         this.props.vm.on('USER_PICKED_PERIPHERAL', this.handlePeripheralPicked);
         this.props.vm.on('PERIPHERAL_REQUEST_ERROR', this.handleError);
         this.props.vm.on('PERIPHERAL_CONNECTION_LOST_ERROR', this.handleError);
@@ -58,6 +60,7 @@ class ConnectionModal extends React.Component {
         this._updateDisposed = true;
         this._updateIntent = null;
         this.props.vm.removeListener('PERIPHERAL_CONNECTED', this.handleConnected);
+        this.props.vm.removeListener('PERIPHERAL_DISCONNECTED', this.handleDisconnected);
         this.props.vm.removeListener('USER_PICKED_PERIPHERAL', this.handlePeripheralPicked);
         this.props.vm.removeListener('PERIPHERAL_REQUEST_ERROR', this.handleError);
         this.props.vm.removeListener('PERIPHERAL_CONNECTION_LOST_ERROR', this.handleError);
@@ -151,6 +154,15 @@ class ConnectionModal extends React.Component {
         if (!waitingForService && phase !== PHASES.error) {
             analytics.event({category: 'extensions', action: 'connecting error', label: extensionId});
         }
+    }
+    handleDisconnected (event) {
+        const {extensionId, vm} = this.props;
+        const {phase} = this.state;
+        const connecting = phase === PHASES.connecting && event?.extensionId === extensionId;
+        if (this._closing || (phase !== PHASES.connected && !connecting) ||
+            !peripheralEventMatches(extensionId, event) || vm.getPeripheralIsConnected(extensionId)) return;
+        this._pendingAttempt = null;
+        this.setState({phase: PHASES.error, failureReason: null});
     }
     handleConnected (event) {
         const {extensionId, vm} = this.props;

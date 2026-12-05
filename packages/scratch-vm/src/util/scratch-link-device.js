@@ -1,15 +1,20 @@
 const JSONRPC = require('./jsonrpc');
 
+// Give the carrier time to report its own pairing error first.
+const CONNECT_TIMEOUT_MS = 30000;
+
 /** Connection lifetime shared by the BLE and Classic Scratch Link clients. */
 class ScratchLinkDevice extends JSONRPC {
-    constructor (runtime, extensionId, type, resetCallback) {
+    constructor (runtime, extensionId, type, connectCallback, resetCallback) {
         super();
         this._runtime = runtime;
         this._extensionId = extensionId;
+        this._connectCallback = connectCallback;
         this._resetCallback = resetCallback;
         this._connected = false;
         this._transportClosed = false;
         this._discoverTimeoutID = null;
+        this._connectAttempt = null;
         this._scanId = 0;
         this._scanning = false;
         this._availablePeripherals = Object.create(null);
@@ -41,8 +46,39 @@ class ScratchLinkDevice extends JSONRPC {
         this._transportClosed = true;
         this._connected = false;
         this._endDiscovery();
+        this._endConnectionAttempt();
         this._rejectOpenRequests(error);
         this._socket.close();
+    }
+
+    _connectPeripheral (params) {
+        if (this._transportClosed || this._connected || this._connectAttempt) return;
+        this._endDiscovery();
+        const attempt = {
+            timeoutId: window.setTimeout(() => {
+                if (this._connectAttempt !== attempt) return;
+                this._handleSocketClose({reason: 'Bluetooth connection timed out'});
+            }, CONNECT_TIMEOUT_MS)
+        };
+        this._connectAttempt = attempt;
+        this.sendRemoteRequest('connect', params)
+            .then(() => {
+                if (this._connectAttempt !== attempt) return;
+                this._endConnectionAttempt();
+                this._connected = true;
+                this._emitPeripheralEvent(this._runtime.constructor.PERIPHERAL_CONNECTED);
+                if (this._connected) this._connectCallback();
+            })
+            .catch(error => {
+                if (this._connectAttempt === attempt) this._endConnectionAttempt();
+                this._handleRequestError(error);
+            });
+    }
+
+    _endConnectionAttempt () {
+        if (!this._connectAttempt) return;
+        window.clearTimeout(this._connectAttempt.timeoutId);
+        this._connectAttempt = null;
     }
 
     _handleSocketClose (event) {
