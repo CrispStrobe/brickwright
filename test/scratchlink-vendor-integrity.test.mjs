@@ -162,6 +162,26 @@ test('the generated Swift session can abandon unfinished BLE work', () => {
     assert.match(ble, /setNotifyValue\(false, for: endpoint\)[^\n]*\n\s+completion\(nil, nil\)/);
 });
 
+test('the generated Swift session releases GATT requests when its peripheral drops', () => {
+    const ble = readFileSync(path.join(PLUGIN, 'vendored/BLESession.swift'), 'utf8');
+    assert.match(ble, /didDisconnectPeripheral[^\n]*\n[^\n]*peripheral == connectedPeripheral \|\| peripheral == connectingPeripheral/);
+    const loss = ble.match(/private func connectionWasLost[\s\S]*?^    }/m)?.[0];
+    assert.ok(loss);
+    assert.match(loss, /connectionCompletion = nil[\s\S]*connection\?\(nil, error\)/);
+    assert.match(loss, /characteristicDiscoveryCompletion\.removeAll\(\)[\s\S]*discoveries\.values[\s\S]*callback\(nativeError\)/);
+    assert.match(loss, /valueUpdateHandlers\.removeAll\(\)[\s\S]*reads\.values[\s\S]*callback\(nativeError\)/);
+    assert.match(loss, /if established \{\n\s+do \{\n\s+try sendErrorNotification\(error\)/);
+});
+
+test('the generated Swift session guards against stale discovery and connection callbacks', () => {
+    const ble = readFileSync(path.join(PLUGIN, 'vendored/BLESession.swift'), 'utf8');
+    assert.match(ble, /if central\.state == \.resetting \{\n\s+connectionWasLost\("Bluetooth is resetting"\)/);
+    assert.match(ble, /if btState == \.unavailable \{\n\s+connectionWasLost/);
+    assert.match(ble, /guard central\.isScanning, reportedPeripherals != nil else \{ return \}/);
+    assert.match(ble, /didConnect peripheral: CBPeripheral\) \{\n\s+guard peripheral == connectingPeripheral/);
+    assert.match(ble, /didDiscoverCharacteristicsFor[^\n]*\n\s+guard peripheral == connectedPeripheral/);
+});
+
 test('the Swift request queue preserves order and closes without waiting for a reply', {
     skip: process.platform !== 'darwin'
 }, t => {

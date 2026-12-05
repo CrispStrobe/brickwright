@@ -11,7 +11,6 @@
 import {test, describe, beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
 import {resolve, dirname} from 'node:path';
-import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 
 const LIB = resolve(dirname(fileURLToPath(import.meta.url)), '../overlay/scratch-gui/src/lib');
@@ -31,7 +30,7 @@ const {TRANSPORTS, transportsFor, getTransport, setTransport, isApple, isNativeA
 beforeEach(() => store.clear());
 
 describe('the carriers on offer', () => {
-    test('all five choices exist, including the vendored original', () => {
+    test('lists all carriers, including the Swift reference option', () => {
         const ids = TRANSPORTS.map(t => t.id);
         assert.deepEqual(ids, ['auto', 'socket', 'native', 'original']);
     });
@@ -88,49 +87,20 @@ describe('choosing one', () => {
 });
 
 describe('a choice that cannot run here', () => {
-    test('the Apple-only carrier is offered now that it is wired', () => {
-        // It spent one commit greyed out with "vendored, not wired up yet",
-        // which was the honest state while the Swift had no caller. It has one
-        // now (plugins/scratchlink-original), so it is selectable again — and
-        // the coupling gate below is what forced this line to move with it.
-        assert.ok(isNativeApp() && isApple(), 'the environment here is Apple + app');
-        assert.equal(TRANSPORTS.find(t => t.id === 'original').available(), true);
-    });
-
-    test('the flag must be flipped in the commit that lands the bridge', () => {
-        // A coupling gate. The day someone adds the Swift entry points, this
-        // fails and points at the one line they will otherwise forget — a
-        // working transport nobody can select is as useless as a dead one that
-        // everyone can.
-        const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-        // The marker is the PLUGIN REGISTRATION, not a command name: the
-        // commands live in Swift, so lib.rs never mentions them. Watching for
-        // names that can never appear is a gate that can never fire.
-        const wired = ['tauri_plugin_scratchlink_original']
-            .some(cmd => {
-                try {
-                    return readFileSync(resolve(root, 'apps/tauri/src-tauri/src/lib.rs'), 'utf8').includes(cmd);
-                } catch (e) {
-                    return false;
-                }
-            });
+    test('the Swift reference option is disabled even on Apple in the app', () => {
+        assert.ok(isNativeApp() && isApple());
         const original = TRANSPORTS.find(t => t.id === 'original');
-        if (wired) {
-            assert.notEqual(original.available(), false,
-                'the bridge exists now — make the transport selectable');
-        } else {
-            assert.equal(original.available(), false,
-                'no bridge yet, so the transport must stay unavailable');
-        }
+        assert.equal(original.available(), false);
+        assert.equal(original.why, 'App connection pending');
     });
 
-    test('and falls back to auto where it cannot run', () => {
-        // The real case: a synced profile carries an iPhone-only choice to a
-        // Linux desktop. Honouring it there would disable Bluetooth silently.
+    test('a saved Swift reference choice falls back to Automatic on Apple and Linux', t => {
+        const apple = navigator;
+        t.after(() => define('navigator', apple));
         store.set('bw-scratchlink-transport', 'original');
+        assert.equal(getTransport(), 'auto');
         define('navigator', {userAgent: 'Mozilla/5.0 (X11; Linux x86_64)'});
         assert.equal(getTransport(), 'auto');
-        define('navigator', {userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)'});
     });
 
     test('the native channel is not offered outside the app', () => {
