@@ -1,0 +1,85 @@
+{
+  "chromium": "158.0.8127.88",
+  "origin": "loopback, other hosts aborted",
+  "samples": [
+    {
+      "name": "product",
+      "zipSha256": "66d37e1c8f9820d94309e26537e2a805e86910981fed37e1fb24d032d6cdc5f7",
+      "zipBytes": 25002,
+      "filename": "Checksum-Demo-pascual-c.zip",
+      "generatedCSha256": "0b9873d2ccc79f42741a8cfabbb1eed97af965b15b2bcd78b5efdac5fae26fe3",
+      "stdout": "Pascal 42\n",
+      "offline": false,
+      "requests": [
+        "GET /static/pascual-translator/jszip.min.js",
+        "GET /static/pascual-translator/jszip.min.js",
+        "GET /static/pascual-translator/compiler.js",
+        "GET /static/pascual-translator/compiler.js",
+        "GET /static/pascual-translator/worker.js",
+        "GET /static/pascual-translator/worker.js",
+        "GET /static/pascual-translator/compiler.wasm",
+        "GET /static/pascual-translator/compiler.wasm",
+        "GET /static/pascual-translator/runtime.json",
+        "GET /static/pascual-translator/runtime.json",
+        "GET /static/pascual-translator/identity.json",
+        "GET /static/pascual-translator/identity.json",
+        "GET /static/pascual-translator/NOTICES.txt",
+        "GET /static/pascual-translator/NOTICES.txt"
+      ]
+    },
+    {
+      "name": "edited-product",
+      "zipSha256": "f06e2837ec982a062f469a651bccdbb97f589a5ac8d7d5d7d6b7881464fafd8c",
+      "zipBytes": 25000,
+      "filename": "Checksum-Demo-pascual-c.zip",
+      "generatedCSha256": "565f7560b5e9943e8198870fa7130a1b36f2d05e8eb9780b875032b00928235d",
+      "stdout": "Pascal 48\n",
+      "offline": false,
+      "requests": []
+    },
+    {
+      "name": "checksum",
+      "zipSha256": "6f365cdd0bf00b364973c38dfce40257cf2d08a332685f4b3ffc5f43654b3b91",
+      "zipBytes": 24792,
+      "filename": "Checksum-Demo-pascual-c.zip",
+      "generatedCSha256": "031bdd11a0c0ee8d169d6d4e8c4f6c7be48a53bafdd674d6216acf6b1ca520a1",
+      "stdout": "10673\n",
+      "offline": false,
+      "requests": []
+    },
+    {
+      "name": "numeric",
+      "zipSha256": "1971654b3e2d3c54a8fa8be852d86cd832102687ebaa269f47d7cdd2c82b9c2e",
+      "zipBytes": 24930,
+      "filename": "Checksum-Demo-pascual-c.zip",
+      "generatedCSha256": "227da2bcd05875563e3bca95253d7437af95d5002ba4c5fe02f9a0bcdd364e2c",
+      "stdout": "0  1.23456789012345E+000\n-2147483648\nEOF\n",
+      "offline": false,
+      "requests": []
+    },
+    {
+      "name": "binary-and-empty",
+      "zipSha256": "c1fb37f1e4415f3affc365b234d5c1329cece27f3b93f86eed2c55863571bcd4",
+      "zipBytes": 24787,
+      "filename": "Checksum-Demo-pascual-c.zip",
+      "generatedCSha256": "bcd861c140690f1285fa1a71028e4edd1961b5fc6c8ace1fdcf7260d85f71140",
+      "stdout": "65535\n63729\n",
+      "offline": false,
+      "requests": []
+    },
+    {
+      "name": "edited-checksum",
+      "zipSha256": "0e78ba300c481c8c183865381c726b7d172495c0d15be15134d28c99cad9d81e",
+      "zipBytes": 24793,
+      "filename": "Checksum-Demo-pascual-c.zip",
+      "generatedCSha256": "8d1620012e28bce0f119d63e170f2b99283717a20b565b661abcee47f995b1f8",
+      "stdout": "14736\n",
+      "offline": true,
+      "requests": []
+    }
+  ],
+  "diagnostic": "main.pas:3:18: Unknown identifier: MISSING\n    3 |   writeln(missing)\n      |                  ^",
+  "corrupted": "Pascual translator package is corrupted: compiler.wasm has 317669 bytes, SHA-256 250086c2619f…; the pinned member has 317669 bytes, SHA-256 ab9cd632a8b5….",
+  "blockedExternalRequests": 0,
+  "compilerServiceRequests": 0
+}

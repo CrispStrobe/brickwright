@@ -146,6 +146,8 @@ import {mountCrispBasicSdl} from '../../lib/crispbasic-sdl-session.js';
 import {mountCompiledWasiDisplay} from '../../lib/compiled-wasi-display.js';
 import {createCodeExecutionSession} from '../../lib/code-execution-session.js';
 import {createP5CodeSession} from '../../lib/bw-lang/pascal-p5.js';
+import {PASCUAL_EXPORT_ACTION, exportPascalDesktopC, pascualExportSummary, pascualTranslatorPath}
+    from '../../lib/bw-lang/pascual-export.js';
 import {JAVASCRIPT_WORKER_SOURCE, createPythonWorkerSource} from '../../lib/code-execution-workers.js';
 import AcademyPanel from './academy-panel.jsx';
 import {academyLocale, academyUI} from '../../lib/academy-ui-text.mjs';
@@ -8436,6 +8438,40 @@ ${pseudo}`;
         }
     }
 
+    // Export the authored Pascal (Save code as… keeps the editable source) as
+    // a desktop C project. The offline Pascual worker translates exactly the
+    // text the project stores; the project and code document are only read.
+    // Editing or Stop invalidates the translation, as in the standalone editor.
+    async exportPascualDesktopC () {
+        const {lang, busy, running} = this.state;
+        if (busy || running || lang !== 'pascal') return;
+        const source = this.activeCode();
+        const vm = this.props.vm;
+        const controller = new AbortController();
+        const matchesSource = () => this.state.lang === 'pascal' && this.activeCode() === source;
+        const build = {signal: controller.signal, stopOnCodeStop: true, matchesSource, abort: () => controller.abort()};
+        this._libraryBuild = build;
+        const isCurrent = () => !this._unmounted && !controller.signal.aborted && this._libraryBuild === build &&
+            this.props.vm === vm && matchesSource();
+        recordDiagnostic('code', 'pascual export started', {action: PASCUAL_EXPORT_ACTION, bytes: source.length});
+        this.setState({busy: true, output: null, status: 'Pascual → desktop C · translating offline'});
+        try {
+            const exported = await exportPascalDesktopC({source, projectTitle: this.props.exportProjectTitle,
+                signal: controller.signal});
+            if (!isCurrent()) return;
+            await downloadBlob(exported.filename, new Blob([exported.bytes], {type: 'application/zip'}));
+            recordDiagnostic('code', 'pascual export finished', {action: PASCUAL_EXPORT_ACTION, ...exported.receipt});
+            if (isCurrent()) this.setState({output: pascualExportSummary(exported), status: 'Pascual → desktop C · exported'});
+        } catch (error) {
+            recordDiagnostic('code', 'pascual export failed', {action: PASCUAL_EXPORT_ACTION, code: error.code,
+                line: error.diagnostic?.line ?? null, column: error.diagnostic?.column ?? null});
+            if (isCurrent()) this.setState({output: error.message, status: this.L.stError(error.diagnostic ?
+                `Pascual translation failed at main.pas:${error.diagnostic.line ?? '?'}` : error.message)});
+        } finally {
+            this.finishLibraryBuild(build, isCurrent);
+        }
+    }
+
     async importGPascalRom (file) {
         const vm = this.props.vm;
         const owns = () => !this._unmounted && this.props.vm === vm && this.state.codeDocument?.pascal?.engine === 'gpascal';
@@ -12148,6 +12184,17 @@ ${document.code}` : document.code;
                         {pascalP5 && <button type="button" data-code-action="run" data-testid={PASCAL_P5_ACTION}
                             style={actionBtn} disabled={compilerActionDisabled || Boolean(pascalRefusal)}
                             onClick={this.run}>▶ Pascal-P5 1.4</button>}
+                        {this.state.lang === 'pascal' && <button type="button" data-code-action="download"
+                            data-testid={PASCUAL_EXPORT_ACTION} style={actionBtn}
+                            disabled={compilerActionDisabled || !pascualTranslatorPath()}
+                            title={pascualTranslatorPath() ? (german ?
+                                'Den gespeicherten Pascal-Text offline mit Pascual nach C übersetzen und als Desktop-Projekt (ZIP) laden' :
+                                'Translate the saved Pascal text to C offline with Pascual and download a desktop project ZIP') :
+                                (german ? 'Dieser Build enthält den Pascual-Übersetzer nicht.' :
+                                    'This build does not include the offline Pascual translator.')}
+                            onClick={() => this.exportPascualDesktopC()}>
+                            {german ? 'Desktop-C-Projekt exportieren' : 'Export desktop C project'} · Pascual
+                        </button>}
                         {gPascal && <button type="button" data-code-action="run" data-testid={GPASCAL_ACTION}
                             style={actionBtn} disabled={compilerActionDisabled || Boolean(pascalRefusal)}
                             onClick={() => this.runGPascal()}>▶ G-Pascal v4.07 · VIA</button>}
@@ -12570,7 +12617,9 @@ ${document.code}` : document.code;
             primary.download.push({id: 'microbit-hex', label: this.L.downloadHex, action: () => this.downloadMicrobitHex(),
                 disabled: this.state.busy || /^# ===/.test(this.activeCode())});
         }
-        if (!machine) primary.download.push({id: 'source', label: this.L.saveFile, action: this.saveCodeFile});
+        // Pascal lists its editable source export first; generated C is a separately named action.
+        if (!machine) primary.download[this.state.lang === 'pascal' ? 'unshift' : 'push']({id: 'source', label: this.L.saveFile,
+            action: this.saveCodeFile});
         if (machine === 'cp1') primary.download.push({id: 'cp1-listing', label: german ? 'CP1-Listing' : 'CP1 listing',
             action: () => window.dispatchEvent(new CustomEvent('bw-cp1-export-request'))});
         const trainerRun = {kim1: '[data-kim1-run-source]', microtronic: '[data-microtronic-run-source]'}[machine];
@@ -13478,7 +13527,8 @@ PseudocodeImporter.propTypes = {
     onReady: PropTypes.func,
     // Injected by connect() with no mapDispatchToProps. Declared so the refusal
     // alert is not a silent prop-types warning in development.
-    dispatch: PropTypes.func
+    dispatch: PropTypes.func,
+    exportProjectTitle: PropTypes.string
 };
 
 PseudocodeImporter.defaultProps = {
@@ -13492,5 +13542,7 @@ PseudocodeImporter.defaultProps = {
 
 export default connect(state => ({
     vm: state.scratchGui.vm,
-    locale: state.locales && state.locales.locale
+    locale: state.locales && state.locales.locale,
+    // Only the Pascal desktop C export reads this; it names the downloaded ZIP.
+    exportProjectTitle: state.scratchGui.projectTitle
 }))(PseudocodeImporter);
