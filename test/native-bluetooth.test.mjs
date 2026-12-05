@@ -753,6 +753,66 @@ describe('a hub connection, end to end', () => {
         });
     };
 
+    test('reselecting a connected device refreshes its service list and keeps existing objects', async t => {
+        t.after(() => getSession().close());
+        native.status.stopDiscovery = true;
+        native.status.sessionSelections = true;
+        provideServices(t, {result: [{uuid: BOOST_SERVICE, characteristics: [{uuid: BOOST_CHAR}]}]});
+        const device = await pickHub();
+        const {gatt} = device;
+        await gatt.connect();
+        const original = await gatt.getPrimaryService(BOOST_SERVICE);
+        await assert.rejects(gatt.getPrimaryService(BATTERY_SERVICE), {name: 'NotFoundError'});
+
+        const again = await pick(navigator.bluetooth.requestDevice({
+            filters: [{name: device.name}],
+            optionalServices: [BATTERY_SERVICE]
+        }), device.name);
+        assert.equal(again, device);
+        assert.ok(gatt.connected);
+        assert.equal(await gatt.getPrimaryService(BOOST_SERVICE), original);
+        const battery = await gatt.getPrimaryService(BATTERY_SERVICE);
+        assert.equal((await battery.getCharacteristic(BATTERY_LEVEL)).uuid, BATTERY_LEVEL);
+        assert.deepEqual(await gatt.getPrimaryServices(), [original, battery]);
+        assert.equal(native.sent.filter(message => message.method === 'connect').length, 1);
+        assert.equal(native.sent.filter(message => message.method === 'getServices').length, 2);
+    });
+
+    test('a service reply from before reselection cannot clear the new enumeration', async t => {
+        t.after(() => getSession().close());
+        native.status.stopDiscovery = true;
+        native.status.sessionSelections = true;
+        const handle = native.handle.bind(native);
+        const replies = [];
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'getServices') return handle(socket, message);
+            replies.push(response => socket.deliver({id: message.id, ...response}));
+        });
+        const waitForReply = async index => {
+            for (let i = 0; i < 50 && !replies[index]; i++) {
+                await new Promise(resolve => setTimeout(resolve, 5));
+            }
+            assert.ok(replies[index], 'expected a native service request');
+            return replies[index];
+        };
+
+        const {gatt} = await pickHub();
+        await gatt.connect();
+        const stale = assert.rejects(gatt.getPrimaryServices(), /delayed error/);
+        const rejectStale = await waitForReply(0);
+        await pickHub();
+        const fresh = gatt.getPrimaryService(BATTERY_SERVICE);
+        const resolveFresh = await waitForReply(1);
+        rejectStale({error: {code: -32000, message: 'delayed error'}});
+        await stale;
+
+        const parallel = gatt.getPrimaryServices();
+        resolveFresh({result: [{uuid: BATTERY_SERVICE, characteristics: []}]});
+        const service = await within(fresh, 1000, 'fresh enumeration');
+        assert.deepEqual(await within(parallel, 1000, 'shared fresh enumeration'), [service]);
+        assert.equal(replies.length, 2);
+    });
+
     test('parallel service lookups share one native discovery and reuse service objects', async t => {
         provideServices(t);
         const {gatt} = await pickHub();
