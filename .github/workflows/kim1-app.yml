@@ -131,6 +131,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends cc65
           cl65 --version
+      - name: Validate the Linux service unit
+        run: systemd-analyze verify services/kim1-crispbasic/brickwright-kim1-compiler.service
       - name: Verify committed source and mirror checks
         run: npm run test:source
       - name: Compile and execute all twelve KIM-1 BASIC lessons

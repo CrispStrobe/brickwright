@@ -102,6 +102,8 @@ monitor workflow uses an Intel HEX image linked at `$2000`. [Build and import th
 | --- | --- |
 | BASIC-KIM-01 | Configured Code Run and the green flag compile the active listing with cc65 and boot it through the monitor TTY in Controller. Both the service and app validate the image in `$2000–$3BFF`. The full-app acceptance workflow checks all twelve lessons in the monitor and exercises Code Run, Green Flag, Stop, cancellation and recovery in the built editor. Set `BW_CRISPBASIC_KIM1_ENDPOINT` for the intended distribution and qualify this route on native WebViews. |
 
+[Linux compiler service deployment](../services/kim1-crispbasic/README.md#linux-deployment)
+
 Run the firmware probe with the packaged compiler, LabWired assets, ARM GNU
 GCC, binutils, and newlib-nano on PATH.
 
