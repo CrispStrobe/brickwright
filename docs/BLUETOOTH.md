@@ -287,6 +287,9 @@ The built-in chooser refreshes each listed device's name and signal strength
 as its advertisements arrive. If an updated advertisement stops passing the
 filters, the chooser removes the peripheral and cancels that scan's
 provisional permission. A later matching advertisement can bring it back.
+Once discovery ends or the peer reports a timeout, the chooser closes if it
+has no selectable devices. If a scan fails with devices still listed, the
+chooser keeps the failure message visible while those devices remain selectable.
 
 Filter names and prefixes use a 248-byte UTF-8 limit, and prefixes must be
 nonempty. Supply at least one entry when including a service or advertisement

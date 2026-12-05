@@ -2286,6 +2286,99 @@ describe('a hub connection, end to end', () => {
         assert.equal((await within(pick(request, 'Hub A'), 1000, 'rediscovered hub')).id, first.peripheralId);
     });
 
+    const controlChooserScan = t => {
+        t.after(closeTestChoosers);
+        const handle = native.handle.bind(native);
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'discover') return handle(socket, message);
+            native.sent.push(message);
+            socket.deliver({id: message.id, result: null});
+        });
+        return async () => {
+            const {params: {scanId}} = await waitForDiscover();
+            const socket = native.sockets.at(-1);
+            return (method, params) => socket.onmessage({
+                data: JSON.stringify({method, params: {scanId, ...params}})
+            });
+        };
+    };
+
+    test('the legacy scan timeout closes an empty chooser', async t => {
+        const start = controlChooserScan(t);
+        native.refuse.add('getStatus');
+        const rejected = assert.rejects(requestWith([{namePrefix: 'Hub'}]), {name: 'NotFoundError'});
+        const notify = await start();
+        notify('userDidNotPickPeripheral', {scanId: -1});
+        assert.ok(rowFor(body, 'Cancel'));
+        notify('userDidNotPickPeripheral', {scanId: undefined});
+        await within(rejected, 1000, 'legacy scan timeout');
+        assert.equal(body.children.length, 0);
+    });
+
+    test('losing the final row after discovery completes closes the chooser', async t => {
+        const start = controlChooserScan(t);
+        const rejected = assert.rejects(requestWith([{namePrefix: 'Hub'}]), {name: 'NotFoundError'});
+        const notify = await start();
+        notify('didDiscoverPeripheral', {peripheralId: 'A', name: 'Hub A'});
+        notify('discoverDidFinish', {count: 1});
+        notify('didDiscoverPeripheral', {peripheralId: 'B', name: 'Hub late'});
+        assert.equal(rowFor(body, 'Hub late'), undefined);
+        notify('didLosePeripheral', {peripheralId: 'A'});
+        await within(rejected, 1000, 'last row lost after completion');
+        assert.equal(body.children.length, 0);
+    });
+
+    test('a scan failure keeps its original reason after a duplicate terminal notice and row loss', async t => {
+        const start = controlChooserScan(t);
+        const rejected = assert.rejects(requestWith([{namePrefix: 'Hub'}]), {
+            name: 'NotFoundError', message: 'Radio became unavailable'
+        });
+        const notify = await start();
+        notify('didDiscoverPeripheral', {peripheralId: 'A', name: 'Hub A'});
+        notify('discoverDidFail', {message: 'Radio became unavailable'});
+        notify('userDidNotPickPeripheral', {});
+        assert.ok(walk(body).some(node => node.getAttribute('role') === 'status' &&
+            node.textContent === 'Radio became unavailable'));
+        notify('didLosePeripheral', {peripheralId: 'A'});
+        await within(rejected, 1000, 'last row lost after failure');
+    });
+
+    test('duplicate discovery refreshes a row and malformed identifiers never become selectable', async t => {
+        const start = controlChooserScan(t);
+        const request = requestWith([{namePrefix: 'Hub'}]);
+        const notify = await start();
+        for (const peripheralId of [undefined, '', 123]) {
+            notify('didDiscoverPeripheral', {peripheralId, name: 'Hub invalid'});
+        }
+        assert.equal(rowFor(body, 'Hub invalid'), undefined);
+        notify('didDiscoverPeripheral', {peripheralId: 'A', name: 'Hub A', rssi: -50});
+        const row = rowFor(body, 'Hub A');
+        row.focus();
+        notify('didDiscoverPeripheral', {peripheralId: 'A', name: 'Hub renamed', rssi: -70});
+        assert.equal(rowFor(body, 'Hub renamed'), row);
+        assert.equal(document.activeElement, row);
+        assert.ok(row.deepText.includes('-70 dBm'));
+        row.click();
+        assert.equal((await within(request, 1000, 'select rediscovered row')).name, 'Hub renamed');
+    });
+
+    test('a renamed advertisement that no longer matches is removed from the chooser', async t => {
+        const start = controlChooserScan(t);
+        const request = requestWith([{name: 'Hub A'}]);
+        const notify = await start();
+        notify('didDiscoverPeripheral', {peripheralId: 'A', name: 'Hub A'});
+        const row = rowFor(body, 'Hub A');
+        row.focus();
+        notify('didUpdatePeripheral', {peripheralId: 'A', name: 'Hub B'});
+        assert.equal(rowFor(body, 'Hub A'), undefined);
+        assert.equal(rowFor(body, 'Hub B'), undefined);
+        assert.equal(document.activeElement, rowFor(body, 'Cancel'));
+        row.click();
+        notify('didDiscoverPeripheral', {peripheralId: 'A', name: 'Hub A'});
+        assert.notEqual(rowFor(body, 'Hub A'), row);
+        assert.equal((await within(pick(request, 'Hub A'), 1000, 'matching advertisement returns')).name, 'Hub A');
+    });
+
     test('a completed scan rejects if its last row was withdrawn', async t => {
         t.after(closeTestChoosers);
         const handle = native.handle.bind(native);
