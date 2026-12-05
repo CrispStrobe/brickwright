@@ -289,6 +289,10 @@ Call `gatt.disconnect()` while `gatt.connect()` is pending to cancel the
 attempt with `AbortError`. The built-in transport releases that attempted
 connection and keeps the selected device available for retry. A retry waits
 for the radio to finish cleaning up the previous attempt.
+If the radio connects but GATT discovery fails, the built-in transport
+releases the partial connection and keeps the selected device available for
+retry. If release fails, the next attempt retries it before opening a fresh
+link.
 
 ## Filtering BLE advertisements
 
