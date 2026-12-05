@@ -1,0 +1,135 @@
+# CrispLib in the Code tab
+
+The JavaScript and Python console workers ship CRC-16/CCITT-FALSE offline.
+Their standard check for the nine ASCII digits is 10673 (0x29B1).
+
+```js
+console.log(crispLib.crc16([49, 50, 51, 52, 53, 54, 55, 56, 57]));
+```
+
+```python
+from crisplib import crc16
+print(crc16(b"123456789"))
+```
+
+Use the previous result as the second argument to continue a checksum. For a
+single byte, call `crispLib.crc16Byte(state, octet)` or import
+`crc16_byte(state, octet)` from the Python module. Inputs are bytes in the
+range 0–255 and unsigned 16-bit states. Invalid arguments raise a language
+error. Both workers instantiate the same freestanding C implementation on
+the first byte update. Each worker owns its instance.
+
+## Lower bound on signed 16-bit data
+
+Pass a sorted array of integers from −32768 to 32767. The result gives
+the zero-based insertion position and whether the key occurs. A repeated
+key returns its first index. The optional search provider is loaded on
+the first search. The worker copies up to 32767 elements per call.
+
+```js
+console.log(crispLib.lowerBoundI16([-9, -2, -2, 7], -2));
+// {position: 1, found: true}
+```
+
+```python
+from crisplib import lower_bound_i16
+print(lower_bound_i16([-9, -2, -2, 7], 3))  # (3, False)
+```
+
+JavaScript accepts an Array or Int16Array. Python accepts a list or tuple.
+Large sequences and out-of-range, fractional or boolean elements raise
+a language error. The caller supplies the elements in nondecreasing order.
+
+## Sort a signed 16-bit range in place
+
+Use zero-based bounds. The first index is included and the limit is
+excluded. The call validates the bounds and all elements before sorting.
+The maximum length is 32,767. Empty ranges and singletons are valid.
+Both workers load the 617-byte freestanding C sort on the first call.
+
+```js
+const readings = [90, 4, -2, 4, 1, -90];
+crispLib.sortI16(readings, 1, 5);
+console.log(readings); // [90, -2, 1, 4, 4, -90]
+```
+
+```python
+from crisplib import sort_i16
+readings = [90, 4, -2, 4, 1, -90]
+sort_i16(readings, 1, 5)
+print(readings)  # [90, -2, 1, 4, 4, -90]
+```
+
+JavaScript accepts an ordinary dense Array with data elements or an
+Int16Array. Selected array slots must be writable for ranges of at least
+two elements. Python takes a mutable list. Each call updates the original
+container and returns JavaScript `undefined` or Python `None`.
+
+## Replay a sequence from an integer seed
+
+The Code-tab workers expose the first Wichmann–Hill component as a small,
+deterministic generator for examples and simulations. Choose a seed from
+1 to 30,268 and pass each result to the next call. Reusing the starting seed
+reproduces the sequence. Each caller keeps its own state.
+
+```js
+let state = 1;
+state = crispLib.prngNext(state); // 171
+console.log(crispLib.prngNext(state)); // 29241
+```
+
+```python
+from crisplib import prng_next
+state = prng_next(1)  # 171
+print(prng_next(state))  # 29241
+```
+
+Out-of-range integers return zero, including inputs wider than Wasm i32.
+Fractional values and booleans raise `TypeError`. JavaScript accepts integer
+`Number` values, and Python accepts `int`. Valid calls use an independent
+279-byte freestanding Wasm module with no imports or initial memory pages.
+
+## Decode hexadecimal text into an existing buffer
+
+Each pair of ASCII digits represents one byte. Both upper- and lowercase
+A–F are accepted. Supply a string of up to 65,534 characters and a
+destination with space for half as many bytes. The return value counts the
+bytes written. Empty input returns zero. The suffix of the destination
+keeps its previous contents.
+
+```js
+const out = new Uint8Array([7, 7, 7, 7]);
+const written = crispLib.hexDecodeInto("00ff80", out);
+// written === 3, out contains [0, 255, 128, 7]
+```
+
+```python
+from crisplib import hex_decode_into
+out = [7, 7, 7, 7]
+written = hex_decode_into("00ff80", out)
+# written == 3, out == [0, 255, 128, 7]
+```
+
+Input must contain an even number of hexadecimal digits. A prefix,
+whitespace, or any other character raises JavaScript `SyntaxError`.
+A short output buffer or an input beyond the worker limit raises
+`RangeError`. Python raises `ValueError` for each of these cases.
+Both workers raise `TypeError` for incompatible container types and
+preserve the caller's output on failure.
+
+## Updating the embedded module
+
+The source and generator are MIT-licensed and pinned to
+[CrispLib c26eb5b9](https://github.com/CrispStrobe/CrispLib/tree/c26eb5b9b186a8d5d216bfbe7dcd05c8c478ffdf).
+Use the LLVM installation from Emscripten SDK 4.0.23 for an identical build.
+Run the following from the Brickwright checkout with `CRISPLIB` set to
+the pinned source directory and `WASM_CC` set to that SDK's Clang executable.
+
+```sh
+python3 "$CRISPLIB/tools/build-worker-sdk.py" overlay/scratch-gui/src/lib/crisplib-worker.js
+cp overlay/scratch-gui/src/lib/crisplib-worker.js packages/scratch-gui/src/lib/crisplib-worker.js
+```
+
+The generated module includes the MIT notice. The production session, worker
+builders, and browser fixture can be replayed with CrispLib's
+`tools/test-brickwright.mjs --integrated`.
