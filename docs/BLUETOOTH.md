@@ -230,6 +230,9 @@ Use the chooser again before connecting from a new session.
 Call `await device.forget()` to remove a device from this session and release
 its GATT connection if active. Select that device again to grant it service
 access. Other selected devices keep their grants.
+New connection calls for that device return `NetworkError` while the forget
+request is pending. If the request fails, the existing selection can still
+connect.
 
 Reselect a connected hub with additional `optionalServices` to use them on
 its existing GATT connection. Brickwright refreshes the service list after
@@ -317,6 +320,14 @@ provisional permission. A later matching advertisement can bring it back.
 Once discovery ends or the peer reports a timeout, the chooser closes if it
 has no selectable devices. If a scan fails with devices still listed, the
 chooser keeps the failure message visible while those devices remain selectable.
+For stock Scratch Link, the chooser stops collecting results after 15 seconds
+if the peer hasn't reported completion. Devices already listed remain selectable.
+Cancelling or closing an empty stock chooser releases its scan socket. A
+successful selection keeps the socket open for the connection. Stock Scratch
+Link shares connection and discovery state, so disconnect the current device
+before opening another chooser on that transport.
+A new stock scan or a closed socket expires the previous selection. Use the
+chooser again before reconnecting in either case.
 Cancelling a scan releases its place in the adapter queue. When the transport
 closes, its discovery stops while the native service waits to release any
 connection owned by that session.
@@ -354,6 +365,9 @@ Include any services you intend to access in `filters[].services` or
 shim checks for service-data and exclusion support before scanning and reports
 `NotSupportedError` when the selected Scratch Link peer lacks either requested
 feature.
+Stock Scratch Link requires at least one filter and supports one manufacturer
+identifier per filter. To match any of several identifiers, use a separate
+filter for each one.
 
 ## Our Rust vs the reference, line by line (2026-08-28)
 
