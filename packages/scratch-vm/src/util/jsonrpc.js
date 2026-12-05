@@ -1,7 +1,7 @@
 class JSONRPC {
     constructor () {
         this._requestID = 0;
-        this._openRequests = {};
+        this._openRequests = new Map();
     }
 
     /**
@@ -13,13 +13,21 @@ class JSONRPC {
     sendRemoteRequest (method, params) {
         const requestID = this._requestID++;
 
-        const promise = new Promise((resolve, reject) => {
-            this._openRequests[requestID] = {resolve, reject};
+        return new Promise((resolve, reject) => {
+            this._openRequests.set(requestID, {resolve, reject});
+            try {
+                this._sendRequest(method, params, requestID);
+            } catch (error) {
+                this._openRequests.delete(requestID);
+                reject(error);
+            }
         });
+    }
 
-        this._sendRequest(method, params, requestID);
-
-        return promise;
+    _rejectOpenRequests (error) {
+        const requests = this._openRequests;
+        this._openRequests = new Map();
+        for (const request of requests.values()) request.reject(error);
     }
 
     /**
@@ -84,8 +92,8 @@ class JSONRPC {
 
     _handleResponse (json) {
         const {result, error, id} = json;
-        const openRequest = this._openRequests[id];
-        delete this._openRequests[id];
+        const openRequest = this._openRequests.get(id);
+        this._openRequests.delete(id);
         if (openRequest) {
             if (error) {
                 openRequest.reject(error);
@@ -97,14 +105,15 @@ class JSONRPC {
 
     _handleRequest (json) {
         const {method, params, id} = json;
+        const session = this._openRequests;
         const rawResult = this.didReceiveCall(method, params);
         if (id !== null && typeof id !== 'undefined') {
             Promise.resolve(rawResult).then(
                 result => {
-                    this._sendResponse(id, result);
+                    if (session === this._openRequests) this._sendResponse(id, result);
                 },
                 error => {
-                    this._sendResponse(id, null, error);
+                    if (session === this._openRequests) this._sendResponse(id, null, error);
                 }
             );
         }
