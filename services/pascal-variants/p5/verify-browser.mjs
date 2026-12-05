@@ -5,12 +5,26 @@ import {createHash} from 'node:crypto';
 import {createServer} from 'node:http';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {chromium} from 'playwright';
+import {chromium, firefox} from 'playwright';
 import hostLock from './ack-host.lock.json' with {type: 'json'};
 
 const [imagesDir, ackDir, nativeReport, extraCases] = process.argv.slice(2);
 if (!imagesDir || !ackDir) throw new Error('Usage: node verify-browser.mjs P5_IMAGES_DIR ACK_WASM_DIR [NATIVE_REPORT.json] [SUPPLIER_CASES.json]');
 const here = path.dirname(fileURLToPath(import.meta.url));
+const browserName = process.env.P5_BROWSER || 'chromium';
+const engine = {chromium, firefox}[browserName];
+if (!['chromium', 'firefox'].includes(browserName)) throw new Error('P5_BROWSER must be chromium or firefox');
+
+// The candidate runs under a distinct receipt on this qualification origin.
+// The emitted production worker continues to trust its original receipt.
+let candidateWorker;
+if (process.env.P5_PAGED_DEFINEDNESS === '1') {
+    const shipped = 'c7ec4a84778720fa2ce0b60d6a3ca2be39d3fabb578b0db9dfb301d9a203c910';
+    const paged = '318c16dae34194688fb49d61f8dbe5bbf20f3b5168657bb7cff955caa5e46654';
+    const worker = await readFile(path.join(here, 'worker.mjs'), 'utf8');
+    assert.equal(worker.split(shipped).length, 2, 'expected exactly one shipped P5 receipt pin');
+    candidateWorker = worker.replace(shipped, paged);
+}
 const ackFiles = ['em.mjs', 'em-worker.mjs', 'em-runtime.mjs', 'cpm-runtime.mjs', 'cpm.mjs',
     'manifest.json', 'stage-em-int.mjs', 'stage-em-int.wasm'];
 const files = new Map(['worker.mjs', 'ack-host.lock.json'].map(name => ['/' + name, path.join(here, name)]));
@@ -65,7 +79,8 @@ const server = createServer(async (request, response) => {
         else if (file) {
             const types = {'.mjs': 'text/javascript', '.js': 'text/javascript', '.json': 'application/json'};
             const type = types[path.extname(file)] || 'application/octet-stream';
-            response.writeHead(200, {'Content-Type': type}).end(await readFile(file));
+            const body = url.pathname === '/worker.mjs' && candidateWorker ? candidateWorker : await readFile(file);
+            response.writeHead(200, {'Content-Type': type}).end(body);
         } else response.writeHead(404).end();
     } catch (error) {
         response.destroy(error);
@@ -75,7 +90,8 @@ await new Promise((resolve, reject) => server.once('error', reject).listen(0, '1
 const origin = `http://127.0.0.1:${server.address().port}`;
 let browser;
 try {
-    browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
+    const executablePath = process.env[`PLAYWRIGHT_${browserName.toUpperCase()}_EXECUTABLE_PATH`];
+    browser = await engine.launch({executablePath});
     const context = await browser.newContext();
     let workers = 0;
     const open = async () => {
@@ -90,7 +106,8 @@ try {
     await page.goto(origin);
     await page.evaluate(() => navigator.serviceWorker.register('/sw.js').then(() => true));
     await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller), null, {timeout: 30000});
-    await context.setOffline(true);
+    // Closing the only asset origin below also prevents Firefox network fallback.
+    if (browserName === 'chromium') await context.setOffline(true);
     const closed = new Promise(resolve => server.close(resolve));
     server.closeAllConnections();
     await closed;
@@ -227,7 +244,7 @@ try {
     assert.deepEqual(stopped, {name: 'AbortError', code: 'ABORTED', output: live ? 'ready' : ''});
     assert.deepEqual(await expectOutput(edited.trimEnd().replaceAll('\n', '\r'), '48\n'), decks.edited);
     assert.equal(workers, 23);
-    console.log(`Chromium ${browser.version()}: server closed, browser offline. ${workers} fresh ACK EM workers.\n` +
+    console.log(`${browserName} ${browser.version()}: asset server closed. ${workers} fresh ACK EM workers.\n` +
         'Product 42, edited 48; undeclared name rejected before execution; nested VAR and stdin: 18 24;\n' +
         'range error detected, diagnostic-like output preserved; infinite loop stopped, CR-only unterminated edit rerun: 48.');
     console.log(JSON.stringify(decks, null, 2));
