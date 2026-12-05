@@ -496,10 +496,13 @@ class BluetoothRemoteGATTService {
 
 }
 
+let nextDisconnectToken = 0;
+
 class BluetoothRemoteGATTServer {
-    constructor (device, canDisconnect) {
+    constructor (device, {gattDisconnect, gattDisconnectNotification} = {}) {
         this.device = device;
-        this._canDisconnect = canDisconnect;
+        this._canDisconnect = gattDisconnect === true;
+        this._watchDisconnect = gattDisconnectNotification === true;
         this._disconnecting = null;
         this.connected = false;
         this._connection = null;
@@ -514,8 +517,19 @@ class BluetoothRemoteGATTServer {
         this._connection = connection;
         // Start opening the transport before subscribing. Opening can retire
         // a previous socket and emit its close event synchronously.
-        const request = session.request('connect', {peripheralId: this.device.id});
+        const disconnectToken = this._watchDisconnect ? ++nextDisconnectToken : undefined;
+        const request = session.request('connect', {peripheralId: this.device.id, disconnectToken}, {
+            signal: connection.abort.signal
+        });
         connection.offClose = session.on('sessionDidClose', () => this._markDisconnected(connection));
+        if (disconnectToken !== undefined) {
+            connection.offDrop = session.on('peripheralDidDisconnect', params => {
+                if (params?.peripheralId === this.device.id &&
+                    Array.isArray(params.disconnectTokens) && params.disconnectTokens.includes(disconnectToken)) {
+                    this._markDisconnected(connection);
+                }
+            });
+        }
         connection.ready = request.then(() => {
             this._requireConnection(connection);
             this.connected = true;
@@ -544,6 +558,7 @@ class BluetoothRemoteGATTServer {
         this.connected = false;
         this._cache.clear();
         connection.offClose();
+        connection.offDrop?.();
         connection.notifications.forEach(unsubscribe => unsubscribe());
         connection.abort.abort(new DOMException('Bluetooth GATT connection closed', 'NetworkError'));
         if (wasConnected) this.device.dispatchEvent(new Event('gattserverdisconnected'));
@@ -651,11 +666,11 @@ class BluetoothRemoteGATTServer {
 }
 
 class BluetoothDevice extends EventTarget {
-    constructor (id, name, canDisconnect) {
+    constructor (id, name, capabilities) {
         super();
         this.id = id;
         this.name = name;
-        this.gatt = new BluetoothRemoteGATTServer(this, canDisconnect);
+        this.gatt = new BluetoothRemoteGATTServer(this, capabilities);
     }
 }
 
@@ -797,6 +812,7 @@ const findDevice = async (options, scanId) => {
     const offClose = session.on('sessionDidClose', () => picker.dismiss(tx('disconnected'), 'NetworkError'));
 
     const scan = new AbortController();
+    let selection;
     try {
         // Wait for the reply before returning a device, while letting Cancel
         // reject immediately even if the native peer has not replied yet.
@@ -806,8 +822,9 @@ const findDevice = async (options, scanId) => {
                 filters, exclusionFilters, optionalServices, acceptAllDevices, scanId
             }, {signal: scan.signal})
         ]);
+        selection = chosen.id;
         bleLog('info', 'ble', 'chose', `${chosen.name} (${chosen.id})`);
-        return new BluetoothDevice(chosen.id, chosen.name, status?.gattDisconnect === true);
+        return new BluetoothDevice(chosen.id, chosen.name, status || undefined);
     } finally {
         scan.abort();
         offDiscover();
@@ -815,6 +832,11 @@ const findDevice = async (options, scanId) => {
         offDone();
         offClose();
         picker.dismiss(tx('scanFailed'));
+        if (status?.stopDiscovery === true && session.isOpen) {
+            session.request('stopDiscovery', {scanId, peripheralId: selection}).catch(error => {
+                bleLog('debug', 'ble', 'could not stop Bluetooth discovery', error.message);
+            });
+        }
     }
 };
 
