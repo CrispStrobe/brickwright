@@ -1,0 +1,78 @@
+# Pascal-P5 reference compiler and interpreter
+
+This is the BW-ENG-01 handoff for a classical Pascal Stage profile. The adapter compiles editor text using Pascal-P5 1.4 and runs the resulting P-code on its matching P-machine. Both tools rebuild as EM44 executables. A native ACK interpreter and the full interpreter from the ACK Wasm release run the same images. The Code tab, Controller and project persistence are the next BW-PAS-02 integration.
+
+## Rebuild on Linux x86-64
+
+Start in the Brickwright checkout with Git, GitHub CLI and Python 3. The native SDK is available in the [ACK supplier run](https://github.com/CrispStrobe/ack/actions/runs/47364995067/artifacts/15860094022). Its Actions artifact has finite retention. The [Pascal-P5 replay workflow](../../../.github/workflows/pascal-p5.yml) also rebuilds the needed EM44 tools from the exact ACK commit and runs the supplier's packaging script.
+
+```sh
+p5="$PWD/services/pascal-variants/p5"
+work="$(mktemp -d)"
+ackrev=734ac2999c30323dda7d699130ee4fa4abbd3ff5
+git clone https://github.com/samiam95124/Pascal-P5.git "$work/source"
+git -C "$work/source" checkout --detach f730c1c03de861dfcf1a88c7b320268c3a456bcc
+gh run download 47364995067 -R CrispStrobe/ack --name "ack-linux-$ackrev" --dir "$work/sdk"
+(cd "$work/sdk" && echo "1f3e0901753d0369ea7d49a612a2481bbcf364022eb8ea7c944433eebb9cac1a  ack-$ackrev-linux-x86_64.tar.gz" | sha256sum --check)
+tar xzf "$work/sdk/ack-$ackrev-linux-x86_64.tar.gz" -C "$work"
+python3 "$p5/build.py" --source "$work/source" --ackdir "$work/ack" --out "$work/images"
+python3 "$p5/verify-native.py" --ackdir "$work/ack" --images "$work/images" > "$work/native.json"
+cmp "$work/native.json" "$p5/native-reference.json"
+```
+
+The build verifies all three upstream sources and selects their 32-bit configuration in Python. ACK's Pascal frontend needs `{$i255}` to represent P5's 256-element sets. The host adaptation changes the three interpreter abort paths to `halt(1)`. Upstream jumps to its ordinary termination message and returns zero after these errors. Checking the actual exit status preserves legitimate guest output that looks like a diagnostic. Python and the pinned native ACK SDK suffice for the complete build.
+
+| Product | Bytes | SHA-256 |
+| --- | ---: | --- |
+| P5 compiler, `pcom.em` | 76,209 | `c3f25d4de80cfcc0f5b0923ca8ef0d2c5ce3dd7ff1b36b23e82a495bd12a2d46` |
+| P5 assembler/interpreter, `pint.em` | 99,724 | `986e238924f27beb525e139e55c51f565a1262b9a7cf8f82b501d942b4c78370` |
+| Build receipt | 877 | `c7ec4a84778720fa2ce0b60d6a3ca2be39d3fabb578b0db9dfb301d9a203c910` |
+| `pascal-p5-em44.zip` with images, receipt and both notices | 57,693 | `ae1ace5b6e7244d1be4661a0f503f0d721bf2fc4337e870bc52abc63e45654d9` |
+
+Independent checkouts and freshly extracted SDKs reproduced the ZIP and the [native execution record](native-reference.json) byte-for-byte. The P-machine has a 16,777,216-byte program and data store and a 2,097,153-byte definedness array. Its guest integers and pointers are 32 bits. On Linux x86-64 the native `em_int` executable was 566,112 bytes. On the product fixture the host reported process peak resident sets of 9,216 KiB for compilation and 38,308 KiB for execution. These measurements include host overhead. The browser fixture caches eight ACK files totalling 533,075 bytes including its manifest, support modules and 179,107-byte full-interpreter Wasm module, plus the P5 images, their receipt and the adapter.
+
+The archive locks the native ACK invocation without an optimization switch. An additional Linux/Node build experiment fed the configured Pascal files to the published ACK compiler with `optimize: 0`. It emitted 69,813- and 98,408-byte EM images. Explicit native `-O0` reproduced both images, and the pair reproduced the complete native fixture record. A future portable bootstrap can use that pairing with its own package identity.
+
+## Run in disconnected Chromium
+
+Use Node and the checkout's Playwright dependency, or the small standalone Playwright install in the workflow. Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to use an installed Chromium. Obtain the [matching ACK browser release](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-734ac2999c30323dda7d699130ee4fa4abbd3ff5).
+
+```sh
+gh release download "brickwright-wasm-$ackrev" -R CrispStrobe/ack --pattern ack-wasm.zip --dir "$work"
+(cd "$work" && echo 'b51baf6255c9ad109d5eb6b17d78609347e2296557c4e1c127880a7b95794ca8  ack-wasm.zip' | sha256sum --check)
+unzip -q "$work/ack-wasm.zip" -d "$work/ack-wasm"
+node "$p5/verify-browser.mjs" "$work/images" "$work/ack-wasm" "$work/native.json"
+```
+
+The [recorded Chromium 151.0.7922.34 run](chromium-reference.txt) used Playwright 1.62.1. Its 19 core workers and six CRC workers passed in a single run. The verifier caches its listed local assets, takes Chromium offline and closes the HTTP server before compilation. The adapter verifies the pinned P5 receipt, the two images and the ACK manifest. Each compile and execution uses a new worker and filesystem. Pass an `AbortSignal` to interrupt either phase. The default deadline is 30 seconds per phase. The qualification harness supplies a 180-second deadline per phase for the longer supplier corpus, including the generated all-byte program. ACK validates the requested budget and still accepts cancellation throughout. Success returns P-code and the guest output as bytes and as a one-byte-per-character string. Failures carry the compiler listing or runtime diagnostic, logical filename `main.pas` and the line when supplied. This version accepts ASCII text source and stdin and reports the first unsupported character and line. Its private compilation copy normalizes CR and CRLF and supplies a missing final newline to the P5 scanner. Byte output preserves all values through 255.
+
+| Program or control | Observed result |
+| --- | --- |
+| Change `6 * 7` to `6 * 8` | `42`, then `48`. Each P-code file is 377 bytes. Their SHA-256 digests begin `abe231b26411` and `7bdcbd7e2e1f`. |
+| Nested scope, array and `var` parameter | A nested procedure captures its enclosing factor. Native stdin `7` gives `42 56`. Browser stdin `3` gives `18 24`. |
+| Undeclared identifier | Line 3, code 104, `Identifier not declared`. The adapter discards the compiler's partial instruction file. |
+| Array bounds | Index 3 exits with status 1 at line 6. A fresh run with index 2 prints `8`. |
+| Stop and rerun | Cancelling an infinite loop aborts its worker. A fresh run of the edited program prints `48`. |
+
+## Standalone CrispLib CRC-16
+
+The supplier composes the unchanged Pascal type and routines with a fixed-bound caller. P5 rejects the existing ACK example's conformant-array parameter at composed line 50. The P5 example prints `10673` for `123456789` and `14736` after its last digit changes to `8`. Both compiled P-code files are 5,290 bytes. Disconnected Chromium reproduced both native outputs and P-code hashes. Native and disconnected Chromium also checked all seven canonical vectors through the byte and bounded-block routines. The vector program produced the same 28,392-byte P-code on both hosts (SHA-256 `b3e6bf1686c8676849febc5f887bdc27d34e9b0b9cddd598e0fa454a28e628a1`). Its all-byte case feeds 0 through 255 and returned 16,317 (0x3FBD) on both paths, with zero errors. [CrispLib implementation, measurements and full hashes](https://github.com/CrispStrobe/CrispLib/blob/f30fe40cd8fca6df50cfcb9686a9cd73defdafab/reports/2026-12-05/pascal-p5-crc.md)
+
+```sh
+git clone https://github.com/CrispStrobe/CrispLib.git "$work/crisplib"
+git -C "$work/crisplib" checkout --detach f30fe40cd8fca6df50cfcb9686a9cd73defdafab
+python3 "$work/crisplib/tests/pascal/test-p5-crc.py" --p5-tools "$p5" --ackdir "$work/ack" --images "$work/images" --browser-cases "$work/crc-cases.json" > "$work/crc-native.json"
+cmp "$work/crc-native.json" "$work/crisplib/reports/2026-12-05/pascal-p5-crc.json"
+node "$p5/verify-browser.mjs" "$work/images" "$work/ack-wasm" "$work/native.json" "$work/crc-cases.json"
+```
+
+## Inputs and distribution
+
+| Input | Role and notices |
+| --- | --- |
+| P5 `source/pcom.pas`, `source/pint.pas`, `source/mpb32.inc` | These are the compiler, interpreter and machine parameters built into the EM images. Upstream describes the original ETH Pascal-P code as public domain and applies Scott A. Franco's BSD terms to P5 additions. The ZIP includes the [upstream licensing section](notices/Pascal-P5.txt) referenced by the [upstream LICENSE](https://github.com/samiam95124/Pascal-P5/blob/f730c1c03de861dfcf1a88c7b320268c3a456bcc/LICENSE). |
+| ACK native SDK | Its compiler links Pascal startup and required EM44 library members into the two tools. The ZIP includes [ACK's redistribution notice](notices/ACK-Copyright.txt). The [EM44 descriptor](https://github.com/CrispStrobe/ack/blob/734ac2999c30323dda7d699130ee4fa4abbd3ff5/plat/em44/descr) defines the link. |
+| ACK browser host | The pinned ACK Wasm release separately supplies the full EM interpreter and its notices. Preserve those when staging the host. P5 compiles Pascal programs to P-code. |
+| Fixtures, validation suites and supplier sources | The local fixtures were written for this replay. P5's manual describes separate rights for historical validation suites. The ZIP includes only the two tools, receipt and notices. The separately composed CRC caller and routines carry CrispLib's MIT notice. |
+
+For BW-PAS-02, stage the verified ZIP and exact ACK host before wiring the adapter to the existing Code execution session. Qualify Run, green flag, Stop and fresh File-menu SB3 reopen with a distinct persisted P5 profile in the assembled app.

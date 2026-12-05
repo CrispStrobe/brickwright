@@ -244,6 +244,22 @@ On the built-in transport, looking up a service UUID outside the device's
 grants rejects with `SecurityError`. A granted service that the peripheral
 does not expose returns `NotFoundError`.
 
+Successful reads and incoming notifications both update the characteristic's
+`value` before dispatching `characteristicvaluechanged`. Use
+`oncharacteristicvaluechanged` or `addEventListener` to receive it. The device's
+`ongattserverdisconnected` handler runs after its GATT connection closes.
+Starting notifications on a characteristic whose reported flags support
+neither notifications nor indications returns `NotSupportedError`.
+Reads and writes also check the reported characteristic flags. Writes accept
+up to 512 bytes and update the cached `value` from the transmitted bytes after
+the transport reports success. A write does not emit a value-change event.
+
+Use a numeric or full UUID for any device-specific service or characteristic.
+The shim also recognizes common names such as the `heart_rate` and
+`environmental_sensing` services and the `heart_rate_measurement` and
+`battery_level` characteristics. The Brickwright service alias `nordic_uart`
+resolves to Nordic's vendor UUID `6e400001-b5a3-f393-e0a9-e50e24dcca9e`.
+
 Connection attempts, reads, and writes report `NetworkError` if the transport
 drops while they are pending. A write still rejects if the connection closes
 after acknowledgement and before the operation finishes. Refusals on a live
