@@ -7,6 +7,7 @@ import {
 import {compilerMatrix} from '../overlay/scratch-gui/src/lib/bw-matrix/compiler-routes.js';
 import {CODE_DOCUMENT_LANGUAGES} from '../overlay/scratch-gui/src/lib/code-source-document.js';
 import {CRISPBASIC_RISCV_PROFILE} from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
+import {CALLIOPE_BASIC_PROFILE, CALLIOPE_BASIC_RUN_ACTION} from '../overlay/scratch-gui/src/lib/bw-debug/calliope-basic-firmware.js';
 import {MICROBIT_BASIC_FIRMWARE_ACTION, MICROBIT_BASIC_RUN_ACTION} from '../overlay/scratch-gui/src/lib/bw-debug/microbit-basic-firmware.js';
 import {
     collectCodeToolbarActions, runCodeActionFromFlag, selectCodeAction
@@ -38,8 +39,16 @@ test('micro:bit BASIC offers SDK source export and Python runs in its simulator'
     assert.equal(codeLanguageRoutes('basic', 'microbit', {remoteToolchains: false})[2].available, false);
     assert.deepEqual(codeLanguageRoutes('python', 'microbit').map(({id, kind}) => [id, kind]),
         [['microbit-simulator', 'simulator']]);
-    assert.deepEqual(codeLanguageRoutes('basic', 'calliopemini'), []);
     assert.ok(codeLanguageRoutes('asm', 'microbit').every(route => route.kind !== 'simulator'));
+});
+
+test('Calliope BASIC offers a board-specific source export and a gated simulator run', () => {
+    const routes = codeLanguageRoutes('basic', 'calliopemini', {remoteToolchains: false});
+    assert.deepEqual(routes.map(({id, kind}) => [id, kind]),
+        [[CALLIOPE_BASIC_PROFILE, 'export'], [CALLIOPE_BASIC_RUN_ACTION, 'simulator']]);
+    assert.equal(routes[0].runnable, false);
+    assert.equal(routes[1].available, false);
+    assert.equal(codeLanguageRoutes('basic', 'microbit').some(route => route.id === CALLIOPE_BASIC_RUN_ACTION), false);
 });
 
 test('PyBadge keeps its conditional simulator distinct from the C99 export in both matrices', () => {
@@ -76,7 +85,7 @@ test('all hardware profiles offer the in-app BASIC interpreter only under Other 
 
 test('BASIC C99 source profiles retain board-specific export and offer no host run', () => {
     for (const [device, target] of [['arduino-nano', 'arduino-nano'], ['arduino-mega', 'arduino-mega'],
-        ['atmega168p', 'atmega168p'], ['esp8266', 'esp8266']]) {
+        ['atmega168p', 'atmega168p'], ['esp8266', 'esp8266'], ['calliopemini', 'calliope-mini-v1']]) {
         const profile = basicProfileFor(device, 'crispbasic');
         assert.equal(profile?.sourceTarget, target);
         assert.equal(basicProfileCompatible(profile, device), true);
@@ -84,7 +93,7 @@ test('BASIC C99 source profiles retain board-specific export and offer no host r
         assert.ok(routes.some(route => route.id === profile.id && route.kind === 'export' && route.runnable === false));
         assert.ok(!routes.some(route => route.kind === 'browser'));
     }
-    for (const machine of ['attiny85', 'calliopemini', 'samd51', 'arduboy']) {
+    for (const machine of ['attiny85', 'samd51', 'arduboy']) {
         assert.equal(basicProfileFor(machine, 'crispbasic'), undefined, machine);
         assert.equal(codeLanguageAvailable('basic', machine), false, machine);
     }

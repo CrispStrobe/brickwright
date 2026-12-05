@@ -29,6 +29,7 @@ export const crispBasicSourceTargets = Object.freeze([
     {id: 'msdos', label: 'MS-DOS', devices: ['i8086', 'i80386'], compact: true},
     {id: 'eater6502', label: 'Ben Eater 6502', devices: ['eater6502'], compact: true},
     {id: 'stc89c52rc', label: 'STC89C52RC', devices: ['stc89c52rc'], compact: true},
+    {id: 'calliope-mini-v1', label: 'Calliope mini 1.x', devices: ['calliopemini']},
     {id: 'microbit-v2', label: 'micro:bit V2', devices: ['microbit']},
     {id: 'stm32', label: 'STM32F103 Blue Pill', devices: []},
     {id: 'esp32', label: 'ESP32 DevKit', devices: []},

@@ -11,6 +11,8 @@ import {asmRouteFor, asmTargetForDevice, cRouteFor} from '../bw-asm/assemble-rou
 import {DOS_SOURCE_LANGUAGES, OWNED_CONSOLE_EXECUTION} from '../code-source-document.js';
 import {isSpectrumAssemblyTarget, SPECTRUM_C_PROFILE} from '../bw-asm/spectrum-assembly.js';
 import {pybadgeBasicRunAvailable, PYBADGE_BASIC_PROFILE} from '../bw-debug/pybadge-compile.js';
+import {calliopeBasicRunAvailable, CALLIOPE_BASIC_PROFILE, CALLIOPE_BASIC_RUN_ACTION}
+    from '../bw-debug/calliope-basic-firmware.js';
 import {microbitBasicFirmwareAvailable, microbitBasicRunAvailable, MICROBIT_BASIC_SOURCE_PROFILE,
     MICROBIT_BASIC_FIRMWARE_ACTION, MICROBIT_BASIC_RUN_ACTION}
     from '../bw-debug/microbit-basic-firmware.js';
@@ -161,6 +163,8 @@ const basicLabels = {
 export const basicProfileName = id => {
     const avrDevice = AVR_BASIC_DEVICES.find(device => id === `source:${device}`);
     if (avrDevice && avrBasicRunAvailable(avrDevice)) return `CrispBASIC · ${sourceTargets.get(avrDevice).label}`;
+    if (id === CALLIOPE_BASIC_PROFILE && calliopeBasicRunAvailable('calliopemini'))
+        return 'CrispBASIC · Calliope mini 1.x';
     if (id === ESP8266_BASIC_PROFILE && esp8266BasicRunAvailable('esp8266')) return 'CrispBASIC · NodeMCU ESP8266';
     if (id === PYBADGE_BASIC_PROFILE && pybadgeBasicRunAvailable('pybadge')) return 'CrispBASIC · PyBadge';
     return basicLabels[id] || id;
@@ -189,6 +193,10 @@ const profileRowsForBasic = ({device, remoteImages, remoteToolchains, riscvHoste
     if (AVR_BASIC_DEVICES.includes(device)) {
         rows.push(run(AVR_BASIC_RUN_ACTION, `CrispBASIC · ${sourceTargets.get(device).label} simulator`, 'simulator',
             avrBasicRunAvailable(device, remoteToolchains)));
+    }
+    if (device === 'calliopemini') {
+        rows.push(run(CALLIOPE_BASIC_RUN_ACTION, 'Run CrispBASIC on Calliope mini 1.x', 'simulator',
+            calliopeBasicRunAvailable(device, remoteToolchains)));
     }
     if (device === 'microbit') {
         rows.push(run(MICROBIT_BASIC_RUN_ACTION, 'Run CrispBASIC on micro:bit V2', 'simulator',

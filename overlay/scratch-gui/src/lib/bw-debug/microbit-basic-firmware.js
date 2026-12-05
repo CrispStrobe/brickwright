@@ -37,9 +37,14 @@ export async function microbitV2HexToElf (hex) {
 }
 
 export function validateMicrobitBasicHex (hex) {
-    const invalid = () => { throw new Error('The compiler did not return valid micro:bit V2 Intel HEX.'); };
+    return validateBasicFirmwareHex(hex, {label: 'micro:bit V2', flashStart: 0,
+        flashEnd: 0x80000, ramStart: 0x20000000, ramEnd: 0x20020000});
+}
+
+export function validateBasicFirmwareHex (hex, {label, flashStart, flashEnd, ramStart, ramEnd}) {
+    const invalid = () => { throw new Error(`The compiler did not return valid ${label} Intel HEX.`); };
     if (typeof hex !== 'string' || hex.length > 2 * 1024 * 1024) invalid();
-    const flash = new Int16Array(0x80000).fill(-1);
+    const flash = new Int16Array(flashEnd - flashStart).fill(-1);
     let upper = 0;
     let ended = false;
     for (const line of hex.trim().split(/\r?\n/)) {
@@ -49,8 +54,8 @@ export function validateMicrobitBasicHex (hex) {
         if (record.length !== count + 5 || (record.reduce((sum, octet) => sum + octet, 0) & 255)) invalid();
         const address = high * 256 + low;
         if (type === 0) {
-            const start = upper + address;
-            if (address + count > 0x10000 || start + count > flash.length) invalid();
+            const start = upper + address - flashStart;
+            if (address + count > 0x10000 || start < 0 || start + count > flash.length) invalid();
             for (let i = 0; i < count; i++) {
                 if (flash[start + i] !== -1) invalid();
                 flash[start + i] = record[4 + i];
@@ -64,8 +69,8 @@ export function validateMicrobitBasicHex (hex) {
     if (!ended || vector.includes(-1)) invalid();
     const resetTable = new DataView(Uint8Array.from(vector).buffer);
     const sp = resetTable.getUint32(0, true);
-    const reset = resetTable.getUint32(4, true);
-    if ((sp & 7) || sp <= 0x20000000 || sp > 0x20020000 || !(reset & 1) ||
+    const reset = resetTable.getUint32(4, true) - flashStart;
+    if ((sp & 7) || sp <= ramStart || sp > ramEnd || !(reset & 1) ||
         reset < 9 || reset >= flash.length || flash[reset - 1] < 0 || flash[reset] < 0) invalid();
     return hex;
 }

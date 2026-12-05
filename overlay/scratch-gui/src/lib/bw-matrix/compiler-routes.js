@@ -10,6 +10,7 @@ import {basicProfileAvailable, basicProfileName, basicProfilesFor, codeLanguageR
 import {crispBasicAvrAvailable, crispBasicCpmAvailable, crispBasicSourceTargets, CRISPBASIC_RISCV_PROFILE, crispBasicSpectrumProfile} from '../crispbasic-compiler.js';
 import {ESP8266_BASIC_RUN_ACTION} from '../bw-debug/esp8266-basic-firmware.js';
 import {AVR_BASIC_DEVICES, AVR_BASIC_RUN_ACTION} from '../bw-debug/avr-basic-firmware.js';
+import {CALLIOPE_BASIC_RUN_ACTION} from '../bw-debug/calliope-basic-firmware.js';
 import {MICROBIT_BASIC_FIRMWARE_ACTION, MICROBIT_BASIC_RUN_ACTION} from '../bw-debug/microbit-basic-firmware.js';
 import {C8051_PARTS, C8051_ROUTES, routeLabel, routeRequirement, routeReadiness} from './c8051-routes.js';
 
@@ -120,6 +121,11 @@ export const compilerMatrix = Object.freeze([
         execution: 'Compile and run on the SAMD51 simulator with serial and GPIO in Controller',
         available: environment => codeLanguageRoutes('basic', pybadgeBasicSimulatorProfile.device, environment)
             .some(route => route.id === pybadgeBasicSimulatorProfile.id && route.available)},
+    {id: CALLIOPE_BASIC_RUN_ACTION, label: 'CrispBASIC · Calliope mini 1.x', machine: 'Calliope mini 1.x', device: 'calliopemini',
+        execution: 'Run nRF51 firmware in LabWired with serial and ring-pad GPIO in Controller',
+        available: environment => codeLanguageRoutes('basic', 'calliopemini', environment)
+            .some(route => route.id === CALLIOPE_BASIC_RUN_ACTION && route.available),
+        requirement: 'Configured Calliope compiler, toolchain access and bundled LabWired'},
     {id: MICROBIT_BASIC_FIRMWARE_ACTION, label: 'CrispBASIC → Intel HEX', machine: 'micro:bit V2', device: 'microbit',
         execution: 'Compile and download flashable firmware',
         available: environment => codeLanguageRoutes('basic', 'microbit', environment)

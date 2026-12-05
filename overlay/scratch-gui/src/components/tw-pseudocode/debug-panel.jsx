@@ -1231,7 +1231,7 @@ class DebugPanel extends React.Component {
                     if (this._guestTerminal?.runner === runner && this._guestTerminal.raw === runner.terminal) {
                         this._guestTerminal.update(ui);
                     }
-                    else if (runner.terminal || runner.pybadgeGpio || runner.microbitGpio || ui.serialOutput?.length) {
+                    else if (runner.terminal || runner.pybadgeGpio || runner.microbitGpio || runner.calliopeGpio || ui.serialOutput?.length) {
                         this._mountGuestTerminal(runner, ui);
                     }
                     this.setState({ui});
@@ -1327,7 +1327,7 @@ class DebugPanel extends React.Component {
             keyboardSet,
             keyInFn: typeof runner.keyIn === 'function' ? byte => runner.keyIn(byte) : null,
             mouseInFn: typeof runner.mouseIn === 'function' ? event => runner.mouseIn(event) : null,
-            ...(selected === 'board:microbit-v2' ? {focusController: false} : {}), widget: {
+            ...(selected === 'board:microbit-v2' || runner.calliopeGpio ? {focusController: false} : {}), widget: {
             name: keyboardSet ? (keyboardSet === 'xt-set1' ? 'PC screen' : 'AT VGA') : 'LabWired display', type: 'simplevga', source: 'video',
             config: {width: (first && first.width) || (selected.includes('esp32-4848s040') ? 480 : 128),
                 height: (first && first.height) || (selected.includes('esp32-4848s040') ? 480 :
@@ -1390,7 +1390,7 @@ class DebugPanel extends React.Component {
         if (!raw && (!writable && !ui.serialOutput?.length ||
             pc && !runner.i8086MediaIo?.serial)) return;
         const sink = new Set();
-        const gpio = runner.pybadgeGpio || runner.microbitGpio;
+        const gpio = runner.pybadgeGpio || runner.microbitGpio || runner.calliopeGpio;
         const gpioSink = new Set();
         const getText = snapshot => {
             const serial = (snapshot.serialOutput || []).join('\n');
@@ -1419,7 +1419,7 @@ class DebugPanel extends React.Component {
                     new Blob([captureFilesystem()], {type: 'application/octet-stream'}))
             }),
             ...(gpio && {gpio: {
-                kind: runner.microbitGpio ? 'microbit' : 'pybadge',
+                kind: runner.calliopeGpio ? 'calliope' : runner.microbitGpio ? 'microbit' : 'pybadge',
                 subscribe: listener => {
                     gpioSink.add(listener);
                     listener(pins);

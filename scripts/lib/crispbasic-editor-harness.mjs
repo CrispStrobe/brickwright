@@ -68,6 +68,8 @@ import {prepareCompiledBasic, basicCompilerTarget, crispBasicAvrAvailable, crisp
     crispBasicConsoleRoute, crispBasicSpectrumProfile, CRISPBASIC_SPECTRUM_TARGET,
     CRISPBASIC_RISCV_PROFILE, crispBasicSourceTargets} from '/test-gui/lib/crispbasic-compiler.js';
 import {pybadgeBasicRunAvailable, PYBADGE_BASIC_PROFILE} from '/test-gui/lib/bw-debug/pybadge-compile.js';
+import {CALLIOPE_BASIC_PROFILE, CALLIOPE_BASIC_RUN_ACTION, calliopeBasicRunAvailable}
+    from '/test-gui/lib/bw-debug/calliope-basic-firmware.js';
 import {microbitBasicFirmwareAvailable, microbitBasicRunAvailable, MICROBIT_BASIC_SOURCE_PROFILE,
     MICROBIT_BASIC_FIRMWARE_ACTION, MICROBIT_BASIC_RUN_ACTION}
     from '/test-gui/lib/bw-debug/microbit-basic-firmware.js';

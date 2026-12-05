@@ -35,6 +35,7 @@
  */
 
 import {createPybadgeGpio} from './pybadge-gpio.js';
+import {CALLIOPE_BASIC_TARGET, readCalliopeOutputs} from './calliope-basic-firmware.js';
 import {readMicrobitP0Output} from './microbit-basic-firmware.js';
 import {PYBADGE_UART_SIM} from './pybadge-compile.js';
 import {createBasicStartup, isBundledMicrosoftBasic, microsoftBasicLine} from './basic-startup.js';
@@ -924,7 +925,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
     let conditionErrors = {};
     /** Serial output buffer — bytes received from adapter.onSerial, decoded as UTF-8. */
     let serialLines = [];
-    let espSerialTail = '';
+    let serialTail = '';
     let espSerialInput = null;
     let basicStartup = null;
     /**
@@ -1317,7 +1318,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             glowing: [...glowing],
             yieldBlocks: [...yieldOf.keys()],
             /** Serial output lines from the AVR USART (print statements). */
-            serialOutput: espSerialTail ? [...serialLines, espSerialTail] : serialLines.length ? [...serialLines] : undefined,
+            serialOutput: serialTail ? [...serialLines, serialTail] : serialLines.length ? [...serialLines] : undefined,
             /**
              * Named limits of the ATTACHED engine — the refusal ledger, plus any
              * caveat that only becomes true once a particular engine is running.
@@ -2460,6 +2461,9 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             wasm, chip, firmware: built.image, labwiredBoard: labBoard || undefined,
         });
         board = null;
+        if (labBoard?.name === CALLIOPE_BASIC_TARGET && userFirmware?.device === 'calliopemini') {
+            runner.calliopeGpio = {snapshot: () => readCalliopeOutputs(lwAdapter.sim)};
+        }
         if (labBoard?.name === 'microbit-v2' && userFirmware?.device === 'microbit') {
             runner.microbitGpio = {snapshot: () => ({p0: readMicrobitP0Output(lwAdapter.sim)})};
         }
@@ -2650,8 +2654,9 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                     lineBuf = '';
                     if (serialLines.length > 200) serialLines.shift();
                 } else if (ch !== '\r') {
-                    lineBuf += ch;
+                    lineBuf = (lineBuf + ch).slice(-4096);
                 }
+                if (runner.calliopeGpio) serialTail = lineBuf;
             });
         }
 
@@ -2852,14 +2857,14 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
 
         const { target: espTarget, adapter: espAdapter } = await createDebugTarget('esp8266', { board, image });
         serialLines = [];
-        espSerialTail = '';
+        serialTail = '';
         espAdapter.onSerial(byte => {
             if (byte === 10) {
-                serialLines.push(espSerialTail);
-                espSerialTail = '';
+                serialLines.push(serialTail);
+                serialTail = '';
                 if (serialLines.length > 200) serialLines.shift();
             } else if (byte !== 13) {
-                espSerialTail = (espSerialTail + String.fromCharCode(byte)).slice(-4096);
+                serialTail = (serialTail + String.fromCharCode(byte)).slice(-4096);
             }
         });
         // The modeled UART returns false when its receive FIFO is full.
@@ -4915,7 +4920,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             xtKeyboard?.clear();
             pcSerialInput?.clear();
             espSerialInput?.clear();
-            espSerialTail = '';
+            serialTail = '';
             publishBasicSerial(false);
             cancelCp2Recording();
             cp1LessonBatch?.clear();
@@ -5181,7 +5186,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             if (espSerialInput) {
                 espSerialInput.clear();
                 serialLines = [];
-                espSerialTail = '';
+                serialTail = '';
             }
             target.reset();
             trace.record(target, 'reset', {variables: runner.variables()});

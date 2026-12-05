@@ -80,15 +80,17 @@ qualification remain open.
 The host interpreter belongs to Scratch stage / In-app. An existing portable or
 explicitly connected circuit project can still use the host to drive its circuit.
 The micro:bit V2 profile exports the source produced by the pinned SDK compiler.
-Its examples are scoped to that profile. Calliope mini 1.x has a separate
-C99 simulator source target in [CrispBASIC PR #86](https://github.com/CrispStrobe/crispbasic/pull/86).
-Run the qualification from an integrated Brickwright checkout with LabWired
-assets and ARM GNU GCC, binutils, and newlib-nano on PATH. Pass the compiler
-entry from the Calliope source branch to include GPIO. Omitting it uses the
-bundled compiler for the earlier UART and timing probe.
+Its examples are scoped to that profile. Calliope mini 1.x uses the
+board-specific C99 source target merged in [CrispBASIC PR #86](https://github.com/CrispStrobe/crispbasic/pull/86).
+Brickwright pins the browser compiler at `607e95dde7c47a33eaa050f81e917cf92b1635ff`.
+The [Calliope compiler setup](../services/calliope-crispbasic/README.md)
+documents the service and the GUI endpoint setting.
+
+Run the firmware probe with the packaged compiler, LabWired assets, ARM GNU
+GCC, binutils, and newlib-nano on PATH.
 
 ```sh
-node scripts/verify-calliope-basic-firmware.mjs <new-output-directory> <crispbasic-checkout>/src/compiler/index.mjs
+node scripts/verify-calliope-basic-firmware.mjs <new-output-directory> packages/scratch-gui/static/crispbasic-compiler/src/compiler/index.mjs
 ```
 
 The builder links a Cortex-M0 application at `0x18000`, verifies the reset

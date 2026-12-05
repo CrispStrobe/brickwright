@@ -209,6 +209,7 @@ question from whether the row agrees with the code.
 | CrispBASIC → C89 | MS-DOS | Generate C for a native build | Built-in source compiler · crispbasic compile --target msdos |
 | CrispBASIC → C89 | Ben Eater 6502 | Generate C for a native build | Built-in source compiler · crispbasic compile --target eater6502 |
 | CrispBASIC → C89 | STC89C52RC | Generate C for a native build | Built-in source compiler · crispbasic compile --target stc89c52rc |
+| CrispBASIC → C99 | Calliope mini 1.x | Generate C for a native build | Built-in source compiler · crispbasic compile --target calliope-mini-v1 |
 | CrispBASIC → C99 | micro:bit V2 | Generate C for a native build | Built-in source compiler · crispbasic compile --target microbit-v2 |
 | CrispBASIC → C99 | STM32F103 Blue Pill | Generate C for a native build | Built-in source compiler · crispbasic compile --target stm32 |
 | CrispBASIC → C99 | ESP32 DevKit | Generate C for a native build | Built-in source compiler · crispbasic compile --target esp32 |
@@ -234,6 +235,7 @@ question from whether the row agrees with the code.
 | CrispBASIC | ATmega168P | Compile HEX and run on the AVR simulator with serial in Controller | Configured binary64 AVR GCC compiler service and toolchain access |
 | CrispBASIC | NodeMCU ESP8266 | Compile open-runtime firmware and run with Controller serial and circuit GPIO | Configured open-runtime Xtensa compiler service and toolchain access |
 | CrispBASIC · PyBadge simulator | Adafruit PyBadge | Compile and run on the SAMD51 simulator with serial and GPIO in Controller | Configured PyBadge BASIC compiler, bundled LabWired assets and toolchain access |
+| CrispBASIC · Calliope mini 1.x | Calliope mini 1.x | Run nRF51 firmware in LabWired with serial and ring-pad GPIO in Controller | Configured Calliope compiler, toolchain access and bundled LabWired |
 | CrispBASIC → Intel HEX | micro:bit V2 | Compile and download flashable firmware | Configured PlatformIO SDK compiler and toolchain access |
 | CrispBASIC · micro:bit V2 | micro:bit V2 | Run nRF52833 firmware in LabWired with serial in Controller | Configured PlatformIO SDK compiler, toolchain access and bundled LabWired |
 | CrispBASIC · Spectrum 48K ROM | ZX Spectrum 48K | Compile, run in Controller or download a 16 KiB ROM | Bundled CrispBASIC compiler and hosted SDCC Z80 |

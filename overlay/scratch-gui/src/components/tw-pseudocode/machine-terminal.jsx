@@ -50,18 +50,21 @@ function PybadgePins({gpio}) {
     );
 }
 
-function MicrobitPins({gpio, locale}) {
+function NrfPins({gpio, locale}) {
     const [pins, setPins] = React.useState(null);
     React.useEffect(() => gpio.subscribe(setPins), [gpio]);
     if (!pins) return null;
     const german = /^de/i.test(locale || '');
-    const state = pins.p0 === null ? (german ? 'Eingang' : 'input') : pins.p0 ? 'high' : 'low';
+    const board = gpio.kind === 'calliope' ? 'Calliope mini' : 'micro:bit';
     return (
-        <div role="group" aria-label="micro:bit GPIO" style={{padding: '6px 8px', background: '#161d29'}}>
-            <span data-testid="bw-microbit-p0-output">
-                <span aria-hidden="true" style={{color: pins.p0 ? '#ff6363' : '#8291a4'}}>● </span>
-                P0 {state}
-            </span>
+        <div role="group" aria-label={`${board} GPIO`} style={{display: 'flex', flexWrap: 'wrap',
+            gap: '6px 12px', padding: '6px 8px', background: '#161d29'}}>
+            {Object.entries(pins).map(([pin, high]) => (
+                <span key={pin} data-testid={`bw-${gpio.kind}-${pin}-output`}>
+                    <span aria-hidden="true" style={{color: high ? '#ff6363' : '#8291a4'}}>● </span>
+                    {pin.toUpperCase()} {high === null ? (german ? 'Eingang' : 'input') : high ? 'high' : 'low'}
+                </span>
+            ))}
         </div>
     );
 }
@@ -89,8 +92,8 @@ export default function MachineTerminal({session, title = session.title, isFullS
                 onExportFiles={session.exportFiles && (() => runExport(session.exportFiles))}
                 exportImageLabel={session.exportImageLabel}
                 onExportImage={session.exportImage && (() => runExport(session.exportImage))} exportBusy={exportBusy} />
-            {session.gpio && (session.gpio.kind === 'microbit' ? <MicrobitPins gpio={session.gpio} locale={locale} /> :
-                <PybadgePins gpio={session.gpio} />)}
+            {session.gpio && (session.gpio.kind === 'pybadge' ? <PybadgePins gpio={session.gpio} /> :
+                <NrfPins gpio={session.gpio} locale={locale} />)}
             {session.importFile && (
                 <input hidden ref={fileInput} type="file" accept=".bas,.txt,text/plain"
                     aria-label={session.importFileLabel} onChange={event => {

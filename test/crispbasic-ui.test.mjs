@@ -12,6 +12,7 @@ import {validateCrispBasicPseudocode, crispBasicModeError} from '../overlay/scra
 import {extractCrispBasicEditorMethods} from '../scripts/lib/crispbasic-editor-harness.mjs';
 import {crispBasicSpectrumProfile, CRISPBASIC_RISCV_PROFILE} from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
 import {PYBADGE_BASIC_PROFILE} from '../overlay/scratch-gui/src/lib/bw-debug/pybadge-compile.js';
+import {CALLIOPE_BASIC_PROFILE} from '../overlay/scratch-gui/src/lib/bw-debug/calliope-basic-firmware.js';
 import {MICROBIT_BASIC_SOURCE_PROFILE} from '../overlay/scratch-gui/src/lib/bw-debug/microbit-basic-firmware.js';
 
 const editorSource = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
@@ -203,11 +204,11 @@ test('the selected machine resolves a stale BBC preference before Run and portab
     assert.equal(f.created, 0, 'Uno must not create the browser interpreter');
     assert.equal(routed.length, 1, 'Uno must not reuse the stale 8086 route');
 
-    f.editor.state.libraryTarget = 'arduino-mega';
-    assert.equal(f.editor.selectedBasicProfile(), undefined, 'Mega has no runnable BASIC profile');
+    f.editor.state.libraryTarget = 'attiny85';
+    assert.equal(f.editor.selectedBasicProfile(), undefined, 'ATtiny85 has no runnable BASIC profile');
     await f.editor.runBasic();
     assert.equal(f.created, 0);
-    assert.equal(f.editor.state.libraryTarget, 'arduino-mega');
+    assert.equal(f.editor.state.libraryTarget, 'attiny85');
     assert.equal(routed.length, 1);
     assert.equal(compiled.length, 1, 'an unsupported machine must not reuse the Uno compiler route');
 });
@@ -319,9 +320,10 @@ test('valid numbered source still routes to the selected Z80 runner without rewr
     };
     const LegacyEditor = new Function('Editor', 'loadZ80', 'fetch', 'requestAnimationFrame',
         'PYBADGE_BASIC_PROFILE', 'crispBasicSpectrumProfile', 'CRISPBASIC_RISCV_PROFILE', 'MICROBIT_BASIC_SOURCE_PROFILE',
+        'CALLIOPE_BASIC_PROFILE',
         `return class extends Editor {${actual.replace(importExpression, 'await loadZ80()')}}`)(
         Editor, loadZ80, fetchRom, callback => callback(), PYBADGE_BASIC_PROFILE, crispBasicSpectrumProfile,
-        CRISPBASIC_RISCV_PROFILE, MICROBIT_BASIC_SOURCE_PROFILE);
+        CRISPBASIC_RISCV_PROFILE, MICROBIT_BASIC_SOURCE_PROFILE, CALLIOPE_BASIC_PROFILE);
     const f = fixture(); Object.setPrototypeOf(f.editor, LegacyEditor.prototype);
     const source = '0 REM first\r\n 10PRINT "retro"\r\n\r\n20 END\r\n';
     Object.assign(f.editor.state, {libraryTarget: 'z80', basicProfile: 'bbc', basicEngine: 'z80'});

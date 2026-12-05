@@ -15,6 +15,7 @@ import * as portableApi from '../overlay/scratch-gui/src/lib/sb3-creator-crispba
 import {createCrispBasicEditorHarness} from '../scripts/lib/crispbasic-editor-harness.mjs';
 import {createCrispBasicBrowserServer} from '../scripts/lib/crispbasic-browser-server.mjs';
 import * as pybadgeApi from '../overlay/scratch-gui/src/lib/bw-debug/pybadge-compile.js';
+import * as calliopeBasicApi from '../overlay/scratch-gui/src/lib/bw-debug/calliope-basic-firmware.js';
 import * as microbitBasicApi from '../overlay/scratch-gui/src/lib/bw-debug/microbit-basic-firmware.js';
 import * as distributionApi from '../overlay/scratch-gui/src/lib/distribution-policy.js';
 
@@ -114,6 +115,7 @@ function shell (source = generated, compiler = compilerApi, {batched = false} = 
         ['/test-gui/lib/bw-matrix/code-languages.js', profileApi],
         ['/test-gui/lib/crispbasic-compiler.js', {...compilerApi, ...compiler}],
         ['/test-gui/lib/bw-debug/pybadge-compile.js', pybadgeApi],
+        ['/test-gui/lib/bw-debug/calliope-basic-firmware.js', calliopeBasicApi],
         ['/test-gui/lib/bw-debug/microbit-basic-firmware.js', microbitBasicApi],
         ['/test-gui/lib/distribution-policy.js', distributionApi],
         ['/test-gui/lib/sb3-creator-crispbasic-mode.js', portableApi]

@@ -140,16 +140,11 @@ try {
     const log = await page.getByLabel('Diagnostic log entries').inputValue();
     assert.equal((log.match(/BASIC execution resolved .*"machine":"scratch-stage","execution":"browser-wasm"/g) || []).length, 2);
     await page.keyboard.press('Escape');
-    assert.equal(await machine.locator('option[value="calliopemini"]').evaluate(option => option.disabled), true);
-    await machine.selectOption('__all_machines__');
     await machine.selectOption('calliopemini');
-    await page.waitForFunction(() => document.querySelector('[data-testid="bw-device-select"]')?.value === 'calliopemini');
-    await page.waitForFunction(() => {
-        const profile = document.querySelector('[data-testid="bw-basic-profile"]');
-        return !profile || profile.value === '';
-    });
+    await page.waitForFunction(() => document.querySelector('[data-testid="bw-basic-profile"]')?.value === 'source:calliope-mini-v1');
+    assert.equal(await page.getByTestId('bw-basic-run-microbit').count(), 0);
     assert.deepEqual(errors, []);
-    console.log('micro:bit V2 exported C99 from BASIC. The host profile required an explicit switch to Scratch stage. Calliope offered no BASIC runner.');
+    console.log('micro:bit V2 exported C99 from BASIC. The host profile required an explicit switch to Scratch stage. Calliope used its separate BASIC profile.');
 } finally {
     await browser.close();
 }

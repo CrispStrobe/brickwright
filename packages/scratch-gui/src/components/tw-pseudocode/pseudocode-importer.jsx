@@ -41,6 +41,8 @@ import {buildEsp8266BasicFirmware, esp8266BasicRunAvailable, ESP8266_BASIC_PROFI
 import {AVR_BASIC_RUN_ACTION, avrBasicRunAvailable, buildAvrBasicFirmware} from '../../lib/bw-debug/avr-basic-firmware.js';
 import {buildPybadgeBasic, pybadgeBasicRunAvailable, PYBADGE_BASIC_PROFILE, PYBADGE_UART_SIM}
     from '../../lib/bw-debug/pybadge-compile.js';
+import {buildCalliopeBasicHex, calliopeBasicRunAvailable, CALLIOPE_BASIC_BOARD, CALLIOPE_BASIC_PROFILE,
+    CALLIOPE_BASIC_RUN_ACTION} from '../../lib/bw-debug/calliope-basic-firmware.js';
 import {buildMicrobitBasicHex, microbitV2HexToElf, microbitBasicFirmwareAvailable, microbitBasicRunAvailable,
     MICROBIT_BASIC_SOURCE_PROFILE, MICROBIT_BASIC_FIRMWARE_ACTION, MICROBIT_BASIC_RUN_ACTION, MICROBIT_V2_LABWIRED_BOARD}
     from '../../lib/bw-debug/microbit-basic-firmware.js';
@@ -7543,8 +7545,8 @@ ${pseudo}`;
 
     stopCodeRun () {
         const pending = globalThis.window?.__bwPendingMedia?.detail;
-        if (pending && pending.codeRoute === this._codeRunRoute && pending.labwiredChip === MICROBIT_V2_LABWIRED_BOARD &&
-            pending.firmware?.device === 'microbit') delete window.__bwPendingMedia;
+        if (pending && pending.codeRoute === this._codeRunRoute && (pending.firmware?.clearOnStop ||
+            (pending.labwiredChip === MICROBIT_V2_LABWIRED_BOARD && pending.firmware?.device === 'microbit'))) delete window.__bwPendingMedia;
         if (this._codeBuild?.stopOnCodeStop) {
             this._codeBuild.controller.abort();
             this._codeBuild = null;
@@ -9510,6 +9512,35 @@ ${document.code}` : document.code;
         }
     }
 
+    async runCalliopeBasic () {
+        const source = this.activeCode();
+        if (!calliopeBasicRunAvailable(this.codeDevice()) || !source.trim() || this.state.basicGenerationFailed ||
+            this.basicGenerationPlaceholder(source)) return;
+        const build = this.beginCodeBuild(() => this.activeCode());
+        if (!build) return;
+        this._codeBuild.stopOnCodeStop = true;
+        recordDiagnostic('code', 'BASIC execution resolved', {profile: CALLIOPE_BASIC_PROFILE, machine: 'calliopemini',
+            execution: 'calliope-nrf51-labwired'});
+        this.setState({busy: true, status: this.L.basicC99Compiling, basicDiagnostic: null, output: null});
+        try {
+            if (!await loadLabwired()) throw new Error('The LabWired simulator is unavailable in this build.');
+            if (!build.current()) { build.finish(); return; }
+            const text = await buildCalliopeBasicHex(source, build.signal);
+            if (!build.finish()) return;
+            const detail = {format: 'firmware', target: 'calliopemini', kind: 'labwired', labwiredChip: CALLIOPE_BASIC_BOARD,
+                firmware: {name: 'calliope-mini-v1-basic.hex', text, device: 'calliopemini',
+                    focusController: true, clearOnStop: true}};
+            showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
+                window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
+            this.deliverAssembly(detail, null, '');
+        } catch (error) {
+            if (!build.finish()) return;
+            const diagnostic = this.crispBasicDiagnostic(error, this.state.basicFilename || 'editor.bas');
+            this.setState({busy: false, status: diagnostic.message, basicDiagnostic: diagnostic});
+            this.setHighlightedLine(diagnostic.line);
+        }
+    }
+
     async runMicrobitBasic ({download = false} = {}) {
         const source = this.activeCode();
         const available = download ? microbitBasicFirmwareAvailable : microbitBasicRunAvailable;
@@ -9579,6 +9610,7 @@ ${document.code}` : document.code;
     async runBasic () {
         const selection = this.selectedBasicProfile();
         if (selection?.id === PYBADGE_BASIC_PROFILE) return this.runPybadgeBasic();
+        if (selection?.id === CALLIOPE_BASIC_PROFILE) return this.runCalliopeBasic();
         if (selection?.id === MICROBIT_BASIC_SOURCE_PROFILE) return this.runMicrobitBasic();
         if (selection?.id === crispBasicSpectrumProfile(this.codeDevice())) return this.runSpectrumBasic();
         if (selection?.id === CRISPBASIC_RISCV_PROFILE) {
@@ -12161,6 +12193,12 @@ ${document.code}` : document.code;
                             <button type="button" data-code-action="run" data-testid="bw-basic-run-pybadge"
                                 style={actionBtn} disabled={basicRunDisabled} onClick={() => this.runBasic()}>
                                 {german ? '▶ CrispBASIC im PyBadge-Simulator ausführen' : '▶ Run CrispBASIC in the PyBadge simulator'}
+                            </button>}
+                        {basicRunProfile?.id === CALLIOPE_BASIC_PROFILE && calliopeBasicRunAvailable(codeDevice) &&
+                            <button type="button" data-code-action="run"
+                                data-testid={menu ? `${CALLIOPE_BASIC_RUN_ACTION}-menu` : CALLIOPE_BASIC_RUN_ACTION}
+                                style={actionBtn} disabled={basicRunDisabled} onClick={() => this.runBasic()}>
+                                {german ? '▶ CrispBASIC auf Calliope mini 1.x ausführen' : '▶ Run CrispBASIC on Calliope mini 1.x'}
                             </button>}
                         {basicRunProfile?.id === MICROBIT_BASIC_SOURCE_PROFILE && microbitBasicFirmwareAvailable(codeDevice) &&
                             <button type="button" data-code-action="download"
