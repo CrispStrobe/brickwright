@@ -252,6 +252,8 @@ test('the generated Swift session confirms subscriptions through the peripheral 
     assert.match(ble, /changeNotifications\(false, withParams: params, completion: completion\)/);
     assert.match(ble, /if startNotifications \{\n\s+self.setNotifications\(true,[^\n]*\n\s+completion\(error == nil \? json : nil, error\)/);
     assert.match(ble, /if error == nil && wasNotifying \{/);
+    assert.ok(ble.includes('json["serviceId"] = characteristic.service?.uuid.uuidString'));
+    assert.ok(ble.includes('json["characteristicId"] = characteristic.uuid.uuidString'));
     assert.match(ble, /notificationChanges\.removeAll\(failingWith: error\)/);
 });
 

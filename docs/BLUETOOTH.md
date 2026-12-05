@@ -145,6 +145,10 @@ requests also time out after 30 seconds. Brickwright closes the stalled
 session, reports which operation timed out, and settles requests still waiting
 on that session.
 
+The built-in BLE client routes a notification by its service and
+characteristic UUIDs. If a carrier omits either ID, Brickwright delivers the
+value only when the matching subscriptions use the same callback.
+
 ## Gates
 
 On macOS, `node --test test/scratchlink-vendor-integrity.test.mjs` compiles
@@ -458,7 +462,8 @@ again.
 The Swift route acknowledges notification changes when CoreBluetooth confirms
 the requested state. A read that also starts notifications reads first and
 waits for subscription confirmation before replying. This keeps the initial
-read separate from updates sent by the new subscription.
+read separate from updates sent by the new subscription. The iOS bridge
+includes the originating service and characteristic UUIDs in those updates.
 
 Writes with a response wait for the hub’s acknowledgement. Writes without a
 response wait for transmit capacity and report when the bridge submits the

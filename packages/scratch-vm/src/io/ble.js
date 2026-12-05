@@ -1,5 +1,17 @@
 const ScratchLinkDevice = require('../util/scratch-link-device');
 
+const BASE_UUID_SUFFIX = '-0000-1000-8000-00805f9b34fb';
+
+const normalizeGattId = value => {
+    if (Number.isInteger(value) && value >= 0 && value <= 0xffffffff) {
+        return value.toString(16).padStart(8, '0') + BASE_UUID_SUFFIX;
+    }
+    if (typeof value !== 'string' || value.length === 0) return null;
+    const id = value.toLowerCase();
+    return /^(0x)?[0-9a-f]{1,8}$/.test(id) ?
+        id.replace(/^0x/, '').padStart(8, '0') + BASE_UUID_SUFFIX : id;
+};
+
 class BLE extends ScratchLinkDevice {
 
     /**
@@ -14,7 +26,7 @@ class BLE extends ScratchLinkDevice {
     constructor (runtime, extensionId, peripheralOptions, connectCallback, resetCallback = null) {
         super(runtime, extensionId, 'BLE', connectCallback, resetCallback);
 
-        this._characteristicDidChangeCallback = null;
+        this._notificationCallbacks = new Map();
         this._peripheralOptions = peripheralOptions;
 
         this._socket.open();
@@ -41,7 +53,7 @@ class BLE extends ScratchLinkDevice {
             serviceId,
             characteristicId
         };
-        this._characteristicDidChangeCallback = onCharacteristicChanged;
+        this._registerNotification(serviceId, characteristicId, onCharacteristicChanged);
         return this._sendPeripheralRequest('startNotifications', params);
     }
 
@@ -60,9 +72,7 @@ class BLE extends ScratchLinkDevice {
         };
         if (optStartNotifications) {
             params.startNotifications = true;
-        }
-        if (onCharacteristicChanged) {
-            this._characteristicDidChangeCallback = onCharacteristicChanged;
+            this._registerNotification(serviceId, characteristicId, onCharacteristicChanged ?? undefined);
         }
         return this._sendPeripheralRequest('read', params);
     }
@@ -87,6 +97,48 @@ class BLE extends ScratchLinkDevice {
         return this._sendPeripheralRequest('write', params);
     }
 
+    _registerNotification (serviceId, characteristicId, callback) {
+        const service = normalizeGattId(serviceId);
+        const characteristic = normalizeGattId(characteristicId);
+        if (this._transportClosed || service === null || characteristic === null) return;
+        const key = JSON.stringify([service, characteristic]);
+        if (callback !== undefined || !this._notificationCallbacks.has(key)) {
+            this._notificationCallbacks.set(key, {service, characteristic, callback});
+        }
+    }
+
+    _handleNotification (params) {
+        if (typeof params?.message !== 'string') return;
+        const service = normalizeGattId(params.serviceId);
+        const characteristic = normalizeGattId(params.characteristicId);
+        if ((params.serviceId != null && service === null) ||
+            (params.characteristicId != null && characteristic === null)) return;
+
+        if (service !== null && characteristic !== null) {
+            const entry = this._notificationCallbacks.get(JSON.stringify([service, characteristic]));
+            if (typeof entry?.callback === 'function') entry.callback.call(this, params.message);
+            return;
+        }
+
+        // Older carriers may omit endpoint IDs. Deliver only if the matching
+        // subscriptions agree on a single handler.
+        const callbacks = new Set();
+        for (const entry of this._notificationCallbacks.values()) {
+            if ((service === null || service === entry.service) &&
+                (characteristic === null || characteristic === entry.characteristic)) {
+                callbacks.add(entry.callback ?? null);
+            }
+        }
+        if (callbacks.size !== 1) return;
+        const [callback] = callbacks;
+        if (typeof callback === 'function') callback.call(this, params.message);
+    }
+
+    _closeTransport (error) {
+        this._notificationCallbacks.clear();
+        super._closeTransport(error);
+    }
+
     /**
      * Handle a received call from the socket.
      * @param {string} method - a received method label.
@@ -96,9 +148,7 @@ class BLE extends ScratchLinkDevice {
     didReceiveCall (method, params) {
         switch (method) {
         case 'characteristicDidChange':
-            if (this._characteristicDidChangeCallback) {
-                this._characteristicDidChangeCallback(params.message);
-            }
+            this._handleNotification(params);
             break;
         case 'ping':
             return 42;

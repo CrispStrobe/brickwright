@@ -714,6 +714,12 @@ $1`,
     why: 'drop failed value updates and forward only while notifications are confirmed',
 }, {
     file: 'BLESession.swift',
+    pattern: /(^            guard )let( json = EncodingHelpers\.encodeBuffer\(value, withEncoding: "base64"\) else \{[\s\S]*?^            \}\n\n)(            sendRemoteRequest\("characteristicDidChange", withParams: json\))$/m,
+    replace: '$1var$2            json["serviceId"] = characteristic.service?.uuid.uuidString\n' +
+        '            json["characteristicId"] = characteristic.uuid.uuidString\n$3',
+    why: 'identify the service and characteristic that produced each notification',
+}, {
+    file: 'BLESession.swift',
     pattern: /^    private func stopNotifications\([\s\S]*?(?=^    typealias GetEndpointCompletionHandler)/m,
     replace: '',
     why: 'enable and disable notifications through the same confirmed operation',
