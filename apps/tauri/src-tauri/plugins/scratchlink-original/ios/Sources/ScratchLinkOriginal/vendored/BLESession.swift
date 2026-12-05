@@ -1,4 +1,5 @@
 import CoreBluetooth
+import CoreFoundation
 import Foundation
 import PerfectWebSockets
 
@@ -11,8 +12,7 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
     private let peripheralDelegateHelper: CBPeripheralDelegateHelper
 
     private var filters: [BLEScanFilter]?
-    private var optionalServices: Set<CBUUID>?
-    private var reportedPeripherals: [UUID: CBPeripheral]?
+    private let discovery = ScratchLinkDiscovery<CBPeripheral>()
     private var allowedServices: Set<CBUUID>?
 
     private var connectingPeripheral: CBPeripheral?
@@ -66,8 +66,8 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
         super.sessionWasClosed()
         centralDelegateHelper.delegate = nil
         peripheralDelegateHelper.delegate = nil
+        stopDiscovery(keepingCandidates: false)
         if central.state == .poweredOn {
-            if central.isScanning { central.stopScan() }
             if let peripheral = connectedPeripheral ?? connectingPeripheral {
                 central.cancelPeripheralConnection(peripheral)
             }
@@ -80,7 +80,6 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
         valueUpdateHandlers.removeAll()
         notificationChanges.removeAll()
         writes.removePending()
-        reportedPeripherals = nil
     }
 
     func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {
@@ -100,6 +99,8 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
         let established = connectedPeripheral != nil && connection == nil
         let discoveries = characteristicDiscoveryCompletion
         let reads = valueUpdateHandlers
+        let scanning = discovery.isScanning
+        stopDiscovery(keepingCandidates: false)
 
         connectedPeripheral?.delegate = nil
         connectingPeripheral = nil
@@ -107,7 +108,6 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
         connectionCompletion = nil
         characteristicDiscoveryCompletion.removeAll()
         valueUpdateHandlers.removeAll()
-        reportedPeripherals = nil
 
         let error = JSONRPCError.applicationError(data: reason)
         notificationChanges.removeAll(failingWith: error)
@@ -121,7 +121,7 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
         for callbacks in reads.values {
             for callback in callbacks { callback(nativeError) }
         }
-        if established {
+        if established || scanning {
             do {
                 try sendErrorNotification(error)
             } catch {
@@ -191,6 +191,17 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
             throw JSONRPCError.invalidParams(data: "discovery request includes empty filter")
         }
 
+        let scanId: UInt64?
+        if let value = params["scanId"] {
+            guard let number = value as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID(),
+                  let id = number as? UInt64 else {
+                throw JSONRPCError.invalidParams(data: "invalid scanId")
+            }
+            scanId = id
+        } else {
+            scanId = nil
+        }
+
         let newOptionalServices: Set<CBUUID>?
         if let jsonOptionalServices = params["optionalServices"] as? [String] {
             newOptionalServices = Set<CBUUID>(try jsonOptionalServices.compactMap({
@@ -214,11 +225,16 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
             if let error = error {
                 completion(nil, error)
             } else {
-                connectedPeripheral = nil
+                stopDiscovery(keepingCandidates: false)
                 filters = newFilters
-                optionalServices = newOptionalServices
                 allowedServices = newAllowedServices
-                reportedPeripherals = [:]
+                discovery.start(scanId: scanId) { [weak self] count in
+                    guard let self else { return }
+                    self.stopNativeScan()
+                    var params: [String: Any] = ["count": count]
+                    params["scanId"] = scanId
+                    self.sendRemoteRequest("discoverDidFinish", withParams: params)
+                }
                 central.scanForPeripherals(withServices: nil)
 
                 completion(nil, nil)
@@ -235,8 +251,18 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
         }
     }
 
+    private func stopNativeScan() {
+        if central.state == .poweredOn, central.isScanning { central.stopScan() }
+    }
+
+    private func stopDiscovery(keepingCandidates: Bool) {
+        discovery.stop(keepingCandidates: keepingCandidates)
+        stopNativeScan()
+    }
+
     func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral,
                         advertisementData: [String: Any], rssi rssiRaw: NSNumber) {
+        guard discovery.isScanning, central.isScanning else { return }
         let rssi = RSSI(rawValue: rssiRaw)
         if case .valid(let value) = rssi, value < BLESession.MinimumSignalStrength {
             // signal too weak
@@ -254,14 +280,14 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
         }
 
         let uuid = peripheral.identifier
-        let peripheralData: [String: Any] = [
+        var peripheralData: [String: Any] = [
             "name": peripheral.name ?? "",
             "peripheralId": uuid.uuidString,
             "rssi": rssi.rawValue as Any
         ]
 
-        guard central.isScanning, reportedPeripherals != nil else { return }
-        reportedPeripherals?[uuid] = peripheral
+        guard discovery.record(peripheral, id: uuid) else { return }
+        peripheralData["scanId"] = discovery.scanId
         sendRemoteRequest("didDiscoverPeripheral", withParams: peripheralData)
     }
 
@@ -277,7 +303,7 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
             throw JSONRPCError.invalidParams(data: "missing or invalid peripheralId")
         }
 
-        guard let peripheral = reportedPeripherals?[peripheralId] else {
+        guard let peripheral = discovery.candidate(peripheralId) else {
             throw JSONRPCError.invalidParams(data: "invalid peripheralId: \(peripheralId)")
         }
 
@@ -287,7 +313,7 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
 
         connectingPeripheral = peripheral
         connectionCompletion = completion
-        central.stopScan()  // patched: track the peripheral before starting the native connection
+        stopDiscovery(keepingCandidates: true)  // patched: stop scanning and track the peripheral before starting the native connection
         central.connect(peripheral)
     }
 
