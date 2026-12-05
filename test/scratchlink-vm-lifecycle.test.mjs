@@ -1,0 +1,289 @@
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {test} from 'node:test';
+
+const require = createRequire(import.meta.url);
+const BLE = require('../overlay/scratch-vm/src/io/ble.js');
+const BT = require('../overlay/scratch-vm/src/io/bt.js');
+const JSONRPC = require('../overlay/scratch-vm/src/util/jsonrpc.js');
+const ScratchLinkWebSocket = require('../overlay/scratch-vm/src/util/scratch-link-websocket.js');
+
+const flush = () => new Promise(resolve => setImmediate(resolve));
+
+function transportFixture (t) {
+    const sockets = [];
+    const oldWebSocket = globalThis.WebSocket;
+    const oldWindow = globalThis.window;
+    class Socket {
+        readyState = 0;
+        sent = [];
+        closeCount = 0;
+
+        constructor (url) {
+            this.url = url;
+            sockets.push(this);
+        }
+
+        open () {
+            this.readyState = 1;
+            this.onopen?.({type: 'open'});
+        }
+
+        send (text) {
+            if (this.readyState !== 1) throw new Error('test WebSocket is closed');
+            this.sent.push(JSON.parse(text));
+        }
+
+        receive (message) {
+            this.onmessage?.({data: JSON.stringify({jsonrpc: '2.0', ...message})});
+        }
+
+        drop (reason) {
+            this.readyState = 3;
+            this.onerror?.({type: 'error'});
+            this.onclose?.({code: 1011, reason});
+        }
+
+        close () {
+            if (this.readyState === 3) return;
+            this.readyState = 3;
+            this.closeCount++;
+            this.onclose?.({code: 1000, reason: 'closed'});
+        }
+    }
+
+    globalThis.WebSocket = Socket;
+    globalThis.window = {setTimeout, clearTimeout};
+    t.after(() => {
+        globalThis.WebSocket = oldWebSocket;
+        globalThis.window = oldWindow;
+    });
+    return {sockets, Socket};
+}
+
+function deviceFixture (t, Device) {
+    const {sockets} = transportFixture(t);
+    const events = [];
+    let connected = 0;
+    let resets = 0;
+    let transport;
+    const runtime = {
+        constructor: {
+            PERIPHERAL_CONNECTED: 'connected',
+            PERIPHERAL_DISCONNECTED: 'disconnected',
+            PERIPHERAL_CONNECTION_LOST_ERROR: 'lost',
+            PERIPHERAL_REQUEST_ERROR: 'error',
+            PERIPHERAL_SCAN_TIMEOUT: 'scan timeout'
+        },
+        getScratchLinkSocket: type => {
+            transport = new ScratchLinkWebSocket(type);
+            return transport;
+        },
+        emit: (name, data) => events.push({name, data})
+    };
+    const device = new Device(runtime, 'test-extension', {filters: []}, () => connected++, () => resets++);
+    t.after(() => device.disconnect());
+    return {device, transport, sockets, events, counts: () => ({connected, resets})};
+}
+
+test('a synchronous RPC send failure rejects and leaves no pending request', async () => {
+    const rpc = new JSONRPC();
+    rpc._sendMessage = () => { throw new Error('send failed'); };
+    await assert.rejects(rpc.sendRemoteRequest('first', {}), /send failed/);
+    assert.equal(rpc._openRequests.size, 0);
+    rpc._handleMessage({jsonrpc: '2.0', id: 0, result: 'late'});
+    rpc._sendMessage = request => rpc._handleMessage({jsonrpc: '2.0', id: request.id, result: 42});
+    assert.equal(await rpc.sendRemoteRequest('second', {}), 42);
+});
+
+test('a late peer request result never sends a reply on a different RPC session', async () => {
+    const rpc = new JSONRPC();
+    let settle;
+    rpc.didReceiveCall = () => new Promise(resolve => { settle = resolve; });
+    rpc._sendMessage = () => assert.fail('stale peer reply');
+    rpc._handleMessage({jsonrpc: '2.0', id: 8, method: 'peer'});
+    rpc._rejectOpenRequests(new Error('closed'));
+    settle(42);
+    await flush();
+});
+
+test('closing an opening Scratch Link socket cancels both candidates and ignores old events', t => {
+    const {sockets} = transportFixture(t);
+    const transport = new ScratchLinkWebSocket('BLE');
+    let opens = 0;
+    let failures = 0;
+    transport.setOnOpen(() => opens++);
+    transport.setOnClose(() => failures++);
+    transport.setOnError(() => failures++);
+    transport.setHandleMessage(() => assert.fail('stale message'));
+    t.after(() => transport.close());
+    transport.open();
+    const [old, legacy] = sockets;
+    const staleOpen = old.onopen;
+    const staleClose = legacy.onclose;
+    transport.close();
+    transport.close();
+    assert.equal(old.closeCount, 1);
+    assert.equal(legacy.closeCount, 1);
+    transport.open();
+    staleOpen();
+    staleClose({reason: 'old failure'});
+    sockets[3].open();
+    assert.equal(opens, 1);
+    assert.equal(failures, 0);
+    assert.equal(sockets[2].closeCount, 1);
+    assert.equal(transport.isOpen(), true);
+});
+
+test('a timeout closes both candidates and reports one error', async t => {
+    const {sockets} = transportFixture(t);
+    const transport = new ScratchLinkWebSocket('BT');
+    const errors = [];
+    transport.setOnOpen(() => assert.fail('unexpected open'));
+    transport.setOnClose(() => assert.fail('unexpected close'));
+    transport.setOnError(error => errors.push(error));
+    transport.setHandleMessage(() => assert.fail('unexpected message'));
+    t.after(() => transport.close());
+    const schedule = globalThis.setTimeout;
+    let timeout;
+    t.mock.method(globalThis, 'setTimeout', (callback, delay, ...args) => {
+        if (delay === 15000) timeout = callback;
+        return schedule(callback, delay, ...args);
+    });
+    transport.open();
+    timeout();
+    await flush();
+    assert.equal(errors.length, 1);
+    assert.match(errors[0].reason, /did not connect/);
+    assert.deepEqual(sockets.map(socket => socket.closeCount), [1, 1]);
+    assert.throws(() => transport.sendMessage({}), /connection is closed/);
+});
+
+test('the legacy endpoint can still win when the local constructor fails', t => {
+    const {sockets, Socket} = transportFixture(t);
+    globalThis.WebSocket = class extends Socket {
+        constructor (url) {
+            if (url.startsWith('ws:')) throw new Error('local socket blocked');
+            super(url);
+        }
+    };
+    const transport = new ScratchLinkWebSocket('BLE');
+    let opened = false;
+    transport.setOnOpen(() => { opened = true; });
+    transport.setOnError(() => assert.fail('legacy socket is available'));
+    transport.setOnClose(() => {});
+    transport.setHandleMessage(() => {});
+    t.after(() => transport.close());
+    transport.open();
+    sockets[0].open();
+    assert.equal(opened, true);
+    assert.equal(transport.isOpen(), true);
+});
+
+for (const Device of [BLE, BT]) {
+    test(`${Device.name} settles pending RPCs once and preserves the close reason`, async t => {
+        const {device, sockets, events, counts} = deviceFixture(t, Device);
+        const socket = sockets[0];
+        socket.open();
+        socket.receive({id: 0, result: null});
+        device.connectPeripheral('hub');
+        socket.receive({id: 1, result: null});
+        await flush();
+        const method = Device === BLE ? 'write' : 'send';
+        const requests = [
+            assert.rejects(device.sendRemoteRequest(method, {}), /hub went away/),
+            assert.rejects(device.sendRemoteRequest(method, {}), /hub went away/)
+        ];
+        socket.drop('hub went away');
+        await Promise.all(requests);
+        assert.equal(device.isConnected(), false);
+        assert.equal(device._openRequests.size, 0);
+        assert.deepEqual(counts(), {connected: 1, resets: 1});
+        assert.deepEqual(events.map(event => event.name), ['connected', 'disconnected', 'lost']);
+        assert.equal(events.at(-1).data.reason, 'hub went away');
+    });
+
+    test(`${Device.name} ignores a connect reply followed immediately by transport close`, async t => {
+        const {device, sockets, events, counts} = deviceFixture(t, Device);
+        const socket = sockets[0];
+        socket.open();
+        device.connectPeripheral('hub');
+        socket.receive({id: 1, result: null});
+        socket.drop('closed while connecting');
+        await flush();
+        assert.equal(device.isConnected(), false);
+        assert.equal(device._openRequests.size, 0);
+        assert.deepEqual(counts(), {connected: 0, resets: 0});
+        assert.deepEqual(events.map(event => event.name), ['error']);
+        assert.equal(events[0].data.reason, 'closed while connecting');
+    });
+
+    test(`${Device.name} manual cancellation abandons pending discovery without an error event`, async t => {
+        const {device, sockets, events} = deviceFixture(t, Device);
+        const socket = sockets[0];
+        socket.open();
+        const lateReply = socket.onmessage;
+        const request = assert.rejects(device.sendRemoteRequest('read', {}), /disconnected/);
+        device.disconnect();
+        lateReply({data: JSON.stringify({jsonrpc: '2.0', id: 1, result: 42})});
+        await request;
+        await flush();
+        assert.equal(device._openRequests.size, 0);
+        assert.equal(device._discoverTimeoutID, null);
+        assert.deepEqual(events.map(event => event.name), ['disconnected']);
+    });
+}
+
+test('the stock VM socket can reopen after a close from the iOS Swift channel', async t => {
+    transportFixture(t);
+    const oldStorage = globalThis.localStorage;
+    t.after(() => { globalThis.localStorage = oldStorage; });
+    globalThis.localStorage = {getItem: () => 'original'};
+    window.WebSocket = globalThis.WebSocket;
+    window.__BRICKWRIGHT_SCRATCHLINK_ORIGINAL__ = true;
+    const calls = [];
+    window.__TAURI__ = {
+        event: {listen: () => assert.fail('the Swift route should use its channel')},
+        core: {
+            Channel: class { constructor (receive) { this.receive = receive; } },
+            async invoke (name, args) { calls.push({name, args}); }
+        }
+    };
+    const {default: installBridge} = await import('../overlay/scratch-gui/src/lib/native-scratch-link-bridge.js');
+    assert.equal(installBridge(), 'installed');
+    globalThis.WebSocket = window.WebSocket;
+
+    const closed = [];
+    const messages = [];
+    let openCount = 0;
+    const transport = new ScratchLinkWebSocket('BLE');
+    transport.setOnOpen(() => openCount++);
+    transport.setOnClose(event => closed.push(event));
+    transport.setOnError(error => assert.fail(String(error)));
+    transport.setHandleMessage(message => messages.push(message));
+    t.after(() => transport.close());
+
+    transport.open();
+    await flush();
+    assert.equal(openCount, 1);
+    assert.equal(transport.isOpen(), true);
+    const {channel, sessionId} = calls[0].args;
+    transport.sendMessage({jsonrpc: '2.0', id: 8, method: 'discover'});
+    await flush();
+    assert.equal(calls[1].name, 'plugin:scratchlink-original|send_frame');
+    channel.receive({sessionId, code: 1011, reason: 'Bluetooth request timed out: discover'});
+    assert.equal(transport.isOpen(), false);
+    assert.deepEqual(closed.map(event => event.reason), ['Bluetooth request timed out: discover']);
+
+    transport.open();
+    await flush();
+    assert.equal(openCount, 2);
+    assert.equal(transport.isOpen(), true);
+    const replacement = calls.filter(call => call.name.endsWith('|open_session'))[1];
+    const frame = JSON.stringify({jsonrpc: '2.0', id: 8, result: 42});
+    channel.receive({sessionId, frame});
+    channel.receive({sessionId: replacement.args.sessionId, frame});
+    assert.deepEqual(messages, [{jsonrpc: '2.0', id: 8, result: 42}]);
+    transport.close();
+    await flush();
+});

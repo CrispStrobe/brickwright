@@ -1,6 +1,6 @@
-const JSONRPC = require('../util/jsonrpc');
+const ScratchLinkDevice = require('../util/scratch-link-device');
 
-class BLE extends JSONRPC {
+class BLE extends ScratchLinkDevice {
 
     /**
      * A BLE peripheral socket object.  It handles connecting, over web sockets, to
@@ -12,38 +12,23 @@ class BLE extends JSONRPC {
      * @param {object} resetCallback - a callback for resetting extension state.
      */
     constructor (runtime, extensionId, peripheralOptions, connectCallback, resetCallback = null) {
-        super();
-
-        this._socket = runtime.getScratchLinkSocket('BLE');
-        this._socket.setOnOpen(this.requestPeripheral.bind(this));
-        this._socket.setOnClose(this.handleDisconnectError.bind(this));
-        this._socket.setOnError(this._handleRequestError.bind(this));
-        this._socket.setHandleMessage(this._handleMessage.bind(this));
-
-        this._sendMessage = this._socket.sendMessage.bind(this._socket);
+        super(runtime, extensionId, 'BLE', resetCallback);
 
         this._availablePeripherals = {};
         this._connectCallback = connectCallback;
-        this._connected = false;
         this._characteristicDidChangeCallback = null;
-        this._resetCallback = resetCallback;
-        this._discoverTimeoutID = null;
-        this._extensionId = extensionId;
         this._peripheralOptions = peripheralOptions;
-        this._runtime = runtime;
 
         this._socket.open();
     }
 
     /**
-     * Request connection to the peripheral.
-     * If the web socket is not yet open, request when the socket promise resolves.
+     * Scan for peripherals on the open Scratch Link transport.
      */
     requestPeripheral () {
+        if (this._transportClosed) return;
         this._availablePeripherals = {};
-        if (this._discoverTimeoutID) {
-            window.clearTimeout(this._discoverTimeoutID);
-        }
+        this._clearDiscoveryTimer();
         this._discoverTimeoutID = window.setTimeout(this._handleDiscoverTimeout.bind(this), 15000);
         this.sendRemoteRequest('discover', this._peripheralOptions)
             .catch(e => {
@@ -59,6 +44,8 @@ class BLE extends JSONRPC {
     connectPeripheral (id) {
         this.sendRemoteRequest('connect', {peripheralId: id})
             .then(() => {
+                if (this._transportClosed) return;
+                this._clearDiscoveryTimer();
                 this._connected = true;
                 this._runtime.emit(this._runtime.constructor.PERIPHERAL_CONNECTED);
                 this._connectCallback();
@@ -66,33 +53,6 @@ class BLE extends JSONRPC {
             .catch(e => {
                 this._handleRequestError(e);
             });
-    }
-
-    /**
-     * Close the websocket.
-     */
-    disconnect () {
-        if (this._connected) {
-            this._connected = false;
-        }
-
-        if (this._socket.isOpen()) {
-            this._socket.close();
-        }
-
-        if (this._discoverTimeoutID) {
-            window.clearTimeout(this._discoverTimeoutID);
-        }
-
-        // Sets connection status icon to orange
-        this._runtime.emit(this._runtime.constructor.PERIPHERAL_DISCONNECTED);
-    }
-
-    /**
-     * @return {bool} whether the peripheral is connected.
-     */
-    isConnected () {
-        return this._connected;
     }
 
     /**
@@ -176,9 +136,7 @@ class BLE extends JSONRPC {
                 this._runtime.constructor.PERIPHERAL_LIST_UPDATE,
                 this._availablePeripherals
             );
-            if (this._discoverTimeoutID) {
-                window.clearTimeout(this._discoverTimeoutID);
-            }
+            this._clearDiscoveryTimer();
             break;
         case 'userDidPickPeripheral':
             this._availablePeripherals[params.peripheralId] = params;
@@ -186,17 +144,13 @@ class BLE extends JSONRPC {
                 this._runtime.constructor.USER_PICKED_PERIPHERAL,
                 this._availablePeripherals
             );
-            if (this._discoverTimeoutID) {
-                window.clearTimeout(this._discoverTimeoutID);
-            }
+            this._clearDiscoveryTimer();
             break;
         case 'userDidNotPickPeripheral':
             this._runtime.emit(
                 this._runtime.constructor.PERIPHERAL_SCAN_TIMEOUT
             );
-            if (this._discoverTimeoutID) {
-                window.clearTimeout(this._discoverTimeoutID);
-            }
+            this._clearDiscoveryTimer();
             break;
         case 'characteristicDidChange':
             if (this._characteristicDidChangeCallback) {
@@ -206,50 +160,6 @@ class BLE extends JSONRPC {
         case 'ping':
             return 42;
         }
-    }
-
-    /**
-     * Handle an error resulting from losing connection to a peripheral.
-     *
-     * This could be due to:
-     * - battery depletion
-     * - going out of bluetooth range
-     * - being powered down
-     *
-     * Disconnect the socket, and if the extension using this socket has a
-     * reset callback, call it. Finally, emit an error to the runtime.
-     */
-    handleDisconnectError (/* e */) {
-        // log.error(`BLE error: ${JSON.stringify(e)}`);
-
-        if (!this._connected) return;
-
-        this.disconnect();
-
-        if (this._resetCallback) {
-            this._resetCallback();
-        }
-
-        this._runtime.emit(this._runtime.constructor.PERIPHERAL_CONNECTION_LOST_ERROR, {
-            message: `Scratch lost connection to`,
-            extensionId: this._extensionId
-        });
-    }
-
-    _handleRequestError (/* e */) {
-        // log.error(`BLE error: ${JSON.stringify(e)}`);
-
-        this._runtime.emit(this._runtime.constructor.PERIPHERAL_REQUEST_ERROR, {
-            message: `Scratch lost connection to`,
-            extensionId: this._extensionId
-        });
-    }
-
-    _handleDiscoverTimeout () {
-        if (this._discoverTimeoutID) {
-            window.clearTimeout(this._discoverTimeoutID);
-        }
-        this._runtime.emit(this._runtime.constructor.PERIPHERAL_SCAN_TIMEOUT);
     }
 }
 

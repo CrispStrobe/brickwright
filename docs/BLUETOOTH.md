@@ -455,6 +455,10 @@ retrying so a late CoreBluetooth callback cannot complete a different
 request. An unanswered peer request such as a ping releases its callback
 after the same interval.
 
+The Scratch VM cancels pending BLE and Bluetooth Classic requests when the
+transport closes. Cancelling discovery also closes both candidate sockets if
+the app is still trying the current and legacy Scratch Link endpoints.
+
 ## Still unverified, and only a device can settle it
 
 Nobody has run this on a physical iPhone/iPad with a hub. What the diagnostics panel is
