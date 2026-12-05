@@ -140,10 +140,12 @@ Requested by the repository owner in the same session.
   1,2,3,2,3,2,3,4; a breakpoint on its body hits once per iteration.
 - Cowgol: CrispStrobe/cowgol#112 adds `cowfe -g` / `build-em.py -g` (EM
   `lin` per statement line of the main file; EM22 and EM44 step correctly on
-  em_int, other backends ignore the new LINE midcode). Brickwright side
-  still to do after it merges: rebuild the vendored Cowgol Wasm tools
-  (`lib/cowgol-wasm`), pass `-g` for em22/em44 when breakpoints are set,
-  and map every stop to the editor file (em_int reports `<unknown>`).
+  em_int, other backends ignore the new LINE midcode). Brickwright wired:
+  the pipeline passes `-g` for `lines` on em22/em44, an old cowfe's usage
+  line becomes UNSUPPORTED_OPTION (checked against the vendored Wasm cowfe)
+  and the run falls back to the plain console; every stop maps to the
+  editor (`isAuthored: () => true`). Left: rebuild `lib/cowgol-wasm/dist`
+  from a Cowgol revision with #112 after it merges.
 - Next: after #174 merges, import the `brickwright-wasm-<rev>` release with
   `scripts/package-ack-wasm.mjs --stage-release`, then a browser journey.
 - Build note: the native ACK archive step (`ar cqs`) appends, so an

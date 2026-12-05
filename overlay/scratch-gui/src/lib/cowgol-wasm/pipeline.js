@@ -171,7 +171,10 @@ const concat = (a, b) => {
 
 /**
  * @param {{code: string, target: string, format: string, options?: string[], defines?: object,
- *          disassemble?: boolean, symbols?: boolean}} req
+ *          disassemble?: boolean, symbols?: boolean, lines?: boolean}} req
+ *   `lines`: EM line information (cowfe -g) for ACK's em_int line stops, EM
+ *   targets only. A toolchain whose cowfe predates -g refuses it with
+ *   stage 'options' and `unsupported`, so a caller can build without it.
  * @param {{runTool: Function, commit: string}} toolchain
  */
 export async function buildCowgolNative (req, toolchain) {
@@ -186,6 +189,13 @@ export async function buildCowgolNative (req, toolchain) {
     if (req.disassemble || req.symbols) return {success: false, stage: 'options', error: 'Cowgol debug symbols and disassembly are not available yet'};
     const family = spec.family;
     const emHeader = COWGOL_EM_HEADERS[family];
+    if (req.lines !== undefined && typeof req.lines !== 'boolean') {
+        return {success: false, stage: 'options', error: 'lines must be a boolean'};
+    }
+    const lines = req.lines === true;
+    if (lines && !emHeader) {
+        return {success: false, stage: 'options', unsupported: true, error: `Cowgol line information needs an EM target, not ${target}`};
+    }
     const refusal = rejectSource(String(req.code), family);
     if (refusal) return refusal;
     const tools = FAMILY_TOOLS[family];
@@ -208,8 +218,19 @@ export async function buildCowgolNative (req, toolchain) {
     try {
         const common = emHeader ? `${family}/common/` : '';
         const includePaths = [`-I${BUNDLE}/rt/${common}`, `-I${BUNDLE}/rt/${family}/`];
-        let out = await run(tools.cowfe, `cowfe-${family}`, [...includePaths, work('main.cow'), work('main.cob')],
-            {[work('main.cow')]: source}, [work('main.cob')]);
+        let out;
+        try {
+            out = await run(tools.cowfe, `cowfe-${family}`,
+                [...(lines ? ['-g'] : []), ...includePaths, work('main.cow'), work('main.cob')],
+                {[work('main.cow')]: source}, [work('main.cob')]);
+        } catch (error) {
+            // A cowfe without -g prints its usage line and stops before reading the source.
+            if (lines && /syntax error: cowfe \[-I/.test(logs.at(-1) || '')) {
+                return {success: false, stage: 'options', unsupported: true,
+                    error: 'This Cowgol toolchain has no line information (cowfe -g)', log: logs.join('')};
+            }
+            throw error;
+        }
         out = await run(tools.cowbe, `cowbe-${family}`, [work('main.cob'), work('main.coo')],
             {[work('main.cob')]: out.get(work('main.cob'))}, [work('main.coo')]);
         const assembly = work(emHeader ? 'main.e' :

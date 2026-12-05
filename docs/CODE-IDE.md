@@ -195,7 +195,13 @@ normally. The [tests](../test/em-source-session.test.mjs) drive the session
 through the real IDE session contract with a runner that applies em_int's
 rules to a trace measured on the native interpreter. They also run on a
 staged ACK package when `ACK_EM_PACKAGE` and `ACK_EM_LINES_IMAGE` are set.
-Cowgol's EM backends gain line information with `cowfe -g` (CrispStrobe/cowgol#112); the in-app Cowgol compiler does not pass it yet.
+**Cowgol on its EM22/EM44 console profiles** compiles with `cowfe -g`
+(CrispStrobe/cowgol#112) when breakpoints are set, and runs under the same
+session. Only the main file carries lines and em_int reports no file name
+for Cowgol, so every stop is on the editor's text. The vendored Cowgol Wasm
+tools predate `-g`: their `cowfe` refuses it with its usage line, the
+compile is refused as an unsupported option, and the program runs as before
+without stops until the tools are rebuilt from a Cowgol revision with #112.
 
 **CrispBASIC on its EM22/EM44 console profiles** takes the same route. The
 generated C gets the STC89 route's `#line` lowering, with two differences for

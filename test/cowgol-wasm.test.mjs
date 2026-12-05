@@ -112,6 +112,42 @@ test('a successful stage that omits its output cannot start the next tool', asyn
     assert.equal(tools.calls.length, 1);
 });
 
+test('EM line information passes cowfe -g, and a cowfe without it is an unsupported option', async () => {
+    const em = {'cowlink-em22': (argv, outputs) => ({status: 0, stdout: new Uint8Array(), stderr: new Uint8Array(),
+        files: new Map(outputs.map(path => [path, enc.encode(' mes 2,2,2\n lin 3\n')]))})};
+    const tools = fakeTools(em);
+    const out = await buildCowgolNative({code: 'include "cowgol.coh";', target: 'em22', format: 'em', lines: true}, tools);
+    assert.equal(out.success, true);
+    assert.deepEqual(tools.calls[0].argv, ['/bundle/bin/cowfe-em22', '-g', '-I/bundle/rt/em22/common/',
+        '-I/bundle/rt/em22/', '/work/main.cow', '/work/main.cob']);
+    const plain = fakeTools(em);
+    await buildCowgolNative({code: 'include "cowgol.coh";', target: 'em22', format: 'em'}, plain);
+    assert.equal(plain.calls[0].argv.includes('-g'), false);
+
+    const old = fakeTools({...em, 'cowfe-em22': () => ({status: 1, stderr: new Uint8Array(),
+        stdout: enc.encode('COWFE: 64kB free\nsyntax error: cowfe [-Ipath] <infile> <outfile>\n'), files: new Map()})});
+    const refused = await buildCowgolNative({code: 'x', target: 'em22', format: 'em', lines: true}, old);
+    assert.equal(refused.success, false);
+    assert.equal(refused.stage, 'options');
+    assert.equal(refused.unsupported, true);
+    // The same usage line without -g requested is an ordinary compile failure.
+    assert.equal((await buildCowgolNative({code: 'x', target: 'em22', format: 'em'}, old)).stage, 'compile');
+    assert.equal((await buildCowgolNative({code: 'x', target: 'z80-cpm', format: 'bin', lines: true}, fakeTools())).stage,
+        'options');
+    assert.equal((await buildCowgolNative({code: 'x', target: 'em22', format: 'em', lines: 1}, fakeTools(em))).stage,
+        'options');
+
+    const requests = [];
+    const emReply = {success: true, language: 'cowgol', target: 'em22', format: 'em', toolchain: 'cowgol-em22',
+        artifact_kind: 'source', base64: btoa(' mes 2,2,2\n'), bytes: 11};
+    const offline = local(async req => { requests.push(req); return emReply; }, ['em22']);
+    await compileCowgol('include "cowgol.coh";', 'em22', {fetcher: network, local: offline, lines: true});
+    await compileCowgol('include "cowgol.coh";', 'em22', {fetcher: network, local: offline});
+    assert.deepEqual(requests.map(req => req.lines), [true, undefined]);
+    await assert.rejects(compileCowgol('x', 'em22', {fetcher: network, lines: true,
+        local: local(async () => refused, ['em22'])}), error => error.code === 'UNSUPPORTED_OPTION');
+});
+
 const reply = (fields = {}) => ({success: true, language: 'cowgol', target: 'z80-cpm', format: 'bin',
     toolchain: 'cowgol-cpmz', artifact_kind: 'executable', base64: 'yQ==', bytes: 1, origin: 0x100, ...fields});
 const local = (behaviour, supported = ['z80-cpm']) => ({supports: target => supported.includes(target), compile: behaviour});

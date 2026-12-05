@@ -324,8 +324,12 @@ export const cowgolEaterDetail = bytes => ({
  * remote-toolchain policy allows the hosted service. Targets the local
  * compiler does not serve use the hosted service as before.
  */
+/**
+ * `lines` asks for EM line information (EM targets, offline compiler only). A
+ * compiler without it throws an error with code UNSUPPORTED_OPTION.
+ */
 export async function compileCowgol (code, target, {fetcher = globalThis.fetch, signal,
-    endpoint = hostedEndpointFor(target), local = defaultCowgolLocalCompiler()} = {}) {
+    endpoint = hostedEndpointFor(target), local = defaultCowgolLocalCompiler(), lines = false} = {}) {
     signal?.throwIfAborted();
     const spec = Object.prototype.hasOwnProperty.call(COWGOL_COMPILE_TARGETS, target) ? COWGOL_COMPILE_TARGETS[target] : null;
     const useLocal = Boolean(spec && local && local.supports(target));
@@ -342,7 +346,7 @@ export async function compileCowgol (code, target, {fetcher = globalThis.fetch, 
             '$1include "cowgol.coh"; $2');
     }
     if (new TextEncoder().encode(code).byteLength > 256 * 1024) throw new Error('Cowgol source exceeds 256 KiB.');
-    const request = {language: 'cowgol', code, target, format: spec.format};
+    const request = {language: 'cowgol', code, target, format: spec.format, ...(lines ? {lines: true} : {})};
     let out;
     let route = 'hosted';
     if (useLocal) {
@@ -375,6 +379,7 @@ export async function compileCowgol (code, target, {fetcher = globalThis.fetch, 
     if (!out?.success) {
         const error = new Error(out?.error || 'Cowgol compilation failed.');
         error.log = out?.log || '';
+        if (out?.unsupported && out?.stage === 'options') error.code = 'UNSUPPORTED_OPTION';
         throw error;
     }
     const artifact = await validateCowgolReply(out, target, spec);

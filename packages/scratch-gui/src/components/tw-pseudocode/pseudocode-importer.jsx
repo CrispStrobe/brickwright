@@ -5796,6 +5796,8 @@ ${pseudo}`;
         }
         if (this.state.lang === 'basic' && !this.codeDevice() &&
             ['em22', 'em44'].includes(this.selectedBasicProfile()?.ackTarget)) return 'basic';
+        // Cowgol's EM22/EM44 profiles stop on its lines (cowfe -g, em_int).
+        if (this.state.lang === 'cowgol' && !this.codeDevice()) return 'cowgol';
         return this.state.lang === 'basic' && this.codeDevice() === 'stc89c52rc' ? 'basic' : null;
     }
 
@@ -8565,6 +8567,12 @@ ${pseudo}`;
         }
     }
 
+    /** Cowgol's EM22/EM44 console runs with breakpoints set run under em_int line stops. */
+    cowgolEmDebugRequested (target, {download, bootRoute, device} = {}) {
+        return !download && !bootRoute && !device && ['em22', 'em44'].includes(target) &&
+            this.state.ideBreakpoints.length > 0;
+    }
+
     /** CrispBASIC's EM22/EM44 console targets with breakpoints set run under em_int line stops. */
     crispBasicEmDebugRequested (target) {
         return ['em22', 'em44'].includes(target) && this.state.ideBreakpoints.length > 0;
@@ -8734,7 +8742,17 @@ ${pseudo}`;
             const compiler = await import('../../lib/bw-lang/cowgol-compile.js');
             if (!current()) return;
             recordDiagnostic('cowgol', 'compiling', {operation, compilerTarget: target});
-            const artifact = await compiler.compileCowgol(source, target, {signal: build.signal});
+            // Breakpoints on an EM console run: compile with line information.
+            // A compiler without it (older vendored Cowgol) runs the program as before.
+            let lined = Boolean(this.cowgolEmDebugRequested?.(target, {download, bootRoute, device}));
+            let artifact;
+            try {
+                artifact = await compiler.compileCowgol(source, target, {signal: build.signal, lines: lined});
+            } catch (error) {
+                if (!lined || error?.code !== 'UNSUPPORTED_OPTION') throw error;
+                lined = false;
+                artifact = await compiler.compileCowgol(source, target, {signal: build.signal});
+            }
             if (!current()) return;
             recordDiagnostic('cowgol', 'artifact ready', {operation, bytes: artifact.bytes.length});
             if (isCowgolEmTarget(target)) {
@@ -8750,6 +8768,12 @@ ${pseudo}`;
                         title: `Cowgol · ${cowgolCompilerLabel(bootRoute.profile)}`};
                     await runMachineConfig(config, {fetcher: () => ({bytes: linked.bytes}), isCurrent: current,
                         signal: build.signal, codeRoute: route, awaitBoot: true});
+                } else if (lined) {
+                    // Cowgol records no file name (em_int reports <unknown>) and
+                    // only the main file carries lines: every stop is the editor's.
+                    await this.runAckEmDebug({...linked.route, label: `Cowgol · ${target.toUpperCase()}`, fullEm: true},
+                        linked.bytes, {source, lang: 'cowgol', file: 'main.cow', isAuthored: () => true,
+                            selection: route, signal: build.signal, current});
                 } else {
                     await this.runAckConsole({...linked.route, label: `Cowgol · ${target.toUpperCase()}`, fullEm: true},
                         linked.bytes, build.signal, current);
