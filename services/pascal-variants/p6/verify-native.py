@@ -111,7 +111,7 @@ def positive_case(tools, root, case, sources, expected, stdin=""):
         # pcom's p record points at the authored file. Its colon records are
         # source line numbers in that unit; concatenating units preserves both.
         origin = re.search(rb"^p[ \t]+(.+?)\r?$", code, re.MULTILINE)
-        require(origin and Path(origin[1].decode()).resolve() == cwd / (name + ".pas"),
+        require(origin and (cwd / origin[1].decode()).resolve() == cwd / (name + ".pas"),
                 f"No source origin for {name}")
         lines = sorted({int(n) for n in re.findall(rb"^:(\d+)\s*$", code, re.MULTILINE)})
         require(lines and 4 in lines, f"No authored line markers in {name}")
@@ -141,6 +141,16 @@ def replay(repo, work):
     ]
     require(len({c["machineDeck"]["sha256"] for c in cases}) == len(cases),
             "Expected a different assembled deck for each edit")
+    # pint can emit a partial deck and return zero on a link failure.
+    # Check the loader diagnostic and keep the partial output out of execution.
+    reversed_units = work / "reversed"
+    reversed_units.mkdir()
+    modules = work / "module"
+    (reversed_units / "wrong.p6").write_bytes((modules / "lesson.p6").read_bytes() +
+                                             (modules / "factors.p6").read_bytes())
+    refused = invoke([tools / "pint", "wrong.p6", "wrong.p6o", "--machdeck"],
+                     reversed_units, check=False)
+    require("*** Program load error:" in refused and "Module not present" in refused, refused)
     diagnostics = []
     for name, source, error in [
         ("lesson", lesson, (2, 264, "External file not found")),
@@ -150,7 +160,8 @@ def replay(repo, work):
         folder.mkdir()
         (folder / (name + ".pas")).write_text(source, encoding="ascii")
         diagnostics.append(compile_unit(tools, folder, name, expected_error=error))
-    return {**report, "cases": cases, "diagnostics": diagnostics}
+    return {**report, "cases": cases, "diagnostics": diagnostics,
+            "reversedLinkOrder": "Module not present"}
 
 
 if __name__ == "__main__":
