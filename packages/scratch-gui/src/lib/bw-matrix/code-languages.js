@@ -157,6 +157,7 @@ const ackRows = ({language, device, remoteImages}) => (device ? ackAvailableRout
 
 const pascalRows = context => {
     const routes = ackRows(context);
+    if (!context.device) routes.push(run('pascal-p5', 'Pascal-P5 1.4', 'browser'));
     if (context.device === 'eater6502') routes.push(run('gpascal', 'G-Pascal v4.07 · VIA', 'guest'));
     return routes;
 };
