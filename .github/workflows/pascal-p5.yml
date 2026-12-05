@@ -1,0 +1,85 @@
+name: Pascal-P5 reference replay
+
+on:
+  pull_request:
+    paths:
+      - 'services/pascal-variants/p5/**'
+      - '.github/workflows/pascal-p5.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'services/pascal-variants/p5/**'
+      - '.github/workflows/pascal-p5.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      ACK_REV: 734ac2999c30323dda7d699130ee4fa4abbd3ff5
+      P5: services/pascal-variants/p5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          sparse-checkout: services/pascal-variants/p5
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: CrispStrobe/ack
+          ref: 734ac2999c30323dda7d699130ee4fa4abbd3ff5
+          path: ack-src
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: samiam95124/Pascal-P5
+          ref: f730c1c03de861dfcf1a88c7b320268c3a456bcc
+          path: p5-src
+          sparse-checkout: source
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: CrispStrobe/CrispLib
+          ref: 2890dfbf05cce36f71acec104fb28cbd61f5579b
+          path: crisplib-src
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - name: Build the pinned EM44 bootstrap and interpreter
+        working-directory: ack-src
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang bison flex libfl-dev lua5.3 libconfig-dev ninja-build pkg-config
+          python3 -m pip install --target .obj/python-deps libconf==2.0.1
+          export PYTHONPATH="$PWD/.obj/python-deps"
+          make CC=clang HOSTCC=clang LUA=lua5.3 AB_SANDBOX=no 'NINJA=ninja -j4' +common plat/em44/+bootstrap +em-interpreter
+          python3 scripts/package-release.py --staging .obj/staging --host linux-x86_64
+          tar xzf ".obj/release/ack-$ACK_REV-linux-x86_64.tar.gz" -C "$RUNNER_TEMP"
+      - name: Rebuild Pascal-P5 and replay native programs and CrispLib vectors
+        run: |
+          python3 "$P5/build.py" --source p5-src --ackdir "$RUNNER_TEMP/ack" --out "$RUNNER_TEMP/images"
+          mkdir "$RUNNER_TEMP/p5-results"
+          python3 "$P5/verify-native.py" --ackdir "$RUNNER_TEMP/ack" --images "$RUNNER_TEMP/images" > "$RUNNER_TEMP/p5-results/native.json"
+          python3 crisplib-src/tests/pascal/test-p5-crc.py --ackdir "$RUNNER_TEMP/ack" --images "$RUNNER_TEMP/images" --p5-tools "$PWD/$P5" --browser-cases "$RUNNER_TEMP/p5-results/crc-cases.json" > "$RUNNER_TEMP/p5-results/crc-native.json"
+          cmp "$RUNNER_TEMP/p5-results/crc-native.json" crisplib-src/reports/2026-12-05/pascal-p5-crc.json
+      - name: Compile edited programs in disconnected Chromium
+        run: |
+          curl -fsSL --retry 3 "https://github.com/CrispStrobe/ack/releases/download/brickwright-wasm-$ACK_REV/ack-wasm.zip" -o "$RUNNER_TEMP/ack-wasm.zip"
+          (cd "$RUNNER_TEMP" && echo 'b51baf6255c9ad109d5eb6b17d78609347e2296557c4e1c127880a7b95794ca8  ack-wasm.zip' | sha256sum --check)
+          unzip -q "$RUNNER_TEMP/ack-wasm.zip" -d "$RUNNER_TEMP/ack-wasm"
+          cp -R "$P5" "$RUNNER_TEMP/p5-harness"
+          npm install --prefix "$RUNNER_TEMP/p5-harness" --ignore-scripts --no-package-lock --no-save playwright@1.62.1
+          "$RUNNER_TEMP/p5-harness/node_modules/.bin/playwright" install --with-deps chromium
+          node "$RUNNER_TEMP/p5-harness/verify-browser.mjs" "$RUNNER_TEMP/images" "$RUNNER_TEMP/ack-wasm" "$RUNNER_TEMP/p5-results/native.json" "$RUNNER_TEMP/p5-results/crc-cases.json" | tee "$RUNNER_TEMP/p5-results/browser.txt"
+        shell: bash
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pascal-p5-em44
+          path: |
+            ${{ runner.temp }}/images/pascal-p5-em44.zip
+            ${{ runner.temp }}/p5-results/
+          if-no-files-found: error
