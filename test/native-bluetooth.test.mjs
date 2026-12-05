@@ -129,7 +129,8 @@ class FakeNative {
             scanFilters: {serviceData: true, exclusionFilters: true}
         };
         this.peripherals = [{peripheralId: 'A1B2', name: 'LEGO Move Hub', rssi: -55}];
-        this.characteristicProperties = {read: true, write: true, notify: true};
+        this.characteristicProperties = {read: true, write: true, writeWithoutResponse: true, notify: true};
+        this.plainServices = false;
         this.sockets = [];
         this.refuse = new Set();
     }
@@ -1160,10 +1161,12 @@ describe('a hub connection, end to end', () => {
         });
         await assert.rejects(characteristic.writeValueWithoutResponse(new Uint8Array([9])), {name: 'NetworkError'});
         assert.equal(gatt.connected, false);
+        assert.equal(characteristic.value, null);
     });
 
     test('a write refusal on a live connection keeps the native error detail', async t => {
         const characteristic = await characteristicFixture(t);
+        const previousValue = await characteristic.readValue();
         const handle = native.handle.bind(native);
         t.mock.method(native, 'handle', (socket, message) => {
             if (message.method !== 'write') return handle(socket, message);
@@ -1175,6 +1178,7 @@ describe('a hub connection, end to end', () => {
             name: 'Error', code: -32000, message: 'write was refused'
         });
         assert.equal(characteristic.service.device.gatt.connected, true);
+        assert.equal(characteristic.value, previousValue);
     });
 
     test('old characteristics stop receiving notifications and cannot write after reconnect', async () => {
@@ -1371,6 +1375,55 @@ describe('a hub connection, end to end', () => {
             serviceId: BOOST_SERVICE, characteristicId: BOOST_CHAR, message: '/4A=', encoding: 'base64'
         };
         assert.deepEqual(writes, [payload, {...payload, withResponse: false}, {...payload, withResponse: true}]);
+    });
+
+    test('a characteristic without the read flag rejects before sending a read', async t => {
+        native.characteristicProperties = 0x10;
+        const characteristic = await characteristicFixture(t);
+        await assert.rejects(characteristic.readValue(), {name: 'NotSupportedError'});
+        assert.equal(characteristic.value, null);
+        assert.equal(native.sent.some(message => message.method === 'read'), false);
+    });
+
+    for (const {flag, supported, unsupported} of [
+        {flag: 0x08, supported: 'writeValueWithResponse', unsupported: 'writeValueWithoutResponse'},
+        {flag: 0x04, supported: 'writeValueWithoutResponse', unsupported: 'writeValueWithResponse'}
+    ]) {
+        test(`an explicit ${unsupported} call respects the reported write capabilities`, async t => {
+            native.characteristicProperties = flag;
+            const characteristic = await characteristicFixture(t);
+            const bytes = Uint8Array.of(7);
+            await assert.rejects(characteristic[unsupported](bytes), {name: 'NotSupportedError'});
+            assert.equal(native.sent.some(message => message.method === 'write'), false);
+            await characteristic.writeValue(bytes);
+            await characteristic[supported](bytes);
+            const writes = native.sent.filter(message => message.method === 'write');
+            assert.deepEqual(writes.map(message => message.params.withResponse), [undefined, flag === 0x08]);
+        });
+    }
+
+    test('the 512-byte write limit applies to the view rather than its backing buffer', async t => {
+        const characteristic = await characteristicFixture(t);
+        const bytes = new Uint8Array(514).fill(7);
+        await assert.rejects(characteristic.writeValue(bytes.subarray(0, 513)), {name: 'InvalidModificationError'});
+        assert.equal(native.sent.some(message => message.method === 'write'), false);
+        await characteristic.writeValue(new DataView(bytes.buffer, 1, 512));
+        assert.deepEqual(new Uint8Array(characteristic.value.buffer), bytes.subarray(1, 513));
+    });
+
+    test('a successful write caches a copy of the transmitted bytes without firing a value event', async t => {
+        native.plainServices = true;
+        const characteristic = await characteristicFixture(t);
+        let changed = 0;
+        characteristic.addEventListener('characteristicvaluechanged', () => changed++);
+        const bytes = Uint8Array.of(9, 2, 3, 8);
+        const writing = characteristic.writeValueWithoutResponse(bytes.subarray(1, 3));
+        assert.equal(characteristic.value, null);
+        bytes.fill(0);
+        await writing;
+        assert.equal(native.sent.find(message => message.method === 'write').params.message, 'AgM=');
+        assert.deepEqual([...new Uint8Array(characteristic.value.buffer)], [2, 3]);
+        assert.equal(changed, 0);
     });
 
     const notificationMethods = () => native.sent

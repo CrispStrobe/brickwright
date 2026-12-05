@@ -55,6 +55,7 @@ const ASSIGNED = {
 
 const BASE_UUID_SUFFIX = '-0000-1000-8000-00805f9b34fb';
 const FULL_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const MAX_GATT_VALUE_BYTES = 512;
 
 export const canonicalUuid = value => {
     if (typeof value === 'number') {
@@ -407,6 +408,10 @@ class BluetoothRemoteGATTCharacteristic extends EventTarget {
     }
 
     async readValue () {
+        this.service._requireConnection();
+        if (!this.properties.read) {
+            throw new DOMException('This Bluetooth characteristic does not support reads.', 'NotSupportedError');
+        }
         const result = await this.service._request('read', {
             serviceId: this.service.uuid,
             characteristicId: this.uuid,
@@ -449,14 +454,27 @@ class BluetoothRemoteGATTCharacteristic extends EventTarget {
 
     async _writeValue (value, withResponse) {
         const view = toDataView(value);
+        if (view.byteLength > MAX_GATT_VALUE_BYTES) {
+            throw new DOMException('A Bluetooth characteristic value cannot exceed 512 bytes.',
+                'InvalidModificationError');
+        }
+        this.service._requireConnection();
+        const canWriteWithResponse = withResponse !== false && this.properties.write;
+        const canWriteWithoutResponse = withResponse !== true && this.properties.writeWithoutResponse;
+        if (!canWriteWithResponse && !canWriteWithoutResponse) {
+            throw new DOMException('This Bluetooth characteristic does not support the requested write mode.',
+                'NotSupportedError');
+        }
+        const bytes = new Uint8Array(view.buffer, view.byteOffset, view.byteLength).slice();
         await this.service._request('write', {
             serviceId: this.service.uuid,
             characteristicId: this.uuid,
-            message: toBase64(view),
+            message: toBase64(bytes),
             encoding: 'base64',
             withResponse
         });
         this.service._requireConnection();
+        this.value = new DataView(bytes.buffer);
     }
 
     startNotifications () {
