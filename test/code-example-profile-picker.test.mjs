@@ -143,12 +143,14 @@ test('Spectrum does not inherit host CrispBASIC or the Z80 BBC BASIC catalog', a
             machine, language: 'basic', basicProfile: browser.id
         })), []);
     }
+    // The in-app interpreter is a stage profile; boards reach it under
+    // Other machines (#2220), so its lessons are scoped to the stage only.
     for (const machine of ['stage', 'pico', 'arduino-uno']) {
         const matches = examplesForCode.filter(example => matchesCodeExampleScope(example, {
             machine, language: 'basic', basicProfile: browser.id
         }));
         const countdown = groupCodeExamples(matches, title).find(group => group.title === 'A countdown');
-        assert.equal(countdown?.variants.length, 1, machine);
+        assert.equal(countdown?.variants.length, machine === 'stage' ? 1 : undefined, machine);
     }
     assert.equal(basicProfileFor('z80').id, 'bbc');
 });
