@@ -12,7 +12,7 @@ import {runAckExternalEm} from '../overlay/scratch-gui/src/lib/bw-lang/ack-em-co
 import {CODE_AUTOSAVE_KEY} from '../overlay/scratch-gui/src/lib/hard-reload.js';
 import {ackWasmBundle, loadAckCompiler} from './helpers/ack-wasm-package.mjs';
 import {createCodeDocument, addCodeProjection, editCodeDocument, serializeCodeDocument,
-    restoreCodeDocumentState, selectPascalCrcProvider, selectPascalEngine, pascalRouteRefusal} from '../overlay/scratch-gui/src/lib/code-source-document.js';
+    restoreCodeDocumentState, retainPascalExampleDrafts, selectPascalCrcProvider, selectPascalEngine, pascalRouteRefusal} from '../overlay/scratch-gui/src/lib/code-source-document.js';
 import {attachBrickwrightState, extractBrickwrightState, BUNDLE_PATH,
     BUNDLE_FORMAT, BUNDLE_VERSION} from '../overlay/scratch-gui/src/lib/bw-project-bundle.js';
 
@@ -366,5 +366,32 @@ test('real SB3 preserves both ACK provider drafts while G-Pascal is selected', a
         const original = selectPascalCrcProvider(stage, 'standalone-pascal', crispLibPascalCrcSource);
         assert.equal(original.code, standalone);
         assert.equal(selectPascalEngine(original, 'gpascal').code, guest);
+    });
+});
+
+test('P5 checksum reopens from SB3 beside the edited ACK and resident-board sources', async () => {
+    const {default: example} = await import('../overlay/scratch-gui/src/lib/code-example-pascal-p5.js');
+    const ack = createCodeDocument({lang: 'pascal', code: 'program old;\r\n{Ä}\r\nbegin end.',
+        pascal: {engine: 'ack', provider: null, profiles: {'scratch-stage': 'bw-ack-in-app-em44-run'}}});
+    const guest = editCodeDocument(selectPascalEngine(ack, 'gpascal'), {lang: 'pascal', code: 'begin writeln(77) end.'});
+    const p5 = selectPascalEngine(guest, 'pascal-p5');
+    const lesson = createCodeDocument({lang: 'pascal', code: example.source, pascal: {
+        engine: example.pascalEngine, provider: example.pascalProvider, profiles: {'scratch-stage': example.runProfile}
+    }});
+    const edited = editCodeDocument(retainPascalExampleDrafts(lesson, p5), {
+        lang: 'pascal', code: example.source.replace('123456789', '123456788')
+    });
+    await withBrowser(async () => {
+        globalThis.localStorage = memoryStorage({[CODE_AUTOSAVE_KEY]: serializeCodeDocument(edited)});
+        const packed = await attachBrickwrightState(new Blob([await archive()]));
+        globalThis.localStorage = memoryStorage({});
+        assert.equal((await extractBrickwrightState(await packed.arrayBuffer())).outcome, 'loaded');
+        const restored = restoreCodeDocumentState(JSON.parse(localStorage.getItem(CODE_AUTOSAVE_KEY))).codeDocument;
+        assert.equal(restored.code, edited.code);
+        assert.equal(restored.pascal.engine, 'pascal-p5');
+        assert.equal(restored.pascal.provider, 'standalone-pascal');
+        assert.equal(restored.pascal.profiles['scratch-stage'], example.runProfile);
+        assert.equal(selectPascalEngine(restored, 'ack').code, ack.code);
+        assert.equal(selectPascalEngine(restored, 'gpascal').code, guest.code);
     });
 });
