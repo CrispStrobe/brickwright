@@ -3606,10 +3606,11 @@ describe('cancelling native Bluetooth work', () => {
             const result = await within(report, 1000, 'cancel the opening self-test');
             assert.equal(result['local Bluetooth service'], undefined);
             await within(abortedRequest, 1000, 'cancel a request waiting for the socket');
-            assert.equal(sockets.length, 1);
-            assert.equal(sockets[0].readyState, 0);
+            assert.equal(sockets.length, 2);
+            assert.equal(sockets[0].readyState, 3);
+            assert.equal(sockets[1].readyState, 0);
         } finally {
-            sockets[0].open();
+            sockets[1].open();
         }
         assert.equal(await otherCaller, session);
         assert.equal(session.isOpen, true);
@@ -4043,6 +4044,24 @@ describe('the Scratch Link route reports itself, on its own socket', () => {
         assert.match(route['second socket'], /open/);
         assert.equal(route['discover request'], 'FAILED — socket refused the frame');
         assert.equal(probe.readyState, 3);
+    });
+
+    test('a bridge error keeps the close reason from a refused handshake', async t => {
+        class RefusingSocket {
+            constructor () {
+                queueMicrotask(() => {
+                    this.onerror?.();
+                    this.onclose?.({code: 1006, reason: 'another native bridge session is still active'});
+                });
+            }
+            close () {}
+        }
+        define('WebSocket', RefusingSocket);
+        t.after(() => define('WebSocket', FakeWebSocket));
+        const report = await within(scratchLinkRouteReport(), 1500, 'refused bridge handshake');
+        assert.equal(report['socket error'], 'ERROR before open');
+        assert.equal(report['second socket'], 'closed before open (code 1006) — another native bridge session is still active');
+        assert.equal(report.carrier, undefined);
     });
 
     test('a close after opening is reported separately from the handshake', async t => {

@@ -113,13 +113,16 @@ classroom can do. So **Settings › Connection diagnostics…** opens an in-app 
   replaced, so devtools still see everything,
 - every frame of the BLE JSON-RPC,
 - **Run Bluetooth self-test**: reachability of the local service, `ping`, then the adapter's
-  permission and power state with an actionable sentence,
+  permission and power state, followed by a discovery probe on the selected Scratch Link carrier,
 - **Copy**, with a select-the-text fallback for when WKWebView refuses the clipboard.
 
 Also reachable as `#ble-debug` in the URL and as `window.__brickwrightDiagnostics.open()`.
-The Scratch Link discovery probe uses its own socket. Its device list reflects
-advertisement updates and removals through scan completion, or through the
-probe deadline if discovery is still in progress.
+The discovery probe reports the carrier that opened and, for the Swift plugin,
+the Scratch Link protocol version. It reflects advertisement updates and
+removals through scan completion or the probe deadline. The self-test closes
+any connection it opens and leaves an existing Web Bluetooth session open.
+When Original Scratch Link is selected, the Web Bluetooth shim continues to
+use Brickwright’s service for its adapter and GATT commands.
 
 ## Gates
 
