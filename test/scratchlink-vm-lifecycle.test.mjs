@@ -376,7 +376,7 @@ for (const Device of [BLE, BT]) {
         assert.deepEqual(events.slice(4), [
             {name: 'scan complete', data: {extensionId: 'test-extension', count: 1}}
         ]);
-        assert.equal(device._discoverTimeoutID, null);
+        assert.equal(device._scan, null);
 
         device.connectPeripheral('hub');
         const connect = socket.sent.at(-1);
@@ -388,14 +388,14 @@ for (const Device of [BLE, BT]) {
     });
 
     test(`${Device.name} reports scan failure once and ignores the legacy cancellation that follows`, async t => {
-        const {sockets, events} = deviceFixture(t, Device);
+        const {device, sockets, events} = deviceFixture(t, Device);
         const socket = sockets[0];
         socket.open();
-        const {id, params: {scanId}} = socket.sent[0];
-        socket.receive({id, result: null});
+        const {params: {scanId}} = socket.sent[0];
         socket.receive({method: 'discoverDidFail', params: {scanId, message: 'Bluetooth permission denied'}});
         socket.receive({method: 'userDidNotPickPeripheral', params: {scanId}});
         await flush();
+        assert.equal(device._openRequests.size, 0);
         assert.deepEqual(events, [{
             name: 'error',
             data: {
@@ -447,6 +447,76 @@ for (const Device of [BLE, BT]) {
         });
     });
 
+    test(`${Device.name} retires an unanswered scan on refresh without aborting other requests`, async t => {
+        const {device, sockets, events} = deviceFixture(t, Device);
+        const socket = sockets[0];
+        socket.open();
+        const old = socket.sent[0];
+        const concurrent = device.sendRemoteRequest('getVersion', {});
+        const version = socket.sent.at(-1);
+        device.requestPeripheral();
+        const fresh = socket.sent.at(-1);
+        assert.notEqual(fresh.params.scanId, old.params.scanId);
+        assert.deepEqual([...device._openRequests.keys()], [version.id, fresh.id]);
+        socket.receive({id: old.id, error: {message: 'Late failure'}});
+        socket.receive({method: 'discoverDidFinish', params: {scanId: old.params.scanId}});
+        await flush();
+        assert.deepEqual(events, []);
+        socket.receive({id: version.id, result: 42});
+        assert.equal(await concurrent, 42);
+
+        socket.receive({id: fresh.id, error: {message: 'Discovery unavailable'}});
+        await flush();
+        assert.equal(device._openRequests.size, 0);
+        assert.deepEqual(events.map(event => [event.name, event.data.reason]), [['error', 'Discovery unavailable']]);
+    });
+
+    test(`${Device.name} can still connect after an unanswered discovery falls back to completion`, async t => {
+        const {device, sockets, events} = deviceFixture(t, Device);
+        const socket = sockets[0];
+        const timers = deviceTimers(t);
+        socket.open();
+        const discover = socket.sent[0];
+        socket.receive({method: 'didDiscoverPeripheral', params: {peripheralId: 'hub'}});
+        const [{callback: finish, delay}] = timers.values();
+        assert.equal(delay, 15_000);
+        finish();
+        assert.deepEqual(events.at(-1), {name: 'scan complete', data: {extensionId: 'test-extension', count: 1}});
+        assert.equal(device._openRequests.size, 0);
+        device.connectPeripheral('hub');
+        const connect = socket.sent.at(-1);
+        socket.receive({id: discover.id, error: {message: 'Late failure'}});
+        socket.receive({id: connect.id, result: null});
+        await flush();
+        assert.equal(device.isConnected(), true);
+        assert.deepEqual(events.map(event => event.name), ['list', 'scan complete', 'connected']);
+        assert.equal(socket.closeCount, 0);
+        assert.equal(device._openRequests.size, 0);
+    });
+
+    test(`${Device.name} settles discovery when the transport finishes it during send`, async t => {
+        const {device, sockets, events} = deviceFixture(t, Device);
+        const socket = sockets[0];
+        const send = socket.send.bind(socket);
+        socket.send = text => {
+            send(text);
+            const {method, params} = JSON.parse(text);
+            if (method === 'discover') {
+                socket.receive({method: 'userDidPickPeripheral', params: {scanId: params.scanId, peripheralId: 'hub'}});
+                device.connectPeripheral('hub');
+            }
+        };
+        socket.open();
+        const [discover, connect] = socket.sent;
+        assert.equal(discover.method, 'discover');
+        assert.equal(connect.method, 'connect');
+        assert.deepEqual([...device._openRequests.keys()], [connect.id]);
+        socket.receive({id: connect.id, result: null});
+        await flush();
+        assert.deepEqual(events.map(event => event.name), ['picked', 'connected']);
+        assert.equal(device._openRequests.size, 0);
+    });
+
     test(`${Device.name} manual cancellation abandons pending discovery without an error event`, async t => {
         const {device, sockets, events} = deviceFixture(t, Device);
         const socket = sockets[0];
@@ -458,7 +528,7 @@ for (const Device of [BLE, BT]) {
         await request;
         await flush();
         assert.equal(device._openRequests.size, 0);
-        assert.equal(device._discoverTimeoutID, null);
+        assert.equal(device._scan, null);
         assert.deepEqual(events.map(event => event.name), ['disconnected']);
     });
 }

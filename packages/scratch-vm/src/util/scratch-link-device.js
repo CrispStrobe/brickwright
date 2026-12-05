@@ -3,6 +3,7 @@ const JSONRPC = require('./jsonrpc');
 // Give the carrier time to report its own pairing error first.
 const CONNECT_TIMEOUT_MS = 30000;
 const PERIPHERAL_REQUEST_TIMEOUT_MS = 30000;
+const SCAN_TIMEOUT_MS = 15000;
 
 /** Connection lifetime shared by the BLE and Classic Scratch Link clients. */
 class ScratchLinkDevice extends JSONRPC {
@@ -14,10 +15,9 @@ class ScratchLinkDevice extends JSONRPC {
         this._resetCallback = resetCallback;
         this._connected = false;
         this._transportClosed = false;
-        this._discoverTimeoutID = null;
+        this._scan = null;
         this._connectAttempt = null;
         this._scanId = 0;
-        this._scanning = false;
         this._availablePeripherals = Object.create(null);
         this._socket = runtime.getScratchLinkSocket(type);
         this._socket.setOnOpen(this.requestPeripheral.bind(this));
@@ -130,26 +130,29 @@ class ScratchLinkDevice extends JSONRPC {
         if (this._transportClosed) return;
         this._endDiscovery();
         this._availablePeripherals = Object.create(null);
-        this._scanning = true;
-        const scanId = ++this._scanId;
-        this._discoverTimeoutID = window.setTimeout(() => {
-            if (scanId === this._scanId) this._finishDiscovery();
-        }, 15000);
-        this.sendRemoteRequest('discover', {...this._peripheralOptions, scanId}).catch(error => {
-            if (scanId === this._scanId) this._failDiscovery(error);
+        const scan = {id: ++this._scanId, timeout: null, request: null};
+        this._scan = scan;
+        scan.timeout = window.setTimeout(() => {
+            if (this._scan === scan) this._finishDiscovery();
+        }, SCAN_TIMEOUT_MS);
+        scan.request = this._startRemoteRequest('discover', {...this._peripheralOptions, scanId: scan.id});
+        scan.request.promise.catch(error => {
+            if (this._scan === scan) this._failDiscovery(error);
         });
+        // Some transports can deliver a terminal event while sending the request.
+        if (this._scan !== scan) scan.request.cancel();
     }
 
     _endDiscovery () {
-        this._scanning = false;
-        if (this._discoverTimeoutID !== null) {
-            window.clearTimeout(this._discoverTimeoutID);
-            this._discoverTimeoutID = null;
-        }
+        const scan = this._scan;
+        if (!scan) return;
+        this._scan = null;
+        window.clearTimeout(scan.timeout);
+        scan.request?.cancel();
     }
 
     _finishDiscovery () {
-        if (!this._scanning) return;
+        if (!this._scan) return;
         this._endDiscovery();
         const count = Object.keys(this._availablePeripherals).length;
         if (count) {
@@ -162,7 +165,7 @@ class ScratchLinkDevice extends JSONRPC {
     }
 
     _failDiscovery (error) {
-        if (!this._scanning) return;
+        if (!this._scan) return;
         this._endDiscovery();
         this._handleRequestError(error);
     }
@@ -176,7 +179,7 @@ class ScratchLinkDevice extends JSONRPC {
         case 'userDidNotPickPeripheral':
         case 'discoverDidFinish':
         case 'discoverDidFail':
-            if (this._scanning && (params?.scanId === undefined || params.scanId === this._scanId)) {
+            if (this._scan && (params?.scanId === undefined || params.scanId === this._scan.id)) {
                 this._handleDiscoveryEvent(method, params);
             }
             return null;
