@@ -117,10 +117,120 @@ A short output buffer or an input beyond the worker limit raises
 Both workers raise `TypeError` for incompatible container types and
 preserve the caller's output on failure.
 
+## Count tokens and read their source spans
+
+`crispLib.jsonTokens(text, capacity)` and `crisplib.json_tokens(text, capacity)`
+count tokens in a string of up to 127 ASCII characters. Supply from zero to
+12 token slots. An object, array, key, string or primitive uses one slot.
+Empty input yields zero. The tokenizer follows the upstream jsmn strict-mode
+rules. For example, it accepts multiple roots and a trailing array comma,
+and a top-level number needs a trailing delimiter. Use a JSON validator
+when the application needs full JSON grammar checking.
+
+Use `jsonTokenField(text, index, field)` in JavaScript or
+`json_token_field(text, index, field)` in Python to inspect a token.
+Each call parses with 12 slots. Tokens start at index zero in source order.
+Field 0 gives the kind (object 1, array 2, string 3, primitive 4), fields
+1 and 2 give the start and exclusive end offsets, and field 3 gives the
+direct child count. A string span excludes its quotes and retains escapes.
+
+```js
+const text = '{"names":["Ada"]}';
+const count = crispLib.jsonTokens(text, 4); // 4
+const start = crispLib.jsonTokenField(text, 3, 1);
+const end = crispLib.jsonTokenField(text, 3, 2);
+console.log(text.slice(start, end)); // Ada
+```
+
+```python
+from crisplib import json_tokens, json_token_field
+text = '{"names":["Ada"]}'
+assert json_tokens(text, 4) == 4
+start = json_token_field(text, 3, 1)
+end = json_token_field(text, 3, 2)
+print(text[start:end])  # Ada
+```
+
+Both APIs return −1 for invalid syntax or an unsupported character,
+−2 for incomplete input, −3 when the token slots fill, and −4 for a
+length, capacity, token index or field outside the profile. Incorrect
+argument types raise `TypeError`. Input may contain printable ASCII,
+tab, carriage return and line feed.
+
+## Read a value from an INI document
+
+```js
+const config = "[display]\ncolor=blue\n";
+console.log(crispLib.iniLookup(config, "display", "color", 4)); // blue
+```
+
+```python
+from crisplib import ini_lookup
+assert ini_lookup("[display]\ncolor=blue\n", "display", "color", 3) == -3
+```
+
+An empty section string selects global keys. The optional fourth argument gives the maximum value length in bytes (default 127). A successful call returns a string, including the empty string for an empty value. Errors return −1 for malformed input, −2 for an absent key, −3 for insufficient capacity and −4 for a length or capacity outside the profile. Names are case-sensitive. The first matching assignment wins, and parsing continues to validate the whole document. Section, key, two LF separators and the ASCII document together may occupy 127 bytes. Each query name may occupy 31 bytes.
+
+## Multiply signed Q8.8 values
+
+Pass two integers from −32768 to 32767. They represent fixed-point values in units of 1/256. For example, 384 represents 1.5 and −128 represents −0.5. The result uses the same scale. Products round to the nearest raw integer with halfway cases rounded away from zero. Overflow returns 32767 or −32768 according to the sign of the product.
+
+```js
+console.log(crispLib.q8MulSat(384, -128)); // -192 represents -0.75
+console.log(crispLib.q8MulSat(-1, 128));   // -1 after rounding a negative half step
+```
+
+```python
+from crisplib import q8_mul_sat
+assert q8_mul_sat(384, -128) == -192
+assert q8_mul_sat(-32768, -256) == 32767
+```
+
+JavaScript checks both operands before Wasm integer conversion. Values outside the signed 16-bit range raise `RangeError`, and noninteger inputs raise `TypeError`. Python requires `int`, rejects booleans and floats with `TypeError`, and raises `ValueError` for out-of-range integers.
+
+## Decode a Base64 payload
+
+Each worker accepts the standard Base64 alphabet, with `=` padding for a final one- or two-byte group. The unused bits in the last digit must be zero. For example, `Zg==` decodes to the single byte 102. The decoder rejects `Zh==`, embedded whitespace, missing or extra padding, and the URL-safe characters `-` and `_`.
+
+```js
+const payload = new Uint8Array(3);
+const n = crispLib.base64DecodeInto("AID/", payload); // 3 bytes: 0, 128, 255
+console.log(crispLib.crc16(payload.subarray(0, n)));  // 51700
+```
+
+```python
+from crisplib import base64_decode_into, crc16
+payload = [0] * 3
+n = base64_decode_into("AID/", payload)
+print(crc16(payload[:n]))  # 51700
+```
+
+The limit is 65,532 input characters and 49,149 decoded bytes. Empty input returns zero. The function writes only the decoded prefix. Malformed input raises JavaScript `SyntaxError`. Exceeding the input limit or passing a short destination raises `RangeError`. Python reports these cases with `ValueError`. Incompatible argument types raise `TypeError` in both languages. On failure the caller's entire destination retains its original contents.
+
+## Encode bytes as Base64
+
+The JavaScript console takes a `Uint8Array`, including a view into a larger array. Python takes `bytes`, a list or a tuple of integers from 0 to 255. Each call returns a string in the standard Base64 alphabet. One trailing byte produces two padding characters, and two trailing bytes produce one. Empty input returns an empty string.
+
+```js
+const text = crispLib.base64Encode(Uint8Array.of(0, 255)); // "AP8="
+const bytes = new Uint8Array(2);
+console.log(crispLib.base64DecodeInto(text, bytes), bytes[1]); // 2 255
+```
+
+```python
+from crisplib import base64_encode, base64_decode_into
+text = base64_encode(bytes([0, 255]))
+output = [0, 0]
+assert text == "AP8=" and base64_decode_into(text, output) == 2
+assert output == [0, 255]
+```
+
+The worker accepts up to 49,149 source bytes, which produce 65,532 characters. It copies the input to the encoder's private Wasm memory and preserves the caller's data. Excess input raises `RangeError` in JavaScript and `ValueError` in Python. Python rejects noninteger elements (including booleans) with `TypeError` and out-of-range integers with `ValueError`.
+
 ## Updating the embedded module
 
-The source and generator are MIT-licensed and pinned to
-[CrispLib c26eb5b9](https://github.com/CrispStrobe/CrispLib/tree/c26eb5b9b186a8d5d216bfbe7dcd05c8c478ffdf).
+The portable implementation, generator and upstream inventory are pinned to
+[CrispLib 3d17a609](https://github.com/CrispStrobe/CrispLib/tree/3d17a609dae7fe29d1c93a977ec6609fd4447a52).
 Use the LLVM installation from Emscripten SDK 4.0.23 for an identical build.
 Run the following from the Brickwright checkout with `CRISPLIB` set to
 the pinned source directory and `WASM_CC` set to that SDK's Clang executable.
@@ -130,6 +240,6 @@ python3 "$CRISPLIB/tools/build-worker-sdk.py" overlay/scratch-gui/src/lib/crispl
 cp overlay/scratch-gui/src/lib/crisplib-worker.js packages/scratch-gui/src/lib/crisplib-worker.js
 ```
 
-The generated module includes the MIT notice. The production session, worker
+The generated module includes the CrispLib and jsmn MIT notices and the original inih BSD-3-Clause notice. The production session, worker
 builders, and browser fixture can be replayed with CrispLib's
 `tools/test-brickwright.mjs --integrated`.

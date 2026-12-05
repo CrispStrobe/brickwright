@@ -84,6 +84,26 @@ for (const language of ['python', 'javascript']) {
             'const out = new Uint8Array(3); console.log(crispLib.hexDecodeInto("00Ff", out), out.join(" "));' :
             'from crisplib import hex_decode_into\nout = [0, 0, 0]\nprint(hex_decode_into("00Ff", out), *out)';
         assert.equal(normalize(await runWorker(runtime, hexExample)), '2 0 255 0');
+        const jsonExample = language === 'javascript' ?
+            `console.log(crispLib.jsonTokens('{"a":[1,true]}', 5), crispLib.jsonTokens("[]", 0), crispLib.jsonTokenField('["Ada"]', 1, 1));` :
+            `from crisplib import json_tokens, json_token_field\nprint(json_tokens('{"a":[1,true]}', 5), json_tokens("[]", 0), json_token_field('["Ada"]', 1, 1))`;
+        assert.equal(normalize(await runWorker(runtime, jsonExample)), '5 -3 2');
+        const iniExample = language === 'javascript' ?
+            'console.log(crispLib.iniLookup("name=Ada", "", "name", 3), crispLib.iniLookup("name=Ada", "", "name", 2));' :
+            'from crisplib import ini_lookup\nprint(ini_lookup("name=Ada", "", "name", 3), ini_lookup("name=Ada", "", "name", 2))';
+        assert.equal(normalize(await runWorker(runtime, iniExample)), 'Ada -3');
+        const q8Example = language === 'javascript' ?
+            'const mul = crispLib.q8MulSat; console.log(mul(384, -128), mul(-1, 128), mul(-32768, -256));' :
+            'from crisplib import q8_mul_sat as mul\nprint(mul(384, -128), mul(-1, 128), mul(-32768, -256))';
+        assert.equal(normalize(await runWorker(runtime, q8Example)), '-192 -1 32767');
+        const base64Example = language === 'javascript' ?
+            'const out = new Uint8Array(3); console.log(crispLib.base64DecodeInto("AID/", out), crispLib.crc16(out));' :
+            'from crisplib import base64_decode_into, crc16\nout = [0] * 3\nprint(base64_decode_into("AID/", out), crc16(out))';
+        assert.equal(normalize(await runWorker(runtime, base64Example)), '3 51700');
+        const base64EncodeExample = language === 'javascript' ?
+            'const text = crispLib.base64Encode(Uint8Array.of(0, 255)); const out = new Uint8Array(2); console.log(text, crispLib.base64DecodeInto(text, out), out[1]);' :
+            'from crisplib import base64_encode, base64_decode_into\ntext = base64_encode([0, 255])\nout = [0, 0]\nprint(text, base64_decode_into(text, out), out[1])';
+        assert.equal(normalize(await runWorker(runtime, base64EncodeExample)), 'AP8= 2 255');
         const stage = machineExamples('stage', language);
         assert.equal(stage.length, 12);
         for (const {id, source} of stage) {
