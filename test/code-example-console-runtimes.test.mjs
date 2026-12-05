@@ -108,6 +108,10 @@ for (const language of ['python', 'javascript']) {
             'const text = crispLib.base64Encode(Uint8Array.of(0, 255)); const out = new Uint8Array(2); console.log(text, crispLib.base64DecodeInto(text, out), out[1]);' :
             'from crisplib import base64_encode, base64_decode_into\ntext = base64_encode([0, 255])\nout = [0, 0]\nprint(text, base64_decode_into(text, out), out[1])';
         assert.equal(normalize(await runWorker(runtime, base64EncodeExample)), 'AP8= 2 255');
+        const calendarExample = language === 'javascript' ?
+            'console.log(crispLib.daysInMonth(1900, 2), crispLib.daysInMonth(2000, 2), crispLib.daysInMonth(2000, 13));' :
+            'from crisplib import days_in_month\nprint(days_in_month(1900, 2), days_in_month(2000, 2), days_in_month(2000, 13))';
+        assert.equal(normalize(await runWorker(runtime, calendarExample)), '28 29 0');
         const stage = machineExamples('stage', language);
         assert.equal(stage.length, 12);
         for (const {id, source} of stage) {
