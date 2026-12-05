@@ -32,19 +32,18 @@ Two separate choices, and confusing them wastes days — I did it twice.
 Bluetooth direct, Scratch Link, or a user-run bridge server. Untouched by
 anything below.
 
-**HOW the Scratch Link protocol reaches the radio** is ours, and there are four
-carriers (Settings › "How Scratch Link connects…", `scratchlink-transport.js`):
+**HOW the Scratch Link protocol reaches the radio** is ours, and three
+carriers are available (Settings › "How Scratch Link connects…", `scratchlink-transport.js`):
 
 | carrier | what answers | where |
 |---|---|---|
 | `socket` | our Rust, over `ws://127.0.0.1:20111` | everywhere; the only one in a browser, where it reaches a desktop Scratch Link |
 | `native` | our Rust, over Tauri IPC — no socket at all | the installed app |
 | `auto` (default) | socket first, `native` if it never opens | everywhere |
-| `original` | **the Scratch Foundation's own Swift**, in-process | iPhone, iPad, Mac |
 
-They exist because each has failed somewhere, and any one may be the only one
-that works on a machine nobody has tested. A carrier that cannot run where you
-are is greyed out WITH a reason rather than hidden.
+Settings also lists **Original Scratch Link (Apple)** as unavailable. The Swift
+reference plugin is built for iOS. Connecting to it from the webview is still
+pending. A saved preference for it uses Automatic.
 
 ```
   extension (navigator.bluetooth)          extension ("scratchlink")      stock Scratch ext
@@ -421,7 +420,10 @@ The generated scanner checks the company identifier and payload length before
 applying a manufacturer data filter. Incomplete advertisements are skipped
 for that filter. The iOS session processes requests in order while allowing
 CoreBluetooth callbacks and transport close to run. Closing the session stops
-any active scan and cancels any pending or established BLE connection.
+any active scan and cancels any pending or established BLE connection. If the
+adapter resets or a peripheral drops the link, the Swift session fails pending
+connection and GATT requests and clears stale discovery results so it can scan
+again.
 
 ## Still unverified, and only a device can settle it
 

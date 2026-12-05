@@ -89,6 +89,45 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
         completion(nil, JSONRPCError.applicationError(data: error?.localizedDescription ?? "Bluetooth connection failed"))
     }
 
+    func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {
+        guard peripheral == connectedPeripheral || peripheral == connectingPeripheral else { return }
+        connectionWasLost(error?.localizedDescription ?? "Peripheral disconnected")
+    }
+
+    private func connectionWasLost(_ reason: String) {
+        let connection = connectionCompletion
+        let established = connectedPeripheral != nil && connection == nil
+        let discoveries = characteristicDiscoveryCompletion
+        let reads = valueUpdateHandlers
+
+        connectedPeripheral?.delegate = nil
+        connectingPeripheral = nil
+        connectedPeripheral = nil
+        connectionCompletion = nil
+        characteristicDiscoveryCompletion.removeAll()
+        valueUpdateHandlers.removeAll()
+        watchedCharacteristics.removeAll()
+        reportedPeripherals = nil
+
+        let error = JSONRPCError.applicationError(data: reason)
+        connection?(nil, error)
+        let nativeError = NSError(domain: "ScratchLinkOriginal", code: error.code,
+                                  userInfo: [NSLocalizedDescriptionKey: reason])
+        for callbacks in discoveries.values {
+            for callback in callbacks { callback(nativeError) }
+        }
+        for callbacks in reads.values {
+            for callback in callbacks { callback(nativeError) }
+        }
+        if established {
+            do {
+                try sendErrorNotification(error)
+            } catch {
+                print("Failed to report Bluetooth connection loss: \(error)")
+            }
+        }
+    }
+
     func centralManagerDidUpdateState(_ central: CBCentralManager) {
         // debugging
         switch central.state {
@@ -109,6 +148,9 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
 
         // actual work
         let btState = self.currentState
+        if central.state == .resetting {
+            connectionWasLost("Bluetooth is resetting")
+        }
 
         if btState == .unknown {
             // just wait until the OS makes a decision
@@ -123,34 +165,15 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
             task(error)
         }
 
-        if let peripheral = self.connectedPeripheral {
-            if btState != .available {
-                // TODO: This call will probably fail with the message that CBCentralManager is not powered on,
-                // which means the peripheral will stay "connected" until this session closes. The client should
-                // close the session in response to the error we're about to send, but it would still be nice to
-                // find a more reliable way to disconnect the peripheral here.
-                central.cancelPeripheralConnection(peripheral)
-                self.connectedPeripheral = nil
-                do {
-                    try self.sendErrorNotification(JSONRPCError.applicationError(data: "Bluetooth became unavailable"))
-                } catch {
-                    print("Failed to tell client that Bluetooth became unavailable: \(String(describing: error))")
-                }
-                self.sessionWasClosed()
-            } else if peripheral.state != .connecting && peripheral.state != .connected {
-                central.cancelPeripheralConnection(peripheral)
-                self.connectedPeripheral = nil
-                do {
-                    try self.sendErrorNotification(JSONRPCError.applicationError(data: "Peripheral disconnected"))
-                } catch {
-                    print("Failed to tell client that the peripheral disconnected: \(String(describing: error))")
-                }
-                self.sessionWasClosed()
-            }
+        if btState == .unavailable {
+            connectionWasLost("Bluetooth became unavailable: \(central.state)")
         }
     }
 
     func discover(withParams params: [String: Any], completion: @escaping JSONRPCCompletionHandler) throws {
+        guard connectedPeripheral == nil else {
+            throw JSONRPCError.invalidRequest(data: "peripheral already connected")
+        }
         guard let jsonFilters = params["filters"] as? [[String: Any]] else {
             throw JSONRPCError.invalidParams(data: "could not parse filters in discovery request")
         }
@@ -250,11 +273,18 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
             "rssi": rssi.rawValue as Any
         ]
 
-        reportedPeripherals![uuid] = peripheral
+        guard central.isScanning, reportedPeripherals != nil else { return }
+        reportedPeripherals?[uuid] = peripheral
         sendRemoteRequest("didDiscoverPeripheral", withParams: peripheralData)
     }
 
     func connect(withParams params: [String: Any], completion: @escaping JSONRPCCompletionHandler) throws {
+        guard central.state == .poweredOn else {
+            throw JSONRPCError.applicationError(data: "Bluetooth is unavailable")
+        }
+        guard connectedPeripheral == nil else {
+            throw JSONRPCError.invalidRequest(data: "peripheral already connected")
+        }
         guard let peripheralIdString = params["peripheralId"] as? String else {
             throw JSONRPCError.invalidParams(data: "missing or invalid peripheralId")
         }
@@ -277,6 +307,10 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
     }
 
     func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
+        guard peripheral == connectingPeripheral else {
+            central.cancelPeripheralConnection(peripheral)
+            return
+        }
         connectingPeripheral = nil
         connectedPeripheral = peripheral
 
@@ -299,12 +333,13 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
         }
 
         if let error = error {
-            completion(nil, JSONRPCError.applicationError(data: error.localizedDescription))
-        } else {
-            completion(nil, nil)
+            connectionWasLost(error.localizedDescription)
+            central.cancelPeripheralConnection(peripheral)
+            return
         }
 
         connectionCompletion = nil
+        completion(nil, nil)
     }
 
     func write(withParams params: [String: Any], completion: @escaping JSONRPCCompletionHandler) throws {
@@ -559,6 +594,7 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
     }
 
     func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
+        guard peripheral == connectedPeripheral else { return }
         guard let handlers = characteristicDiscoveryCompletion.removeValue(forKey: service.uuid) else {
             print("didDiscoverCharacteristicsFor service but found no handlers")
             return
