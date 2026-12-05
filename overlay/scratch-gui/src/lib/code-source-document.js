@@ -85,15 +85,20 @@ export const pascalRunProfile = (document, target) => {
     return profiles && own(profiles, key) ? profiles[key] : null;
 };
 
-const pascalActions = target => (target ? ackAvailableRoutes('pascal', target) : ackInAppRoutes('pascal'))
-    .map(route => `${ackActionPrefix(route, target)}-run`);
+const pascalRoutes = target => target ? ackAvailableRoutes('pascal', target) : ackInAppRoutes('pascal');
+const pascalAction = (route, target) => `${ackActionPrefix(route, target)}-run`;
+export const savedPascalRunRoute = (document, target) => {
+    const selected = pascalRunProfile(document, target);
+    return selected && pascalRoutes(target).find(route => pascalAction(route, target) === selected);
+};
 
 export const adoptLegacyPascalProfile = (document, preferred) => {
-    if (document.selectedLang !== 'pascal' || document.pascal) return document;
-    const actions = pascalActions(document.target);
+    if (document.selectedLang !== 'pascal' || (document.pascal && (document.pascal.engine !== 'ack' ||
+        document.pascal.provider || pascalRunProfile(document, document.target)))) return document;
+    const actions = pascalRoutes(document.target).map(route => pascalAction(route, document.target));
     const profile = actions.includes(preferred) ? preferred : actions[0];
     return profile ? selectPascalRunProfile(document, document.target, profile) :
-        {...document, pascal: defaultPascal()};
+        (document.pascal ? document : {...document, pascal: defaultPascal()});
 };
 
 // Unknown identities remain editable. A saved provider/profile must pass the
@@ -106,7 +111,7 @@ export const pascalRouteRefusal = (document, target, platform) => {
         return `Pascal provider “${selection.provider}” is unavailable.`;
     }
     const profile = pascalRunProfile(document, target);
-    if (profile && !pascalActions(target).includes(profile)) return `Pascal profile “${profile}” is unavailable.`;
+    if (profile && !savedPascalRunRoute(document, target)) return `Pascal profile “${profile}” is unavailable.`;
     if (selection.provider === 'standalone-pascal' &&
         (target || (platform && platform !== 'em44') || (!platform && profile !== 'bw-ack-in-app-em44-run'))) {
         return 'The standalone Pascal provider requires the Stage ACK EM44 profile.';
@@ -135,6 +140,24 @@ export const selectPascalEngine = (document, engine) => {
         addCodeProjection(document, {lang: 'pascal', code: '', sourceRevision: document.revision, options: {inAppDraft: true}});
     const edited = editCodeDocument(active, {lang: 'pascal', code: next.code});
     return validateCodeDocumentShape({...edited, pascal: {engine, provider: next.provider, profiles: next.profiles, drafts}});
+};
+
+/** An example replaces the active source, while drafts of other dialects still belong to this project. */
+export const retainPascalExampleDrafts = (document, previous) => {
+    const prior = previous?.pascal;
+    if (!prior) return document;
+    const code = previous.lang === 'pascal' ? previous.code : previous.projections.pascal?.code;
+    if (code === undefined) return document;
+    if (document.lang !== 'pascal') {
+        const draft = addCodeProjection({...document, pascal: prior}, {lang: 'pascal', code,
+            sourceRevision: document.revision, options: {inAppDraft: true}});
+        return selectCodeDocumentLanguage(draft, document.selectedLang, {runtime: document.runtime});
+    }
+    const active = document.pascal || defaultPascal();
+    const drafts = {...prior.drafts, [prior.engine]: {code, profiles: prior.profiles, provider: prior.provider}};
+    // The user's selected example now owns this engine's active text.
+    delete drafts[active.engine];
+    return validateCodeDocumentShape({...document, pascal: {...active, drafts}});
 };
 
 const normalizeTarget = target => {
