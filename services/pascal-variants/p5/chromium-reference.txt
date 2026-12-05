@@ -1,0 +1,19 @@
+Chromium 151.0.7922.34: server closed, browser offline. 19 fresh ACK EM workers.
+Product 42, edited 48; undeclared name rejected before execution; nested VAR and stdin: 18 24;
+range error detected, diagnostic-like output preserved; infinite loop stopped, CR-only unterminated edit rerun: 48.
+{
+  "product": {
+    "pcodeBytes": 377,
+    "pcodeSha256": "abe231b264117eb5b17af2567f4d0d08763b15c646b1f2df68706e033ec3dbea"
+  },
+  "edited": {
+    "pcodeBytes": 377,
+    "pcodeSha256": "7bdcbd7e2e1f6fbc3d12cf81a11ab3a0283faa02718a918402a34aa42382ed78"
+  },
+  "scoped": {
+    "pcodeBytes": 1643,
+    "pcodeSha256": "2bb759eaf1b4f07d608f53febeb045f7ba99c810b635b6923c707c3ade3f4d5b"
+  }
+}
+crc16-original: 10673, 5290 P-code bytes, SHA-256 24baa54939cc5d57344510938fa91718699ed28ab0781fbe3138607580050367
+crc16-edited: 14736, 5290 P-code bytes, SHA-256 ab0e6451db09a6e03adfe606cb2b6e154d28d18e3e0371a292e5fce141fa9ca3

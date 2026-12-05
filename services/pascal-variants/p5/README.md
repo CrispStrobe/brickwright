@@ -31,6 +31,8 @@ The build verifies all three upstream sources and selects their 32-bit configura
 
 Independent checkouts and freshly extracted SDKs reproduced the ZIP and the [native execution record](native-reference.json) byte-for-byte. The P-machine has a 16,777,216-byte program and data store and a 2,097,153-byte definedness array. Its guest integers and pointers are 32 bits. On Linux x86-64 the native `em_int` executable was 566,112 bytes. On the product fixture the host reported process peak resident sets of 9,216 KiB for compilation and 38,308 KiB for execution. These measurements include host overhead. The browser fixture caches eight ACK files totalling 533,075 bytes including its manifest, support modules and 179,107-byte full-interpreter Wasm module, plus the P5 images, their receipt and the adapter.
 
+The archive locks the native ACK invocation without an optimization switch. An additional Linux/Node build experiment fed the configured Pascal files to the published ACK compiler with `optimize: 0`. It emitted 69,813- and 98,408-byte EM images. Explicit native `-O0` reproduced both images, and the pair reproduced the complete native fixture record. A future portable bootstrap can use that pairing with its own package identity.
+
 ## Run in disconnected Chromium
 
 Use Node and the checkout's Playwright dependency, or the small standalone Playwright install in the workflow. Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to use an installed Chromium. Obtain the [matching ACK browser release](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-734ac2999c30323dda7d699130ee4fa4abbd3ff5).
@@ -42,7 +44,7 @@ unzip -q "$work/ack-wasm.zip" -d "$work/ack-wasm"
 node "$p5/verify-browser.mjs" "$work/images" "$work/ack-wasm" "$work/native.json"
 ```
 
-The verifier caches its listed local assets, takes Chromium offline and closes the HTTP server before compilation. The adapter verifies the pinned P5 receipt, the two images and the ACK manifest. Each compile and execution uses a new worker and filesystem. Pass an `AbortSignal` to interrupt either phase. Success returns P-code and the guest output as bytes and as a one-byte-per-character string. Failures carry the compiler listing or runtime diagnostic, logical filename `main.pas` and the line when supplied. This version accepts ASCII text source and stdin and reports the first unsupported character and line. Its private compilation copy normalizes CR and CRLF and supplies a missing final newline to the P5 scanner. Byte output preserves all values through 255.
+The [recorded Chromium 151.0.7922.34 run](chromium-reference.txt) used Playwright 1.62.1. Its 19 core workers and four CRC workers passed in a single run. The verifier caches its listed local assets, takes Chromium offline and closes the HTTP server before compilation. The adapter verifies the pinned P5 receipt, the two images and the ACK manifest. Each compile and execution uses a new worker and filesystem. Pass an `AbortSignal` to interrupt either phase. Success returns P-code and the guest output as bytes and as a one-byte-per-character string. Failures carry the compiler listing or runtime diagnostic, logical filename `main.pas` and the line when supplied. This version accepts ASCII text source and stdin and reports the first unsupported character and line. Its private compilation copy normalizes CR and CRLF and supplies a missing final newline to the P5 scanner. Byte output preserves all values through 255.
 
 | Program or control | Observed result |
 | --- | --- |
