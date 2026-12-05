@@ -244,6 +244,13 @@ On the built-in transport, looking up a service UUID outside the device's
 grants rejects with `SecurityError`. A granted service that the peripheral
 does not expose returns `NotFoundError`.
 
+Successful reads and incoming notifications both update the characteristic's
+`value` before dispatching `characteristicvaluechanged`. Use
+`oncharacteristicvaluechanged` or `addEventListener` to receive it. The device's
+`ongattserverdisconnected` handler runs after its GATT connection closes.
+Starting notifications on a characteristic whose reported flags support
+neither notifications nor indications returns `NotSupportedError`.
+
 Connection attempts, reads, and writes report `NetworkError` if the transport
 drops while they are pending. A write still rejects if the connection closes
 after acknowledgement and before the operation finishes. Refusals on a live

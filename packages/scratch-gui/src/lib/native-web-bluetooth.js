@@ -370,6 +370,30 @@ const isUnsupportedMethod = error => (
     error.code === -32601 || /unknown method|method not found/i.test(error.message)
 );
 
+const defineEventHandler = (prototype, type) => {
+    const handlers = new WeakMap();
+    Object.defineProperty(prototype, `on${type}`, {
+        configurable: true,
+        enumerable: true,
+        get () {
+            return handlers.get(this)?.callback ?? null;
+        },
+        set (callback) {
+            const handler = handlers.get(this);
+            if (typeof callback !== 'function') {
+                if (handler) this.removeEventListener(type, handler.listener);
+                handlers.delete(this);
+            } else if (handler) {
+                handler.callback = callback;
+            } else {
+                const entry = {callback, listener: event => entry.callback.call(this, event)};
+                handlers.set(this, entry);
+                this.addEventListener(type, entry.listener);
+            }
+        }
+    });
+};
+
 class BluetoothRemoteGATTCharacteristic extends EventTarget {
     constructor (service, uuid, properties) {
         super();
@@ -392,15 +416,22 @@ class BluetoothRemoteGATTCharacteristic extends EventTarget {
         if (typeof result?.message !== 'string') {
             throw new TypeError('Bluetooth read reply is missing a message.');
         }
+        let value;
         if (result.encoding === 'base64') {
-            this.value = fromBase64(result.message);
+            value = fromBase64(result.message);
         } else if (result.encoding === undefined || result.encoding === null) {
             // Scratch Link represents an untagged value as UTF-8 text.
-            this.value = toDataView(new TextEncoder().encode(result.message));
+            value = toDataView(new TextEncoder().encode(result.message));
         } else {
             throw new TypeError(`Unsupported Bluetooth read encoding: ${result.encoding}`);
         }
-        return this.value;
+        this._publishValue(value);
+        return value;
+    }
+
+    _publishValue (value) {
+        this.value = value;
+        this.dispatchEvent(new Event('characteristicvaluechanged', {bubbles: true}));
     }
 
     writeValue (value) {
@@ -457,6 +488,10 @@ class BluetoothRemoteGATTCharacteristic extends EventTarget {
 
     async _startNotifications () {
         const connection = this.service._requireConnection();
+        if (!this.properties.notify && !this.properties.indicate) {
+            throw new DOMException('This Bluetooth characteristic does not support notifications or indications.',
+                'NotSupportedError');
+        }
         if (this._subscription) {
             this._subscription.deliver = true;
             return this;
@@ -465,11 +500,18 @@ class BluetoothRemoteGATTCharacteristic extends EventTarget {
         const subscription = {deliver: true, canStop: true};
         const off = connection.session.on('characteristicDidChange', params => {
             if (!subscription.deliver || this._pendingNotificationStops) return;
-            if (!params || canonicalUuid(params.characteristicId) !== this.uuid) return;
-            if (params.serviceId && canonicalUuid(params.serviceId) !== this.service.uuid) return;
-            this.value = fromBase64(params.message);
-            // Web Bluetooth puts the payload on event.target.value.
-            this.dispatchEvent(new Event('characteristicvaluechanged'));
+            if (typeof params?.message !== 'string') return;
+            if (params.encoding != null && params.encoding !== 'base64') return;
+            let value;
+            try {
+                if (canonicalUuid(params.characteristicId) !== this.uuid) return;
+                if (params.serviceId != null && canonicalUuid(params.serviceId) !== this.service.uuid) return;
+                // Older Scratch Link peers can omit the encoding tag on notifications.
+                value = fromBase64(params.message);
+            } catch {
+                return;
+            }
+            this._publishValue(value);
         });
         subscription.unsubscribe = () => {
             off();
@@ -514,6 +556,8 @@ class BluetoothRemoteGATTCharacteristic extends EventTarget {
     }
 
 }
+
+defineEventHandler(BluetoothRemoteGATTCharacteristic.prototype, 'characteristicvaluechanged');
 
 class BluetoothRemoteGATTService {
     constructor (server, connection, uuid, characteristics) {
@@ -813,6 +857,8 @@ class BluetoothDevice extends EventTarget {
         if (connection) this.gatt._markDisconnected(connection);
     }
 }
+
+defineEventHandler(BluetoothDevice.prototype, 'gattserverdisconnected');
 
 /* ---------------------------------------------------------------- install */
 
