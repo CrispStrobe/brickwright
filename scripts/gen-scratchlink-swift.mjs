@@ -50,8 +50,8 @@ const EDITS = [{
 }, {
     file: 'BLESession.swift',
     from: '        connectionCompletion = completion\n        central.stopScan()',
-    to: '        connectingPeripheral = peripheral\n        connectionCompletion = completion\n        central.stopScan()',
-    why: 'track the peripheral before starting the native connection',
+    to: '        connectingPeripheral = peripheral\n        connectionCompletion = completion\n        stopDiscovery(keepingCandidates: true)',
+    why: 'stop scanning and track the peripheral before starting the native connection',
 }, {
     file: 'BLESession.swift',
     from: '        connectedPeripheral = peripheral\n\n        // discover services',
@@ -124,14 +124,79 @@ const REWRITES = [{
     why: 'apply the same GATT blocklist to short and full UUID representations',
 }, {
     file: 'BLESession.swift',
-    pattern: /^    private var reportedPeripherals: \[CBUUID: CBPeripheral\]\?$/m,
-    replace: '    private var reportedPeripherals: [UUID: CBPeripheral]?',
-    why: 'use CoreBluetooth’s typed peripheral identifier directly',
+    pattern: /^import CoreBluetooth$/m,
+    replace: 'import CoreBluetooth\nimport CoreFoundation',
+    why: 'distinguish JSON booleans from numeric scan IDs',
+}, {
+    file: 'BLESession.swift',
+    pattern: /^    private var optionalServices: Set<CBUUID>\?\n    private var reportedPeripherals: \[CBUUID: CBPeripheral\]\?$/m,
+    replace: '    private let discovery = ScratchLinkDiscovery<CBPeripheral>()',
+    why: 'track discovery deadlines and retain candidates only for the current scan',
+}, {
+    file: 'BLESession.swift',
+    pattern: /(^        if newFilters\.contains\(where: \{ \$0\.isEmpty \}\) \{[\s\S]*?^        })\n\n(?=        let newOptionalServices)/m,
+    replace: `$1
+
+        let scanId: UInt64?
+        if let value = params["scanId"] {
+            guard let number = value as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID(),
+                  let id = number as? UInt64 else {
+                throw JSONRPCError.invalidParams(data: "invalid scanId")
+            }
+            scanId = id
+        } else {
+            scanId = nil
+        }
+
+`,
+    why: 'validate a scan ID before replacing the current scan',
+}, {
+    file: 'BLESession.swift',
+    pattern: /^                connectedPeripheral = nil\n                filters = newFilters\n                optionalServices = newOptionalServices\n                allowedServices = newAllowedServices\n                reportedPeripherals = \[:\]\n                central\.scanForPeripherals\(withServices: nil\)$/m,
+    replace: `                stopDiscovery(keepingCandidates: false)
+                filters = newFilters
+                allowedServices = newAllowedServices
+                discovery.start(scanId: scanId) { [weak self] count in
+                    guard let self else { return }
+                    self.stopNativeScan()
+                    var params: [String: Any] = ["count": count]
+                    params["scanId"] = scanId
+                    self.sendRemoteRequest("discoverDidFinish", withParams: params)
+                }
+                central.scanForPeripherals(withServices: nil)`,
+    why: 'stop native discovery after 15 seconds and report its result count',
 }, {
     file: 'BLESession.swift',
     pattern: /^    \/\/ Work around bug\(\?\) in 10\.13 SDK[\s\S]*?(?=^    func centralManager\(_ central: CBCentralManager, didDiscover peripheral)/m,
     replace: '',
     why: 'remove the legacy KVC identifier workaround and incorrect UUID expansion',
+}, {
+    file: 'BLESession.swift',
+    pattern: /^(    func centralManager\(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral,\n[^\n]*\{)\n/m,
+    replace: `    private func stopNativeScan() {
+        if central.state == .poweredOn, central.isScanning { central.stopScan() }
+    }
+
+    private func stopDiscovery(keepingCandidates: Bool) {
+        discovery.stop(keepingCandidates: keepingCandidates)
+        stopNativeScan()
+    }
+
+$1
+        guard discovery.isScanning, central.isScanning else { return }
+`,
+    why: 'ignore callbacks after cancellation or scan completion',
+}, {
+    file: 'BLESession.swift',
+    pattern: /^        let peripheralData: \[String: Any\] = \[([\s\S]*?)^        reportedPeripherals!\[uuid\] = peripheral$/m,
+    replace: `        var peripheralData: [String: Any] = [$1        guard discovery.record(peripheral, id: uuid) else { return }
+        peripheralData["scanId"] = discovery.scanId`,
+    why: 'report only candidates accepted by the active scan and echo its ID',
+}, {
+    file: 'BLESession.swift',
+    pattern: /guard let peripheral = reportedPeripherals\?\[peripheralId\] else/,
+    replace: 'guard let peripheral = discovery.candidate(peripheralId) else',
+    why: 'allow selection after discovery finishes while rejecting stale selections',
 }, {
     file: 'BLESession.swift',
     pattern: /^        let uuid = getUUID\(forPeripheral: peripheral\)$/m,
@@ -433,8 +498,8 @@ $1`,
         super.sessionWasClosed()
         centralDelegateHelper.delegate = nil
         peripheralDelegateHelper.delegate = nil
+        stopDiscovery(keepingCandidates: false)
         if central.state == .poweredOn {
-            if central.isScanning { central.stopScan() }
             if let peripheral = connectedPeripheral ?? connectingPeripheral {
                 central.cancelPeripheralConnection(peripheral)
             }
@@ -447,7 +512,6 @@ $1`,
         valueUpdateHandlers.removeAll()
         notificationChanges.removeAll()
         writes.removePending()
-        reportedPeripherals = nil
     }
 
     func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {
@@ -467,6 +531,8 @@ $1`,
         let established = connectedPeripheral != nil && connection == nil
         let discoveries = characteristicDiscoveryCompletion
         let reads = valueUpdateHandlers
+        let scanning = discovery.isScanning
+        stopDiscovery(keepingCandidates: false)
 
         connectedPeripheral?.delegate = nil
         connectingPeripheral = nil
@@ -474,7 +540,6 @@ $1`,
         connectionCompletion = nil
         characteristicDiscoveryCompletion.removeAll()
         valueUpdateHandlers.removeAll()
-        reportedPeripherals = nil
 
         let error = JSONRPCError.applicationError(data: reason)
         notificationChanges.removeAll(failingWith: error)
@@ -488,7 +553,7 @@ $1`,
         for callbacks in reads.values {
             for callback in callbacks { callback(nativeError) }
         }
-        if established {
+        if established || scanning {
             do {
                 try sendErrorNotification(error)
             } catch {
@@ -518,11 +583,6 @@ $1`,
     pattern: /^(    func discover\(withParams params: \[String: Any\], completion: @escaping JSONRPCCompletionHandler\) throws \{)\n/m,
     replace: '$1\n        guard connectedPeripheral == nil else {\n            throw JSONRPCError.invalidRequest(data: "peripheral already connected")\n        }\n',
     why: 'keep discovery from abandoning an established connection',
-}, {
-    file: 'BLESession.swift',
-    pattern: /^        reportedPeripherals!\[uuid\] = peripheral$/m,
-    replace: '        guard central.isScanning, reportedPeripherals != nil else { return }\n        reportedPeripherals?[uuid] = peripheral',
-    why: 'ignore advertisements delivered after discovery has stopped',
 }, {
     file: 'BLESession.swift',
     pattern: /^(    func connect\(withParams params: \[String: Any\], completion: @escaping JSONRPCCompletionHandler\) throws \{)\n/m,
@@ -702,17 +762,17 @@ for (const name of readdirSync(SRC).filter(f => f.endsWith('.swift')).sort()) {
     generated.set(name, text);
 }
 
+const extra = existsSync(OUT)
+    ? readdirSync(OUT).filter(name => name.endsWith('.swift') && !generated.has(name))
+    : [];
+const drifted = [...generated].filter(([name, text]) => {
+    const path = join(OUT, name);
+    return !existsSync(path) || readFileSync(path, 'utf8') !== text;
+});
+
 if (check) {
-    let drifted = [];
-    for (const [name, want] of generated) {
-        const path = join(OUT, name);
-        if (!existsSync(path) || readFileSync(path, 'utf8') !== want) drifted.push(name);
-    }
-    const extra = existsSync(OUT)
-        ? readdirSync(OUT).filter(f => f.endsWith('.swift') && !generated.has(f))
-        : [];
     if (drifted.length || extra.length) {
-        console.error(`generated Swift is out of date: ${[...drifted, ...extra.map(f => `${f} (unexpected)`)].join(', ')}`);
+        console.error(`generated Swift is out of date: ${[...drifted.map(([name]) => name), ...extra.map(name => `${name} (unexpected)`)].join(', ')}`);
         console.error('run `node scripts/gen-scratchlink-swift.mjs`');
         process.exit(1);
     }
@@ -720,9 +780,9 @@ if (check) {
     process.exit(0);
 }
 
-rmSync(OUT, {recursive: true, force: true});
 mkdirSync(OUT, {recursive: true});
-for (const [name, text] of generated) writeFileSync(join(OUT, name), text);
+for (const name of extra) rmSync(join(OUT, name));
+for (const [name, text] of drifted) writeFileSync(join(OUT, name), text);
 console.log(`generated ${generated.size} files into ${OUT.replace(ROOT + '/', '')}`);
 console.log(`  skipped: ${[...SKIP].join(', ')} (macOS-only)`);
 console.log(`  patched: ${EDITS.map(e => e.file).join(', ')}`);

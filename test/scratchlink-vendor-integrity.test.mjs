@@ -13,7 +13,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync} from 'node:fs';
+import {mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {tmpdir} from 'node:os';
@@ -112,6 +112,20 @@ test('the build recipe records what was verified, not what was assumed', () => {
     assert.match(readme, /didReceiveText/, 'the inbound seam must be named, or it gets reimplemented');
 });
 
+test('regenerating current Swift output leaves source files intact', () => {
+    const generator = path.resolve(import.meta.dirname, '../scripts/gen-scratchlink-swift.mjs');
+    execFileSync(process.execPath, [generator, '--check']);
+    const dir = path.join(PLUGIN, 'vendored');
+    const files = readdirSync(dir).filter(name => name.endsWith('.swift'));
+    const snapshot = () => files.map(name => {
+        const {ino, mtimeMs} = statSync(path.join(dir, name));
+        return [ino, mtimeMs];
+    });
+    const before = snapshot();
+    execFileSync(process.execPath, [generator]);
+    assert.deepEqual(snapshot(), before);
+});
+
 test('the generated Swift scanner uses the guarded manufacturer matcher', () => {
     execFileSync(process.execPath, [
         path.resolve(import.meta.dirname, '../scripts/gen-scratchlink-swift.mjs'),
@@ -157,7 +171,7 @@ test('the generated Swift session can abandon unfinished BLE work', () => {
     const ble = readFileSync(path.join(PLUGIN, 'vendored/BLESession.swift'), 'utf8');
     assert.match(session, /requests\.close\(\)/);
     assert.doesNotMatch(session, /sessionSemaphore/);
-    assert.match(ble, /if central\.isScanning \{ central\.stopScan\(\) \}/);
+    assert.match(ble, /if central\.state == \.poweredOn, central\.isScanning \{ central\.stopScan\(\) \}/);
     assert.match(ble, /connectedPeripheral \?\? connectingPeripheral/);
     assert.match(ble, /notificationChanges\.removeAll\(\)/);
 });
@@ -170,14 +184,14 @@ test('the generated Swift session releases GATT requests when its peripheral dro
     assert.match(loss, /connectionCompletion = nil[\s\S]*connection\?\(nil, error\)/);
     assert.match(loss, /characteristicDiscoveryCompletion\.removeAll\(\)[\s\S]*discoveries\.values[\s\S]*callback\(nativeError\)/);
     assert.match(loss, /valueUpdateHandlers\.removeAll\(\)[\s\S]*reads\.values[\s\S]*callback\(nativeError\)/);
-    assert.match(loss, /if established \{\n\s+do \{\n\s+try sendErrorNotification\(error\)/);
+    assert.match(loss, /if established \|\| scanning \{\n\s+do \{\n\s+try sendErrorNotification\(error\)/);
 });
 
 test('the generated Swift session guards against stale discovery and connection callbacks', () => {
     const ble = readFileSync(path.join(PLUGIN, 'vendored/BLESession.swift'), 'utf8');
     assert.match(ble, /if central\.state == \.resetting \{\n\s+connectionWasLost\("Bluetooth is resetting"\)/);
     assert.match(ble, /if btState == \.unavailable \{\n\s+connectionWasLost/);
-    assert.match(ble, /guard central\.isScanning, reportedPeripherals != nil else \{ return \}/);
+    assert.match(ble, /guard discovery\.isScanning, central\.isScanning else \{ return \}/);
     assert.match(ble, /didConnect peripheral: CBPeripheral\) \{\n\s+guard peripheral == connectingPeripheral/);
     assert.match(ble, /didDiscoverCharacteristicsFor[^\n]*\n\s+guard peripheral == connectedPeripheral/);
 });
@@ -314,6 +328,30 @@ test('a Swift transport termination emits a close scoped to the current session'
     const plugin = readFileSync(path.join(PLUGIN, 'ScratchLinkOriginalPlugin.swift'), 'utf8');
     assert.match(plugin, /session\.onTransportClosed = \{ \[weak self\] reason in\n\s+guard let self, self\.sessionId == args\.sessionId/);
     assert.match(plugin, /args\.channel\.send\(\["sessionId": args\.sessionId, "code": 1011, "reason": reason\]/);
+});
+
+test('Swift discovery tags results, stops the native scan and keeps a completed scan selectable', () => {
+    const ble = readFileSync(path.join(PLUGIN, 'vendored/BLESession.swift'), 'utf8');
+    assert.match(ble, /discovery\.start\(scanId: scanId\)[\s\S]*?self\.stopNativeScan\(\)[\s\S]*?params\["scanId"\] = scanId[\s\S]*?sendRemoteRequest\("discoverDidFinish"/);
+    assert.match(ble, /guard discovery\.record\(peripheral, id: uuid\)[^\n]*\n[^\n]*peripheralData\["scanId"\] = discovery\.scanId/);
+    assert.match(ble, /guard let peripheral = discovery\.candidate\(peripheralId\)/);
+    assert.match(ble, /stopDiscovery\(keepingCandidates: true\)[^\n]*\n\s+central\.connect\(peripheral\)/);
+    assert.match(ble, /let scanning = discovery\.isScanning\n\s+stopDiscovery\(keepingCandidates: false\)/);
+    assert.match(ble, /override func sessionWasClosed\(\)[\s\S]*?stopDiscovery\(keepingCandidates: false\)/);
+});
+
+test('Swift discovery expires once and distinguishes retained selections from cancelled scans', {
+    skip: process.platform !== 'darwin'
+}, t => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'brickwright-scratchlink-discovery-'));
+    t.after(() => rmSync(dir, {recursive: true, force: true}));
+    const runner = path.join(dir, 'discovery-test');
+    execFileSync('swiftc', [
+        path.join(PLUGIN, 'ScratchLinkDiscovery.swift'),
+        path.join(import.meta.dirname, 'fixtures/scratchlink-discovery/main.swift'),
+        '-o', runner
+    ], {timeout: 30000});
+    execFileSync(runner, {timeout: 5000});
 });
 
 test('the generated Swift session exchanges JSON-RPC frames over the production socket shim', {

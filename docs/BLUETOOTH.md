@@ -463,6 +463,12 @@ The Scratch VM cancels pending BLE and Bluetooth Classic requests when the
 transport closes. Cancelling discovery also closes both candidate sockets if
 the app is still trying the current and legacy Scratch Link endpoints.
 
+Swift Scratch Link scans for 15 seconds and keeps the hubs it reported
+available for selection. Connecting stops an active scan. Starting another
+scan, losing the adapter, or closing the session clears the previous
+results. A client-supplied scan ID is echoed with discoveries and the
+completion count.
+
 ## Still unverified, and only a device can settle it
 
 Nobody has run this on a physical iPhone/iPad with a hub. What the diagnostics panel is
