@@ -21,6 +21,7 @@ use std::sync::{
     atomic::{AtomicBool, AtomicUsize, Ordering},
     Arc, Mutex, Weak,
 };
+use std::time::Duration;
 use tokio::sync::{mpsc, watch};
 use tokio_tungstenite::tungstenite::{
     protocol::{frame::coding::CloseCode, CloseFrame},
@@ -29,6 +30,7 @@ use tokio_tungstenite::tungstenite::{
 use uuid::Uuid;
 
 use tauri_plugin_blec::models::{BleDevice, ScanFilter, Service, WriteType};
+use tauri_plugin_blec::Error as BleError;
 
 use super::Outbound;
 
@@ -341,6 +343,12 @@ impl SessionState {
             // Allow direct reconnects without granting undeclared services.
             None => Ok(HashSet::new()),
         }
+    }
+
+    fn has_confirmed_selection(&self, address: &str) -> bool {
+        self.discovery
+            .lock()
+            .is_ok_and(|discovery| discovery.selections.contains_key(address))
     }
 
     fn prepare_connection(&self, address: &str) -> Result<(), String> {
@@ -670,8 +678,13 @@ async fn handle(
                 session.prepare_connection(&addr)?;
                 session.watch_peripheral_drop(token)?;
                 session.connection.owned.store(true, Ordering::Release);
-                let on_disconnect = peripheral_disconnect(out.clone(), session);
-                if let Err(e) = h.connect(&addr, on_disconnect).await {
+                let result = connect_with_cache_refresh(
+                    session.has_confirmed_selection(&addr),
+                    || h.connect(&addr, peripheral_disconnect(out.clone(), session)),
+                    rediscover_peripheral(h, &addr),
+                )
+                .await;
+                if let Err(e) = result {
                     // The radio may have connected before service discovery failed.
                     if !h.is_connected() {
                         session.connection.owned.store(false, Ordering::Release);
@@ -689,6 +702,63 @@ async fn handle(
         }
         other => Err(format!("{UNKNOWN_METHOD}{other}")),
     }
+}
+
+async fn connect_with_cache_refresh<F>(
+    confirmed_selection: bool,
+    mut connect: impl FnMut() -> F,
+    refresh: impl Future<Output = Result<(), BleError>>,
+) -> Result<(), BleError>
+where
+    F: Future<Output = Result<(), BleError>>,
+{
+    match connect().await {
+        Err(BleError::UnknownPeripheral(_)) if confirmed_selection => {
+            refresh.await?;
+            connect().await
+        }
+        result => result,
+    }
+}
+
+// Call under ADAPTER_CONNECTION, after connect has stopped any prior scan.
+async fn rediscover_peripheral(
+    handler: &'static tauri_plugin_blec::Handler,
+    address: &str,
+) -> Result<(), BleError> {
+    let (batches, mut receiver) = mpsc::channel(16);
+    handler
+        .discover(Some(batches), 3_000, ScanFilter::None)
+        .await?;
+    let found = tokio::time::timeout(
+        Duration::from_secs(4),
+        wait_for_peripheral(&mut receiver, address),
+    )
+    .await
+    .unwrap_or(false);
+
+    if !receiver.is_closed() {
+        if let Err(error) = handler.stop_scan().await {
+            // The plugin can still send batches if the adapter refuses to stop.
+            tokio::spawn(async move { while receiver.recv().await.is_some() {} });
+            return Err(error);
+        }
+    }
+
+    if found {
+        Ok(())
+    } else {
+        Err(BleError::UnknownPeripheral(address.to_string()))
+    }
+}
+
+async fn wait_for_peripheral(receiver: &mut mpsc::Receiver<Vec<BleDevice>>, address: &str) -> bool {
+    while let Some(devices) = receiver.recv().await {
+        if devices.iter().any(|device| device.address == address) {
+            return true;
+        }
+    }
+    false
 }
 
 async fn handle_characteristic(
@@ -2230,6 +2300,7 @@ mod tests {
             .unwrap()
             .report_device(&out, &lego);
         session.stop_discovery(1, Some(&lego.address)).unwrap();
+        assert!(session.has_confirmed_selection(&lego.address));
 
         let second = json!({"filters": [{"namePrefix": "Hub"}], "optionalServices": [BATTERY_SERVICE], "scanId": 2});
         let specs = parse_filters(&second).unwrap();
@@ -2238,6 +2309,7 @@ mod tests {
         scan.report_device(&out, &lego);
         other_client.begin_discovery(&second, &specs).unwrap();
         assert!(other_client.connection_allowance(&lego.address).is_err());
+        assert!(!other_client.has_confirmed_selection(&lego.address));
         assert_eq!(
             session.connection_allowance(&lego.address).unwrap(),
             HashSet::from([Uuid::parse_str(LEGO_SERVICE).unwrap()])
@@ -2267,6 +2339,93 @@ mod tests {
             .connection_allowance(&battery.address)
             .unwrap()
             .is_empty());
+    }
+
+    #[tokio::test]
+    async fn confirmed_cache_miss_refreshes_before_one_retry() {
+        let mut attempts = 0;
+        let refreshes = AtomicUsize::new(0);
+        connect_with_cache_refresh(
+            true,
+            || {
+                attempts += 1;
+                if attempts == 1 {
+                    assert_eq!(refreshes.load(Ordering::Relaxed), 0);
+                    std::future::ready(Err(BleError::UnknownPeripheral("hub".into())))
+                } else {
+                    assert_eq!(refreshes.load(Ordering::Relaxed), 1);
+                    std::future::ready(Ok(()))
+                }
+            },
+            async {
+                refreshes.fetch_add(1, Ordering::Relaxed);
+                Ok(())
+            },
+        )
+        .await
+        .unwrap();
+        assert_eq!(attempts, 2);
+    }
+
+    #[tokio::test]
+    async fn cache_refresh_is_skipped_for_unconfirmed_devices_and_other_errors() {
+        for (confirmed, result) in [
+            (
+                false,
+                Err(BleError::UnknownPeripheral("unconfirmed".into())),
+            ),
+            (true, Err(BleError::ConnectionFailed)),
+            (true, Ok(())),
+        ] {
+            let expected = result.as_ref().err().map(ToString::to_string);
+            let mut initial_result = Some(result);
+            let actual = connect_with_cache_refresh(
+                confirmed,
+                || std::future::ready(initial_result.take().expect("unexpected retry")),
+                async { panic!("unexpected adapter scan") },
+            )
+            .await;
+            assert_eq!(actual.err().map(|error| error.to_string()), expected);
+        }
+    }
+
+    #[tokio::test]
+    async fn a_failed_refresh_does_not_retry_and_a_second_cache_miss_ends_recovery() {
+        for (refresh, expected_attempts) in [(Err(BleError::NoAdapters), 1), (Ok(()), 2)] {
+            let mut attempts = 0;
+            let result = connect_with_cache_refresh(
+                true,
+                || {
+                    attempts += 1;
+                    std::future::ready(Err(BleError::UnknownPeripheral("hub".into())))
+                },
+                std::future::ready(refresh),
+            )
+            .await;
+            assert_eq!(attempts, expected_attempts);
+            if attempts == 1 {
+                assert!(matches!(result, Err(BleError::NoAdapters)));
+            } else {
+                assert!(matches!(result, Err(BleError::UnknownPeripheral(id)) if id == "hub"));
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn adapter_cache_refresh_matches_the_selected_address_even_with_identical_names() {
+        let chosen = device("Hub", &[], &[]);
+        let mut other = chosen.clone();
+        other.address = "11:22:33:44:55:66".into();
+        let (send, mut receive) = mpsc::channel(2);
+        send.send(vec![other.clone()]).await.unwrap();
+        drop(send);
+        assert!(!wait_for_peripheral(&mut receive, &chosen.address).await);
+
+        let (send, mut receive) = mpsc::channel(2);
+        send.send(vec![other]).await.unwrap();
+        send.send(vec![chosen.clone()]).await.unwrap();
+        assert!(wait_for_peripheral(&mut receive, &chosen.address).await);
+        assert!(!receive.is_closed());
     }
 
     #[tokio::test]
