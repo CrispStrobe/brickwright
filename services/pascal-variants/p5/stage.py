@@ -121,6 +121,13 @@ def check(destination):
         verify_file(destination / name, digest)
 
 
+def check_emitted(destination):
+    root = unlinked(destination)
+    if {item.name for item in root.iterdir()} != {package_id()}:
+        raise ValueError("Expected exactly the locked P5 package directory in Webpack output")
+    check(root / package_id())
+
+
 def stage(args):
     destination = unlinked(args.destination).resolve()
     # Avoid any network or cache requirement for an already integrated tree.
@@ -168,7 +175,7 @@ def stage(args):
             archive.extractall(candidate)
         for name in ADAPTERS:
             shutil.copyfile(HERE / name, candidate / name)
-        (candidate / "package-id.txt").write_text(package_id() + "\n", encoding="ascii", newline="\n")
+        (candidate / "package-id.txt").write_bytes((package_id() + "\n").encode("ascii"))
         with ZipFile(host_zip) as archive:
             manifest = archive.read("manifest.json")
             (candidate / "ack").mkdir()
@@ -212,10 +219,7 @@ def main():
     if args.emitted:
         if not args.check:
             parser.error("--emitted requires --check")
-        root = unlinked(args.destination)
-        if {item.name for item in root.iterdir()} != {package_id()}:
-            raise ValueError("Expected exactly the locked P5 package directory in Webpack output")
-        check(root / package_id())
+        check_emitted(args.destination)
     elif args.check:
         check(args.destination)
     else:
