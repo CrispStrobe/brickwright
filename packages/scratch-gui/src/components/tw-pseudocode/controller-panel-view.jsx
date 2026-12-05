@@ -2163,6 +2163,7 @@ class ControllerPanelView extends React.Component {
                         isFullScreen={this.props.isFullScreen}
                         onToggleFullScreen={toggleMachineFullScreen}
                         captureFloppy={this.props.machineConsole.captureFloppy}
+                        cpmDrive={this.props.machineConsole.cpmDrive}
                         mouseIn={this.props.machineConsole.mouseIn} />}
                     {terminal && <div style={{height: '100%', minHeight: 0}}>
                         <MachineTerminal session={terminal} locale={this.props.locale} isFullScreen={this.props.isFullScreen}

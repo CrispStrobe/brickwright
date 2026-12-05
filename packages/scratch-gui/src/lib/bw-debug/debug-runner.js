@@ -36,6 +36,7 @@
 
 import {createBasicStartup, isBundledMicrosoftBasic, microsoftBasicLine} from './basic-startup.js';
 import {boardAtClockOrigin} from './board-clock-origin.js';
+import {readCpmDriveImage} from '../bw-machines/cpm-drive-image.js';
 import {loadCp1Monitor} from '../cp1-monitor.js';
 import {
     listBreakpoints, subscribeBreakpoints, toggleBreakpoint,
@@ -1666,6 +1667,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         disposeTerminal = null;
         delete runner.terminal;
         delete runner.captureFloppy;
+        delete runner.cpmDrive;
         delete runner.captureXv6Filesystem;
         terminalFrame = null;
         const device = String(built?.device || userFirmware?.device || projectStc(null)?.device || '').toLowerCase();
@@ -3311,6 +3313,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
 
         const targetOpts = {};
         let readyMsg;
+        let cpmSystemBytes, cpmDiskSize;
         // A machine whose profile is 'cpm-system' boots the REAL CP/M 2.2 (DRI's
         // CCP+BDOS on our MIT BIOS + a RAM-disk, an A> prompt) rather than the
         // per-.COM BDOS shim below. The boot lives in bw-board (createCpmSystem
@@ -3335,32 +3338,40 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 return new Uint8Array(await r.arrayBuffer());
             };
             const vdpConsole = bootMedia.machinePreset === 'CPM64K_TMS9918';
-            const [ccpBdos, bios] = await Promise.all([
+            const [ccpBdos, bios, {SYS_LEN, CPM_DISK_SIZE}] = await Promise.all([
                 fetchRom('static/roms/cpm22-64k.bin'),
-                fetchRom(vdpConsole ? 'static/roms/cpm-bios-vdp.bin' : 'static/roms/cpm-bios.bin')
+                fetchRom(vdpConsole ? 'static/roms/cpm-bios-vdp.bin' : 'static/roms/cpm-bios.bin'),
+                import('bw-board/cpm-system.js')
             ]);
+            cpmSystemBytes = ccpBdos.subarray(0, SYS_LEN);
+            cpmDiskSize = CPM_DISK_SIZE;
             if (vdpConsole) {
                 const {CPM64K} = await import('bw-board/z80-machine.js');
                 targetOpts.config = {...CPM64K,
                     ports: [...CPM64K.ports, {kind: 'vdp', name: 'vdp1', at: 0x98}]};
             }
-            const files = {...bootMedia.cpmFiles};
-            if (bootMedia.bytes || bootMedia.url) {
-                // 8.3, uppercase, no path — CP/M's own name shape. The
-                // derivation lives in cpm-z80.js beside the FCB reader that has
-                // to match it; doing it inline here produced `CPM2.2LI.COM`
-                // from the title "CP/M 2.2 live" — two dots, rejected by the
-                // boot, and the machine never started.
-                files[cpmFileName(bootMedia.name)] = (await resolveMediaImage(bootMedia)).bytes;
+            if (bootMedia.cpmDiskImage) {
+                targetOpts.cpmSystem = {ccpBdos, bios, diskImage: bootMedia.bytes};
+                readyMsg = S('cpm-system.ready');
+            } else {
+                const files = {...bootMedia.cpmFiles};
+                if (bootMedia.bytes || bootMedia.url) {
+                    // 8.3, uppercase, no path — CP/M's own name shape. The
+                    // derivation lives in cpm-z80.js beside the FCB reader that has
+                    // to match it; doing it inline here produced `CPM2.2LI.COM`
+                    // from the title "CP/M 2.2 live" — two dots, rejected by the
+                    // boot, and the machine never started.
+                    files[cpmFileName(bootMedia.name)] = (await resolveMediaImage(bootMedia)).bytes;
+                }
+                if (!Object.hasOwn(files, 'BBCBASIC.COM')) {
+                    const bbc = await fetchRom('static/roms/bbcbasic.com').catch(() => null);
+                    if (bbc) files['BBCBASIC.COM'] = bbc;
+                }
+                targetOpts.cpmSystem = { ccpBdos, bios, files };
+                cpmAutoRun = bootMedia.cpmLaunch || null;
+                readyMsg = S('cpm-system.ready') +
+                    (files['BBCBASIC.COM'] ? S('cpm-system.ready.bbcbasic') : '');
             }
-            if (!Object.hasOwn(files, 'BBCBASIC.COM')) {
-                const bbc = await fetchRom('static/roms/bbcbasic.com').catch(() => null);
-                if (bbc) files['BBCBASIC.COM'] = bbc;
-            }
-            targetOpts.cpmSystem = { ccpBdos, bios, files };
-            cpmAutoRun = bootMedia.cpmLaunch || null;
-            readyMsg = S('cpm-system.ready') +
-                (files['BBCBASIC.COM'] ? S('cpm-system.ready.bbcbasic') : '');
         } else if (isCom) {
             setStatus('attaching', S('boot.cpmShim', {name: bootMedia.name || S('noun.com')}));
             targetOpts.cpm = { com: (await resolveMediaImage(bootMedia)).bytes };
@@ -3431,6 +3442,16 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             result.adapter.onSerial = callback => { listener = callback; };
         }
         wireMachineBench(result, createDebugSession);
+        if (cpmDiskSize && typeof result.adapter.captureCpmDisk === 'function') {
+            const drive = {
+                capture: () => {
+                    if (destroyed || runner.cpmDrive !== drive) throw new Error('The CP/M session changed');
+                    return result.adapter.captureCpmDisk();
+                },
+                read: file => readCpmDriveImage(file, cpmDiskSize, cpmSystemBytes)
+            };
+            runner.cpmDrive = drive;
+        }
         if (latch) delete runner.sendSerial;
         if (blink) {
             const port = targetOpts.config.ports.find(device => device.kind === 'latch' && device.at === 0);

@@ -135,3 +135,13 @@ The [FreeDOS candidate review](https://github.com/CrispStrobe/brickwright-media-
 Imported 80386 manifests can boot a floppy and mount a separate FAT16 hard disk with its own geometry. The live regression in `scripts/verify-i80386-data-disk.mjs` boots FreeDOS through Machines and reads a marker placed after 28 MiB on C: in Controller.
 
 For remaining candidates, review the exact source and every included dependency before assigning a library licence. Prioritize MIT, Apache-2.0, BSD and CC0 projects. GPL and LGPL media can be offered as separate downloads under their licence terms. Continue beyond the ledger by CPU, with a boot or interpreter acceptance test and at least one meaningful user action for each entry.
+
+
+## CP/M drive A in Controller
+
+The BBC BASIC and TMS9918A session offers **Save image** and **Open disk**
+with the CP/M disk adapter. Save the program in the guest before exporting
+`cpm-drive-a.img`. Open disk validates the 256,256-byte image and its
+CCP/BDOS system tracks before restarting the same machine at `A>`. Use
+`BBCBASIC` and `LOAD` to continue the program. The serial-only CP/M lesson
+keeps its existing launch path. [Engine API and proof](https://github.com/CrispStrobe/bw-board/pull/836)
