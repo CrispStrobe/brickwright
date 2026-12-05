@@ -142,6 +142,39 @@ one-byte characters, and terminates excessive writers. The session has a 60-seco
 per compiler or interpreter phase. Compilation errors and runtime faults report the logical `main.pas` line when
 P5 supplies it. The browser replay checks the staged assets, including checksum edits.
 
+### Independent ACK host qualification, 5 December 2026
+
+The cold Wasm bootstrap used ACK `734ac299` and matched the native P5 ZIP
+(57,693 bytes, SHA-256 `ae1ace5b6e7244d1be4661a0f503f0d721bf2fc4337e870bc52abc63e45654d9`).
+Three different host locks were exercised in isolated staging directories.
+
+| Browser host | Archive identity | Observed behavior |
+| --- | --- | --- |
+| Published `734ac299` | `b51baf6255c9ad109d5eb6b17d78609347e2296557c4e1c127880a7b95794ca8` | Edited Pascal and all seven CRC vectors passed in disconnected Chromium. The assembled editor completed the fresh project reopen. The supplier's live-output probe timed out. |
+| Published `d4a11b48` | `9276d9c70e0ec2837c4643e7d5b1e49d8f42886afd7e7a85069e186a0d1531fe` | Rebuilding with the original compiler reproduced the same P5 ZIP. The current-source arithmetic and CRC paths, native P-code comparisons, full vector suite and assembled offline reopen passed. The supplier's live-output probe timed out. |
+| Local build of [ACK #177](https://github.com/CrispStrobe/ack/pull/177) at `eda50e2a5193153ba7ba59f1ef3ab9798e5ee55c` | `eeefcf0bd60bedbff2bd66fe860c6aafd55c24c59dd2d0e8f405686580b29e3b` | The complete 13,658,428-byte ZIP staged with its own clean source manifest (`02e670679daed770a9eff40efb1547c49a9c5332a311413a128e7d3ea3133500`). In the disconnected assembled editor, Controller displayed all 30 numbered lines followed by `ready` before Stop. Stop and the dialect switch each ended their worker. |
+
+For the local ACK build the assembled test used the compiled #2342 editor bundle and the complete verified
+P5 static directory from the independent-lock build. Chromium 158 read the expected lock bytes online
+and offline. Edited arithmetic returned 42 and 48, an undeclared name identified line 3, an excessive writer
+reached the output limit, and a fresh File-menu reopen retained the separate ACK draft and returned 14736.
+The matched original CRC was 10673. The test observed zero compiler-service POSTs. Repeat the same journey
+with `P5_EXPECT_LIVE_STDOUT=burst` against the archive obtained from the eventual GitHub release.
+#2349's checked-in runtime lock still selects the published `734ac299` package.
+
+P5 initializes a 2,097,153-byte definedness array inside the EM interpreter before it starts the guest.
+In one Chromium probe with the local ACK build, `ready` arrived 17.18 seconds after starting compilation and
+16.30 seconds after the execution phase started. The reference Stop-on-output test uses the normal Stage
+execution deadline of 30 seconds. Its previous 10-second cutoff could expire during initialization.
+
+On Linux Firefox 153, one run of the published package took 26.24 seconds from the interpreter banner
+to the first assembler banner and printed 42 at 27.43 seconds. Another headless run reached 42 after
+about 51 seconds with a diagnostic deadline. The normal 30-second deadline expired in a separate
+stock-budget run. Native instruction-budget probes with the same guest deck stopped at EM PC 29476
+after both 100,000 and 25,000,000 instructions, before assembly began. A 35,000,000-instruction budget
+was sufficient to finish. Recheck 42 and its edit to 48 on a stock desktop Firefox with the normal
+budget before advertising this route there. [P5 initialization loop](https://github.com/samiam95124/Pascal-P5/blob/f730c1c03de861dfcf1a88c7b320268c3a456bcc/source/pint.pas#L2583)
+
 ### Controller output during execution
 
 With the shipping ACK release at `734ac299`, Controller gets program output as execution finishes. The P5

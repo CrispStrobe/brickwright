@@ -208,7 +208,8 @@ try {
         let output = '';
         try {
             await window.runP5("program loop(output); begin writeln('ready'); while true do begin end end.", {
-                timeoutMs: 10000,
+                // Starting pint can take over ten seconds before it reaches guest code.
+                // Use the Stage host's normal phase deadline for the Stop-on-output check.
                 onStdout: text => {
                     output += text;
                     if (live && output === 'ready') controller.abort();
