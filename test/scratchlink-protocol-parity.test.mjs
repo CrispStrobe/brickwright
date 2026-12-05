@@ -197,9 +197,11 @@ test('BT discovery filters by the device class the client asked for', () => {
 test('connect uses the client discovery allowance before calling the adapter', () => {
     const connect = BLE.split('"connect" => {')[1]?.split('other =>')[0];
     assert.ok(connect, 'missing connect handler');
-    const prepare = connect.indexOf('session.prepare_connection(&addr)?');
+    const prepare = connect.indexOf('.initialize_connection(');
     const native = connect.indexOf('h.connect(');
     assert.ok(prepare >= 0 && native > prepare, 'connect must check the client allowance first');
+    const initialize = BLE.split('async fn initialize_connection(')[1]?.split('fn with_subscriptions(')[0];
+    assert.match(initialize, /self.prepare_connection(address)?;[sS]+initializes*.await/);
     assert.match(BLE, /let allowed_services = self\.connection_allowance\(address\)\?/);
     assert.match(BLE, /Some\(scan\) if scan\.was_reported\(address\)/);
     assert.match(BLE, /Some\(_\) => Err\(format!\("invalid peripheralId:/);

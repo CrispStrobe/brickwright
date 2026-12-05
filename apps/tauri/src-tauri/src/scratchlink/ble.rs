@@ -294,6 +294,13 @@ impl SessionState {
         }
     }
 
+    fn has_connected_services(&self) -> Result<bool, String> {
+        let peripheral = self.peripheral.lock().map_err(|error| error.to_string())?;
+        Ok(peripheral
+            .as_ref()
+            .is_some_and(|device| device.services.is_some()))
+    }
+
     fn connected_services(&self, params: &Value) -> Result<Value, String> {
         let peripheral = self.peripheral.lock().map_err(|e| e.to_string())?;
         let peripheral = peripheral.as_ref().ok_or("Bluetooth services are unavailable")?;
@@ -519,6 +526,32 @@ impl SessionState {
         Ok(())
     }
 
+    // Called under ADAPTER_CONNECTION. Keep ownership if native teardown
+    // fails so the next attempt can retry cleanup before touching the radio.
+    async fn initialize_connection(
+        &self,
+        address: &str,
+        token: Option<u64>,
+        initialize: impl Future<Output = Result<Vec<Service>, String>>,
+        release: impl Future<Output = Result<(), String>>,
+    ) -> Result<(), String> {
+        if self.connection.closed.load(Ordering::Acquire) {
+            return Err("Bluetooth session closed".into());
+        }
+        self.prepare_connection(address)?;
+        self.watch_peripheral_drop(token)?;
+        self.connection.owned.store(true, Ordering::Release);
+        let result = initialize
+            .await
+            .and_then(|services| self.set_connected_services(services));
+        if result.is_err() {
+            if let Err(error) = self.disconnect_peripheral(address, token, release).await {
+                log::warn!("[scratchlink/ble] could not release a failed connection: {error}");
+            }
+        }
+        result
+    }
+
     fn with_subscriptions<T>(
         &self,
         operation: impl FnOnce(&mut HashMap<GattEndpoint, NotificationSubscription>) -> T,
@@ -710,6 +743,9 @@ async fn handle(
     ) {
         let _adapter = ADAPTER_CONNECTION.lock().await;
         session.require_connection()?;
+        if !session.has_connected_services()? {
+            return Err("Bluetooth services are unavailable".into());
+        }
         let result = if method == "getServices" {
             session.connected_services(params)
         } else {
@@ -798,31 +834,39 @@ async fn handle(
                 if !session.connection.owned.load(Ordering::Acquire) || !same_peripheral {
                     return Err("a Bluetooth peripheral is already connected".into());
                 }
-                session.watch_peripheral_drop(token)?;
-            } else {
-                session.prepare_connection(&addr)?;
-                session.watch_peripheral_drop(token)?;
-                session.connection.owned.store(true, Ordering::Release);
-                let result = connect_with_cache_refresh(
-                    session.has_confirmed_selection(&addr),
-                    || h.connect(&addr, peripheral_disconnect(out.clone(), session)),
-                    rediscover_peripheral(h, &addr),
-                )
-                .await;
-                if let Err(e) = result {
-                    // The radio may have connected before service discovery failed.
-                    if !h.is_connected() {
-                        session.connection.owned.store(false, Ordering::Release);
-                        if let Ok(mut peripheral) = session.peripheral.lock() {
-                            *peripheral = None;
-                        }
-                    }
-                    return Err(e.to_string());
+                if session.has_connected_services()? {
+                    session.watch_peripheral_drop(token)?;
+                    return Ok(Value::Null);
                 }
+                session
+                    .disconnect_peripheral(&addr, None, release_adapter_peripheral())
+                    .await?;
             }
-            // Populate blec's characteristic registry for send/recv/subscribe.
-            let services = h.discover_services(&addr).await.map_err(|e| e.to_string())?;
-            session.set_connected_services(services)?;
+            session
+                .initialize_connection(
+                    &addr,
+                    token,
+                    async {
+                        connect_with_cache_refresh(
+                            session.has_confirmed_selection(&addr),
+                            || h.connect(&addr, peripheral_disconnect(out.clone(), session)),
+                            rediscover_peripheral(h, &addr),
+                        )
+                        .await
+                        .map_err(|error| error.to_string())?;
+                        h.discover_services(&addr)
+                            .await
+                            .map_err(|error| error.to_string())
+                    },
+                    async {
+                        if h.is_connected() {
+                            release_adapter_peripheral().await
+                        } else {
+                            Ok(())
+                        }
+                    },
+                )
+                .await?;
             Ok(Value::Null)
         }
         other => Err(format!("{UNKNOWN_METHOD}{other}")),
@@ -3060,6 +3104,160 @@ mod tests {
         .await
         .unwrap();
         assert_eq!(attempts, 2);
+    }
+
+    #[tokio::test]
+    async fn a_successful_connection_publishes_its_services_without_releasing_the_link() {
+        let session = SessionState::default();
+        session
+            .initialize_connection("hub", Some(7), async { Ok(test_services()) }, async {
+                panic!("successful connection was released")
+            })
+            .await
+            .unwrap();
+        assert!(session.require_connection().is_ok());
+        assert!(session.has_connected_services().unwrap());
+        let peripheral = session.peripheral.lock().unwrap();
+        assert!(peripheral.as_ref().unwrap().disconnect_tokens.contains(&7));
+    }
+
+    #[tokio::test]
+    async fn an_unreported_device_does_not_start_connection_initialization() {
+        let session = SessionState::default();
+        let _scan = test_scan(&session);
+        let error = session
+            .initialize_connection(
+                "unknown hub",
+                None,
+                async { panic!("unreported device reached the adapter") },
+                async { panic!("unreported device had nothing to release") },
+            )
+            .await
+            .unwrap_err();
+        assert_eq!(error, "invalid peripheralId: unknown hub");
+        assert!(!session.connection.owned.load(Ordering::Acquire));
+    }
+
+    #[tokio::test]
+    async fn a_failed_connection_rolls_back_but_keeps_confirmed_grants_for_retry() {
+        let session = SessionState::default();
+        let hub = device("Hub", &[LEGO_SERVICE], &[]);
+        let params = json!({"filters": [{"services": [LEGO_SERVICE]}], "scanId": 1});
+        let scan = session
+            .begin_discovery(&params, &parse_filters(&params).unwrap())
+            .unwrap();
+        let (out, _messages) = mpsc::channel(1);
+        scan.report_device(&out, &hub);
+        session.stop_discovery(1, Some(&hub.address)).unwrap();
+        let mut released = false;
+        let error = session
+            .initialize_connection(
+                &hub.address,
+                Some(7),
+                async { Err("GATT discovery failed".into()) },
+                async {
+                    released = true;
+                    Ok(())
+                },
+            )
+            .await
+            .unwrap_err();
+        assert!(released);
+        assert_eq!(error, "GATT discovery failed");
+        assert!(session.require_connection().is_err());
+        assert!(session.peripheral.lock().unwrap().is_none());
+        assert!(session.has_confirmed_selection(&hub.address));
+        session
+            .initialize_connection(&hub.address, Some(8), async { Ok(vec![]) }, async {
+                panic!("successful retry was released")
+            })
+            .await
+            .unwrap();
+        assert!(session
+            .check_allowed_service(&json!({"serviceId": LEGO_SERVICE}))
+            .is_ok());
+    }
+
+    #[tokio::test]
+    async fn failed_rollback_keeps_the_link_owned_but_refuses_gatt_calls() {
+        let session = SessionState::default();
+        let error = session
+            .initialize_connection(
+                "hub",
+                Some(7),
+                async { Err("GATT discovery failed".into()) },
+                async { Err("disconnect failed".into()) },
+            )
+            .await
+            .unwrap_err();
+        assert_eq!(error, "GATT discovery failed");
+        assert!(session.connection.owned.load(Ordering::Acquire));
+        assert!(!session.has_connected_services().unwrap());
+        let (out, _messages) = mpsc::channel(1);
+        let error = handle("write", &json!({}), &out, &session)
+            .await
+            .unwrap_err();
+        assert_eq!(error, "Bluetooth services are unavailable");
+        session
+            .disconnect_peripheral("hub", None, async { Ok(()) })
+            .await
+            .unwrap();
+        assert!(!session.connection.owned.load(Ordering::Acquire));
+    }
+
+    #[tokio::test]
+    async fn a_session_closed_during_initialization_releases_the_link_without_publishing_services()
+    {
+        let session = SessionState::default();
+        let mut released = false;
+        let error = session
+            .initialize_connection(
+                "hub",
+                Some(7),
+                async {
+                    session.connection.closed.store(true, Ordering::Release);
+                    Ok(vec![])
+                },
+                async {
+                    released = true;
+                    Ok(())
+                },
+            )
+            .await
+            .unwrap_err();
+        assert_eq!(error, "Bluetooth session closed");
+        assert!(released);
+        assert!(!session.has_connected_services().unwrap());
+        let retry = session
+            .initialize_connection(
+                "hub",
+                Some(8),
+                async { panic!("closed session began another connection") },
+                async { panic!("closed session had nothing to release") },
+            )
+            .await
+            .unwrap_err();
+        assert_eq!(retry, "Bluetooth session closed");
+    }
+
+    #[tokio::test]
+    async fn failed_initialization_does_not_release_a_link_that_already_dropped() {
+        let session = SessionState::default();
+        let error = session
+            .initialize_connection(
+                "hub",
+                None,
+                async {
+                    session.connection.owned.store(false, Ordering::Release);
+                    *session.peripheral.lock().unwrap() = None;
+                    Err("link lost".into())
+                },
+                async { panic!("dropped link was released again") },
+            )
+            .await
+            .unwrap_err();
+        assert_eq!(error, "link lost");
+        assert!(session.peripheral.lock().unwrap().is_none());
     }
 
     #[tokio::test]
