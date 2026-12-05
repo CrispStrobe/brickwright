@@ -146,6 +146,14 @@ Requested by the repository owner in the same session.
   and the run falls back to the plain console; every stop maps to the
   editor (`isAuthored: () => true`). Left: rebuild `lib/cowgol-wasm/dist`
   from a Cowgol revision with #112 after it merges.
+  Probe (2026-12-05): Wasm cowfe/cowbe/cowlink built from #112 (f4011526,
+  emcc 6.0.2, the stage script's flags) emit lin 4,7,8,9,10,11,13,14 like
+  the native build. Linked and run under the EM source session on the
+  line-stop Wasm em_int, line steps visit 7,8,9,(10,4,11,9)x3,13,14, a
+  breakpoint on line 10 hits once per iteration, and step over from 10
+  lands on 11. Re-vendor: bump COWGOL_REVISIONS in
+  scripts/stage-cowgol-em-wasm.py (both models: the LINE midcode is new in
+  the shared midcode table) and rerun it with --replace.
 - Next: after #174 merges, import the `brickwright-wasm-<rev>` release with
   `scripts/package-ack-wasm.mjs --stage-release`, then a browser journey.
 - Build note: the native ACK archive step (`ar cqs`) appends, so an
