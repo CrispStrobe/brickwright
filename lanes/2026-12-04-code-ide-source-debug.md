@@ -138,6 +138,12 @@ Requested by the repository owner in the same session.
   of their own line in the same frame (forward PC), as the instruction
   stepper does. Native ACK + pinned Wasm em_int: a two-line FOR loop steps
   1,2,3,2,3,2,3,4; a breakpoint on its body hits once per iteration.
+- Cowgol: CrispStrobe/cowgol#112 adds `cowfe -g` / `build-em.py -g` (EM
+  `lin` per statement line of the main file; EM22 and EM44 step correctly on
+  em_int, other backends ignore the new LINE midcode). Brickwright side
+  still to do after it merges: rebuild the vendored Cowgol Wasm tools
+  (`lib/cowgol-wasm`), pass `-g` for em22/em44 when breakpoints are set,
+  and map every stop to the editor file (em_int reports `<unknown>`).
 - Next: after #174 merges, import the `brickwright-wasm-<rev>` release with
   `scripts/package-ack-wasm.mjs --stage-release`, then a browser journey.
 - Build note: the native ACK archive step (`ar cqs`) appends, so an

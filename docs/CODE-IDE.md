@@ -195,7 +195,7 @@ normally. The [tests](../test/em-source-session.test.mjs) drive the session
 through the real IDE session contract with a runner that applies em_int's
 rules to a trace measured on the native interpreter. They also run on a
 staged ACK package when `ACK_EM_PACKAGE` and `ACK_EM_LINES_IMAGE` are set.
-Cowgol's EM22 backend emits no line information yet.
+Cowgol's EM backends gain line information with `cowfe -g` (CrispStrobe/cowgol#112); the in-app Cowgol compiler does not pass it yet.
 
 **CrispBASIC on its EM22/EM44 console profiles** takes the same route. The
 generated C gets the STC89 route's `#line` lowering, with two differences for
