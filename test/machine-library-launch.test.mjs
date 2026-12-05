@@ -17,6 +17,43 @@ import {libraryLicenseUrl, libraryMedia, loadLibraryFloppy, localizedMedia, open
     from '../overlay/scratch-gui/src/lib/bw-machines/library-media.js';
 import {localAtBiosMachine} from '../overlay/scratch-gui/src/lib/bw-machines/local-freedos-vga.js';
 
+test('Pico Logo catalog rows fetch checksum-verified flash and launch into Controller', async t => {
+    const bytes = Uint8Array.of(0x55, 0x46, 0x32);
+    const sha256 = await sha256Hex(bytes);
+    let mangleFirmware = false;
+    for (const name of ['hello', 'parcel']) {
+        const item = libraryMedia.find(entry => entry.id === `pico-logo-${name}`);
+        assert.ok(item);
+        assert.equal(item.machine, 'rp2040js');
+        assert.match(item.revision, /^[a-f0-9]{40}$/);
+        assert.match(libraryLicenseUrl(item), /pico-logo-rp2040\/NOTICES[.]md$/);
+        assert.ok(localizedMedia(item, 'de').summary);
+        const base = `https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${item.revision}/projects/pico-logo-rp2040/`;
+        const fetch = t.mock.method(globalThis, 'fetch', async url => {
+            if (url === base + name + '.json') return Response.json({
+                title: item.title, machine: item.machine, boot: true, license: item.license,
+                slots: {flash: {url: name + '.uf2', sha256}}
+            });
+            assert.equal(url, base + name + '.uf2');
+            return new Response(mangleFirmware ? Uint8Array.of(0) : bytes);
+        });
+        const config = await openLibraryMedia(item);
+        await runMachineConfig(config, {controllerConsole: true, dispatch: detail => {
+            assert.equal(detail.kind, 'rp2040js');
+            assert.equal(detail.slotId, 'flash');
+            assert.equal(detail.profile, 'uf2');
+            assert.equal(detail.machineView, 'controller');
+            assert.deepEqual(detail.bytes, bytes);
+        }});
+        mangleFirmware = true;
+        await assert.rejects(runMachineConfig(config, {
+            dispatch: () => assert.fail('damaged firmware reached the runner')
+        }), /flash: sha256 mismatch/);
+        mangleFirmware = false;
+        fetch.mock.restore();
+    }
+});
+
 test('the Tali Forth catalog localizes its pinned recovery worksheet without changing the boot media', () => {
     const item = libraryMedia.find(entry => entry.id === 'tali-forth-65c02');
     assert.equal(item.machine, 'eater6502');
