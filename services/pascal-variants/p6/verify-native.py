@@ -3,8 +3,10 @@
 import argparse
 import hashlib
 import json
+import os
 import platform
 import re
+import shutil
 import subprocess
 import tempfile
 from pathlib import Path
@@ -35,7 +37,46 @@ def invoke(argv, cwd, stdin="", check=True):
     return result.stdout
 
 
-def build_tools(repo, work):
+def rebuild_pascal_tools(repo, work):
+    """Run the pinned project's AMD64 build driver inside a fresh source snapshot."""
+    root = work / "bootstrap"
+    root.mkdir()
+    cell = "hosts/linux/x86/bit64/glibc2.38"
+    commands = ["pc", "pcom", "pgen", "pgen_amd64"]
+    paths = ["source", "libs", "bin/pc.ins", cell + "/libs"]
+    paths.extend(f"{cell}/bin/{name}" for name in commands)
+    # An independent index/worktree lets a partial clone fetch just these
+    # paths and leaves even a dirty upstream checkout alone.
+    git_env = {**os.environ, "GIT_INDEX_FILE": str(work / "bootstrap.index")}
+    subprocess.run(["git", "-C", repo, "--work-tree=" + str(root), "-c", "core.sparseCheckout=false",
+                    "-c", "core.autocrlf=false", "restore", "--source=" + REVISION, "--worktree",
+                    "--", *paths], env=git_env, check=True)
+    shutil.copytree(root / cell / "libs", root / "libs", dirs_exist_ok=True)
+    seeds = {}
+    for name in commands:
+        seed = root / cell / "bin" / name
+        seeds[name] = identity(seed.read_bytes())
+        shutil.copy2(seed, root / "bin" / name)
+
+    env = {**os.environ, "PASCALP6": str(root), "PATH": str(root / "bin") + os.pathsep + os.environ["PATH"]}
+    built = {}
+    for name in ("pcom", "pint"):
+        build = "build-" + name
+        (root / build).mkdir()
+        result = subprocess.run([root / "bin/pc", "source/" + name, "-bp=" + build, "-pgen", "-r"],
+                                cwd=root, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                text=True, timeout=300)
+        binary = root / build / name
+        require(result.returncode == 0 and binary.is_file() and binary.stat().st_size, result.stdout)
+        shutil.copy2(binary, work / name)
+        built[name] = identity(binary.read_bytes())
+    tree_paths = ["source", "libs", cell + "/libs", "bin/pc.ins"]
+    objects = {path: subprocess.check_output(["git", "-C", repo, "rev-parse", REVISION + ":" + path],
+                                              text=True).strip() for path in tree_paths}
+    return {"hostCell": cell, "hostSeeds": seeds, "buildInputs": objects, "rebuiltTools": built}
+
+
+def build_tools(repo, work, rebuild):
     def git(*args):
         return subprocess.check_output(["git", "-C", str(repo), *args])
 
@@ -43,13 +84,17 @@ def build_tools(repo, work):
         entry = git("ls-tree", REVISION, path).decode().split()
         require(entry[:3] == ["160000", "commit", expected], f"Unexpected {path} gitlink")
     # Read the precise Git objects even in a dirty checkout. Neither submodule is
-    # loaded by this configuration. Only the two native seeds and C VM are used.
-    seeds = {}
-    for name in ("pcom", "pint"):
-        data = git("show", f"{REVISION}:{CELL}/{name}")
-        (work / name).write_bytes(data)
-        (work / name).chmod(0o700)
-        seeds[name] = identity(data)
+    # checked out or modified by this configuration.
+    if rebuild:
+        provenance = rebuild_pascal_tools(repo, work)
+    else:
+        seeds = {}
+        for name in ("pcom", "pint"):
+            data = git("show", f"{REVISION}:{CELL}/{name}")
+            (work / name).write_bytes(data)
+            (work / name).chmod(0o700)
+            seeds[name] = identity(data)
+        provenance = {"hostSeeds": seeds, "hostCell": CELL}
     source = git("show", f"{REVISION}:source/cmach/cmach.c")
     header = git("show", f"{REVISION}:source/cmach/mpb64.inc")
     # MAXDEF is a count in the C translation. The upstream Pascal array's
@@ -62,8 +107,7 @@ def build_tools(repo, work):
     (work / "mpb64.inc").write_bytes(header)
     flags = ["-O2", "-DWRDSIZ64"]
     invoke(["gcc", *flags, "cmach.c", "-lm", "-o", "cmach"], work)
-    return {"revision": REVISION, "gitlinks": SUBMODULES, "hostSeeds": seeds,
-            "hostCell": CELL, "machineSource": identity(source), "machineInput": identity(patched),
+    return {"revision": REVISION, "gitlinks": SUBMODULES, **provenance, "machineSource": identity(source), "machineInput": identity(patched),
             "machineParameters": identity(header), "machineFlags": flags,
             "machineExecutable": identity((work / "cmach").read_bytes()),
             "cc": invoke(["gcc", "--version"], work).splitlines()[0]}
@@ -123,12 +167,12 @@ def positive_case(tools, root, case, sources, expected, stdin=""):
     return {"case": case, "units": records, **check_output(tools, cwd, b"".join(units), expected, stdin)}
 
 
-def replay(repo, work):
+def replay(repo, work, rebuild):
     require(platform.system() == "Linux" and platform.machine() == "x86_64",
             "The pinned native seeds require Linux x86-64")
     tools = work / "tools"
     tools.mkdir()
-    report = build_tools(repo, tools)
+    report = build_tools(repo, tools, rebuild)
     fixtures = {p.stem: p.read_text(encoding="ascii") for p in (HERE / "fixtures").glob("*.pas")}
     scoped, factors, lesson = (fixtures[k] for k in ("scoped", "factors", "lesson"))
     cases = [
@@ -167,6 +211,17 @@ def replay(repo, work):
         folder.mkdir()
         (folder / (name + ".pas")).write_text(source, encoding="ascii")
         diagnostics.append(compile_unit(tools, folder, name, expected_error=error))
+    # Absolute source locations and native executable build IDs can vary.
+    # The executable decks and the authored units' normalized intermediates
+    # are identical for both the released seeds and our source rebuild.
+    reference = json.loads((HERE / "native-reference.json").read_text())
+    require([c["case"] for c in cases] == [c["case"] for c in reference["cases"]], "Case list changed")
+    for case, expected in zip(cases, reference["cases"]):
+        require(case["machineDeck"] == expected["machineDeck"], f"Changed deck: {case['case']}")
+        require(len(case["units"]) == len(expected["units"]), f"Unit count changed in {case['case']}")
+        for unit, original in zip(case["units"], expected["units"]):
+            require(unit["intermediateWithBasename"] == original["intermediateWithBasename"],
+                    f"Changed instructions for {unit['file']} in {case['case']}")
     return {**report, "cases": cases, "diagnostics": diagnostics,
             "reversedLinkOrder": "Module not present"}
 
@@ -174,6 +229,8 @@ def replay(repo, work):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, required=True, help="Git checkout containing the pinned Pascal-P6 commit")
+    parser.add_argument("--rebuild-tools", action="store_true",
+                        help="Build pcom and pint from Pascal using the upstream AMD64 bootstrap")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="p6-reference-") as tmp:
-        print(json.dumps(replay(args.source.resolve(), Path(tmp).resolve()), indent=2))
+        print(json.dumps(replay(args.source.resolve(), Path(tmp).resolve(), args.rebuild_tools), indent=2))
