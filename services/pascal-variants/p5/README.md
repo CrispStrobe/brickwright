@@ -270,3 +270,16 @@ compiler-service POSTs. In the earlier flat-to-flat deployment experiment, the
 first edit after the switch failed the interpreter module's digest check, and
 the second edit failed the manifest check. The first reload still saw the
 manifest error. The second reload recovered.
+
+### Rendered WebKit replay
+
+To exercise the assembled editor in a fresh WebKit context, pass its build directory. The verifier serves the emitted files on a loopback port with HTTP caching disabled. After the warm-up it closes the server and checks that the port refuses new connections. It reopens the same port for a second fresh browser context to import the saved project, then closes it again for the final checksum edits. The browser's network setting stays online throughout this mode, so the production service worker can handle requests while its origin is unreachable.
+
+```sh
+BW_BROWSER_ENGINE=webkit node --import ./scripts/lib/register-gui-scope.mjs \\
+    scripts/verify-code-pascal-p5.mjs --build packages/scratch-gui/build
+```
+
+The URL form of the command continues to use Playwright's offline switch. On 5 December 2026, Linux WebKit 26.5 opened the versioned `734ac299` editor, acquired its production service-worker controller and displayed the edited warm-up result `36`. With the URL form, the page crashed while waiting for the first offline result, `42`. A later run of the build-directory form was interrupted by the local execution environment. The rendered offline edit, Stop and project-reopen checks therefore remain open on WebKit, including those for the complete live-output candidate.
+
+A separate service-worker fixture on the published host did compile and execute both arithmetic programs in WebKit with the origin closed. Both produced 377-byte P-code decks: SHA-256 `abe231b264117eb5b17af2567f4d0d08763b15c646b1f2df68706e033ec3dbea` for `42` and `7bdcbd7e2e1f6fbc3d12cf81a11ab3a0283faa02718a918402a34aa42382ed78` for `48`. That fixture used its own service worker and called the P5 adapter directly. The rendered verifier above uses the editor's service worker, Controller, CodeMirror and File menu.
