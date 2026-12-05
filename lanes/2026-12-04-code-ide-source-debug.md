@@ -151,8 +151,14 @@ Requested by the repository owner in the same session.
   the pipeline passes `-g` for `lines` on em22/em44, an old cowfe's usage
   line becomes UNSUPPORTED_OPTION (checked against the vendored Wasm cowfe)
   and the run falls back to the plain console; every stop maps to the
-  editor (`isAuthored: () => true`). Left: rebuild `lib/cowgol-wasm/dist`
-  from a Cowgol revision with #112 after it merges.
+  editor (`isAuthored: () => true`). Done 2026-12-05: #112 merged; both EM
+  payloads re-vendored from Cowgol master db9e57d7 (native stages and
+  cowwrap built locally, `stage-cowgol-em-wasm.py --replace`, emcc 6.0.2;
+  the wrapped runtimes are byte-identical to the old ones, `malloc.coh`
+  changed and EM22 gains `em22-heap.coh` from upstream). The offline stages
+  emit lin 3,4,5,7,8 for a five-statement program; linked by the bundled
+  ACK and run on the line-stop em_int (native), step-into gives
+  3,4,5,(4,5)x2,4,7,8 on EM22 and EM44. `test/cowgol-wasm.test.mjs` 156/156.
   Probe (2026-12-05): Wasm cowfe/cowbe/cowlink built from #112 (f4011526,
   emcc 6.0.2, the stage script's flags) emit lin 4,7,8,9,10,11,13,14 like
   the native build. Linked and run under the EM source session on the

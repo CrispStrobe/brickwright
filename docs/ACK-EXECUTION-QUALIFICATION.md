@@ -244,7 +244,7 @@ Cowgol [PR #66](https://github.com/CrispStrobe/cowgol/pull/66) added a
 its native host stages compile Cowgol to EM22. Brickwright's bundled ACK
 package links the resulting module to an EM22 interpreter image, an
 8080 CP/M `.COM`, or a PC/XT floppy. The CLI qualification pins Cowgol
-`8879575e15cb4313b99487f7c0a280fc94ac1fde` and runs its separate arithmetic
+`db9e57d7bc63f854984c665a0c4f1853e5c4b6a0` and runs its separate arithmetic
 and file workloads on both destinations. The offline EM22 compiler in Code is
 built from the same revision. An 8086 raises a divide error for any quotient
 of -32768, so 16-bit `MIN / 1` and `MIN % 1` need Cowgol's divisor-1 guard
@@ -291,12 +291,14 @@ Chromium. A fresh worker successfully compiled the arithmetic fixture
 again after that error.
 
 The two Cowgol EM profiles each share the 22 qualified console lessons.
-The EM22 package pins Cowgol `8879575e15cb4313b99487f7c0a280fc94ac1fde`.
+Both EM packages pin Cowgol `db9e57d7bc63f854984c665a0c4f1853e5c4b6a0`,
+which includes the divisor-1 guards ([Cowgol #75](https://github.com/CrispStrobe/cowgol/pull/75))
+and EM line information for source debugging (`cowfe -g`,
+[Cowgol #112](https://github.com/CrispStrobe/cowgol/pull/112)).
 Its linker emits guards for signed 16-bit minimum divided by one and the
 corresponding remainder on 8086 and 8088. The package regression checks
 both guards in the generated EM and verifies the expected output on DOS
-and PC/XT. The EM44 package pins Cowgol
-`ed7ba7e5b5a5087ea5d204488daf9baaacfeedc2`.
+and PC/XT.
 
 The package records the source revision, compiler flags, hashes of
 the generated C and wrapped runtime, and the relevant notices. It

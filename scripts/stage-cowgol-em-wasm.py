@@ -15,8 +15,8 @@ import tempfile
 # Cowgol revision per model. EM22 needs 8879575e or later: Cowgol #75 keeps
 # 16-bit MIN / 1 and MIN % 1 from the 8086 divide trap on the PC/XT and DOS.
 COWGOL_REVISIONS = {
-    "em22": "8879575e15cb4313b99487f7c0a280fc94ac1fde",
-    "em44": "ed7ba7e5b5a5087ea5d204488daf9baaacfeedc2",
+    "em22": "db9e57d7bc63f854984c665a0c4f1853e5c4b6a0",
+    "em44": "db9e57d7bc63f854984c665a0c4f1853e5c4b6a0",
 }
 ARCHITECTURES = {"em22": "em22", "em44": "em"}
 TOOLS = ("cowfe", "cowbe", "cowlink")

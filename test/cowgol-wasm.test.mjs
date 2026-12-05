@@ -381,8 +381,8 @@ test('the vendored assemblers build the checked Stage Cowgol lessons for both CP
 });
 
 // EM22 needs Cowgol #75 (8879575e): without it 16-bit MIN / 1 traps on the 8086.
-const COWGOL_EM_REVISIONS = {em22: '8879575e15cb4313b99487f7c0a280fc94ac1fde',
-    em44: 'ed7ba7e5b5a5087ea5d204488daf9baaacfeedc2'};
+const COWGOL_EM_REVISIONS = {em22: 'db9e57d7bc63f854984c665a0c4f1853e5c4b6a0',
+    em44: 'db9e57d7bc63f854984c665a0c4f1853e5c4b6a0'};
 
 for (const model of ['em22', 'em44']) {
     test(`every Cowgol ${model} gallery lesson builds offline and runs in the full interpreter`, async t => {
@@ -475,6 +475,27 @@ for (const model of ['em22', 'em44']) {
         }
         await assert.rejects(compileCowgol('include "cowgol.coh"; var x: uint8 := ;', model, {local, fetcher: network}),
             error => error.message.includes(`cowfe-${model} exited`) && Boolean(error.log));
+    });
+}
+
+// The vendored stages are built from a Cowgol revision with cowfe -g
+// (Cowgol #112): each statement line of the main file starts with an EM lin,
+// which em_int line stops and the Code IDE's breakpoint binding use.
+for (const model of ['em22', 'em44']) {
+    test(`the vendored Cowgol ${model} stages emit statement lines with lines requested`, async () => {
+        const [{createCowgolWasmToolchain}, {emModuleCodeLines}] = await Promise.all([
+            import('../overlay/scratch-gui/src/lib/cowgol-wasm/runtime.js'),
+            import('../overlay/scratch-gui/src/lib/bw-lang/em-ide-adapter.js')
+        ]);
+        const local = createCowgolWasmToolchain({bundledBase: pathToFileURL(dist + '/').href});
+        const source = 'include "cowgol.coh";\n\nvar i: uint8 := 0;\nwhile i < 3 loop\n' +
+            '    i := i + 1;\nend loop;\nprint_i8(i);\nprint_nl();\n';
+        const lined = await compileCowgol(source, model, {local, fetcher: network, lines: true});
+        assert.equal(lined.compiler_commit, COWGOL_EM_REVISIONS[model]);
+        assert.deepEqual([...emModuleCodeLines(new TextDecoder().decode(lined.bytes))].sort((a, b) => a - b),
+            [3, 4, 5, 7, 8]);
+        const plain = await compileCowgol(source, model, {local, fetcher: network});
+        assert.deepEqual([...emModuleCodeLines(new TextDecoder().decode(plain.bytes))], []);
     });
 }
 
