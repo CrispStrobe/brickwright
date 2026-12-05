@@ -174,7 +174,7 @@ An empty section string selects global keys. The optional fourth argument gives 
 ## Updating the embedded module
 
 The portable implementation, generator and upstream inventory are pinned to
-[CrispLib 78b02261](https://github.com/CrispStrobe/CrispLib/tree/78b0226130769fcf81b71bceaea0e1e75a8201b7).
+[CrispLib 7e5446d5](https://github.com/CrispStrobe/CrispLib/tree/7e5446d5a5fefd31a044bdf0eb8e2e28a7816316).
 Use the LLVM installation from Emscripten SDK 4.0.23 for an identical build.
 Run the following from the Brickwright checkout with `CRISPLIB` set to
 the pinned source directory and `WASM_CC` set to that SDK's Clang executable.
