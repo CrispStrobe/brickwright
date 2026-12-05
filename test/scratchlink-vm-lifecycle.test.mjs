@@ -934,26 +934,31 @@ for (const [source, id, type] of [
     });
 }
 
+async function connectStockMicrobit (peripheral, socket) {
+    socket.open();
+    socket.receive({id: 0, result: null});
+    peripheral.connect('microbit');
+    socket.receive({id: 1, result: null});
+    await flush();
+    const read = socket.sent.at(-1);
+    assert.equal(read.method, 'read');
+    assert.equal(read.params.startNotifications, true);
+    socket.receive({id: read.id, result: {message: ''}});
+    return message => socket.receive({method: 'characteristicDidChange', params: {
+        serviceId: '0000F005-0000-1000-8000-00805F9B34FB',
+        characteristicId: read.params.characteristicId.toUpperCase(),
+        message
+    }});
+}
+
 test('stock micro:bit receives sensor notifications and clears its watchdog on link loss', async t => {
     const {peripheral, sockets, events} = stockPeripheralFixture(t, 'microbit', 'microbit');
     const timers = deviceTimers(t);
     try {
         peripheral.scan();
         const socket = sockets[0];
-        socket.open();
-        socket.receive({id: 0, result: null});
-        peripheral.connect('microbit');
-        socket.receive({id: 1, result: null});
-        await flush();
-        const read = socket.sent.at(-1);
-        assert.equal(read.method, 'read');
-        assert.equal(read.params.startNotifications, true);
-        socket.receive({id: read.id, result: {message: ''}});
-        socket.receive({method: 'characteristicDidChange', params: {
-            serviceId: '0000F005-0000-1000-8000-00805F9B34FB',
-            characteristicId: read.params.characteristicId.toUpperCase(),
-            message: Buffer.from([0, 20, 0, 10, 1, 0, 0, 0, 0, 0]).toString('base64')
-        }});
+        const notify = await connectStockMicrobit(peripheral, socket);
+        notify(Buffer.from([0, 20, 0, 10, 1, 0, 0, 0, 0, 0]).toString('base64'));
         assert.equal(peripheral._sensors.tiltX, 20);
         assert.equal(peripheral._sensors.buttonA, 1);
         assert.equal(timers.size, 1);
@@ -961,6 +966,113 @@ test('stock micro:bit receives sensor notifications and clears its watchdog on l
         assert.equal(peripheral.isConnected(), false);
         assert.equal(timers.size, 0);
         assert.equal(events.at(-1)[1].reason, 'micro:bit unplugged');
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+test('stock micro:bit ignores malformed packets and decodes the signed tilt boundary', async t => {
+    const {peripheral, sockets} = stockPeripheralFixture(t, 'microbit', 'microbit');
+    const timers = deviceTimers(t);
+    try {
+        peripheral.scan();
+        const notify = await connectStockMicrobit(peripheral, sockets[0]);
+        const before = [...timers.keys()];
+        notify(Buffer.from([0x80, 0, 0xff, 0xff, 1, 0, 0, 0, 0, 0]).toString('base64'));
+        const after = [...timers.keys()];
+        assert.notDeepEqual(after, before);
+        for (const payload of ['!!!!', '', 'A===', Buffer.from([1, 2, 3]).toString('base64')]) notify(payload);
+        assert.deepEqual([...timers.keys()], after);
+        assert.equal(peripheral._sensors.tiltX, -32768);
+        assert.equal(peripheral._sensors.tiltY, -1);
+        assert.equal(peripheral._sensors.buttonA, 1);
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+test('stock micro:bit reports the sensor watchdog reason when no valid update arrives', async t => {
+    const {peripheral, sockets, events} = stockPeripheralFixture(t, 'microbit', 'microbit');
+    const timers = deviceTimers(t);
+    try {
+        peripheral.scan();
+        const notify = await connectStockMicrobit(peripheral, sockets[0]);
+        const [{callback: expire, delay}] = timers.values();
+        assert.equal(delay, 4500);
+        notify('AQ==');
+        expire();
+        assert.equal(peripheral.isConnected(), false);
+        assert.equal(timers.size, 0);
+        assert.equal(events.at(-1)[1].reason, 'micro:bit extension stopped receiving data');
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+test('rescanning stock micro:bit retires the previous connection watchdog', async t => {
+    const {peripheral, sockets} = stockPeripheralFixture(t, 'microbit', 'microbit');
+    const timers = deviceTimers(t);
+    try {
+        peripheral.scan();
+        await connectStockMicrobit(peripheral, sockets[0]);
+        const [{callback: oldWatchdog}] = timers.values();
+        peripheral.scan();
+        await connectStockMicrobit(peripheral, sockets[2]);
+        oldWatchdog();
+        assert.equal(peripheral.isConnected(), true);
+        assert.equal(timers.size, 1);
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+test('a late stock micro:bit write reply cannot release a newer write', async t => {
+    const {peripheral, sockets} = stockPeripheralFixture(t, 'microbit', 'microbit');
+    const timers = deviceTimers(t);
+    try {
+        peripheral.scan();
+        const socket = sockets[0];
+        await connectStockMicrobit(peripheral, socket);
+        peripheral.send(0x81, Uint8Array.of(65));
+        const first = socket.sent.at(-1);
+        const firstBusyTimer = [...timers.values()].find(timer => timer.delay === 5000);
+        assert.equal(first.method, 'write');
+        firstBusyTimer.callback();
+        peripheral.send(0x81, Uint8Array.of(66));
+        const second = socket.sent.at(-1);
+        assert.notEqual(first.id, second.id);
+        socket.receive({id: first.id, result: null});
+        await flush();
+        assert.equal(peripheral._busy, true);
+        assert.equal(timers.size, 2);
+        socket.receive({id: second.id, result: null});
+        await flush();
+        assert.equal(peripheral._busy, false);
+        assert.equal(timers.size, 1);
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+test('stock micro:bit clears the pending write and can send after reconnecting', async t => {
+    const {peripheral, sockets} = stockPeripheralFixture(t, 'microbit', 'microbit');
+    const timers = deviceTimers(t);
+    try {
+        peripheral.scan();
+        await connectStockMicrobit(peripheral, sockets[0]);
+        peripheral.send(0x81, Uint8Array.of(65));
+        assert.equal(timers.size, 2);
+        sockets[0].drop('unplugged');
+        assert.equal(timers.size, 0);
+        assert.equal(peripheral._busy, false);
+        peripheral.scan();
+        await connectStockMicrobit(peripheral, sockets[2]);
+        peripheral.send(0x81, Uint8Array.of(66));
+        const head = sockets[2].sent.at(-1);
+        assert.equal(head.method, 'write');
+        assert.deepEqual([...Buffer.from(head.params.message, 'base64')], [0x81, 66]);
+        sockets[2].receive({id: head.id, result: null});
+        await flush();
     } finally {
         peripheral.disconnect();
     }
