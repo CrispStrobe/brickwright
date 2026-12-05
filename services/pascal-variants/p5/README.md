@@ -165,3 +165,30 @@ directory and run the same `verify-browser.mjs` command above. The assembled edi
 are still available. Use that assertion with an independently staged candidate build. The production
 pin advances when an ACK release containing the observer has qualified archive, manifest and runtime
 hashes. Recheck both the P5 bootstrap and the staged Code journey on the proposed pin.
+
+The [consumer implementation](https://github.com/CrispStrobe/brickwright/commit/82208ca42c9864f9a8c5ae78334f8c407258c624) passed all 47 focused Code, session, framing, source-document and project-bundle tests. On Linux x86-64, its assembled editor replay used the normal webpack entry point in production mode
+with minification disabled, Chromium 151.0.7922.34, the candidate JS modules listed above, and the
+same published interpreter and P5 images. With the warmed editor disconnected, Controller displayed
+`ready` while Stop was visible. Button Stop and a dialect switch both closed the active worker.
+Subsequent edited runs printed `42` and `48`. The checksum produced `10673`, then `14736`,
+then `14736` again after a fresh File-menu reopen. The browser observed zero compiler-service POSTs.
+
+To repeat this rendered check, build Brickwright on this branch with its standard integration first.
+Copy the emitted site to a temporary directory and overlay the three candidate files used by the
+disconnected replay. Start the HTTP server in the first terminal.
+
+```sh
+site=$(mktemp -d)
+cp -a packages/scratch-gui/build/. "$site/"
+for name in em.mjs em-runtime.mjs em-worker.mjs; do
+    cp "$P5_STDOUT_CANDIDATE/$name" "$site/static/pascal-p5/ack/$name"
+done
+python3 -m http.server 8617 --bind 127.0.0.1 --directory "$site"
+```
+
+Run the rendered test from the Brickwright repository in a second terminal.
+
+```sh
+P5_EXPECT_LIVE_STDOUT=1 node --import ./scripts/lib/register-gui-scope.mjs \
+    scripts/verify-code-pascal-p5.mjs http://127.0.0.1:8617/
+```
