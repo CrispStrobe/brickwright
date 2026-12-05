@@ -72,6 +72,10 @@ for (const language of ['python', 'javascript']) {
             'const r = crispLib.lowerBoundI16([-9, -2, -2, 7], -2); console.log(r.position, +r.found);' :
             'from crisplib import lower_bound_i16\np, hit = lower_bound_i16([-9, -2, -2, 7], -2)\nprint(p, int(hit))';
         assert.equal(normalize(await runWorker(runtime, searchExample)), '1 1');
+        const hexExample = language === 'javascript' ?
+            'console.log(crispLib.hexEncode(Uint8Array.of(0, 128, 255)));' :
+            'from crisplib import hex_encode\nprint(hex_encode(bytes([0, 128, 255])))';
+        assert.equal(normalize(await runWorker(runtime, hexExample)), '0080ff');
         const stage = machineExamples('stage', language);
         assert.equal(stage.length, 12);
         for (const {id, source} of stage) {
