@@ -40,15 +40,33 @@ class El {
         this.children = [];
         this.listeners = {};
         this.parentNode = null;
+        this.attributes = new Map();
         this._text = '';
     }
-    setAttribute () {}
+    setAttribute (name, value) { this.attributes.set(name, value); }
+    getAttribute (name) { return this.attributes.get(name) ?? null; }
+    hasAttribute (name) { return this.attributes.has(name); }
+    removeAttribute (name) { this.attributes.delete(name); }
+    contains (node) {
+        for (let parent = node; parent; parent = parent.parentNode) {
+            if (parent === this) return true;
+        }
+        return false;
+    }
+    get isConnected () { return body.contains(this); }
+    focus () {
+        for (let parent = this; parent; parent = parent.parentNode) {
+            if (parent.hasAttribute('inert')) return;
+        }
+        if (this.isConnected) document.activeElement = this;
+    }
     appendChild (child) {
         this.children.push(child);
         child.parentNode = this;
         return child;
     }
     removeChild (child) {
+        if (child.contains(document.activeElement)) document.activeElement = body;
         this.children = this.children.filter(c => c !== child);
         child.parentNode = null;
     }
@@ -253,8 +271,12 @@ define('window', {
     addEventListener: () => {}
 });
 define('navigator', {userAgent: 'test-harness'});
+const documentEvents = new EventTarget();
 define('document', {
     body,
+    activeElement: body,
+    addEventListener: documentEvents.addEventListener.bind(documentEvents),
+    removeEventListener: documentEvents.removeEventListener.bind(documentEvents),
     createElement: tag => new El(tag),
     createTextNode: text => {
         const n = new El('#text');
@@ -1218,6 +1240,107 @@ describe('a hub connection, end to end', () => {
         }
         throw new Error('device request did not start discovery');
     };
+
+    const pressChooserKey = (key, shiftKey = false) => {
+        const event = Object.assign(new Event('keydown', {cancelable: true}), {key, shiftKey});
+        documentEvents.dispatchEvent(event);
+        return event;
+    };
+
+    const focusChooserTrigger = t => {
+        const trigger = body.appendChild(new El('button'));
+        trigger.focus();
+        t.after(() => {
+            closeTestChoosers();
+            body.removeChild(trigger);
+        });
+        return trigger;
+    };
+
+    test('the chooser labels the modal and Escape cancels it while restoring focus', async t => {
+        const trigger = focusChooserTrigger(t);
+        const alreadyInert = body.appendChild(new El('div'));
+        alreadyInert.setAttribute('inert', '');
+        t.after(() => body.removeChild(alreadyInert));
+
+        native.status.stopDiscovery = true;
+        const handle = native.handle.bind(native);
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'discover') return handle(socket, message);
+            native.sent.push(message);
+        });
+        const outcome = assert.rejects(requestWith([{services: [BOOST_SERVICE]}]), {
+            name: 'NotFoundError',
+            message: /cancelled/
+        });
+        const discover = await waitForDiscover();
+        const dialog = walk(body).find(node => node.getAttribute('role') === 'dialog');
+        assert.equal(dialog.getAttribute('aria-modal'), 'true');
+        const title = walk(dialog).find(node => node.id === dialog.getAttribute('aria-labelledby'));
+        assert.equal(title.textContent, 'Choose a Bluetooth device');
+        const status = walk(dialog).find(node => node.id === dialog.getAttribute('aria-describedby'));
+        assert.equal(status.getAttribute('role'), 'status');
+        assert.ok(trigger.hasAttribute('inert'));
+        const cancel = rowFor(dialog, 'Cancel');
+        assert.equal(document.activeElement, cancel);
+        assert.equal(pressChooserKey('Tab').defaultPrevented, true);
+        assert.equal(document.activeElement, cancel);
+        assert.equal(pressChooserKey('Escape').defaultPrevented, true);
+        await within(outcome, 500, 'keyboard cancellation');
+
+        assert.equal(document.activeElement, trigger);
+        assert.equal(trigger.hasAttribute('inert'), false);
+        assert.equal(alreadyInert.hasAttribute('inert'), true);
+        assert.equal(pressChooserKey('Escape').defaultPrevented, false);
+        assert.deepEqual(native.sent.find(message => message.method === 'stopDiscovery').params, {
+            scanId: discover.params.scanId
+        });
+    });
+
+    test('Tab wraps between available devices and Cancel while Enter keeps its button action', async t => {
+        const trigger = focusChooserTrigger(t);
+        native.peripherals.push({peripheralId: 'C3D4', name: 'Other hub'});
+        const request = requestWith([{services: [BOOST_SERVICE]}]);
+        await waitForDiscover();
+        for (let i = 0; i < 50 && !rowFor(body, 'Other hub'); i++) {
+            await new Promise(resolve => setTimeout(resolve, 5));
+        }
+        const first = rowFor(body, 'LEGO Move Hub');
+        const other = rowFor(body, 'Other hub');
+        const cancel = rowFor(body, 'Cancel');
+        assert.ok(first && other && cancel);
+        assert.equal(document.activeElement, cancel);
+        for (const [shiftKey, expected] of [
+            [false, first], [false, other], [false, cancel],
+            [true, other], [true, first], [true, cancel], [false, first]
+        ]) {
+            assert.equal(pressChooserKey('Tab', shiftKey).defaultPrevented, true);
+            assert.equal(document.activeElement, expected);
+        }
+        assert.equal(pressChooserKey('Enter').defaultPrevented, false);
+        document.activeElement.click();
+        assert.equal((await within(request, 1000, 'selected device')).id, 'A1B2');
+        assert.equal(document.activeElement, trigger);
+        assert.equal(pressChooserKey('Tab').defaultPrevented, false);
+    });
+
+    test('scan rejection restores the keyboard and leaves a removed trigger alone', async t => {
+        const trigger = focusChooserTrigger(t);
+        const handle = native.handle.bind(native);
+        let refuse;
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'discover') return handle(socket, message);
+            native.sent.push(message);
+            refuse = () => socket.deliver({id: message.id, error: {code: -32000, message: 'scan unavailable'}});
+        });
+        const failure = assert.rejects(requestWith([{services: [BOOST_SERVICE]}]), /scan unavailable/);
+        await waitForDiscover();
+        body.removeChild(trigger);
+        refuse();
+        await within(failure, 500, 'scan rejection');
+        assert.equal(document.activeElement, body);
+        assert.equal(pressChooserKey('Tab').defaultPrevented, false);
+    });
 
     test('overlapping device requests cannot open two choosers or replace the first scan', async t => {
         t.after(closeTestChoosers);
