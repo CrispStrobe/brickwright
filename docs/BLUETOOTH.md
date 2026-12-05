@@ -172,6 +172,11 @@ firmware updater use separate routes.
 The shared VM sends notification starts and stops in order on each BLE
 characteristic. A restart waits for the previous stop before enabling delivery.
 
+The stock micro:bit driver ignores malformed or truncated sensor packets. If
+valid updates stop for 4.5 seconds, the connection dialog reports that the
+micro:bit stopped sending data. Reconnecting clears the previous session's
+sensor and write timers.
+
 ## Gates
 
 On macOS, `node --test test/scratchlink-vendor-integrity.test.mjs` compiles
