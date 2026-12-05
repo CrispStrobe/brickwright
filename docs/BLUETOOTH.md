@@ -365,6 +365,9 @@ Include any services you intend to access in `filters[].services` or
 shim checks for service-data and exclusion support before scanning and reports
 `NotSupportedError` when the selected Scratch Link peer lacks either requested
 feature.
+Stock Scratch Link requires at least one filter and supports one manufacturer
+identifier per filter. To match any of several identifiers, use a separate
+filter for each one.
 
 ## Our Rust vs the reference, line by line (2026-08-28)
 
