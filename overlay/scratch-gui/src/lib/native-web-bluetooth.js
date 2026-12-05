@@ -148,6 +148,7 @@ const L10N = {
         bluetoothUnavailable: 'Bluetooth ist auf diesem Gerät nicht verfügbar.',
         stockConnectionActive: 'Trenne das Bluetooth-Gerät, bevor du mit Scratch Link erneut suchst.',
         stockScanActive: 'Schließe die Bluetooth-Geräteauswahl, bevor du eine Verbindung herstellst.',
+        stockSelectionExpired: 'Wähle das Gerät erneut aus, um eine Verbindung mit Scratch Link herzustellen.',
         busy: 'Ein Bluetooth-Gerät wird bereits ausgewählt.',
         disconnected: 'Die Bluetooth-Verbindung wurde getrennt.',
         selectionExpired: 'Die Bluetooth-Sitzung wurde beendet. Wähle das Gerät erneut aus.',
@@ -171,6 +172,7 @@ const EN = {
     bluetoothUnavailable: 'Bluetooth is unavailable on this device.',
     stockConnectionActive: 'Disconnect the Bluetooth device before scanning again with Scratch Link.',
     stockScanActive: 'Close the Bluetooth device chooser before connecting.',
+    stockSelectionExpired: 'Select the device again before connecting with Scratch Link.',
     busy: 'A Bluetooth device chooser is already open.',
     disconnected: 'The Bluetooth connection closed.',
     selectionExpired: 'The Bluetooth session ended. Select the device again.',
@@ -738,6 +740,7 @@ const selectedDevices = new Map();
 const selectionActions = new Map();
 const stockConnections = new Set();
 let stockScanInProgress = false;
+let stockSelection = null;
 
 // Keep native grants and the device list in the same order when a chooser
 // confirms a device while a forget request for that device is pending.
@@ -784,6 +787,9 @@ class BluetoothRemoteGATTServer {
         }
         if (this._disconnecting) return this._disconnecting.then(() => this.connect());
         const session = getSession();
+        if (this._usesStockScratchLink && (!session.isOpen || stockSelection !== this.device)) {
+            return Promise.reject(new DOMException(tx('stockSelectionExpired'), 'NetworkError'));
+        }
         if (this._requiresSelection && (!session.isOpen || selectedDevices.get(this.device.id) !== this.device)) {
             return Promise.reject(new DOMException(tx('selectionExpired'), 'NetworkError'));
         }
@@ -1213,7 +1219,10 @@ const findDevice = async ({filters, exclusionFilters, optionalServices, acceptAl
     const scan = new AbortController();
     const canStopDiscovery = status?.stopDiscovery === true;
     let selectionConfirmed = false;
-    if (stock) stockScanInProgress = true;
+    if (stock) {
+        stockSelection = null;
+        stockScanInProgress = true;
+    }
     try {
         // Wait for the reply before returning a device, while letting Cancel
         // reject immediately even if the native peer has not replied yet.
@@ -1241,7 +1250,9 @@ const findDevice = async ({filters, exclusionFilters, optionalServices, acceptAl
             selectionConfirmed = true;
             bleLog('info', 'ble', 'chose', `${chosen.name} (${chosen.id})`);
             if (!supportsSessionSelections(status)) {
-                return new BluetoothDevice(chosen.id, chosen.name, status);
+                const device = new BluetoothDevice(chosen.id, chosen.name, status);
+                if (stock) stockSelection = device;
+                return device;
             }
             const existing = selectedDevices.get(chosen.id);
             if (existing) {
@@ -1345,6 +1356,7 @@ export default function installNativeWebBluetooth () {
         navigator.bluetooth = shim;
     }
     getSession().on('sessionDidClose', () => {
+        stockSelection = null;
         selectedDevices.clear();
         selectionActions.clear();
     });
