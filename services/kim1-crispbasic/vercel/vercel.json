@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/compile.mjs": {
+      "maxDuration": 60,
+      "supportsCancellation": true,
+      "includeFiles": "{packages/crisp-basic/**,services/basic-firmware-compiler-worker.mjs,vendor/cc65/**}"
+    }
+  },
+  "rewrites": [
+    {"source": "/compile/kim1", "destination": "/api/compile"}
+  ]
+}

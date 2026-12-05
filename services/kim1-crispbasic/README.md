@@ -78,3 +78,23 @@ For an upgrade, stage the new revision in its own directory, replace the
 `/opt/brickwright-kim1-compiler` symlink, and restart the unit. Keep the prior
 directory until the new
 revision passes the editor check so you can switch back if needed.
+
+## Vercel staging
+
+On Linux, use the script below to prepare a new standalone Vercel project
+directory from the checked-out Brickwright commit. It verifies the Ubuntu
+amd64 cc65 package by SHA-256, preserves its copyright notice, and includes
+the compiler worker and the KIM-1 linker inputs. Staging uses `curl`,
+`sha256sum`, and `dpkg-deb`.
+
+```sh
+services/kim1-crispbasic/stage-vercel.sh /tmp/brickwright-kim1-vercel
+node scripts/verify-kim1-vercel.mjs /tmp/brickwright-kim1-vercel
+```
+
+The function exposes `/compile/kim1` with the same JSON contract as the
+Linux service. Configure `BW_KIM1_EDITOR_ORIGINS` for the intended editor
+and WebView origins. Set `BW_CRISPBASIC_KIM1_ENDPOINT` to the verified
+deployment's HTTPS `/compile/kim1` URL when building the editor. Apply any
+public request limits at the Vercel project before enabling release builds.
+The function uses request cancellation to stop the compiler on disconnect.
