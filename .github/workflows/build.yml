@@ -1488,6 +1488,11 @@ jobs:
         id: build_editor
         if: ${{ !cancelled() && steps.overlays.outcome == 'success' && steps.package_provenance.outcome == 'success' }}
         env:
+          BW_CRISPBASIC_AVR_BOARD_ENDPOINT: ${{ vars.BW_CRISPBASIC_AVR_BOARD_ENDPOINT }}
+          BW_CRISPBASIC_CALLIOPE_ENDPOINT: ${{ vars.BW_CRISPBASIC_CALLIOPE_ENDPOINT }}
+          BW_CRISPBASIC_ESP8266_ENDPOINT: ${{ vars.BW_CRISPBASIC_ESP8266_ENDPOINT }}
+          BW_CRISPBASIC_MICROBIT_ENDPOINT: ${{ vars.BW_CRISPBASIC_MICROBIT_ENDPOINT }}
+          BW_CRISPBASIC_PYBADGE_ENDPOINT: ${{ vars.BW_CRISPBASIC_PYBADGE_ENDPOINT }}
           BW_COWGOL_APPLICATION_ENDPOINT: ${{ vars.BW_COWGOL_APPLICATION_ENDPOINT }}
         run: cd packages/scratch-gui && NODE_ENV=production NODE_OPTIONS=--max-old-space-size=2560 BW_ENABLE_CAD=1 BW_ENABLE_FPGA=1 BW_SYNTHESIS_ENDPOINT=https://synth.crispstro.be/api npm run build
 

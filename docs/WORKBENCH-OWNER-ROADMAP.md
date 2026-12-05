@@ -144,6 +144,14 @@ An explicitly connected circuit may use the Circuit host profile.
 | ATtiny85, ATtiny88, STM32F030, generic SAMD51, Arduboy, PyBadge LC | No qualified board-specific CrispBASIC run. | Add and verify target-specific runtime and pin contracts. The STM32F103 and PyBadge M4 toolchains cover their stated boards. |
 | Calliope mini 1.x | C99 source export and configured LabWired Run. Controller shows UART and ring-pad GPIO. | Deploy a release compiler endpoint and qualify physical flashing separately. |
 
+The shared editor, desktop release and mobile bundle workflows forward the
+`BW_CRISPBASIC_AVR_BOARD_ENDPOINT`, `BW_CRISPBASIC_CALLIOPE_ENDPOINT`,
+`BW_CRISPBASIC_ESP8266_ENDPOINT`, `BW_CRISPBASIC_MICROBIT_ENDPOINT` and
+`BW_CRISPBASIC_PYBADGE_ENDPOINT` repository variables to webpack. Vercel reads
+the same variables from its build environment. Set the complete compile
+route for each service. Record the distribution's configured Run, output and
+Stop proof against the production endpoint before marking a release qualified.
+
 ### BASIC-ESP-01. Release the open-runtime ESP8266 simulator profile
 
 **Evidence.** On Linux, CrispBASIC `15cb79e9ffee9859c04a9568c15fcdb85798ec92`

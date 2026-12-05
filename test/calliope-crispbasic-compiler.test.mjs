@@ -42,6 +42,7 @@ test('Calliope compiler accepts only allowlisted origins and BASIC requests for 
     }});
     const body = {contract: 1, source: 'PRINT 42'};
     assert.equal((await submit(body, {headers: {origin: 'https://other.invalid'}})).status, 403);
+    assert.equal((await submit(body, {headers: {origin: 'tauri://localhost'}})).status, 403);
     assert.equal((await fetch(url.replace(target, 'microbit-v2'), {headers: {origin}})).status, 404);
     const preflight = await fetch(url, {method: 'OPTIONS', headers: {origin}});
     assert.equal(preflight.status, 204);
@@ -65,6 +66,26 @@ test('Calliope compiler accepts only allowlisted origins and BASIC requests for 
     assert.equal(invalid.status, 422);
     assert.deepEqual(await invalid.json(), {error: 'Invalid BASIC', line: 2, column: 3});
     assert.deepEqual(received, [`${target}: PRINT 42`]);
+});
+
+test('the configured macOS app origin can preflight and compile', async t => {
+    const nativeOrigin = 'tauri://localhost';
+    const {url, submit} = await serverFixture(t, {origins: [nativeOrigin], build: () => ({hex})});
+    const headers = {origin: nativeOrigin};
+    const preflight = await fetch(url, {method: 'OPTIONS', headers});
+    assert.equal(preflight.status, 204);
+    assert.equal(preflight.headers.get('access-control-allow-origin'), nativeOrigin);
+    const response = await submit({contract: 1, source: 'PRINT 42'}, {headers});
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('access-control-allow-origin'), nativeOrigin);
+    assert.deepEqual(await response.json(), {contract: 1, target, hex});
+    assert.equal((await fetch(url, {method: 'OPTIONS', headers: {origin: 'null'}})).status, 403);
+});
+
+test('Calliope compiler rejects wildcard, opaque and malformed configuration', () => {
+    for (const origin of ['*', 'null', 'https://', 'https://editor.invalid/path', 'tauri://elsewhere']) {
+        assert.throws(() => createCalliopeCompilerServer({origins: [origin]}), /explicit editor origins/);
+    }
 });
 
 test('disconnecting an editor aborts its Calliope build and releases the compiler', async t => {

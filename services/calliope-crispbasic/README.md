@@ -18,6 +18,18 @@ also needs bundled LabWired assets and permission to use remote toolchains.
 The profile's C99 source export uses the pinned browser compiler and can run
 without a compiler endpoint.
 
+Set the endpoint in the Brickwright repository's Actions variables for the
+shared editor, desktop release and mobile bundle workflows. For Vercel, set
+the same name in the intended environment and rebuild. Use the complete HTTPS
+URL of the deployed compiler route in distributed builds. The URL is embedded
+in the frontend at build time.
+
+Configure `BW_CALLIOPE_EDITOR_ORIGINS` with the deployed editor origins and
+include `tauri://localhost` for macOS Tauri. Check the actual request origin
+from each native build before adding it. Verify the configured release from
+Code using both Run controls, confirm serial and a ring-pad transition in
+Controller, then Stop and confirm the widget output clears.
+
 The Code editor sends JSON `{"contract":1,"source":"PRINT 42\nEND"}` by POST to `/compile/calliope-mini-v1`. A successful response contains `contract`, `target`, and `hex`. Source diagnostics can include `line` and `column`. The server allows one build at a time, caps request bodies at 64 KiB, and cancels work when the client disconnects or the build deadline expires.
 
 The firmware targets LabWired. Physical flashing requires separate board support and hardware qualification.

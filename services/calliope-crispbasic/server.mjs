@@ -11,6 +11,12 @@ import {buildCalliopeMiniV1} from './build.mjs';
 const TARGET = 'calliope-mini-v1';
 const PATH = '/compile/' + TARGET;
 const LIMIT = 64 * 1024;
+const MACOS_EDITOR_ORIGIN = 'tauri://localhost';
+
+function isEditorOrigin (origin) {
+    if (origin === MACOS_EDITOR_ORIGIN) return true;
+    return /^https?:\/\//.test(origin) && URL.parse(origin)?.origin === origin;
+}
 
 async function compileInWorker (compilerEntry, source, signal) {
     signal.throwIfAborted();
@@ -40,8 +46,8 @@ export function createCalliopeCompilerServer ({
     origins, compilerEntry, build = buildCalliopeMiniV1, buildTimeoutMs = 60_000
 }) {
     const allowed = new Set(origins);
-    if (!allowed.size || [...allowed].some(origin => !/^https?:\/\//.test(origin) || new URL(origin).origin !== origin)) {
-        throw new Error('Set BW_CALLIOPE_EDITOR_ORIGINS to explicit HTTP or HTTPS editor origins.');
+    if (!allowed.size || [...allowed].some(origin => !isEditorOrigin(origin))) {
+        throw new Error('Set BW_CALLIOPE_EDITOR_ORIGINS to explicit editor origins (HTTP, HTTPS, or tauri://localhost).');
     }
     const compilerUrl = pathToFileURL(resolve(compilerEntry)).href;
     let building = false;

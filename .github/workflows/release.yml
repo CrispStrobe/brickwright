@@ -107,6 +107,11 @@ jobs:
         # The webpack step OOMs marginally at times — retry once before failing.
         env:
           BW_RELEASE_CRISPBASIC: 1
+          BW_CRISPBASIC_AVR_BOARD_ENDPOINT: ${{ vars.BW_CRISPBASIC_AVR_BOARD_ENDPOINT }}
+          BW_CRISPBASIC_CALLIOPE_ENDPOINT: ${{ vars.BW_CRISPBASIC_CALLIOPE_ENDPOINT }}
+          BW_CRISPBASIC_ESP8266_ENDPOINT: ${{ vars.BW_CRISPBASIC_ESP8266_ENDPOINT }}
+          BW_CRISPBASIC_MICROBIT_ENDPOINT: ${{ vars.BW_CRISPBASIC_MICROBIT_ENDPOINT }}
+          BW_CRISPBASIC_PYBADGE_ENDPOINT: ${{ vars.BW_CRISPBASIC_PYBADGE_ENDPOINT }}
           BW_COWGOL_APPLICATION_ENDPOINT: ${{ vars.BW_COWGOL_APPLICATION_ENDPOINT }}
         run: bash scripts/vercel-build.sh || (echo "retrying web build" && bash scripts/vercel-build.sh)
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
