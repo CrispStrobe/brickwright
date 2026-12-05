@@ -581,14 +581,19 @@ CrispLib's routine offsets and digests are in
 Chromium 151.0.7922.34 loaded the gallery record, Code document model,
 `compileAck`, and `runAckExternalEm` from a local origin with external HTTP
 blocked. Both linked images were 3,601 bytes. Each execution returned status 0
-and empty stderr. Serializing and reading the edited document reproduced the
-second image and output.
+and empty stderr. The browser attached the edited Code document to an SB3 using
+`attachBrickwrightState`. A fresh browser context with empty storage loaded those
+archive bytes through `extractBrickwrightState`, recovered the selected provider
+and profile, and compiled the same second image.
 
 | ASCII input | Controller text | SHA-256 of editor source (2,912 bytes) | SHA-256 of linked EM44 image |
 | --- | ---: | --- | --- |
 | `123456789` | `10673` | `b68d13820a3f9cdece1d81da42c7fe90ec6d5fbf7022ba005d163b86bec04666` | `e5cf8f075c9dde3bd4a2bde8ac7487af3e244cc3242bc19cba46de38e970c492` |
 | `123456788` | `14736` | `282a0f20f8b36833260ec0edbd31c36be75ed1fce789736f9905b2f0734efb3f` | `56d4e9fb2d486678baa8b573bc2bebab468f0c0320685296c3a484eebab9d27d` |
 
+The source-module replay uses root npm dependencies and Playwright Chromium.
+Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to select an installed Chromium.
+It reads the gallery, project and runtime modules directly from the checkout.
 The Node worker regression runs all seven pinned vectors through both routines,
 checks a malformed edit at its authored line, and compiles a correction. The
 Code component regression opens the gallery item, runs both source versions,
@@ -598,6 +603,7 @@ drives the gallery, Code Run, green flag and File menu in Chromium.
 
 ```sh
 node --test --import ./scripts/lib/register-gui-scope.mjs test/ack-pascal-crc.test.mjs test/code-source-document-bundle.test.mjs
+node scripts/verify-pascal-crc-modules.mjs
 node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-code-in-app-compilers.mjs "$APP_URL" --pascal-crc-only
 ```
 
