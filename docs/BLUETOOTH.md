@@ -208,6 +208,9 @@ to a device selected earlier in the same Scratch Link session.
 Other clients can continue using the shared scan. Brickwright stops scanning
 at the adapter after the last client leaves.
 
+If a device becomes unavailable before its selection is confirmed, the chooser
+reopens once with the original filters so you can pick again.
+
 The native shim uses the `stopDiscovery` capability to check whether the
 selected peer supports early stop. Older Scratch Link peers finish their scan
 on their own.
@@ -244,6 +247,15 @@ advertised services, manufacturer data and service data through the built-in
 Rust scanner. A peripheral must match at least one entry in `filters` to
 appear in the chooser. Each entry requires all of its criteria.
 Use `exclusionFilters` to hide peripherals that match any of those entries.
+The built-in chooser refreshes each listed device's name and signal strength
+as its advertisements arrive. If an updated advertisement stops passing the
+filters, the chooser removes the peripheral and cancels that scan's
+provisional permission. A later matching advertisement can bring it back.
+
+Filter names and prefixes use a 248-byte UTF-8 limit, and prefixes must be
+nonempty. Supply at least one entry when including a service or advertisement
+data filter list. Invalid criteria cause `requestDevice()` to reject before
+opening the chooser.
 
 For example, to find production sensors by the high nibble of a service data
 byte while leaving development devices out of the chooser:

@@ -58,7 +58,10 @@ const FULL_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
 
 export const canonicalUuid = value => {
     if (typeof value === 'number') {
-        return `${(value >>> 0).toString(16).padStart(8, '0')}${BASE_UUID_SUFFIX}`;
+        if (!Number.isInteger(value) || value < 0 || value > 0xffffffff) {
+            throw new TypeError(`Bluetooth UUID must be a 32-bit unsigned integer: ${value}`);
+        }
+        return `${value.toString(16).padStart(8, '0')}${BASE_UUID_SUFFIX}`;
     }
     if (typeof value !== 'string') throw new TypeError(`not a UUID: ${value}`);
     const lower = value.toLowerCase();
@@ -112,7 +115,9 @@ const L10N = {
         scanFailed: 'Der Bluetooth-Scan konnte nicht gestartet werden.',
         busy: 'Ein Bluetooth-Gerät wird bereits ausgewählt.',
         disconnected: 'Die Bluetooth-Verbindung wurde getrennt.',
-        selectionExpired: 'Die Bluetooth-Sitzung wurde beendet. Wähle das Gerät erneut aus.'
+        selectionExpired: 'Die Bluetooth-Sitzung wurde beendet. Wähle das Gerät erneut aus.',
+        selectionUnavailable: 'Das ausgewählte Bluetooth-Gerät ist nicht mehr verfügbar.',
+        retryingSelection: 'Das Gerät ist nicht mehr verfügbar. Erneute Suche…'
     }
 };
 
@@ -127,7 +132,9 @@ const EN = {
     scanFailed: 'The Bluetooth scan could not start.',
     busy: 'A Bluetooth device chooser is already open.',
     disconnected: 'The Bluetooth connection closed.',
-    selectionExpired: 'The Bluetooth session ended. Select the device again.'
+    selectionExpired: 'The Bluetooth session ended. Select the device again.',
+    selectionUnavailable: 'The selected Bluetooth device is no longer available.',
+    retryingSelection: 'That device is no longer available. Searching again…'
 };
 
 const currentLocale = () => {
@@ -260,16 +267,40 @@ const chooseDevice = ({onCancel}) => {
         promise,
         add (device) {
             if (settled || seen.has(device.id)) return;
-            seen.set(device.id, device);
             statusLine.textContent = tx('tap');
-            const row = el('button', 'display:block;width:100%;text-align:left;background:none;' +
+            const button = el('button', 'display:block;width:100%;text-align:left;background:none;' +
                 'border:0;border-bottom:1px solid #f0f3f6;padding:13px 18px;font:inherit;cursor:pointer;outline-offset:-3px;');
-            row.setAttribute('type', 'button');
-            row.appendChild(el('div', 'font-weight:600;', device.name || tx('unnamed')));
-            row.appendChild(el('div', 'color:#6b7785;font-size:12px;',
-                `${device.id}${typeof device.rssi === 'number' ? ` · ${device.rssi} dBm` : ''}`));
-            row.addEventListener('click', () => finish(() => settle.resolve(device)));
-            list.appendChild(row);
+            const name = el('div', 'font-weight:600;');
+            const signal = el('div', 'color:#6b7785;font-size:12px;');
+            const row = {button, name, signal, device};
+            button.setAttribute('type', 'button');
+            button.appendChild(name);
+            button.appendChild(signal);
+            button.addEventListener('click', () => {
+                if (seen.get(device.id) === row) finish(() => settle.resolve(row.device));
+            });
+            seen.set(device.id, row);
+            this.update(device);
+            list.appendChild(button);
+        },
+        update (device) {
+            const row = seen.get(device.id);
+            if (settled || !row) return;
+            row.device = device;
+            const name = device.name || tx('unnamed');
+            if (row.name.textContent !== name) row.name.textContent = name;
+            const {rssi} = device;
+            const hasSignal = Number.isFinite(rssi) && rssi !== 0 && rssi !== 127;
+            row.signal.textContent = hasSignal ? `${device.id} · ${rssi} dBm` : device.id;
+        },
+        remove (id) {
+            const row = seen.get(id);
+            if (settled || !row) return;
+            const hadFocus = document.activeElement === row.button;
+            seen.delete(id);
+            list.removeChild(row.button);
+            if (hadFocus) (list.children[0] || cancel).focus();
+            if (seen.size === 0) this.setStatus(tx('searching'));
         },
         setStatus (text) {
             if (!settled) statusLine.textContent = text;
@@ -770,7 +801,7 @@ const matchesFilters = (device, filters) => {
     return filters.some(f => {
         // `services` is already enforced natively by the scan filter; only the
         // name predicates need checking here.
-        if (f.name && device.name !== f.name) return false;
+        if (f.name !== undefined && (!device.name || device.name !== f.name)) return false;
         if (f.namePrefix && String(device.name || '').indexOf(f.namePrefix) !== 0) return false;
         return true;
     });
@@ -783,6 +814,9 @@ const bytesForFilter = value => {
 
 const advertisementPattern = (dataPrefix, mask) => {
     const prefix = dataPrefix === undefined ? [] : bytesForFilter(dataPrefix);
+    if (dataPrefix !== undefined && !prefix.length) {
+        throw new TypeError('An advertisement data prefix must contain at least one byte.');
+    }
     const maskBytes = mask === undefined ? undefined : bytesForFilter(mask);
     if (maskBytes && (dataPrefix === undefined || maskBytes.length !== prefix.length)) {
         throw new TypeError('An advertisement data mask requires a prefix of the same length.');
@@ -792,8 +826,9 @@ const advertisementPattern = (dataPrefix, mask) => {
 
 const manufacturerFilters = entries => {
     if (entries === undefined) return undefined;
-    if (!Array.isArray(entries)) throw new TypeError('manufacturerData must be an array of filters.');
-    if (entries.length === 0) return undefined;
+    if (!Array.isArray(entries) || !entries.length) {
+        throw new TypeError('manufacturerData must contain at least one filter.');
+    }
 
     const filters = {};
     for (const {companyIdentifier, dataPrefix, mask} of entries) {
@@ -810,8 +845,9 @@ const manufacturerFilters = entries => {
 
 const serviceDataFilters = entries => {
     if (entries === undefined) return undefined;
-    if (!Array.isArray(entries)) throw new TypeError('serviceData must be an array of filters.');
-    if (entries.length === 0) return undefined;
+    if (!Array.isArray(entries) || !entries.length) {
+        throw new TypeError('serviceData must contain at least one filter.');
+    }
 
     const filters = {};
     for (const {service, dataPrefix, mask} of entries) {
@@ -830,21 +866,46 @@ const unsupportedScanFilter = option => {
     return error;
 };
 
+const scanFilterName = (value, field) => {
+    if (value === undefined) return undefined;
+    if (typeof value !== 'string' || new TextEncoder().encode(value).length > 248) {
+        throw new TypeError(`${field} must be a string of at most 248 UTF-8 bytes.`);
+    }
+    if (field === 'namePrefix' && !value) throw new TypeError('namePrefix must be nonempty.');
+    return value;
+};
+
+const scanServiceList = (value, field) => {
+    if (value === undefined) return undefined;
+    if (!Array.isArray(value)) throw new TypeError(`${field} must be an array of Bluetooth UUIDs.`);
+    if (field === 'services' && !value.length) throw new TypeError('services must contain at least one UUID.');
+    return Array.from(value, canonicalUuid);
+};
+
 const normalizeScanFilter = ({name, namePrefix, services, manufacturerData, serviceData}) => {
     const filter = {
-        name,
-        namePrefix,
-        services: services?.map(canonicalUuid),
+        name: scanFilterName(name, 'name'),
+        namePrefix: scanFilterName(namePrefix, 'namePrefix'),
+        services: scanServiceList(services, 'services'),
         manufacturerData: manufacturerFilters(manufacturerData),
         serviceData: serviceDataFilters(serviceData)
     };
-    if (!name && !namePrefix && !filter.services?.length && !filter.manufacturerData && !filter.serviceData) {
+    if (Object.values(filter).every(value => value === undefined)) {
         throw new TypeError('Each Bluetooth filter must specify what to match.');
     }
     return filter;
 };
 
-const findDevice = async (options, scanId) => {
+const SELECTION_UNAVAILABLE = -32001;
+
+class SelectionUnavailableError extends Error {
+    constructor () {
+        super(tx('selectionUnavailable'));
+        this.name = 'NotFoundError';
+    }
+}
+
+const normalizeDeviceOptions = options => {
     const acceptAllDevices = options.acceptAllDevices === true;
     if (acceptAllDevices && options.filters !== undefined) {
         throw new TypeError('Choose either filters or acceptAllDevices.');
@@ -856,9 +917,13 @@ const findDevice = async (options, scanId) => {
     if (exclusions !== undefined && (acceptAllDevices || !Array.isArray(exclusions) || !exclusions.length)) {
         throw new TypeError('Provide nonempty exclusionFilters together with inclusion filters.');
     }
-    const exclusionFilters = exclusions?.map(normalizeScanFilter);
-    const filters = acceptAllDevices ? [] : options.filters.map(normalizeScanFilter);
-    const optionalServices = (options.optionalServices || []).map(canonicalUuid);
+    const exclusionFilters = exclusions === undefined ? undefined : Array.from(exclusions, normalizeScanFilter);
+    const filters = acceptAllDevices ? [] : Array.from(options.filters, normalizeScanFilter);
+    const optionalServices = scanServiceList(options.optionalServices, 'optionalServices') ?? [];
+    return {filters, exclusionFilters, optionalServices, acceptAllDevices};
+};
+
+const findDevice = async ({filters, exclusionFilters, optionalServices, acceptAllDevices}, scanId, retrying = false) => {
     bleLog('info', 'ble', 'requestDevice', JSON.stringify({filters, exclusionFilters, optionalServices, acceptAllDevices}));
 
     // Ask the radio's state BEFORE scanning. On Apple platforms a scan issued
@@ -884,6 +949,7 @@ const findDevice = async (options, scanId) => {
     const picker = chooseDevice({
         onCancel: () => bleLog('info', 'ble', 'chooser cancelled')
     });
+    if (retrying) picker.setStatus(tx('retryingSelection'));
     // Stock Scratch Link leaves scanId out. Brickwright echoes it so a late
     // notification from a cancelled scan cannot reach the replacement chooser.
     const forThisScan = params => params?.scanId === undefined || params.scanId === scanId;
@@ -891,6 +957,14 @@ const findDevice = async (options, scanId) => {
         if (!params || !forThisScan(params)) return;
         const device = {id: params.peripheralId, name: params.name, rssi: params.rssi};
         if (matchesFilters(device, filters)) picker.add(device);
+    });
+    const offUpdate = session.on('didUpdatePeripheral', params => {
+        if (params?.scanId === scanId) {
+            picker.update({id: params.peripheralId, name: params.name, rssi: params.rssi});
+        }
+    });
+    const offLost = session.on('didLosePeripheral', params => {
+        if (params?.scanId === scanId) picker.remove(params.peripheralId);
     });
     const offFail = session.on('discoverDidFail', params => {
         if (forThisScan(params)) picker.fail(params?.message || tx('scanFailed'));
@@ -918,7 +992,15 @@ const findDevice = async (options, scanId) => {
         ]);
         const confirmSelection = async () => {
             if (canStopDiscovery && !sessionClosed && session.isOpen) {
-                await session.request('stopDiscovery', {scanId, peripheralId: chosen.id}, {signal: scan.signal});
+                try {
+                    await session.request('stopDiscovery', {scanId, peripheralId: chosen.id}, {signal: scan.signal});
+                } catch (error) {
+                    if (error.code === SELECTION_UNAVAILABLE ||
+                        (error.code === -32000 && error.message === `invalid peripheralId: ${chosen.id}`)) {
+                        throw new SelectionUnavailableError();
+                    }
+                    throw error;
+                }
                 selectionConfirmed = true;
             }
             if (sessionClosed || !session.isOpen) {
@@ -943,6 +1025,8 @@ const findDevice = async (options, scanId) => {
     } finally {
         scan.abort();
         offDiscover();
+        offUpdate();
+        offLost();
         offFail();
         offDone();
         offClose();
@@ -966,7 +1050,11 @@ const requestDevice = async (options = {}) => {
     }
     choosingDevice = true;
     try {
-        return await findDevice(options, ++nextScanId);
+        const scanOptions = normalizeDeviceOptions(options);
+        return await findDevice(scanOptions, ++nextScanId).catch(error => {
+            if (!(error instanceof SelectionUnavailableError)) throw error;
+            return findDevice(scanOptions, ++nextScanId, true);
+        });
     } finally {
         choosingDevice = false;
     }
