@@ -25,6 +25,7 @@ import {patchMicrobitBleDriver} from './lib/microbit-ble-vm-hooks.mjs';
 import {patchGoDirectBleDriver} from './lib/go-direct-ble-vm-hooks.mjs';
 import {patchEv3ClassicDriver} from './lib/ev3-classic-vm-hooks.mjs';
 import {patchBoostBleDriver} from './lib/boost-ble-vm-hooks.mjs';
+import {patchWedo2BleDriver} from './lib/wedo2-ble-vm-hooks.mjs';
 
 const ROOT = process.cwd();
 const SRC = path.join(ROOT, 'overlay', 'scratch-vm');
@@ -46,6 +47,8 @@ const ev3Path = path.join(DEST, 'src', 'extensions', 'scratch3_ev3', 'index.js')
 writeFileSync(ev3Path, patchEv3ClassicDriver(readFileSync(ev3Path, 'utf8')));
 const boostPath = path.join(DEST, 'src', 'extensions', 'scratch3_boost', 'index.js');
 writeFileSync(boostPath, patchBoostBleDriver(readFileSync(boostPath, 'utf8')));
+const wedo2Path = path.join(DEST, 'src', 'extensions', 'scratch3_wedo2', 'index.js');
+writeFileSync(wedo2Path, patchWedo2BleDriver(readFileSync(wedo2Path, 'utf8')));
 
 // GUI and native constraints must resolve the SAME installed source module.
 // Upstream exports only its conditional root. Preserve that root verbatim and
