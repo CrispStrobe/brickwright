@@ -2708,11 +2708,13 @@ describe('a hub connection, end to end', () => {
             name: 'NotFoundError', message: /No Bluetooth devices found/
         });
         await start();
+        const socket = native.sockets.at(-1);
         assert.equal(deadlines.length, 1);
         deadlines[0].expire();
         await within(request, 1000, 'empty stock discovery expires');
         assert.equal(body.children.length, 0);
         assert.equal(deadlines[0].cleared, true);
+        assert.equal(socket.readyState, 3);
     });
 
     test('the stock deadline leaves reported devices selectable and stops adding rows', async t => {
@@ -2775,6 +2777,102 @@ describe('a hub connection, end to end', () => {
         assert.equal(deadlines.length, 0);
         notify('discoverDidFinish', {count: 0});
         await within(request, 1000, 'built-in discovery completes');
+    });
+
+    test('stock cancellation retires the scan socket before a replacement opens', async t => {
+        const start = controlChooserScan(t);
+        native.refuse.add('getStatus');
+        const cancelled = assert.rejects(requestWith([{namePrefix: 'Hub'}]), /cancelled/);
+        await start();
+        const old = native.sockets.at(-1);
+        const oldHandler = old.onmessage;
+        rowFor(body, 'Cancel').click();
+        await within(cancelled, 1000, 'cancel the first stock chooser');
+        assert.equal(old.readyState, 3);
+        assert.equal(getSession().isOpen, false);
+
+        const request = requestWith([{namePrefix: 'Hub'}]);
+        const {params: {scanId}} = await waitForDiscover(2);
+        const current = native.sockets.at(-1);
+        assert.notEqual(current, old);
+        oldHandler({data: JSON.stringify({
+            method: 'didDiscoverPeripheral', params: {peripheralId: 'stale', name: 'Hub stale'}
+        })});
+        assert.equal(rowFor(body, 'Hub stale'), undefined);
+        current.onmessage({data: JSON.stringify({
+            method: 'didDiscoverPeripheral', params: {scanId, peripheralId: 'new', name: 'Hub new'}
+        })});
+        assert.equal((await within(pick(request, 'Hub new'), 1000, 'replacement selects a fresh row')).id, 'new');
+    });
+
+    test('stock selection keeps the discovery socket open for its connect request', async t => {
+        t.after(() => getSession().close());
+        native.refuse.add('getStatus');
+        const handle = native.handle.bind(native);
+        let discoverySocket;
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method === 'discover') discoverySocket = socket;
+            if (message.method === 'connect') assert.equal(socket, discoverySocket);
+            return handle(socket, message);
+        });
+        const device = await pickHub();
+        assert.equal(discoverySocket.readyState, 1);
+        assert.equal(await device.gatt.connect(), device.gatt);
+    });
+
+    test('a live stock connection is protected from a new discovery', async t => {
+        t.after(() => getSession().close());
+        native.refuse.add('getStatus');
+        const device = await pickHub();
+        await device.gatt.connect();
+        await assert.rejects(requestWith([{namePrefix: 'Other'}]), {
+            name: 'InvalidStateError', message: /Disconnect the Bluetooth device/
+        });
+        assert.equal(native.sent.filter(message => message.method === 'discover').length, 1);
+        assert.equal(device.gatt.connected, true);
+        await (await device.gatt.getPrimaryService(BOOST_SERVICE)).getCharacteristic(BOOST_CHAR);
+        device.gatt.disconnect();
+        assert.equal((await pickHub()).id, device.id);
+    });
+
+    test('an in-progress stock connection also blocks discovery until it settles', async t => {
+        t.after(() => getSession().close());
+        native.refuse.add('getStatus');
+        const handle = native.handle.bind(native);
+        const device = await pickHub();
+        let finishConnect;
+        const connectSent = new Promise(resolve => {
+            finishConnect = resolve;
+        });
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'connect') return handle(socket, message);
+            finishConnect(() => socket.deliver({id: message.id, error: {
+                code: -32500, message: 'connection refused'
+            }}));
+        });
+        const connecting = assert.rejects(device.gatt.connect(), /connection refused/);
+        const reply = await within(connectSent, 1000, 'stock connect sent');
+        await assert.rejects(requestWith([{namePrefix: 'Other'}]), {name: 'InvalidStateError'});
+        assert.equal(native.sent.filter(message => message.method === 'discover').length, 1);
+        reply();
+        await connecting;
+        assert.equal((await pickHub()).id, device.id);
+    });
+
+    test('stock discovery rejects a connect from an earlier selection until the chooser closes', async t => {
+        t.after(() => getSession().close());
+        native.refuse.add('getStatus');
+        const device = await pickHub();
+        controlChooserScan(t);
+        const cancelled = assert.rejects(requestWith([{namePrefix: 'Hub'}]), /cancelled/);
+        await waitForDiscover(2);
+        await assert.rejects(device.gatt.connect(), {
+            name: 'InvalidStateError', message: /Close the Bluetooth device chooser/
+        });
+        assert.equal(native.sent.some(message => message.method === 'connect'), false);
+        rowFor(body, 'Cancel').click();
+        await within(cancelled, 1000, 'close the stock chooser');
+        assert.equal(getSession().isOpen, false);
     });
 
     test('focus moves to a neighboring row when a focused device disappears', async t => {
