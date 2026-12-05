@@ -150,3 +150,20 @@ node "$p/verify-browser.mjs" --pascual /tmp/pascual-src \
 
 The replay report and example ZIP are also produced by the focused CI workflow
 under `pascual-browser-wasm`.
+
+### Offline Chromium results, 5 December 2026
+
+[The browser replay](browser-reference.json) records eight applications opened
+from local disk in Chromium 158.0.8127.0 with networking disabled. Original and
+edited multiplication printed `Pascal 42` and `Pascal 48`. CRC printed `10673`
+and `14736`, with `65535` for empty input and `63729` for the three bytes
+`41 00 ff`. The bounds fixture reported its runtime diagnostic. The infinite
+loop printed `ready` before Stop on two consecutive runs. The unadapted wasm32
+numeric runtime trapped with a divide-by-zero while printing a real. The
+fixed-width profile matched native Clang on the numeric fixture.
+
+The checksum Wasm was 16,751 bytes. Its five function imports were
+`env._abort_js` and `wasi_snapshot_preview1` functions `fd_write`, `fd_read`,
+`fd_close` and `fd_seek`. Two exports produced identical ZIP bytes. After
+relocation, rebuilding produced identical `app.wasm` and `app.html`. A missing
+backend compiler preserved the last successful ZIP.
