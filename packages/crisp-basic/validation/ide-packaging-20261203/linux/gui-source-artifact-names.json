@@ -1,0 +1,112 @@
+{
+  "schemaVersion": 1,
+  "reason": "The unchanged independent compiler corpus intentionally selects tracked .bas application files. Interpreter-only GUI diagnostic inputs are retained as .bas.txt evidence so their explicit runtime-file-I/O contracts are not mislabeled as default compiler examples.",
+  "preservation": "All artifact bytes and SHA-256 values are unchanged. Original raw report paths, subprocess output, source identities and execution filenames remain unchanged. No source, test or compiler audit policy was modified.",
+  "changes": [
+    {
+      "checkpoint": "gui-direct",
+      "previousArtifactPath": "expected-saved.bas",
+      "artifactPath": "expected-saved.bas.txt",
+      "bytes": 120,
+      "sha256": "06f9ceed8df5655487f99f18c40b27a21155c6b25c4beb5d89cc19d58e986f50"
+    },
+    {
+      "checkpoint": "gui-direct",
+      "previousArtifactPath": "original-input.bas",
+      "artifactPath": "original-input.bas.txt",
+      "bytes": 60,
+      "sha256": "a011a17c21c2680dd69b6a16a21a68bf39c3e3c7ebf0cf1776da7e2f3bbbf561"
+    },
+    {
+      "checkpoint": "gui-direct",
+      "previousArtifactPath": "saved-input.bas",
+      "artifactPath": "saved-input.bas.txt",
+      "bytes": 120,
+      "sha256": "06f9ceed8df5655487f99f18c40b27a21155c6b25c4beb5d89cc19d58e986f50"
+    },
+    {
+      "checkpoint": "gui-direct",
+      "previousArtifactPath": "typed-input.bas",
+      "artifactPath": "typed-input.bas.txt",
+      "bytes": 83,
+      "sha256": "dc6484bb374cce9eeb53fac4a1c0186d7267c8ce8852168ec778b560fc0bfd55"
+    },
+    {
+      "checkpoint": "gui-package-final",
+      "previousArtifactPath": "expected-saved.bas",
+      "artifactPath": "expected-saved.bas.txt",
+      "bytes": 120,
+      "sha256": "06f9ceed8df5655487f99f18c40b27a21155c6b25c4beb5d89cc19d58e986f50"
+    },
+    {
+      "checkpoint": "gui-package-final",
+      "previousArtifactPath": "original-input.bas",
+      "artifactPath": "original-input.bas.txt",
+      "bytes": 60,
+      "sha256": "a011a17c21c2680dd69b6a16a21a68bf39c3e3c7ebf0cf1776da7e2f3bbbf561"
+    },
+    {
+      "checkpoint": "gui-package-final",
+      "previousArtifactPath": "saved-input.bas",
+      "artifactPath": "saved-input.bas.txt",
+      "bytes": 120,
+      "sha256": "06f9ceed8df5655487f99f18c40b27a21155c6b25c4beb5d89cc19d58e986f50"
+    },
+    {
+      "checkpoint": "gui-package-final",
+      "previousArtifactPath": "typed-input.bas",
+      "artifactPath": "typed-input.bas.txt",
+      "bytes": 83,
+      "sha256": "dc6484bb374cce9eeb53fac4a1c0186d7267c8ce8852168ec778b560fc0bfd55"
+    },
+    {
+      "checkpoint": "gui-package-first-failure",
+      "previousArtifactPath": "expected-saved.bas",
+      "artifactPath": "expected-saved.bas.txt",
+      "bytes": 120,
+      "sha256": "06f9ceed8df5655487f99f18c40b27a21155c6b25c4beb5d89cc19d58e986f50"
+    },
+    {
+      "checkpoint": "gui-package-first-failure",
+      "previousArtifactPath": "original-input.bas",
+      "artifactPath": "original-input.bas.txt",
+      "bytes": 60,
+      "sha256": "a011a17c21c2680dd69b6a16a21a68bf39c3e3c7ebf0cf1776da7e2f3bbbf561"
+    },
+    {
+      "checkpoint": "gui-package-first-failure",
+      "previousArtifactPath": "typed-input.bas",
+      "artifactPath": "typed-input.bas.txt",
+      "bytes": 83,
+      "sha256": "dc6484bb374cce9eeb53fac4a1c0186d7267c8ce8852168ec778b560fc0bfd55"
+    },
+    {
+      "checkpoint": "gui-package-head",
+      "previousArtifactPath": "expected-saved.bas",
+      "artifactPath": "expected-saved.bas.txt",
+      "bytes": 120,
+      "sha256": "06f9ceed8df5655487f99f18c40b27a21155c6b25c4beb5d89cc19d58e986f50"
+    },
+    {
+      "checkpoint": "gui-package-head",
+      "previousArtifactPath": "original-input.bas",
+      "artifactPath": "original-input.bas.txt",
+      "bytes": 60,
+      "sha256": "a011a17c21c2680dd69b6a16a21a68bf39c3e3c7ebf0cf1776da7e2f3bbbf561"
+    },
+    {
+      "checkpoint": "gui-package-head",
+      "previousArtifactPath": "saved-input.bas",
+      "artifactPath": "saved-input.bas.txt",
+      "bytes": 120,
+      "sha256": "06f9ceed8df5655487f99f18c40b27a21155c6b25c4beb5d89cc19d58e986f50"
+    },
+    {
+      "checkpoint": "gui-package-head",
+      "previousArtifactPath": "typed-input.bas",
+      "artifactPath": "typed-input.bas.txt",
+      "bytes": 83,
+      "sha256": "dc6484bb374cce9eeb53fac4a1c0186d7267c8ce8852168ec778b560fc0bfd55"
+    }
+  ]
+}

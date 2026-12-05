@@ -9,11 +9,16 @@ digests are recorded in `upstream.lock.json`. Native standard `lib/*.bbc`
 libraries are additionally verified against `native/libraries.lock.json`, whose
 entries must cover the pinned library census exactly once. Other library
 resources remain pinned to that same Git commit. External binary `.bbc` programs
-passed to the interpreter or bundler are decoded to plain-text Latin-1 source
+passed to the session interpreters or bundler are decoded to plain-text Latin-1 source
 by `src/detokenize.mjs`, using the BBC BASIC (Z80/x86/SDL) token assignments and
 the pinned BBCSDL tokenizer/listing format as a compatibility reference. The
 independent C99 compiler accepts plain-text source only and does not import
 the binary detokenizer.
+
+The direct full-native SDL runner instead validates tokenized framing and
+passes the original bytes to the upstream native binary loader. This preserves
+literal byte strings and original record numbers without broadening the strict
+text-source or independent compiler contract.
 
 The upstream interpreter is distributed under the zlib licence. Its complete,
 unmodified notice is preserved in `native/BBCSDL-LICENSE.txt` and copied next
@@ -37,6 +42,26 @@ The project is branded **CrispBASIC**. References to BBC BASIC describe language
 compatibility and acknowledge the original implementation. The upstream README
 states that its permission to use the BBC BASIC name is not transferable to a
 derived or forked work. No endorsement by the BBC or upstream author is claimed.
+
+## Optional SDLIDE resource stage
+
+`npm run stage:ide` reads the exact resources recorded in
+[`ide/resources.lock.json`](ide/resources.lock.json) from the same pinned
+BBCSDL commit. The editor, helper programs, libraries, toolbar images and
+keyword database remain unchanged. The stage includes the upstream zlib notice
+and records the original runtime receipt and the complete resource inventory.
+
+The two default SDLIDE fonts, DejaVu Sans and DejaVu Sans Mono, retain their
+actual Bitstream Vera/Arev permission notices and public-domain DejaVu
+attribution. The inventory preserves the complete text from each exact font's
+embedded name-ID 13 record and writes it beside the staged notices. Those font
+licences are not relabelled BSD, MIT or Apache.
+
+The stage does not include GNU FreeFont/FreeSans or the separate upstream
+chooser that selects it, other editors, the upstream application packager,
+printing providers, or arbitrary user-installed fonts/add-ins. Their presence
+in the upstream repository does not make them dependencies of this fixed stage.
+See the inventory's exclusions and the [IDE guide](docs/ide-build-status.md).
 
 ## Emscripten and browser test tooling
 

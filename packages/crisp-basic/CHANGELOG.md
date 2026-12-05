@@ -9,13 +9,69 @@ and [VALIDATION.md](VALIDATION.md) for the exact scope of each gate.
 
 ## [Unreleased]
 
+### Native SDLIDE package continuation
+
+- **Verified IDE packages**: `bundle:ide` consumes the exact locked resource
+  stage and preserves the unchanged tokenized `SDLIDE.bbc` entry and arguments.
+  Native launchers accept a bounded explicit binary-entry descriptor; generic
+  text application behavior and asset names remain intact. Old launcher packs,
+  corrupt or altered inventories, nonboolean executable flags and symlink
+  inputs are refused before output publication.
+- **Owned child lifetime**: Linux self-extracting IDE packages retain their
+  resources through adopted descendants, forward signals to their process
+  group and preserve the original editor exit status. Windows uses the job's
+  active process count for the corresponding lifetime; its real native process
+  regression is selected in Windows CI. The original Linux premature-cleanup
+  failure and repaired execution are both preserved.
+- **macOS IDE resource layout**: code remains in `Contents/MacOS`; IDE data
+  resides under `Contents/Resources`. A narrowly validated internal symlink
+  supports the original child-runtime lookup. Signing and ZIP handling retain
+  that link and reject unsupported aliases. Generic runtime subtrees preserve
+  their namespace, with SDL libraries in their library-relative resource path.
+  Native signature/resource-seal qualification remains an explicit hosted gate.
+- **Installed interaction evidence**: the relocated Linux x64 executable
+  passes 16 checks through original SDLIDE, including exact editing/save/run,
+  editor return, clean quit, an uninstrumented reopen/run, every extracted
+  resource and both extraction cleanups. The existing direct stage passes its
+  separate 13 checks. The complete package replay is selected in the existing
+  Linux x64 SDL job; per-platform full GUI and versioned delivery remain open.
+- **Verifier kernel-process handling**: the first hosted package run exposed
+  rejection of valid unowned Linux process records with group/session zero.
+  Cleanup now accepts and excludes those records from ownership discovery,
+  while retaining PID/start-time/ancestry proofs and positive-group signaling.
+  Original hosted failure, focused before/after regressions and the repaired
+  16-check packaged replay are retained. An unchanged upstream 259-byte Linux
+  `RUN` command-copy limit found by a long replay path is documented separately.
+
 ### IDE launch and build qualification
 
 - **Tokenized IDE input**: the direct native SDL runner reads `.bbc` bytes and
-  decodes them through the interpreter input path before source preparation.
-  Text/BOM handling, arguments, working directory, child exit and temporary
-  cleanup are covered by subprocess regressions. Compiler input remains
-  independent of the interpreter decoder.
+  uses the native binary loader after framing validation. This repairs the
+  unchanged chooser's quoted UTF-8/C1 transport failure and preserves original
+  record numbers, including zero. Text preparation remains strict. Binary
+  inputs above 4 MiB or the loader's 255 UTF-8-byte pathname limit are refused
+  before launch; real SDL regressions cover literal bytes, error records,
+  working directory, arguments, exit status and inherited launch overrides.
+- **Verified SDLIDE directory**: `stage:ide` collects 27 unchanged upstream
+  resources and two exact embedded DejaVu notices into a separate runtime
+  directory. It verifies source/runtime hashes, retains original receipts and
+  modes, and rejects corrupt, missing, overlapping or colliding inputs before
+  publication. Target-normalized receipt names are reserved even when staging
+  Windows/macOS resources on a case-sensitive host. The manifest states the
+  separate debugger/add-in, generic bundle, platform and release boundaries.
+- **Unchanged IDE execution evidence**: a Linux resource gate verifies a
+  relocated SDLIDE stage and its original automatic clean-quit path. A separate
+  Linux x64 verifier drives real public SDL events through open/edit/save/run/
+  return/quit, observes the child exit status, and reopens the exact saved bytes
+  without injection. Screenshots, successful replays and earlier harness
+  failures remain in the validation record; other-host GUI and installed-IDE
+  qualification remain separate.
+- **Qualification job-log capture**: newer GitHub CLI versions can refuse
+  terminal escapes even in piped job logs, leaving all otherwise successful
+  checkout proofs unavailable. The adapter captures both streams and retries
+  only that exact immutable log-read refusal once with the supported opt-in.
+  Older clients retain their original invocation. Raw log bytes, checkout
+  identity parsing, repeated preflights and all merge gates remain unchanged.
 - **IDE child processes**: native SDL startup consumes and clears its four
   launch-only environment overrides before BASIC executes. A program launched
   by the IDE now loads its own source and directory, while the parent retains

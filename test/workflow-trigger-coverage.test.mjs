@@ -137,6 +137,7 @@ test('CrispBASIC production qualification follows the editor and compiled Contro
         'overlay/scratch-gui/src/lib/compiled-wasi-display.js',
         'overlay/scratch-gui/static/crispbasic-sdl/**',
         'scripts/verify-code-compiled-wasm.mjs',
+        'scripts/verify-code-spectrum-basic.mjs',
         'test/compiled-wasi-display.test.mjs',
         'test/fixtures/cowgol-wasi/**',
         'test/fixtures/cowgol-brickwright/**',
@@ -144,4 +145,23 @@ test('CrispBASIC production qualification follows the editor and compiled Contro
         'overlay/scratch-gui/src/lib/cowgol-controller-canvas.js',
         'test/workflow-trigger-coverage.test.mjs'
     ]);
+});
+
+test('KIM-1 full app acceptance follows the editor, compiler service and lessons', () => {
+    assertLane('kim1-app.yml', [
+        'packages/crisp-basic/**',
+        'services/basic-firmware-server.mjs',
+        'services/basic-firmware-compiler-worker.mjs',
+        'services/kim1-crispbasic/**',
+        'scripts/verify-code-kim1-basic.mjs',
+        'test/kim1-crispbasic.test.mjs',
+        ...['overlay', 'packages'].flatMap(root => [
+            `${root}/scratch-gui/src/lib/bw-machines/kim1-basic.js`,
+            `${root}/scratch-gui/src/lib/code-example-kim1-basic.js`,
+            `${root}/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx`
+        ])
+    ]);
+    const workflow = readFileSync(path.join(ROOT, '.github/workflows/kim1-app.yml'), 'utf8');
+    assert.match(workflow, /node --test test\/kim1-crispbasic\.test\.mjs/);
+    assert.match(workflow, /node scripts\/verify-code-kim1-basic\.mjs "\$BW_KIM1_EDITOR_ORIGINS\/" "\$BW_CRISPBASIC_KIM1_ENDPOINT"/);
 });

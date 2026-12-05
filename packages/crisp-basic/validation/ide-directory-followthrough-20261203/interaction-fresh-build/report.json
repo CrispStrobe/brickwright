@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "format": "crispbasic-linux-sdlide-interaction",
+  "status": "passed",
+  "runtimePack": "/tmp/crispbasic-ide-fresh-stage-721059a4 relocated",
+  "output": "/tmp/crispbasic-ide-fresh-interaction-721059a4",
+  "scope": "Original SDLIDE open/edit/save/run/return/quit and independent saved-file reopen/run; Linux only",
+  "checks": [
+    "staged runtime receipt and original SDLIDE bytes verified",
+    "original SDLIDE opens the filename containing spaces and renders",
+    "open screenshot captured",
+    "Ctrl+S saves changed source through the original editor",
+    "saved source screenshot captured",
+    "F9 runs the edited program and writes its exact marker",
+    "child prints the independent completion marker",
+    "generated child exits normally with status zero",
+    "editor is responsive and renders after child execution",
+    "original SDL_QUIT handler exits the parent",
+    "original exit handler writes its preference file",
+    "second invocation reopens the saved file and runs it",
+    "second original -r -a invocation exits cleanly"
+  ],
+  "verifier": {
+    "sha256": "f264a92c8a55a94f125fb18c0ca874c8d7fce606b414786c69a3c5fb3803d9d4",
+    "node": "v24.22.3",
+    "platform": "linux",
+    "architecture": "x64"
+  },
+  "original": {
+    "path": "examples/tools/SDLIDE.bbc",
+    "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+    "bytes": 137727,
+    "sha256": "9544c4d7e03d287c3c01914ec1b1404bff39eb5bdafdfc9892cddf92ddcb56dc"
+  },
+  "runtime": {
+    "target": "linux-x64",
+    "receiptSha256": "416fb3e483fb97645d3619d755d90c412fed62ceac23ae48ef845aeb291e35c8",
+    "binarySha256": "5432a4888e8272b8e66f8e3915b01a6f04c080c80a81729a329017baadc1a6f8"
+  },
+  "helper": {
+    "sourceSha256": "fcd139542b8d93c8596a0c6788cb88c196004d22ec7c61b2c09c2b0ce9194259",
+    "binarySha256": "c23204de0b0342684d59e8b47dfe269d0cd0a3c76d01591c6593d7f622003338",
+    "compiler": "cc",
+    "arguments": [
+      "-std=c11",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-fPIC",
+      "-shared",
+      "/tmp/crispbasic-ide-721059a4/tests/fixtures/ide-event-driver.c",
+      "-I",
+      "/tmp/crispbasic-ide-277b7cef9193/.build/ide-sdl-prefix/include/SDL2",
+      "-ldl",
+      "-o",
+      "/tmp/crispbasic-ide-fresh-interaction-721059a4/ide-event-driver.so"
+    ]
+  },
+  "saved": {
+    "bytes": 120,
+    "sha256": "06f9ceed8df5655487f99f18c40b27a21155c6b25c4beb5d89cc19d58e986f50"
+  },
+  "childExit": {
+    "pid": 118,
+    "code": 0,
+    "mechanism": "test-only passive GNU on_exit observer for the exact generated child path"
+  },
+  "firstExit": {
+    "code": 0,
+    "signal": null
+  },
+  "secondExit": {
+    "code": 0,
+    "signal": null
+  },
+  "eventLogSha256": "7f0ec552ef5cffaeb00e478d44b49af39eb40fe65307e1fde51e2e52416edfab"
+}

@@ -1,0 +1,13 @@
+{
+  "status": "failed",
+  "output": "/tmp/crispbasic-idepack-8c57e779053b/.build/interaction-package-kernel-fix",
+  "checks": [
+    "staged runtime receipt and original SDLIDE bytes verified",
+    "exact descendant editor and every extracted runtime resource verified before events",
+    "original SDLIDE opens the filename containing spaces and renders",
+    "open screenshot captured",
+    "Ctrl+S saves changed source through the original editor",
+    "saved source screenshot captured"
+  ],
+  "error": "Timed out waiting for F9 runs the edited program and writes its exact marker"
+}

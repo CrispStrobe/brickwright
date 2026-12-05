@@ -101,7 +101,7 @@ export function validateResponse (body) {
  * @returns {Promise<{ok:true, image:object, log:?string}|{ok:false, code:string, reason:string}>}
  */
 export async function compileRiscvC ({source, endpoint = null, target = 'riscv32-gcc',
-    options = [], fetchImpl = null} = {}) {
+    options = [], fetchImpl = null, signal} = {}) {
     if (typeof source !== 'string' || !source.trim()) {
         return refusal('no-source', 'There is no C to compile.');
     }
@@ -116,6 +116,7 @@ export async function compileRiscvC ({source, endpoint = null, target = 'riscv32
     try {
         res = await doFetch(compileUrl(endpoint), {
             method: 'POST',
+            signal,
             headers: {'content-type': 'application/json'},
             // The stc-compiler shape: `code` + `language` + `target` (its
             // `options` is a LIST). `source`/`contract` ride along for the

@@ -11,9 +11,11 @@ const read = file => readFileSync(new URL(`../overlay/scratch-gui/src/components
 const importer = read('pseudocode-importer');
 const methods = [
     'async chooseCodeExample (example, selectedMachine) {',
-    'revealCodeExampleCircuit (language, source, hasBench = false) {',
+    'replaceCatalogExample (example = null) {',
+    'revealCodeExampleOutput (language, source, hasBench = false, hasController = false) {',
     'async loadCatalogExample (ex, deviceOverride, {useAuthoredTarget = false} = {}) {',
     'async applyCodeExampleController (example, request) {',
+    'restoreCodeExampleController (runtime, layout) {',
     'async loadExample (key, {useAuthoredTarget = false} = {}) {',
     'async restoreMachineSnapshot (snapshot, vm) {',
     'syncCodeRunRoute () {',
@@ -35,9 +37,11 @@ function fixture (bindings = {}) {
         setProjectTitle: title => ({title}), resolveExampleBench: example => ({path: example.files.circuit}),
         GROUPS: [{items: [['game', 'Game']]}],
         clearControllerPanel: panel => panel.clear(),
+        hasArcadeConsole: device => ['arcade', 'pybadge', 'pybadge-lc', 'samd51'].includes(device),
         setCircuitView: detail => events.push({type: 'circuit-view', detail}),
         window, CustomEvent: class { constructor(type, {detail}) { Object.assign(this, {type, detail}); } },
-        localStorage: {getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value)},
+        localStorage: {getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value),
+            removeItem: key => storage.delete(key)},
         ...bindings
     });
     const editor = new Editor();
@@ -145,9 +149,19 @@ for (const outcome of ['install', 'switch']) {
         assert.deepEqual(widgets, outcome === 'switch' ? [] : ['cleared', 'new face', 'play']);
         assert.equal(editor.state.busy, false);
         assert.deepEqual(events.filter(event => event.type === 'circuit-view').map(event => event.detail),
-            outcome === 'switch' ? [] : [{fullWidth: true, dock: 'off'}]);
+            outcome === 'switch' ? [] : [{fullWidth: false, dock: 'controller'}]);
     });
 }
+
+test('Arcade examples select the console widget when loaded', async () => {
+    const {editor, events} = fixture();
+    await editor.chooseCodeExample({
+        id: 'welcome', title: 'Welcome', machine: 'arcade', language: 'pseudocode',
+        source: 'DEVICE ARCADE'
+    });
+    assert.deepEqual(events.filter(event => event.type === 'circuit-view').map(event => event.detail),
+        [{fullWidth: true, dock: 'arcade'}]);
+});
 
 test('a bundled pin example opens the Circuit Designer after successful compilation', async () => {
     const {editor, events} = fixture();

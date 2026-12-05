@@ -96,8 +96,9 @@ async function runRiftRallyExport () {
         await page.addInitScript(() => localStorage.setItem('bw-starter-v1-complete', '1'));
         await page.goto(base, {waitUntil: 'domcontentloaded'});
         await page.getByRole('tab', {name: 'Code', exact: true}).click();
-        await openCodeActions(page);
-        await page.getByTestId('bw-load-example').selectOption('twinwall');
+        await page.getByTestId('bw-code-examples-trigger').click();
+        const examples = page.getByTestId('bw-code-examples-picker');
+        await examples.getByTestId('bw-catalog-item').filter({hasText: 'Rift Rally'}).click();
         await page.waitForFunction(() => {
             const targets = window.__brickwrightStore?.getState().scratchGui.vm.runtime.targets || [];
             return targets.some(target => target.sprite?.name === 'LeftWall') &&

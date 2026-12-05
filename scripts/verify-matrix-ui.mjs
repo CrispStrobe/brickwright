@@ -1,14 +1,16 @@
 #!/usr/bin/env node
 // Check the live Code help and every language/device cell of the matrix.
 import {createServer} from 'node:http';
-import {readFile} from 'node:fs/promises';
+import {readFile, writeFile} from 'node:fs/promises';
 import {existsSync} from 'node:fs';
 import {extname, join, normalize, resolve, dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import {openCodeActions} from './lib-code-actions.mjs';
-import {ACK_BASIC_PROFILE, codeProfileMachines, codeProfileLanguages}
+import {ACK_BASIC_PROFILE, codeProfileMatrixMachines, codeProfileLanguages}
     from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
+import {MICROBIT_BASIC_SOURCE_PROFILE, MICROBIT_BASIC_RUN_ACTION, MICROBIT_BASIC_FIRMWARE_ACTION}
+    from '../overlay/scratch-gui/src/lib/bw-debug/microbit-basic-firmware.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const build = join(root, 'packages', 'scratch-gui', 'build');
@@ -95,7 +97,7 @@ try {
     await panel.waitFor({state: 'visible', timeout: 15000});
     const machineFilter = panel.getByTestId('bw-matrix-machine-filter');
     const languageFilter = panel.getByTestId('bw-matrix-language-filter');
-    const machines = codeProfileMachines.filter(machine => machine.programmable !== false);
+    const machines = codeProfileMatrixMachines();
     const languages = codeProfileLanguages.filter(language => language.id !== ACK_BASIC_PROFILE);
     check('matrix opens on the project machine', await machineFilter.inputValue() === 'pico');
     const expectedMachines = ['', ...machines.map(machine => machine.id || 'stage')];
@@ -111,10 +113,11 @@ try {
     await machineFilter.selectOption('microbit');
     await languageFilter.selectOption('basic');
     const basic = panel.getByTestId('bw-matrix-cell-basic-microbit');
-    check('micro:bit BASIC renders browser execution and source export only',
+    check('micro:bit BASIC renders source export, simulator Run, and HEX build',
         JSON.stringify(await basic.locator('[data-profile-id]').evaluateAll(profiles => profiles.map(profile =>
             [profile.dataset.profileId, profile.dataset.profileKind]))) ===
-            JSON.stringify([['crispbasic', 'browser'], ['source:microbit-v2', 'export']]));
+            JSON.stringify([[MICROBIT_BASIC_SOURCE_PROFILE, 'export'], [MICROBIT_BASIC_RUN_ACTION, 'simulator'],
+                [MICROBIT_BASIC_FIRMWARE_ACTION, 'build']]));
     await languageFilter.selectOption('python');
     const python = panel.getByTestId('bw-matrix-cell-python-microbit');
     check('micro:bit Python is a simulator route',
@@ -128,6 +131,22 @@ try {
     const rendered = await panel.locator('[data-testid^="bw-matrix-cell-"]').evaluateAll(rows => rows.map(row => row.dataset.testid));
     check('every registry machine × language pair was rendered', JSON.stringify(rendered) === JSON.stringify(expected),
         `${rendered.length} pairs`);
+    const profiles = await panel.locator('[data-testid^="bw-matrix-cell-"]').evaluateAll((rows, keys) =>
+        rows.flatMap(row => [...row.querySelectorAll('[data-profile-id]')].map(profile => ({
+            ...keys[row.dataset.testid], profile: profile.dataset.profileId, kind: profile.dataset.profileKind,
+            available: profile.dataset.profileAvailable === 'true',
+            runnable: profile.dataset.profileRunnable !== 'false' &&
+                ['browser', 'simulator', 'guest', 'conversion'].includes(profile.dataset.profileKind)
+        }))), Object.fromEntries(machines.flatMap(machine => languages.map(language =>
+        [`bw-matrix-cell-${language.id}-${machine.id || 'stage'}`, {machine: machine.id || 'stage', language: language.id}]))));
+    check('each rendered profile has one machine and language', profiles.every(route => route.machine && route.language));
+    check('registry profiles are unique per machine and language',
+        new Set(profiles.map(route => JSON.stringify([route.machine, route.language, route.profile]))).size === profiles.length);
+    if (process.env.BW_CODE_PROFILE_INVENTORY) {
+        const response = await page.request.get(new URL('brickwright-build.json', url).href);
+        const build = response.ok() ? await response.json() : null;
+        await writeFile(process.env.BW_CODE_PROFILE_INVENTORY, JSON.stringify({build, profiles}, null, 2) + '\n');
+    }
     await toggleMatrix();
     let gone = true;
     await panel.waitFor({state: 'detached', timeout: 5000}).catch(() => { gone = false; });

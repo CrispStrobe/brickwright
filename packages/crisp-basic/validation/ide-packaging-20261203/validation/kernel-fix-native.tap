@@ -1,0 +1,53 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @crispstrobe/crispbasic@0.1.0-dev.8 test:bundle:sdl-native
+> node --test tests/bundle-sdl.test.mjs tests/vdu-replay-sdl.test.mjs tests/sdl-child-launch.test.mjs tests/ide-resources-native.test.mjs tests/ide-bundle-native.test.mjs tests/ide-bundle-integrity.test.mjs
+
+✔ SDL asset paths reject traversal, absolute paths, controls and empty segments (4.072991ms)
+✔ full SDL source/bundle bytes: graphics draw and pixel readback (1225.289881ms)
+✔ full SDL source/bundle bytes: sound and envelope through real SDL audio queue (747.868589ms)
+✔ full SDL source/bundle bytes: EVAL raw memory and native SDL system call (330.947998ms)
+✔ full SDL source/bundle bytes: ON ERROR trap keeps batch lifetime (350.587999ms)
+✔ full SDL source/bundle bytes: interactive-state APIs and VDU bytes (306.496458ms)
+✔ full SDL source/bundle bytes: relative external file write and read (271.633036ms)
+✔ full SDL source/bundle bytes: QUIT preserves exit code (252.329005ms)
+✔ full SDL source/bundle bytes: linux-x64 inline assembly and USR execution (391.603949ms)
+✔ full SDL embeds application resources accessed through @dir$ (181.370725ms)
+✔ ordinary application assets named entrypoint never select a binary program (142.069807ms)
+✔ direct source runner preserves original @dir$ and matches the bundle (340.326471ms)
+✔ full SDL packaging rejects duplicate assets and overwriting an input (29.74598ms)
+▶ locked IDE package refuses corrupted staging without replacing an existing output
+  ✔ nonboolean executable flag "yes" (7.680127ms)
+  ✔ nonboolean executable flag 1 (13.08356ms)
+  ✔ nonboolean executable flag "false" (6.595975ms)
+  ✔ nonboolean executable flag 0 (4.808788ms)
+  ✔ nonboolean executable flag null (4.20744ms)
+  ✔ missing locked editor inventory entry (5.459905ms)
+  ✔ extra unqualified inventory entry (5.7206ms)
+  ✔ altered editor bytes (33.265365ms)
+  ✔ altered locked resource manifest (5.738714ms)
+  ✔ missing editor file (25.951428ms)
+  ✔ editor replaced by a link to identical bytes (33.707187ms)
+✔ locked IDE package refuses corrupted staging without replacing an existing output (821.452559ms)
+✔ native Linux SDLIDE package preserves binary identity, relocates and runs twice without its input stage (2844.934912ms)
+✔ Linux SDLIDE resources survive relocation and unchanged editor startup/automatic clean quit (1239.787563ms)
+✔ full SDL consumes launch overrides before an IDE starts a child program (680.249252ms)
+✔ full SDL retains the parent batch lifetime after clearing overrides: ordinary END (210.901278ms)
+✔ full SDL retains the parent batch lifetime after clearing overrides: caught error END (177.593266ms)
+✔ direct full SDL preserves tokenized UTF-8/C1/Latin-1 bytes, original resources and caller cwd (551.733167ms)
+✔ direct full SDL retains original tokenized error record 0 and caught-END lifetime (446.479343ms)
+✔ direct full SDL retains original tokenized error record 400 and caught-END lifetime (381.529989ms)
+✔ native SDL replay preserves empty (541.372883ms)
+✔ native SDL replay preserves all octets in valid user-glyph commands (591.691925ms)
+✔ native SDL replay preserves NUL, high bytes and CR/LF (461.043819ms)
+✔ native SDL replay preserves unfinished plot command (404.68142ms)
+✔ native SDL binary reader matches independent drawing POINT and TINT observations (771.626136ms)
+✔ native default hold forwards cancellation and removes its extracted runtime (254.837154ms)
+ℹ tests 39
+ℹ suites 0
+ℹ pass 39
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4793.386288

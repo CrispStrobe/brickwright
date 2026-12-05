@@ -1,0 +1,21 @@
+{
+  "format": "crispbasic-ide-linux-diagnostic-build-inputs",
+  "parent": "30f374def9d4e6e4874987729b3ca1d000932a2f",
+  "source_files": {
+    "sdl/launcher.c": "dfe3a9132fe13820ed63312bdfc4ad099f854d471f215f5dad4ce788b52f4561",
+    "sdl/launcher-macos.c": "c77f75645c2faf7ce6d516c35c550a64cbd11cf6dc3b12fed49ad6d6b5689066",
+    "sdl/launcher-windows.c": "f2331da6d87d1c358f861d589542dd4f332f1ff4eed1da713973a420a726b24a",
+    "sdl/launch-entry.h": "72c2296d990c61190969a9401035a564883e7ed50230a2a9c6744a1d44800bf4",
+    "sdl/patch-upstream.mjs": "c24711d0b5bbe05d43d421496783f97bf8450718f247088579934a6f7052fbf8",
+    "scripts/build-sdl-native.mjs": "7f1a4476d9f408cc8e9b902ef1d49174305ae5d1d6d8be8028c7ac93bc3e026f",
+    "scripts/build-sdl-desktop.mjs": "f58d356dc98ca800ce845c70d1dbda3da442e538ff13669f75c9699eee800d7e",
+    "sdl/upstream.lock.json": "4da430ee083d3c22de53e92efc50beed1983ad5421f479e69903630034261d69",
+    "sdl/desktop-dependencies.lock.json": "c58742d1e1fcf93ce89eaef1ea51373f3e8fbb7ebf52f5fa0861b2ceb84661b3",
+    "ide/resources.lock.json": "3c9d408e4354468c552d04627ff588a6377183fe1d3c9565221d0d7b898f847d",
+    "ide/upstream.lock.json": "92af1f2bfbdfa95059542b5c1c115176d0be328dd12d6d0d4f30b5b6632db858"
+  },
+  "target": "linux-x64",
+  "upstream": "/workspace/scratch/277b7cef9193/crispbasic/.build/BBCSDL",
+  "sdl_prefix": "/workspace/scratch/277b7cef9193/crispbasic/.build/ide-sdl-prefix",
+  "limitation": "Pinned headers with earlier authenticated CI SDL shared libraries; diagnostic build only, not same-source dependency release qualification."
+}

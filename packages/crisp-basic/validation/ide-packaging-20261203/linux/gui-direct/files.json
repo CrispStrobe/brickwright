@@ -1,0 +1,131 @@
+{
+  "files": [
+    {
+      "path": "report.json",
+      "bytes": 2998,
+      "sha256": "eabaf315e42094df43bee18e32fc65cd6375fda2fff0053ab7dc42e64b7a6eff"
+    },
+    {
+      "path": "original-input.bas.txt",
+      "bytes": 60,
+      "sha256": "a011a17c21c2680dd69b6a16a21a68bf39c3e3c7ebf0cf1776da7e2f3bbbf561",
+      "sourceRelativePath": "original-input.bas",
+      "role": "Interpreter GUI diagnostic source retained as text evidence; not an independent-compiler application fixture"
+    },
+    {
+      "path": "typed-input.bas.txt",
+      "bytes": 83,
+      "sha256": "dc6484bb374cce9eeb53fac4a1c0186d7267c8ce8852168ec778b560fc0bfd55",
+      "sourceRelativePath": "typed-input.bas",
+      "role": "Interpreter GUI diagnostic source retained as text evidence; not an independent-compiler application fixture"
+    },
+    {
+      "path": "expected-saved.bas.txt",
+      "bytes": 120,
+      "sha256": "06f9ceed8df5655487f99f18c40b27a21155c6b25c4beb5d89cc19d58e986f50",
+      "sourceRelativePath": "expected-saved.bas",
+      "role": "Interpreter GUI diagnostic source retained as text evidence; not an independent-compiler application fixture"
+    },
+    {
+      "path": "saved-input.bas.txt",
+      "bytes": 120,
+      "sha256": "06f9ceed8df5655487f99f18c40b27a21155c6b25c4beb5d89cc19d58e986f50",
+      "sourceRelativePath": "saved-input.bas",
+      "role": "Interpreter GUI diagnostic source retained as text evidence; not an independent-compiler application fixture"
+    },
+    {
+      "path": "events.txt",
+      "bytes": 327,
+      "sha256": "dd1e67547719eafdf9c2b9bf8bbe6821205868f4f9ac3505417e4174d90a2123"
+    },
+    {
+      "path": "events.log",
+      "bytes": 1241,
+      "sha256": "dcd98743e2e25dd3c39031d4d3a0b073e600a66267c66a50864b0d8cf4375b40"
+    },
+    {
+      "path": "child-exit.log",
+      "bytes": 19,
+      "sha256": "01ad4be0a6fa3976411412fb8f6cdf1f07660f93b7170297117f0bb5ebb6c840"
+    },
+    {
+      "path": "interaction.stdout",
+      "bytes": 20300,
+      "sha256": "e6d00f482bd4efce0775b7fe6a4404d477b4be9e50f4f21f40f659674945d45d"
+    },
+    {
+      "path": "interaction.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "reopen.stdout",
+      "bytes": 1314,
+      "sha256": "0859a163ad9b4a0582c4a71bff368cf4eb243772984dab23930c9050431c5ab1"
+    },
+    {
+      "path": "reopen.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "helper-build.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "helper-build.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "preferences.ini",
+      "bytes": 572,
+      "sha256": "7cf878993825bb8175af1c475831479f4856c6eb0376db7184b5b316c579b45a"
+    }
+  ],
+  "screenshots": [
+    {
+      "originalPath": "captures/opened.ppm",
+      "originalBytes": 1728015,
+      "originalSha256": "987cf02c1c5baf0991703403d61d5e02c9355e75eb108d1a96952eb8384e4c9f",
+      "pngPath": "opened.png",
+      "pngSha256": "26859426cf4e3a5d07ec126846b6033983e98c38e92e4b48d1311a15bb4606fc",
+      "pixelBytesSha256": "ee957d267c1f067fe39d8be41ba14b2650af49bb8d9ca06295cc56b0197c82f8",
+      "dimensions": [
+        960,
+        600
+      ],
+      "mode": "RGB",
+      "conversion": "Lossless PPM to PNG; decoded pixels, dimensions and mode compared exactly"
+    },
+    {
+      "originalPath": "captures/returned.ppm",
+      "originalBytes": 1728015,
+      "originalSha256": "92f6657b1ff96d1f84a6860eb51ad5e35e4bc8daf642f75506e85dcb300101fb",
+      "pngPath": "returned.png",
+      "pngSha256": "6cc8b584a2c7ab4203a99ff1e46494320dc1d46e0a523199da0a9cb278c45d24",
+      "pixelBytesSha256": "5978ed8c01393f2fdaaf7b7a2a1fd5d48af0457d5544957b1737edbeb3a508cf",
+      "dimensions": [
+        960,
+        600
+      ],
+      "mode": "RGB",
+      "conversion": "Lossless PPM to PNG; decoded pixels, dimensions and mode compared exactly"
+    },
+    {
+      "originalPath": "captures/saved.ppm",
+      "originalBytes": 1728015,
+      "originalSha256": "92f6657b1ff96d1f84a6860eb51ad5e35e4bc8daf642f75506e85dcb300101fb",
+      "pngPath": "saved.png",
+      "pngSha256": "6cc8b584a2c7ab4203a99ff1e46494320dc1d46e0a523199da0a9cb278c45d24",
+      "pixelBytesSha256": "5978ed8c01393f2fdaaf7b7a2a1fd5d48af0457d5544957b1737edbeb3a508cf",
+      "dimensions": [
+        960,
+        600
+      ],
+      "mode": "RGB",
+      "conversion": "Lossless PPM to PNG; decoded pixels, dimensions and mode compared exactly"
+    }
+  ]
+}

@@ -6,12 +6,11 @@ does not invoke Cowgol, translate BASIC into Cowgol, or link a Cowgol runtime.
 The [pinned target reference](compiler-platforms/target-reference.json) records
 the application targets used to compare coverage.
 
-There are **36 canonical CrispBASIC targets**, including the compact EM44
-pilot and its 16-bit EM22 sibling. The preceding 34 routes cover the application routes in the pinned
+There are **38 canonical CrispBASIC targets**, including compact EM44,
+its 16-bit EM22 sibling, expanded KIM-1 and the standalone Spectrum ROM.
+The compiler covers the application routes in the pinned
 reference: `cgen-host` and `cgen-console` both resolve to `native`, and
-CrispBASIC also retains its separate `pico` flash/UF2 route. The `em44` and `em22`
-routes have a separate qualification gate; earlier 34-target receipts do not
-qualify it.
+CrispBASIC also retains its separate `pico` flash/UF2 route. The compact CPU gate qualifies the `em44`, `em22` and `kim1` routes.
 `wasm-tools` in the reference is a distribution of compiler tools, rather than
 an application target. CrispBASIC's existing JavaScript compiler modules run
 in browsers directly; no additional compiler-in-WASM process is needed to
@@ -35,6 +34,15 @@ numeric profile and companion artifacts. `--json` on a build returns real
 artifact hashes and compiler commands. `--emit-c` stops after C generation;
 `--emit-project` on an SDK target exports a buildable project archive. Neither
 is reported as a completed firmware build.
+
+## Simulator host source targets
+
+`compileSource(source, {target: 'calliope-mini-v1'})` emits C99 for an external
+Calliope mini 1.x nRF51 simulator host. BASIC digital I/O accepts logical ring
+pads P0–P3 as `0`–`3`. The host maps those IDs to GPIO 0, 1, 2, and 22 and
+supplies the SDK ABI for input, output, UART, and timing. This API entry emits
+C source for simulator integration. Building a physical-device image requires
+a separate board package and hardware qualification.
 
 ## Target map
 
@@ -68,12 +76,14 @@ a DOS, TOS, CP/M or bare-metal executable.
 | `lx68k` | Linux m68k, 68020/68881 ABI | `m68k-linux-gnu-gcc`, C99 | Static Linux `.elf`, image JSON |
 | `cpm8080` | CP/M 8080 | ACK C89, `cpm` platform | `.com`, loaded at `0100h` |
 | `cpmz80` | CP/M Z80 | SDCC C89 | `.com`, loaded at `0100h` |
+| `zx-spectrum-rom` | ZX Spectrum 48K and 128K reset ROM | SDCC C89 | 16 KiB `.bin` with ULA text output |
 | `msdos` | 8086 MS-DOS 2+ | ACK C89 plus CrispBASIC MZ writer | Genuine `.exe` with DOS PSP and stack allocation |
 | `unixv7` | PDP-11 UNIX V7 | ACK C89, `pdpv7` platform | V7 `a.out` in `.exe` file |
 | `bbct` | BBC MOS / Tube 65C02 | cc65 C89 | `.bin`, load/entry `0x0e00` |
 | `bbctiny` | BBC MOS / Tube 65C02 | Same checked cc65 compact runtime | `.bin`, load/entry `0x0e00` |
 | `bbct6502` | BBC MOS / Tube NMOS 6502 | cc65 C89 with 6502 instructions | `.bin`, load/entry `0x0e00` |
 | `eater6502` | W65C02, 1 MHz, ACIA at `0x5000` | cc65 C89 | 32 KiB `.bin` ROM with reset vector |
+| `kim1` | Expanded NMOS KIM-1, KIM monitor TTY and RAM at `$2000`–`$3FFF` | cc65 C89 | Addressed Intel HEX (`.hex`), entry `$2000` |
 | `stc89c52rc` | 8052-compatible STC, 11.0592 MHz, 12T | SDCC C89, large model | Intel HEX `.ihx`, 8 KiB flash limit |
 | `fuzix6303` | FUZIX on 6303 | FCC C89 | FUZIX `.exe`, fixed load at `0x0100` |
 | `bk10dx` | BK DX-DOS console ABI | ACK PDP-11 C89 plus own startup | Load-address/length `.bin`, debug `.ack` |
@@ -95,7 +105,7 @@ The `native` default remains `native-bbcsdl`. Other C99 targets default to
 procedures/functions, input, DATA/READ, maths and supported I/O; see
 [COMPILER.md](COMPILER.md). Resource limits still apply to every application.
 
-The 14 C89 targets default to **`portable-integer`**. This is an explicit,
+The 16 C89 targets default to **`portable-integer`**. This is an explicit,
 bounded subset implemented in `src/compiler/compact.mjs` over the same
 CrispBASIC parser. It does not package an interpreter or silently replace
 floating point with integer arithmetic.
@@ -120,6 +130,15 @@ is required. Small target memory limits can be tighter than the frontend's
 32 KiB static-storage ceiling.
 
 ## Machine contracts and packaging
+
+Compile a compact BASIC program for an expanded KIM-1 and import the Intel HEX
+in the KIM-1 program loader. Use the ROM monitor and 300-baud TTY, then enter
+`2000 G`. The runtime uses the monitor’s seven-bit TTY calls and returns to
+`KIM>` on completion or after printing a BASIC runtime error. RAM from `$2000`
+through `$3BFF` holds code and static data, with `$3C00`–`$3FFF` reserved for the
+C stack. The unexpanded 1 KiB KIM-1 cannot run these images. The
+[CPU qualification](validation/kim1-compact-20261205/README.md) records exact
+execution and the reproducible emulator and compiler setup.
 
 SDK platforms are pinned in
 [`src/compiler/sdk-boards.json`](src/compiler/sdk-boards.json). Install
@@ -152,7 +171,7 @@ board descriptors. `tests/fixtures/compiler-wasm-runner.mjs` retains Node's
 WASI as an independent execution reference. Neither path imports the
 reference language's host ABI.
 
-The shared browser catalog exposes all 35 compiler targets and aliases,
+The shared browser catalog exposes all 37 compiler targets and aliases,
 and the browser `compileSource` API emits their C99/C89 source. Final
 target-specific C compilation and linking still use the real toolchains
 listed above.

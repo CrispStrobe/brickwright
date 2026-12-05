@@ -45,6 +45,7 @@ NODE_ENV=production CI=true NODE_OPTIONS=--max-old-space-size=2560 BW_ENABLE_CAD
 cd ../..
 if [[ "${BW_RELEASE_CRISPBASIC:-0}" == 1 ]]; then
     node --input-type=module -e 'import {packageCrispBasic} from "./scripts/package-crispbasic.mjs"; await packageCrispBasic({destination: "packages/scratch-gui/build/static/crispbasic", check: true});'
+    node scripts/package-crispbasic-compiler.mjs --check --destination packages/scratch-gui/build/static/crispbasic-compiler
 fi
 BW_EXPECT_REMOTE_CODE_POLICY=allow node scripts/verify-build-policy.mjs packages/scratch-gui/build
 

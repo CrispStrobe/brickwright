@@ -302,5 +302,41 @@ export const dataSyntaxCases = [
         "name": "numeric DATA syntax: repeated-data-inside-structure-argument",
         "source": "10 DIM a{(0) text$}:a{(0)}.text$=\"retained\"\n20 FOR i%=1 TO 3:PROCouter:NEXT\n30 PRINT a{(0)}.text$;\":done\"\n40 END\n100 DEF PROCouter\n110 ON ERROR LOCAL PRINT ;ERR;\":\";ERL;\":\";REPORT$:ENDPROC\n120 PROCp(a{()},FNbad)\n130 ENDPROC\n200 DEF PROCp(items{()},n%)\n210 PRINT \"unexpected\"\n220 ENDPROC\n300 DEF FNbad\n310 READ n%\n320 =n%\n400 DATA \"x\"+missing+\n",
         "output": "26:400:No such variable\r\n26:400:No such variable\r\n26:400:No such variable\r\nretained:done\r\n"
+    },
+    {
+        "id": "bare-point",
+        "name": "numeric DATA bare point before exhaustion",
+        "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 READ a:PRINT ;a\n30 READ b:PRINT ;b\n40 END\n100 DATA .\n",
+        "output": "0\r\n42:30:Out of data\r\n"
+    },
+    {
+        "id": "point-arithmetic",
+        "name": "numeric DATA bare point in expressions and adjacent fields",
+        "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 FOR i%=1 TO 10:READ n:PRINT ;n:NEXT\n30 END\n100 DATA .,+.,. + 2,.+.5,2*.,.E-2+8,.E+,1.+.,.5E+,.5E-\n",
+        "output": "0\r\n0\r\n2\r\n0.5\r\n0\r\n8\r\n0\r\n1\r\n0.5\r\n0.5\r\n"
+    },
+    {
+        "id": "point-double",
+        "name": "numeric DATA bare point with a second point",
+        "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 READ a:PRINT ;a\n30 READ b:PRINT ;b\n40 END\n100 DATA ..5,7\n",
+        "output": "0\r\n16:100:Syntax error\r\n"
+    },
+    {
+        "id": "point-lower-e",
+        "name": "numeric DATA bare point with an unconsumed lowercase exponent",
+        "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 READ a:PRINT ;a\n30 READ b:PRINT ;b\n40 END\n100 DATA .e2,7\n",
+        "output": "0\r\n16:100:Syntax error\r\n"
+    },
+    {
+        "id": "point-read-types",
+        "name": "numeric DATA bare point preserves string READ and RESTORE",
+        "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 READ a$,b$:PRINT \"[\";a$;\"][\";b$;\"]\"\n30 RESTORE:READ a,b:PRINT ;a;\",\";b\n40 END\n100 DATA ., .E+2\n",
+        "output": "[.][.E+2]\r\n0,0\r\n"
+    },
+    {
+        "id": "point-overflow",
+        "name": "numeric DATA bare point in an out-of-range exponent",
+        "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 READ a:PRINT ;a\n30 READ b:PRINT ;b\n40 END\n100 DATA .E8192,7\n",
+        "output": "20:100:Number too big\r\n"
     }
 ];

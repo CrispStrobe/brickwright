@@ -43,8 +43,8 @@ test('the handler runs the CHOSEN route and boots the shared riscv image path', 
     // it passes the user's (or forced) route + the full-C hosted target
     assert.match(src, /const route = typeof forceRoute === 'string' \? forceRoute : this\.state\.riscvCRoute;/,
         'the chosen route (or a forced retry route) drives the build');
-    assert.match(src, /out = await requestRiscvCBuild\(\{source, route, hostedTarget: 'riscv32-gcc'\}\);/,
-        'it calls the C route with that route and the full-C target');
+    assert.match(src, /out = await requestRiscvCBuild\(\{source, route, hostedTarget: 'riscv32-gcc', signal: build\.signal\}\);/,
+        'it calls the C route with that route, full-C target and the build cancellation signal');
     // the image travels the SAME bw-asm-rom-ready event as an assembled program
     assert.match(src, /format: 'riscv'/, 'the detail is a riscv image, not a flat ROM');
     assert.match(src, /image: out\.image/, 'the loadable image is carried');

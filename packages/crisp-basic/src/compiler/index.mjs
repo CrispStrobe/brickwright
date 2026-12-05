@@ -253,7 +253,13 @@ function tokenize(prepared, {dataExpression = false} = {}) {
                 if (value !== null) add('string', value, start);
                 continue;
             }
-            const number = /^(?:\d+(?:\.\d*)?|\.\d+)(?:E[+-]?\d+)?/.exec(text.slice(i));
+            // In numeric DATA a leading point is a real literal even with no
+            // digits. Consume its exponent and sign so READ resumes at the
+            // original separator; string READ still uses the unmodified text.
+            const numberPattern = dataExpression && ch === '.'
+                ? /^\.\d*(?:E[+-]?\d*)?/
+                : /^(?:\d+(?:\.\d*)?|\.\d+)(?:E[+-]?\d+)?/;
+            const number = numberPattern.exec(text.slice(i));
             if (number) {
                 i += number[0].length;
                 add('number', number[0], start);

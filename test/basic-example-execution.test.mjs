@@ -10,9 +10,9 @@ import {BbcZ80Runner} from 'bw-board/bbc-z80-runner.js';
 import {requestBasicBuild} from '../overlay/scratch-gui/src/lib/bw-asm/assemble-route.js';
 import {runDosProgram} from '../overlay/scratch-gui/src/lib/bw-debug/dos-compile.js';
 import {runDosToolchain} from '../overlay/scratch-gui/src/lib/bw-debug/dos-toolchain-routes.js';
-import {codeLanguageRoutes, codeProfileMachines} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
+import {basicProfileChoices, basicProfileCompatible, codeLanguageRoutes} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {codeExampleStage} from '../overlay/scratch-gui/src/lib/code-example-stage.js';
-import {groupCodeExamples, matchesCodeExampleScope} from '../overlay/scratch-gui/src/lib/code-example-library.js';
+import {examplesForCode, codeExampleMachines, groupCodeExamples, matchesCodeExampleScope} from '../overlay/scratch-gui/src/lib/code-example-library.js';
 
 const examples = (machine, basicProfile) => codeExampleStage.filter(example =>
     matchesCodeExampleScope(example, {machine, language: 'basic', basicProfile}));
@@ -20,11 +20,30 @@ const distinctTitles = entries => groupCodeExamples(entries, example => example.
 const roms = new URL('../overlay/scratch-gui/static/roms/', import.meta.url);
 const normalizedOutput = screen => screen.trim().replace(/\s+/g, ' ');
 
-test('every supported CrispBASIC host editor has at least twelve distinct BASIC examples', () => {
-    for (const {id} of codeProfileMachines) {
-        if (!codeLanguageRoutes('basic', id).some(route => route.id === 'crispbasic')) continue;
-        const machine = id || 'stage';
-        assert.ok(distinctTitles(examples(machine, 'crispbasic')) >= 12, machine);
+test('CrispBASIC in-app lessons have one gallery entry without advertised chip targets', () => {
+    const hostLessons = examples('stage', 'crispbasic').filter(example => example.engine === 'crispbasic');
+    assert.equal(distinctTitles(hostLessons), hostLessons.length);
+    assert.ok(hostLessons.length >= 12);
+    for (const lesson of hostLessons) assert.deepEqual(codeExampleMachines(lesson), []);
+    assert.equal(examples('riscv32', 'crispbasic').length, 0);
+    assert.equal(examples('pybadge', 'crispbasic').length, 0);
+});
+
+test('PyBadge has one board profile and twelve lessons that compile to its pinned SDK target', () => {
+    const profile = 'source:pybadge';
+    assert.deepEqual(codeLanguageRoutes('basic', 'pybadge').filter(route => route.kind === 'export'), [{id: profile,
+        label: 'CrispBASIC · PyBadge (C99 source)', kind: 'export', available: true, runnable: false}]);
+    const host = basicProfileChoices('pybadge').find(candidate => candidate.id === 'crispbasic');
+    assert.ok(host);
+    assert.equal(basicProfileCompatible(host, 'pybadge'), false);
+    assert.equal(basicProfileCompatible(host, null), true);
+    const lessons = examplesForCode.filter(example => matchesCodeExampleScope(example,
+        {machine: 'pybadge', language: 'basic', basicProfile: profile}));
+    assert.equal(distinctTitles(lessons), 12);
+    assert.equal(lessons.length, 12);
+    for (const {source, id} of lessons) {
+        const {c} = compileSource(source, {target: 'pybadge', filename: `${id}.bas`});
+        assert.match(c, /crispbasic_sdk_init/, id);
     }
 });
 
@@ -37,6 +56,16 @@ test('each family with a console interpreter has twelve portable BASIC listings'
     ]) {
         for (const profile of profiles) assert.equal(distinctTitles(examples(machine, profile)), 12, profile);
     }
+});
+
+test('micro:bit V2 source export has twelve compilable BASIC lessons and no in-app variants', () => {
+    const lessons = examples('microbit', 'source:microbit-v2');
+    assert.ok(distinctTitles(lessons) >= 12);
+    for (const {source, id} of lessons) {
+        assert.match(compileSource(source, {target: 'microbit-v2', filename: `${id}.bas`}).c, /crispbasic_sdk_init/, id);
+    }
+    assert.equal(examples('microbit', 'crispbasic').length, 0);
+    assert.equal(examples('calliopemini', 'crispbasic').length, 0);
 });
 
 test('twelve Pico C99 examples compile for the Pico SDK target', () => {

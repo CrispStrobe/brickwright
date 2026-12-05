@@ -1,0 +1,26 @@
+✔ app ZIP records the internal runtime link as a symlink with exact relative target bytes (3.358244ms)
+✔ app ZIP refuses external links, alternate targets, ambiguous records and archive path collisions (1.881573ms)
+✔ the compatibility link survives real ZIP extraction and moving the whole app (36.467115ms)
+﹣ native macOS seals the compatibility link and verifies it after archiving and relocation (0.472407ms) # native codesign and ditto require macOS
+✔ full SDL targets distinguish native packages from the headless interpreter catalog (4.197463ms)
+✔ Windows resources reject device aliases, streams and normalization collisions (2.333071ms)
+✔ Windows desktop tools follow LLVM-MinGW and GNU compiler paths without a shell (1.733989ms)
+✔ Windows ARM64 host patch refuses upstream drift and isolates the SYS register-bank change (0.609422ms)
+✔ macOS signing defaults to deterministic ad-hoc and requires an explicit Developer ID for notarization (1.555929ms)
+✔ macOS signing requests fail before writing on unsupported hosts or incompatible packs (21.793581ms)
+✔ stored app ZIP has independent CRC anchor and executable POSIX mode (1.001068ms)
+✔ macos-x64 packages a relocatable app and seals its resources on macOS (65.200801ms)
+✔ macos-arm64 packages a relocatable app and seals its resources on macOS (60.879798ms)
+✔ windows-x64 package preserves complete PE launcher and its exact binary resources (7.726374ms)
+✔ windows-arm64 package preserves complete PE launcher and its exact binary resources (6.523992ms)
+✔ desktop packs refuse altered launchers and incomplete static dependencies before output (5.429591ms)
+✔ desktop pack rejects case-folding resource aliases before writing a package (10.043832ms)
+✔ macOS enables Objective-C before configuring static SDL dependencies (1.405774ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 353.97406

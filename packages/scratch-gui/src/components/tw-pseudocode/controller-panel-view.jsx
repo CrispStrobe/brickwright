@@ -11,7 +11,7 @@ import MachineTerminal from './machine-terminal.jsx';
 import {kim1T} from '../../lib/bw-machines/kim1-l10n.js';
 import {browserLocale, makeT} from '../../lib/bw-i18n.js';
 import {activateUndoSurface, notifyUndoState, registerUndoSurface} from '../../lib/global-undo.js';
-import {addAceKimFace, isAceKimFace, addCardiacFace, addKim1Face, addKim1VideoFace, addMicrotronicFace, isCardiacFace, isKim1Face, isKim1VideoFace, isMicrotronicFace, MACHINE_WIDGET_HEIGHT} from '../../lib/controller-machine-faces.js';
+import {addAceKimFace, isAceKimFace, addCardiacFace, addKim1Face, addKim1VideoFace, addMicrotronicFace, isCardiacFace, isKim1Face, isKim1VideoFace, isMicrotronicFace, MACHINE_WIDGET_HEIGHT, addSerialFace, isSerialFace} from '../../lib/controller-machine-faces.js';
 import {LOGIKUS_LAMP_WIDGETS, LOGIKUS_SWITCH_WIDGETS, LOGIKUS_TEST_WIDGET} from '../../lib/logikus/controller-bridge.js';
 import SpikePortMonitor from './spike-port-monitor.jsx';
 import {CONSOLE_6502_CHANGED, isConsoleMonitor, sendConsoleLine} from '../../lib/bw-debug/console-6502.js';
@@ -639,7 +639,7 @@ function TerminalWidget({ widget, text = widget.state.text }) {
 // snapped by the host), a corner resize handle and a rotate handle (15deg
 // steps). layout is PLACEMENT — a joystick's state.{x,y} INPUT is unrelated.
 
-function PositionedWidget({ widget, mode, selected, snap, onSelect, onLayout, children, fitCanvas }) {
+function PositionedWidget({ widget, mode, selected, snap, onSelect, onLayout, children, fitCanvas, fullScreen }) {
     const L = widget.layout || {};
     const machine = widget.type === 'machine';
     const ref = React.useRef(null);
@@ -709,12 +709,12 @@ function PositionedWidget({ widget, mode, selected, snap, onSelect, onLayout, ch
             onPointerCancel={end}
             style={{
                 position: 'absolute',
-                left: L.x || 0,
-                top: L.y || 0,
-                width: fitCanvas ? 'calc(100% - 16px)' : L.w || (machine ?
+                left: fullScreen ? 0 : L.x || 0,
+                top: fullScreen ? 0 : L.y || 0,
+                width: fullScreen ? '100%' : fitCanvas ? 'calc(100% - 16px)' : L.w || (machine ?
                     `min(440px, max(180px, calc(100% - ${(L.x || 0) + 8}px)))` : undefined),
-                height: fitCanvas ? 'calc(100% - 16px)' : L.h || (machine ? MACHINE_WIDGET_HEIGHT : undefined),
-                transform: L.rotation ? 'rotate(' + L.rotation + 'deg)' : undefined,
+                height: fullScreen ? '100%' : fitCanvas ? 'calc(100% - 16px)' : L.h || (machine ? MACHINE_WIDGET_HEIGHT : undefined),
+                transform: !fullScreen && L.rotation ? 'rotate(' + L.rotation + 'deg)' : undefined,
                 transformOrigin: 'center center',
                 outline: selected ? '2px solid #7C3AED' : 'none',
                 outlineOffset: 2,
@@ -1509,7 +1509,7 @@ class ControllerPanelView extends React.Component {
             snap: true,     // grid snapping for move/resize
             grid: 8,        // snap step in px
             libraryOpen: false, // the image widget's Scratch-library picker
-            machineSurface: machineTerminal?.focusOnOpen ? 'terminal' : null,
+            machineSurface: machineTerminal?.focusOnOpen ? 'widgets' : null,
         };
         this._onPanelEvent = this._onPanelEvent.bind(this);
         this._binding = null;
@@ -1523,6 +1523,7 @@ class ControllerPanelView extends React.Component {
     componentDidMount() {
         const panel = this._getPanel();
         panel.addListener(this._onPanelEvent);
+        this._ensureSerialWidget();
         this._buttonInputs = createWidgetButtonInputs(panel);
         this._onProgramStop = () => {
             this._buttonInputs.releaseAll();
@@ -1560,8 +1561,12 @@ class ControllerPanelView extends React.Component {
     }
 
     componentDidUpdate(prevProps) {
-        if (prevProps.machineTerminal !== this.props.machineTerminal && this.props.machineTerminal?.focusOnOpen) {
-            this.setState({machineSurface: 'terminal'});
+        if (prevProps.isFullScreen && !this.props.isFullScreen && this.state.machineSurface === 'serial-fullscreen') {
+            this.setState({machineSurface: 'widgets'});
+        }
+        if (prevProps.machineTerminal !== this.props.machineTerminal) {
+            this._ensureSerialWidget();
+            if (this.props.machineTerminal?.focusOnOpen) this.setState({machineSurface: 'widgets'});
         }
         if (prevProps.board !== this.props.board) {
             const panel = this._getPanel();
@@ -1576,6 +1581,10 @@ class ControllerPanelView extends React.Component {
 
     _getPanel() {
         return this.props.panel;
+    }
+
+    _ensureSerialWidget() {
+        if (this.props.machineTerminal && addSerialFace(this._getPanel())) this._persist();
     }
 
     _exposeOnRuntime(panel) {
@@ -1862,7 +1871,11 @@ class ControllerPanelView extends React.Component {
         const panel = this._getPanel();
         const mode = panel.mode;
         const {cp1WidgetSlot, cardiacWidgetSlot, aceKimMachine} = this.props;
-        const widgets = panel.getWidgets().filter(widget => cardiacWidgetSlot || !isCardiacFace(widget));
+        const {simulatorWidget, microbitWidget, machineTerminal} = this.props;
+        const hasSimulator = Boolean(simulatorWidget || microbitWidget);
+        const serialSession = !cp1WidgetSlot && !cardiacWidgetSlot && !hasSimulator ? machineTerminal : null;
+        const widgets = panel.getWidgets().filter(widget => (cardiacWidgetSlot || !isCardiacFace(widget)) &&
+            (serialSession || !isSerialFace(widget)));
         const logikusLabel = /^de/i.test(this.props.locale || '') ? 'Logikus-Labor' : 'Logikus Lab';
         const cardiacWidget = widgets.find(isCardiacFace);
         const kimParts = (this.props.board?.parts || []).filter(part => part.kind === 'kim-1');
@@ -1870,6 +1883,11 @@ class ControllerPanelView extends React.Component {
         const sendLogikus = (type, detail) => window.dispatchEvent(new CustomEvent(`bw-logikus-${type}`, {detail}));
         const microtronicParts = (this.props.board?.parts || []).filter(part => part.kind === 'busch-microtronic');
         const machineChoices = [
+            serialSession && {
+                label: german ? 'Serielle Konsole' : 'Serial console',
+                disabled: widgets.some(isSerialFace),
+                run: () => this._addMachineWidget(addSerialFace)
+            },
             ...microtronicParts.map(part => ({
                 label: microtronicParts.length > 1 ? `Busch Microtronic · ${part.id}` : 'Busch Microtronic',
                 disabled: widgets.some(widget => isMicrotronicFace(widget) && widget.config.partId === part.id),
@@ -1908,22 +1926,22 @@ class ControllerPanelView extends React.Component {
                     run: () => this._addMachineWidget(() => sendLogikus('add-control', {name}))};
             })
         ].filter(Boolean);
-        const display = !cp1WidgetSlot && !cardiacWidgetSlot && !this.props.microbitWidget ? this.props.codeDisplay : null;
+        const display = !cp1WidgetSlot && !cardiacWidgetSlot && !hasSimulator ? this.props.codeDisplay : null;
         const showCodeDisplay = mode === 'play' && Boolean(display);
         const consoleWidget = this.props.machineConsole?.widget;
-        const screen = mode === 'play' && !this.props.microbitWidget && consoleWidget?.type === 'simplevga' && widgets.includes(consoleWidget)
+        const screen = mode === 'play' && !hasSimulator && consoleWidget?.type === 'simplevga' && widgets.includes(consoleWidget)
             ? consoleWidget : null;
-        const session = mode === 'play' && !cp1WidgetSlot && !cardiacWidgetSlot && !this.props.microbitWidget ? this.props.machineTerminal : null;
-        const showTerminal = session && (screen ? this.state.machineSurface === 'terminal' :
-            this.state.machineSurface !== 'widgets' || !widgets.length);
-        const terminal = showTerminal ? session : null;
         const hasOtherWidgets = screen && widgets.some(widget => widget !== screen);
-        const machineWidget = showTerminal || (hasOtherWidgets && this.state.machineSurface === 'widgets') ? null : screen;
-        const machineFullScreen = Boolean((machineWidget || terminal) && this.props.isFullScreen);
+        const serialFullScreen = this.props.isFullScreen && mode === 'play' && widgets.some(isSerialFace) &&
+            this.state.machineSurface === 'serial-fullscreen';
+        const machineWidget = serialFullScreen || (hasOtherWidgets && this.state.machineSurface === 'widgets') ? null : screen;
+        const machineFullScreen = Boolean(serialFullScreen || (machineWidget && this.props.isFullScreen));
         const aceFullScreen = this.props.isFullScreen && mode === 'play' &&
-            !machineWidget && !terminal && aceKimMachine && widgets.length === 1 && isAceKimFace(widgets[0]);
+            !machineWidget && aceKimMachine && widgets.length === 1 && isAceKimFace(widgets[0]);
         const toggleMachineFullScreen = this.props.isFullScreen ?
             this.props.onExitFullScreen : this.props.onEnterFullScreen;
+        const toggleSerialFullScreen = this.props.isFullScreen ? this.props.onExitFullScreen :
+            this.props.onEnterFullScreen && (() => this.setState({machineSurface: 'serial-fullscreen'}, this.props.onEnterFullScreen));
 
         return (
             <div style={{
@@ -1943,13 +1961,12 @@ class ControllerPanelView extends React.Component {
                         textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 700, fontSize: 12, color: '#7C3AED'}}>
                         {t('title')}
                     </span>
-                    {((session && (screen || widgets.length > 0)) || hasOtherWidgets) && (
+                    {hasOtherWidgets && (
                         <select aria-label={t('surface', this.props.locale)} title={t('surface', this.props.locale)}
-                            value={terminal ? 'terminal' : machineWidget ? 'screen' : 'widgets'}
+                            value={machineWidget ? 'screen' : 'widgets'}
                             onChange={event => this.setState({machineSurface: event.target.value})}>
-                            {screen && <option value="screen">Screen</option>}
-                            {(!screen || hasOtherWidgets) && <option value="widgets">Widgets</option>}
-                            {session && <option value="terminal">{session.title}</option>}
+                            <option value="screen">Screen</option>
+                            <option value="widgets">Widgets</option>
                         </select>
                     )}
                     <EditorHelp editor="Widgets" label="Widgets" locale={this.props.locale} />
@@ -1992,7 +2009,7 @@ class ControllerPanelView extends React.Component {
                         </button>
                     )}
                     {/* Mode toggle */}
-                    <div style={{
+                    {!simulatorWidget && <div style={{
                         display: 'flex', flexShrink: 0, borderRadius: 6,
                         border: '1px solid #cbd5e1', overflow: 'hidden'
                     }}>
@@ -2028,9 +2045,9 @@ class ControllerPanelView extends React.Component {
                         >
                             {'▶'}
                         </button>
-                    </div>
+                    </div>}
                     {/* Grid snap toggle (edit mode only) */}
-                    {mode === 'edit' && (
+                    {!simulatorWidget && mode === 'edit' && (
                         <button
                             data-testid="bw-ctl-snap-toggle"
                             aria-label={t('gridSnap', this.props.locale)} aria-pressed={this.state.snap}
@@ -2053,7 +2070,7 @@ class ControllerPanelView extends React.Component {
                         Edit mode only -- there is nothing to change in Play -- but
                         the setting persists either way, because it is serialised
                         upstream. */}
-                    {mode === 'edit' && (
+                    {!simulatorWidget && mode === 'edit' && (
                         <button type="button" data-testid="bw-ctl-hide-bindings"
                             aria-label={t('hideBindings')} title={t('hideBindings')} aria-pressed={!!panel.hideBindings}
                             style={{width: 24, height: 28, padding: 0, flexShrink: 0, border: '1px solid #cbd5e1',
@@ -2070,7 +2087,7 @@ class ControllerPanelView extends React.Component {
                     )}
 
                     {/* Add widget (edit mode only) */}
-                    {mode === 'edit' && (
+                    {!simulatorWidget && mode === 'edit' && (
                         <div style={{position: 'relative', flexShrink: 0}}>
                             <button
                                 type="button" aria-label={t('addWidget')} title={t('addWidget')}
@@ -2123,7 +2140,7 @@ class ControllerPanelView extends React.Component {
                         if (e.target === e.currentTarget) this.setState({ selected: null });
                     }}>
                     {cp1WidgetSlot && <div ref={cp1WidgetSlot} data-cp1-widget-slot hidden={machineFullScreen} />}
-                    {widgets.length === 0 && !cp1WidgetSlot && !terminal && !showCodeDisplay && !this.props.microbitWidget && (
+                    {widgets.length === 0 && !cp1WidgetSlot && !showCodeDisplay && !hasSimulator && (
                         <div style={{
                             color: '#94a3b8', fontSize: 14, textAlign: 'center',
                             padding: '40px 20px',
@@ -2156,6 +2173,9 @@ class ControllerPanelView extends React.Component {
                         style={{height: '100%', minHeight: 360, border: '1px solid #c5d5d8', borderRadius: 8, overflow: 'hidden'}}>
                         {this.props.microbitWidget}
                     </section>}
+                    {simulatorWidget && <div data-testid="bw-controller-simulator-widget" style={{height: '100%'}}>
+                        {simulatorWidget}
+                    </div>}
                     {machineWidget && <MachineConsole widget={machineWidget} locale={this.props.locale}
                         keyboardSet={this.props.machineConsole.keyboardSet}
                         keyIn={this.props.machineConsole.keyIn}
@@ -2164,26 +2184,36 @@ class ControllerPanelView extends React.Component {
                         onToggleFullScreen={toggleMachineFullScreen}
                         captureFloppy={this.props.machineConsole.captureFloppy}
                         mouseIn={this.props.machineConsole.mouseIn} />}
-                    {terminal && <div style={{height: '100%', minHeight: 0}}>
-                        <MachineTerminal session={terminal} locale={this.props.locale} isFullScreen={this.props.isFullScreen}
-                            onToggleFullScreen={toggleMachineFullScreen} />
-                    </div>}
-                    <div hidden={machineFullScreen || Boolean(terminal || showCodeDisplay)} style={machineWidget || (cp1WidgetSlot && widgets.length) ? {
+                    <div hidden={(machineFullScreen && !serialFullScreen) || Boolean(showCodeDisplay || simulatorWidget)} style={machineWidget || (cp1WidgetSlot && widgets.length) ? {
                         position: 'relative', minHeight: cp1WidgetSlot ? 240 : undefined
                     } : undefined}>
-                        {widgets.filter(widget => widget !== screen).map(w => (
+                        {widgets.filter(widget => widget !== screen && (!serialFullScreen || isSerialFace(widget))).map(w => (
                             <PositionedWidget
                                 key={w.name}
                                 widget={w}
+                                fullScreen={serialFullScreen}
                                 fitCanvas={widgets.length === 1 && w.layout.x === 8 && w.layout.y === 8 && !w.layout.w &&
-                                    ((isCardiacFace(w) && w.layout.h === MACHINE_WIDGET_HEIGHT) || isAceKimFace(w))}
+                                    (((isCardiacFace(w) || isSerialFace(w)) && w.layout.h === MACHINE_WIDGET_HEIGHT) || isAceKimFace(w))}
                                 mode={mode}
                                 selected={mode === 'edit' && this.state.selected === w.name}
                                 snap={v => this._snap(v)}
                                 onSelect={() => this.setState({ selected: w.name })}
                                 onLayout={(patch, persist) => this._layout(w.name, patch, persist)}
                             >
-                                {w.type === 'machine' ? (
+                                {isSerialFace(w) ? (
+                                    <div style={{height: '100%', overflow: 'hidden', borderRadius: 8, position: 'relative'}}>
+                                        <div style={{height: '100%', pointerEvents: mode === 'edit' ? 'none' : undefined}}
+                                            inert={mode === 'edit' ? '' : undefined}>
+                                            <MachineTerminal session={serialSession} title={w.layout.label || serialSession.title}
+                                                locale={this.props.locale} isFullScreen={this.props.isFullScreen}
+                                                onToggleFullScreen={mode === 'play' ? toggleSerialFullScreen : null} />
+                                        </div>
+                                        {mode === 'edit' && <RemoveWidgetButton name={w.name} onRemove={() => {
+                                            this._removeWidget(w.name);
+                                            this.setState({selected: null});
+                                        }} />}
+                                    </div>
+                                ) : w.type === 'machine' ? (
                                     <section aria-label={w.layout.label || w.name}
                                         style={{background: '#f6f8f4', border: '1px solid #c5d5d8', borderRadius: 8,
                                             height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden'}}>

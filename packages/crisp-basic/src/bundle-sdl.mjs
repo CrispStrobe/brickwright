@@ -43,7 +43,16 @@ async function canonical(path) {
 /** Package the full SDL host as a native executable or relocatable macOS app.
  * Receipts and hashes are mandatory; resources are addressed through @dir$.
  */
-export async function bundleSDL(source, {
+export async function bundleSDL(source, options = {}) {
+    const filename = options.filename ?? 'main.bas';
+    const prepared = prepareSource(source, {filename}), program = Buffer.from(prepared.numberedSource, 'latin1');
+    if (program.length > 4 * 1024 * 1024) throw new SourceError('prepared source exceeds 4 MiB', {filename, code: 'source-too-large'});
+    return packageSDLApplication({program, sourceMap: prepared.sourceMap}, options);
+}
+
+// Shared package writer. The dedicated IDE entry verifies its locked stage
+// before selecting an existing binary program in the runtime closure.
+export async function packageSDLApplication(application, {
     filename = 'main.bas', output, target = hostSDLTarget(), runtimePack,
     title = basename(filename), assets = [], overwrite = false, macosSigning
 } = {}) {
@@ -55,13 +64,18 @@ export async function bundleSDL(source, {
     if (typeof overwrite !== 'boolean') throw new TypeError('overwrite must be boolean');
     if (typeof title !== 'string' || !title || title.includes('\0')) throw new TypeError('title must be a nonempty string');
     if (!Array.isArray(assets)) throw new TypeError('assets must be an array of {source,path}');
-    const prepared = prepareSource(source, {filename}), program = Buffer.from(prepared.numberedSource, 'latin1');
-    if (program.length > 4 * 1024 * 1024) throw new SourceError('prepared source exceeds 4 MiB', {filename, code: 'source-too-large'});
+    const {program, sourceMap, runtimeEntry, ideResources, expectedReceiptSha256} = application;
+    if (!(program instanceof Uint8Array) || program.length > 4 * 1024 * 1024) throw new TypeError('Invalid SDL application bytes');
+    if (runtimeEntry !== undefined) validatePath(runtimeEntry);
     const pack = resolve(runtimePack ?? join(root, '.build/sdl/native', target, 'runtime'));
     const destination = resolve(output ?? join(dirname(filename), basename(filename, extname(filename)) + configuration.extension));
     const inputs = [resolve(filename), join(pack, 'runtime.json')];
     let receipt;
-    try { receipt = JSON.parse(await readFile(join(pack, 'runtime.json'), 'utf8')); }
+    try {
+        const receiptBytes = await readFile(join(pack, 'runtime.json'));
+        if (expectedReceiptSha256 && digest(receiptBytes) !== expectedReceiptSha256) throw new Error('SDL runtime receipt changed during packaging');
+        receipt = JSON.parse(receiptBytes.toString('utf8'));
+    }
     catch (error) {
         if (error.code === 'ENOENT') throw new Error('Full SDL runtime pack not found; run npm run build:sdl:native or select --runtime-pack');
         throw error;
@@ -70,6 +84,8 @@ export async function bundleSDL(source, {
         receipt.profile !== 'bbcsdl-full-native' || !Array.isArray(receipt.files) || receipt.files.length > 9000) {
         throw new Error('Invalid or incompatible full SDL runtime pack');
     }
+    if (runtimeEntry && receipt.launcher?.programEntry !== 'crispbasic-sdl-entry-v1')
+        throw new Error('SDLIDE packaging requires a rebuilt runtime with the native program-entry launcher contract');
     if (signing?.mode === 'developer-id' && (receipt.macOSSigning?.mode !== 'developer-id' ||
         receipt.macOSSigning.identity !== signing.identity || receipt.macOSSigning.hardenedRuntime !== true ||
         receipt.macOSSigning.secureTimestamp !== true))
@@ -99,6 +115,10 @@ export async function bundleSDL(source, {
     };
     for (const file of receipt.files) {
         const path = validatePath(file.path), input = join(pack, path);
+        if (Object.hasOwn(file, 'executable') && typeof file.executable !== 'boolean')
+            throw new Error('Invalid SDL runtime executable flag: ' + path);
+        if (path === configuration.runtime && file.executable !== true)
+            throw new Error('SDL runtime must be marked executable: ' + path);
         if (!isFileWithinDirectory(await canonical(pack), await canonical(input))) throw new Error('SDL runtime entry escapes runtime pack');
         if ((await stat(input)).size > maximum) throw new Error('SDL runtime file exceeds 512 MiB: ' + path);
         const bytes = await readFile(input); inputs.push(input);
@@ -113,7 +133,11 @@ export async function bundleSDL(source, {
     for (const required of requiredFiles) {
         if (!paths.has('runtime/' + required)) throw new Error('Incomplete SDL runtime pack: ' + required);
     }
-    add({path: 'program/main.bas', bytes: program, executable: false});
+    if (runtimeEntry) {
+        const entry = entries.find(entry => entry.path === 'runtime/' + runtimeEntry);
+        if (!entry || !entry.bytes.equals(Buffer.from(program))) throw new Error('SDL runtime entry does not match the selected program');
+        add({path: 'crispbasic/entrypoint', bytes: Buffer.from('CRISPBASIC-SDL-ENTRY-1\nbinary\nruntime/' + runtimeEntry + '\n'), executable: false});
+    } else add({path: 'program/main.bas', bytes: program, executable: false});
     const resources = [];
     for (const asset of assets) {
         const path = validatePath(asset?.path);
@@ -133,13 +157,16 @@ export async function bundleSDL(source, {
     const metadata = {
         schemaVersion: 1, format: 'crispbasic-sdl-bundle', profile: 'bbcsdl-full-native', target, title,
         filename: basename(filename), upstreamCommit: receipt.upstreamCommit, cpuRequirement: receipt.cpuRequirement,
-        sourceSha256: digest(program), sourceMap: prepared.sourceMap,
-        implementation: 'Pinned full BBCSDL interpreter and SDL host; original BASIC source is embedded and tokenized by BBCSDL',
+        sourceSha256: digest(program), ...(sourceMap ? {sourceMap} : {}),
+        ...(runtimeEntry ? {programEntry: {path: 'runtime/' + runtimeEntry, encoding: 'tokenized-bbc', contract: receipt.launcher.programEntry}, ideResources} : {}),
+        implementation: runtimeEntry ? 'Pinned full BBCSDL interpreter and SDL host; unchanged tokenized BASIC is loaded by the native binary loader' :
+            'Pinned full BBCSDL interpreter and SDL host; original BASIC source is embedded and tokenized by BBCSDL',
         lifetime: 'END/fallthrough exits the application; QUIT preserves the exit status; ON ERROR remains active',
         packageFormat: configuration.packageFormat,
         ...(configuration.platform === 'darwin' ? {macAppSigning: process.platform === 'darwin' ?
             `${signing.mode}-resource-sealed` : 'unsealed-cross-host', notarizationRequested: Boolean(signing.notarizationProfile)} : {}),
         extraction: {privateDirectory: configuration.platform !== 'darwin', cleanupAfterExit: configuration.platform !== 'darwin',
+            ...(runtimeEntry && configuration.platform !== 'darwin' ? {waitsForOwnedDescendants: true, exitStatus: 'original editor process'} : {}),
             parent: configuration.platform === 'darwin' ? 'Unzip the persistent .app package' : configuration.platform === 'win32' ? 'TMPDIR or Windows user temporary directory' : 'TMPDIR or /tmp', callerWorkingDirectory: 'preserved',
             applicationResources: '@dir$', executableTemporaryFiles: true},
         capabilities: {graphics: true, graphicsReadback: true, sound: true, envelope: true, mouse: true,
@@ -169,8 +196,10 @@ export async function bundleSDL(source, {
             {path: prefix + 'Info.plist', bytes: Buffer.from(plist)},
             {path: prefix + 'MacOS/launcher', bytes: launcher, executable: true},
             {path: prefix + 'Resources/bundle.json', bytes: Buffer.from(JSON.stringify(metadata, null, 2) + '\n')},
-            ...entries.map(entry => ({...entry, path: prefix + (entry.path === 'runtime/' + configuration.runtime || entry.path.startsWith('runtime/lib/') ?
-                'MacOS/' + entry.path.slice('runtime/'.length) : 'Resources/' + entry.path)}))
+            ...entries.map(entry => ({...entry, path: prefix + (entry.path === 'runtime/' + configuration.runtime ?
+                'MacOS/' + configuration.runtime : entry.path.startsWith('runtime/') && (runtimeEntry || entry.path.startsWith('runtime/lib/')) ?
+                    'Resources/' + entry.path.slice('runtime/'.length) : 'Resources/' + entry.path)})),
+            ...(runtimeEntry ? [{path: prefix + 'Resources/bbcsdl', symlink: '../MacOS/bbcsdl'}] : [])
         ];
         if (process.platform === 'darwin') {
             const signed = await createSignedMacAppDistribution(appEntries, {configuration: signing});

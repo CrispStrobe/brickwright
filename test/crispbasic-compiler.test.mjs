@@ -20,7 +20,8 @@ function fixture(compile) {
     const editor = new Editor();
     const basic = '10 PRINT "untouched"\n';
     editor.props = {vm: {runtime: {}}, isVisible: false};
-    editor.L = {basicC99Compiling: 'compiling', basicC99Ready: 'ready', basicC99Pico: 'SDK required'};
+    editor.L = {basicC99Compiling: 'compiling', basicC99Ready: 'ready', basicC99Pico: 'SDK required',
+        basicKim1ExportReady: 'KIM-1 C89 source downloaded'};
     editor.state = {lang: 'basic', basicProfile: 'bbc', basicEngine: 'crispbasic', basicFilename: 'lesson.bas',
         basicGenerationFailed: false, basicResetting: false, running: false, busy: false,
         basicLineNumbers: false, libraryTarget: null, authoredSources: {}, driverMode: 'shim', asyncMode: false, eventsMode: false,
@@ -79,10 +80,31 @@ test('micro:bit BASIC downloads SDK C source and keeps the BASIC editor and mach
     editor.saveBlob = (...args) => { download = args; };
     await editor.compileCrispBasic();
     assert.deepEqual(request, {source: document.code, device: 'microbit', filename: 'lesson.bas'});
-    assert.deepEqual(download, [sdkSource, 'microbit-v2-basic.c', 'text/x-c']);
+    assert.deepEqual(download, [sdkSource, 'microbit-v2-basic.c', 'text/x-c', {allowBrowserShare: false}]);
     assert.equal(editor.state.codeDocument, document);
     assert.equal(editor.state.lang, 'basic');
     assert.equal(editor.state.busy, false);
+});
+
+test('expanded KIM-1 exports C89 and leaves the authored listing and profile selected', async () => {
+    const source = 'PRINT "KIM-1"\nEND\n';
+    const exported = '/* CrispBASIC C89 target: kim1 */\n';
+    const editor = fixture(async request => {
+        assert.deepEqual(request, {source, device: 'kim1', filename: 'lesson.bas'});
+        return {c: exported, target: 'kim1', standard: 'C89'};
+    });
+    const document = createCodeDocument({lang: 'basic', code: source, target: 'kim1',
+        generationOptions: {basicProfile: 'source:kim1'}});
+    editor.setState({...editor.codeDocumentState(document), basicFilename: 'lesson.bas'});
+    const authored = editor.state.codeDocument;
+    let download;
+    editor.saveBlob = (...args) => { download = args; };
+    await editor.compileCrispBasic();
+    assert.deepEqual(download, [exported, 'kim1-basic.c', 'text/x-c', {allowBrowserShare: false}]);
+    assert.equal(editor.state.codeDocument, authored);
+    assert.equal(editor.state.lang, 'basic');
+    assert.equal(editor.selectedBasicProfile().id, 'source:kim1');
+    assert.equal(editor.state.status, 'KIM-1 C89 source downloaded');
 });
 
 test('source diagnostics keep the BASIC document and highlight the physical source line', async () => {
@@ -113,7 +135,10 @@ test('an asynchronous compiler load cannot overwrite an edited or replaced docum
 test('Code offers every exact supplier source target with the correct C standard', () => {
     const listed = Object.fromEntries(crispBasicSourceTargets.map(route => [route.id, route.compact ? 'crispbasic-c89' : 'crispbasic-c99']));
     assert.equal(Object.keys(listed).length, crispBasicSourceTargets.length);
-    assert.deepEqual(listed, Object.fromEntries(listCompilerTargets().map(route => [route.id, route.backend])));
+    assert.deepEqual(listed, {
+        ...Object.fromEntries(listCompilerTargets().map(route => [route.id, route.backend])),
+        'calliope-mini-v1': 'crispbasic-c99'
+    });
 });
 
 test('compiler adapter maps only exact supported targets and preserves compiler diagnostics', async () => {
@@ -123,7 +148,7 @@ test('compiler adapter maps only exact supported targets and preserves compiler 
     assert.equal(basicCompilerTarget('arduino-mega'), 'arduino-mega');
     assert.equal(basicCompilerTarget('z80'), 'cpm8080');
     assert.equal(basicCompilerTarget('microbit'), 'microbit-v2');
-    assert.throws(() => basicCompilerTarget('calliopemini'), /no platform adapter/);
+    assert.equal(basicCompilerTarget('calliopemini'), 'calliope-mini-v1');
     assert.throws(() => basicCompilerTarget('stm32f030'), /no platform adapter/);
     let received;
     const result = await prepareCompiledBasic({source: 'PRINT "ok"', device: 'pico', filename: 'board.bas',

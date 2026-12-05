@@ -1,0 +1,44 @@
+{
+  "status": "passed",
+  "reviewedAt": "2026-12-03",
+  "finalVerifierSha256": "5b0a857d84219259d5d7a555898a9af50bcc164bc2418ebb45632e7bf17c735a",
+  "helperSourceSha256": "b8c26facf7f34d79c755f68dc3466a59784c9fcc2033bd37a669cb0e598aab6b",
+  "directChecks": 13,
+  "packagedChecks": 16,
+  "unchangedOriginalEditor": {
+    "path": "examples/tools/SDLIDE.bbc",
+    "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+    "bytes": 137727,
+    "sha256": "9544c4d7e03d287c3c01914ec1b1404bff39eb5bdafdfc9892cddf92ddcb56dc"
+  },
+  "package": {
+    "bytes": 5406743,
+    "sha256": "cbd6a9c56eb214f66d09bbb7d5c73e531a1e094b789e7b5c68a29daaba8359fd"
+  },
+  "selectedEditorPID": 23,
+  "independentlyObservedChildExit": {
+    "pid": 46,
+    "code": 0,
+    "mechanism": "test-only passive GNU on_exit observer for the exact generated child path"
+  },
+  "firstFailure": {
+    "status": "failed",
+    "message": "Timed out waiting for exact descendant editor and every extracted runtime resource verified before events",
+    "cause": "This executor omits /proc/<pid>/task/<pid>/children, including its own process. Initial discovery returned no descendants; no input events were injected."
+  },
+  "selectionContract": [
+    "Only /proc executable paths under this verifier-created private TMPDIR with /runtime/bbcsdl suffix cause argv reads; unrelated process details are never recorded.",
+    "Candidate argv must select the exact runtime/examples/tools/SDLIDE.bbc path within one immediate mkdtemp child, whose canonical path must equal the observed path.",
+    "The candidate PPid lineage is read from /proc/<pid>/stat through the exact spawned launcher; runtime process group must equal runtime PID.",
+    "Runtime executable, descriptor, original editor bytes and every one of the 48 extracted runtime resources are verified before the gate is atomically published.",
+    "The helper gate selects one exact PID and argv path. Before activation it only remembers title text; events and capture begin after matching the verified original editor and expected document title.",
+    "All recorded input events and captures belong to the independently selected editor PID; the generated BASIC child has a different PID and only the passive exit observer.",
+    "The second invocation has no LD_PRELOAD or test instrumentation, reopens saved bytes and runs the program; both package invocations clean extraction and leave app/source bytes unchanged."
+  ],
+  "scopeLimits": [
+    "Linux x64 with SDL offscreen/software rendering, command-line document opening, keyboard edit/save/run, responsive return, normal quit/preferences and one uninstrumented reopen/run.",
+    "No native window-manager, file-picker, debugger/add-in, concurrent multi-instance, macOS/Windows/ARM/browser/mobile, release dependency or independent BASIC-to-C compilation claim.",
+    "The direct run belongs to its retained verifier hash; later verifier changes affected only package discovery. The final package run matches the current verifier/helper hashes exactly.",
+    "The package uses the documented diagnostic SDL dependency prefix; the unchanged-source and hosted release requirements remain separate."
+  ]
+}

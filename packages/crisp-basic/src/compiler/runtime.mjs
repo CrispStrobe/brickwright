@@ -302,7 +302,7 @@ static long double cb_decimal_scale(long double value,int64_t exponent) {
     const int64_t limit=8192;
 #endif
     unsigned int bit=0;int divide=exponent<0;
-    if(exponent>=limit)cb_fail("numeric overflow or domain error");
+    if(exponent>=limit)cb_fail("number too big");
     if(exponent<=-limit)return 0;
     if(divide)exponent=-exponent;
     while(exponent) {

@@ -1,0 +1,8 @@
+{
+  "status": "failed",
+  "output": "/tmp/crispbasic-idepack-8c57e779053b/.build/interaction-package",
+  "checks": [
+    "staged runtime receipt and original SDLIDE bytes verified"
+  ],
+  "error": "Timed out waiting for exact descendant editor and every extracted runtime resource verified before events"
+}

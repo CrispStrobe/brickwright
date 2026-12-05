@@ -1,0 +1,5 @@
+f% = OPENOUT("ide-run-marker.bin")
+BPUT#f%,81
+CLOSE#f%
+PRINT "IDE_CHILD_OK"
+QUIT 0

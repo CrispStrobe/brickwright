@@ -13,6 +13,8 @@
 #include <wchar.h>
 #include <io.h>
 #include <fcntl.h>
+#include <errno.h>
+#include "launch-entry.h"
 static const unsigned char marker[16] = "CRISPSDLBNDL1";
 static uint32_t u32(const unsigned char *p) { return p[0] | (uint32_t)p[1]<<8 | (uint32_t)p[2]<<16 | (uint32_t)p[3]<<24; }
 static uint64_t u64(const unsigned char *p) { return u32(p) | (uint64_t)u32(p+4)<<32; }
@@ -129,9 +131,24 @@ static int argument(wchar_t *command,size_t *used,const wchar_t *value) {
     }
     command[n++]=L'"';command[n]=0;*used=n;return 1;
 }
+static int wait_for_ide_descendants(HANDLE job) {
+    // SDLIDE may quit while a program it launched still uses this extraction.
+    // Ordinary job completion-port notifications are not guaranteed, so query
+    // the job's actual active count instead of waiting indefinitely for a
+    // possibly lost ACTIVE_PROCESS_ZERO packet. The job remains kill-on-close
+    // if this launcher is aborted or querying its owned job fails.
+    for (;;) {
+        JOBOBJECT_BASIC_ACCOUNTING_INFORMATION accounting={0};
+        if(!QueryInformationJobObject(job,JobObjectBasicAccountingInformation,
+            &accounting,sizeof(accounting),NULL))return 0;
+        if(!accounting.ActiveProcesses)return 1;
+        Sleep(25);
+    }
+}
 int wmain(int argc,wchar_t **argv) {
-    wchar_t executable[32768],directory[32768]={0},runtime[32768],source[32768],cwd[32768],command[32768];
-    FILE *file=NULL;unsigned char footer[32];int result=125,created=0;
+    wchar_t executable[32768],directory[32768]={0},runtime[32768],source[32768],cwd[32768],command[32768],descriptor[32768];
+    char entry[CRISP_SDL_ENTRY_CAPACITY]="program/main.bas";
+    FILE *file=NULL;unsigned char footer[32];int result=125,created=0,binary=0;
     _setmode(_fileno(stdout),_O_BINARY);_setmode(_fileno(stderr),_O_BINARY);
     DWORD length=GetModuleFileNameW(NULL,executable,32768);if(!length || length>=32768)goto fail;
     file=_wfopen(executable,L"rb");if(!file || _fseeki64(file,0,SEEK_END))goto fail;
@@ -146,10 +163,21 @@ int wmain(int argc,wchar_t **argv) {
     if(!private_directory(directory))goto fail;created=1;
     if(_fseeki64(file,total-32-(int64_t)metadata-(int64_t)payload,SEEK_SET) || !extract(file,payload,directory))goto fail;
     fclose(file);file=NULL;
-    if(!path_join(runtime,directory,L"runtime/bbcsdl.exe") || !path_join(source,directory,L"program/main.bas"))goto fail;
+    if(!path_join(descriptor,directory,L"crispbasic/entrypoint"))goto fail;
+    file=_wfopen(descriptor,L"rb");
+    if(file) {
+        if(!crisp_sdl_read_entry(file,entry,sizeof(entry)))goto fail;
+        fclose(file);file=NULL;binary=1;
+    } else if(errno!=ENOENT)goto fail;
+    wchar_t *relative=utf8(entry);
+    if(!relative)goto fail;
+    int joined=path_join(runtime,directory,L"runtime/bbcsdl.exe") && path_join(source,directory,relative);
+    free(relative);if(!joined)goto fail;
     if(WideCharToMultiByte(CP_UTF8,0,source,-1,NULL,0,NULL,NULL)>241) {fprintf(stderr,"CrispBASIC: temporary path is too long for the pinned SDL host\n");goto fail;}
     length=GetCurrentDirectoryW(32768,cwd);if(!length||length>=32768)goto fail;
-    if(!SetEnvironmentVariableW(L"CRISP_BASIC_SOURCE",source) || !SetEnvironmentVariableW(L"CRISP_BASIC_PROGRAM_PATH",source) ||
+    if(binary)SetEnvironmentVariableW(L"CRISP_BASIC_SOURCE",NULL);
+    else if(!SetEnvironmentVariableW(L"CRISP_BASIC_SOURCE",source))goto fail;
+    if(!SetEnvironmentVariableW(L"CRISP_BASIC_PROGRAM_PATH",source) ||
         !SetEnvironmentVariableW(L"CRISP_BASIC_CWD",cwd) || !SetEnvironmentVariableW(L"CRISP_BASIC_BATCH",L"1"))goto fail;
     size_t used=0;command[0]=0;if(!argument(command,&used,runtime)||!argument(command,&used,source))goto fail;
     for(int i=1;i<argc;i++)if(!argument(command,&used,argv[i]))goto fail;
@@ -163,8 +191,15 @@ int wmain(int argc,wchar_t **argv) {
         TerminateProcess(process.hProcess,126);CloseHandle(process.hThread);CloseHandle(process.hProcess);CloseHandle(job);goto fail;
     }
     CloseHandle(process.hThread);DWORD status;
-    if(WaitForSingleObject(process.hProcess,INFINITE)==WAIT_OBJECT_0 && GetExitCodeProcess(process.hProcess,&status))result=(int)status;
-    CloseHandle(process.hProcess);CloseHandle(job);goto done;
+    int exited=WaitForSingleObject(process.hProcess,INFINITE)==WAIT_OBJECT_0 && GetExitCodeProcess(process.hProcess,&status);
+    if(exited)result=(int)status;
+    // Release our reference to the exited parent before querying active job
+    // members. Preserve its status; a child's result must not replace it.
+    CloseHandle(process.hProcess);
+    if(binary && exited && !wait_for_ide_descendants(job)) {
+        DWORD error=GetLastError();CloseHandle(job);SetLastError(error);result=125;goto fail;
+    }
+    CloseHandle(job);goto done;
 fail:
     fprintf(stderr,"CrispBASIC: invalid full SDL bundle or failed extraction/launch (Windows %lu)\n",GetLastError());
 done:

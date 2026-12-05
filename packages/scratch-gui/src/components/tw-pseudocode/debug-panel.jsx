@@ -1,3 +1,5 @@
+import {PYBADGE_UART_SIM} from '../../lib/bw-debug/pybadge-compile.js';
+import {MICROBIT_V2_LABWIRED_BOARD} from '../../lib/bw-debug/microbit-basic-firmware.js';
 import {pickLocale} from '../../lib/bw-i18n.js';
 import React from 'react';
 import {setCircuitView} from '../../lib/bw-debug/debug-view.js';
@@ -941,6 +943,7 @@ class DebugPanel extends React.Component {
         this._lastCore = null;
         const extracted = window.__bwMachineExtracted;
         this.setState({runner: null, firmwareName: '', ui: {phase: 'idle', message: ''},
+            ...(this.state.labwiredChip === PYBADGE_UART_SIM ? {labwiredChip: ''} : {}),
             ...(deviceChanged ? {machineConfig: trainer ? extracted?.config ?? null : null} : {})},
         () => this.syncDeviceKind());
     };
@@ -1027,6 +1030,9 @@ class DebugPanel extends React.Component {
         // reports that attach's failure over the run that replaced it.
         if (this._userFirmware === firmware && this._runnerPromise &&
             !this._runnerStoppedExplicitly && this.state.ui.phase !== 'error') return;
+        if (firmware.clearOnStop || labwiredChip === MICROBIT_V2_LABWIRED_BOARD && firmware.device === 'microbit') {
+            this._bootMedia = null;
+        }
         this._userFirmware = firmware;
         this._codeFirmware = Boolean(detail?.codeRoute);
         this._teardownRunner();
@@ -1225,7 +1231,9 @@ class DebugPanel extends React.Component {
                     if (this._guestTerminal?.runner === runner && this._guestTerminal.raw === runner.terminal) {
                         this._guestTerminal.update(ui);
                     }
-                    else if (runner.terminal || ui.serialOutput?.length) this._mountGuestTerminal(runner, ui);
+                    else if (runner.terminal || runner.pybadgeGpio || runner.microbitGpio || runner.calliopeGpio || ui.serialOutput?.length) {
+                        this._mountGuestTerminal(runner, ui);
+                    }
                     this.setState({ui});
                     // The board only exists after attach, and the tab has to be told:
                     // until it is, the designer is showing a board of its own that
@@ -1269,7 +1277,8 @@ class DebugPanel extends React.Component {
             else if (!this._bootMedia && ['i8086', 'i80286', 'i80386'].includes(this.state.kind)) {
                 this.mirrorRunnerDisplay(runner, this.state.kind === 'i8086' ? 'xt-set1' : 'at-set1');
             }
-            this._mountGuestTerminal(runner, runner.state());
+            this._mountGuestTerminal(runner, runner.state(), true,
+                Boolean(this._userFirmware?.focusController));
         }
     }
 
@@ -1318,7 +1327,7 @@ class DebugPanel extends React.Component {
             keyboardSet,
             keyInFn: typeof runner.keyIn === 'function' ? byte => runner.keyIn(byte) : null,
             mouseInFn: typeof runner.mouseIn === 'function' ? event => runner.mouseIn(event) : null,
-            ...(selected === 'board:microbit-v2' ? {focusController: false} : {}), widget: {
+            ...(selected === 'board:microbit-v2' || runner.calliopeGpio ? {focusController: false} : {}), widget: {
             name: keyboardSet ? (keyboardSet === 'xt-set1' ? 'PC screen' : 'AT VGA') : 'LabWired display', type: 'simplevga', source: 'video',
             config: {width: (first && first.width) || (selected.includes('esp32-4848s040') ? 480 : 128),
                 height: (first && first.height) || (selected.includes('esp32-4848s040') ? 480 :
@@ -1381,11 +1390,22 @@ class DebugPanel extends React.Component {
         if (!raw && (!writable && !ui.serialOutput?.length ||
             pc && !runner.i8086MediaIo?.serial)) return;
         const sink = new Set();
+        const gpio = runner.pybadgeGpio || runner.microbitGpio || runner.calliopeGpio;
+        const gpioSink = new Set();
         const getText = snapshot => {
             const serial = (snapshot.serialOutput || []).join('\n');
             return serial.trim() ? serial : runner.dosScreenText?.().join('\n').trimEnd() || serial;
         };
         let text = getText(ui);
+        let phase = ui.phase;
+        let pins = gpio?.snapshot(phase === 'running');
+        const updatePins = () => {
+            if (!gpio) return;
+            const next = gpio.snapshot(phase === 'running');
+            if (Object.keys(next).every(key => next[key] === pins[key])) return;
+            pins = next;
+            for (const listener of gpioSink) listener(pins);
+        };
         const session = {
             raw,
             focusOnOpen,
@@ -1398,6 +1418,19 @@ class DebugPanel extends React.Component {
                 exportImage: () => downloadBlob('xv6-filesystem.img',
                     new Blob([captureFilesystem()], {type: 'application/octet-stream'}))
             }),
+            ...(gpio && {gpio: {
+                kind: runner.calliopeGpio ? 'calliope' : runner.microbitGpio ? 'microbit' : 'pybadge',
+                subscribe: listener => {
+                    gpioSink.add(listener);
+                    listener(pins);
+                    return () => gpioSink.delete(listener);
+                },
+                ...(gpio.setPressed && {setPressed: pressed => {
+                    if (pressed && phase !== 'running') return;
+                    gpio.setPressed(pressed);
+                    if (phase !== 'closed') updatePins();
+                }})
+            }}),
             inputLabel: this.tx('serialSend'),
             send: writable ? line => sendConsoleLine(runner, line) : null,
             subscribe: listener => {
@@ -1418,7 +1451,13 @@ class DebugPanel extends React.Component {
                 release = null;
             }
         };
-        this._guestTerminal = {runner, raw, route, close: () => route(false), update: snapshot => {
+        this._guestTerminal = {runner, raw, route, close: () => {
+            phase = 'closed';
+            gpio?.release?.();
+            route(false);
+        }, update: snapshot => {
+            phase = snapshot.phase;
+            updatePins();
             if (raw) return;
             const next = getText(snapshot);
             if (next === text) return;
@@ -1659,6 +1698,16 @@ class DebugPanel extends React.Component {
     onPause () { if (this.state.runner) this.state.runner.pause(); }
     onStop () {
         this._invalidateHddDownload();
+        const microbitBasic = this.state.labwiredChip === MICROBIT_V2_LABWIRED_BOARD && this._userFirmware?.device === 'microbit';
+        if (this._codeFirmware && (this._userFirmware?.clearOnStop || this.state.labwiredChip === PYBADGE_UART_SIM ||
+            microbitBasic)) {
+            if (window.__bwPendingMedia?.detail?.firmware === this._userFirmware) delete window.__bwPendingMedia;
+            this._teardownRunner();
+            this._userFirmware = null;
+            this._codeFirmware = false;
+            this.setState({runner: null, firmwareName: null, labwiredChip: '', ui: {phase: 'idle', message: ''}});
+            return;
+        }
         if (!this.state.runner) return;
         this.releaseSamdButtons();
         this._runnerStoppedExplicitly = true;
@@ -2129,6 +2178,8 @@ class DebugPanel extends React.Component {
                                     style={{...BTN, padding: '3px 6px', minWidth: 0, maxWidth: '100%'}}
                                 >
                                     <option value="">{this.tx('labwiredChipProject')}</option>
+                                    {this.state.labwiredChip === PYBADGE_UART_SIM &&
+                                        <option value={PYBADGE_UART_SIM}>CrispBASIC · PyBadge</option>}
                                     {this.state.labwiredChips.map(c => (
                                         <option key={c.value} value={c.value}>{c.labelKey ? this.tx(c.labelKey) : c.label}</option>
                                     ))}

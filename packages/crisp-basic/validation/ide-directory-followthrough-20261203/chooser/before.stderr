@@ -1,0 +1,15 @@
+file:///tmp/crispbasic-chooser-721059a4/src/source.mjs:61
+        throw new SourceError(message, {code, filename, line, column});
+              ^
+
+SourceError: /tmp/crispbasic-chooser-evidence-721059a4/bbcsdl.bbc:59:32: raw control byte 0x80 is not allowed in source
+    at fail (file:///tmp/crispbasic-chooser-721059a4/src/source.mjs:61:15)
+    at prepareSource (file:///tmp/crispbasic-chooser-721059a4/src/source.mjs:80:17)
+    at file:///tmp/crispbasic-chooser-721059a4/scripts/run-sdl-native.mjs:22:20 {
+  code: 'source-control-byte',
+  filename: '/tmp/crispbasic-chooser-evidence-721059a4/bbcsdl.bbc',
+  line: 59,
+  column: 32
+}
+
+Node.js v24.22.3

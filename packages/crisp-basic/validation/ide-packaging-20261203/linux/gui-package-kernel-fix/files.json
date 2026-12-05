@@ -1,0 +1,245 @@
+{
+  "schemaVersion": 1,
+  "sourceDirectory": "/tmp/crispbasic-idepack-8c57e779053b/.build/interaction-kfix",
+  "files": [
+    {
+      "path": "child-exit.log",
+      "bytes": 19,
+      "sha256": "1995e84132500ba27d826ffd6c468a05aca3052c462e57427e3bafe8a381b1a2",
+      "sourceRelativePath": "child-exit.log"
+    },
+    {
+      "path": "events.log",
+      "bytes": 1027,
+      "sha256": "827c3ed0520013cca3c3dc707e2ad3bbf098cb7a9e15b5e992ff5e3953066f68",
+      "sourceRelativePath": "events.log"
+    },
+    {
+      "path": "events.txt",
+      "bytes": 327,
+      "sha256": "dd1e67547719eafdf9c2b9bf8bbe6821205868f4f9ac3505417e4174d90a2123",
+      "sourceRelativePath": "events.txt"
+    },
+    {
+      "path": "expected-saved.bas.txt",
+      "bytes": 120,
+      "sha256": "06f9ceed8df5655487f99f18c40b27a21155c6b25c4beb5d89cc19d58e986f50",
+      "sourceRelativePath": "expected-saved.bas",
+      "role": "Interpreter GUI diagnostic source retained as text evidence; not an independent-compiler application fixture"
+    },
+    {
+      "path": "helper-build.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sourceRelativePath": "helper-build.stderr"
+    },
+    {
+      "path": "helper-build.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sourceRelativePath": "helper-build.stdout"
+    },
+    {
+      "path": "interaction.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sourceRelativePath": "interaction.stderr"
+    },
+    {
+      "path": "interaction.stdout",
+      "bytes": 19859,
+      "sha256": "d688ae2b4504f10537172f944213494a04ac1007d33878901505b023080b1097",
+      "sourceRelativePath": "interaction.stdout"
+    },
+    {
+      "path": "original-input.bas.txt",
+      "bytes": 60,
+      "sha256": "a011a17c21c2680dd69b6a16a21a68bf39c3e3c7ebf0cf1776da7e2f3bbbf561",
+      "sourceRelativePath": "original-input.bas",
+      "role": "Interpreter GUI diagnostic source retained as text evidence; not an independent-compiler application fixture"
+    },
+    {
+      "path": "preferences.ini",
+      "bytes": 666,
+      "sha256": "6d18ae1c5bb115df76862fdf0d153bba042d827986416146c6f2d3d540e01cc1",
+      "sourceRelativePath": "preferences.ini"
+    },
+    {
+      "path": "reopen.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sourceRelativePath": "reopen.stderr"
+    },
+    {
+      "path": "reopen.stdout",
+      "bytes": 1314,
+      "sha256": "0859a163ad9b4a0582c4a71bff368cf4eb243772984dab23930c9050431c5ab1",
+      "sourceRelativePath": "reopen.stdout"
+    },
+    {
+      "path": "report.json",
+      "bytes": 4606,
+      "sha256": "38f642c555966ad3786679607d3bdf785254795057ee24edc40c3d1ae73f8154",
+      "sourceRelativePath": "report.json"
+    },
+    {
+      "path": "saved-input.bas.txt",
+      "bytes": 120,
+      "sha256": "06f9ceed8df5655487f99f18c40b27a21155c6b25c4beb5d89cc19d58e986f50",
+      "sourceRelativePath": "saved-input.bas",
+      "role": "Interpreter GUI diagnostic source retained as text evidence; not an independent-compiler application fixture"
+    },
+    {
+      "path": "typed-input.bas.txt",
+      "bytes": 83,
+      "sha256": "dc6484bb374cce9eeb53fac4a1c0186d7267c8ce8852168ec778b560fc0bfd55",
+      "sourceRelativePath": "typed-input.bas",
+      "role": "Interpreter GUI diagnostic source retained as text evidence; not an independent-compiler application fixture"
+    },
+    {
+      "path": "verified-editor-process.txt",
+      "bytes": 165,
+      "sha256": "2cd3f7e4af374594b0b559fda89be2ea39ef14eba8e44b895423b8f78331d5ac",
+      "sourceRelativePath": "verified-editor-process.txt"
+    },
+    {
+      "path": "verifier.log",
+      "bytes": 1089,
+      "sha256": "57406ddd8cff75a163217c445c2955fe0a73ecffaac1ad2d069dc7b4c1b5b059"
+    },
+    {
+      "path": "isolated-user-data/BBCBasic/sdlide.ini",
+      "bytes": 666,
+      "sha256": "6d18ae1c5bb115df76862fdf0d153bba042d827986416146c6f2d3d540e01cc1",
+      "sourceRelativePath": "isolated user data/BBCBasic/sdlide.ini"
+    },
+    {
+      "path": "isolated-user-data/tmp/bbfile.vdu",
+      "bytes": 87,
+      "sha256": "f6a63cfb8bd684acb245a2c6cf3455dfa1abfba3e923e28574823ad06e92aba0",
+      "sourceRelativePath": "isolated user data/tmp/bbfile.vdu"
+    },
+    {
+      "path": "isolated-user-data/tmp/folder.vdu",
+      "bytes": 87,
+      "sha256": "7199a00a54adaa20a366cc5539ba89c94c24b0e616209233b23bc10d66c05fd3",
+      "sourceRelativePath": "isolated user data/tmp/folder.vdu"
+    },
+    {
+      "path": "isolated-user-data/tmp/program-with-spaces.bas.tmp",
+      "bytes": 597,
+      "sha256": "cf30bd03e87b497720ec7f277df9684098f99d308ee68a109a944a1c73568c18",
+      "sourceRelativePath": "isolated user data/tmp/program with spaces.bas.tmp"
+    },
+    {
+      "path": "run-marker.bin",
+      "bytes": 1,
+      "sha256": "4ae81572f06e1b88fd5ced7a1a000945432e83e1551e6f721ee9c00b8cc33260",
+      "sourceRelativePath": "document directory/ide-run-marker.bin"
+    },
+    {
+      "path": "original-captures.tar.gz",
+      "bytes": 46591,
+      "sha256": "45258b161e84ec4060c0c8f64e381fa36d3545406c7764083c34d5f12f6a4406",
+      "containsOriginalCaptureBytes": true
+    }
+  ],
+  "screenshots": [
+    {
+      "originalPath": "captures/opened.ppm",
+      "originalBytes": 1728015,
+      "originalSha256": "987cf02c1c5baf0991703403d61d5e02c9355e75eb108d1a96952eb8384e4c9f",
+      "pngPath": "opened.png",
+      "pngBytes": 16223,
+      "pngSha256": "0deaefd3de1c76eb6a741dbce0d45a58c048799d2019ddd3f8b124d76c10e766",
+      "pixelBytesSha256": "ee957d267c1f067fe39d8be41ba14b2650af49bb8d9ca06295cc56b0197c82f8",
+      "dimensions": [
+        960,
+        600
+      ],
+      "mode": "RGB",
+      "conversion": "Lossless PPM to PNG; decoded pixels, dimensions and mode compared exactly; original archive member verified byte-for-byte"
+    },
+    {
+      "originalPath": "captures/returned.ppm",
+      "originalBytes": 1728015,
+      "originalSha256": "92f6657b1ff96d1f84a6860eb51ad5e35e4bc8daf642f75506e85dcb300101fb",
+      "pngPath": "returned.png",
+      "pngBytes": 19212,
+      "pngSha256": "04eea9670ac65e23c39bf3e11cf8eba5f38ab7717c9fc83319388d9936db95fd",
+      "pixelBytesSha256": "5978ed8c01393f2fdaaf7b7a2a1fd5d48af0457d5544957b1737edbeb3a508cf",
+      "dimensions": [
+        960,
+        600
+      ],
+      "mode": "RGB",
+      "conversion": "Lossless PPM to PNG; decoded pixels, dimensions and mode compared exactly; original archive member verified byte-for-byte"
+    },
+    {
+      "originalPath": "captures/saved.ppm",
+      "originalBytes": 1728015,
+      "originalSha256": "92f6657b1ff96d1f84a6860eb51ad5e35e4bc8daf642f75506e85dcb300101fb",
+      "pngPath": "saved.png",
+      "pngBytes": 19212,
+      "pngSha256": "04eea9670ac65e23c39bf3e11cf8eba5f38ab7717c9fc83319388d9936db95fd",
+      "pixelBytesSha256": "5978ed8c01393f2fdaaf7b7a2a1fd5d48af0457d5544957b1737edbeb3a508cf",
+      "dimensions": [
+        960,
+        600
+      ],
+      "mode": "RGB",
+      "conversion": "Lossless PPM to PNG; decoded pixels, dimensions and mode compared exactly; original archive member verified byte-for-byte"
+    }
+  ],
+  "omittedExecutables": [
+    {
+      "sourcePath": "/tmp/crispbasic-idepack-8c57e779053b/.build/CrispBASIC-IDE-linux-x64-final",
+      "bytes": 5406814,
+      "sha256": "d194f0239c666838c1274753643aef2f2257d0b462b7d0e43427261ba1cae8f7"
+    },
+    {
+      "sourcePath": "/tmp/crispbasic-idepack-8c57e779053b/.build/interaction-kfix/relocated installation/Editor application",
+      "bytes": 5406814,
+      "sha256": "d194f0239c666838c1274753643aef2f2257d0b462b7d0e43427261ba1cae8f7"
+    },
+    {
+      "sourcePath": "/tmp/crispbasic-idepack-8c57e779053b/.build/interaction-kfix/ide-event-driver.so",
+      "bytes": 17704,
+      "sha256": "546af164d5d61f4b1a52fcb91615c07b3a1e9f5cd3532982a68a97cdfbb4e5b1"
+    }
+  ],
+  "repositoryHeadAtEvidenceReview": "45ff0791a23abda14fa4b7df56411f4373797f04",
+  "currentSources": [
+    {
+      "path": "scripts/verify-ide-linux.mjs",
+      "sha256": "586c1451d4776c6cfc9dace7800a806ff88ca01bb39c817effb2c9978efe768f"
+    },
+    {
+      "path": "scripts/ide-process-lifecycle.mjs",
+      "sha256": "a9d3e49cfe39c637f0a151f99dbce983713cff728d59ffa6deed389be1d360b3"
+    },
+    {
+      "path": "tests/fixtures/ide-event-driver.c",
+      "sha256": "b8c26facf7f34d79c755f68dc3466a59784c9fcc2033bd37a669cb0e598aab6b"
+    }
+  ],
+  "independentChecks": {
+    "recordedStatus": "passed",
+    "recordedChecks": 16,
+    "savedBytesEqualExplicitExpected": true,
+    "onDiskDocumentEqualSavedCopy": true,
+    "selectedEditorPID": 23,
+    "everyEventBelongsToSelectedEditor": true,
+    "exactPIDAndArgvGate": true,
+    "bothApplicationCopiesEqualRecordedPackage": true,
+    "privateExtractionDirectoryEmpty": true,
+    "currentVerifierLifecycleHelperHashesMatchReport": true,
+    "currentStageReceiptRuntimeAndOriginalEditorMatchReport": true,
+    "secondRunMarkerHex": "51",
+    "firstAndSecondStdoutCompletionMarker": true,
+    "childStatusZero": true,
+    "childPID": 46,
+    "bothPackageExitsZero": true,
+    "preferencesCopyEqualsActualFile": true
+  }
+}
