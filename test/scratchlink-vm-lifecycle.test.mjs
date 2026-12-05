@@ -1468,6 +1468,168 @@ test('stock BOOST restores the default motor port mapping on reconnect', async t
     }
 });
 
+const WEDO_DEVICE_SERVICE = '00001523-1212-efde-1523-785feabcd123';
+const WEDO_IO_SERVICE = '00004f0e-1212-efde-1523-785feabcd123';
+const WEDO_ATTACH = '00001527-1212-efde-1523-785feabcd123';
+const WEDO_VALUES = '00001560-1212-efde-1523-785feabcd123';
+
+async function connectedStockWedo2 (t) {
+    const {peripheral, sockets} = stockPeripheralFixture(t, 'wedo2', 'wedo2');
+    const timers = deviceTimers(t, globalThis);
+    window.setTimeout = globalThis.setTimeout;
+    window.clearTimeout = globalThis.clearTimeout;
+    const intervals = new Map();
+    let nextInterval = 0;
+    window.setInterval = callback => {
+        intervals.set(++nextInterval, callback);
+        return nextInterval;
+    };
+    window.clearInterval = id => intervals.delete(id);
+    const acknowledge = socket => {
+        for (const request of socket.sent) {
+            socket.receive({id: request.id, result: null});
+        }
+    };
+    const connect = async socket => {
+        socket.open();
+        socket.receive({id: 0, result: null});
+        peripheral.connect('wedo2');
+        socket.receive({id: 1, result: null});
+        await flush();
+        const subscription = socket.sent.at(-1);
+        assert.equal(subscription.method, 'startNotifications');
+        assert.equal(subscription.params.characteristicId, WEDO_ATTACH);
+        acknowledge(socket);
+        await flush();
+        return (characteristicId, bytes) => socket.receive({method: 'characteristicDidChange', params: {
+            serviceId: characteristicId === WEDO_ATTACH ? WEDO_DEVICE_SERVICE : WEDO_IO_SERVICE,
+            characteristicId,
+            message: Buffer.from(bytes).toString('base64')
+        }});
+    };
+    peripheral.scan();
+    const notify = await connect(sockets[0]);
+    return {peripheral, sockets, timers, intervals, connect, notify, acknowledge};
+}
+
+test('stock WeDo 2.0 reconnect retires motor brakes from the old hub', async t => {
+    const {peripheral, sockets, timers, intervals, connect, notify} = await connectedStockWedo2(t);
+    try {
+        notify(WEDO_ATTACH, [1, 1, 0, 1]);
+        const oldMotor = peripheral.motor(0);
+        oldMotor.turnOnFor(700);
+        const oldBrake = [...timers.values()].find(timer => timer.delay === 700);
+        peripheral.scan();
+        const replacement = sockets[2];
+        const newNotify = await connect(replacement);
+        newNotify(WEDO_ATTACH, [1, 1, 0, 1]);
+        const newMotor = peripheral.motor(0);
+        assert.notEqual(newMotor, oldMotor);
+        assert.equal(oldMotor.pendingTimeoutDelay, null);
+        assert.equal(oldMotor.isOn, false);
+        assert.equal(intervals.size, 1);
+        const sent = replacement.sent.length;
+        oldBrake.callback();
+        assert.equal(replacement.sent.length, sent);
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+test('stock WeDo 2.0 detaching a motor clears its pending brake and repeat attach preserves it', async t => {
+    const {peripheral, sockets, timers, notify} = await connectedStockWedo2(t);
+    try {
+        notify(WEDO_ATTACH, [1, 1, 0, 1]);
+        const motor = peripheral.motor(0);
+        motor.turnOnFor(800);
+        const brake = [...timers.values()].find(timer => timer.delay === 800);
+        notify(WEDO_ATTACH, [1, 1, 0, 1]);
+        assert.equal(peripheral.motor(0), motor);
+        notify(WEDO_ATTACH, [1, 0]);
+        assert.equal(peripheral.motor(0), null);
+        assert.equal(motor.pendingTimeoutDelay, null);
+        const sent = sockets[0].sent.length;
+        brake.callback();
+        assert.equal(sockets[0].sent.length, sent);
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+test('stock WeDo 2.0 manual motor stop prevents a later scheduled brake', async t => {
+    const {peripheral, sockets, timers, notify} = await connectedStockWedo2(t);
+    try {
+        notify(WEDO_ATTACH, [1, 1, 0, 1]);
+        const motor = peripheral.motor(0);
+        motor.turnOnFor(900);
+        const brake = [...timers.values()].find(timer => timer.delay === 900);
+        motor.turnOff(false);
+        const stop = sockets[0].sent.at(-1);
+        assert.deepEqual([...Buffer.from(stop.params.message, 'base64')], [1, 1, 1, 0]);
+        assert.equal(motor.isOn, false);
+        assert.equal(motor.pendingTimeoutDelay, null);
+        brake.callback();
+        assert.equal(sockets[0].sent.at(-1), stop);
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+test('stock WeDo 2.0 shares the sensor subscription and ignores truncated values', async t => {
+    const {peripheral, sockets, notify, acknowledge} = await connectedStockWedo2(t);
+    try {
+        const socket = sockets[0];
+        notify(WEDO_ATTACH, [1, 1, 0, 34]);
+        notify(WEDO_ATTACH, [2, 1, 0, 35]);
+        notify(WEDO_ATTACH, [1, 1, 0, 34]);
+        acknowledge(socket);
+        await flush();
+        const subscriptions = socket.sent.filter(frame => frame.method === 'startNotifications');
+        assert.deepEqual(subscriptions.map(frame => frame.params), [
+            {serviceId: WEDO_DEVICE_SERVICE, characteristicId: WEDO_ATTACH},
+            {serviceId: WEDO_IO_SERVICE, characteristicId: WEDO_VALUES}
+        ]);
+        notify(WEDO_VALUES, [0, 1, 12, 21]);
+        notify(WEDO_VALUES, [0, 2, 43]);
+        notify(WEDO_VALUES, [0, 1, 14]);
+        notify(WEDO_VALUES, [0, 2]);
+        notify(WEDO_ATTACH, [1, 1]);
+        assert.deepEqual([peripheral.tiltX, peripheral.tiltY, peripheral.distance], [12, 21, 43]);
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+test('stock WeDo 2.0 battery checks skip overlap and ignore a previous connection timer', async t => {
+    const {peripheral, sockets, connect, intervals} = await connectedStockWedo2(t);
+    try {
+        const socket = sockets[0];
+        const [check] = intervals.values();
+        check();
+        const read = socket.sent.at(-1);
+        assert.equal(read.method, 'read');
+        assert.equal(read.params.serviceId, WEDO_DEVICE_SERVICE);
+        check();
+        assert.equal(socket.sent.at(-1), read);
+        socket.receive({id: read.id, result: {message: 'AA=='}});
+        await flush();
+        check();
+        assert.notEqual(socket.sent.at(-1), read);
+
+        peripheral.scan();
+        const replacement = sockets[2];
+        await connect(replacement);
+        const frames = replacement.sent.length;
+        check();
+        assert.equal(replacement.sent.length, frames);
+        const [newCheck] = intervals.values();
+        newCheck();
+        assert.equal(replacement.sent.at(-1).method, 'read');
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
 function goDirectDevice () {
     const sensor = new EventEmitter();
     Object.assign(sensor, {

@@ -185,6 +185,10 @@ The stock BOOST driver ends pending motor actions when a motor detaches or
 the link closes. Each connection has its own firmware query and port mapping
 and sends one health check at a time.
 
+The stock WeDo 2.0 driver cancels scheduled motor commands when a motor
+stops, detaches, or loses its connection. It uses one subscription for input
+values and one battery check at a time, and discards truncated sensor data.
+
 The stock EV3 driver assembles length-prefixed replies from the Bluetooth
 Classic byte stream. It accepts both replies split across reads and multiple
 replies in a single read. Reconnecting clears any partial reply and starts
