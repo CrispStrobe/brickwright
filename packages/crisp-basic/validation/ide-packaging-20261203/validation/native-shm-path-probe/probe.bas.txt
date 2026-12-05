@@ -1,0 +1,29 @@
+1 ON ERROR PRINT "ERR=";ERR;" ERL=";ERL;" REPORT=";REPORT$:QUIT 10
+2 PRINT "PAGE=";PAGE;" HIMEM=";HIMEM
+3 HIMEM=PAGE+&1000000
+4 PRINT "ALLOC_OK=";HIMEM
+5 PRINT "PATH=/tmp/crisp-shm-file-probe-DS5ysz/ordinary.dat"
+6 h%=OPENIN("/tmp/crisp-shm-file-probe-DS5ysz/ordinary.dat")
+7 PRINT "OPEN=";h%;" PTR=";PTR#h%;" EXT=";EXT#h%;" EOF=";EOF#h%
+8 FOR i%=1 TO 4
+9 x%=BGET#h%
+10 PRINT "BYTE=";x%;" PTR=";PTR#h%;" EXT=";EXT#h%;" EOF=";EOF#h%
+11 NEXT
+12 CLOSE#h%
+13 PRINT "PATH=/dev/shm/crisp-shm-file-probe-eCwWtU/ordinary.dat"
+14 h%=OPENIN("/dev/shm/crisp-shm-file-probe-eCwWtU/ordinary.dat")
+15 PRINT "OPEN=";h%;" PTR=";PTR#h%;" EXT=";EXT#h%;" EOF=";EOF#h%
+16 FOR i%=1 TO 4
+17 x%=BGET#h%
+18 PRINT "BYTE=";x%;" PTR=";PTR#h%;" EXT=";EXT#h%;" EOF=";EOF#h%
+19 NEXT
+20 CLOSE#h%
+21 PRINT "PATH=/tmp/crisp-shm-file-probe-DS5ysz/shared-alias/ordinary.dat"
+22 h%=OPENIN("/tmp/crisp-shm-file-probe-DS5ysz/shared-alias/ordinary.dat")
+23 PRINT "OPEN=";h%;" PTR=";PTR#h%;" EXT=";EXT#h%;" EOF=";EOF#h%
+24 FOR i%=1 TO 4
+25 x%=BGET#h%
+26 PRINT "BYTE=";x%;" PTR=";PTR#h%;" EXT=";EXT#h%;" EOF=";EOF#h%
+27 NEXT
+28 CLOSE#h%
+29 QUIT 0

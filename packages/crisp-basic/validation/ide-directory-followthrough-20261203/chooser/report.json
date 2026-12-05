@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "base": "ec49f4bf516b163bdd87176fa7dba2d7b02853db",
+  "implementation": "166945b7c843d64ea40b4aa78ff9cd364329ddf2",
+  "upstream": {
+    "repository": "https://github.com/rtrussell/BBCSDL.git",
+    "commit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+    "path": "bbcsdl.bbc",
+    "bytes": 3137,
+    "sha256": "a3d9c2cee5bdc650268405be10dbd08414bda76107004891df2299badd2eb555"
+  },
+  "runtime": {
+    "path": "/tmp/crispbasic-ide-277b7cef9193/.build/sdl/native/linux-x64/runtime/bbcsdl",
+    "sha256": "a73d79008131cc998cb0fa4d1420563e3631618c851d5290f0bba2a97bb91342",
+    "receiptSha256": "c398dea19502c8195500f22d5974b438e74a3644495dbb5f333b9ef6ddd11ab0",
+    "scope": "Existing fresh Linux x64 diagnostic runtime from prior #76 audit; mixed pinned-header/CI-library dependency prefix; not release qualification"
+  },
+  "baseline": {
+    "exitCode": 1,
+    "code": "source-control-byte",
+    "physicalLine": 59,
+    "physicalColumn": 32,
+    "byte": "0x80",
+    "stderrSha256": "3f0b9b72c3cd65887188eb5b94318d863f4288976ee86e298fe58cd63aadfc58"
+  },
+  "after": {
+    "observation": "Chooser rendered with original Unicode quotation marks",
+    "timeoutMs": 4000,
+    "terminatedByObservationTimeout": true,
+    "noSelectionOrCleanExitQualification": true,
+    "userState": "Isolated XDG_DATA_HOME; initialized chooseide.dat selected value 0 with current BBC TIME$ to bypass existing once-daily upstream update query without modifying the chooser",
+    "screenshot": "chooser.png",
+    "screenshotSha256": "da1bf42be330e2d1e10fe4e6715e901eddeac580b42c9e43d42325e9388ffc8f",
+    "captureHook": "screen-capture.c",
+    "captureHookSha256": "bf19759b8a1b23373f5d70099d7c66cf86bd789dc2d45de15acc00e6079d5db8"
+  },
+  "tests": {
+    "source": {
+      "passed": 27,
+      "failed": 0,
+      "skipped": 0,
+      "command": "node --test tests/run-sdl-native.test.mjs tests/file-source.test.mjs tests/detokenize.test.mjs",
+      "logSha256": "73041b775baee22aaab2b5a172b0f184c4d135a16e6aa3c2c0333eeed5205433"
+    },
+    "sdl": {
+      "passed": 24,
+      "failed": 0,
+      "skipped": 0,
+      "command": "CRISP_BASIC_SDL_RUNTIME_PACK=<diagnostic runtime path> node --test tests/bundle-sdl.test.mjs tests/vdu-replay-sdl.test.mjs tests/sdl-child-launch.test.mjs",
+      "logSha256": "2218bcee79b4c2bf6ff08f1634f2290beececad2d6db635944ea48b21a911338"
+    }
+  },
+  "preservedBoundaries": [
+    "Strict text prepareSource and independent compiler unchanged",
+    "Tokenized input uses existing text-first framing selection",
+    "Raw binary direct native execution keeps original record numbers, including zero",
+    "4 MiB binary input bound and 255-byte UTF-8 native argv path bound",
+    "Bundle/headless/restricted-session binary-to-text routes retain C1 refusal"
+  ]
+}

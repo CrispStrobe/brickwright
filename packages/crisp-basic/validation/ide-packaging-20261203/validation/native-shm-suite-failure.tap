@@ -1,0 +1,242 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @crispstrobe/crispbasic@0.1.0-dev.8 test:bundle:sdl-native
+> node --test tests/bundle-sdl.test.mjs tests/vdu-replay-sdl.test.mjs tests/sdl-child-launch.test.mjs tests/ide-resources-native.test.mjs tests/ide-bundle-native.test.mjs tests/ide-bundle-integrity.test.mjs
+
+✔ SDL asset paths reject traversal, absolute paths, controls and empty segments (2.749925ms)
+✔ full SDL source/bundle bytes: graphics draw and pixel readback (1101.141204ms)
+✔ full SDL source/bundle bytes: sound and envelope through real SDL audio queue (912.623191ms)
+✔ full SDL source/bundle bytes: EVAL raw memory and native SDL system call (575.838517ms)
+✔ full SDL source/bundle bytes: ON ERROR trap keeps batch lifetime (709.28875ms)
+✔ full SDL source/bundle bytes: interactive-state APIs and VDU bytes (431.126901ms)
+✔ full SDL source/bundle bytes: relative external file write and read (312.951116ms)
+✔ full SDL source/bundle bytes: QUIT preserves exit code (295.287616ms)
+✔ full SDL source/bundle bytes: linux-x64 inline assembly and USR execution (307.609791ms)
+✔ full SDL embeds application resources accessed through @dir$ (253.062825ms)
+✔ ordinary application assets named entrypoint never select a binary program (297.281043ms)
+✔ direct source runner preserves original @dir$ and matches the bundle (714.335468ms)
+✔ full SDL packaging rejects duplicate assets and overwriting an input (51.433841ms)
+▶ locked IDE package refuses corrupted staging without replacing an existing output
+  ✔ nonboolean executable flag "yes" (24.819606ms)
+  ✔ nonboolean executable flag 1 (28.364186ms)
+  ✔ nonboolean executable flag "false" (11.854142ms)
+  ✔ nonboolean executable flag 0 (14.865788ms)
+  ✔ nonboolean executable flag null (19.332529ms)
+  ✔ missing locked editor inventory entry (13.693542ms)
+  ✔ extra unqualified inventory entry (10.575061ms)
+  ✔ altered editor bytes (65.293505ms)
+  ✔ altered locked resource manifest (3.594753ms)
+  ✔ missing editor file (25.490567ms)
+  ✔ editor replaced by a link to identical bytes (30.05041ms)
+✔ locked IDE package refuses corrupted staging without replacing an existing output (827.997451ms)
+✖ native Linux SDLIDE package preserves binary identity, relocates and runs twice without its input stage (4848.69864ms)
+✖ Linux SDLIDE resources survive relocation and unchanged editor startup/automatic clean quit (4485.612581ms)
+✔ full SDL consumes launch overrides before an IDE starts a child program (567.692371ms)
+✔ full SDL retains the parent batch lifetime after clearing overrides: ordinary END (199.720003ms)
+✔ full SDL retains the parent batch lifetime after clearing overrides: caught error END (273.61967ms)
+✔ direct full SDL preserves tokenized UTF-8/C1/Latin-1 bytes, original resources and caller cwd (664.951441ms)
+✔ direct full SDL retains original tokenized error record 0 and caught-END lifetime (773.842962ms)
+✔ direct full SDL retains original tokenized error record 400 and caught-END lifetime (778.157933ms)
+✔ native SDL replay preserves empty (359.441179ms)
+✖ native SDL replay preserves all octets in valid user-glyph commands (30650.643427ms)
+✖ native SDL replay preserves NUL, high bytes and CR/LF (30623.730679ms)
+✖ native SDL replay preserves unfinished plot command (30630.992876ms)
+✖ native SDL binary reader matches independent drawing POINT and TINT observations (31083.33167ms)
+✔ native default hold forwards cancellation and removes its extracted runtime (279.742331ms)
+ℹ tests 39
+ℹ suites 0
+ℹ pass 33
+ℹ fail 6
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 123903.021266
+
+✖ failing tests:
+
+test at tests/ide-bundle-native.test.mjs:67:1
+✖ native Linux SDLIDE package preserves binary identity, relocates and runs twice without its input stage (4848.69864ms)
+  AssertionError [ERR_ASSERTION]: The input was expected to not match the regular expression /(?:Syntax error|Type mismatch|No room|Bad program|Couldn.t (?:open|create)|File or path not found)/i. Input:
+  
+  '\x17\x16À\x03X\x02\b\x10\x10\x88\x17\x01\x00\x00\x00\x00\x00\x00\x00\x00\x16\x07No room\r\n'
+  
+      at TestContext.<anonymous> (file:///tmp/crispbasic-idepack-8c57e779053b/tests/ide-bundle-native.test.mjs:171:20)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '\x17\x16À\x03X\x02\b\x10\x10\x88\x17\x01\x00\x00\x00\x00\x00\x00\x00\x00\x16\x07No room\r\n',
+    expected: /(?:Syntax error|Type mismatch|No room|Bad program|Couldn.t (?:open|create)|File or path not found)/i,
+    operator: 'doesNotMatch',
+    diff: 'simple'
+  }
+
+test at tests/ide-resources-native.test.mjs:43:1
+✖ Linux SDLIDE resources survive relocation and unchanged editor startup/automatic clean quit (4485.612581ms)
+  AssertionError [ERR_ASSERTION]: The input was expected to not match the regular expression /(?:Syntax error|Type mismatch|No room|Bad program|Couldn't (?:open|create)|File or path not found)/i. Input:
+  
+  '\x17\x16À\x03X\x02\b\x10\x10\x88\x17\x01\x00\x00\x00\x00\x00\x00\x00\x00\x16\x07No room\r\n'
+  
+      at TestContext.<anonymous> (file:///tmp/crispbasic-idepack-8c57e779053b/tests/ide-resources-native.test.mjs:137:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '\x17\x16À\x03X\x02\b\x10\x10\x88\x17\x01\x00\x00\x00\x00\x00\x00\x00\x00\x16\x07No room\r\n',
+    expected: /(?:Syntax error|Type mismatch|No room|Bad program|Couldn't (?:open|create)|File or path not found)/i,
+    operator: 'doesNotMatch',
+    diff: 'simple'
+  }
+
+test at tests/vdu-replay-sdl.test.mjs:48:4
+✖ native SDL replay preserves all octets in valid user-glyph commands (30650.643427ms)
+  AssertionError [ERR_ASSERTION]: spawnSync /dev/shm/crispbasic-idepack-8c57-temp/crisp-vdu-sdl-test-85EXVT/viewer ETIMEDOUT
+  + actual - expected
+  
+  + Error: spawnSync /dev/shm/crispbasic-idepack-8c57-temp/crisp-vdu-sdl-test-85EXVT/viewer ETIMEDOUT
+  +     at Object.spawnSync (node:internal/child_process:1191:20)
+  +     at spawnSync (node:child_process:929:24)
+  +     at run (file:///tmp/crispbasic-idepack-8c57e779053b/tests/vdu-replay-sdl.test.mjs:25:20)
+  +     at TestContext.<anonymous> (file:///tmp/crispbasic-idepack-8c57e779053b/tests/vdu-replay-sdl.test.mjs:53:22)
+  +     at async Test.run (node:internal/test_runner/test:1409:7)
+  +     at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+  +   code: 'ETIMEDOUT',
+  +   errno: -110,
+  +   path: '/dev/shm/crispbasic-idepack-8c57-temp/crisp-vdu-sdl-test-85EXVT/viewer',
+  +   spawnargs: [],
+  +   syscall: 'spawnSync /dev/shm/crispbasic-idepack-8c57-temp/crisp-vdu-sdl-test-85EXVT/viewer'
+  + }
+  - undefined
+  
+      at run (file:///tmp/crispbasic-idepack-8c57e779053b/tests/vdu-replay-sdl.test.mjs:29:12)
+      at TestContext.<anonymous> (file:///tmp/crispbasic-idepack-8c57e779053b/tests/vdu-replay-sdl.test.mjs:53:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: Error: spawnSync /dev/shm/crispbasic-idepack-8c57-temp/crisp-vdu-sdl-test-85EXVT/viewer ETIMEDOUT
+        at Object.spawnSync (node:internal/child_process:1191:20)
+        at spawnSync (node:child_process:929:24)
+        at run (file:///tmp/crispbasic-idepack-8c57e779053b/tests/vdu-replay-sdl.test.mjs:25:20)
+        at TestContext.<anonymous> (file:///tmp/crispbasic-idepack-8c57e779053b/tests/vdu-replay-sdl.test.mjs:53:22)
+        at async Test.run (node:internal/test_runner/test:1409:7)
+        at async Test.processPendingSubtests (node:internal/test_runner/test:974:7),
+    expected: undefined,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/vdu-replay-sdl.test.mjs:48:4
+✖ native SDL replay preserves NUL, high bytes and CR/LF (30623.730679ms)
+  AssertionError [ERR_ASSERTION]: spawnSync /dev/shm/crispbasic-idepack-8c57-temp/crisp-vdu-sdl-test-JgH8QP/viewer ETIMEDOUT
+  + actual - expected
+  
+  + Error: spawnSync /dev/shm/crispbasic-idepack-8c57-temp/crisp-vdu-sdl-test-JgH8QP/viewer ETIMEDOUT
+  +     at Object.spawnSync (node:internal/child_process:1191:20)
+  +     at spawnSync (node:child_process:929:24)
+  +     at run (file:///tmp/crispbasic-idepack-8c57e779053b/tests/vdu-replay-sdl.test.mjs:25:20)
+  +     at TestContext.<anonymous> (file:///tmp/crispbasic-idepack-8c57e779053b/tests/vdu-replay-sdl.test.mjs:53:22)
+  +     at async Test.run (node:internal/test_runner/test:1409:7)
+  +     at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+  +   code: 'ETIMEDOUT',
+  +   errno: -110,
+  +   path: '/dev/shm/crispbasic-idepack-8c57-temp/crisp-vdu-sdl-test-JgH8QP/viewer',
+  +   spawnargs: [],
+  +   syscall: 'spawnSync /dev/shm/crispbasic-idepack-8c57-temp/crisp-vdu-sdl-test-JgH8QP/viewer'
+  + }
+  - undefined
+  
+      at run (file:///tmp/crispbasic-idepack-8c57e779053b/tests/vdu-replay-sdl.test.mjs:29:12)
+      at TestContext.<anonymous> (file:///tmp/crispbasic-idepack-8c57e779053b/tests/vdu-replay-sdl.test.mjs:53:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: Error: spawnSync /dev/shm/crispbasic-idepack-8c57-temp/crisp-vdu-sdl-test-JgH8QP/viewer ETIMEDOUT
+        at Object.spawnSync (node:internal/child_process:1191:20)
+        at spawnSync (node:child_process:929:24)
+        at run (file:///tmp/crispbasic-idepack-8c57e779053b/tests/vdu-replay-sdl.test.mjs:25:20)
+        at TestContext.<anonymous> (file:///tmp/crispbasic-idepack-8c57e779053b/tests/vdu-replay-sdl.test.mjs:53:22)
+        at async Test.run (node:internal/test_runner/test:1409:7)
+        at async Test.processPendingSubtests (node:internal/test_runner/test:974:7),
+    expected: undefined,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/vdu-replay-sdl.test.mjs:48:4
+✖ native SDL replay preserves unfinished plot command (30630.992876ms)
+  AssertionError [ERR_ASSERTION]: spawnSync /dev/shm/crispbasic-idepack-8c57-temp/crisp-vdu-sdl-test-FLLkCM/viewer ETIMEDOUT
+  + actual - expected
+  
+  + Error: spawnSync /dev/shm/crispbasic-idepack-8c57-temp/crisp-vdu-sdl-test-FLLkCM/viewer ETIMEDOUT
+  +     at Object.spawnSync (node:internal/child_process:1191:20)
+  +     at spawnSync (node:child_process:929:24)
+  +     at run (file:///tmp/crispbasic-idepack-8c57e779053b/tests/vdu-replay-sdl.test.mjs:25:20)
+  +     at TestContext.<anonymous> (file:///tmp/crispbasic-idepack-8c57e779053b/tests/vdu-replay-sdl.test.mjs:53:22)
+  +     at async Test.run (node:internal/test_runner/test:1409:7)
+  +     at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+  +   code: 'ETIMEDOUT',
+  +   errno: -110,
+  +   path: '/dev/shm/crispbasic-idepack-8c57-temp/crisp-vdu-sdl-test-FLLkCM/viewer',
+  +   spawnargs: [],
+  +   syscall: 'spawnSync /dev/shm/crispbasic-idepack-8c57-temp/crisp-vdu-sdl-test-FLLkCM/viewer'
+  + }
+  - undefined
+  
+      at run (file:///tmp/crispbasic-idepack-8c57e779053b/tests/vdu-replay-sdl.test.mjs:29:12)
+      at TestContext.<anonymous> (file:///tmp/crispbasic-idepack-8c57e779053b/tests/vdu-replay-sdl.test.mjs:53:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: Error: spawnSync /dev/shm/crispbasic-idepack-8c57-temp/crisp-vdu-sdl-test-FLLkCM/viewer ETIMEDOUT
+        at Object.spawnSync (node:internal/child_process:1191:20)
+        at spawnSync (node:child_process:929:24)
+        at run (file:///tmp/crispbasic-idepack-8c57e779053b/tests/vdu-replay-sdl.test.mjs:25:20)
+        at TestContext.<anonymous> (file:///tmp/crispbasic-idepack-8c57e779053b/tests/vdu-replay-sdl.test.mjs:53:22)
+        at async Test.run (node:internal/test_runner/test:1409:7)
+        at async Test.processPendingSubtests (node:internal/test_runner/test:974:7),
+    expected: undefined,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/vdu-replay-sdl.test.mjs:57:1
+✖ native SDL binary reader matches independent drawing POINT and TINT observations (31083.33167ms)
+  AssertionError [ERR_ASSERTION]: spawnSync /dev/shm/crispbasic-idepack-8c57-temp/crisp-vdu-sdl-test-sh3TqJ/reader ETIMEDOUT
+  + actual - expected
+  
+  + Error: spawnSync /dev/shm/crispbasic-idepack-8c57-temp/crisp-vdu-sdl-test-sh3TqJ/reader ETIMEDOUT
+  +     at Object.spawnSync (node:internal/child_process:1191:20)
+  +     at spawnSync (node:child_process:929:24)
+  +     at run (file:///tmp/crispbasic-idepack-8c57e779053b/tests/vdu-replay-sdl.test.mjs:25:20)
+  +     at TestContext.<anonymous> (file:///tmp/crispbasic-idepack-8c57e779053b/tests/vdu-replay-sdl.test.mjs:76:22)
+  +     at async Test.run (node:internal/test_runner/test:1409:7)
+  +     at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+  +   code: 'ETIMEDOUT',
+  +   errno: -110,
+  +   path: '/dev/shm/crispbasic-idepack-8c57-temp/crisp-vdu-sdl-test-sh3TqJ/reader',
+  +   spawnargs: [],
+  +   syscall: 'spawnSync /dev/shm/crispbasic-idepack-8c57-temp/crisp-vdu-sdl-test-sh3TqJ/reader'
+  + }
+  - undefined
+  
+      at run (file:///tmp/crispbasic-idepack-8c57e779053b/tests/vdu-replay-sdl.test.mjs:29:12)
+      at TestContext.<anonymous> (file:///tmp/crispbasic-idepack-8c57e779053b/tests/vdu-replay-sdl.test.mjs:76:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: Error: spawnSync /dev/shm/crispbasic-idepack-8c57-temp/crisp-vdu-sdl-test-sh3TqJ/reader ETIMEDOUT
+        at Object.spawnSync (node:internal/child_process:1191:20)
+        at spawnSync (node:child_process:929:24)
+        at run (file:///tmp/crispbasic-idepack-8c57e779053b/tests/vdu-replay-sdl.test.mjs:25:20)
+        at TestContext.<anonymous> (file:///tmp/crispbasic-idepack-8c57e779053b/tests/vdu-replay-sdl.test.mjs:76:22)
+        at async Test.run (node:internal/test_runner/test:1409:7)
+        at async Test.processPendingSubtests (node:internal/test_runner/test:974:7),
+    expected: undefined,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

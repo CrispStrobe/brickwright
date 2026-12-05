@@ -1,0 +1,234 @@
+{
+  "schemaVersion": 1,
+  "suite": "sdlide-resource-stage-native",
+  "target": "linux-x64",
+  "startedAt": "2026-12-03T16:33:56.716Z",
+  "status": "failed",
+  "source": {
+    "head": "d11250ec2de7dda78ebbdd7239e71a4df906bddd",
+    "tree": "7b78a1e771be86c26ba2f4c733c2ef3983e4dd42",
+    "inputs": [
+      {
+        "path": "tests/ide-resources-native.test.mjs",
+        "bytes": 11136,
+        "sha256": "836d7f42fe43f3231eabd14fd55dc736d6a120fdb9aa74d97e483deabbe28fd5"
+      },
+      {
+        "path": "src/ide-resources.mjs",
+        "bytes": 13147,
+        "sha256": "861420b0616a4ed2bd6ce80fb6f0648b84c9f7d4981d397b9b76410b55fe4707"
+      },
+      {
+        "path": "ide/resources.lock.json",
+        "bytes": 16962,
+        "sha256": "3c9d408e4354468c552d04627ff588a6377183fe1d3c9565221d0d7b898f847d"
+      }
+    ]
+  },
+  "runner": null,
+  "scope": "Pinned unmodified SDLIDE startup then original -a clean quit after resource relocation; no editing, file-menu, run/return, debugger, add-in or installed-release claim",
+  "executions": [
+    {
+      "name": "verify-user-temp-isolation",
+      "filename": "/dev/shm/crispbasic-idepack-8c57-temp/crisp-ide-native-gMaMTR/isolated-path-probe.bas",
+      "arguments": [],
+      "status": 0,
+      "signal": null,
+      "error": null,
+      "stdout": {
+        "encoding": "base64",
+        "data": "VVNFUj0vZGV2L3NobS9jcmlzcGJhc2ljLWlkZXBhY2stOGM1Ny10ZW1wL2NyaXNwLWlkZS1uYXRpdmUtZ01hTVRSL2lzb2xhdGVkIHByZWZlcmVuY2VzL0JCQ0Jhc2ljLw0KVEVNUD0vZGV2L3NobS9jcmlzcGJhc2ljLWlkZXBhY2stOGM1Ny10ZW1wL2NyaXNwLWlkZS1uYXRpdmUtZ01hTVRSL2lzb2xhdGVkIHByZWZlcmVuY2VzL3RtcC8NCg==",
+        "bytes": 193,
+        "sha256": "55ff62d0c82e5182281f3541ee4976166216904c61467d49f982d5bcde29a782"
+      },
+      "stderr": {
+        "encoding": "base64",
+        "data": "",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "unchanged-sdlide-startup-and-original-a-quit",
+      "filename": "/dev/shm/crispbasic-idepack-8c57-temp/crisp-ide-native-gMaMTR/relocated IDE stage/examples/tools/SDLIDE.bbc",
+      "arguments": [
+        "-a"
+      ],
+      "status": 0,
+      "signal": null,
+      "error": null,
+      "stdout": {
+        "encoding": "base64",
+        "data": "FxbAA1gCCBAQiBcBAAAAAAAAAAAWB05vIHJvb20NCg==",
+        "bytes": 31,
+        "sha256": "e0d41292e8a839fbe2f3fd2cbd1b8b1ac81ff617cdb9be4ef552e8ea812bc331"
+      },
+      "stderr": {
+        "encoding": "base64",
+        "data": "",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  ],
+  "runtimeProvider": {
+    "path": "/tmp/crispbasic-idepack-8c57e779053b/.build/sdl/native/linux-x64/runtime",
+    "receiptSha256": "1de043434e3f78dc4aea70917a62084c75cdf46f9f923afc25dc2264a1ec8c1a",
+    "receipt": {
+      "schemaVersion": 1,
+      "format": "crispbasic-sdl-runtime",
+      "target": "linux-x64",
+      "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+      "profile": "bbcsdl-full-native",
+      "architecture": "x64",
+      "compiler": "gcc (Debian 14.2.0-19) 14.2.0",
+      "cpuRequirement": "x64",
+      "crossCompiled": false,
+      "launcher": {
+        "path": "launcher",
+        "sha256": "b2557c15d576dc2d46bc53a2da192e499cae605266ff6679df632b1baaec3395",
+        "programEntry": "crispbasic-sdl-entry-v1"
+      },
+      "files": [
+        {
+          "path": "bbcsdl",
+          "sha256": "62a4aac56ea2a2d09266bb7ea25bc166d7d25885cb9226432b6e6dbd19cd342c",
+          "bytes": 347584,
+          "executable": true
+        },
+        {
+          "path": "libstb.so",
+          "sha256": "272a4cddf81d07d261f6178bacd7a01bb4ff281629cec2c84bfb8dc01620be62",
+          "bytes": 133688,
+          "executable": false
+        },
+        {
+          "path": "libSDL2-2.0.so.0",
+          "sha256": "2507acbbe40afe7d3e2e775dd8af00a1dba93579b9e837563032f3d751a9a45b",
+          "bytes": 1926368,
+          "executable": false
+        },
+        {
+          "path": "libSDL2_ttf-2.0.so.0",
+          "sha256": "6cb43181da3f5a824eead30c280043515464972585eb11c8eb94cf52e572e71d",
+          "bytes": 79880,
+          "executable": false
+        },
+        {
+          "path": "libSDL2_net-2.0.so.0",
+          "sha256": "4d1833dee6963d5f2b93fd1413178b58e82d7df0f713858217ea967bc28adf69",
+          "bytes": 22872,
+          "executable": false
+        },
+        {
+          "path": "notices/BBCSDL-LICENSE.txt",
+          "sha256": "9fc925116006848e6a28fac091b6cfd498e1cad42d36da03901af4fdb9638ce1",
+          "bytes": 891,
+          "executable": false
+        },
+        {
+          "path": "notices/CrispBASIC-LICENSE.txt",
+          "sha256": "ed121de3496066a2ddc8c11b30b48142165ab84bdb066fee351392ecaccf36ad",
+          "bytes": 1520,
+          "executable": false
+        },
+        {
+          "path": "notices/libsdl2-dev.txt",
+          "sha256": "33a0564f6eca16eb8234f17cb0ef51004dfa0755c55624a673cc5574a4e22cf4",
+          "bytes": 26342,
+          "executable": false
+        },
+        {
+          "path": "notices/libsdl2-ttf-dev.txt",
+          "sha256": "e2723a21b16922b9fbdd081825dfe8d934778f7650f46c4c8b86dca9b0191dae",
+          "bytes": 3584,
+          "executable": false
+        },
+        {
+          "path": "notices/libsdl2-net-dev.txt",
+          "sha256": "50e8849ddcb560b3f2895dfed7fca60f427c4e5669feb6864c5766887a753e13",
+          "bytes": 1452,
+          "executable": false
+        },
+        {
+          "path": "notices/upstream/include/SDL2_gfxPrimitives_font.h",
+          "sha256": "563802eb958d1f5292c604388195aac033b10ffcec399f6dedf86b1cfb6690d8",
+          "bytes": 55904,
+          "executable": false
+        },
+        {
+          "path": "notices/upstream/include/stb_image.h",
+          "sha256": "014f53d9ea4e5804a94ca38e59c3929c69dd81c25a5678a15abb2770eb05fb6c",
+          "bytes": 279537,
+          "executable": false
+        },
+        {
+          "path": "notices/upstream/include/dr_mp3.h",
+          "sha256": "caacf31d77ccf57288531398d64f55409ad530446308bccb7d0fdc2c96782c83",
+          "bytes": 144339,
+          "executable": false
+        },
+        {
+          "path": "notices/upstream/include/SDL_stbimage.h",
+          "sha256": "1773e6ba734859b296e4da8f6f0781e5ea29c54491dce73296df5a9caf6f0168",
+          "bytes": 20943,
+          "executable": false
+        },
+        {
+          "path": "notices/upstream/src/SDL2_gfxPrimitives.c",
+          "sha256": "d1a82878ad09c7af32b2b3767f23c56e719ac2943d99c8e1513bcbdc5af463e5",
+          "bytes": 139996,
+          "executable": false
+        },
+        {
+          "path": "notices/upstream/src/SDL2_rotozoom.c",
+          "sha256": "daf7b8effebd1b47663ea03d20d14c60f2a9f151eed033a749314d5758dab6a7",
+          "bytes": 42710,
+          "executable": false
+        },
+        {
+          "path": "notices/upstream/src/flood.c",
+          "sha256": "ad343be3fe530c4802e54923243fdc99fee45d34bbc51f42edfabac0b4e7dc8f",
+          "bytes": 17583,
+          "executable": false
+        }
+      ],
+      "systemDependencies": [
+        "Linux ELF loader and glibc compatible with the build toolchain",
+        "zlib",
+        "FreeType and HarfBuzz",
+        "SDL platform graphics/audio/input dependencies and drivers (as linked by the selected SDL build)"
+      ],
+      "excludedOptionalLibraries": [
+        "Box2D and application-specific shared libraries; include explicitly when required"
+      ],
+      "resourcePolicy": "Explicit application assets are relative to @dir$; additional runtime lib/ files may be included in the runtime pack"
+    }
+  },
+  "stage": {
+    "target": "linux-x64",
+    "manifestSha256": "3c9d408e4354468c552d04627ff588a6377183fe1d3c9565221d0d7b898f847d",
+    "receiptSha256": "9e2d64ca5e2be9dc65db360f69617b58e881fc73f24fc23275f888acd349955a",
+    "relocatedPath": "/dev/shm/crispbasic-idepack-8c57-temp/crisp-ide-native-gMaMTR/relocated IDE stage",
+    "resourceFiles": 29,
+    "verifiedRuntimeFiles": 48,
+    "launcherSha256": "b2557c15d576dc2d46bc53a2da192e499cae605266ff6679df632b1baaec3395",
+    "entryPoint": "examples/tools/SDLIDE.bbc"
+  },
+  "configurationIsolation": {
+    "mechanism": "XDG_DATA_HOME",
+    "requested": "/dev/shm/crispbasic-idepack-8c57-temp/crisp-ide-native-gMaMTR/isolated preferences",
+    "observedUserPath": "/dev/shm/crispbasic-idepack-8c57-temp/crisp-ide-native-gMaMTR/isolated preferences/BBCBasic/",
+    "observedTempPath": "/dev/shm/crispbasic-idepack-8c57-temp/crisp-ide-native-gMaMTR/isolated preferences/tmp/",
+    "checkedBeforeIDEExecution": true
+  },
+  "editor": {
+    "sha256": "9544c4d7e03d287c3c01914ec1b1404bff39eb5bdafdfc9892cddf92ddcb56dc",
+    "sourcePath": "examples/tools/SDLIDE.bbc"
+  },
+  "failure": {
+    "message": "The input was expected to not match the regular expression /(?:Syntax error|Type mismatch|No room|Bad program|Couldn't (?:open|create)|File or path not found)/i. Input:\n\n'\\x17\\x16À\\x03X\\x02\\b\\x10\\x10\\x88\\x17\\x01\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x16\\x07No room\\r\\n'\n",
+    "code": "ERR_ASSERTION"
+  },
+  "finishedAt": "2026-12-03T16:34:01.186Z"
+}

@@ -21,7 +21,7 @@ import {portableBasicConsoleSource} from '../../overlay/scratch-gui/src/lib/cris
 // maximized chrome). Fixtures that observe them define their own; otherwise
 // they are neutral here, as they are for an editor with no machine attached.
 import {basicCompilerTarget, compiledBasicTarget, crispBasicAvrAvailable, crispBasicEmTargets, isCrispBasicConsoleRunProfile,
-    crispBasicSpectrumProfile, CRISPBASIC_RISCV_PROFILE}
+    crispBasicSpectrumProfile, CRISPBASIC_RISCV_PROFILE, CRISPBASIC_SPECTRUM_TARGET}
     from '../../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
 import {PYBADGE_BASIC_PROFILE} from '../../overlay/scratch-gui/src/lib/bw-debug/pybadge-compile.js';
 import {avrBasicRunAvailable} from '../../overlay/scratch-gui/src/lib/bw-debug/avr-basic-firmware.js';
@@ -115,6 +115,7 @@ export const codeDocumentEditorClass = (source, methods, bindings = {}) => {
         validateCrispBasicPseudocode, crispBasicModeError, portableBasicConsoleSource, isDosSourceLanguage,
         basicCompilerTarget, compiledBasicTarget, crispBasicAvrAvailable, editBasicLineNumbers, ACK_SOURCE_LANGUAGES, isAckSourceLanguage, codeRunsInApp, codeProfileMachines, usesMicrobitPythonSimulator,
         crispBasicEmTargets, isCrispBasicConsoleRunProfile, crispBasicSpectrumProfile, CRISPBASIC_RISCV_PROFILE,
+        CRISPBASIC_SPECTRUM_TARGET,
         PYBADGE_BASIC_PROFILE, avrBasicRunAvailable, ESP8266_BASIC_PROFILE, esp8266BasicRunAvailable, CALLIOPE_BASIC_PROFILE, MICROBIT_BASIC_SOURCE_PROFILE, MICROBIT_V2_LABWIRED_BOARD, diagnosticErrorFields, recordDiagnostic,
         // chooseEditorMachine hands the 68000 serial bench to the machine manager (8dcd0f62c).
         M68K_SERIAL_MACHINE,

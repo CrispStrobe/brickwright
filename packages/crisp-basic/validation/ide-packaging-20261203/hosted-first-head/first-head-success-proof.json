@@ -1,0 +1,22 @@
+{
+  "head": "7ace358348b51e581432e0f559774b2c6d7e1ad0",
+  "base": "8f705a6630ce8d3eb77e12cefaecfeae9452aefa",
+  "tree": "1cc6b861cb3c9f60985855ae2fca53d44e467270",
+  "scope": "Two exact successful jobs retained alongside first-head failure; they do not qualify a repaired head.",
+  "proof": [
+    {
+      "job": 144431116711,
+      "name": "compact",
+      "checkoutSha": "56a004b7cdb1c829a3dbfc378771a43f002ddb1c",
+      "bytes": 2596096,
+      "sha256": "f7d1500c3b214bc4b728960f514d6295bb21655f9bc2fd26d079faded36a5a52"
+    },
+    {
+      "job": 144431116916,
+      "name": "Windows x64 builds and executes WebAssembly",
+      "checkoutSha": "56a004b7cdb1c829a3dbfc378771a43f002ddb1c",
+      "bytes": 152377,
+      "sha256": "834e6fd305b985cdeb85799fa557b62479a9d241ca8ef125e5db6999611f6e0d"
+    }
+  ]
+}

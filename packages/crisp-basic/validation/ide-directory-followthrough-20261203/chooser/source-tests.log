@@ -1,0 +1,35 @@
+✔ isTokenizedBbc, detokenizeBbc, and decodeInterpreterSource handle numbered and unnumbered BBCSDL records (8.236571ms)
+✔ detokenizeBbc never invents fake line numbers for mixed numbered/unnumbered records (0.542056ms)
+✔ detokenizeBbc decodes TLINO 3-byte line number references and REM/DATA/*cmd modes (0.214989ms)
+✔ detokenizeBbc reconstructs delimiter spaces for crunched token sequences (0.343968ms)
+✔ isTokenizedBbc rejects plain text and malformed binary (0.409981ms)
+✔ DATA, REM and star-command tails preserve raw Latin-1 bytes and quotes (0.330593ms)
+✔ keyword delimiters distinguish crunched constants from legal identifiers (0.314815ms)
+✔ the independent compiler refuses interpreter binary input explicitly (0.828348ms)
+✔ accented CRLF source is text despite matching the old compiler first-record heuristic (2.375831ms)
+✔ complete CR-only record framing still gives valid accented and ASCII text precedence (2.236503ms)
+✔ ordinary source line endings, initial BOM, tabs and empty input retain their bytes as text (0.602558ms)
+✔ unsupported printable Unicode remains text even when it also has binary framing (1.45988ms)
+✔ genuine tokenized records keep canonical, lone-zero and exact-EOF endings (0.615794ms)
+✔ UTF-8-decodable binary with source-control header bytes remains binary (0.452189ms)
+✔ incomplete binary records do not win on a plausible first record alone (0.404501ms)
+✔ nonrecord raw controls, C1 characters and corrupt UTF-8 cannot become accepted source (0.933713ms)
+✔ direct SDL runner accepts tokenized BBC input and preserves launch context (289.038421ms)
+✔ direct SDL runner retains UTF-8 text, BOM and CR line handling (307.01365ms)
+✔ direct SDL runner preserves text precedence when CR records also fit binary framing (495.772661ms)
+✔ direct SDL runner refuses malformed binary before launching or creating temporary source (119.524196ms)
+✔ direct SDL runner preserves binary child failure status without temporary source (271.833817ms)
+✔ direct SDL runner removes prepared source when the runtime cannot be launched (198.09092ms)
+✔ direct SDL binary route removes an inherited text-source override (315.307596ms)
+✔ direct SDL binary route rejects oversized input before launching (185.338954ms)
+✔ direct SDL binary route rejects native path truncation using UTF-8 byte length (167.628746ms)
+✔ direct SDL runner preserves text child failure status and removes prepared source (304.590692ms)
+✔ direct SDL text route keeps C1 controls and unsupported Unicode refused (297.514088ms)
+ℹ tests 27
+ℹ suites 0
+ℹ pass 27
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3158.171062

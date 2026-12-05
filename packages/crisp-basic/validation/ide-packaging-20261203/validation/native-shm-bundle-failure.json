@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "suite": "sdlide-bundle-native",
+  "target": "linux-x64",
+  "startedAt": "2026-12-03T16:33:56.653Z",
+  "status": "failed",
+  "source": {
+    "head": "d11250ec2de7dda78ebbdd7239e71a4df906bddd",
+    "tree": "7b78a1e771be86c26ba2f4c733c2ef3983e4dd42"
+  },
+  "scope": "Original binary SDLIDE installed-package integrity, relocation, original -a startup/quit and two original -r -a child executions with isolated preferences and removed input stage. No file-menu, keyboard editing, debugger, native desktop-window or release qualification.",
+  "executions": [
+    {
+      "label": "mutable-path-isolation",
+      "executable": "/tmp/crispbasic-idepack-8c57e779053b/.build/sdl/native/linux-x64/runtime/bbcsdl",
+      "args": [
+        "/dev/shm/crispbasic-idepack-8c57-temp/crisp-ide-package-p7ZAdF/isolation.bas"
+      ],
+      "code": 0,
+      "signal": null,
+      "error": null,
+      "stdout": {
+        "encoding": "base64",
+        "data": "VVNFUj0vZGV2L3NobS9jcmlzcGJhc2ljLWlkZXBhY2stOGM1Ny10ZW1wL2NyaXNwLWlkZS1wYWNrYWdlLXA3WkFkRi9pc29sYXRlZCBwcmVmZXJlbmNlcy9CQkNCYXNpYy8NClRFTVA9L2Rldi9zaG0vY3Jpc3BiYXNpYy1pZGVwYWNrLThjNTctdGVtcC9jcmlzcC1pZGUtcGFja2FnZS1wN1pBZEYvaXNvbGF0ZWQgcHJlZmVyZW5jZXMvdG1wLw0K"
+      },
+      "stderr": {
+        "encoding": "base64",
+        "data": ""
+      }
+    },
+    {
+      "label": "relocated-original-a-startup-quit",
+      "executable": "/dev/shm/crispbasic-idepack-8c57-temp/crisp-ide-package-p7ZAdF/relocated installation with spaces/Editor application",
+      "args": [
+        "-a"
+      ],
+      "code": 0,
+      "signal": null,
+      "error": null,
+      "stdout": {
+        "encoding": "base64",
+        "data": "FxbAA1gCCBAQiBcBAAAAAAAAAAAWB05vIHJvb20NCg=="
+      },
+      "stderr": {
+        "encoding": "base64",
+        "data": ""
+      }
+    }
+  ],
+  "package": {
+    "bytes": 5406814,
+    "sha256": "d194f0239c666838c1274753643aef2f2257d0b462b7d0e43427261ba1cae8f7",
+    "relocated": "/dev/shm/crispbasic-idepack-8c57-temp/crisp-ide-package-p7ZAdF/relocated installation with spaces/Editor application",
+    "entryDescriptor": "CRISPBASIC-SDL-ENTRY-1\nbinary\nruntime/examples/tools/SDLIDE.bbc\n",
+    "unchangedEditorSha256": "9544c4d7e03d287c3c01914ec1b1404bff39eb5bdafdfc9892cddf92ddcb56dc",
+    "embeddedFiles": 49,
+    "inputRuntimeReceiptSha256": "9e2d64ca5e2be9dc65db360f69617b58e881fc73f24fc23275f888acd349955a"
+  },
+  "configurationIsolation": {
+    "mechanism": "XDG_DATA_HOME",
+    "userPath": "/dev/shm/crispbasic-idepack-8c57-temp/crisp-ide-package-p7ZAdF/isolated preferences/BBCBasic/",
+    "temporaryPath": "/dev/shm/crispbasic-idepack-8c57-temp/crisp-ide-package-p7ZAdF/isolated preferences/tmp/"
+  },
+  "failure": {
+    "message": "The input was expected to not match the regular expression /(?:Syntax error|Type mismatch|No room|Bad program|Couldn.t (?:open|create)|File or path not found)/i. Input:\n\n'\\x17\\x16À\\x03X\\x02\\b\\x10\\x10\\x88\\x17\\x01\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x16\\x07No room\\r\\n'\n",
+    "code": "ERR_ASSERTION"
+  },
+  "finishedAt": "2026-12-03T16:34:01.479Z"
+}

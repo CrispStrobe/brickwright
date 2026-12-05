@@ -1,0 +1,234 @@
+﻿2026-12-03T15:20:14.7936457Z Current runner version: '2.338.2'
+2026-12-03T15:20:14.7963405Z ##[group]Runner Image Provisioner
+2026-12-03T15:20:14.7964433Z Hosted Compute Agent
+2026-12-03T15:20:14.7965259Z Version: 20261111.635
+2026-12-03T15:20:14.7965960Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-03T15:20:14.7966695Z Build Date: 2026-11-11T01:49:01Z
+2026-12-03T15:20:14.7967349Z Worker ID: {fddde8af-9b50-4cd7-8a0d-f7aba6668290}
+2026-12-03T15:20:14.7968061Z Region: us-west-2
+2026-12-03T15:20:14.7968585Z Cloud: AWS
+2026-12-03T15:20:14.7969097Z ##[endgroup]
+2026-12-03T15:20:14.7970677Z ##[group]Operating System
+2026-12-03T15:20:14.7971278Z Ubuntu
+2026-12-03T15:20:14.7971857Z 26.04.1
+2026-12-03T15:20:14.7972339Z LTS
+2026-12-03T15:20:14.7972836Z ##[endgroup]
+2026-12-03T15:20:14.7973387Z ##[group]Runner Image
+2026-12-03T15:20:14.7973978Z Image: ubuntu-26.04
+2026-12-03T15:20:14.7974529Z Version: 20261122.9.1
+2026-12-03T15:20:14.7976099Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261122.9/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-03T15:20:14.7977668Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261122.9
+2026-12-03T15:20:14.7978611Z ##[endgroup]
+2026-12-03T15:20:14.7980108Z ##[group]GITHUB_TOKEN Permissions
+2026-12-03T15:20:14.7982485Z Actions: read
+2026-12-03T15:20:14.7983073Z Checks: read
+2026-12-03T15:20:14.7983609Z Contents: write
+2026-12-03T15:20:14.7984150Z Metadata: read
+2026-12-03T15:20:14.7984724Z PullRequests: write
+2026-12-03T15:20:14.7985536Z Statuses: read
+2026-12-03T15:20:14.7986085Z ##[endgroup]
+2026-12-03T15:20:14.7988427Z Secret source: Actions
+2026-12-03T15:20:14.7989283Z Cache mode: read
+2026-12-03T15:20:14.7990313Z Prepare workflow directory
+2026-12-03T15:20:14.8332345Z Prepare all required actions
+2026-12-03T15:20:14.8412497Z Getting action download info
+2026-12-03T15:20:15.2368299Z Download action repository 'actions/checkout@11d5960a326750d5838078e36cf38b85af677262' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-03T15:20:16.5081744Z Download action repository 'actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
+2026-12-03T15:20:16.7748428Z Complete job name: auto-merge
+2026-12-03T15:20:16.8378087Z ##[group]Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+2026-12-03T15:20:16.8378934Z with:
+2026-12-03T15:20:16.8379549Z   ref: a46472e6835824469250a5584f7e8c3cb4f4f70a
+2026-12-03T15:20:16.8380108Z   persist-credentials: false
+2026-12-03T15:20:16.8380614Z   repository: CrispStrobe/crispbasic
+2026-12-03T15:20:16.8383822Z   token: ***
+2026-12-03T15:20:16.8384222Z   ssh-strict: true
+2026-12-03T15:20:16.8384694Z   ssh-user: git
+2026-12-03T15:20:16.8385420Z   clean: true
+2026-12-03T15:20:16.8385887Z   sparse-checkout-cone-mode: true
+2026-12-03T15:20:16.8386397Z   fetch-depth: 1
+2026-12-03T15:20:16.8386819Z   fetch-tags: false
+2026-12-03T15:20:16.8387282Z   show-progress: true
+2026-12-03T15:20:16.8387718Z   lfs: false
+2026-12-03T15:20:16.8388111Z   submodules: false
+2026-12-03T15:20:16.8388585Z   set-safe-directory: true
+2026-12-03T15:20:16.8389080Z   allow-unsafe-pr-checkout: false
+2026-12-03T15:20:16.8389765Z ##[endgroup]
+2026-12-03T15:20:20.1013296Z Syncing repository: CrispStrobe/crispbasic
+2026-12-03T15:20:20.1014753Z ##[group]Getting Git version info
+2026-12-03T15:20:20.1015422Z Working directory is '/home/runner/work/crispbasic/crispbasic'
+2026-12-03T15:20:20.1016132Z [command]/usr/bin/git version
+2026-12-03T15:20:20.1030335Z git version 2.56.1
+2026-12-03T15:20:20.1043132Z ##[endgroup]
+2026-12-03T15:20:20.1053249Z Temporarily overriding HOME='/home/runner/work/_temp/ac3cd171-7c4f-47af-be1b-321742d8a785' before making global git config changes
+2026-12-03T15:20:20.1054121Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-03T15:20:20.1057154Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/crispbasic/crispbasic
+2026-12-03T15:20:20.1476438Z Deleting the contents of '/home/runner/work/crispbasic/crispbasic'
+2026-12-03T15:20:20.1478223Z ##[group]Initializing the repository
+2026-12-03T15:20:20.1497403Z [command]/usr/bin/git init /home/runner/work/crispbasic/crispbasic
+2026-12-03T15:20:20.2609177Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-03T15:20:20.2609884Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-03T15:20:20.2610441Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-03T15:20:20.2610908Z hint: call:
+2026-12-03T15:20:20.2611156Z hint:
+2026-12-03T15:20:20.2611491Z hint: 	git config --global init.defaultBranch <name>
+2026-12-03T15:20:20.2611835Z hint:
+2026-12-03T15:20:20.2612170Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-03T15:20:20.2612697Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-03T15:20:20.2613086Z hint:
+2026-12-03T15:20:20.2613335Z hint: 	git branch -m <name>
+2026-12-03T15:20:20.2613633Z hint:
+2026-12-03T15:20:20.2614117Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-03T15:20:20.2621551Z Initialized empty Git repository in /home/runner/work/crispbasic/crispbasic/.git/
+2026-12-03T15:20:20.2632674Z [command]/usr/bin/git remote add origin https://github.com/CrispStrobe/crispbasic
+2026-12-03T15:20:20.2688667Z ##[endgroup]
+2026-12-03T15:20:20.2689519Z ##[group]Disabling automatic garbage collection
+2026-12-03T15:20:20.2692146Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-03T15:20:20.2716288Z ##[endgroup]
+2026-12-03T15:20:20.2716935Z ##[group]Setting up auth
+2026-12-03T15:20:20.2721942Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-03T15:20:20.2744105Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-03T15:20:20.7185470Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-03T15:20:20.7210306Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-03T15:20:20.7390963Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T15:20:20.7415742Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-03T15:20:20.7596166Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-03T15:20:20.7636172Z ##[endgroup]
+2026-12-03T15:20:20.7637223Z ##[group]Fetching the repository
+2026-12-03T15:20:20.7638236Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin a46472e6835824469250a5584f7e8c3cb4f4f70a
+2026-12-03T15:20:21.8035134Z From https://github.com/CrispStrobe/crispbasic
+2026-12-03T15:20:21.8036679Z  * branch            a46472e6835824469250a5584f7e8c3cb4f4f70a -> FETCH_HEAD
+2026-12-03T15:20:21.8038828Z ##[endgroup]
+2026-12-03T15:20:21.8039383Z ##[group]Determining the checkout info
+2026-12-03T15:20:21.8041467Z ##[endgroup]
+2026-12-03T15:20:21.8047688Z [command]/usr/bin/git sparse-checkout disable
+2026-12-03T15:20:21.8106153Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-03T15:20:21.8126028Z ##[group]Checking out the ref
+2026-12-03T15:20:21.8129781Z [command]/usr/bin/git checkout --progress --force a46472e6835824469250a5584f7e8c3cb4f4f70a
+2026-12-03T15:20:21.8686546Z Note: switching to 'a46472e6835824469250a5584f7e8c3cb4f4f70a'.
+2026-12-03T15:20:21.8687110Z 
+2026-12-03T15:20:21.8687468Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-03T15:20:21.8688113Z changes and commit them, and you can discard any commits you make in this
+2026-12-03T15:20:21.8688553Z state without impacting any branches by switching back to a branch.
+2026-12-03T15:20:21.8689007Z 
+2026-12-03T15:20:21.8689175Z If you want to create a new branch to retain commits you create, you may
+2026-12-03T15:20:21.8689606Z do so (now or later) by using -c with the switch command. Example:
+2026-12-03T15:20:21.8689805Z 
+2026-12-03T15:20:21.8689957Z   git switch -c <new-branch-name>
+2026-12-03T15:20:21.8690114Z 
+2026-12-03T15:20:21.8690222Z Or undo this operation with:
+2026-12-03T15:20:21.8690435Z 
+2026-12-03T15:20:21.8690534Z   git switch -
+2026-12-03T15:20:21.8690672Z 
+2026-12-03T15:20:21.8690849Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-03T15:20:21.8691113Z 
+2026-12-03T15:20:21.8691387Z HEAD is now at a46472e Merge pull request #74 from CrispStrobe/work/expression-em44-followthrough-20261203
+2026-12-03T15:20:21.8747117Z ##[endgroup]
+2026-12-03T15:20:21.8751399Z [command]/usr/bin/git log -1 --format=%H
+2026-12-03T15:20:21.8770318Z a46472e6835824469250a5584f7e8c3cb4f4f70a
+2026-12-03T15:20:21.8777551Z ##[group]Removing auth
+2026-12-03T15:20:21.8780604Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-03T15:20:21.8803733Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-03T15:20:21.8999503Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-03T15:20:21.9018595Z http.https://github.com/.extraheader
+2026-12-03T15:20:21.9022522Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-03T15:20:21.9046488Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-03T15:20:21.9226038Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T15:20:21.9247362Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-03T15:20:21.9425999Z ##[endgroup]
+2026-12-03T15:20:21.9644146Z ##[group]Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+2026-12-03T15:20:21.9644557Z with:
+2026-12-03T15:20:21.9644934Z   node-version: 22
+2026-12-03T15:20:21.9645176Z   always-auth: false
+2026-12-03T15:20:21.9645438Z   check-latest: false
+2026-12-03T15:20:21.9647205Z   token: ***
+2026-12-03T15:20:21.9647429Z ##[endgroup]
+2026-12-03T15:20:22.4318014Z Found in cache @ /opt/hostedtoolcache/node/22.23.5/x64
+2026-12-03T15:20:22.4322902Z (node:2451) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-03T15:20:22.4323978Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-03T15:20:22.4325781Z ##[group]Environment details
+2026-12-03T15:20:27.2854530Z node: v22.23.5
+2026-12-03T15:20:27.2855261Z npm: 10.9.9
+2026-12-03T15:20:27.2855754Z yarn: 1.22.22
+2026-12-03T15:20:27.2856387Z ##[endgroup]
+2026-12-03T15:20:27.2976909Z ##[group]Run node .github/scripts/auto-merge.mjs
+2026-12-03T15:20:27.2977475Z [36;1mnode .github/scripts/auto-merge.mjs[0m
+2026-12-03T15:20:27.6331078Z shell: /usr/bin/bash -e {0}
+2026-12-03T15:20:27.6331496Z env:
+2026-12-03T15:20:27.6333369Z   GH_TOKEN: ***
+2026-12-03T15:20:27.6333611Z   REPO: CrispStrobe/crispbasic
+2026-12-03T15:20:27.6333909Z   EVENT_NAME: workflow_run
+2026-12-03T15:20:27.6334201Z   HEAD_SHA: ec49f4bf516b163bdd87176fa7dba2d7b02853db
+2026-12-03T15:20:27.6334578Z   POLICY_SHA: a46472e6835824469250a5584f7e8c3cb4f4f70a
+2026-12-03T15:20:27.6335082Z   GATE_RUN_ID: 47137231666
+2026-12-03T15:20:27.6335320Z ##[endgroup]
+2026-12-03T15:20:36.6652706Z the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway
+2026-12-03T15:20:38.3850412Z the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway
+2026-12-03T15:20:40.1632954Z the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway
+2026-12-03T15:20:41.0989753Z the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway
+2026-12-03T15:20:42.1788415Z the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway
+2026-12-03T15:20:43.0938760Z the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway
+2026-12-03T15:20:44.0849897Z the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway
+2026-12-03T15:20:45.0269251Z the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway
+2026-12-03T15:20:46.5015621Z the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway
+2026-12-03T15:20:47.4092637Z the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway
+2026-12-03T15:20:48.7923737Z the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway
+2026-12-03T15:20:50.5012454Z the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway
+2026-12-03T15:20:51.2828701Z the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway
+2026-12-03T15:20:52.9621339Z the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway
+2026-12-03T15:20:54.5681328Z the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway
+2026-12-03T15:20:55.7513535Z the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway
+2026-12-03T15:20:58.3446386Z the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway
+2026-12-03T15:20:59.5282510Z the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway
+2026-12-03T15:21:01.3406993Z the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway
+2026-12-03T15:21:02.2307835Z the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway
+2026-12-03T15:21:03.3821810Z the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway
+2026-12-03T15:21:04.3100844Z the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway
+2026-12-03T15:21:06.4461402Z the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway
+2026-12-03T15:21:07.4249875Z the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway
+2026-12-03T15:21:08.2744337Z the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway
+2026-12-03T15:21:09.2282838Z the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway
+2026-12-03T15:21:10.8862380Z PR #76: waiting
+2026-12-03T15:21:10.8864020Z Unverified current test-merge checkout: .github/workflows/cpu-emulation.yml: linux-armv7 on cortex-a7 (checkout evidence unavailable or invalid)
+2026-12-03T15:21:10.8865351Z Unverified current test-merge checkout: .github/workflows/cpu-emulation.yml: linux-arm64 on cortex-a53 (checkout evidence unavailable or invalid)
+2026-12-03T15:21:10.8866505Z Unverified current test-merge checkout: .github/workflows/sdl-bundles.yml: Full SDL linux-x64 (checkout evidence unavailable or invalid)
+2026-12-03T15:21:10.8867669Z Unverified current test-merge checkout: .github/workflows/sdl-bundles.yml: Full native SDL windows-x64 (checkout evidence unavailable or invalid)
+2026-12-03T15:21:10.8868677Z Unverified current test-merge checkout: .github/workflows/sdl-bundles.yml: Full SDL single offline HTML page (checkout evidence unavailable or invalid)
+2026-12-03T15:21:10.8869632Z Unverified current test-merge checkout: .github/workflows/sdl-bundles.yml: Full SDL linux-arm64 (checkout evidence unavailable or invalid)
+2026-12-03T15:21:10.8870932Z Unverified current test-merge checkout: .github/workflows/sdl-bundles.yml: Full SDL ARMv7 CPU execution (checkout evidence unavailable or invalid)
+2026-12-03T15:21:10.8871974Z Unverified current test-merge checkout: .github/workflows/sdl-bundles.yml: Full native SDL macos-x64 (checkout evidence unavailable or invalid)
+2026-12-03T15:21:10.8873159Z Unverified current test-merge checkout: .github/workflows/sdl-bundles.yml: Full native SDL macos-arm64 (checkout evidence unavailable or invalid)
+2026-12-03T15:21:10.8874306Z Unverified current test-merge checkout: .github/workflows/sdl-bundles.yml: Full native SDL windows-arm64 (checkout evidence unavailable or invalid)
+2026-12-03T15:21:10.8876065Z Unverified current test-merge checkout: .github/workflows/windows-wasm.yml: Windows x64 builds and executes WebAssembly (checkout evidence unavailable or invalid)
+2026-12-03T15:21:10.8877315Z Unverified current test-merge checkout: .github/workflows/ci.yml: imported-history (checkout evidence unavailable or invalid)
+2026-12-03T15:21:10.8878424Z Unverified current test-merge checkout: .github/workflows/ci.yml: board-targets (checkout evidence unavailable or invalid)
+2026-12-03T15:21:10.8879498Z Unverified current test-merge checkout: .github/workflows/ci.yml: wasm (checkout evidence unavailable or invalid)
+2026-12-03T15:21:10.8880657Z Unverified current test-merge checkout: .github/workflows/ci.yml: Native arm64 (checkout evidence unavailable or invalid)
+2026-12-03T15:21:10.8881668Z Unverified current test-merge checkout: .github/workflows/ci.yml: source (checkout evidence unavailable or invalid)
+2026-12-03T15:21:10.8882609Z Unverified current test-merge checkout: .github/workflows/ci.yml: Native x64 (checkout evidence unavailable or invalid)
+2026-12-03T15:21:10.8883696Z Unverified current test-merge checkout: .github/workflows/ci.yml: Native compiled C on Windows x64 (checkout evidence unavailable or invalid)
+2026-12-03T15:21:10.8885259Z Unverified current test-merge checkout: .github/workflows/ci.yml: Native compiled C on macOS arm64 (checkout evidence unavailable or invalid)
+2026-12-03T15:21:10.8886480Z Unverified current test-merge checkout: .github/workflows/ci.yml: Portable CLI ubuntu-24.04-arm (checkout evidence unavailable or invalid)
+2026-12-03T15:21:10.8887664Z Unverified current test-merge checkout: .github/workflows/ci.yml: Native compiled C on Windows ARM64 (checkout evidence unavailable or invalid)
+2026-12-03T15:21:10.8888845Z Unverified current test-merge checkout: .github/workflows/ci.yml: Portable CLI windows-2025 (checkout evidence unavailable or invalid)
+2026-12-03T15:21:10.8890025Z Unverified current test-merge checkout: .github/workflows/ci.yml: Native compiled C on macOS x64 (checkout evidence unavailable or invalid)
+2026-12-03T15:21:10.8891269Z Unverified current test-merge checkout: .github/workflows/ci.yml: Portable CLI windows-11-arm (checkout evidence unavailable or invalid)
+2026-12-03T15:21:10.8892693Z Unverified current test-merge checkout: .github/workflows/ci.yml: Portable CLI macos-15 (checkout evidence unavailable or invalid)
+2026-12-03T15:21:10.8893661Z Unverified current test-merge checkout: .github/workflows/ci.yml: Portable CLI macos-15-intel (checkout evidence unavailable or invalid)
+2026-12-03T15:21:10.9001661Z Post job cleanup.
+2026-12-03T15:21:11.0031050Z (node:2767) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-03T15:21:11.0031780Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-03T15:21:11.0215336Z Post job cleanup.
+2026-12-03T15:21:11.0943832Z [command]/usr/bin/git version
+2026-12-03T15:21:11.0968396Z git version 2.56.1
+2026-12-03T15:21:11.0993628Z Temporarily overriding HOME='/home/runner/work/_temp/c5feed60-671f-4705-9033-500d1c8412f5' before making global git config changes
+2026-12-03T15:21:11.0995271Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-03T15:21:11.0996717Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/crispbasic/crispbasic
+2026-12-03T15:21:11.1031501Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-03T15:21:11.1061046Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-03T15:21:11.1283648Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-03T15:21:11.1318716Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-03T15:21:11.1553091Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T15:21:11.1586288Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-03T15:21:11.1958386Z Cleaning up orphan processes
+2026-12-03T15:21:11.2237159Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11d5960a326750d5838078e36cf38b85af677262, actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+

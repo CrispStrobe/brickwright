@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "head": "7ace358348b51e581432e0f559774b2c6d7e1ad0",
+  "base": "8f705a6630ce8d3eb77e12cefaecfeae9452aefa",
+  "testMerge": "56a004b7cdb1c829a3dbfc378771a43f002ddb1c",
+  "tree": "1cc6b861cb3c9f60985855ae2fca53d44e467270",
+  "archive": "original-failure-evidence.tar.xz",
+  "archiveBytes": 244764,
+  "archiveSha256": "084ed21549e38f39dc778dc92c58dc06b2353b6b169ee3ab9b6e8b0645663e33",
+  "decompressedTarBytes": 3389440,
+  "decompressedTarSha256": "80e1a654bd75d27ea91093e8d0a7255b346074fe116aab98d2ac21b4e34f41e8",
+  "files": [
+    {
+      "path": "initial-snapshot.json",
+      "bytes": 70436,
+      "sha256": "5b6087ece39842ea32c4a13642dc4486261f2bfeb4ea06543cdcdb81374e23be"
+    },
+    {
+      "path": "checkpoint-2.json",
+      "bytes": 85695,
+      "sha256": "ff98dbdfebe048c9b7fd6f17cc20e9f0e17ee4bf438ad9dbc698fd8f80e2472b"
+    },
+    {
+      "path": "checkpoint-3.json",
+      "bytes": 85695,
+      "sha256": "f2b9594e0bf7c362c74fd8a734d3045b4d0d549f85f6cfac99c47e973b177e18"
+    },
+    {
+      "path": "checkpoint-4.json",
+      "bytes": 57758,
+      "sha256": "c781502c4ba80cafcf426d56595b8adc6ac83023db6c259e6a3f038c11680d75"
+    },
+    {
+      "path": "checkpoint-5.json",
+      "bytes": 69922,
+      "sha256": "ff6fed7bdd6f7528115b6a437dcf8d52d952a37afab602a0e1be37d0d7131216"
+    },
+    {
+      "path": "checkpoint-6.json",
+      "bytes": 81754,
+      "sha256": "db18a3457b0863e9860f9a487bb0c0f5891ab745ebedcf0b56af03de4e86592e"
+    },
+    {
+      "path": "run-scheduling-2.json",
+      "bytes": 29155,
+      "sha256": "30ceebb0e1ca8d6c54500cb9f0be281d8b7af17bb641958e920fbbad0270ff0d"
+    },
+    {
+      "path": "linux-x64-failure.log",
+      "bytes": 104324,
+      "sha256": "42db3f66036c4eb8038766227e3f2f3800e14eb28289ccf47617c838b8ee20aa"
+    },
+    {
+      "path": "linux-x64-failure-analysis.json",
+      "bytes": 1671,
+      "sha256": "31e027a4b9c2b1d036b86d06ce6d43fb22ee107bb1b76ecc77cb29a74808d9ed"
+    },
+    {
+      "path": "reproduce-kernel-stat.mjs",
+      "bytes": 1222,
+      "sha256": "5427592193afb50acb5c2e7ccb2776185af6f708a9ba83b801a84d4970277d59"
+    },
+    {
+      "path": "first-head-success-proof.json",
+      "bytes": 807,
+      "sha256": "f3e01842eda84f6ffd8c76f3443f83be6c7332daabaed5f75b12b4aa0c907de2"
+    },
+    {
+      "path": "job-144431116711.log",
+      "bytes": 2596096,
+      "sha256": "f7d1500c3b214bc4b728960f514d6295bb21655f9bc2fd26d079faded36a5a52"
+    },
+    {
+      "path": "job-144431116916.log",
+      "bytes": 152377,
+      "sha256": "834e6fd305b985cdeb85799fa557b62479a9d241ca8ef125e5db6999611f6e0d"
+    },
+    {
+      "path": "trusted/auto-merge.mjs",
+      "bytes": 24468,
+      "sha256": "bd1f12ececb983c0ba6057072a54fdd1c1037e06fb069b2af518ac2aacb384ac"
+    },
+    {
+      "path": "trusted/policy-source.json",
+      "bytes": 350,
+      "sha256": "eb171fc482f2bb98f592d08b36d53f07c55019d4c542a836e8f40dc3a37b86d7"
+    }
+  ],
+  "allArchivedEntriesVerified": true
+}

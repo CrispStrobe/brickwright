@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "format": "crispbasic-linux-sdlide-interaction",
+  "status": "failed",
+  "runtimePack": "/tmp/crispbasic-ide-stage-resources-721059a4 relocated",
+  "output": "/tmp/crispbasic-ide-interaction-first-721059a4",
+  "scope": "Original SDLIDE open/edit/save/run/return/quit and independent saved-file reopen/run; Linux only",
+  "checks": [
+    "staged runtime receipt and original SDLIDE bytes verified",
+    "original SDLIDE opens the filename containing spaces and renders",
+    "open screenshot captured"
+  ],
+  "original": {
+    "path": "examples/tools/SDLIDE.bbc",
+    "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+    "bytes": 137727,
+    "sha256": "9544c4d7e03d287c3c01914ec1b1404bff39eb5bdafdfc9892cddf92ddcb56dc"
+  },
+  "runtime": {
+    "target": "linux-x64",
+    "receiptSha256": "97616becde9d5b44cc02ed3186aad83f76bc4ddfda5089ce2d4aa7febd391758",
+    "binarySha256": "a73d79008131cc998cb0fa4d1420563e3631618c851d5290f0bba2a97bb91342"
+  },
+  "helper": {
+    "sourceSha256": "073558cd0717ade46a276db871807799736b0cdebe46dd335539775540679357",
+    "binarySha256": "af2a6de664a7ff0ed465a7be24bdfda56f3d40cf7789128dd191d310f5c41a58",
+    "compiler": "cc",
+    "arguments": [
+      "-std=c11",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-fPIC",
+      "-shared",
+      "/tmp/crispbasic-ide-interaction-721059a4/tests/fixtures/ide-event-driver.c",
+      "-I",
+      "/tmp/crispbasic-ide-277b7cef9193/.build/ide-sdl-prefix/include/SDL2",
+      "-ldl",
+      "-o",
+      "/tmp/crispbasic-ide-interaction-first-721059a4/ide-event-driver.so"
+    ]
+  },
+  "error": {
+    "message": "Timed out waiting for Ctrl+S saves changed source through the original editor",
+    "stack": "Error: Timed out waiting for Ctrl+S saves changed source through the original editor\n    at waitFor (file:///tmp/crispbasic-ide-interaction-721059a4/scripts/verify-ide-linux.mjs:39:11)\n    at async file:///tmp/crispbasic-ide-interaction-721059a4/scripts/verify-ide-linux.mjs:113:5"
+  }
+}

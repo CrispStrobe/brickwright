@@ -1,0 +1,28 @@
+✖ ordinary application assets named entrypoint never select a binary program (194.047302ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 380.686173
+
+✖ failing tests:
+
+test at tests/bundle-sdl.test.mjs:92:1
+✖ ordinary application assets named entrypoint never select a binary program (194.047302ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  222 !== 0
+  
+      at TestContext.<anonymous> (file:///tmp/crispbasic-idepack-8c57e779053b/tests/bundle-sdl.test.mjs:99:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 222,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

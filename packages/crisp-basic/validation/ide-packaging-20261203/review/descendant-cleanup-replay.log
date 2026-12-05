@@ -1,0 +1,13 @@
+{
+  "topology": {
+    "launcher": 27,
+    "descendant": 29,
+    "runtimeGroup": 28
+  },
+  "cleanupError": "Timed out waiting for owned subprocess output streams to close after cleanup",
+  "descendantStillAlive": true,
+  "finalExit": {
+    "code": null,
+    "signal": "SIGKILL"
+  }
+}

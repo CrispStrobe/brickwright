@@ -1,19 +1,23 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// CrispBASIC's original C ABI for Arduino SDK hosts. The generated C unit
-// contains the BASIC program and runtime; host.cpp only implements device I/O.
+// CrispBASIC's C ABI for board hosts. Generated C owns the BASIC program
+// and runtime. The host supplies device I/O.
 import configuration from './sdk-boards.json' with {type: 'json'};
 
 export const SDK_BOARDS = configuration.boards;
 
+// This source target uses an external nRF51 simulator host. It must not be
+// listed as an Arduino SDK build target.
+const calliopeMiniV1 = {inputPins: [0, 1, 2, 3], outputPins: [0, 1, 2, 3]};
+
 export function sdkCompilerPlatform(target) {
-    const board = SDK_BOARDS[target];
+    const board = target === 'calliope-mini-v1' ? calliopeMiniV1 : SDK_BOARDS[target];
     if (!board) return null;
     const capacity = Math.max(...board.inputPins) + 1;
     const valid = pins => pins.map(pin => `pin == ${pin}`).join(' || ') || '0';
     const pullups = board.outputPins.filter(pin => !(target === 'esp8266' && pin === 16));
     return `
 #include <stdarg.h>
-/* CrispBASIC host ABI, provided by the accompanying Arduino host.cpp. */
+/* CrispBASIC host ABI, supplied by the board support. */
 extern void crispbasic_sdk_init(void);
 extern void crispbasic_sdk_putchar(unsigned char byte);
 extern int crispbasic_sdk_getchar(void);

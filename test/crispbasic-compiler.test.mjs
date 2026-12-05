@@ -79,7 +79,7 @@ test('micro:bit BASIC downloads SDK C source and keeps the BASIC editor and mach
     editor.saveBlob = (...args) => { download = args; };
     await editor.compileCrispBasic();
     assert.deepEqual(request, {source: document.code, device: 'microbit', filename: 'lesson.bas'});
-    assert.deepEqual(download, [sdkSource, 'microbit-v2-basic.c', 'text/x-c']);
+    assert.deepEqual(download, [sdkSource, 'microbit-v2-basic.c', 'text/x-c', {allowBrowserShare: false}]);
     assert.equal(editor.state.codeDocument, document);
     assert.equal(editor.state.lang, 'basic');
     assert.equal(editor.state.busy, false);
@@ -113,7 +113,10 @@ test('an asynchronous compiler load cannot overwrite an edited or replaced docum
 test('Code offers every exact supplier source target with the correct C standard', () => {
     const listed = Object.fromEntries(crispBasicSourceTargets.map(route => [route.id, route.compact ? 'crispbasic-c89' : 'crispbasic-c99']));
     assert.equal(Object.keys(listed).length, crispBasicSourceTargets.length);
-    assert.deepEqual(listed, Object.fromEntries(listCompilerTargets().map(route => [route.id, route.backend])));
+    assert.deepEqual(listed, {
+        ...Object.fromEntries(listCompilerTargets().map(route => [route.id, route.backend])),
+        'calliope-mini-v1': 'crispbasic-c99'
+    });
 });
 
 test('compiler adapter maps only exact supported targets and preserves compiler diagnostics', async () => {
@@ -123,7 +126,7 @@ test('compiler adapter maps only exact supported targets and preserves compiler 
     assert.equal(basicCompilerTarget('arduino-mega'), 'arduino-mega');
     assert.equal(basicCompilerTarget('z80'), 'cpm8080');
     assert.equal(basicCompilerTarget('microbit'), 'microbit-v2');
-    assert.throws(() => basicCompilerTarget('calliopemini'), /no platform adapter/);
+    assert.equal(basicCompilerTarget('calliopemini'), 'calliope-mini-v1');
     assert.throws(() => basicCompilerTarget('stm32f030'), /no platform adapter/);
     let received;
     const result = await prepareCompiledBasic({source: 'PRINT "ok"', device: 'pico', filename: 'board.bas',

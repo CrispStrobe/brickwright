@@ -1,11 +1,29 @@
 # ACK EM and shared toolchain roadmap
 
 Status: implementation in progress, 2026-12-03. The compact EM44 pilot from
-#73 is preserved with the current compiler repairs in #74. Its presence does
-not complete EM03 qualification or add a rich EM runtime, an EM debugger,
-EM22, browser stages or a 64-bit machine model.
+#73 is preserved with the compiler repairs in #74. #77 has since merged as
+`8f705a6630ce8d3eb77e12cefaecfeae9452aefa`, adding its separately qualified
+compact EM22 route. The current catalog has 36 targets, including 15 compact
+routes. This does not add a rich EM runtime, an EM debugger, browser stages or
+a 64-bit machine model, or complete the broader EM03/EM04 acceptance work.
 
-The latest inspected main is
+The IDE continuation is tracked separately in
+[PLAN Priority 20](../PLAN.md#priority-20-full-ide-execution-packaging-and-compilation-boundaries)
+and [PR #79](https://github.com/CrispStrobe/crispbasic/pull/79), preserving the
+held [#78](https://github.com/CrispStrobe/crispbasic/pull/78) source and actual
+merged #77 main. It retains the merged #74 and #76 histories and #78's
+byte-preserving launch/resource stage.
+The continuation adds verified native IDE packages, the original entry identity,
+resource lifetime, macOS code/data layout and relocated Linux editing-lifecycle
+evidence. Each candidate retains its own current-source/current-main gate;
+complete per-platform GUI and versioned packages remain Priority 19 delivery.
+#78's 26 successful jobs qualified its historical base; after main advanced,
+the trusted policy correctly withheld integration. The composition selects
+both compiler and compact tiers for a fresh 27-job gate. EM22 retains #77's
+target/provider contract; no additional EM or 64-bit support is inferred from
+the IDE work.
+
+The earlier desktop-roadmap intake recorded main
 [`929b813348cb180917da95a5babfbf533310119c`](https://github.com/CrispStrobe/crispbasic/commit/929b813348cb180917da95a5babfbf533310119c),
 the merge of [#73](https://github.com/CrispStrobe/crispbasic/pull/73), preserving
 the earlier #67 implementation baseline. This documentation follow-up starts

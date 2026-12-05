@@ -7,6 +7,130 @@ checkout of this repository without prior session context.
 
 ## Current Status — 2026-12-03
 
+### Native SDLIDE package continuation
+
+[#79](https://github.com/CrispStrobe/crispbasic/pull/79) continues the frozen
+#78 head `9d802f3497dc347d0bfa4a6e320c2103281eda3b`. Intake re-read this plan,
+the shared roadmap, recent PRs and all 166 remote heads, keeping the EM22 lane
+separate. Remote checkpoints `6fff688` and `7a5253b` preserve that implementation
+incrementally. All 26 selected #78 jobs subsequently passed with verified
+immutable checkout identities against historical main `b02dd756`. Meanwhile,
+#77 merged independently as `8f705a6630ce8d3eb77e12cefaecfeae9452aefa`.
+The unmodified trusted policy correctly stopped on the changed live main,
+despite stale PR base metadata. #79 now preserves both exact histories and
+the actual main merge. Its combined tree requires fresh current-head/current-main
+qualification with `ci:compiler` and `ci:compact` (27 selected jobs); the older
+#78 results do not authorize its integration. Original logs and the rejection
+are retained in the [qualification record](validation/ide-packaging-20261203/pr78-qualification/README.md).
+
+The first #79 hosted Linux SDL build succeeded, then one native test failed
+because verifier cleanup rejected an unrelated valid kernel-process record
+with group/session zero. The scanner now excludes those records from ownership
+discovery while retaining positive-group signaling and PID/start-time proofs.
+The original job, synthetic diagnosis, seven focused before/after regressions
+and actual-launcher cleanup replay are preserved. Repaired local execution
+passes 39 native SDL tests, 465 source tests (one explicit macOS-only skip),
+and the complete 16-check packaged interaction. All 27 hosted jobs must qualify
+the repaired head afresh; first-head successes are historical evidence only.
+
+`bundle:ide` now verifies the complete locked stage and embeds the original
+tokenized `SDLIDE.bbc` under its actual name. A bounded explicit native entry
+descriptor preserves its arguments without passing the IDE through the generic
+text bundler. An actual packaged run exposed premature extraction cleanup after
+the editor exited while its child still needed resources. Linux now adopts and
+waits for its owned descendants, forwards signals to their group and preserves
+the editor's status. Windows has the matching job-lifetime repair and a real
+native regression selected in its CI jobs; local Linux does not establish
+Windows execution. Malformed executable flags and a generic macOS namespace
+collision found independently are repaired with original failing regressions.
+
+The macOS IDE layout keeps executable code in `Contents/MacOS` and libraries,
+examples and notices in `Contents/Resources`. One generated, validated relative
+symlink satisfies the original editor's library-relative child-runtime lookup.
+Native signing, resource-seal tampering, ZIP round-trip and relocation tests are
+selected on macOS. Portable archive checks are not a substitute for that gate
+or for complete IDE interaction on an M1 or Intel Mac.
+
+The unchanged editor passes 16 checks through a relocated Linux x64 executable:
+verified original editor and every extracted resource, real edit/exact save/F9,
+independently observed child status, editor return/normal quit/preferences, and
+an uninstrumented second saved-file run with extraction cleanup. The direct
+stage retains its separate 13-check result. A fresh diagnostic Linux host build
+and the original failures/repairs are retained in the
+[package evidence](validation/ide-packaging-20261203/README.md). Local dependency
+provenance, offscreen rendering and command-line document opening still limit
+that evidence. File pickers, debugger/add-ins, complete other-OS GUI workflows,
+credentialed signing and versioned delivery remain open. The pinned upstream
+runtime also retains its Linux `RUN` command-copy limit of 259 bytes:
+a longer verifier path reproduced a truncated quoted command; a shorter path
+passes all checks with the identical package and verifier. The integrated EM22
+main has 36 compiler catalog routes, including 15 compact routes. The refreshed
+unchanged-IDE audit makes 74 attempts (two IDEs, 36 targets plus native binary64):
+all refuse, with no emitted C and the same first diagnostics. The packaging work
+adds no independent compiler implementation or provider-pin changes beyond
+preserving actual main. Earlier status sections are historical snapshots.
+
+### SDLIDE directory and byte-preserving launch follow-through
+
+[#78](https://github.com/CrispStrobe/crispbasic/pull/78) continues the frozen
+#76 head `ec49f4bf516b163bdd87176fa7dba2d7b02853db`, preserving #75's exact
+documentation history. The 166-branch intake found no competing IDE staging or
+encoding implementation. #77's separate EM22 candidate is retained without
+target-catalog or provider-pin changes here. Current-source qualification and
+the trusted current-base merge policy still apply to this new continuation.
+#76's complete 26-job matrix passed, but its trusted integration gate could
+not acquire checkout logs because the newer GitHub CLI refuses their terminal
+escape sequences. The preserved gate log identifies that transport defect;
+successful jobs do not replace the required immutable checkout proof.
+The unmodified trusted `a46472e` policy subsequently verified all 26 original
+checkout logs and both fresh evidence snapshots through a read-only connector
+transport. After final head/base checks, #76 was merged with its exact head
+lease as `b02dd75685aba91f65fcfc053bca9053a0338a0e`, tree `22fb7cd7`.
+#75 is also recorded merged through that preserved ancestry. #78 includes this
+new main and the narrow conditional GitHub CLI log-capture repair; all 114
+workflow contracts pass. Its changed source still requires its own full
+current-head/current-main qualification. The complete original-policy proof
+and actual integration result are retained separately in the evidence.
+
+The direct native SDL runner now loads validated tokenized bytes through the
+native loader. This repairs the unchanged chooser's quoted UTF-8/C1 failure
+at physical 59:32 while retaining the strict text and independent compiler
+contracts. It preserves original record numbers, literal bytes, arguments,
+caller directory and batch lifetime, and refuses the native loader's 255-byte
+UTF-8 pathname truncation boundary before execution. General bundle/session
+binary-to-text routes retain their separate transport limit.
+
+`stage:ide` creates a separate verified runtime directory from the exact SDLIDE
+resource inventory: 27 unchanged upstream files plus two complete embedded
+DejaVu notices. It retains original runtime bytes/receipt, checks all resource
+hashes, refuses existing outputs and rejects source/output overlap or target
+path collisions. Independent review caught case-folded `runtime.json` aliases
+when staging Windows/macOS targets on Linux; the normalized name and directory
+prefix now fail before publication.
+
+Fresh Linux x64 headless and full SDL builds succeed after selecting the
+available NASM executable. The SDL build uses the earlier documented diagnostic
+header/library prefix and is not a release dependency qualification. A relocated
+stage starts the unchanged SDLIDE and completes its original `-a` clean-quit
+path. A separate 13-check Linux x64 interaction run opens, edits, saves exact
+bytes, runs and observes child exit zero, returns to the editor, quits cleanly,
+then reopens and runs the saved file without the event helper. The exact final
+verifier passed on both the earlier runtime and the fresh build. Native and
+WASM compiler parity pass 1,433 and 1,324 checks; the compiler suite retains
+2,091 passes, 38 explicit skips and the unchanged local LeakSanitizer/ptrace
+failure. Sanitizers remain enabled. Current-candidate hosted qualification
+is separate from these local receipts; see the [IDE guide](docs/ide-build-status.md) and
+[follow-through evidence](validation/ide-directory-followthrough-20261203/README.md).
+
+Two newly isolated package gaps remain: generic launchers replace the IDE's
+expected `SDLIDE.bbc` command identity with `main.bas`, and macOS resource
+placement breaks `@lib$+"../examples/..."`. The latter must be fixed together
+with `@lib$+"../bbcsdl"` child lookup and proper app signing/resource sealing.
+An exploratory all-data-under-MacOS mapping is preserved then reverted; no
+unqualified app layout is retained. The development stage excludes upstream
+Create Application, the chooser/FreeSans, printing providers and other
+unqualified extensions. Whole-IDE independent compilation is still refused.
+
 ### IDE execution and compilation continuation
 
 The recent PR composition [#74](https://github.com/CrispStrobe/crispbasic/pull/74)
@@ -25,8 +149,9 @@ SDL input, target-based desktop build dispatch and inherited launch overrides
 that made an IDE child reload its parent. Fresh Linux x64 headless and full SDL
 builds succeed. The unchanged pinned SDLIDE displays its editor and executes
 an authored BASIC program through its original Run path. This is bounded
-startup/Run evidence; open/edit/save/reopen, interactive menus and complete IDE
-distribution are not yet qualified. The local SDL dependency prefix combines
+startup/Run evidence at that historical checkpoint; #78 adds the bounded Linux
+editing lifecycle above. Interactive menus and complete IDE distribution remain
+open. The local SDL dependency prefix combines
 locked headers with authenticated CI shared libraries and is a diagnostic
 setup, not a same-source release qualification.
 
@@ -1753,6 +1878,16 @@ than invent a second release or qualification contract.
 - [x] Pin and audit unchanged SDLIDE/TouchIDE blobs against every compiler
       catalog target and native binary64. Record first refusals as diagnostic
       evidence, not a complete feature inventory or linked IDE build.
+- [x] Package the exact locked SDLIDE stage with its original tokenized entry
+      identity, validated launcher capability, complete inventory and preserved
+      generic application namespace. Keep corruption/output-preservation tests.
+- [x] Reproduce and repair Linux package cleanup while an IDE child still uses
+      resources; preserve editor status and process-group signal behavior.
+      Select corresponding real Windows job-lifetime checks without inferring
+      their result from local Linux execution.
+- [x] Implement the macOS IDE code/resource layout and narrow internal child
+      runtime link. Select native signing, seal, archive and relocation checks;
+      implementation and portable tests do not complete native GUI qualification.
 - [ ] Qualify the exact changed native SDL sources on all seven supported host
       targets and the layered web build. Reuse existing hosted jobs and retain
       immutable checkout, output and failure receipts. Existing #74 runtime
@@ -1761,15 +1896,31 @@ than invent a second release or qualification contract.
       libraries, toolbar/help/keyword assets, chosen font providers and their
       real notices. Preserve original source hashes and required relative
       layouts; do not treat the audit-only source lock as a packaging manifest.
+      The `stage:ide` continuation now implements the bounded SDLIDE development
+      inventory and verifies relocation/startup. Complete help/optional-tool,
+      installed-package and per-platform workflow closure remains open.
 - [ ] Qualify unmodified IDE open/edit/save/reopen/run/return/quit behavior,
       including paths with spaces, child errors, multiple invocations and
       relocated installations on each intended OS. Retain the actual GUI
       outputs. Decide and qualify the upstream chooser's source-encoding path
       separately from direct SDLIDE launch.
+      The bounded Linux x64 path now passes all 13 interaction checks, including
+      exact save bytes, observed child status, parent quit and a second run.
+      The relocated executable adds verified extraction/resource identity and
+      cleanup for both invocations, passing all 16 packaged checks. Installed
+      startup/run tests are selected on native Linux x64/ARM64; ARMv7 retains
+      its QEMU stage check with packaged child execution separate.
+      The unchanged chooser now renders through native byte transport; chooser
+      selection, child failures, menus and other-OS IDE workflows remain open.
 - [ ] Deliver interpreter-backed IDE packages through Priority 19 only after
       resource closure and installed execution pass. Qualify browser file and
       process behavior separately; native mobile build support and real mobile
       browser coverage need their own evidence.
+      The dedicated package route now preserves the original `SDLIDE.bbc`
+      argument identity. Qualify its implemented macOS resource layout and
+      compatibility link on native macOS with strict signing, then complete
+      intended-OS IDE workflows and the versioned distribution gate. Do not
+      infer release delivery from local packages or expiring CI artifacts.
 - [ ] Scope independent whole-IDE compilation from the preserved originals:
       anonymous/raw structure layout, continued ON/events, SYS/ABI and pointer
       semantics, dynamic INSTALL/RUN/CHAIN/EVAL, libraries and host services.

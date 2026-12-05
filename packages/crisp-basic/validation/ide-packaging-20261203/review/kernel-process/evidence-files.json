@@ -1,0 +1,34 @@
+{
+  "after-regressions.log": {
+    "bytes": 814,
+    "sha256": "b6d755a70b0ad00c6312572949e2aaffbdac5edc64b71fb074b43434ffa755fc"
+  },
+  "after-source-hashes.json": {
+    "bytes": 980,
+    "sha256": "dbe37a8db86c996b49c8e1c300d5627e03b8c58230a732b3645faf3a381ba9d1"
+  },
+  "before-regressions.log": {
+    "bytes": 1534,
+    "sha256": "21e383b46e98050842cb50dfd1a9e1d4cdae2c953bc5467ed6ea7399cbd3209f"
+  },
+  "before-source-hashes.json": {
+    "bytes": 2051,
+    "sha256": "56f86588ce58ca09eb4d086c5181113e0966c09fbfb6fe030c1f5d8c18922e9b"
+  },
+  "before-test-hashes.json": {
+    "bytes": 439,
+    "sha256": "4fd166b4467b5eab3798417392be79fbb55ee190748c4762ee982f3b16331fe5"
+  },
+  "native-cleanup-replay.log": {
+    "bytes": 234,
+    "sha256": "eefa75870e313749a74bab35fe390edf5bac3f218b0aa4ae3ba5579eb4088354"
+  },
+  "native-cleanup-replay.mjs": {
+    "bytes": 2827,
+    "sha256": "7721a67a551a09c19691c8ca27335bfa3c10506cbab12ccebc09f24f76d0687b"
+  },
+  "native-cleanup-report.json": {
+    "bytes": 234,
+    "sha256": "eefa75870e313749a74bab35fe390edf5bac3f218b0aa4ae3ba5579eb4088354"
+  }
+}

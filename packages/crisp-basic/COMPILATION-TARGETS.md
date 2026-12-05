@@ -36,6 +36,15 @@ artifact hashes and compiler commands. `--emit-c` stops after C generation;
 `--emit-project` on an SDK target exports a buildable project archive. Neither
 is reported as a completed firmware build.
 
+## Simulator host source targets
+
+`compileSource(source, {target: 'calliope-mini-v1'})` emits C99 for an external
+Calliope mini 1.x nRF51 simulator host. BASIC digital I/O accepts logical ring
+pads P0–P3 as `0`–`3`. The host maps those IDs to GPIO 0, 1, 2, and 22 and
+supplies the SDK ABI for input, output, UART, and timing. This API entry emits
+C source for simulator integration. Building a physical-device image requires
+a separate board package and hardware qualification.
+
 ## Target map
 
 `C99` below uses the established compiler and its full documented subset.

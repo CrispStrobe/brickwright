@@ -1,0 +1,25 @@
+{
+  "records": [
+    {
+      "pid": 17,
+      "error": "ENOENT: no such file or directory, open '/proc/17/task/17/children'"
+    },
+    {
+      "pid": 17,
+      "error": "ENOENT: no such file or directory, open '/proc/17/task/17/children'"
+    },
+    {
+      "pid": 17,
+      "error": "ENOENT: no such file or directory, open '/proc/17/task/17/children'"
+    },
+    {
+      "pid": 17,
+      "error": "ENOENT: no such file or directory, open '/proc/17/task/17/children'"
+    },
+    {
+      "pid": 17,
+      "error": "ENOENT: no such file or directory, open '/proc/17/task/17/children'"
+    }
+  ],
+  "stream": ""
+}

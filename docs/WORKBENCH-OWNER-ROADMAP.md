@@ -81,10 +81,13 @@ The host interpreter belongs to Scratch stage / In-app. An existing portable or
 explicitly connected circuit project can still use the host to drive its circuit.
 The micro:bit V2 profile exports the source produced by the pinned SDK compiler.
 Its examples are scoped to that profile. Calliope mini 1.x uses the
-board-specific C99 source target. Brickwright pins the browser compiler at
-`607e95dde7c47a33eaa050f81e917cf92b1635ff`. The GUI needs a configured
-compiler endpoint and bundled LabWired to offer Run.
+board-specific C99 source target. The browser compiler and vendored interpreter
+source both use CrispBASIC `c4c82a41a2a5aa572f7822c5cbfee9049c3e6fd2`.
+This revision includes Calliope C99 generation, Spectrum C89 ROM generation,
+and the micro:bit V2 SDK linker change for floating-point output. The GUI
+needs a configured compiler endpoint and bundled LabWired to offer Run.
 [CrispBASIC PR #86](https://github.com/CrispStrobe/crispbasic/pull/86)
+[CrispBASIC PR #90](https://github.com/CrispStrobe/crispbasic/pull/90)
 [Calliope compiler setup](../services/calliope-crispbasic/README.md)
 
 Run the firmware probe with the packaged compiler, LabWired assets, ARM GNU

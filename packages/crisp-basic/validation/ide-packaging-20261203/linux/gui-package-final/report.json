@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 1,
+  "format": "crispbasic-linux-sdlide-interaction",
+  "status": "passed",
+  "runtimePack": "/tmp/crispbasic-idepack-8c57e779053b/.build/ide-package-stage-v2",
+  "output": "/tmp/crispbasic-idepack-8c57e779053b/.build/interaction-package-v2",
+  "delivery": "relocated-self-extracting-package",
+  "scope": "Original SDLIDE open/edit/save/run/return/quit and independent saved-file reopen/run; Linux only",
+  "checks": [
+    "staged runtime receipt and original SDLIDE bytes verified",
+    "exact descendant editor and every extracted runtime resource verified before events",
+    "original SDLIDE opens the filename containing spaces and renders",
+    "open screenshot captured",
+    "Ctrl+S saves changed source through the original editor",
+    "saved source screenshot captured",
+    "F9 runs the edited program and writes its exact marker",
+    "child prints the independent completion marker",
+    "generated child exits normally with status zero",
+    "editor is responsive and renders after child execution",
+    "original SDL_QUIT handler exits the parent",
+    "original exit handler writes its preference file",
+    "first packaged invocation removes its extracted runtime",
+    "second invocation reopens the saved file and runs it",
+    "second original -r -a invocation exits cleanly",
+    "uninstrumented second package run cleans extraction and preserves application bytes"
+  ],
+  "verifier": {
+    "sha256": "5b0a857d84219259d5d7a555898a9af50bcc164bc2418ebb45632e7bf17c735a",
+    "node": "v24.22.3",
+    "processLifecycleSha256": "2bd2bf9595f717c67dc1821ec48146d9cbf15295d4fb19027de09a19e0596b96",
+    "platform": "linux",
+    "architecture": "x64"
+  },
+  "original": {
+    "path": "examples/tools/SDLIDE.bbc",
+    "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+    "bytes": 137727,
+    "sha256": "9544c4d7e03d287c3c01914ec1b1404bff39eb5bdafdfc9892cddf92ddcb56dc"
+  },
+  "runtime": {
+    "target": "linux-x64",
+    "receiptSha256": "9e2d64ca5e2be9dc65db360f69617b58e881fc73f24fc23275f888acd349955a",
+    "binarySha256": "62a4aac56ea2a2d09266bb7ea25bc166d7d25885cb9226432b6e6dbd19cd342c"
+  },
+  "package": {
+    "input": "/tmp/crispbasic-idepack-8c57e779053b/.build/ide-package-linux-v2",
+    "relocated": "/tmp/crispbasic-idepack-8c57e779053b/.build/interaction-package-v2/relocated installation/Editor application",
+    "bytes": 5406743,
+    "sha256": "cbd6a9c56eb214f66d09bbb7d5c73e531a1e094b789e7b5c68a29daaba8359fd",
+    "extractionParent": "/tmp/crispbasic-idepack-8c57e779053b/.build/interaction-package-v2/private extraction"
+  },
+  "helper": {
+    "sourceSha256": "b8c26facf7f34d79c755f68dc3466a59784c9fcc2033bd37a669cb0e598aab6b",
+    "binarySha256": "546af164d5d61f4b1a52fcb91615c07b3a1e9f5cd3532982a68a97cdfbb4e5b1",
+    "compiler": "cc",
+    "arguments": [
+      "-std=c11",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-fPIC",
+      "-shared",
+      "/tmp/crispbasic-idepack-8c57e779053b/tests/fixtures/ide-event-driver.c",
+      "-I",
+      "/workspace/scratch/277b7cef9193/crispbasic/.build/ide-sdl-prefix/include/SDL2",
+      "-ldl",
+      "-o",
+      "/tmp/crispbasic-idepack-8c57e779053b/.build/interaction-package-v2/ide-event-driver.so"
+    ]
+  },
+  "packagedEditor": {
+    "pid": 23,
+    "filename": "/tmp/crispbasic-idepack-8c57e779053b/.build/interaction-package-v2/private extraction/crispbasic-sdl-ZZjCbz/runtime/examples/tools/SDLIDE.bbc",
+    "directory": "/tmp/crispbasic-idepack-8c57e779053b/.build/interaction-package-v2/private extraction/crispbasic-sdl-ZZjCbz",
+    "executable": "/tmp/crispbasic-idepack-8c57e779053b/.build/interaction-package-v2/private extraction/crispbasic-sdl-ZZjCbz/runtime/bbcsdl",
+    "processGroup": 23,
+    "processStartTicks": "4296163",
+    "lineage": [
+      {
+        "pid": 23,
+        "parent": 22,
+        "processGroup": 23,
+        "processStartTicks": "4296163"
+      },
+      {
+        "pid": 22,
+        "parent": 5,
+        "processGroup": 22,
+        "processStartTicks": "4296161"
+      }
+    ],
+    "originalSha256": "9544c4d7e03d287c3c01914ec1b1404bff39eb5bdafdfc9892cddf92ddcb56dc",
+    "verifiedRuntimeFiles": 48
+  },
+  "saved": {
+    "bytes": 120,
+    "sha256": "06f9ceed8df5655487f99f18c40b27a21155c6b25c4beb5d89cc19d58e986f50"
+  },
+  "childExit": {
+    "pid": 46,
+    "code": 0,
+    "mechanism": "test-only passive GNU on_exit observer for the exact generated child path"
+  },
+  "firstExit": {
+    "code": 0,
+    "signal": null
+  },
+  "secondExit": {
+    "code": 0,
+    "signal": null
+  },
+  "eventLogSha256": "40bb62ee20bfddc34e3d4b4d7316d50d2abe0da0b8b1d6db8dd4a0c6b69f10fd"
+}

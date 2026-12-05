@@ -19,7 +19,7 @@ const compactSource = [
     '120 s% += 20 : RETURN'
 ].join('\n') + '\n';
 
-test('line flow emits on all 21 C99 targets and all 15 compact targets for static integer jumps', () => {
+test('line flow emits on all 21 C99 targets and all 16 compact targets for static integer jumps', () => {
     for (const target of listCompilerTargets()) {
         const result = compileSource(compactSource, {target: target.id});
         assert.equal(result.metadata.target, target.id);

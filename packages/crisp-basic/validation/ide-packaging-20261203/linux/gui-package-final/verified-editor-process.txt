@@ -1,0 +1,3 @@
+CRISP_IDE_TEST_PROCESS_V1
+23
+/tmp/crispbasic-idepack-8c57e779053b/.build/interaction-package-v2/private extraction/crispbasic-sdl-ZZjCbz/runtime/examples/tools/SDLIDE.bbc

@@ -1,0 +1,16 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @crispstrobe/crispbasic@0.1.0-dev.8 build:sdl:native
+> node scripts/build-sdl-native.mjs
+
+In file included from /tmp/crispbasic-ide-277b7cef9193/.build/ide-sdl-prefix/include/SDL2/SDL.h:34,
+                 from /tmp/crispbasic-ide-721059a4/.build/sdl/native/linux-x64/include/SDL2_gfxPrimitives.h:40,
+                 from /tmp/crispbasic-ide-721059a4/.build/sdl/native/linux-x64/src/bbcsdl.c:19:
+/tmp/crispbasic-ide-721059a4/.build/sdl/native/linux-x64/src/bbcsdl.c: In function ‘maintick’:
+/tmp/crispbasic-ide-277b7cef9193/.build/ide-sdl-prefix/include/SDL2/SDL_atomic.h:344:54: warning: value computed is not used [-Wunused-value]
+  344 | #define SDL_AtomicDecRef(a)    (SDL_AtomicAdd(a, -1) == 1)
+      |                                ~~~~~~~~~~~~~~~~~~~~~~^~~~~
+/tmp/crispbasic-ide-721059a4/.build/sdl/native/linux-x64/src/bbcsdl.c:1271:25: note: in expansion of macro ‘SDL_AtomicDecRef’
+ 1271 |                         SDL_AtomicDecRef ((SDL_atomic_t*) &nUserEv) ;
+      |                         ^~~~~~~~~~~~~~~~
+Built full SDL runtime pack /tmp/crispbasic-ide-721059a4/.build/sdl/native/linux-x64/runtime
