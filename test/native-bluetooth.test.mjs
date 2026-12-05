@@ -1236,6 +1236,55 @@ describe('a hub connection, end to end', () => {
         device.gatt.disconnect();
     });
 
+    test('the chooser waits for native confirmation of the selection before resolving', async t => {
+        t.after(closeTestChoosers);
+        native.status.stopDiscovery = true;
+        const handle = native.handle.bind(native);
+        let acknowledge;
+        let sawSelection;
+        const confirmation = new Promise(resolve => {
+            sawSelection = resolve;
+        });
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'stopDiscovery') return handle(socket, message);
+            native.sent.push(message);
+            acknowledge = () => socket.deliver({id: message.id, result: null});
+            sawSelection(message.params);
+        });
+        let resolved = false;
+        const request = pickHub().then(device => {
+            resolved = true;
+            return device;
+        });
+        try {
+            const params = await within(confirmation, 1000, 'selection confirmation request');
+            assert.equal(params.peripheralId, 'A1B2');
+            assert.equal(resolved, false);
+            await assert.rejects(requestWith([{services: [BOOST_SERVICE]}]), {name: 'InvalidStateError'});
+        } finally {
+            acknowledge?.();
+        }
+        assert.equal((await within(request, 1000, 'confirmation reply')).id, 'A1B2');
+    });
+
+    test('a rejected selection ends discovery and permits a fresh chooser', async t => {
+        t.after(closeTestChoosers);
+        native.status.stopDiscovery = true;
+        const handle = native.handle.bind(native);
+        let rejected = false;
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'stopDiscovery' || rejected) return handle(socket, message);
+            native.sent.push(message);
+            rejected = true;
+            socket.deliver({id: message.id, error: {code: -32000, message: 'selection was refused'}});
+        });
+        await within(assert.rejects(pickHub(), /selection was refused/), 1000, 'rejected selection');
+        const [selection, cancellation] = native.sent.filter(message => message.method === 'stopDiscovery');
+        assert.equal(selection.params.peripheralId, 'A1B2');
+        assert.deepEqual(cancellation.params, {scanId: selection.params.scanId});
+        assert.equal((await within(pickHub(), 1000, 'replacement chooser')).id, 'A1B2');
+    });
+
     test('late results, failure and completion for a previous scan cannot reach the new chooser', async t => {
         t.after(closeTestChoosers);
         const handle = native.handle.bind(native);

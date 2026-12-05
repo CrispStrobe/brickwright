@@ -812,7 +812,8 @@ const findDevice = async (options, scanId) => {
     const offClose = session.on('sessionDidClose', () => picker.dismiss(tx('disconnected'), 'NetworkError'));
 
     const scan = new AbortController();
-    let selection;
+    const canStopDiscovery = status?.stopDiscovery === true;
+    let selectionConfirmed = false;
     try {
         // Wait for the reply before returning a device, while letting Cancel
         // reject immediately even if the native peer has not replied yet.
@@ -822,7 +823,10 @@ const findDevice = async (options, scanId) => {
                 filters, exclusionFilters, optionalServices, acceptAllDevices, scanId
             }, {signal: scan.signal})
         ]);
-        selection = chosen.id;
+        if (canStopDiscovery) {
+            await session.request('stopDiscovery', {scanId, peripheralId: chosen.id}, {signal: scan.signal});
+            selectionConfirmed = true;
+        }
         bleLog('info', 'ble', 'chose', `${chosen.name} (${chosen.id})`);
         return new BluetoothDevice(chosen.id, chosen.name, status || undefined);
     } finally {
@@ -832,8 +836,8 @@ const findDevice = async (options, scanId) => {
         offDone();
         offClose();
         picker.dismiss(tx('scanFailed'));
-        if (status?.stopDiscovery === true && session.isOpen) {
-            session.request('stopDiscovery', {scanId, peripheralId: selection}).catch(error => {
+        if (canStopDiscovery && !selectionConfirmed && session.isOpen) {
+            session.request('stopDiscovery', {scanId}).catch(error => {
                 bleLog('debug', 'ble', 'could not stop Bluetooth discovery', error.message);
             });
         }

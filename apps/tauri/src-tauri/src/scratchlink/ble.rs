@@ -40,9 +40,15 @@ use super::Outbound;
 #[derive(Default)]
 pub struct SessionState {
     next_ping: AtomicUsize,
-    discovery: Mutex<Option<Arc<Discovery>>>,
+    discovery: Mutex<ClientDiscovery>,
     connection: Arc<ConnectionState>,
     peripheral: Arc<Mutex<Option<ConnectedPeripheral>>>,
+}
+
+#[derive(Default)]
+struct ClientDiscovery {
+    current: Option<Arc<Discovery>>,
+    selections: HashMap<String, HashSet<Uuid>>,
 }
 
 struct Discovery {
@@ -68,10 +74,10 @@ impl Discovery {
         }
     }
 
-    fn stop(&self, selection: Option<&str>) -> Result<(), String> {
+    fn stop(&self, selection: Option<&str>) -> Result<bool, String> {
         let mut reported = self.reported.lock().map_err(|error| error.to_string())?;
         if *self.stopped.borrow() {
-            return Ok(());
+            return Ok(false);
         }
         if let Some(address) = selection {
             let devices = reported
@@ -83,7 +89,7 @@ impl Discovery {
             *reported = None;
         }
         self.stopped.send_replace(true);
-        Ok(())
+        Ok(true)
     }
 
     async fn until_stopped(&self, task: impl Future<Output = ()>) {
@@ -292,30 +298,44 @@ impl SessionState {
             reported: Mutex::new(Some(HashSet::new())),
             stopped: watch::Sender::new(false),
         });
-        let mut current = self.discovery.lock().map_err(|e| e.to_string())?;
+        let mut discovery = self.discovery.lock().map_err(|e| e.to_string())?;
         if self.connection.closed.load(Ordering::Acquire) {
             return Err("Bluetooth session closed".into());
         }
-        if let Some(previous) = current.replace(Arc::clone(&scan)) {
+        if let Some(previous) = discovery.current.replace(Arc::clone(&scan)) {
             previous.cancel();
         }
         Ok(scan)
     }
 
     fn stop_discovery(&self, scan_id: u64, selection: Option<&str>) -> Result<(), String> {
-        let discovery = self.discovery.lock().map_err(|error| error.to_string())?;
-        if let Some(scan) = discovery
+        let mut discovery = self.discovery.lock().map_err(|error| error.to_string())?;
+        let Some(scan) = discovery
+            .current
             .as_ref()
             .filter(|scan| scan.scan_id == Some(scan_id))
-        {
-            scan.stop(selection)?;
+        else {
+            return Ok(());
+        };
+        if scan.stop(selection)? {
+            if let Some(address) = selection {
+                let allowed = scan.allowed_services.clone();
+                discovery
+                    .selections
+                    .entry(address.to_string())
+                    .or_default()
+                    .extend(allowed);
+            }
         }
         Ok(())
     }
 
     fn connection_allowance(&self, address: &str) -> Result<HashSet<Uuid>, String> {
         let discovery = self.discovery.lock().map_err(|e| e.to_string())?;
-        match discovery.as_ref() {
+        if let Some(allowed) = discovery.selections.get(address) {
+            return Ok(allowed.clone());
+        }
+        match discovery.current.as_ref() {
             Some(scan) if scan.was_reported(address) => Ok(scan.allowed_services.clone()),
             Some(_) => Err(format!("invalid peripheralId: {address}")),
             // Allow direct reconnects without granting undeclared services.
@@ -1369,7 +1389,8 @@ pub async fn cleanup(session: &SessionState) {
     let _adapter = ADAPTER_CONNECTION.lock().await;
     session.connection.closed.store(true, Ordering::Release);
     if let Ok(mut discovery) = session.discovery.lock() {
-        if let Some(scan) = discovery.take() {
+        discovery.selections.clear();
+        if let Some(scan) = discovery.current.take() {
             scan.cancel();
         }
     }
@@ -2193,6 +2214,85 @@ mod tests {
         scan.finish(&out).await;
         scan.notify(&out, "discoverDidFail", json!({})).await;
         assert!(messages.try_recv().is_err());
+    }
+
+    #[tokio::test]
+    async fn confirmed_device_grants_survive_later_choosers_until_the_session_ends() {
+        let session = SessionState::default();
+        let other_client = SessionState::default();
+        let lego = device("Hub A", &[LEGO_SERVICE], &[]);
+        let mut battery = device("Hub B", &[BATTERY_SERVICE], &[]);
+        battery.address = "11:22:33:44:55:66".into();
+        let (out, _messages) = mpsc::channel(10);
+        let first = json!({"filters": [{"services": [LEGO_SERVICE]}], "scanId": 1});
+        session
+            .begin_discovery(&first, &parse_filters(&first).unwrap())
+            .unwrap()
+            .report_device(&out, &lego);
+        session.stop_discovery(1, Some(&lego.address)).unwrap();
+
+        let second = json!({"filters": [{"namePrefix": "Hub"}], "optionalServices": [BATTERY_SERVICE], "scanId": 2});
+        let specs = parse_filters(&second).unwrap();
+        let scan = session.begin_discovery(&second, &specs).unwrap();
+        scan.report_device(&out, &battery);
+        scan.report_device(&out, &lego);
+        other_client.begin_discovery(&second, &specs).unwrap();
+        assert!(other_client.connection_allowance(&lego.address).is_err());
+        assert_eq!(
+            session.connection_allowance(&lego.address).unwrap(),
+            HashSet::from([Uuid::parse_str(LEGO_SERVICE).unwrap()])
+        );
+
+        session.stop_discovery(2, Some(&battery.address)).unwrap();
+        let cancelled = json!({"filters": [{"namePrefix": "Hub"}], "scanId": 3});
+        session
+            .begin_discovery(&cancelled, &parse_filters(&cancelled).unwrap())
+            .unwrap();
+        session.stop_discovery(3, None).unwrap();
+        assert_eq!(
+            session.connection_allowance(&lego.address).unwrap(),
+            HashSet::from([Uuid::parse_str(LEGO_SERVICE).unwrap()])
+        );
+        assert_eq!(
+            session.connection_allowance(&battery.address).unwrap(),
+            HashSet::from([Uuid::parse_str(BATTERY_SERVICE).unwrap()])
+        );
+
+        cleanup(&session).await;
+        assert!(session
+            .connection_allowance(&lego.address)
+            .unwrap()
+            .is_empty());
+        assert!(session
+            .connection_allowance(&battery.address)
+            .unwrap()
+            .is_empty());
+    }
+
+    #[tokio::test]
+    async fn reselecting_a_device_adds_confirmed_services_for_its_next_connection() {
+        let session = SessionState::default();
+        let hub = device("Hub", &[LEGO_SERVICE, BATTERY_SERVICE], &[]);
+        let (out, _messages) = mpsc::channel(4);
+        for (scan_id, service) in [(1, LEGO_SERVICE), (2, BATTERY_SERVICE)] {
+            let params = json!({"filters": [{"services": [service]}], "scanId": scan_id});
+            let scan = session
+                .begin_discovery(&params, &parse_filters(&params).unwrap())
+                .unwrap();
+            scan.report_device(&out, &hub);
+            session.stop_discovery(scan_id, Some(&hub.address)).unwrap();
+            if scan_id == 1 {
+                session.prepare_connection(&hub.address).unwrap();
+            }
+        }
+
+        let battery_params = json!({"serviceId": BATTERY_SERVICE});
+        assert!(session.check_allowed_service(&battery_params).is_err());
+        session.prepare_connection(&hub.address).unwrap();
+        assert!(session.check_allowed_service(&battery_params).is_ok());
+        assert!(session
+            .check_allowed_service(&json!({"serviceId": LEGO_SERVICE}))
+            .is_ok());
     }
 
     #[tokio::test]
