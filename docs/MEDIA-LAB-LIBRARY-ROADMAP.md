@@ -145,3 +145,8 @@ with the CP/M disk adapter. Save the program in the guest before exporting
 CCP/BDOS system tracks before restarting the same machine at `A>`. Use
 `BBCBASIC` and `LOAD` to continue the program. The serial-only CP/M lesson
 keeps its existing launch path. [Engine API and proof](https://github.com/CrispStrobe/bw-board/pull/836)
+
+With the CP/M disk adapter pinned, run
+`BW_VERIFY_CPM_DRIVE=1 node scripts/verify-machine-library-launch.mjs <app-url>`
+to check the download, rejection of a mismatched disk while BASIC remains
+responsive, and reopening the download through the Controller file picker.
