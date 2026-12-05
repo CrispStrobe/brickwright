@@ -159,9 +159,8 @@ def package(project, output, manifest, work):
     archive.replace(output)
 
 
-def build_browser(project, emcc):
+def adapt_wasm_numbers(number):
     # The pinned runtime uses LP64 longs for decimal conversion. wasm32 uses ILP32.
-    number = project / "runtime/number.c"
     replace_once(number, '  unsigned long mag = neg ? -(long)num : num;',
                  '  uint64_t mag = neg ? -(int64_t)num : num;')
     replace_once(number, "const unsigned long kMaxMantissa = ~9ul / 10;",
@@ -169,6 +168,10 @@ def build_browser(project, emcc):
     for name, value in (("mantissa", "0"), ("mantissa", "num"), ("rounder", "1"),
                         ("rem", "mantissa % rounder"), ("divisor", "1000000000000000ul")):
         replace_once(number, f"unsigned long {name} = {value};", f"uint64_t {name} = {value};")
+
+
+def build_browser(project, emcc):
+    adapt_wasm_numbers(project / "runtime/number.c")
     (project / "browser").mkdir()
     for name in ("build.py", "host.html"):
         shutil.copyfile(HERE / "browser" / name, project / "browser" / name)

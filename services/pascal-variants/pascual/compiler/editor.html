@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pascual C project exporter</title>
+<style>
+  :root { color-scheme: light dark; font: 1rem/1.5 system-ui, sans-serif }
+  body { max-width: 55rem; padding: 0 1rem; margin: 2rem auto }
+  textarea { box-sizing: border-box; width: 100%; padding: .6rem; font: 1rem/1.5 monospace }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere }
+  button, a { font: inherit; margin-right: .5rem }
+  details { margin-top: 2rem }
+</style>
+<h1>Pascual C project exporter</h1>
+<p>Translate a single Pascal program offline. Extract the exported ZIP on Linux,
+run <code>make CC=clang</code>, then run <code>./app</code>.</p>
+<label for="source">main.pas</label>
+<textarea id="source" rows="13" spellcheck="false">program Checksum;
+begin
+  writeln(CrispCRC16('123456789'))
+end.
+</textarea>
+<button id="compile">Translate to C</button><button id="stop" disabled>Stop</button>
+<a id="download" download="pascual-project.zip" hidden>Download C project</a>
+<output id="status" aria-live="polite"></output>
+<pre id="diagnostics"></pre>
+<details><summary>Third-party notices</summary><pre>@@NOTICES@@</pre></details>
+<script id="module" type="application/octet-stream">@@COMPILER_JS@@</script>
+<script id="wasm" type="application/octet-stream">@@WASM@@</script>
+<script id="zip" type="application/octet-stream">@@JSZIP@@</script>
+<script id="runtime" type="application/json">@@RUNTIME@@</script>
+<script id="identity" type="application/json">@@IDENTITY@@</script>
+<script id="worker" type="text/plain">@@WORKER@@</script>
+<script>
+const el = id => document.getElementById(id);
+const bytes = id => Uint8Array.from(atob(el(id).textContent), c => c.charCodeAt(0));
+const script = URL.createObjectURL(new Blob([bytes('zip'), '\n', bytes('module'), '\n', el('worker').textContent],
+    {type: 'text/javascript'}));
+let active;
+let timer;
+function stop(message) {
+    active?.terminate();
+    active = null;
+    clearTimeout(timer);
+    el('stop').disabled = true;
+    el('status').textContent = message;
+}
+function reset(message) {
+    stop(message);
+    el('diagnostics').textContent = '';
+    if (el('download').hasAttribute('href')) URL.revokeObjectURL(el('download').href);
+    el('download').removeAttribute('href');
+    el('download').hidden = true;
+}
+el('source').oninput = () => reset('');
+el('stop').onclick = () => stop('Stopped');
+el('compile').onclick = () => {
+    reset('Translating');
+    const worker = new Worker(script);
+    active = worker;
+    el('stop').disabled = false;
+    worker.onmessage = ({data}) => {
+        if (worker !== active) return;
+        if (data.error) {
+            el('diagnostics').textContent = data.error;
+            stop('Failed');
+        } else {
+            el('download').href = URL.createObjectURL(new Blob([data.bytes], {type: 'application/zip'}));
+            el('download').hidden = false;
+            stop('Ready');
+        }
+    };
+    worker.onerror = event => {
+        if (worker !== active) return;
+        el('diagnostics').textContent = event.message;
+        stop('Failed');
+    };
+    timer = setTimeout(() => stop('Translation timed out'), 30000);
+    const wasm = bytes('wasm');
+    worker.postMessage({source: el('source').value, wasm,
+        runtime: JSON.parse(el('runtime').textContent), identity: JSON.parse(el('identity').textContent)}, [wasm.buffer]);
+};
+</script>
+</html>
