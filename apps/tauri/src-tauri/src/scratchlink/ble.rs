@@ -322,11 +322,20 @@ impl SessionState {
         if scan.stop(selection)? {
             if let Some(address) = selection {
                 let allowed = scan.allowed_services.clone();
+                let mut connected = self.peripheral.lock().map_err(|error| error.to_string())?;
                 discovery
                     .selections
                     .entry(address.to_string())
                     .or_default()
-                    .extend(allowed);
+                    .extend(allowed.iter().copied());
+                if self.connection.owned.load(Ordering::Acquire) {
+                    if let Some(peripheral) = connected
+                        .as_mut()
+                        .filter(|device| device.address == address)
+                    {
+                        peripheral.allowed_services.extend(allowed);
+                    }
+                }
             }
         }
         Ok(())
@@ -593,6 +602,7 @@ async fn handle(
         let mut v = super::ble_state::status(scanning, connected);
         v["handler"] = json!(h.is_some());
         v["stopDiscovery"] = json!(true);
+        v["sessionSelections"] = json!(true);
         v["gattDisconnect"] = json!(true);
         v["gattDisconnectNotification"] = json!(true);
         v["scanFilters"] = json!({"serviceData": true, "exclusionFilters": true});
@@ -624,6 +634,11 @@ async fn handle(
             .get("peripheralId")
             .map(|value| value.as_str().ok_or("invalid peripheralId"))
             .transpose()?;
+        // A confirmed selection can update a live connection's service grants.
+        let _adapter = match selection {
+            Some(_) => Some(ADAPTER_CONNECTION.lock().await),
+            None => None,
+        };
         session.stop_discovery(scan_id, selection)?;
         return Ok(Value::Null);
     }
@@ -1678,6 +1693,73 @@ mod tests {
             handle("getServices", &json!({}), &out, &session).await.unwrap(),
             json!([{"uuid": BATTERY_SERVICE, "characteristics": []}])
         );
+    }
+
+    #[tokio::test]
+    async fn confirming_the_connected_device_expands_only_its_live_service_grants() {
+        let session = SessionState::default();
+        let hub = device("Hub", &[LEGO_SERVICE, BATTERY_SERVICE], &[]);
+        let mut other = device("Other hub", &[BATTERY_SERVICE], &[]);
+        other.address = "11:22:33:44:55:66".into();
+        let (out, _messages) = mpsc::channel(8);
+
+        let first = json!({"filters": [{"services": [LEGO_SERVICE]}], "scanId": 1});
+        let scan = session
+            .begin_discovery(&first, &parse_filters(&first).unwrap())
+            .unwrap();
+        scan.report_device(&out, &hub);
+        handle(
+            "stopDiscovery",
+            &json!({"scanId": 1, "peripheralId": hub.address}),
+            &out,
+            &session,
+        )
+        .await
+        .unwrap();
+        session.prepare_connection(&hub.address).unwrap();
+        session.connection.owned.store(true, Ordering::Release);
+        session.set_connected_services(test_services()).unwrap();
+
+        let original = json!([{"uuid": LEGO_SERVICE, "characteristics": []}]);
+        let expanded = json!([
+            {"uuid": LEGO_SERVICE, "characteristics": []},
+            {"uuid": BATTERY_SERVICE, "characteristics": []}
+        ]);
+        for (scan_id, selected) in [
+            (2, None),
+            (3, Some(&other.address)),
+            (4, Some(&hub.address)),
+        ] {
+            let params = json!({"filters": [{"namePrefix": "Hub"}], "optionalServices": [BATTERY_SERVICE], "scanId": scan_id});
+            let scan = session
+                .begin_discovery(&params, &parse_filters(&params).unwrap())
+                .unwrap();
+            scan.report_device(&out, &hub);
+            scan.report_device(&out, &other);
+            assert_eq!(
+                handle("getServices", &json!({}), &out, &session)
+                    .await
+                    .unwrap(),
+                original
+            );
+            let stop = match selected {
+                Some(address) => json!({"scanId": scan_id, "peripheralId": address}),
+                None => json!({"scanId": scan_id}),
+            };
+            handle("stopDiscovery", &stop, &out, &session)
+                .await
+                .unwrap();
+            let services = handle("getServices", &json!({}), &out, &session)
+                .await
+                .unwrap();
+            assert_eq!(&services, if scan_id == 4 { &expanded } else { &original });
+        }
+        assert!(session
+            .check_allowed_service(&json!({"serviceId": BATTERY_SERVICE}))
+            .is_ok());
+        assert!(session
+            .check_allowed_service(&json!({"serviceId": "180d"}))
+            .is_err());
     }
 
     #[tokio::test]

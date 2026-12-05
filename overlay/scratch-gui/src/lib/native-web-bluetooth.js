@@ -111,7 +111,8 @@ const L10N = {
         none: 'Keine Bluetooth-Geräte gefunden. Prüfe, ob der Hub eingeschaltet und in der Nähe ist.',
         scanFailed: 'Der Bluetooth-Scan konnte nicht gestartet werden.',
         busy: 'Ein Bluetooth-Gerät wird bereits ausgewählt.',
-        disconnected: 'Die Bluetooth-Verbindung wurde getrennt.'
+        disconnected: 'Die Bluetooth-Verbindung wurde getrennt.',
+        selectionExpired: 'Die Bluetooth-Sitzung wurde beendet. Wähle das Gerät erneut aus.'
     }
 };
 
@@ -125,7 +126,8 @@ const EN = {
     none: 'No Bluetooth devices found. Make sure the hub is switched on and nearby.',
     scanFailed: 'The Bluetooth scan could not start.',
     busy: 'A Bluetooth device chooser is already open.',
-    disconnected: 'The Bluetooth connection closed.'
+    disconnected: 'The Bluetooth connection closed.',
+    selectionExpired: 'The Bluetooth session ended. Select the device again.'
 };
 
 const currentLocale = () => {
@@ -496,13 +498,20 @@ class BluetoothRemoteGATTService {
 
 }
 
+const selectedDevices = new Map();
+
+const supportsSessionSelections = status => (
+    status?.sessionSelections === true && status.stopDiscovery === true
+);
+
 let nextDisconnectToken = 0;
 
 class BluetoothRemoteGATTServer {
-    constructor (device, {gattDisconnect, gattDisconnectNotification} = {}) {
+    constructor (device, capabilities = {}) {
         this.device = device;
-        this._canDisconnect = gattDisconnect === true;
-        this._watchDisconnect = gattDisconnectNotification === true;
+        this._canDisconnect = capabilities.gattDisconnect === true;
+        this._watchDisconnect = capabilities.gattDisconnectNotification === true;
+        this._requiresSelection = supportsSessionSelections(capabilities);
         this._disconnecting = null;
         this.connected = false;
         this._connection = null;
@@ -511,8 +520,11 @@ class BluetoothRemoteGATTServer {
 
     connect () {
         if (this._disconnecting) return this._disconnecting.then(() => this.connect());
-        if (this._connection) return this._connection.ready;
         const session = getSession();
+        if (this._requiresSelection && (!session.isOpen || selectedDevices.get(this.device.id) !== this.device)) {
+            return Promise.reject(new DOMException(tx('selectionExpired'), 'NetworkError'));
+        }
+        if (this._connection) return this._connection.ready;
         const connection = {session, notifications: new Set(), abort: new AbortController()};
         this._connection = connection;
         // Start opening the transport before subscribing. Opening can retire
@@ -589,12 +601,17 @@ class BluetoothRemoteGATTServer {
         this._markDisconnected(connection);
     }
 
+    _invalidateServiceEnumeration () {
+        if (this._connection) this._connection.enumeration = null;
+    }
+
     _enumerate (connection) {
         if (!connection.enumeration) {
-            connection.enumeration = this._readServices(connection).catch(error => {
-                connection.enumeration = null;
+            const enumeration = this._readServices(connection).catch(error => {
+                if (connection.enumeration === enumeration) connection.enumeration = null;
                 throw error;
             });
+            connection.enumeration = enumeration;
         }
         return connection.enumeration;
     }
@@ -809,7 +826,11 @@ const findDevice = async (options, scanId) => {
     const offDone = session.on('discoverDidFinish', params => {
         if (forThisScan(params)) picker.complete();
     });
-    const offClose = session.on('sessionDidClose', () => picker.dismiss(tx('disconnected'), 'NetworkError'));
+    let sessionClosed = false;
+    const offClose = session.on('sessionDidClose', () => {
+        sessionClosed = true;
+        picker.dismiss(tx('disconnected'), 'NetworkError');
+    });
 
     const scan = new AbortController();
     const canStopDiscovery = status?.stopDiscovery === true;
@@ -823,12 +844,26 @@ const findDevice = async (options, scanId) => {
                 filters, exclusionFilters, optionalServices, acceptAllDevices, scanId
             }, {signal: scan.signal})
         ]);
-        if (canStopDiscovery) {
+        if (canStopDiscovery && !sessionClosed && session.isOpen) {
             await session.request('stopDiscovery', {scanId, peripheralId: chosen.id}, {signal: scan.signal});
             selectionConfirmed = true;
         }
+        if (sessionClosed || !session.isOpen) {
+            throw new DOMException(tx('disconnected'), 'NetworkError');
+        }
         bleLog('info', 'ble', 'chose', `${chosen.name} (${chosen.id})`);
-        return new BluetoothDevice(chosen.id, chosen.name, status || undefined);
+        if (!supportsSessionSelections(status)) {
+            return new BluetoothDevice(chosen.id, chosen.name, status || undefined);
+        }
+        const existing = selectedDevices.get(chosen.id);
+        if (existing) {
+            existing.name = chosen.name;
+            existing.gatt._invalidateServiceEnumeration();
+            return existing;
+        }
+        const device = new BluetoothDevice(chosen.id, chosen.name, status);
+        selectedDevices.set(chosen.id, device);
+        return device;
     } finally {
         scan.abort();
         offDiscover();
@@ -836,7 +871,7 @@ const findDevice = async (options, scanId) => {
         offDone();
         offClose();
         picker.dismiss(tx('scanFailed'));
-        if (canStopDiscovery && !selectionConfirmed && session.isOpen) {
+        if (canStopDiscovery && !selectionConfirmed && !sessionClosed && session.isOpen) {
             session.request('stopDiscovery', {scanId}).catch(error => {
                 bleLog('debug', 'ble', 'could not stop Bluetooth discovery', error.message);
             });
@@ -887,16 +922,16 @@ export default function installNativeWebBluetooth () {
             const status = await getNativeStatus();
             return status ? !!status.usable : true;
         },
-        // No persisted permissions on this transport, so there is never a
-        // previously-granted device to hand back.
+        // The native service holds permissions only for the open session.
         // eslint-disable-next-line require-await -- the API it stands in for returns a promise
-        getDevices: async () => []
+        getDevices: async () => (getSession().isOpen ? [...selectedDevices.values()] : [])
     };
     try {
         Object.defineProperty(navigator, 'bluetooth', {value: shim, configurable: true});
     } catch (e) {
         navigator.bluetooth = shim;
     }
+    getSession().on('sessionDidClose', () => selectedDevices.clear());
     installed = true;
     bleLog('info', 'ble', 'installed the native Web Bluetooth shim');
     return 'installed';
