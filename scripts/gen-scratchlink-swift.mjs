@@ -276,6 +276,7 @@ const REWRITES = [{
         characteristicDiscoveryCompletion.removeAll()
         valueUpdateHandlers.removeAll()
         notificationChanges.removeAll()
+        writes.removePending()
         reportedPeripherals = nil
     }
 
@@ -307,6 +308,7 @@ const REWRITES = [{
 
         let error = JSONRPCError.applicationError(data: reason)
         notificationChanges.removeAll(failingWith: error)
+        writes.removePending(failingWith: error)
         connection?(nil, error)
         let nativeError = NSError(domain: "ScratchLinkOriginal", code: error.code,
                                   userInfo: [NSLocalizedDescriptionKey: reason])
@@ -380,8 +382,45 @@ $1`,
     why: 'keep late callbacks from consuming a different peripheral’s pending discovery',
 }, {
     file: 'BLESession.swift',
+    pattern: /(^    func write\(withParams[^\n]*\n[\s\S]*?)^            \/\/ If the client specified a write type[\s\S]*?(?=^    private func read\()/m,
+    replace: `$1            let needsResponse = withResponse ?? !endpoint.properties.contains(.writeWithoutResponse)
+            let requiredProperty: CBCharacteristicProperties = needsResponse ? .write : .writeWithoutResponse
+            guard endpoint.properties.contains(requiredProperty) else {
+                completion(nil, JSONRPCError.invalidParams(data: "Characteristic does not support the requested write type"))
+                return
+            }
+            let writeType: CBCharacteristicWriteType = needsResponse ? .withResponse : .withoutResponse
+            let maximum = peripheral.maximumWriteValueLength(for: writeType)
+            guard buffer.count <= maximum else {
+                completion(nil, JSONRPCError.invalidParams(data: "Bluetooth write exceeds \\(maximum) bytes"))
+                return
+            }
+
+            self.writes.submit(to: ObjectIdentifier(endpoint), byteCount: buffer.count, withResponse: needsResponse,
+                canSendWithoutResponse: peripheral.canSendWriteWithoutResponse,
+                issue: { peripheral.writeValue(buffer, for: endpoint, type: writeType) },
+                completion: { count, error in completion(count, error) })
+        }
+    }
+
+    func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: Error?) {
+        guard peripheral == connectedPeripheral else { return }
+        writes.acknowledge(ObjectIdentifier(characteristic), error: error)
+    }
+
+    func peripheralIsReady(toSendWriteWithoutResponse peripheral: CBPeripheral) {
+        guard peripheral == connectedPeripheral, peripheral.state == .connected,
+              peripheral.canSendWriteWithoutResponse else { return }
+        writes.transmitCapacityAvailable()
+    }
+
+`,
+    why: 'validate the requested write and wait for CoreBluetooth acknowledgement or capacity',
+}, {
+    file: 'BLESession.swift',
     pattern: /^    private var watchedCharacteristics: Set<CBCharacteristic>$/m,
-    replace: '    private let notificationChanges = ScratchLinkNotificationChanges<ObjectIdentifier>()',
+    replace: '    private let notificationChanges = ScratchLinkNotificationChanges<ObjectIdentifier>()\n' +
+        '    private let writes = ScratchLinkWrites<ObjectIdentifier>()',
     why: 'retain notification requests until the characteristic confirms a state change',
 }, {
     file: 'BLESession.swift',

@@ -25,6 +25,7 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
 
     private var valueUpdateHandlers: [CBCharacteristic: [DelegateHandler]]
     private let notificationChanges = ScratchLinkNotificationChanges<ObjectIdentifier>()
+    private let writes = ScratchLinkWrites<ObjectIdentifier>()
 
     private var onBluetoothReadyTasks: [(JSONRPCError?) -> Void]
 
@@ -81,6 +82,7 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
         characteristicDiscoveryCompletion.removeAll()
         valueUpdateHandlers.removeAll()
         notificationChanges.removeAll()
+        writes.removePending()
         reportedPeripherals = nil
     }
 
@@ -112,6 +114,7 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
 
         let error = JSONRPCError.applicationError(data: reason)
         notificationChanges.removeAll(failingWith: error)
+        writes.removePending(failingWith: error)
         connection?(nil, error)
         let nativeError = NSError(domain: "ScratchLinkOriginal", code: error.code,
                                   userInfo: [NSLocalizedDescriptionKey: reason])
@@ -367,14 +370,35 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
                 return
             }
 
-            // If the client specified a write type, honor that.
-            // Otherwise, if the characteristic claims to support writing without response, do that.
-            // Otherwise, write with response.
-            let writeType = (withResponse ?? !endpoint.properties.contains(.writeWithoutResponse)) ?
-                CBCharacteristicWriteType.withResponse : CBCharacteristicWriteType.withoutResponse
-            peripheral.writeValue(buffer, for: endpoint, type: writeType)
-            completion(buffer.count, nil)
+            let needsResponse = withResponse ?? !endpoint.properties.contains(.writeWithoutResponse)
+            let requiredProperty: CBCharacteristicProperties = needsResponse ? .write : .writeWithoutResponse
+            guard endpoint.properties.contains(requiredProperty) else {
+                completion(nil, JSONRPCError.invalidParams(data: "Characteristic does not support the requested write type"))
+                return
+            }
+            let writeType: CBCharacteristicWriteType = needsResponse ? .withResponse : .withoutResponse
+            let maximum = peripheral.maximumWriteValueLength(for: writeType)
+            guard buffer.count <= maximum else {
+                completion(nil, JSONRPCError.invalidParams(data: "Bluetooth write exceeds \(maximum) bytes"))
+                return
+            }
+
+            self.writes.submit(to: ObjectIdentifier(endpoint), byteCount: buffer.count, withResponse: needsResponse,
+                canSendWithoutResponse: peripheral.canSendWriteWithoutResponse,
+                issue: { peripheral.writeValue(buffer, for: endpoint, type: writeType) },
+                completion: { count, error in completion(count, error) })
         }
+    }
+
+    func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: Error?) {
+        guard peripheral == connectedPeripheral else { return }
+        writes.acknowledge(ObjectIdentifier(characteristic), error: error)
+    }
+
+    func peripheralIsReady(toSendWriteWithoutResponse peripheral: CBPeripheral) {
+        guard peripheral == connectedPeripheral, peripheral.state == .connected,
+              peripheral.canSendWriteWithoutResponse else { return }
+        writes.transmitCapacityAvailable()
     }
 
     private func read(withParams params: [String: Any], completion: @escaping JSONRPCCompletionHandler) throws {

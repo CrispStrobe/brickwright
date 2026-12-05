@@ -439,6 +439,11 @@ the requested state. A read that also starts notifications reads first and
 waits for subscription confirmation before replying. This keeps the initial
 read separate from updates sent by the new subscription.
 
+Writes with a response wait for the hub’s acknowledgement. Writes without a
+response wait for transmit capacity and report when the bridge submits the
+write to CoreBluetooth. The selected write mode sets the
+maximum payload size for a single request.
+
 ## Still unverified, and only a device can settle it
 
 Nobody has run this on a physical iPhone/iPad with a hub. What the diagnostics panel is
