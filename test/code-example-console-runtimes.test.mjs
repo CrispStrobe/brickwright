@@ -120,6 +120,12 @@ for (const language of ['python', 'javascript']) {
             'console.log(crispLib.hexEncode(Uint8Array.of(0, 128, 255)));' :
             'from crisplib import hex_encode\nprint(hex_encode(bytes([0, 128, 255])))';
         assert.equal(normalize(await runWorker(runtime, hexExample)), '0080ff');
+        const popcountExample = language === 'javascript' ?
+            'const crc = crispLib.crc16([49,50,51,52,53,54,55,56,57]);' +
+            'console.log(crispLib.popcount16(crc >> 8, crc & 255), crispLib.popcount16(256, 0));' :
+            'from crisplib import crc16, popcount16\ncrc = crc16(b"123456789")\n' +
+            'print(popcount16(crc >> 8, crc & 255), popcount16(256, 0))';
+        assert.equal(normalize(await runWorker(runtime, popcountExample)), '7 -1');
         const stage = machineExamples('stage', language);
         assert.equal(stage.length, 12);
         for (const {id, source} of stage) {
