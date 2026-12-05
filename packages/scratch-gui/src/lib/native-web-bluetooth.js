@@ -116,6 +116,7 @@ const L10N = {
         busy: 'Ein Bluetooth-Gerät wird bereits ausgewählt.',
         disconnected: 'Die Bluetooth-Verbindung wurde getrennt.',
         selectionExpired: 'Die Bluetooth-Sitzung wurde beendet. Wähle das Gerät erneut aus.',
+        connectCancelled: 'Der Bluetooth-Verbindungsaufbau wurde abgebrochen.',
         selectionUnavailable: 'Das ausgewählte Bluetooth-Gerät ist nicht mehr verfügbar.',
         retryingSelection: 'Das Gerät ist nicht mehr verfügbar. Erneute Suche…'
     }
@@ -133,6 +134,7 @@ const EN = {
     busy: 'A Bluetooth device chooser is already open.',
     disconnected: 'The Bluetooth connection closed.',
     selectionExpired: 'The Bluetooth session ended. Select the device again.',
+    connectCancelled: 'The Bluetooth connection attempt was cancelled.',
     selectionUnavailable: 'The selected Bluetooth device is no longer available.',
     retryingSelection: 'That device is no longer available. Searching again…'
 };
@@ -597,6 +599,7 @@ class BluetoothRemoteGATTServer {
         this.device = device;
         this._canDisconnect = capabilities.gattDisconnect === true;
         this._watchDisconnect = capabilities.gattDisconnectNotification === true;
+        this._canCancelConnect = capabilities.cancelGattConnect === true;
         this._requiresSelection = supportsSessionSelections(capabilities);
         this._disconnecting = null;
         this.connected = false;
@@ -611,11 +614,11 @@ class BluetoothRemoteGATTServer {
             return Promise.reject(new DOMException(tx('selectionExpired'), 'NetworkError'));
         }
         if (this._connection) return this._connection.ready;
-        const connection = {session, notifications: new Set(), abort: new AbortController()};
+        const disconnectToken = this._watchDisconnect ? ++nextDisconnectToken : undefined;
+        const connection = {session, disconnectToken, notifications: new Set(), abort: new AbortController()};
         this._connection = connection;
         // Start opening the transport before subscribing. Opening can retire
         // a previous socket and emit its close event synchronously.
-        const disconnectToken = this._watchDisconnect ? ++nextDisconnectToken : undefined;
         const request = session.request('connect', {peripheralId: this.device.id, disconnectToken}, {
             signal: connection.abort.signal
         });
@@ -633,9 +636,10 @@ class BluetoothRemoteGATTServer {
             this.connected = true;
             bleLog('info', 'ble', 'connected to', `${this.device.name} (${this.device.id})`);
             return this;
-        }).catch(e => {
+        }).catch(error => {
+            const reason = connection.abort.signal.reason;
             this._markDisconnected(connection);
-            throw e;
+            throw reason?.name === 'AbortError' ? reason : error;
         });
         return connection.ready;
     }
@@ -647,7 +651,7 @@ class BluetoothRemoteGATTServer {
         return connection;
     }
 
-    _markDisconnected (connection) {
+    _markDisconnected (connection, reason) {
         if (this._connection !== connection) return;
         const wasConnected = this.connected;
         this._connection = null;
@@ -656,7 +660,7 @@ class BluetoothRemoteGATTServer {
         connection.offClose();
         connection.offDrop?.();
         connection.notifications.forEach(unsubscribe => unsubscribe());
-        connection.abort.abort(new DOMException('Bluetooth GATT connection closed', 'NetworkError'));
+        connection.abort.abort(reason ?? new DOMException('Bluetooth GATT connection closed', 'NetworkError'));
         if (wasConnected) this.device.dispatchEvent(new Event('gattserverdisconnected'));
     }
 
@@ -664,7 +668,12 @@ class BluetoothRemoteGATTServer {
         const connection = this._connection;
         if (!connection) return;
         const {session} = connection;
-        if (!this.connected || !this._canDisconnect) {
+        const cancellation = this.connected ? undefined : new DOMException(tx('connectCancelled'), 'AbortError');
+        const disconnectToken = cancellation ? connection.disconnectToken : undefined;
+        const canRelease = this._canDisconnect && session.isOpen &&
+            (!cancellation || (this._canCancelConnect && disconnectToken !== undefined));
+        if (!canRelease) {
+            if (cancellation) connection.abort.abort(cancellation);
             session.close();
             this._markDisconnected(connection);
             return;
@@ -672,7 +681,7 @@ class BluetoothRemoteGATTServer {
 
         const release = new AbortController();
         const offClose = session.on('sessionDidClose', () => release.abort());
-        this._disconnecting = session.request('disconnect', {peripheralId: this.device.id}, {
+        this._disconnecting = session.request('disconnect', {peripheralId: this.device.id, disconnectToken}, {
             signal: release.signal
         }).catch(error => {
             if (release.signal.aborted) return;
@@ -682,7 +691,7 @@ class BluetoothRemoteGATTServer {
             offClose();
             this._disconnecting = null;
         });
-        this._markDisconnected(connection);
+        this._markDisconnected(connection, cancellation);
     }
 
     _invalidateServiceEnumeration () {

@@ -245,6 +245,11 @@ drops while they are pending. A write still rejects if the connection closes
 after acknowledgement and before the operation finishes. Refusals on a live
 connection keep their original error details.
 
+Call `gatt.disconnect()` while `gatt.connect()` is pending to cancel the
+attempt with `AbortError`. The built-in transport releases that attempted
+connection and keeps the selected device available for retry. A retry waits
+for the radio to finish cleaning up the previous attempt.
+
 ## Filtering BLE advertisements
 
 In the desktop app, `navigator.bluetooth.requestDevice()` can match names,
