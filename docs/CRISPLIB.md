@@ -207,6 +207,32 @@ print(crc16(payload[:n]))  # 51700
 
 The limit is 65,532 input characters and 49,149 decoded bytes. Empty input returns zero. The function writes only the decoded prefix. Malformed input raises JavaScript `SyntaxError`. Exceeding the input limit or passing a short destination raises `RangeError`. Python reports these cases with `ValueError`. Incompatible argument types raise `TypeError` in both languages. On failure the caller's entire destination retains its original contents.
 
+## Calculate CRC-8/SMBUS
+
+Start with state zero. Pass each byte and the previous result to the byte
+step, with the state as the first argument. The result for the ASCII bytes
+of `123456789` is 244 (0xF4). Feeding that byte into the same state gives
+the zero residue.
+
+```js
+const packet = new Uint8Array([49, 50, 51, 52, 53, 54, 55, 56, 57]);
+const checksum = packet.reduce(crispLib.crc8Update, 0);
+console.log(checksum); // 244
+```
+
+```python
+from crisplib import crc8_update
+state = 0
+for byte in [49, 50, 51, 52, 53, 54, 55, 56, 57]:
+    state = crc8_update(state, byte)
+print(state)  # 244
+```
+
+The provider uses polynomial 0x07, processes the high bit first and applies
+a final XOR of zero. Both arguments must be integers. A state or octet outside
+0–255 returns −1, including large integers. Booleans, strings and fractional
+values raise `TypeError`.
+
 ## Updating the embedded module
 
 The portable implementation, generator and upstream inventory are pinned to
