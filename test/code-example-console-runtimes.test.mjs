@@ -72,6 +72,12 @@ for (const language of ['python', 'javascript']) {
             'const r = crispLib.lowerBoundI16([-9, -2, -2, 7], -2); console.log(r.position, +r.found);' :
             'from crisplib import lower_bound_i16\np, hit = lower_bound_i16([-9, -2, -2, 7], -2)\nprint(p, int(hit))';
         assert.equal(normalize(await runWorker(runtime, searchExample)), '1 1');
+        const popcountExample = language === 'javascript' ?
+            'const crc = crispLib.crc16([49,50,51,52,53,54,55,56,57]);' +
+            'console.log(crispLib.popcount16(crc >> 8, crc & 255), crispLib.popcount16(256, 0));' :
+            'from crisplib import crc16, popcount16\ncrc = crc16(b"123456789")\n' +
+            'print(popcount16(crc >> 8, crc & 255), popcount16(256, 0))';
+        assert.equal(normalize(await runWorker(runtime, popcountExample)), '7 -1');
         const stage = machineExamples('stage', language);
         assert.equal(stage.length, 12);
         for (const {id, source} of stage) {
