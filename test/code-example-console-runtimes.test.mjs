@@ -68,6 +68,10 @@ for (const language of ['python', 'javascript']) {
             'console.log(crispLib.crc16([0, 128, 255]));' :
             'from crisplib import crc16\nprint(crc16([0, 128, 255]))';
         assert.equal(normalize(await runWorker(runtime, crcExample)), '51700');
+        const searchExample = language === 'javascript' ?
+            'const r = crispLib.lowerBoundI16([-9, -2, -2, 7], -2); console.log(r.position, +r.found);' :
+            'from crisplib import lower_bound_i16\np, hit = lower_bound_i16([-9, -2, -2, 7], -2)\nprint(p, int(hit))';
+        assert.equal(normalize(await runWorker(runtime, searchExample)), '1 1');
         const stage = machineExamples('stage', language);
         assert.equal(stage.length, 12);
         for (const {id, source} of stage) {
