@@ -33,7 +33,7 @@ const OUT = join(ROOT, 'apps/tauri/src-tauri/plugins/scratchlink-original/ios/So
 const SKIP = new Set(['BTSession.swift']);
 
 /**
- * The one edit, kept as data rather than a patch file to apply, because a
+ * Exact edits rather than patch files, because a
  * three-line context diff against a moving upstream is more fragile than an
  * exact string that either matches or fails loudly.
  */
@@ -42,6 +42,26 @@ const EDITS = [{
     from: '            endpoint.service.peripheral.setNotifyValue(false, for: endpoint)',
     to: '            endpoint.service?.peripheral?.setNotifyValue(false, for: endpoint)',
     why: 'CBCharacteristic.service and CBService.peripheral are weak optionals since iOS 15',
+}, {
+    file: 'Session.swift',
+    from: '    private let sessionSemaphore = DispatchSemaphore(value: 1)',
+    to: '    private let requests = ScratchLinkRequestQueue()',
+    why: 'keep CoreBluetooth callbacks and session closure responsive while a request waits',
+}, {
+    file: 'BLESession.swift',
+    from: '    private var connectedPeripheral: CBPeripheral?',
+    to: '    private var connectingPeripheral: CBPeripheral?\n    private var connectedPeripheral: CBPeripheral?',
+    why: 'retain the pending peripheral so close can cancel it',
+}, {
+    file: 'BLESession.swift',
+    from: '        connectionCompletion = completion\n        central.stopScan()',
+    to: '        connectingPeripheral = peripheral\n        connectionCompletion = completion\n        central.stopScan()',
+    why: 'track the peripheral before starting the native connection',
+}, {
+    file: 'BLESession.swift',
+    from: '        connectedPeripheral = peripheral\n\n        // discover services',
+    to: '        connectingPeripheral = nil\n        connectedPeripheral = peripheral\n\n        // discover services',
+    why: 'the pending peripheral becomes the connected peripheral',
 }];
 
 /**
@@ -75,6 +95,81 @@ const REWRITES = [{
         '',
     ].join('\n'),
     why: 'validate manufacturer data before comparing the identifier and payload',
+}, {
+    file: 'Session.swift',
+    pattern: /^    func sessionWasClosed\(\) \{[\s\S]*?^    }\n\n    func didReceiveText\(_ text: String\) \{[\s\S]*?^    }/m,
+    replace: `    func sessionWasClosed() {
+        guard !requests.closed else { return }
+        requests.close()
+        let pending = completionHandlers.values
+        completionHandlers.removeAll()
+        for completion in pending {
+            completion(nil, JSONRPCError.internalError(data: "Session closed"))
+        }
+        webSocket.close()
+    }
+
+    func didReceiveText(_ text: String) {
+        guard let data = text.data(using: .utf8) else { return }
+        requests.enqueue { [weak self] finished in
+            guard let self else {
+                finished()
+                return
+            }
+            self.didReceiveData(data) { [weak self] response in
+                defer { finished() }
+                guard let self, !self.requests.closed,
+                      let response, let text = String(data: response, encoding: .utf8) else { return }
+                self.socketWriteSemaphore.wait()
+                self.webSocket.sendStringMessage(string: text, final: true) {
+                    self.socketWriteSemaphore.signal()
+                }
+            }
+        }
+    }`,
+    why: 'serialize asynchronous requests without blocking the main dispatch queue',
+}, {
+    file: 'BLESession.swift',
+    pattern: /^(    func centralManagerDidUpdateState\(_ central: CBCentralManager\) \{)/m,
+    replace: `    override func sessionWasClosed() {
+        super.sessionWasClosed()
+        centralDelegateHelper.delegate = nil
+        peripheralDelegateHelper.delegate = nil
+        if central.state == .poweredOn {
+            if central.isScanning { central.stopScan() }
+            if let peripheral = connectedPeripheral ?? connectingPeripheral {
+                central.cancelPeripheralConnection(peripheral)
+            }
+        }
+        connectingPeripheral = nil
+        connectedPeripheral = nil
+        connectionCompletion = nil
+        onBluetoothReadyTasks.removeAll()
+        characteristicDiscoveryCompletion.removeAll()
+        valueUpdateHandlers.removeAll()
+        watchedCharacteristics.removeAll()
+        reportedPeripherals = nil
+    }
+
+    func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {
+        guard peripheral == connectingPeripheral, let completion = connectionCompletion else { return }
+        connectingPeripheral = nil
+        connectionCompletion = nil
+        completion(nil, JSONRPCError.applicationError(data: error?.localizedDescription ?? "Bluetooth connection failed"))
+    }
+
+$1`,
+    why: 'stop discovery and cancel pending native work when the transport closes',
+}, {
+    file: 'BLESession.swift',
+    pattern: /(^    private func stopNotifications[\s\S]*?^                completion\(nil, error\))(?=\n            })/m,
+    replace: '$1\n                return',
+    why: 'avoid completing a failed unsubscribe twice',
+}, {
+    file: 'BLESession.swift',
+    pattern: /(^            endpoint\.service\.peripheral\.setNotifyValue\(false, for: endpoint\))$/m,
+    replace: '$1\n            completion(nil, nil)',
+    why: 'acknowledge a successful unsubscribe so the request queue advances',
 }];
 
 const check = process.argv.includes('--check');

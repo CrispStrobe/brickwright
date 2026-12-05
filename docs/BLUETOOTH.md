@@ -419,7 +419,9 @@ non-zero if any patch rule stops matching — a patch that silently applies to
 nothing is worse than one that fails.
 The generated scanner checks the company identifier and payload length before
 applying a manufacturer data filter. Incomplete advertisements are skipped
-for that filter.
+for that filter. The iOS session processes requests in order while allowing
+CoreBluetooth callbacks and transport close to run. Closing the session stops
+any active scan and cancels any pending or established BLE connection.
 
 ## Still unverified, and only a device can settle it
 

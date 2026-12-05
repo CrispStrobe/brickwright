@@ -15,7 +15,8 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
     private var reportedPeripherals: [CBUUID: CBPeripheral]?
     private var allowedServices: Set<CBUUID>?
 
-    private var connectedPeripheral: CBPeripheral?
+    private var connectingPeripheral: CBPeripheral?
+    private var connectedPeripheral: CBPeripheral?  // patched: retain the pending peripheral so close can cancel it
     private var connectionCompletion: JSONRPCCompletionHandler?
 
     typealias DelegateHandler = (Error?) -> Void
@@ -59,6 +60,33 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
         self.centralDelegateHelper.delegate = self
         self.central.delegate = self.centralDelegateHelper
         self.peripheralDelegateHelper.delegate = self
+    }
+
+    override func sessionWasClosed() {
+        super.sessionWasClosed()
+        centralDelegateHelper.delegate = nil
+        peripheralDelegateHelper.delegate = nil
+        if central.state == .poweredOn {
+            if central.isScanning { central.stopScan() }
+            if let peripheral = connectedPeripheral ?? connectingPeripheral {
+                central.cancelPeripheralConnection(peripheral)
+            }
+        }
+        connectingPeripheral = nil
+        connectedPeripheral = nil
+        connectionCompletion = nil
+        onBluetoothReadyTasks.removeAll()
+        characteristicDiscoveryCompletion.removeAll()
+        valueUpdateHandlers.removeAll()
+        watchedCharacteristics.removeAll()
+        reportedPeripherals = nil
+    }
+
+    func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {
+        guard peripheral == connectingPeripheral, let completion = connectionCompletion else { return }
+        connectingPeripheral = nil
+        connectionCompletion = nil
+        completion(nil, JSONRPCError.applicationError(data: error?.localizedDescription ?? "Bluetooth connection failed"))
     }
 
     func centralManagerDidUpdateState(_ central: CBCentralManager) {
@@ -242,15 +270,17 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
             throw JSONRPCError.invalidRequest(data: "connection already pending")
         }
 
+        connectingPeripheral = peripheral
         connectionCompletion = completion
-        central.stopScan()
+        central.stopScan()  // patched: track the peripheral before starting the native connection
         central.connect(peripheral)
     }
 
     func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
+        connectingPeripheral = nil
         connectedPeripheral = peripheral
 
-        // discover services before we report that we're connected
+        // discover services  // patched: the pending peripheral becomes the connected peripheral before we report that we're connected
         // TODO: the documentation says "setting the parameter to nil is considerably slower and is not recommended"
         // but if I provide `allowedServices` then `peripheral.services` doesn't get populated...
         peripheral.delegate = peripheralDelegateHelper
@@ -419,6 +449,7 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
         getEndpoint(for: "stopNotifications request", withParams: params, blockedBy: .ExcludeReads) { endpoint, error in
             if let error = error {
                 completion(nil, error)
+                return
             }
 
             guard let endpoint = endpoint else {
@@ -429,6 +460,7 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
             self.watchedCharacteristics.remove(endpoint)
 
             endpoint.service?.peripheral?.setNotifyValue(false, for: endpoint)  // patched: CBCharacteristic.service and CBService.peripheral are weak optionals since iOS 15
+            completion(nil, nil)
         }
     }
 
