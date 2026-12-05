@@ -81,10 +81,11 @@ The host interpreter belongs to Scratch stage / In-app. An existing portable or
 explicitly connected circuit project can still use the host to drive its circuit.
 The micro:bit V2 profile exports the source produced by the pinned SDK compiler.
 Its examples are scoped to that profile. Calliope mini 1.x uses the
-board-specific C99 source target merged in [CrispBASIC PR #86](https://github.com/CrispStrobe/crispbasic/pull/86).
-Brickwright pins the browser compiler at `607e95dde7c47a33eaa050f81e917cf92b1635ff`.
-The [Calliope compiler setup](../services/calliope-crispbasic/README.md)
-documents the service and the GUI endpoint setting.
+board-specific C99 source target. Brickwright pins the browser compiler at
+`607e95dde7c47a33eaa050f81e917cf92b1635ff`. The GUI needs a configured
+compiler endpoint and bundled LabWired to offer Run.
+[CrispBASIC PR #86](https://github.com/CrispStrobe/crispbasic/pull/86)
+[Calliope compiler setup](../services/calliope-crispbasic/README.md)
 
 Run the firmware probe with the packaged compiler, LabWired assets, ARM GNU
 GCC, binutils, and newlib-nano on PATH.
@@ -104,8 +105,10 @@ reached the host ABI. UART0 on GPIO 24/25 printed a count and `4.25`, read a
 complete `INPUT LINE`, and reported 54 ms across a 50 ms delay.
 
 The manufacturer uses DAL aliases P12, P0, P1, and P16 for the four ring pads.
-The generated HEX is for LabWired. The app profile and hardware flashing
-have separate acceptance checks below.
+The generated HEX is for LabWired. All twelve examples ran against the
+configured HTTP compiler and the board model. The Chromium preview verified
+Code Run, the green flag, UART input and output, P3 high and low, Stop,
+machine-change cleanup, and rejection of a micro:bit V2 compiler response.
 [Manufacturer test](https://github.com/calliope-mini/calliope-demo/blob/6a17a469d0d52627ad8a4de4c2257539f77c6ad4/source/RunTests.cpp#L136-L147)
 [DAL aliases](https://github.com/calliope-mini/microbit-dal/blob/ae1b5379d3bf9477ce95afa9b7e2ab9b96a2f559/inc/drivers/MicroBitPin.h#L47-L70)
 [nRF51 definitions](https://github.com/calliope-mini/mbed-classic/blob/4542494d839390a46197d60e34ce656ecdfef36b/targets/hal/TARGET_NORDIC/TARGET_MCU_NRF51822/TARGET_NRF51_CALLIOPE/PinNames.h)
@@ -124,7 +127,7 @@ over emulated serial.
 | --- | --- |
 | BASIC-NRF-01 | **Code HEX download implemented.** Deploy the configured compiler to the intended distribution and qualify `PRINT` over USB serial and one GPIO lesson on a physical V2. Use the same BASIC source, HEX bytes and board revision when recording the hardware result. |
 | BASIC-NRF-02 | **Firmware execution verified on the micro:bit V2 model.** Code Run, green flag, Stop, edited rerun and Controller serial passed. The Controller P0 indicator shows input, high and low from the modeled GPIO registers and clears on Stop or machine change. |
-| BASIC-NRF-03 | **Calliope mini 1.x C99 build and LabWired probe passed.** Adopt the reviewed source target, connect the board-specific builder to Code Run and Stop, and expose UART and GPIO in Controller. Verify edited reruns, Stop, changing machines, unsupported revisions, and rejection of micro:bit firmware. Execute at least twelve scoped examples before exposing the profile. Qualify an actual flash image on supported hardware before offering a device download. |
+| BASIC-NRF-03 | **Calliope mini 1.x simulator execution verified.** Code Run and the green flag boot the nRF51 model. Controller shows serial and four ring-pad outputs. The twelve examples are scoped to this profile. Configure the compiler endpoint in distributions that offer simulator Run. Qualify other Calliope revisions separately and verify a flash image on physical mini 1.x hardware before offering a download. |
 
 ### CrispBASIC project profiles
 
@@ -139,7 +142,7 @@ An explicitly connected circuit may use the Circuit host profile.
 | ATmega168P | Board-specific C99 source export and configured simulator Run. Twelve lessons fit the 16 KiB flash and 512-byte static SRAM budgets. Code Run and the green flag both boot on the ATmega168P model. Code reports flash and SRAM refusals and can run a corrected listing. | Deploy a compiler endpoint for release builds that offer simulator Run. |
 | NodeMCU ESP8266 | Board-specific C99 source export and configured simulator Run. All twelve BASIC examples executed on the pinned open-runtime model. The simulator path offers Controller UART and circuit GPIO. The pinned PlatformIO SDK builds hardware firmware through the separate C99 path. | Configure the open-runtime endpoint in release builds that offer simulator Run. |
 | ATtiny85, ATtiny88, STM32F030, generic SAMD51, Arduboy, PyBadge LC | No qualified board-specific CrispBASIC run. | Add and verify target-specific runtime and pin contracts. The STM32F103 and PyBadge M4 toolchains cover their stated boards. |
-| Calliope mini 1.x | C99 simulator fixture with qualified UART, ring-pad GPIO, and timing. | Finish BASIC-NRF-03. |
+| Calliope mini 1.x | C99 source export and configured LabWired Run. Controller shows UART and ring-pad GPIO. | Deploy a release compiler endpoint and qualify physical flashing separately. |
 
 ### BASIC-ESP-01. Release the open-runtime ESP8266 simulator profile
 
