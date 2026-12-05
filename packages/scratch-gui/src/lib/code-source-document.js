@@ -4,7 +4,7 @@
 // One authored source, with disposable generated views. This record travels in
 // the existing bw-code-autosave / project-bundle code section. lang/code remain
 // the authored text so older readers recover that source, not a derived view.
-import {ACK_SOURCE_LANGUAGES, ackInAppRoutes, ackAvailableRoutes, ackActionPrefix} from './bw-lang/ack.js';
+import {ACK_PASCAL_C89_PROVIDER, ACK_SOURCE_LANGUAGES, ackInAppRoutes, ackAvailableRoutes, ackActionPrefix} from './bw-lang/ack.js';
 
 export const CODE_DOCUMENT_VERSION = 1;
 export const CODE_DOCUMENT_MAX_BYTES = 512 * 1024;
@@ -60,11 +60,16 @@ const requireRuntime = runtime => {
 // dialect's text in the usual authored buffer and only inactive dialects here.
 const defaultPascal = () => ({engine: 'ack', provider: null, profiles: {}});
 const pascalId = id => typeof id === 'string' && /^[a-z0-9][a-z0-9_-]{0,127}$/.test(id);
+const pascalProviderId = id => typeof id === 'string' && /^[a-z0-9][a-z0-9._-]{0,127}$/.test(id);
+const crcProvider = id => id === 'standalone-pascal' || id === ACK_PASCAL_C89_PROVIDER;
 const requirePascalRoute = route => {
-    if (!isRecord(route) || (route.provider !== null && !pascalId(route.provider)) ||
+    if (!isRecord(route) || (route.provider !== null && !pascalProviderId(route.provider)) ||
         !isRecord(route.profiles) || Object.entries(route.profiles).some(([key, id]) => !pascalId(key) || !pascalId(id))) {
         fail('invalid Pascal provider or machine profile.');
     }
+    if (route.providerDrafts !== undefined && (!isRecord(route.providerDrafts) ||
+        Object.entries(route.providerDrafts).some(([id, code]) => !crcProvider(id) || id === route.provider ||
+            typeof code !== 'string'))) fail('invalid inactive Pascal provider draft.');
 };
 const requirePascal = selection => {
     requirePascalRoute(selection);
@@ -103,18 +108,22 @@ export const adoptLegacyPascalProfile = (document, preferred) => {
 
 // Unknown identities remain editable. A saved provider/profile must pass the
 // same gate for toolbar Run, green flag, explicit menu actions and binary export.
-export const pascalRouteRefusal = (document, target, platform) => {
+export const pascalRouteRefusal = (document, target, platform, c89Available = false) => {
     const selection = document?.pascal;
     if (!selection) return null;
     if (selection.engine !== 'ack') return `Pascal engine “${selection.engine}” is unavailable.`;
-    if (selection.provider && selection.provider !== 'standalone-pascal') {
+    if (selection.provider && !crcProvider(selection.provider)) {
         return `Pascal provider “${selection.provider}” is unavailable.`;
+    }
+    if (selection.provider === ACK_PASCAL_C89_PROVIDER && !c89Available) {
+        return 'The C89 provider requires the installed ACK EM44 Pascal C provider v1.';
     }
     const profile = pascalRunProfile(document, target);
     if (profile && !savedPascalRunRoute(document, target)) return `Pascal profile “${profile}” is unavailable.`;
-    if (selection.provider === 'standalone-pascal' &&
+    if (crcProvider(selection.provider) &&
         (target || (platform && platform !== 'em44') || (!platform && profile !== 'bw-ack-in-app-em44-run'))) {
-        return 'The standalone Pascal provider requires the Stage ACK EM44 profile.';
+        return selection.provider === 'standalone-pascal' ? 'The standalone Pascal provider requires the Stage ACK EM44 profile.' :
+            'The C89 provider requires the Stage ACK EM44 profile.';
     }
     return null;
 };
@@ -125,6 +134,21 @@ export const selectPascalRunProfile = (document, target, profile) => {
         profiles: {...pascal.profiles, [target || 'scratch-stage']: profile}}});
 };
 
+const currentPascalText = document => document.lang === 'pascal' ? document.code : document.projections.pascal?.code || '';
+const savedProviderDrafts = selection => selection.providerDrafts ? {providerDrafts: selection.providerDrafts} : {};
+
+export function selectPascalCrcProvider (document, provider, initialCode) {
+    const current = document.pascal;
+    if (document.selectedLang !== 'pascal' || current?.engine !== 'ack' || !crcProvider(current.provider) ||
+        !crcProvider(provider) || typeof initialCode !== 'string') fail('invalid Pascal CRC provider selection.');
+    if (provider === current.provider) return document;
+    const drafts = {...current.providerDrafts, [current.provider]: currentPascalText(document)};
+    const next = own(drafts, provider) ? drafts[provider] : initialCode;
+    delete drafts[provider];
+    const edited = editCodeDocument(document, {lang: 'pascal', code: next});
+    return validateCodeDocumentShape({...edited, pascal: {...current, provider, providerDrafts: drafts}});
+}
+
 export const selectPascalEngine = (document, engine) => {
     if (document.selectedLang !== 'pascal' || !pascalId(engine)) fail('invalid Pascal engine selection.');
     const current = document.pascal || defaultPascal();
@@ -133,13 +157,12 @@ export const selectPascalEngine = (document, engine) => {
     const next = own(drafts, engine) ? drafts[engine] : {code: '', provider: null, profiles: {}};
     delete drafts[engine];
     drafts[current.engine] = {
-        code: document.lang === 'pascal' ? document.code : document.projections.pascal?.code || '',
-        provider: current.provider, profiles: current.profiles
+        code: currentPascalText(document), provider: current.provider, profiles: current.profiles, ...savedProviderDrafts(current)
     };
     const active = document.lang === 'pascal' || document.projections.pascal?.options.inAppDraft ? document :
         addCodeProjection(document, {lang: 'pascal', code: '', sourceRevision: document.revision, options: {inAppDraft: true}});
     const edited = editCodeDocument(active, {lang: 'pascal', code: next.code});
-    return validateCodeDocumentShape({...edited, pascal: {engine, provider: next.provider, profiles: next.profiles, drafts}});
+    return validateCodeDocumentShape({...edited, pascal: {engine, provider: next.provider, profiles: next.profiles, ...savedProviderDrafts(next), drafts}});
 };
 
 // CodeMirror and textarea expose LF even for an imported CRLF or CR file.
@@ -177,10 +200,17 @@ export const retainPascalExampleDrafts = (document, previous) => {
         return selectCodeDocumentLanguage(draft, document.selectedLang, {runtime: document.runtime});
     }
     const active = document.pascal || defaultPascal();
-    const drafts = {...prior.drafts, [prior.engine]: {code, profiles: prior.profiles, provider: prior.provider}};
+    const drafts = {...prior.drafts, [prior.engine]: {code, profiles: prior.profiles, provider: prior.provider, ...savedProviderDrafts(prior)}};
     // The user's selected example now owns this engine's active text.
+    const previousEngine = drafts[active.engine];
     delete drafts[active.engine];
-    return validateCodeDocumentShape({...document, pascal: {...active, drafts}});
+    const providerDrafts = {...previousEngine?.providerDrafts};
+    if (crcProvider(previousEngine?.provider) && previousEngine.provider !== active.provider) {
+        providerDrafts[previousEngine.provider] = previousEngine.code;
+    }
+    delete providerDrafts[active.provider];
+    return validateCodeDocumentShape({...document, pascal: {...active, drafts,
+        ...(Object.keys(providerDrafts).length && {providerDrafts})}});
 };
 
 const normalizeTarget = target => {

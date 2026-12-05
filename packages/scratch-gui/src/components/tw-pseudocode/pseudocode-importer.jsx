@@ -63,7 +63,7 @@ import {readSqliteCode, sqliteSandboxWorksheet, sqliteWorksheet} from '../../lib
 import {recordProjectEdit} from '../../lib/bw-undo-coordinator.js';
 import {loadProjectPreservingHistory} from '../../lib/bw-project-history.js';
 import {planCircuitMachineSwitch} from '../../lib/circuit-machine-switch.js';
-import {ACK_SOURCE_LANGUAGES, ackRouteAvailable, ackRouteFor, ackInAppRoutes, ackAvailableRoutes, ackArtifactExportRoutes, ackArtifactFormat, ackProfileLabel, compileAck, ackMachineConfig,
+import {ACK_PASCAL_C89_PROVIDER, ackPascalC89Available, ACK_SOURCE_LANGUAGES, ackRouteAvailable, ackRouteFor, ackInAppRoutes, ackAvailableRoutes, ackArtifactExportRoutes, ackArtifactFormat, ackProfileLabel, compileAck, ackMachineConfig,
     ackDiskImage, ackFirmware, ackActionPrefix, ackExternalEmSourceLanguage,
     ackUsesPackagedCompiler, isAckEm, isAckSourceLanguage} from '../../lib/bw-lang/ack.js';
 import {runAckEmWorker, runAckExternalEm} from '../../lib/bw-lang/ack-em-console.js';
@@ -159,8 +159,9 @@ import {
     addCodeProjection, restoreCodeDocumentState, serializeCodeDocument,
     codeDocumentConversionRefusal, codeTargetFromSource, OWNED_CONSOLE_EXECUTION,
     pascalEditorText, applyPascalEditorText, adoptLegacyPascalProfile, pascalRunProfile, selectPascalRunProfile, selectPascalEngine, pascalRouteRefusal, savedPascalRunRoute, retainPascalExampleDrafts,
-    DOS_SOURCE_LANGUAGES, isDosSourceLanguage
+    selectPascalCrcProvider, DOS_SOURCE_LANGUAGES, isDosSourceLanguage
 } from '../../lib/code-source-document.js';
+import {pascalCrcProviderSource} from '../../lib/pascal-crc-provider-source.js';
 // F10: an imported MakeCode project's own files, kept in the .sb3 and marked stale once the program changes.
 import makeCodeOriginal from 'scratch-vm/src/serialization/bw-makecode-original.js';
 
@@ -1936,7 +1937,29 @@ class PseudocodeImporter extends React.Component {
 
     updateCompactChrome = () => this.setState({compactChrome: document.body.classList.contains('bw-compact-chrome')});
 
+    probePascalProvider () {
+        if (this._pascalC89Probe) return;
+        this._pascalC89Probe = ackPascalC89Available().then(available => {
+            if (!this._unmounted) this.setState({pascalC89Available: available});
+        }).catch(() => {
+            // A later visit can retry a transient package read. Run checks the installed compiler again.
+            this._pascalC89Probe = null;
+        });
+    }
+
+    changePascalCrcProvider (provider) {
+        if (this.state.busy || this.state.running || (provider === ACK_PASCAL_C89_PROVIDER && !this.state.pascalC89Available)) return;
+        this.disposeCodeRun();
+        this.setState(state => {
+            const document = this.codeDocumentSnapshot(state);
+            const source = document.lang === 'pascal' ? document.code : document.projections.pascal?.code || '';
+            const initial = pascalCrcProviderSource(source, provider);
+            return {...this.codeDocumentState(selectPascalCrcProvider(document, provider, initial)), output: null, status: ''};
+        });
+    }
+
     componentDidMount () {
+        if (this.state.lang === 'pascal' && this.state.codeDocument?.pascal?.provider) this.probePascalProvider();
         window.addEventListener('bw-project-ribbon-changed', this.updateCompactChrome);
         this.updateCompactChrome();
         window.addEventListener('beforeunload', this._onAcademyBeforeUnload);
@@ -2291,6 +2314,10 @@ class PseudocodeImporter extends React.Component {
     }
 
     componentDidUpdate (prevProps, prevState) {
+        if (this.state.lang === 'pascal' && this.state.codeDocument?.pascal?.provider &&
+            (prevState.lang !== 'pascal' || prevState.codeDocument?.pascal?.provider !== this.state.codeDocument.pascal.provider)) {
+            this.probePascalProvider();
+        }
         this.updateAcademyOwnership(prevProps, prevState);
         if (prevState.lang !== this.state.lang && ['basic', ACK_BASIC_PROFILE].includes(this.state.lang)) {
             this._lastBasicEditor = this.state.lang;
@@ -8322,7 +8349,7 @@ ${pseudo}`;
         const device = this.codeDevice();
         const source = this.activeCode();
         if ((device && device !== compilerDevice) || this.state.busy || this.state.running || !source.trim()) return;
-        const refusal = lang === 'pascal' && pascalRouteRefusal(this.state.codeDocument, device, platform);
+        const refusal = lang === 'pascal' && pascalRouteRefusal(this.state.codeDocument, device, platform, this.state.pascalC89Available);
         if (refusal) {
             this.setState({status: refusal});
             return;
@@ -8369,7 +8396,8 @@ ${pseudo}`;
         this._ackDos386 = ackDos386;
         this.setState({busy: true, output: null, status: `${status} · ${starting}`});
         try {
-            const bytes = await compileAck(source, route, {signal: build.signal, onProgress: progress => {
+            const pascalProvider = lang === 'pascal' ? this.state.codeDocument?.pascal?.provider : null;
+            const bytes = await compileAck(source, route, {signal: build.signal, pascalProvider, onProgress: progress => {
                 if (progress?.event !== 'start' || progress.index !== 0 || !current()) return;
                 this.setState(state => this._libraryBuild === build && current(state) ?
                     {status: `${status} · ${this.L.stCompiling}`} : null);
@@ -8380,9 +8408,7 @@ ${pseudo}`;
             if (download) {
                 await downloadBlob(`ack-${route.platform}.${format}`, new Blob([image], {type: 'application/octet-stream'}));
             } else if (['mcs51', 'linux68k', 'pdpv7'].includes(route.platform) || isAckEm(route.platform)) {
-                const standalonePascal = lang === 'pascal' && route.platform === 'em44' &&
-                    this.state.codeDocument?.pascal?.provider === 'standalone-pascal';
-                const fullEm = standalonePascal ||
+                const fullEm = (route.platform === 'em44' && Boolean(pascalProvider)) ||
                     (crispBasicEmTargets.includes(route.platform) && compiledBasicTarget(source) === route.platform);
                 await this.runAckConsole(fullEm ? {...route, fullEm} : route, image, build.signal, current);
             } else if (route.guest) {
@@ -11617,7 +11643,7 @@ ${document.code}` : document.code;
             ? this.selectedBasicProfile() : null;
         const is8086Pseudocode = this.state.lang === 'pseudocode' && asmTargetForDevice(this.currentDevice()) === 'i8086';
         const pascalDocument = this.state.lang === 'pascal' && this.state.codeDocument;
-        const pascalRefusal = pascalDocument && pascalRouteRefusal(pascalDocument, codeDevice);
+        const pascalRefusal = pascalDocument && pascalRouteRefusal(pascalDocument, codeDevice, undefined, this.state.pascalC89Available);
         const actionChoice = (stateKey, options) => {
             if (pascalRefusal && stateKey.startsWith('run:pascal:')) return {
                 id: pascalRunProfile(pascalDocument, codeDevice) || '', label: pascalRefusal, disabled: true
@@ -12012,7 +12038,7 @@ ${document.code}` : document.code;
                         {ackCodeRoutes.map(route => {
                             const id = ackActionPrefix(route, codeDevice);
                             const disabled = compilerActionDisabled || Boolean(pascalDocument &&
-                                pascalRouteRefusal(pascalDocument, codeDevice, route.platform));
+                                pascalRouteRefusal(pascalDocument, codeDevice, route.platform, this.state.pascalC89Available));
                             return <React.Fragment key={route.platform}>
                                 <button type="button" data-code-action="run" data-testid={`${id}-run`}
                                     style={actionBtn} disabled={disabled}
@@ -12033,7 +12059,7 @@ ${document.code}` : document.code;
                             <button key={route.platform} type="button" data-code-action="download"
                                 data-testid={`bw-ack-export-${route.platform}`} style={actionBtn}
                                 disabled={compilerActionDisabled || Boolean(pascalDocument &&
-                                    pascalRouteRefusal(pascalDocument, codeDevice, route.platform))} onClick={() => this.runAck(true, null, route.platform)}>
+                                    pascalRouteRefusal(pascalDocument, codeDevice, route.platform, this.state.pascalC89Available))} onClick={() => this.runAck(true, null, route.platform)}>
                                 ACK .{route.format.toUpperCase()} · {route.label}
                             </button>
                         ))}
@@ -12745,10 +12771,19 @@ ${document.code}` : document.code;
                         </option>)}
                     </select>
                 </label>}
-                {pascal?.provider && <span data-testid="bw-pascal-provider">
-                    {german ? 'Bibliothek' : 'Library provider'}{' · '}
-                    {pascal.provider === 'standalone-pascal' ? 'CrispLib · Standalone Pascal' : pascal.provider}
-                </span>}
+                {pascal?.provider && (['standalone-pascal', ACK_PASCAL_C89_PROVIDER].includes(pascal.provider) ?
+                    <label>{german ? 'Bibliothek' : 'Library provider'}{' '}
+                        <select data-testid="bw-pascal-provider" value={pascal.provider}
+                            disabled={this.state.busy || this.state.running || pascal.engine !== 'ack'}
+                            onChange={event => this.changePascalCrcProvider(event.target.value)}>
+                            <option value="standalone-pascal">CrispLib · Standalone Pascal</option>
+                            <option value={ACK_PASCAL_C89_PROVIDER} disabled={!this.state.pascalC89Available}>
+                                {this.state.pascalC89Available ? 'CrispLib · C89' : german ?
+                                    'CrispLib · C89 (ACK EM44 Pascal-C v1 erforderlich)' :
+                                    'CrispLib · C89 (requires ACK EM44 Pascal C v1)'}
+                            </option>
+                        </select>
+                    </label> : <span data-testid="bw-pascal-provider">{pascal.provider}</span>)}
                 {pascalRefusal && <span role="status">{pascalRefusal}</span>}
                 <label>{ackBasicActive ? (german ? 'Ziel' : 'Target') : this.L.profile}{' '}
                     <select data-testid={`bw-${language}-profile`} value={choice?.id || ''}
