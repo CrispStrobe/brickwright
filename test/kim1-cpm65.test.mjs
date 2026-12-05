@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {test} from 'node:test';
 import JSZip from 'jszip';
-import {kim1CpmProfiles, loadKim1CpmMedia, readKim1CpmArchive} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-cpm65.js';
+import {createKim1PascalTerminal, kim1CpmProfiles, loadKim1CpmMedia, readKim1CpmArchive} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-cpm65.js';
 
 test('CP/M-65 declares a separate pinned upstream archive and device for each drive', () => {
     assert.deepEqual(kim1CpmProfiles.map(({id, mount}) => ({id, mount})), [
@@ -136,4 +136,29 @@ test('a saved disk with the wrong size or boot track fails before requesting med
         await assert.rejects(loadKim1CpmMedia(drive, null, 'en', undefined, wrongTrack), /wrong boot track/);
     }
     assert.equal(fetch.mock.callCount(), 0);
+});
+
+test('compact Pascal ZIP refuses oversized or altered boot members before mounting a disk', async t => {
+    const [spi, corsham] = kim1CpmProfiles;
+    const fetch = t.mock.method(globalThis, 'fetch', () => assert.fail('Pascal media is local'));
+    const localZip = async tape => {
+        const zip = new JSZip();
+        zip.file(spi.tape, tape);
+        return new Blob([await zip.generateAsync({type: 'nodebuffer', compression: 'DEFLATE'})]);
+    };
+    const altered = await localZip('T'.repeat(spi.tapeSize));
+    const oversized = await localZip('T'.repeat(spi.tapeSize + 100000));
+    await assert.rejects(loadKim1CpmMedia(spi.id, altered), /checksum differs/);
+    await assert.rejects(loadKim1CpmMedia(spi.id, oversized), /unexpected lengths/);
+    await assert.rejects(loadKim1CpmMedia(corsham.id, altered), /pinned upstream ZIP/);
+    assert.throws(() => createKim1PascalTerminal({profile: spi, pascal: false}), /original SPI ZIP/);
+    assert.equal(fetch.mock.callCount(), 0);
+});
+
+test('compact Pascal import honors cancellation before reading the local file', async () => {
+    const [spi] = kim1CpmProfiles;
+    const stop = new AbortController();
+    stop.abort();
+    const file = {size: 61258, arrayBuffer: () => assert.fail('aborted before reading')};
+    await assert.rejects(readKim1CpmArchive(spi.id, file, 'en', stop.signal), {name: 'AbortError'});
 });
