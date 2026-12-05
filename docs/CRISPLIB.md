@@ -171,10 +171,27 @@ assert ini_lookup("[display]\ncolor=blue\n", "display", "color", 3) == -3
 
 An empty section string selects global keys. The optional fourth argument gives the maximum value length in bytes (default 127). A successful call returns a string, including the empty string for an empty value. Errors return −1 for malformed input, −2 for an absent key, −3 for insufficient capacity and −4 for a length or capacity outside the profile. Names are case-sensitive. The first matching assignment wins, and parsing continues to validate the whole document. Section, key, two LF separators and the ASCII document together may occupy 127 bytes. Each query name may occupy 31 bytes.
 
+## Multiply signed Q8.8 values
+
+Pass two integers from −32768 to 32767. They represent fixed-point values in units of 1/256. For example, 384 represents 1.5 and −128 represents −0.5. The result uses the same scale. Products round to the nearest raw integer with halfway cases rounded away from zero. Overflow returns 32767 or −32768 according to the sign of the product.
+
+```js
+console.log(crispLib.q8MulSat(384, -128)); // -192 represents -0.75
+console.log(crispLib.q8MulSat(-1, 128));   // -1 after rounding a negative half step
+```
+
+```python
+from crisplib import q8_mul_sat
+assert q8_mul_sat(384, -128) == -192
+assert q8_mul_sat(-32768, -256) == 32767
+```
+
+JavaScript checks both operands before Wasm integer conversion. Values outside the signed 16-bit range raise `RangeError`, and noninteger inputs raise `TypeError`. Python requires `int`, rejects booleans and floats with `TypeError`, and raises `ValueError` for out-of-range integers.
+
 ## Updating the embedded module
 
 The portable implementation, generator and upstream inventory are pinned to
-[CrispLib 7e5446d5](https://github.com/CrispStrobe/CrispLib/tree/7e5446d5a5fefd31a044bdf0eb8e2e28a7816316).
+[CrispLib d0503e1f](https://github.com/CrispStrobe/CrispLib/tree/d0503e1f8d49543793ecc281bfd2fe01abbeffb5).
 Use the LLVM installation from Emscripten SDK 4.0.23 for an identical build.
 Run the following from the Brickwright checkout with `CRISPLIB` set to
 the pinned source directory and `WASM_CC` set to that SDK's Clang executable.
