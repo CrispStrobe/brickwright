@@ -124,6 +124,10 @@ any connection it opens and leaves an existing Web Bluetooth session open.
 When Original Scratch Link is selected, the Web Bluetooth shim continues to
 use Brickwright’s service for its adapter and GATT commands.
 
+The connection dialog shows the failure reason when Scratch Link reports one.
+Stock BLE and Bluetooth Classic events carry the extension ID, so a scan or
+connection in one extension cannot update another extension’s dialog.
+
 ## Gates
 
 On macOS, `node --test test/scratchlink-vendor-integrity.test.mjs` compiles
