@@ -6,6 +6,8 @@ import {
     createKim1PascalSourceTerminal, createKim1CpmTerminal, loadKim1CpmMedia, loadKim1PascalMedia
 } from '../overlay/scratch-gui/src/lib/bw-machines/kim1-cpm65.js';
 
+import {createKim1PascalWorksheet} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-pascal-worksheet.js';
+
 const [bundle] = process.argv.slice(2);
 assert.ok(bundle, 'Pass the local Media Lab spi-pascal.zip.');
 // Retain the regular guest cycle budget while avoiding timer clamping in a headless probe.
@@ -35,17 +37,30 @@ globalThis.window = {
 };
 const program = expression => `program Edited;\nbegin\n  writeln(${expression})\nend.\n`;
 for (const [expression, expected] of [['6*7', '42'], ['6*8', '48']]) {
-    const session = await createKim1PascalSourceTerminal(media, program(expression), 'en');
+    let session;
     let transcript = '';
-    session.subscribe(text => {transcript = text;});
-    try {
+    let downloaded = false;
+    const worksheet = createKim1PascalWorksheet(() => {
+        downloaded = true;
+        return media;
+    }, 'en', terminal => {
+        session = terminal;
+        session.subscribe(text => {transcript = text;});
         assert.throws(() => session.exportImage(), /finish successfully/);
-        await session.prepare(AbortSignal.timeout(420000));
+        return () => session.dispose();
+    });
+    assert.equal(downloaded, false);
+    try {
+        const signal = AbortSignal.timeout(420000);
+        await worksheet.run(program(expression), {
+            signal, isCurrent: () => !signal.aborted, publishTerminal: attach => attach()
+        });
+        assert.equal(downloaded, true);
         assert.match(transcript, new RegExp(`\\r?\\n[ \\t]*${expected}\\r?\\n[\\r\\n]*A>\\s*$`));
         console.log('Current source printed ' + expected);
         if (expected === '48') await session.exportImage();
     } finally {
-        session.dispose();
+        session?.dispose();
     }
 }
 assert.equal(saved.size, 33554432);

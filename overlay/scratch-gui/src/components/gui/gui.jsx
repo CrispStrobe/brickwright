@@ -1,4 +1,5 @@
 import {addAceKimFace} from '../../lib/controller-machine-faces.js';
+import {createKim1PascalWorksheet} from '../../lib/bw-machines/kim1-pascal-worksheet.js';
 import {kim1T} from '../../lib/bw-machines/kim1-l10n.js';
 import {attachVmDiagnostics} from '../../lib/bw-diagnostic-log.js';
 import '../../lib/bw-color-mode.css';
@@ -1070,7 +1071,7 @@ const GUIComponent = props => {
         window.addEventListener('bw-open-machine-manager', open);
         return () => window.removeEventListener('bw-open-machine-manager', open);
     }, []);
-    const startStandaloneTerminal = session => {
+    const startStandaloneTerminal = (session, {autostart = true} = {}) => {
         props.vm.stopAll();
         window.bwStopMachineVideo?.();
         const importFile = session.openBasic && (async (file, signal) => {
@@ -1083,6 +1084,7 @@ const GUIComponent = props => {
             ownedControllerSession.current = null;
             startStandaloneTerminal(replacement);
         });
+        if (!autostart) ownedControllerSession.current?.();
         const unmirror = window.bwMirrorMachineTerminal(importFile ? {...session, importFile} : session, true);
         const release = () => {
             session.dispose();
@@ -1091,7 +1093,12 @@ const GUIComponent = props => {
         ownedControllerSession.current = release;
         window.dispatchEvent(new CustomEvent('bw-settings-change',
             {detail: {key: 'bw-right-pane-hidden', value: '0'}}));
-        session.start();
+        if (autostart) session.start();
+        return () => {
+            if (ownedControllerSession.current !== release) return;
+            ownedControllerSession.current = null;
+            release();
+        };
     };
     const machineManagerModal = showMachines ? (
         <React.Suspense fallback={null}>
@@ -1160,6 +1167,15 @@ const GUIComponent = props => {
                             session.send('RUN');
                         }
                     };
+                    delete vm.runtime.bwLibraryMachineSelection;
+                    vm.runtime.bwLibraryCode = program;
+                    window.dispatchEvent(new CustomEvent('bw-library-code', {detail: program}));
+                    props.onActivateTab(CODE_TAB_INDEX);
+                }}
+                onOpenKim1PascalCode={loadMedia => {
+                    setStandaloneMachine(false);
+                    const program = createKim1PascalWorksheet(loadMedia, props.intl.locale,
+                        session => startStandaloneTerminal(session, {autostart: false}));
                     delete vm.runtime.bwLibraryMachineSelection;
                     vm.runtime.bwLibraryCode = program;
                     window.dispatchEvent(new CustomEvent('bw-library-code', {detail: program}));
