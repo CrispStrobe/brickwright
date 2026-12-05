@@ -590,15 +590,19 @@ second image and output.
 | `123456788` | `14736` | `f65aa3ed0c373e0609876ea5dbf1b61b1d51e27f9ce4408aa5ec8d48a176f590` | `56d4e9fb2d486678baa8b573bc2bebab468f0c0320685296c3a484eebab9d27d` |
 
 The Node worker regression runs all seven pinned vectors through both routines,
-checks a malformed edit at its authored line, and compiles a correction.
-The assembled-app browser gate opens the gallery item, uses Code Run and the
-green flag, inspects the downloaded SB3 and opens it in a new browser context.
+checks a malformed edit at its authored line, and compiles a correction. The
+Code component regression opens the gallery item, runs both source versions,
+saves an SB3 and clears storage. A fresh editor then opens the archive and
+prints 14736 through the restored provider. The assembled-app browser gate
+drives the gallery, Code Run, green flag and File menu in Chromium.
 
 ```sh
-node --test --import ./scripts/lib/register-gui-scope.mjs test/ack-pascal-crc.test.mjs
+node --test --import ./scripts/lib/register-gui-scope.mjs test/ack-pascal-crc.test.mjs test/code-source-document-bundle.test.mjs
 node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-code-in-app-compilers.mjs "$APP_URL" --pascal-crc-only
 ```
 
 The Pascal-main/C89 adapter needs an ACK package supporting the mixed-source
 request and a separate consumer qualification on that pin.
-[ACK supplier tracking](https://github.com/CrispStrobe/ack/pull/171)
+[Standalone SDK and source map](https://github.com/CrispStrobe/CrispLib/pull/13) ·
+[Public compiler qualification](https://github.com/CrispStrobe/ack/pull/171) ·
+[Pascal-main/C89 package candidate](https://github.com/CrispStrobe/ack/pull/172)
