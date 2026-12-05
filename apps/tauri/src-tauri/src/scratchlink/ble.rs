@@ -103,12 +103,12 @@ impl Discovery {
         Ok(true)
     }
 
-    async fn until_stopped(&self, task: impl Future<Output = ()>) {
+    async fn until_stopped<T>(&self, task: impl Future<Output = T>) -> Option<T> {
         let mut stopped = self.stopped.subscribe();
         tokio::select! {
             biased;
-            _ = stopped.wait_for(|stopped| *stopped) => {}
-            _ = task => {}
+            _ = stopped.wait_for(|stopped| *stopped) => None,
+            result = task => Some(result),
         }
     }
 
@@ -280,7 +280,9 @@ static ADAPTER_CONNECTION: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_ne
 
 impl SessionState {
     fn require_connection(&self) -> Result<(), String> {
-        if self.connection.owned.load(Ordering::Acquire) {
+        if self.connection.closed.load(Ordering::Acquire) {
+            Err("Bluetooth session closed".into())
+        } else if self.connection.owned.load(Ordering::Acquire) {
             Ok(())
         } else {
             Err("Bluetooth session has no connected peripheral".into())
@@ -1003,9 +1005,13 @@ static ADAPTER_SCAN: tokio::sync::Mutex<Weak<ScanUpdates>> =
 
 async fn join_scan(
     active: &tokio::sync::Mutex<Weak<ScanUpdates>>,
+    scan: &Discovery,
     start: impl Future<Output = Result<Arc<ScanUpdates>, String>>,
 ) -> Result<Arc<ScanUpdates>, String> {
-    let mut active = active.lock().await;
+    let mut active = scan
+        .until_stopped(active.lock())
+        .await
+        .ok_or("discovery was stopped")?;
     if let Some(updates) = active
         .upgrade()
         .filter(|updates| updates.has_changed().is_ok())
@@ -1030,8 +1036,11 @@ async fn stop_idle_scan(
     }
 }
 
-async fn start_adapter_scan() -> Result<Arc<ScanUpdates>, String> {
-    let _adapter = ADAPTER_CONNECTION.lock().await;
+async fn start_adapter_scan(scan: &Discovery) -> Result<Arc<ScanUpdates>, String> {
+    let _adapter = scan
+        .until_stopped(ADAPTER_CONNECTION.lock())
+        .await
+        .ok_or("discovery was stopped")?;
     let h = tauri_plugin_blec::get_handler().map_err(|e| format!("BLE is unavailable: {e}"))?;
     let status = super::ble_state::status(false, false);
     if status["usable"] == json!(false) {
@@ -1043,6 +1052,8 @@ async fn start_adapter_scan() -> Result<Arc<ScanUpdates>, String> {
     let (batches, mut receiver) = mpsc::channel::<Vec<BleDevice>>(16);
     // Each client applies its own filters. The adapter scans for all devices
     // and only starts again once its current scan has finished.
+    // Let native startup finish once called so its watch can release the
+    // adapter even if the requesting chooser closes during the call.
     h.discover(Some(batches), 15_000, ScanFilter::None)
         .await
         .map_err(|e| format!("scan failed: {e}"))?;
@@ -1082,25 +1093,21 @@ fn start_discover(
     out: Outbound,
 ) {
     tokio::spawn(async move {
-        let updates = join_scan(&ADAPTER_SCAN, async {
-            if *scan.stopped.borrow() {
-                return Err("discovery was stopped".into());
-            }
-            start_adapter_scan().await
-        })
-        .await;
-        scan.until_stopped(async {
-            match updates {
-                Ok(updates) => {
-                    stream_scan(&scan, &specs, &exclusions, &out, updates.as_ref().clone()).await
+        let updates = join_scan(&ADAPTER_SCAN, &scan, start_adapter_scan(&scan)).await;
+        let _ = scan
+            .until_stopped(async {
+                match updates {
+                    Ok(updates) => {
+                        stream_scan(&scan, &specs, &exclusions, &out, updates.as_ref().clone())
+                            .await
+                    }
+                    Err(error) => {
+                        log::warn!("[scratchlink/ble] {error}");
+                        scan_failed(&scan, &out, &error).await;
+                    }
                 }
-                Err(error) => {
-                    log::warn!("[scratchlink/ble] {error}");
-                    scan_failed(&scan, &out, &error).await;
-                }
-            }
-        })
-        .await;
+            })
+            .await;
     });
 }
 
@@ -1610,16 +1617,21 @@ fn peripheral_disconnect(
 }
 
 pub async fn cleanup(session: &SessionState) {
-    // Diagnostic probes and scans use their own sessions. Closing one of those
-    // must not disconnect the peripheral another client is using.
-    let _adapter = ADAPTER_CONNECTION.lock().await;
+    // Stop discovery before waiting for a native connect or GATT operation
+    // to finish. begin_discovery checks this flag under the discovery lock.
     session.connection.closed.store(true, Ordering::Release);
     if let Ok(mut discovery) = session.discovery.lock() {
-        discovery.selections.clear();
-        discovery.forgotten.clear();
         if let Some(scan) = discovery.current.take() {
             scan.cancel();
         }
+    }
+
+    // Diagnostic probes and scans use their own sessions. Closing one of those
+    // must not disconnect the peripheral another client is using.
+    let _adapter = ADAPTER_CONNECTION.lock().await;
+    if let Ok(mut discovery) = session.discovery.lock() {
+        discovery.selections.clear();
+        discovery.forgotten.clear();
     }
     if let Ok(mut peripheral) = session.peripheral.lock() {
         *peripheral = None;
@@ -2487,18 +2499,26 @@ mod tests {
         assert!(messages.try_recv().is_err());
     }
 
+    fn test_scan(session: &SessionState) -> Arc<Discovery> {
+        let params = json!({"filters": [{"namePrefix": "Hub"}], "scanId": 1});
+        session
+            .begin_discovery(&params, &parse_filters(&params).unwrap())
+            .unwrap()
+    }
+
     #[tokio::test]
     async fn overlapping_scans_share_the_adapter_and_filter_the_latest_batch_independently() {
         let active = tokio::sync::Mutex::new(Weak::new());
+        let scan = test_scan(&SessionState::default());
         let (feed, updates) = watch::channel(None);
-        let first = join_scan(&active, async { Ok(Arc::new(updates)) })
+        let first = join_scan(&active, &scan, async { Ok(Arc::new(updates)) })
             .await
             .unwrap();
         let first_hub = device("Hub A", &[], &[]);
         let mut second_hub = device("Hub B", &[], &[]);
         second_hub.address = "11:22:33:44:55:66".into();
         feed.send_replace(Some(vec![first_hub.clone(), second_hub.clone()]));
-        let second = join_scan(&active, async {
+        let second = join_scan(&active, &scan, async {
             panic!("overlapping scans must share the adapter")
         })
         .await
@@ -2529,7 +2549,7 @@ mod tests {
         }
 
         let (_next_feed, next_updates) = watch::channel(None);
-        let next = join_scan(&active, async { Ok(Arc::new(next_updates)) })
+        let next = join_scan(&active, &scan, async { Ok(Arc::new(next_updates)) })
             .await
             .unwrap();
         assert!(next.borrow().is_none());
@@ -2538,11 +2558,12 @@ mod tests {
     #[tokio::test]
     async fn last_scan_subscriber_releases_the_watch_and_stale_stop_spares_a_replacement() {
         let active = tokio::sync::Mutex::new(Weak::new());
+        let scan = test_scan(&SessionState::default());
         let (feed, updates) = watch::channel(None);
-        let first = join_scan(&active, async { Ok(Arc::new(updates)) })
+        let first = join_scan(&active, &scan, async { Ok(Arc::new(updates)) })
             .await
             .unwrap();
-        let second = join_scan(&active, async { panic!("adapter scan was not shared") })
+        let second = join_scan(&active, &scan, async { panic!("adapter scan was not shared") })
             .await
             .unwrap();
         let idle = Arc::downgrade(&first);
@@ -2552,7 +2573,7 @@ mod tests {
         assert!(feed.is_closed());
 
         let (_replacement_feed, updates) = watch::channel(None);
-        let replacement = join_scan(&active, async { Ok(Arc::new(updates)) })
+        let replacement = join_scan(&active, &scan, async { Ok(Arc::new(updates)) })
             .await
             .unwrap();
         stop_idle_scan(&active, &idle, async {
@@ -2567,6 +2588,93 @@ mod tests {
         stop_idle_scan(&active, &idle, async { stopped = true }).await;
         assert!(stopped);
         assert!(!active.lock().await.ptr_eq(&idle));
+    }
+
+    #[tokio::test]
+    async fn a_cancelled_chooser_stops_waiting_for_the_shared_scan_lock() {
+        let session = SessionState::default();
+        let scan = test_scan(&session);
+        let active = tokio::sync::Mutex::new(Weak::new());
+        let guard = active.lock().await;
+        let joining = join_scan(&active, &scan, async { panic!("cancelled scan started") });
+        tokio::pin!(joining);
+        tokio::select! {
+            biased;
+            _ = &mut joining => panic!("chooser acquired a held scan lock"),
+            _ = std::future::ready(()) => {}
+        }
+        session.stop_discovery(1, None).unwrap();
+        let error = tokio::time::timeout(Duration::from_secs(1), joining)
+            .await
+            .unwrap()
+            .unwrap_err();
+        assert_eq!(error, "discovery was stopped");
+        drop(guard);
+    }
+
+    #[tokio::test]
+    async fn a_stopped_chooser_never_joins_an_existing_scan() {
+        let (_feed, updates) = watch::channel(None);
+        let updates = Arc::new(updates);
+        let active = tokio::sync::Mutex::new(Arc::downgrade(&updates));
+        let session = SessionState::default();
+        let scan = test_scan(&session);
+        session.stop_discovery(1, None).unwrap();
+        let result = join_scan(&active, &scan, async { panic!("cancelled scan started") }).await;
+        assert!(result.is_err());
+        assert_eq!(Arc::strong_count(&updates), 1);
+    }
+
+    #[tokio::test]
+    async fn a_cancelled_chooser_stops_waiting_for_the_adapter_lock() {
+        let guard = ADAPTER_CONNECTION.lock().await;
+        let session = SessionState::default();
+        let scan = test_scan(&session);
+        let starting = start_adapter_scan(&scan);
+        tokio::pin!(starting);
+        tokio::select! {
+            biased;
+            _ = &mut starting => panic!("chooser acquired a held adapter lock"),
+            _ = std::future::ready(()) => {}
+        }
+        session.stop_discovery(1, None).unwrap();
+        let result = tokio::time::timeout(Duration::from_secs(1), starting)
+            .await
+            .unwrap();
+        assert!(result.is_err());
+        drop(guard);
+    }
+
+    #[tokio::test]
+    async fn transport_cleanup_stops_its_scan_before_waiting_for_the_adapter() {
+        let guard = ADAPTER_CONNECTION.lock().await;
+        let session = SessionState::default();
+        let scan = test_scan(&session);
+        let other = test_scan(&SessionState::default());
+        let cleanup = cleanup(&session);
+        tokio::pin!(cleanup);
+        tokio::select! {
+            biased;
+            _ = &mut cleanup => panic!("cleanup acquired a held adapter lock"),
+            _ = std::future::ready(()) => {}
+        }
+        assert!(*scan.stopped.borrow());
+        assert!(!*other.stopped.borrow());
+        assert!(session.begin_discovery(&json!({}), &[]).is_err());
+        drop(guard);
+        cleanup.await;
+    }
+
+    #[test]
+    fn a_closing_session_rejects_gatt_operations_while_it_still_owns_the_adapter() {
+        let session = SessionState::default();
+        session.connection.owned.store(true, Ordering::Release);
+        assert!(session.require_connection().is_ok());
+        session.connection.closed.store(true, Ordering::Release);
+        assert_eq!(
+            session.require_connection().unwrap_err(),
+            "Bluetooth session closed"
+        );
     }
 
     #[tokio::test]
@@ -2939,9 +3047,10 @@ mod tests {
                 .is_err()
         );
         client.stop_discovery(8, None).unwrap();
-        tokio::time::timeout(std::time::Duration::from_secs(1), worker)
+        assert!(tokio::time::timeout(Duration::from_secs(1), worker)
             .await
-            .unwrap();
+            .unwrap()
+            .is_none());
         assert!(client.connection_allowance(&hub.address).is_err());
     }
 
