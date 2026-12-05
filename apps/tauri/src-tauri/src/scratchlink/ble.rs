@@ -850,6 +850,8 @@ async fn start_adapter_scan() -> Result<Arc<ScanUpdates>, String> {
                             }
                         }
                     }).await;
+                    // The adapter can still publish batches if stopping failed.
+                    while receiver.recv().await.is_some() {}
                     return;
                 }
             }
