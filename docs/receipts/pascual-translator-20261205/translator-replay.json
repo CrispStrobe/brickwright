@@ -1,0 +1,52 @@
+{
+  "browser": "151.0.7922.34",
+  "compilerHtmlSha256": "4e4545b1457149af8cb74e9425f9396cf096bb87b789f31507bb4805023a7e81",
+  "samples": [
+    {
+      "name": "product",
+      "sourceSha256": "16338777d1240e21de8165c8225e076b09530c6258953532c9dc09e75903c454",
+      "generatedCSha256": "0b9873d2ccc79f42741a8cfabbb1eed97af965b15b2bcd78b5efdac5fae26fe3",
+      "stdout": "Pascal 42\n"
+    },
+    {
+      "name": "edited-product",
+      "sourceSha256": "1c4e8e3ad64acff087af1407550fdbe24254f35c8dc5a889c523a044ef7873a6",
+      "generatedCSha256": "565f7560b5e9943e8198870fa7130a1b36f2d05e8eb9780b875032b00928235d",
+      "stdout": "Pascal 48\n"
+    },
+    {
+      "name": "checksum",
+      "sourceSha256": "2566af0097531622111214f6b845c3d147c8351e29df3b1017820c1a7d20d4b4",
+      "generatedCSha256": "031bdd11a0c0ee8d169d6d4e8c4f6c7be48a53bafdd674d6216acf6b1ca520a1",
+      "stdout": "10673\n"
+    },
+    {
+      "name": "edited-checksum",
+      "sourceSha256": "20d58269bf8398b740b9adfd5339bff29233b2a5b358df16e6a9cd9a0e3f620f",
+      "generatedCSha256": "8d1620012e28bce0f119d63e170f2b99283717a20b565b661abcee47f995b1f8",
+      "stdout": "14736\n"
+    },
+    {
+      "name": "numeric",
+      "sourceSha256": "b2b62f48e33b07189128e8eadd424fdaa06ac9b512095941704937e9fac5b8ec",
+      "generatedCSha256": "227da2bcd05875563e3bca95253d7437af95d5002ba4c5fe02f9a0bcdd364e2c",
+      "stdout": "0  1.23456789012345E+000\n-2147483648\nEOF\n"
+    },
+    {
+      "name": "binary-and-empty",
+      "sourceSha256": "2246a3d5c6b3350c28fc09ec8a66b3a2c2fc4de149e49ca9fe0833fd48ac3e30",
+      "generatedCSha256": "bcd861c140690f1285fa1a71028e4edd1961b5fc6c8ace1fdcf7260d85f71140",
+      "stdout": "65535\n63729\n"
+    }
+  ],
+  "diagnostics": [
+    "Unknown identifier: MISSING near row 3 col 18 in ./main.pas\nError: Pascual exited 1",
+    "Unterminated comment near row 2 col 7 in ./main.pas\nError: Pascual exited 1",
+    "Error: main.pas:2: Pascual reads at most 255 bytes per source line",
+    "This editor accepts a single main.pas. Use the CLI exporter for include files."
+  ],
+  "compilerWasmSha256": "ab9cd632a8b5bf125a97d4874b817a91dd817b06921b48b8b315a7b2fed4238d",
+  "httpRequests": 0,
+  "repeatZipIdentical": true,
+  "stopThenTranslate": true
+}

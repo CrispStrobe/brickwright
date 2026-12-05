@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "format": "brickwright-pascual-translator",
+  "supplier": {
+    "repository": "https://github.com/CrispStrobe/brickwright",
+    "pullRequest": "https://github.com/CrispStrobe/brickwright/pull/2361",
+    "branch": "work/pascual-browser-c-compiler",
+    "revision": "3a126866351d0035ee51f6cbe455eb422f1dcfa9",
+    "workflowRun": "https://github.com/CrispStrobe/brickwright/actions/runs/47529122676",
+    "artifact": "pascual-browser-translator",
+    "reference": "services/pascal-variants/pascual/translator-reference.json"
+  },
+  "archive": {
+    "path": "docs/receipts/pascual-translator-20261205/pascual-offline-editor.zip",
+    "bytes": 252296,
+    "sha256": "07635fc26c7a274d53f47dc5cd6ce066796d141fd0f999809feea57b9dd2b3f7"
+  },
+  "compilerHtml": {
+    "bytes": 910875,
+    "sha256": "4e4545b1457149af8cb74e9425f9396cf096bb87b789f31507bb4805023a7e81"
+  },
+  "identity": {
+    "pascualRevision": "a99dc89fe39ad6949fa20fce614e2a48f7218001",
+    "crisplibRevision": "35655fae4ed1acf40c93c156fbc273fdbf642821",
+    "compilerWasmSha256": "ab9cd632a8b5bf125a97d4874b817a91dd817b06921b48b8b315a7b2fed4238d",
+    "emcc": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 4.0.23 (7a5d93b50f6a3a35e85a0d2fc9e667b8498e6aed)"
+  },
+  "files": {
+    "compiler.js": {
+      "bytes": 125609,
+      "sha256": "77e52b11d44c50c2eea5252bc37d510c6292708b259149356ef13d71d06feae3"
+    },
+    "compiler.wasm": {
+      "bytes": 317669,
+      "sha256": "ab9cd632a8b5bf125a97d4874b817a91dd817b06921b48b8b315a7b2fed4238d"
+    },
+    "jszip.min.js": {
+      "bytes": 97630,
+      "sha256": "acc7e41455a80765b5fd9c7ee1b8078a6d160bbbca455aeae854de65c947d59e"
+    },
+    "worker.js": {
+      "bytes": 2715,
+      "sha256": "b778f3cf5a903c7bf4b653fe69ba500b4bae9a2d9701bb38cd2f0e010ee5134c"
+    },
+    "runtime.json": {
+      "bytes": 85466,
+      "sha256": "8c8eb095c05e6d23f0dd1192c668233a2db768050ca5d44a9fd3fd361a0b1931"
+    },
+    "identity.json": {
+      "bytes": 349,
+      "sha256": "d281e652a937aae228f78c69ab5a29b0e4b799ad1017e0292cedee6570bdf208"
+    },
+    "NOTICES.txt": {
+      "bytes": 93174,
+      "sha256": "b80623b8f73dc0dea95089ec4d22cfb6ba8aa688e53648a2539dce7c178bb368"
+    }
+  }
+}
