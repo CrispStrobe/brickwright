@@ -76,7 +76,9 @@ jobs:
           python3 "$P5/stage.py" --source p5-src --cache "$RUNNER_TEMP/p5-cache" --destination "$RUNNER_TEMP/staged-p5"
           cmp "$RUNNER_TEMP/images/pascal-p5-em44.zip" "$RUNNER_TEMP"/p5-cache/p5-*.zip
           host_sha=$(jq -er .archiveSha256 "$P5/ack-host.lock.json")
-          python3 "$P5/test-stage.py" "$RUNNER_TEMP/p5-cache/ack-$host_sha.zip" "$RUNNER_TEMP/images/pascal-p5-em44.zip"
+          bootstrap_sha=$(cd "$P5" && python3 -c 'from stage import BOOTSTRAP_ZIP; print(BOOTSTRAP_ZIP)')
+          python3 "$P5/test-stage.py" "$RUNNER_TEMP/p5-cache/ack-$host_sha.zip" "$RUNNER_TEMP/images/pascal-p5-em44.zip" \
+            --source p5-src --bootstrap-zip "$RUNNER_TEMP/p5-cache/ack-$bootstrap_sha.zip"
           python3 "$P5/stage.py" --check --destination "$RUNNER_TEMP/staged-p5"
           echo "P5_LIVE_STDOUT=$(jq -r .liveStdout "$P5/ack-host.lock.json")" >> "$GITHUB_ENV"
           cp -R "$P5" "$RUNNER_TEMP/p5-harness"

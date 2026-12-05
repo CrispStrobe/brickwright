@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """Exercise a local-archive install and two offline re-integrations."""
 
-from argparse import Namespace
+from argparse import ArgumentParser, Namespace
+from hashlib import sha256
+import json
 from pathlib import Path
-import sys
+import shutil
 import tempfile
 from unittest.mock import patch
+from zipfile import ZipFile
 
 import stage
 
@@ -53,5 +56,41 @@ def replay(ack_zip, p5_zip):
     print("Passed local archive import, cold offline re-integration, cached tree, bad ZIP and symlink checks.")
 
 
+def replay_separate_compiler(host_zip, p5_zip, bootstrap_zip, source):
+    # A runtime-only fixture cannot accidentally bootstrap the P5 tools. Keep every
+    # interpreter byte and notice from the real host ZIP, and give the fixture its own lock.
+    with tempfile.TemporaryDirectory() as tmp, patch.object(stage, "urlopen", side_effect=AssertionError("network")):
+        work = Path(tmp)
+        runtime_zip = work / "interpreter.zip"
+        with ZipFile(host_zip) as release, ZipFile(runtime_zip, "w") as runtime:
+            manifest = release.read("manifest.json")
+            runtime.writestr("manifest.json", manifest)
+            for name in stage.ack_members(manifest):
+                runtime.writestr(name, release.read(name))
+        fixture_lock = dict(stage.HOST_LOCK, archiveSha256=sha256(runtime_zip.read_bytes()).hexdigest())
+        adapter = work / "adapter"
+        adapter.mkdir()
+        shutil.copyfile(stage.HERE / "worker.mjs", adapter / "worker.mjs")
+        shutil.copytree(stage.HERE / "notices", adapter / "notices")
+        (adapter / "ack-host.lock.json").write_text(json.dumps(fixture_lock), encoding="utf-8")
+        args = Namespace(cache=work / "empty-cache", destination=work / "staged", ack_zip=runtime_zip,
+                         bootstrap_zip=bootstrap_zip, source=source, p5_zip=None, node="node")
+        with patch.object(stage, "HERE", adapter), patch.object(stage, "HOST_LOCK", fixture_lock):
+            stage.stage(args)
+            stage.check(args.destination)
+        assert (args.cache / f"p5-{stage.P5_ZIP}.zip").read_bytes() == p5_zip.read_bytes()
+    print("Cold offline build with a separate interpreter-only ZIP reproduced the native P5 archive.")
+
+
 if __name__ == "__main__":
-    replay(*(Path(arg) for arg in sys.argv[1:]))
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument("host_zip", type=Path)
+    parser.add_argument("p5_zip", type=Path)
+    parser.add_argument("--bootstrap-zip", type=Path)
+    parser.add_argument("--source", type=Path)
+    args = parser.parse_args()
+    if bool(args.source) != bool(args.bootstrap_zip):
+        parser.error("supply --source and --bootstrap-zip together for the cold rebuild")
+    replay(args.host_zip, args.p5_zip)
+    if args.source:
+        replay_separate_compiler(args.host_zip, args.p5_zip, args.bootstrap_zip, args.source)
