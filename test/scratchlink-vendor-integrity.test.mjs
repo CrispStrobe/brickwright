@@ -281,6 +281,34 @@ test('Swift GATT writes wait for acknowledgement or transmit capacity and releas
     execFileSync(runner, {timeout: 5000});
 });
 
+test('Swift service changes retire the connection and stale service instances cannot consume callbacks', () => {
+    const ble = readFileSync(path.join(PLUGIN, 'vendored/BLESession.swift'), 'utf8');
+    assert.match(ble, /didModifyServices[^\n]*\n[^\n]*peripheral == connectedPeripheral[\s\S]*?connectionWasLost\("Bluetooth services changed[^\n]*\n\s+central\.cancelPeripheralConnection\(peripheral\)/);
+    assert.match(ble, /forKey: ObjectIdentifier\(service\),\n\s+callback: onCharacteristicsDiscovered/);
+    assert.match(ble, /characteristicDiscoveryCompletion\.removeValue\(forKey: ObjectIdentifier\(service\)\)/);
+    assert.match(ble, /let peripheralId = UUID\(uuidString: peripheralIdString\)/);
+    const services = ble.match(/case "getServices":[\s\S]*?^        default:/m)?.[0];
+    assert.ok(services);
+    assert.match(services, /peripheral\.state == \.connected/);
+    assert.match(services, /UUID\(uuidString: text\) == peripheral\.identifier/);
+    assert.match(services, /allowedServices\?\.contains\(uuid\) == true && GATTHelpers\.getBlockListStatus\(ofUUID: uuid\) != \.Exclude/);
+    assert.match(services, /completion\(visible\.map \{ GATTHelpers\.canonicalUUIDString\(\$0\.uuid\) \}, nil\)/);
+});
+
+test('Swift GATT aliases normalize CoreBluetooth UUID widths and preserve the blocklist', {
+    skip: process.platform !== 'darwin'
+}, t => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'brickwright-scratchlink-gatt-'));
+    t.after(() => rmSync(dir, {recursive: true, force: true}));
+    const runner = path.join(dir, 'gatt-test');
+    execFileSync('swiftc', [
+        path.join(PLUGIN, 'vendored/GATTHelpers.swift'),
+        path.join(import.meta.dirname, 'fixtures/scratchlink-gatt/main.swift'),
+        '-o', runner
+    ], {timeout: 30000});
+    execFileSync(runner, {timeout: 5000});
+});
+
 test('the generated Swift session exchanges JSON-RPC frames over the production socket shim', {
     skip: process.platform !== 'darwin'
 }, t => {

@@ -12,7 +12,7 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
 
     private var filters: [BLEScanFilter]?
     private var optionalServices: Set<CBUUID>?
-    private var reportedPeripherals: [CBUUID: CBPeripheral]?
+    private var reportedPeripherals: [UUID: CBPeripheral]?
     private var allowedServices: Set<CBUUID>?
 
     private var connectingPeripheral: CBPeripheral?
@@ -21,7 +21,7 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
 
     typealias DelegateHandler = (Error?) -> Void
 
-    private var characteristicDiscoveryCompletion: [CBUUID: [DelegateHandler]]
+    private var characteristicDiscoveryCompletion: [ObjectIdentifier: [DelegateHandler]]
 
     private var valueUpdateHandlers: [CBCharacteristic: [DelegateHandler]]
     private let notificationChanges = ScratchLinkNotificationChanges<ObjectIdentifier>()
@@ -238,22 +238,6 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
         }
     }
 
-    // Work around bug(?) in 10.13 SDK
-    // see https://forums.developer.apple.com/thread/84375
-    func getUUID(forPeripheral peripheral: CBPeripheral) -> CBUUID {
-        // swiftlint:disable force_cast
-        return CBUUID(nsuuid: peripheral.value(forKey: "identifier") as! NSUUID as UUID)
-        // swiftlint:enable force_cast
-    }
-
-    // Canonicalizing into a full 128-bit UUID string using the canonicalUUID algorithm
-    // see https://webbluetoothcg.github.io/web-bluetooth/#standardized-uuids
-    private func getCanonicalUUIDString(uuid: String) -> String {
-        var canonicalUUID = "0000" + uuid
-        canonicalUUID = canonicalUUID + "-0000-1000-8000-00805f9b34fb"
-        return canonicalUUID
-    }
-
     func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral,
                         advertisementData: [String: Any], rssi rssiRaw: NSNumber) {
         let rssi = RSSI(rawValue: rssiRaw)
@@ -272,7 +256,7 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
             return
         }
 
-        let uuid = getUUID(forPeripheral: peripheral)
+        let uuid = peripheral.identifier
         let peripheralData: [String: Any] = [
             "name": peripheral.name ?? "",
             "peripheralId": uuid.uuidString,
@@ -291,12 +275,10 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
         guard connectedPeripheral == nil else {
             throw JSONRPCError.invalidRequest(data: "peripheral already connected")
         }
-        guard let peripheralIdString = params["peripheralId"] as? String else {
+        guard let peripheralIdString = params["peripheralId"] as? String,
+              let peripheralId = UUID(uuidString: peripheralIdString) else {
             throw JSONRPCError.invalidParams(data: "missing or invalid peripheralId")
         }
-
-        // if this fails to parse then we won't find the result in reportedPeripherals
-        let peripheralId = CBUUID(string: peripheralIdString)
 
         guard let peripheral = reportedPeripherals?[peripheralId] else {
             throw JSONRPCError.invalidParams(data: "invalid peripheralId: \(peripheralId)")
@@ -325,6 +307,14 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
         // but if I provide `allowedServices` then `peripheral.services` doesn't get populated...
         peripheral.delegate = peripheralDelegateHelper
         peripheral.discoverServices(nil)
+    }
+
+    func peripheral(_ peripheral: CBPeripheral, didModifyServices invalidatedServices: [CBService]) {
+        guard peripheral == connectedPeripheral else { return }
+        // Clients hold subscriptions to the old GATT database. Reconnecting
+        // discovers fresh service handles and lets the client subscribe again.
+        connectionWasLost("Bluetooth services changed. Reconnect to the peripheral.")
+        central.cancelPeripheralConnection(peripheral)
     }
 
     func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
@@ -563,7 +553,7 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
             return
         }
 
-        guard let service = connectedPeripheral?.services?.first(where: {return $0.uuid == serviceId}) else {
+        guard let service = connectedPeripheral?.services?.first(where: {return GATTHelpers.canonicalize($0.uuid) == serviceId}) else {
             completion(nil, JSONRPCError.invalidParams(data: "could not find service \(serviceName)"))
             return
         }
@@ -575,7 +565,7 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
             }
 
             guard let characteristic = service.characteristics?.first(
-                where: {return $0.uuid == characteristicId}) else {
+                where: {return GATTHelpers.canonicalize($0.uuid) == characteristicId}) else {
                 completion(nil, JSONRPCError.invalidParams(
                     data: "could not find characteristic \(characteristicName) on service \(serviceName)"))
                 return
@@ -587,7 +577,7 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
         if service.characteristics == nil {
             addCallback(
                     toRegistry: &characteristicDiscoveryCompletion,
-                    forKey: serviceId,
+                    forKey: ObjectIdentifier(service),
                     callback: onCharacteristicsDiscovered)
             peripheral.discoverCharacteristics(nil, for: service)
         } else {
@@ -601,7 +591,7 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
 
     func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
         guard peripheral == connectedPeripheral else { return }
-        guard let handlers = characteristicDiscoveryCompletion.removeValue(forKey: service.uuid) else {
+        guard let handlers = characteristicDiscoveryCompletion.removeValue(forKey: ObjectIdentifier(service)) else {
             print("didDiscoverCharacteristicsFor service but found no handlers")
             return
         }
@@ -627,11 +617,22 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
         case "stopNotifications":
             changeNotifications(false, withParams: params, completion: completion)
         case "getServices":
-            var services = [String]()
-            connectedPeripheral?.services?.forEach{
-                services.append(getCanonicalUUIDString(uuid: $0.uuid.uuidString))
+            guard let peripheral = connectedPeripheral, peripheral.state == .connected,
+                  let services = peripheral.services else {
+                completion(nil, JSONRPCError.invalidRequest(data: "Bluetooth services are unavailable"))
+                return
             }
-            completion(services, nil)
+            if let id = params["peripheralId"] {
+                guard let text = id as? String, UUID(uuidString: text) == peripheral.identifier else {
+                    completion(nil, JSONRPCError.invalidParams(data: "peripheralId does not match the connected peripheral"))
+                    return
+                }
+            }
+            let visible = services.filter {
+                let uuid = GATTHelpers.canonicalize($0.uuid)
+                return allowedServices?.contains(uuid) == true && GATTHelpers.getBlockListStatus(ofUUID: uuid) != .Exclude
+            }
+            completion(visible.map { GATTHelpers.canonicalUUIDString($0.uuid) }, nil)
         default:
             // unrecognized method: pass to base class
             try super.didReceiveCall(method, withParams: params, completion: completion)
@@ -724,10 +725,10 @@ struct BLEScanFilter {
         if let required = requiredServices, !required.isEmpty {
             var available = Set<CBUUID>()
             if let services = peripheral.services {
-                available.formUnion(services.map {$0.uuid})
+                available.formUnion(services.map { GATTHelpers.canonicalize($0.uuid) })
             }
-            if let serviceUUIDs = advertisementData["kCBAdvDataServiceUUIDs"] as? [CBUUID] {
-                available.formUnion(serviceUUIDs)
+            if let serviceUUIDs = advertisementData[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID] {
+                available.formUnion(serviceUUIDs.map(GATTHelpers.canonicalize))
             }
             if !required.isSubset(of: available) {
                 return false

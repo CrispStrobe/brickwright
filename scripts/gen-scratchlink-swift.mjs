@@ -79,6 +79,134 @@ const REWRITES = [{
     replace: (_, bits) => `UInt${bits}`,
     why: 'lowercase Darwin uint aliases do not exist on iOS',
 }, {
+    file: 'GATTHelpers.swift',
+    pattern: /^import CoreBluetooth$/m,
+    replace: 'import CoreBluetooth\nimport CoreFoundation',
+    why: 'distinguish JSON booleans from numeric UUID aliases',
+}, {
+    file: 'GATTHelpers.swift',
+    pattern: /^    public static func resolveUUID\([\s\S]*?(?=^    \/\/\/ Generate a full UUID)/m,
+    replace: `    public static func resolveUUID(fromName name: Any, withTable assignedNumbers: AssignedNumbersTable) -> CBUUID? {
+        if let number = name as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID(),
+           let alias = number as? UInt32 {
+            return canonicalUUID(fromAlias: alias)
+        }
+        guard let text = name as? String else { return nil }
+        if let alias = assignedNumbers[text] {
+            return canonicalUUID(fromAlias: UInt32(alias))
+        }
+        guard let uuid = UUID(uuidString: expandUUID(text)) else { return nil }
+        return CBUUID(string: uuid.uuidString)
+    }
+
+    private static func expandUUID(_ text: String) -> String {
+        switch text.utf8.count {
+        case 4: return "0000" + text + "-0000-1000-8000-00805f9b34fb"
+        case 8: return text + "-0000-1000-8000-00805f9b34fb"
+        default: return text
+        }
+    }
+
+    static func canonicalUUIDString(_ uuid: CBUUID) -> String {
+        return expandUUID(uuid.uuidString).lowercased()
+    }
+
+    static func canonicalize(_ uuid: CBUUID) -> CBUUID {
+        return CBUUID(string: canonicalUUIDString(uuid))
+    }
+
+`,
+    why: 'normalize short and full UUIDs without passing unvalidated strings to CoreBluetooth',
+}, {
+    file: 'GATTHelpers.swift',
+    pattern: /^        return BlockList\[uuid\]$/m,
+    replace: '        return BlockList[canonicalize(uuid)]',
+    why: 'apply the same GATT blocklist to short and full UUID representations',
+}, {
+    file: 'BLESession.swift',
+    pattern: /^    private var reportedPeripherals: \[CBUUID: CBPeripheral\]\?$/m,
+    replace: '    private var reportedPeripherals: [UUID: CBPeripheral]?',
+    why: 'use CoreBluetooth’s typed peripheral identifier directly',
+}, {
+    file: 'BLESession.swift',
+    pattern: /^    \/\/ Work around bug\(\?\) in 10\.13 SDK[\s\S]*?(?=^    func centralManager\(_ central: CBCentralManager, didDiscover peripheral)/m,
+    replace: '',
+    why: 'remove the legacy KVC identifier workaround and incorrect UUID expansion',
+}, {
+    file: 'BLESession.swift',
+    pattern: /^        let uuid = getUUID\(forPeripheral: peripheral\)$/m,
+    replace: '        let uuid = peripheral.identifier',
+    why: 'advertise the same identifier that connect validates',
+}, {
+    file: 'BLESession.swift',
+    pattern: /^        guard let peripheralIdString = params\["peripheralId"\] as\? String else \{[\s\S]*?^        let peripheralId = CBUUID\(string: peripheralIdString\)$/m,
+    replace: `        guard let peripheralIdString = params["peripheralId"] as? String,
+              let peripheralId = UUID(uuidString: peripheralIdString) else {
+            throw JSONRPCError.invalidParams(data: "missing or invalid peripheralId")
+        }`,
+    why: 'reject invalid peripheral identifiers before attempting a connection',
+}, {
+    file: 'BLESession.swift',
+    pattern: /^(    func peripheral\(_ peripheral: CBPeripheral, didDiscoverServices error: Error\?\) \{)/m,
+    replace: `    func peripheral(_ peripheral: CBPeripheral, didModifyServices invalidatedServices: [CBService]) {
+        guard peripheral == connectedPeripheral else { return }
+        // Clients hold subscriptions to the old GATT database. Reconnecting
+        // discovers fresh service handles and lets the client subscribe again.
+        connectionWasLost("Bluetooth services changed. Reconnect to the peripheral.")
+        central.cancelPeripheralConnection(peripheral)
+    }
+
+$1`,
+    why: 'invalidate in-flight GATT work and require a fresh connection after a database change',
+}, {
+    file: 'BLESession.swift',
+    pattern: /^    private var characteristicDiscoveryCompletion: \[CBUUID: \[DelegateHandler\]\]$/m,
+    replace: '    private var characteristicDiscoveryCompletion: [ObjectIdentifier: [DelegateHandler]]',
+    why: 'associate characteristic discovery with a service instance rather than just its UUID',
+}, {
+    file: 'BLESession.swift',
+    pattern: /forKey: serviceId,\n                    callback: onCharacteristicsDiscovered/,
+    replace: 'forKey: ObjectIdentifier(service),\n                    callback: onCharacteristicsDiscovered',
+    why: 'retain the callback by the exact CoreBluetooth service instance',
+}, {
+    file: 'BLESession.swift',
+    pattern: /characteristicDiscoveryCompletion\.removeValue\(forKey: service\.uuid\)/,
+    replace: 'characteristicDiscoveryCompletion.removeValue(forKey: ObjectIdentifier(service))',
+    why: 'ignore callbacks from a different service object with the same UUID',
+}, {
+    file: 'BLESession.swift',
+    pattern: /\$0\.uuid == (serviceId|characteristicId)/g,
+    replace: (_, id) => `GATTHelpers.canonicalize($0.uuid) == ${id}`,
+    why: 'match endpoints independently of CoreBluetooth UUID width',
+}, {
+    file: 'BLESession.swift',
+    pattern: /^            var services = \[String\]\(\)\n            connectedPeripheral\?\.services\?\.forEach\{[\s\S]*?^            completion\(services, nil\)$/m,
+    replace: `            guard let peripheral = connectedPeripheral, peripheral.state == .connected,
+                  let services = peripheral.services else {
+                completion(nil, JSONRPCError.invalidRequest(data: "Bluetooth services are unavailable"))
+                return
+            }
+            if let id = params["peripheralId"] {
+                guard let text = id as? String, UUID(uuidString: text) == peripheral.identifier else {
+                    completion(nil, JSONRPCError.invalidParams(data: "peripheralId does not match the connected peripheral"))
+                    return
+                }
+            }
+            let visible = services.filter {
+                let uuid = GATTHelpers.canonicalize($0.uuid)
+                return allowedServices?.contains(uuid) == true && GATTHelpers.getBlockListStatus(ofUUID: uuid) != .Exclude
+            }
+            completion(visible.map { GATTHelpers.canonicalUUIDString($0.uuid) }, nil)`,
+    why: 'list canonical UUIDs only for accessible services on the requested peripheral',
+}, {
+    file: 'BLESession.swift',
+    pattern: /^                available\.formUnion\(services\.map \{\$0\.uuid\}\)\n            }\n            if let serviceUUIDs = advertisementData\["kCBAdvDataServiceUUIDs"\] as\? \[CBUUID\] \{\n                available\.formUnion\(serviceUUIDs\)/m,
+    replace: `                available.formUnion(services.map { GATTHelpers.canonicalize($0.uuid) })
+            }
+            if let serviceUUIDs = advertisementData[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID] {
+                available.formUnion(serviceUUIDs.map(GATTHelpers.canonicalize))`,
+    why: 'match requested GATT services against both short-form and full-form advertised UUIDs',
+}, {
     file: 'BLESession.swift',
     pattern: /^                \/\/ create an array that is the result of the prefix and mask AND'ed\n[\s\S]*?\n(?=            }\n        }\n\n        \/\/ nothing failed)/m,
     replace: [

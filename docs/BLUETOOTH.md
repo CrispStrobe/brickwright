@@ -444,6 +444,11 @@ response wait for transmit capacity and report when the bridge submits the
 write to CoreBluetooth. The selected write mode sets the
 maximum payload size for a single request.
 
+The Swift route lists the connected hub’s allowed GATT services with
+canonical UUIDs. If the hub changes its GATT database, the route closes the
+connection and releases in-flight work. Reconnecting discovers fresh
+handles and allows the client to resubscribe.
+
 ## Still unverified, and only a device can settle it
 
 Nobody has run this on a physical iPhone/iPad with a hub. What the diagnostics panel is
