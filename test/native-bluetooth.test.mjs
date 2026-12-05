@@ -598,6 +598,23 @@ describe('a hub connection, end to end', () => {
         'LEGO Move Hub'
     );
 
+    test('the disconnect handler property receives the event after GATT closes', async () => {
+        const device = await pickHub();
+        const {gatt} = device;
+        const events = [];
+        assert.equal(device.ongattserverdisconnected, null);
+        device.ongattserverdisconnected = function (event) {
+            events.push([this, event.target, gatt.connected]);
+        };
+        await gatt.connect();
+        gatt.disconnect();
+        assert.deepEqual(events, [[device, device, false]]);
+        device.ongattserverdisconnected = null;
+        await gatt.connect();
+        gatt.disconnect();
+        assert.equal(events.length, 1);
+    });
+
     test('overlapping and repeated connects send one request', async () => {
         const {gatt} = await pickHub();
         assert.deepEqual(await Promise.all([gatt.connect(), gatt.connect()]), [gatt, gatt]);
@@ -1360,11 +1377,74 @@ describe('a hub connection, end to end', () => {
         .map(message => message.method)
         .filter(method => method === 'startNotifications' || method === 'stopNotifications');
 
-    const deliverCharacteristicValue = () => native.sockets.at(-1).onmessage({
+    const deliverCharacteristicValue = fields => native.sockets.at(-1).onmessage({
         data: JSON.stringify({
             method: 'characteristicDidChange',
-            params: {serviceId: BOOST_SERVICE, characteristicId: BOOST_CHAR, message: 'BQ=='}
+            params: {serviceId: BOOST_SERVICE, characteristicId: BOOST_CHAR, message: 'BQ==', ...fields}
         })
+    });
+
+    test('a completed characteristic read publishes its value before resolving', async t => {
+        const characteristic = await characteristicFixture(t);
+        const values = [];
+        characteristic.addEventListener('characteristicvaluechanged', event => values.push(event.target.value));
+        const value = await characteristic.readValue();
+        assert.equal(characteristic.value, value);
+        assert.deepEqual(values, [value]);
+        assert.deepEqual([...new Uint8Array(value.buffer)], [1, 2, 3]);
+        assert.deepEqual(notificationMethods(), []);
+    });
+
+    test('the value handler property can be replaced or cleared independently of listeners', async t => {
+        const characteristic = await characteristicFixture(t);
+        const calls = [];
+        const handler = function (event) {
+            calls.push(['handler', this, event.target, event.target.value.getUint8(0)]);
+        };
+        assert.equal(characteristic.oncharacteristicvaluechanged, null);
+        characteristic.oncharacteristicvaluechanged = () => calls.push('old');
+        characteristic.addEventListener('characteristicvaluechanged', handler);
+        characteristic.oncharacteristicvaluechanged = handler;
+        assert.equal(characteristic.oncharacteristicvaluechanged, handler);
+        await characteristic.startNotifications();
+        deliverCharacteristicValue();
+        const call = ['handler', characteristic, characteristic, 5];
+        assert.deepEqual(calls, [call, call]);
+        characteristic.oncharacteristicvaluechanged = null;
+        deliverCharacteristicValue();
+        assert.deepEqual(calls, [call, call, call]);
+    });
+
+    test('malformed or mismatched notifications leave the last GATT value intact', async t => {
+        const characteristic = await characteristicFixture(t);
+        const values = [];
+        characteristic.addEventListener('characteristicvaluechanged', event => values.push(event.target.value));
+        await characteristic.startNotifications();
+        deliverCharacteristicValue();
+        for (const fields of [
+            {message: undefined}, {message: 5}, {message: '###'}, {encoding: 'hex'},
+            {characteristicId: 'invalid'}, {serviceId: ''}, {serviceId: '180f'}
+        ]) {
+            deliverCharacteristicValue(fields);
+            assert.equal(characteristic.value, values[0]);
+            assert.equal(values.length, 1);
+        }
+        deliverCharacteristicValue({message: '', encoding: 'base64'});
+        assert.equal(values.length, 2);
+        assert.equal(characteristic.value.byteLength, 0);
+    });
+
+    test('notifications require notify or indicate when the peer supplies GATT flags', async t => {
+        native.characteristicProperties = 0x02;
+        const readOnly = await characteristicFixture(t);
+        await assert.rejects(readOnly.startNotifications(), {name: 'NotSupportedError'});
+        assert.deepEqual(notificationMethods(), []);
+
+        getSession().close();
+        native.characteristicProperties = 0x20;
+        const indicateOnly = await characteristicFixture(t);
+        await indicateOnly.startNotifications();
+        assert.deepEqual(notificationMethods(), ['startNotifications']);
     });
 
     test('stopping notifications sends a qualified unsubscribe and mutes delivery immediately', async t => {
