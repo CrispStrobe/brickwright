@@ -29,7 +29,8 @@ try {
     await lesson.click();
     const listing = page.getByTestId('bw-code-editor').locator('.cm-content');
     await listing.getByText('KIM-1 BASIC READY', {exact: false}).waitFor();
-    await typeIntoEditor(page, 'PRINT "KIM-1 EDITED LISTING"\nEND\n');
+    const marker = 'KIM-1 EDITED LISTING';
+    await typeIntoEditor(page, `PRINT "${marker}"\nEND\n`);
 
     const label = 'Download C source for Expanded KIM-1';
     await page.getByTestId('bw-code-primary-download-options').selectOption({label});
@@ -39,8 +40,9 @@ try {
     assert.equal(download.suggestedFilename(), 'kim1-basic.c');
     const source = await readFile(await download.path(), 'utf8');
     assert.match(source, /^\/\* CrispBASIC C89 target: kim1 \*\//);
-    assert.match(source, /KIM-1 EDITED LISTING/);
-    assert.match(await listing.innerText(), /KIM-1 EDITED LISTING/);
+    const literal = Array.from(marker, char => `\\${char.charCodeAt(0).toString(8).padStart(3, '0')}`).join('');
+    assert.ok(source.includes(`"${literal}"`), 'the compact compiler emitted the edited string bytes');
+    assert.ok((await listing.innerText()).includes(marker));
     assert.equal(await machine.inputValue(), 'kim1');
     assert.equal(await profile.inputValue(), 'source:kim1');
     assert.equal(await page.getByTestId('bw-code-primary-run-options').count(), 0);
