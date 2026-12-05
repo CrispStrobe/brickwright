@@ -11,9 +11,18 @@ export function gPascalSource (source) {
     return lines;
 }
 
+// The v4.07 listing places the finish routine’s JSR GETIN at $9603.
+// A program may print the entire completion message itself. Acknowledge only
+// when GETIN is polling on behalf of that JSR (6502 stacks return address - 1).
+export function gPascalWaitingForAcknowledgement (machine) {
+    const {pc, s} = machine.cpu;
+    return pc >= 0xcb56 && pc <= 0xcb62 && machine.mem[0x100 + ((s + 1) & 255)] === 0x05 &&
+        machine.mem[0x100 + ((s + 2) & 255)] === 0x96;
+}
+
 // The installed ROM bit-bangs its serial port at 4800 baud. Wait seven guest
 // milliseconds between input bytes and match only output from the current command.
-export function createGPascalSerial ({sendByte, timeMs, wait = () => new Promise(resolve => setTimeout(resolve, 8))}) {
+export function createGPascalSerial ({sendByte, timeMs, atFinish, wait = () => new Promise(resolve => setTimeout(resolve, 8))}) {
     let epoch = 0;
     let received = '';
     let manual = '';
@@ -91,7 +100,7 @@ export function createGPascalSerial ({sendByte, timeMs, wait = () => new Promise
                 await write('RU\n');
                 await until(() => received.includes('Running\n'), 'starting the program');
                 typing = true;
-                await until(() => received.endsWith('\nRun finished - press a key ...'), 'running', false);
+                await until(() => received.endsWith('\nRun finished - press a key ...') && atFinish(), 'running', false);
                 typing = false;
                 manual = '';
                 await write(' ');

@@ -44,7 +44,7 @@ import {
 import { parseCondition } from './condition.js';
 import {createLinuxConsole, TERMINAL_COLS, TERMINAL_ROWS} from './linux-console.js';
 import {capturePublishedFramebuffer, createGrayFramebufferVideo, grayFramebufferSpec} from '../bw-machines/gray-framebuffer.js';
-import {createGPascalSerial} from '../bw-machines/gpascal.js';
+import {createGPascalSerial, gPascalWaitingForAcknowledgement} from '../bw-machines/gpascal.js';
 import {createReadyGatedInput} from './ready-gated-input.js';
 import {createTerminalOutput} from './terminal-output.js';
 import {picoBasicAtPrompt, picoBasicConsoleSpec} from '../bw-machines/pico-basic-source.js';
@@ -3289,7 +3289,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             }
         }
         if (targetOpts.gpascal) {
-            const serial = createGPascalSerial({sendByte: runner.sendSerial, timeMs: runner.timeMs});
+            const serial = createGPascalSerial({sendByte: runner.sendSerial, timeMs: runner.timeMs,
+                atFinish: () => gPascalWaitingForAcknowledgement(result.adapter.machine)});
             runner.gPascalSerial = serial;
             runner.terminalName = 'G-Pascal · VIA';
             terminalFrame = serial.tick;
