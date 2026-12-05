@@ -8,7 +8,7 @@ import {typeIntoEditor} from './lib/type-into-editor.mjs';
 
 const [url, ...args] = process.argv.slice(2);
 assert.ok(url, 'Pass a Brickwright preview with the ACK DOS and CP/M profiles enabled');
-assert.ok(args.length === 0 || (args.length === 1 && ['--ack-cowgol-only', '--ack-cpm-input-only', '--pascal-crc-only'].includes(args[0])),
+assert.ok(args.length === 0 || (args.length === 1 && ['--ack-cowgol-only', '--ack-cpm-input-only', '--pascal-crc-only', '--pascal-c89-only'].includes(args[0])),
     'Unknown compiler gate option');
 const includeCrispBasic = args.length === 0;
 const browser = await chromium.launch({headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
@@ -162,13 +162,14 @@ const verifyCompilers = async () => {
 };
 
 try {
-    if (args[0] === '--pascal-crc-only') {
-        await verifyPascalCrc(browser, url);
+    const crcOnly = args[0] === '--pascal-crc-only' || args[0] === '--pascal-c89-only';
+    if (crcOnly) {
+        await verifyPascalCrc(browser, url, {c89: args[0] === '--pascal-c89-only'});
     } else if (args[0] !== '--ack-cpm-input-only') {
         await verifyCompilers();
         await verifyPascalCrc(browser, url);
     }
-    if (args[0] !== '--pascal-crc-only') await verifyAckCpmInput();
+    if (!crcOnly) await verifyAckCpmInput();
 } finally {
     await browser.close();
 }

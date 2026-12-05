@@ -5,13 +5,14 @@ import JSZip from 'jszip';
 import {readFileSync} from 'node:fs';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 import * as library from '../overlay/scratch-gui/src/lib/code-example-library.js';
-import {ackArtifactFormat, ackAvailableRoutes, ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler,
+import {ACK_PASCAL_C89_PROVIDER, ackPascalC89Available, ackArtifactFormat, ackAvailableRoutes, ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler,
     compileAck, isAckEm} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
+import {pascalCrcProviderSource} from '../overlay/scratch-gui/src/lib/pascal-crc-provider-source.js';
 import {runAckExternalEm} from '../overlay/scratch-gui/src/lib/bw-lang/ack-em-console.js';
 import {CODE_AUTOSAVE_KEY} from '../overlay/scratch-gui/src/lib/hard-reload.js';
 import {ackWasmBundle, loadAckCompiler} from './helpers/ack-wasm-package.mjs';
 import {createCodeDocument, addCodeProjection, editCodeDocument, serializeCodeDocument,
-    restoreCodeDocumentState, selectPascalEngine} from '../overlay/scratch-gui/src/lib/code-source-document.js';
+    restoreCodeDocumentState, selectPascalCrcProvider, selectPascalEngine} from '../overlay/scratch-gui/src/lib/code-source-document.js';
 import {attachBrickwrightState, extractBrickwrightState, BUNDLE_PATH,
     BUNDLE_FORMAT, BUNDLE_VERSION} from '../overlay/scratch-gui/src/lib/bw-project-bundle.js';
 
@@ -202,12 +203,15 @@ test('the gallery Pascal checksum runs in Controller before and after editing an
         'async chooseCodeExample (example, selectedMachine) {', 'revealCodeExampleCircuit (language, source, hasBench = false) {',
         'activeCode () {', 'setActiveCode (text, onChange) {', 'invalidateArcadeReport () {',
         'async runAck (download = false, compilerDevice = this.codeDevice(), platform) {',
-        'async runAckConsole (route, image, signal, current) {', 'writeAutosave () {', 'readAutosave () {'
+        'async runAckConsole (route, image, signal, current) {', 'writeAutosave () {', 'readAutosave () {',
+        "async changePascalCrcProvider (provider, loadSources = loadPascalCrcSources) {"
     ].map(signature => codeEditorMethod(importer, signature)).join('\n');
+    let loadCompiler = loadAckCompiler;
     const Editor = codeDocumentEditorClass(importer, methods, {
+        ACK_PASCAL_C89_PROVIDER,
         pickLocale: locale => locale, setProjectTitle: title => ({title}), BW_AUTOSAVE_KEY: CODE_AUTOSAVE_KEY,
         ackArtifactFormat, ackAvailableRoutes, ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler, isAckEm,
-        compileAck: (source, route, hooks) => compileAck(source, route, {...hooks, loadCompiler: loadAckCompiler}),
+        compileAck: (source, route, hooks) => compileAck(source, route, {...hooks, loadCompiler}),
         runAckExternalEm: (image, hooks) => runAckExternalEm(image, {
             ...hooks, loadRunner: () => import(new URL('em.mjs', ackWasmBundle))
         })
@@ -263,6 +267,65 @@ test('the gallery Pascal checksum runs in Controller before and after editing an
         transcript.length = 0;
         await fresh.runAck(false, null, 'em22');
         assert.match(fresh.state.status, /requires the Stage ACK EM44 profile/);
+        const mixed = ACK_PASCAL_C89_PROVIDER;
+        const capable = await ackPascalC89Available(loadAckCompiler);
+        fresh.state.pascalC89Available = capable;
+        if (capable) {
+            let resume;
+            const pending = fresh.changePascalCrcProvider(mixed, () => new Promise(done => { resume = done; }));
+            fresh.setActiveCode(edited + '{ intervening edit }');
+            resume({pascalCrcProviderSource});
+            await pending;
+            assert.equal(fresh.state.codeDocument.pascal.provider, 'standalone-pascal');
+            assert.match(fresh.activeCode(), /intervening edit/);
+            fresh.setActiveCode(edited);
+        }
+        const loadSources = async () => ({pascalCrcProviderSource});
+        await fresh.changePascalCrcProvider(mixed, loadSources);
+        if (capable) {
+            assert.equal(fresh.state.codeDocument.pascal.provider, mixed);
+            assert.match(fresh.activeCode(), /extern;/);
+            await run(fresh, '14736\n');
+            const last = fresh._ackConsoleUnmirror;
+            // Inject two invalid provider requests at the installed compiler boundary.
+            // The real ACK package validates both before producing an image.
+            for (const [fault, diagnostic] of [['missing', /supplied .c files/], ['model', /EM44/]]) {
+                const api = await loadAckCompiler();
+                loadCompiler = async () => ({...api, createCompiler: options => {
+                    const compiler = api.createCompiler(options);
+                    return {...compiler, compile: (request, hooks) => {
+                        if (fault === 'model') return compiler.compile({...request,
+                            pascalProvider: {...request.pascalProvider, model: 'em22'}}, hooks);
+                        const files = {...request.files};
+                        delete files[request.pascalProvider.sources[0]];
+                        return compiler.compile({...request, files}, hooks);
+                    }};
+                }});
+                transcript.length = 0;
+                await fresh.runAck();
+                assert.match(fresh.state.status, diagnostic);
+                assert.equal(fresh._ackConsoleUnmirror, last, 'refusal must keep the last successful Controller session');
+                assert.equal(fresh.state.output, '14736\n');
+                assert.deepEqual(transcript, []);
+            }
+            loadCompiler = loadAckCompiler;
+            await fresh.changePascalCrcProvider('standalone-pascal', loadSources);
+            assert.equal(fresh.activeCode(), edited);
+            await run(fresh, '14736\n');
+        } else {
+            assert.equal(fresh.state.codeDocument.pascal.provider, 'standalone-pascal');
+            // A portable project from a capable installation remains editable on the older pin.
+            const foreign = selectPascalCrcProvider(fresh.codeDocumentSnapshot(), mixed, pascalCrcProviderSource(edited, mixed).code);
+            fresh.setState(fresh.codeDocumentState(foreign));
+            for (const download of [false, true]) {
+                await fresh.runAck(download);
+                assert.match(fresh.state.status, /requires the installed ACK/);
+                assert.deepEqual(transcript, []);
+            }
+            await fresh.changePascalCrcProvider('standalone-pascal', loadSources);
+            assert.equal(fresh.activeCode(), edited);
+        }
+        transcript.length = 0;
         const unknown = selectPascalEngine(fresh.codeDocumentSnapshot(), 'other-dialect');
         fresh.setState(fresh.codeDocumentState(unknown));
         fresh.setActiveCode(edited);

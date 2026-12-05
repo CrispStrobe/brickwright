@@ -161,7 +161,6 @@ import {
     pascalEditorText, applyPascalEditorText, adoptLegacyPascalProfile, pascalRunProfile, selectPascalRunProfile, selectPascalEngine, pascalRouteRefusal, savedPascalRunRoute, retainPascalExampleDrafts,
     selectPascalCrcProvider, DOS_SOURCE_LANGUAGES, isDosSourceLanguage
 } from '../../lib/code-source-document.js';
-import {pascalCrcProviderSource} from '../../lib/pascal-crc-provider-source.js';
 // F10: an imported MakeCode project's own files, kept in the .sb3 and marked stale once the program changes.
 import makeCodeOriginal from 'scratch-vm/src/serialization/bw-makecode-original.js';
 
@@ -1268,6 +1267,8 @@ const deviceHelp = id => DEVICE_HELP[id] || (/^(arduino|atmega|attiny)/.test(id 
 // DEVICE_CHIP_LABELS imported from ../../lib/device-labels.js
 // fe and Tcl read and write through bw-lang/fe.js and bw-lang/tcl.js (Tcl
 // keeps what blocks cannot say as raw blocks; fe refuses it by name).
+const loadPascalCrcSources = () => import(
+    /* webpackChunkName: "bw-pascal-crc-providers" */ '../../lib/pascal-crc-provider-source.js');
 const TWO_WAY = new Set(['pseudocode', 'python', 'javascript', 'c', 'basic', 'fe', 'tcl', 'forth', 'cowgol']);
 
 /**
@@ -1947,15 +1948,35 @@ class PseudocodeImporter extends React.Component {
         });
     }
 
-    changePascalCrcProvider (provider) {
-        if (this.state.busy || this.state.running || (provider === ACK_PASCAL_C89_PROVIDER && !this.state.pascalC89Available)) return;
-        this.disposeCodeRun();
-        this.setState(state => {
-            const document = this.codeDocumentSnapshot(state);
-            const source = document.lang === 'pascal' ? document.code : document.projections.pascal?.code || '';
-            const initial = pascalCrcProviderSource(source, provider);
-            return {...this.codeDocumentState(selectPascalCrcProvider(document, provider, initial)), output: null, status: ''};
-        });
+    async changePascalCrcProvider (provider, loadSources = loadPascalCrcSources) {
+        const previous = this.state.codeDocument;
+        const current = () => !this._unmounted && this.state.codeDocument === previous &&
+            this.state.lang === 'pascal' && !this.state.busy && !this.state.running;
+        if (!current() || previous?.pascal?.provider === provider ||
+            (provider === ACK_PASCAL_C89_PROVIDER && !this.state.pascalC89Available)) return;
+        const document = this.codeDocumentSnapshot();
+        const saved = document.pascal.providerDrafts;
+        let draft = {code: ''};
+        try {
+            if (!saved || !Object.hasOwn(saved, provider)) {
+                const {pascalCrcProviderSource} = await loadSources();
+                if (!current()) return;
+                const source = document.lang === 'pascal' ? document.code : document.projections.pascal?.code || '';
+                draft = pascalCrcProviderSource(source, provider);
+            }
+            const changed = selectPascalCrcProvider(document, provider, draft.code);
+            this.disposeCodeRun();
+            const german = /^de/i.test(this.props.locale || '');
+            const status = draft.freshTemplate ? (german ?
+                'Neue Providervorlage geöffnet. Der vorherige Quelltext bleibt im anderen Provider erhalten.' :
+                'Opened a fresh provider template. Your previous source is saved in the other provider.') :
+                draft.switchedDeclarations ? (german ?
+                    'Providerdeklarationen gewechselt. Eigene Deklarationen bleiben im anderen Provider erhalten.' :
+                    'Switched provider declarations. Your custom declarations are saved in the other provider.') : '';
+            this.setState({...this.codeDocumentState(changed), output: null, status});
+        } catch (error) {
+            if (current()) this.setState({status: this.L.stError(error.message)});
+        }
     }
 
     componentDidMount () {
@@ -8373,7 +8394,9 @@ ${pseudo}`;
                 'Load unix_v7_rl.dsk with “Load UNIX V7 disk” before running.'});
             return;
         }
-        if (!download) this._ackConsoleUnmirror?.();
+        const pascalProvider = lang === 'pascal' ? this.state.codeDocument?.pascal?.provider : null;
+        const keepConsole = pascalProvider === 'crisplib.crc16.c89';
+        if (!download && !keepConsole) this._ackConsoleUnmirror?.();
         const selection = this._codeRunRoute;
         const vm = this.props.vm;
         const buffers = this.state.buffers;
@@ -8394,15 +8417,15 @@ ${pseudo}`;
             }
         } : null;
         this._ackDos386 = ackDos386;
-        this.setState({busy: true, output: null, status: `${status} · ${starting}`});
+        this.setState({busy: true, ...(keepConsole ? {} : {output: null}), status: `${status} · ${starting}`});
         try {
-            const pascalProvider = lang === 'pascal' ? this.state.codeDocument?.pascal?.provider : null;
             const bytes = await compileAck(source, route, {signal: build.signal, pascalProvider, onProgress: progress => {
                 if (progress?.event !== 'start' || progress.index !== 0 || !current()) return;
                 this.setState(state => this._libraryBuild === build && current(state) ?
                     {status: `${status} · ${this.L.stCompiling}`} : null);
             }});
             if (!current()) return;
+            if (!download && keepConsole) this._ackConsoleUnmirror?.();
             const format = ackArtifactFormat(route);
             const image = format === 'img' ? ackDiskImage(bytes) : bytes;
             if (download) {

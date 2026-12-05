@@ -5,11 +5,14 @@ import JSZip from 'jszip';
 import {selectCodeLanguage} from './lib-code-actions.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
 import {crispLibPascalCrcSource} from '../overlay/scratch-gui/src/lib/code-example-pascal-crc.js';
+import {c89Files} from '../overlay/scratch-gui/src/lib/bw-lang/crisplib-pascal-c89.js';
 
 const runProfile = 'bw-ack-in-app-em44-run';
-const edited = crispLibPascalCrcSource.replace("'123456789'", "'123456788'");
 
-export async function verifyPascalCrc (browser, url) {
+export async function verifyPascalCrc (browser, url, {c89 = false} = {}) {
+    const provider = c89 ? 'crisplib.crc16.c89' : 'standalone-pascal';
+    const source = c89 ? c89Files['checksum.p'] : crispLibPascalCrcSource;
+    const edited = source.replace("'123456789'", "'123456788'");
     const origin = new URL(url).origin;
     const compilerPosts = [];
     const openPage = async () => {
@@ -43,7 +46,14 @@ export async function verifyPascalCrc (browser, url) {
         const picker = page.getByTestId('bw-code-examples-picker');
         await picker.locator('[data-catalog=ready]').waitFor();
         await picker.getByRole('button', {name: 'CRC-16 checksum (CrispLib)', exact: true}).click();
-        await page.getByTestId('bw-pascal-provider').filter({hasText: 'Standalone Pascal'}).waitFor();
+        const selector = page.getByTestId('bw-pascal-provider');
+        await selector.waitFor();
+        if (c89) {
+            await selector.locator('option[value="crisplib.crc16.c89"]:enabled').waitFor({state: 'attached'});
+            await selector.selectOption(provider);
+            await selector.locator('option[value="crisplib.crc16.c89"]:checked').waitFor({state: 'attached'});
+        }
+        assert.equal(await selector.inputValue(), provider);
         await page.getByTestId(runProfile).click();
         await waitForOutput(page, '10673');
         await typeIntoEditor(page, edited);
@@ -58,7 +68,7 @@ export async function verifyPascalCrc (browser, url) {
         const {state} = JSON.parse(await archive.file('brickwright/state.json').async('string'));
         assert.equal(state.code.code, edited);
         assert.equal(state.code.pascal.engine, 'ack');
-        assert.equal(state.code.pascal.provider, 'standalone-pascal');
+        assert.equal(state.code.pascal.provider, provider);
         assert.equal(state.code.pascal.profiles['scratch-stage'], runProfile);
     } finally {
         await page.close();
@@ -72,13 +82,15 @@ export async function verifyPascalCrc (browser, url) {
             name: 'checksum.sb3', mimeType: 'application/x.scratch.sb3', buffer: saved
         });
         await openCode(reopened);
-        await reopened.getByTestId('bw-pascal-provider').filter({hasText: 'Standalone Pascal'}).waitFor();
+        const selector = reopened.getByTestId('bw-pascal-provider');
+        await selector.waitFor();
+        assert.equal(await selector.inputValue(), provider);
         assert.equal(await reopened.getByTestId('bw-pascal-profile').inputValue(), runProfile);
         assert.equal(await reopened.getByTestId('bw-device-select').inputValue(), '');
         await reopened.getByTestId(runProfile).click();
         await waitForOutput(reopened, '14736');
         assert.deepEqual(compilerPosts, []);
-        console.log('Pascal CRC on EM44: Code Run 10673, edited green flag 14736, reopened SB3 14736.');
+        console.log(`Pascal CRC on EM44 (${provider}): Code Run 10673, edited green flag 14736, reopened SB3 14736.`);
     } finally {
         await reopened.close();
     }
