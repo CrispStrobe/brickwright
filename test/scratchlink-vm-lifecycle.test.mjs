@@ -98,25 +98,52 @@ function deviceFixture (t, Device) {
     return {device, transport, sockets, events, counts: () => ({connected, resets})};
 }
 
-function deviceTimers (t) {
+function deviceTimers (t, clock = window) {
     const timers = new Map();
     let nextId = 0;
-    t.mock.method(window, 'setTimeout', (callback, delay) => {
-        timers.set(++nextId, {callback, delay});
-        return nextId;
+    t.mock.method(clock, 'setTimeout', (callback, delay) => {
+        const id = ++nextId;
+        timers.set(id, {
+            delay,
+            callback: () => {
+                timers.delete(id);
+                callback();
+            }
+        });
+        return id;
     });
-    t.mock.method(window, 'clearTimeout', id => timers.delete(id));
+    t.mock.method(clock, 'clearTimeout', id => timers.delete(id));
     return timers;
 }
 
-test('a synchronous RPC send failure rejects and leaves no pending request', async () => {
+test('a synchronous RPC send failure rejects and clears its request and deadline', async t => {
+    const timers = deviceTimers(t, globalThis);
     const rpc = new JSONRPC();
     rpc._sendMessage = () => { throw new Error('send failed'); };
-    await assert.rejects(rpc.sendRemoteRequest('first', {}), /send failed/);
+    await assert.rejects(rpc.sendRemoteRequest('first', {}, 30000), /send failed/);
     assert.equal(rpc._openRequests.size, 0);
+    assert.equal(timers.size, 0);
     rpc._handleMessage({jsonrpc: '2.0', id: 0, result: 'late'});
     rpc._sendMessage = request => rpc._handleMessage({jsonrpc: '2.0', id: request.id, result: 42});
-    assert.equal(await rpc.sendRemoteRequest('second', {}), 42);
+    assert.equal(await rpc.sendRemoteRequest('second', {}, 30000), 42);
+    assert.equal(timers.size, 0);
+});
+
+test('RPC replies clear their own deadlines and keep the peer error details', async t => {
+    const timers = deviceTimers(t, globalThis);
+    const rpc = new JSONRPC();
+    rpc._sendMessage = () => {};
+    const sent = rpc.sendRemoteRequest('write', {}, 30000);
+    const refused = assert.rejects(rpc.sendRemoteRequest('read', {}, 30000), error => error.data === 'Link is busy');
+    const [{callback: oldDeadline}] = timers.values();
+    rpc._handleMessage({jsonrpc: '2.0', id: 0, result: 42});
+    assert.equal(await sent, 42);
+    assert.equal(timers.size, 1);
+    oldDeadline();
+    rpc._handleMessage({jsonrpc: '2.0', id: 1, error: {code: -32000, message: 'busy', data: 'Link is busy'}});
+    await refused;
+    assert.equal(timers.size, 0);
+    assert.equal(rpc._openRequests.size, 0);
 });
 
 test('a late peer request result never sends a reply on a different RPC session', async () => {
@@ -435,6 +462,66 @@ for (const Device of [BLE, BT]) {
         assert.deepEqual(events.map(event => event.name), ['disconnected']);
     });
 }
+
+for (const [Device, method, operation] of [
+    [BLE, 'startNotifications', device => device.startNotifications('service', 'characteristic')],
+    [BLE, 'read', device => device.read('service', 'characteristic')],
+    [BLE, 'write', device => device.write('service', 'characteristic', 'payload')],
+    [BT, 'send', device => device.sendMessage({message: 'payload'})]
+]) {
+    test(`${Device.name} ${method} releases a stalled connection and settles concurrent operations`, async t => {
+        const {device, sockets, events, counts} = deviceFixture(t, Device);
+        const socket = sockets[0];
+        socket.open();
+        socket.receive({id: 0, result: null});
+        device.connectPeripheral('hub');
+        socket.receive({id: 1, result: null});
+        await flush();
+        const timers = deviceTimers(t, globalThis);
+        const first = operation(device);
+        const firstRequest = socket.sent.at(-1);
+        assert.equal(firstRequest.method, method);
+        const second = operation(device);
+        const secondRequest = socket.sent.at(-1);
+        assert.notEqual(firstRequest.id, secondRequest.id);
+        const [{callback: expire, delay}, {callback: later}] = timers.values();
+        assert.equal(delay, 30_000);
+        expire();
+        assert.deepEqual(await Promise.all([first, second]), [undefined, undefined]);
+        later();
+        socket.receive({id: firstRequest.id, result: 'late'});
+        assert.equal(socket.closeCount, 1);
+        assert.equal(device.isConnected(), false);
+        assert.deepEqual(counts(), {connected: 1, resets: 1});
+        assert.deepEqual(events.map(event => event.name), ['connected', 'disconnected', 'lost']);
+        assert.deepEqual(events.at(-1).data, {
+            message: 'Scratch lost connection to',
+            extensionId: 'test-extension',
+            reason: `Scratch Link request "${method}" timed out`
+        });
+        assert.equal(timers.size, 0);
+        assert.equal(device._openRequests.size, 0);
+    });
+}
+
+test('cancelling an active GATT request clears its deadline without reporting a connection loss', async t => {
+    const {device, sockets, events, counts} = deviceFixture(t, BLE);
+    const socket = sockets[0];
+    socket.open();
+    socket.receive({id: 0, result: null});
+    device.connectPeripheral('hub');
+    socket.receive({id: 1, result: null});
+    await flush();
+    const timers = deviceTimers(t, globalThis);
+    const request = device.read('service', 'characteristic');
+    const [{callback}] = timers.values();
+    device.disconnect();
+    assert.equal(await request, undefined);
+    assert.equal(timers.size, 0);
+    callback();
+    assert.deepEqual(events.map(event => event.name), ['connected', 'disconnected']);
+    assert.deepEqual(counts(), {connected: 1, resets: 0});
+});
 
 test('the stock VM socket can reopen after a close from the iOS Swift channel', async t => {
     transportFixture(t);

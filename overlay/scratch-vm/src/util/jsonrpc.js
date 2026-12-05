@@ -8,17 +8,24 @@ class JSONRPC {
      * Make an RPC request and retrieve the result.
      * @param {string} method - the remote method to call.
      * @param {object} params - the parameters to pass to the remote method.
+     * @param {number} timeoutMs - optional deadline in milliseconds.
      * @returns {Promise} - a promise for the result of the call.
      */
-    sendRemoteRequest (method, params) {
+    sendRemoteRequest (method, params, timeoutMs = 0) {
         const requestID = this._requestID++;
 
         return new Promise((resolve, reject) => {
-            this._openRequests.set(requestID, {resolve, reject});
+            const timeout = timeoutMs > 0 ? setTimeout(() => {
+                if (this._openRequests.delete(requestID)) {
+                    reject(new Error(`Scratch Link request "${method}" timed out`));
+                }
+            }, timeoutMs) : null;
+            this._openRequests.set(requestID, {resolve, reject, timeout});
             try {
                 this._sendRequest(method, params, requestID);
             } catch (error) {
                 this._openRequests.delete(requestID);
+                clearTimeout(timeout);
                 reject(error);
             }
         });
@@ -27,7 +34,10 @@ class JSONRPC {
     _rejectOpenRequests (error) {
         const requests = this._openRequests;
         this._openRequests = new Map();
-        for (const request of requests.values()) request.reject(error);
+        for (const request of requests.values()) {
+            clearTimeout(request.timeout);
+            request.reject(error);
+        }
     }
 
     /**
@@ -95,6 +105,7 @@ class JSONRPC {
         const openRequest = this._openRequests.get(id);
         this._openRequests.delete(id);
         if (openRequest) {
+            clearTimeout(openRequest.timeout);
             if (error) {
                 openRequest.reject(error);
             } else {

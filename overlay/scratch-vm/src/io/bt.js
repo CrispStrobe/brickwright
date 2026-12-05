@@ -34,10 +34,7 @@ class BT extends ScratchLinkDevice {
     }
 
     sendMessage (options) {
-        return this.sendRemoteRequest('send', options)
-            .catch(e => {
-                this.handleDisconnectError(e);
-            });
+        return this._sendPeripheralRequest('send', options);
     }
 
     /**
