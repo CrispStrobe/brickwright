@@ -269,29 +269,34 @@ from crisplib import gcd
 print(gcd(0, 32767))  # 32767
 ```
 
-## Gregorian month length
+## Gregorian month length and date validation
 
-The Stage console can calculate month lengths offline. Years run from 1 to
+The Stage console can calculate month lengths and validate dates offline. Years run from 1 to
 9999 and January is month 1. The Gregorian leap-year rule applies throughout
 the range, including dates before its historical introduction.
 
 ```js
 console.log(crispLib.daysInMonth(1900, 2)); // 28
 console.log(crispLib.daysInMonth(2000, 2)); // 29
+console.log(crispLib.dateValid(2000, 2, 29)); // 1
+console.log(crispLib.dateValid(1900, 2, 29)); // 0
 ```
 
 ```python
-from crisplib import days_in_month
+from crisplib import date_valid, days_in_month
+print(date_valid(2024, 4, 30))  # 1
+print(date_valid(2024, 4, 31))  # 0
 print(days_in_month(2024, 4))   # 30
 print(days_in_month(2024, 13))  # 0
 ```
 
+Date validation returns the integer 1 for a day that exists in the given month.
 Out-of-range integers return zero. Booleans, strings and other non-integers
 raise `TypeError`. JavaScript accepts integer `Number` values and Python
 accepts `int` values. Each worker first instantiates the shared C provider
 when a valid calendar call needs it. The embedded SDK was built with
 Emscripten 4.0.23's Clang and
-[CrispLib's worker builder](https://github.com/CrispStrobe/CrispLib/blob/0f151569ed12effd87ee21c5b89f9924a2251351/tools/build-worker-sdk.py).
+[CrispLib's worker builder](https://github.com/CrispStrobe/CrispLib/blob/3fa1ec9b6d5bdee8f05d743d336aaaf55225555b/tools/build-worker-sdk.py).
 
 ## Encode bytes as lowercase hexadecimal
 
@@ -351,7 +356,7 @@ Out-of-range integers return `-1`. JavaScript accepts integer `Number` values an
 ## Updating the embedded module
 
 The portable implementation, generator and upstream inventory are pinned to
-[CrispLib b9107fdb](https://github.com/CrispStrobe/CrispLib/tree/b9107fdbdfb2d91693212aa03bff986745b51299).
+[CrispLib 3fa1ec9b](https://github.com/CrispStrobe/CrispLib/tree/3fa1ec9b6d5bdee8f05d743d336aaaf55225555b).
 Use the LLVM installation from Emscripten SDK 4.0.23 for an identical build.
 Run the following from the Brickwright checkout with `CRISPLIB` set to
 the pinned source directory and `WASM_CC` set to that SDK's Clang executable.

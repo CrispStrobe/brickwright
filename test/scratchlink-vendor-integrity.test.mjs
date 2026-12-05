@@ -151,3 +151,129 @@ precondition(!matchesManufacturerAdvertisement(advertisement, companyIdentifier:
     execFileSync('swiftc', [path.join(PLUGIN, 'ManufacturerAdvertisement.swift'), main, '-o', runner]);
     execFileSync(runner);
 });
+
+test('the generated Swift session can abandon unfinished BLE work', () => {
+    const session = readFileSync(path.join(PLUGIN, 'vendored/Session.swift'), 'utf8');
+    const ble = readFileSync(path.join(PLUGIN, 'vendored/BLESession.swift'), 'utf8');
+    assert.match(session, /requests\.close\(\)/);
+    assert.doesNotMatch(session, /sessionSemaphore/);
+    assert.match(ble, /if central\.isScanning \{ central\.stopScan\(\) \}/);
+    assert.match(ble, /connectedPeripheral \?\? connectingPeripheral/);
+    assert.match(ble, /notificationChanges\.removeAll\(\)/);
+});
+
+test('the generated Swift session releases GATT requests when its peripheral drops', () => {
+    const ble = readFileSync(path.join(PLUGIN, 'vendored/BLESession.swift'), 'utf8');
+    assert.match(ble, /didDisconnectPeripheral[^\n]*\n[^\n]*peripheral == connectedPeripheral \|\| peripheral == connectingPeripheral/);
+    const loss = ble.match(/private func connectionWasLost[\s\S]*?^    }/m)?.[0];
+    assert.ok(loss);
+    assert.match(loss, /connectionCompletion = nil[\s\S]*connection\?\(nil, error\)/);
+    assert.match(loss, /characteristicDiscoveryCompletion\.removeAll\(\)[\s\S]*discoveries\.values[\s\S]*callback\(nativeError\)/);
+    assert.match(loss, /valueUpdateHandlers\.removeAll\(\)[\s\S]*reads\.values[\s\S]*callback\(nativeError\)/);
+    assert.match(loss, /if established \{\n\s+do \{\n\s+try sendErrorNotification\(error\)/);
+});
+
+test('the generated Swift session guards against stale discovery and connection callbacks', () => {
+    const ble = readFileSync(path.join(PLUGIN, 'vendored/BLESession.swift'), 'utf8');
+    assert.match(ble, /if central\.state == \.resetting \{\n\s+connectionWasLost\("Bluetooth is resetting"\)/);
+    assert.match(ble, /if btState == \.unavailable \{\n\s+connectionWasLost/);
+    assert.match(ble, /guard central\.isScanning, reportedPeripherals != nil else \{ return \}/);
+    assert.match(ble, /didConnect peripheral: CBPeripheral\) \{\n\s+guard peripheral == connectingPeripheral/);
+    assert.match(ble, /didDiscoverCharacteristicsFor[^\n]*\n\s+guard peripheral == connectedPeripheral/);
+});
+
+test('the Swift request queue preserves order and closes without waiting for a reply', {
+    skip: process.platform !== 'darwin'
+}, t => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'brickwright-scratchlink-queue-'));
+    t.after(() => rmSync(dir, {recursive: true, force: true}));
+    const main = path.join(dir, 'main.swift');
+    const runner = path.join(dir, 'queue-test');
+    writeFileSync(main, `
+import Foundation
+
+func drainUntil(_ condition: () -> Bool) {
+    let deadline = Date().addingTimeInterval(1)
+    while !condition() && Date() < deadline {
+        RunLoop.main.run(until: Date().addingTimeInterval(0.01))
+    }
+    precondition(condition(), "queue did not advance")
+}
+
+let queue = ScratchLinkRequestQueue()
+var order: [Int] = []
+var finishFirst: (() -> Void)?
+var finishSecond: (() -> Void)?
+queue.enqueue { finish in order.append(1); finishFirst = finish }
+queue.enqueue { finish in order.append(2); finishSecond = finish }
+queue.enqueue { finish in order.append(3); finish() }
+precondition(order == [1], "the second request waits for the first reply")
+finishFirst?()
+precondition(order == [1], "the original callback unwinds before the next request")
+drainUntil { order == [1, 2] }
+finishFirst?()
+precondition(order == [1, 2], "a duplicate completion does not advance the queue")
+finishSecond?()
+drainUntil { order == [1, 2, 3] }
+
+var finishPending: (() -> Void)?
+queue.enqueue { finish in finishPending = finish }
+queue.enqueue { _ in preconditionFailure("queued work ran after close") }
+queue.close()
+queue.close()
+finishPending?()
+queue.enqueue { _ in preconditionFailure("closed queue accepted new work") }
+RunLoop.main.run(until: Date().addingTimeInterval(0.02))
+precondition(queue.closed, "closing does not wait for the pending reply")
+`);
+    execFileSync('swiftc', [path.join(PLUGIN, 'ScratchLinkRequestQueue.swift'), main, '-o', runner]);
+    execFileSync(runner);
+});
+
+test('the generated Swift session confirms subscriptions through the peripheral delegate', () => {
+    const ble = readFileSync(path.join(PLUGIN, 'vendored/BLESession.swift'), 'utf8');
+    assert.match(ble, /didUpdateNotificationStateFor[^\n]*\n[^\n]*peripheral == connectedPeripheral[^\n]*\n\s+notificationChanges\.resolve/);
+    assert.match(ble, /changeNotifications\(true, withParams: params, completion: completion\)/);
+    assert.match(ble, /changeNotifications\(false, withParams: params, completion: completion\)/);
+    assert.match(ble, /if startNotifications \{\n\s+self.setNotifications\(true,[^\n]*\n\s+completion\(error == nil \? json : nil, error\)/);
+    assert.match(ble, /if error == nil && wasNotifying \{/);
+    assert.match(ble, /notificationChanges\.removeAll\(failingWith: error\)/);
+});
+
+test('Swift notification changes wait for confirmation and handle errors and disconnects', {
+    skip: process.platform !== 'darwin'
+}, t => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'brickwright-scratchlink-notifications-'));
+    t.after(() => rmSync(dir, {recursive: true, force: true}));
+    const runner = path.join(dir, 'notification-test');
+    execFileSync('swiftc', [
+        path.join(PLUGIN, 'ScratchLinkNotificationChanges.swift'),
+        path.join(PLUGIN, 'vendored/JSONRPCError.swift'),
+        path.join(import.meta.dirname, 'fixtures/scratchlink-notifications/main.swift'),
+        '-o', runner
+    ], {timeout: 30000});
+    execFileSync(runner, {timeout: 5000});
+});
+
+test('the generated Swift session exchanges JSON-RPC frames over the production socket shim', {
+    skip: process.platform !== 'darwin'
+}, t => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'brickwright-scratchlink-rpc-'));
+    t.after(() => rmSync(dir, {recursive: true, force: true}));
+    const object = path.join(dir, 'PerfectWebSockets.o');
+    const runner = path.join(dir, 'rpc-test');
+    execFileSync('swiftc', [
+        '-parse-as-library', '-emit-module', '-emit-object', '-module-name', 'PerfectWebSockets',
+        '-emit-module-path', path.join(dir, 'PerfectWebSockets.swiftmodule'),
+        path.join(PLUGIN, '../PerfectWebSockets/Shim.swift'), '-o', object
+    ], {timeout: 30000});
+    execFileSync('swiftc', [
+        '-I', dir, object,
+        path.join(PLUGIN, 'vendored/Session.swift'),
+        path.join(PLUGIN, 'vendored/JSONRPCError.swift'),
+        path.join(PLUGIN, 'ScratchLinkRequestQueue.swift'),
+        path.join(import.meta.dirname, 'fixtures/scratchlink-session/main.swift'),
+        '-o', runner
+    ], {timeout: 30000});
+    execFileSync(runner, {timeout: 5000});
+});

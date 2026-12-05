@@ -32,19 +32,19 @@ Two separate choices, and confusing them wastes days — I did it twice.
 Bluetooth direct, Scratch Link, or a user-run bridge server. Untouched by
 anything below.
 
-**HOW the Scratch Link protocol reaches the radio** is ours, and there are four
-carriers (Settings › "How Scratch Link connects…", `scratchlink-transport.js`):
+**HOW the Scratch Link protocol reaches the radio** is ours, and four
+carriers are available (Settings › "How Scratch Link connects…", `scratchlink-transport.js`):
 
 | carrier | what answers | where |
 |---|---|---|
 | `socket` | our Rust, over `ws://127.0.0.1:20111` | everywhere; the only one in a browser, where it reaches a desktop Scratch Link |
 | `native` | our Rust, over Tauri IPC — no socket at all | the installed app |
 | `auto` (default) | socket first, `native` if it never opens | everywhere |
-| `original` | **the Scratch Foundation's own Swift**, in-process | iPhone, iPad, Mac |
+| `original` | the Scratch Foundation’s Swift BLE session over Tauri IPC | the iPhone and iPad app |
 
-They exist because each has failed somewhere, and any one may be the only one
-that works on a machine nobody has tested. A carrier that cannot run where you
-are is greyed out WITH a reason rather than hidden.
+When Original Scratch Link is selected, BLE uses the Swift session and
+Bluetooth Classic uses the native Rust channel. Other platforms use
+Automatic if a synced preference selects Original Scratch Link.
 
 ```
   extension (navigator.bluetooth)          extension ("scratchlink")      stock Scratch ext
@@ -113,15 +113,23 @@ classroom can do. So **Settings › Connection diagnostics…** opens an in-app 
   replaced, so devtools still see everything,
 - every frame of the BLE JSON-RPC,
 - **Run Bluetooth self-test**: reachability of the local service, `ping`, then the adapter's
-  permission and power state with an actionable sentence,
+  permission and power state, followed by a discovery probe on the selected Scratch Link carrier,
 - **Copy**, with a select-the-text fallback for when WKWebView refuses the clipboard.
 
 Also reachable as `#ble-debug` in the URL and as `window.__brickwrightDiagnostics.open()`.
-The Scratch Link discovery probe uses its own socket. Its device list reflects
-advertisement updates and removals through scan completion, or through the
-probe deadline if discovery is still in progress.
+The discovery probe reports the carrier that opened and, for the Swift plugin,
+the Scratch Link protocol version. It reflects advertisement updates and
+removals through scan completion or the probe deadline. The self-test closes
+any connection it opens and leaves an existing Web Bluetooth session open.
+When Original Scratch Link is selected, the Web Bluetooth shim continues to
+use Brickwright’s service for its adapter and GATT commands.
 
 ## Gates
+
+On macOS, `node --test test/scratchlink-vendor-integrity.test.mjs` compiles
+the generated Swift session and sends JSON-RPC through the production socket
+shim. The test exercises peer replies, notifications and shutdown without
+opening CoreBluetooth. The unsigned iOS workflow runs it before building the app.
 
 - `test/native-bluetooth.test.mjs` — drives the shim against a fake native server through
   the whole chain (requestDevice → connect → service → characteristic → notify → write),
@@ -419,7 +427,17 @@ non-zero if any patch rule stops matching — a patch that silently applies to
 nothing is worse than one that fails.
 The generated scanner checks the company identifier and payload length before
 applying a manufacturer data filter. Incomplete advertisements are skipped
-for that filter.
+for that filter. The iOS session processes requests in order while allowing
+CoreBluetooth callbacks and transport close to run. Closing the session stops
+any active scan and cancels any pending or established BLE connection. If the
+adapter resets or a peripheral drops the link, the Swift session fails pending
+connection and GATT requests and clears stale discovery results so it can scan
+again.
+
+The Swift route acknowledges notification changes when CoreBluetooth confirms
+the requested state. A read that also starts notifications reads first and
+waits for subscription confirmation before replying. This keeps the initial
+read separate from updates sent by the new subscription.
 
 ## Still unverified, and only a device can settle it
 

@@ -14,10 +14,9 @@
  * the module must NOT do.
  */
 import {test, describe, beforeEach, afterEach} from 'node:test';
-import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {resolve, dirname} from 'node:path';
-import {fileURLToPath} from 'node:url';
+import {fileURLToPath, pathToFileURL} from 'node:url';
 
 const LIB = resolve(dirname(fileURLToPath(import.meta.url)), '../overlay/scratch-gui/src/lib');
 
@@ -72,6 +71,7 @@ afterEach(async () => {
     for (const socket of sockets.splice(0)) socket.close();
     await flush();
     window.__TAURI__ = defaultTauri;
+    delete window.__BRICKWRIGHT_SCRATCHLINK_ORIGINAL__;
     if (WrappedSocket) window.WebSocket = WrappedSocket;
 });
 
@@ -95,6 +95,18 @@ describe('installing the fallback', () => {
 });
 
 describe('nothing that worked before is taken over', () => {
+    test('a saved Swift reference choice tries the real socket first', async () => {
+        store.set('bw-scratchlink-transport', 'original');
+        const socket = openSocket('ws://127.0.0.1:20111/scratch/ble');
+        assert.equal(transportPreference(), 'auto');
+        assert.equal(built.length, 1);
+        assert.equal(built[0].url, 'ws://127.0.0.1:20111/scratch/ble');
+        built[0].onopen();
+        await flush();
+        assert.equal(socket.readyState, 1);
+        assert.deepEqual(invoked, []);
+    });
+
     test('a non-scratch-link URL gets the REAL socket, untouched', () => {
         const ws = openSocket('wss://example.com/game');
         assert.ok(ws instanceof FakeWebSocket, 'a project\'s own WebSocket must not be intercepted');
@@ -218,14 +230,112 @@ const deferred = () => {
     return {promise, resolve, reject};
 };
 let harnessId = 0;
-const freshBridge = async (invoke, listen = async () => () => {}) => {
+const freshBridge = (invoke, listen = async () => () => {}) => {
     window.__TAURI__ = {core: {invoke}, event: {listen}};
     // Each case owns an independent native transition queue, as a fresh page does.
-    const source = readFileSync(resolve(LIB, 'native-scratch-link-bridge.js'), 'utf8');
-    const moduleSource = source + '\n// case ' + ++harnessId;
-    const moduleUrl = 'data:text/javascript;base64,' + Buffer.from(moduleSource).toString('base64');
-    return import(moduleUrl);
+    const url = pathToFileURL(resolve(LIB, 'native-scratch-link-bridge.js'));
+    url.searchParams.set('case', ++harnessId);
+    return import(url.href);
 };
+
+describe('the iOS Swift transport', () => {
+    test('routes BLE through the plugin and ignores old frames after a hub drops', async () => {
+        const calls = [];
+        const {BridgedSocket} = await freshBridge(async (name, args) => calls.push([name, args]), () => {
+            throw new Error('the Swift transport uses an IPC channel');
+        });
+        let channelCount = 0;
+        window.__TAURI__.core.Channel = class {
+            constructor (receive) {
+                this.receive = receive;
+                channelCount++;
+            }
+        };
+
+        const socket = new BridgedSocket('ble', true);
+        const replacement = new BridgedSocket('ble', true);
+        const messages = [];
+        const closed = [];
+        socket.onmessage = event => messages.push(event.data);
+        socket.onclose = event => closed.push(event);
+        replacement.onmessage = event => messages.push(event.data);
+
+        await socket._start();
+        const {channel, sessionId} = calls[0][1];
+        assert.deepEqual(calls[0], ['plugin:scratchlink-original|open_session', {kind: 'ble', sessionId, channel}]);
+        assert.equal(socket.readyState, 1);
+        socket.send('request');
+        await flush();
+        assert.deepEqual(calls[1], ['plugin:scratchlink-original|send_frame', {sessionId, frame: 'request'}]);
+        channel.receive({sessionId, frame: 'response'});
+        channel.receive({sessionId, code: 1011, reason: 'link lost'});
+        channel.receive({sessionId, frame: 'late'});
+        assert.deepEqual(closed, [{code: 1011, reason: 'link lost', wasClean: false}]);
+        await replacement._start();
+
+        assert.deepEqual(calls[2], ['plugin:scratchlink-original|close_session', {sessionId}]);
+        const nextId = calls[3][1].sessionId;
+        assert.notEqual(nextId, sessionId);
+        assert.equal(channelCount, 1);
+        channel.receive({sessionId, code: 1011, reason: 'old close'});
+        channel.receive({sessionId, frame: 'old reply'});
+        channel.receive({sessionId: nextId, frame: 'new reply'});
+        assert.deepEqual(messages, ['response', 'new reply']);
+        assert.equal(replacement.readyState, 1);
+        replacement.close();
+        await flush();
+    });
+
+    test('a rejected Swift open releases ownership before a retry', async () => {
+        const calls = [];
+        const {BridgedSocket} = await freshBridge(async name => {
+            calls.push(name);
+            if (calls.length === 1) throw new Error('open rejected');
+        });
+        window.__TAURI__.core.Channel = class {};
+        const socket = new BridgedSocket('ble', true);
+        const events = [];
+        socket.onclose = event => events.push(event);
+        await socket._start();
+        assert.equal(events[0].code, 1006);
+        assert.match(events[0].reason, /open rejected/);
+        const retry = new BridgedSocket('ble', true);
+        await retry._start();
+        assert.equal(retry.readyState, 1);
+        assert.deepEqual(calls, [
+            'plugin:scratchlink-original|open_session',
+            'plugin:scratchlink-original|close_session',
+            'plugin:scratchlink-original|open_session',
+        ]);
+        retry.close();
+        await flush();
+    });
+
+    test('the iOS Swift preference opens BLE without trying a WebSocket', async () => {
+        window.__BRICKWRIGHT_SCRATCHLINK_ORIGINAL__ = true;
+        window.__TAURI__ = {...defaultTauri, core: {...defaultTauri.core, Channel: class {}}};
+        store.set('bw-scratchlink-transport', 'original');
+        const socket = openSocket(LINK);
+        await flush();
+        assert.equal(socket.readyState, 1);
+        assert.equal(built.length, 0);
+        assert.equal(invoked[0].cmd, 'plugin:scratchlink-original|open_session');
+        assert.equal(invoked[0].args.kind, 'ble');
+    });
+
+    test('a saved iOS Swift preference still opens Classic through Rust', async () => {
+        window.__BRICKWRIGHT_SCRATCHLINK_ORIGINAL__ = true;
+        window.__TAURI__ = {...defaultTauri, core: {...defaultTauri.core, Channel: class {}}};
+        store.set('bw-scratchlink-transport', 'original');
+        const socket = openSocket('ws://127.0.0.1:20111/scratch/bt');
+        await flush();
+        assert.equal(transportPreference(), 'original');
+        assert.equal(socket.readyState, 1);
+        assert.equal(built.length, 0);
+        assert.equal(invoked[0].cmd, 'scratchlink_bridge_open');
+        assert.equal(invoked[0].args.kind, 'bt');
+    });
+});
 
 describe('native cancellation and reconnect ownership', () => {
     test('closing during listener registration never opens native and releases the late listener', async () => {

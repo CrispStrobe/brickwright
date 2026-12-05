@@ -15,6 +15,7 @@
  */
 
 import {bleLog} from './ble-diagnostics.js';
+import {openNativeBleSocket} from './native-scratch-link-bridge.js';
 
 /**
  * Assembled rather than written out, so the fetch-pinning census and a casual
@@ -143,7 +144,7 @@ class BleSession {
         const url = bleEndpoint();
         let ws;
         try {
-            ws = new WebSocket(url);
+            ws = openNativeBleSocket(url);
         } catch (e) {
             bleLog('error', 'ble', 'WebSocket constructor threw', e.message);
             return Promise.reject(new DOMException(
@@ -183,7 +184,7 @@ class BleSession {
                 if (this._ws !== ws) return;
                 const wasOpening = !!this._opening;
                 const error = wasOpening ?
-                    new DOMException('the built-in Bluetooth service refused the connection', 'NetworkError') :
+                    new DOMException(event.reason || 'the built-in Bluetooth service refused the connection', 'NetworkError') :
                     undefined;
                 this._retireSocket(ws, event.code, {error});
                 bleLog(wasOpening ? 'error' : 'warn', 'ble',
@@ -369,9 +370,11 @@ export const getSession = () => {
  * `getStatus` with method-not-found), which is a missing feature and not a
  * failure.
  */
-export const getNativeStatus = async ({signal} = {}) => {
+export const getNativeStatus = ({signal} = {}) => requestNativeStatus(getSession(), signal);
+
+const requestNativeStatus = async (target, signal) => {
     try {
-        return await getSession().request('getStatus', {}, {signal});
+        return await target.request('getStatus', {}, {signal});
     } catch (e) {
         if (signal?.aborted) throw e;
         // getStatus is OURS, not part of Scratch Link's protocol, so a real
@@ -391,7 +394,7 @@ const BOOST_SERVICE = '00001623-1212-efde-1623-785feabcd123';
  * Walk the SCRATCH LINK route the way the extension does, on its OWN socket.
  *
  * This is the half the rest of the self-test cannot see. Everything above runs
- * on the shim's shared session; the extension opens an INDEPENDENT WebSocket to
+ * against the shim's native service. The extension opens its own WebSocket to
  * the same service and speaks JSON-RPC to it directly. If a second concurrent
  * client is refused, or its `discover` is never answered, that is invisible to
  * a test that reuses the one socket already open — and it is exactly the shape
@@ -455,28 +458,30 @@ export const scratchLinkRouteReport = ({signal} = {}) => new Promise(resolve => 
     }
 
     ws.onerror = () => {
-        if (out['second socket']) {
-            out['socket error'] = 'Bluetooth connection interrupted';
-            if (!out['discover reply']) out['discover reply'] = 'socket error before the reply';
-        } else {
-            out['second socket'] = 'ERROR before open';
-        }
-        finish();
+        out['socket error'] = out['second socket'] ? 'Bluetooth connection interrupted' : 'ERROR before open';
+        // Wait for Close to carry a native reason. The deadline bounds silent errors.
+
     };
     ws.onclose = event => {
         if (out['second socket']) {
             out['socket closed'] = event.reason ? `code ${event.code} — ${event.reason}` : `code ${event.code}`;
             if (!out['discover reply']) out['discover reply'] = 'socket closed before the reply';
         } else {
-            out['second socket'] = `closed before open (code ${event.code})`;
+            out['second socket'] = `closed before open (code ${event.code})` +
+                (event.reason ? ` — ${event.reason}` : '');
         }
         finish();
     };
     ws.onopen = () => {
-        out['second socket'] = 'open — a concurrent client is accepted';
+        out['second socket'] = 'open';
+        out.carrier = ws.scratchLinkCarrier ?? 'WebSocket';
         out['discover request'] = 'sent';
         discoverTimeout = setTimeout(() => timedOut('within 3s'), 3000);
         try {
+            if (out.carrier === 'Original Scratch Link (Swift)') {
+                out.protocol = 'NO REPLY to getVersion';
+                ws.send(JSON.stringify({jsonrpc: '2.0', id: 2, method: 'getVersion'}));
+            }
             ws.send(JSON.stringify({
                 jsonrpc: '2.0', id: 1, method: 'discover',
                 params: {filters: [{services: [BOOST_SERVICE]}], scanId}
@@ -497,6 +502,12 @@ export const scratchLinkRouteReport = ({signal} = {}) => new Promise(resolve => 
         if (kind === 'notification' &&
             (out['scan finished'] || out['scan failed'] ||
                 (msg.params?.scanId !== undefined && msg.params.scanId !== scanId))) return;
+
+        if (kind === 'reply' && msg.id === 2 && out.protocol !== undefined) {
+            out.protocol = msg.error ? `ERROR — ${rpcErrorDetail(msg.error)}` :
+                (typeof msg.result?.protocol === 'string' ? msg.result.protocol : 'unexpected getVersion reply');
+            return;
+        }
 
         if (msg.error && (msg.id === 1 || msg.id === null)) {
             const reason = rpcErrorDetail(msg.error);
@@ -531,36 +542,18 @@ export const scratchLinkRouteReport = ({signal} = {}) => new Promise(resolve => 
     };
 });
 
-export const selfTestReport = async ({onProgress, signal} = {}) => {
-    const report = {};
-    report['native app'] = isNativeApp() ? 'yes' : 'no — Bluetooth needs the installed app';
-    report.endpoint = bleEndpoint();
-    const begin = step => {
-        if (signal?.aborted) return false;
-        onProgress?.({...report}, step);
-        return !signal?.aborted;
-    };
-    if (!begin('local Bluetooth service')) return report;
-    const s = getSession();
+const reportAdapter = async (target, signal, report, begin) => {
+    if (!begin('ping')) return;
     try {
-        await waitForOpen(s.open(), signal);
-        report['local Bluetooth service'] = 'reachable';
-    } catch (e) {
-        if (signal?.aborted) return report;
-        report['local Bluetooth service'] = `UNREACHABLE — ${e.message}`;
-        return report;
-    }
-    if (!begin('ping')) return report;
-    try {
-        const pong = await s.request('ping', {}, {signal});
+        const pong = await target.request('ping', {}, {signal});
         report.ping = pong === 42 ? 'ok' : `unexpected reply: ${JSON.stringify(pong)}`;
     } catch (e) {
-        if (signal?.aborted) return report;
+        if (signal?.aborted) return;
         report.ping = `FAILED — ${e.message}`;
     }
-    if (!begin('adapter status')) return report;
+    if (!begin('adapter status')) return;
     try {
-        const status = await getNativeStatus({signal});
+        const status = await requestNativeStatus(target, signal);
         if (status) {
             report.platform = status.platform;
             report['bluetooth permission'] = status.authorization;
@@ -575,8 +568,34 @@ export const selfTestReport = async ({onProgress, signal} = {}) => {
             report.adapter = 'not reported (talking to a stock Scratch Link)';
         }
     } catch (e) {
-        if (signal?.aborted) return report;
+        if (signal?.aborted) return;
         report.adapter = `FAILED — ${e.message}`;
+    }
+};
+
+export const selfTestReport = async ({onProgress, signal} = {}) => {
+    const report = {};
+    report['native app'] = isNativeApp() ? 'yes' : 'no — Bluetooth needs the installed app';
+    report.endpoint = bleEndpoint();
+    const begin = step => {
+        if (signal?.aborted) return false;
+        onProgress?.({...report}, step);
+        return !signal?.aborted;
+    };
+    if (!begin('local Bluetooth service')) return report;
+    const shared = getSession();
+    const target = shared.isOpen || shared._opening ? shared : new BleSession();
+    try {
+        try {
+            await waitForOpen(target.open(), signal);
+            report['local Bluetooth service'] = 'reachable';
+        } catch (e) {
+            if (signal?.aborted) return report;
+            report['local Bluetooth service'] = `UNREACHABLE — ${e.message}`;
+        }
+        if (target.isOpen) await reportAdapter(target, signal, report, begin);
+    } finally {
+        if (target !== shared) target.close();
     }
     // Probe the extension route on a separate socket after reporting the adapter.
     if (!begin('Scratch Link route')) return report;

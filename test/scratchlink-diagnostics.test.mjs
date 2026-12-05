@@ -188,7 +188,7 @@ test('copy includes the visible self-test report and ignores a closed diagnostic
     assert.equal(document.body.children.length, 0);
 });
 
-test('a late Scratch Link probe keeps completed self-test results and closes only its own socket', {timeout: 5000}, async t => {
+test('a late Scratch Link probe keeps completed results and releases both diagnostic sockets', {timeout: 5000}, async t => {
     const diagnostics = diagnosticsFixture(t);
     const {getSession} = await import(`${LIB}/native-ble.js`);
     t.after(() => getSession().close());
@@ -247,7 +247,134 @@ test('a late Scratch Link probe keeps completed self-test results and closes onl
     assert.match(report.textContent, /Scratch Link route: TIMED OUT/);
     assert.equal(button.disabled, false);
     assert.equal(probe.readyState, FakeWebSocket.CLOSED);
-    assert.equal(sockets[0].readyState, FakeWebSocket.OPEN);
+    assert.equal(sockets[0].readyState, FakeWebSocket.CLOSED);
+});
+
+test('a failed adapter connection still runs the Scratch Link probe', async t => {
+    const {selfTestReport} = await import(`${LIB}/native-ble.js`);
+    const originalSocket = globalThis.WebSocket;
+    let attempts = 0;
+    class RouteSocket extends FakeWebSocket {
+        constructor (url) {
+            super(url);
+            if (++attempts === 1) throw new Error('adapter socket unavailable');
+            queueMicrotask(() => this.onopen?.());
+        }
+        send (body) {
+            const {id, method} = JSON.parse(body);
+            assert.equal(method, 'discover');
+            this.onmessage?.({data: JSON.stringify({id, result: null})});
+            this.onmessage?.({data: JSON.stringify({method: 'discoverDidFinish', params: {count: 0}})});
+        }
+    }
+    define('WebSocket', RouteSocket);
+    t.after(() => define('WebSocket', originalSocket));
+
+    const report = await selfTestReport();
+    assert.match(report['local Bluetooth service'], /UNREACHABLE.*adapter socket unavailable/);
+    assert.equal(report['Scratch Link · carrier'], 'WebSocket');
+    assert.equal(report['Scratch Link · scan finished'], '0 device(s)');
+});
+
+test('closing the diagnostics panel cancels its pending status socket', {timeout: 3000}, async t => {
+    const diagnostics = diagnosticsFixture(t);
+    const sockets = [];
+    let closed = 0;
+    class PendingSocket extends FakeWebSocket {
+        constructor (url) {
+            super(url);
+            sockets.push(this);
+        }
+        close () { closed++; }
+    }
+    const originalSocket = globalThis.WebSocket;
+    define('WebSocket', PendingSocket);
+    t.after(() => define('WebSocket', originalSocket));
+
+    const panel = diagnostics.open();
+    const button = panel.children[0].children.find(child => child.textContent === 'Run Bluetooth self-test');
+    const running = button.listeners.click();
+    while (!sockets.length) await new Promise(resolve => setImmediate(resolve));
+    diagnostics.close();
+    await running;
+    assert.equal(sockets.length, 1);
+    assert.equal(closed, 1);
+    assert.equal(document.body.children.length, 0);
+});
+
+test('Original Scratch Link probes Swift while the adapter still uses Brickwright RPCs', async t => {
+    const {selfTestReport} = await import(`${LIB}/native-ble.js`);
+    const {default: installBridge} = await import(`${LIB}/native-scratch-link-bridge.js`);
+    const oldWindowSocket = window.WebSocket;
+    const oldSocket = globalThis.WebSocket;
+    const oldTauri = window.__TAURI__;
+    const oldStorage = globalThis.localStorage;
+    t.after(() => {
+        window.WebSocket = oldWindowSocket;
+        window.__TAURI__ = oldTauri;
+        delete window.__BRICKWRIGHT_SCRATCHLINK_ORIGINAL__;
+        define('WebSocket', oldSocket);
+        define('localStorage', oldStorage);
+    });
+
+    const adapterFrames = [];
+    const swiftFrames = [];
+    const closed = [];
+    let channel;
+    class AdapterSocket extends FakeWebSocket {
+        constructor (url) {
+            super(url);
+            queueMicrotask(() => this.onopen?.());
+        }
+        send (body) {
+            const {id, method} = JSON.parse(body);
+            adapterFrames.push(method);
+            const result = method === 'ping' ? 42 : {
+                authorization: 'allowed', powerState: 'poweredOn', usable: true, handler: true
+            };
+            queueMicrotask(() => this.onmessage?.({data: JSON.stringify({id, result})}));
+        }
+        close () { closed.push('adapter'); }
+    }
+
+    define('localStorage', {getItem: () => 'original'});
+    window.WebSocket = AdapterSocket;
+    window.__BRICKWRIGHT_SCRATCHLINK_ORIGINAL__ = true;
+    window.__TAURI__ = {
+        event: {listen: () => assert.fail('Swift should use its channel')},
+        core: {
+            Channel: class { constructor (receive) { this.receive = receive; } },
+            async invoke (name, args) {
+                if (name.endsWith('|open_session')) channel = args.channel;
+                else if (name.endsWith('|close_session')) closed.push('swift');
+                else {
+                    assert.match(name, /\|send_frame$/);
+                    const {id, method} = JSON.parse(args.frame);
+                    swiftFrames.push(method);
+                    channel.receive({sessionId: args.sessionId, frame: JSON.stringify({
+                        id, result: method === 'getVersion' ? {protocol: '1.2'} : null
+                    })});
+                    if (method === 'discover') {
+                        channel.receive({sessionId: args.sessionId, frame: JSON.stringify({
+                            method: 'discoverDidFinish', params: {count: 0}
+                        })});
+                    }
+                }
+            }
+        }
+    };
+    assert.equal(installBridge(), 'installed');
+    define('WebSocket', window.WebSocket);
+
+    const report = await selfTestReport();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(adapterFrames, ['ping', 'getStatus']);
+    assert.deepEqual(swiftFrames, ['getVersion', 'discover']);
+    assert.deepEqual(closed, ['adapter', 'swift']);
+    assert.equal(report['bluetooth permission'], 'allowed');
+    assert.equal(report['Scratch Link · carrier'], 'Original Scratch Link (Swift)');
+    assert.equal(report['Scratch Link · protocol'], '1.2');
+    assert.match(report['Scratch Link · discover reply'], /accepted/);
 });
 
 test('the open panel follows the bounded connection log and preserves the reader position', t => {
