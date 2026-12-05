@@ -284,4 +284,13 @@ On 5 December 2026 the full rendered test passed in Linux WebKit 26.5 (Playwrigh
 
 File → Save to your computer produced the edited `.sb3`. A fresh browser context reopened its exact source, Stage profile, standalone Pascal provider and separate ACK draft. Controller printed `14736` after reopening, then `10673` and `14736` with the origin closed again. The verifier observed zero compiler-service POSTs across both contexts. This published host delivers completed output. The test used the same 30-second phase deadline as the production adapter.
 
+WebKit then passed the same complete rendered test with the clean SDK built from [ACK #177](https://github.com/CrispStrobe/ack/pull/177). This run used the earlier flat-path editor assembly with its P5 directory staged from the complete candidate. With `P5_EXPECT_LIVE_STDOUT=burst`, Controller showed the exact 326-character string from `prelude 1` through `prelude 30` and the final `ready`, in order, while Stop was still visible. Clicking Stop closed the worker. A second spinning program displayed `ready` before switching dialects closed its worker. Both fresh-storage and disconnected checksum reruns passed with zero compiler-service POSTs. Each replay used the original `pcom.em` and `pint.em` images and the production service worker (SHA-256 `14bbd3294622a014ec78df479205392f2d559509e7cba4e27beab7c70e58e22e`).
+
+| WebKit rendered replay | Published host | Local clean SDK with live stdout |
+| --- | --- | --- |
+| ACK revision | `734ac2999c30323dda7d699130ee4fa4abbd3ff5` | `eda50e2a5193153ba7ba59f1ef3ab9798e5ee55c` |
+| Complete SDK SHA-256 | `b51baf6255c9ad109d5eb6b17d78609347e2296557c4e1c127880a7b95794ca8` | `eeefcf0bd60bedbff2bd66fe860c6aafd55c24c59dd2d0e8f405686580b29e3b` |
+| SDK manifest SHA-256 | `8d7d6d85248aabce3f09459a83b9760f589b1c51122d2d69ffe512b111026ee4` | `02e670679daed770a9eff40efb1547c49a9c5332a311413a128e7d3ea3133500` |
+| Emitted editor entry SHA-256 | `dedbbf60b81bbf0c1091375a7ee41e079332e4fc1122cdfa0a88dcfa97d0e170` | `4c26fe51f525c48f8b1934eba7978b80e9d988b9e1283759d0370e8888acfce7` |
+
 The earlier URL-based WebKit replay (using Playwright's offline switch) crashed on the first disconnected arithmetic run during local resource pressure. The build-directory replay above verifies a closed origin independently of browser network emulation. A separate fixture calling the adapter directly had also produced the 377-byte P-code decks for `42` and `48`; the rendered results above were obtained from the actual editor.
