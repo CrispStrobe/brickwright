@@ -22,6 +22,8 @@ import path from 'node:path';
 const DIR = path.resolve(import.meta.dirname, '../apps/tauri/src-tauri/vendor/scratch-link-swift');
 const PLUGIN = path.resolve(import.meta.dirname,
     '../apps/tauri/src-tauri/plugins/scratchlink-original/ios/Sources/ScratchLinkOriginal');
+// Select the system Swift shim, which uses the active Xcode toolchain.
+const swiftCompiler = '/usr/bin/swiftc';
 const sha = p => createHash('sha256').update(readFileSync(p)).digest('hex');
 
 /** sha256 of every vendored file, as fetched from bricklife/scratch-link
@@ -162,7 +164,7 @@ precondition(!matchesManufacturerAdvertisement(advertisement, companyIdentifier:
 precondition(!matchesManufacturerAdvertisement(advertisement, companyIdentifier: company,
     prefix: [0x4f], mask: []), "mask length must match prefix length")
 `);
-    execFileSync('swiftc', [path.join(PLUGIN, 'ManufacturerAdvertisement.swift'), main, '-o', runner]);
+    execFileSync(swiftCompiler, [path.join(PLUGIN, 'ManufacturerAdvertisement.swift'), main, '-o', runner]);
     execFileSync(runner);
 });
 
@@ -241,7 +243,7 @@ queue.enqueue { _ in preconditionFailure("closed queue accepted new work") }
 RunLoop.main.run(until: Date().addingTimeInterval(0.02))
 precondition(queue.closed, "closing does not wait for the pending reply")
 `);
-    execFileSync('swiftc', [path.join(PLUGIN, 'ScratchLinkRequestQueue.swift'), main, '-o', runner]);
+    execFileSync(swiftCompiler, [path.join(PLUGIN, 'ScratchLinkRequestQueue.swift'), main, '-o', runner]);
     execFileSync(runner);
 });
 
@@ -261,7 +263,7 @@ test('Swift notification changes wait for confirmation and handle errors and dis
     const dir = mkdtempSync(path.join(tmpdir(), 'brickwright-scratchlink-notifications-'));
     t.after(() => rmSync(dir, {recursive: true, force: true}));
     const runner = path.join(dir, 'notification-test');
-    execFileSync('swiftc', [
+    execFileSync(swiftCompiler, [
         path.join(PLUGIN, 'ScratchLinkNotificationChanges.swift'),
         path.join(PLUGIN, 'vendored/JSONRPCError.swift'),
         path.join(import.meta.dirname, 'fixtures/scratchlink-notifications/main.swift'),
@@ -287,7 +289,7 @@ test('Swift GATT writes wait for acknowledgement or transmit capacity and releas
     const dir = mkdtempSync(path.join(tmpdir(), 'brickwright-scratchlink-writes-'));
     t.after(() => rmSync(dir, {recursive: true, force: true}));
     const runner = path.join(dir, 'write-test');
-    execFileSync('swiftc', [
+    execFileSync(swiftCompiler, [
         path.join(PLUGIN, 'ScratchLinkWrites.swift'),
         path.join(PLUGIN, 'vendored/JSONRPCError.swift'),
         path.join(import.meta.dirname, 'fixtures/scratchlink-writes/main.swift'),
@@ -316,7 +318,7 @@ test('Swift GATT aliases normalize CoreBluetooth UUID widths and preserve the bl
     const dir = mkdtempSync(path.join(tmpdir(), 'brickwright-scratchlink-gatt-'));
     t.after(() => rmSync(dir, {recursive: true, force: true}));
     const runner = path.join(dir, 'gatt-test');
-    execFileSync('swiftc', [
+    execFileSync(swiftCompiler, [
         path.join(PLUGIN, 'vendored/GATTHelpers.swift'),
         path.join(import.meta.dirname, 'fixtures/scratchlink-gatt/main.swift'),
         '-o', runner
@@ -346,7 +348,7 @@ test('Swift discovery expires once and distinguishes retained selections from ca
     const dir = mkdtempSync(path.join(tmpdir(), 'brickwright-scratchlink-discovery-'));
     t.after(() => rmSync(dir, {recursive: true, force: true}));
     const runner = path.join(dir, 'discovery-test');
-    execFileSync('swiftc', [
+    execFileSync(swiftCompiler, [
         path.join(PLUGIN, 'ScratchLinkDiscovery.swift'),
         path.join(import.meta.dirname, 'fixtures/scratchlink-discovery/main.swift'),
         '-o', runner
@@ -361,12 +363,12 @@ test('the generated Swift session exchanges JSON-RPC frames over the production 
     t.after(() => rmSync(dir, {recursive: true, force: true}));
     const object = path.join(dir, 'PerfectWebSockets.o');
     const runner = path.join(dir, 'rpc-test');
-    execFileSync('swiftc', [
+    execFileSync(swiftCompiler, [
         '-parse-as-library', '-emit-module', '-emit-object', '-module-name', 'PerfectWebSockets',
         '-emit-module-path', path.join(dir, 'PerfectWebSockets.swiftmodule'),
         path.join(PLUGIN, '../PerfectWebSockets/Shim.swift'), '-o', object
     ], {timeout: 30000});
-    execFileSync('swiftc', [
+    execFileSync(swiftCompiler, [
         '-I', dir, object,
         path.join(PLUGIN, 'vendored/Session.swift'),
         path.join(PLUGIN, 'vendored/JSONRPCError.swift'),
