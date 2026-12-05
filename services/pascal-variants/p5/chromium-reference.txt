@@ -17,3 +17,10 @@ range error detected, diagnostic-like output preserved; infinite loop stopped, C
 }
 crc16-original: 10673, 5290 P-code bytes, SHA-256 24baa54939cc5d57344510938fa91718699ed28ab0781fbe3138607580050367
 crc16-edited: 14736, 5290 P-code bytes, SHA-256 ab0e6451db09a6e03adfe606cb2b6e154d28d18e3e0371a292e5fce141fa9ca3
+crc16-vectors: 65535 65535 0
+10673 10673 0
+0 0 0
+6960 6960 0
+16317 16317 0
+12739 12739 0
+47801 47801 0, 28392 P-code bytes, SHA-256 b3e6bf1686c8676849febc5f887bdc27d34e9b0b9cddd598e0fa454a28e628a1

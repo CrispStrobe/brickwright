@@ -43,7 +43,7 @@ export async function createP5Runner ({ackURL, imagesURL}) {
         load(imagesURL, name, receipt.images[name].sha256, receipt.images[name].bytes)));
     const {createEmRunner} = await import(new URL('em.mjs', ackURL).href);
 
-    return async function run (source, {stdin = '', signal, onProgress} = {}) {
+    return async function run (source, {stdin = '', signal, onProgress, timeoutMs} = {}) {
         if (typeof source !== 'string' || typeof stdin !== 'string') throw new TypeError('Expected text for source and stdin');
         const unsupportedSource = asciiError(source, sourceName);
         if (unsupportedSource) return {status: 'compile-error', ...unsupportedSource};
@@ -55,7 +55,7 @@ export async function createP5Runner ({ackURL, imagesURL}) {
         const file = encoder.encode(lines.endsWith('\n') ? lines : lines + '\n');
         const em = createEmRunner({baseURL: ackURL});
         const options = phase => ({
-            signal,
+            signal, timeoutMs,
             onProgress: event => onProgress?.({phase, ...event})
         });
         try {

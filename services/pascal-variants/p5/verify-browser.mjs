@@ -102,19 +102,19 @@ try {
     assert.equal(workers, 0);
 
     const fixture = name => readFile(path.join(here, 'fixtures', name + '.pas'), 'utf8');
-    const run = (source, stdin = '') => page.evaluate(async ({source, stdin}) => {
+    const run = (source, stdin = '', timeoutMs) => page.evaluate(async ({source, stdin, timeoutMs}) => {
         const phases = [];
-        const result = await window.runP5(source, {stdin, onProgress: ({phase, event}) => {
+        const result = await window.runP5(source, {stdin, timeoutMs, onProgress: ({phase, event}) => {
             if (event === 'start') phases.push(phase);
         }});
         if (result.pcode) result.pcode = Array.from(result.pcode);
         if (result.stdoutBytes) result.stdoutBytes = Array.from(result.stdoutBytes);
         return {result, phases};
-    }, {source, stdin});
+    }, {source, stdin, timeoutMs});
     const product = await fixture('product');
     const edited = product.replace('6 * 7', '6 * 8');
-    const expectOutput = async (source, expected, stdin) => {
-        const {result, phases} = await run(source, stdin);
+    const expectOutput = async (source, expected, stdin, timeoutMs) => {
+        const {result, phases} = await run(source, stdin, timeoutMs);
         assert.equal(result.status, 'ok', result.diagnostics);
         assert.deepEqual(phases, ['compile', 'execute']);
         assert.equal(result.stdout, expected);
@@ -198,8 +198,10 @@ try {
         await loadRunner();
     }
     for (const example of cases) {
-        const actual = await expectOutput(example.source, example.stdout, example.stdin);
+        // The full supplier vector corpus evaluates 256 byte values through two Pascal routines.
+        const actual = await expectOutput(example.source, example.stdout, example.stdin, 180_000);
         assert.equal(actual.pcodeSha256, example.pcodeSha256, example.name);
+        assert.equal(actual.pcodeBytes, example.pcodeBytes, example.name);
         console.log(`${example.name}: ${example.stdout.trimEnd()}, ${actual.pcodeBytes} P-code bytes, SHA-256 ${actual.pcodeSha256}`);
     }
     assert.equal(workers, 19 + 2 * cases.length);
