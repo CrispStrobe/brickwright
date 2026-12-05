@@ -69,6 +69,12 @@ jobs:
           cmp "$RUNNER_TEMP/p5-results/native.json" "$P5/native-reference.json"
           python3 crisplib-src/tests/pascal/test-p5-crc.py --ackdir "$RUNNER_TEMP/ack" --images "$RUNNER_TEMP/images" --p5-tools "$PWD/$P5" --browser-cases "$RUNNER_TEMP/p5-results/crc-cases.json" > "$RUNNER_TEMP/p5-results/crc-native.json"
           cmp "$RUNNER_TEMP/p5-results/crc-native.json" crisplib-src/reports/2026-12-05/pascal-p5-crc.json
+      - name: Check paged definedness on the native EM44 host
+        run: |
+          python3 "$P5/build.py" --source p5-src --ackdir "$RUNNER_TEMP/ack" --out "$RUNNER_TEMP/paged" --paged-definedness
+          python3 "$P5/verify-definedness.py" --ackdir "$RUNNER_TEMP/ack" --baseline "$RUNNER_TEMP/images" --candidate "$RUNNER_TEMP/paged"
+          python3 "$P5/verify-native.py" --ackdir "$RUNNER_TEMP/ack" --images "$RUNNER_TEMP/paged" > "$RUNNER_TEMP/p5-results/paged-native.json"
+          cmp "$RUNNER_TEMP/p5-results/paged-native.json" "$P5/native-reference.json"
       - name: Compile edited programs in disconnected Chromium
         env:
           P5_CODE_LIB: ${{ github.workspace }}/overlay/scratch-gui/src/lib
@@ -85,6 +91,16 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/p5-harness" --ignore-scripts --no-package-lock --no-save playwright@1.62.1
           "$RUNNER_TEMP/p5-harness/node_modules/.bin/playwright" install --with-deps chromium
           node "$RUNNER_TEMP/p5-harness/verify-browser.mjs" "$RUNNER_TEMP/staged-p5" "$RUNNER_TEMP/staged-p5/ack" "$RUNNER_TEMP/p5-results/native.json" "$RUNNER_TEMP/p5-results/crc-cases.json" | tee "$RUNNER_TEMP/p5-results/browser.txt"
+        shell: bash
+      - name: Replay the candidate bitmap with the asset server closed
+        env:
+          P5_PAGED_DEFINEDNESS: '1'
+          P5_CODE_LIB: ${{ github.workspace }}/overlay/scratch-gui/src/lib
+        run: |
+          "$RUNNER_TEMP/p5-harness/node_modules/.bin/playwright" install --with-deps firefox
+          for engine in chromium firefox; do
+            P5_BROWSER="$engine" node "$RUNNER_TEMP/p5-harness/verify-browser.mjs" "$RUNNER_TEMP/paged" "$RUNNER_TEMP/staged-p5/ack" "$RUNNER_TEMP/p5-results/native.json" "$RUNNER_TEMP/p5-results/crc-cases.json" | tee "$RUNNER_TEMP/p5-results/paged-$engine.txt"
+          done
         shell: bash
       - name: Check out the candidate stdout transport for qualification
         if: env.P5_LIVE_STDOUT == 'false'
