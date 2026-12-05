@@ -346,3 +346,40 @@ compiler-service POSTs. In the earlier flat-to-flat deployment experiment, the
 first edit after the switch failed the interpreter module's digest check, and
 the second edit failed the manifest check. The first reload still saw the
 manifest error. The second reload recovered.
+
+### Rendered WebKit replay
+
+To exercise the assembled editor in a fresh WebKit context, pass its build directory. The verifier serves the emitted files on a loopback port with HTTP caching disabled. After the warm-up it closes the server and checks that the port refuses new connections. It reopens the same port for a second fresh browser context to import the saved project, then closes it again for the final checksum edits. The browser's network setting stays online throughout this mode, so the production service worker can handle requests while its origin is unreachable.
+
+```sh
+BW_BROWSER_ENGINE=webkit node --import ./scripts/lib/register-gui-scope.mjs \\
+    scripts/verify-code-pascal-p5.mjs --build packages/scratch-gui/build
+```
+
+For Firefox on Linux, the assembled Scratch editor needs a working WebGL context. On the Debian runner, Firefox 153.0 supplied it in a headed X11 session using software OpenGL. Use a logged-in X11 display or start an authenticated virtual display with `xvfb-run`:
+
+```sh
+GDK_BACKEND=x11 LIBGL_ALWAYS_SOFTWARE=1 BW_BROWSER_ENGINE=firefox BW_BROWSER_HEADED=1 \\
+    xvfb-run -a -s '-screen 0 1720x1120x24 +extension GLX' \\
+    node --import ./scripts/lib/register-gui-scope.mjs \\
+    scripts/verify-code-pascal-p5.mjs --build packages/scratch-gui/build
+```
+
+For a separately staged live-output candidate, set `P5_EXPECT_LIVE_STDOUT=burst` to require all 30 lines while Stop is visible. `PLAYWRIGHT_FIREFOX_EXECUTABLE_PATH` may select an existing matching Playwright Firefox build. The reference API and the rendered editor are separate replays: only the latter requires Scratch's WebGL surface.
+
+On 5 December 2026 the committed headed option passed the full rendered replay in Firefox 153.0 against [the startup-optimized P5 candidate and complete ACK #177 SDK](https://github.com/CrispStrobe/brickwright/blob/5b53262479b82a57e29b73f09d58f3e5059a3f6b/services/pascal-variants/p5/README.md#rendered-firefox-code-tab-with-the-candidate-ack-host). This run used an authenticated loopback X11 display with GLX and confirmed WebGL 1.0 on Mesa llvmpipe. The origin refused new connections during each disconnected phase. Controller showed all 30 numbered lines and `ready` before Stop; the fresh `.sb3` import restored `14736`, and the verifier observed zero compiler-service POSTs.
+
+On 5 December 2026 the full rendered test passed in Linux WebKit 26.5 (Playwright 1.62.1, headless WPE, browser build 2336) with the published `734ac299` ACK host. The assembled editor used the versioned P5 package `f4fbcc78e6ced718c724039a7cb79fe632a88419c8670493785d8d22daacb0b2`. The warm-up printed `36`. With the origin closed, Controller printed `42`, then `48` after a source edit. An undeclared identifier pointed to `main.pas:3`, an excessive writer reached the 65,536-character output limit, and a new program ran successfully after each error. Both Stop and switching to ACK closed the active interpreter worker. The original and edited CRC examples printed `10673` and `14736`.
+
+File → Save to your computer produced the edited `.sb3`. A fresh browser context reopened its exact source, Stage profile, standalone Pascal provider and separate ACK draft. Controller printed `14736` after reopening, then `10673` and `14736` with the origin closed again. The verifier observed zero compiler-service POSTs across both contexts. This published host delivers completed output. The test used the same 30-second phase deadline as the production adapter.
+
+WebKit then passed the same complete rendered test with the clean SDK built from [ACK #177](https://github.com/CrispStrobe/ack/pull/177). This run used the earlier flat-path editor assembly with its P5 directory staged from the complete candidate. With `P5_EXPECT_LIVE_STDOUT=burst`, Controller showed the exact 326-character string from `prelude 1` through `prelude 30` and the final `ready`, in order, while Stop was still visible. Clicking Stop closed the worker. A second spinning program displayed `ready` before switching dialects closed its worker. Both fresh-storage and disconnected checksum reruns passed with zero compiler-service POSTs. Each replay used the original `pcom.em` and `pint.em` images and the production service worker (SHA-256 `14bbd3294622a014ec78df479205392f2d559509e7cba4e27beab7c70e58e22e`).
+
+| WebKit rendered replay | Published host | Local clean SDK with live stdout |
+| --- | --- | --- |
+| ACK revision | `734ac2999c30323dda7d699130ee4fa4abbd3ff5` | `eda50e2a5193153ba7ba59f1ef3ab9798e5ee55c` |
+| Complete SDK SHA-256 | `b51baf6255c9ad109d5eb6b17d78609347e2296557c4e1c127880a7b95794ca8` | `eeefcf0bd60bedbff2bd66fe860c6aafd55c24c59dd2d0e8f405686580b29e3b` |
+| SDK manifest SHA-256 | `8d7d6d85248aabce3f09459a83b9760f589b1c51122d2d69ffe512b111026ee4` | `02e670679daed770a9eff40efb1547c49a9c5332a311413a128e7d3ea3133500` |
+| Emitted editor entry SHA-256 | `dedbbf60b81bbf0c1091375a7ee41e079332e4fc1122cdfa0a88dcfa97d0e170` | `4c26fe51f525c48f8b1934eba7978b80e9d988b9e1283759d0370e8888acfce7` |
+
+The earlier URL-based WebKit replay (using Playwright's offline switch) crashed on the first disconnected arithmetic run during local resource pressure. The build-directory replay above verifies a closed origin independently of browser network emulation. A separate fixture calling the adapter directly had also produced the 377-byte P-code decks for `42` and `48`; the rendered results above were obtained from the actual editor.
