@@ -11,8 +11,48 @@
 // The serial protocol is the generated-program debugger's: `\x1eL<line>` per
 // traced line, a halt at breakpoint lines or while stepping that dumps
 // variables (`\x1eV`) and the call chain (`\x1eK`), then `s`/`c` to resume.
+// While halted, `\x1eb<line>,<line>` replaces the breakpoint set; the tracer
+// never reads serial input while the program runs (its own input() owns it).
 
-export function withAuthoredTrace (source, {breakpoints = [], jsonHelper}) {
+// A copy of the serializer the generated-program debugger uses (sb3-creator's
+// BW_JSON_PY): the simulator firmware ships no `json` module. Kept here
+// because sb3-creator.js is vendored from its pinned upstream.
+const JSON_HELPER = Object.freeze([
+    "def _bw_json(o):",
+    "    # The sim firmware ships no `json` module (measured 2026-08-19),",
+    "    # so the dumps serialize themselves. Output is strict JSON for the",
+    "    # plain shapes state actually takes; anything exotic goes through",
+    "    # repr as a string.",
+    "    if o is None:",
+    "        return 'null'",
+    "    if o is True:",
+    "        return 'true'",
+    "    if o is False:",
+    "        return 'false'",
+    "    if isinstance(o, int) or isinstance(o, float):",
+    "        return str(o)",
+    "    if isinstance(o, str):",
+    "        r = '\"'",
+    "        for ch in o:",
+    "            if ch == '\"' or ch == '\\\\':",
+    "                r += '\\\\' + ch",
+    "            elif ch == '\\n':",
+    "                r += '\\\\n'",
+    "            elif ch == '\\r':",
+    "                r += '\\\\r'",
+    "            elif ch == '\\t':",
+    "                r += '\\\\t'",
+    "            else:",
+    "                r += ch",
+    "        return r + '\"'",
+    "    if isinstance(o, list) or isinstance(o, tuple):",
+    "        return '[' + ','.join([_bw_json(x) for x in o]) + ']'",
+    "    if isinstance(o, dict):",
+    "        return '{' + ','.join([_bw_json(str(k)) + ':' + _bw_json(o[k]) for k in o]) + '}'",
+    "    return _bw_json(repr(o))"
+]);
+
+export function withAuthoredTrace (source, {breakpoints = [], jsonHelper = JSON_HELPER} = {}) {
     if (!Array.isArray(jsonHelper) || !jsonHelper.length) throw new TypeError('the trace needs its JSON helper');
     const text = String(source).replace(/\r\n?/g, '\n');
     const authoredLines = text.split('\n').length;
@@ -46,7 +86,7 @@ export function withAuthoredTrace (source, {breakpoints = [], jsonHelper}) {
         '    except Exception:',
         '        pass',
         'def _bw_halt(frame):',
-        '    global _bw_step',
+        '    global _bw_step, _bw_bl',
         '    _bw_step = 0',
         '    v = {}',
         '    _bw_vars(_bw_g, v)',
@@ -67,6 +107,13 @@ export function withAuthoredTrace (source, {breakpoints = [], jsonHelper}) {
         '            c = input()',
         '        except Exception:',
         '            return',
+        '        # Only our commands arrive while halted. The simulator may drop the',
+        '        # \\x1e marker, so strip it and read the command letter.',
+        "        c = c.replace('\\x1e', '').strip()",
+        "        if c[:1] == 'b':",
+        '            # Breakpoints changed while paused: b<line>,<line>...',
+        "            _bw_bl = set(int(x) for x in c[1:].split(',') if x.strip().isdigit())",
+        '            continue',
         '        c = c[-1:]',
         "        if c == 's':",
         '            _bw_step = 1',

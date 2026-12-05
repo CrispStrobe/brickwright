@@ -14,14 +14,14 @@ import {codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {armRunFor} from '../overlay/scratch-gui/src/lib/bw-asm/arm-image.js';
 import {asmTargetForDevice} from '../overlay/scratch-gui/src/lib/bw-asm/assemble-route.js';
 import {stcAssemblyFirmware, stcRunFor} from '../overlay/scratch-gui/src/lib/bw-asm/stc-image.js';
-import {sdccSourceDebugInfo, sourceDigest} from '../overlay/scratch-gui/src/lib/code-debug-info.js';
+import {sdccSourceDebugInfo, sdccDataSymbols, sourceDigest} from '../overlay/scratch-gui/src/lib/code-debug-info.js';
 
 const editorSource = readFileSync(new URL(
     '../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
 const methods = ['directCExecutionTarget () {', 'async runDirectC () {', 'async wired6502FirmwareRoute () {',
     "beginCodeCBuild (readSource = () => this.state.buffers.c || '', options) {",
     'beginCodeBuild (readSource, {running = false, allowLanguageSwitch = false} = {}) {',
-    "withSourceDebugInfo (detail, listing, source, {authoredFile = 'main.c', lang = 'c'} = {}) {",
+    "withSourceDebugInfo (detail, listing, source, {authoredFile = 'main.c', lang = 'c', statementStride = 0} = {}) {",
     "codeSourceDebugIdentity (text = this.activeCode(), lang = 'c') {"]
     .map(signature => codeEditorMethod(editorSource, signature)).join('\n');
 
@@ -31,9 +31,9 @@ const fixture = ({source, device = null, remote = true, compile = () => assert.f
     const window = {dispatchEvent: event => events.push(event)};
     const Editor = new Function('asmTargetForDevice', 'armRunFor', 'stcRunFor', 'stcAssemblyFirmware',
         'remoteToolchainsAllowed', 'pickLocale', 'DEVICE_BY_ID', 'directCProfile', 'showDebuggerOnStage', 'window',
-        'sdccSourceDebugInfo', 'sourceDigest', `return class {${methods}}`)(
+        'sdccSourceDebugInfo', 'sourceDigest', 'sdccDataSymbols', `return class {${methods}}`)(
         asmTargetForDevice, armRunFor, stcRunFor, stcAssemblyFirmware, () => remote, locale => locale, {}, directCProfile,
-        showDebuggerOnStage, window, sdccSourceDebugInfo, sourceDigest);
+        showDebuggerOnStage, window, sdccSourceDebugInfo, sourceDigest, sdccDataSymbols);
     const editor = new Editor();
     let starts = 0;
     const launched = [];
@@ -200,7 +200,10 @@ test('an 8051 C run carries the image\'s own source map and the editor breakpoin
     const image = ':0100000000FF\n:00000001FF\n';
     const asm = [
         '                                    1 ;\t/work/main.c:2: P1 = 0;',
-        '      000040 75 90 00         [24]  2 \tmov\t_P1,#0x00'
+        '      000040 75 90 00         [24]  2 \tmov\t_P1,#0x00',
+        '                                    3 \t.area DSEG    (DATA)',
+        '      000008                        4 _count::',
+        '      000008                        5 \t.ds 1'
     ].join('\n');
     const f = fixture({device: 'stc12c5a60s2', source, hostedCompileC: async () =>
         ({base64: btoa(image), listing: {asm, lineMap: [], format: 'sdcc', v: 1}})});
@@ -208,6 +211,7 @@ test('an 8051 C run carries the image\'s own source map and the editor breakpoin
     await f.editor.runDirectC();
     const {firmware} = f.launched[0];
     assert.deepEqual(firmware.sourceBreakpoints, [2]);
+    assert.deepEqual(firmware.sourceVariables, [{name: 'count', space: 'iram', addr: 8, size: 1}]);
     assert.equal(firmware.debugInfo.image.digest, sourceDigest(firmware.text), 'the map names the delivered image');
     assert.equal(firmware.debugInfo.describes({id: `c-source:${sourceDigest(source)}`, digest: sourceDigest(source)}), true);
     assert.deepEqual(firmware.debugInfo.resolveLine(2).sites.map(site => site.start), [0x40]);

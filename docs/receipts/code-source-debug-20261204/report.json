@@ -61,6 +61,45 @@
           "TL1": "0 (0x0)",
           "SCON": "0 (0x0)",
           "PCON": "0 (0x0)"
+        },
+        "Variables": {
+          "count": "0 (0x0)"
+        }
+      }
+    },
+    {
+      "name": "Inspect lists the C global from the compiler listing: count is 0",
+      "passed": true,
+      "detail": {
+        "Registers": {
+          "pc": "176 (0xB0)",
+          "a": "0 (0x0)",
+          "b": "0 (0x0)",
+          "dptr": "0 (0x0)",
+          "sp": "8 (0x8)",
+          "psw": "0 (0x0)",
+          "bank": "0 (0x0)",
+          "r": "[0,0,0,0,0,0,0,0]"
+        },
+        "Special function registers": {
+          "SP": "8 (0x8)",
+          "P0": "255 (0xFF)",
+          "P1": "0 (0x0)",
+          "P2": "255 (0xFF)",
+          "P3": "255 (0xFF)",
+          "IP": "0 (0x0)",
+          "IE": "0 (0x0)",
+          "TMOD": "0 (0x0)",
+          "TCON": "0 (0x0)",
+          "TH0": "0 (0x0)",
+          "TL0": "0 (0x0)",
+          "TH1": "0 (0x0)",
+          "TL1": "0 (0x0)",
+          "SCON": "0 (0x0)",
+          "PCON": "0 (0x0)"
+        },
+        "Variables": {
+          "count": "0 (0x0)"
         }
       }
     },
@@ -104,6 +143,9 @@
           "TL1": "0 (0x0)",
           "SCON": "0 (0x0)",
           "PCON": "0 (0x0)"
+        },
+        "Variables": {
+          "count": "0 (0x0)"
         }
       }
     },
@@ -125,6 +167,42 @@
         "lines": [
           "        tick();"
         ]
+      }
+    },
+    {
+      "name": "after tick() returns, Inspect shows count = 1",
+      "passed": true,
+      "detail": {
+        "Registers": {
+          "pc": "184 (0xB8)",
+          "a": "0 (0x0)",
+          "b": "0 (0x0)",
+          "dptr": "0 (0x0)",
+          "sp": "9 (0x9)",
+          "psw": "0 (0x0)",
+          "bank": "0 (0x0)",
+          "r": "[0,0,0,0,0,0,0,0]"
+        },
+        "Special function registers": {
+          "SP": "9 (0x9)",
+          "P0": "255 (0xFF)",
+          "P1": "1 (0x1)",
+          "P2": "255 (0xFF)",
+          "P3": "255 (0xFF)",
+          "IP": "0 (0x0)",
+          "IE": "0 (0x0)",
+          "TMOD": "0 (0x0)",
+          "TCON": "0 (0x0)",
+          "TH0": "0 (0x0)",
+          "TL0": "0 (0x0)",
+          "TH1": "0 (0x0)",
+          "TL1": "0 (0x0)",
+          "SCON": "0 (0x0)",
+          "PCON": "0 (0x0)"
+        },
+        "Variables": {
+          "count": "1 (0x1)"
+        }
       }
     },
     {

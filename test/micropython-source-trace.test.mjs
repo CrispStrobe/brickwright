@@ -28,6 +28,8 @@ test('the editor text runs verbatim and is traced with its own line numbers', ()
     assert.deepEqual(traced.breakpoints, [2], 'out-of-range and duplicate lines are dropped');
     assert.match(traced.code, /_bw_src = "a = 1\\nprint\(a\)\\n"\nexec\(_bw_src, _bw_g\)\n$/);
     assert.throws(() => withAuthoredTrace('x', {jsonHelper: []}), /JSON helper/);
+    // The module's own serializer is the generated-program debugger's, verbatim.
+    assert.deepEqual(withAuthoredTrace('x').code, withAuthoredTrace('x', {jsonHelper}).code);
 });
 
 test('top-level and function lines stop with user variables and the call chain', {skip}, () => {
@@ -53,7 +55,14 @@ test('step halts on the next traced line, including a one-line loop revisit', {s
         if (line.startsWith('\x1eV')) halts.push(last);
     }
     // Line 2 is reported on entry and again on the loop's backward jump.
-    assert.deepEqual(halts, [1, 2, 2, 3]);
+    // CPython 3.12+ may report the one-line loop's header and body as two
+    // events on line 2, so the count of line-2 stops varies by interpreter;
+    // the revisit itself must still stop.
+    assert.equal(halts[0], 1);
+    const rest = halts.slice(1);
+    assert.ok(rest.filter(line => line === 2).length >= 2, `a one-line loop revisit stops again: ${halts}`);
+    assert.ok(rest.every(line => line === 2 || line === 3), `steps stay on authored lines: ${halts}`);
+    assert.ok(rest.indexOf(3) === -1 || rest.slice(rest.indexOf(3)).every(line => line === 3));
     assert.equal(lines.at(-1), '2');
 });
 
@@ -92,4 +101,29 @@ test('Debug on a typed MicroPython document traces the editor text, not regenera
     Object.assign(editor.state, {lang: 'python', codeDocument: {lang: 'python'}, buffers: {python: typed}});
     await editor.flashMicrobitSimDebug();
     assert.equal(flashes[0].authoredSource.id, `python-source:${sourceDigest(typed)}`);
+});
+
+test('breakpoints changed while paused take effect at once', {skip}, () => {
+    // Paused at line 1 (breakpoint); replace the set with line 3, continue:
+    // the next halt is line 3, not line 1 again.
+    const lines = run('i = 0\nwhile i < 3:\n    i += 1\nprint(i)\n', [1], '\x1eb3\nc\nc\nc\nc\n');
+    const halts = [];
+    let last = null;
+    for (const line of lines) {
+        if (line.startsWith('\x1eL')) last = Number(line.slice(2));
+        if (line.startsWith('\x1eV')) halts.push(last);
+    }
+    assert.deepEqual(halts, [1, 3, 3, 3]);
+    assert.equal(lines.at(-1), '3');
+});
+
+test('a breakpoint command still applies if the serial link drops the \\x1e marker', {skip}, () => {
+    const lines = run('i = 0\nwhile i < 3:\n    i += 1\nprint(i)\n', [1], 'b3\nc\nc\nc\nc\n');
+    const halts = [];
+    let last = null;
+    for (const line of lines) {
+        if (line.startsWith('\x1eL')) last = Number(line.slice(2));
+        if (line.startsWith('\x1eV')) halts.push(last);
+    }
+    assert.deepEqual(halts, [1, 3, 3, 3]);
 });
