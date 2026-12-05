@@ -159,6 +159,7 @@ export async function runDebugCli(
             breakpoints.add(ln);
         }
         validateBreakpoints([...breakpoints], breakpointOptions);
+        let breakpointsChanged = breakpoints.size > 0;
         const scripted = values.commands !== undefined
             ? values.commands.split(';').map(s => s.trim()).filter(Boolean)
             : null;
@@ -261,7 +262,6 @@ export async function runDebugCli(
         }
         if (currentStop) {
             record(stops, currentStop);
-            if (breakpoints.size) session.setBreakpoints([...breakpoints], breakpointOptions);
             if (!json) {
                 writeOut(stopMessage(currentStop));
             }
@@ -286,24 +286,34 @@ export async function runDebugCli(
                 if (rawCmd === null) break;
                 if (!rawCmd) continue;
                 let verb, rest;
-                try { ({verb, rest} = parseCommand(rawCmd, lineKind)); }
+                try {
+                    ({verb, rest} = parseCommand(rawCmd, lineKind));
+                    if (verb === 'break') {
+                        const selected = new Set(breakpoints);
+                        selected.add(Number(rest[0]));
+                        validateBreakpoints([...selected], breakpointOptions);
+                    }
+                    if (verb === 'watch' && !watchNames.has(rest[0]) && watchNames.size >= MAX_WATCHES)
+                        throw commandError(`At most ${MAX_WATCHES} variable watches are supported`);
+                }
                 catch (error) {
                     if (scripted) throw error;
                     writeError(`${error.message}\n`);
                     continue;
                 }
 
+                // The program is paused. Send one replacement before it runs, even
+                // when a pasted command list edits the set many times at this stop.
+                if (breakpointsChanged && ['step', 'next', 'stepout', 'continue'].includes(verb)) {
+                    session.setBreakpoints([...breakpoints], breakpointOptions);
+                    breakpointsChanged = false;
+                }
                 if (verb === 'h' || verb === 'help') {
                     if (!json) writeOut(HELP);
                 } else if (verb === 'b' || verb === 'break') {
                     const ln = Number(rest[0]);
-                    if (!rest[0] || !/^[0-9]+$/.test(rest[0]) || !Number.isSafeInteger(ln) || ln < 1) {
-                        if (!json) writeOut('Usage: break <positive-line-number>\n');
-                        continue;
-                    }
-                    const selected = validateBreakpoints([...new Set([...breakpoints, ln])], breakpointOptions);
-                    session.setBreakpoints(selected, breakpointOptions);
                     breakpoints.add(ln);
+                    breakpointsChanged = true;
                     if (!json) writeOut(`Breakpoint set at ${lineKind === 'basic' ? 'BASIC ' : ''}line ${ln}\n`);
                 } else if (verb === 'clear' || verb === 'del') {
                     if (rest[0]) {
@@ -312,7 +322,7 @@ export async function runDebugCli(
                     } else {
                         breakpoints.clear();
                     }
-                    session.setBreakpoints([...breakpoints], breakpointOptions);
+                    breakpointsChanged = true;
                     if (!json) writeOut(`${lineKind === 'basic' ? 'BASIC breakpoints' : 'Breakpoints'} updated\n`);
                 } else if (verb === 'v' || verb === 'vars' || verb === 'inspect') {
                     const vars = await session.inspect();
@@ -335,12 +345,6 @@ export async function runDebugCli(
                     }
                 } else if (verb === 'w' || verb === 'watch') {
                     const target = rest[0];
-                    if (!target) {
-                        if (!json) writeOut('Usage: watch <variable-name>\n');
-                        continue;
-                    }
-                    if (!watchNames.has(target) && watchNames.size >= MAX_WATCHES)
-                        throw commandError(`At most ${MAX_WATCHES} variable watches are supported`);
                     watchNames.add(target);
                     if (!json) writeOut(`Watching ${target}\n`);
                 } else if (verb === 'unwatch') {

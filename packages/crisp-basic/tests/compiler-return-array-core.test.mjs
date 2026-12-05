@@ -46,9 +46,10 @@ test('RETURN arrays refuse mismatched element types instead of reinterpreting ra
     }
 });
 
-test('whole-array RETURN keeps the binary64 wide-integer storage refusal', () => {
-    assert.throws(() => compileSource('PROCtake(a%%())\nEND\nDEF PROCtake(RETURN v%%())\nDIM v%%(0)\nENDPROC\n',
-        {numericProfile: 'binary64'}), error => {
+test('whole-array int64 RETURN compiles on binary64 and keeps the board refusal', () => {
+    const source = 'PROCtake(a%%())\nEND\nDEF PROCtake(RETURN v%%())\nDIM v%%(0)\nENDPROC\n';
+    compileSource(source, {numericProfile: 'binary64'});
+    assert.throws(() => compileSource(source, {target: 'pico'}), error => {
         assert.ok(error instanceof CompileError);
         assert.equal(error.code, 'target-precision');
         return true;

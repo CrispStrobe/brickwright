@@ -1,0 +1,962 @@
+[
+  {
+    "ctx": "PROC",
+    "depth": 1,
+    "how": "500",
+    "trap": false,
+    "source": "10 REM untrapped\n20 PROCwork:PRINT \"caller\":END\n100 DEF PROCwork\n110 n%=500:GOSUB 200\n120 PRINT \"back110\":GOTO 800\n200 RETURN 500\n500 PRINT \"target\"\n510 IF 1 ENDPROC\n800 ENDPROC\n900 DEF FNline=500\n",
+    "native": {
+      "status": "error",
+      "output": "target\r\n",
+      "error": {
+        "kind": "basic",
+        "code": 13,
+        "message": "Not in a procedure",
+        "basicLine": 510,
+        "line": 8,
+        "filename": "main.bas"
+      }
+    },
+    "wasm": {
+      "status": "completed",
+      "output": "target\r\ncaller\r\n"
+    }
+  },
+  {
+    "ctx": "PROC",
+    "depth": 1,
+    "how": "500",
+    "trap": true,
+    "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 PROCwork:PRINT \"caller\":END\n100 DEF PROCwork\n110 n%=500:GOSUB 200\n120 PRINT \"back110\":GOTO 800\n200 RETURN 500\n500 PRINT \"target\"\n510 IF 1 ENDPROC\n800 ENDPROC\n900 DEF FNline=500\n",
+    "native": {
+      "status": "completed",
+      "output": "target\r\n13:510:Not in a procedure\r\n"
+    },
+    "wasm": {
+      "status": "completed",
+      "output": "target\r\ncaller\r\n"
+    }
+  },
+  {
+    "ctx": "PROC",
+    "depth": 1,
+    "how": "n%",
+    "trap": false,
+    "source": "10 REM untrapped\n20 PROCwork:PRINT \"caller\":END\n100 DEF PROCwork\n110 n%=500:GOSUB 200\n120 PRINT \"back110\":GOTO 800\n200 RETURN n%\n500 PRINT \"target\"\n510 IF 1 ENDPROC\n800 ENDPROC\n900 DEF FNline=500\n",
+    "native": {
+      "status": "error",
+      "output": "target\r\n",
+      "error": {
+        "kind": "basic",
+        "code": 13,
+        "message": "Not in a procedure",
+        "basicLine": 510,
+        "line": 8,
+        "filename": "main.bas"
+      }
+    },
+    "wasm": {
+      "status": "completed",
+      "output": "target\r\ncaller\r\n"
+    }
+  },
+  {
+    "ctx": "PROC",
+    "depth": 1,
+    "how": "n%",
+    "trap": true,
+    "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 PROCwork:PRINT \"caller\":END\n100 DEF PROCwork\n110 n%=500:GOSUB 200\n120 PRINT \"back110\":GOTO 800\n200 RETURN n%\n500 PRINT \"target\"\n510 IF 1 ENDPROC\n800 ENDPROC\n900 DEF FNline=500\n",
+    "native": {
+      "status": "completed",
+      "output": "target\r\n13:510:Not in a procedure\r\n"
+    },
+    "wasm": {
+      "status": "completed",
+      "output": "target\r\ncaller\r\n"
+    }
+  },
+  {
+    "ctx": "PROC",
+    "depth": 1,
+    "how": "FNline",
+    "trap": false,
+    "source": "10 REM untrapped\n20 PROCwork:PRINT \"caller\":END\n100 DEF PROCwork\n110 n%=500:GOSUB 200\n120 PRINT \"back110\":GOTO 800\n200 RETURN FNline\n500 PRINT \"target\"\n510 IF 1 ENDPROC\n800 ENDPROC\n900 DEF FNline=500\n",
+    "native": {
+      "status": "error",
+      "output": "target\r\n",
+      "error": {
+        "kind": "basic",
+        "code": 13,
+        "message": "Not in a procedure",
+        "basicLine": 510,
+        "line": 8,
+        "filename": "main.bas"
+      }
+    },
+    "wasm": {
+      "status": "completed",
+      "output": "target\r\ncaller\r\n"
+    }
+  },
+  {
+    "ctx": "PROC",
+    "depth": 1,
+    "how": "FNline",
+    "trap": true,
+    "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 PROCwork:PRINT \"caller\":END\n100 DEF PROCwork\n110 n%=500:GOSUB 200\n120 PRINT \"back110\":GOTO 800\n200 RETURN FNline\n500 PRINT \"target\"\n510 IF 1 ENDPROC\n800 ENDPROC\n900 DEF FNline=500\n",
+    "native": {
+      "status": "completed",
+      "output": "target\r\n13:510:Not in a procedure\r\n"
+    },
+    "wasm": {
+      "status": "completed",
+      "output": "target\r\ncaller\r\n"
+    }
+  },
+  {
+    "ctx": "PROC",
+    "depth": 2,
+    "how": "500",
+    "trap": false,
+    "source": "10 REM untrapped\n20 PROCwork:PRINT \"caller\":END\n100 DEF PROCwork\n110 n%=500:GOSUB 200\n120 PRINT \"back110\":GOTO 800\n200 GOSUB 300\n210 PRINT \"back200\":RETURN\n300 RETURN 500\n500 PRINT \"target\"\n510 IF 1 ENDPROC\n800 ENDPROC\n900 DEF FNline=500\n",
+    "native": {
+      "status": "error",
+      "output": "target\r\n",
+      "error": {
+        "kind": "basic",
+        "code": 13,
+        "message": "Not in a procedure",
+        "basicLine": 510,
+        "line": 10,
+        "filename": "main.bas"
+      }
+    },
+    "wasm": {
+      "status": "error",
+      "output": "target\r\n",
+      "error": {
+        "code": 13,
+        "message": "Not in a procedure",
+        "basicLine": 510,
+        "kind": "basic",
+        "line": 10,
+        "filename": "main.bas"
+      }
+    }
+  },
+  {
+    "ctx": "PROC",
+    "depth": 2,
+    "how": "500",
+    "trap": true,
+    "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 PROCwork:PRINT \"caller\":END\n100 DEF PROCwork\n110 n%=500:GOSUB 200\n120 PRINT \"back110\":GOTO 800\n200 GOSUB 300\n210 PRINT \"back200\":RETURN\n300 RETURN 500\n500 PRINT \"target\"\n510 IF 1 ENDPROC\n800 ENDPROC\n900 DEF FNline=500\n",
+    "native": {
+      "status": "completed",
+      "output": "target\r\n13:510:Not in a procedure\r\n"
+    },
+    "wasm": {
+      "status": "completed",
+      "output": "target\r\n13:510:Not in a procedure\r\n"
+    }
+  },
+  {
+    "ctx": "PROC",
+    "depth": 2,
+    "how": "n%",
+    "trap": false,
+    "source": "10 REM untrapped\n20 PROCwork:PRINT \"caller\":END\n100 DEF PROCwork\n110 n%=500:GOSUB 200\n120 PRINT \"back110\":GOTO 800\n200 GOSUB 300\n210 PRINT \"back200\":RETURN\n300 RETURN n%\n500 PRINT \"target\"\n510 IF 1 ENDPROC\n800 ENDPROC\n900 DEF FNline=500\n",
+    "native": {
+      "status": "error",
+      "output": "target\r\n",
+      "error": {
+        "kind": "basic",
+        "code": 13,
+        "message": "Not in a procedure",
+        "basicLine": 510,
+        "line": 10,
+        "filename": "main.bas"
+      }
+    },
+    "wasm": {
+      "status": "error",
+      "output": "target\r\n",
+      "error": {
+        "code": 13,
+        "message": "Not in a procedure",
+        "basicLine": 510,
+        "kind": "basic",
+        "line": 10,
+        "filename": "main.bas"
+      }
+    }
+  },
+  {
+    "ctx": "PROC",
+    "depth": 2,
+    "how": "n%",
+    "trap": true,
+    "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 PROCwork:PRINT \"caller\":END\n100 DEF PROCwork\n110 n%=500:GOSUB 200\n120 PRINT \"back110\":GOTO 800\n200 GOSUB 300\n210 PRINT \"back200\":RETURN\n300 RETURN n%\n500 PRINT \"target\"\n510 IF 1 ENDPROC\n800 ENDPROC\n900 DEF FNline=500\n",
+    "native": {
+      "status": "completed",
+      "output": "target\r\n13:510:Not in a procedure\r\n"
+    },
+    "wasm": {
+      "status": "completed",
+      "output": "target\r\n13:510:Not in a procedure\r\n"
+    }
+  },
+  {
+    "ctx": "PROC",
+    "depth": 2,
+    "how": "FNline",
+    "trap": false,
+    "source": "10 REM untrapped\n20 PROCwork:PRINT \"caller\":END\n100 DEF PROCwork\n110 n%=500:GOSUB 200\n120 PRINT \"back110\":GOTO 800\n200 GOSUB 300\n210 PRINT \"back200\":RETURN\n300 RETURN FNline\n500 PRINT \"target\"\n510 IF 1 ENDPROC\n800 ENDPROC\n900 DEF FNline=500\n",
+    "native": {
+      "status": "error",
+      "output": "target\r\n",
+      "error": {
+        "kind": "basic",
+        "code": 13,
+        "message": "Not in a procedure",
+        "basicLine": 510,
+        "line": 10,
+        "filename": "main.bas"
+      }
+    },
+    "wasm": {
+      "status": "error",
+      "output": "target\r\n",
+      "error": {
+        "code": 13,
+        "message": "Not in a procedure",
+        "basicLine": 510,
+        "kind": "basic",
+        "line": 10,
+        "filename": "main.bas"
+      }
+    }
+  },
+  {
+    "ctx": "PROC",
+    "depth": 2,
+    "how": "FNline",
+    "trap": true,
+    "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 PROCwork:PRINT \"caller\":END\n100 DEF PROCwork\n110 n%=500:GOSUB 200\n120 PRINT \"back110\":GOTO 800\n200 GOSUB 300\n210 PRINT \"back200\":RETURN\n300 RETURN FNline\n500 PRINT \"target\"\n510 IF 1 ENDPROC\n800 ENDPROC\n900 DEF FNline=500\n",
+    "native": {
+      "status": "completed",
+      "output": "target\r\n13:510:Not in a procedure\r\n"
+    },
+    "wasm": {
+      "status": "completed",
+      "output": "target\r\n13:510:Not in a procedure\r\n"
+    }
+  },
+  {
+    "ctx": "CHAIN",
+    "depth": 1,
+    "how": "500",
+    "trap": false,
+    "source": "10 REM untrapped\n20 PROCwork:PRINT \"caller\":END\n100 DEF PROCwork\n110 n%=500:GOSUB 200\n120 PRINT \"back110\":GOTO 800\n200 RETURN 500\n500 PRINT \"target\"\n510 IF 1 \\\n530 \\ IF 1 ENDPROC\n800 ENDPROC\n900 DEF FNline=500\n",
+    "native": {
+      "status": "error",
+      "output": "target\r\n",
+      "error": {
+        "kind": "basic",
+        "code": 13,
+        "message": "Not in a procedure",
+        "basicLine": 530,
+        "line": 9,
+        "filename": "main.bas"
+      }
+    },
+    "wasm": {
+      "status": "completed",
+      "output": "target\r\ncaller\r\n"
+    }
+  },
+  {
+    "ctx": "CHAIN",
+    "depth": 1,
+    "how": "500",
+    "trap": true,
+    "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 PROCwork:PRINT \"caller\":END\n100 DEF PROCwork\n110 n%=500:GOSUB 200\n120 PRINT \"back110\":GOTO 800\n200 RETURN 500\n500 PRINT \"target\"\n510 IF 1 \\\n530 \\ IF 1 ENDPROC\n800 ENDPROC\n900 DEF FNline=500\n",
+    "native": {
+      "status": "completed",
+      "output": "target\r\n13:530:Not in a procedure\r\n"
+    },
+    "wasm": {
+      "status": "completed",
+      "output": "target\r\ncaller\r\n"
+    }
+  },
+  {
+    "ctx": "CHAIN",
+    "depth": 1,
+    "how": "n%",
+    "trap": false,
+    "source": "10 REM untrapped\n20 PROCwork:PRINT \"caller\":END\n100 DEF PROCwork\n110 n%=500:GOSUB 200\n120 PRINT \"back110\":GOTO 800\n200 RETURN n%\n500 PRINT \"target\"\n510 IF 1 \\\n530 \\ IF 1 ENDPROC\n800 ENDPROC\n900 DEF FNline=500\n",
+    "native": {
+      "status": "error",
+      "output": "target\r\n",
+      "error": {
+        "kind": "basic",
+        "code": 13,
+        "message": "Not in a procedure",
+        "basicLine": 530,
+        "line": 9,
+        "filename": "main.bas"
+      }
+    },
+    "wasm": {
+      "status": "completed",
+      "output": "target\r\ncaller\r\n"
+    }
+  },
+  {
+    "ctx": "CHAIN",
+    "depth": 1,
+    "how": "n%",
+    "trap": true,
+    "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 PROCwork:PRINT \"caller\":END\n100 DEF PROCwork\n110 n%=500:GOSUB 200\n120 PRINT \"back110\":GOTO 800\n200 RETURN n%\n500 PRINT \"target\"\n510 IF 1 \\\n530 \\ IF 1 ENDPROC\n800 ENDPROC\n900 DEF FNline=500\n",
+    "native": {
+      "status": "completed",
+      "output": "target\r\n13:530:Not in a procedure\r\n"
+    },
+    "wasm": {
+      "status": "completed",
+      "output": "target\r\ncaller\r\n"
+    }
+  },
+  {
+    "ctx": "CHAIN",
+    "depth": 1,
+    "how": "FNline",
+    "trap": false,
+    "source": "10 REM untrapped\n20 PROCwork:PRINT \"caller\":END\n100 DEF PROCwork\n110 n%=500:GOSUB 200\n120 PRINT \"back110\":GOTO 800\n200 RETURN FNline\n500 PRINT \"target\"\n510 IF 1 \\\n530 \\ IF 1 ENDPROC\n800 ENDPROC\n900 DEF FNline=500\n",
+    "native": {
+      "status": "error",
+      "output": "target\r\n",
+      "error": {
+        "kind": "basic",
+        "code": 13,
+        "message": "Not in a procedure",
+        "basicLine": 530,
+        "line": 9,
+        "filename": "main.bas"
+      }
+    },
+    "wasm": {
+      "status": "completed",
+      "output": "target\r\ncaller\r\n"
+    }
+  },
+  {
+    "ctx": "CHAIN",
+    "depth": 1,
+    "how": "FNline",
+    "trap": true,
+    "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 PROCwork:PRINT \"caller\":END\n100 DEF PROCwork\n110 n%=500:GOSUB 200\n120 PRINT \"back110\":GOTO 800\n200 RETURN FNline\n500 PRINT \"target\"\n510 IF 1 \\\n530 \\ IF 1 ENDPROC\n800 ENDPROC\n900 DEF FNline=500\n",
+    "native": {
+      "status": "completed",
+      "output": "target\r\n13:530:Not in a procedure\r\n"
+    },
+    "wasm": {
+      "status": "completed",
+      "output": "target\r\ncaller\r\n"
+    }
+  },
+  {
+    "ctx": "CHAIN",
+    "depth": 2,
+    "how": "500",
+    "trap": false,
+    "source": "10 REM untrapped\n20 PROCwork:PRINT \"caller\":END\n100 DEF PROCwork\n110 n%=500:GOSUB 200\n120 PRINT \"back110\":GOTO 800\n200 GOSUB 300\n210 PRINT \"back200\":RETURN\n300 RETURN 500\n500 PRINT \"target\"\n510 IF 1 \\\n530 \\ IF 1 ENDPROC\n800 ENDPROC\n900 DEF FNline=500\n",
+    "native": {
+      "status": "error",
+      "output": "target\r\n",
+      "error": {
+        "kind": "basic",
+        "code": 13,
+        "message": "Not in a procedure",
+        "basicLine": 530,
+        "line": 11,
+        "filename": "main.bas"
+      }
+    },
+    "wasm": {
+      "status": "error",
+      "output": "target\r\n",
+      "error": {
+        "code": 13,
+        "message": "Not in a procedure",
+        "basicLine": 530,
+        "kind": "basic",
+        "line": 11,
+        "filename": "main.bas"
+      }
+    }
+  },
+  {
+    "ctx": "CHAIN",
+    "depth": 2,
+    "how": "500",
+    "trap": true,
+    "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 PROCwork:PRINT \"caller\":END\n100 DEF PROCwork\n110 n%=500:GOSUB 200\n120 PRINT \"back110\":GOTO 800\n200 GOSUB 300\n210 PRINT \"back200\":RETURN\n300 RETURN 500\n500 PRINT \"target\"\n510 IF 1 \\\n530 \\ IF 1 ENDPROC\n800 ENDPROC\n900 DEF FNline=500\n",
+    "native": {
+      "status": "completed",
+      "output": "target\r\n13:530:Not in a procedure\r\n"
+    },
+    "wasm": {
+      "status": "completed",
+      "output": "target\r\n13:530:Not in a procedure\r\n"
+    }
+  },
+  {
+    "ctx": "CHAIN",
+    "depth": 2,
+    "how": "n%",
+    "trap": false,
+    "source": "10 REM untrapped\n20 PROCwork:PRINT \"caller\":END\n100 DEF PROCwork\n110 n%=500:GOSUB 200\n120 PRINT \"back110\":GOTO 800\n200 GOSUB 300\n210 PRINT \"back200\":RETURN\n300 RETURN n%\n500 PRINT \"target\"\n510 IF 1 \\\n530 \\ IF 1 ENDPROC\n800 ENDPROC\n900 DEF FNline=500\n",
+    "native": {
+      "status": "error",
+      "output": "target\r\n",
+      "error": {
+        "kind": "basic",
+        "code": 13,
+        "message": "Not in a procedure",
+        "basicLine": 530,
+        "line": 11,
+        "filename": "main.bas"
+      }
+    },
+    "wasm": {
+      "status": "error",
+      "output": "target\r\n",
+      "error": {
+        "code": 13,
+        "message": "Not in a procedure",
+        "basicLine": 530,
+        "kind": "basic",
+        "line": 11,
+        "filename": "main.bas"
+      }
+    }
+  },
+  {
+    "ctx": "CHAIN",
+    "depth": 2,
+    "how": "n%",
+    "trap": true,
+    "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 PROCwork:PRINT \"caller\":END\n100 DEF PROCwork\n110 n%=500:GOSUB 200\n120 PRINT \"back110\":GOTO 800\n200 GOSUB 300\n210 PRINT \"back200\":RETURN\n300 RETURN n%\n500 PRINT \"target\"\n510 IF 1 \\\n530 \\ IF 1 ENDPROC\n800 ENDPROC\n900 DEF FNline=500\n",
+    "native": {
+      "status": "completed",
+      "output": "target\r\n13:530:Not in a procedure\r\n"
+    },
+    "wasm": {
+      "status": "completed",
+      "output": "target\r\n13:530:Not in a procedure\r\n"
+    }
+  },
+  {
+    "ctx": "CHAIN",
+    "depth": 2,
+    "how": "FNline",
+    "trap": false,
+    "source": "10 REM untrapped\n20 PROCwork:PRINT \"caller\":END\n100 DEF PROCwork\n110 n%=500:GOSUB 200\n120 PRINT \"back110\":GOTO 800\n200 GOSUB 300\n210 PRINT \"back200\":RETURN\n300 RETURN FNline\n500 PRINT \"target\"\n510 IF 1 \\\n530 \\ IF 1 ENDPROC\n800 ENDPROC\n900 DEF FNline=500\n",
+    "native": {
+      "status": "error",
+      "output": "target\r\n",
+      "error": {
+        "kind": "basic",
+        "code": 13,
+        "message": "Not in a procedure",
+        "basicLine": 530,
+        "line": 11,
+        "filename": "main.bas"
+      }
+    },
+    "wasm": {
+      "status": "error",
+      "output": "target\r\n",
+      "error": {
+        "code": 13,
+        "message": "Not in a procedure",
+        "basicLine": 530,
+        "kind": "basic",
+        "line": 11,
+        "filename": "main.bas"
+      }
+    }
+  },
+  {
+    "ctx": "CHAIN",
+    "depth": 2,
+    "how": "FNline",
+    "trap": true,
+    "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 PROCwork:PRINT \"caller\":END\n100 DEF PROCwork\n110 n%=500:GOSUB 200\n120 PRINT \"back110\":GOTO 800\n200 GOSUB 300\n210 PRINT \"back200\":RETURN\n300 RETURN FNline\n500 PRINT \"target\"\n510 IF 1 \\\n530 \\ IF 1 ENDPROC\n800 ENDPROC\n900 DEF FNline=500\n",
+    "native": {
+      "status": "completed",
+      "output": "target\r\n13:530:Not in a procedure\r\n"
+    },
+    "wasm": {
+      "status": "completed",
+      "output": "target\r\n13:530:Not in a procedure\r\n"
+    }
+  },
+  {
+    "ctx": "FN",
+    "depth": 1,
+    "how": "500",
+    "trap": false,
+    "source": "10 REM untrapped\n20 PRINT ;FNwork:END\n100 DEF FNwork\n110 n%=500:GOSUB 200\n120 PRINT \"back110\"\n130 =7\n200 RETURN 500\n500 PRINT \"target\"\n510 =1\n900 DEF FNline=500\n",
+    "native": {
+      "status": "error",
+      "output": "target\r\n",
+      "error": {
+        "kind": "basic",
+        "code": 7,
+        "message": "Not in a function",
+        "basicLine": 510,
+        "line": 9,
+        "filename": "main.bas"
+      }
+    },
+    "wasm": {
+      "status": "completed",
+      "output": "target\r\n1\r\n"
+    }
+  },
+  {
+    "ctx": "FN",
+    "depth": 1,
+    "how": "500",
+    "trap": true,
+    "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 PRINT ;FNwork:END\n100 DEF FNwork\n110 n%=500:GOSUB 200\n120 PRINT \"back110\"\n130 =7\n200 RETURN 500\n500 PRINT \"target\"\n510 =1\n900 DEF FNline=500\n",
+    "native": {
+      "status": "completed",
+      "output": "target\r\n7:510:Not in a function\r\n"
+    },
+    "wasm": {
+      "status": "completed",
+      "output": "target\r\n1\r\n"
+    }
+  },
+  {
+    "ctx": "FN",
+    "depth": 1,
+    "how": "n%",
+    "trap": false,
+    "source": "10 REM untrapped\n20 PRINT ;FNwork:END\n100 DEF FNwork\n110 n%=500:GOSUB 200\n120 PRINT \"back110\"\n130 =7\n200 RETURN n%\n500 PRINT \"target\"\n510 =1\n900 DEF FNline=500\n",
+    "native": {
+      "status": "error",
+      "output": "target\r\n",
+      "error": {
+        "kind": "basic",
+        "code": 7,
+        "message": "Not in a function",
+        "basicLine": 510,
+        "line": 9,
+        "filename": "main.bas"
+      }
+    },
+    "wasm": {
+      "status": "completed",
+      "output": "target\r\n1\r\n"
+    }
+  },
+  {
+    "ctx": "FN",
+    "depth": 1,
+    "how": "n%",
+    "trap": true,
+    "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 PRINT ;FNwork:END\n100 DEF FNwork\n110 n%=500:GOSUB 200\n120 PRINT \"back110\"\n130 =7\n200 RETURN n%\n500 PRINT \"target\"\n510 =1\n900 DEF FNline=500\n",
+    "native": {
+      "status": "completed",
+      "output": "target\r\n7:510:Not in a function\r\n"
+    },
+    "wasm": {
+      "status": "completed",
+      "output": "target\r\n1\r\n"
+    }
+  },
+  {
+    "ctx": "FN",
+    "depth": 1,
+    "how": "FNline",
+    "trap": false,
+    "source": "10 REM untrapped\n20 PRINT ;FNwork:END\n100 DEF FNwork\n110 n%=500:GOSUB 200\n120 PRINT \"back110\"\n130 =7\n200 RETURN FNline\n500 PRINT \"target\"\n510 =1\n900 DEF FNline=500\n",
+    "native": {
+      "status": "error",
+      "output": "target\r\n",
+      "error": {
+        "kind": "basic",
+        "code": 7,
+        "message": "Not in a function",
+        "basicLine": 510,
+        "line": 9,
+        "filename": "main.bas"
+      }
+    },
+    "wasm": {
+      "status": "completed",
+      "output": "target\r\n1\r\n"
+    }
+  },
+  {
+    "ctx": "FN",
+    "depth": 1,
+    "how": "FNline",
+    "trap": true,
+    "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 PRINT ;FNwork:END\n100 DEF FNwork\n110 n%=500:GOSUB 200\n120 PRINT \"back110\"\n130 =7\n200 RETURN FNline\n500 PRINT \"target\"\n510 =1\n900 DEF FNline=500\n",
+    "native": {
+      "status": "completed",
+      "output": "target\r\n7:510:Not in a function\r\n"
+    },
+    "wasm": {
+      "status": "completed",
+      "output": "target\r\n1\r\n"
+    }
+  },
+  {
+    "ctx": "FN",
+    "depth": 2,
+    "how": "500",
+    "trap": false,
+    "source": "10 REM untrapped\n20 PRINT ;FNwork:END\n100 DEF FNwork\n110 n%=500:GOSUB 200\n120 PRINT \"back110\"\n130 =7\n200 GOSUB 300\n210 PRINT \"back200\":RETURN\n300 RETURN 500\n500 PRINT \"target\"\n510 =1\n900 DEF FNline=500\n",
+    "native": {
+      "status": "error",
+      "output": "target\r\n",
+      "error": {
+        "kind": "basic",
+        "code": 7,
+        "message": "Not in a function",
+        "basicLine": 510,
+        "line": 11,
+        "filename": "main.bas"
+      }
+    },
+    "wasm": {
+      "status": "error",
+      "output": "target\r\n",
+      "error": {
+        "code": 7,
+        "message": "Not in a function",
+        "basicLine": 510,
+        "kind": "basic",
+        "line": 11,
+        "filename": "main.bas"
+      }
+    }
+  },
+  {
+    "ctx": "FN",
+    "depth": 2,
+    "how": "500",
+    "trap": true,
+    "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 PRINT ;FNwork:END\n100 DEF FNwork\n110 n%=500:GOSUB 200\n120 PRINT \"back110\"\n130 =7\n200 GOSUB 300\n210 PRINT \"back200\":RETURN\n300 RETURN 500\n500 PRINT \"target\"\n510 =1\n900 DEF FNline=500\n",
+    "native": {
+      "status": "completed",
+      "output": "target\r\n7:510:Not in a function\r\n"
+    },
+    "wasm": {
+      "status": "completed",
+      "output": "target\r\n7:510:Not in a function\r\n"
+    }
+  },
+  {
+    "ctx": "FN",
+    "depth": 2,
+    "how": "n%",
+    "trap": false,
+    "source": "10 REM untrapped\n20 PRINT ;FNwork:END\n100 DEF FNwork\n110 n%=500:GOSUB 200\n120 PRINT \"back110\"\n130 =7\n200 GOSUB 300\n210 PRINT \"back200\":RETURN\n300 RETURN n%\n500 PRINT \"target\"\n510 =1\n900 DEF FNline=500\n",
+    "native": {
+      "status": "error",
+      "output": "target\r\n",
+      "error": {
+        "kind": "basic",
+        "code": 7,
+        "message": "Not in a function",
+        "basicLine": 510,
+        "line": 11,
+        "filename": "main.bas"
+      }
+    },
+    "wasm": {
+      "status": "error",
+      "output": "target\r\n",
+      "error": {
+        "code": 7,
+        "message": "Not in a function",
+        "basicLine": 510,
+        "kind": "basic",
+        "line": 11,
+        "filename": "main.bas"
+      }
+    }
+  },
+  {
+    "ctx": "FN",
+    "depth": 2,
+    "how": "n%",
+    "trap": true,
+    "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 PRINT ;FNwork:END\n100 DEF FNwork\n110 n%=500:GOSUB 200\n120 PRINT \"back110\"\n130 =7\n200 GOSUB 300\n210 PRINT \"back200\":RETURN\n300 RETURN n%\n500 PRINT \"target\"\n510 =1\n900 DEF FNline=500\n",
+    "native": {
+      "status": "completed",
+      "output": "target\r\n7:510:Not in a function\r\n"
+    },
+    "wasm": {
+      "status": "completed",
+      "output": "target\r\n7:510:Not in a function\r\n"
+    }
+  },
+  {
+    "ctx": "FN",
+    "depth": 2,
+    "how": "FNline",
+    "trap": false,
+    "source": "10 REM untrapped\n20 PRINT ;FNwork:END\n100 DEF FNwork\n110 n%=500:GOSUB 200\n120 PRINT \"back110\"\n130 =7\n200 GOSUB 300\n210 PRINT \"back200\":RETURN\n300 RETURN FNline\n500 PRINT \"target\"\n510 =1\n900 DEF FNline=500\n",
+    "native": {
+      "status": "error",
+      "output": "target\r\n",
+      "error": {
+        "kind": "basic",
+        "code": 7,
+        "message": "Not in a function",
+        "basicLine": 510,
+        "line": 11,
+        "filename": "main.bas"
+      }
+    },
+    "wasm": {
+      "status": "error",
+      "output": "target\r\n",
+      "error": {
+        "code": 7,
+        "message": "Not in a function",
+        "basicLine": 510,
+        "kind": "basic",
+        "line": 11,
+        "filename": "main.bas"
+      }
+    }
+  },
+  {
+    "ctx": "FN",
+    "depth": 2,
+    "how": "FNline",
+    "trap": true,
+    "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 PRINT ;FNwork:END\n100 DEF FNwork\n110 n%=500:GOSUB 200\n120 PRINT \"back110\"\n130 =7\n200 GOSUB 300\n210 PRINT \"back200\":RETURN\n300 RETURN FNline\n500 PRINT \"target\"\n510 =1\n900 DEF FNline=500\n",
+    "native": {
+      "status": "completed",
+      "output": "target\r\n7:510:Not in a function\r\n"
+    },
+    "wasm": {
+      "status": "completed",
+      "output": "target\r\n7:510:Not in a function\r\n"
+    }
+  },
+  {
+    "ctx": "MAIN",
+    "depth": 1,
+    "how": "500",
+    "trap": false,
+    "source": "10 REM untrapped\n20 n%=500:GOSUB 200\n30 PRINT \"caller\":END\n200 RETURN 500\n500 PRINT \"target\"\n510 END\n900 DEF FNline=500\n",
+    "native": {
+      "status": "completed",
+      "output": "target\r\n"
+    },
+    "wasm": {
+      "status": "completed",
+      "output": "target\r\n"
+    }
+  },
+  {
+    "ctx": "MAIN",
+    "depth": 1,
+    "how": "500",
+    "trap": true,
+    "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 n%=500:GOSUB 200\n30 PRINT \"caller\":END\n200 RETURN 500\n500 PRINT \"target\"\n510 END\n900 DEF FNline=500\n",
+    "native": {
+      "status": "completed",
+      "output": "target\r\n"
+    },
+    "wasm": {
+      "status": "completed",
+      "output": "target\r\n"
+    }
+  },
+  {
+    "ctx": "MAIN",
+    "depth": 1,
+    "how": "n%",
+    "trap": false,
+    "source": "10 REM untrapped\n20 n%=500:GOSUB 200\n30 PRINT \"caller\":END\n200 RETURN n%\n500 PRINT \"target\"\n510 END\n900 DEF FNline=500\n",
+    "native": {
+      "status": "completed",
+      "output": "target\r\n"
+    },
+    "wasm": {
+      "status": "completed",
+      "output": "target\r\n"
+    }
+  },
+  {
+    "ctx": "MAIN",
+    "depth": 1,
+    "how": "n%",
+    "trap": true,
+    "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 n%=500:GOSUB 200\n30 PRINT \"caller\":END\n200 RETURN n%\n500 PRINT \"target\"\n510 END\n900 DEF FNline=500\n",
+    "native": {
+      "status": "completed",
+      "output": "target\r\n"
+    },
+    "wasm": {
+      "status": "completed",
+      "output": "target\r\n"
+    }
+  },
+  {
+    "ctx": "MAIN",
+    "depth": 1,
+    "how": "FNline",
+    "trap": false,
+    "source": "10 REM untrapped\n20 n%=500:GOSUB 200\n30 PRINT \"caller\":END\n200 RETURN FNline\n500 PRINT \"target\"\n510 END\n900 DEF FNline=500\n",
+    "native": {
+      "status": "completed",
+      "output": "target\r\n"
+    },
+    "wasm": {
+      "status": "completed",
+      "output": "target\r\n"
+    }
+  },
+  {
+    "ctx": "MAIN",
+    "depth": 1,
+    "how": "FNline",
+    "trap": true,
+    "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 n%=500:GOSUB 200\n30 PRINT \"caller\":END\n200 RETURN FNline\n500 PRINT \"target\"\n510 END\n900 DEF FNline=500\n",
+    "native": {
+      "status": "completed",
+      "output": "target\r\n"
+    },
+    "wasm": {
+      "status": "completed",
+      "output": "target\r\n"
+    }
+  },
+  {
+    "ctx": "MAIN",
+    "depth": 2,
+    "how": "500",
+    "trap": false,
+    "source": "10 REM untrapped\n20 n%=500:GOSUB 200\n30 PRINT \"caller\":END\n200 GOSUB 300\n210 PRINT \"back200\":RETURN\n300 RETURN 500\n500 PRINT \"target\"\n510 RETURN\n900 DEF FNline=500\n",
+    "native": {
+      "status": "error",
+      "output": "target\r\n",
+      "error": {
+        "kind": "basic",
+        "code": 38,
+        "message": "Not in a subroutine",
+        "basicLine": 510,
+        "line": 8,
+        "filename": "main.bas"
+      }
+    },
+    "wasm": {
+      "status": "completed",
+      "output": "target\r\ncaller\r\n"
+    }
+  },
+  {
+    "ctx": "MAIN",
+    "depth": 2,
+    "how": "500",
+    "trap": true,
+    "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 n%=500:GOSUB 200\n30 PRINT \"caller\":END\n200 GOSUB 300\n210 PRINT \"back200\":RETURN\n300 RETURN 500\n500 PRINT \"target\"\n510 RETURN\n900 DEF FNline=500\n",
+    "native": {
+      "status": "completed",
+      "output": "target\r\n38:510:Not in a subroutine\r\n"
+    },
+    "wasm": {
+      "status": "completed",
+      "output": "target\r\ncaller\r\n"
+    }
+  },
+  {
+    "ctx": "MAIN",
+    "depth": 2,
+    "how": "n%",
+    "trap": false,
+    "source": "10 REM untrapped\n20 n%=500:GOSUB 200\n30 PRINT \"caller\":END\n200 GOSUB 300\n210 PRINT \"back200\":RETURN\n300 RETURN n%\n500 PRINT \"target\"\n510 RETURN\n900 DEF FNline=500\n",
+    "native": {
+      "status": "error",
+      "output": "target\r\n",
+      "error": {
+        "kind": "basic",
+        "code": 38,
+        "message": "Not in a subroutine",
+        "basicLine": 510,
+        "line": 8,
+        "filename": "main.bas"
+      }
+    },
+    "wasm": {
+      "status": "completed",
+      "output": "target\r\ncaller\r\n"
+    }
+  },
+  {
+    "ctx": "MAIN",
+    "depth": 2,
+    "how": "n%",
+    "trap": true,
+    "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 n%=500:GOSUB 200\n30 PRINT \"caller\":END\n200 GOSUB 300\n210 PRINT \"back200\":RETURN\n300 RETURN n%\n500 PRINT \"target\"\n510 RETURN\n900 DEF FNline=500\n",
+    "native": {
+      "status": "completed",
+      "output": "target\r\n38:510:Not in a subroutine\r\n"
+    },
+    "wasm": {
+      "status": "completed",
+      "output": "target\r\ncaller\r\n"
+    }
+  },
+  {
+    "ctx": "MAIN",
+    "depth": 2,
+    "how": "FNline",
+    "trap": false,
+    "source": "10 REM untrapped\n20 n%=500:GOSUB 200\n30 PRINT \"caller\":END\n200 GOSUB 300\n210 PRINT \"back200\":RETURN\n300 RETURN FNline\n500 PRINT \"target\"\n510 RETURN\n900 DEF FNline=500\n",
+    "native": {
+      "status": "error",
+      "output": "target\r\n",
+      "error": {
+        "kind": "basic",
+        "code": 38,
+        "message": "Not in a subroutine",
+        "basicLine": 510,
+        "line": 8,
+        "filename": "main.bas"
+      }
+    },
+    "wasm": {
+      "status": "completed",
+      "output": "target\r\ncaller\r\n"
+    }
+  },
+  {
+    "ctx": "MAIN",
+    "depth": 2,
+    "how": "FNline",
+    "trap": true,
+    "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 n%=500:GOSUB 200\n30 PRINT \"caller\":END\n200 GOSUB 300\n210 PRINT \"back200\":RETURN\n300 RETURN FNline\n500 PRINT \"target\"\n510 RETURN\n900 DEF FNline=500\n",
+    "native": {
+      "status": "completed",
+      "output": "target\r\n38:510:Not in a subroutine\r\n"
+    },
+    "wasm": {
+      "status": "completed",
+      "output": "target\r\ncaller\r\n"
+    }
+  }
+]

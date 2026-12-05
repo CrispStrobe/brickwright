@@ -123,9 +123,10 @@ test('whole-array SWAP involving a formal retains an explicit lifetime boundary'
     }
 });
 
-test('binary64 array parameters retain the explicit int64 storage boundary', () => {
-    assert.throws(() => compileSource('DIM a%%(0)\nPROCtake(a%%())\nEND\n' +
-        'DEF PROCtake(x%%())\nx%%(0)=1\nENDPROC\n', {numericProfile: 'binary64'}), error => {
+test('binary64 int64 array parameters compile and keep the board refusal', () => {
+    const source = 'DIM a%%(0)\nPROCtake(a%%())\nEND\nDEF PROCtake(x%%())\nx%%(0)=1\nENDPROC\n';
+    compileSource(source, {numericProfile: 'binary64'});
+    assert.throws(() => compileSource(source, {target: 'pico'}), error => {
         assert.ok(error instanceof CompileError);
         assert.equal(error.code, 'target-precision');
         return true;

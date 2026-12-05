@@ -7,9 +7,8 @@ import test from 'node:test';
 import {listCompilerTargets, resolveCompilerTarget} from '../src/compiler-target-catalog.mjs';
 import {listCompilerTargets as listNativeTargets, resolveCompilerTarget as resolveNativeTarget} from '../src/compiler-targets.mjs';
 import {compileSource} from '../src/compiler/index.mjs';
-import {CANONICAL_COMPILER_TARGETS as canonical} from './fixtures/compiler-target-cases.mjs';
-const compact = new Set(['cpm8080', 'cpmz80', 'msdos', 'unixv7', 'eater6502', 'kim1', 'stc89c52rc',
-    'bbct', 'bbctiny', 'bbct6502', 'fuzix6303', 'bk10dx', 'ataritos', 'amigacpm', 'em44', 'em22', 'zx-spectrum-rom']);
+import {CANONICAL_COMPILER_TARGETS as canonical, CANONICAL_COMPACT_TARGETS} from './fixtures/compiler-target-cases.mjs';
+const compact = new Set(CANONICAL_COMPACT_TARGETS);
 const hash = text => createHash('sha256').update(text).digest('hex');
 
 test('portable and native discovery expose the same 38 targets, aliases and numeric contracts', () => {

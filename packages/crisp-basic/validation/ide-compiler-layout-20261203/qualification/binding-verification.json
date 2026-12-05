@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "scope": "Linux generated-C binding-state verification; native/WASM interpreter references are separate saved observations",
+  "head": "f554a4efeca3f20a5a89818cf85e682b39274d61",
+  "node": "v24.22.3",
+  "platform": "linux",
+  "architecture": "x64",
+  "compiler": "gcc (Debian 14.2.0-19) 14.2.0",
+  "command": "TMPDIR=/home/agent/ide-numeric-error-review/tmp node --test tests/compiler-struct-binding-core.test.mjs",
+  "result": {
+    "tests": 34,
+    "pass": 34,
+    "fail": 0,
+    "skipped": 0,
+    "positiveExecutions": 20,
+    "expectedRuntimeRefusals": 14,
+    "addressUndefinedSanitizedExecutions": 8,
+    "leakQualification": false
+  },
+  "sourceInputs": [
+    {
+      "path": "src/compiler/index.mjs",
+      "sha256": "def848edd4148e43923c5c5db14981abd74a4a5efe3b040f47722e42116c0180"
+    },
+    {
+      "path": "src/compiler/runtime.mjs",
+      "sha256": "62e6dc0578ef64a30bae9c96e6ac092f9ee6569339bcef4a015a49d0f402400e"
+    },
+    {
+      "path": "src/source.mjs",
+      "sha256": "852790802d37e2a9a0c2d7e62deb99e0107e1e76b94f66fc20ffc4d148fc32e0"
+    },
+    {
+      "path": "tests/compiler-struct-binding-cases.mjs",
+      "sha256": "5837f794bd2c31c766a90d77cfdceb07621bbad43954acc647079d7590cc6218"
+    },
+    {
+      "path": "tests/compiler-struct-binding-core.test.mjs",
+      "sha256": "7089128a2568a97dc8f160cb014fcca3b9f624322759e8fa10df8eb37f97891c"
+    }
+  ],
+  "log": {
+    "path": "binding-core-final.tap",
+    "sha256": "8fb3255b33056a9012bc39899099a3eabbf953dea6b62a09353953483dfcaef1"
+  }
+}

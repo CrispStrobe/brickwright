@@ -8,8 +8,9 @@ and microcontrollers.
 ## Try it
 
 For the native interpreter CLI, use Node.js 22 or later, Git, and GCC/binutils
-on Linux x86-64, ARM64 or ARMv7 hard-float. Linux x86-64 also needs NASM. From
-a checkout, build the interpreter and run the example.
+on Linux x86-64, ARM64 or ARMv7 hard-float, or the Xcode command-line tools
+(Apple clang) on macOS ARM64. Linux x86-64 also needs NASM. From a checkout,
+build the interpreter and run the example.
 
 ```sh
 npm run build:native

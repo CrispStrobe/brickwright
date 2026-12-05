@@ -164,6 +164,27 @@ function session(t, executable, options) {
     return result;
 }
 
+async function runRawDebug(executable, commands, {end = false} = {}) {
+    const child = spawn(executable, [], {env: {...process.env, CRISPBASIC_DBG_EVT_FD: '3', CRISPBASIC_DBG_CMD_FD: '4'},
+        stdio: ['ignore', 'pipe', 'pipe', 'pipe', 'pipe'], timeout: 5000, killSignal: 'SIGKILL'});
+    const stdout = [], stderr = [], events = [];
+    child.stdout.on('data', chunk => stdout.push(chunk));
+    child.stderr.on('data', chunk => stderr.push(chunk));
+    child.stdio[3].on('data', chunk => events.push(chunk));
+    const exit = new Promise((resolve, reject) => {
+        child.once('close', resolve);
+        child.once('error', reject);
+        // Invalid input may terminate the child before its command pipe drains.
+        child.stdio[4].on('error', error => {
+            if (error.code !== 'EPIPE' && error.code !== 'ECONNRESET') reject(error);
+        });
+    });
+    if (end) child.stdio[4].end(commands);
+    else child.stdio[4].write(commands);
+    return {code: await exit, stdout: Buffer.concat(stdout).toString('latin1'),
+        stderr: Buffer.concat(stderr).toString(), events: Buffer.concat(events).toString()};
+}
+
 test('continued arithmetic ERL and handler breakpoint coordinates remain independent', posix, async t => {
     // Exact #64 counterexample: the error cursor reaches BASIC70 on physical4,
     // while the first subsequent executable hook is the BASIC80 handler.
@@ -340,6 +361,62 @@ test('terminate cancels running code and empty loops, while dispose absorbs pipe
     assert.equal((await debug.waitForExit()).signal, 'SIGKILL');
 });
 
+test('cooperative pause interrupts step-over inside a PROC and resumes at its BASIC breakpoint', posix, async t => {
+    const source = '10 n%=42\n20 PROCspin\n30 END\n40 DEF PROCspin\n50 REPEAT\n60 n%=n% EOR 1\n70 UNTIL FALSE\n80 ENDPROC\n';
+    for (const numericProfile of ['native-bbcsdl', 'binary64']) {
+        const {executable} = await build(t, source, {numericProfile});
+        const debug = session(t, executable);
+        assert.equal((await debug.waitForStop()).reason, 'entry');
+        assert.equal((await debug.step()).basicLine, 20);
+        // The procedure never returns. Its own hooks remain interruptible while
+        // step-over is waiting for a statement at the caller's depth.
+        const stopped = debug.next();
+        debug.pause();
+        const event = await stopped;
+        assert.equal(event.reason, 'pause');
+        assert.equal(event.depth, 1);
+        assert.ok([5, 6].includes(event.line));
+        assert.equal(event.basicLine, event.line * 10);
+        assert.match((await debug.inspect()).find(v => v.name === 'n%').value, /^(42|43)$/);
+
+        debug.setBreakpoints([60], {lineKind: 'basic'});
+        debug.continue();
+        assert.deepEqual(await debug.waitForStop(),
+            {event: 'stopped', reason: 'breakpoint', line: 6, basicLine: 60, depth: 1});
+        debug.setBreakpoints([]);
+        debug.continue();
+        debug.pause();
+        assert.deepEqual(await debug.waitForStop(),
+            {event: 'stopped', reason: 'pause', line: 6, basicLine: 60, depth: 1});
+        const done = await debug.terminate();
+        assert.equal(done.exitCode, 0);
+        assert.equal(done.stderr.length, 0);
+    }
+});
+
+test('queued pauses preserve entry, breakpoint and step stops without replay on continue', posix, async t => {
+    const {executable} = await build(t, '10 x%=1\n20 x%+=2\n30 x%+=4\n40 PRINT ;x%\n50 END\n');
+    // A single write fixes the command order even when stop notifications
+    // have not reached the host. Keep the pipe open until program exit.
+    const run = await runRawDebug(executable, [
+        {cmd: 'pause'}, {cmd: 'setBasicBreakpoints', lines: [20]}, {cmd: 'continue'},
+        {cmd: 'pause'}, {cmd: 'step'}, {cmd: 'pause'}, {cmd: 'continue'}
+    ].map(command => JSON.stringify(command) + '\n').join(''));
+    assert.equal(run.code, 0, run.stderr);
+    assert.deepEqual(run.events.trimEnd().split('\n').map(parseDebugEvent), [
+        {event: 'stopped', reason: 'entry', line: 1, basicLine: 10, depth: 0},
+        {event: 'stopped', reason: 'breakpoint', line: 2, basicLine: 20, depth: 0},
+        {event: 'stopped', reason: 'step', line: 3, basicLine: 30, depth: 0}
+    ]);
+    assert.equal(run.stdout, '7\r\n');
+    assert.equal(run.stderr, '');
+
+    const invalid = await runRawDebug(executable, '{"cmd":"continue"}\n{"cmd":"inspect"}\n');
+    assert.equal(invalid.code, 1);
+    assert.equal(invalid.stdout, '');
+    assert.match(invalid.stderr, /only pause or terminate is permitted while running/);
+});
+
 test('cooperative debugger termination flushes the existing managed file cache', posix, async t => {
     const output = path.join(os.tmpdir(), `crispbasic-debug-file-${process.pid}-${Date.now()}.bin`);
     t.after(() => rm(output, {force: true}));
@@ -353,7 +430,7 @@ test('cooperative debugger termination flushes the existing managed file cache',
 
 test('compiled command parser refuses lookalikes, oversized and truncated JSON commands', posix, async t => {
     const {executable} = await build(t, 'PRINT "must not run"\nEND\n');
-    for (const command of ['{"wrong":"continue"}\n', '{"cmd":"con\rti\rnue"}\n',
+    for (const command of ['{"wrong":"continue"}\n', '{"cmd":"con\rti\rnue"}\n', '{"cmd":"pause","lines":[]}\n',
         '{"cmd":"continue"', 'x'.repeat(2048)+'\n',
         '{"cmd":"setBasicBreakpoints","lines":[0]}\n',
         '{"cmd":"setBasicBreakpoints","lines":[65280]}\n',
@@ -362,16 +439,9 @@ test('compiled command parser refuses lookalikes, oversized and truncated JSON c
         '{"cmd":"setBasicBreakpoints","lines":[10],"kind":"basic"}\n',
         '{"cmd":"setBasicBreakpoints","lines":[10]',
         JSON.stringify({cmd: 'setBasicBreakpoints', lines: Array(65).fill(10)})+'\n']) {
-        const child = spawn(executable, [], {env: {...process.env, CRISPBASIC_DBG_EVT_FD: '3', CRISPBASIC_DBG_CMD_FD: '4'},
-            stdio: ['ignore', 'pipe', 'pipe', 'pipe', 'pipe']});
-        for (const stream of child.stdio.filter(Boolean)) stream.on('error', () => {});
-        const stdout = [], stderr = [];
-        child.stdout.on('data', chunk => stdout.push(chunk));
-        child.stderr.on('data', chunk => stderr.push(chunk));
-        child.stdio[3].resume(); child.stdio[4].end(command);
-        const code = await new Promise((resolve, reject) => { child.once('close', resolve); child.once('error', reject); });
-        assert.equal(code, 1);
-        assert.equal(Buffer.concat(stdout).length, 0);
-        assert.match(Buffer.concat(stderr).toString(), /Compiled debug protocol: invalid/);
+        const run = await runRawDebug(executable, command, {end: true});
+        assert.equal(run.code, 1);
+        assert.equal(run.stdout, '');
+        assert.match(run.stderr, /Compiled debug protocol: invalid/);
     }
 });

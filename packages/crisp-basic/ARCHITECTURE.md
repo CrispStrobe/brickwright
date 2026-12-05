@@ -264,6 +264,13 @@ one bounded breakpoint set in either coordinate system; it does not change
 statement hooks or the source map. The CLI exposes the same choice through
 `--line-kind physical|basic`.
 
+While the compiled program runs, an editor can call `session.pause()`.
+The next eligible statement hook reports its physical line, BASIC line and
+call depth. An already pending step receives that stop. A breakpoint or step
+at the same hook keeps its reason, and resuming consumes no stale request.
+Blocking calls and loops without statement hooks retain the session deadline
+and the existing termination path.
+
 The host owns its POSIX process group and uses bounded command/event pipes,
 input and output. It reaps processes on ordinary completion, protocol errors,
 timeouts and cancellation. Cooperative termination flushes managed native file

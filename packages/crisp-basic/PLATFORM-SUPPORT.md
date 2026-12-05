@@ -18,7 +18,7 @@ graphics distinctions that a target count alone cannot describe.
 | Linux x86-64 | `native`, actual ELF executable tests | Yes | Native pack and replay viewer | Node and browser |
 | Linux ARM64 | `native`, actual ARM64 ELF CI and CPU-emulation comparisons | Yes | Native pack and replay viewer | Node; browser uses the common restricted WASM artifact |
 | Linux ARMv7 hard-float | `native` / `lxthumb2`, CPU-emulated execution | Yes, VFPv3-D16 | Native pack, requires NEON; CPU-emulated qualification | Common WASM artifact; no separate ARMv7 Node/browser qualification claim |
-| macOS ARM64 | `native`, actual Mach-O compiler CI | No headless native CLI backend | Native `.app` ZIP and replay viewer; dedicated native execution gate | Actual macOS Node CLI CI |
+| macOS ARM64 | `native`, actual Mach-O compiler CI | Yes (`macos-arm64`, Apple clang; local `test:native`, no CI gate yet) | Native `.app` ZIP and replay viewer; dedicated native execution gate | Actual macOS Node CLI CI |
 | macOS x86-64 | `native`, dedicated Intel Mach-O compiler execution gate | No headless native CLI backend | Native `.app` ZIP and replay viewer; dedicated Intel execution gate | Dedicated Intel Node CLI gate |
 | Windows x86-64 | `native`, MinGW C99; real PE execution gate | No headless native CLI backend | Native self-extracting `.exe` and replay viewer; dedicated native execution gate | Node CLI plus fresh Windows Emscripten interpreter/application build gates |
 | Windows ARM64 | `native`, pinned native LLVM-MinGW; dedicated ARM64 PE execution gate | No | Native self-extracting ARM64 `.exe`; dedicated native execution gate, with results recorded separately | Dedicated ARM64 Node CLI execution gate |

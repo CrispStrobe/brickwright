@@ -27,7 +27,7 @@ export const arrayParameterCases = [
     {name: 'native int64 array references preserve exact element values', source: source(
         'DIM a%%(0)', 'a%%()=9223372036854775806', 'PROCchange(a%%())',
         'PRINT ;a%%(0)=9223372036854775807', 'END', 'DEF PROCchange(x%%())',
-        'x%%(0)+=1', 'ENDPROC'), output: '-1\r\n', nativeOnly: true},
+        'x%%(0)+=1', 'ENDPROC'), output: '-1\r\n'},
     {name: 'two formals passed the same array observe each other immediately', source: source(
         'DIM a%(1)', 'a%()=2,3', 'PROCalias(a%(),a%())', 'PRINT ;SUM(a%())', 'END',
         'DEF PROCalias(x%(),y%())', 'x%(0)=7', 'y%(1)=x%(0)+1',
@@ -207,8 +207,7 @@ export const arrayParameterErrors = [
 ];
 
 export function registerCompilerArrayParameters({name, createSession, numericProfile}) {
-    for (const fixture of [...arrayParameterCases, ...arrayParameterErrors]
-        .filter(fixture => numericProfile !== 'binary64' || !fixture.nativeOnly)) {
+    for (const fixture of [...arrayParameterCases, ...arrayParameterErrors]) {
         test(`compiler array parameter / ${name}: ${fixture.name}`, async t => {
             const session = createSession();
             t.after(() => session.dispose());

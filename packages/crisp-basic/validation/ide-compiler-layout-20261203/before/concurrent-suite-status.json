@@ -1,0 +1,8 @@
+{
+  "scope": "Initial simultaneous full-suite attempt; incomplete and unqualified",
+  "source": 130,
+  "compiler": 130,
+  "nativeParity": 130,
+  "wasmParity": 1,
+  "reason": "Some test workers and audit processes were killed during simultaneous execution. Root interrupted the three still-running groups and retained the logs before bounded-concurrency reruns."
+}

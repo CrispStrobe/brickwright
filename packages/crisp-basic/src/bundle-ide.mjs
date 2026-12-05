@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Package the exact, bounded SDLIDE development closure. This never prepares
-// or recompiles BASIC and does not broaden the independent compiler profile.
+// Package the locked IDE development closure and optional SDLIDE menu colours.
 import {createHash} from 'node:crypto';
 import {lstat, readFile} from 'node:fs/promises';
-import {dirname, join, resolve} from 'node:path';
+import {basename, dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {isDeepStrictEqual} from 'node:util';
 import {packageSDLApplication, validateSDLAssetPath} from './bundle-sdl.mjs';
 import {isTokenizedBbc} from './file-source.mjs';
+import {decodeInterpreterSource} from './detokenize.mjs';
+import {prepareSource} from './source.mjs';
+import {fastSDLIDEMenus, loadSDLIDEKeywords, readableSDLIDEMenus} from './sdlide-menus.mjs';
 import {validateIDEResourceLock} from './ide-resources.mjs';
 import {sdlNativeTarget} from '../scripts/sdl-native-targets.mjs';
 
@@ -39,8 +41,12 @@ async function ordinaryFile(pack, path) {
 /** Bundle a stage produced by stage:ide using the checked-in resource lock.
  * Custom inventories can still be staged but need their own package contract.
  * Runtime and BASIC bytes are checked again by the shared package writer. */
-export async function bundleSDLIDE({runtimePack, output, target, overwrite = false, macosSigning} = {}) {
-    if (typeof runtimePack !== 'string' || !runtimePack) throw new TypeError('runtimePack must name a staged SDLIDE directory');
+export async function bundleSDLIDE({runtimePack, output, target, editor = 'sdlide', readableMenus = false,
+    overwrite = false, macosSigning} = {}) {
+    if (!['sdlide', 'touchide'].includes(editor)) throw new TypeError('IDE editor must be sdlide or touchide');
+    if (typeof readableMenus !== 'boolean' || (readableMenus && editor !== 'sdlide'))
+        throw new TypeError('Readable menus apply to SDLIDE');
+    if (typeof runtimePack !== 'string' || !runtimePack) throw new TypeError('runtimePack must name a staged IDE directory');
     const pack = resolve(runtimePack);
     if (!(await lstat(pack)).isDirectory()) throw new Error('IDE runtime pack must be an ordinary directory');
     const receiptBytes = await ordinaryFile(pack, 'runtime.json');
@@ -101,12 +107,33 @@ export async function bundleSDLIDE({runtimePack, output, target, overwrite = fal
         if (bytes.length !== entry.bytes || digest(bytes) !== entry.sha256) throw new Error('IDE runtime SHA-256/size mismatch: ' + entry.path);
     }
     await ordinaryFile(pack, receipt.launcher.path);
-    const filename = join(pack, lock.entryPoint), program = await ordinaryFile(pack, lock.entryPoint);
-    if (!isTokenizedBbc(program)) throw new Error('The locked SDLIDE entry is not a tokenized BBC program');
-    return packageSDLApplication({program, runtimeEntry: lock.entryPoint, expectedReceiptSha256: digest(receiptBytes),
-        ideResources: {manifestSha256: digest(lockBytes), entryPoint: lock.entryPoint, scope: lock.scope,
-            excludedFeatures: lock.excludedFeatures,
-            qualification: 'Interpreter-backed development package; platform interaction, optional tools and release distribution require separate evidence'}},
-    {filename, output: output ?? resolve('CrispBASIC-IDE' + configuration.extension), target, runtimePack: pack,
-        title: 'CrispBASIC IDE', overwrite, macosSigning});
+    const touch = editor === 'touchide';
+    if (touch && configuration.platform !== 'darwin') throw new Error('TouchIDE packaging is available for macOS targets');
+    if (touch && !base.referenceFonts) throw new Error('TouchIDE on macOS requires the staged reference fonts');
+    const entryPoint = touch ? 'examples/tools/touchide.bbc' : lock.entryPoint;
+    const lockedProgram = lock.files.find(file => file.path === entryPoint);
+    if (!lockedProgram) throw new Error('IDE program is absent from the checked-in lock');
+    const filename = join(pack, entryPoint), program = await ordinaryFile(pack, entryPoint);
+    if (!isTokenizedBbc(program)) throw new Error('The locked IDE entry is not a tokenized BBC program');
+    const expectedReceiptSha256 = digest(receiptBytes);
+    const packageIDE = {manifestSha256: digest(lockBytes), entryPoint, scope: lock.scope,
+        excludedFeatures: lock.excludedFeatures,
+        qualification: 'Interpreter-backed development package; platform interaction, optional tools and release distribution require separate evidence'};
+    if (readableMenus) {
+        if (configuration.platform !== 'darwin') throw new Error('The readable menu build is qualified on macOS');
+        if (digest(program) !== lockedProgram.sha256) throw new Error('IDE program changed during packaging');
+        const source = loadSDLIDEKeywords(fastSDLIDEMenus(readableSDLIDEMenus(decodeInterpreterSource(program, {filename}))));
+        const prepared = prepareSource(source, {filename});
+        const assets = lock.files.filter(({path}) => dirname(path) === dirname(entryPoint) &&
+            path !== entryPoint && path !== 'examples/tools/touchide.bbc')
+            .map(({path, sha256}) => ({source: join(pack, path), path: basename(path), sha256}));
+        return packageSDLApplication({program: Buffer.from(prepared.numberedSource, 'latin1'),
+            sourceMap: prepared.sourceMap, expectedReceiptSha256,
+            ideResources: {...packageIDE, originalProgramSha256: digest(program), variant: 'readable-menus'}},
+        {filename, output: output ?? resolve('CrispBASIC-SDLIDE-Readable' + configuration.extension), target, runtimePack: pack,
+            title: 'CrispBASIC SDLIDE', assets, overwrite, macosSigning});
+    }
+    return packageSDLApplication({program, runtimeEntry: entryPoint, expectedReceiptSha256, ideResources: packageIDE},
+    {filename, output: output ?? resolve((touch ? 'CrispBASIC-TouchIDE' : 'CrispBASIC-IDE') + configuration.extension), target, runtimePack: pack,
+        title: touch ? 'CrispBASIC TouchIDE' : 'CrispBASIC IDE', overwrite, macosSigning});
 }

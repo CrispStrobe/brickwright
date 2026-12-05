@@ -1,0 +1,501 @@
+{
+ "references": [
+  "native"
+ ],
+ "cases": 123,
+ "mismatches": 0,
+ "summary": [
+  {
+   "id": "arg-ON-0",
+   "native": true
+  },
+  {
+   "id": "arg-ON-1",
+   "native": true
+  },
+  {
+   "id": "arg-ON-2",
+   "native": true
+  },
+  {
+   "id": "arg-ON-3",
+   "native": true
+  },
+  {
+   "id": "arg-ON-4",
+   "native": true
+  },
+  {
+   "id": "arg-ON-5",
+   "native": true
+  },
+  {
+   "id": "arg-ON-6",
+   "native": true
+  },
+  {
+   "id": "arg-ON-7",
+   "native": true
+  },
+  {
+   "id": "arg-ON-8",
+   "native": true
+  },
+  {
+   "id": "arg-ON-9",
+   "native": true
+  },
+  {
+   "id": "arg-ON-10",
+   "native": true
+  },
+  {
+   "id": "arg-ON-11",
+   "native": true
+  },
+  {
+   "id": "arg-ON-12",
+   "native": true
+  },
+  {
+   "id": "arg-ON-13",
+   "native": true
+  },
+  {
+   "id": "arg-ON-14",
+   "native": true
+  },
+  {
+   "id": "arg-ON-15",
+   "native": true
+  },
+  {
+   "id": "arg-ON-16",
+   "native": true
+  },
+  {
+   "id": "arg-ON-17",
+   "native": true
+  },
+  {
+   "id": "arg-ON-18",
+   "native": true
+  },
+  {
+   "id": "arg-ON-19",
+   "native": true
+  },
+  {
+   "id": "arg-ON-20",
+   "native": true
+  },
+  {
+   "id": "arg-ON-21",
+   "native": true
+  },
+  {
+   "id": "arg-ON-22",
+   "native": true
+  },
+  {
+   "id": "arg-ON-23",
+   "native": true
+  },
+  {
+   "id": "arg-ON-24",
+   "native": true
+  },
+  {
+   "id": "arg-ON-25",
+   "native": true
+  },
+  {
+   "id": "arg-ON-26",
+   "native": true
+  },
+  {
+   "id": "arg-ON-27",
+   "native": true
+  },
+  {
+   "id": "arg-ON-28",
+   "native": true
+  },
+  {
+   "id": "arg-ON-29",
+   "native": true
+  },
+  {
+   "id": "arg-ON-30",
+   "native": true
+  },
+  {
+   "id": "arg-ON-31",
+   "native": true
+  },
+  {
+   "id": "arg-ON-32",
+   "native": true
+  },
+  {
+   "id": "arg-ON-33",
+   "native": true
+  },
+  {
+   "id": "arg-ON-34",
+   "native": true
+  },
+  {
+   "id": "arg-ON-35",
+   "native": true
+  },
+  {
+   "id": "arg-ON-36",
+   "native": true
+  },
+  {
+   "id": "arg-ON-37",
+   "native": true
+  },
+  {
+   "id": "form-ON-0",
+   "native": true
+  },
+  {
+   "id": "form-ON-1",
+   "native": true
+  },
+  {
+   "id": "form-ON-2",
+   "native": true
+  },
+  {
+   "id": "form-ON-3",
+   "native": true
+  },
+  {
+   "id": "form-ON-4",
+   "native": true
+  },
+  {
+   "id": "form-ON-5",
+   "native": true
+  },
+  {
+   "id": "form-ON-6",
+   "native": true
+  },
+  {
+   "id": "form-ON-7",
+   "native": true
+  },
+  {
+   "id": "form-ON-8",
+   "native": true
+  },
+  {
+   "id": "form-ON-9",
+   "native": true
+  },
+  {
+   "id": "form-ON-10",
+   "native": true
+  },
+  {
+   "id": "arg-OFF-0",
+   "native": true
+  },
+  {
+   "id": "arg-OFF-1",
+   "native": true
+  },
+  {
+   "id": "arg-OFF-2",
+   "native": true
+  },
+  {
+   "id": "arg-OFF-3",
+   "native": true
+  },
+  {
+   "id": "arg-OFF-4",
+   "native": true
+  },
+  {
+   "id": "arg-OFF-5",
+   "native": true
+  },
+  {
+   "id": "arg-OFF-6",
+   "native": true
+  },
+  {
+   "id": "arg-OFF-7",
+   "native": true
+  },
+  {
+   "id": "arg-OFF-8",
+   "native": true
+  },
+  {
+   "id": "arg-OFF-9",
+   "native": true
+  },
+  {
+   "id": "arg-OFF-10",
+   "native": true
+  },
+  {
+   "id": "arg-OFF-11",
+   "native": true
+  },
+  {
+   "id": "arg-OFF-12",
+   "native": true
+  },
+  {
+   "id": "arg-OFF-13",
+   "native": true
+  },
+  {
+   "id": "arg-OFF-14",
+   "native": true
+  },
+  {
+   "id": "arg-OFF-15",
+   "native": true
+  },
+  {
+   "id": "arg-OFF-16",
+   "native": true
+  },
+  {
+   "id": "arg-OFF-17",
+   "native": true
+  },
+  {
+   "id": "arg-OFF-18",
+   "native": true
+  },
+  {
+   "id": "arg-OFF-19",
+   "native": true
+  },
+  {
+   "id": "arg-OFF-20",
+   "native": true
+  },
+  {
+   "id": "arg-OFF-21",
+   "native": true
+  },
+  {
+   "id": "arg-OFF-22",
+   "native": true
+  },
+  {
+   "id": "arg-OFF-23",
+   "native": true
+  },
+  {
+   "id": "arg-OFF-24",
+   "native": true
+  },
+  {
+   "id": "arg-OFF-25",
+   "native": true
+  },
+  {
+   "id": "arg-OFF-26",
+   "native": true
+  },
+  {
+   "id": "arg-OFF-27",
+   "native": true
+  },
+  {
+   "id": "arg-OFF-28",
+   "native": true
+  },
+  {
+   "id": "arg-OFF-29",
+   "native": true
+  },
+  {
+   "id": "arg-OFF-30",
+   "native": true
+  },
+  {
+   "id": "arg-OFF-31",
+   "native": true
+  },
+  {
+   "id": "arg-OFF-32",
+   "native": true
+  },
+  {
+   "id": "arg-OFF-33",
+   "native": true
+  },
+  {
+   "id": "arg-OFF-34",
+   "native": true
+  },
+  {
+   "id": "arg-OFF-35",
+   "native": true
+  },
+  {
+   "id": "arg-OFF-36",
+   "native": true
+  },
+  {
+   "id": "arg-OFF-37",
+   "native": true
+  },
+  {
+   "id": "form-OFF-0",
+   "native": true
+  },
+  {
+   "id": "form-OFF-1",
+   "native": true
+  },
+  {
+   "id": "form-OFF-2",
+   "native": true
+  },
+  {
+   "id": "form-OFF-3",
+   "native": true
+  },
+  {
+   "id": "form-OFF-4",
+   "native": true
+  },
+  {
+   "id": "form-OFF-5",
+   "native": true
+  },
+  {
+   "id": "form-OFF-6",
+   "native": true
+  },
+  {
+   "id": "form-OFF-7",
+   "native": true
+  },
+  {
+   "id": "form-OFF-8",
+   "native": true
+  },
+  {
+   "id": "form-OFF-9",
+   "native": true
+  },
+  {
+   "id": "form-OFF-10",
+   "native": true
+  },
+  {
+   "id": "then-else-0-ON",
+   "native": true
+  },
+  {
+   "id": "bare-else-0-ON",
+   "native": true
+  },
+  {
+   "id": "bare-else-on-0-ON",
+   "native": true
+  },
+  {
+   "id": "then-0-ON",
+   "native": true
+  },
+  {
+   "id": "then-else-0-OFF",
+   "native": true
+  },
+  {
+   "id": "bare-else-0-OFF",
+   "native": true
+  },
+  {
+   "id": "bare-else-on-0-OFF",
+   "native": true
+  },
+  {
+   "id": "then-0-OFF",
+   "native": true
+  },
+  {
+   "id": "then-else-1-ON",
+   "native": true
+  },
+  {
+   "id": "bare-else-1-ON",
+   "native": true
+  },
+  {
+   "id": "bare-else-on-1-ON",
+   "native": true
+  },
+  {
+   "id": "then-1-ON",
+   "native": true
+  },
+  {
+   "id": "then-else-1-OFF",
+   "native": true
+  },
+  {
+   "id": "bare-else-1-OFF",
+   "native": true
+  },
+  {
+   "id": "bare-else-on-1-OFF",
+   "native": true
+  },
+  {
+   "id": "then-1-OFF",
+   "native": true
+  },
+  {
+   "id": "colon-swallows",
+   "native": true
+  },
+  {
+   "id": "colon-spaces",
+   "native": true
+  },
+  {
+   "id": "leading-spaces",
+   "native": true
+  },
+  {
+   "id": "multiply",
+   "native": true
+  },
+  {
+   "id": "comment",
+   "native": true
+  },
+  {
+   "id": "quoted",
+   "native": true
+  },
+  {
+   "id": "proc-state",
+   "native": true
+  },
+  {
+   "id": "loop",
+   "native": true
+  },
+  {
+   "id": "ide-sequence",
+   "native": true
+  }
+ ]
+}

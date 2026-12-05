@@ -8,12 +8,11 @@ import {mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile} from 'node:fs/
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {promisify} from 'node:util';
+import {parse} from 'acorn';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const files = ['src/compiler/index.mjs', 'src/compiler/runtime.mjs', 'src/compiler/platform.mjs',
-    'src/compiler/compact.mjs', 'src/compiler/compact-platforms.mjs',
-    'src/compiler/extended-platforms.mjs', 'src/compiler/freestanding-platforms.mjs',
-    'src/compiler/sdk-platform.mjs', 'src/compiler/sdk-boards.json', 'src/source.mjs', 'LICENSE'];
+const entrypoint = 'src/compiler/index.mjs';
+const compilerFile = /^src\/compiler\/(?:[\w-]+\/)*[\w-]+\.(?:mjs|json)$/;
 const exec = promisify(execFile);
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 
@@ -25,10 +24,14 @@ async function compilerLock(lockPath) {
         !repository || !['https:', 'file:'].includes(repository.protocol) || repository.username || repository.password) {
         throw new Error('The C99 compiler lock requires schemaVersion 1, an HTTPS repository (or local file URL), and an exact 40-hex commit.');
     }
-    if (JSON.stringify(Object.keys(lock.files || {}).sort()) !== JSON.stringify([...files].sort())) {
-        throw new Error('The C99 compiler lock must enumerate the complete compiler source and license file set.');
+    const names = Object.keys(lock.files || {});
+    if (!names.includes(entrypoint) || !names.includes('LICENSE')) {
+        throw new Error('The C99 compiler lock must include the compiler entrypoint and license.');
     }
-    for (const name of files) {
+    for (const name of names) {
+        if (name !== 'LICENSE' && name !== 'src/source.mjs' && !compilerFile.test(name)) {
+            throw new Error(`The C99 compiler lock contains an unsupported asset path: ${name}.`);
+        }
         const entry = lock.files[name];
         if (!Number.isSafeInteger(entry?.bytes) || entry.bytes < 1 || !/^[0-9a-f]{64}$/.test(entry.sha256 || '')) {
             throw new Error(`The C99 compiler lock has no valid size/SHA-256 for ${name}.`);
@@ -38,15 +41,40 @@ async function compilerLock(lockPath) {
 }
 
 function manifestFor(lock) {
-    return {schemaVersion: 1, format: 'brickwright-crispbasic-c99', entry: 'src/compiler/index.mjs',
+    return {schemaVersion: 1, format: 'brickwright-crispbasic-c99', entry: entrypoint,
         source: {repository: lock.repository, commit: lock.commit},
-        files: Object.fromEntries(files.map(name => [name, {bytes: lock.files[name].bytes, sha256: lock.files[name].sha256}]))};
+        files: Object.fromEntries(Object.keys(lock.files).map(name => [name, {bytes: lock.files[name].bytes, sha256: lock.files[name].sha256}]))};
 }
 
 function verifySource(name, bytes, lock) {
     const expected = lock.files[name];
     if (bytes.length !== expected.bytes || digest(bytes) !== expected.sha256) {
         throw new Error(`C99 compiler source does not match locked commit ${lock.commit}: ${name}. Update the reviewed lock when changing compiler revisions.`);
+    }
+}
+
+function verifyImports(sources) {
+    for (const [filename, source] of sources) {
+        if (!filename.endsWith('.mjs')) continue;
+        const pending = [parse(source.toString('utf8'), {ecmaVersion: 'latest', sourceType: 'module'})];
+        while (pending.length) {
+            const node = pending.pop();
+            if ((node.type === 'ImportDeclaration' || node.type === 'ImportExpression' ||
+                node.type === 'ExportNamedDeclaration' || node.type === 'ExportAllDeclaration') && node.source) {
+                const reference = node.source.value;
+                if (typeof reference !== 'string' || !/^\.{1,2}\//.test(reference)) {
+                    throw new Error(`C99 compiler asset ${filename} must use a relative, literal module reference.`);
+                }
+                const imported = path.posix.normalize(path.posix.join(path.posix.dirname(filename), reference));
+                if (!sources.has(imported)) {
+                    throw new Error(`C99 compiler asset ${filename} imports an unlocked module: ${imported}.`);
+                }
+            }
+            for (const value of Object.values(node)) {
+                if (Array.isArray(value)) pending.push(...value.filter(child => child?.type));
+                else if (value?.type) pending.push(value);
+            }
+        }
     }
 }
 
@@ -63,12 +91,15 @@ async function stagedFiles(directory, prefix = '') {
 
 async function verifyStaged(target, lock, manifest) {
     const found = await stagedFiles(target);
-    if (JSON.stringify(found.sort()) !== JSON.stringify([...files, 'manifest.json'].sort())) {
+    const names = Object.keys(lock.files);
+    if (JSON.stringify(found.sort()) !== JSON.stringify([...names, 'manifest.json'].sort())) {
         throw new Error('The C99 compiler package has missing or unexpected assets.');
     }
     const actual = JSON.parse(await readFile(path.join(target, 'manifest.json'), 'utf8'));
     if (JSON.stringify(actual) !== JSON.stringify(manifest)) throw new Error('The C99 compiler asset manifest is stale.');
-    for (const name of files) verifySource(name, await readFile(path.join(target, name)), lock);
+    const sources = new Map(await Promise.all(names.map(async name => [name, await readFile(path.join(target, name))])));
+    for (const [name, bytes] of sources) verifySource(name, bytes, lock);
+    verifyImports(sources);
 }
 
 async function lockedSources(lock, cacheRoot) {
@@ -91,7 +122,7 @@ async function lockedSources(lock, cacheRoot) {
     const revision = String((await git(['rev-parse', `${lock.commit}^{commit}`])).stdout).trim();
     if (revision !== lock.commit) throw new Error(`C99 compiler fetch resolved ${revision}, expected ${lock.commit}.`);
     const sources = new Map();
-    for (const name of files) sources.set(name, (await git(['show', `${lock.commit}:${name}`])).stdout);
+    for (const name of Object.keys(lock.files)) sources.set(name, (await git(['show', `${lock.commit}:${name}`])).stdout);
     return sources;
 }
 
@@ -108,10 +139,11 @@ export async function packageCrispBasicCompiler ({packageRoot,
         try { await verifyStaged(target, lock, manifest); return manifest; }
         catch { /* Rebuild absent/stale assets from the immutable source pin. */ }
     }
-    const sources = packageRoot ? new Map(await Promise.all(files.map(async name =>
+    const sources = packageRoot ? new Map(await Promise.all(Object.keys(lock.files).map(async name =>
         [name, await readFile(path.join(packageRoot, name))]))) : await lockedSources(lock, cacheRoot);
     for (const [name, bytes] of sources) verifySource(name, bytes, lock);
-    const compiler = sources.get('src/compiler/index.mjs').toString('utf8');
+    verifyImports(sources);
+    const compiler = sources.get(entrypoint).toString('utf8');
     if (!/export function compileSource\b/.test(compiler)) throw new Error('The supplied package has no C99 compiler entrypoint.');
     sources.set('manifest.json', Buffer.from(JSON.stringify(manifest, null, 2) + '\n'));
     await mkdir(path.dirname(target), {recursive: true});

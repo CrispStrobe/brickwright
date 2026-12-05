@@ -1,0 +1,113 @@
+{
+  "sources": 52,
+  "results": 104,
+  "executions": 102,
+  "matched": 96,
+  "refused": 2,
+  "mismatches": [
+    {
+      "name": "missing-x-after-local",
+      "profile": "native-bbcsdl",
+      "cSha256": "741c08fb9f777556291859c20aa2bd51a9f2fd36825042c14767e7fb221413c5",
+      "matched": false,
+      "reference": {
+        "status": "host-error",
+        "text": "",
+        "error": {
+          "kind": "host",
+          "message": "Native backend exited without a valid completion (exit null, signal SIGSEGV)"
+        },
+        "exitCode": null
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing-x-after-local",
+      "profile": "binary64",
+      "cSha256": "e51ca019191e103f1071bd2ff793dc22415da58f9b037d17ccfd3ed35ce0c171",
+      "matched": false,
+      "reference": {
+        "status": "completed",
+        "text": "56:90:Bad use of structure\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "primitive-x-as-nested",
+      "profile": "native-bbcsdl",
+      "cSha256": "fd5657ba4509e778c275ae81c3988e3c1eb1477fe0a37cb996a6e16c66f4f994",
+      "matched": false,
+      "reference": {
+        "status": "completed",
+        "text": "         0         026:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "primitive-x-as-nested",
+      "profile": "binary64",
+      "cSha256": "0957f30e699148137dc6ef5a2194ad135f7272fa651d87d9d95d8ff5de3da5ea",
+      "matched": false,
+      "reference": {
+        "status": "completed",
+        "text": "         0         026:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing-0-after-local",
+      "profile": "native-bbcsdl",
+      "cSha256": "2d2426ef3a37f8dbf83617fe3919e288a1fec460eb69263e72d127a07e97c567",
+      "matched": false,
+      "reference": {
+        "status": "host-error",
+        "text": "",
+        "error": {
+          "kind": "host",
+          "message": "Native backend exited without a valid completion (exit null, signal SIGSEGV)"
+        },
+        "exitCode": null
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing-0-after-local",
+      "profile": "binary64",
+      "cSha256": "83c2e317d7f4f931f53914012208a5d9da7350755fd6891dc358762265c641bd",
+      "matched": false,
+      "reference": {
+        "status": "completed",
+        "text": "56:90:Bad use of structure\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    }
+  ]
+}

@@ -1,0 +1,1678 @@
+{
+  "sourceInputs": [
+    {
+      "path": "src/compiler/index.mjs",
+      "sha256": "fde04680c94a7f2cd50d9e3d95119d287ef88406a407fe82c927845d4f8c6155"
+    },
+    {
+      "path": "src/compiler/runtime.mjs",
+      "sha256": "0bf0f66d94842793e2c3e6080cc757a215236f97e9481d99200f61d228281f73"
+    },
+    {
+      "path": "src/source.mjs",
+      "sha256": "852790802d37e2a9a0c2d7e62deb99e0107e1e76b94f66fc20ffc4d148fc32e0"
+    }
+  ],
+  "results": [
+    {
+      "name": "missing-named-%-read",
+      "profile": "native-bbcsdl",
+      "cSha256": "7c20b4e43b6c16e81361851058fcc4329e3d817ca77d0a87d552e6e30e854fa7",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing-named-%-read",
+      "profile": "binary64",
+      "cSha256": "63d3ccd2af8e8a5b975c8ef96b12ee7552be93e7a45a5b898a224be579d197fc",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing-named-$-read",
+      "profile": "native-bbcsdl",
+      "cSha256": "024e6b10ca5c90996b65d55b19571e2575afe2e1703a480e56109152f32556a1",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing-named-$-read",
+      "profile": "binary64",
+      "cSha256": "182ac595c8e028df54860b2b4d92e8377540097170c4bd4152497724c92154ca",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing-named-%-write",
+      "profile": "native-bbcsdl",
+      "cSha256": "9c2ef0d1899360516e8c9b9c0cc9cb650644d2ce4c870a92669eae056a2a1f9c",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing-named-%-write",
+      "profile": "binary64",
+      "cSha256": "4a372b83d276b75a53aeace1fafaafd17f2a16bd5acdc3702367df0027abc169",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing-named-$-write",
+      "profile": "native-bbcsdl",
+      "cSha256": "7fc8f851be1496fc3606854873809baf2e4c5df4bfea2c80dc119f2e0a7f7d27",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing-named-$-write",
+      "profile": "binary64",
+      "cSha256": "eba8d61451d18983bbb00c22220e81d2f0c5748851fbafb5d4b0a38f8c492dcf",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing-named-%-data",
+      "profile": "native-bbcsdl",
+      "cSha256": "923d348d8f3e826a52dc0fb5e3f2e5fd4276ccb9f4a41a91a3533e6765f0b2a2",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing-named-%-data",
+      "profile": "binary64",
+      "cSha256": "402f1ac1395721cec191ce96644e3d65932b3ad6ed2e035f6f7e37ff61da804d",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing-named-$-data",
+      "profile": "native-bbcsdl",
+      "cSha256": "365b7396cf54b2465e7e229727f0bf3bda7e8c14b749520eb38d8f1c4349cbfb",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing-named-$-data",
+      "profile": "binary64",
+      "cSha256": "df5d192919ac1e2120a4ce56e9269cd8b4f95fe81b0649ca98a349c691e6616f",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing-x-nested-leaf",
+      "profile": "native-bbcsdl",
+      "cSha256": "d564e312e74a5c647b04b8600c5f1a9744c29604c57b8195e20669128c484370",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing-x-nested-leaf",
+      "profile": "binary64",
+      "cSha256": "63d9261fe5bdb0c0bbb2c395418c2bb32582cd168157b356e6d9f629c4d547cf",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing-x-nested-root",
+      "profile": "native-bbcsdl",
+      "cSha256": "165eedc03a772ecf1a594d1abe35b9b1d0954738a0ce876effd4f6015a19cd6b",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing-x-nested-root",
+      "profile": "binary64",
+      "cSha256": "acb14b7649dfdd9147f2de64b65b83e29ea7f42093d699ac57d4d0abb3136068",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing-x-array",
+      "profile": "native-bbcsdl",
+      "cSha256": "0d2d7b14220cefbef830d90886ff0d73fb0113a912878f7a9f82640038d6de11",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing-x-array",
+      "profile": "binary64",
+      "cSha256": "19600f6dc1cf2a2f3a148b513e220df5fd3989af7610daf8fed942fe8df632bf",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing-x-array-with-side-effect",
+      "profile": "native-bbcsdl",
+      "cSha256": "2fe922b0e18c3c4b191d0b04d1dfb3367d72833eb5a712bdbb6d947c65336e3e",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing-x-array-with-side-effect",
+      "profile": "binary64",
+      "cSha256": "b1339922afa8bb01bf025a166605e4d29d223d0d4059328de3fa7ca33e0e2c12",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing-x-entire-struct",
+      "profile": "native-bbcsdl",
+      "cSha256": "32f6f65f6ca6b7ef9754f38f1df4362010b7acdf9505a68022982f5c26f2e1c6",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing-x-entire-struct",
+      "profile": "binary64",
+      "cSha256": "a88e0c3d5d16d830ee1193a0f90a8cd5eb5a9fd78a653571cbbd150d425d7f4e",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing-x-after-local",
+      "profile": "native-bbcsdl",
+      "cSha256": "741c08fb9f777556291859c20aa2bd51a9f2fd36825042c14767e7fb221413c5",
+      "matched": false,
+      "reference": {
+        "status": "host-error",
+        "text": "",
+        "error": {
+          "kind": "host",
+          "message": "Native backend exited without a valid completion (exit null, signal SIGSEGV)"
+        },
+        "exitCode": null
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing-x-after-local",
+      "profile": "binary64",
+      "cSha256": "e51ca019191e103f1071bd2ff793dc22415da58f9b037d17ccfd3ed35ce0c171",
+      "matched": false,
+      "reference": {
+        "status": "completed",
+        "text": "56:90:Bad use of structure\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "primitive-x-as-nested",
+      "profile": "native-bbcsdl",
+      "cSha256": "fd5657ba4509e778c275ae81c3988e3c1eb1477fe0a37cb996a6e16c66f4f994",
+      "matched": false,
+      "reference": {
+        "status": "completed",
+        "text": "         0         026:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "primitive-x-as-nested",
+      "profile": "binary64",
+      "cSha256": "0957f30e699148137dc6ef5a2194ad135f7272fa651d87d9d95d8ff5de3da5ea",
+      "matched": false,
+      "reference": {
+        "status": "completed",
+        "text": "         0         026:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "primitive-untyped-x-as-nested",
+      "profile": "native-bbcsdl",
+      "cSha256": "417af47881847bb89ad62893bfb22efaac6a96a4279e9431911532f0f72e462b",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "primitive-untyped-x-as-nested",
+      "profile": "binary64",
+      "cSha256": "d68913fd6699c2fa12c42ff3c6ed53297c5a47729ee1d1e33d289e34bb5dbcc0",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "array-x-as-scalar",
+      "profile": "native-bbcsdl",
+      "cSha256": "1dfe0337b2de0f9d84e0b4d70b6237c57ab34a56fa035a940bb0aef4ed89d207",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "array-x-as-scalar",
+      "profile": "binary64",
+      "cSha256": "64c054167b4c71a3a918c4738121468b5aa6b25ed0a414599ec82d507802778a",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "scalar-x-as-array",
+      "profile": "native-bbcsdl",
+      "cSha256": "376c12228d8f9b9bdff4b18c60a71a49995f53027f5a8ca5eb9b5e772c459eb3",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "scalar-x-as-array",
+      "profile": "binary64",
+      "cSha256": "47928c1e3183d5beaae9f6f3323607fcd5014c82a3bd30d4851b01eff978396e",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing-numeric-%-read",
+      "profile": "native-bbcsdl",
+      "cSha256": "a1ab7f569ffb1fa05cc9cb4820e4fed76d8d26a68d419d78e301ca77ed2b834b",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing-numeric-%-read",
+      "profile": "binary64",
+      "cSha256": "bcb45a385bd16fca5340e0fb18211fb0fd9188b1f33020bfbc45c5103a5484c0",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing-numeric-$-read",
+      "profile": "native-bbcsdl",
+      "cSha256": "7c5e45384c801dd98f19d0e8d99f157efeeec027cc3dd69bdaf6037802ea5192",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing-numeric-$-read",
+      "profile": "binary64",
+      "cSha256": "9658d250296ce8314c80302bab60193e5567b773c4ab1e61de30a4b7003ff6bc",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing-numeric-%-write",
+      "profile": "native-bbcsdl",
+      "cSha256": "79905b6f0ed10443ce6a45955af3ff4fbc03d721c46cf4d41240e9950fd3ccce",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing-numeric-%-write",
+      "profile": "binary64",
+      "cSha256": "f5ec056cb5b11f7b8ecf760f03905e41aac352ca7d342ba257aff866769f8f98",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing-numeric-$-write",
+      "profile": "native-bbcsdl",
+      "cSha256": "2ddc1c78f72d9af4810a290000224321fc429ee7acc9b7ca4d969d8bb411378c",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing-numeric-$-write",
+      "profile": "binary64",
+      "cSha256": "4e60aa75ba6be922a1f996795ff3450451d9e32c99b68bdc524c6af6a8f2ecec",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing-numeric-%-data",
+      "profile": "native-bbcsdl",
+      "cSha256": "f5e9a103ab43d8999f6acbd13cf19e1f5608d0b1da2e21d8e19014185275e89e",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing-numeric-%-data",
+      "profile": "binary64",
+      "cSha256": "b124c5a9f2308e3372dca866088fc35ada685b1f3d4700cf73d2487c15c2aa5e",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing-numeric-$-data",
+      "profile": "native-bbcsdl",
+      "cSha256": "9df711fca6a666d9fae82dbe4e761f7f4699c2b393e1a11cc5f89e61230d097f",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing-numeric-$-data",
+      "profile": "binary64",
+      "cSha256": "b1c62cf724cd5d1db7356e55105aa2c0e33b05e52517c45fecd6b317957eb482",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing-0-nested-leaf",
+      "profile": "native-bbcsdl",
+      "cSha256": "c1835d7e93d95f860861975eafa1f258c45045f5888b86b9d76d3d999339d3d8",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing-0-nested-leaf",
+      "profile": "binary64",
+      "cSha256": "cae0e704f6cd33ec6259b0f3a39aefbd32fbd5c89f4e66a613dfc4f8c290bfd4",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing-0-nested-root",
+      "profile": "native-bbcsdl",
+      "cSha256": "e9e088de610153166388db05345d6458c748d3871d50aefacb39f0b876a4acaa",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing-0-nested-root",
+      "profile": "binary64",
+      "cSha256": "6e82df82e4769e22fd41d497d416a0739952969f44c681ff03a8a9285ff43800",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing-0-array",
+      "profile": "native-bbcsdl",
+      "cSha256": "db6824e2bccfa8316ef897ac9eddad988184e7937b331614d958de1f66724faf",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing-0-array",
+      "profile": "binary64",
+      "cSha256": "93dd662cf48273887b57340fca896248b57ee61621c47629b4d8504013d3ef75",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing-0-array-with-side-effect",
+      "profile": "native-bbcsdl",
+      "cSha256": "acaa342d4ce57f5abaf07b9b5433c6042cf289a676caf86fe4cb45becf93ec60",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing-0-array-with-side-effect",
+      "profile": "binary64",
+      "cSha256": "bb57c12d58c118955f5c34363632fde75122af0b6843a6417135c14ab5a175d2",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing-0-entire-struct",
+      "profile": "native-bbcsdl",
+      "cSha256": "42593df76277a6d427e354aeac3aa6683b41763d91674a3bf505ace2be9720ae",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing-0-entire-struct",
+      "profile": "binary64",
+      "cSha256": "e742e0b6ede99c5bec8c0ce2cff927fe223edae57cca74a667ea10720fdc27bb",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing-0-after-local",
+      "profile": "native-bbcsdl",
+      "cSha256": "2d2426ef3a37f8dbf83617fe3919e288a1fec460eb69263e72d127a07e97c567",
+      "matched": false,
+      "reference": {
+        "status": "host-error",
+        "text": "",
+        "error": {
+          "kind": "host",
+          "message": "Native backend exited without a valid completion (exit null, signal SIGSEGV)"
+        },
+        "exitCode": null
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing-0-after-local",
+      "profile": "binary64",
+      "cSha256": "83c2e317d7f4f931f53914012208a5d9da7350755fd6891dc358762265c641bd",
+      "matched": false,
+      "reference": {
+        "status": "completed",
+        "text": "56:90:Bad use of structure\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "primitive-0-as-nested",
+      "profile": "native-bbcsdl",
+      "refused": true,
+      "code": "syntax",
+      "line": 3,
+      "basicLine": 90,
+      "column": 10,
+      "message": "primitive-0-as-nested.bas:3:10: a nested structure member cannot have a scalar type suffix"
+    },
+    {
+      "name": "primitive-0-as-nested",
+      "profile": "binary64",
+      "refused": true,
+      "code": "syntax",
+      "line": 3,
+      "basicLine": 90,
+      "column": 10,
+      "message": "primitive-0-as-nested.bas:3:10: a nested structure member cannot have a scalar type suffix"
+    },
+    {
+      "name": "primitive-untyped-0-as-nested",
+      "profile": "native-bbcsdl",
+      "cSha256": "797b050c0ff958e41670fc825f6f34f8995f2252d09080ae9bd7e9276a1178ce",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "primitive-untyped-0-as-nested",
+      "profile": "binary64",
+      "cSha256": "0452b5dd8b66a67759fec1c80dc901d191a1441a1e2c927aa1d2516357b4300f",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "array-0-as-scalar",
+      "profile": "native-bbcsdl",
+      "cSha256": "6cdfb0b3436ed091d1e4b9075e3de72c95fdb68e5f10be4413376c8a050b505a",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "array-0-as-scalar",
+      "profile": "binary64",
+      "cSha256": "ddff7e18ce6310ef5ee4c4298efd35d38d3eeb049c2db939810f501e23ad5f66",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "scalar-0-as-array",
+      "profile": "native-bbcsdl",
+      "cSha256": "19d0ffea824ddaf30826f59398f83eb3d1ef3e317105f88d0178be7518723ec5",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "scalar-0-as-array",
+      "profile": "binary64",
+      "cSha256": "61b72f1d3a594840f36d8cb2939ffc57dc3339ce48ac779745bf0150201e7574",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "26:90:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "x-scalar-array-order-false",
+      "profile": "native-bbcsdl",
+      "cSha256": "a82c35d5ed340042a82f009ec9a7be49b8a1e5cf52cca238ac252619bd8ecf3e",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "5:0:9\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "5:0:9\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "x-scalar-array-order-false",
+      "profile": "binary64",
+      "cSha256": "5c513d224823fe03147e4fae34b0ecf66a8c585c0680b03398fa8be420c827b0",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "5:0:9\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "5:0:9\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "x-scalar-substruct-order-false",
+      "profile": "native-bbcsdl",
+      "cSha256": "6d4ffb4c30d216f8b6d76a3fe3f1b51ee18aa0b8969caf6b11a49a7cfd767f4c",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "5:9\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "5:9\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "x-scalar-substruct-order-false",
+      "profile": "binary64",
+      "cSha256": "59dc0fd823e2d56b25290a7f1f1f76c4c63422dde9666777f20a2bf42f7e550e",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "5:9\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "5:9\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "x-scalar-stringarray-order-false",
+      "profile": "native-bbcsdl",
+      "cSha256": "df60945c5ffa5408b422e24b7a3f2b1538c5dc9a327dfaa2503d3a4607bac407",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "v::w\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "v::w\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "x-scalar-stringarray-order-false",
+      "profile": "binary64",
+      "cSha256": "f9566f36c0b26046a6de5daddddff739c9c90fe8c3f27a73f144cd63ed31e97c",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "v::w\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "v::w\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "x-scalar-array-order-true",
+      "profile": "native-bbcsdl",
+      "cSha256": "b59bac40bdc9523987191526ab64227879207579d6cfb3f91d0ee9ed2a91ffd4",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "5:0:9\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "5:0:9\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "x-scalar-array-order-true",
+      "profile": "binary64",
+      "cSha256": "080ad4346d49e26a3ec5c9812d17b99f180bfdeadfe3e6305c529acb6959e794",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "5:0:9\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "5:0:9\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "x-scalar-substruct-order-true",
+      "profile": "native-bbcsdl",
+      "cSha256": "5d94ca068b29c2425aff111d36b2d090e4798d0fa13df1bbb632288423d1f583",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "5:9\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "5:9\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "x-scalar-substruct-order-true",
+      "profile": "binary64",
+      "cSha256": "17b1fe68d20cd9d7bcd82c4477fe11a62396ab4d5015d9b55404d6092ad01c38",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "5:9\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "5:9\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "x-scalar-stringarray-order-true",
+      "profile": "native-bbcsdl",
+      "cSha256": "f2236350d91b24da0439216f326c318881be0736951275440ccc3cee41649418",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "v::w\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "v::w\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "x-scalar-stringarray-order-true",
+      "profile": "binary64",
+      "cSha256": "70faea5caa3cbdabd41e211b7e0e413f433ef493be1aa22446c84d5733a714e5",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "v::w\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "v::w\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "x-both-scalar-shapes",
+      "profile": "native-bbcsdl",
+      "cSha256": "5ff37dc9f01bdd058fb6f7f27560a328c110cedc019fdb30ed9d695d77a16a5e",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "5:9:v\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "5:9:v\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "x-both-scalar-shapes",
+      "profile": "binary64",
+      "cSha256": "524944da504e7ed6941ffe2b7564f596149b7ba3b138f8fe369be901d41eebdb",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "5:9:v\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "5:9:v\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "0-scalar-array-order-false",
+      "profile": "native-bbcsdl",
+      "cSha256": "f406b5f1452ba5869e85253da74b224b2aaf3fedbefbd77ae0c871bb5e29eb60",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "5:0:9\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "5:0:9\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "0-scalar-array-order-false",
+      "profile": "binary64",
+      "cSha256": "4eca7cd0311c416c4cdfa2a398d22ed09872ab4fbf90f911a6b6f0575242bf70",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "5:0:9\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "5:0:9\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "0-scalar-substruct-order-false",
+      "profile": "native-bbcsdl",
+      "cSha256": "f06e4f56a01878203f7f5d8075aec03043434cf70cbf30119413cfbd02434924",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "5:9\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "5:9\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "0-scalar-substruct-order-false",
+      "profile": "binary64",
+      "cSha256": "d8dd92c1f37b7774f2f2052ba7b3e84d72e381cfb9d281f5dbb14437b61de114",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "5:9\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "5:9\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "0-scalar-stringarray-order-false",
+      "profile": "native-bbcsdl",
+      "cSha256": "2516361f16cd92f016ca58b36bf374f86a4e20a9e352ef41c58be728a5a2ad88",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "v::w\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "v::w\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "0-scalar-stringarray-order-false",
+      "profile": "binary64",
+      "cSha256": "4a768630aaa422911e99c7ad3a9899e5ca6d4661b21ab548c50ef7666dc7e4e3",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "v::w\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "v::w\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "0-scalar-array-order-true",
+      "profile": "native-bbcsdl",
+      "cSha256": "8e22a99387cddcd31a573420208c301459b10cf6a3cce4039d894b0762582d7e",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "5:0:9\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "5:0:9\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "0-scalar-array-order-true",
+      "profile": "binary64",
+      "cSha256": "8c275ce2b54d34e707f1900cd128bfa658f8fbc2352987cc2db653a6025f658b",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "5:0:9\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "5:0:9\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "0-scalar-substruct-order-true",
+      "profile": "native-bbcsdl",
+      "cSha256": "83ff349738350a88b5814ad3fb8983882f732e72a24048f25bd870fc3b27eb4c",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "5:9\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "5:9\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "0-scalar-substruct-order-true",
+      "profile": "binary64",
+      "cSha256": "ae9f1b5e0cc6f00660376e64008bf7f1616fae52604db262db08a1c1a8d43179",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "5:9\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "5:9\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "0-scalar-stringarray-order-true",
+      "profile": "native-bbcsdl",
+      "cSha256": "52b45a6df9d13e6a7f72abd5d5aa111224a1d6d7ce53f05a573b69151bab7b9f",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "v::w\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "v::w\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "0-scalar-stringarray-order-true",
+      "profile": "binary64",
+      "cSha256": "981b3d68c97df585eb83e682333782a642ddc08da305b87eae0204284cceed75",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "v::w\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "v::w\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "0-both-scalar-shapes",
+      "profile": "native-bbcsdl",
+      "cSha256": "2dcfb10964b79063cdaae577e27777ba1a50f74ecb0b5601b507d5fdaeec834f",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "5:9:v\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "5:9:v\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "0-both-scalar-shapes",
+      "profile": "binary64",
+      "cSha256": "7161652d0c2cdeca757c98c15cf563cdb69ee534e86d6ddba2915d4ff0ec6475",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "5:9:v\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "5:9:v\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "scalar-space-dot",
+      "profile": "native-bbcsdl",
+      "cSha256": "43e9436cdf995a6be5c5fa99d6065da891c828e39920f3571fdad6ec6e928b46",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "20.5\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "20.5\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "scalar-space-dot",
+      "profile": "binary64",
+      "cSha256": "f89cb09d68a45cd9190fbed0837c74f9d95c5ca884955e3f579c0799989a6178",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "20.5\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "20.5\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "parenthesis-adjacent-dot",
+      "profile": "native-bbcsdl",
+      "cSha256": "27b75d62343fe0114466e453395a493423f244e0ef631ad438f00110ffa0e764",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "20.5\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "20.5\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "parenthesis-adjacent-dot",
+      "profile": "binary64",
+      "cSha256": "c5cb3da56b2e3afaeafd5344317895dbecd22fb4b93ca64839c9abbd97ef34df",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "20.5\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "20.5\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "member-close-braces",
+      "profile": "native-bbcsdl",
+      "cSha256": "e41225dba3582291da6c9a329977260f7e01d3e017e2ff5c8a44dfe39daadd54",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "7\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "7\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "member-close-braces",
+      "profile": "binary64",
+      "cSha256": "45fb4131ea22c2fb807700794e585c6de67d51da796bd34270b510a417b844b6",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "7\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "7\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "member-close-braces-nested",
+      "profile": "native-bbcsdl",
+      "cSha256": "967a32995fd1a9192aa17417c5812c275d9c2f3e13c18885871bf71e425c308a",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "7\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "7\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "member-close-braces-nested",
+      "profile": "binary64",
+      "cSha256": "eb7a839b0d64d6e930f01ea6973efdd5d620ad0bf8a6ec489e7fb3b7d8c01fff",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "7\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "7\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "member-scalar-mixed-print",
+      "profile": "native-bbcsdl",
+      "cSha256": "7bbf27f9021ffe5c361d702f9b5235a222a3ee24eecae45acb6889326c4cdf5d",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "7:20.5\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "7:20.5\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "member-scalar-mixed-print",
+      "profile": "binary64",
+      "cSha256": "1fe944a27606bcbdef51614780b6980fed972ef3c02f4a4b76ee89f56300db7d",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "7:20.5\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "7:20.5\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "member-double-index",
+      "profile": "native-bbcsdl",
+      "cSha256": "3a2d026971cc4420c9c1d3fa506c11d6ca11daca703023aee4530dbc749e5fec",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "7\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "7\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "member-double-index",
+      "profile": "binary64",
+      "cSha256": "986361f0a8ec4272bf8b92e3576d5ba2c8d0a4b95ca3a459c846c6f2d416b544",
+      "matched": true,
+      "reference": {
+        "status": "completed",
+        "text": "7\r\n",
+        "exitCode": 0
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "7\r\n",
+        "stderr": ""
+      }
+    }
+  ]
+}

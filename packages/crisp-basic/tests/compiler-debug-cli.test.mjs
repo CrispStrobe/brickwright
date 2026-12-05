@@ -179,6 +179,57 @@ test('debug CLI keeps an interactive BASIC-line session usable after an invalid 
         assert.deepEqual(receipt.stops.map(stop => stop.basicLine), [10, 200]);
     });
 
+test('debug CLI keeps a paused interactive session after breakpoint and watch capacity errors',
+    {skip: isWindows}, async t => {
+        const dir = await mkdtemp(join(tmpdir(), 'crisp-debug-cli-capacity-'));
+        t.after(() => rm(dir, {recursive: true, force: true}));
+        await writeFile(join(dir, 'limits.bas'),
+            '10 total%=1\n20 total%+=2\n30 extra%=4\n40 PRINT ;total%+extra%\n50 END\n');
+        const commands = [
+            'break 20', ...Array.from({length: 63}, (_, i) => `break ${1000 + i}`),
+            'break 20', 'break 30',
+            'watch total%', ...Array.from({length: 63}, (_, i) => `watch w${i}`),
+            'watch total%', 'watch extra%', 'continue',
+            'clear 1000', 'break 40', 'unwatch w0', 'watch extra%', 'continue',
+            'clear', 'unwatch', 'continue'
+        ];
+        const result = spawnSync(process.execPath,
+            [cli, 'debug', 'limits.bas', '--line-kind', 'basic', '--json'], {
+                cwd: dir, encoding: 'utf8', timeout: 30000, input: commands.join('\n') + '\n'
+            });
+        assert.equal(result.status, 0, result.stderr || result.stdout);
+        assert.deepEqual(result.stderr.trim().split('\n'), [
+            'at most 64 breakpoints are supported', 'At most 64 variable watches are supported'
+        ]);
+        const receipt = JSON.parse(result.stdout);
+        assert.equal(receipt.status, 'completed');
+        assert.equal(receipt.stdout, '7\r\n');
+        assert.deepEqual(receipt.stops.map(stop => stop.basicLine), [10, 20, 40]);
+        const [before, after] = receipt.watches.map(entry => entry.values);
+        assert.equal(Object.keys(before).length, 64);
+        assert.equal(before['total%'].value, '1');
+        assert.ok(Object.hasOwn(before, 'w0'));
+        assert.ok(!Object.hasOwn(before, 'extra%'));
+        assert.equal(Object.keys(after).length, 64);
+        assert.ok(!Object.hasOwn(after, 'w0'));
+        assert.equal(after['extra%'].value, '4');
+    });
+
+test('debug CLI stops a script at its first breakpoint or watch capacity error',
+    {skip: isWindows}, async t => {
+        const dir = await mkdtemp(join(tmpdir(), 'crisp-debug-cli-script-capacity-'));
+        t.after(() => rm(dir, {recursive: true, force: true}));
+        await writeFile(join(dir, 'script.bas'), 'PRINT "unreached"\n');
+        for (const [prefix, expected] of [['break ', /64 breakpoints/], ['watch w', /64 variable watches/]]) {
+            const commands = Array.from({length: 65}, (_, i) => prefix + (i + 1)).concat('continue');
+            const result = run(['script.bas', '--commands', commands.join(';'), '--json'], dir);
+            assert.equal(result.status, 1, result.stderr || result.stdout);
+            const receipt = JSON.parse(result.stdout);
+            assert.equal(receipt.status, 'error');
+            assert.match(receipt.error.message, expected);
+        }
+    });
+
 test('debug CLI supports watch, unwatch, print, and where commands', {skip: isWindows}, async t => {
     const dir = await mkdtemp(join(tmpdir(), 'crisp-debug-cli-watch-'));
     t.after(() => rm(dir, {recursive: true, force: true}));

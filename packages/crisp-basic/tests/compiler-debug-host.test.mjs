@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {mkdtemp, access, rm} from 'node:fs/promises';
+import {mkdtemp, access, rm, writeFile} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import {setTimeout as delay} from 'node:timers/promises';
 import {createCompiledDebugSession} from '../src/compiled-debug-session.mjs';
 
 const posix = {skip: process.platform === 'win32' ? 'POSIX descriptor transport; Windows explicitly unsupported' : false};
@@ -86,6 +87,87 @@ test('debug host validates breakpoint coordinates and preserves canonical physic
         '{"cmd":"setBasicBreakpoints","lines":[]}\n'+
         '{"cmd":"setBreakpoints","lines":[2147483647]}\n'+
         '{"cmd":"continue"}\n');
+});
+
+test('pause coalesces requests per resume and preserves the existing step waiter', posix, async t => {
+    const event = reason => JSON.stringify({event: 'stopped', reason, line: 2, basicLine: 20, depth: 0}) + '\n';
+    const session = fake(t, `
+        const fs = require('node:fs');
+        const commands = require('node:readline').createInterface({input: fs.createReadStream(null, {fd: 4})});
+        fs.writeSync(3, ${JSON.stringify(entry)});
+        commands.on('line', line => {
+            fs.writeSync(1, line + '\\n');
+            const {cmd} = JSON.parse(line);
+            if (cmd === 'pause') fs.writeSync(3, ${JSON.stringify(event('pause'))});
+            if (cmd === 'terminate') process.exit(0);
+        });`);
+    assert.throws(() => session.pause(), /running/);
+    await session.waitForStop();
+    assert.throws(() => session.pause(), /running/);
+    const step = session.next();
+    await assert.rejects(session.waitForStop(), /waiter/);
+    for (let i = 0; i < 100; i++) session.pause();
+    assert.equal((await step).reason, 'pause');
+    session.continue();
+    session.pause();
+    assert.equal((await session.waitForStop()).reason, 'pause');
+    const done = await session.terminate();
+    assert.deepEqual(done.stdout.toString().trim().split('\n').map(line => JSON.parse(line).cmd),
+        ['next', 'pause', 'continue', 'pause', 'terminate']);
+    assert.throws(() => session.pause(), /exited/);
+});
+
+test('a pause event requires a current request, including after a natural stop wins', posix, async t => {
+    const session = fake(t, `
+        const fs = require('node:fs');
+        const commands = require('node:readline').createInterface({input: fs.createReadStream(null, {fd: 4})});
+        fs.writeSync(3, ${JSON.stringify(entry)});
+        commands.on('line', line => {
+            const {cmd} = JSON.parse(line);
+            const stop = reason => fs.writeSync(3, JSON.stringify({event: 'stopped', reason, line: 2, basicLine: 20, depth: 0})+'\\n');
+            if (cmd === 'pause') stop('breakpoint');
+            if (cmd === 'step') stop('pause');
+        });`);
+    await session.waitForStop();
+    session.continue();
+    session.pause();
+    assert.equal((await session.waitForStop()).reason, 'breakpoint');
+    await assert.rejects(session.step(), /Unsolicited debug pause/);
+    await assert.rejects(session.waitForExit(), /Unsolicited debug pause/);
+});
+
+test('a pause racing a closed command pipe preserves the real program exit', posix, async t => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'crispbasic-debug-pause-exit-'));
+    t.after(() => rm(dir, {recursive: true, force: true}));
+    const closed = path.join(dir, 'closed'), finish = path.join(dir, 'finish');
+    const session = fake(t, `
+        const fs = require('node:fs');
+        fs.writeSync(3, ${JSON.stringify(entry)});
+        const byte = Buffer.alloc(1);
+        do { if (fs.readSync(4, byte, 0, 1, null) !== 1) process.exit(2); } while (byte[0] !== 10);
+        fs.closeSync(4);
+        fs.writeFileSync(${JSON.stringify(closed)}, '');
+        setInterval(() => {
+            if (fs.existsSync(${JSON.stringify(finish)})) {
+                fs.writeSync(2, 'program diagnostic');
+                process.exit(23);
+            }
+        }, 5);`, {timeoutMs: 5000});
+    await session.waitForStop();
+    session.continue();
+    // Wait for the peer to close fd 4, making the late write deterministic.
+    for (let i = 0; ; i++) {
+        try { await access(closed); break; }
+        catch (error) {
+            if (error.code !== 'ENOENT' || i >= 400) throw error;
+        }
+        await delay(5);
+    }
+    session.pause();
+    const [done] = await Promise.all([session.waitForExit(),
+        assert.rejects(session.waitForStop(), /exited \(code=23/), writeFile(finish, '')]);
+    assert.equal(done.exitCode, 23);
+    assert.equal(done.stderr.toString(), 'program diagnostic');
 });
 
 test('debug host timeout kills inherited-pipe descendants and reaps completion', {...posix, timeout: 5000}, async t => {

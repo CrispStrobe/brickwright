@@ -103,6 +103,29 @@ test('generated binary fails closed without a host and preserves explicit provid
     assert.match(result.stderr.toString(), /BASIC line 1: graphics host request failed/);
 });
 
+test('native pipe status 17 is error 17 under ON ERROR and report mode follows the handler', posix, async t => {
+    const {exe} = await compile(t, `PRINT "start"
+PROCtry
+k%=GET
+PRINT ;k%
+END
+DEF PROCtry
+ON ERROR LOCAL PRINT "E";ERR;":";REPORT$:ENDPROC
+k%=GET
+PRINT "unreached"
+ENDPROC
+`);
+    const requests = [];
+    const result = await runCompiledNativeGraphics(exe, {provider: {request(operation, args) {
+        requests.push([operation, Array.from(args)]);
+        if (requests.length === 2) return {status: 17, results: []};
+        return operation === 4 ? [65] : [];
+    }}});
+    assert.equal(result.exitCode, 0, result.stderr.toString());
+    assert.equal(result.stdout.toString('latin1').replace(/\r\n/g, '\n'), 'start\nE17:Escape\n65\n');
+    assert.deepEqual(requests, [[21, [1]], [4, []], [21, [0]], [4, []]]);
+});
+
 test('watermark waits for delayed stdout on a separate pipe and then for async delivery', posix, async () => {
     let delivered = false;
     const result = await fixture(`fs.writeSync(3,packet({watermark:3n}));
@@ -116,7 +139,7 @@ setTimeout(()=>process.stdout.write('abc',()=>{reply();}),30);`, {provider: {
 
 const badPackets = [
     ['unknown magic', 'packet({magic:0x43424758})', /magic|version/],
-    ['unknown operation', 'packet({op:17})', /Unknown compiled graphics operation/],
+    ['unknown operation', 'packet({op:99})', /Unknown compiled graphics operation/],
     ['negative argument count', 'packet({argc:-1})', /argument count/],
     ['incorrect result count', 'packet({results:2})', /arity/],
     ['incorrect payload bytes', 'packet({length:4})', /arity/],

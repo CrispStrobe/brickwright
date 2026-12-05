@@ -1,0 +1,57 @@
+{
+  "baselineHead": "d719fac81baf1fae9a06ed9562463e2ab8518062",
+  "baselineTree": "544514f9a59f3b6ac4b21e1a4eef675388af972d",
+  "files": [
+    {
+      "path": "src/compiler/index.mjs",
+      "sha256": "af5b0aafd970ffefbc059cda21a6ff0c77f8ea4223a7240115fc4a7075b93d64"
+    },
+    {
+      "path": "src/compiler/compact.mjs",
+      "sha256": "318dcffdcdee543478d87ba130f390f75ff2afbffcce633275bbd28c1270fa23"
+    },
+    {
+      "path": "src/compiler/compact-platforms.mjs",
+      "sha256": "f954604b0c2f844ac7130d97e685ca62f28d65f79e264436bd5e64e9620f8662"
+    },
+    {
+      "path": "tests/compiler-block-if-continuation-core.test.mjs",
+      "sha256": "8db7d782479cd61e0df587c6f964bec0512fb2693245933ef415f245c70d066d"
+    },
+    {
+      "path": "tests/compiler-block-if-continuation-cases.mjs",
+      "sha256": "877ff84f64a749442e0cd01ac96d9b7325962876684ba563a37774cec110e862"
+    },
+    {
+      "path": "tests/compiler-block-if-continuation.test.mjs",
+      "sha256": "03c242cf1bfff74dfeea205e411de0bd46e960bf13d2312fe12ed3bb395261d7"
+    },
+    {
+      "path": "tests/compiler-block-if-continuation-wasm.test.mjs",
+      "sha256": "3f0ee2672309d47e1a043e36eab5d44de9d27e24ac4eeab67d049f77412d6c15"
+    }
+  ],
+  "runtime": {
+    "version": 1,
+    "backend": "bbcsdl-native",
+    "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+    "platform": "linux",
+    "architecture": "x64",
+    "target": "linux-x64",
+    "buildHost": "linux-x64",
+    "crossCompiled": false,
+    "compilerFlags": [],
+    "assemblerSource": "src/bbasmb_x86_64.c",
+    "dataSource": "src/bbdata_x86_64.nas",
+    "compiler": "gcc (Debian 14.2.0-19) 14.2.0",
+    "assembler": "NASM version 2.16.03 compiled on Dec  4 2026",
+    "binarySha256": "64269ac5faf93c9c0b25e5bb35645909eefff5215c96d0d33c0e98853573b99c"
+  },
+  "nasmSource": {
+    "url": "https://www.nasm.us/pub/nasm/releasebuilds/2.16.03/nasm-2.16.03.tar.xz",
+    "archiveSha256": "1412a1c760bbd05db026b6c0d1657affd6631cd0a63cddb6f73cc6d4aa616148",
+    "binarySha256": "232e3e7fb2edffd7504628254b0ccb674cfc2b08cdba37af02676b8362a3aac3"
+  },
+  "node": "v24.22.3",
+  "note": "Frozen detached baseline; only .build symlink is untracked. No source modifications in this tree."
+}

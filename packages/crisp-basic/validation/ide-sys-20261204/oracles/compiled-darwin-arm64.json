@@ -1,0 +1,830 @@
+{
+ "schemaVersion": 1,
+ "mode": "compiled",
+ "host": "darwin-arm64",
+ "node": "v26.4.0",
+ "pack": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+ "cases": [
+  {
+   "id": "resolve-table",
+   "source": "PRINT \"SDL_CaptureMouse \";SYS(\"SDL_CaptureMouse\") <> 0\nPRINT \"SDL_CloseAudioDevice \";SYS(\"SDL_CloseAudioDevice\") <> 0\nPRINT \"SDL_free \";SYS(\"SDL_free\") <> 0\nPRINT \"SDL_GetClipboardText \";SYS(\"SDL_GetClipboardText\") <> 0\nPRINT \"SDL_GetPerformanceCounter \";SYS(\"SDL_GetPerformanceCounter\") <> 0\nPRINT \"SDL_GetWindowFlags \";SYS(\"SDL_GetWindowFlags\") <> 0\nPRINT \"SDL_HasClipboardText \";SYS(\"SDL_HasClipboardText\") <> 0\nPRINT \"SDL_IsChromebook \";SYS(\"SDL_IsChromebook\") <> 0\nPRINT \"SDL_malloc \";SYS(\"SDL_malloc\") <> 0\nPRINT \"SDL_MaximizeWindow \";SYS(\"SDL_MaximizeWindow\") <> 0\nPRINT \"SDL_memcpy \";SYS(\"SDL_memcpy\") <> 0\nPRINT \"SDL_PushEvent \";SYS(\"SDL_PushEvent\") <> 0\nPRINT \"SDL_SetClipboardText \";SYS(\"SDL_SetClipboardText\") <> 0\nPRINT \"SDL_SetHint \";SYS(\"SDL_SetHint\") <> 0\nPRINT \"SDL_SetWindowFullscreen \";SYS(\"SDL_SetWindowFullscreen\") <> 0\nPRINT \"SDL_SetWindowTitle \";SYS(\"SDL_SetWindowTitle\") <> 0\nPRINT \"SDL_AndroidGetActivity \";SYS(\"SDL_AndroidGetActivity\") <> 0\nPRINT \"SDL_AndroidGetJNIEnv \";SYS(\"SDL_AndroidGetJNIEnv\") <> 0\nPRINT \"CloseClipboard \";SYS(\"CloseClipboard\") <> 0\nPRINT \"DeleteObject \";SYS(\"DeleteObject\") <> 0\nPRINT \"EmptyClipboard \";SYS(\"EmptyClipboard\") <> 0\nPRINT \"GetClipboardData \";SYS(\"GetClipboardData\") <> 0\nPRINT \"GetForegroundWindow \";SYS(\"GetForegroundWindow\") <> 0\nPRINT \"GetPaletteEntries \";SYS(\"GetPaletteEntries\") <> 0\nPRINT \"GetProcAddress \";SYS(\"GetProcAddress\") <> 0\nPRINT \"GlobalAlloc \";SYS(\"GlobalAlloc\") <> 0\nPRINT \"GlobalLock \";SYS(\"GlobalLock\") <> 0\nPRINT \"GlobalUnlock \";SYS(\"GlobalUnlock\") <> 0\nPRINT \"IsClipboardFormatAvailable \";SYS(\"IsClipboardFormatAvailable\") <> 0\nPRINT \"IsZoomed \";SYS(\"IsZoomed\") <> 0\nPRINT \"LoadLibraryA \";SYS(\"LoadLibraryA\") <> 0\nPRINT \"MultiByteToWideChar \";SYS(\"MultiByteToWideChar\") <> 0\nPRINT \"OpenClipboard \";SYS(\"OpenClipboard\") <> 0\nPRINT \"QueryPerformanceCounter \";SYS(\"QueryPerformanceCounter\") <> 0\nPRINT \"SelectObject \";SYS(\"SelectObject\") <> 0\nPRINT \"SendMessage \";SYS(\"SendMessage\") <> 0\nPRINT \"SetClipboardData \";SYS(\"SetClipboardData\") <> 0\nPRINT \"SetPaletteEntries \";SYS(\"SetPaletteEntries\") <> 0\nPRINT \"SetStretchBltMode \";SYS(\"SetStretchBltMode\") <> 0\nPRINT \"SetWindowText \";SYS(\"SetWindowText\") <> 0\nPRINT \"ShellExecute \";SYS(\"ShellExecute\") <> 0\nPRINT \"ShellExecuteA \";SYS(\"ShellExecuteA\") <> 0\nPRINT \"ShowWindow \";SYS(\"ShowWindow\") <> 0\nPRINT \"WideCharToMultiByte \";SYS(\"WideCharToMultiByte\") <> 0\nPRINT \"WinExec \";SYS(\"WinExec\") <> 0\nPRINT \"emscripten_run_script_string \";SYS(\"emscripten_run_script_string\") <> 0\n"
+  },
+  {
+   "id": "absent-SDL_AndroidGetActivity",
+   "source": "ON ERROR PRINT \"E\";ERR;\" \";REPORT$ : END\nIF SYS(\"SDL_AndroidGetActivity\") THEN PRINT \"present\" : END\nSYS \"SDL_AndroidGetActivity\", FNside, \"text\" TO r%\nPRINT \"after\"\nEND\nDEF FNside : PRINT \"side\" : =1\n"
+  },
+  {
+   "id": "absent-SDL_AndroidGetJNIEnv",
+   "source": "ON ERROR PRINT \"E\";ERR;\" \";REPORT$ : END\nIF SYS(\"SDL_AndroidGetJNIEnv\") THEN PRINT \"present\" : END\nSYS \"SDL_AndroidGetJNIEnv\", FNside, \"text\" TO r%\nPRINT \"after\"\nEND\nDEF FNside : PRINT \"side\" : =1\n"
+  },
+  {
+   "id": "absent-CloseClipboard",
+   "source": "ON ERROR PRINT \"E\";ERR;\" \";REPORT$ : END\nIF SYS(\"CloseClipboard\") THEN PRINT \"present\" : END\nSYS \"CloseClipboard\", FNside, \"text\" TO r%\nPRINT \"after\"\nEND\nDEF FNside : PRINT \"side\" : =1\n"
+  },
+  {
+   "id": "absent-DeleteObject",
+   "source": "ON ERROR PRINT \"E\";ERR;\" \";REPORT$ : END\nIF SYS(\"DeleteObject\") THEN PRINT \"present\" : END\nSYS \"DeleteObject\", FNside, \"text\" TO r%\nPRINT \"after\"\nEND\nDEF FNside : PRINT \"side\" : =1\n"
+  },
+  {
+   "id": "absent-EmptyClipboard",
+   "source": "ON ERROR PRINT \"E\";ERR;\" \";REPORT$ : END\nIF SYS(\"EmptyClipboard\") THEN PRINT \"present\" : END\nSYS \"EmptyClipboard\", FNside, \"text\" TO r%\nPRINT \"after\"\nEND\nDEF FNside : PRINT \"side\" : =1\n"
+  },
+  {
+   "id": "absent-GetClipboardData",
+   "source": "ON ERROR PRINT \"E\";ERR;\" \";REPORT$ : END\nIF SYS(\"GetClipboardData\") THEN PRINT \"present\" : END\nSYS \"GetClipboardData\", FNside, \"text\" TO r%\nPRINT \"after\"\nEND\nDEF FNside : PRINT \"side\" : =1\n"
+  },
+  {
+   "id": "absent-GetForegroundWindow",
+   "source": "ON ERROR PRINT \"E\";ERR;\" \";REPORT$ : END\nIF SYS(\"GetForegroundWindow\") THEN PRINT \"present\" : END\nSYS \"GetForegroundWindow\", FNside, \"text\" TO r%\nPRINT \"after\"\nEND\nDEF FNside : PRINT \"side\" : =1\n"
+  },
+  {
+   "id": "absent-GetPaletteEntries",
+   "source": "ON ERROR PRINT \"E\";ERR;\" \";REPORT$ : END\nIF SYS(\"GetPaletteEntries\") THEN PRINT \"present\" : END\nSYS \"GetPaletteEntries\", FNside, \"text\" TO r%\nPRINT \"after\"\nEND\nDEF FNside : PRINT \"side\" : =1\n"
+  },
+  {
+   "id": "absent-GetProcAddress",
+   "source": "ON ERROR PRINT \"E\";ERR;\" \";REPORT$ : END\nIF SYS(\"GetProcAddress\") THEN PRINT \"present\" : END\nSYS \"GetProcAddress\", FNside, \"text\" TO r%\nPRINT \"after\"\nEND\nDEF FNside : PRINT \"side\" : =1\n"
+  },
+  {
+   "id": "absent-GlobalAlloc",
+   "source": "ON ERROR PRINT \"E\";ERR;\" \";REPORT$ : END\nIF SYS(\"GlobalAlloc\") THEN PRINT \"present\" : END\nSYS \"GlobalAlloc\", FNside, \"text\" TO r%\nPRINT \"after\"\nEND\nDEF FNside : PRINT \"side\" : =1\n"
+  },
+  {
+   "id": "absent-GlobalLock",
+   "source": "ON ERROR PRINT \"E\";ERR;\" \";REPORT$ : END\nIF SYS(\"GlobalLock\") THEN PRINT \"present\" : END\nSYS \"GlobalLock\", FNside, \"text\" TO r%\nPRINT \"after\"\nEND\nDEF FNside : PRINT \"side\" : =1\n"
+  },
+  {
+   "id": "absent-GlobalUnlock",
+   "source": "ON ERROR PRINT \"E\";ERR;\" \";REPORT$ : END\nIF SYS(\"GlobalUnlock\") THEN PRINT \"present\" : END\nSYS \"GlobalUnlock\", FNside, \"text\" TO r%\nPRINT \"after\"\nEND\nDEF FNside : PRINT \"side\" : =1\n"
+  },
+  {
+   "id": "absent-IsClipboardFormatAvailable",
+   "source": "ON ERROR PRINT \"E\";ERR;\" \";REPORT$ : END\nIF SYS(\"IsClipboardFormatAvailable\") THEN PRINT \"present\" : END\nSYS \"IsClipboardFormatAvailable\", FNside, \"text\" TO r%\nPRINT \"after\"\nEND\nDEF FNside : PRINT \"side\" : =1\n"
+  },
+  {
+   "id": "absent-IsZoomed",
+   "source": "ON ERROR PRINT \"E\";ERR;\" \";REPORT$ : END\nIF SYS(\"IsZoomed\") THEN PRINT \"present\" : END\nSYS \"IsZoomed\", FNside, \"text\" TO r%\nPRINT \"after\"\nEND\nDEF FNside : PRINT \"side\" : =1\n"
+  },
+  {
+   "id": "absent-LoadLibraryA",
+   "source": "ON ERROR PRINT \"E\";ERR;\" \";REPORT$ : END\nIF SYS(\"LoadLibraryA\") THEN PRINT \"present\" : END\nSYS \"LoadLibraryA\", FNside, \"text\" TO r%\nPRINT \"after\"\nEND\nDEF FNside : PRINT \"side\" : =1\n"
+  },
+  {
+   "id": "absent-MultiByteToWideChar",
+   "source": "ON ERROR PRINT \"E\";ERR;\" \";REPORT$ : END\nIF SYS(\"MultiByteToWideChar\") THEN PRINT \"present\" : END\nSYS \"MultiByteToWideChar\", FNside, \"text\" TO r%\nPRINT \"after\"\nEND\nDEF FNside : PRINT \"side\" : =1\n"
+  },
+  {
+   "id": "absent-OpenClipboard",
+   "source": "ON ERROR PRINT \"E\";ERR;\" \";REPORT$ : END\nIF SYS(\"OpenClipboard\") THEN PRINT \"present\" : END\nSYS \"OpenClipboard\", FNside, \"text\" TO r%\nPRINT \"after\"\nEND\nDEF FNside : PRINT \"side\" : =1\n"
+  },
+  {
+   "id": "absent-QueryPerformanceCounter",
+   "source": "ON ERROR PRINT \"E\";ERR;\" \";REPORT$ : END\nIF SYS(\"QueryPerformanceCounter\") THEN PRINT \"present\" : END\nSYS \"QueryPerformanceCounter\", FNside, \"text\" TO r%\nPRINT \"after\"\nEND\nDEF FNside : PRINT \"side\" : =1\n"
+  },
+  {
+   "id": "absent-SelectObject",
+   "source": "ON ERROR PRINT \"E\";ERR;\" \";REPORT$ : END\nIF SYS(\"SelectObject\") THEN PRINT \"present\" : END\nSYS \"SelectObject\", FNside, \"text\" TO r%\nPRINT \"after\"\nEND\nDEF FNside : PRINT \"side\" : =1\n"
+  },
+  {
+   "id": "absent-SendMessage",
+   "source": "ON ERROR PRINT \"E\";ERR;\" \";REPORT$ : END\nIF SYS(\"SendMessage\") THEN PRINT \"present\" : END\nSYS \"SendMessage\", FNside, \"text\" TO r%\nPRINT \"after\"\nEND\nDEF FNside : PRINT \"side\" : =1\n"
+  },
+  {
+   "id": "absent-SetClipboardData",
+   "source": "ON ERROR PRINT \"E\";ERR;\" \";REPORT$ : END\nIF SYS(\"SetClipboardData\") THEN PRINT \"present\" : END\nSYS \"SetClipboardData\", FNside, \"text\" TO r%\nPRINT \"after\"\nEND\nDEF FNside : PRINT \"side\" : =1\n"
+  },
+  {
+   "id": "absent-SetPaletteEntries",
+   "source": "ON ERROR PRINT \"E\";ERR;\" \";REPORT$ : END\nIF SYS(\"SetPaletteEntries\") THEN PRINT \"present\" : END\nSYS \"SetPaletteEntries\", FNside, \"text\" TO r%\nPRINT \"after\"\nEND\nDEF FNside : PRINT \"side\" : =1\n"
+  },
+  {
+   "id": "absent-SetStretchBltMode",
+   "source": "ON ERROR PRINT \"E\";ERR;\" \";REPORT$ : END\nIF SYS(\"SetStretchBltMode\") THEN PRINT \"present\" : END\nSYS \"SetStretchBltMode\", FNside, \"text\" TO r%\nPRINT \"after\"\nEND\nDEF FNside : PRINT \"side\" : =1\n"
+  },
+  {
+   "id": "absent-SetWindowText",
+   "source": "ON ERROR PRINT \"E\";ERR;\" \";REPORT$ : END\nIF SYS(\"SetWindowText\") THEN PRINT \"present\" : END\nSYS \"SetWindowText\", FNside, \"text\" TO r%\nPRINT \"after\"\nEND\nDEF FNside : PRINT \"side\" : =1\n"
+  },
+  {
+   "id": "absent-ShellExecute",
+   "source": "ON ERROR PRINT \"E\";ERR;\" \";REPORT$ : END\nIF SYS(\"ShellExecute\") THEN PRINT \"present\" : END\nSYS \"ShellExecute\", FNside, \"text\" TO r%\nPRINT \"after\"\nEND\nDEF FNside : PRINT \"side\" : =1\n"
+  },
+  {
+   "id": "absent-ShellExecuteA",
+   "source": "ON ERROR PRINT \"E\";ERR;\" \";REPORT$ : END\nIF SYS(\"ShellExecuteA\") THEN PRINT \"present\" : END\nSYS \"ShellExecuteA\", FNside, \"text\" TO r%\nPRINT \"after\"\nEND\nDEF FNside : PRINT \"side\" : =1\n"
+  },
+  {
+   "id": "absent-ShowWindow",
+   "source": "ON ERROR PRINT \"E\";ERR;\" \";REPORT$ : END\nIF SYS(\"ShowWindow\") THEN PRINT \"present\" : END\nSYS \"ShowWindow\", FNside, \"text\" TO r%\nPRINT \"after\"\nEND\nDEF FNside : PRINT \"side\" : =1\n"
+  },
+  {
+   "id": "absent-WideCharToMultiByte",
+   "source": "ON ERROR PRINT \"E\";ERR;\" \";REPORT$ : END\nIF SYS(\"WideCharToMultiByte\") THEN PRINT \"present\" : END\nSYS \"WideCharToMultiByte\", FNside, \"text\" TO r%\nPRINT \"after\"\nEND\nDEF FNside : PRINT \"side\" : =1\n"
+  },
+  {
+   "id": "absent-WinExec",
+   "source": "ON ERROR PRINT \"E\";ERR;\" \";REPORT$ : END\nIF SYS(\"WinExec\") THEN PRINT \"present\" : END\nSYS \"WinExec\", FNside, \"text\" TO r%\nPRINT \"after\"\nEND\nDEF FNside : PRINT \"side\" : =1\n"
+  },
+  {
+   "id": "absent-emscripten_run_script_string",
+   "source": "ON ERROR PRINT \"E\";ERR;\" \";REPORT$ : END\nIF SYS(\"emscripten_run_script_string\") THEN PRINT \"present\" : END\nSYS \"emscripten_run_script_string\", FNside, \"text\" TO r%\nPRINT \"after\"\nEND\nDEF FNside : PRINT \"side\" : =1\n"
+  },
+  {
+   "id": "sdlide-49-50-60",
+   "source": "ON ERROR PRINT \"E\";ERR;\" \";REPORT$ : END\nTitle$ = \"SDLIDE version 1.44a\"\nSYS \"SDL_SetWindowTitle\", @hwnd%, Title$, @memhdc%\nSYS \"SDL_GetPerformanceCounter\" TO N%%\nPRINT N%% > 0\nSession$ = STR$(N%% AND &7FFFFFF)\nPRINT LEN(Session$) > 0\nSYS \"SDL_SetHint\", \"SDL_RENDER_SCALE_QUALITY\", \"linear\"\nSYS \"SDL_SetHint\", \"SDL_RENDER_SCALE_QUALITY\", \"linear\" TO h%\nPRINT h%\n"
+  },
+  {
+   "id": "touchide-9",
+   "source": "ON ERROR PRINT \"E\";ERR;\" \";REPORT$ : END\nChromebook% = FALSE\nIF SYS(\"SDL_IsChromebook\") SYS \"SDL_IsChromebook\" TO Chromebook%\nPRINT Chromebook%\n"
+  },
+  {
+   "id": "window-flags",
+   "source": "ON ERROR PRINT \"E\";ERR;\" \";REPORT$ : END\nSYS \"SDL_GetWindowFlags\", @hwnd%, @memhdc% TO F%\nPRINT ~(F% AND &1FF)\nSYS \"SDL_GetWindowFlags\", @hwnd% TO maximized%\nPRINT ~(maximized% AND &1FF)\nPRINT (F% AND &1FF) = (maximized% AND &1FF)\n"
+  },
+  {
+   "id": "handles",
+   "source": "ON ERROR PRINT \"E\";ERR;\" \";REPORT$ : END\nPRINT @hwnd% <> 0, @memhdc% <> 0, @hwnd% = @hwnd%, @hwnd% <> @memhdc%\nPRINT @hpal% <> 0, @hpal% <> @hwnd%, @hwo%\n"
+  },
+  {
+   "id": "clipboard-query",
+   "source": "ON ERROR PRINT \"E\";ERR;\" \";REPORT$ : END\nSYS \"SDL_HasClipboardText\" TO F%\nPRINT F% = 0 OR F% = 1\n"
+  },
+  {
+   "id": "capture-mouse",
+   "source": "ON ERROR PRINT \"E\";ERR;\" \";REPORT$ : END\nDragging% = 0\nSYS \"SDL_CaptureMouse\", Dragging% <> 0, @memhdc% TO r%\nPRINT r% = 0 OR r% = -1\n"
+  },
+  {
+   "id": "malloc-memcpy-free",
+   "source": "ON ERROR PRINT \"E\";ERR;\" \";REPORT$ : END\nSYS \"SDL_malloc\", 16 TO m%%\nPRINT m%% <> 0\nSYS \"SDL_memcpy\", m%%, \"abc\", 4 TO r%%\nPRINT r%% - m%%\nSYS \"SDL_memcpy\", m%%, \"abc\", 4 TO r%\nPRINT r% = FNlow(m%%)\nClipBoard%% = m%% : a$ = \"xyz\"\nSYS \"SDL_memcpy\", ClipBoard%%, a$, LEN(a$) + 1\nSYS \"SDL_free\", m%%\nPRINT \"freed\"\nEND\nDEF FNlow(v%%)\nLOCAL l%%\nl%% = v%% - (v%% >> 32) * 4294967296\nIF l%% >= 2147483648 THEN l%% -= 4294967296\n=l%%\n"
+  },
+  {
+   "id": "to-truncation",
+   "source": "ON ERROR PRINT \"E\";ERR;\" \";REPORT$ : END\nSYS \"SDL_memcpy\", 0, \"x\", 0 TO r%\nSYS \"SDL_memcpy\", 0, \"x\", 0 TO r%%\nPRINT r%;\" \";r%% = 0\nSYS \"SDL_memcpy\", 1, \"x\", 0 TO r%\nSYS \"SDL_memcpy\", 1, \"x\", 0 TO r%%\nPRINT r%;\" \";r%% = 1\nSYS \"SDL_memcpy\", -1, \"x\", 0 TO r%\nSYS \"SDL_memcpy\", -1, \"x\", 0 TO r%%\nPRINT r%;\" \";r%% = -1\nSYS \"SDL_memcpy\", 2147483647, \"x\", 0 TO r%\nSYS \"SDL_memcpy\", 2147483647, \"x\", 0 TO r%%\nPRINT r%;\" \";r%% = 2147483647\nSYS \"SDL_memcpy\", 2147483648, \"x\", 0 TO r%\nSYS \"SDL_memcpy\", 2147483648, \"x\", 0 TO r%%\nPRINT r%;\" \";r%% = 2147483648\nSYS \"SDL_memcpy\", 4294967295, \"x\", 0 TO r%\nSYS \"SDL_memcpy\", 4294967295, \"x\", 0 TO r%%\nPRINT r%;\" \";r%% = 4294967295\nSYS \"SDL_memcpy\", 4294967296, \"x\", 0 TO r%\nSYS \"SDL_memcpy\", 4294967296, \"x\", 0 TO r%%\nPRINT r%;\" \";r%% = 4294967296\nSYS \"SDL_memcpy\", 6442450945, \"x\", 0 TO r%\nSYS \"SDL_memcpy\", 6442450945, \"x\", 0 TO r%%\nPRINT r%;\" \";r%% = 6442450945\nSYS \"SDL_memcpy\", -2147483649, \"x\", 0 TO r%\nSYS \"SDL_memcpy\", -2147483649, \"x\", 0 TO r%%\nPRINT r%;\" \";r%% = -2147483649\n"
+  },
+  {
+   "id": "real-argument",
+   "source": "ON ERROR PRINT \"E\";ERR;\" \";REPORT$ : END\nSYS \"SDL_memcpy\", 9223372036854775807, \"x\", 0 TO r%%\nPRINT r%% = 9223372036854775807\n"
+  },
+  {
+   "id": "hwo",
+   "source": "ON ERROR PRINT \"E\";ERR;\" \";REPORT$ : END\nh% = @hwo%\n@hwo% = 0\nPRINT @hwo%\n@hwo% = h%\nPRINT @hwo% = h%\n"
+  },
+  {
+   "id": "by-address",
+   "source": "ON ERROR PRINT \"E\";ERR;\" \";REPORT$ : END\nf%% = SYS(\"SDL_malloc\")\nSYS f%%, 8 TO p%%\nPRINT p%% <> 0\ng%% = SYS(\"SDL_free\")\nSYS g%%, p%%\nPRINT \"done\"\n"
+  },
+  {
+   "id": "error-8-zero",
+   "source": "ON ERROR PRINT \"E\";ERR;\" \";REPORT$ : END\nSYS 0\n"
+  },
+  {
+   "id": "error-8-ffff",
+   "source": "ON ERROR PRINT \"E\";ERR;\" \";REPORT$ : END\nSYS &FFFF\n"
+  },
+  {
+   "id": "error-8-missing-by-address",
+   "source": "ON ERROR PRINT \"E\";ERR;\" \";REPORT$ : END\nSYS SYS(\"GlobalAlloc\"), 0\n"
+  },
+  {
+   "id": "error-31-integers",
+   "source": "ON ERROR PRINT \"E\";ERR;\" \";REPORT$ : END\nf%% = SYS(\"SDL_free\")\nSYS f%%,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,FNx,FNx\nEND\nDEF FNx : PRINT \"x\" : =0\n"
+  },
+  {
+   "id": "error-31-reals",
+   "source": "ON ERROR PRINT \"E\";ERR;\" \";REPORT$ : END\nf%% = SYS(\"SDL_free\")\nSYS f%%,0.5,1.5,2.5,3.5,4.5,5.5,6.5,7.5,8.5,FNx\nEND\nDEF FNx : PRINT \"x\" : =0\n"
+  },
+  {
+   "id": "error-51-local",
+   "source": "PROCa : PROCa : PRINT \"end\"\nEND\nDEF PROCa\nON ERROR LOCAL PRINT ERR;\" \";REPORT$ : ENDPROC\nSYS \"QueryPerformanceCounter\", ^N%%\nPRINT \"not reached\"\nENDPROC\n"
+  }
+ ],
+ "results": [
+  {
+   "id": "resolve-table",
+   "status": 0,
+   "stdout": "SDL_CaptureMouse -1\r\nSDL_CloseAudioDevice -1\r\nSDL_free -1\r\nSDL_GetClipboardText -1\r\nSDL_GetPerformanceCounter -1\r\nSDL_GetWindowFlags -1\r\nSDL_HasClipboardText -1\r\nSDL_IsChromebook 0\r\nSDL_malloc -1\r\nSDL_MaximizeWindow -1\r\nSDL_memcpy -1\r\nSDL_PushEvent -1\r\nSDL_SetClipboardText -1\r\nSDL_SetHint -1\r\nSDL_SetWindowFullscreen -1\r\nSDL_SetWindowTitle -1\r\nSDL_AndroidGetActivity 0\r\nSDL_AndroidGetJNIEnv 0\r\nCloseClipboard 0\r\nDeleteObject 0\r\nEmptyClipboard 0\r\nGetClipboardData 0\r\nGetForegroundWindow 0\r\nGetPaletteEntries 0\r\nGetProcAddress 0\r\nGlobalAlloc 0\r\nGlobalLock 0\r\nGlobalUnlock 0\r\nIsClipboardFormatAvailable 0\r\nIsZoomed 0\r\nLoadLibraryA 0\r\nMultiByteToWideChar 0\r\nOpenClipboard 0\r\nQueryPerformanceCounter 0\r\nSelectObject 0\r\nSendMessage 0\r\nSetClipboardData 0\r\nSetPaletteEntries 0\r\nSetStretchBltMode 0\r\nSetWindowText 0\r\nShellExecute 0\r\nShellExecuteA 0\r\nShowWindow -1\r\nWideCharToMultiByte 0\r\nWinExec 0\r\nemscripten_run_script_string 0\r\n",
+   "stderr": "",
+   "requests": [
+    "22:01",
+    "22:01",
+    "22:01",
+    "22:01",
+    "22:01",
+    "22:01",
+    "22:01",
+    "22:01",
+    "22:01",
+    "22:01",
+    "22:01",
+    "22:01",
+    "22:01",
+    "22:01",
+    "22:01",
+    "22:01",
+    "22:01",
+    "22:01",
+    "22:01",
+    "22:01",
+    "22:01",
+    "22:01",
+    "22:01",
+    "22:01",
+    "22:01",
+    "22:01",
+    "22:01",
+    "22:01",
+    "22:01",
+    "22:01",
+    "22:01",
+    "22:01",
+    "22:01",
+    "22:01",
+    "22:01",
+    "22:01",
+    "22:01",
+    "22:01",
+    "22:01",
+    "22:01",
+    "22:01",
+    "22:01",
+    "22:01",
+    "22:01",
+    "22:01",
+    "22:01"
+   ]
+  },
+  {
+   "id": "absent-SDL_AndroidGetActivity",
+   "status": 0,
+   "stdout": "E51 No such system call\r\n",
+   "stderr": "",
+   "requests": [
+    "21",
+    "22:01",
+    "22:01"
+   ]
+  },
+  {
+   "id": "absent-SDL_AndroidGetJNIEnv",
+   "status": 0,
+   "stdout": "E51 No such system call\r\n",
+   "stderr": "",
+   "requests": [
+    "21",
+    "22:01",
+    "22:01"
+   ]
+  },
+  {
+   "id": "absent-CloseClipboard",
+   "status": 0,
+   "stdout": "E51 No such system call\r\n",
+   "stderr": "",
+   "requests": [
+    "21",
+    "22:01",
+    "22:01"
+   ]
+  },
+  {
+   "id": "absent-DeleteObject",
+   "status": 0,
+   "stdout": "E51 No such system call\r\n",
+   "stderr": "",
+   "requests": [
+    "21",
+    "22:01",
+    "22:01"
+   ]
+  },
+  {
+   "id": "absent-EmptyClipboard",
+   "status": 0,
+   "stdout": "E51 No such system call\r\n",
+   "stderr": "",
+   "requests": [
+    "21",
+    "22:01",
+    "22:01"
+   ]
+  },
+  {
+   "id": "absent-GetClipboardData",
+   "status": 0,
+   "stdout": "E51 No such system call\r\n",
+   "stderr": "",
+   "requests": [
+    "21",
+    "22:01",
+    "22:01"
+   ]
+  },
+  {
+   "id": "absent-GetForegroundWindow",
+   "status": 0,
+   "stdout": "E51 No such system call\r\n",
+   "stderr": "",
+   "requests": [
+    "21",
+    "22:01",
+    "22:01"
+   ]
+  },
+  {
+   "id": "absent-GetPaletteEntries",
+   "status": 0,
+   "stdout": "E51 No such system call\r\n",
+   "stderr": "",
+   "requests": [
+    "21",
+    "22:01",
+    "22:01"
+   ]
+  },
+  {
+   "id": "absent-GetProcAddress",
+   "status": 0,
+   "stdout": "E51 No such system call\r\n",
+   "stderr": "",
+   "requests": [
+    "21",
+    "22:01",
+    "22:01"
+   ]
+  },
+  {
+   "id": "absent-GlobalAlloc",
+   "status": 0,
+   "stdout": "E51 No such system call\r\n",
+   "stderr": "",
+   "requests": [
+    "21",
+    "22:01",
+    "22:01"
+   ]
+  },
+  {
+   "id": "absent-GlobalLock",
+   "status": 0,
+   "stdout": "E51 No such system call\r\n",
+   "stderr": "",
+   "requests": [
+    "21",
+    "22:01",
+    "22:01"
+   ]
+  },
+  {
+   "id": "absent-GlobalUnlock",
+   "status": 0,
+   "stdout": "E51 No such system call\r\n",
+   "stderr": "",
+   "requests": [
+    "21",
+    "22:01",
+    "22:01"
+   ]
+  },
+  {
+   "id": "absent-IsClipboardFormatAvailable",
+   "status": 0,
+   "stdout": "E51 No such system call\r\n",
+   "stderr": "",
+   "requests": [
+    "21",
+    "22:01",
+    "22:01"
+   ]
+  },
+  {
+   "id": "absent-IsZoomed",
+   "status": 0,
+   "stdout": "E51 No such system call\r\n",
+   "stderr": "",
+   "requests": [
+    "21",
+    "22:01",
+    "22:01"
+   ]
+  },
+  {
+   "id": "absent-LoadLibraryA",
+   "status": 0,
+   "stdout": "E51 No such system call\r\n",
+   "stderr": "",
+   "requests": [
+    "21",
+    "22:01",
+    "22:01"
+   ]
+  },
+  {
+   "id": "absent-MultiByteToWideChar",
+   "status": 0,
+   "stdout": "E51 No such system call\r\n",
+   "stderr": "",
+   "requests": [
+    "21",
+    "22:01",
+    "22:01"
+   ]
+  },
+  {
+   "id": "absent-OpenClipboard",
+   "status": 0,
+   "stdout": "E51 No such system call\r\n",
+   "stderr": "",
+   "requests": [
+    "21",
+    "22:01",
+    "22:01"
+   ]
+  },
+  {
+   "id": "absent-QueryPerformanceCounter",
+   "status": 0,
+   "stdout": "E51 No such system call\r\n",
+   "stderr": "",
+   "requests": [
+    "21",
+    "22:01",
+    "22:01"
+   ]
+  },
+  {
+   "id": "absent-SelectObject",
+   "status": 0,
+   "stdout": "E51 No such system call\r\n",
+   "stderr": "",
+   "requests": [
+    "21",
+    "22:01",
+    "22:01"
+   ]
+  },
+  {
+   "id": "absent-SendMessage",
+   "status": 0,
+   "stdout": "E51 No such system call\r\n",
+   "stderr": "",
+   "requests": [
+    "21",
+    "22:01",
+    "22:01"
+   ]
+  },
+  {
+   "id": "absent-SetClipboardData",
+   "status": 0,
+   "stdout": "E51 No such system call\r\n",
+   "stderr": "",
+   "requests": [
+    "21",
+    "22:01",
+    "22:01"
+   ]
+  },
+  {
+   "id": "absent-SetPaletteEntries",
+   "status": 0,
+   "stdout": "E51 No such system call\r\n",
+   "stderr": "",
+   "requests": [
+    "21",
+    "22:01",
+    "22:01"
+   ]
+  },
+  {
+   "id": "absent-SetStretchBltMode",
+   "status": 0,
+   "stdout": "E51 No such system call\r\n",
+   "stderr": "",
+   "requests": [
+    "21",
+    "22:01",
+    "22:01"
+   ]
+  },
+  {
+   "id": "absent-SetWindowText",
+   "status": 0,
+   "stdout": "E51 No such system call\r\n",
+   "stderr": "",
+   "requests": [
+    "21",
+    "22:01",
+    "22:01"
+   ]
+  },
+  {
+   "id": "absent-ShellExecute",
+   "status": 0,
+   "stdout": "E51 No such system call\r\n",
+   "stderr": "",
+   "requests": [
+    "21",
+    "22:01",
+    "22:01"
+   ]
+  },
+  {
+   "id": "absent-ShellExecuteA",
+   "status": 0,
+   "stdout": "E51 No such system call\r\n",
+   "stderr": "",
+   "requests": [
+    "21",
+    "22:01",
+    "22:01"
+   ]
+  },
+  {
+   "id": "absent-ShowWindow",
+   "status": 0,
+   "stdout": "present\r\n",
+   "stderr": "",
+   "requests": [
+    "21",
+    "22:01"
+   ]
+  },
+  {
+   "id": "absent-WideCharToMultiByte",
+   "status": 0,
+   "stdout": "E51 No such system call\r\n",
+   "stderr": "",
+   "requests": [
+    "21",
+    "22:01",
+    "22:01"
+   ]
+  },
+  {
+   "id": "absent-WinExec",
+   "status": 0,
+   "stdout": "E51 No such system call\r\n",
+   "stderr": "",
+   "requests": [
+    "21",
+    "22:01",
+    "22:01"
+   ]
+  },
+  {
+   "id": "absent-emscripten_run_script_string",
+   "status": 0,
+   "stdout": "E51 No such system call\r\n",
+   "stderr": "",
+   "requests": [
+    "21",
+    "22:01",
+    "22:01"
+   ]
+  },
+  {
+   "id": "sdlide-49-50-60",
+   "status": 0,
+   "stdout": "        -1\r\n        -1\r\n         1\r\n",
+   "stderr": "",
+   "requests": [
+    "21",
+    "22:01",
+    "22:03",
+    "22:03",
+    "22:02",
+    "22:01",
+    "22:02",
+    "22:01",
+    "22:02",
+    "22:01",
+    "22:02"
+   ]
+  },
+  {
+   "id": "touchide-9",
+   "status": 0,
+   "stdout": "         0\r\n",
+   "stderr": "",
+   "requests": [
+    "21",
+    "22:01"
+   ]
+  },
+  {
+   "id": "window-flags",
+   "status": 0,
+   "stdout": "        24\r\n        24\r\n        -1\r\n",
+   "stderr": "",
+   "requests": [
+    "21",
+    "22:01",
+    "22:03",
+    "22:03",
+    "22:02",
+    "22:01",
+    "22:03",
+    "22:02"
+   ]
+  },
+  {
+   "id": "handles",
+   "status": 0,
+   "stdout": "        -1        -1        -1        -1\r\n        -1        -1         0\r\n",
+   "stderr": "",
+   "requests": [
+    "21",
+    "22:03",
+    "22:03",
+    "22:03",
+    "22:03",
+    "22:03",
+    "22:03",
+    "22:03",
+    "22:03",
+    "22:03",
+    "22:03"
+   ]
+  },
+  {
+   "id": "clipboard-query",
+   "status": 0,
+   "stdout": "        -1\r\n",
+   "stderr": "",
+   "requests": [
+    "21",
+    "22:01",
+    "22:02"
+   ]
+  },
+  {
+   "id": "capture-mouse",
+   "status": 0,
+   "stdout": "        -1\r\n",
+   "stderr": "",
+   "requests": [
+    "21",
+    "22:01",
+    "22:03",
+    "22:02"
+   ]
+  },
+  {
+   "id": "malloc-memcpy-free",
+   "status": 0,
+   "stdout": "        -1\r\n         0\r\n        -1\r\nfreed\r\n",
+   "stderr": "",
+   "requests": [
+    "21",
+    "22:01",
+    "22:02",
+    "22:01",
+    "22:02",
+    "22:01",
+    "22:02",
+    "22:01",
+    "22:02",
+    "22:01",
+    "22:02"
+   ]
+  },
+  {
+   "id": "to-truncation",
+   "status": 0,
+   "stdout": "         0 -1\r\n         1 -1\r\n        -1 -1\r\n2.14748365E9 -1\r\n-2.14748365E9 -1\r\n        -1 -1\r\n         0 -1\r\n-2.14748365E9 -1\r\n2.14748365E9 -1\r\n",
+   "stderr": "",
+   "requests": [
+    "21",
+    "22:01",
+    "22:02",
+    "22:01",
+    "22:02",
+    "22:01",
+    "22:02",
+    "22:01",
+    "22:02",
+    "22:01",
+    "22:02",
+    "22:01",
+    "22:02",
+    "22:01",
+    "22:02",
+    "22:01",
+    "22:02",
+    "22:01",
+    "22:02",
+    "22:01",
+    "22:02",
+    "22:01",
+    "22:02",
+    "22:01",
+    "22:02",
+    "22:01",
+    "22:02",
+    "22:01",
+    "22:02",
+    "22:01",
+    "22:02",
+    "22:01",
+    "22:02",
+    "22:01",
+    "22:02",
+    "22:01",
+    "22:02"
+   ]
+  },
+  {
+   "id": "real-argument",
+   "status": 0,
+   "stdout": "        -1\r\n",
+   "stderr": "",
+   "requests": [
+    "21",
+    "22:01",
+    "22:02"
+   ]
+  },
+  {
+   "id": "hwo",
+   "status": 0,
+   "stdout": "         0\r\n        -1\r\n",
+   "stderr": "",
+   "requests": [
+    "21",
+    "22:03",
+    "22:04",
+    "22:03",
+    "22:04",
+    "22:03"
+   ]
+  },
+  {
+   "id": "by-address",
+   "status": 0,
+   "stdout": "        -1\r\ndone\r\n",
+   "stderr": "",
+   "requests": [
+    "21",
+    "22:01",
+    "22:02",
+    "22:01",
+    "22:02"
+   ]
+  },
+  {
+   "id": "error-8-zero",
+   "status": 0,
+   "stdout": "E8 Address out of range\r\n",
+   "stderr": "",
+   "requests": []
+  },
+  {
+   "id": "error-8-ffff",
+   "status": 0,
+   "stdout": "E8 Address out of range\r\n",
+   "stderr": "",
+   "requests": []
+  },
+  {
+   "id": "error-8-missing-by-address",
+   "status": 0,
+   "stdout": "E8 Address out of range\r\n",
+   "stderr": "",
+   "requests": [
+    "21",
+    "22:01"
+   ]
+  },
+  {
+   "id": "error-31-integers",
+   "status": 0,
+   "stdout": "x\r\nE31 Incorrect arguments\r\n",
+   "stderr": "",
+   "requests": [
+    "21",
+    "22:01"
+   ]
+  },
+  {
+   "id": "error-31-reals",
+   "status": 0,
+   "stdout": "E31 Incorrect arguments\r\n",
+   "stderr": "",
+   "requests": [
+    "21",
+    "22:01"
+   ]
+  },
+  {
+   "id": "error-51-local",
+   "status": 0,
+   "stdout": "        51 No such system call\r\n        51 No such system call\r\nend\r\n",
+   "stderr": "",
+   "requests": [
+    "21",
+    "22:01",
+    "22:01"
+   ]
+  }
+ ]
+}

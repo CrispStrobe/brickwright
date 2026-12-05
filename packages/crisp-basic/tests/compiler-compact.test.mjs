@@ -6,7 +6,7 @@ import {mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import {parseCompilerSource} from '../src/compiler/index.mjs';
+import {compileSource, parseCompilerSource} from '../src/compiler/index.mjs';
 import {generateCompactC} from '../src/compiler/compact.mjs';
 import {createNativeSession} from '../src/native-session.mjs';
 import {buildCompactC, validateCompactArtifact} from '../src/compiler-compact-targets.mjs';
@@ -211,6 +211,83 @@ for (const [source, code] of [
         error.diagnostics?.[0]?.code === code);
 });
 
+test('CrispLib CRC emission is opt-in and only includes the used binding', () => {
+    const source = 'PRINT FNclcrc16(65535,49)\n';
+    for (const [target, header] of [['native', 'rich'], ['compact-host', 'arguments']]) {
+        assert.throws(() => compileSource(source, {target}), /undefined FNclcrc16|outside the compact/);
+        const options = {target, allowCrispLibCRC16: true};
+        assert.ok(compileSource(source, options).c.includes(`#include "bindings/basic/${header}.h"`));
+        assert.doesNotMatch(compileSource('PRINT 1\n', options).c, /bindings\/basic|cl_basic_crc16/);
+        assert.throws(() => compileSource('PRINT FNclcrc16(1)\n', options), /expects state and octet/);
+        assert.throws(() => compileSource('END\nDEF FNclcrc16(s,b)=s\n', options), /supplied by CrispLib/);
+    }
+    assert.doesNotThrow(() => compileSource('PRINT FNclcrc16(1,2)\nEND\nDEF FNclcrc16(s,b)=s+b\n'));
+});
+
+test('indexed CrispLib search requires an explicit numeric binding', () => {
+    const source = 'PRINT FNclsearchmid(0,7),FNclsearchstep(0,7,-32768,1)\n';
+    for (const [target, header] of [['native', 'search-rich'], ['compact-host', 'search-arguments']]) {
+        assert.throws(() => compileSource(source, {target}), /undefined FNclsearchmid|outside the compact/);
+        const options = {target, allowCrispLibSearch: true};
+        const emitted = compileSource(source, options).c;
+        assert.ok(emitted.includes(`#include "bindings/basic/${header}.h"`));
+        assert.ok(emitted.includes('cl_basic_search_step('));
+        assert.doesNotMatch(compileSource('END\n', options).c, /bindings\/basic/);
+        assert.throws(() => compileSource('PRINT FNclsearchstep(1,2)\n', options), /expects 4 arguments/);
+    }
+});
+
+test('CrispLib sort validates opt-in, scalar arity and duplicate definitions', () => {
+    const source = 'PRINT FNclsortafter(32767,-32768)\n';
+    for (const [target, header] of [['native', 'sort-rich'], ['compact-host', 'sort-arguments']]) {
+        const options = {target, allowCrispLibSort: true};
+        assert.throws(() => compileSource(source, {target}), /undefined FNclsortafter|outside the compact/);
+        const emitted = compileSource(source, options).c;
+        assert.ok(emitted.includes(`#include "bindings/basic/${header}.h"`));
+        assert.ok(emitted.includes('cl_basic_sort_after('));
+        assert.doesNotMatch(compileSource('END\n', options).c, /bindings\/basic/);
+        assert.throws(() => compileSource('PRINT FNclsortafter(1)\n', options), /expects two arguments/);
+        assert.throws(() => compileSource('END\nDEF FNclsortafter(a,b)=a>b\n', options), /supplied by CrispLib/);
+    }
+});
+
+test('CrispLib PRNG is opt-in and accepts one explicit state', () => {
+    for (const [target, header] of [['native', 'rich'], ['compact-host', 'arguments']]) {
+        const options = {target, allowCrispLibPrng: true};
+        const program = 'PRINT FNclprngnext(FNclprngnext(1))\n';
+        assert.throws(() => compileSource(program, {target}), /undefined FNclprngnext|outside the compact/);
+        assert.ok(compileSource(program, options).c.includes(`bindings/basic/prng-${header}.h`));
+        assert.doesNotMatch(compileSource('END\n', options).c, /bindings\/basic/);
+        assert.throws(() => compileSource('PRINT FNclprngnext(1,2)\n', options), /expects one argument/);
+        assert.throws(() => compileSource('END\nDEF FNclprngnext(a)=a\n', options), /supplied by CrispLib/);
+    }
+});
+
+test('CrispLib hex pair is opt-in and checks the two digit codes', () => {
+    for (const [target, header] of [['native', 'rich'], ['compact-host', 'arguments']]) {
+        const options = {target, allowCrispLibHex: true};
+        const source = 'PRINT FNclhexpair(70,102)\n';
+        assert.throws(() => compileSource(source, {target}), /undefined FNclhexpair|outside the compact/);
+        assert.ok(compileSource(source, options).c.includes(`bindings/basic/hex-${header}.h`));
+        assert.doesNotMatch(compileSource('END\n', options).c, /bindings\/basic\/hex/);
+        assert.throws(() => compileSource('PRINT FNclhexpair(48)\n', options), /expects two arguments/);
+        assert.throws(() => compileSource('END\nDEF FNclhexpair(a,b)=0\n', options), /supplied by CrispLib/);
+    }
+});
+
+test('CrispLib tokenization emits checked calls only for opted-in applications', () => {
+    for (const target of ['native', 'compact-host']) {
+        const options = {target, allowCrispLibJson: true};
+        for (const fn of ['FNcljsonput', 'FNcljsontokens', 'FNcljsonfield']) {
+            const source = 'PRINT ' + fn + '(0,12)\n';
+            assert.throws(() => compileSource(source, {target}));
+            assert.match(compileSource(source, options).c, /bindings\/(shared\/json-stage|basic\/json-rich)\.h/);
+            assert.throws(() => compileSource('PRINT ' + fn + '(0)\n', options), /expects two arguments/);
+            assert.throws(() => compileSource('END\nDEF ' + fn + '(a,b)=0\n', options), /supplied by CrispLib/);
+        }
+        assert.doesNotMatch(compileSource('END\n', options).c, /bindings\/.*json/);
+    }
+});
 
 test('the Spectrum adapter and ROM format are bound to the standalone Z80 target', async () => {
     const source = await readFile(new URL('../compiler-platforms/retro/zx-spectrum-rom.c', import.meta.url), 'utf8');
@@ -243,3 +320,44 @@ test('SDCC links a Spectrum reset ROM for compact BASIC',
         assert.equal(result.bytes, 0x4000);
         assert.equal(result.loadAddress, 0);
     });
+
+test('CrispLib INI lookup emits checked calls only for opted-in applications', () => {
+    for (const target of ['native', 'compact-host']) {
+        const options = {target, allowCrispLibIni: true};
+        for (const fn of ['FNcliniput', 'FNclinifield']) {
+            const source = 'PRINT ' + fn + '(0,12)\n';
+            assert.throws(() => compileSource(source, {target}));
+            assert.match(compileSource(source, options).c, /bindings\/(shared\/ini-stage|basic\/ini-rich)\.h/);
+            assert.throws(() => compileSource('PRINT ' + fn + '(0)\n', options), /expects two arguments/);
+            assert.throws(() => compileSource('END\nDEF ' + fn + '(a,b)=0\n', options), /supplied by CrispLib/);
+        }
+        assert.doesNotMatch(compileSource('END\n', options).c, /bindings\/.*ini/);
+    }
+});
+
+test('raw Q8 multiplication is opt-in and consumes two arguments', () => {
+    for (const target of ['native', 'compact-host']) {
+        const options = {target, allowCrispLibQ8: true};
+        const program = 'PRINT FNclq8mul(384,-128)\n';
+        assert.throws(() => compileSource(program, {target}));
+        assert.match(compileSource(program, options).c, /cl_basic_q8_mul/);
+        assert.throws(() => compileSource('PRINT FNclq8mul(1)\n', options), /expects two arguments/);
+        assert.throws(() => compileSource('END\nDEF FNclq8mul(a,b)=0\n', options), /supplied by CrispLib/);
+        assert.doesNotMatch(compileSource('END\n', options).c, /q8/);
+    }
+});
+
+
+test('CrispLib Base64 decoding emits checked calls only for opted-in applications', () => {
+    for (const target of ['native', 'compact-host']) {
+        const options = {target, allowCrispLibBase64: true};
+        for (const fn of ['FNclb64put', 'FNclb64read']) {
+            const source = 'PRINT ' + fn + '(0,12)\n';
+            assert.throws(() => compileSource(source, {target}));
+            assert.match(compileSource(source, options).c, /bindings\/(shared\/base64-stage|basic\/base64-rich)\.h/);
+            assert.throws(() => compileSource('PRINT ' + fn + '(0)\n', options), /expects two arguments/);
+            assert.throws(() => compileSource('END\nDEF ' + fn + '(a,b)=0\n', options), /supplied by CrispLib/);
+        }
+        assert.doesNotMatch(compileSource('END\n', options).c, /bindings\/.*base64/);
+    }
+});

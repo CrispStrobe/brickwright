@@ -1,0 +1,885 @@
+{
+ "mismatches": 0,
+ "comparisons": [
+  {
+   "compiled": "array-compiled-crisp-host-darwin-arm64",
+   "reference": "crisp-darwin-arm64",
+   "cases": 33,
+   "matched": 31,
+   "declared": 2,
+   "rows": [
+    {
+     "id": "alias-two-names",
+     "reference": {
+      "output": "         3         3        -1\n         9\n         7        22\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         3         3        -1\n         9\n         7        22\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "alias-strings",
+     "reference": {
+      "output": "y!        z\nlong string                 11\n         1         3         2\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "y!        z\nlong string                 11\n         1         3         2\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "alias-real-2d",
+     "reference": {
+      "output": "       1.5-0.333333333                 2         2         3\n         2         3         4\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "       1.5-0.333333333                 2         2         3\n         2         3         4\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "ptr-markers",
+     "reference": {
+      "output": "         1\n         0\n        -1\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         1\n         0\n        -1\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "ptr-unknown-read",
+     "reference": {
+      "output": "error 26 No such variable at 2\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "error 26 No such variable at 2\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "ptr-unknown-assign",
+     "reference": {
+      "output": "error 26 No such variable at 2\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "error 26 No such variable at 2\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "repoint-null-dim",
+     "reference": {
+      "output": "         4         0\nerror 14 Bad use of array at 3\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         4         0\nerror 14 Bad use of array at 3\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "repoint-null-dim-same",
+     "reference": {
+      "output": "        15        -1\nerror 10 Bad DIM statement at 3\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "        15        -1\nerror 10 Bad DIM statement at 3\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "dlglib-488-idiom",
+     "reference": {
+      "output": "         2        10        20        30\n         2        20        40        60\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         2        10        20        30\n         2        20        40        60\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "dlglib-setlistboxarray",
+     "reference": {
+      "output": "        -1\n[a]0 [bb]0 [c\td]0 [e]0 \n        -1\n[a]0 [changed]0 [c\td]0 [e]0 \n[a]0 [changed]0 [c\td]1 [e]1 \n",
+      "error": null
+     },
+     "compiled": {
+      "output": "        -1\n[a]0 [bb]0 [c\td]0 [e]0 \n        -1\n[a]0 [changed]0 [c\td]0 [e]0 \n[a]0 [changed]0 [c\td]1 [e]1 \n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "return-scalar-array",
+     "reference": {
+      "output": "        -1\n         2         1\n         5         9        -1\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "        -1\n         2         1\n         5         9        -1\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "param-repoint",
+     "reference": {
+      "output": "         4\n         2         1\n         4         8        -1\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         4\n         2         1\n         4         8        -1\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "param-alias-write",
+     "reference": {
+      "output": "w         qw\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "w         qw\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "raw-descriptor",
+     "reference": {
+      "output": "         4        11        22        33\n        44\n        33\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         4        11        22        33\n        44\n        33\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "raw-descriptor-2d",
+     "reference": {
+      "output": "         2         2         1         7\n         9\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         2         2         1         7\n         9\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "outlives-local",
+     "reference": {
+      "output": "         3         5         7\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         3         5         7\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "outlives-local-strings",
+     "reference": {
+      "output": "one       two                0\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "one       two                0\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "slot-address",
+     "reference": {
+      "output": "         0\n        -1        -1\n         4        -1\n        13\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         0\n        -1        -1\n         4        -1\n        13\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "slot-follows-repoint",
+     "reference": {
+      "output": "        -1\n        -1\n         0\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "        -1\n        -1\n         0\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "self-and-swap",
+     "reference": {
+      "output": "         6\n         3         2         3\n        30        -1\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         6\n         3         2         3\n        30        -1\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "fn-return-scalar",
+     "reference": {
+      "output": "         2         4q\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         2         4q\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "repoint-in-loop",
+     "reference": {
+      "output": "         1         1\n         2        12\n         3        23\n        23\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         1         1\n         2        12\n         3        23\n        23\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "return-scalar-local-marker",
+     "reference": {
+      "output": "error 14 Bad use of array at 4\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "error 14 Bad use of array at 4\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "return-scalar-int32",
+     "reference": {
+      "output": "error 20 Number too big at 2\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "error 20 Number too big at 2\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "return-scalar-string",
+     "reference": {
+      "output": "error 6 Type mismatch at 2\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "error 6 Type mismatch at 2\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "null-access",
+     "reference": {
+      "output": "error 14 Bad use of array at 3\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "error 14 Bad use of array at 3\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "redim-bad-shape",
+     "reference": {
+      "output": "same\nerror 10 Bad DIM statement at 5\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "same\nerror 10 Bad DIM statement at 5\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "ptr-numeric-type",
+     "reference": {
+      "output": "error 6 Type mismatch at 4\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "error 6 Type mismatch at 4\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "dlglib-1161-view",
+     "reference": {
+      "output": "y                  1         2\nw                  3\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "y                  1         2\nw                  3\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "reinterpret-type",
+     "reference": {
+      "output": "         0\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "",
+      "error": "BASIC line 4: unsupported-memory-access: PTR() = names another array's descriptor with a different element type (address &106011303)\n",
+      "exitCode": 1
+     },
+     "declared": "refused",
+     "match": true
+    },
+    {
+     "id": "scalar-image",
+     "reference": {
+      "output": "ok\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "",
+      "error": "BASIC line 4: unsupported-memory-access: PTR() = names bytes that overlap a compiled variable's image (address &107911303)\n",
+      "exitCode": 1
+     },
+     "declared": "refused",
+     "match": true
+    },
+    {
+     "id": "slot-write",
+     "reference": {
+      "output": "         5         6        -1\n         1         0         5\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         5         6        -1\n         1         0         5\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "stringlib-split-idiom",
+     "reference": {
+      "output": "         2\n         2\n         5\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         2\n         2\n         5\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    }
+   ]
+  },
+  {
+   "compiled": "array-compiled-crisp-host-darwin-arm64-asan",
+   "reference": "crisp-darwin-arm64",
+   "cases": 33,
+   "matched": 31,
+   "declared": 2,
+   "rows": [
+    {
+     "id": "alias-two-names",
+     "reference": {
+      "output": "         3         3        -1\n         9\n         7        22\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         3         3        -1\n         9\n         7        22\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "alias-strings",
+     "reference": {
+      "output": "y!        z\nlong string                 11\n         1         3         2\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "y!        z\nlong string                 11\n         1         3         2\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "alias-real-2d",
+     "reference": {
+      "output": "       1.5-0.333333333                 2         2         3\n         2         3         4\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "       1.5-0.333333333                 2         2         3\n         2         3         4\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "ptr-markers",
+     "reference": {
+      "output": "         1\n         0\n        -1\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         1\n         0\n        -1\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "ptr-unknown-read",
+     "reference": {
+      "output": "error 26 No such variable at 2\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "error 26 No such variable at 2\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "ptr-unknown-assign",
+     "reference": {
+      "output": "error 26 No such variable at 2\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "error 26 No such variable at 2\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "repoint-null-dim",
+     "reference": {
+      "output": "         4         0\nerror 14 Bad use of array at 3\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         4         0\nerror 14 Bad use of array at 3\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "repoint-null-dim-same",
+     "reference": {
+      "output": "        15        -1\nerror 10 Bad DIM statement at 3\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "        15        -1\nerror 10 Bad DIM statement at 3\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "dlglib-488-idiom",
+     "reference": {
+      "output": "         2        10        20        30\n         2        20        40        60\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         2        10        20        30\n         2        20        40        60\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "dlglib-setlistboxarray",
+     "reference": {
+      "output": "        -1\n[a]0 [bb]0 [c\td]0 [e]0 \n        -1\n[a]0 [changed]0 [c\td]0 [e]0 \n[a]0 [changed]0 [c\td]1 [e]1 \n",
+      "error": null
+     },
+     "compiled": {
+      "output": "        -1\n[a]0 [bb]0 [c\td]0 [e]0 \n        -1\n[a]0 [changed]0 [c\td]0 [e]0 \n[a]0 [changed]0 [c\td]1 [e]1 \n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "return-scalar-array",
+     "reference": {
+      "output": "        -1\n         2         1\n         5         9        -1\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "        -1\n         2         1\n         5         9        -1\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "param-repoint",
+     "reference": {
+      "output": "         4\n         2         1\n         4         8        -1\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         4\n         2         1\n         4         8        -1\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "param-alias-write",
+     "reference": {
+      "output": "w         qw\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "w         qw\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "raw-descriptor",
+     "reference": {
+      "output": "         4        11        22        33\n        44\n        33\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         4        11        22        33\n        44\n        33\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "raw-descriptor-2d",
+     "reference": {
+      "output": "         2         2         1         7\n         9\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         2         2         1         7\n         9\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "outlives-local",
+     "reference": {
+      "output": "         3         5         7\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         3         5         7\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "outlives-local-strings",
+     "reference": {
+      "output": "one       two                0\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "one       two                0\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "slot-address",
+     "reference": {
+      "output": "         0\n        -1        -1\n         4        -1\n        13\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         0\n        -1        -1\n         4        -1\n        13\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "slot-follows-repoint",
+     "reference": {
+      "output": "        -1\n        -1\n         0\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "        -1\n        -1\n         0\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "self-and-swap",
+     "reference": {
+      "output": "         6\n         3         2         3\n        30        -1\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         6\n         3         2         3\n        30        -1\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "fn-return-scalar",
+     "reference": {
+      "output": "         2         4q\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         2         4q\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "repoint-in-loop",
+     "reference": {
+      "output": "         1         1\n         2        12\n         3        23\n        23\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         1         1\n         2        12\n         3        23\n        23\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "return-scalar-local-marker",
+     "reference": {
+      "output": "error 14 Bad use of array at 4\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "error 14 Bad use of array at 4\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "return-scalar-int32",
+     "reference": {
+      "output": "error 20 Number too big at 2\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "error 20 Number too big at 2\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "return-scalar-string",
+     "reference": {
+      "output": "error 6 Type mismatch at 2\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "error 6 Type mismatch at 2\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "null-access",
+     "reference": {
+      "output": "error 14 Bad use of array at 3\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "error 14 Bad use of array at 3\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "redim-bad-shape",
+     "reference": {
+      "output": "same\nerror 10 Bad DIM statement at 5\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "same\nerror 10 Bad DIM statement at 5\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "ptr-numeric-type",
+     "reference": {
+      "output": "error 6 Type mismatch at 4\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "error 6 Type mismatch at 4\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "dlglib-1161-view",
+     "reference": {
+      "output": "y                  1         2\nw                  3\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "y                  1         2\nw                  3\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "reinterpret-type",
+     "reference": {
+      "output": "         0\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "",
+      "error": "BASIC line 4: unsupported-memory-access: PTR() = names another array's descriptor with a different element type (address &107251303)\n",
+      "exitCode": 1
+     },
+     "declared": "refused",
+     "match": true
+    },
+    {
+     "id": "scalar-image",
+     "reference": {
+      "output": "ok\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "",
+      "error": "BASIC line 4: unsupported-memory-access: PTR() = names bytes that overlap a compiled variable's image (address &107E1D303)\n",
+      "exitCode": 1
+     },
+     "declared": "refused",
+     "match": true
+    },
+    {
+     "id": "slot-write",
+     "reference": {
+      "output": "         5         6        -1\n         1         0         5\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         5         6        -1\n         1         0         5\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "stringlib-split-idiom",
+     "reference": {
+      "output": "         2\n         2\n         5\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         2\n         2\n         5\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    }
+   ]
+  }
+ ]
+}

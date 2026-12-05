@@ -47,14 +47,32 @@ browser EM producer chain remains planned.
 | Other bare-metal MCU or retro CPU interpreter ports | Not implied by the routes above | Require their own runtime and execution qualification |
 
 The headless native process builds require Linux, Node 22+, Git and GCC/binutils; x64 additionally
-requires NASM. A suitable ARM64 Linux machine, including a Raspberry Pi running
+requires NASM. macOS ARM64 (Apple silicon) builds the same backend as target
+`macos-arm64` with Apple clang from the Xcode command-line tools; see the
+macOS notes below. A suitable ARM64 Linux machine, including a Raspberry Pi running
 64-bit Linux, can use the ARM64 build. The ARMv7 hard-float port covers a
 compatible 32-bit Linux userspace on ARMv7-or-newer CPUs; ARMv6 and soft-float
 targets remain unsupported.
-`build:native` supplies that Linux process backend. The separate
+`build:native` supplies that process backend on Linux and on macOS ARM64. The separate
 `build:sdl:native` builder supplies full SDL interpreters and application packs
-for Linux, macOS ARM64/x64 and Windows ARM64/x64; it does not add a headless macOS or
-Windows `--backend native` process backend.
+for Linux, macOS ARM64/x64 and Windows ARM64/x64; it does not add a headless
+macOS x64 or Windows `--backend native` process backend.
+
+The `macos-arm64` console build mirrors upstream `console/macm1`: the same
+pinned C sources as `linux-arm64`, with `bbdata_arm_64.s` assembled unmodified
+(Mach-O keeps the leading-underscore symbols that the Linux build strips) and
+only libSystem linked. Differences from the Linux build that a program can see:
+`@platform%` is `&42` (MacOS, 64-bit) rather than `&41`; Apple silicon refuses
+writable-and-executable memory without `MAP_JIT`, so, as upstream, interpreter
+memory falls back to read/write, and `CALL`/`USR` of machine code placed in
+BASIC memory kills the process with SIGBUS instead of running it. The arm64
+kernel also reserves the low 4 GiB (a smaller `__PAGEZERO` is refused at
+exec), so interpreter memory lies above 4 GiB: an address from `DIM a% n`
+reports `Number too big` and must be held in a 64-bit `a%%` variable, whereas
+the Linux build maps its memory low and accepts `a%`. Its receipt records `platform: "darwin"`, the SDK
+and OS versions and the linker's ad-hoc signature, and marks the build
+`reproducible: false`: the binary embeds the SDK/OS build version, so its hash
+records this build rather than a cross-machine reproducible artifact.
 Native execution retains host access and is intended for trusted local programs.
 The pinned interpreter uses `long double` on native x64 and `double` on native
 ARM targets. Passing the shared corpus does not imply identical results at every

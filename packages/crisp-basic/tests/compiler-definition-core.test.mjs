@@ -48,6 +48,6 @@ test('single-line FN placement uses the shared C99 path and keeps the compact de
 });
 
 test('new placement does not permit forbidden expressions or redefine STOP', () => {
-    assert.throws(() => compileSource('DEF FNbad=EVAL("3")\nPRINT FNbad\n'), CompileError);
+    assert.throws(() => compileSource('DEF FNbad=USR(3)\nPRINT FNbad\n'), CompileError);
     assert.throws(() => compileSource('STOP\nDEF PROCfoo\nENDPROC\n'), /STOP has interpreter-specific/);
 });

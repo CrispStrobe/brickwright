@@ -1,0 +1,9 @@
+SDLIDE 782 {"language form: syntax":2}
+TouchIDE 378 {"record/control form":6}
+fnusing 8 {}
+stringlib 11 {}
+sortlib 22 {}
+dlglib 467 {"record/control form":1,"language form: syntax":1}
+script 72 {}
+utf8lib 7 {}
+TOTAL {"language form: syntax":3,"record/control form":7}

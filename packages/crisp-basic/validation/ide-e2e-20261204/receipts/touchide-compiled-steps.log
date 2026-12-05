@@ -1,0 +1,8 @@
+17:59:21 compiled touchide start
+17:59:31 shot 01-start renderer
+17:59:36 shot 02-select renderer
+17:59:39 shot 03-filemenu renderer
+17:59:44 shot 04-edit renderer
+17:59:48 shot 05-back renderer
+18:00:24 shot 06-chained: no graphics request (program ended or chained)
+18:00:24 compiled touchide done

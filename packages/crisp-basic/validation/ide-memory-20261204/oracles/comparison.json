@@ -1,0 +1,1663 @@
+{
+ "mismatches": 0,
+ "comparisons": [
+  {
+   "compiled": "compiled-crisp-host-darwin-arm64",
+   "reference": "crisp-darwin-arm64",
+   "cases": 58,
+   "compared": 50,
+   "matched": 50,
+   "rows": [
+    {
+     "id": "variant-images",
+     "compare": true,
+     "reference": {
+      "output": "  55555555  3FD55555         1         0\n  667F3BCD  3FF6A09E         1         0\n         0  C0040000         1         0\n         0       100         0         0\n         0         0         1         0\n         7         0         0         0\n  FFFFFFF9  FFFFFFFF         0         0\n  8800759C  7E37E43C         1         0\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  55555555  3FD55555         1         0\n  667F3BCD  3FF6A09E         1         0\n         0  C0040000         1         0\n         0       100         0         0\n         0         0         1         0\n         7         0         0         0\n  FFFFFFF9  FFFFFFFF         0         0\n  8800759C  7E37E43C         1         0\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "integer-images",
+     "compare": true,
+     "reference": {
+      "output": "  FFFFFFFF\n       120        86        52        18\n       200\n  FFFFFFFE  FFFFFFFF\n  FFFFFFFC         1\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  FFFFFFFF\n       120        86        52        18\n       200\n  FFFFFFFE  FFFFFFFF\n  FFFFFFFC         1\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "double-images",
+     "compare": true,
+     "reference": {
+      "output": "         0  40040000\n         0  40080000\n         0         0\n  C2F8F358  81A56E1F\n         5\n         2\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         0  40040000\n         0  40080000\n         0         0\n  C2F8F358  81A56E1F\n         5\n         2\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "string-descriptor",
+     "compare": true,
+     "reference": {
+      "output": "         5         0\n         0\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         5         0\n         0\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "write-through",
+     "compare": true,
+     "reference": {
+      "output": "   1234567\n   1179783\n4.60943422E18\n       1.5\n        -5\n       255\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "   1234567\n   1179783\n4.60943422E18\n       1.5\n        -5\n       255\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "static-variables",
+     "compare": true,
+     "reference": {
+      "output": "         7         4       100\n        42\n         7         7\n         0         0         0         0\n     0.33\n      2314\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         7         4       100\n        42\n         7         7\n         0         0         0         0\n     0.33\n      2314\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "static-fields",
+     "compare": true,
+     "reference": {
+      "output": "        -1        48        -1  33554432        -1\n   1048576\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "        -1        48        -1  33554432        -1\n   1048576\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "dlglib-page-idiom",
+     "compare": true,
+     "reference": {
+      "output": "       256\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "       256\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "low-address-errors",
+     "compare": true,
+     "reference": {
+      "output": "error 8 Address out of range at 2\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "error 8 Address out of range at 2\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "low-address-errors-word",
+     "compare": true,
+     "reference": {
+      "output": "error 8 Address out of range at 2\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "error 8 Address out of range at 2\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "accumulator-local",
+     "compare": true,
+     "reference": {
+      "output": "ok\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "ok\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "block-strings",
+     "compare": true,
+     "reference": {
+      "output": "abc               13         3\nxyz                0\n         0        13\nabcd\nqrs\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "abc               13         3\nxyz                0\n         0        13\nabcd\nqrs\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "block-zeroed",
+     "compare": true,
+     "reference": {
+      "output": "         0\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         0\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "float40",
+     "compare": true,
+     "reference": {
+      "output": "       1.5  40000000        80\n     -2.25  90000000        81\n      1E10  1502F900        A1\n     1E-10  5BE6FECF        5E\n         0         0         0\n0.333333333           2AAAAAAB        7E\n-0.333333333          AAAAAAAB        7E\n         3  40000000        81\n1.70141183E38                0        FF\n      1E38  16769951        FE\n       0.1  4CCCCCCD        7C\n      1234\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "       1.5  40000000        80\n     -2.25  90000000        81\n      1E10  1502F900        A1\n     1E-10  5BE6FECF        5E\n         0         0         0\n0.333333333           2AAAAAAB        7E\n-0.333333333          AAAAAAAB        7E\n         3  40000000        81\n1.70141183E38                0        FF\n      1E38  16769951        FE\n       0.1  4CCCCCCD        7C\n      1234\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "float40-overflow",
+     "compare": true,
+     "reference": {
+      "output": "error 20 Number too big at 3\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "error 20 Number too big at 3\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "word-store-range",
+     "compare": true,
+     "reference": {
+      "output": "-2.14748365E9\n         3\n        -3\nerror 20 Number too big at 6\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "-2.14748365E9\n         3\n        -3\nerror 20 Number too big at 6\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "byte-store-range",
+     "compare": true,
+     "reference": {
+      "output": "         0\n       255\n         2\nerror 20 Number too big at 6\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         0\n       255\n         2\nerror 20 Number too big at 6\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "qword-store",
+     "compare": true,
+     "reference": {
+      "output": "4.61168602E18\n        -1  FFFFFFFF\n         1\n-9.22337204E18\nerror 20 Number too big at 7\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "4.61168602E18\n        -1  FFFFFFFF\n         1\n-9.22337204E18\nerror 20 Number too big at 7\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "type-mismatch",
+     "compare": true,
+     "reference": {
+      "output": "error 6 Type mismatch at 3\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "error 6 Type mismatch at 3\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "type-mismatch-string",
+     "compare": true,
+     "reference": {
+      "output": "error 6 Type mismatch at 3\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "error 6 Type mismatch at 3\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "ptr-numeric",
+     "compare": true,
+     "reference": {
+      "output": "error 6 Type mismatch at 2\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "error 6 Type mismatch at 2\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "ptr-missing",
+     "compare": true,
+     "reference": {
+      "output": "error 26 No such variable at 2\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "error 26 No such variable at 2\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "real-address",
+     "compare": true,
+     "reference": {
+      "output": "         9\n         9\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         9\n         9\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "dim-errors",
+     "compare": true,
+     "reference": {
+      "output": "ok\nerror 10 Bad DIM statement at 3\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "ok\nerror 10 Bad DIM statement at 3\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "dim-byte-var",
+     "compare": true,
+     "reference": {
+      "output": "error 10 Bad DIM statement at 2\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "error 10 Bad DIM statement at 2\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "dim-space",
+     "compare": true,
+     "reference": {
+      "output": "error 11 DIM space at 3\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "error 11 DIM space at 3\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "dim-int32",
+     "compare": true,
+     "reference": {
+      "output": "error 20 Number too big at 2\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "error 20 Number too big at 2\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "compound",
+     "compare": true,
+     "reference": {
+      "output": "        42\n        11\n        14\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "        42\n        11\n        14\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "ptr-lower-upper",
+     "compare": true,
+     "reference": {
+      "output": "hello world         MIXED CASE 123\nXyZ       xyz\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "hello world         MIXED CASE 123\nXyZ       xyz\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "ptr-copy-semantics",
+     "compare": true,
+     "reference": {
+      "output": "Hello     hello\nHEllo     Hello\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "Hello     hello\nHEllo     Hello\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "ptr-utf8",
+     "compare": true,
+     "reference": {
+      "output": "         5         4\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         5         4\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "ptr-reuse-same-class",
+     "compare": true,
+     "reference": {
+      "output": "       119        -1\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "       119        -1\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "ptr-reuse-other-class",
+     "compare": false,
+     "reference": {
+      "output": "        97         0\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "        97        -1\n",
+      "error": null,
+      "exitCode": 0
+     }
+    },
+    {
+     "id": "ptr-shrink-class",
+     "compare": false,
+     "reference": {
+      "output": "        97         0\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "        97        -1\n",
+      "error": null,
+      "exitCode": 0
+     }
+    },
+    {
+     "id": "ptr-grow-at-top",
+     "compare": false,
+     "reference": {
+      "output": "         0\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "        -1\n",
+      "error": null,
+      "exitCode": 0
+     }
+    },
+    {
+     "id": "ptr-element",
+     "compare": true,
+     "reference": {
+      "output": "     16961        88\nXBB\u0000\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "     16961        88\nXBB\u0000\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "descriptor-shift-down",
+     "compare": true,
+     "reference": {
+      "output": "         0 [line0]\n         1 [line2]\n         2 [line3]\n         3 [line4]\n         4 [line5]\n         5 [line6]\n         6 []\nline3     new       line5     end\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         0 [line0]\n         1 [line2]\n         2 [line3]\n         3 [line4]\n         4 [line5]\n         5 [line6]\n         6 []\nline3     new       line5     end\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "descriptor-shift-up",
+     "compare": true,
+     "reference": {
+      "output": "         0 [A]\n         1 [BB]\n         2 []\n         3 [CCC]\n         4 [DDDD]\n         5 [EEEEE]\n         6 []\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         0 [A]\n         1 [BB]\n         2 []\n         3 [CCC]\n         4 [DDDD]\n         5 [EEEEE]\n         6 []\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "descriptor-shift-n",
+     "compare": true,
+     "reference": {
+      "output": "L0 L1    L2 L3 L4 L5 L6 L7 \n",
+      "error": null
+     },
+     "compiled": {
+      "output": "L0 L1    L2 L3 L4 L5 L6 L7 \n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "descriptor-swap",
+     "compare": true,
+     "reference": {
+      "output": "second!   first              7         5\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "second!   first              7         5\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "scalar-descriptor",
+     "compare": true,
+     "reference": {
+      "output": "three     one\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "three     one\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "array-layout",
+     "compare": true,
+     "reference": {
+      "output": "        -5         1        11\n        16         4         2         3         4        -9\n        10         8         8         8         1\n         0\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "        -5         1        11\n        16         4         2         3         4        -9\n        10         8         8         8         1\n         0\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "array-write-through",
+     "compare": true,
+     "reference": {
+      "output": "        77\n         9\n  40040000         1\n         3\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "        77\n         9\n  40040000         1\n         3\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "byte-array-string",
+     "compare": true,
+     "reference": {
+      "output": "AB                 2\n        88        89        13         0\n         0\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "AB                 2\n        88        89        13         0\n         0\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "address-of-indirect",
+     "compare": true,
+     "reference": {
+      "output": "        -1        -1        -1\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "        -1        -1        -1\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "local-indirection",
+     "compare": true,
+     "reference": {
+      "output": "         0         0\n         9         5\n         7        99\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         0         0\n         9         5\n         7        99\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "local-string-indirection",
+     "compare": true,
+     "reference": {
+      "output": "         0\nkeep\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         0\nkeep\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "dim-local",
+     "compare": true,
+     "reference": {
+      "output": "         0        -1        -1\n         0        -1        -1\ndone\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         0        -1        -1\n         0        -1        -1\ndone\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "dim-local-errors",
+     "compare": true,
+     "reference": {
+      "output": "error 10 Bad DIM statement at 4\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "error 10 Bad DIM statement at 4\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "dim-local-zero",
+     "compare": true,
+     "reference": {
+      "output": "ok\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "ok\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "dim-local-in-loop",
+     "compare": true,
+     "reference": {
+      "output": "error 12 Not in a FN or PROC at 4\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "error 12 Not in a FN or PROC at 4\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "himem-after-dim",
+     "compare": true,
+     "reference": {
+      "output": "",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "owned-classification",
+     "compare": true,
+     "reference": {
+      "output": "        -1        -1        -1        -1",
+      "error": {
+       "code": 26,
+       "message": "No such variable",
+       "line": 1
+      }
+     },
+     "compiled": {
+      "output": "        -1        -1        -1        -1",
+      "error": {
+       "code": 26,
+       "message": "No such variable",
+       "line": 1
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "infix-qword",
+     "compare": false,
+     "reference": {
+      "output": "4.41357598E9         0\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "4.42745319E9         0\n",
+      "error": null,
+      "exitCode": 0
+     }
+    },
+    {
+     "id": "heap-spacing",
+     "compare": false,
+     "reference": {
+      "output": "        26\n        52\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "        11\n        22\n",
+      "error": null,
+      "exitCode": 0
+     }
+    },
+    {
+     "id": "program-image",
+     "compare": false,
+     "reference": {
+      "output": "         8\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "",
+      "error": "BASIC line 1: unsupported-memory-access: memory between PAGE and LOMEM is the program image, which compiled programs do not have (address &108111300)\n",
+      "exitCode": 1
+     }
+    },
+    {
+     "id": "accumulator-contents",
+     "compare": false,
+     "reference": {
+      "output": "         0\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "",
+      "error": "BASIC line 1: unsupported-memory-access: the interpreter's string accumulator has no compiled contents (address &109A00000)\n",
+      "exitCode": 1
+     }
+    },
+    {
+     "id": "keyptr-field",
+     "compare": false,
+     "reference": {
+      "output": "         0\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "",
+      "error": "BASIC line 1: unsupported-memory-access: static block offset 436 is the interpreter's keyptr, the *KEY expansion pointer (address &1B4)\n",
+      "exitCode": 1
+     }
+    }
+   ]
+  },
+  {
+   "compiled": "compiled-crisp-host-darwin-arm64-asan",
+   "reference": "crisp-darwin-arm64",
+   "cases": 58,
+   "compared": 50,
+   "matched": 50,
+   "rows": [
+    {
+     "id": "variant-images",
+     "compare": true,
+     "reference": {
+      "output": "  55555555  3FD55555         1         0\n  667F3BCD  3FF6A09E         1         0\n         0  C0040000         1         0\n         0       100         0         0\n         0         0         1         0\n         7         0         0         0\n  FFFFFFF9  FFFFFFFF         0         0\n  8800759C  7E37E43C         1         0\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  55555555  3FD55555         1         0\n  667F3BCD  3FF6A09E         1         0\n         0  C0040000         1         0\n         0       100         0         0\n         0         0         1         0\n         7         0         0         0\n  FFFFFFF9  FFFFFFFF         0         0\n  8800759C  7E37E43C         1         0\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "integer-images",
+     "compare": true,
+     "reference": {
+      "output": "  FFFFFFFF\n       120        86        52        18\n       200\n  FFFFFFFE  FFFFFFFF\n  FFFFFFFC         1\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  FFFFFFFF\n       120        86        52        18\n       200\n  FFFFFFFE  FFFFFFFF\n  FFFFFFFC         1\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "double-images",
+     "compare": true,
+     "reference": {
+      "output": "         0  40040000\n         0  40080000\n         0         0\n  C2F8F358  81A56E1F\n         5\n         2\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         0  40040000\n         0  40080000\n         0         0\n  C2F8F358  81A56E1F\n         5\n         2\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "string-descriptor",
+     "compare": true,
+     "reference": {
+      "output": "         5         0\n         0\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         5         0\n         0\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "write-through",
+     "compare": true,
+     "reference": {
+      "output": "   1234567\n   1179783\n4.60943422E18\n       1.5\n        -5\n       255\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "   1234567\n   1179783\n4.60943422E18\n       1.5\n        -5\n       255\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "static-variables",
+     "compare": true,
+     "reference": {
+      "output": "         7         4       100\n        42\n         7         7\n         0         0         0         0\n     0.33\n      2314\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         7         4       100\n        42\n         7         7\n         0         0         0         0\n     0.33\n      2314\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "static-fields",
+     "compare": true,
+     "reference": {
+      "output": "        -1        48        -1  33554432        -1\n   1048576\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "        -1        48        -1  33554432        -1\n   1048576\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "dlglib-page-idiom",
+     "compare": true,
+     "reference": {
+      "output": "       256\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "       256\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "low-address-errors",
+     "compare": true,
+     "reference": {
+      "output": "error 8 Address out of range at 2\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "error 8 Address out of range at 2\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "low-address-errors-word",
+     "compare": true,
+     "reference": {
+      "output": "error 8 Address out of range at 2\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "error 8 Address out of range at 2\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "accumulator-local",
+     "compare": true,
+     "reference": {
+      "output": "ok\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "ok\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "block-strings",
+     "compare": true,
+     "reference": {
+      "output": "abc               13         3\nxyz                0\n         0        13\nabcd\nqrs\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "abc               13         3\nxyz                0\n         0        13\nabcd\nqrs\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "block-zeroed",
+     "compare": true,
+     "reference": {
+      "output": "         0\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         0\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "float40",
+     "compare": true,
+     "reference": {
+      "output": "       1.5  40000000        80\n     -2.25  90000000        81\n      1E10  1502F900        A1\n     1E-10  5BE6FECF        5E\n         0         0         0\n0.333333333           2AAAAAAB        7E\n-0.333333333          AAAAAAAB        7E\n         3  40000000        81\n1.70141183E38                0        FF\n      1E38  16769951        FE\n       0.1  4CCCCCCD        7C\n      1234\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "       1.5  40000000        80\n     -2.25  90000000        81\n      1E10  1502F900        A1\n     1E-10  5BE6FECF        5E\n         0         0         0\n0.333333333           2AAAAAAB        7E\n-0.333333333          AAAAAAAB        7E\n         3  40000000        81\n1.70141183E38                0        FF\n      1E38  16769951        FE\n       0.1  4CCCCCCD        7C\n      1234\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "float40-overflow",
+     "compare": true,
+     "reference": {
+      "output": "error 20 Number too big at 3\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "error 20 Number too big at 3\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "word-store-range",
+     "compare": true,
+     "reference": {
+      "output": "-2.14748365E9\n         3\n        -3\nerror 20 Number too big at 6\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "-2.14748365E9\n         3\n        -3\nerror 20 Number too big at 6\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "byte-store-range",
+     "compare": true,
+     "reference": {
+      "output": "         0\n       255\n         2\nerror 20 Number too big at 6\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         0\n       255\n         2\nerror 20 Number too big at 6\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "qword-store",
+     "compare": true,
+     "reference": {
+      "output": "4.61168602E18\n        -1  FFFFFFFF\n         1\n-9.22337204E18\nerror 20 Number too big at 7\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "4.61168602E18\n        -1  FFFFFFFF\n         1\n-9.22337204E18\nerror 20 Number too big at 7\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "type-mismatch",
+     "compare": true,
+     "reference": {
+      "output": "error 6 Type mismatch at 3\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "error 6 Type mismatch at 3\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "type-mismatch-string",
+     "compare": true,
+     "reference": {
+      "output": "error 6 Type mismatch at 3\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "error 6 Type mismatch at 3\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "ptr-numeric",
+     "compare": true,
+     "reference": {
+      "output": "error 6 Type mismatch at 2\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "error 6 Type mismatch at 2\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "ptr-missing",
+     "compare": true,
+     "reference": {
+      "output": "error 26 No such variable at 2\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "error 26 No such variable at 2\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "real-address",
+     "compare": true,
+     "reference": {
+      "output": "         9\n         9\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         9\n         9\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "dim-errors",
+     "compare": true,
+     "reference": {
+      "output": "ok\nerror 10 Bad DIM statement at 3\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "ok\nerror 10 Bad DIM statement at 3\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "dim-byte-var",
+     "compare": true,
+     "reference": {
+      "output": "error 10 Bad DIM statement at 2\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "error 10 Bad DIM statement at 2\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "dim-space",
+     "compare": true,
+     "reference": {
+      "output": "error 11 DIM space at 3\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "error 11 DIM space at 3\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "dim-int32",
+     "compare": true,
+     "reference": {
+      "output": "error 20 Number too big at 2\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "error 20 Number too big at 2\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "compound",
+     "compare": true,
+     "reference": {
+      "output": "        42\n        11\n        14\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "        42\n        11\n        14\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "ptr-lower-upper",
+     "compare": true,
+     "reference": {
+      "output": "hello world         MIXED CASE 123\nXyZ       xyz\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "hello world         MIXED CASE 123\nXyZ       xyz\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "ptr-copy-semantics",
+     "compare": true,
+     "reference": {
+      "output": "Hello     hello\nHEllo     Hello\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "Hello     hello\nHEllo     Hello\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "ptr-utf8",
+     "compare": true,
+     "reference": {
+      "output": "         5         4\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         5         4\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "ptr-reuse-same-class",
+     "compare": true,
+     "reference": {
+      "output": "       119        -1\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "       119        -1\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "ptr-reuse-other-class",
+     "compare": false,
+     "reference": {
+      "output": "        97         0\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "        97        -1\n",
+      "error": null,
+      "exitCode": 0
+     }
+    },
+    {
+     "id": "ptr-shrink-class",
+     "compare": false,
+     "reference": {
+      "output": "        97         0\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "        97        -1\n",
+      "error": null,
+      "exitCode": 0
+     }
+    },
+    {
+     "id": "ptr-grow-at-top",
+     "compare": false,
+     "reference": {
+      "output": "         0\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "        -1\n",
+      "error": null,
+      "exitCode": 0
+     }
+    },
+    {
+     "id": "ptr-element",
+     "compare": true,
+     "reference": {
+      "output": "     16961        88\nXBB\u0000\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "     16961        88\nXBB\u0000\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "descriptor-shift-down",
+     "compare": true,
+     "reference": {
+      "output": "         0 [line0]\n         1 [line2]\n         2 [line3]\n         3 [line4]\n         4 [line5]\n         5 [line6]\n         6 []\nline3     new       line5     end\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         0 [line0]\n         1 [line2]\n         2 [line3]\n         3 [line4]\n         4 [line5]\n         5 [line6]\n         6 []\nline3     new       line5     end\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "descriptor-shift-up",
+     "compare": true,
+     "reference": {
+      "output": "         0 [A]\n         1 [BB]\n         2 []\n         3 [CCC]\n         4 [DDDD]\n         5 [EEEEE]\n         6 []\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         0 [A]\n         1 [BB]\n         2 []\n         3 [CCC]\n         4 [DDDD]\n         5 [EEEEE]\n         6 []\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "descriptor-shift-n",
+     "compare": true,
+     "reference": {
+      "output": "L0 L1    L2 L3 L4 L5 L6 L7 \n",
+      "error": null
+     },
+     "compiled": {
+      "output": "L0 L1    L2 L3 L4 L5 L6 L7 \n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "descriptor-swap",
+     "compare": true,
+     "reference": {
+      "output": "second!   first              7         5\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "second!   first              7         5\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "scalar-descriptor",
+     "compare": true,
+     "reference": {
+      "output": "three     one\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "three     one\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "array-layout",
+     "compare": true,
+     "reference": {
+      "output": "        -5         1        11\n        16         4         2         3         4        -9\n        10         8         8         8         1\n         0\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "        -5         1        11\n        16         4         2         3         4        -9\n        10         8         8         8         1\n         0\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "array-write-through",
+     "compare": true,
+     "reference": {
+      "output": "        77\n         9\n  40040000         1\n         3\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "        77\n         9\n  40040000         1\n         3\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "byte-array-string",
+     "compare": true,
+     "reference": {
+      "output": "AB                 2\n        88        89        13         0\n         0\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "AB                 2\n        88        89        13         0\n         0\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "address-of-indirect",
+     "compare": true,
+     "reference": {
+      "output": "        -1        -1        -1\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "        -1        -1        -1\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "local-indirection",
+     "compare": true,
+     "reference": {
+      "output": "         0         0\n         9         5\n         7        99\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         0         0\n         9         5\n         7        99\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "local-string-indirection",
+     "compare": true,
+     "reference": {
+      "output": "         0\nkeep\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         0\nkeep\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "dim-local",
+     "compare": true,
+     "reference": {
+      "output": "         0        -1        -1\n         0        -1        -1\ndone\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         0        -1        -1\n         0        -1        -1\ndone\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "dim-local-errors",
+     "compare": true,
+     "reference": {
+      "output": "error 10 Bad DIM statement at 4\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "error 10 Bad DIM statement at 4\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "dim-local-zero",
+     "compare": true,
+     "reference": {
+      "output": "ok\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "ok\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "dim-local-in-loop",
+     "compare": true,
+     "reference": {
+      "output": "error 12 Not in a FN or PROC at 4\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "error 12 Not in a FN or PROC at 4\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "himem-after-dim",
+     "compare": true,
+     "reference": {
+      "output": "",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "owned-classification",
+     "compare": true,
+     "reference": {
+      "output": "        -1        -1        -1        -1",
+      "error": {
+       "code": 26,
+       "message": "No such variable",
+       "line": 1
+      }
+     },
+     "compiled": {
+      "output": "        -1        -1        -1        -1",
+      "error": {
+       "code": 26,
+       "message": "No such variable",
+       "line": 1
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "infix-qword",
+     "compare": false,
+     "reference": {
+      "output": "4.41357598E9         0\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "4.45766528E9         0\n",
+      "error": null,
+      "exitCode": 0
+     }
+    },
+    {
+     "id": "heap-spacing",
+     "compare": false,
+     "reference": {
+      "output": "        26\n        52\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "        11\n        22\n",
+      "error": null,
+      "exitCode": 0
+     }
+    },
+    {
+     "id": "program-image",
+     "compare": false,
+     "reference": {
+      "output": "         8\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "",
+      "error": "BASIC line 1: unsupported-memory-access: memory between PAGE and LOMEM is the program image, which compiled programs do not have (address &109DED300)\n",
+      "exitCode": 1
+     }
+    },
+    {
+     "id": "accumulator-contents",
+     "compare": false,
+     "reference": {
+      "output": "         0\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "",
+      "error": "BASIC line 1: unsupported-memory-access: the interpreter's string accumulator has no compiled contents (address &106F48000)\n",
+      "exitCode": 1
+     }
+    },
+    {
+     "id": "keyptr-field",
+     "compare": false,
+     "reference": {
+      "output": "         0\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "",
+      "error": "BASIC line 1: unsupported-memory-access: static block offset 436 is the interpreter's keyptr, the *KEY expansion pointer (address &1B4)\n",
+      "exitCode": 1
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,78 @@
+{
+ "host": {
+  "platform": "darwin",
+  "arch": "arm64"
+ },
+ "results": [
+  {
+   "id": "value-and-ptr",
+   "source": "DIM s{a%,b&,c#,d%%,e,f$}\nPRINT s{} = PTR(s{}), DIM(s{})\ns.a% = &12345678 : s.b& = 200 : s.c# = 2.5 : s.d%% = -2 : s.e = 1/3 : s.f$ = \"hello\"\np%% = s{} : PRINT ~!p%%, ?(p%%+4), ~!(p%%+5), ~!(p%%+9), ~!(p%%+13), ~!(p%%+17)\nPRINT ~!(p%%+21), ~!(p%%+25), ?(p%%+29), ?(p%%+30), p%%!35\nFOR i% = 0 TO 4 : PRINT CHR$(?(PAGE - !340 + !(p%%+31) + i%)); : NEXT : PRINT\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "        -1        39\n  12345678       200         0  40040000  FFFFFFFE  FFFFFFFF\n  55555555  3FD55555         1         0         5\nhello\n"
+  },
+  {
+   "id": "bytes-write-through",
+   "source": "DIM s{a%,b&,c#,f$}\np%% = s{}\n!p%% = 77 : ?(p%%+4) = 9 : PRINT s.a%, s.b&\n!(p%%+5) = 0 : !(p%%+9) = &40040000 : PRINT s.c#\ns.f$ = \"abc\" : ?(PAGE - !340 + !(p%%+13)) = 65 : PRINT s.f$\ns.a% += 1 : PRINT !p%%\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "        77         9\n       2.5\nAbc\n        78\n"
+  },
+  {
+   "id": "dlglib-overlay",
+   "source": "DIM ctl{x%,y%,link%%,text$}, lb{x%,y%,link%%,text$,num%,sel%%}\nDIM p%% DIM(lb{}) + 2 : p%% = (p%% + 3) AND -4\nPROC_setptr(lb{}, p%%)\nlb.x% = 10 : lb.num% = 5 : lb.text$ = \"item\"\nPROC_setptr(ctl{}, p%%)\nPRINT ctl.x%, ctl.text$, lb{} = ctl{}, lb{} = p%%\nctl.y% = 20 : ctl.text$ = \"changed\"\nPRINT lb.y%, lb.text$, lb.num%\nPRINT !p%%, p%%!4, p%%!(DIM(ctl{}))\nlb.text$ += \"!\" : PRINT ctl.text$\nEND\nDEF PROC_setptr(RETURN d{},p%%) : PTR(d{}) = p%% : ENDPROC\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "        10item              -1        -1\n        20changed            5\n        10        20         5\nchanged!\n"
+  },
+  {
+   "id": "linked-list",
+   "source": "DIM e{link%%, v%}, a{} = e{}, b{} = e{}\nstart%% = 0\nFOR i% = 1 TO 5 : DIM n%% DIM(e{}) : PROC_setptr(a{}, n%%) : a.link%% = start%% : a.v% = i% * 10 : start%% = n%% : NEXT\nPROC_setptr(a{}, start%%)\nWHILE a{} : PRINT a.v%; : PROC_setptr(a{}, a.link%%) : ENDWHILE : PRINT\nREM reverse the pointers\nPROC_setptr(a{}, start%%) : PROC_setptr(b{}, 0)\nWHILE a{} : n%% = a.link%% : a.link%% = b{} : PROC_setptr(b{}, a{}) : PROC_setptr(a{}, n%%) : ENDWHILE\nWHILE b{} : PRINT b.v%; : PROC_setptr(b{}, b.link%%) : ENDWHILE : PRINT\nEND\nDEF PROC_setptr(RETURN d{},p%%) : PTR(d{}) = p%% : ENDPROC\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "        50        40        30        20        10\n        10        20        30        40        50\n"
+  },
+  {
+   "id": "nested-offset",
+   "source": "DIM sb{l%,t%}, lb{x%,y&,sb{} = sb{},z%}\nPRINT lb.sb{}, DIM(lb{})\nDIM p%% DIM(lb{}) : PROC_setptr(lb{}, p%%) : PROC_setptr(sb{}, lb{} + lb.sb{})\nsb.t% = 9 : lb.z% = 4 : lb.sb.l% = 3\nPRINT lb.sb.t%, sb.l%, p%%!5, p%%!9, p%%!13\nEND\nDEF PROC_setptr(RETURN d{},p%%) : PTR(d{}) = p%% : ENDPROC\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "         5        17\n         9         3         3         9         4\n"
+  },
+  {
+   "id": "copy-into-view",
+   "source": "DIM e{a%, b#}, t{} = e{}\nt.a% = 6 : t.b# = 1.5\nDIM p%% DIM(e{}) : PROC_setptr(e{}, p%%)\ne{} = t{} : PRINT !p%%, e.b#\nt{} = e{} : e.a% = 1 : PRINT t.a%, e.a%\nEND\nDEF PROC_setptr(RETURN d{},p%%) : PTR(d{}) = p%% : ENDPROC\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "         6       1.5\n         6         1\n"
+  },
+  {
+   "id": "plain-ptr-assign",
+   "source": "DIM e{a%, b%}, f{} = e{}\ne.a% = 1 : e.b% = 2\nPTR(f{}) = PTR(e{}) : PRINT f.a%, f.b%\nf.b% = 7 : PRINT e.b%\nPTR(f{}) = e{} + 4 : PRINT f.a%\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "         1         2\n         7\n         7\n"
+  },
+  {
+   "id": "local-struct-view",
+   "source": "DIM p%% 16 : !p%% = 11 : p%%!4 = 22\nPROCv : PRINT !p%%, p%%!4\nEND\nDEF PROCv : LOCAL q{} : DIM q{a%,b%} : PTR(q{}) = p%% : PRINT q.a%, q.b% : q.b% = 33 : ENDPROC\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "        11        22\n        11        33\n"
+  },
+  {
+   "id": "null-view-error",
+   "source": "ON ERROR PRINT \"error \";ERR;\" \";REPORT$;\" at \";ERL : END\nDIM e{link%%, v%}\nPROC_setptr(e{}, 0) : PRINT e{}\nPRINT e.v%\nEND\nDEF PROC_setptr(RETURN d{},p%%) : PTR(d{}) = p%% : ENDPROC\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "         0\nerror 56 Bad use of structure at 4\n"
+  },
+  {
+   "id": "dim-undimensioned",
+   "source": "ON ERROR PRINT \"error \";ERR;\" \";REPORT$;\" at \";ERL : END\nPROCq\nEND\nDEF PROCq : LOCAL q{} : PRINT DIM(q{}) : ENDPROC\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "error 56 Bad use of structure at 4\n"
+  }
+ ]
+}

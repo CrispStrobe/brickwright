@@ -1,0 +1,176 @@
+{
+  "schemaVersion": 1,
+  "scope": "Local independent interpreter anchors and generated-C ownership under ASan+UBSan",
+  "head": "a14ee6880e332ab426ef3a2a0141031d4fd13a35",
+  "compilerInputs": [
+    {
+      "path": "src/compiler/index.mjs",
+      "sha256": "0a36aae2d7331d182007de3a3a358539a7f638fca8a690df4ce3a47bb534f79e"
+    },
+    {
+      "path": "src/compiler/compact.mjs",
+      "sha256": "206fb915f67205e235fef51a84e24e83713144781e48f4fd974bdadafa1304e9"
+    },
+    {
+      "path": "src/compiler/runtime.mjs",
+      "sha256": "62e6dc0578ef64a30bae9c96e6ac092f9ee6569339bcef4a015a49d0f402400e"
+    }
+  ],
+  "sanitizers": {
+    "flags": [
+      "-fsanitize=address,undefined",
+      "-fno-sanitize-recover=all"
+    ],
+    "environment": {
+      "ASAN_OPTIONS": "detect_leaks=0"
+    },
+    "leakCheckerLimitation": "Default leak checker fails on a leak-free malloc/free control under this sandbox: preserved lsan-host-probe.stderr. Independent malloc/realloc/free counters compare 1 versus25 iterations."
+  },
+  "programs": [
+    {
+      "id": "success-1",
+      "kind": "success",
+      "iterations": 1,
+      "source": "calls%=0:caught%=0\nFOR i%=1 TO 1:PROCp:NEXT\nPRINT \"done:\";calls%;\":\";caught%\nEND\nDEF PROCp\nLOCAL s$\ns$=STRING$(8,\"a\")\nIF FNchange$(s$,\\\n\\\"b\")=STRING$(8,\"a\")+\"b\" PRINT s$ ELSE PRINT \"wrong\"\nENDPROC\nDEF FNchange$(RETURN target$,tail$)\ncalls%+=1\ntarget$+=tail$\n=target$\n",
+      "references": [
+        {
+          "backend": "native",
+          "status": "completed",
+          "output": "aaaaaaaab\r\ndone:1:0\r\n"
+        },
+        {
+          "backend": "wasm",
+          "status": "completed",
+          "output": "aaaaaaaab\r\ndone:1:0\r\n"
+        }
+      ]
+    },
+    {
+      "id": "outer-skip-1",
+      "kind": "outer-skip",
+      "iterations": 1,
+      "source": "calls%=0:caught%=0\nFOR i%=1 TO 1:PROCp:NEXT\nPRINT \"done:\";calls%;\":\";caught%\nEND\nDEF PROCp\nLOCAL s$\ns$=STRING$(8,\"a\")\nIF 0 THEN\nIF FNchange$(s$,\\\n\\\"b\")=STRING$(8,\"a\")+\"b\" PRINT s$ ELSE PRINT \"wrong\"\nENDIF\nENDPROC\nDEF FNchange$(RETURN target$,tail$)\ncalls%+=1\ntarget$+=tail$\n=target$\n",
+      "references": [
+        {
+          "backend": "native",
+          "status": "completed",
+          "output": "done:0:0\r\n"
+        },
+        {
+          "backend": "wasm",
+          "status": "completed",
+          "output": "done:0:0\r\n"
+        }
+      ]
+    },
+    {
+      "id": "truth-error-1",
+      "kind": "truth-error",
+      "iterations": 1,
+      "source": "calls%=0:caught%=0\nFOR i%=1 TO 1:PROCp:NEXT\nPRINT \"done:\";calls%;\":\";caught%\nEND\nDEF PROCp\nLOCAL s$\ns$=STRING$(8,\"a\")\nON ERROR LOCAL caught%+=1:PRINT ;ERR;\":\";REPORT$;\":\";s$:ENDPROC\nIF FNchange$(s$,\\\n\\\"b\") PRINT \"wrong\"\nENDPROC\nDEF FNchange$(RETURN target$,tail$)\ncalls%+=1\ntarget$+=tail$\n=target$\n",
+      "references": [
+        {
+          "backend": "native",
+          "status": "completed",
+          "output": "6:Type mismatch:aaaaaaaab\r\ndone:1:1\r\n"
+        },
+        {
+          "backend": "wasm",
+          "status": "completed",
+          "output": "6:Type mismatch:aaaaaaaab\r\ndone:1:1\r\n"
+        }
+      ]
+    },
+    {
+      "id": "body-error-1",
+      "kind": "body-error",
+      "iterations": 1,
+      "source": "calls%=0:caught%=0\nFOR i%=1 TO 1:PROCp:NEXT\nPRINT \"done:\";calls%;\":\";caught%\nEND\nDEF PROCp\nLOCAL s$\ns$=STRING$(8,\"a\")\nON ERROR LOCAL caught%+=1:PRINT ;ERR;\":\";REPORT$;\":\";s$:ENDPROC\nIF FNchange$(s$,\\\n\\\"b\")=STRING$(8,\"a\")+\"b\" PRINT s$+STRING$(8,\"c\")+missing$\nENDPROC\nDEF FNchange$(RETURN target$,tail$)\ncalls%+=1\ntarget$+=tail$\n=target$\n",
+      "references": [
+        {
+          "backend": "native",
+          "status": "completed",
+          "output": "26:No such variable:aaaaaaaab\r\ndone:1:1\r\n"
+        },
+        {
+          "backend": "wasm",
+          "status": "completed",
+          "output": "26:No such variable:aaaaaaaab\r\ndone:1:1\r\n"
+        }
+      ]
+    },
+    {
+      "id": "success-25",
+      "kind": "success",
+      "iterations": 25,
+      "source": "calls%=0:caught%=0\nFOR i%=1 TO 25:PROCp:NEXT\nPRINT \"done:\";calls%;\":\";caught%\nEND\nDEF PROCp\nLOCAL s$\ns$=STRING$(8,\"a\")\nIF FNchange$(s$,\\\n\\\"b\")=STRING$(8,\"a\")+\"b\" PRINT s$ ELSE PRINT \"wrong\"\nENDPROC\nDEF FNchange$(RETURN target$,tail$)\ncalls%+=1\ntarget$+=tail$\n=target$\n",
+      "references": [
+        {
+          "backend": "native",
+          "status": "completed",
+          "output": "aaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\ndone:25:0\r\n"
+        },
+        {
+          "backend": "wasm",
+          "status": "completed",
+          "output": "aaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\ndone:25:0\r\n"
+        }
+      ]
+    },
+    {
+      "id": "outer-skip-25",
+      "kind": "outer-skip",
+      "iterations": 25,
+      "source": "calls%=0:caught%=0\nFOR i%=1 TO 25:PROCp:NEXT\nPRINT \"done:\";calls%;\":\";caught%\nEND\nDEF PROCp\nLOCAL s$\ns$=STRING$(8,\"a\")\nIF 0 THEN\nIF FNchange$(s$,\\\n\\\"b\")=STRING$(8,\"a\")+\"b\" PRINT s$ ELSE PRINT \"wrong\"\nENDIF\nENDPROC\nDEF FNchange$(RETURN target$,tail$)\ncalls%+=1\ntarget$+=tail$\n=target$\n",
+      "references": [
+        {
+          "backend": "native",
+          "status": "completed",
+          "output": "done:0:0\r\n"
+        },
+        {
+          "backend": "wasm",
+          "status": "completed",
+          "output": "done:0:0\r\n"
+        }
+      ]
+    },
+    {
+      "id": "truth-error-25",
+      "kind": "truth-error",
+      "iterations": 25,
+      "source": "calls%=0:caught%=0\nFOR i%=1 TO 25:PROCp:NEXT\nPRINT \"done:\";calls%;\":\";caught%\nEND\nDEF PROCp\nLOCAL s$\ns$=STRING$(8,\"a\")\nON ERROR LOCAL caught%+=1:PRINT ;ERR;\":\";REPORT$;\":\";s$:ENDPROC\nIF FNchange$(s$,\\\n\\\"b\") PRINT \"wrong\"\nENDPROC\nDEF FNchange$(RETURN target$,tail$)\ncalls%+=1\ntarget$+=tail$\n=target$\n",
+      "references": [
+        {
+          "backend": "native",
+          "status": "completed",
+          "output": "6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\ndone:25:25\r\n"
+        },
+        {
+          "backend": "wasm",
+          "status": "completed",
+          "output": "6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\ndone:25:25\r\n"
+        }
+      ]
+    },
+    {
+      "id": "body-error-25",
+      "kind": "body-error",
+      "iterations": 25,
+      "source": "calls%=0:caught%=0\nFOR i%=1 TO 25:PROCp:NEXT\nPRINT \"done:\";calls%;\":\";caught%\nEND\nDEF PROCp\nLOCAL s$\ns$=STRING$(8,\"a\")\nON ERROR LOCAL caught%+=1:PRINT ;ERR;\":\";REPORT$;\":\";s$:ENDPROC\nIF FNchange$(s$,\\\n\\\"b\")=STRING$(8,\"a\")+\"b\" PRINT s$+STRING$(8,\"c\")+missing$\nENDPROC\nDEF FNchange$(RETURN target$,tail$)\ncalls%+=1\ntarget$+=tail$\n=target$\n",
+      "references": [
+        {
+          "backend": "native",
+          "status": "completed",
+          "output": "26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\ndone:25:25\r\n"
+        },
+        {
+          "backend": "wasm",
+          "status": "completed",
+          "output": "26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\ndone:25:25\r\n"
+        }
+      ]
+    }
+  ],
+  "allocationComparisons": []
+}

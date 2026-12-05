@@ -1,0 +1,8 @@
+✔ native BBCSDL and compiled: two queued close events nest and carry WM_CLOSE (12613.13525ms)
+✔ native BBCSDL and compiled: ON CLOSE LOCAL is restored at ENDPROC (24509.685375ms)
+✔ native BBCSDL and compiled: QUIT inside a close handler ends the program (10789.417666ms)
+✔ native BBCSDL and compiled: ON TIME from the real timer, then OFF (11947.960459ms)
+✔ native BBCSDL and compiled: two queued close events nest and carry WM_CLOSE (17262.745208ms)
+✔ native BBCSDL and compiled: ON CLOSE LOCAL is restored at ENDPROC (23791.458791ms)
+✔ native BBCSDL and compiled: QUIT inside a close handler ends the program (15312.631834ms)
+✔ native BBCSDL and compiled: ON TIME from the real timer, then OFF (16243.134042ms)

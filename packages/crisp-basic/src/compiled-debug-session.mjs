@@ -12,8 +12,8 @@ function cancelled() {
     return Object.assign(new Error('Compiled debug session was terminated'), {name: 'AbortError'});
 }
 
-/** Paused commands require an observed stop. Only terminate/dispose interrupt a
- * running program. Completion always includes owned-process cleanup and reaping.
+/** Paused commands require an observed stop. Pause is cooperative at statement
+ * hooks. Completion always includes owned-process cleanup and reaping.
  * Numeric snapshots are decimal strings, preserving int64 and real precision. */
 export function createCompiledDebugSession(executable, {
     args = [], cwd, env = {}, input = '', timeoutMs = 15000,
@@ -42,6 +42,7 @@ export function createCompiledDebugSession(executable, {
     let outputBytes = 0, eventBuffer = Buffer.alloc(0), commandWrites = 0;
     let state = 'starting', failure = null, closed = false, terminated = false;
     let pendingStop = null, stopWaiter = null, variableWaiter = null, killTimer;
+    let pauseRequested = false;
     let resolveExit, rejectExit;
     const exitPromise = new Promise((resolve, reject) => { resolveExit = resolve; rejectExit = reject; });
     // A caller can await the first stop before deciding to await completion.
@@ -67,6 +68,11 @@ export function createCompiledDebugSession(executable, {
         killOwnedGroup();
     }
     const timer = setTimeout(() => fail(new Error(`Compiled debug session timed out after ${timeoutMs} ms`)), timeoutMs);
+    // The program may close fd 4 and exit between continue and the next hook.
+    // A late pause leaves its real completion (or the existing deadline) in charge.
+    function commandPipeClosed(error) {
+        return ['EPIPE', 'ECONNRESET', 'ERR_STREAM_DESTROYED'].includes(error.code);
+    }
     function send(cmd, payload) {
         if (closed || failure) throw failure || new Error('Debug session already exited');
         const command = encodeDebugCommand(cmd, payload);
@@ -75,7 +81,7 @@ export function createCompiledDebugSession(executable, {
         commandWrites++;
         child.stdio[4].write(command, error => {
             commandWrites--;
-            if (error && !terminated && !closed) fail(error);
+            if (error && !terminated && !closed && !(cmd === 'pause' && commandPipeClosed(error))) fail(error);
         });
     }
     function stopped() {
@@ -103,6 +109,8 @@ export function createCompiledDebugSession(executable, {
             if (!['starting', 'running'].includes(state)) throw new Error('Unexpected duplicate debug stop');
             if ((state === 'starting') !== (event.reason === 'entry'))
                 throw new Error('Unexpected debug entry event');
+            if (event.reason === 'pause' && !pauseRequested) throw new Error('Unsolicited debug pause');
+            pauseRequested = false;
             state = 'stopped';
             if (stopWaiter) { const waiter = stopWaiter; stopWaiter = null; waiter.resolve(event); }
             else pendingStop = event;
@@ -141,6 +149,7 @@ export function createCompiledDebugSession(executable, {
         } catch (error) { fail(error); }
     });
     for (const stream of child.stdio) stream.on('error', error => {
+        if (stream === child.stdio[4] && pauseRequested && commandPipeClosed(error)) return;
         if (!terminated && !closed && (stream !== child.stdin || error.code !== 'EPIPE')) fail(error);
     });
     child.on('error', fail);
@@ -170,6 +179,14 @@ export function createCompiledDebugSession(executable, {
         next() { resume('next'); return waitForStop(); },
         stepOut() { resume('stepOut'); return waitForStop(); },
         continue() { resume('continue'); },
+        pause() {
+            if (closed || failure) throw failure || new Error('Debug session already exited');
+            if (state !== 'running' || terminated) throw new Error('Pause requires a running debug session');
+            if (!pauseRequested) {
+                send('pause');
+                pauseRequested = true;
+            }
+        },
         inspect() {
             stopped();
             const promise = new Promise((resolve, reject) => { variableWaiter = {resolve, reject}; });

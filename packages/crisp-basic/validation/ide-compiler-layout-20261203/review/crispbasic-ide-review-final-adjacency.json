@@ -1,0 +1,180 @@
+[
+  {
+    "source": "DIM a {0%}\na.0%=7:PRINT ;a.0%\n",
+    "reference": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 16,
+        "message": "Syntax error",
+        "basicLine": 1,
+        "line": 1,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "source": "DIM a{ (1) 0%}\na{(1)}.0%=7:PRINT ;a{(1)}.0%\n",
+    "reference": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 16,
+        "message": "Syntax error",
+        "basicLine": 1,
+        "line": 1,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "source": "DIM a{(1) 0%}\nPRINT ;a{ (1)}.0%\n",
+    "reference": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 26,
+        "message": "No such variable",
+        "basicLine": 2,
+        "line": 2,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "refused",
+      "error": "main.bas:2:11: numeric structure paths require adjacent names, dots and delimiters",
+      "code": "syntax"
+    }
+  },
+  {
+    "source": "DIM a{(1) 0%}\nPRINT ;a{(1) }.0%\n",
+    "reference": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 16,
+        "message": "Syntax error",
+        "basicLine": 2,
+        "line": 2,
+        "filename": "main.bas"
+      },
+      "output": "4264812"
+    },
+    "candidate": {
+      "status": "refused",
+      "error": "main.bas:2:14: numeric structure paths require adjacent names, dots and delimiters",
+      "code": "syntax"
+    }
+  },
+  {
+    "source": "DIM a{(1) 0%}\nPRINT ;a{( 1 )}.0%\n",
+    "reference": {
+      "status": "completed",
+      "output": "0\r\n"
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "source": "DIM a{(1) 0%}\nPRINT ;a {(1)}.0%\n",
+    "reference": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 26,
+        "message": "No such variable",
+        "basicLine": 2,
+        "line": 2,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "refused",
+      "error": "main.bas:2:10: numeric structure paths require adjacent names, dots and delimiters",
+      "code": "syntax"
+    }
+  },
+  {
+    "source": "DIM p{x%},a{0{ }=p{}}\nPRINT ;a.0.x%\n",
+    "reference": {
+      "status": "completed",
+      "output": "0\r\n"
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "source": "DIM p{x%},a{0{} =p{}}\nPRINT ;a.0.x%\n",
+    "reference": {
+      "status": "completed",
+      "output": "0\r\n"
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "source": "DIM p{x%},a{0{}= p{}}\nPRINT ;a.0.x%\n",
+    "reference": {
+      "status": "completed",
+      "output": "0\r\n"
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "source": "DIM a{0{ x% }}\nPRINT ;a.0.x%\n",
+    "reference": {
+      "status": "completed",
+      "output": "0\r\n"
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "source": "DIM a{0 (1)}\n",
+    "reference": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 16,
+        "message": "Syntax error",
+        "basicLine": 1,
+        "line": 1,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "refused",
+      "error": "main.bas:1:9: a numeric member name and its following delimiter must be adjacent",
+      "code": "syntax"
+    }
+  },
+  {
+    "source": "DIM a{0%}\na.0%=7\nREAD x$\nREAD n%\nPRINT x$;\":\";n%\nEND\nDATA a.0%,1\n",
+    "reference": {
+      "status": "completed",
+      "output": "a.0%:1\r\n"
+    },
+    "candidate": {
+      "status": "refused",
+      "error": "main.bas:7:6: numeric DATA structure references are outside the compiled subset; use an ordinary value before READ",
+      "code": "forbidden-feature"
+    }
+  }
+]

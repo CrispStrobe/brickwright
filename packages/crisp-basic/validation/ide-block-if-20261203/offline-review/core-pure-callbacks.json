@@ -1,0 +1,651 @@
+{
+  "sourceCommit": "a073c9f0cafae292c4497e043d8f0426262aa6c3",
+  "sourceBlob": "ada238eea0f7ce30726012b2e08587f11a6b6677",
+  "scope": "Synchronous compiler-only callbacks executed with strict local assertion adapters; all async execution callbacks explicitly not run. process.platform=linux selects both profile registrations only; no OS execution claim.",
+  "assertions": {
+    "equal": 475,
+    "deepEqual": 1,
+    "throws": 879
+  },
+  "summary": {
+    "registered": 132,
+    "passed": 27,
+    "failed": 0,
+    "notExecuted": 105
+  },
+  "results": [
+    {
+      "name": "native-bbcsdl: continued block IF fixed output: simple-0",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "native-bbcsdl: continued block IF fixed output: simple-1",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "native-bbcsdl: continued block IF fixed output: nested-0-0",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "native-bbcsdl: continued block IF fixed output: nested-0-1",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "native-bbcsdl: continued block IF fixed output: nested-1-0",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "native-bbcsdl: continued block IF fixed output: nested-1-1",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "native-bbcsdl: continued block IF fixed output: continued-outer-0-0",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "native-bbcsdl: continued block IF fixed output: continued-outer-0-1",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "native-bbcsdl: continued block IF fixed output: continued-outer-1-0",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "native-bbcsdl: continued block IF fixed output: continued-outer-1-1",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "native-bbcsdl: continued block IF fixed output: three continued arguments preserve left-to-right effects",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "native-bbcsdl: continued block IF fixed output: array-reference search copies RETURN index back before entering the branch",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "native-bbcsdl: continued block IF fixed output: RETURN string copyback completes before condition type failure",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "native-bbcsdl: continued block IF fixed output: recursive functions preserve continued block return paths",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "native-bbcsdl: continued block IF fixed output: blank numbered records preserve paired continuation and source identities",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "native-bbcsdl: continued block IF fixed output: owned string condition preserves concatenation and comparison",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "native-bbcsdl: continued block IF fixed output: continued fractional conditions retain integer truth conversion",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "native-bbcsdl: continued block IF fixed output: DIV error follows lookahead onto the continued record",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "native-bbcsdl: continued block IF fixed output: DIV error follows its continued operand record",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "native-bbcsdl: continued block IF fixed output: undefined first-record leaf fails before continuation lookahead",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "native-bbcsdl: continued block IF fixed output: undefined continued leaf reports its own BASIC record",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "native-bbcsdl: continued block IF fixed output: completed string condition reports the final physical record",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "native-bbcsdl: continued block IF fixed output: complete builtin fails before subsequent continuation lookahead",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "native-bbcsdl: continued block IF fixed output: builtin with continued argument reports that argument record",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "native-bbcsdl: continued block IF fixed output: first array bounds check precedes later continued argument effects",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "native-bbcsdl: continued block IF fixed output: later argument error preserves earlier argument effects",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "native-bbcsdl: continued block IF fixed output: called function error keeps its body BASIC record",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "native-bbcsdl: continued block IF fixed output: DIM expression remains permitted within a continued condition",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "native-bbcsdl: continued block IF fixed output: continued block condition composes with digit-leading structure members",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "native-bbcsdl: continued block IF fixed output: false outer block skips two complete continued nested blocks",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "native-bbcsdl: continued block IF fixed output: condition may begin on the continuation record",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "native-bbcsdl: continued block IF fixed output: THEN alone on the final record starts the block",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "native-bbcsdl: continued block IF fixed output: an empty paired middle record preserves the condition",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "native-bbcsdl: continued block IF fixed output: false outer block skips nested continued function effects",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "native-bbcsdl: continued block IF fixed output: loop iterations choose the continued block once per iteration",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "native-bbcsdl: continued block IF fixed output: AND and OR retain evaluation of both continued operands",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "native-bbcsdl: continued block IF fixed output: RETURN copyback is visible in the false arm",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "native-bbcsdl: continued block IF fixed output: control words colons and backslashes inside strings remain literal",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "binary64: continued block IF fixed output: simple-0",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "binary64: continued block IF fixed output: simple-1",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "binary64: continued block IF fixed output: nested-0-0",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "binary64: continued block IF fixed output: nested-0-1",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "binary64: continued block IF fixed output: nested-1-0",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "binary64: continued block IF fixed output: nested-1-1",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "binary64: continued block IF fixed output: continued-outer-0-0",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "binary64: continued block IF fixed output: continued-outer-0-1",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "binary64: continued block IF fixed output: continued-outer-1-0",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "binary64: continued block IF fixed output: continued-outer-1-1",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "binary64: continued block IF fixed output: three continued arguments preserve left-to-right effects",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "binary64: continued block IF fixed output: array-reference search copies RETURN index back before entering the branch",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "binary64: continued block IF fixed output: RETURN string copyback completes before condition type failure",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "binary64: continued block IF fixed output: recursive functions preserve continued block return paths",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "binary64: continued block IF fixed output: blank numbered records preserve paired continuation and source identities",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "binary64: continued block IF fixed output: owned string condition preserves concatenation and comparison",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "binary64: continued block IF fixed output: continued fractional conditions retain integer truth conversion",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "binary64: continued block IF fixed output: DIV error follows lookahead onto the continued record",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "binary64: continued block IF fixed output: DIV error follows its continued operand record",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "binary64: continued block IF fixed output: undefined first-record leaf fails before continuation lookahead",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "binary64: continued block IF fixed output: undefined continued leaf reports its own BASIC record",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "binary64: continued block IF fixed output: completed string condition reports the final physical record",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "binary64: continued block IF fixed output: complete builtin fails before subsequent continuation lookahead",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "binary64: continued block IF fixed output: builtin with continued argument reports that argument record",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "binary64: continued block IF fixed output: first array bounds check precedes later continued argument effects",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "binary64: continued block IF fixed output: later argument error preserves earlier argument effects",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "binary64: continued block IF fixed output: called function error keeps its body BASIC record",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "binary64: continued block IF fixed output: DIM expression remains permitted within a continued condition",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "binary64: continued block IF fixed output: continued block condition composes with digit-leading structure members",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "binary64: continued block IF fixed output: false outer block skips two complete continued nested blocks",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "binary64: continued block IF fixed output: condition may begin on the continuation record",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "binary64: continued block IF fixed output: THEN alone on the final record starts the block",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "binary64: continued block IF fixed output: an empty paired middle record preserves the condition",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "binary64: continued block IF fixed output: false outer block skips nested continued function effects",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "binary64: continued block IF fixed output: loop iterations choose the continued block once per iteration",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "binary64: continued block IF fixed output: AND and OR retain evaluation of both continued operands",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "binary64: continued block IF fixed output: RETURN copyback is visible in the false arm",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "binary64: continued block IF fixed output: control words colons and backslashes inside strings remain literal",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "portable-integer: continued block IF fixed output: simple-0",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "portable-integer: continued block IF fixed output: simple-1",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "portable-integer: continued block IF fixed output: nested-0-0",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "portable-integer: continued block IF fixed output: nested-0-1",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "portable-integer: continued block IF fixed output: nested-1-0",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "portable-integer: continued block IF fixed output: nested-1-1",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "portable-integer: continued block IF fixed output: continued-outer-0-0",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "portable-integer: continued block IF fixed output: continued-outer-0-1",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "portable-integer: continued block IF fixed output: continued-outer-1-0",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "portable-integer: continued block IF fixed output: continued-outer-1-1",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "portable-integer: continued block IF fixed output: blank numbered records preserve paired continuation and source identities",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "portable-integer: continued block IF fixed output: DIM expression remains permitted within a continued condition",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "portable-integer: continued block IF fixed output: false outer block skips two complete continued nested blocks",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "portable-integer: continued block IF fixed output: condition may begin on the continuation record",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "portable-integer: continued block IF fixed output: THEN alone on the final record starts the block",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "portable-integer: continued block IF fixed output: an empty paired middle record preserves the condition",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "portable-integer: continued block IF fixed output: loop iterations choose the continued block once per iteration",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "all catalog targets preserve integer block conditions and nested physical skips",
+      "status": "passed"
+    },
+    {
+      "name": "continued structure conditions preserve the compact structure boundary on every target",
+      "status": "passed"
+    },
+    {
+      "name": "numbered continued block conditions retain the unchanged physical source map",
+      "status": "passed"
+    },
+    {
+      "name": "all targets retain exact continued-block refusal location: missing leading marker",
+      "status": "passed"
+    },
+    {
+      "name": "all targets retain exact continued-block refusal location: spaces after marker",
+      "status": "passed"
+    },
+    {
+      "name": "all targets retain exact continued-block refusal location: space after THEN",
+      "status": "passed"
+    },
+    {
+      "name": "all targets retain exact continued-block refusal location: tab after THEN",
+      "status": "passed"
+    },
+    {
+      "name": "all targets retain exact continued-block refusal location: THEN before marker",
+      "status": "passed"
+    },
+    {
+      "name": "all targets retain exact continued-block refusal location: inline body",
+      "status": "passed"
+    },
+    {
+      "name": "all targets retain exact continued-block refusal location: missing THEN",
+      "status": "passed"
+    },
+    {
+      "name": "all targets retain exact continued-block refusal location: colon before header",
+      "status": "passed"
+    },
+    {
+      "name": "all targets retain exact continued-block refusal location: colon after THEN",
+      "status": "passed"
+    },
+    {
+      "name": "all targets retain exact continued-block refusal location: nested inline prefix",
+      "status": "passed"
+    },
+    {
+      "name": "all targets retain exact continued-block refusal location: continued event handler",
+      "status": "passed"
+    },
+    {
+      "name": "all targets retain exact continued-block refusal location: split call delimiter",
+      "status": "passed"
+    },
+    {
+      "name": "all targets retain exact continued-block refusal location: incomplete exponent",
+      "status": "passed"
+    },
+    {
+      "name": "all targets retain exact continued-block refusal location: split comparison operator",
+      "status": "passed"
+    },
+    {
+      "name": "all targets retain observed physical-record refusal: inline IF with continuation retains physical ELSE refusal",
+      "status": "passed"
+    },
+    {
+      "name": "all targets retain observed physical-record refusal: THEN before continuation does not become an ordinary block",
+      "status": "passed"
+    },
+    {
+      "name": "all targets retain observed physical-record refusal: THEN followed by whitespace retains physical-record refusal",
+      "status": "passed"
+    },
+    {
+      "name": "all targets retain observed physical-record refusal: a statement prefix before a continued IF remains outside the slice",
+      "status": "passed"
+    },
+    {
+      "name": "static GOTO refuses continued header record 50 on every target",
+      "status": "passed"
+    },
+    {
+      "name": "static GOSUB refuses continued header record 50 on every target",
+      "status": "passed"
+    },
+    {
+      "name": "static GOTO refuses continued header record 90 on every target",
+      "status": "passed"
+    },
+    {
+      "name": "static GOSUB refuses continued header record 90 on every target",
+      "status": "passed"
+    },
+    {
+      "name": "a static jump into a marker-only header record also refuses before C emission",
+      "status": "passed"
+    },
+    {
+      "name": "unreachable literal jumps do not authorize a middle-of-header entry",
+      "status": "passed"
+    },
+    {
+      "name": "native-bbcsdl: dynamic GOTO refuses continued header record 50",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "native-bbcsdl: dynamic GOSUB refuses continued header record 50",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "native-bbcsdl: dynamic GOTO refuses continued header record 90",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "native-bbcsdl: dynamic GOSUB refuses continued header record 90",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "native-bbcsdl: dynamic entry into a marker-only header record is a terminal refusal",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "native-bbcsdl: the first physical header record remains a valid static and dynamic jump target",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "binary64: dynamic GOTO refuses continued header record 50",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "binary64: dynamic GOSUB refuses continued header record 50",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "binary64: dynamic GOTO refuses continued header record 90",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "binary64: dynamic GOSUB refuses continued header record 90",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "binary64: dynamic entry into a marker-only header record is a terminal refusal",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    },
+    {
+      "name": "binary64: the first physical header record remains a valid static and dynamic jump target",
+      "status": "not-executed",
+      "reason": "Requires native C compiler or executable; executor unavailable"
+    }
+  ]
+}

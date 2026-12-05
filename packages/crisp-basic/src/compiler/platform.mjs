@@ -14,7 +14,38 @@ static void cb_platform_check_level(int32_t level) {
 }
 `;
 
-const native = String.raw`
+const nativeEventNotification = String.raw`
+#if defined(CB_HAS_EVENTS) && (defined(__linux__) || defined(__APPLE__))
+#include <fcntl.h>
+#include <sys/mman.h>
+#include <sys/stat.h>
+#define CB_NATIVE_EVENT_NOTIFICATION 1
+/* -1 selects the normal request-based event checks for other providers. */
+static int cb_platform_event_pending(void) {
+    static const volatile unsigned char *pending;
+    static int initialized;
+    if (!initialized) {
+        const char *path = getenv("CRISPBASIC_GFX_EVENT_FILE");
+        initialized = 1;
+        if (path && *path) {
+            struct stat info;
+            int fd = open(path, O_RDONLY);
+            void *mapping = MAP_FAILED;
+            if (fd >= 0) {
+                if (fstat(fd, &info) == 0 && S_ISREG(info.st_mode) && info.st_size == 1)
+                    mapping = mmap(NULL, 1, PROT_READ, MAP_SHARED, fd, 0);
+                close(fd);
+            }
+            if (mapping == MAP_FAILED) cb_fail("cannot map native graphics event notification");
+            pending = mapping;
+        }
+    }
+    return pending ? *pending != 0 : -1;
+}
+#endif
+`;
+
+const native = (graphicsEvents = false) => String.raw`
 #ifdef _WIN32
 /* Keep BASIC's byte streams independent of the Windows text translation.
  * TIME is elapsed centiseconds; GetTickCount64 is not a wall clock. */
@@ -63,12 +94,20 @@ static void cb_platform_init(void) {
     }
 }
 static void cb_platform_putchar(unsigned char byte) {
+#if defined(CB_GRAPHICS_HOST) && defined(CRISPBASIC_SDL_IN_PROCESS)
+    extern void crispbasic_sdl_vdu(unsigned char);
+    crispbasic_sdl_vdu(byte);
+#elif defined(CB_GRAPHICS_HOST) && defined(CRISPBASIC_SDL_IN_PROCESS_PROBE)
+    extern void crispbasic_sdl_probe_vdu(unsigned char);
+    crispbasic_sdl_probe_vdu(byte);
+#else
 #ifdef CB_GRAPHICS_HOST
     if (cb_gfx_output_count == UINT64_MAX) cb_fail("native graphics output counter overflow");
 #endif
     if (fputc(byte, stdout) == EOF) cb_fail("cannot write standard output");
 #ifdef CB_GRAPHICS_HOST
     ++cb_gfx_output_count;
+#endif
 #endif
 }
 static int cb_platform_getchar(void) {
@@ -135,15 +174,33 @@ static void cb_platform_delay(int32_t milliseconds) {
     }
 }
 #ifdef CB_GRAPHICS_HOST
-#ifdef _WIN32
-static void cb_platform_graphics_request(int32_t operation, const int32_t *args, int32_t arg_count, int32_t *results, int32_t result_count) {
+#if defined(CRISPBASIC_SDL_IN_PROCESS)
+static int32_t cb_platform_graphics_call(int32_t operation, const int32_t *args, int32_t arg_count,
+        int32_t *results, int32_t result_count) {
+    extern int32_t crispbasic_sdl_request(int32_t, const int32_t *, int32_t, int32_t *, int32_t);
+    const int32_t status = crispbasic_sdl_request(operation, args, arg_count, results, result_count);
+    if (status < 0) cb_fail("in-process SDL request failed");
+    return status;
+}
+#elif defined(CRISPBASIC_SDL_IN_PROCESS_PROBE)
+static int32_t cb_platform_graphics_call(int32_t operation, const int32_t *args, int32_t arg_count,
+        int32_t *results, int32_t result_count) {
+    extern int32_t crispbasic_sdl_probe_request(int32_t, const int32_t *, int32_t, int32_t *, int32_t);
+    const int32_t status = crispbasic_sdl_probe_request(operation, args, arg_count, results, result_count);
+    if (status < 0) cb_fail("operation is outside the in-process SDL menu probe");
+    return status;
+}
+#elif defined(_WIN32)
+static int32_t cb_platform_graphics_call(int32_t operation, const int32_t *args, int32_t arg_count, int32_t *results, int32_t result_count) {
     (void)operation; (void)args; (void)arg_count; (void)results; (void)result_count;
     cb_fail("native graphics pipe transport requires a POSIX host");
+    return 0;
 }
 #else
 #include <unistd.h>
 #include <errno.h>
 #include <signal.h>
+${graphicsEvents ? nativeEventNotification : ''}
 static int cb_gfx_req_fd = -1, cb_gfx_res_fd = -1, cb_gfx_fd_init = 0;
 static int cb_gfx_parse_fd(const char *name) {
     const char *raw = getenv(name);
@@ -185,7 +242,7 @@ static int32_t cb_gfx_get_i32(const unsigned char *src) {
     uint32_t u = (uint32_t)src[0] | ((uint32_t)src[1] << 8) | ((uint32_t)src[2] << 16) | ((uint32_t)src[3] << 24);
     return (int32_t)u;
 }
-static void cb_platform_graphics_request(int32_t operation, const int32_t *args, int32_t arg_count, int32_t *results, int32_t result_count) {
+static int32_t cb_platform_graphics_call(int32_t operation, const int32_t *args, int32_t arg_count, int32_t *results, int32_t result_count) {
     unsigned char hdr[28], rhdr[12];
     int32_t payload_bytes, status, rcount, i;
     if (fflush(stdout) == EOF) cb_fail("cannot flush standard output before graphics request");
@@ -197,10 +254,13 @@ static void cb_platform_graphics_request(int32_t operation, const int32_t *args,
     }
     if (cb_gfx_req_fd < 0 || cb_gfx_res_fd < 0 || cb_gfx_req_fd == cb_gfx_res_fd)
         cb_fail("native graphics host pipe is not connected");
-    if (arg_count < 0 || result_count < 0 || result_count > 3)
+    /* Renderer memory reads (operation 51) return 16 words; others at most 4. */
+    if (arg_count < 0 || result_count < 0 || result_count > (operation == 51 ? 16 : 4))
         cb_fail("invalid graphics request arity");
-    if (operation == 16) {
-        if (arg_count > 65536) cb_fail("WIDTH string exceeds 65536-byte graphics host limit");
+    /* Byte payloads: WIDTH 16, KEY 20, SYS 22, OS command 40, directory 42, CHAIN 80,
+     * renderer memory write 52. */
+    if (operation == 16 || operation == 20 || operation == 22 || operation == 40 || operation == 42 || operation == 52 || operation == 80) {
+        if (arg_count > (operation == 20 ? 1024 : operation == 42 ? 4096 : operation == 52 ? 4104 : 65536)) cb_fail("graphics byte payload exceeds its host limit");
         payload_bytes = arg_count;
     } else {
         if (arg_count > 14) cb_fail("invalid graphics request argument count");
@@ -216,7 +276,7 @@ static void cb_platform_graphics_request(int32_t operation, const int32_t *args,
     if (!cb_gfx_write_all(cb_gfx_req_fd, hdr, sizeof hdr))
         cb_fail("graphics host pipe write failed");
     if (payload_bytes > 0) {
-        if (operation == 16) {
+        if (operation == 16 || operation == 20 || operation == 22 || operation == 40 || operation == 42 || operation == 52 || operation == 80) {
             if (!cb_gfx_write_all(cb_gfx_req_fd, (const unsigned char *)(const void *)args, (size_t)payload_bytes))
                 cb_fail("graphics host pipe payload write failed");
         } else {
@@ -232,14 +292,17 @@ static void cb_platform_graphics_request(int32_t operation, const int32_t *args,
         cb_fail("graphics host pipe protocol mismatch");
     status = cb_gfx_get_i32(rhdr + 4);
     rcount = cb_gfx_get_i32(rhdr + 8);
+    /* 17: the host reported Escape (revision 4); no results follow. */
+    if (status == 17 && rcount == 0) return 17;
     if (status != 0) cb_fail("graphics host request failed");
     if (rcount != result_count) cb_fail("graphics host result count mismatch");
     if (result_count > 0) {
-        unsigned char rbuf[12];
+        unsigned char rbuf[64];
         if (!cb_gfx_read_all(cb_gfx_res_fd, rbuf, (size_t)(result_count * 4)))
             cb_fail("graphics host result read failed");
         for (i = 0; i < result_count; i++) results[i] = cb_gfx_get_i32(rbuf + i * 4);
     }
+    return 0;
 }
 #endif /* POSIX native graphics */
 #endif /* CB_GRAPHICS_HOST */
@@ -381,12 +444,12 @@ static void cb_platform_delay(int32_t milliseconds) {
  * Native pins are a deterministic logical reference, never physical GPIO.
  * Firmware adapters require their real SDK/toolchain; there is no host fallback.
  */
-export function compilerPlatform(target = 'native') {
-    if (target === 'native') return common + native;
-    if (isLinuxCrossTarget(target)) return common + native;
+export function compilerPlatform(target = 'native', {graphicsEvents = false} = {}) {
+    if (target === 'native') return common + native(graphicsEvents);
+    if (isLinuxCrossTarget(target)) return common + native();
     if (target === 'pico') return common + pico;
     if (target === 'arduino-uno') return common + avr;
-    const extended = extendedCompilerPlatform(target, {avr, native});
+    const extended = extendedCompilerPlatform(target, {avr, native: native()});
     if (extended !== null) return common + extended;
     const sdk = sdkCompilerPlatform(target);
     if (sdk !== null) return common + sdk;

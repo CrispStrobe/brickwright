@@ -1,0 +1,3764 @@
+[
+ {
+  "id": "arg-ON-0",
+  "source": "*ESC ON\nPRINT \"F\";:WAIT 0:PRINT\n*ESC \nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nF0\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-ON-1",
+  "source": "*ESC ON\nPRINT \"F\";:WAIT 0:PRINT\n*ESC ON\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nF0\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-ON-2",
+  "source": "*ESC ON\nPRINT \"F\";:WAIT 0:PRINT\n*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-ON-3",
+  "source": "*ESC ON\nPRINT \"F\";:WAIT 0:PRINT\n*ESC on\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nF0\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-ON-4",
+  "source": "*ESC ON\nPRINT \"F\";:WAIT 0:PRINT\n*ESC off\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-ON-5",
+  "source": "*ESC ON\nPRINT \"F\";:WAIT 0:PRINT\n*ESC oFf\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-ON-6",
+  "source": "*ESC ON\nPRINT \"F\";:WAIT 0:PRINT\n*ESC O\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nF0\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-ON-7",
+  "source": "*ESC ON\nPRINT \"F\";:WAIT 0:PRINT\n*ESC OX\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nF0\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-ON-8",
+  "source": "*ESC ON\nPRINT \"F\";:WAIT 0:PRINT\n*ESC OF\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-ON-9",
+  "source": "*ESC ON\nPRINT \"F\";:WAIT 0:PRINT\n*ESC OFFX\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-ON-10",
+  "source": "*ESC ON\nPRINT \"F\";:WAIT 0:PRINT\n*ESC ON 1\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nF0\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-ON-11",
+  "source": "*ESC ON\nPRINT \"F\";:WAIT 0:PRINT\n*ESC O 1\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-ON-12",
+  "source": "*ESC ON\nPRINT \"F\";:WAIT 0:PRINT\n*ESC O\t1\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-ON-13",
+  "source": "*ESC ON\nPRINT \"F\";:WAIT 0:PRINT\n*ESC 0\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nF0\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-ON-14",
+  "source": "*ESC ON\nPRINT \"F\";:WAIT 0:PRINT\n*ESC 1\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-ON-15",
+  "source": "*ESC ON\nPRINT \"F\";:WAIT 0:PRINT\n*ESC 00\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nF0\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-ON-16",
+  "source": "*ESC ON\nPRINT \"F\";:WAIT 0:PRINT\n*ESC 10\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-ON-17",
+  "source": "*ESC ON\nPRINT \"F\";:WAIT 0:PRINT\n*ESC F\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-ON-18",
+  "source": "*ESC ON\nPRINT \"F\";:WAIT 0:PRINT\n*ESC FF\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-ON-19",
+  "source": "*ESC ON\nPRINT \"F\";:WAIT 0:PRINT\n*ESC G\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nF0\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-ON-20",
+  "source": "*ESC ON\nPRINT \"F\";:WAIT 0:PRINT\n*ESC x\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nF0\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-ON-21",
+  "source": "*ESC ON\nPRINT \"F\";:WAIT 0:PRINT\n*ESC 0x\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nF0\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-ON-22",
+  "source": "*ESC ON\nPRINT \"F\";:WAIT 0:PRINT\n*ESC 0x1\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-ON-23",
+  "source": "*ESC ON\nPRINT \"F\";:WAIT 0:PRINT\n*ESC 0X0\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nF0\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-ON-24",
+  "source": "*ESC ON\nPRINT \"F\";:WAIT 0:PRINT\n*ESC 0xg\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nF0\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-ON-25",
+  "source": "*ESC ON\nPRINT \"F\";:WAIT 0:PRINT\n*ESC -1\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-ON-26",
+  "source": "*ESC ON\nPRINT \"F\";:WAIT 0:PRINT\n*ESC -0\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nF0\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-ON-27",
+  "source": "*ESC ON\nPRINT \"F\";:WAIT 0:PRINT\n*ESC +1\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-ON-28",
+  "source": "*ESC ON\nPRINT \"F\";:WAIT 0:PRINT\n*ESC +\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nF0\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-ON-29",
+  "source": "*ESC ON\nPRINT \"F\";:WAIT 0:PRINT\n*ESC -\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nF0\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-ON-30",
+  "source": "*ESC ON\nPRINT \"F\";:WAIT 0:PRINT\n*ESC \t1\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-ON-31",
+  "source": "*ESC ON\nPRINT \"F\";:WAIT 0:PRINT\n*ESC \tOFF\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nF0\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-ON-32",
+  "source": "*ESC ON\nPRINT \"F\";:WAIT 0:PRINT\n*ESC OFF:PRINT 5\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-ON-33",
+  "source": "*ESC ON\nPRINT \"F\";:WAIT 0:PRINT\n*ESC OFF ELSE *ESC ON\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-ON-34",
+  "source": "*ESC ON\nPRINT \"F\";:WAIT 0:PRINT\n*ESC 12345678\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-ON-35",
+  "source": "*ESC ON\nPRINT \"F\";:WAIT 0:PRINT\n*ESC 00000000001\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-ON-36",
+  "source": "*ESC ON\nPRINT \"F\";:WAIT 0:PRINT\n*ESC FFFFFFFF\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-ON-37",
+  "source": "*ESC ON\nPRINT \"F\";:WAIT 0:PRINT\n*ESC 1 2\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "form-ON-0",
+  "source": "*ESC ON\nPRINT \"F\";:WAIT 0:PRINT\n*esc OFF\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "form-ON-1",
+  "source": "*ESC ON\nPRINT \"F\";:WAIT 0:PRINT\n*Esc 1\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "form-ON-2",
+  "source": "*ESC ON\nPRINT \"F\";:WAIT 0:PRINT\n*ES. OFF\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "form-ON-3",
+  "source": "*ESC ON\nPRINT \"F\";:WAIT 0:PRINT\n*es.0\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nF0\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "form-ON-4",
+  "source": "*ESC ON\nPRINT \"F\";:WAIT 0:PRINT\n*ESC.OFF\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "form-ON-5",
+  "source": "*ESC ON\nPRINT \"F\";:WAIT 0:PRINT\n*ESCOFF\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "form-ON-6",
+  "source": "*ESC ON\nPRINT \"F\";:WAIT 0:PRINT\n*ESC1\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "form-ON-7",
+  "source": "*ESC ON\nPRINT \"F\";:WAIT 0:PRINT\n*escon\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nF0\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "form-ON-8",
+  "source": "*ESC ON\nPRINT \"F\";:WAIT 0:PRINT\n*  ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "form-ON-9",
+  "source": "*ESC ON\nPRINT \"F\";:WAIT 0:PRINT\n*ESC   ON\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nF0\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "form-ON-10",
+  "source": "*ESC ON\nPRINT \"F\";:WAIT 0:PRINT\n*ESC\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nF0\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-OFF-0",
+  "source": "*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\n*ESC \nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF0\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-OFF-1",
+  "source": "*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\n*ESC ON\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF0\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-OFF-2",
+  "source": "*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\n*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-OFF-3",
+  "source": "*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\n*ESC on\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF0\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-OFF-4",
+  "source": "*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\n*ESC off\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-OFF-5",
+  "source": "*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\n*ESC oFf\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-OFF-6",
+  "source": "*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\n*ESC O\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF0\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-OFF-7",
+  "source": "*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\n*ESC OX\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF0\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-OFF-8",
+  "source": "*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\n*ESC OF\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-OFF-9",
+  "source": "*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\n*ESC OFFX\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-OFF-10",
+  "source": "*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\n*ESC ON 1\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF0\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-OFF-11",
+  "source": "*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\n*ESC O 1\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-OFF-12",
+  "source": "*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\n*ESC O\t1\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-OFF-13",
+  "source": "*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\n*ESC 0\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF0\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-OFF-14",
+  "source": "*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\n*ESC 1\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-OFF-15",
+  "source": "*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\n*ESC 00\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF0\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-OFF-16",
+  "source": "*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\n*ESC 10\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-OFF-17",
+  "source": "*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\n*ESC F\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-OFF-18",
+  "source": "*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\n*ESC FF\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-OFF-19",
+  "source": "*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\n*ESC G\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF0\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-OFF-20",
+  "source": "*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\n*ESC x\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF0\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-OFF-21",
+  "source": "*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\n*ESC 0x\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF0\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-OFF-22",
+  "source": "*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\n*ESC 0x1\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-OFF-23",
+  "source": "*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\n*ESC 0X0\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF0\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-OFF-24",
+  "source": "*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\n*ESC 0xg\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF0\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-OFF-25",
+  "source": "*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\n*ESC -1\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-OFF-26",
+  "source": "*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\n*ESC -0\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF0\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-OFF-27",
+  "source": "*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\n*ESC +1\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-OFF-28",
+  "source": "*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\n*ESC +\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF0\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-OFF-29",
+  "source": "*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\n*ESC -\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF0\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-OFF-30",
+  "source": "*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\n*ESC \t1\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-OFF-31",
+  "source": "*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\n*ESC \tOFF\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF0\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-OFF-32",
+  "source": "*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\n*ESC OFF:PRINT 5\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-OFF-33",
+  "source": "*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\n*ESC OFF ELSE *ESC ON\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-OFF-34",
+  "source": "*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\n*ESC 12345678\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-OFF-35",
+  "source": "*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\n*ESC 00000000001\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-OFF-36",
+  "source": "*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\n*ESC FFFFFFFF\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "arg-OFF-37",
+  "source": "*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\n*ESC 1 2\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "form-OFF-0",
+  "source": "*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\n*esc OFF\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "form-OFF-1",
+  "source": "*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\n*Esc 1\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "form-OFF-2",
+  "source": "*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\n*ES. OFF\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "form-OFF-3",
+  "source": "*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\n*es.0\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF0\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "form-OFF-4",
+  "source": "*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\n*ESC.OFF\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "form-OFF-5",
+  "source": "*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\n*ESCOFF\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "form-OFF-6",
+  "source": "*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\n*ESC1\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "form-OFF-7",
+  "source": "*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\n*escon\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF0\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "form-OFF-8",
+  "source": "*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\n*  ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "form-OFF-9",
+  "source": "*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\n*ESC   ON\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF0\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "form-OFF-10",
+  "source": "*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\n*ESC\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF0\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "then-else-0-ON",
+  "source": "*ESC ON\nIF 0 THEN *ESC OFF ELSE *ESC ON\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "bare-else-0-ON",
+  "source": "*ESC ON\nIF 0 ELSE *ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "bare-else-on-0-ON",
+  "source": "*ESC ON\nIF 0 ELSE *ESC ON\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "then-0-ON",
+  "source": "*ESC ON\nIF 0 THEN *ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "then-else-0-OFF",
+  "source": "*ESC OFF\nIF 0 THEN *ESC OFF ELSE *ESC ON\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "bare-else-0-OFF",
+  "source": "*ESC OFF\nIF 0 ELSE *ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "bare-else-on-0-OFF",
+  "source": "*ESC OFF\nIF 0 ELSE *ESC ON\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "then-0-OFF",
+  "source": "*ESC OFF\nIF 0 THEN *ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "then-else-1-ON",
+  "source": "*ESC ON\nIF 1 THEN *ESC OFF ELSE *ESC ON\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "bare-else-1-ON",
+  "source": "*ESC ON\nIF 1 ELSE *ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "bare-else-on-1-ON",
+  "source": "*ESC ON\nIF 1 ELSE *ESC ON\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "then-1-ON",
+  "source": "*ESC ON\nIF 1 THEN *ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "then-else-1-OFF",
+  "source": "*ESC OFF\nIF 1 THEN *ESC OFF ELSE *ESC ON\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "bare-else-1-OFF",
+  "source": "*ESC OFF\nIF 1 ELSE *ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "bare-else-on-1-OFF",
+  "source": "*ESC OFF\nIF 1 ELSE *ESC ON\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "then-1-OFF",
+  "source": "*ESC OFF\nIF 1 THEN *ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "colon-swallows",
+  "source": "PRINT \"a\":*ESC OFF:PRINT \"b\"\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "a\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "colon-spaces",
+  "source": "PRINT \"a\" :   *ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "a\nF1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "leading-spaces",
+  "source": "   *ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "multiply",
+  "source": "x%=2:y%=x% *3:PRINT ;y%\nPRINT 2 *3\nPRINT \"F\";:WAIT 0:PRINT\n",
+  "requests": [
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "6\n         6\nF0\n",
+  "exitCode": 0
+ },
+ {
+  "id": "comment",
+  "source": "*|*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\n*\nPRINT \"F\";:WAIT 0:PRINT\n*  \nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nF0\nF0\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "quoted",
+  "source": "*ESC OFF \"\nPRINT \"F\";:WAIT 0:PRINT\n*ESC \"OFF\"\nPRINT \"F\";:WAIT 0:PRINT\nPRINT \"end\"\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF0\nend\n",
+  "exitCode": 0
+ },
+ {
+  "id": "proc-state",
+  "source": "*ESC OFF\nPROCon\nPRINT \"F\";:WAIT 0:PRINT\nPROCoff\nPRINT \"F\";:WAIT 0:PRINT\nEND\nDEF PROCon\n*ESC ON\nENDPROC\nDEF PROCoff\n*ESC OFF\nENDPROC\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F0\nF1\n",
+  "exitCode": 0
+ },
+ {
+  "id": "loop",
+  "source": "FOR i%=1 TO 3\nIF i% AND 1 THEN *ESC OFF ELSE *ESC ON\nPRINT \"F\";:WAIT 0:PRINT\nNEXT\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF1\nF1\n",
+  "exitCode": 0
+ },
+ {
+  "id": "ide-sequence",
+  "source": "*ESC OFF\nPRINT \"F\";:WAIT 0:PRINT\nF%=-1\nPROCbox(0)\nPRINT \"F\";:WAIT 0:PRINT\nPROCbox(&40000000)\nPRINT \"F\";:WAIT 0:PRINT\nEND\nDEF PROCbox(F%)\n*ESC OFF\nIF F% AND &40000000 ELSE *ESC ON\nENDPROC\n",
+  "requests": [
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    17,
+    [
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     1
+    ]
+   ],
+   [
+    6,
+    [
+     0
+    ]
+   ]
+  ],
+  "output": "F1\nF0\nF1\n",
+  "exitCode": 0
+ }
+]

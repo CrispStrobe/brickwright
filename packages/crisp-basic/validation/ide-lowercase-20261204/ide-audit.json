@@ -1,0 +1,1237 @@
+{
+  "schemaVersion": 1,
+  "format": "crispbasic-upstream-ide-audit",
+  "scope": "Source preparation and independent C emission only; no toolchain build, execution or full IDE qualification",
+  "upstream": {
+    "repository": "https://github.com/rtrussell/BBCSDL.git",
+    "commit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f"
+  },
+  "host": {
+    "platform": "darwin",
+    "architecture": "arm64",
+    "node": "v26.4.0"
+  },
+  "sourceInputs": [
+    {
+      "path": "ide/libraries.lock.json",
+      "sha256": "f0f961acbbbbcdbee4619a3e88e9d4bfdd45405712194f3a6d4ab877ab0eb6a9"
+    },
+    {
+      "path": "ide/upstream.lock.json",
+      "sha256": "92af1f2bfbdfa95059542b5c1c115176d0be328dd12d6d0d4f30b5b6632db858"
+    },
+    {
+      "path": "scripts/audit-ide.mjs",
+      "sha256": "c6ae9155762ce116b85caae8473e020ec7e623527eb74b859adbdbfe23fa412d"
+    },
+    {
+      "path": "sdl/upstream.lock.json",
+      "sha256": "4da430ee083d3c22de53e92efc50beed1983ad5421f479e69903630034261d69"
+    },
+    {
+      "path": "src/compiler-target-catalog.mjs",
+      "sha256": "0fcb2554da38a1e803d1be886544e8639fc5ba22743d72670b79caebcecd554c"
+    },
+    {
+      "path": "src/compiler/compact-platforms.mjs",
+      "sha256": "6a8e80ca0ed1b80601f7aa6f0596b3d2944dd7c0999b3d4b3df8136e9f13e71e"
+    },
+    {
+      "path": "src/compiler/compact.mjs",
+      "sha256": "ee2598e443e699e6fca7a00a15154f175b7be2187963b72645b1ad6cfcacaefb"
+    },
+    {
+      "path": "src/compiler/eval.mjs",
+      "sha256": "26f8dc946245b7e459dd985f6100d3805107a9259a776ce6cf86189f01c95e12"
+    },
+    {
+      "path": "src/compiler/extended-platforms.mjs",
+      "sha256": "3f09528e5c5a8e9de80f5fc9f5eda7f6370c91e42e19420eb6ba7bcc5d353c5b"
+    },
+    {
+      "path": "src/compiler/freestanding-platforms.mjs",
+      "sha256": "8f9708d78bce238327ce3f2d2d510739f49b76c5a750ef4c307380b925a53484"
+    },
+    {
+      "path": "src/compiler/host-routines.mjs",
+      "sha256": "431c519e4f4091f0b322ee7a660a362a9c4664374dab6eb7eadd5660aed47562"
+    },
+    {
+      "path": "src/compiler/index.mjs",
+      "sha256": "352c65c5d168753e4192baf8cd635e38e3f92b38f640871563c480f73fb5c783"
+    },
+    {
+      "path": "src/compiler/linkage.mjs",
+      "sha256": "1bea7cc8375c86733f10206f6188570362d17c9a393d1ead4f8fe2765a05b817"
+    },
+    {
+      "path": "src/compiler/os-command.mjs",
+      "sha256": "b1243c62c1d65261b688b78561a7e016d1055eb1df27dfc3aec36b02adac72c6"
+    },
+    {
+      "path": "src/compiler/os-runtime.mjs",
+      "sha256": "f790337dafc06ea56cb439529db5d8a1551faced7654a0f584575f9156139308"
+    },
+    {
+      "path": "src/compiler/platform.mjs",
+      "sha256": "44ddc7ec1dc7a027e0f8ea7f07409381a54d8b99aa8246ff524260868156c1aa"
+    },
+    {
+      "path": "src/compiler/raw-memory.mjs",
+      "sha256": "2d6f86dedb765ff5cd14d3db1b118cb9d4c460a0d860387eee7b55148cb9d105"
+    },
+    {
+      "path": "src/compiler/routines.mjs",
+      "sha256": "ffc9835359dd5604f8e13334a93ae3be65a330f28024f2ca82af3428602f138d"
+    },
+    {
+      "path": "src/compiler/runtime.mjs",
+      "sha256": "b878d906407a51102f550c8a8f10cf796f0ce0d22d3b0e25e7faaa831d68df32"
+    },
+    {
+      "path": "src/compiler/sdk-boards.json",
+      "sha256": "ed8d7f0e1059b1bf1c8daaeefe1c6e4b57f060bea3f65af1ac6ba4a5452ba40d"
+    },
+    {
+      "path": "src/compiler/sdk-platform.mjs",
+      "sha256": "7a115271d481174e6b73bd0358b3e76a1c14029751292355b7377f576420c1fe"
+    },
+    {
+      "path": "src/compiler/sys-call.mjs",
+      "sha256": "81ce63b96dbce3f3ebe31dff3a160b27556c6fb42069856aebdbbfd5dd5e43e1"
+    },
+    {
+      "path": "src/compiler/vdu-variables.mjs",
+      "sha256": "44fd0d3e7ee53bae2656100ef558438fe303763c79a5b7c2cc7cc8767a29ee44"
+    },
+    {
+      "path": "src/detokenize.mjs",
+      "sha256": "e6ddb4c096df9039f361c4893da36b9784496851c792cfa1e2b56aa4c9d808de"
+    },
+    {
+      "path": "src/file-source.mjs",
+      "sha256": "57afeb292687aafb655a5b1ab520e00c5db075daffb0132d509b3ed80771d4b7"
+    },
+    {
+      "path": "src/library-lock.mjs",
+      "sha256": "ed349244d248c1bfcbab97c2016f6dc2e074139bbda0ae4e824dabe2d330cfae"
+    },
+    {
+      "path": "src/source.mjs",
+      "sha256": "852790802d37e2a9a0c2d7e62deb99e0107e1e76b94f66fc20ffc4d148fc32e0"
+    }
+  ],
+  "catalogTargets": [
+    "native",
+    "pico",
+    "arduino-uno",
+    "arduino-nano",
+    "arduino-mega",
+    "atmega168p",
+    "wasm32-wasi",
+    "wasm32-brickwright",
+    "microbit-v2",
+    "esp8266",
+    "stm32",
+    "pybadge",
+    "esp32",
+    "esp32-c3",
+    "esp32-s3",
+    "rp2040-sram",
+    "riscv32",
+    "lx386",
+    "lxthumb2",
+    "lxppc",
+    "lx68k",
+    "cpm8080",
+    "cpmz80",
+    "msdos",
+    "unixv7",
+    "eater6502",
+    "bbct",
+    "bbctiny",
+    "bbct6502",
+    "stc89c52rc",
+    "ataritos",
+    "amigacpm",
+    "fuzix6303",
+    "em44",
+    "em22",
+    "bk10dx"
+  ],
+  "summary": {
+    "programs": 2,
+    "routesPerProgram": 37,
+    "attempts": 74,
+    "emittedC": 2,
+    "refused": 72
+  },
+  "programs": [
+    {
+      "name": "SDLIDE",
+      "path": "examples/tools/SDLIDE.bbc",
+      "bytes": 137727,
+      "sha256": "9544c4d7e03d287c3c01914ec1b1404bff39eb5bdafdfc9892cddf92ddcb56dc",
+      "decodedUtf8Sha256": "6a0c1961ffc764a88d6765009147022eb77697cf3c68d1f2bfd36f93ebb6f3d3",
+      "preparation": {
+        "status": "accepted",
+        "numberedBytes": 165218,
+        "numberedSha256": "f99999ee6612cf16668a3ac463a32aaa02c2bfcd03253b566899601f89540956"
+      },
+      "compilation": [
+        {
+          "target": "native",
+          "numericProfile": "native-bbcsdl",
+          "allowFileIO": true,
+          "allowNativeGraphics": true,
+          "status": "emitted-c",
+          "cBytes": 11107931,
+          "cSha256": "37755682aecdfbd8e24eb2c65457184c0e8cf74382e5a2a8a182926cbea062c7",
+          "libraries": [
+            {
+              "install": [
+                "@lib$/fnusing.bbc"
+              ],
+              "filename": "lib/fnusing.bbc",
+              "sha256": "d5409626453ff2eed5c4492eb3afcb90a97fcb09e21aadcd39090679d3ccb85a",
+              "definitions": []
+            },
+            {
+              "install": [
+                "@lib$/stringlib.bbc"
+              ],
+              "filename": "lib/stringlib.bbc",
+              "sha256": "346bba8dea9d3c37052d93439de29c6f4c61c500d4b058b19e731750824e8300",
+              "definitions": [
+                "FN_lower(",
+                "FN_upper(",
+                "FN_instrr(",
+                "FN_trim("
+              ]
+            },
+            {
+              "install": [
+                "@lib$/sortlib.bbc"
+              ],
+              "filename": "lib/sortlib.bbc",
+              "sha256": "e45ca1d66650025559ad24be27d1f4191d4bdaff4bfe51ae4a67a8fccb7bb7e5",
+              "definitions": [
+                "FN_sortinit(",
+                "PROC_sortX86",
+                "PROC_sortARM",
+                "PROC_sortX64"
+              ]
+            },
+            {
+              "install": [
+                "@lib$/dlglib.bbc"
+              ],
+              "filename": "lib/dlglib.bbc",
+              "sha256": "75a24ca57533dd10f571501cb4f5bed5d5f19ca4d132eb294923ab1fda40d4f3",
+              "definitions": [
+                "PROC_setdialogpalette",
+                "PROC_setdialogpalette(",
+                "FN_newdialog(",
+                "FN_showdialog(",
+                "FN_showdialogex(",
+                "FN_polldialog(",
+                "PROC_drag(",
+                "PROC_closedialog(",
+                "PROC_refreshdialog(",
+                "PROC_setdlgitemtext(",
+                "FN_getdlgitemtext(",
+                "PROC_checkdlgitem(",
+                "FN_isdlgitemchecked(",
+                "PROC_enabledlgitem(",
+                "PROC_showdlgitem(",
+                "PROC_getdlgitemrect(",
+                "PROC_setdlgitemrect(",
+                "PROC_setlistboxarray(",
+                "PROC_setlistboxselect(",
+                "PROC_setdlgfocus(",
+                "FN_getdlgfocus(",
+                "PROC_getdlgrect(",
+                "PROC_setdlgrect(",
+                "PROC_registerdlgcallback(",
+                "PROC_setdialogtitle(",
+                "FN_getdlgitem(",
+                "PROC_static(",
+                "FN_static@dlg(",
+                "PROC_textbox(",
+                "FN_textbox@dlg(",
+                "PROC_checkbox(",
+                "FN_checkbox@dlg(",
+                "PROC_radiobutton(",
+                "FN_radiobutton@dlg(",
+                "PROC_button(",
+                "FN_button@dlg(",
+                "PROC_groupbox(",
+                "FN_groupbox@dlg(",
+                "PROC_listbox(",
+                "FN_listbox@dlg(",
+                "PROCdelsel@dlg(",
+                "PROCdrawtext@dlg(",
+                "FNgetclipboardline@dlg",
+                "FN_stringwidth(",
+                "FN_getclipboardtext",
+                "PROC_putclipboardtext(",
+                "FN_sbhotspot(",
+                "PROC_sbhotspot(",
+                "PROC_drawscrollbar(",
+                "FN_ptinrect(",
+                "PROC_setptr(",
+                "FN_setproc(",
+                "FN_getproc("
+              ]
+            },
+            {
+              "install": [
+                "@lib$/script.bbc"
+              ],
+              "filename": "lib/script.bbc",
+              "sha256": "ce2643c6a46c03421dfe4e5e0e420632dbf250ae4c159e20760a28ccc3b407c8",
+              "definitions": [
+                "PROC_script(",
+                "PROC_scriptsel(",
+                "PROC_cp2xy@script(",
+                "FN_umidx@script(",
+                "FN_uleft@script(",
+                "FN_upos@script("
+              ]
+            },
+            {
+              "install": [
+                "@lib$/utf8lib.bbc"
+              ],
+              "filename": "lib/utf8lib.bbc",
+              "sha256": "a7fe99d7e704997d3453556ff5a2cb0ce1e77716b8f02aca1d8d767f1a020431",
+              "definitions": [
+                "FN_upos(",
+                "FN_utf8_to_ansi(",
+                "FN_ansi_to_utf8("
+              ]
+            }
+          ]
+        },
+        {
+          "target": "pico",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-memory-profile",
+            "message": "examples/tools/SDLIDE.bbc:17:1: PAGE and HIMEM need hosted memory profile 1; pico has no reserved native address range",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "arduino-uno",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-memory-profile",
+            "message": "examples/tools/SDLIDE.bbc:17:1: PAGE and HIMEM need hosted memory profile 1; arduino-uno has no reserved native address range",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "arduino-nano",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-memory-profile",
+            "message": "examples/tools/SDLIDE.bbc:17:1: PAGE and HIMEM need hosted memory profile 1; arduino-nano has no reserved native address range",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "arduino-mega",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-memory-profile",
+            "message": "examples/tools/SDLIDE.bbc:17:1: PAGE and HIMEM need hosted memory profile 1; arduino-mega has no reserved native address range",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "atmega168p",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-memory-profile",
+            "message": "examples/tools/SDLIDE.bbc:17:1: PAGE and HIMEM need hosted memory profile 1; atmega168p has no reserved native address range",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "wasm32-wasi",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-memory-profile",
+            "message": "examples/tools/SDLIDE.bbc:17:1: PAGE and HIMEM need hosted memory profile 1; wasm32-wasi has no reserved native address range",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "wasm32-brickwright",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-memory-profile",
+            "message": "examples/tools/SDLIDE.bbc:17:1: PAGE and HIMEM need hosted memory profile 1; wasm32-brickwright has no reserved native address range",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "microbit-v2",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-memory-profile",
+            "message": "examples/tools/SDLIDE.bbc:17:1: PAGE and HIMEM need hosted memory profile 1; microbit-v2 has no reserved native address range",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "esp8266",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-memory-profile",
+            "message": "examples/tools/SDLIDE.bbc:17:1: PAGE and HIMEM need hosted memory profile 1; esp8266 has no reserved native address range",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "stm32",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-memory-profile",
+            "message": "examples/tools/SDLIDE.bbc:17:1: PAGE and HIMEM need hosted memory profile 1; stm32 has no reserved native address range",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "pybadge",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-memory-profile",
+            "message": "examples/tools/SDLIDE.bbc:17:1: PAGE and HIMEM need hosted memory profile 1; pybadge has no reserved native address range",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "esp32",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-memory-profile",
+            "message": "examples/tools/SDLIDE.bbc:17:1: PAGE and HIMEM need hosted memory profile 1; esp32 has no reserved native address range",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "esp32-c3",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-memory-profile",
+            "message": "examples/tools/SDLIDE.bbc:17:1: PAGE and HIMEM need hosted memory profile 1; esp32-c3 has no reserved native address range",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "esp32-s3",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-memory-profile",
+            "message": "examples/tools/SDLIDE.bbc:17:1: PAGE and HIMEM need hosted memory profile 1; esp32-s3 has no reserved native address range",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "rp2040-sram",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-memory-profile",
+            "message": "examples/tools/SDLIDE.bbc:17:1: PAGE and HIMEM need hosted memory profile 1; rp2040-sram has no reserved native address range",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "riscv32",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-memory-profile",
+            "message": "examples/tools/SDLIDE.bbc:17:1: PAGE and HIMEM need hosted memory profile 1; riscv32 has no reserved native address range",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "lx386",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-memory-profile",
+            "message": "examples/tools/SDLIDE.bbc:17:1: PAGE and HIMEM need hosted memory profile 1; lx386 has no reserved native address range",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "lxthumb2",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-memory-profile",
+            "message": "examples/tools/SDLIDE.bbc:17:1: PAGE and HIMEM need hosted memory profile 1; lxthumb2 has no reserved native address range",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "lxppc",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-memory-profile",
+            "message": "examples/tools/SDLIDE.bbc:17:1: PAGE and HIMEM need hosted memory profile 1; lxppc has no reserved native address range",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "lx68k",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-memory-profile",
+            "message": "examples/tools/SDLIDE.bbc:17:1: PAGE and HIMEM need hosted memory profile 1; lx68k has no reserved native address range",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "cpm8080",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-memory-profile",
+            "message": "examples/tools/SDLIDE.bbc:17:1: PAGE and HIMEM need hosted memory profile 1; compact targets have no interpreter memory image",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "cpmz80",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-memory-profile",
+            "message": "examples/tools/SDLIDE.bbc:17:1: PAGE and HIMEM need hosted memory profile 1; compact targets have no interpreter memory image",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "msdos",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-memory-profile",
+            "message": "examples/tools/SDLIDE.bbc:17:1: PAGE and HIMEM need hosted memory profile 1; compact targets have no interpreter memory image",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "unixv7",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-memory-profile",
+            "message": "examples/tools/SDLIDE.bbc:17:1: PAGE and HIMEM need hosted memory profile 1; compact targets have no interpreter memory image",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "eater6502",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-memory-profile",
+            "message": "examples/tools/SDLIDE.bbc:17:1: PAGE and HIMEM need hosted memory profile 1; compact targets have no interpreter memory image",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "bbct",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-memory-profile",
+            "message": "examples/tools/SDLIDE.bbc:17:1: PAGE and HIMEM need hosted memory profile 1; compact targets have no interpreter memory image",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "bbctiny",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-memory-profile",
+            "message": "examples/tools/SDLIDE.bbc:17:1: PAGE and HIMEM need hosted memory profile 1; compact targets have no interpreter memory image",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "bbct6502",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-memory-profile",
+            "message": "examples/tools/SDLIDE.bbc:17:1: PAGE and HIMEM need hosted memory profile 1; compact targets have no interpreter memory image",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "stc89c52rc",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-memory-profile",
+            "message": "examples/tools/SDLIDE.bbc:17:1: PAGE and HIMEM need hosted memory profile 1; compact targets have no interpreter memory image",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "ataritos",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-memory-profile",
+            "message": "examples/tools/SDLIDE.bbc:17:1: PAGE and HIMEM need hosted memory profile 1; compact targets have no interpreter memory image",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "amigacpm",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-memory-profile",
+            "message": "examples/tools/SDLIDE.bbc:17:1: PAGE and HIMEM need hosted memory profile 1; compact targets have no interpreter memory image",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "fuzix6303",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-memory-profile",
+            "message": "examples/tools/SDLIDE.bbc:17:1: PAGE and HIMEM need hosted memory profile 1; compact targets have no interpreter memory image",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "em44",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-memory-profile",
+            "message": "examples/tools/SDLIDE.bbc:17:1: PAGE and HIMEM need hosted memory profile 1; compact targets have no interpreter memory image",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "em22",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-memory-profile",
+            "message": "examples/tools/SDLIDE.bbc:17:1: PAGE and HIMEM need hosted memory profile 1; compact targets have no interpreter memory image",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "bk10dx",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-memory-profile",
+            "message": "examples/tools/SDLIDE.bbc:17:1: PAGE and HIMEM need hosted memory profile 1; compact targets have no interpreter memory image",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "native",
+          "numericProfile": "binary64",
+          "allowFileIO": true,
+          "allowNativeGraphics": true,
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-memory-profile",
+            "message": "examples/tools/SDLIDE.bbc:17:1: PAGE and HIMEM need hosted memory profile 1; binary64 numbers are not an exact address contract",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        }
+      ]
+    },
+    {
+      "name": "TouchIDE",
+      "path": "examples/tools/touchide.bbc",
+      "bytes": 62738,
+      "sha256": "f9b65fb3e93d5fb468de7a7ac5d872de9a1d39ffbce1dbdfd3fba1f74c065fa3",
+      "decodedUtf8Sha256": "a22c88654641dec7b27979f4489f02058bd1cb903b22305613f232482ec9eb73",
+      "preparation": {
+        "status": "accepted",
+        "numberedBytes": 76643,
+        "numberedSha256": "55fba1099522509e722be39c8f04dd83c0cc2a4a4615530d56d4e61172364146"
+      },
+      "compilation": [
+        {
+          "target": "native",
+          "numericProfile": "native-bbcsdl",
+          "allowFileIO": true,
+          "allowNativeGraphics": true,
+          "status": "emitted-c",
+          "cBytes": 4088502,
+          "cSha256": "e93fdfe73a72b79edf2e0f0fe98764b388971ca03e25b4fa5f058ef20ddbe205",
+          "libraries": [
+            {
+              "install": [
+                "@lib$/sortlib.bbc"
+              ],
+              "filename": "lib/sortlib.bbc",
+              "sha256": "e45ca1d66650025559ad24be27d1f4191d4bdaff4bfe51ae4a67a8fccb7bb7e5",
+              "definitions": [
+                "FN_sortinit(",
+                "PROC_sortX86",
+                "PROC_sortARM",
+                "PROC_sortX64"
+              ]
+            },
+            {
+              "install": [
+                "@lib$/stringlib.bbc"
+              ],
+              "filename": "lib/stringlib.bbc",
+              "sha256": "346bba8dea9d3c37052d93439de29c6f4c61c500d4b058b19e731750824e8300",
+              "definitions": [
+                "FN_lower(",
+                "FN_instrr(",
+                "FN_trim("
+              ]
+            }
+          ]
+        },
+        {
+          "target": "pico",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-sys-call",
+            "message": "examples/tools/touchide.bbc:9:4: SYS needs the native SDL provider; pico has no SYS provider",
+            "line": 9,
+            "column": 4,
+            "basicLine": 9
+          }
+        },
+        {
+          "target": "arduino-uno",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-sys-call",
+            "message": "examples/tools/touchide.bbc:9:4: SYS needs the native SDL provider; arduino-uno has no SYS provider",
+            "line": 9,
+            "column": 4,
+            "basicLine": 9
+          }
+        },
+        {
+          "target": "arduino-nano",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-sys-call",
+            "message": "examples/tools/touchide.bbc:9:4: SYS needs the native SDL provider; arduino-nano has no SYS provider",
+            "line": 9,
+            "column": 4,
+            "basicLine": 9
+          }
+        },
+        {
+          "target": "arduino-mega",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-sys-call",
+            "message": "examples/tools/touchide.bbc:9:4: SYS needs the native SDL provider; arduino-mega has no SYS provider",
+            "line": 9,
+            "column": 4,
+            "basicLine": 9
+          }
+        },
+        {
+          "target": "atmega168p",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-sys-call",
+            "message": "examples/tools/touchide.bbc:9:4: SYS needs the native SDL provider; atmega168p has no SYS provider",
+            "line": 9,
+            "column": 4,
+            "basicLine": 9
+          }
+        },
+        {
+          "target": "wasm32-wasi",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-sys-call",
+            "message": "examples/tools/touchide.bbc:9:4: SYS needs the native SDL provider; wasm32-wasi has no SYS provider",
+            "line": 9,
+            "column": 4,
+            "basicLine": 9
+          }
+        },
+        {
+          "target": "wasm32-brickwright",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-sys-call",
+            "message": "examples/tools/touchide.bbc:9:4: SYS needs the native SDL provider; wasm32-brickwright has no SYS provider",
+            "line": 9,
+            "column": 4,
+            "basicLine": 9
+          }
+        },
+        {
+          "target": "microbit-v2",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-sys-call",
+            "message": "examples/tools/touchide.bbc:9:4: SYS needs the native SDL provider; microbit-v2 has no SYS provider",
+            "line": 9,
+            "column": 4,
+            "basicLine": 9
+          }
+        },
+        {
+          "target": "esp8266",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-sys-call",
+            "message": "examples/tools/touchide.bbc:9:4: SYS needs the native SDL provider; esp8266 has no SYS provider",
+            "line": 9,
+            "column": 4,
+            "basicLine": 9
+          }
+        },
+        {
+          "target": "stm32",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-sys-call",
+            "message": "examples/tools/touchide.bbc:9:4: SYS needs the native SDL provider; stm32 has no SYS provider",
+            "line": 9,
+            "column": 4,
+            "basicLine": 9
+          }
+        },
+        {
+          "target": "pybadge",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-sys-call",
+            "message": "examples/tools/touchide.bbc:9:4: SYS needs the native SDL provider; pybadge has no SYS provider",
+            "line": 9,
+            "column": 4,
+            "basicLine": 9
+          }
+        },
+        {
+          "target": "esp32",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-sys-call",
+            "message": "examples/tools/touchide.bbc:9:4: SYS needs the native SDL provider; esp32 has no SYS provider",
+            "line": 9,
+            "column": 4,
+            "basicLine": 9
+          }
+        },
+        {
+          "target": "esp32-c3",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-sys-call",
+            "message": "examples/tools/touchide.bbc:9:4: SYS needs the native SDL provider; esp32-c3 has no SYS provider",
+            "line": 9,
+            "column": 4,
+            "basicLine": 9
+          }
+        },
+        {
+          "target": "esp32-s3",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-sys-call",
+            "message": "examples/tools/touchide.bbc:9:4: SYS needs the native SDL provider; esp32-s3 has no SYS provider",
+            "line": 9,
+            "column": 4,
+            "basicLine": 9
+          }
+        },
+        {
+          "target": "rp2040-sram",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-sys-call",
+            "message": "examples/tools/touchide.bbc:9:4: SYS needs the native SDL provider; rp2040-sram has no SYS provider",
+            "line": 9,
+            "column": 4,
+            "basicLine": 9
+          }
+        },
+        {
+          "target": "riscv32",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-sys-call",
+            "message": "examples/tools/touchide.bbc:9:4: SYS needs the native SDL provider; riscv32 has no SYS provider",
+            "line": 9,
+            "column": 4,
+            "basicLine": 9
+          }
+        },
+        {
+          "target": "lx386",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-sys-call",
+            "message": "examples/tools/touchide.bbc:9:4: SYS needs the native SDL provider; lx386 has no SYS provider",
+            "line": 9,
+            "column": 4,
+            "basicLine": 9
+          }
+        },
+        {
+          "target": "lxthumb2",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-sys-call",
+            "message": "examples/tools/touchide.bbc:9:4: SYS needs the native SDL provider; lxthumb2 has no SYS provider",
+            "line": 9,
+            "column": 4,
+            "basicLine": 9
+          }
+        },
+        {
+          "target": "lxppc",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-sys-call",
+            "message": "examples/tools/touchide.bbc:9:4: SYS needs the native SDL provider; lxppc has no SYS provider",
+            "line": 9,
+            "column": 4,
+            "basicLine": 9
+          }
+        },
+        {
+          "target": "lx68k",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-sys-call",
+            "message": "examples/tools/touchide.bbc:9:4: SYS needs the native SDL provider; lx68k has no SYS provider",
+            "line": 9,
+            "column": 4,
+            "basicLine": 9
+          }
+        },
+        {
+          "target": "cpm8080",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-sys-call",
+            "message": "examples/tools/touchide.bbc:9:4: SYS needs the native SDL provider; compact targets have no native calls",
+            "line": 9,
+            "column": 4,
+            "basicLine": 9
+          }
+        },
+        {
+          "target": "cpmz80",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-sys-call",
+            "message": "examples/tools/touchide.bbc:9:4: SYS needs the native SDL provider; compact targets have no native calls",
+            "line": 9,
+            "column": 4,
+            "basicLine": 9
+          }
+        },
+        {
+          "target": "msdos",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-sys-call",
+            "message": "examples/tools/touchide.bbc:9:4: SYS needs the native SDL provider; compact targets have no native calls",
+            "line": 9,
+            "column": 4,
+            "basicLine": 9
+          }
+        },
+        {
+          "target": "unixv7",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-sys-call",
+            "message": "examples/tools/touchide.bbc:9:4: SYS needs the native SDL provider; compact targets have no native calls",
+            "line": 9,
+            "column": 4,
+            "basicLine": 9
+          }
+        },
+        {
+          "target": "eater6502",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-sys-call",
+            "message": "examples/tools/touchide.bbc:9:4: SYS needs the native SDL provider; compact targets have no native calls",
+            "line": 9,
+            "column": 4,
+            "basicLine": 9
+          }
+        },
+        {
+          "target": "bbct",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-sys-call",
+            "message": "examples/tools/touchide.bbc:9:4: SYS needs the native SDL provider; compact targets have no native calls",
+            "line": 9,
+            "column": 4,
+            "basicLine": 9
+          }
+        },
+        {
+          "target": "bbctiny",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-sys-call",
+            "message": "examples/tools/touchide.bbc:9:4: SYS needs the native SDL provider; compact targets have no native calls",
+            "line": 9,
+            "column": 4,
+            "basicLine": 9
+          }
+        },
+        {
+          "target": "bbct6502",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-sys-call",
+            "message": "examples/tools/touchide.bbc:9:4: SYS needs the native SDL provider; compact targets have no native calls",
+            "line": 9,
+            "column": 4,
+            "basicLine": 9
+          }
+        },
+        {
+          "target": "stc89c52rc",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-sys-call",
+            "message": "examples/tools/touchide.bbc:9:4: SYS needs the native SDL provider; compact targets have no native calls",
+            "line": 9,
+            "column": 4,
+            "basicLine": 9
+          }
+        },
+        {
+          "target": "ataritos",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-sys-call",
+            "message": "examples/tools/touchide.bbc:9:4: SYS needs the native SDL provider; compact targets have no native calls",
+            "line": 9,
+            "column": 4,
+            "basicLine": 9
+          }
+        },
+        {
+          "target": "amigacpm",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-sys-call",
+            "message": "examples/tools/touchide.bbc:9:4: SYS needs the native SDL provider; compact targets have no native calls",
+            "line": 9,
+            "column": 4,
+            "basicLine": 9
+          }
+        },
+        {
+          "target": "fuzix6303",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-sys-call",
+            "message": "examples/tools/touchide.bbc:9:4: SYS needs the native SDL provider; compact targets have no native calls",
+            "line": 9,
+            "column": 4,
+            "basicLine": 9
+          }
+        },
+        {
+          "target": "em44",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-sys-call",
+            "message": "examples/tools/touchide.bbc:9:4: SYS needs the native SDL provider; compact targets have no native calls",
+            "line": 9,
+            "column": 4,
+            "basicLine": 9
+          }
+        },
+        {
+          "target": "em22",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-sys-call",
+            "message": "examples/tools/touchide.bbc:9:4: SYS needs the native SDL provider; compact targets have no native calls",
+            "line": 9,
+            "column": 4,
+            "basicLine": 9
+          }
+        },
+        {
+          "target": "bk10dx",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-sys-call",
+            "message": "examples/tools/touchide.bbc:9:4: SYS needs the native SDL provider; compact targets have no native calls",
+            "line": 9,
+            "column": 4,
+            "basicLine": 9
+          }
+        },
+        {
+          "target": "native",
+          "numericProfile": "binary64",
+          "allowFileIO": true,
+          "allowNativeGraphics": true,
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-sys-call",
+            "message": "examples/tools/touchide.bbc:9:4: SYS needs the native SDL provider; binary64 numbers cannot hold 64-bit native addresses exactly",
+            "line": 9,
+            "column": 4,
+            "basicLine": 9
+          }
+        }
+      ]
+    }
+  ]
+}

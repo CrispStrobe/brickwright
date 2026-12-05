@@ -1,0 +1,671 @@
+{
+  "schemaVersion": 1,
+  "scope": "Local independent interpreter anchors and generated-C ownership under ASan+UBSan",
+  "head": "a14ee6880e332ab426ef3a2a0141031d4fd13a35",
+  "compilerInputs": [
+    {
+      "path": "src/compiler/index.mjs",
+      "sha256": "0a36aae2d7331d182007de3a3a358539a7f638fca8a690df4ce3a47bb534f79e"
+    },
+    {
+      "path": "src/compiler/compact.mjs",
+      "sha256": "206fb915f67205e235fef51a84e24e83713144781e48f4fd974bdadafa1304e9"
+    },
+    {
+      "path": "src/compiler/runtime.mjs",
+      "sha256": "62e6dc0578ef64a30bae9c96e6ac092f9ee6569339bcef4a015a49d0f402400e"
+    }
+  ],
+  "sanitizers": {
+    "flags": [
+      "-fsanitize=address,undefined",
+      "-fno-sanitize-recover=all"
+    ],
+    "environment": {
+      "ASAN_OPTIONS": "detect_leaks=0"
+    },
+    "leakCheckerLimitation": "Default leak checker fails on a leak-free malloc/free control under this sandbox: preserved lsan-host-probe.stderr. Independent malloc/realloc/free counters compare 1 versus25 iterations."
+  },
+  "programs": [
+    {
+      "id": "success-1",
+      "kind": "success",
+      "iterations": 1,
+      "source": "calls%=0:caught%=0\nFOR i%=1 TO 1:PROCp:NEXT\nPRINT \"done:\";calls%;\":\";caught%\nEND\nDEF PROCp\nLOCAL s$\ns$=STRING$(8,\"a\")\nIF FNchange$(s$,\\\n\\\"b\")=STRING$(8,\"a\")+\"b\" PRINT s$ ELSE PRINT \"wrong\"\nENDPROC\nDEF FNchange$(RETURN target$,tail$)\ncalls%+=1\ntarget$+=tail$\n=target$\n",
+      "references": [
+        {
+          "backend": "native",
+          "status": "completed",
+          "output": "aaaaaaaab\r\ndone:1:0\r\n"
+        },
+        {
+          "backend": "wasm",
+          "status": "completed",
+          "output": "aaaaaaaab\r\ndone:1:0\r\n"
+        }
+      ],
+      "executions": [
+        {
+          "numericProfile": "native-bbcsdl",
+          "compilerArguments": [
+            "-std=c99",
+            "-pedantic-errors",
+            "-Werror=implicit-function-declaration",
+            "-O1",
+            "-g",
+            "-fsanitize=address,undefined",
+            "-fno-sanitize-recover=all",
+            "/workspace/scratch/a18abdc991a2/inline-ownership/success-1-native-bbcsdl/program.c",
+            "-lm",
+            "-o",
+            "/workspace/scratch/a18abdc991a2/inline-ownership/success-1-native-bbcsdl/program"
+          ],
+          "status": 0,
+          "signal": null,
+          "stdout": "aaaaaaaab\r\ndone:1:0\r\n",
+          "stderr": "live_allocations=2\n",
+          "cSha256": "b2f612b3d2cea2c3efebb3397c4929fbc5d7c43919765afb1c6fb4c46ac57d98",
+          "binarySha256": "15824f2b740ff3188303c2085056d3952252d9a6b91d403ddfa05ccaf18a8738",
+          "liveAllocations": 2
+        },
+        {
+          "numericProfile": "binary64",
+          "compilerArguments": [
+            "-std=c99",
+            "-pedantic-errors",
+            "-Werror=implicit-function-declaration",
+            "-O1",
+            "-g",
+            "-fsanitize=address,undefined",
+            "-fno-sanitize-recover=all",
+            "/workspace/scratch/a18abdc991a2/inline-ownership/success-1-binary64/program.c",
+            "-lm",
+            "-o",
+            "/workspace/scratch/a18abdc991a2/inline-ownership/success-1-binary64/program"
+          ],
+          "status": 0,
+          "signal": null,
+          "stdout": "aaaaaaaab\r\ndone:1:0\r\n",
+          "stderr": "live_allocations=2\n",
+          "cSha256": "899c18c208b61e266ef99cf9757a4b2cf401159bfd06fda68afd94fc297834ac",
+          "binarySha256": "7a2b738ef2e1caa393d9d5525fcaf30fe8400d4c0c789ad279b872e61face32d",
+          "liveAllocations": 2
+        }
+      ]
+    },
+    {
+      "id": "outer-skip-1",
+      "kind": "outer-skip",
+      "iterations": 1,
+      "source": "calls%=0:caught%=0\nFOR i%=1 TO 1:PROCp:NEXT\nPRINT \"done:\";calls%;\":\";caught%\nEND\nDEF PROCp\nLOCAL s$\ns$=STRING$(8,\"a\")\nIF 0 THEN\nIF FNchange$(s$,\\\n\\\"b\")=STRING$(8,\"a\")+\"b\" PRINT s$ ELSE PRINT \"wrong\"\nENDIF\nENDPROC\nDEF FNchange$(RETURN target$,tail$)\ncalls%+=1\ntarget$+=tail$\n=target$\n",
+      "references": [
+        {
+          "backend": "native",
+          "status": "completed",
+          "output": "done:0:0\r\n"
+        },
+        {
+          "backend": "wasm",
+          "status": "completed",
+          "output": "done:0:0\r\n"
+        }
+      ],
+      "executions": [
+        {
+          "numericProfile": "native-bbcsdl",
+          "compilerArguments": [
+            "-std=c99",
+            "-pedantic-errors",
+            "-Werror=implicit-function-declaration",
+            "-O1",
+            "-g",
+            "-fsanitize=address,undefined",
+            "-fno-sanitize-recover=all",
+            "/workspace/scratch/a18abdc991a2/inline-ownership/outer-skip-1-native-bbcsdl/program.c",
+            "-lm",
+            "-o",
+            "/workspace/scratch/a18abdc991a2/inline-ownership/outer-skip-1-native-bbcsdl/program"
+          ],
+          "status": 0,
+          "signal": null,
+          "stdout": "done:0:0\r\n",
+          "stderr": "live_allocations=0\n",
+          "cSha256": "cd895052e8423c8ed52d8fb8d0da19d3af14ab8f5fc81c87f1a1e3283e6fbd58",
+          "binarySha256": "c0eac73a9f72f975f777ace741b9ffbef2ddec42eabbe8f56b9dc97f071f5d60",
+          "liveAllocations": 0
+        },
+        {
+          "numericProfile": "binary64",
+          "compilerArguments": [
+            "-std=c99",
+            "-pedantic-errors",
+            "-Werror=implicit-function-declaration",
+            "-O1",
+            "-g",
+            "-fsanitize=address,undefined",
+            "-fno-sanitize-recover=all",
+            "/workspace/scratch/a18abdc991a2/inline-ownership/outer-skip-1-binary64/program.c",
+            "-lm",
+            "-o",
+            "/workspace/scratch/a18abdc991a2/inline-ownership/outer-skip-1-binary64/program"
+          ],
+          "status": 0,
+          "signal": null,
+          "stdout": "done:0:0\r\n",
+          "stderr": "live_allocations=0\n",
+          "cSha256": "d9cb64c5e51e3a922004f48ca8c9b29aa23672c4e2a163f008233e157733e88d",
+          "binarySha256": "820bb9333e74d61a23908ec9291505d413511f2ca1d214375d3c71d3e0d4fb85",
+          "liveAllocations": 0
+        }
+      ]
+    },
+    {
+      "id": "truth-error-1",
+      "kind": "truth-error",
+      "iterations": 1,
+      "source": "calls%=0:caught%=0\nFOR i%=1 TO 1:PROCp:NEXT\nPRINT \"done:\";calls%;\":\";caught%\nEND\nDEF PROCp\nLOCAL s$\ns$=STRING$(8,\"a\")\nON ERROR LOCAL caught%+=1:PRINT ;ERR;\":\";REPORT$;\":\";s$:ENDPROC\nIF FNchange$(s$,\\\n\\\"b\") PRINT \"wrong\"\nENDPROC\nDEF FNchange$(RETURN target$,tail$)\ncalls%+=1\ntarget$+=tail$\n=target$\n",
+      "references": [
+        {
+          "backend": "native",
+          "status": "completed",
+          "output": "6:Type mismatch:aaaaaaaab\r\ndone:1:1\r\n"
+        },
+        {
+          "backend": "wasm",
+          "status": "completed",
+          "output": "6:Type mismatch:aaaaaaaab\r\ndone:1:1\r\n"
+        }
+      ],
+      "executions": [
+        {
+          "numericProfile": "native-bbcsdl",
+          "compilerArguments": [
+            "-std=c99",
+            "-pedantic-errors",
+            "-Werror=implicit-function-declaration",
+            "-O1",
+            "-g",
+            "-fsanitize=address,undefined",
+            "-fno-sanitize-recover=all",
+            "/workspace/scratch/a18abdc991a2/inline-ownership/truth-error-1-native-bbcsdl/program.c",
+            "-lm",
+            "-o",
+            "/workspace/scratch/a18abdc991a2/inline-ownership/truth-error-1-native-bbcsdl/program"
+          ],
+          "status": 0,
+          "signal": null,
+          "stdout": "6:Type mismatch:aaaaaaaab\r\ndone:1:1\r\n",
+          "stderr": "live_allocations=3\n",
+          "cSha256": "b45f6ad2ae5e27f31c7a7b0fefd63aebd3f2272e93ff4042ca7ce30df533d241",
+          "binarySha256": "674d3c6026ebe82e0b34c74f698df811d1b5a11ab8bc2c381b675c4aee831555",
+          "liveAllocations": 3
+        },
+        {
+          "numericProfile": "binary64",
+          "compilerArguments": [
+            "-std=c99",
+            "-pedantic-errors",
+            "-Werror=implicit-function-declaration",
+            "-O1",
+            "-g",
+            "-fsanitize=address,undefined",
+            "-fno-sanitize-recover=all",
+            "/workspace/scratch/a18abdc991a2/inline-ownership/truth-error-1-binary64/program.c",
+            "-lm",
+            "-o",
+            "/workspace/scratch/a18abdc991a2/inline-ownership/truth-error-1-binary64/program"
+          ],
+          "status": 0,
+          "signal": null,
+          "stdout": "6:Type mismatch:aaaaaaaab\r\ndone:1:1\r\n",
+          "stderr": "live_allocations=3\n",
+          "cSha256": "044a359cfefaf6816755c5fbbf5a47091ba970826355dbf6e72bd55ee796bea5",
+          "binarySha256": "2ad2b12fb62bcdd0b4facc71627a1c40e69ef8c51eb258d2f28c0b714f1c1020",
+          "liveAllocations": 3
+        }
+      ]
+    },
+    {
+      "id": "body-error-1",
+      "kind": "body-error",
+      "iterations": 1,
+      "source": "calls%=0:caught%=0\nFOR i%=1 TO 1:PROCp:NEXT\nPRINT \"done:\";calls%;\":\";caught%\nEND\nDEF PROCp\nLOCAL s$\ns$=STRING$(8,\"a\")\nON ERROR LOCAL caught%+=1:PRINT ;ERR;\":\";REPORT$;\":\";s$:ENDPROC\nIF FNchange$(s$,\\\n\\\"b\")=STRING$(8,\"a\")+\"b\" PRINT s$+STRING$(8,\"c\")+missing$\nENDPROC\nDEF FNchange$(RETURN target$,tail$)\ncalls%+=1\ntarget$+=tail$\n=target$\n",
+      "references": [
+        {
+          "backend": "native",
+          "status": "completed",
+          "output": "26:No such variable:aaaaaaaab\r\ndone:1:1\r\n"
+        },
+        {
+          "backend": "wasm",
+          "status": "completed",
+          "output": "26:No such variable:aaaaaaaab\r\ndone:1:1\r\n"
+        }
+      ],
+      "executions": [
+        {
+          "numericProfile": "native-bbcsdl",
+          "compilerArguments": [
+            "-std=c99",
+            "-pedantic-errors",
+            "-Werror=implicit-function-declaration",
+            "-O1",
+            "-g",
+            "-fsanitize=address,undefined",
+            "-fno-sanitize-recover=all",
+            "/workspace/scratch/a18abdc991a2/inline-ownership/body-error-1-native-bbcsdl/program.c",
+            "-lm",
+            "-o",
+            "/workspace/scratch/a18abdc991a2/inline-ownership/body-error-1-native-bbcsdl/program"
+          ],
+          "status": 0,
+          "signal": null,
+          "stdout": "26:No such variable:aaaaaaaab\r\ndone:1:1\r\n",
+          "stderr": "live_allocations=3\n",
+          "cSha256": "733857004c0ab8b9c7b22653f7f40abaf89dafcd9edaa3deaf81760c296992a3",
+          "binarySha256": "e000e9060e4d1bb9f6d5f904d1935fca45d1ba61535f9123ff227259b2ab07f4",
+          "liveAllocations": 3
+        },
+        {
+          "numericProfile": "binary64",
+          "compilerArguments": [
+            "-std=c99",
+            "-pedantic-errors",
+            "-Werror=implicit-function-declaration",
+            "-O1",
+            "-g",
+            "-fsanitize=address,undefined",
+            "-fno-sanitize-recover=all",
+            "/workspace/scratch/a18abdc991a2/inline-ownership/body-error-1-binary64/program.c",
+            "-lm",
+            "-o",
+            "/workspace/scratch/a18abdc991a2/inline-ownership/body-error-1-binary64/program"
+          ],
+          "status": 0,
+          "signal": null,
+          "stdout": "26:No such variable:aaaaaaaab\r\ndone:1:1\r\n",
+          "stderr": "live_allocations=3\n",
+          "cSha256": "9feeec2ed2b01ff50446be2f1200670de34387074ea6fb2e136f6893516742db",
+          "binarySha256": "c4ba057b5780fe0d04dfc8c658f9874cb33f0334845d580d48f942755a565ac4",
+          "liveAllocations": 3
+        }
+      ]
+    },
+    {
+      "id": "success-25",
+      "kind": "success",
+      "iterations": 25,
+      "source": "calls%=0:caught%=0\nFOR i%=1 TO 25:PROCp:NEXT\nPRINT \"done:\";calls%;\":\";caught%\nEND\nDEF PROCp\nLOCAL s$\ns$=STRING$(8,\"a\")\nIF FNchange$(s$,\\\n\\\"b\")=STRING$(8,\"a\")+\"b\" PRINT s$ ELSE PRINT \"wrong\"\nENDPROC\nDEF FNchange$(RETURN target$,tail$)\ncalls%+=1\ntarget$+=tail$\n=target$\n",
+      "references": [
+        {
+          "backend": "native",
+          "status": "completed",
+          "output": "aaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\ndone:25:0\r\n"
+        },
+        {
+          "backend": "wasm",
+          "status": "completed",
+          "output": "aaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\ndone:25:0\r\n"
+        }
+      ],
+      "executions": [
+        {
+          "numericProfile": "native-bbcsdl",
+          "compilerArguments": [
+            "-std=c99",
+            "-pedantic-errors",
+            "-Werror=implicit-function-declaration",
+            "-O1",
+            "-g",
+            "-fsanitize=address,undefined",
+            "-fno-sanitize-recover=all",
+            "/workspace/scratch/a18abdc991a2/inline-ownership/success-25-native-bbcsdl/program.c",
+            "-lm",
+            "-o",
+            "/workspace/scratch/a18abdc991a2/inline-ownership/success-25-native-bbcsdl/program"
+          ],
+          "status": 0,
+          "signal": null,
+          "stdout": "aaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\ndone:25:0\r\n",
+          "stderr": "live_allocations=2\n",
+          "cSha256": "a2c211d38969f5917adb69b2a8f37132046b8793a6e20eddc2239ea7b481aeff",
+          "binarySha256": "156c619a03de23c35cfad5a376c18c14eda67746483ae37a1a899578e3e96356",
+          "liveAllocations": 2
+        },
+        {
+          "numericProfile": "binary64",
+          "compilerArguments": [
+            "-std=c99",
+            "-pedantic-errors",
+            "-Werror=implicit-function-declaration",
+            "-O1",
+            "-g",
+            "-fsanitize=address,undefined",
+            "-fno-sanitize-recover=all",
+            "/workspace/scratch/a18abdc991a2/inline-ownership/success-25-binary64/program.c",
+            "-lm",
+            "-o",
+            "/workspace/scratch/a18abdc991a2/inline-ownership/success-25-binary64/program"
+          ],
+          "status": 0,
+          "signal": null,
+          "stdout": "aaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\ndone:25:0\r\n",
+          "stderr": "live_allocations=2\n",
+          "cSha256": "365d6cd264a6dbc2ad308fe8768d3958515286b774caf0531c93ac11c7a074f2",
+          "binarySha256": "5ade2273fca196ed54e96164dad7657689dc58ef52fecdcd4d9cd33554b8dff8",
+          "liveAllocations": 2
+        }
+      ]
+    },
+    {
+      "id": "outer-skip-25",
+      "kind": "outer-skip",
+      "iterations": 25,
+      "source": "calls%=0:caught%=0\nFOR i%=1 TO 25:PROCp:NEXT\nPRINT \"done:\";calls%;\":\";caught%\nEND\nDEF PROCp\nLOCAL s$\ns$=STRING$(8,\"a\")\nIF 0 THEN\nIF FNchange$(s$,\\\n\\\"b\")=STRING$(8,\"a\")+\"b\" PRINT s$ ELSE PRINT \"wrong\"\nENDIF\nENDPROC\nDEF FNchange$(RETURN target$,tail$)\ncalls%+=1\ntarget$+=tail$\n=target$\n",
+      "references": [
+        {
+          "backend": "native",
+          "status": "completed",
+          "output": "done:0:0\r\n"
+        },
+        {
+          "backend": "wasm",
+          "status": "completed",
+          "output": "done:0:0\r\n"
+        }
+      ],
+      "executions": [
+        {
+          "numericProfile": "native-bbcsdl",
+          "compilerArguments": [
+            "-std=c99",
+            "-pedantic-errors",
+            "-Werror=implicit-function-declaration",
+            "-O1",
+            "-g",
+            "-fsanitize=address,undefined",
+            "-fno-sanitize-recover=all",
+            "/workspace/scratch/a18abdc991a2/inline-ownership/outer-skip-25-native-bbcsdl/program.c",
+            "-lm",
+            "-o",
+            "/workspace/scratch/a18abdc991a2/inline-ownership/outer-skip-25-native-bbcsdl/program"
+          ],
+          "status": 0,
+          "signal": null,
+          "stdout": "done:0:0\r\n",
+          "stderr": "live_allocations=0\n",
+          "cSha256": "5f1bd15c27c7c041bc6a99f3eb97c2c69f5fbf5a059f754bf77d34fac668b5da",
+          "binarySha256": "7bc998fa5df19f3f8babfdecf8e89459b7cd0805a7d59ba63eeb3f10ff1123de",
+          "liveAllocations": 0
+        },
+        {
+          "numericProfile": "binary64",
+          "compilerArguments": [
+            "-std=c99",
+            "-pedantic-errors",
+            "-Werror=implicit-function-declaration",
+            "-O1",
+            "-g",
+            "-fsanitize=address,undefined",
+            "-fno-sanitize-recover=all",
+            "/workspace/scratch/a18abdc991a2/inline-ownership/outer-skip-25-binary64/program.c",
+            "-lm",
+            "-o",
+            "/workspace/scratch/a18abdc991a2/inline-ownership/outer-skip-25-binary64/program"
+          ],
+          "status": 0,
+          "signal": null,
+          "stdout": "done:0:0\r\n",
+          "stderr": "live_allocations=0\n",
+          "cSha256": "e8639ca8fa163f2631cf70346116ae95ff2b92e76c13a2d12294ffc705124ee0",
+          "binarySha256": "a622907e3aa4251b1929b07b9ad453b03a0de36e2a280a3460966c5a121eb86c",
+          "liveAllocations": 0
+        }
+      ]
+    },
+    {
+      "id": "truth-error-25",
+      "kind": "truth-error",
+      "iterations": 25,
+      "source": "calls%=0:caught%=0\nFOR i%=1 TO 25:PROCp:NEXT\nPRINT \"done:\";calls%;\":\";caught%\nEND\nDEF PROCp\nLOCAL s$\ns$=STRING$(8,\"a\")\nON ERROR LOCAL caught%+=1:PRINT ;ERR;\":\";REPORT$;\":\";s$:ENDPROC\nIF FNchange$(s$,\\\n\\\"b\") PRINT \"wrong\"\nENDPROC\nDEF FNchange$(RETURN target$,tail$)\ncalls%+=1\ntarget$+=tail$\n=target$\n",
+      "references": [
+        {
+          "backend": "native",
+          "status": "completed",
+          "output": "6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\ndone:25:25\r\n"
+        },
+        {
+          "backend": "wasm",
+          "status": "completed",
+          "output": "6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\ndone:25:25\r\n"
+        }
+      ],
+      "executions": [
+        {
+          "numericProfile": "native-bbcsdl",
+          "compilerArguments": [
+            "-std=c99",
+            "-pedantic-errors",
+            "-Werror=implicit-function-declaration",
+            "-O1",
+            "-g",
+            "-fsanitize=address,undefined",
+            "-fno-sanitize-recover=all",
+            "/workspace/scratch/a18abdc991a2/inline-ownership/truth-error-25-native-bbcsdl/program.c",
+            "-lm",
+            "-o",
+            "/workspace/scratch/a18abdc991a2/inline-ownership/truth-error-25-native-bbcsdl/program"
+          ],
+          "status": 0,
+          "signal": null,
+          "stdout": "6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\ndone:25:25\r\n",
+          "stderr": "live_allocations=3\n",
+          "cSha256": "5b35124c23a2992b8baa14093ed3342344357203d14c5cbb8bc8a5a70d257018",
+          "binarySha256": "b72e3e7dfc0780877d71ead43e4989d5832050077403ce9e2fe274b530ce6c60",
+          "liveAllocations": 3
+        },
+        {
+          "numericProfile": "binary64",
+          "compilerArguments": [
+            "-std=c99",
+            "-pedantic-errors",
+            "-Werror=implicit-function-declaration",
+            "-O1",
+            "-g",
+            "-fsanitize=address,undefined",
+            "-fno-sanitize-recover=all",
+            "/workspace/scratch/a18abdc991a2/inline-ownership/truth-error-25-binary64/program.c",
+            "-lm",
+            "-o",
+            "/workspace/scratch/a18abdc991a2/inline-ownership/truth-error-25-binary64/program"
+          ],
+          "status": 0,
+          "signal": null,
+          "stdout": "6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\ndone:25:25\r\n",
+          "stderr": "live_allocations=3\n",
+          "cSha256": "0ee4a97b2397d2fd22395ca4912930415bc653fc24181c644b1bc56c5b1906da",
+          "binarySha256": "97f0d4d89c936ba9354fb73636b859bcaaa4cce8d46682b1e08d7fee1ec167de",
+          "liveAllocations": 3
+        }
+      ]
+    },
+    {
+      "id": "body-error-25",
+      "kind": "body-error",
+      "iterations": 25,
+      "source": "calls%=0:caught%=0\nFOR i%=1 TO 25:PROCp:NEXT\nPRINT \"done:\";calls%;\":\";caught%\nEND\nDEF PROCp\nLOCAL s$\ns$=STRING$(8,\"a\")\nON ERROR LOCAL caught%+=1:PRINT ;ERR;\":\";REPORT$;\":\";s$:ENDPROC\nIF FNchange$(s$,\\\n\\\"b\")=STRING$(8,\"a\")+\"b\" PRINT s$+STRING$(8,\"c\")+missing$\nENDPROC\nDEF FNchange$(RETURN target$,tail$)\ncalls%+=1\ntarget$+=tail$\n=target$\n",
+      "references": [
+        {
+          "backend": "native",
+          "status": "completed",
+          "output": "26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\ndone:25:25\r\n"
+        },
+        {
+          "backend": "wasm",
+          "status": "completed",
+          "output": "26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\ndone:25:25\r\n"
+        }
+      ],
+      "executions": [
+        {
+          "numericProfile": "native-bbcsdl",
+          "compilerArguments": [
+            "-std=c99",
+            "-pedantic-errors",
+            "-Werror=implicit-function-declaration",
+            "-O1",
+            "-g",
+            "-fsanitize=address,undefined",
+            "-fno-sanitize-recover=all",
+            "/workspace/scratch/a18abdc991a2/inline-ownership/body-error-25-native-bbcsdl/program.c",
+            "-lm",
+            "-o",
+            "/workspace/scratch/a18abdc991a2/inline-ownership/body-error-25-native-bbcsdl/program"
+          ],
+          "status": 0,
+          "signal": null,
+          "stdout": "26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\ndone:25:25\r\n",
+          "stderr": "live_allocations=3\n",
+          "cSha256": "32b20e505148d11adeee2da8e041b7aef185d4d1094ea77ef993016b48497272",
+          "binarySha256": "16d9befbe1d96e0c3d68f244ca62462826199b3ed423c3636069b7be96eab160",
+          "liveAllocations": 3
+        },
+        {
+          "numericProfile": "binary64",
+          "compilerArguments": [
+            "-std=c99",
+            "-pedantic-errors",
+            "-Werror=implicit-function-declaration",
+            "-O1",
+            "-g",
+            "-fsanitize=address,undefined",
+            "-fno-sanitize-recover=all",
+            "/workspace/scratch/a18abdc991a2/inline-ownership/body-error-25-binary64/program.c",
+            "-lm",
+            "-o",
+            "/workspace/scratch/a18abdc991a2/inline-ownership/body-error-25-binary64/program"
+          ],
+          "status": 0,
+          "signal": null,
+          "stdout": "26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\ndone:25:25\r\n",
+          "stderr": "live_allocations=3\n",
+          "cSha256": "73eca7a838b7eaab0407a582efb7cc375ee8c3d3c237db1063914ab32e76f976",
+          "binarySha256": "fdd4fff659dd03e236d3be9e7752ebd4e1c625785acfbb3f61faaeb3d4c272be",
+          "liveAllocations": 3
+        }
+      ]
+    }
+  ],
+  "allocationComparisons": [
+    {
+      "kind": "success",
+      "numericProfile": "native-bbcsdl",
+      "iterations": [
+        1,
+        25
+      ],
+      "liveAllocations": [
+        2,
+        2
+      ],
+      "stable": true
+    },
+    {
+      "kind": "success",
+      "numericProfile": "binary64",
+      "iterations": [
+        1,
+        25
+      ],
+      "liveAllocations": [
+        2,
+        2
+      ],
+      "stable": true
+    },
+    {
+      "kind": "outer-skip",
+      "numericProfile": "native-bbcsdl",
+      "iterations": [
+        1,
+        25
+      ],
+      "liveAllocations": [
+        0,
+        0
+      ],
+      "stable": true
+    },
+    {
+      "kind": "outer-skip",
+      "numericProfile": "binary64",
+      "iterations": [
+        1,
+        25
+      ],
+      "liveAllocations": [
+        0,
+        0
+      ],
+      "stable": true
+    },
+    {
+      "kind": "truth-error",
+      "numericProfile": "native-bbcsdl",
+      "iterations": [
+        1,
+        25
+      ],
+      "liveAllocations": [
+        3,
+        3
+      ],
+      "stable": true
+    },
+    {
+      "kind": "truth-error",
+      "numericProfile": "binary64",
+      "iterations": [
+        1,
+        25
+      ],
+      "liveAllocations": [
+        3,
+        3
+      ],
+      "stable": true
+    },
+    {
+      "kind": "body-error",
+      "numericProfile": "native-bbcsdl",
+      "iterations": [
+        1,
+        25
+      ],
+      "liveAllocations": [
+        3,
+        3
+      ],
+      "stable": true
+    },
+    {
+      "kind": "body-error",
+      "numericProfile": "binary64",
+      "iterations": [
+        1,
+        25
+      ],
+      "liveAllocations": [
+        3,
+        3
+      ],
+      "stable": true
+    }
+  ],
+  "summary": {
+    "referenceExecutions": 16,
+    "sanitizedCompiledExecutions": 16,
+    "allocationComparisons": 8,
+    "allStable": true
+  }
+}

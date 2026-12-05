@@ -218,7 +218,7 @@ export const returnParameterCases = [
             "a%%=9223372036854775806", "PROCchange(a%%)", "PRINT ;a%%=9223372036854775807",
             "END", "DEF PROCchange(RETURN x%%)", "x%%+=1",
             "ENDPROC"),
-        output: "-1\r\n", nativeOnly: true},
+        output: "-1\r\n"},
     {id: "early-proc-return", name: "an early ENDPROC copies RETURN values back",
         source: source(
             "a%=1", "PROCchange(a%)", "PRINT ;a%",
@@ -247,6 +247,27 @@ export const returnParameterCases = [
             "PRINT ;a%(0);\":\";b%", "END", "DEF PROCchange(x%(),RETURN y%)",
             "x%(0)+=y%:y%+=4", "ENDPROC"),
         output: "5:7\r\n"},
+    // SDLIDE 4287-4290: PROCcentretext(X%, FN_stringwidth(" OVR "), ...)
+    // with DEF PROCcentretext(RETURN X%, W%, a$) and DEF FN_stringwidth(a$).
+    // The FN binds its own a$ and restores the caller's descriptor when it
+    // returns (bbexec.c argue/resloc), so the saved formal is unchanged.
+    {id: "restored-formal-fn-argument", name: "an FN actual with its own formal of the string formal's name leaves it unchanged",
+        source: source(
+            "o%=1:X%=100:a$=\"caller\"", "PROCc(X%, FNw(\" OVR \"), LEFT$(\"OVR\", o%))", "PRINT ;X%;\" \";a$",
+            "PROCc(X%, FNw(\" 999,99999 \"), STR$(12)+\",\"+STR$(34))", "PRINT ;X%;\" \";a$",
+            "END", "DEF PROCc(RETURN X%, W%, a$)", "WHILE ASCa$ = &20 a$ = MID$(a$,2) : ENDWHILE",
+            "X% -= W%", "PRINT a$;\" \";W%", "ENDPROC",
+            "DEF FNw(a$)", "a$ = a$ + STRING$(40, \"z\")", "MID$(a$, 1, 1) = \"Q\"", "=2 * LEN(a$)"),
+        output: "O 90\r\n10 caller\r\n12,34 102\r\n-92 caller\r\n"},
+    {id: "restored-formal-nested", name: "writes to the name inside the FN and the routines it calls are undone on return",
+        source: source(
+            "PROCc(FNw(\"abc\"), a$)", "PRINT \"[\";a$;\"]\"", "a$=\"set\"",
+            "PROCc(FNw(\"abcdef\") + FNw(\"\"), a$)", "PRINT \"[\";a$;\"]\"", "END",
+            "DEF PROCc(W%, RETURN a$)", "PRINT W%;\" \";a$", "a$ += \"!\"", "ENDPROC",
+            "DEF FNw(a$)", "PROCset", "=LEN(a$) + FNv(a$ + a$)",
+            "DEF FNv(a$)", "a$ = \"\"", "=7",
+            "DEF PROCset", "a$ = a$ + \" set by PROCset\"", "ENDPROC"),
+        output: "        25 \r\n[!]\r\n        50 set\r\n[set!]\r\n"},
 ];
 
 export const returnParameterErrors = [
@@ -335,11 +356,24 @@ export const returnParameterRefusals = [
             "DEF PROCchange(RETURN x$,n%)", "PRINT x$", "x$+=\"!\"",
             "ENDPROC"),
         output: "before\r\nside\r\noriginal\r\noriginal!:!aved\r\n"},
+    {id: "formal-local-in-fn-argument", name: "an FN that writes the name through LOCAL rather than a formal stays refused",
+        source: source(
+            "a$=\"original\"", "PRINT \"before\"", "PROCchange(a$,FNside(\"x\"))",
+            "PRINT a$", "END", "DEF FNside(b$)", "LOCAL x$",
+            "x$=\"changed\"", "=4", "DEF PROCchange(RETURN x$,n%)",
+            "ENDPROC"),
+        output: "before\r\noriginal\r\n"},
+    {id: "formal-returned-in-fn-argument", name: "an FN with a RETURN formal of the name stays refused",
+        source: source(
+            "a$=\"original\":x$=\"saved\"", "PRINT \"before\"", "PROCchange(a$,FNside(x$))",
+            "PRINT a$;\":\";x$", "END", "DEF FNside(RETURN x$)",
+            "x$=\"changed\"", "=4", "DEF PROCchange(RETURN x$,n%)",
+            "ENDPROC"),
+        output: "before\r\n", line: 3, errorCode: 31},
 ];
 
 export function registerCompilerReturnParameters({name, createSession, numericProfile}) {
-    for (const fixture of [...returnParameterCases, ...returnParameterErrors]
-        .filter(fixture => numericProfile !== 'binary64' || !fixture.nativeOnly)) {
+    for (const fixture of [...returnParameterCases, ...returnParameterErrors]) {
         test(`compiler RETURN parameter / ${name}: ${fixture.name}`, async t => {
             const session = createSession();
             t.after(() => session.dispose());

@@ -124,6 +124,13 @@ int main(int argc, char **argv) {
     if (fseeko(file, total - 32 - (off_t)metadata - (off_t)payload, SEEK_SET) ||
         !extract(file, payload, directory)) goto fail;
     fclose(file); file = NULL;
+    /* Thin packs have no library files, but BBCSDL still supplies @lib$.
+     * Its child-interpreter path traverses that directory before /../bbcsdl. */
+    char *library_directory = NULL;
+    if (asprintf(&library_directory, "%s/runtime/lib", directory) < 0) goto fail;
+    int library_ready = mkdir(library_directory, 0700) == 0 || errno == EEXIST;
+    free(library_directory);
+    if (!library_ready) goto fail;
     if (asprintf(&entry_file, "%s/crispbasic/entrypoint", directory) < 0) goto fail;
     file = fopen(entry_file, "rb");
     if (file) {

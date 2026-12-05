@@ -1,0 +1,106 @@
+{
+  "revision": "ac0909c33b012aad5f45bc2f09c5fafc354fa47b",
+  "status": "passed",
+  "host": "linux-x64",
+  "node": "v24.22.3",
+  "compiler": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 3.1.64 (a1fe3902bf73a3802eae0357d273d0e37ea79898)",
+  "oracle": {
+    "upstream": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+    "receiptSha256": "f8c2b7a7b5858ef700fa855dc13ee5872476c198a212743ccc7bdbfa7fb2b601",
+    "moduleSha256": "66bc29cf09a830d0b2731243d3345c4ee10a4030a6c0167ae0581b27cace5f92",
+    "wasmSha256": "0a6a56cde38da0287d677aaa2f0beddc7c6cd938a5a56b34683b88f6e7e81031"
+  },
+  "programs": [
+    {
+      "name": "restore-string-numeric-out-of-data",
+      "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 READ a$,b$,c$,d$:PRINT \"[\";a$;\"][\";b$;\"][\";c$;\"][\";d$;\"]\"\n30 RESTORE 100\n40 READ a,b,c,d:PRINT ;a;\",\";b;\",\";c;\",\";d\n50 READ extra\n60 END\n100 DATA .,-.,.5E-,.E-2+8\n",
+      "sourceSha256": "182e4e6353b4799ffb77b9480fe4db889ced01b4cc06dd9a3e6b3304eb31710d",
+      "expectedStdoutLatin1": "[.][-.][.5E-][.E-2+8]\r\n0,-0,0.5,8\r\n42:50:Out of data\r\n",
+      "stdoutSha256": "fef7b806566da3244651089b3af8064c2c0d213664bf45e4f4d68047e59807d9",
+      "referenceStatus": "completed",
+      "builds": [
+        {
+          "target": "wasm32-wasi",
+          "cSha256": "b9d64c507d15e034af3fff80f04164c908e68747c24ac78bb006faa70959c3a2",
+          "wasmBytes": 28394,
+          "wasmSha256": "14514182e6d3e642e199b653c7e865a567b9689b80566b27db7770e7326ce084",
+          "nodeWasi": 1,
+          "direct": 2,
+          "worker": 2
+        },
+        {
+          "target": "wasm32-brickwright",
+          "cSha256": "bf6dbe183f7838d69495de937b17e97e87e79224bdaae0364dfcda9365d5faf2",
+          "wasmBytes": 28394,
+          "wasmSha256": "14514182e6d3e642e199b653c7e865a567b9689b80566b27db7770e7326ce084",
+          "nodeWasi": 1,
+          "direct": 2,
+          "worker": 2
+        }
+      ]
+    },
+    {
+      "name": "second-decimal-point",
+      "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 READ a:PRINT ;a\n30 READ b:PRINT ;b\n40 END\n100 DATA ..5,7\n",
+      "sourceSha256": "6aed8ca8b0290a210019c2718d6f2ad9399cbbae9d2d55ab232213634ad4a667",
+      "expectedStdoutLatin1": "0\r\n16:100:Syntax error\r\n",
+      "stdoutSha256": "568b68eb9dcdc62876820d025e085d980e3905fe04494dd6e40ea8c57d48980e",
+      "referenceStatus": "completed",
+      "builds": [
+        {
+          "target": "wasm32-wasi",
+          "cSha256": "ed48393776447f82523055181df716bd1197b642a11a526e63eb14a91993f964",
+          "wasmBytes": 25837,
+          "wasmSha256": "0a73ce63f3bc043f488c545e0f41018a5be8bdea461a29c3b5adcd683da6824d",
+          "nodeWasi": 1,
+          "direct": 2,
+          "worker": 2
+        },
+        {
+          "target": "wasm32-brickwright",
+          "cSha256": "999b61ef2eb82ebbc37f034888c72a7552430c0af08b55f402fe850a38296992",
+          "wasmBytes": 25837,
+          "wasmSha256": "0a73ce63f3bc043f488c545e0f41018a5be8bdea461a29c3b5adcd683da6824d",
+          "nodeWasi": 1,
+          "direct": 2,
+          "worker": 2
+        }
+      ]
+    },
+    {
+      "name": "exponent-boundary",
+      "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 READ a:PRINT ;a\n30 READ b:PRINT ;b\n40 END\n100 DATA .E-512,.E+512,7\n",
+      "sourceSha256": "2177b4ee4921c0e1131ea26bf9d108672db9be701f822739bb130fac26fcfd77",
+      "expectedStdoutLatin1": "0\r\n20:100:Number too big\r\n",
+      "stdoutSha256": "98f01fd4cc9ec2082d117cce789075c0814d6cfa5a771073a4531d7955bc8981",
+      "referenceStatus": "completed",
+      "builds": [
+        {
+          "target": "wasm32-wasi",
+          "cSha256": "2b943958f86a0712bbb7e5721e8d642ff6619778ca53502078c8eaa95b48dc40",
+          "wasmBytes": 26197,
+          "wasmSha256": "d7de1cb42c5dd0dea789a7ce457f2dff68061040138184ebcf98bdd305823027",
+          "nodeWasi": 1,
+          "direct": 2,
+          "worker": 2
+        },
+        {
+          "target": "wasm32-brickwright",
+          "cSha256": "240bf0ae32f1962b064e531e9a2f2cecacb23800e3ad66d50cc5892321659d1f",
+          "wasmBytes": 26197,
+          "wasmSha256": "d7de1cb42c5dd0dea789a7ce457f2dff68061040138184ebcf98bdd305823027",
+          "nodeWasi": 1,
+          "direct": 2,
+          "worker": 2
+        }
+      ]
+    }
+  ],
+  "executions": {
+    "reference": 3,
+    "modules": 6,
+    "nodeWasi": 6,
+    "direct": 12,
+    "worker": 12
+  }
+}

@@ -1,3 +1,6 @@
 # The WASM toolchain lock records SHA-256 of the original notice bytes.
 # Preserve those bytes even with core.autocrlf=true on Windows checkouts.
 wasm/licenses/*.txt -text
+
+# The compiler embeds these C adapters as LF-delimited source strings.
+compiler-platforms/retro/*.c text eol=lf

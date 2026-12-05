@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {access, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
+import {access, copyFile, mkdir, mkdtemp, readFile, realpath, rm, writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {constants} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -7,7 +7,7 @@ import path from 'node:path';
 import test from 'node:test';
 import {createNativeSession} from '../index.mjs';
 import {verifyNativeBinary} from '../scripts/native-targets.mjs';
-import {executable, target, receiptPath, nativeOptions} from './native-test-target.mjs';
+import {executable, target, receiptPath, runner, nativeOptions} from './native-test-target.mjs';
 
 const textLines = text => text.replace(/\r\n/g, '\n');
 
@@ -29,9 +29,10 @@ test('native integration requires a built executable; absence is not a passing s
     await access(executable, constants.X_OK);
 });
 
-test('native artifact and build receipt match the selected Linux CPU target', async () => {
+test('native artifact and build receipt match the selected CPU target', async () => {
     const bytes = await readFile(executable);
-    assert.deepEqual([...bytes.subarray(0, 4)], [0x7f, 0x45, 0x4c, 0x46]);
+    assert.deepEqual([...bytes.subarray(0, 4)], target.format === 'macho' ?
+        [0xcf, 0xfa, 0xed, 0xfe] : [0x7f, 0x45, 0x4c, 0x46]);
     verifyNativeBinary(bytes, target);
     const receipt = JSON.parse(await readFile(receiptPath, 'utf8'));
     assert.equal(receipt.target, target.name);
@@ -40,6 +41,62 @@ test('native artifact and build receipt match the selected Linux CPU target', as
     try { assert.ok(session.capabilities.platforms.includes(receipt.target)); }
     finally { await session.dispose(); }
 });
+
+test('native keeps its 32 MiB workspace and installs distinct module records above HIMEM', async t => {
+    const session = sessionFor(t);
+    const result = await session.run([
+        'PRINT ;HIMEM-PAGE',
+        'INSTALL @lib$+"stringlib"',
+        'INSTALL @lib$+"stringlib.bbc"',
+        'PRINT FN_trim(" installed ")',
+        'END'
+    ].join('\n'));
+    assert.equal(result.status, 'completed', JSON.stringify(result.error));
+    assert.equal(result.text, '33554432\r\ninstalled\r\n');
+});
+
+test('a relocated native interpreter loads the libraries beside its executable', async t => {
+    const directory = await mkdtemp(path.join(tmpdir(), 'crispbasic-native-layout-'));
+    t.after(() => rm(directory, {recursive: true, force: true}));
+    const relocated = path.join(directory, 'crispbasic-native');
+    const libraries = path.join(directory, 'lib');
+    await mkdir(libraries);
+    await copyFile(executable, relocated);
+    await copyFile(path.join(path.dirname(executable), 'lib', 'stringlib.bbc'), path.join(libraries, 'stringlib.bbc'));
+    const session = createNativeSession({executable: relocated, runner});
+    t.after(() => session.dispose());
+    const result = await session.run('PRINT @lib$\nINSTALL @lib$+"stringlib"\nPRINT FN_trim(" local ")\nEND');
+    assert.equal(result.status, 'completed', JSON.stringify(result.error));
+    assert.equal(textLines(result.text), libraries + '/\nlocal\n');
+});
+
+test('native reports No room when a limited reservation cannot fit a module',
+    {skip: process.platform !== 'linux' || !!runner}, async t => {
+        // Limit only the native child. Its 32 MiB mapping ends at its initial
+        // HIMEM, so the first INSTALL cannot fit even the list terminator.
+        const session = sessionFor(t, {runner: {executable: '/bin/sh',
+            args: ['-c', 'ulimit -v 49152 && exec "$@"', 'limited-native']}});
+        const cwd = await mkdtemp(path.join(tmpdir(), 'crispbasic-module-test-'));
+        t.after(() => rm(cwd, {recursive: true, force: true}));
+        // A single zero is a complete empty tokenised module. Its CALL record
+        // and file fit in 12 bytes, but its appended return needs 15 in total.
+        await writeFile(path.join(cwd, 'mini.bbc'), Buffer.from([0]));
+        for (const lines of [
+            ['INSTALL @lib$+"stringlib"'],
+            ['HIMEM=HIMEM-8', 'INSTALL @lib$+"stringlib"'],
+            ['HIMEM=HIMEM-12', 'CALL "mini"']
+        ]) {
+            const result = await session.run([...lines, 'PRINT "loaded"', 'END'].join('\n'), {cwd});
+            assert.equal(result.status, 'error');
+            assert.equal(result.error.code, 512);
+            assert.equal(result.error.message, 'No room');
+            assert.equal(result.error.line, lines.length);
+            assert.equal(result.text, '');
+        }
+        const result = await session.run('HIMEM=HIMEM-16\nCALL "mini"\nPRINT "returned"\nEND', {cwd});
+        assert.equal(result.status, 'completed', JSON.stringify(result.error));
+        assert.equal(result.text, 'returned\r\n');
+    });
 
 test('the real core executes structured BASIC, procedures, functions, arrays and strings', async t => {
     const session = sessionFor(t);
@@ -364,7 +421,8 @@ test('native cwd is explicit, overridable and never owned by session cleanup', a
     for (const [cwd, expected] of [[undefined, first], [second, second]]) {
         const result = await session.run('OSCLI "pwd"\nEND\n', cwd === undefined ? {} : {cwd});
         assert.equal(result.status, 'completed');
-        assert.equal(result.text.trim(), expected);
+        // pwd reports the physical path; macOS tmpdir() is under the /var symlink.
+        assert.equal(result.text.trim(), await realpath(expected));
     }
     await session.dispose();
     assert.equal(await readFile(path.join(first, 'keep.txt'), 'utf8'), 'first');
