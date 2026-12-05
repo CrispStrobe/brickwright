@@ -115,8 +115,10 @@ def positive_case(tools, root, case, sources, expected, stdin=""):
                 f"No source origin for {name}")
         lines = sorted({int(n) for n in re.findall(rb"^:(\d+)\s*$", code, re.MULTILINE)})
         require(lines and 4 in lines, f"No authored line markers in {name}")
+        portable = code[:origin.start(1)] + (name + ".pas").encode("ascii") + code[origin.end(1):]
         records.append({"file": name + ".pas", "source": identity(source.encode("ascii")),
-                        "intermediate": identity(code), "mappedLines": lines})
+                        "intermediate": identity(code), "intermediateWithBasename": identity(portable),
+                        "mappedLines": lines})
         units.append(code)
     return {"case": case, "units": records, **check_output(tools, cwd, b"".join(units), expected, stdin)}
 
@@ -139,6 +141,11 @@ def replay(repo, work):
         positive_case(tools, work, "module-edited",
                       {"factors": factors.replace("a * b", "a * b + 1"), "lesson": lesson}, "43\n"),
     ]
+    baseline, caller_edit, module_edit = cases[2:]
+    for index, edited in ((0, caller_edit), (1, module_edit)):
+        original_unit = baseline["units"][index]
+        require(original_unit["intermediateWithBasename"] == edited["units"][index]["intermediateWithBasename"],
+                f"Unchanged {original_unit['file']} emitted different instructions after relocation")
     require(len({c["machineDeck"]["sha256"] for c in cases}) == len(cases),
             "Expected a different assembled deck for each edit")
     # pint can emit a partial deck and return zero on a link failure.
