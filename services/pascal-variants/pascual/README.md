@@ -1,0 +1,104 @@
+# Export a Pascual application as desktop C
+
+The native exporter translates a Pascal source file, rebuilds the generated C with
+Clang, and writes a relocatable ZIP. Extract the ZIP on a Linux desktop with
+Clang, make and libc development headers. Run `make CC=clang`, then `./app`.
+The extracted project builds offline and needs neither Pascal nor Git. The
+Brickwright entry point for this route is the command below.
+
+## Export an edited program
+
+From the Brickwright root, make local checkouts containing the pinned revisions.
+The exporter reads tracked files from those commits with `git archive`. Local
+edits and prebuilt compiler executables in the supplier checkouts have no role.
+
+```sh
+git clone https://github.com/jtarrio/pascual.git /tmp/pascual-src
+git clone https://github.com/CrispStrobe/CrispLib.git /tmp/crisplib-src
+p=services/pascal-variants/pascual
+python3 "$p/export.py" "$p/fixtures/checksum.pas" -o checksum.zip \
+  --pascual /tmp/pascual-src --crisplib /tmp/crisplib-src
+mkdir exported-checksum
+unzip -q checksum.zip -d exported-checksum
+make -C exported-checksum CC=clang
+./exported-checksum/app
+```
+
+This prints `10673`. Change the last digit in the Pascal string to `8`, run the
+export again and rebuild from the new archive. The edited application prints
+`14736`. For a plain program, omit `--crisplib`. The supplied `scoped.pas`
+exercises bounded arrays, a top-level procedure, a `var` parameter and Turbo-style
+string concatenation. Its two arithmetic edits print `Pascal 42` and `Pascal 48`.
+
+## What ships
+
+| Path | Contents |
+| --- | --- |
+| `source/` | Original Pascal entry and transitive includes seen by the lexer, with authored bytes and relative layout. Includes must reside in the entry file's directory tree. |
+| `program.c` | C emitted by the self-hosted Pascual translator. |
+| `runtime/` | The nine upstream C sources, their headers and the Apache-2.0 license from Jacobo Tarrío's Pascual project. |
+| `crisplib/` | When selected, the canonical C89 CRC implementation, public headers, MIT license and the adapter for Pascual strings. |
+| `Makefile`, `README.txt`, `LICENSE.Brickwright` | Offline desktop build, launch instructions and Brickwright license. |
+| `manifest.json` | Entry point, compiler and provider revisions, adapter digest, Clang version and target, inventory, sizes and SHA-256 values. |
+
+The exporter retranslates the copied Pascal tree and compares the resulting C
+before building it. Only a successful build replaces the destination ZIP.
+Repeated exports with the same inputs, tool versions and compression library
+produce the same bytes. Each archive stores source material and the build recipe.
+A local rebuild produces the executable.
+
+## Compiler and library boundary
+
+Pascual is pinned at `a99dc89fe39ad6949fa20fce614e2a48f7218001`.
+Clang builds the upstream runtime archive and `compiler/stage0.c` into
+`compiler/bootstrap`. Upstream make then sets `PC=./bootstrap` for
+`pascualc compiler.pas`. This translates the Pascal compiler to C, which the
+selected Clang builds into `dist/pascual`. That self-hosted executable translates
+the edited input. Its private lexer reports opened files, accepts tabs and CRLF,
+and diagnoses an unfinished comment at EOF. The compiler reads up to 255 bytes
+per source line. The exporter checks this limit to catch text the original
+scanner could discard. Windows and Unix source line endings survive in the ZIP.
+
+Selecting CrispLib adds one typed builtin, `CrispCRC16(const text: string): integer`,
+when building the translator. The generated call goes to the small C adapter.
+It passes the length and bytes of the Pascual short string (0–255 bytes) to
+CrispLib's `cl_crc16`. Embedded zero and high-bit bytes count as data.
+CrispLib is pinned at `35655fae4ed1acf40c93c156fbc273fdbf642821`.
+The provider translation unit builds with `-std=c89 -pedantic-errors`.
+The adapter checks that a Pascal integer holds the unsigned checksum through
+65535. The generated program and Pascual runtime use Clang's GNU11 mode.
+
+Generated C includes `pascual.h`. The runtime uses fixed-width integers,
+anonymous unions, packed structures, compound literals and variadic stdio.
+The generated C can use GNU statement expressions for temporary string values.
+It includes the process entry point, argv/environment access, hosted files and
+POSIX directory functions, heap allocation and system math (`-lm`). The
+Makefile uses `-iquote runtime` so upstream `math.h` and `string.h` and the
+system headers of those names resolve correctly. The qualified target is
+x86-64 Linux with Clang. A browser-hosted translator, application Wasm, ACK
+C89 and board execution each require a separate backend qualification.
+
+Pascual reports syntax and name errors at an authored file, row and column.
+For nested routines this pin emits a nested C function. Clang rejects the
+definition in `program.c`; that diagnostic has a generated C location.
+Range checking of a dynamically indexed array reports `Run-time error: Out of
+bounds` at execution. A generated-C source map and source-level stepping
+remain open.
+
+## Replay
+
+```sh
+python3 services/pascal-variants/pascual/verify.py \
+  --pascual /tmp/pascual-src --crisplib /tmp/crisplib-src
+```
+
+The replay uses the public export command, extracts into fresh directories,
+rebuilds and executes the results there. It also checks exact source bytes,
+archive member hashes, nested includes, long output paths, repeatable export
+and preservation of the previous ZIP on errors. The focused GitHub workflow
+uploads a sample `checksum.zip` and its replay output under `pascual-desktop-c`.
+
+[The native reference](native-reference.json) records the six local builds on
+Debian 13.7 x86-64 with Clang 19.1.7. The replay compares source and generated-C
+hashes across desktop runs. ZIP sizes and executable sizes are measurements
+from that host and may differ with compiler, linker and compression versions.

@@ -114,8 +114,19 @@ def main(args):
         result = run(command, success=False)
         assert b"Unknown identifier: CRISPCRC16" in result.stderr
         assert good == archive.read_bytes()
+        source.write_bytes(b"program Bad;\nbegin { unfinished\n")
+        assert b"Unterminated comment" in run(command, success=False).stderr
+        assert good == archive.read_bytes()
+        source.write_bytes(b"program Bad;\n" + b" " * 256 + b"begin end.\n")
+        assert b"main.pas:2: Pascual reads at most 255 bytes" in run(command, success=False).stderr
+        assert good == archive.read_bytes()
+        reference = json.loads((HERE / "native-reference.json").read_text())
+        fields = ("name", "stdout", "sourceSha256", "generatedCBytes", "generatedCSha256")
+        for local, prior in zip(builds, reference["samples"], strict=True):
+            for field in fields:
+                assert local[field] == prior[field], (local["name"], field, local[field], prior[field])
         print(json.dumps(builds, indent=2))
-        print("Repeated ZIP identical. Three failed exports preserved the earlier archive.")
+        print("Repeated ZIP identical. Five failed exports preserved the earlier archive.")
 
 
 if __name__ == "__main__":

@@ -32,11 +32,11 @@ def git_files(repo, revision, *paths):
                 for member in archive if member.isfile()}
 
 
-def insert_before(path, anchor, addition):
+def replace_once(path, anchor, replacement):
     source = path.read_text()
     if source.count(anchor) != 1:
         raise ValueError(f"Unexpected pinned compiler source in {path.name}")
-    path.write_text(source.replace(anchor, addition + anchor))
+    path.write_text(source.replace(anchor, replacement))
 
 
 def prepare(work, pascual, cc, crisplib):
@@ -46,9 +46,14 @@ def prepare(work, pascual, cc, crisplib):
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_bytes(data)
         file.chmod(mode & 0o777)
-    insert_before(tool / "compiler/lexer.inc.pas", "  Lexer.Input.Name := Filename;\n", TRACE)
+    lexer = tool / "compiler/lexer.inc.pas"
+    replace_once(lexer, "  Lexer.Input.Name := Filename;", TRACE + "  Lexer.Input.Name := Filename;")
+    replace_once(lexer, "(Lexer.Line[1] = ' ') do", "(Lexer.Line[1] in [' ', #9, #13]) do")
+    replace_once(lexer, "      Comment := Comment + ' ';", """      if Eof(Lexer.Input.Src) then CompileError('Unterminated comment');
+      Comment := Comment + ' ';""")
     if crisplib:
-        insert_before(tool / "compiler/globals.inc.pas", "  RegisterGlobals_Strings;\n", REGISTER_CRC)
+        replace_once(tool / "compiler/globals.inc.pas", "  RegisterGlobals_Strings;",
+                     REGISTER_CRC + "  RegisterGlobals_Strings;")
     subprocess.run(["make", "CC=" + cc, "CFLAGS=-Os -std=gnu11"], cwd=tool, check=True)
     return tool
 
@@ -62,7 +67,7 @@ def translate(compiler, root, entry, destination):
     # Keep the OS output path out of the guest compiler's 255-byte Pascal strings.
     with destination.open("wb") as generated:
         result = subprocess.run([compiler, argument, "-o", "-"], cwd=root,
-                                stdout=generated, stderr=subprocess.PIPE)
+                                stdout=generated, stderr=subprocess.PIPE, timeout=60)
     prefix = TRACE_PREFIX.encode()
     names = set()
     for line in result.stderr.splitlines(keepends=True):
@@ -76,7 +81,19 @@ def translate(compiler, root, entry, destination):
     return names
 
 
+def read_source(path, name):
+    data = path.read_bytes()
+    for number, line in enumerate(data.split(b"\n"), 1):
+        line = line.removesuffix(b"\r")
+        if len(line) > 255:
+            raise ValueError(f"{name}:{number}: Pascual reads at most 255 bytes per source line")
+        if b"\r" in line:
+            raise ValueError(f"{name}:{number}: use LF or CRLF source line endings")
+    return data
+
+
 def stage_sources(compiler, source, project, work):
+    read_source(source, source.name)
     first = work / "first.c"
     names = translate(compiler, source.parent, source.name, first)
     source_root = project / "source"
@@ -99,7 +116,7 @@ def stage_sources(compiler, source, project, work):
             directory.mkdir(parents=True, exist_ok=True)
         target = source_root / normalized
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(original.read_bytes())
+        target.write_bytes(read_source(original, name))
     second = project / "program.c"
     if translate(compiler, source_root, source.name, second) != names or first.read_bytes() != second.read_bytes():
         raise ValueError("Exported Pascal inputs did not reproduce the generated C")
@@ -191,7 +208,7 @@ def main():
     args = parser.parse_args()
     try:
         export(args.source, args.output, args.pascual, args.crisplib, args.cc)
-    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
         sys.exit(str(error))
     print(f"Exported {args.output}")
 
