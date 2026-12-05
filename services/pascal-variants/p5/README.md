@@ -112,9 +112,38 @@ python3 services/pascal-variants/p5/stage.py --check --destination packages/scra
 
 `createP5CodeSession({code, onOutput})` returns the shared Code session immediately.
 One owned session spans asset loading, compilation and execution. Stop, replacement and timeout abort the current operation.
-Each successful program uses two disposable ACK workers. Code provides EOF on stdin. The ACK interpreter buffers output
-and delivers it to Controller when the program returns. Code caps guest output at 65,536 one-byte characters,
-and the interpreter terminates an excessive writer inside its worker. The Stage session has a 60-second overall budget,
-with the supplier's 30-second limit per compiler or interpreter phase. Compilation errors and runtime faults report
-the logical `main.pas` line when P5 supplies it. The browser replay checks the staged assets, including checksum edits.
-The rendered gate runs the Step-by-step editor journey above.
+Each successful program uses two disposable ACK workers. Code provides EOF on stdin, caps guest output at 65,536
+one-byte characters, and terminates excessive writers. The session has a 60-second overall budget and 30 seconds
+per compiler or interpreter phase. Compilation errors and runtime faults report the logical `main.pas` line when
+P5 supplies it. The browser replay checks the staged assets, including checksum edits.
+
+### Controller output during execution
+
+With the shipping ACK release at `734ac299`, Controller gets program output as execution finishes. The P5
+adapter also accepts a synchronous `onStdout(text)` callback. An ACK host with the byte observer from
+[ACK #175](https://github.com/CrispStrobe/ack/pull/175) can invoke it while the program is running.
+Results on successful completion still include the complete `stdout` and `stdoutBytes`.
+
+The compiler listing stays in the compile result. The adapter removes the interpreter's startup banner
+and final footer, honors its exit status, and forwards one character per guest byte to the active session.
+A trailing newline can be the first byte of the footer. It is held until a subsequent byte or the
+interpreter result settles its meaning. A guest that prints `ready` with `writeln` then spins therefore
+displays `ready` before Stop. Partial lines also depend on when the underlying ACK worker flushes a chunk.
+A normally completed program preserves its last newline, program-written footer or diagnostic text, NUL,
+and bytes above 127. The same Code session API handles older, buffered runners.
+
+The qualification workflow first runs the pinned shipping package. Its second Chromium replay serves the
+three JS files from ACK commit `8bcb959ec9fdc35f6a7abfcab84c24d046d6f667` from a temporary test origin.
+The verifier checks all three SHA-256 hashes. Both compositions use the same published interpreter and P5
+images. In disconnected Chromium 151, each replay passed its 23 core workers, including the byte-output
+and runtime-error controls. In the candidate replay the real Code session received `ready`, stopped the
+live interpreter and ran an edited program to `48` in four additional workers. The related ACK EM44
+observer suite passed with the same candidate composition in Node 24.22.3, Chromium 151.0.7922.34,
+Firefox 153.0 and WebKit 26.5, including its 9,009-byte flood and five-byte output limit.
+
+To replay the candidate from this checkout, point `P5_STDOUT_CANDIDATE` at that revision's `wasm/`
+directory and run the same `verify-browser.mjs` command above. The assembled editor test accepts
+`P5_EXPECT_LIVE_STDOUT=1` to require visible Controller output while both Stop and dialect switching
+are still available. Use that assertion with an independently staged candidate build. The production
+pin advances when an ACK release containing the observer has qualified archive, manifest and runtime
+hashes. Recheck both the P5 bootstrap and the staged Code journey on the proposed pin.

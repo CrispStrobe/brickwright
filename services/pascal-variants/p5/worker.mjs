@@ -45,11 +45,16 @@ export function createP5OutputStream (onStdout) {
             // errori writes a fixed-width diagnostic to stdout, then halts.
             // A postmortem dump can follow that line. Keep a possible genuine
             // diagnostic for the return path, which has the interpreter status.
-            const completeFault = /\n\*\*\* Runtime error(?: \[\d+\])?: [^\n]{25}\n/.exec(text);
-            if (completeFault) {
-                emit(text.slice(0, completeFault.index));
-                suspended = true;
-                return;
+            const faultLine = /\n\*\*\* Runtime error(?: \[\d+\])?: [^\n]{25}\n/g;
+            const dumpHeader = '\npc = ';
+            for (const match of text.matchAll(faultLine)) {
+                const after = text.slice(match.index + match[0].length);
+                if (after.startsWith(dumpHeader) || dumpHeader.startsWith(after)) {
+                    emit(text.slice(0, match.index));
+                    suspended = after.startsWith(dumpHeader);
+                    pending = suspended ? '' : text.slice(match.index);
+                    return;
+                }
             }
             const faultAt = text.lastIndexOf(fault);
             if (faultAt !== -1) {

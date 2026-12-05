@@ -11,7 +11,8 @@ assert.ok(url, 'Pass the URL of the assembled Brickwright frontend.');
 const runProfile = 'bw-pascal-p5-run';
 const ackDraft = "program separate(output); begin writeln('ACK draft') end.";
 const badSource = 'program spelling(output);\nbegin\n  writeln(missing)\nend.';
-const loop = 'program loop(output); begin while true do begin end end.';
+const requireLiveOutput = process.env.P5_EXPECT_LIVE_STDOUT === '1';
+const loop = "program loop(output); begin writeln('ready'); while true do begin end end.";
 const excessive = [
     'program large(output); var i: integer;',
     'begin',
@@ -61,6 +62,10 @@ async function startLoop (page) {
             /\/em-worker\.mjs$/.test(new URL(worker.url()).pathname) && ++workers === 2),
         page.getByTestId(runProfile).click()
     ]);
+    if (requireLiveOutput) {
+        await output(page).filter({hasText: /^\s*ready\s*$/}).waitFor();
+        assert.ok(await page.getByTestId('bw-code-stop').isVisible());
+    }
     return interpreter;
 }
 
@@ -173,6 +178,7 @@ try {
     await typeIntoEditor(reopened, editedChecksum);
     await run(reopened, /^\s*14736\s*$/);
     assert.deepEqual(compilerRequests, []);
+    if (requireLiveOutput) console.log('Controller displayed ready before Stop and before the dialect switch.');
     console.log('Pascal-P5 Stage: offline 42 → 48, main.pas:3 and output-limit recovery, interpreter closed on Stop and dialect switch, ' +
         'CRC-16 10673 → 14736, fresh SB3 reopen 14736, separate ACK draft and disconnected rerun.');
 } finally {

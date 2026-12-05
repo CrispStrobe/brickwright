@@ -29,6 +29,16 @@ test('a real fault never reaches guest output and a plausible partial footer is 
     stream.write(Uint8Array.of(120));
     assert.equal(seen, 'ready\nprograx');
     for (const byte of Buffer.from(fault, 'latin1')) stream.write(Uint8Array.of(byte));
+    assert.equal(seen, 'ready\nprograx');
     stream.finish('ready\nprograx');
     assert.equal(seen, 'ready\nprograx');
+});
+
+test('a user-written complete diagnostic line is released when ordinary output resumes', () => {
+    let seen = '';
+    const stream = createP5OutputStream(text => { seen += text; });
+    stream.write(Buffer.from(header + fault, 'latin1'));
+    assert.equal(seen, '');
+    stream.write(Buffer.from('ready\n', 'latin1'));
+    assert.equal(seen, fault + 'ready');
 });
