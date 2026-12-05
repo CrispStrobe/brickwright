@@ -3,6 +3,13 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {selectCodeLanguage} from './lib-code-actions.mjs';
 
+function designerOwnsProgramBoard(expectedDevice) {
+    const runtime = window.__brickwrightStore?.getState()?.scratchGui?.vm?.runtime;
+    const board = window.__circuit?.board;
+    return Boolean(board && runtime?.circuitBoard === board &&
+        String(runtime.stc?.device).toLowerCase() === expectedDevice);
+}
+
 const url = process.argv[2];
 assert.ok(url, 'Pass the assembled Brickwright URL.');
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
@@ -80,8 +87,21 @@ try {
         }
         if (expectLight) {
             const run = page.getByTestId('bw-code-primary-run');
-            await run.click();
             try {
+                // wait for the board that GPIO blocks write, not just the
+                // Designer model that may be ahead of its onBoardReady effect
+                await page.waitForFunction(designerOwnsProgramBoard, machine);
+                await page.evaluate(() => {
+                    const runtime = window.__brickwrightStore.getState().scratchGui.vm.runtime;
+                    const events = window.__bwWiredRunEvents = [];
+                    for (const event of ['PROJECT_LOADED', 'PROJECT_STOP_ALL', 'PROJECT_START',
+                        'PROJECT_RUN_START', 'PROJECT_RUN_STOP']) {
+                        runtime.on(event, () => {
+                            if (events.length < 16) events.push(event);
+                        });
+                    }
+                });
+                await run.click();
                 await page.waitForFunction(() => {
                     const board = window.__circuit?.board;
                     const led = board?.getLeds()[0];
@@ -90,9 +110,16 @@ try {
             } catch (error) {
                 const state = await page.evaluate(() => {
                     const board = window.__circuit?.board;
+                    const runtime = window.__brickwrightStore?.getState()?.scratchGui?.vm?.runtime;
                     return {
                         leds: board?.getLeds().map(id => [id, board.ledBrightnessNow(id)]),
                         activeBoardIsDesigner: Boolean(board && window.__activeBoard === board),
+                        designerIsVmBoard: Boolean(board && runtime?.circuitBoard === board),
+                        vmDevice: runtime?.stc?.device,
+                        declaredPins: runtime?.stc?.pins,
+                        designerPinStates: board?.getPinStates(),
+                        vmPinStates: runtime?.circuitBoard?.getPinStates(),
+                        vmEvents: window.__bwWiredRunEvents,
                         projectTitle: window.__brickwrightStore?.getState().scratchGui.projectTitle,
                         runPhase: [...document.querySelectorAll('[data-debug-phase]')].map(panel => panel.dataset.debugPhase),
                         codeOperation: document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus
