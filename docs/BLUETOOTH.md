@@ -76,11 +76,11 @@ carry the same JSON-RPC over a native channel because they load
   Every gallery extension written against Web Bluetooth gains the app for free.
 - **`native-ble.js`** is the one shared JSON-RPC session. One radio, one connected
   peripheral on the native side; a second session would only fight the first.
-- **GATT access is declaration-bounded.** Each WebSocket or native-bridge client gets its
-  own `allowedServices` set from the latest discovery's required services ∪
-  `optionalServices`. Reads, writes and notification changes outside that set are refused
-  before the universal blocklist, and `getServices` exposes only the allowed subset. A
-  second extension cannot inherit the first extension's allowance.
+- **GATT access is declaration-bounded.** Each client can use the required and
+  optional services it declared when selecting a peripheral. Confirmed
+  selections stay available for the lifetime of that WebSocket or native
+  bridge session. Read, write and notification operations also pass through
+  the universal blocklist. Service enumeration shows only the allowed subset.
 - **`ble.rs`** exposes the adapter state through `getStatus` and returns
   service and characteristic metadata through `getServices`.
 - **The built-in Web Bluetooth transport** keeps the Scratch Link session open
@@ -197,7 +197,9 @@ So the next report should not need guessing. In the log:
 
 The built-in chooser stops its discovery when you cancel or pick a device.
 Cancelling discards the scan's provisional permissions. Picking keeps the
-selected peripheral and its declared services available for connection.
+selected peripheral and its declared services available for connection after
+native confirms the selection. You can open another chooser and still reconnect
+to a device selected earlier in the same Scratch Link session.
 Other clients can continue using the shared scan. Brickwright stops scanning
 at the adapter after the last client leaves.
 
