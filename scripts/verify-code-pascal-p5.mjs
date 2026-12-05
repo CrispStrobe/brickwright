@@ -49,6 +49,7 @@ const engines = {chromium, firefox, webkit};
 const browserName = process.env.BW_BROWSER_ENGINE || 'chromium';
 assert.ok(Object.hasOwn(engines, browserName), 'BW_BROWSER_ENGINE must be chromium, firefox, or webkit.');
 const browser = await engines[browserName].launch({
+    headless: process.env.BW_BROWSER_HEADED !== '1',
     executablePath: process.env[`PLAYWRIGHT_${browserName.toUpperCase()}_EXECUTABLE_PATH`]
 });
 console.log(`Rendered P5 Stage in ${browserName} ${browser.version()}`);
