@@ -62,9 +62,10 @@ class ScratchLinkOriginalPlugin: Plugin {
             })
             do {
                 let session = try BLESession(withSocket: socket)
-                session.onConnectionLost = { [weak self] reason in
+                session.onTransportClosed = { [weak self] reason in
                     guard let self, self.sessionId == args.sessionId else { return }
-                    self.closeCurrentSession()
+                    self.session = nil
+                    self.sessionId = nil
                     args.channel.send(["sessionId": args.sessionId, "code": 1011, "reason": reason] as JsonObject)
                 }
                 self.session = session

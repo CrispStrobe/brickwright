@@ -4,6 +4,8 @@ import PerfectWebSockets
 final class TestSession: Session {
     var pending: JSONRPCCompletionHandler?
     var notificationCount = 0
+    var timeout = DispatchTimeInterval.seconds(15)
+    override var requestTimeout: DispatchTimeInterval { timeout }
 
     override func didReceiveCall(_ method: String, withParams params: [String: Any],
                                  completion: @escaping JSONRPCCompletionHandler) throws {
@@ -39,11 +41,11 @@ let socket = WebSocket { text in
 }
 let session = try TestSession(withSocket: socket)
 
-func request(_ frame: [String: Any]) {
+func request(_ frame: [String: Any], to target: TestSession = session) {
     var message = frame
     message["jsonrpc"] = "2.0"
     let bytes = try! JSONSerialization.data(withJSONObject: message)
-    session.didReceiveText(String(decoding: bytes, as: UTF8.self))
+    target.didReceiveText(String(decoding: bytes, as: UTF8.self))
 }
 
 func expectError(_ code: Int, id: AnyHashable = NSNull()) {
@@ -125,7 +127,9 @@ session.sendRemoteRequest("stillPending") { _, error in
     peerErrors.append(error?.data ?? "missing error")
 }
 let pending = frames.removeFirst()
+session.pending = nil
 request(["id": 15, "method": "defer"])
+awaitFrames { session.pending != nil }
 request(["id": 16, "method": "getVersion"])
 session.sessionWasClosed()
 session.sessionWasClosed()
@@ -136,3 +140,64 @@ request(["id": 17, "method": "getVersion"])
 RunLoop.main.run(until: Date().addingTimeInterval(0.02))
 precondition(peerErrors == ["Could not encode peer request", "Session closed"])
 precondition(frames.isEmpty)
+
+
+// An unanswered peer RPC releases its callback without closing the BLE session.
+let peerSession = try TestSession(withSocket: socket)
+peerSession.timeout = .milliseconds(35)
+var peerTimeout: JSONRPCError?
+peerSession.sendRemoteRequest("noReply") { _, error in peerTimeout = error }
+let unanswered = frames.removeFirst()
+awaitFrames { peerTimeout != nil }
+precondition(peerTimeout?.data == "Peer request timed out: noReply")
+request(["id": unanswered["id"]!, "result": "late"], to: peerSession)
+precondition(frames.isEmpty)
+request(["id": "still usable", "method": "getVersion"], to: peerSession)
+precondition(frames.removeFirst()["id"] as? String == "still usable")
+peerSession.sessionWasClosed()
+
+// A stalled incoming operation reports its ID and closes before queued work runs.
+let stalled = try TestSession(withSocket: socket)
+stalled.timeout = .milliseconds(35)
+var closedReasons: [String] = []
+stalled.onTransportClosed = { closedReasons.append($0) }
+request(["id": "stalled", "method": "defer"], to: stalled)
+request(["id": "queued", "method": "getVersion"], to: stalled)
+awaitFrames { !closedReasons.isEmpty }
+precondition(closedReasons == ["Bluetooth request timed out: defer"])
+precondition((frames.first?["error"] as? [String: Any])?["data"] as? String == closedReasons.first)
+expectError(-32500, id: "stalled")
+stalled.pending?("late native completion", nil)
+stalled.pending = nil
+request(["id": "after timeout", "method": "getVersion"], to: stalled)
+precondition(frames.isEmpty)
+
+// A suspended notification times out silently. Closing first cancels the deadline.
+let silent = try TestSession(withSocket: socket)
+silent.timeout = .milliseconds(35)
+silent.onTransportClosed = { closedReasons.append($0) }
+request(["method": "defer"], to: silent)
+awaitFrames { closedReasons.count == 2 }
+precondition(frames.isEmpty)
+silent.pending = nil
+let cancelled = try TestSession(withSocket: socket)
+cancelled.timeout = .milliseconds(35)
+cancelled.onTransportClosed = { _ in preconditionFailure("manual close emitted a timeout") }
+request(["id": "cancelled", "method": "defer"], to: cancelled)
+cancelled.sessionWasClosed()
+cancelled.pending = nil
+RunLoop.main.run(until: Date().addingTimeInterval(0.08))
+precondition(frames.isEmpty)
+
+// A completed operation cancels its own deadline without ending the session.
+let completedSession = try TestSession(withSocket: socket)
+completedSession.timeout = .milliseconds(35)
+completedSession.onTransportClosed = { _ in preconditionFailure("completed operation emitted a timeout") }
+request(["id": "finished", "method": "defer"], to: completedSession)
+completedSession.pending?("done", nil)
+completedSession.pending = nil
+precondition(frames.removeFirst()["result"] as? String == "done")
+RunLoop.main.run(until: Date().addingTimeInterval(0.08))
+request(["id": "still connected", "method": "getVersion"], to: completedSession)
+precondition(frames.removeFirst()["id"] as? String == "still connected")
+completedSession.sessionWasClosed()
