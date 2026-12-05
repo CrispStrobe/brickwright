@@ -11,3 +11,8 @@ The same 12 Pascal lessons ran on both board models at optimization levels
 emulator. The production CLI compiled an independent example for each target.
 Both HEX outputs printed `42` and emitted exit byte zero. The generated
 language matrix matches the shipped route registry.
+
+The production WASM emulator finished both STC89 coordinates images at
+36.0 ms of guest time. The 30 ms gallery limit stopped after the fifth
+coordinate. Compact Pascal has a separate 50 ms budget and still must
+produce the full ordered transcript and terminal status byte.
