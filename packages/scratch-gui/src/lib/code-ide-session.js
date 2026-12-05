@@ -5,7 +5,9 @@
 // Source units first: `statement` and `line` (with line-over/line-out as the
 // source call policies) are distinct from instruction-level `over`/`out`,
 // which step over or out of a machine CALL.
-const STEP_KINDS = Object.freeze(['statement', 'line', 'line-over', 'line-out', 'block', 'insn', 'cycle', 'over', 'out']);
+// `cp1` is one CP1 teaching command on the same 8049 that `insn` steps by
+// one instruction: two valid meanings of Step on one machine, both kept.
+const STEP_KINDS = Object.freeze(['statement', 'line', 'line-over', 'line-out', 'cp1', 'block', 'insn', 'cycle', 'over', 'out']);
 const NO_LINES = Object.freeze([]);
 const ACTIVE_PHASES = new Set(['running', 'stepping', 'paused']);
 const refused = (code, reason) => ({accepted: false, code, reason});

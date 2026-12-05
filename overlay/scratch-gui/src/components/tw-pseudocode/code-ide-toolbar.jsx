@@ -25,7 +25,7 @@ const LABELS = {
         registers: 'Registers', variables: 'Variables', ports: 'Special function registers', time: 'Simulated time', noValues: 'No values are exposed by this session.',
         name: 'Name', value: 'Value', inspectHint: 'Values captured while paused. Inspect again to refresh.',
         generatedStop: 'Stopped in the generated program (not your Code text)', stopBlock: 'block',
-        statement: 'Statement', 'line-over': 'Step over', 'line-out': 'Step out',
+        statement: 'Statement', cp1: 'CP1 command', 'line-over': 'Step over', 'line-out': 'Step out',
         insnOver: 'Over CALL', insnOut: 'Out of routine', runToCursor: 'Run to cursor',
         inside: 'inside line', unmapped: 'no source line here (runtime or library code)',
         diverged: 'code memory here no longer matches the compiled program',
@@ -56,7 +56,7 @@ const LABELS = {
         registers: 'Register', variables: 'Variablen', ports: 'Spezialfunktionsregister', time: 'Simulierte Zeit', noValues: 'Diese Sitzung stellt keine Werte bereit.',
         name: 'Name', value: 'Wert', inspectHint: 'Werte im angehaltenen Zustand. Zum Aktualisieren erneut inspizieren.',
         generatedStop: 'Angehalten im erzeugten Programm (nicht in deinem Code-Text)', stopBlock: 'Block',
-        statement: 'Anweisung', 'line-over': 'Überspringen', 'line-out': 'Herausspringen',
+        statement: 'Anweisung', cp1: 'CP1-Befehl', 'line-over': 'Überspringen', 'line-out': 'Herausspringen',
         insnOver: 'CALL überspringen', insnOut: 'Aus Routine', runToCursor: 'Bis Cursor ausführen',
         inside: 'innerhalb Zeile', unmapped: 'hier keine Quelltextzeile (Laufzeit- oder Bibliothekscode)',
         diverged: 'der Programmspeicher stimmt hier nicht mehr mit dem übersetzten Programm überein',
@@ -108,7 +108,7 @@ export default function CodeIdeToolbar ({locale, snapshot, connected, canAttach,
     const lang = /^de/i.test(locale || '') ? 'de' : 'en';
     const t = LABELS[lang];
     const commands = new Set(connected ? snapshot?.commands || [] : []);
-    const steps = connected ? ['line', 'statement', 'block', 'insn', 'cycle'].filter(kind => (snapshot?.steps || []).includes(kind)) : [];
+    const steps = connected ? ['line', 'statement', 'cp1', 'block', 'insn', 'cycle'].filter(kind => (snapshot?.steps || []).includes(kind)) : [];
     const selectedStep = steps.includes(stepKind) ? stepKind : steps[0];
     const sourceCalls = connected && snapshot.steps.includes('line-over');
     // A generated program's exact text around its stop (micro:bit trace mode).

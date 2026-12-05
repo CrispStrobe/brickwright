@@ -140,23 +140,29 @@ listing therefore maps machine code to the BASIC text, and the editor stays
 on BASIC. Breakpoints, the arrow, line steps and Run to cursor all work on
 BASIC lines. The large model needs headers and libraries the base package
 does not pack. They come from a separately pinned supplement,
-`runtime-large.json` (supplier PR CrispStrobe/sdcc-wasm#2), which is fetched,
+`runtime-large.json` (merged in CrispStrobe/sdcc-wasm#2 and served from its origin with the pinned SHA-256), which is fetched,
 SHA-256-verified and cached only for large-model builds. An installation is
 complete without it. The hosted compiler has no such build, so without the
 local toolchain the profile stays build-only, and the machine's default BASIC
 profile is unchanged. On the real emulator, a breakpoint stops before
 `PRINT`, and line steps follow the FOR loop while the UART output grows 1, 1 3,
 1 3 6 ([test](../test/basic-stc89-source-debug.test.mjs)). Two statements on
-one BASIC line currently form one site.
+one BASIC line (`A = 1 : PRINT A`) are two sites. SDCC starts a new
+attribution only when the line number changes, so the lowering numbers
+further statements of a line as `line + k × 100000`, and the reader decodes
+that back to the editor line. Statement steps stop before each statement;
+Line steps stop once per line.
 
 **MicroPython typed in Code (micro:bit simulator)**: Debug on a document
 authored in MicroPython runs the editor text under the settrace line tracer
 ([micropython-source-trace.js](../overlay/scratch-gui/src/lib/micropython-source-trace.js)).
 The text is embedded verbatim and `exec()`'d in a fresh globals dictionary,
 because a tracer never sees the frame that installed it. Every reported line
-is the editor's own, and stops are published on the authored source. Gutter
-breakpoints are applied at the next Debug run; a stop shows plain user values
-and the call chain. Choose **Debug in simulator** beside Run on the Python tab,
+is the editor's own, and stops are published on the authored source. A stop
+shows plain user values and the call chain. Breakpoint changes during a run
+are sent at once while paused (the halted tracer accepts `\x1eb<lines>`).
+While the program runs they are held until its next stop: the tracer never
+reads serial input then, because the program's own `input()` owns it. Choose **Debug in simulator** beside Run on the Python tab,
 then press the board's Play button: the simulator flashes on that gesture. The
 protocol is executed under CPython in the [tests](../test/micropython-source-trace.test.mjs),
 and in the production browser on the bundled simulator firmware.
@@ -169,9 +175,13 @@ which shows PRINT output while Code keeps the arrow. An authored-C image
 keeps the Debugger in front; its serial output is mirrored to the Controller's
 terminal in Play mode.
 
-Still to do: locals and frames for C, separate sites for several statements
-on one BASIC line, live breakpoint changes for MicroPython, CP1 and the other
-CrispBASIC targets. The [production-browser journey](../scripts/verify-code-source-debug-browser.mjs)
+**CP1** keeps both meanings of Step on one 8049. The session preserves the
+target's `cp1` kind (one teaching command) beside `insn` (one 8049
+instruction), and the toolbar offers the teaching command first. CP1's own
+editor remains the place where listing and live memory are compared before a
+highlight; the 8051 route applies the same rule to its compiler listing.
+
+Still to do: locals and frames for C, and the other CrispBASIC targets. The [production-browser journey](../scripts/verify-code-source-debug-browser.mjs)
 for the 8051 lesson passes all 20 checks in Chromium on macOS
 ([receipt](receipts/code-source-debug-20261204/README.md)). It is not yet a CI
 gate, because it needs the opt-in GPL toolchain files staged locally.

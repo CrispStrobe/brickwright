@@ -41,6 +41,16 @@
       }
     },
     {
+      "name": "a breakpoint moved while paused takes effect on Continue",
+      "passed": true,
+      "detail": {
+        "text": " \u00b7 Ln 5 \u00b7 breakpoint",
+        "lines": [
+          "    display.scroll(n)"
+        ]
+      }
+    },
+    {
       "name": "Stop ends the simulator session and its stop location",
       "passed": true
     },

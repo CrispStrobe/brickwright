@@ -75,6 +75,44 @@ export function sdccListingRows (text) {
     return rows;
 }
 
+const DATA_AREAS = Object.freeze({DSEG: 'iram', ISEG: 'iram', OSEG: 'iram', XSEG: 'xram', PSEG: 'xram', XISEG: 'xram'});
+
+/**
+ * Program variables with a fixed address, from the same relocated listing:
+ * each global or static is a `_name::` label in a data area followed by
+ * `.ds <bytes>`. Locals that SDCC keeps in registers have no address and are
+ * not listed; runtime symbols (a second leading underscore) are skipped.
+ *
+ * @returns {{name:string, space:'iram'|'xram', addr:number, size:number}[]}
+ */
+export function sdccDataSymbols (text) {
+    const symbols = [];
+    let space = null;
+    let pending = null;
+    for (const raw of String(text || '').split('\n')) {
+        const row = raw.replace(/\r$/, '');
+        const area = row.match(/\.area\s+(\w+)/);
+        if (area) {
+            space = DATA_AREAS[area[1]] || null;
+            pending = null;
+            continue;
+        }
+        if (!space) continue;
+        const label = row.match(/^\s{0,8}([0-9A-Fa-f]{4,6})\s+\d+\s+_(\w+)::?\s*$/);
+        if (label) {
+            pending = label[2].startsWith('_') ? null : {name: label[2], space, addr: parseInt(label[1], 16)};
+            continue;
+        }
+        const reserve = row.match(/\.ds\s+(\d+)/);
+        if (reserve && pending) {
+            const size = Number(reserve[1]);
+            if (size > 0 && size <= 4) symbols.push({...pending, size});
+            pending = null;
+        }
+    }
+    return symbols;
+}
+
 /**
  * Group listing rows into stopping sites: a contiguous run of code that SDCC
  * attributed to one source line, begun by that line's comment. One line can
@@ -210,10 +248,13 @@ export function createSourceDebugInfo ({source, image, sites, space = 'code', ar
  * verbatim to one file (`/work/main.c` locally), so that file's lines are the
  * editor's lines; anything else (headers, runtime) is `other`.
  */
-export function sdccSourceDebugInfo (listing, {source, imageText, authoredFile = 'main.c'}) {
+export function sdccSourceDebugInfo (listing, {source, imageText, authoredFile = 'main.c', statementStride = 0}) {
     const asm = listing && typeof listing.asm === 'string' ? listing.asm : '';
     if (!asm) throw new Error('the compiler returned no relocated listing for this image');
-    const sites = sitesFromRows(sdccListingRows(asm));
+    // A lowering that numbers further statements of one line as
+    // `line + k * stride` keeps them separate sites; decode after grouping.
+    const sites = sitesFromRows(sdccListingRows(asm)).map(site => statementStride > 0 && site.line > statementStride
+        ? {...site, line: site.line % statementStride, statement: Math.floor(site.line / statementStride)} : site);
     const authoredName = String(authoredFile).split(/[\\/]/).pop();
     const info = createSourceDebugInfo({
         source: {...source, path: authoredName},

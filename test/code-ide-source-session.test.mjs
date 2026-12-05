@@ -102,3 +102,18 @@ test('a diverged location is published as diverged, never as a line', () => {
     set({location: {source: SOURCE, line: 12, exact: true}});
     assert.deepEqual([bridge.read().line, bridge.read().diverged], [12, false]);
 });
+
+test('CP1 keeps both meanings of Step: one teaching command and one 8049 instruction', async () => {
+    const calls = [];
+    const bridge = createCodeIdeSession();
+    const handle = bridge.register(createCodeDebugAdapter({target: 'cp1', route: 'cp1-route', onStop: () => {},
+        runner: {state: () => ({phase: 'paused', session: {}, capabilities: {steps: ['insn', 'cp1']}}),
+            step: kind => { calls.push(kind); }, pause () {}, resume () {}, inspect: () => null, variables: () => []}}));
+    const view = bridge.read();
+    assert.deepEqual(view.steps, ['cp1', 'insn']);
+    assert.ok(view.commands.includes('step:cp1') && view.commands.includes('step:insn'));
+    assert.equal((await bridge.command(handle.generation, 'step:cp1', 'cp1-route')).accepted, true);
+    assert.equal((await bridge.command(handle.generation, 'step:insn', 'cp1-route')).accepted, true);
+    assert.deepEqual(calls, ['cp1', 'insn'], 'each reaches the same runner with its own kind');
+    assert.equal(view.line, null, 'no authored-source line without a source map');
+});

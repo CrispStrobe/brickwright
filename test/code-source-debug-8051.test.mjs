@@ -12,7 +12,7 @@ import {dirname} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 
 import {compileWithToolchain} from '../overlay/scratch-gui/src/lib/sdcc-wasm/compiler.js';
-import {createSourceDebugInfo, sdccSourceDebugInfo, sdccListingRows, sitesFromRows, sourceDigest}
+import {createSourceDebugInfo, sdccSourceDebugInfo, sdccListingRows, sitesFromRows, sourceDigest, sdccDataSymbols}
     from '../overlay/scratch-gui/src/lib/code-debug-info.js';
 import {createSourceStep} from '../overlay/scratch-gui/src/lib/code-source-stepper.js';
 import {createMcs51SourceMachine} from '../overlay/scratch-gui/src/lib/bw-debug/mcs51-source-machine.js';
@@ -131,7 +131,7 @@ test('SDCC listing rows become disjoint stopping sites per authored line', {skip
 });
 
 test('breakpoint, step line and the port latch agree on the real 8051', {skip, timeout: 60000}, async () => {
-    const {info, machine, p1, step, runToLine, close} = await lesson();
+    const {out, info, target, machine, p1, step, runToLine, close} = await lesson();
     try {
         const binding = runToLine(12);
         assert.equal(binding.status, 'bound');
@@ -158,6 +158,10 @@ test('breakpoint, step line and the port latch agree on the real 8051', {skip, t
         assert.equal(step('line').location.line, 13);
         result = step('line', 'over');
         assert.equal(result.location.line, 11, 'tick() completed natively; no stop on line 5');
+        // The listing locates the global; its live value is the two ticks so far.
+        const count = sdccDataSymbols(out.listing.asm).find(symbol => symbol.name === 'count');
+        assert.deepEqual([count.space, count.size], ['iram', 1]);
+        assert.equal(target.readMem(count.space, count.addr, 1)[0], 2);
         // Loop exit, then the while body. SDCC attributes the loop's backward
         // jump to main's closing brace (line 19), so that is a real stop; the
         // label-only `while (1)` line never is.

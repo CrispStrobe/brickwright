@@ -174,9 +174,11 @@ try {
         visited.push(Number(stop.text.match(/Ln (\d+)/)?.[1]));
     }
     check('source steps follow the FOR loop on BASIC lines', JSON.stringify(visited) === JSON.stringify([5, 3, 4, 5]), visited);
-    // The UART output itself is checked on the real emulator by
-    // test/basic-stc89-source-debug.test.mjs; where the Debugger shows an
-    // 8051 image's serial output is a separate console-routing question.
+    // PRINT output reaches the board's UART and the Controller's terminal.
+    const terminal = page.getByTestId('bw-machine-terminal').getByTestId('bw-serial-console');
+    await terminal.waitFor();
+    const output = (await terminal.innerText()).replace(/\s+/g, ' ').trim();
+    check('the serial terminal shows exactly the first two loop values', output === '1 3', output);
     await page.screenshot({path: join(artifacts, '02-basic-steps.png'), fullPage: true});
 
     await page.getByTestId('bw-code-ide-stop').click();
