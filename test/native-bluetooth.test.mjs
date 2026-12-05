@@ -1710,10 +1710,12 @@ describe('a hub connection, end to end', () => {
     test('closing a stock connection clears the endpoint held by its subscription', async t => {
         const [old] = await stockCharacteristics(t);
         await old.startNotifications();
-        const {gatt} = old.service.device;
-        gatt.disconnect();
-        await gatt.connect();
-        const service = await gatt.getPrimaryService(BOOST_SERVICE);
+        const {gatt: oldGatt} = old.service.device;
+        oldGatt.disconnect();
+        await assert.rejects(oldGatt.connect(), {name: 'NetworkError', message: /Select the device again/});
+        const {gatt} = await pickHub();
+        t.after(() => gatt.disconnect());
+        const service = await (await gatt.connect()).getPrimaryService(BOOST_SERVICE);
         const current = await service.getCharacteristic(0x2a19);
         await current.startNotifications();
         deliverCharacteristicValue({serviceId: undefined, characteristicId: undefined});
@@ -2873,6 +2875,72 @@ describe('a hub connection, end to end', () => {
         rowFor(body, 'Cancel').click();
         await within(cancelled, 1000, 'close the stock chooser');
         assert.equal(getSession().isOpen, false);
+    });
+
+    test('a stock device selected on a closed socket cannot reopen the transport', async t => {
+        t.after(() => getSession().close());
+        native.refuse.add('getStatus');
+        const device = await pickHub();
+        getSession().close();
+        const before = native.sent.length;
+        await assert.rejects(device.gatt.connect(), {name: 'NetworkError', message: /Select the device again/});
+        assert.equal(getSession().isOpen, false);
+        assert.equal(native.sent.length, before);
+    });
+
+    test('a successful stock scan replaces the previous selection even for the same peripheral', async t => {
+        t.after(() => getSession().close());
+        native.refuse.add('getStatus');
+        const first = await pickHub();
+        const socket = native.sockets.at(-1);
+        const second = await pickHub();
+        assert.equal(native.sockets.at(-1), socket);
+        assert.equal(first.id, second.id);
+        assert.notEqual(first, second);
+        await assert.rejects(first.gatt.connect(), {name: 'NetworkError'});
+        assert.equal(await second.gatt.connect(), second.gatt);
+        assert.equal(native.sent.filter(message => message.method === 'connect').length, 1);
+    });
+
+    test('abandoning a replacement stock scan invalidates the previous device', async t => {
+        t.after(() => getSession().close());
+        native.refuse.add('getStatus');
+        const first = await pickHub();
+        controlChooserScan(t);
+        const cancelled = assert.rejects(requestWith([{services: [BOOST_SERVICE]}]), /cancelled/);
+        await waitForDiscover(2);
+        rowFor(body, 'Cancel').click();
+        await within(cancelled, 1000, 'cancel the replacement scan');
+        await assert.rejects(first.gatt.connect(), {name: 'NetworkError', message: /Select the device again/});
+        assert.equal(native.sent.some(message => message.method === 'connect'), false);
+    });
+
+    test('a stock chooser request refused before discovery preserves the previous device', async t => {
+        t.after(() => getSession().close());
+        native.refuse.add('getStatus');
+        const device = await pickHub();
+        await assert.rejects(requestWith([{serviceData: [{service: BOOST_SERVICE}]}]), {
+            name: 'NotSupportedError'
+        });
+        assert.equal(native.sent.filter(message => message.method === 'discover').length, 1);
+        assert.equal(await device.gatt.connect(), device.gatt);
+    });
+
+    test('a refused stock connect can retry while the original selection remains current', async t => {
+        t.after(() => getSession().close());
+        native.refuse.add('getStatus');
+        const device = await pickHub();
+        const handle = native.handle.bind(native);
+        let refuse = true;
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'connect' || !refuse) return handle(socket, message);
+            native.sent.push(message);
+            refuse = false;
+            socket.deliver({id: message.id, error: {code: -32500, message: 'connection refused'}});
+        });
+        await assert.rejects(device.gatt.connect(), /connection refused/);
+        assert.equal(await device.gatt.connect(), device.gatt);
+        assert.equal(native.sent.filter(message => message.method === 'discover').length, 1);
     });
 
     test('focus moves to a neighboring row when a focused device disappears', async t => {

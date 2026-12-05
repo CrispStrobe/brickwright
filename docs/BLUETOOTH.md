@@ -326,6 +326,8 @@ Cancelling or closing an empty stock chooser releases its scan socket. A
 successful selection keeps the socket open for the connection. Stock Scratch
 Link shares connection and discovery state, so disconnect the current device
 before opening another chooser on that transport.
+A new stock scan or a closed socket expires the previous selection. Use the
+chooser again before reconnecting in either case.
 Cancelling a scan releases its place in the adapter queue. When the transport
 closes, its discovery stops while the native service waits to release any
 connection owned by that session.
