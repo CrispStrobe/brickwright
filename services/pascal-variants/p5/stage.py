@@ -93,6 +93,15 @@ def ack_members(manifest_bytes):
     return {name: inventory[name] for name in (*ACK_RUNTIME, *notices)}
 
 
+def package_id():
+    # The P5 archive fixes the guest images and notices. The adapter and its
+    # lock fix the browser loader, full ACK archive and manifest together.
+    digest = hashlib.sha256(bytes.fromhex(P5_ZIP))
+    for name in ADAPTERS:
+        digest.update(hashlib.sha256(unlinked(HERE / name).read_bytes()).digest())
+    return digest.hexdigest()
+
+
 def check(destination):
     if destination.is_symlink():
         raise ValueError(f"Unexpected linked P5 directory: {destination}")
@@ -105,6 +114,7 @@ def check(destination):
     unlinked(HERE / "notices")
     for name in (*P5_NOTICES, *ADAPTERS):
         expected[name] = hashlib.sha256(unlinked(HERE / name).read_bytes()).hexdigest()
+    expected["package-id.txt"] = hashlib.sha256((package_id() + "\n").encode("ascii")).hexdigest()
     if {p.relative_to(destination).as_posix() for p in paths if not p.is_dir()} != set(expected):
         raise ValueError("P5 package inventory has changed")
     for name, digest in expected.items():
@@ -158,6 +168,7 @@ def stage(args):
             archive.extractall(candidate)
         for name in ADAPTERS:
             shutil.copyfile(HERE / name, candidate / name)
+        (candidate / "package-id.txt").write_text(package_id() + "\n", encoding="ascii", newline="\n")
         with ZipFile(host_zip) as archive:
             manifest = archive.read("manifest.json")
             (candidate / "ack").mkdir()
@@ -196,8 +207,16 @@ def main():
     parser.add_argument("--p5-zip", type=Path)
     parser.add_argument("--node", default="node")
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--emitted", action="store_true", help="verify the versioned Webpack output directory")
     args = parser.parse_args()
-    if args.check:
+    if args.emitted:
+        if not args.check:
+            parser.error("--emitted requires --check")
+        root = unlinked(args.destination)
+        if {item.name for item in root.iterdir()} != {package_id()}:
+            raise ValueError("Expected exactly the locked P5 package directory in Webpack output")
+        check(root / package_id())
+    elif args.check:
         check(args.destination)
     else:
         stage(args)

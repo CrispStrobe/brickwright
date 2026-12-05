@@ -132,7 +132,7 @@ the release ZIP. The bootstrap revision and P5 image digests stay associated wit
 ```sh
 python3 services/pascal-variants/p5/stage.py --ack-zip "$work/ack-wasm.zip" --p5-zip "$work/images/pascal-p5-em44.zip"
 python3 services/pascal-variants/p5/stage.py --check
-python3 services/pascal-variants/p5/stage.py --check --destination packages/scratch-gui/build/static/pascal-p5
+python3 services/pascal-variants/p5/stage.py --check --emitted --destination packages/scratch-gui/build/static/pascal-p5
 ```
 
 `createP5CodeSession({code, onOutput})` returns the shared Code session immediately.
