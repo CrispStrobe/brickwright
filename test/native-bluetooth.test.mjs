@@ -2525,6 +2525,67 @@ describe('a hub connection, end to end', () => {
         assert.equal((await within(pickHub(), 1500, 'repeat the chooser after an empty scan')).id, 'A1B2');
     });
 
+    test('a powered-off adapter still reports Bluetooth support', async () => {
+        native.status.powerState = 'poweredOff';
+        native.status.usable = false;
+        assert.equal(await navigator.bluetooth.getAvailability(), true);
+        assert.deepEqual(native.sent.map(message => message.method), ['getStatus']);
+    });
+
+    test('availability is false when Bluetooth access is denied or restricted', async () => {
+        for (const authorization of ['denied', 'restricted']) {
+            native.status.authorization = authorization;
+            assert.equal(await navigator.bluetooth.getAvailability(), false);
+        }
+        native.status.authorization = 'allowed';
+        native.status.powerState = 'unauthorized';
+        assert.equal(await navigator.bluetooth.getAvailability(), false);
+        native.status.powerState = 'poweredOn';
+        assert.equal(await navigator.bluetooth.getAvailability(), true);
+    });
+
+    test('an unsupported adapter or failed handler reports unavailable', async () => {
+        native.status.powerState = 'unsupported';
+        assert.equal(await navigator.bluetooth.getAvailability(), false);
+        native.status.powerState = 'unknown';
+        native.status.handler = false;
+        assert.equal(await navigator.bluetooth.getAvailability(), false);
+        delete native.status.handler;
+        assert.equal(await navigator.bluetooth.getAvailability(), true);
+    });
+
+    test('the chooser reports failed handler initialization before starting discovery and can retry', async t => {
+        t.after(closeTestChoosers);
+        native.status.handler = false;
+        const request = requestWith([{services: [BOOST_SERVICE]}]);
+        await assert.rejects(within(request, 1000, 'request against a failed handler'), {
+            name: 'NotFoundError',
+            message: /could not initialize the adapter/
+        });
+        assert.equal(native.sent.some(message => message.method === 'discover'), false);
+        assert.equal(body.children.length, 0);
+
+        native.status.usable = false;
+        native.status.advice = 'Bluetooth is switched off.';
+        await assert.rejects(requestWith([{services: [BOOST_SERVICE]}]), /switched off/);
+        native.status.usable = true;
+        native.status.handler = true;
+        assert.equal((await pickHub()).id, 'A1B2');
+    });
+
+    test('availability resolves false on transport loss and retries without caching the result', async t => {
+        const handle = native.handle.bind(native);
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'getStatus') return handle(socket, message);
+            socket.onclose({code: 1006});
+        });
+        assert.equal(await navigator.bluetooth.getAvailability(), false);
+        native.handle.mock.restore();
+        assert.equal(await navigator.bluetooth.getAvailability(), true);
+        native.refuse.add('getStatus');
+        assert.equal(await navigator.bluetooth.getAvailability(), true, 'stock Scratch Link fallback');
+    });
+
     test('a switched-off radio is reported, not scanned past', async () => {
         native.status.usable = false;
         native.status.powerState = 'poweredOff';

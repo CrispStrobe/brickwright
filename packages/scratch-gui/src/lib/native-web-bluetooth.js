@@ -143,6 +143,8 @@ const L10N = {
         finished: 'Suche beendet. Tippe auf ein Gerät, um zu verbinden.',
         none: 'Keine Bluetooth-Geräte gefunden. Prüfe, ob der Hub eingeschaltet und in der Nähe ist.',
         scanFailed: 'Der Bluetooth-Scan konnte nicht gestartet werden.',
+        adapterUnavailable: 'Der Bluetooth-Dienst konnte den Adapter nicht initialisieren.',
+        bluetoothUnavailable: 'Bluetooth ist auf diesem Gerät nicht verfügbar.',
         busy: 'Ein Bluetooth-Gerät wird bereits ausgewählt.',
         disconnected: 'Die Bluetooth-Verbindung wurde getrennt.',
         selectionExpired: 'Die Bluetooth-Sitzung wurde beendet. Wähle das Gerät erneut aus.',
@@ -161,6 +163,8 @@ const EN = {
     finished: 'Search finished. Tap a device to connect.',
     none: 'No Bluetooth devices found. Make sure the hub is switched on and nearby.',
     scanFailed: 'The Bluetooth scan could not start.',
+    adapterUnavailable: 'The Bluetooth service could not initialize the adapter.',
+    bluetoothUnavailable: 'Bluetooth is unavailable on this device.',
     busy: 'A Bluetooth device chooser is already open.',
     disconnected: 'The Bluetooth connection closed.',
     selectionExpired: 'The Bluetooth session ended. Select the device again.',
@@ -1051,9 +1055,10 @@ const findDevice = async ({filters, exclusionFilters, optionalServices, acceptAl
     if (exclusionFilters && status?.scanFilters?.exclusionFilters !== true) {
         throw unsupportedScanFilter('exclusionFilters');
     }
-    if (status && !status.usable) {
-        const err = new Error(status.advice || 'Bluetooth is unavailable on this device.');
-        err.name = 'NotFoundError';
+    if (status?.usable === false || status?.handler === false) {
+        const advice = status.usable === false && status.advice;
+        const fallback = status.handler === false ? tx('adapterUnavailable') : tx('bluetoothUnavailable');
+        const err = new DOMException(advice || fallback, 'NotFoundError');
         bleLog('error', 'ble', 'refusing to scan', err.message);
         throw err;
     }
@@ -1173,6 +1178,20 @@ const requestDevice = async (options = {}) => {
     }
 };
 
+const getAvailability = async () => {
+    try {
+        const status = await getNativeStatus();
+        // A powered-off adapter still provides Bluetooth support. Keep the
+        // stock Scratch Link fallback when the peer has no getStatus method.
+        return status?.handler !== false &&
+            status?.powerState !== 'unsupported' && status?.powerState !== 'unauthorized' &&
+            status?.authorization !== 'denied' && status?.authorization !== 'restricted';
+    } catch (error) {
+        bleLog('warn', 'ble', 'could not check Bluetooth availability', error.message);
+        return false;
+    }
+};
+
 let installed = false;
 
 /**
@@ -1193,12 +1212,7 @@ export default function installNativeWebBluetooth () {
     const shim = {
         __brickwrightShim: true,
         requestDevice,
-        // Truthful: the app has a radio. The real API resolves false only when
-        // there is no adapter at all, which `getStatus` reports separately.
-        getAvailability: async () => {
-            const status = await getNativeStatus();
-            return status ? !!status.usable : true;
-        },
+        getAvailability,
         // The native service holds permissions only for the open session.
         // eslint-disable-next-line require-await -- the API it stands in for returns a promise
         getDevices: async () => (getSession().isOpen ? [...selectedDevices.values()] : [])
