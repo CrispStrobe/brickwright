@@ -363,6 +363,18 @@ export const libraryMedia = [
         wiredExample: 'eater6502-bench',
         revision: '5e54caab98d7ca6f641d7cc3e21f2ebdab937400',
         romHash: '45504aefefd3adc676028013b568332289876da79afc3f682045d6052e41c396'},
+    ...[
+        ['original', 'Steamboat Willie · Original'],
+        ['extra-bw', 'Steamboat Willie · Extra BW']
+    ].map(([variant, title]) => {
+        const media = {
+            id: `steamboat-willie-${variant}`, project: 'steamboat-willie/media', title, machine: 'eater6502',
+            license: 'GPL-3.0-only', licenseFile: 'LICENSE', manifestFile: `${variant}.json`,
+            revision: 'de0983ee494fc5cc70d4582fea974469e5e4ccc7'
+        };
+        return {...media, supportSource: {title: 'ROM source and build instructions',
+            url: new URL('SOURCE.md', mediaDirectory(media)).href}};
+    }),
     {id: 'tali-forth-65c02', title: 'Tali Forth 2 with framebuffer', machine: 'eater6502',
         license: 'LicenseRef-Public-Domain', licenseFile: 'LICENSE.upstream', infoKey: 'tali65c02',
         supportSource: {titleKey: 'taliRecoveryWorksheet',
