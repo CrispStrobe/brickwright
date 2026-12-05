@@ -17,6 +17,20 @@ The [assembled Chromium test](../../../scripts/verify-code-pascal-p5.mjs) uses t
 node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-code-pascal-p5.mjs http://127.0.0.1:8617/
 ```
 
+### Assembled editor results, 5 December 2026
+
+The production webpack build of [`6891ea35`](https://github.com/CrispStrobe/brickwright/commit/6891ea3593e6c949bc9233bfa4b12c38d7130508) passed the emitted-package byte check and the full editor test above on Linux x86-64 with Node 24.22.3, Playwright 1.62.1 and Chromium 158.0.8127.0.
+
+| Action in the rendered editor | Observed Controller or browser result |
+| --- | --- |
+| Warm P5, disconnect Chromium, run the starter and edit it | Run printed `42`. The green flag printed `48` after the edit. |
+| Compile an undeclared identifier and then an excessive writer | Controller reported `main.pas:3: 104  Identifier not declared` and the 65,536-character output limit. Corrected source printed `48` after each failure. |
+| Stop an infinite loop, then switch dialect during a second loop | Chromium observed the interpreter worker close in both cases. The original ACK draft and the independent P5 loop draft survived the switch. |
+| Run and edit the CrispLib CRC-16 example offline | The original input printed `10673`. Changing its last digit to `8` printed `14736`. |
+| Save through File and reopen in a fresh browser context | The archived and reopened source, P5 Stage profile and standalone provider matched. The reopened program printed `14736`. After disconnecting that context, both inputs again printed `10673` and `14736`. |
+
+The test observed zero compiler-service POSTs. The P5 Code, session, source-document and project-bundle tests also passed all 42 checks. The [toolchain replay](https://github.com/CrispStrobe/brickwright/blob/1bebfd37f5642aab47276eaf3c634b9ad7c17b5a/services/pascal-variants/p5/README.md#local-replay-of-the-staged-package-5-december-2026) records the separate native and Wasm archive comparison.
+
 ## Rebuild on Linux x86-64
 
 Start in the Brickwright checkout with Git, GitHub CLI and Python 3. The native SDK is available in the [ACK supplier run](https://github.com/CrispStrobe/ack/actions/runs/47364995067/artifacts/15860094022). Its Actions artifact has finite retention. The [Pascal-P5 replay workflow](../../../.github/workflows/pascal-p5.yml) also rebuilds the needed EM44 tools from the exact ACK commit and runs the supplier's packaging script.
@@ -128,7 +142,11 @@ The compiler listing stays in the compile result. The adapter removes the interp
 and final footer, honors its exit status, and forwards one character per guest byte to the active session.
 A trailing newline can be the first byte of the footer. It is held until a subsequent byte or the
 interpreter result settles its meaning. A guest that prints `ready` with `writeln` then spins therefore
-displays `ready` before Stop. Partial lines also depend on when the underlying ACK worker flushes a chunk.
+displays `ready` before Stop. ACK sends up to the first 16 short newline-terminated lines promptly and
+then batches bursts. It checks elapsed time on a later write. If a guest stops writing and spins,
+a short pending line can remain buffered, even if it ends with a newline.
+Pint's optional postmortem dump begins with a fixed-width register row after its diagnostic. A guest
+that exactly reproduces both records may defer further live output until its exit status is known.
 A normally completed program preserves its last newline, program-written footer or diagnostic text, NUL,
 and bytes above 127. The same Code session API handles older, buffered runners.
 

@@ -39,6 +39,7 @@ test('a user-written complete diagnostic line is released when ordinary output r
     const stream = createP5OutputStream(text => { seen += text; });
     stream.write(Buffer.from(header + fault, 'latin1'));
     assert.equal(seen, '');
-    stream.write(Buffer.from('ready\n', 'latin1'));
-    assert.equal(seen, fault + 'ready');
+    const tail = '\npc = ordinary user text\nready\n';
+    for (const byte of Buffer.from(tail)) stream.write(Uint8Array.of(byte));
+    assert.equal(seen, fault + tail.slice(0, -1));
 });

@@ -192,9 +192,11 @@ try {
 
     const terminal = "program bytes(output); begin writeln; writeln('program complete'); write(chr(0), chr(128), chr(255)) end.";
     await expectOutput(terminal, '\nprogram complete\n\x00\x80\xff');
-    const faultWithOutput = await run(bounds.replace('readln(idx)', "writeln('before fault'); readln(idx)"), '3\n');
+    const faultWithOutput = await run(bounds.replace('readln(idx)',
+        "writeln('    3 **** ^104'); writeln('104  User text'); writeln('*** Runtime error [33]: User text'); readln(idx)"), '3\n');
     assert.equal(faultWithOutput.result.status, 'runtime-error');
-    assert.equal(faultWithOutput.observed, 'before fault\n');
+    assert.equal(faultWithOutput.observed, '    3 **** ^104\n104  User text\n*** Runtime error [33]: User text\n');
+    assert.match(faultWithOutput.result.runtimeDiagnostic.trim(), /^\*\*\* Runtime error \[6\]: Value out of range$/);
 
     const stopped = await page.evaluate(async candidate => {
         const controller = new AbortController();

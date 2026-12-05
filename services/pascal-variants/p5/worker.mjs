@@ -46,12 +46,15 @@ export function createP5OutputStream (onStdout) {
             // A postmortem dump can follow that line. Keep a possible genuine
             // diagnostic for the return path, which has the interpreter status.
             const faultLine = /\n\*\*\* Runtime error(?: \[\d+\])?: [^\n]{25}\n/g;
-            const dumpHeader = '\npc = ';
+            const dumpHeader = '\npc = ###### op = ## sp = ###### mp = ###### np = ###### cp = ######\n';
             for (const match of text.matchAll(faultLine)) {
                 const after = text.slice(match.index + match[0].length);
-                if (after.startsWith(dumpHeader) || dumpHeader.startsWith(after)) {
+                const prefix = after.slice(0, dumpHeader.length);
+                const matches = [...prefix].every((char, index) =>
+                    dumpHeader[index] === '#' ? /[0-9A-F]/.test(char) : char === dumpHeader[index]);
+                if (matches) {
                     emit(text.slice(0, match.index));
-                    suspended = after.startsWith(dumpHeader);
+                    suspended = prefix.length === dumpHeader.length;
                     pending = suspended ? '' : text.slice(match.index);
                     return;
                 }
@@ -147,14 +150,14 @@ export async function createP5Runner ({ackURL, imagesURL, signal: loadSignal}) {
             }, executeOptions);
             const transcript = byteText(execute.stdout);
             if (execute.exitCode !== 0 || !transcript.startsWith(runHeader) || !transcript.endsWith(runFooter)) {
-                const marked = /^\*\*\* Runtime error(?: \[(\d+)\])?: /gm;
+                const marked = /^\*\*\* Runtime error(?: \[(\d+)\])?: [^\n]*$/gm;
                 const last = [...transcript.matchAll(marked)].at(-1);
                 const line = last?.[1];
                 if (last && transcript.startsWith(runHeader)) {
                     stream?.finish(transcript.slice(runHeader.length, Math.max(runHeader.length, last.index - 1)));
                 }
                 return {status: 'runtime-error', filename: sourceName, line: line ? Number(line) : null,
-                    listing, diagnostics: transcript + byteText(execute.stderr)};
+                    listing, runtimeDiagnostic: last?.[0], diagnostics: transcript + byteText(execute.stderr)};
             }
             const stdoutBytes = execute.stdout.slice(runHeader.length, -runFooter.length);
             const stdout = transcript.slice(runHeader.length, -runFooter.length);

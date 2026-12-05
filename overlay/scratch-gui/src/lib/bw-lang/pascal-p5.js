@@ -12,10 +12,13 @@ const diagnostic = result => {
     const text = result.diagnostics || result.status;
     if (text.startsWith(location + ':')) return text;
     const lines = text.split('\n');
+    if (result.status === 'runtime-error') {
+        const runtime = result.runtimeDiagnostic || lines.filter(line => /^\*\*\* Runtime error(?: \[\d+\])?: /.test(line)).pop();
+        return location + ': ' + (runtime || text).trim();
+    }
     const marker = /^\s*\d+ +\*{4} +\^(\d+)/m.exec(text);
     const detail = marker && lines.find(line => line.trimStart().startsWith(marker[1] + '  '));
-    const runtime = lines.filter(line => line.startsWith('*** Runtime error [')).pop();
-    return location + ': ' + (detail || runtime || text).trim();
+    return location + ': ' + (detail || text).trim();
 };
 
 // ACK creates and terminates a real module worker for each phase. Forward its
