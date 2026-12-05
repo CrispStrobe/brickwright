@@ -84,6 +84,10 @@ for (const language of ['python', 'javascript']) {
             'const out = new Uint8Array(3); console.log(crispLib.hexDecodeInto("00Ff", out), out.join(" "));' :
             'from crisplib import hex_decode_into\nout = [0, 0, 0]\nprint(hex_decode_into("00Ff", out), *out)';
         assert.equal(normalize(await runWorker(runtime, hexExample)), '2 0 255 0');
+        const gcdExample = language === 'javascript' ?
+            'console.log(crispLib.gcd(84, 30), crispLib.gcd(0, 0), crispLib.gcd(4294967297, 1));' :
+            'from crisplib import gcd\nprint(gcd(84, 30), gcd(0, 0), gcd(4294967297, 1))';
+        assert.equal(normalize(await runWorker(runtime, gcdExample)), '6 0 -1');
         const stage = machineExamples('stage', language);
         assert.equal(stage.length, 12);
         for (const {id, source} of stage) {
