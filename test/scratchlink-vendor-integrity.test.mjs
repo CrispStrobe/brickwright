@@ -209,12 +209,13 @@ queue.enqueue { finish in order.append(2); finishSecond = finish }
 queue.enqueue { finish in order.append(3); finish() }
 precondition(order == [1], "the second request waits for the first reply")
 finishFirst?()
-precondition(order == [1], "the original callback unwinds before the next request")
+queue.enqueue { finish in order.append(4); finish() }
+precondition(order == [1], "new work must also wait for the callback to unwind")
 drainUntil { order == [1, 2] }
 finishFirst?()
 precondition(order == [1, 2], "a duplicate completion does not advance the queue")
 finishSecond?()
-drainUntil { order == [1, 2, 3] }
+drainUntil { order == [1, 2, 3, 4] }
 
 var finishPending: (() -> Void)?
 queue.enqueue { finish in finishPending = finish }
@@ -307,6 +308,12 @@ test('Swift GATT aliases normalize CoreBluetooth UUID widths and preserve the bl
         '-o', runner
     ], {timeout: 30000});
     execFileSync(runner, {timeout: 5000});
+});
+
+test('a Swift transport termination emits a close scoped to the current session', () => {
+    const plugin = readFileSync(path.join(PLUGIN, 'ScratchLinkOriginalPlugin.swift'), 'utf8');
+    assert.match(plugin, /session\.onTransportClosed = \{ \[weak self\] reason in\n\s+guard let self, self\.sessionId == args\.sessionId/);
+    assert.match(plugin, /args\.channel\.send\(\["sessionId": args\.sessionId, "code": 1011, "reason": reason\]/);
 });
 
 test('the generated Swift session exchanges JSON-RPC frames over the production socket shim', {

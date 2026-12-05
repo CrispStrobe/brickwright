@@ -449,6 +449,12 @@ canonical UUIDs. If the hub changes its GATT database, the route closes the
 connection and releases in-flight work. Reconnecting discovers fresh
 handles and allows the client to resubscribe.
 
+If an active Swift Scratch Link request waits 15 seconds for completion,
+the bridge reports a timeout and closes the session. Reconnect before
+retrying so a late CoreBluetooth callback cannot complete a different
+request. An unanswered peer request such as a ping releases its callback
+after the same interval.
+
 ## Still unverified, and only a device can settle it
 
 Nobody has run this on a physical iPhone/iPad with a hub. What the diagnostics panel is

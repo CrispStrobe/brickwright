@@ -31,10 +31,15 @@ final class ScratchLinkRequestQueue {
             request { [weak self] in
                 guard let self, !self.closed, !finished else { return }
                 finished = true
-                self.running = false
-                if !self.draining {
+                if self.draining {
+                    self.running = false
+                } else {
                     // Finish the delegate callback before starting another request.
-                    DispatchQueue.main.async { [weak self] in self?.drain() }
+                    DispatchQueue.main.async { [weak self] in
+                        guard let self, !self.closed else { return }
+                        self.running = false
+                        self.drain()
+                    }
                 }
             }
         }

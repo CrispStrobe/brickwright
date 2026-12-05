@@ -220,16 +220,34 @@ $1`,
     why: 'validate manufacturer data before comparing the identifier and payload',
 }, {
     file: 'Session.swift',
+    pattern: /^    private var completionHandlers = \[RequestID: JSONRPCCompletionHandler\]\(\)$/m,
+    replace: `    private var completionHandlers: [RequestID: (complete: JSONRPCCompletionHandler, deadline: DispatchWorkItem)] = [:]
+    private var activeRequestDeadline: DispatchWorkItem?
+    var requestTimeout: DispatchTimeInterval { .seconds(15) }
+    var onTransportClosed: ((String) -> Void)?`,
+    why: 'bound how long native operations and outgoing RPCs can hold session state',
+}, {
+    file: 'Session.swift',
     pattern: /^    func sessionWasClosed\(\) \{[\s\S]*?^    }\n\n    func didReceiveText\(_ text: String\) \{[\s\S]*?^    }/m,
     replace: `    func sessionWasClosed() {
         guard !requests.closed else { return }
         requests.close()
+        onTransportClosed = nil
+        activeRequestDeadline?.cancel()
+        activeRequestDeadline = nil
         let pending = completionHandlers.values
         completionHandlers.removeAll()
-        for completion in pending {
-            completion(nil, JSONRPCError.internalError(data: "Session closed"))
+        for request in pending {
+            request.deadline.cancel()
+            request.complete(nil, JSONRPCError.internalError(data: "Session closed"))
         }
         webSocket.close()
+    }
+
+    func terminateTransport(_ reason: String) {
+        let onClose = onTransportClosed
+        sessionWasClosed()
+        onClose?(reason)
     }
 
     func didReceiveText(_ text: String) {
@@ -247,10 +265,7 @@ $1`,
                 finished()
                 return
             }
-            var completed = false
             self.didReceiveMessage(decoded) { [weak self] response in
-                guard !completed else { return }
-                completed = true
                 defer { finished() }
                 guard let self, !self.requests.closed, let response else { return }
                 self.writeFrame(response)
@@ -285,7 +300,13 @@ $1`,
             completion?(nil, JSONRPCError.internalError(data: "Could not encode peer request"))
             return
         }
-        if let requestId { completionHandlers[requestId] = completion }
+        if let requestId, let completion {
+            let deadline = DispatchWorkItem { [weak self] in
+                self?.completePeerRequest(requestId, nil, .applicationError(data: "Peer request timed out: \\(method)"))
+            }
+            completionHandlers[requestId] = (completion, deadline)
+            DispatchQueue.main.asyncAfter(deadline: .now() + requestTimeout, execute: deadline)
+        }
         writeFrame(data)
     }
 
@@ -338,7 +359,12 @@ $1`,
             respond(NSNull(), nil, JSONRPCError.invalidRequest(data: "Invalid request ID"))
             return
         }
+        var completed = false
         func complete(_ result: Any?, _ error: JSONRPCError?) {
+            guard !completed, !requests.closed else { return }
+            completed = true
+            activeRequestDeadline?.cancel()
+            activeRequestDeadline = nil
             if let id {
                 respond(id, result, error)
             } else {
@@ -356,6 +382,19 @@ $1`,
         } catch {
             complete(nil, (error as? JSONRPCError) ?? JSONRPCError.internalError())
         }
+
+        guard !completed, !requests.closed else { return }
+        let deadline = DispatchWorkItem { [weak self] in
+            guard let self, !self.requests.closed else { return }
+            let reason = "Bluetooth request timed out: \\(method)"
+            if let id, let data = self.encodeFrame(self.makeResponse(forId: id, nil, .applicationError(data: reason))) {
+                self.writeFrame(data)
+            }
+            // A late CoreBluetooth callback cannot be assigned to a later RPC.
+            self.terminateTransport(reason)
+        }
+        activeRequestDeadline = deadline
+        DispatchQueue.main.asyncAfter(deadline: .now() + requestTimeout, execute: deadline)
     }
 
     private func numericID(_ value: Any?) -> NSNumber? {
@@ -373,22 +412,25 @@ $1`,
             guard let error = errorValue as? [String: Any],
                   numericID(error["code"]) as? Int != nil,
                   error["message"] is String else { return }
-            completionHandlers.removeValue(forKey: requestId)?(nil, JSONRPCError(fromJSON: error))
+            completePeerRequest(requestId, nil, JSONRPCError(fromJSON: error))
         } else {
-            completionHandlers.removeValue(forKey: requestId)?(result is NSNull ? nil : result, nil)
+            completePeerRequest(requestId, result is NSNull ? nil : result, nil)
         }
     }
 
+    private func completePeerRequest(_ id: RequestID, _ result: Any?, _ error: JSONRPCError?) {
+        guard let request = completionHandlers.removeValue(forKey: id) else { return }
+        request.deadline.cancel()
+        request.complete(result, error)
+    }
+
 `,
-    why: 'validate request framing, silence notifications and discard invalid peer replies',
+    why: 'validate frames and bound incomplete requests',
 }, {
     file: 'BLESession.swift',
     pattern: /^(    func centralManagerDidUpdateState\(_ central: CBCentralManager\) \{)/m,
-    replace: `    var onConnectionLost: ((String) -> Void)?
-
-    override func sessionWasClosed() {
+    replace: `    override func sessionWasClosed() {
         super.sessionWasClosed()
-        onConnectionLost = nil
         centralDelegateHelper.delegate = nil
         peripheralDelegateHelper.delegate = nil
         if central.state == .poweredOn {
@@ -452,7 +494,7 @@ $1`,
             } catch {
                 print("Failed to report Bluetooth connection loss: \\(error)")
             }
-            onConnectionLost?(reason)
+            terminateTransport(reason)
         }
     }
 
