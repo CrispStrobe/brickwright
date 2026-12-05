@@ -72,7 +72,7 @@ jobs:
       - name: Check paged definedness on the native EM44 host
         run: |
           python3 "$P5/build.py" --source p5-src --ackdir "$RUNNER_TEMP/ack" --out "$RUNNER_TEMP/paged" --paged-definedness
-          python3 "$P5/verify-definedness.py" --ackdir "$RUNNER_TEMP/ack" --baseline "$RUNNER_TEMP/images" --candidate "$RUNNER_TEMP/paged"
+          python3 "$P5/verify-definedness.py" --source p5-src --ackdir "$RUNNER_TEMP/ack" --baseline "$RUNNER_TEMP/images" --candidate "$RUNNER_TEMP/paged"
           python3 "$P5/verify-native.py" --ackdir "$RUNNER_TEMP/ack" --images "$RUNNER_TEMP/paged" > "$RUNNER_TEMP/p5-results/paged-native.json"
           cmp "$RUNNER_TEMP/p5-results/paged-native.json" "$P5/native-reference.json"
       - name: Compile edited programs in disconnected Chromium
