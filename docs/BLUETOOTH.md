@@ -272,6 +272,12 @@ for the radio to finish cleaning up the previous attempt.
 
 ## Filtering BLE advertisements
 
+On the built-in transport, `getAvailability()` still reports Bluetooth
+support when the adapter is switched off. It returns false for unsupported
+hardware, denied or restricted system access, a failed native handler, or a
+failed status request. A later call checks again. The chooser checks whether
+the adapter can scan and surfaces available system advice before opening.
+
 In the desktop app, `navigator.bluetooth.requestDevice()` can match names,
 advertised services, manufacturer data and service data through the built-in
 Rust scanner. A peripheral must match at least one entry in `filters` to
