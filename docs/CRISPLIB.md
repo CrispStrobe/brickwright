@@ -253,6 +253,22 @@ a final XOR of zero. Both arguments must be integers. A state or octet outside
 0–255 returns −1, including large integers. Booleans, strings and fractional
 values raise `TypeError`.
 
+## Greatest common divisor
+
+Use `crispLib.gcd(a, b)` in JavaScript or import `gcd` in Python. Both
+operands range from 0 to 32,767. A zero operand returns the other operand,
+and two zeros return zero. An integer outside the range returns −1.
+Booleans, strings and fractional operands raise a type error.
+
+```js
+console.log(crispLib.gcd(84, 30)); // 6
+```
+
+```python
+from crisplib import gcd
+print(gcd(0, 32767))  # 32767
+```
+
 ## Updating the embedded module
 
 The portable implementation, generator and upstream inventory are pinned to

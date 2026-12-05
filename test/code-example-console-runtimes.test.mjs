@@ -112,6 +112,10 @@ for (const language of ['python', 'javascript']) {
             'console.log(crispLib.daysInMonth(1900, 2), crispLib.daysInMonth(2000, 2), crispLib.daysInMonth(2000, 13));' :
             'from crisplib import days_in_month\nprint(days_in_month(1900, 2), days_in_month(2000, 2), days_in_month(2000, 13))';
         assert.equal(normalize(await runWorker(runtime, calendarExample)), '28 29 0');
+        const gcdExample = language === 'javascript' ?
+            'console.log(crispLib.gcd(84, 30), crispLib.gcd(0, 0), crispLib.gcd(4294967297, 1));' :
+            'from crisplib import gcd\nprint(gcd(84, 30), gcd(0, 0), gcd(4294967297, 1))';
+        assert.equal(normalize(await runWorker(runtime, gcdExample)), '6 0 -1');
         const stage = machineExamples('stage', language);
         assert.equal(stage.length, 12);
         for (const {id, source} of stage) {
