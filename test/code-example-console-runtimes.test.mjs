@@ -100,6 +100,10 @@ for (const language of ['python', 'javascript']) {
             'const out = new Uint8Array(3); console.log(crispLib.base64DecodeInto("AID/", out), crispLib.crc16(out));' :
             'from crisplib import base64_decode_into, crc16\nout = [0] * 3\nprint(base64_decode_into("AID/", out), crc16(out))';
         assert.equal(normalize(await runWorker(runtime, base64Example)), '3 51700');
+        const base64EncodeExample = language === 'javascript' ?
+            'const text = crispLib.base64Encode(Uint8Array.of(0, 255)); const out = new Uint8Array(2); console.log(text, crispLib.base64DecodeInto(text, out), out[1]);' :
+            'from crisplib import base64_encode, base64_decode_into\ntext = base64_encode([0, 255])\nout = [0, 0]\nprint(text, base64_decode_into(text, out), out[1])';
+        assert.equal(normalize(await runWorker(runtime, base64EncodeExample)), 'AP8= 2 255');
         const stage = machineExamples('stage', language);
         assert.equal(stage.length, 12);
         for (const {id, source} of stage) {
