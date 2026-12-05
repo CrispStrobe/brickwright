@@ -8358,7 +8358,10 @@ ${pseudo}`;
             if (download) {
                 await downloadBlob(`ack-${route.platform}.${format}`, new Blob([image], {type: 'application/octet-stream'}));
             } else if (['mcs51', 'linux68k', 'pdpv7'].includes(route.platform) || isAckEm(route.platform)) {
-                const fullEm = crispBasicEmTargets.includes(route.platform) && compiledBasicTarget(source) === route.platform;
+                const standalonePascal = lang === 'pascal' && route.platform === 'em44' &&
+                    this.state.codeDocument?.pascal?.provider === 'standalone-pascal';
+                const fullEm = standalonePascal ||
+                    (crispBasicEmTargets.includes(route.platform) && compiledBasicTarget(source) === route.platform);
                 await this.runAckConsole(fullEm ? {...route, fullEm} : route, image, build.signal, current);
             } else if (route.guest) {
                 this.setState({status: `ACK · ${route.label}: preparing FreeDOS…`});
@@ -10473,8 +10476,11 @@ ${document.code}` : document.code;
                 return;
             }
             const options = {basicProfile: profileId, basicLineNumbers: /^\s*\d+\s/m.test(source)};
+            const pascal = language === 'pascal' && nextRunProfile ? {
+                engine: 'ack', provider: example.pascalProvider || null, profiles: {[machine || 'scratch-stage']: nextRunProfile}
+            } : undefined;
             const document = createCodeDocument({lang: language, code: source, target: machine,
-                runtime: this.codeRuntimeFor(language, machine), generationOptions: options});
+                runtime: this.codeRuntimeFor(language, machine), generationOptions: options, pascal});
             const editor = this.withRetainedDrafts(this.codeDocumentState(document), this.state, language, machine);
             if (!await this.applyCodeExamplePatch(request, {
                 ...editor, codeExampleTitle: title, ...(standalone && {buffers: {...editor.buffers, [profileId]: source}}),
