@@ -96,8 +96,8 @@ carry the same JSON-RPC over a native channel because they load
   before it scans and refuses with the reason, so the powered-off case is now a sentence
   rather than a timeout.
 - A failed scan sends **two** notifications: `discoverDidFail` (ours, carries the reason)
-  and `userDidNotPickPeripheral` (Scratch Link's, which the stock `io/ble.js` maps to
-  `PERIPHERAL_SCAN_TIMEOUT`) — so stock extensions stop waiting out their own timeout too.
+  and the legacy `userDidNotPickPeripheral`. Brickwright shows the reason once.
+  Older clients can still use the legacy notification to end the scan.
 - `didDiscoverPeripheral` is now **deduplicated**. blec re-reports every peripheral on each
   200 ms poll, so a 15-second scan announced one hub ~75 times; the outbound channel holds
   64 frames and drops on overflow, so the flood could evict a real reply.
@@ -126,7 +126,9 @@ use Brickwright’s service for its adapter and GATT commands.
 
 The connection dialog shows the failure reason when Scratch Link reports one.
 Stock BLE and Bluetooth Classic events carry the extension ID, so a scan or
-connection in one extension cannot update another extension’s dialog.
+connection in one extension cannot update another extension’s dialog. When a
+scan finishes, any hubs still in the list remain selectable. If a Scratch Link
+server provides no completion notification, Brickwright ends the scan after 15 seconds.
 
 ## Gates
 

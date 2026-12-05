@@ -14,7 +14,6 @@ class BLE extends ScratchLinkDevice {
     constructor (runtime, extensionId, peripheralOptions, connectCallback, resetCallback = null) {
         super(runtime, extensionId, 'BLE', resetCallback);
 
-        this._availablePeripherals = {};
         this._connectCallback = connectCallback;
         this._characteristicDidChangeCallback = null;
         this._peripheralOptions = peripheralOptions;
@@ -23,29 +22,15 @@ class BLE extends ScratchLinkDevice {
     }
 
     /**
-     * Scan for peripherals on the open Scratch Link transport.
-     */
-    requestPeripheral () {
-        if (this._transportClosed) return;
-        this._availablePeripherals = {};
-        this._clearDiscoveryTimer();
-        this._discoverTimeoutID = window.setTimeout(this._handleDiscoverTimeout.bind(this), 15000);
-        this.sendRemoteRequest('discover', this._peripheralOptions)
-            .catch(e => {
-                this._handleRequestError(e);
-            });
-    }
-
-    /**
      * Try connecting to the input peripheral id, and then call the connect
      * callback if connection is successful.
      * @param {number} id - the id of the peripheral to connect to
      */
     connectPeripheral (id) {
+        this._endDiscovery();
         this.sendRemoteRequest('connect', {peripheralId: id})
             .then(() => {
                 if (this._transportClosed) return;
-                this._clearDiscoveryTimer();
                 this._connected = true;
                 this._emitPeripheralEvent(this._runtime.constructor.PERIPHERAL_CONNECTED);
                 this._connectCallback();
@@ -130,28 +115,6 @@ class BLE extends ScratchLinkDevice {
      */
     didReceiveCall (method, params) {
         switch (method) {
-        case 'didDiscoverPeripheral':
-            this._availablePeripherals[params.peripheralId] = params;
-            this._emitPeripheralEvent(
-                this._runtime.constructor.PERIPHERAL_LIST_UPDATE,
-                this._availablePeripherals
-            );
-            this._clearDiscoveryTimer();
-            break;
-        case 'userDidPickPeripheral':
-            this._availablePeripherals[params.peripheralId] = params;
-            this._emitPeripheralEvent(
-                this._runtime.constructor.USER_PICKED_PERIPHERAL,
-                this._availablePeripherals
-            );
-            this._clearDiscoveryTimer();
-            break;
-        case 'userDidNotPickPeripheral':
-            this._runtime.emit(
-                this._runtime.constructor.PERIPHERAL_SCAN_TIMEOUT
-            );
-            this._clearDiscoveryTimer();
-            break;
         case 'characteristicDidChange':
             if (this._characteristicDidChangeCallback) {
                 this._characteristicDidChangeCallback(params.message);
@@ -159,6 +122,8 @@ class BLE extends ScratchLinkDevice {
             break;
         case 'ping':
             return 42;
+        default:
+            return super.didReceiveCall(method, params);
         }
     }
 }

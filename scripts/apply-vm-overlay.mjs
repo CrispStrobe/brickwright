@@ -17,7 +17,7 @@ import path from 'node:path';
 import {patchArcadeSettingsSB3} from './lib/arcade-settings-sb3-hooks.mjs';
 import {patchArcadeManagedThread} from './lib/arcade-managed-thread-hooks.mjs';
 import {patchSavedProjectDeviceReset} from './lib/saved-project-device-vm-hooks.mjs';
-import {patchPeripheralEventForwarding} from './lib/peripheral-event-vm-hooks.mjs';
+import {patchPeripheralEventForwarding, patchPeripheralScanComplete} from './lib/peripheral-event-vm-hooks.mjs';
 import {patchExtensionPrimitiveCaches} from './lib/extension-primitive-cache-hooks.mjs';
 import {patchNestedExecuteContext} from './lib/nested-execute-context-hooks.mjs';
 import {patchPaletteStructure} from './lib/palette-hooks.mjs';
@@ -92,7 +92,7 @@ class Runtime extends EventEmitter {`);
 module.exports = Runtime;`);
     return source;
 }
-let rt = readFileSync(runtimePath, 'utf8');
+let rt = patchPeripheralScanComplete(readFileSync(runtimePath, 'utf8'));
 rt = patchExtensionResultOrigins(rt);
 rt = patchExtensionPrimitiveCaches(rt);
 rt = patchPaletteStructure(rt);

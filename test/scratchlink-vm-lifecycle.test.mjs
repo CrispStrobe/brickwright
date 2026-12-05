@@ -73,16 +73,28 @@ function deviceFixture (t, Device) {
             PERIPHERAL_DISCONNECTED: 'disconnected',
             PERIPHERAL_CONNECTION_LOST_ERROR: 'lost',
             PERIPHERAL_REQUEST_ERROR: 'error',
-            PERIPHERAL_SCAN_TIMEOUT: 'scan timeout'
+            PERIPHERAL_SCAN_TIMEOUT: 'scan timeout',
+            PERIPHERAL_SCAN_COMPLETE: 'scan complete',
+            PERIPHERAL_LIST_UPDATE: 'list',
+            USER_PICKED_PERIPHERAL: 'picked'
         },
         getScratchLinkSocket: type => {
             transport = new ScratchLinkWebSocket(type);
             return transport;
         },
-        emit: (name, data) => events.push({name, data})
+        emit: (name, data, scope) => events.push(scope ? {name, data, scope} : {name, data})
     };
     const device = new Device(runtime, 'test-extension', {filters: []}, () => connected++, () => resets++);
-    t.after(() => device.disconnect());
+    const clock = globalThis.window;
+    t.after(() => {
+        const previous = globalThis.window;
+        globalThis.window = clock;
+        try {
+            device.disconnect();
+        } finally {
+            globalThis.window = previous;
+        }
+    });
     return {device, transport, sockets, events, counts: () => ({connected, resets})};
 }
 
@@ -216,6 +228,103 @@ for (const Device of [BLE, BT]) {
         assert.deepEqual(counts(), {connected: 0, resets: 0});
         assert.deepEqual(events.map(event => event.name), ['error']);
         assert.equal(events[0].data.reason, 'closed while connecting');
+    });
+
+    test(`${Device.name} keeps selectable hubs after scoped discovery finishes`, async t => {
+        const {device, sockets, events} = deviceFixture(t, Device);
+        const socket = sockets[0];
+        socket.open();
+        const {id, params: {scanId}} = socket.sent[0];
+        socket.receive({id, result: null});
+        const peer = (method, params) => socket.receive({method, params: {scanId, ...params}});
+        peer('didDiscoverPeripheral', {scanId: scanId + 1, peripheralId: 'stale'});
+        peer('didDiscoverPeripheral', {peripheralId: 'hub', name: 'Hub', rssi: -70});
+        peer('didUpdatePeripheral', {peripheralId: 'hub', rssi: -50});
+        peer('didUpdatePeripheral', {peripheralId: 'unknown', rssi: -40});
+        peer('didDiscoverPeripheral', {peripheralId: 'gone', name: 'Gone'});
+        peer('didLosePeripheral', {peripheralId: 'gone'});
+        peer('discoverDidFinish', {scanId: scanId + 1});
+        assert.deepEqual(events.map(event => event.name), ['list', 'list', 'list', 'list']);
+        assert.deepEqual(events[0].data.hub, {peripheralId: 'hub', name: 'Hub', rssi: -70, scanId});
+        assert.deepEqual(events.at(-1), {
+            name: 'list',
+            data: {hub: {peripheralId: 'hub', name: 'Hub', rssi: -50, scanId}},
+            scope: {extensionId: 'test-extension'}
+        });
+        peer('discoverDidFinish');
+        peer('discoverDidFinish');
+        peer('didLosePeripheral', {peripheralId: 'hub'});
+        assert.deepEqual(events.slice(4), [
+            {name: 'scan complete', data: {extensionId: 'test-extension', count: 1}}
+        ]);
+        assert.equal(device._discoverTimeoutID, null);
+
+        device.connectPeripheral('hub');
+        const connect = socket.sent.at(-1);
+        assert.equal(connect.method, 'connect');
+        assert.equal(connect.params.peripheralId, 'hub');
+        socket.receive({id: connect.id, result: null});
+        await flush();
+        assert.equal(device.isConnected(), true);
+    });
+
+    test(`${Device.name} reports scan failure once and ignores the legacy cancellation that follows`, async t => {
+        const {sockets, events} = deviceFixture(t, Device);
+        const socket = sockets[0];
+        socket.open();
+        const {id, params: {scanId}} = socket.sent[0];
+        socket.receive({id, result: null});
+        socket.receive({method: 'discoverDidFail', params: {scanId, message: 'Bluetooth permission denied'}});
+        socket.receive({method: 'userDidNotPickPeripheral', params: {scanId}});
+        await flush();
+        assert.deepEqual(events, [{
+            name: 'error',
+            data: {
+                message: 'Scratch lost connection to',
+                extensionId: 'test-extension',
+                reason: 'Bluetooth permission denied'
+            }
+        }]);
+    });
+
+    test(`${Device.name} closes empty and legacy scans and ignores results from an earlier scan`, t => {
+        const {device, sockets, events} = deviceFixture(t, Device);
+        const socket = sockets[0];
+        const timeouts = [];
+        t.mock.method(window, 'setTimeout', callback => timeouts.push(callback));
+        t.mock.method(window, 'clearTimeout', () => {});
+        const openScan = () => {
+            const {id, params: {scanId}} = socket.sent.at(-1);
+            socket.receive({id, result: null});
+            return scanId;
+        };
+        socket.open();
+        const first = openScan();
+        device.requestPeripheral();
+        const second = openScan();
+        assert.notEqual(first, second);
+        timeouts[0]();
+        socket.receive({method: 'didDiscoverPeripheral', params: {scanId: first, peripheralId: 'old'}});
+        assert.deepEqual(events, []);
+        socket.receive({method: 'discoverDidFinish', params: {scanId: second}});
+        timeouts[1]();
+        assert.deepEqual(events, [{name: 'scan timeout', data: {extensionId: 'test-extension'}}]);
+
+        device.requestPeripheral();
+        openScan();
+        socket.receive({method: 'didDiscoverPeripheral', params: {peripheralId: 'legacy'}});
+        timeouts[2]();
+        assert.deepEqual(events.at(-1), {name: 'scan complete', data: {extensionId: 'test-extension', count: 1}});
+
+        device.requestPeripheral();
+        openScan();
+        socket.receive({method: 'userDidPickPeripheral', params: {peripheralId: 'chosen'}});
+        timeouts[3]();
+        assert.deepEqual(events.at(-1), {
+            name: 'picked',
+            data: {chosen: {peripheralId: 'chosen'}},
+            scope: {extensionId: 'test-extension'}
+        });
     });
 
     test(`${Device.name} manual cancellation abandons pending discovery without an error event`, async t => {

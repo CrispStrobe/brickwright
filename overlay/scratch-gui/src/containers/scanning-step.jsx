@@ -11,6 +11,7 @@ class ScanningStep extends React.Component {
         bindAll(this, [
             'handlePeripheralListUpdate',
             'handlePeripheralScanTimeout',
+            'handlePeripheralScanComplete',
             'handleRefresh'
         ]);
         this.state = {
@@ -24,6 +25,8 @@ class ScanningStep extends React.Component {
             'PERIPHERAL_LIST_UPDATE', this.handlePeripheralListUpdate);
         this.props.vm.on(
             'PERIPHERAL_SCAN_TIMEOUT', this.handlePeripheralScanTimeout);
+        this.props.vm.on(
+            'PERIPHERAL_SCAN_COMPLETE', this.handlePeripheralScanComplete);
         // The parent dialog subscribes after this child mounts.
         queueMicrotask(() => {
             if (this._mounted) this.props.vm.scanForPeripheral(this.props.extensionId);
@@ -36,6 +39,8 @@ class ScanningStep extends React.Component {
             'PERIPHERAL_LIST_UPDATE', this.handlePeripheralListUpdate);
         this.props.vm.removeListener(
             'PERIPHERAL_SCAN_TIMEOUT', this.handlePeripheralScanTimeout);
+        this.props.vm.removeListener(
+            'PERIPHERAL_SCAN_COMPLETE', this.handlePeripheralScanComplete);
     }
     handlePeripheralScanTimeout (event) {
         if (!peripheralEventMatches(this.props.extensionId, event)) return;
@@ -43,6 +48,10 @@ class ScanningStep extends React.Component {
             scanning: false,
             peripheralList: []
         });
+    }
+    handlePeripheralScanComplete (event) {
+        if (!peripheralEventMatches(this.props.extensionId, event)) return;
+        this.setState({scanning: false});
     }
     handlePeripheralListUpdate (newList, event) {
         if (!peripheralEventMatches(this.props.extensionId, event)) return;

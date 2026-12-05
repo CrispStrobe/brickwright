@@ -15,26 +15,11 @@ class BT extends ScratchLinkDevice {
     constructor (runtime, extensionId, peripheralOptions, connectCallback, resetCallback = null, messageCallback) {
         super(runtime, extensionId, 'BT', resetCallback);
 
-        this._availablePeripherals = {};
         this._connectCallback = connectCallback;
         this._messageCallback = messageCallback;
         this._peripheralOptions = peripheralOptions;
 
         this._socket.open();
-    }
-
-    /**
-     * Scan for peripherals on the open Scratch Link transport.
-     */
-    requestPeripheral () {
-        if (this._transportClosed) return;
-        this._availablePeripherals = {};
-        this._clearDiscoveryTimer();
-        this._discoverTimeoutID = window.setTimeout(this._handleDiscoverTimeout.bind(this), 15000);
-        this.sendRemoteRequest('discover', this._peripheralOptions)
-            .catch(
-                e => this._handleRequestError(e)
-            );
     }
 
     /**
@@ -44,6 +29,7 @@ class BT extends ScratchLinkDevice {
      * @param {string} pin - an optional pin for pairing
      */
     connectPeripheral (id, pin = null) {
+        this._endDiscovery();
         const params = {peripheralId: id};
         if (pin) {
             params.pin = pin;
@@ -51,7 +37,6 @@ class BT extends ScratchLinkDevice {
         this.sendRemoteRequest('connect', params)
             .then(() => {
                 if (this._transportClosed) return;
-                this._clearDiscoveryTimer();
                 this._connected = true;
                 this._emitPeripheralEvent(this._runtime.constructor.PERIPHERAL_CONNECTED);
                 this._connectCallback();
@@ -75,35 +60,14 @@ class BT extends ScratchLinkDevice {
      * @return {object} - optional return value.
      */
     didReceiveCall (method, params) {
-        // TODO: Add peripheral 'undiscover' handling
         switch (method) {
-        case 'didDiscoverPeripheral':
-            this._availablePeripherals[params.peripheralId] = params;
-            this._emitPeripheralEvent(
-                this._runtime.constructor.PERIPHERAL_LIST_UPDATE,
-                this._availablePeripherals
-            );
-            this._clearDiscoveryTimer();
-            break;
-        case 'userDidPickPeripheral':
-            this._availablePeripherals[params.peripheralId] = params;
-            this._emitPeripheralEvent(
-                this._runtime.constructor.USER_PICKED_PERIPHERAL,
-                this._availablePeripherals
-            );
-            this._clearDiscoveryTimer();
-            break;
-        case 'userDidNotPickPeripheral':
-            this._runtime.emit(
-                this._runtime.constructor.PERIPHERAL_SCAN_TIMEOUT
-            );
-            this._clearDiscoveryTimer();
-            break;
         case 'didReceiveMessage':
             this._messageCallback(params); // TODO: refine?
             break;
-        default:
-            return 'nah';
+        default: {
+            const result = super.didReceiveCall(method, params);
+            return result === undefined ? 'nah' : result;
+        }
         }
     }
 }
