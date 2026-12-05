@@ -20,6 +20,7 @@ import {existsSync} from 'node:fs';
 import {extname, join, normalize, resolve, dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
+import {checkCpmVdpController} from './lib/check-cpm-vdp-controller.mjs';
 import {compareLinuxBootTimings} from './lib/linux-boot-timing.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -260,6 +261,23 @@ try {
     }
 } catch (error) {
     check(false, 'CP/M Workbench runs both programs from the Controller', String(error.message || error));
+}
+
+const vdp = await browser.newPage({viewport: {width: 1440, height: 900}, locale: 'en-US'});
+try {
+    const errors = [];
+    vdp.on('pageerror', error => errors.push(error.message));
+    await vdp.addInitScript(() => localStorage.setItem('bw-starter-v1-complete', '1'));
+    await vdp.goto(url, {waitUntil: 'domcontentloaded'});
+    await mkdir(ARTIFACTS, {recursive: true});
+    await checkCpmVdpController(vdp, {verifyDrive: true,
+        failureImage: join(ARTIFACTS, 'cpm-vdp-failure.png')});
+    check(!errors.length, 'CP/M Controller disk operations complete without page errors', errors.join(' | '));
+} catch (error) {
+    check(false, 'CP/M Controller reopens a saved BBC BASIC program', String(error.message || error));
+    await vdp.screenshot({path: join(ARTIFACTS, 'cpm-drive-failure.png')}).catch(() => {});
+} finally {
+    await vdp.close();
 }
 
 // ─── LINUX ON RISC-V — the Machine Manager's lesson row ─────────────────────
