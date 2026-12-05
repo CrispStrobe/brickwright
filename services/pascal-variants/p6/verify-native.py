@@ -60,7 +60,7 @@ def build_tools(repo, work):
     patched = source.replace(before, after)
     (work / "cmach.c").write_bytes(patched)
     (work / "mpb64.inc").write_bytes(header)
-    flags = ["-O2", "-DWRDSIZ64", "-DLENDIAN", "-DPASCALINE", "-DNOPRDPRR", "-DNOHEADER"]
+    flags = ["-O2", "-DWRDSIZ64"]
     invoke(["gcc", *flags, "cmach.c", "-lm", "-o", "cmach"], work)
     return {"revision": REVISION, "gitlinks": SUBMODULES, "hostSeeds": seeds,
             "hostCell": CELL, "machineSource": identity(source), "machineInput": identity(patched),
