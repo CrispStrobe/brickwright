@@ -74,6 +74,7 @@ jobs:
           unzip -q "$RUNNER_TEMP/ack-wasm.zip" -d "$RUNNER_TEMP/ack-wasm"
           python3 "$P5/stage.py" --source p5-src --ack-zip "$RUNNER_TEMP/ack-wasm.zip" --cache "$RUNNER_TEMP/p5-cache" --destination "$RUNNER_TEMP/staged-p5"
           cmp "$RUNNER_TEMP/images/pascal-p5-em44.zip" "$RUNNER_TEMP"/p5-cache/p5-*.zip
+          python3 "$P5/test-stage.py" "$RUNNER_TEMP/ack-wasm.zip" "$RUNNER_TEMP/images/pascal-p5-em44.zip"
           python3 "$P5/stage.py" --check --destination "$RUNNER_TEMP/staged-p5"
           cp -R "$P5" "$RUNNER_TEMP/p5-harness"
           npm install --prefix "$RUNNER_TEMP/p5-harness" --ignore-scripts --no-package-lock --no-save playwright@1.62.1

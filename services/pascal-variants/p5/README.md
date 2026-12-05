@@ -86,7 +86,7 @@ Both tool images, the receipt and the 57,693-byte archive must match the native 
 The Wasm compiler stays in the build cache. The emitted application ships the two P5 tools, receipt, browser adapter,
 seven ACK runtime files, the exact ACK manifest and the notices from both archives.
 
-A repeat integration reuses the checked archives in `.build/pascal-p5/`. For a disconnected build provide both archives locally.
+Integration first verifies any complete staged tree. Supplying both local archives seeds `.build/pascal-p5/` with verified copies, so the next `npm run integrate` also works offline after a fresh vendor checkout.
 The check compares every staged image, module, notice and manifest with the locked inputs. It also checks the emitted webpack directory.
 
 ```sh

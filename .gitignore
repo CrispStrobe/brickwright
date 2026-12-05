@@ -50,6 +50,8 @@ CLAUDE.md
 # The standalone compiler packager fetches immutable Git objects here.
 # This cache is generated locally; the reviewed commit and hashes are tracked.
 /.build/crispbasic-compiler/
+/.build/pascal-p5/
+/services/pascal-variants/p5/__pycache__/
 
 # SDCC is GPL-2.0-or-later and this repository is BSD-3-Clause. The compiler
 # is fetched from https://github.com/CrispStrobe/sdcc-wasm when a user opts in,
