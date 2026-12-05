@@ -72,7 +72,8 @@ and exact screen text for all twelve examples on both simulated machines.
 `scripts/verify-code-spectrum-basic.mjs` exercises Code Run on 48K and the green
 flag on 128K, checks the greeting in Controller and verifies the ROM download on
 both models. It verifies that global Stop halts the runner, then edits the BASIC
-source and checks the new output on rerun. Keyboard input and physical hardware
+source and checks the new output on rerun. The CrispBASIC production workflow
+runs this check against the hosted SDCC compiler. Keyboard input and physical hardware
 qualification remain open.
 
 ### CrispBASIC on micro:bit and Calliope
@@ -82,7 +83,7 @@ explicitly connected circuit project can still use the host to drive its circuit
 The micro:bit V2 profile exports the source produced by the pinned SDK compiler.
 Its examples are scoped to that profile. Calliope mini 1.x uses the
 board-specific C99 source target. The browser compiler and vendored interpreter
-source both use CrispBASIC `d24aa29c593e991edc8cb0c153744ed5e9cb34c4`.
+source both use CrispBASIC `864811d84c7c20740efa17bd7a2da5347481b7df`.
 This revision includes Calliope C99 generation, Spectrum C89 ROM generation,
 and the micro:bit V2 SDK linker change for floating-point output. The GUI
 needs a configured compiler endpoint and bundled LabWired to offer Run.

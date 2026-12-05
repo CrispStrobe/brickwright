@@ -137,6 +137,7 @@ test('CrispBASIC production qualification follows the editor and compiled Contro
         'overlay/scratch-gui/src/lib/compiled-wasi-display.js',
         'overlay/scratch-gui/static/crispbasic-sdl/**',
         'scripts/verify-code-compiled-wasm.mjs',
+        'scripts/verify-code-spectrum-basic.mjs',
         'test/compiled-wasi-display.test.mjs',
         'test/fixtures/cowgol-wasi/**',
         'test/fixtures/cowgol-brickwright/**',

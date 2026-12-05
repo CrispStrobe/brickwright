@@ -112,12 +112,12 @@ const KNOWN_UNWIRED = {
         + "Evidence: docs/WORKBENCH-OWNER-ROADMAP.md:129,132. "
         + "The cited record documents the local probe scope or historical run; no hosted/current-browser qualification was observed for this script in this audit. "
         + "Run `node scripts/verify-code-language-readback.mjs <served-editor-url>`.",
-    'verify-code-spectrum-basic.mjs': 'manual/local: Code Run, green flag, Controller video, ROM download, Stop and edited rerun on both Spectrum models. '
-        + 'Requires assembled editor, Chromium and the hosted SDCC Z80 compiler. '
-        + 'Run `node scripts/verify-code-spectrum-basic.mjs <served-editor-url>`.',
     'verify-code-riscv-basic.mjs': 'manual/local: CrispBASIC RISC-V examples and Controller execution. '
         + 'Requires assembled editor, Chromium and the hosted RISC-V toolchain. '
         + 'Run `node scripts/verify-code-riscv-basic.mjs <served-editor-url>`.',
+    'verify-code-calliope-basic.mjs': 'manual/local: Calliope mini 1.x BASIC Run, UART echo, P3, machine switch and firmware target rejection. '
+        + 'Requires a LabWired editor build configured with the Calliope compiler and its ARM GNU toolchain. '
+        + 'Run `node scripts/verify-code-calliope-basic.mjs <served-editor-url> <compiler-url>`.',
     'verify-code-pybadge-basic.mjs': 'manual/local: BASIC source and PyBadge simulator with the configured compiler. '
         + 'Requires assembled editor, Chromium, LabWired assets and the PyBadge compiler. '
         + 'Run `node scripts/verify-code-pybadge-basic.mjs <served-editor-url> <compiler-url>`.',

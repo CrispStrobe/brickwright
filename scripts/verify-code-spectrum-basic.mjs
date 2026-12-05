@@ -9,7 +9,8 @@ const url = process.argv[2];
 assert.ok(url, 'Pass the assembled Brickwright URL.');
 const browser = await chromium.launch({
     executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
-    headless: process.env.BW_BROWSER_HEADED !== '1'
+    headless: process.env.BW_BROWSER_HEADED !== '1',
+    ...(process.platform === 'linux' ? {args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']} : {})
 });
 const greeting = 'HELLO, SPECTRUM!';
 const restarted = 'RUN AGAIN';
@@ -66,8 +67,9 @@ try {
                 reply.request().postDataJSON()?.code?.startsWith('/* CrispBASIC C89 target: zx-spectrum-rom */')),
             run.click()
         ]);
-        assert.equal(response.ok(), true, 'hosted SDCC response');
-        assert.equal((await response.json()).success, true, 'SDCC compiled the BASIC ROM');
+        if (!response.ok()) assert.fail(`Spectrum SDCC returned HTTP ${response.status()}: ${await response.text()}`);
+        const result = await response.json();
+        assert.equal(result.success, true, result.error || 'SDCC compiled the BASIC ROM');
         await waitForScreenText(page, greeting);
         await page.getByText('Controller', {exact: true}).filter({visible: true}).first().waitFor();
         await page.getByTestId('bw-code-primary-download-options').selectOption('bw-basic-spectrum-rom');
