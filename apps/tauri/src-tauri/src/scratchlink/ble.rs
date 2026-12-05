@@ -144,6 +144,15 @@ impl Discovery {
         ));
     }
 
+    fn withdraw_device(&self, address: &str) -> bool {
+        self.reported.lock().is_ok_and(|mut reported| {
+            !*self.stopped.borrow()
+                && reported
+                    .as_mut()
+                    .is_some_and(|devices| devices.remove(address))
+        })
+    }
+
     async fn finish(&self, out: &Outbound) {
         let Ok(permit) = out.reserve().await else {
             return;
@@ -1053,12 +1062,22 @@ async fn stream_scan(
     mut updates: ScanUpdates,
 ) {
     loop {
+        let mut withdrawn = Vec::new();
         if let Some(devices) = updates.borrow_and_update().as_ref() {
-            for device in devices.iter().filter(|device| {
-                device_matches(specs, device) && !device_matches(exclusions, device)
-            }) {
-                scan.report_device(out, device);
+            for device in devices {
+                if device_matches(exclusions, device) {
+                    if scan.withdraw_device(&device.address) {
+                        withdrawn.push(device.address.clone());
+                    }
+                } else if device_matches(specs, device) {
+                    scan.report_device(out, device);
+                }
             }
+        }
+        // Revoke selection before waiting for room to notify the client.
+        for address in withdrawn {
+            scan.notify(out, "didLosePeripheral", json!({"peripheralId": address}))
+                .await;
         }
         tokio::select! {
             _ = out.closed() => return,
@@ -2797,6 +2816,96 @@ mod tests {
         assert!(client
             .connection_allowance(&hidden_by_service.address)
             .is_err());
+    }
+
+    #[tokio::test]
+    async fn an_updated_excluded_advertisement_withdraws_before_notifying_the_chooser() {
+        let session = SessionState::default();
+        let params = json!({
+            "scanId": 3,
+            "filters": [{"namePrefix": "Hub"}],
+            "exclusionFilters": [{"serviceData": {BATTERY_SERVICE: {"dataPrefix": [255]}}}]
+        });
+        let specs = parse_filters(&params).unwrap();
+        let exclusions = parse_exclusion_filters(&params).unwrap();
+        let scan = session.begin_discovery(&params, &specs).unwrap();
+        let hub = device("Hub", &[], &[]);
+        let mut excluded = hub.clone();
+        excluded.service_data.insert(short_uuid(0x180f), vec![255]);
+        let (feed, updates) = watch::channel(Some(vec![hub.clone()]));
+        let (out, mut messages) = mpsc::channel(1);
+        let worker = stream_scan(&scan, &specs, &exclusions, &out, updates);
+        tokio::pin!(worker);
+
+        assert!(futures_util::poll!(&mut worker).is_pending());
+        assert!(session.connection_allowance(&hub.address).is_ok());
+        feed.send_replace(Some(vec![excluded]));
+        assert!(futures_util::poll!(&mut worker).is_pending());
+        assert!(session.connection_allowance(&hub.address).is_err());
+        assert!(session.stop_discovery(3, Some(&hub.address)).is_err());
+
+        let reported: Value =
+            serde_json::from_str(&messages.try_recv().unwrap().into_text().unwrap()).unwrap();
+        assert_eq!(reported["method"], "didDiscoverPeripheral");
+        assert!(futures_util::poll!(&mut worker).is_pending());
+        let lost: Value =
+            serde_json::from_str(&messages.try_recv().unwrap().into_text().unwrap()).unwrap();
+        assert_eq!(lost["method"], "didLosePeripheral");
+        assert_eq!(
+            lost["params"],
+            json!({"scanId": 3, "peripheralId": hub.address})
+        );
+
+        feed.send_replace(Some(vec![hub.clone()]));
+        assert!(futures_util::poll!(&mut worker).is_pending());
+        let reappeared: Value =
+            serde_json::from_str(&messages.try_recv().unwrap().into_text().unwrap()).unwrap();
+        assert_eq!(reappeared["method"], "didDiscoverPeripheral");
+        assert!(session.connection_allowance(&hub.address).is_ok());
+        drop(feed);
+        worker.await;
+    }
+
+    #[tokio::test]
+    async fn withdrawing_a_provisional_device_keeps_earlier_confirmed_services() {
+        let session = SessionState::default();
+        let (out, mut messages) = mpsc::channel(4);
+        let hub = device("Hub", &[LEGO_SERVICE, BATTERY_SERVICE], &[]);
+        let first = json!({"scanId": 1, "filters": [{"services": [LEGO_SERVICE]}]});
+        let scan = session
+            .begin_discovery(&first, &parse_filters(&first).unwrap())
+            .unwrap();
+        scan.report_device(&out, &hub);
+        session.stop_discovery(1, Some(&hub.address)).unwrap();
+        assert!(!scan.withdraw_device(&hub.address));
+        assert!(messages.try_recv().is_ok());
+
+        let second = json!({
+            "scanId": 2, "filters": [{"services": [BATTERY_SERVICE]}],
+            "exclusionFilters": [{"name": "Development hub"}]
+        });
+        let specs = parse_filters(&second).unwrap();
+        let exclusions = parse_exclusion_filters(&second).unwrap();
+        let scan = session.begin_discovery(&second, &specs).unwrap();
+        scan.report_device(&out, &hub);
+        assert!(messages.try_recv().is_ok());
+        let mut excluded = hub.clone();
+        excluded.name = "Development hub".into();
+        let (feed, updates) = watch::channel(Some(vec![excluded]));
+        drop(feed);
+        stream_scan(&scan, &specs, &exclusions, &out, updates).await;
+
+        assert_eq!(
+            session.connection_allowance(&hub.address).unwrap(),
+            HashSet::from([Uuid::parse_str(LEGO_SERVICE).unwrap()])
+        );
+        assert!(session.stop_discovery(2, Some(&hub.address)).is_err());
+        let lost: Value =
+            serde_json::from_str(&messages.try_recv().unwrap().into_text().unwrap()).unwrap();
+        assert_eq!(lost["method"], "didLosePeripheral");
+        let done: Value =
+            serde_json::from_str(&messages.try_recv().unwrap().into_text().unwrap()).unwrap();
+        assert_eq!(done["params"]["count"], 0);
     }
 
     #[tokio::test]

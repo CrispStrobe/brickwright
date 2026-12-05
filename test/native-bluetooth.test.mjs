@@ -1674,6 +1674,68 @@ describe('a hub connection, end to end', () => {
         }
     });
 
+    test('a withdrawn device leaves the chooser and focus follows an available button', async t => {
+        t.after(closeTestChoosers);
+        const handle = native.handle.bind(native);
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'discover') return handle(socket, message);
+            native.sent.push(message);
+            socket.deliver({id: message.id, result: null});
+        });
+        const request = navigator.bluetooth.requestDevice({
+            filters: [{namePrefix: 'Hub'}],
+            exclusionFilters: [{name: 'Hub in development'}]
+        });
+        const {params: {scanId}} = await waitForDiscover();
+        const socket = native.sockets.at(-1);
+        const notify = (method, params) => socket.onmessage({
+            data: JSON.stringify({method, params: {scanId, ...params}})
+        });
+        const first = {peripheralId: 'A', name: 'Hub A'};
+        const second = {peripheralId: 'B', name: 'Hub B'};
+        notify('didDiscoverPeripheral', first);
+        notify('didDiscoverPeripheral', second);
+        const withdrawn = rowFor(body, 'Hub A');
+        withdrawn.focus();
+
+        notify('didLosePeripheral', {peripheralId: first.peripheralId, scanId: scanId - 1});
+        assert.equal(document.activeElement, withdrawn);
+        notify('didLosePeripheral', {peripheralId: first.peripheralId});
+        assert.equal(rowFor(body, 'Hub A'), undefined);
+        assert.equal(document.activeElement, rowFor(body, 'Hub B'));
+        withdrawn.click();
+        notify('didLosePeripheral', {peripheralId: second.peripheralId});
+        assert.equal(document.activeElement, rowFor(body, 'Cancel'));
+        assert.ok(walk(body).some(node => node.getAttribute('role') === 'status' &&
+            node.textContent === 'Searching…'));
+
+        notify('didDiscoverPeripheral', first);
+        assert.notEqual(rowFor(body, 'Hub A'), withdrawn);
+        assert.equal((await within(pick(request, 'Hub A'), 1000, 'rediscovered hub')).id, first.peripheralId);
+    });
+
+    test('a completed scan rejects if its last row was withdrawn', async t => {
+        t.after(closeTestChoosers);
+        const handle = native.handle.bind(native);
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'discover') return handle(socket, message);
+            native.sent.push(message);
+            socket.deliver({id: message.id, result: null});
+        });
+        const result = assert.rejects(requestWith([{namePrefix: 'Hub'}]), {name: 'NotFoundError'});
+        const {params: {scanId}} = await waitForDiscover();
+        const socket = native.sockets.at(-1);
+        for (const [method, params] of [
+            ['didDiscoverPeripheral', {peripheralId: 'A', name: 'Hub A'}],
+            ['didLosePeripheral', {peripheralId: 'A'}],
+            ['discoverDidFinish', {count: 0}]
+        ]) {
+            socket.onmessage({data: JSON.stringify({method, params: {...params, scanId}})});
+        }
+        await within(result, 1000, 'scan completed after withdrawing its result');
+        assert.equal(body.children.length, 0);
+    });
+
     test('a disconnected transport dismisses a populated chooser', async t => {
         t.after(closeTestChoosers);
         const request = requestWith([{services: [BOOST_SERVICE]}]);

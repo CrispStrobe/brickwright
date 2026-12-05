@@ -260,7 +260,6 @@ const chooseDevice = ({onCancel}) => {
         promise,
         add (device) {
             if (settled || seen.has(device.id)) return;
-            seen.set(device.id, device);
             statusLine.textContent = tx('tap');
             const row = el('button', 'display:block;width:100%;text-align:left;background:none;' +
                 'border:0;border-bottom:1px solid #f0f3f6;padding:13px 18px;font:inherit;cursor:pointer;outline-offset:-3px;');
@@ -268,8 +267,20 @@ const chooseDevice = ({onCancel}) => {
             row.appendChild(el('div', 'font-weight:600;', device.name || tx('unnamed')));
             row.appendChild(el('div', 'color:#6b7785;font-size:12px;',
                 `${device.id}${typeof device.rssi === 'number' ? ` · ${device.rssi} dBm` : ''}`));
-            row.addEventListener('click', () => finish(() => settle.resolve(device)));
+            row.addEventListener('click', () => {
+                if (seen.get(device.id) === row) finish(() => settle.resolve(device));
+            });
+            seen.set(device.id, row);
             list.appendChild(row);
+        },
+        remove (id) {
+            const row = seen.get(id);
+            if (settled || !row) return;
+            const hadFocus = document.activeElement === row;
+            seen.delete(id);
+            list.removeChild(row);
+            if (hadFocus) (list.children[0] || cancel).focus();
+            if (seen.size === 0) this.setStatus(tx('searching'));
         },
         setStatus (text) {
             if (!settled) statusLine.textContent = text;
@@ -892,6 +903,9 @@ const findDevice = async (options, scanId) => {
         const device = {id: params.peripheralId, name: params.name, rssi: params.rssi};
         if (matchesFilters(device, filters)) picker.add(device);
     });
+    const offLost = session.on('didLosePeripheral', params => {
+        if (params?.scanId === scanId) picker.remove(params.peripheralId);
+    });
     const offFail = session.on('discoverDidFail', params => {
         if (forThisScan(params)) picker.fail(params?.message || tx('scanFailed'));
     });
@@ -943,6 +957,7 @@ const findDevice = async (options, scanId) => {
     } finally {
         scan.abort();
         offDiscover();
+        offLost();
         offFail();
         offDone();
         offClose();
