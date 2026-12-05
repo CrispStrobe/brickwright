@@ -848,7 +848,7 @@ test('an unanswered BLE stop closes the stalled connection and clears the subscr
     assert.equal(device._openRequests.size, 0);
 });
 
-function loadStockExtension (directory) {
+function loadStockExtension (directory, goDirect = {}) {
     const load = (path, imports) => {
         const url = new URL(`../packages/scratch-vm/src/${path}`, import.meta.url);
         const relativeRequire = createRequire(url);
@@ -859,8 +859,7 @@ function loadStockExtension (directory) {
     };
     const base64 = load('util/base64-util.js', {atob, btoa});
     const sdk = directory === 'gdx_for' ? {
-        // This fixture stops at discovery, before the Go Direct SDK is opened.
-        '@vernier/godirect': {},
+        '@vernier/godirect': goDirect,
         './scratch-link-device-adapter': load('extensions/scratch3_gdx_for/scratch-link-device-adapter.js', {
             '../../util/base64-util': base64
         })
@@ -875,7 +874,7 @@ function loadStockExtension (directory) {
     });
 }
 
-const stockPeripheralFixture = (t, directory, extensionId) => {
+const stockPeripheralFixture = (t, directory, extensionId, goDirect) => {
     const {sockets} = transportFixture(t);
     const peripherals = new Map();
     const events = [];
@@ -897,7 +896,7 @@ const stockPeripheralFixture = (t, directory, extensionId) => {
     for (const event of ['connected', 'disconnected', 'lost', 'error', 'list', 'complete']) {
         runtime.on(event, (...args) => events.push([event, ...args]));
     }
-    const Extension = loadStockExtension(directory);
+    const Extension = loadStockExtension(directory, goDirect);
     new Extension(runtime);
     const peripheral = peripherals.get(extensionId);
     assert.ok(peripheral, `stock ${extensionId} extension must register its driver`);
@@ -1107,6 +1106,174 @@ test('stock EV3 pairs over Classic and sends a base64 poll before cleaning up on
         assert.equal(poll, undefined);
         assert.equal(peripheral.isConnected(), false);
         assert.equal(events.at(-1)[1].reason, 'EV3 link lost');
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+function goDirectDevice () {
+    const sensor = new EventEmitter();
+    Object.assign(sensor, {
+        number: 1,
+        value: 0,
+        setEnabled (enabled) { this.enabled = enabled; },
+        clear () { this.value = 0; }
+    });
+    const device = Object.assign(new EventEmitter(), {
+        sensors: [sensor],
+        deviceWriteInterval: Symbol('SDK write pump'),
+        collecting: false,
+        async open () {},
+        async _startMeasurements () { this.collecting = true; }
+    });
+    return {device, sensor};
+}
+
+function connectGoDirect (peripheral, socket) {
+    socket.open();
+    socket.receive({id: 0, result: null});
+    peripheral.connect('gdxfor');
+    socket.receive({id: 1, result: null});
+    return flush();
+}
+
+test('Go Direct starts one sensor listener and clears it and the SDK write pump on disconnect', async t => {
+    const {device, sensor} = goDirectDevice();
+    const cleared = [];
+    const clear = globalThis.clearInterval;
+    t.mock.method(globalThis, 'clearInterval', id => {
+        if (id === device.deviceWriteInterval) cleared.push(id);
+        else clear(id);
+    });
+    let delivered;
+    const {peripheral, sockets} = stockPeripheralFixture(t, 'gdx_for', 'gdxfor', {
+        async createDevice (adapter, options) {
+            assert.deepEqual(options, {open: false});
+            device.open = () => adapter.setup({onResponse: value => (delivered = value)});
+            return device;
+        }
+    });
+    const timers = deviceTimers(t);
+    try {
+        peripheral.scan();
+        const socket = sockets[0];
+        await connectGoDirect(peripheral, socket);
+        const subscription = socket.sent.at(-1);
+        assert.equal(subscription.method, 'startNotifications');
+        socket.receive({id: subscription.id, result: null});
+        await flush();
+        socket.receive({method: 'characteristicDidChange', params: {
+            ...subscription.params, message: 'AQI='
+        }});
+        assert.equal(delivered.getUint16(0), 0x0102);
+        assert.equal(sensor.listenerCount('value-changed'), 1);
+        assert.equal(sensor.enabled, true);
+        assert.equal(device.keepValues, false);
+        assert.equal(device.measurementPeriod, 80);
+        sensor.value = 12;
+        sensor.emit('value-changed', sensor);
+        assert.equal(peripheral.getForce(), 24);
+        assert.equal(timers.size, 1);
+        peripheral.disconnect();
+        assert.equal(sensor.listenerCount('value-changed'), 0);
+        assert.deepEqual(cleared, [device.deviceWriteInterval]);
+        assert.equal(timers.size, 0);
+        assert.equal(peripheral.getForce(), 0);
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+test('Go Direct reports a failed SDK open and stops the write pump', async t => {
+    const {device} = goDirectDevice();
+    device.open = async () => { throw new Error('Go Direct handshake refused'); };
+    const cleared = new Set();
+    t.mock.method(globalThis, 'clearInterval', id => cleared.add(id));
+    const {peripheral, sockets, events} = stockPeripheralFixture(t, 'gdx_for', 'gdxfor', {
+        async createDevice () { return device; }
+    });
+    try {
+        peripheral.scan();
+        await connectGoDirect(peripheral, sockets[0]);
+        assert.equal(peripheral.isConnected(), false);
+        assert.equal(sockets[0].closeCount, 1);
+        assert.equal(cleared.has(device.deviceWriteInterval), true);
+        assert.equal(events.at(-1)[1].reason, 'Go Direct handshake refused');
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+test('Go Direct surfaces an SDK measurement start rejection and removes the attached callbacks', async t => {
+    const {device, sensor} = goDirectDevice();
+    device._startMeasurements = async () => { throw new Error('Go Direct start command failed'); };
+    t.mock.method(globalThis, 'clearInterval', () => {});
+    const {peripheral, sockets, events} = stockPeripheralFixture(t, 'gdx_for', 'gdxfor', {
+        async createDevice () { return device; }
+    });
+    try {
+        peripheral.scan();
+        await connectGoDirect(peripheral, sockets[0]);
+        assert.equal(peripheral.isConnected(), false);
+        assert.equal(sensor.listenerCount('value-changed'), 0);
+        assert.equal(events.at(-1)[1].reason, 'Go Direct start command failed');
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+test('a late Go Direct open from an abandoned scan cannot start measurements on the new connection', async t => {
+    const old = goDirectDevice();
+    const current = goDirectDevice();
+    const opening = Promise.withResolvers();
+    old.device.open = () => opening.promise;
+    old.device._startMeasurements = () => assert.fail('superseded SDK device started measuring');
+    const cleared = new Set();
+    t.mock.method(globalThis, 'clearInterval', id => cleared.add(id));
+    let opens = 0;
+    const {peripheral, sockets, events} = stockPeripheralFixture(t, 'gdx_for', 'gdxfor', {
+        async createDevice () { return [old.device, current.device][opens++]; }
+    });
+    const timers = deviceTimers(t);
+    try {
+        peripheral.scan();
+        await connectGoDirect(peripheral, sockets[0]);
+        peripheral.scan();
+        await connectGoDirect(peripheral, sockets[2]);
+        opening.resolve();
+        await flush();
+        assert.equal(peripheral.isConnected(), true);
+        assert.equal(cleared.has(old.device.deviceWriteInterval), true);
+        assert.equal(cleared.has(current.device.deviceWriteInterval), false);
+        assert.equal(current.sensor.listenerCount('value-changed'), 1);
+        assert.equal(timers.size, 1);
+        assert.equal(events.some(([event]) => event === 'lost'), false);
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+test('Go Direct retires old watchdog deadlines and reports when measurements stop', async t => {
+    const {device, sensor} = goDirectDevice();
+    t.mock.method(globalThis, 'clearInterval', () => {});
+    const {peripheral, sockets, events} = stockPeripheralFixture(t, 'gdx_for', 'gdxfor', {
+        async createDevice () { return device; }
+    });
+    const timers = deviceTimers(t);
+    try {
+        peripheral.scan();
+        await connectGoDirect(peripheral, sockets[0]);
+        const [{callback: oldDeadline, delay}] = timers.values();
+        assert.equal(delay, 4500);
+        sensor.value = 12;
+        sensor.emit('value-changed', sensor);
+        const [{callback: newDeadline}] = timers.values();
+        oldDeadline();
+        assert.equal(peripheral.isConnected(), true);
+        newDeadline();
+        assert.equal(peripheral.isConnected(), false);
+        assert.equal(sensor.listenerCount('value-changed'), 0);
+        assert.equal(events.at(-1)[1].reason, 'Force and Acceleration extension stopped receiving data');
     } finally {
         peripheral.disconnect();
     }

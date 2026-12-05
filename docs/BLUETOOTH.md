@@ -177,6 +177,10 @@ valid updates stop for 4.5 seconds, the connection dialog reports that the
 micro:bit stopped sending data. Reconnecting clears the previous session's
 sensor and write timers.
 
+The stock Go Direct driver releases sensor listeners and the SDK write timer
+when the BLE session ends. The connection dialog reports SDK setup failures
+and also reports when measurements stop arriving.
+
 ## Gates
 
 On macOS, `node --test test/scratchlink-vendor-integrity.test.mjs` compiles
