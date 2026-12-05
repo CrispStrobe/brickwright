@@ -117,6 +117,9 @@ classroom can do. So **Settings › Connection diagnostics…** opens an in-app 
 - **Copy**, with a select-the-text fallback for when WKWebView refuses the clipboard.
 
 Also reachable as `#ble-debug` in the URL and as `window.__brickwrightDiagnostics.open()`.
+The Scratch Link discovery probe uses its own socket. Its device list reflects
+advertisement updates and removals through scan completion, or through the
+probe deadline if discovery is still in progress.
 
 ## Gates
 

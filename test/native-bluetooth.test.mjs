@@ -3169,6 +3169,78 @@ describe('switching transport while connected is not a silent no-op', () => {
 
 
 describe('the Scratch Link route reports itself, on its own socket', () => {
+    const probeNotifications = (t, frames) => {
+        t.mock.method(native, 'handle', (socket, message) => {
+            assert.equal(message.method, 'discover');
+            assert.ok(Number.isInteger(message.params.scanId));
+            const {scanId} = message.params;
+            for (const [method, params] of frames) {
+                socket.deliver({method, params: {scanId, ...params}});
+            }
+            socket.deliver({id: message.id, result: null});
+        });
+        return within(scratchLinkRouteReport(), 1500, 'discovery snapshot');
+    };
+
+    test('a diagnostic scan reports the latest name of a known peripheral', async t => {
+        const route = await probeNotifications(t, [
+            ['didDiscoverPeripheral', {peripheralId: 'A', name: 'Old name'}],
+            ['didUpdatePeripheral', {peripheralId: 'A', name: 'New name'}],
+            ['didUpdatePeripheral', {peripheralId: 'B', name: 'Unseen hub'}],
+            ['discoverDidFinish', {count: 1}]
+        ]);
+        assert.equal(route['devices seen'], 'New name');
+        assert.equal(route['scan finished'], '1 device(s)');
+    });
+
+    test('withdrawing the last peripheral reports an empty diagnostic scan', async t => {
+        const route = await probeNotifications(t, [
+            ['didDiscoverPeripheral', {peripheralId: 'A', name: 'Hub'}],
+            ['didLosePeripheral', {peripheralId: 'A'}],
+            ['discoverDidFinish', {}]
+        ]);
+        assert.equal(route['devices seen'], 'none');
+        assert.equal(route['scan finished'], '0 device(s)');
+    });
+
+    test('a rediscovered peripheral is listed once by its latest name', async t => {
+        const route = await probeNotifications(t, [
+            ['didDiscoverPeripheral', {peripheralId: 'A', name: 'Old name'}],
+            ['didDiscoverPeripheral', {peripheralId: 'B', name: 'Other hub'}],
+            ['didLosePeripheral', {peripheralId: 'A'}],
+            ['didDiscoverPeripheral', {peripheralId: 'A', name: 'New name'}],
+            ['discoverDidFinish', {count: -1}]
+        ]);
+        assert.equal(route['devices seen'], 'Other hub, New name');
+        assert.equal(route['scan finished'], '2 device(s)');
+    });
+
+    test('diagnostics ignore malformed rows and notifications for another scan', async t => {
+        const route = await probeNotifications(t, [
+            ['didDiscoverPeripheral', {name: 'Missing ID'}],
+            ['didDiscoverPeripheral', {peripheralId: 'A', name: 'Stale hub', scanId: -1}],
+            ['didDiscoverPeripheral', {peripheralId: 'B', name: 'Current hub'}],
+            ['didLosePeripheral', {peripheralId: 'B', scanId: -1}],
+            ['discoverDidFail', {message: 'Earlier scan', scanId: -1}],
+            ['discoverDidFinish', {count: 1}]
+        ]);
+        assert.equal(route['devices seen'], 'Current hub');
+        assert.equal(route['scan failed'], undefined);
+        assert.equal(route['scan finished'], '1 device(s)');
+    });
+
+    test('diagnostics keep the completed snapshot while waiting for the discover acknowledgement', async t => {
+        const route = await probeNotifications(t, [
+            ['didDiscoverPeripheral', {peripheralId: 'A', name: 'Hub'}],
+            ['discoverDidFinish', {count: 1}],
+            ['didLosePeripheral', {peripheralId: 'A'}],
+            ['didDiscoverPeripheral', {peripheralId: 'B', name: 'Late hub'}]
+        ]);
+        assert.match(route['discover reply'], /accepted/);
+        assert.equal(route['devices seen'], 'Hub');
+        assert.equal(route['scan finished'], '1 device(s)');
+    });
+
     test('a second concurrent client walks discover and sees the hub', async () => {
         // The extension does NOT reuse the shim's session — it opens its own
         // socket. A self-test that reuses the shared one cannot see a server
