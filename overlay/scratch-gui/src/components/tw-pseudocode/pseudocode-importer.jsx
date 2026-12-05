@@ -158,7 +158,7 @@ import {
     createCodeDocument, readCodeDocument, editCodeDocument, selectCodeDocumentLanguage,
     addCodeProjection, restoreCodeDocumentState, serializeCodeDocument,
     codeDocumentConversionRefusal, codeTargetFromSource, OWNED_CONSOLE_EXECUTION,
-    adoptLegacyPascalProfile, pascalRunProfile, selectPascalRunProfile, selectPascalEngine, pascalRouteRefusal, savedPascalRunRoute, retainPascalExampleDrafts,
+    pascalEditorText, applyPascalEditorText, adoptLegacyPascalProfile, pascalRunProfile, selectPascalRunProfile, selectPascalEngine, pascalRouteRefusal, savedPascalRunRoute, retainPascalExampleDrafts,
     DOS_SOURCE_LANGUAGES, isDosSourceLanguage
 } from '../../lib/code-source-document.js';
 // F10: an imported MakeCode project's own files, kept in the .sb3 and marked stale once the program changes.
@@ -12792,6 +12792,10 @@ ${document.code}` : document.code;
         const renderCodeExamplePicker = compact => this.renderExamplePicker(compact,
             (picoBasicMachine ? 'pico' : selectedMachine) || codeDevice, machine || this.state.lang,
             actionChoice(runChoiceKey, primary.run)?.id);
+        const authoredText = this.activeCode();
+        const editorText = language === 'pascal' ? pascalEditorText(authoredText) : authoredText;
+        const onEditorChange = text => this.setActiveCode(language === 'pascal' ?
+            applyPascalEditorText(authoredText, text) : text);
         const compactTools = <div data-code-max-tools>
             {toolbarActions}
             {renderCodeExamplePicker(true)}
@@ -13038,15 +13042,15 @@ ${document.code}` : document.code;
                 {this.state.revealed ? (
                     <React.Suspense fallback={
                         <FallbackEditor
-                        value={this.activeCode()}
-                        onChange={text => this.setActiveCode(text)}
+                        value={editorText}
+                        onChange={onEditorChange}
                         readOnly={!TWO_WAY.has(this.state.lang) && !EDITABLE_ONE_WAY(this.state.lang, this.state.asmMode) || academyReadOnly}
                     />
                     }>
                         <CMEditor
                             ref={ref => { this._cmEditor = ref; }}
-                            value={this.activeCode()}
-                            onChange={text => this.setActiveCode(text)}
+                            value={editorText}
+                            onChange={onEditorChange}
                             readOnly={!TWO_WAY.has(this.state.lang) && !EDITABLE_ONE_WAY(this.state.lang, this.state.asmMode) || academyReadOnly}
                             lang={this.state.lang}
                             isVisible={this.props.isVisible}
@@ -13055,8 +13059,8 @@ ${document.code}` : document.code;
                 ) : (
                     /* Hidden tab: the textarea stands in and CodeMirror is not fetched. */
                     <FallbackEditor
-                        value={this.activeCode()}
-                        onChange={text => this.setActiveCode(text)}
+                        value={editorText}
+                        onChange={onEditorChange}
                         readOnly={!TWO_WAY.has(this.state.lang) && !EDITABLE_ONE_WAY(this.state.lang, this.state.asmMode) || academyReadOnly}
                     />
                 )}
