@@ -53,8 +53,7 @@ class BLE extends ScratchLinkDevice {
             serviceId,
             characteristicId
         };
-        this._registerNotification(serviceId, characteristicId, onCharacteristicChanged);
-        return this._sendPeripheralRequest('startNotifications', params);
+        return this._subscribe('startNotifications', params, onCharacteristicChanged);
     }
 
     /**
@@ -67,21 +66,21 @@ class BLE extends ScratchLinkDevice {
         const key = JSON.stringify([normalizeGattId(serviceId), normalizeGattId(characteristicId)]);
         const entry = this._notificationCallbacks.get(key);
         if (!entry) return Promise.resolve(null);
-        if (entry.stop) return entry.stop;
+        if (entry.stopped) return entry.pending ?? Promise.resolve(null);
 
-        const stopped = {...entry, callback: null};
+        const stopped = {...entry, callback: null, stopped: true};
         this._notificationCallbacks.set(key, stopped);
-        stopped.stop = this._sendPeripheralRequest('stopNotifications', {serviceId, characteristicId}, error => {
-            if (error?.code !== -32601) this.handleDisconnectError(error);
-            // An older carrier can keep sending unqualified notifications.
-            // Keep a muted entry so those values cannot reach another handler.
-        }).then(result => {
+        const stop = async () => {
+            const result = await this._sendPeripheralRequest('stopNotifications', {serviceId, characteristicId}, error => {
+                if (error?.code !== -32601) this.handleDisconnectError(error);
+                // Keep a muted entry when an older carrier cannot stop sending.
+            });
             if (result !== undefined && this._notificationCallbacks.get(key) === stopped) {
                 this._notificationCallbacks.delete(key);
             }
             return result;
-        });
-        return stopped.stop;
+        };
+        return this._queueNotificationChange(stopped, entry.pending, stop);
     }
 
     /**
@@ -97,11 +96,9 @@ class BLE extends ScratchLinkDevice {
             serviceId,
             characteristicId
         };
-        if (optStartNotifications) {
-            params.startNotifications = true;
-            this._registerNotification(serviceId, characteristicId, onCharacteristicChanged ?? undefined);
-        }
-        return this._sendPeripheralRequest('read', params);
+        if (!optStartNotifications) return this._sendPeripheralRequest('read', params);
+        params.startNotifications = true;
+        return this._subscribe('read', params, onCharacteristicChanged ?? undefined);
     }
 
     /**
@@ -124,15 +121,43 @@ class BLE extends ScratchLinkDevice {
         return this._sendPeripheralRequest('write', params);
     }
 
-    _registerNotification (serviceId, characteristicId, callback) {
-        const service = normalizeGattId(serviceId);
-        const characteristic = normalizeGattId(characteristicId);
-        if (this._transportClosed || service === null || characteristic === null) return;
+    _subscribe (method, params, callback) {
+        const service = normalizeGattId(params.serviceId);
+        const characteristic = normalizeGattId(params.characteristicId);
+        if (this._transportClosed || service === null || characteristic === null) {
+            return this._sendPeripheralRequest(method, params);
+        }
         const key = JSON.stringify([service, characteristic]);
         const previous = this._notificationCallbacks.get(key);
-        if (callback !== undefined || !previous || previous.stop) {
-            this._notificationCallbacks.set(key, {service, characteristic, callback});
-        }
+        const entry = {service, characteristic, callback: previous?.callback ?? null};
+        const requestedCallback = callback === undefined ? previous?.callback : callback;
+        this._notificationCallbacks.set(key, entry);
+        return this._queueNotificationChange(entry, previous?.pending, () => {
+            if (this._notificationCallbacks.get(key) === entry) entry.callback = requestedCallback;
+            return this._sendPeripheralRequest(method, params);
+        });
+    }
+
+    _queueNotificationChange (entry, previous, send) {
+        const issue = () => {
+            if (!this._transportClosed) return send();
+        };
+        let issueNow;
+        const request = previous ? previous.then(issue, issue) : new Promise((resolve, reject) => {
+            issueNow = () => {
+                try {
+                    resolve(issue());
+                } catch (error) {
+                    reject(error);
+                }
+            };
+        });
+        const pending = request.finally(() => {
+            entry.pending = null;
+        });
+        entry.pending = pending;
+        issueNow?.();
+        return pending;
     }
 
     _handleNotification (params) {
