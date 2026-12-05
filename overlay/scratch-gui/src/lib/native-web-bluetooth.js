@@ -547,9 +547,7 @@ class BluetoothRemoteGATTService {
         if (this._known) {
             const match = this._known.find(c => c.uuid === canonical);
             if (!match) {
-                const err = new Error(`No characteristic ${canonical} on service ${this.uuid}.`);
-                err.name = 'NotFoundError';
-                throw err;
+                throw new DOMException(`No characteristic ${canonical} on service ${this.uuid}.`, 'NotFoundError');
             }
             properties = match.properties;
         }
@@ -561,7 +559,7 @@ class BluetoothRemoteGATTService {
     async getCharacteristics (uuid) {
         this._requireConnection();
         if (!this._known) {
-            throw new Error('Characteristic enumeration is unavailable on this transport.');
+            throw new DOMException('Characteristic enumeration is unavailable on this transport.', 'NotSupportedError');
         }
         const requested = uuid === undefined ? this._known.map(c => c.uuid) : [uuid];
         const characteristics = await Promise.all(requested.map(id => this.getCharacteristic(id)));
@@ -601,6 +599,7 @@ class BluetoothRemoteGATTServer {
         this._watchDisconnect = capabilities.gattDisconnectNotification === true;
         this._canCancelConnect = capabilities.cancelGattConnect === true;
         this._requiresSelection = supportsSessionSelections(capabilities);
+        this._reportsServiceGrants = capabilities.gattServiceGrants === true;
         this._disconnecting = null;
         this.connected = false;
         this._connection = null;
@@ -712,9 +711,10 @@ class BluetoothRemoteGATTServer {
     async _readServices (connection) {
         let raw;
         try {
-            raw = await connection.session.request('getServices', {peripheralId: this.device.id}, {
-                signal: connection.abort.signal
-            });
+            raw = await connection.session.request('getServices', {
+                peripheralId: this.device.id,
+                includeAllowedServices: this._reportsServiceGrants ? true : undefined
+            }, {signal: connection.abort.signal});
         } catch (e) {
             this._requireConnection(connection);
             if (!isUnsupportedMethod(e)) throw e;
@@ -723,8 +723,12 @@ class BluetoothRemoteGATTServer {
             return null;
         }
         this._requireConnection(connection);
-        if (!Array.isArray(raw)) throw new TypeError('Bluetooth service discovery did not return a list.');
-        return raw.map(service => {
+        const {services, allowedServices} = this._reportsServiceGrants ? (raw ?? {}) : {services: raw};
+        if (!Array.isArray(services)) throw new TypeError('Bluetooth service discovery did not return a list.');
+        if (this._reportsServiceGrants && !Array.isArray(allowedServices)) {
+            throw new TypeError('Bluetooth service discovery did not return its service grants.');
+        }
+        const entries = services.map(service => {
             if (typeof service === 'string') {
                 return {uuid: canonicalUuid(service), characteristics: null};
             }
@@ -740,20 +744,26 @@ class BluetoothRemoteGATTServer {
                 })) ?? null
             };
         });
+        return {
+            services: entries,
+            allowedServices: allowedServices ? new Set(allowedServices.map(canonicalUuid)) : null
+        };
     }
 
     async getPrimaryService (uuid) {
         const connection = this._requireConnection();
         const canonical = canonicalUuid(uuid);
         if (this._cache.has(canonical)) return this._cache.get(canonical);
-        const services = await this._enumerate(connection);
+        const discovery = await this._enumerate(connection);
         this._requireConnection(connection);
         if (this._cache.has(canonical)) return this._cache.get(canonical);
-        const match = services && services.find(s => s.uuid === canonical);
-        if (services && !match) {
-            const err = new Error(`No service ${canonical} on ${this.device.name || this.device.id}.`);
-            err.name = 'NotFoundError';
-            throw err;
+        if (discovery?.allowedServices && !discovery.allowedServices.has(canonical)) {
+            throw new DOMException(`Access to Bluetooth service ${canonical} was not granted.`, 'SecurityError');
+        }
+        const match = discovery?.services.find(service => service.uuid === canonical);
+        if (discovery && !match) {
+            throw new DOMException(
+                `No service ${canonical} on ${this.device.name || this.device.id}.`, 'NotFoundError');
         }
         const service = new BluetoothRemoteGATTService(
             this, connection, canonical, match ? match.characteristics : null);
@@ -764,10 +774,12 @@ class BluetoothRemoteGATTServer {
     async getPrimaryServices (uuid) {
         const connection = this._requireConnection();
         const filter = uuid === undefined ? null : canonicalUuid(uuid);
-        const services = await this._enumerate(connection);
+        const discovery = await this._enumerate(connection);
         this._requireConnection(connection);
-        if (!services) throw new Error('Service enumeration is unavailable on this transport.');
-        const requested = filter === null ? services.map(service => service.uuid) : [filter];
+        if (!discovery) {
+            throw new DOMException('Service enumeration is unavailable on this transport.', 'NotSupportedError');
+        }
+        const requested = filter === null ? discovery.services.map(service => service.uuid) : [filter];
         const matches = await Promise.all(requested.map(id => this.getPrimaryService(id)));
         this._requireConnection(connection);
         return matches;
