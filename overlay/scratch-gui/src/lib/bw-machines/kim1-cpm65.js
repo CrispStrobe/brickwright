@@ -16,6 +16,10 @@ export const kim1CpmProfiles = [
         rawBootSize: 8192, rawBootSha256: '03f538657d31512103277e1cf7a2b1de3c9074e1dd590e3e1fed8e73e9d0966c',
         hosted: {url: developmentArchive(developmentRevision, 'spi'), size: 58177,
             sha256: '4eeb6b167722b581205d299d138d27e2f360cacaa6cbc28281fc43f62f028777'},
+        pascalHosted: {
+            url: 'https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/4dc0b0787c54464209bb51460ac4fe405e1c8706/projects/kim1-cpm65/spi-pascal.zip',
+            size: 77069, sha256: 'a4b764e8d22ea0d3e97efce7073a9c5a70b6f0c6381784ba92a2649e67dc3749'
+        },
         size: 33556529, tapeSize: 952, diskSize: 33554432,
         sha256: '156090198dfda6b4edd82320c80fa05a543f057f0f267c451e85bbcf041fad7d'},
     {id: 'sdshield', label: kim1T('en', 'cpmCorsham'), tape: 'bootsdshield.pap', disk: 'CPM-BOOT.DSK', mount: 'mountCorshamDisk',
@@ -48,6 +52,10 @@ const pascalLocal = {
 export const mayBeCompactKim1Pascal = (profile, file) =>
     profile?.id === 'sdcard' && file?.size >= 4 &&
     file.size <= pascalLocal.maxArchiveBytes && file.size !== profile.hosted.size;
+
+export const canRunKim1PascalSample = (profile, file, downloadsAllowed) =>
+    Boolean(profile?.pascalHosted && (file ? file.size === profile.size ||
+        mayBeCompactKim1Pascal(profile, file) : downloadsAllowed));
 
 export async function readKim1CpmArchive (id, file, locale = 'en', signal) {
     const profile = kim1CpmProfiles.find(entry => entry.id === id);
@@ -87,12 +95,24 @@ export async function loadKim1CpmMedia (id, file, locale = 'en', signal, savedIm
     return savedDisk ? {...media, disk: savedDisk, pascal: false} : media;
 }
 
-async function loadHostedDisk (profile, locale, signal) {
-    if (!profile?.hosted) throw new Error(kim1T(locale, 'cpmPinnedZip'));
-    const {bytes} = await defaultImageFetcher(profile.hosted, {signal});
+export async function loadKim1PascalMedia (id, file, locale = 'en', signal) {
     signal?.throwIfAborted();
-    if (bytes.length !== profile.hosted.size) throw new Error(kim1T(locale, 'cpmMediaLengths'));
-    return unpackKim1CpmArchive(profile, bytes, locale, profile.hosted.diskSize);
+    const profile = kim1CpmProfiles.find(entry => entry.id === id);
+    if (!profile?.pascalHosted) throw new Error(kim1T(locale, 'cpmPascalMedia'));
+    const media = file ? await readKim1CpmArchive(id, file, locale, signal) :
+        await loadHostedDisk(profile, locale, signal, {pascal: true});
+    signal?.throwIfAborted();
+    if (!media.pascal) throw new Error(kim1T(locale, 'cpmPascalMedia'));
+    return media;
+}
+
+async function loadHostedDisk (profile, locale, signal, {pascal = false} = {}) {
+    const archive = pascal ? profile?.pascalHosted : profile?.hosted;
+    if (!archive) throw new Error(kim1T(locale, 'cpmPinnedZip'));
+    const {bytes} = await defaultImageFetcher(archive, {signal});
+    signal?.throwIfAborted();
+    if (bytes.length !== archive.size) throw new Error(kim1T(locale, 'cpmMediaLengths'));
+    return unpackKim1CpmArchive(profile, bytes, locale, archive.diskSize, {pascal, signal});
 }
 
 // The compact ZIP itself is user-supplied. Bound inflation before checking

@@ -104,18 +104,25 @@ try {
             ' booted, listed the guest disk with DIR, and stopped.'));
         if (id !== 'k1013') await open();
     }
-    if (!hosted) {
-        await open();
-        await row.getByLabel('CP/M-65 drive').selectOption('sdcard');
+    await open();
+    await row.getByLabel('CP/M-65 drive').selectOption('sdcard');
+    const pascal = row.getByTestId('bw-cpm65-run-pascal');
+    if (hosted) {
+        const [response] = await Promise.all([
+            page.waitForResponse(item => new URL(item.url()).pathname.endsWith('/kim1-cpm65/spi-pascal.zip')),
+            pascal.click()
+        ]);
+        assert.ok(response.ok(), 'Pinned remote Pascal-M download failed');
+    } else {
         await row.getByLabel('CP/M-65 ZIP').setInputFiles(join(archiveDirectory, 'kim-1-sdcard.zip'));
-        await row.getByTestId('bw-cpm65-run-pascal').click();
-        await library.waitFor({state: 'hidden'});
-        await output.filter({hasText: /Compilation successful\.[\s\S]*Success\.[\s\S]*Hello from Pascal![\s\S]*A>\s*$/})
-            .waitFor({timeout: 300000});
-        await command('DIR HELLO.OBB', /A>DIR HELLO[.]OBB[\s\S]*HELLO +OBB[\s\S]*A>\s*$/);
-        await stop();
-        console.log('The local Pascal-M sample compiled, ran in Controller, and returned to CP/M-65.');
+        await pascal.click();
     }
+    await library.waitFor({state: 'hidden'});
+    await output.filter({hasText: /Compilation successful\.[\s\S]*Success\.[\s\S]*Hello from Pascal![\s\S]*A>\s*$/})
+        .waitFor({timeout: 300000});
+    await command('DIR HELLO.OBB', /A>DIR HELLO[.]OBB[\s\S]*HELLO +OBB[\s\S]*A>\s*$/);
+    await stop();
+    console.log(`The ${hosted ? 'downloaded' : 'local'} Pascal-M sample compiled, ran in Controller, and returned to CP/M-65.`);
     assert.deepEqual(errors, []);
 } catch (error) {
     console.error(await page.getByTestId('bw-serial-console').allTextContents());
