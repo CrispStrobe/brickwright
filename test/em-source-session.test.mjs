@@ -1,0 +1,158 @@
+// SPDX-License-Identifier: BSD-3-Clause
+import assert from 'node:assert/strict';
+import {existsSync, readFileSync} from 'node:fs';
+import test from 'node:test';
+import {pathToFileURL} from 'node:url';
+import {createEmSourceSession, EM_SOURCE_STEP_KINDS} from '../overlay/scratch-gui/src/lib/bw-lang/em-source-session.js';
+
+// The line events of ACK's em_int for
+//   int square(int n) { int r = n * n; return r; }            (lines 3-7)
+//   int main(void) { ... for (i = 1; i <= 3; i++) total += square(i); ... }
+// compiled with `ack -mem44 -NL`, as measured on the native interpreter.
+const MAIN = 2147483572;
+const SQUARE = 2147483536;
+const TRACE = [[11, MAIN], [12, MAIN], [12, MAIN],
+    ...[0, 1, 2].flatMap(() => [[13, MAIN], [5, SQUARE], [6, SQUARE], [12, MAIN], [12, MAIN]]),
+    [15, MAIN], [16, MAIN]];
+
+/** A runner that applies em_int's -E/-B/-S rules to TRACE. */
+const fakeRunner = () => {
+    const requests = [];
+    const run = async request => {
+        requests.push(request);
+        const {after = 0, breakpoints = [], step = null, frame = null} = request.lineStop ?? {};
+        for (let index = after; request.lineStop && index < TRACE.length; index++) {
+            const [line, at] = TRACE[index];
+            if (breakpoints.includes(line) || step === 'into' || step === 'over' && at >= frame ||
+                step === 'out' && at > frame) {
+                return {exitCode: null, stdout: new TextEncoder().encode(`${index}`), stderr: new Uint8Array(),
+                    lineStop: {events: index + 1, instructionsExecuted: 10 * (index + 1), line, file: 'prog.c',
+                        frame: at, nextPC: 4 * index}};
+            }
+        }
+        return {exitCode: 0, stdout: new TextEncoder().encode('14\n'), stderr: new Uint8Array(),
+            ...(request.lineStop ? {lineStop: null} : {})};
+    };
+    return {run, requests};
+};
+
+const session = runner => createEmSourceSession({run: runner.run, artifact: new Uint8Array([0xad, 0x0e]),
+    file: 'prog.c', source: {id: 'code:c', digest: 'd'}});
+
+test('EM source sessions offer the same step kinds as the instruction-level debugger', () => {
+    assert.deepEqual(EM_SOURCE_STEP_KINDS, ['statement', 'line', 'line-over', 'line-out']);
+});
+
+test('without breakpoints Start runs the program plainly to its end', async () => {
+    const runner = fakeRunner();
+    const debug = session(runner);
+    const end = await debug.start();
+    assert.deepEqual(end, {exitCode: 0});
+    assert.equal(runner.requests[0].lineStop, undefined);
+    assert.equal(new TextDecoder().decode(debug.output.stdout), '14\n');
+});
+
+test('breakpoints stop in the callee and Continue replays to the next hit', async () => {
+    const runner = fakeRunner();
+    const debug = session(runner);
+    debug.setBreakpoints([5, 5, 0, -1]);
+    assert.deepEqual(debug.breakpoints, [5]);
+    const first = await debug.start();
+    assert.equal(first.reason, 'breakpoint');
+    assert.deepEqual([first.events, first.location.line, first.location.frame], [5, 5, SQUARE]);
+    const second = await debug.continue();
+    assert.equal(second.events, 10);
+    assert.ok(second.id > first.id, 'every stop gets a new id');
+    assert.deepEqual(runner.requests[1].lineStop, {after: 5, breakpoints: [5]});
+    await debug.continue();
+    assert.deepEqual(await debug.continue(), {exitCode: 0});
+    assert.equal(debug.stop, null);
+});
+
+test('step over, into and out follow frames from the current stop', async () => {
+    const runner = fakeRunner();
+    const debug = session(runner);
+    debug.setBreakpoints([13]);
+    assert.equal((await debug.start()).location.line, 13);
+    const over = await debug.step('line-over');
+    assert.deepEqual([over.reason, over.location.line, over.location.frame], ['step', 12, MAIN]);
+    assert.deepEqual(runner.requests.at(-1).lineStop, {after: 4, step: 'over', frame: MAIN, breakpoints: [13]});
+    debug.setBreakpoints([]);
+    await debug.continue().then(() => null);
+    const fresh = session(fakeRunner());
+    fresh.setBreakpoints([13]);
+    await fresh.start();
+    const into = await fresh.step('line');
+    assert.deepEqual([into.location.line, into.location.frame], [5, SQUARE]);
+    const out = await fresh.step('line-out');
+    assert.deepEqual([out.reason, out.location.line, out.location.frame], ['step', 12, MAIN]);
+});
+
+test('a breakpoint reached in a deeper frame during step over is reported as a breakpoint', async () => {
+    const debug = session(fakeRunner());
+    debug.setBreakpoints([13]);
+    await debug.start();
+    debug.setBreakpoints([13, 6]);
+    const hit = await debug.step('line-over');
+    assert.deepEqual([hit.reason, hit.location.line], ['breakpoint', 6]);
+});
+
+test('step over and out need a stop; unknown steps and too many breakpoints are refused', async () => {
+    const debug = session(fakeRunner());
+    assert.ok((await debug.step('line-over')).unsupported);
+    assert.ok((await debug.step('sideways')).unsupported);
+    assert.ok((await debug.continue()).unsupported);
+    assert.ok(debug.setBreakpoints(Array.from({length: 65}, (_, i) => i + 1)).unsupported);
+    const first = await debug.step('line');
+    assert.deepEqual([first.events, first.location.line], [1, 11]);
+});
+
+test('a stop in another file has no editor line', async () => {
+    const debug = createEmSourceSession({file: 'main.c', artifact: new Uint8Array(1),
+        run: async () => ({exitCode: null, stdout: new Uint8Array(), stderr: new Uint8Array(),
+            lineStop: {events: 1, instructionsExecuted: 3, line: 40, file: 'helper.h', frame: 9, nextPC: 0}})});
+    const stop = await debug.step('line');
+    assert.deepEqual([stop.location.line, stop.location.unmapped, stop.location.file], [null, true, 'helper.h']);
+});
+
+test('host errors end the session with the output so far', async () => {
+    const debug = createEmSourceSession({file: 'prog.c', artifact: new Uint8Array(1),
+        run: async () => { throw Object.assign(new Error('EM execution exceeded 15000 ms'),
+            {code: 'TIMEOUT', stdout: new TextEncoder().encode('partial'), stderr: new Uint8Array()}); }});
+    const end = await debug.start();
+    assert.equal(end.error.code, 'TIMEOUT');
+    assert.equal(new TextDecoder().decode(debug.output.stdout), 'partial');
+    assert.equal(debug.busy, false);
+});
+
+test('a second command while one runs is refused, and a disposed session ignores late results', async () => {
+    let release;
+    const debug = createEmSourceSession({file: 'prog.c', artifact: new Uint8Array(1),
+        run: () => new Promise(resolve => { release = resolve; })});
+    const pending = debug.step('line');
+    assert.ok((await debug.step('line')).unsupported);
+    debug.dispose();
+    release({exitCode: null, stdout: new Uint8Array(), stderr: new Uint8Array(),
+        lineStop: {events: 1, instructionsExecuted: 1, line: 1, file: 'prog.c', frame: 1, nextPC: 0}});
+    assert.deepEqual(await pending, {stale: true});
+    assert.equal(debug.stop, null);
+});
+
+// With a staged ACK package that has line stops (ACK_EM_PACKAGE) and the
+// matching image (ACK_EM_LINES_IMAGE), check the session on the real runner.
+const packageDir = process.env.ACK_EM_PACKAGE;
+const imagePath = process.env.ACK_EM_LINES_IMAGE;
+test('the real EM runner reproduces the measured trace', {skip: !(packageDir && imagePath &&
+    existsSync(packageDir) && existsSync(imagePath)) && 'set ACK_EM_PACKAGE and ACK_EM_LINES_IMAGE'}, async () => {
+    const {createEmRunner} = await import(pathToFileURL(`${packageDir}/em.mjs`));
+    const runner = createEmRunner({baseURL: pathToFileURL(`${packageDir}/`), timeoutMs: 60000});
+    const debug = createEmSourceSession({run: request => runner.run(request),
+        artifact: new Uint8Array(readFileSync(imagePath)), file: 'prog.c'});
+    const lines = [];
+    for (let stop = await debug.step('line'); stop?.location; stop = await debug.step('line')) {
+        lines.push([stop.location.line, stop.location.frame]);
+    }
+    assert.deepEqual(lines, TRACE);
+    assert.equal(debug.finished.exitCode, 0);
+    assert.equal(new TextDecoder().decode(debug.output.stdout), '14\n');
+});
