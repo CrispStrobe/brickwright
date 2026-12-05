@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {EventEmitter} from 'node:events';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
-import {patchPeripheralEventForwarding} from '../scripts/lib/peripheral-event-vm-hooks.mjs';
+import {patchPeripheralEventForwarding, patchPeripheralScanComplete} from '../scripts/lib/peripheral-event-vm-hooks.mjs';
 import {peripheralEventMatches} from '../overlay/scratch-gui/src/lib/peripheral-event.js';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
@@ -65,16 +65,33 @@ test('the VM overlay forwards event details and keeps the existing peripheral li
     assert.equal(patchPeripheralEventForwarding(patched), patched);
     const vm = new EventEmitter();
     vm.runtime = new EventEmitter();
-    new Function('Runtime', patched).call(vm, Object.fromEntries(events.map(event => [event, event])));
+    const runtimeEvents = [...events, 'PERIPHERAL_SCAN_COMPLETE'];
+    new Function('Runtime', patched).call(vm, Object.fromEntries(runtimeEvents.map(event => [event, event])));
     const devices = {hub: {peripheralId: 'hub'}};
     const scope = {extensionId: 'boost'};
     const error = {...scope, reason: 'Bluetooth adapter unavailable'};
     const received = [];
     vm.on('PERIPHERAL_LIST_UPDATE', (...args) => received.push(args));
     vm.on('PERIPHERAL_REQUEST_ERROR', (...args) => received.push(args));
+    const complete = {...scope, count: 1};
+    vm.on('PERIPHERAL_SCAN_COMPLETE', (...args) => received.push(args));
+    vm.runtime.emit('PERIPHERAL_SCAN_COMPLETE', complete);
     vm.runtime.emit('PERIPHERAL_LIST_UPDATE', devices, scope);
     vm.runtime.emit('PERIPHERAL_REQUEST_ERROR', error);
-    assert.deepEqual(received, [[devices, scope], [error]]);
+    assert.deepEqual(received, [[complete], [devices, scope], [error]]);
+});
+
+test('the VM overlay adds the completed-scan event alongside timeout', () => {
+    const installed = read('packages/scratch-vm/src/engine/runtime.js');
+    assert.equal(patchPeripheralScanComplete(installed), installed);
+    const upstream = `    static get PERIPHERAL_SCAN_TIMEOUT () {
+        return 'PERIPHERAL_SCAN_TIMEOUT';
+    }`;
+    const patched = patchPeripheralScanComplete(upstream);
+    const Runtime = new Function(`return class Runtime {\n${patched}\n};`)();
+    assert.equal(Runtime.PERIPHERAL_SCAN_COMPLETE, 'PERIPHERAL_SCAN_COMPLETE');
+    assert.equal(Runtime.PERIPHERAL_SCAN_TIMEOUT, 'PERIPHERAL_SCAN_TIMEOUT');
+    assert.equal(patchPeripheralScanComplete(patched), patched);
 });
 
 test('the dialog tracks only its extension and keeps the Bluetooth failure reason across duplicate events', t => {
@@ -151,11 +168,20 @@ test('the manual scanner subscribes before discovery and ignores another extensi
     vm.emit('PERIPHERAL_SCAN_TIMEOUT', {extensionId: 'wedo2'});
     assert.equal(scanner.state.scanning, true);
     assert.deepEqual(scanner.state.peripheralList, [{peripheralId: 'hub'}]);
+    vm.emit('PERIPHERAL_SCAN_COMPLETE', {extensionId: 'wedo2', count: 1});
+    assert.equal(scanner.state.scanning, true);
+    vm.emit('PERIPHERAL_SCAN_COMPLETE', {extensionId: 'boost', count: 1});
+    assert.equal(scanner.state.scanning, false);
+    assert.deepEqual(scanner.state.peripheralList, [{peripheralId: 'hub'}]);
+    const view = readGui('components/connection-modal/scanning-step.jsx');
+    assert.match(view, /\{props\.peripheralList\.length > 0 \? \(\s*<div[^>]*peripheralTilePane[^>]*>[\s\S]*?\) : props\.scanning \? \(/);
     scanner.handleRefresh();
+    assert.equal(scanner.state.scanning, true);
     assert.equal(scans, 2);
     assert.deepEqual(scanner.state.peripheralList, [{peripheralId: 'hub'}]);
     vm.emit('PERIPHERAL_SCAN_TIMEOUT', {extensionId: 'boost'});
     assert.equal(scanner.state.scanning, false);
+    assert.deepEqual(scanner.state.peripheralList, []);
 });
 
 test('the auto scanner ignores unrelated devices and connects only once per scan', t => {

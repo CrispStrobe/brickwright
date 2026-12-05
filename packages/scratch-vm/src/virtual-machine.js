@@ -132,6 +132,7 @@ class VirtualMachine extends EventEmitter {
             this.emit(Runtime.PERIPHERAL_CONNECTION_LOST_ERROR, data)
         );
         this.runtime.on(Runtime.PERIPHERAL_SCAN_TIMEOUT, (...args) => this.emit(Runtime.PERIPHERAL_SCAN_TIMEOUT, ...args));
+        this.runtime.on(Runtime.PERIPHERAL_SCAN_COMPLETE, (...args) => this.emit(Runtime.PERIPHERAL_SCAN_COMPLETE, ...args));
         this.runtime.on(Runtime.MIC_LISTENING, listening => {
             this.emit(Runtime.MIC_LISTENING, listening);
         });

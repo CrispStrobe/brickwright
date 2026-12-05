@@ -13,5 +13,23 @@ export function patchPeripheralEventForwarding (source) {
         if (source.split(old).length !== 2) throw new Error(`virtual-machine.js event relay anchor differs: ${name}`);
         source = source.replace(old, replacement);
     }
+    const complete = '        this.runtime.on(Runtime.PERIPHERAL_SCAN_COMPLETE, (...args) => this.emit(Runtime.PERIPHERAL_SCAN_COMPLETE, ...args));';
+    if (!source.includes(complete)) {
+        const timeout = '        this.runtime.on(Runtime.PERIPHERAL_SCAN_TIMEOUT, (...args) => this.emit(Runtime.PERIPHERAL_SCAN_TIMEOUT, ...args));';
+        source = source.replace(timeout, `${timeout}\n${complete}`);
+    }
     return source;
+}
+
+/** Report a completed scan with selectable results separately from an empty scan timeout. */
+export function patchPeripheralScanComplete (source) {
+    const complete = `    static get PERIPHERAL_SCAN_COMPLETE () {
+        return 'PERIPHERAL_SCAN_COMPLETE';
+    }`;
+    if (source.includes(complete)) return source;
+    const timeout = `    static get PERIPHERAL_SCAN_TIMEOUT () {
+        return 'PERIPHERAL_SCAN_TIMEOUT';
+    }`;
+    if (source.split(timeout).length !== 2) throw new Error('runtime.js scan timeout event anchor differs');
+    return source.replace(timeout, `${timeout}\n\n${complete}`);
 }

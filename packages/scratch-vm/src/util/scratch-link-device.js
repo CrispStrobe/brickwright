@@ -10,6 +10,9 @@ class ScratchLinkDevice extends JSONRPC {
         this._connected = false;
         this._transportClosed = false;
         this._discoverTimeoutID = null;
+        this._scanId = 0;
+        this._scanning = false;
+        this._availablePeripherals = Object.create(null);
         this._socket = runtime.getScratchLinkSocket(type);
         this._socket.setOnOpen(this.requestPeripheral.bind(this));
         this._socket.setOnClose(this._handleSocketClose.bind(this));
@@ -37,7 +40,7 @@ class ScratchLinkDevice extends JSONRPC {
     _closeTransport (error) {
         this._transportClosed = true;
         this._connected = false;
-        this._clearDiscoveryTimer();
+        this._endDiscovery();
         this._rejectOpenRequests(error);
         this._socket.close();
     }
@@ -81,16 +84,100 @@ class ScratchLinkDevice extends JSONRPC {
         this._runtime.emit(name, ...args, {extensionId: this._extensionId});
     }
 
-    _clearDiscoveryTimer () {
+    requestPeripheral () {
+        if (this._transportClosed) return;
+        this._endDiscovery();
+        this._availablePeripherals = Object.create(null);
+        this._scanning = true;
+        const scanId = ++this._scanId;
+        this._discoverTimeoutID = window.setTimeout(() => {
+            if (scanId === this._scanId) this._finishDiscovery();
+        }, 15000);
+        this.sendRemoteRequest('discover', {...this._peripheralOptions, scanId}).catch(error => {
+            if (scanId === this._scanId) this._failDiscovery(error);
+        });
+    }
+
+    _endDiscovery () {
+        this._scanning = false;
         if (this._discoverTimeoutID !== null) {
             window.clearTimeout(this._discoverTimeoutID);
             this._discoverTimeoutID = null;
         }
     }
 
-    _handleDiscoverTimeout () {
-        this._clearDiscoveryTimer();
-        if (!this._transportClosed) this._emitPeripheralEvent(this._runtime.constructor.PERIPHERAL_SCAN_TIMEOUT);
+    _finishDiscovery () {
+        if (!this._scanning) return;
+        this._endDiscovery();
+        const count = Object.keys(this._availablePeripherals).length;
+        if (count) {
+            this._runtime.emit(this._runtime.constructor.PERIPHERAL_SCAN_COMPLETE, {
+                extensionId: this._extensionId, count
+            });
+        } else {
+            this._emitPeripheralEvent(this._runtime.constructor.PERIPHERAL_SCAN_TIMEOUT);
+        }
+    }
+
+    _failDiscovery (error) {
+        if (!this._scanning) return;
+        this._endDiscovery();
+        this._handleRequestError(error);
+    }
+
+    didReceiveCall (method, params) {
+        switch (method) {
+        case 'didDiscoverPeripheral':
+        case 'didUpdatePeripheral':
+        case 'didLosePeripheral':
+        case 'userDidPickPeripheral':
+        case 'userDidNotPickPeripheral':
+        case 'discoverDidFinish':
+        case 'discoverDidFail':
+            if (this._scanning && (params?.scanId === undefined || params.scanId === this._scanId)) {
+                this._handleDiscoveryEvent(method, params);
+            }
+            return null;
+        default:
+            return undefined;
+        }
+    }
+
+    _handleDiscoveryEvent (method, params) {
+        const {PERIPHERAL_LIST_UPDATE, USER_PICKED_PERIPHERAL} = this._runtime.constructor;
+        switch (method) {
+        case 'userDidNotPickPeripheral':
+            this._availablePeripherals = Object.create(null);
+            this._finishDiscovery();
+            return;
+        case 'discoverDidFinish':
+            this._finishDiscovery();
+            return;
+        case 'discoverDidFail':
+            this._failDiscovery(new Error(
+                typeof params?.message === 'string' ? params.message : 'Bluetooth discovery failed'
+            ));
+            return;
+        default:
+            break;
+        }
+
+        const id = params?.peripheralId;
+        if (!((typeof id === 'string' && id.length) || Number.isFinite(id))) return;
+        if (method === 'didUpdatePeripheral' || method === 'didLosePeripheral') {
+            if (!Object.prototype.hasOwnProperty.call(this._availablePeripherals, id)) return;
+        }
+        if (method === 'didLosePeripheral') {
+            delete this._availablePeripherals[id];
+        } else {
+            this._availablePeripherals[id] = {...this._availablePeripherals[id], ...params};
+        }
+        if (method === 'userDidPickPeripheral') {
+            this._endDiscovery();
+            this._emitPeripheralEvent(USER_PICKED_PERIPHERAL, {...this._availablePeripherals});
+        } else {
+            this._emitPeripheralEvent(PERIPHERAL_LIST_UPDATE, {...this._availablePeripherals});
+        }
     }
 }
 
