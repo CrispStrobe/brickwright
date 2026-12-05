@@ -78,7 +78,8 @@ const verify = async ([language, label]) => {
                 }
                 const testId = `${ackActionPrefix(route, device)}-run`;
                 const text = `ACK ${route.platform} ${device ? 'machine' : 'app'}`;
-                const code = route.flashBytes && route.flashBytes <= 8192 ? compactC(text) : source[language](text);
+                const compact = language === 'c' && route.flashBytes && route.flashBytes <= 8192;
+                const code = compact ? compactC(text) : source[language](text);
                 await typeIntoEditor(page, code);
                 const runOptions = page.getByTestId('bw-code-primary-run-options');
                 if (await runOptions.count()) await runOptions.selectOption(testId);
