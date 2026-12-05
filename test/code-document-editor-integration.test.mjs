@@ -920,3 +920,27 @@ test('gallery replacements and machine switches retain other Pascal dialect draf
         assert.equal(pane.state.codeDocument.pascal.provider, 'future-provider');
     }
 });
+
+test('opening the P5 checksum uses its Stage profile and restores the original ACK source separately', async () => {
+    const Editor = codeDocumentEditorClass(source, methods + '\n' + exampleMethods, {
+        pickLocale: () => 'en', confirmAsync: async () => true, setProjectTitle: title => ({title}),
+        window: {}, localStorage: {getItem: () => null}
+    });
+    const pane = new Editor();
+    pane.props = {locale: 'en', vm: {runtime: {}}, dispatch () {}};
+    pane.state = {buffers: {}, codeExampleLibrary: {codeExampleMachines, resolveCodeExampleTarget, codeExampleBasicProfile}};
+    pane.setState = applyEditorState;
+    pane.publishGameControls = () => {};
+    pane.L = {stError: String};
+    const original = 'program Prior;\r\n{ Ä } begin end.\r\n';
+    pane.setState(pane.codeDocumentState(createCodeDocument({lang: 'pascal', code: original,
+        pascal: {engine: 'ack', provider: null, profiles: {'scratch-stage': 'bw-ack-in-app-em44-run'}}})));
+    const lesson = examplesForCode.find(item => item.id === 'pascal-crisplib-crc16-p5');
+    await pane.chooseCodeExample(lesson, null);
+    assert.equal(pane.activeCode(), lesson.source);
+    assert.equal(pane.codeDevice(), null);
+    assert.equal(pane.codeActionPreference('run:pascal:'), lesson.runProfile);
+    assert.equal(pane.state.codeDocument.pascal.engine, 'pascal-p5');
+    assert.equal(pane.state.codeDocument.pascal.provider, 'standalone-pascal');
+    assert.equal(selectPascalEngine(pane.codeDocumentSnapshot(), 'ack').code, original);
+});
