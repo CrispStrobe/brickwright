@@ -133,25 +133,29 @@ test('the Pascal-M worksheet runs edited text and owns the whole guest operation
     const open = method('openLibraryCode = event =>', 'function (event)');
     const edit = method('setActiveCode (text, onChange)', 'function (text, onChange)');
     const guiSource = sourceFile('gui/gui.jsx');
-    const onOpen = 'onOpenKim1PascalCode={loadMedia =>';
+    const onOpen = 'onOpenKim1PascalCode={({loadMedia, source}) =>';
     const window = {dispatchEvent: open};
     const offset = guiSource.indexOf(onOpen);
     assert.ok(offset >= 0);
     const callback = balancedFrom(guiSource, offset + onOpen.length, '{', '}');
     const openFromMachines = new Function(
         'vm', 'props', 'window', 'CODE_TAB_INDEX', 'createKim1PascalWorksheet', 'startStandaloneTerminal', 'setStandaloneMachine',
-        `return loadMedia => ${callback};`
+        `return ({loadMedia, source}) => ${callback};`
     )(vm, {intl: {locale: 'en'}, onActivateTab: tab => assert.equal(tab, 4)}, window, 4, createKim1PascalWorksheet,
         () => assert.fail('an obsolete transfer mounted a terminal'), standalone => assert.equal(standalone, false));
-    openFromMachines(signal => {
-        mediaRequested(signal);
-        return new Promise(resolve => { finishDownload = resolve; });
+    const recovered = 'program Saved; begin writeln(42) end.';
+    openFromMachines({
+        source: recovered,
+        loadMedia: signal => {
+            mediaRequested(signal);
+            return new Promise(resolve => { finishDownload = resolve; });
+        }
     });
     const program = editor.state.libraryProgram;
     assert.equal(editor.state.lang, 'pascal-m');
     assert.equal(editor.state.libraryTarget, 'kim1');
     assert.equal(editor.state.buffers.pseudocode, 'DEVICE pico\n');
-    assert.equal(editor.activeCode(), program.text);
+    assert.equal(editor.activeCode(), recovered);
     edit('program Changed; begin writeln(48) end.');
     assert.equal(finishDownload, undefined, 'opening the worksheet is lazy');
 
@@ -174,4 +178,79 @@ test('the Pascal-M worksheet runs edited text and owns the whole guest operation
     await run();
     assert.equal(editor.state.status, 'guest compilation failed');
     assert.equal(editor.state.busy, false);
+});
+
+test('a saved Pascal worksheet recovers source and frees only the old user-zero work entries', async () => {
+    const {readPascalWorkspaceDisk} = await import('../overlay/scratch-gui/src/lib/bw-machines/kim1-pascal-disk.js');
+    for (const drive of drives) {
+        const {kind, bootBytes, rawBytes} = drive;
+        const text = `program Saved;\n{ ${'Long line '.repeat(480)} }\nend.\n`;
+        const empty = new Uint8Array(rawBytes).fill(0xe5);
+        assert.throws(() => readPascalWorkspaceDisk(empty, kind, 'en'), /no DEMO.PAS/);
+        const source = stageSourceDisk(empty, kind, text, 'DEMO.PAS');
+        const other = stageSourceDisk(source, kind, 'begin end.', 'OTHER.PAS');
+        const saved = other.slice();
+        const filename = (offset, name, user = 0) => {
+            saved.fill(0, offset, offset + 32);
+            saved[offset] = user;
+            saved.set(Buffer.from(name), offset + 1);
+        };
+        filename(bootBytes + 64, 'DEMO    OBP');
+        filename(bootBytes + 96, 'DEMO    OBB');
+        filename(bootBytes + 128, 'DEMO    OBB', 1);
+        const hash = data => createHash('sha256').update(data).digest('hex');
+        const before = hash(saved);
+        const workspace = readPascalWorkspaceDisk(saved, kind, 'en');
+        assert.equal(workspace.source, text);
+        assert.equal(hash(saved), before);
+        for (const offset of [0, 64, 96]) assert.equal(workspace.disk[bootBytes + offset], 0xe5);
+        for (const offset of [32, 128]) {
+            assert.deepEqual(workspace.disk.subarray(bootBytes + offset, bootBytes + offset + 32),
+                saved.subarray(bootBytes + offset, bootBytes + offset + 32));
+        }
+        const rerun = stageSourceDisk(workspace.disk, kind, 'program Updated; begin end.', 'DEMO.PAS');
+        assert.equal(readPascalWorkspaceDisk(rerun, kind, 'en').source, 'program Updated; begin end.');
+        saved[bootBytes + 15] = 0;
+        assert.throws(() => readPascalWorkspaceDisk(saved, kind, 'en'), /invalid directory entry/);
+        saved[bootBytes + 15] = other[bootBytes + 15];
+        const offset = bootBytes + saved[bootBytes + 16] * drive.blockSize;
+        saved[offset] = 0xff;
+        assert.throws(() => readPascalWorkspaceDisk(saved, kind, 'en'), /invalid directory entry/);
+    }
+});
+
+test('Machines opens the selected saved worksheet before loading its boot media', async () => {
+    const source = sourceFile('tw-pseudocode/machine-manager.jsx');
+    const body = scopeAfter(source, "const openCpmPascalCode = () => launchWithMedia('kim1-pascal-code', async signal =>");
+    const controller = new AbortController();
+    const savedImage = {};
+    const archive = {};
+    const disk = Uint8Array.of(1, 2, 3);
+    const workspace = {source: 'program Saved; begin end.', disk};
+    let action;
+    let opened;
+    const run = new Function(
+        'cpmDisk', 'cpmProfile', 'cpmFile', 'locale', 'readKim1PascalWorkspace', 'loadKim1PascalMedia', 'onOpenKim1PascalCode',
+        `return async signal => ${body};`
+    )(savedImage, {id: 'k1013'}, archive, 'en', async (drive, file, locale, signal) => {
+        assert.equal(drive, 'k1013');
+        assert.equal(file, savedImage);
+        assert.equal(locale, 'en');
+        assert.equal(signal, controller.signal);
+        return workspace;
+    }, async (drive, file, locale, signal) => {
+        assert.ok(action);
+        assert.equal(drive, 'k1013');
+        assert.equal(file, archive);
+        assert.equal(signal, action.signal);
+        return {disk: Uint8Array.of(4, 5, 6), pascal: true};
+    }, program => {opened = program;});
+    assert.equal(await run(controller.signal), true);
+    assert.equal(opened.source, workspace.source);
+    action = new AbortController();
+    assert.deepEqual(await opened.loadMedia(action.signal), {disk, pascal: true});
+    opened = null;
+    controller.abort();
+    await assert.rejects(run(controller.signal), {name: 'AbortError'});
+    assert.equal(opened, null);
 });

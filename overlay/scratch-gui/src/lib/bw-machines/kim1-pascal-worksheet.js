@@ -3,12 +3,14 @@ import {kim1T} from './kim1-l10n.js';
 
 export const KIM1_PASCAL_TARGET = 'kim1-cpm65-pascal-m';
 
-export function createKim1PascalWorksheet (loadMedia, locale, attachTerminal) {
+const starter = 'program Demo;\nbegin\n  writeln(6*7)\nend.\n';
+
+export function createKim1PascalWorksheet (loadMedia, locale, attachTerminal, source = starter) {
     return {
         language: 'pascal-m',
         machine: 'kim1',
         compilerTarget: KIM1_PASCAL_TARGET,
-        text: 'program Demo;\nbegin\n  writeln(6*7)\nend.\n',
+        text: source,
         title: kim1T(locale, 'cpmPascalWorksheet'),
         run: async (source, {signal, isCurrent, publishTerminal}) => {
             const {createKim1PascalSourceTerminal} = await import('./kim1-cpm65.js');
