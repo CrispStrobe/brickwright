@@ -8456,7 +8456,7 @@ ${pseudo}`;
         recordDiagnostic('code', 'pascual export started', {action: PASCUAL_EXPORT_ACTION, bytes: source.length});
         this.setState({busy: true, output: null, status: 'Pascual → desktop C · translating offline'});
         try {
-            const exported = await exportPascalDesktopC({source, projectTitle: this.props.projectTitle,
+            const exported = await exportPascalDesktopC({source, projectTitle: this.props.exportProjectTitle,
                 signal: controller.signal});
             if (!isCurrent()) return;
             await downloadBlob(exported.filename, new Blob([exported.bytes], {type: 'application/zip'}));
@@ -13527,7 +13527,8 @@ PseudocodeImporter.propTypes = {
     onReady: PropTypes.func,
     // Injected by connect() with no mapDispatchToProps. Declared so the refusal
     // alert is not a silent prop-types warning in development.
-    dispatch: PropTypes.func
+    dispatch: PropTypes.func,
+    exportProjectTitle: PropTypes.string
 };
 
 PseudocodeImporter.defaultProps = {
@@ -13541,5 +13542,7 @@ PseudocodeImporter.defaultProps = {
 
 export default connect(state => ({
     vm: state.scratchGui.vm,
-    locale: state.locales && state.locales.locale
+    locale: state.locales && state.locales.locale,
+    // Only the Pascal desktop C export reads this; it names the downloaded ZIP.
+    exportProjectTitle: state.scratchGui.projectTitle
 }))(PseudocodeImporter);
