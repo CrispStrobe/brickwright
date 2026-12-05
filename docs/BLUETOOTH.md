@@ -250,6 +250,9 @@ Successful reads and incoming notifications both update the characteristic's
 `ongattserverdisconnected` handler runs after its GATT connection closes.
 Starting notifications on a characteristic whose reported flags support
 neither notifications nor indications returns `NotSupportedError`.
+Reads and writes also check the reported characteristic flags. Writes accept
+up to 512 bytes and update the cached `value` from the transmitted bytes after
+the transport reports success. A write does not emit a value-change event.
 
 Connection attempts, reads, and writes report `NetworkError` if the transport
 drops while they are pending. A write still rejects if the connection closes
