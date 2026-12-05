@@ -1,3 +1,4 @@
+import {reopenCpmDrive} from '../../lib/bw-machines/cpm-drive-image.js';
 import {pickLocale} from '../../lib/bw-i18n.js';
 import React from 'react';
 import {setCircuitView} from '../../lib/bw-debug/debug-view.js';
@@ -500,6 +501,7 @@ class DebugPanel extends React.Component {
             dosFastStart,
             cpmLaunch,
             cpmFiles,
+            cpmDiskImage: e.detail?.cpmDiskImage === true,
             launchControl,
             picoWakeOnPrompt,
             picoConvertEol: e.detail?.picoConvertEol === true,
@@ -580,7 +582,7 @@ class DebugPanel extends React.Component {
             (started?.accepted === false && ['cancelled', 'destroyed'].includes(started.code))) {
             return discardLaunch();
         }
-        const bootState = e.detail?.bootCompletion || i8086Hardware ? runner.state() : null;
+        const bootState = e.detail?.bootCompletion || e.detail?.cpmDiskImage || i8086Hardware ? runner.state() : null;
         if (bootState?.phase === 'error') {
             throw new Error(bootState.message || 'The machine failed to attach');
         }
@@ -628,6 +630,16 @@ class DebugPanel extends React.Component {
                 };
             }
         }
+        const cpmDrive = machinePreset === 'CPM64K_TMS9918' && runner.cpmDrive;
+        const diskActions = cpmDrive ? {
+            capture: cpmDrive.capture,
+            open: (file, isCurrent) => reopenCpmDrive(file, {
+                read: cpmDrive.read,
+                isCurrent: () => isCurrent() && this._runnerPromise === owner && this._lastMediaDetail === e.detail,
+                boot: detail => this._bootFromMedia({detail}),
+                detail: e.detail
+            })
+        } : null;
         if (screen && typeof runner.video === 'function' &&
             typeof window !== 'undefined' &&
             typeof window.bwMirrorMachineVideo === 'function') {
@@ -641,6 +653,7 @@ class DebugPanel extends React.Component {
                 captureFloppy,
                 captureDisk: declaredScreen?.config?.minixNativeCc === true && this._supportsHddDownload(runner)
                     ? () => captureMinixCompilerDisk(runner) : null,
+                cpmDrive: diskActions,
                 focusController: nextKind !== 'i8086' && !e.detail.keepCircuitView});
             if (nextKind === 'i8086' && !e.detail.keepCircuitView) this._showPcController();
         }

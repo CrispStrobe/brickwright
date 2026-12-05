@@ -19,4 +19,9 @@ and Circuit UI npm payloads matched the pinned source byte for byte and
 resolved one engine. The live board frame/ATA suite passed 41 checks, including
 both hardware-scroll regressions, and skipped the optional Doom raster receipt.
 
-Promotion depends on the supplier's [exact-commit vector and corpus run](https://github.com/CrispStrobe/bw-board/actions/runs/47380378023).
+The candidate now pins `df225e1fbd3853928d9e68c42551441a94e54733` in
+both dependency scopes. This retains PC hardware scrolling and includes the
+ESP8266 idle-clock correction and the CP/M drive snapshot and reopen API.
+The [CP/M supplier change](https://github.com/CrispStrobe/bw-board/pull/836)
+merged after its requested full checks passed. The Controller work uses
+this pin through [Brickwright #2291](https://github.com/CrispStrobe/brickwright/pull/2291).

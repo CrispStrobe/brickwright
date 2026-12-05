@@ -169,3 +169,17 @@ For remaining candidates, review the exact source and every included dependency 
   and reloads it from the exported disk in a fresh CLI process. Controller
   still needs a validated CP/M disk import and snapshot path.
   [BBC Tube archive](https://github.com/CrispStrobe/brickwright-media-lab/pull/134) [CP/M disk round-trip](https://github.com/CrispStrobe/brickwright-media-lab/pull/135)
+
+## CP/M drive A in Controller
+
+The BBC BASIC and TMS9918A session offers **Save image** and **Open disk**
+with the CP/M disk adapter. Save the program in the guest before exporting
+`cpm-drive-a.img`. Open disk validates the 256,256-byte image and its
+CCP/BDOS system tracks before restarting the same machine at `A>`. Use
+`BBCBASIC` and `LOAD` to continue the program. The serial-only CP/M lesson
+keeps its existing launch path. [Engine API and proof](https://github.com/CrispStrobe/bw-board/pull/836)
+
+With the CP/M disk adapter pinned, run
+`BW_VERIFY_CPM_DRIVE=1 node scripts/verify-machine-library-launch.mjs <app-url>`
+to check the download, rejection of a mismatched disk while BASIC remains
+responsive, and reopening the download through the Controller file picker.

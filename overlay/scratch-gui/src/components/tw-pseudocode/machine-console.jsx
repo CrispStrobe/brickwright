@@ -10,10 +10,10 @@ import {pcSet1Bytes} from '../../lib/bw-machines/pc-scancodes.js';
 import {ps2ButtonBit, ps2Delta} from '../../lib/bw-machines/ps2-pointer.js';
 
 const exportHelp = makeT({
-    en: {save: 'Save your work in the guest, then use Save image to download a copy of the floppy.',
+    en: {openCpm: 'Open disk', cpm: 'Save in CP/M, then choose Save image to download drive A. Opening a disk restarts this machine.', save: 'Save your work in the guest, then use Save image to download a copy of the floppy.',
         saveMinix: 'Run shutdown -h now and wait for the boot monitor. Save image creates a disk you can open from the MINIX native C entry in Machines.',
         missing: '{name} is missing. Wait for the guest build to finish or check its output.'},
-    de: {save: 'Speichere deine Arbeit im Gastsystem. Mit Abbild speichern lädst du eine Kopie der Diskette herunter.',
+    de: {openCpm: 'Diskette öffnen', cpm: 'Speichere unter CP/M und lade Laufwerk A mit Abbild speichern herunter. Beim Öffnen startet der Rechner neu.', save: 'Speichere deine Arbeit im Gastsystem. Mit Abbild speichern lädst du eine Kopie der Diskette herunter.',
         saveMinix: 'Führe shutdown -h now aus und warte auf den Boot-Monitor. Das gespeicherte Abbild lässt sich unter Maschinen beim nativen MINIX-C-Compiler öffnen.',
         missing: '{name} fehlt. Warte auf den Build im Gastsystem oder prüfe dessen Ausgabe.'}
 });
@@ -32,22 +32,24 @@ function spectrumKeys (code) {
 
 /** Large, focusable VGA face for the Widgets pane. The panel owns frame storage;
  * this face only paints it and sends live input to the active machine runner. */
-export default function MachineConsole({widget, keyIn, serialIn, mouseIn, keyboardSet, captureFloppy, captureDisk, isFullScreen, onToggleFullScreen, locale}) {
+export default function MachineConsole({widget, keyIn, serialIn, mouseIn, keyboardSet, captureFloppy, captureDisk, cpmDrive, isFullScreen, onToggleFullScreen, locale}) {
     const root = React.useRef(null);
     const canvas = React.useRef(null);
+    const diskInput = React.useRef(null);
     const aspect = widget.config.displayAspect;
     const hasDisplayAspect = Number.isFinite(aspect) && aspect > 0;
     const held = React.useRef(new Set());
     const buttons = React.useRef(0);
     const point = React.useRef(null);
     const [focused, setFocused] = React.useState(false);
-    const {runExport, exportBusy, exportError} = useMachineExport(captureDisk || captureFloppy);
+    const {runExport, exportBusy, exportError} = useMachineExport(captureDisk || cpmDrive || captureFloppy);
     const keyboardHelp = (keyIn || serialIn) && (mouseIn ? 'Click the screen to use the keyboard and mouse.'
         : 'Click the screen to type into the machine.');
     const declaredOutput = widget.config.floppyExportFile;
     const output = captureFloppy && typeof declaredOutput === 'string' && XKIM_SHORT_NAME.test(declaredOutput)
         ? declaredOutput.toUpperCase() : null;
-    const diskHelp = captureDisk ? exportHelp(locale, 'saveMinix') : captureFloppy && exportHelp(locale, 'save');
+    const diskHelp = captureDisk ? exportHelp(locale, 'saveMinix') : cpmDrive ? exportHelp(locale, 'cpm') :
+        captureFloppy && exportHelp(locale, 'save');
     const help = [keyboardHelp, diskHelp].filter(Boolean).join(' ');
     React.useEffect(() => {
         const el = canvas.current;
@@ -178,6 +180,8 @@ export default function MachineConsole({widget, keyIn, serialIn, mouseIn, keyboa
                 display: 'flex', flexDirection: 'column', outline: focused ? '2px solid #60a5fa' : 'none'}}>
             <MachineScreenHeader locale={locale} title={widget.name}
                 help={help} isFullScreen={isFullScreen} onToggleFullScreen={onToggleFullScreen && toggleFull}
+                onImportFile={cpmDrive && (() => diskInput.current?.click())}
+                importFileLabel={exportHelp(locale, 'openCpm')}
                 exportFileName={output}
                 onExportFiles={output && (() => runExport(async isCurrent => {
                     const files = readDosFloppyFiles(await captureFloppy());
@@ -186,10 +190,17 @@ export default function MachineConsole({widget, keyIn, serialIn, mouseIn, keyboa
                     if (!file?.bytes.length) throw new Error(exportHelp(locale, 'missing', {name: output}));
                     await downloadBlob(file.name, new Blob([file.bytes], {type: 'application/octet-stream'}));
                 }))}
-                onExportImage={(captureDisk || captureFloppy) && (() => runExport(async isCurrent => {
+                onExportImage={(captureDisk || cpmDrive || captureFloppy) && (() => runExport(async isCurrent => {
+                    if (cpmDrive) return saveDiskImage('cpm-drive-a.img', cpmDrive.capture(), isCurrent);
                     const bytes = captureDisk ? await captureDisk() : captureFloppy();
                     await saveDiskImage(captureDisk ? widget.config.diskImageFileName : 'freedos-session.img', bytes, isCurrent);
                 }))} exportBusy={exportBusy} />
+            {cpmDrive && <input hidden ref={diskInput} type="file" accept=".img,.dsk,application/octet-stream"
+                aria-label={exportHelp(locale, 'openCpm')} onChange={event => {
+                    const file = event.currentTarget.files?.[0];
+                    event.currentTarget.value = '';
+                    if (file) runExport(isCurrent => cpmDrive.open(file, isCurrent));
+                }} />}
             {exportError && <div role="alert" style={{padding: '4px 8px', color: '#fecaca'}}>{exportError}</div>}
             <div onPointerMove={pointerMove} onPointerDown={pointerDown} onPointerUp={pointerUp}
                 onPointerLeave={releasePointer} onPointerCancel={releasePointer} onLostPointerCapture={releasePointer}
