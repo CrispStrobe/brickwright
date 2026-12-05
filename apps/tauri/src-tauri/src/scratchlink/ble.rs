@@ -2486,7 +2486,7 @@ mod tests {
         session.prepare_connection(&hub.address).unwrap();
         session.watch_peripheral_drop(Some(15)).unwrap();
         session.connection.owned.store(true, Ordering::Release);
-        let gate = Arc::new(Mutex::new(true));
+        let (active, gate) = watch::channel(true);
         session
             .with_subscriptions(|subscriptions| {
                 subscriptions.insert(
@@ -2494,9 +2494,7 @@ mod tests {
                         service: short_uuid(0x180f),
                         characteristic: short_uuid(0x2a19),
                     },
-                    NotificationSubscription {
-                        active: Arc::clone(&gate),
-                    },
+                    NotificationSubscription { active },
                 );
             })
             .unwrap();
@@ -2516,7 +2514,7 @@ mod tests {
 
         assert!(!session.connection.closed.load(Ordering::Acquire));
         assert!(session.require_connection().is_err());
-        assert!(!*gate.lock().unwrap());
+        assert!(!*gate.borrow());
         assert!(rx.try_recv().is_err());
         session.prepare_connection(&hub.address).unwrap();
         assert!(session
