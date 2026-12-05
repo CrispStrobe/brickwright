@@ -423,6 +423,7 @@ class BluetoothRemoteGATTCharacteristic extends EventTarget {
             encoding: 'base64',
             withResponse
         });
+        this.service._requireConnection();
     }
 
     startNotifications () {
@@ -641,9 +642,7 @@ class BluetoothRemoteGATTServer {
 
     _requireConnection (connection = this.connected ? this._connection : null) {
         if (!connection || this._connection !== connection || !connection.session.isOpen) {
-            const err = new Error('Bluetooth GATT connection closed');
-            err.name = 'NetworkError';
-            throw err;
+            throw new DOMException('Bluetooth GATT connection closed', 'NetworkError');
         }
         return connection;
     }
