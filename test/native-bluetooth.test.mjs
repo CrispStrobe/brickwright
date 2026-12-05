@@ -1005,6 +1005,73 @@ describe('a hub connection, end to end', () => {
         assert.equal(native.sent.filter(message => message.method === 'getServices').length, 2);
     });
 
+    test('UUID lookups distinguish a missing service from an undeclared service', async t => {
+        t.after(() => getSession().close());
+        native.status.gattServiceGrants = true;
+        const handle = native.handle.bind(native);
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'getServices') return handle(socket, message);
+            native.sent.push(message);
+            socket.deliver({id: message.id, result: {
+                services: [{uuid: BOOST_SERVICE, characteristics: [{uuid: BOOST_CHAR}]}],
+                allowedServices: [BOOST_SERVICE, 0x180f]
+            }});
+        });
+        const device = await pick(navigator.bluetooth.requestDevice({
+            filters: [{services: [BOOST_SERVICE]}],
+            optionalServices: [BATTERY_SERVICE]
+        }), 'LEGO Move Hub');
+        const {gatt} = device;
+        await gatt.connect();
+        for (const get of [gatt.getPrimaryService.bind(gatt), gatt.getPrimaryServices.bind(gatt)]) {
+            await assert.rejects(get('battery_service'), {name: 'NotFoundError'});
+            await assert.rejects(get(0x180a), {name: 'SecurityError', message: /was not granted/});
+        }
+
+        const service = await gatt.getPrimaryService(BOOST_SERVICE);
+        assert.deepEqual(await gatt.getPrimaryServices(), [service]);
+        assert.deepEqual(await gatt.getPrimaryServices(BOOST_SERVICE.toUpperCase()), [service]);
+        await assert.rejects(service.getCharacteristic(0x2a19), {name: 'NotFoundError'});
+        await assert.rejects(service.getCharacteristics(0x2a19), {name: 'NotFoundError'});
+        const requests = native.sent.filter(message => message.method === 'getServices');
+        assert.equal(requests.length, 1);
+        assert.deepEqual(requests[0].params, {peripheralId: device.id, includeAllowedServices: true});
+    });
+
+    test('a malformed service grant reply can be retried on the same connection', async t => {
+        t.after(() => getSession().close());
+        native.status.gattServiceGrants = true;
+        const handle = native.handle.bind(native);
+        let requests = 0;
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'getServices') return handle(socket, message);
+            socket.deliver({id: message.id, result: {
+                services: [{uuid: BOOST_SERVICE, characteristics: []}],
+                allowedServices: requests++ === 0 ? null : [BOOST_SERVICE]
+            }});
+        });
+        const {gatt} = await pickHub();
+        await gatt.connect();
+        await assert.rejects(gatt.getPrimaryService(BOOST_SERVICE), TypeError);
+        assert.equal((await gatt.getPrimaryService(BOOST_SERVICE)).uuid, BOOST_SERVICE);
+        assert.equal(requests, 2);
+    });
+
+    test('legacy peers retain named characteristic lookup when enumeration is unavailable', async t => {
+        t.after(() => {
+            getSession().close();
+            native.plainServices = false;
+        });
+        native.plainServices = true;
+        const {gatt} = await pickHub();
+        await gatt.connect();
+        const service = await gatt.getPrimaryService(BOOST_SERVICE);
+        assert.equal((await service.getCharacteristic(BOOST_CHAR)).uuid, BOOST_CHAR);
+        await assert.rejects(service.getCharacteristics(BOOST_CHAR), {name: 'NotSupportedError'});
+        const message = native.sent.find(request => request.method === 'getServices');
+        assert.equal(message.params.includeAllowedServices, undefined);
+    });
+
     test('a malformed discovery reply cannot become an empty service cache', async t => {
         provideServices(t, {result: null});
         const {gatt} = await pickHub();
