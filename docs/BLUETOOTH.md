@@ -244,9 +244,10 @@ advertised services, manufacturer data and service data through the built-in
 Rust scanner. A peripheral must match at least one entry in `filters` to
 appear in the chooser. Each entry requires all of its criteria.
 Use `exclusionFilters` to hide peripherals that match any of those entries.
-If a later advertisement matches an exclusion, the chooser removes the
-peripheral and cancels that scan's provisional permission. A later
-advertisement that passes the filters can bring it back.
+The built-in chooser refreshes each listed device's name and signal strength
+as its advertisements arrive. If an updated advertisement stops passing the
+filters, the chooser removes the peripheral and cancels that scan's
+provisional permission. A later matching advertisement can bring it back.
 
 For example, to find production sensors by the high nibble of a service data
 byte while leaving development devices out of the chooser:
