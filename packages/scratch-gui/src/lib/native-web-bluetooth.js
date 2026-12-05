@@ -1098,6 +1098,7 @@ const normalizeScanFilter = ({name, namePrefix, services, manufacturerData, serv
 };
 
 const SELECTION_UNAVAILABLE = -32001;
+const STOCK_DISCOVERY_WINDOW_MS = 15000;
 
 class SelectionUnavailableError extends Error {
     constructor () {
@@ -1152,6 +1153,10 @@ const findDevice = async ({filters, exclusionFilters, optionalServices, acceptAl
         onCancel: () => bleLog('info', 'ble', 'chooser cancelled')
     });
     if (retrying) picker.setStatus(tx('retryingSelection'));
+    // Stock Scratch Link can keep scanning without a terminal notification.
+    // Use the same observation window as the Scratch VM's device chooser.
+    const stockDeadline = status === null ?
+        setTimeout(() => picker.complete(), STOCK_DISCOVERY_WINDOW_MS) : undefined;
     // Stock Scratch Link leaves scanId out. Brickwright echoes it so a late
     // notification from a cancelled scan cannot reach the replacement chooser.
     const forThisScan = params => params?.scanId === undefined || params.scanId === scanId;
@@ -1171,14 +1176,17 @@ const findDevice = async ({filters, exclusionFilters, optionalServices, acceptAl
         if (params?.scanId === scanId) picker.remove(params.peripheralId);
     });
     const offFail = session.on('discoverDidFail', params => {
-        if (forThisScan(params)) picker.fail(params?.message || tx('scanFailed'));
+        if (!forThisScan(params)) return;
+        clearTimeout(stockDeadline);
+        picker.fail(params?.message || tx('scanFailed'));
     });
-    const offDone = session.on('discoverDidFinish', params => {
-        if (forThisScan(params)) picker.complete();
-    });
-    const offTimeout = session.on('userDidNotPickPeripheral', params => {
-        if (forThisScan(params)) picker.complete();
-    });
+    const finishScan = params => {
+        if (!forThisScan(params)) return;
+        clearTimeout(stockDeadline);
+        picker.complete();
+    };
+    const offDone = session.on('discoverDidFinish', finishScan);
+    const offTimeout = session.on('userDidNotPickPeripheral', finishScan);
     let sessionClosed = false;
     const offClose = session.on('sessionDidClose', ({error}) => {
         sessionClosed = true;
@@ -1230,6 +1238,7 @@ const findDevice = async ({filters, exclusionFilters, optionalServices, acceptAl
         return await (supportsSessionSelections(status) ?
             runSelectionAction(chosen.id, confirmSelection) : confirmSelection());
     } finally {
+        clearTimeout(stockDeadline);
         scan.abort();
         offDiscover();
         offUpdate();
