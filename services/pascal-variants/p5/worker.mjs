@@ -13,8 +13,8 @@ function byteText (bytes) {
     return Array.from(bytes, byte => String.fromCharCode(byte)).join('');
 }
 
-async function load (base, name, expectedHash, expectedBytes) {
-    const response = await fetch(new URL(name, base));
+async function load (base, name, expectedHash, expectedBytes, signal) {
+    const response = await fetch(new URL(name, base), {signal});
     if (!response.ok) throw new Error(`Cannot load ${name} (HTTP ${response.status})`);
     const bytes = new Uint8Array(await response.arrayBuffer());
     const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
@@ -33,17 +33,17 @@ function asciiError (text, filename) {
     return {filename, line, diagnostics: `${filename}:${line}: P5 text input requires ASCII (U+${point})`};
 }
 
-export async function createP5Runner ({ackURL, imagesURL}) {
+export async function createP5Runner ({ackURL, imagesURL, signal: loadSignal}) {
     const [receiptBytes] = await Promise.all([
-        load(imagesURL, 'build.json', receiptHash),
-        load(ackURL, 'manifest.json', manifestHash)
+        load(imagesURL, 'build.json', receiptHash, undefined, loadSignal),
+        load(ackURL, 'manifest.json', manifestHash, undefined, loadSignal)
     ]);
     const receipt = JSON.parse(new TextDecoder().decode(receiptBytes));
     const [compiler, interpreter] = await Promise.all(['pcom.em', 'pint.em'].map(name =>
-        load(imagesURL, name, receipt.images[name].sha256, receipt.images[name].bytes)));
+        load(imagesURL, name, receipt.images[name].sha256, receipt.images[name].bytes, loadSignal)));
     const {createEmRunner} = await import(new URL('em.mjs', ackURL).href);
 
-    return async function run (source, {stdin = '', signal, onProgress, timeoutMs} = {}) {
+    return async function run (source, {stdin = '', signal, onProgress, timeoutMs, maxOutputChars} = {}) {
         if (typeof source !== 'string' || typeof stdin !== 'string') throw new TypeError('Expected text for source and stdin');
         const unsupportedSource = asciiError(source, sourceName);
         if (unsupportedSource) return {status: 'compile-error', ...unsupportedSource};
@@ -73,7 +73,8 @@ export async function createP5Runner ({ackURL, imagesURL}) {
             if (!code?.length) throw new Error('P5 compiler returned an empty instruction file');
             const execute = await em.run({
                 artifact: interpreter, files: {'program.p5': code}, args: ['program.p5', 'aux'],
-                stdin: encoder.encode(stdin)
+                stdin: encoder.encode(stdin),
+                maxOutputBytes: maxOutputChars === undefined ? undefined : maxOutputChars + runHeader.length + runFooter.length
             }, options('execute'));
             const transcript = byteText(execute.stdout);
             if (execute.exitCode !== 0 || !transcript.startsWith(runHeader) || !transcript.endsWith(runFooter)) {
