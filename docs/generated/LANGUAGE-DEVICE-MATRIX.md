@@ -208,6 +208,7 @@ question from whether the row agrees with the code.
 | CrispBASIC → C89 | ZX Spectrum 48K / 128K | Generate C for a native build | Built-in source compiler · crispbasic compile --target zx-spectrum-rom |
 | CrispBASIC → C89 | MS-DOS | Generate C for a native build | Built-in source compiler · crispbasic compile --target msdos |
 | CrispBASIC → C89 | Ben Eater 6502 | Generate C for a native build | Built-in source compiler · crispbasic compile --target eater6502 |
+| CrispBASIC → C89 | Expanded KIM-1 | Generate C for a native build | Built-in source compiler · crispbasic compile --target kim1 |
 | CrispBASIC → C89 | STC89C52RC | Generate C for a native build | Built-in source compiler · crispbasic compile --target stc89c52rc |
 | CrispBASIC → C99 | Calliope mini 1.x | Generate C for a native build | Built-in source compiler · crispbasic compile --target calliope-mini-v1 |
 | CrispBASIC → C99 | micro:bit V2 | Generate C for a native build | Built-in source compiler · crispbasic compile --target microbit-v2 |
@@ -269,6 +270,7 @@ service with `BW_COWGOL_COMPILE_ENDPOINT` and the target list with
 | --- | --- | --- | --- | --- | --- |
 | generic-8052 | 8052 | Code console profiles | emu8052 [hex] · tier 2c | — |  |
 | pdp11-v7 | PDP-11 | Code console profiles | simh-pdp11 [out] · tier 2c | — |  |
+| kim1 | KIM-1 | Code console profiles | — | — |  |
 | stc12c5a60s2 | STC12 (8051) | 8051 | emu8051 [hex] · tier 2a · needs emu8051 (standing) | stc-isp-webserial [hex] |  |
 | stc12c5a16s2 | STC12 (8051) | 8051 | emu8051 [hex] · tier 2a · needs emu8051 (standing) | stc-isp-webserial [hex] |  |
 | stc15f2k60s2 | STC12 (8051) | 8051 | emu8051 [hex] · tier 2a · needs emu8051 (standing) | stc-isp-webserial [hex] |  |

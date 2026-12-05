@@ -322,6 +322,7 @@ const L10N = {
         basicEmDownload: model => `CrispBASIC · ${model} image`,
         basicC99Native: 'Native C99 source is ready. Save the C file for gcc, or use crispbasic compile to build a native executable.',
         basicC99Ready: 'C99 source is ready. The original BASIC is retained. Use the C build, flash or firmware actions for the selected target.',
+        basicKim1ExportReady: 'KIM-1 C89 source downloaded. To build an Intel HEX image from the BASIC file, use crispbasic compile --target kim1.',
         basicC99Pico: 'Pico C99 source is ready. Build with crispbasic compile --target pico, then import its UF2/ELF. This requires the Pico SDK; the hosted SRAM compiler cannot build it.',
         runFeRiscv: '▶ fe on RISC-V', runTclRiscv: '▶ Tcl on RISC-V',
         runTclRiscvTitle: 'Build Jim Tcl with this program as C and run it on the RISC-V board', runForthRiscv: '▶ Forth on RISC-V',
@@ -745,6 +746,7 @@ const L10N = {
         basicEmDownload: model => `CrispBASIC · ${model}-Abbild`,
         basicC99Native: 'Nativer C99-Quelltext ist bereit. Als C-Datei für gcc speichern oder mit crispbasic compile eine ausführbare Datei bauen.',
         basicC99Ready: 'C99-Quelltext ist bereit. Das ursprüngliche BASIC bleibt erhalten. Die C-Aktionen zum Bauen, Flashen oder Laden der Firmware verwenden das gewählte Ziel.',
+        basicKim1ExportReady: 'KIM-1-C89-Quelltext heruntergeladen. Mit crispbasic compile --target kim1 lässt sich aus der BASIC-Datei ein Intel-HEX-Abbild erzeugen.',
         basicC99Pico: 'Pico-C99-Quelltext ist bereit. Mit crispbasic compile --target pico bauen und UF2/ELF importieren. Dafür ist das Pico SDK nötig; der gehostete SRAM-Compiler kann es nicht bauen.',
         runFeRiscv: '▶ fe auf RISC-V', runTclRiscv: '▶ Tcl auf RISC-V',
         runTclRiscvTitle: 'Jim Tcl mit diesem Programm als C bauen und auf dem RISC-V-Board ausführen', runForthRiscv: '▶ Forth auf RISC-V',
@@ -8821,14 +8823,14 @@ ${document.code}` : document.code;
                 this.deliverAssembly(detail, null, this.L.basicC99Ready);
                 return;
             }
-            // These SDK targets need an external firmware build. A C-authored
+            // These targets need an external firmware build. A C-authored
             // document also downloads the result to keep its original C intact.
             const sdkSource = profile?.sourceTarget === built.target ||
-                ['microbit-v2', 'pybadge', 'riscv32', CRISPBASIC_SPECTRUM_TARGET].includes(built.target);
+                ['microbit-v2', 'pybadge', 'riscv32', 'kim1', CRISPBASIC_SPECTRUM_TARGET].includes(built.target);
             if (sdkSource || document.lang === 'c') {
                 const filename = sdkSource ? `${built.target}-basic.c` : 'compiled-basic.c';
                 await this.saveBlob(built.c, filename, 'text/x-c', sdkSource ? {allowBrowserShare: false} : undefined);
-                if (current()) this.setState({status: this.L.basicC99Ready});
+                if (current()) this.setState({status: built.target === 'kim1' ? this.L.basicKim1ExportReady : this.L.basicC99Ready});
                 return;
             }
             const next = addCodeProjection(document, {lang: 'c', code: built.c,

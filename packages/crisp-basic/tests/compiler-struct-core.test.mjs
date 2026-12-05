@@ -13,7 +13,7 @@ import {structArgumentCases} from './compiler-struct-argument-cases.mjs';
 
 const smoke = 'DIM p{x%, s$}\np.x% = 7 : p.s$ = "ok"\nPRINT ;p.x%;p.s$\n';
 
-test('structures emit on all 21 C99 targets and explicitly refuse all 16 compact targets', () => {
+test('structures emit on all 21 C99 targets and explicitly refuse all 17 compact targets', () => {
     for (const target of listCompilerTargets()) {
         if (target.numericProfile === 'portable-integer') {
             assert.throws(() => compileSource(smoke, {target: target.id, filename: 'struct.bas'}), error =>

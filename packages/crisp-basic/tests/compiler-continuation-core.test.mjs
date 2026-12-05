@@ -112,7 +112,7 @@ test('string contents at continuation boundaries cannot be mistaken for compound
 });
 
 
-test('continued DIM structure delimiters fail at the join marker on all 37 targets', () => {
+test('continued DIM structure delimiters fail at the join marker on all 38 targets', () => {
     for (const target of listCompilerTargets()) for (const fixture of structureDelimiterRefusals) {
         assert.throws(() => compileSource(fixture.source, {target: target.id, filename: 'continued-struct.bas'}),
             error => error instanceof CompileError && error.code === 'unsupported-continuation' &&

@@ -53,6 +53,16 @@ export const COMPACT_COMPILER_TARGETS = Object.freeze([
         "artifactExtensions": []
     },
     {
+        "id": "kim1",
+        "aliases": [],
+        "toolchain": "cc65",
+        "format": "kim1-ihex",
+        "extension": ".hex",
+        "numericProfile": "portable-integer",
+        "backend": "crispbasic-c89",
+        "artifactExtensions": []
+    },
+    {
         "id": "bbct",
         "aliases": [],
         "toolchain": "cc65",
@@ -185,6 +195,7 @@ const platforms = {
     "bbctiny": "bbc-mos",
     "bbct6502": "bbc-mos",
     "eater6502": "eater6502",
+    "kim1": "kim1",
     "stc89c52rc": "stc89c52rc",
     "ataritos": "ataritos",
     "amigacpm": "cpm68k",
@@ -206,6 +217,7 @@ const sources = {
     "bk10dx": "/* SPDX-License-Identifier: BSD-3-Clause */\n/* The BK-0010 monitor binding is linked by the direct PDP-11 C driver. */\nextern void crispbasic_bk_putchar(unsigned char value);\nextern int crispbasic_bk_getchar(void);\nextern void crispbasic_bk_exit(int status);\nstatic void cb_init(void) {}\nstatic void cb_putchar(unsigned char value) { crispbasic_bk_putchar(value); }\nstatic int cb_getchar(void) { return crispbasic_bk_getchar(); }\nstatic void cb_exit(int status) { crispbasic_bk_exit(status); for (;;) {} }\n",
     "cpm68k": "/* SPDX-License-Identifier: BSD-3-Clause */\n/* Supplied by the independent CP/M-68K C toolchain's BDOS binding. */\nextern long bdos(short function, long parameter);\nstatic void cb_init(void) {}\nstatic void cb_putchar(unsigned char value) { (void)bdos(2, (long)value); }\nstatic int cb_getchar(void) { return (int)(bdos(1, 0L) & 255); }\nstatic void cb_exit(int status) { (void)status; (void)bdos(0, 0L); for (;;) {} }\n",
     "eater6502": "/* SPDX-License-Identifier: BSD-3-Clause */\n/* Fixed 1 MHz W65C02, W65C51 ACIA at $5000, 19200 8N1. */\n#include <stdlib.h>\nstatic void cb_init(void) {\n    *(volatile unsigned char *)0x5001 = 0;\n    *(volatile unsigned char *)0x5002 = 0x0b;\n    *(volatile unsigned char *)0x5003 = 0x1f;\n}\nstatic void cb_putchar(unsigned char value) {\n    volatile unsigned int delay;\n    *(volatile unsigned char *)0x5000 = value;\n    /* W65C51 TDRE is unreliable; this conservative loop exceeds a byte time. */\n    for (delay = 0; delay < 128; ++delay) {}\n}\nstatic int cb_getchar(void) {\n    while ((*(volatile unsigned char *)0x5001 & 8) == 0) {}\n    return (int)*(volatile unsigned char *)0x5000;\n}\nstatic void cb_exit(int status) { exit(status); }\n",
+    "kim1": "/* SPDX-License-Identifier: BSD-3-Clause */\n/* Expanded NMOS KIM-1 with the monitor's 300-baud TTY interface. */\n#ifndef __CC65__\n#error \"The KIM-1 adapter requires cc65\"\n#endif\n#include <stdlib.h>\nstatic unsigned char cb_kim_byte;\nstatic void cb_init(void) {}\nstatic void cb_putchar(unsigned char value) {\n    cb_kim_byte = value;\n    __asm__(\"lda %v\", cb_kim_byte);\n    __asm__(\"jsr $1ea0\");\n}\nstatic int cb_getchar(void) {\n    __asm__(\"jsr $1e5a\");\n    __asm__(\"sta %v\", cb_kim_byte);\n    return (int)cb_kim_byte;\n}\nstatic void cb_exit(int status) { exit(status); }\n",
     "host": "/* SPDX-License-Identifier: BSD-3-Clause */\n#include <stdio.h>\n#include <stdlib.h>\nstatic void cb_init(void) {}\nstatic void cb_putchar(unsigned char value) { (void)putchar(value); }\nstatic int cb_getchar(void) { return getchar(); }\nstatic void cb_exit(int status) { exit(status); }\n",
     "sdcc-cpm": "/* SPDX-License-Identifier: BSD-3-Clause */\n#ifndef __SDCC_z80\n#error \"The CP/M Z80 byte adapter requires SDCC's Z80 target\"\n#endif\n/* Specify the stack ABI explicitly, independently of the compiler default. */\nstatic void cb_putchar(unsigned char value) __naked __sdcccall(0) {\n    value;\n    __asm\n        ld hl, #2\n        add hl, sp\n        ld e, (hl)\n        ld c, #2\n        call 5\n        ret\n    __endasm;\n}\nstatic int cb_getchar(void) __naked __sdcccall(0) {\n    __asm\n        ld c, #1\n        call 5\n        ld l, a\n        ld h, #0\n        ret\n    __endasm;\n}\nstatic void cb_exit(int status) __naked __sdcccall(0) {\n    status;\n    __asm\n        jp 0\n    __endasm;\n}\nstatic void cb_init(void) {}\n",
     "stc89c52rc": "/* SPDX-License-Identifier: BSD-3-Clause */\n/* STC89C52RC, 11.0592 MHz crystal, 12T, UART 9600 8N1. */\n#ifndef __SDCC_mcs51\n#error \"The STC89C52RC adapter requires SDCC's MCS-51 target\"\n#endif\n#include <8052.h>\nstatic void cb_init(void) {\n    SCON = 0x50;\n    PCON &= 0x7f;\n    TMOD = (TMOD & 0x0f) | 0x20;\n    TH1 = 0xfd;\n    TL1 = 0xfd;\n    TR1 = 1;\n    TI = 1;\n}\nstatic void cb_putchar(unsigned char value) {\n    while (!TI) {}\n    TI = 0;\n    SBUF = value;\n}\nstatic int cb_getchar(void) {\n    unsigned char value;\n    while (!RI) {}\n    value = SBUF;\n    RI = 0;\n    return (int)value;\n}\nstatic void cb_exit(int status) {\n    (void)status;\n    while (!TI) {}\n    for (;;) {}\n}\n",

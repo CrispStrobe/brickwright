@@ -211,6 +211,7 @@ export const DEVICE_GROUP_CORE = Object.freeze({
     'STM32 (ARM)': 'arm',
     'ESP8266': 'esp8266',
     '6502': 'w65c02',
+    'KIM-1': 'kim1',
     'Z80': 'z80',
     'ZX Spectrum': 'z80',
     'RISC-V': 'riscv32',
@@ -226,6 +227,9 @@ export const DEVICES = Object.freeze([
     }),
     dev(PDP11_DEVICE, PDP11_LABEL, 'PDP-11', 'pdp11-v7', {
         programmable: false, pickerEmulator: 'simh-pdp11', sim: [eng('simh-pdp11', ['out'])], silicon: []
+    }),
+    dev('kim1', 'KIM-1', 'KIM-1', 'kim1', {
+        programmable: false, pickerCompile: false, sim: [], silicon: []
     }),
     ...STC_IDS.map(id => dev(id, id.toUpperCase(), 'STC12 (8051)', '8051', {
         pickerCompile: true,

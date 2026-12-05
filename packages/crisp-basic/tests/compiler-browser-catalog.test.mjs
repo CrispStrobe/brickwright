@@ -8,11 +8,11 @@ import {listCompilerTargets, resolveCompilerTarget} from '../src/compiler-target
 import {listCompilerTargets as listNativeTargets, resolveCompilerTarget as resolveNativeTarget} from '../src/compiler-targets.mjs';
 import {compileSource} from '../src/compiler/index.mjs';
 import {CANONICAL_COMPILER_TARGETS as canonical} from './fixtures/compiler-target-cases.mjs';
-const compact = new Set(['cpm8080', 'cpmz80', 'msdos', 'unixv7', 'eater6502', 'stc89c52rc',
+const compact = new Set(['cpm8080', 'cpmz80', 'msdos', 'unixv7', 'eater6502', 'kim1', 'stc89c52rc',
     'bbct', 'bbctiny', 'bbct6502', 'fuzix6303', 'bk10dx', 'ataritos', 'amigacpm', 'em44', 'em22', 'zx-spectrum-rom']);
 const hash = text => createHash('sha256').update(text).digest('hex');
 
-test('portable and native discovery expose the same 37 targets, aliases and numeric contracts', () => {
+test('portable and native discovery expose the same 38 targets, aliases and numeric contracts', () => {
     const targets = listCompilerTargets();
     assert.deepEqual(targets.map(target => target.id).sort(), [...canonical].sort());
     assert.deepEqual(listNativeTargets(), listCompilerTargets({platform: process.platform}));
@@ -72,7 +72,7 @@ test('catalog and compiler module closures have only local browser-readable depe
     assert.ok(checked.size > 5);
 });
 
-test('all 37 target C outputs and metadata are unchanged without Node globals', async () => {
+test('all 38 target C outputs and metadata are unchanged without Node globals', async () => {
     const source = await readFile(new URL('../examples/compiler/targets/compact.bas', import.meta.url), 'utf8');
     const script = `import {createHash} from 'node:crypto';
 const host = process;

@@ -25,6 +25,7 @@ import calliopeBasic from './code-example-calliope-basic.js';
 import esp8266Basic from './code-example-esp8266-basic.js';
 import pybadgeBasic from './code-example-pybadge-basic.js';
 import spectrumBasic from './code-example-spectrum-basic.js';
+import kim1Basic from './code-example-kim1-basic.js';
 import riscvBasic from './code-example-riscv-basic.js';
 import {CAD_ROBOT_EXAMPLES} from './bw-cad-robot-catalog.js';
 import {MODELS} from './bw-sim/model/library-models.js';
@@ -120,7 +121,8 @@ const riscvStarters = riscvCExamplesFor('riscv32').map(example => ({
 
 export const examplesForCode = [
     ...stage, ...stageConsole, ...stageCExamples, ...arcadePseudocode, ...gpioPseudocode, ...retro, ...ackFrontends, ...ackEm, ...ack8052, ...ackPdp11,
-    ...hardware, ...machinePseudocode, ...unoBasic, ...avrBoardBasic, ...atmega168pBasic, ...esp8266Basic, ...calliopeBasic, ...pybadgeBasic, ...riscvBasic, ...spectrumBasic, ...z80C, ...spectrumC, ...smallercExamples, ...eater6502C,
+    ...hardware, ...machinePseudocode, ...unoBasic, ...avrBoardBasic, ...atmega168pBasic, ...esp8266Basic, ...calliopeBasic,
+    ...pybadgeBasic, ...riscvBasic, ...spectrumBasic, ...kim1Basic, ...z80C, ...spectrumC, ...smallercExamples, ...eater6502C,
     ...picoC, ...stcC, ...esp8266C,
     ...arduinoStarters.values(), ...riscvStarters,
     ...(process.env.BW_ENABLE_CAD ? CAD_ROBOT_EXAMPLES.map(example => ({

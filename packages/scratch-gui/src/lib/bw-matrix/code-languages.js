@@ -389,7 +389,10 @@ export function codeLanguageAvailable (lang, device, options) {
     if (device === ACK_8052_DEVICE || device === PDP11_DEVICE) {
         return lang === 'basic' ? ackBasicAvailable(device, options) : ackAvailableRoutes(lang, device).length > 0;
     }
-    if (Object.hasOwn(trainerLanguages, device)) return lang === trainerLanguages[device];
+    if (Object.hasOwn(trainerLanguages, device)) {
+        return lang === trainerLanguages[device] ||
+            (lang === 'basic' && basicProfilesFor(device).length > 0);
+    }
     const profile = definitions[lang];
     if (!device) return true;
     if (device === 'spike' && !['pseudocode', 'basic', 'cowgol', 'python'].includes(lang)) return false;

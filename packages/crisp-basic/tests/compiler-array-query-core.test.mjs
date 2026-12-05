@@ -27,7 +27,7 @@ async function sanitized(t, source, numericProfile) {
     return result;
 }
 
-test('all 37 targets emit array dimension queries and integer SUM through the shared parser', () => {
+test('all 38 targets emit array dimension queries and integer SUM through the shared parser', () => {
     const targets = listCompilerTargets();
     assert.equal(targets.length, 37);
     for (const target of targets) {

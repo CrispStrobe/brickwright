@@ -82,13 +82,24 @@ explicitly connected circuit project can still use the host to drive its circuit
 The micro:bit V2 profile exports the source produced by the pinned SDK compiler.
 Its examples are scoped to that profile. Calliope mini 1.x uses the
 board-specific C99 source target. The browser compiler and vendored interpreter
-source both use CrispBASIC `c4c82a41a2a5aa572f7822c5cbfee9049c3e6fd2`.
+source both use CrispBASIC `d24aa29c593e991edc8cb0c153744ed5e9cb34c4`.
 This revision includes Calliope C99 generation, Spectrum C89 ROM generation,
 and the micro:bit V2 SDK linker change for floating-point output. The GUI
 needs a configured compiler endpoint and bundled LabWired to offer Run.
 [CrispBASIC PR #86](https://github.com/CrispStrobe/crispbasic/pull/86)
 [CrispBASIC PR #90](https://github.com/CrispStrobe/crispbasic/pull/90)
 [Calliope compiler setup](../services/calliope-crispbasic/README.md)
+
+### CrispBASIC on expanded KIM-1
+
+Select **KIM-1**, **BAS**, and **CrispBASIC · Expanded KIM-1 (C89 source)**.
+The profile offers twelve examples and exports C89 from the current listing,
+including edits. It uses the compact signed-integer dialect. The KIM-1
+monitor workflow uses an Intel HEX image linked at `$2000`. [Build and import the image](KIM1-CIRCUITS.md#compiled-crispbasic)
+
+| ID | Request and acceptance |
+| --- | --- |
+| BASIC-KIM-01 | Connect Code Run and the green flag to the expanded KIM-1 simulator. Build edited BASIC with the qualified cc65 recipe and validate contiguous Intel HEX data in `$2000–$3BFF` before loading it. Start through the existing monitor TTY and show output in the Controller widget. Both Run controls must execute edited source, Stop or machine switching must cancel pending compilation and prevent stale output, and a failed build must preserve the authored listing. Keep physical hardware qualification separate. |
 
 Run the firmware probe with the packaged compiler, LabWired assets, ARM GNU
 GCC, binutils, and newlib-nano on PATH.
