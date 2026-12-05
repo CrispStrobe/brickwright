@@ -68,11 +68,12 @@ def archive_tools(work):
             archive.writestr(entry, path.read_bytes(), compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
 
 
-def build(source, ackdir, output):
-    ackdir = ackdir.resolve()
-    sdk = json.loads((ackdir / "SOURCE.json").read_text(encoding="utf-8"))
-    if sdk["revision"] != ACK_REVISION:
-        raise ValueError(f"Expected the ACK SDK from {ACK_REVISION}, got {sdk['revision']}")
+def build(source, ackdir, output, *, ack_wasm=None, node="node"):
+    if ackdir is not None:
+        ackdir = ackdir.resolve()
+        sdk = json.loads((ackdir / "SOURCE.json").read_text(encoding="utf-8"))
+        if sdk["revision"] != ACK_REVISION:
+            raise ValueError(f"Expected the ACK SDK from {ACK_REVISION}, got {sdk['revision']}")
     source = source.resolve() / "source"
     inputs = {name: verify_file(source / name, digest) for name, digest in SOURCE_HASHES.items()}
 
@@ -92,10 +93,14 @@ def build(source, ackdir, output):
                 translated = translated.replace(b"label 1;\n", b"\n")
                 translated = translated.replace(b"  1 : { abort run }\n", b"\n")
             (work / pascal).write_bytes(b"{$i255}\n" + translated)
-            subprocess.run(
-                [ackdir / "bin/ack", "-mem44", "-o", image, pascal],
-                cwd=work, env={**os.environ, "ACKDIR": str(ackdir)}, check=True,
-            )
+            if ack_wasm is None:
+                subprocess.run(
+                    [ackdir / "bin/ack", "-mem44", "-o", image, pascal],
+                    cwd=work, env={**os.environ, "ACKDIR": str(ackdir)}, check=True,
+                )
+            else:
+                bootstrap = Path(__file__).resolve().parent / "bootstrap-wasm.mjs"
+                subprocess.run([node, bootstrap, ack_wasm, pascal, image], cwd=work, check=True)
             images[image] = verify_file(work / image, IMAGE_HASHES[image])
 
         receipt = {
@@ -107,7 +112,7 @@ def build(source, ackdir, output):
             "sources": inputs,
             "images": images,
         }
-        (work / "build.json").write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
+        (work / "build.json").write_bytes((json.dumps(receipt, indent=2) + "\n").encode("utf-8"))
         archive_tools(work)
         output.mkdir(exist_ok=True)
         for name in (*images, "build.json", "pascal-p5-em44.zip"):
