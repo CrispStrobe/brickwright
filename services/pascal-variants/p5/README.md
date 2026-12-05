@@ -88,6 +88,23 @@ P5_BROWSER=chromium P5_PAGED_DEFINEDNESS=1 node "$p5/verify-browser.mjs" "$work/
 
 The native regression poisons the complete bitmap and checks all 2,097,153 logical bytes after the actual startup loop. A separate authored Pascal program writes four heap characters and reads initialized and untouched bytes across three flag pages. The browser harness closes its asset server before running the fixtures and the supplied CRC cases. The exhaustive poisoned-bitmap and cross-page tests passed on native EM44. The candidate matched the standard native transcript, both checksum edits, all seven CRC vectors and the three corresponding P-code identities. In Firefox 153 with the HTTP asset origin closed, 23 fresh workers passed the core checks, including source diagnostics, range errors, Stop and edited-source recovery. The CRC edits then produced `10673` and `14736`, with both 5,290-byte P-code images matching native. The combined seven-vector program reached the interpreter and exceeded its existing 180-second corpus deadline on this host. The released ACK buffers stdout until exit, so the failed run supplies no partial vector rows. The complete seven-vector output passed natively. Keep the strict Firefox corpus replay as an open qualification.
 
+#### Rendered Firefox Code tab with the candidate ACK host
+
+Firefox 153.0 passed the full Code-tab and File-menu replay on Linux x86-64 with Playwright 1.62.1. The verifier closed the HTTP listener and checked that the origin refused a new connection before the disconnected runs. It opened a second clean storage context for the project reload. Across both contexts it observed zero compiler-service POSTs.
+
+| Action | Observed result |
+| --- | --- |
+| Run arithmetic, edit, and start via green flag | `42`, then `48` from the new text |
+| Compile an undeclared name, then exhaust the output limit | `main.pas:3: 104  Identifier not declared` and the 65,536-character limit. Corrected programs printed `48` after both errors. |
+| Write 30 numbered lines followed by `ready`, then loop | Controller showed all 30 lines and `ready` before Stop. The worker closed and edited arithmetic ran again. A second worker also closed on dialect switch. |
+| Run and edit the gallery's CRC, save and reopen its SB3 | `10673` became `14736`. The independent ACK draft, authored P5 source, Stage profile and standalone provider survived. The fresh context printed `14736` and reproduced both checksums after disconnection. |
+
+The qualification checkout paired the 57,765-byte candidate P5 archive with the **complete local [ACK #177 SDK](https://github.com/CrispStrobe/ack/pull/177)** at `eda50e2a5193153ba7ba59f1ef3ab9798e5ee55c`. Its 13,658,428-byte ZIP had SHA-256 `eeefcf0bd60bedbff2bd66fe860c6aafd55c24c59dd2d0e8f405686580b29e3b`; its clean manifest digest was `02e670679daed770a9eff40efb1547c49a9c5332a311413a128e7d3ea3133500`. The worker used the candidate receipt above and this SDK's independent live-stdout lock.
+
+A fresh build used [the versioned P5 webpack configuration](https://github.com/CrispStrobe/brickwright/blob/53b0016245d29b9363f793df187dbb6961888eb3/overlay/scratch-gui/webpack.config.js) with its production `./src/playground/index.jsx` entry and minification disabled. Webpack compiled the package ID `2c75933ebb9bbb6f6ff0d96c2559c94645f4a45107ef0d6411fc6d6da2c430e3` into `chunks/pseudocode-importer.js`. The emitted directory passed the full inventory and hash check. For replay in a qualification checkout, use the candidate image, receipt, ZIP and ACK hashes above as the staging pins, run `stage.py --p5-zip … --ack-zip …` before webpack, and verify the emitted `build/static/pascal-p5` with `stage.py --check --emitted`.
+
+On this Linux runner, plain headless Firefox displayed Scratch's WebGL support screen with both the shipping and candidate builds. A headed Firefox process on Xvfb with Mesa llvmpipe created a WebGL 1.0 context. The test used the `--build` rendered verifier with `BW_BROWSER_ENGINE=firefox` and `P5_EXPECT_LIVE_STDOUT=burst`. All program execution deadlines and assertions were the same as the existing Code-tab test.
+
 ## Run in disconnected Chromium
 
 Use Node and the checkout's Playwright dependency, or the small standalone Playwright install in the workflow. Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to use an installed Chromium. Obtain the [matching ACK browser release](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-734ac2999c30323dda7d699130ee4fa4abbd3ff5).
