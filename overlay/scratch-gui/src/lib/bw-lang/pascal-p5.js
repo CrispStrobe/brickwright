@@ -2,7 +2,9 @@
 import {createCodeExecutionSession} from '../code-execution-session.js';
 
 const loadP5 = async signal => {
-    const imagesURL = new URL('static/pascal-p5/', globalThis.document?.baseURI || globalThis.location?.href);
+    const assetPath = process.env.BW_PASCAL_P5_PATH;
+    if (!assetPath) throw new Error('This build does not include the Pascal-P5 runtime.');
+    const imagesURL = new URL(assetPath, globalThis.document?.baseURI || globalThis.location?.href);
     const {createP5Runner} = await import(/* webpackIgnore: true */ new URL('worker.mjs', imagesURL).href);
     return createP5Runner({imagesURL, ackURL: new URL('ack/', imagesURL), signal});
 };

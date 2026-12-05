@@ -147,6 +147,14 @@ seven ACK runtime files, the exact ACK manifest and the notices from both archiv
 
 Integration first verifies any complete staged tree. Supplying both local archives seeds `.build/pascal-p5/` with verified copies, so the next `npm run integrate` also works offline after a fresh vendor checkout.
 The check compares every staged image, module, host lock, notice and manifest with the locked inputs.
+The staged `package-id.txt` identifies the whole browser payload. The ID is SHA-256
+over the 32-byte digest of the P5 ZIP and the 32-byte digests of `worker.mjs`
+and `ack-host.lock.json`, in that order. The lock covers the complete ACK archive.
+Webpack puts the package under `static/pascal-p5/<package-id>/` and embeds that
+directory in the Code tab. The emitted-directory check validates the name,
+complete inventory and file hashes. Workers, modules and Wasm use their normal
+relative paths within the same directory.
+
 A fresh source rebuild can use `--bootstrap-zip` for an offline copy of the original compiler and
 `--ack-zip` for the separately pinned interpreter. A prebuilt P5 ZIP needs only the interpreter archive.
 To qualify a new release, update the host lock in a review branch using the downloaded release asset and its
@@ -158,7 +166,7 @@ the release ZIP. The bootstrap revision and P5 image digests stay associated wit
 ```sh
 python3 services/pascal-variants/p5/stage.py --ack-zip "$work/ack-wasm.zip" --p5-zip "$work/images/pascal-p5-em44.zip"
 python3 services/pascal-variants/p5/stage.py --check
-python3 services/pascal-variants/p5/stage.py --check --destination packages/scratch-gui/build/static/pascal-p5
+python3 services/pascal-variants/p5/stage.py --check --emitted --destination packages/scratch-gui/build/static/pascal-p5
 ```
 
 `createP5CodeSession({code, onOutput})` returns the shared Code session immediately.
@@ -243,25 +251,10 @@ same published interpreter and P5 images. With the warmed editor disconnected, C
 Subsequent edited runs printed `42` and `48`. The checksum produced `10673`, then `14736`,
 then `14736` again after a fresh File-menu reopen. The browser observed zero compiler-service POSTs.
 
-To repeat this rendered check, build Brickwright on this branch with its standard integration first.
-Copy the emitted site to a temporary directory and overlay the three candidate files used by the
-disconnected replay. Start the HTTP server in the first terminal.
-
-```sh
-site=$(mktemp -d)
-cp -a packages/scratch-gui/build/. "$site/"
-for name in em.mjs em-runtime.mjs em-worker.mjs; do
-    cp "$P5_STDOUT_CANDIDATE/$name" "$site/static/pascal-p5/ack/$name"
-done
-python3 -m http.server 8617 --bind 127.0.0.1 --directory "$site"
-```
-
-Run the rendered test from the Brickwright repository in a second terminal.
-
-```sh
-P5_EXPECT_LIVE_STDOUT=1 node --import ./scripts/lib/register-gui-scope.mjs \
-    scripts/verify-code-pascal-p5.mjs http://127.0.0.1:8617/
-```
+The [historical qualification instructions](https://github.com/CrispStrobe/brickwright/blob/92ba47af09758426f6f06e9fe35f7e4c6a552dcc/services/pascal-variants/p5/README.md#controller-output-during-execution)
+reproduce that three-module experiment on its original checkout. For a newly
+staged complete package, serve the emitted application and use the assembled
+verifier with the expected stdout capability.
 
 ### Pending output after a burst
 
@@ -295,3 +288,44 @@ The two interpreter files and three EM JavaScript modules also matched the
 The same test timed out waiting for `ready` on the earlier `8bcb959e`
 JavaScript observer over the `734ac299` release interpreter. The production
 P5 package uses the release identities in the Stage package section.
+
+
+### Replay a deployment with a warmed Code tab
+
+Prepare two production Brickwright builds with different P5 packages. The
+older build may also use the original flat asset paths. Keep both directories. The [deployment verifier](../../../scripts/verify-code-pascal-p5-upgrade.mjs)
+serves them successively at the same local origin. It checks that an already
+open editor can run its original package offline and online after the new
+deployment removes the old files. The test navigates that browser to the updated
+editor and opens a fresh browser context. Both use the new checksum-addressed
+workers. The fresh editor also reruns the program offline.
+
+```sh
+node --import ./scripts/lib/register-gui-scope.mjs \
+    scripts/verify-code-pascal-p5-upgrade.mjs /path/to/previous/build /path/to/next/build
+```
+
+On 5 December 2026 the two production webpack builds used public ACK releases
+[`734ac299`](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-734ac2999c30323dda7d699130ee4fa4abbd3ff5)
+and [`d4a11b48`](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-d4a11b4828d5b6a0f500d9d63bfef38641b0eb4f).
+The builds used the normal editor entry point with minification disabled. Both
+passed the emitted-directory check. Their package IDs were
+`f4fbcc78e6ced718c724039a7cb79fe632a88419c8670493785d8d22daacb0b2` and
+`ed78bb8a19704ee7d4fc85f22ba421d371fe9c783fca8b8a4ac3b257e45d2a27`.
+The first build also passed the full disconnected Code, CRC and File-menu gate
+above, including fresh-storage reopen. Both public hosts delivered completed
+output. The pending-output qualification uses the separate polling host.
+
+| Chromium 158.0.8127.0, Playwright 1.62.1 | Versioned `734ac299` → versioned `d4a11b48` | Original flat `734ac299` → versioned `d4a11b48` |
+| --- | --- | --- |
+| Warm the first editor | `42` | `42` |
+| New origin returns HTTP 404 for the previous adapter, old editor runs offline | `48`, previous workers | `48`, original flat workers |
+| Old editor runs again online | `49`, previous workers | `49`, original flat workers |
+| Navigate the same browser storage to the new editor | `50`, new workers | `50`, new workers |
+| Open fresh storage, then disconnect it | `51` online, `52` offline | `51` online, `52` offline |
+
+Each run checked the compiler and interpreter worker URLs and observed zero
+compiler-service POSTs. In the earlier flat-to-flat deployment experiment, the
+first edit after the switch failed the interpreter module's digest check, and
+the second edit failed the manifest check. The first reload still saw the
+manifest error. The second reload recovered.
