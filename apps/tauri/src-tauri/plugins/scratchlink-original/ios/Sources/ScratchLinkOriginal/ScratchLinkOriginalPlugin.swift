@@ -49,32 +49,40 @@ class ScratchLinkOriginalPlugin: Plugin {
             return
         }
 
-        let socket = WebSocket(onSend: { [weak self] frame in
-            // Every outbound frame — replies AND notifications like
-            // didDiscoverPeripheral — reaches the web side as one event, the
-            // same shape the native-channel transport already listens for.
-            self?.trigger("scratchlink://message", data: ["frame": frame])
-        })
-        session = try BLESession(withSocket: socket)
-        invoke.resolve()
+        // Keep session commands on the same queue as CoreBluetooth delegates.
+        DispatchQueue.main.async {
+            self.session?.sessionWasClosed()
+            self.session = nil
+            let socket = WebSocket(onSend: { [weak self] frame in
+                self?.trigger("scratchlink://message", data: ["frame": frame])
+            })
+            do {
+                self.session = try BLESession(withSocket: socket)
+                invoke.resolve()
+            } catch {
+                invoke.reject(error.localizedDescription)
+            }
+        }
     }
 
     @objc public func sendFrame(_ invoke: Invoke) throws {
         let args = try invoke.parseArgs(SendArgs.self)
-        guard let session = session else {
-            invoke.reject("the original Scratch Link session is not open")
-            return
+        DispatchQueue.main.async {
+            guard let session = self.session else {
+                invoke.reject("the original Scratch Link session is not open")
+                return
+            }
+            session.didReceiveText(args.frame)
+            invoke.resolve()
         }
-        session.didReceiveText(args.frame)
-        invoke.resolve()
     }
 
     @objc public func closeSession(_ invoke: Invoke) throws {
-        // Dropping the session lets its deinit disconnect the peripheral, the
-        // same way a closed socket does on the other routes.
-        session?.sessionWasClosed()
-        session = nil
-        invoke.resolve()
+        DispatchQueue.main.async {
+            self.session?.sessionWasClosed()
+            self.session = nil
+            invoke.resolve()
+        }
     }
 }
 

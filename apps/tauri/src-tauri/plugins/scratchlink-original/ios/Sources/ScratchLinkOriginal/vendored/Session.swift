@@ -16,7 +16,7 @@ class Session {
 
     private let socketReadSemaphore = DispatchSemaphore(value: 1)
     private let socketWriteSemaphore = DispatchSemaphore(value: 1)
-    private let sessionSemaphore = DispatchSemaphore(value: 1)
+    private let requests = ScratchLinkRequestQueue()  // patched: keep CoreBluetooth callbacks and session closure responsive while a request waits
 
     required init(withSocket webSocket: WebSocket) throws {
         self.webSocket = webSocket
@@ -50,34 +50,30 @@ class Session {
 
     // Override this to clean up session-specific resources, if any.
     func sessionWasClosed() {
-        self.sessionSemaphore.mutex {
-            if completionHandlers.count > 0 {
-                print("Warning: session was closed with \(completionHandlers.count) pending requests")
-                for (_, completionHandler) in completionHandlers {
-                    completionHandler(nil, JSONRPCError.internalError(data: "Session closed"))
-                }
-            }
-            self.webSocket.close()
+        guard !requests.closed else { return }
+        requests.close()
+        let pending = completionHandlers.values
+        completionHandlers.removeAll()
+        for completion in pending {
+            completion(nil, JSONRPCError.internalError(data: "Session closed"))
         }
+        webSocket.close()
     }
 
     func didReceiveText(_ text: String) {
-        guard let messageData = text.data(using: .utf8) else {
-            print("Failed to convert client text to UTF8")
-            return
-        }
-        sessionSemaphore.wait()
-        didReceiveData(messageData) { jsonResponseData in
-            self.sessionSemaphore.signal()
-
-            if let jsonResponseData = jsonResponseData {
-                if let jsonResponseText = String(data: jsonResponseData, encoding: .utf8) {
-                    self.socketWriteSemaphore.wait()
-                    self.webSocket.sendStringMessage(string: jsonResponseText, final: true) {
-                        self.socketWriteSemaphore.signal()
-                    }
-                } else {
-                    print("Failed to decode response")
+        guard let data = text.data(using: .utf8) else { return }
+        requests.enqueue { [weak self] finished in
+            guard let self else {
+                finished()
+                return
+            }
+            self.didReceiveData(data) { [weak self] response in
+                defer { finished() }
+                guard let self, !self.requests.closed,
+                      let response, let text = String(data: response, encoding: .utf8) else { return }
+                self.socketWriteSemaphore.wait()
+                self.webSocket.sendStringMessage(string: text, final: true) {
+                    self.socketWriteSemaphore.signal()
                 }
             }
         }

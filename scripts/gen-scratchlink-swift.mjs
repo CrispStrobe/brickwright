@@ -33,7 +33,7 @@ const OUT = join(ROOT, 'apps/tauri/src-tauri/plugins/scratchlink-original/ios/So
 const SKIP = new Set(['BTSession.swift']);
 
 /**
- * The one edit, kept as data rather than a patch file to apply, because a
+ * Exact edits rather than patch files, because a
  * three-line context diff against a moving upstream is more fragile than an
  * exact string that either matches or fails loudly.
  */
@@ -42,10 +42,30 @@ const EDITS = [{
     from: '            endpoint.service.peripheral.setNotifyValue(false, for: endpoint)',
     to: '            endpoint.service?.peripheral?.setNotifyValue(false, for: endpoint)',
     why: 'CBCharacteristic.service and CBService.peripheral are weak optionals since iOS 15',
+}, {
+    file: 'Session.swift',
+    from: '    private let sessionSemaphore = DispatchSemaphore(value: 1)',
+    to: '    private let requests = ScratchLinkRequestQueue()',
+    why: 'keep CoreBluetooth callbacks and session closure responsive while a request waits',
+}, {
+    file: 'BLESession.swift',
+    from: '    private var connectedPeripheral: CBPeripheral?',
+    to: '    private var connectingPeripheral: CBPeripheral?\n    private var connectedPeripheral: CBPeripheral?',
+    why: 'retain the pending peripheral so close can cancel it',
+}, {
+    file: 'BLESession.swift',
+    from: '        connectionCompletion = completion\n        central.stopScan()',
+    to: '        connectingPeripheral = peripheral\n        connectionCompletion = completion\n        central.stopScan()',
+    why: 'track the peripheral before starting the native connection',
+}, {
+    file: 'BLESession.swift',
+    from: '        connectedPeripheral = peripheral\n\n        // discover services',
+    to: '        connectingPeripheral = nil\n        connectedPeripheral = peripheral\n\n        // discover services',
+    why: 'the pending peripheral becomes the connected peripheral',
 }];
 
 /**
- * Whole-file rewrites, for changes too repetitive to list line by line.
+ * Pattern rewrites for aliases and complete algorithm blocks.
  *
  * `uint16`/`uint32` are Darwin's lowercase C typealiases. They resolve when
  * building for macOS and NOT for iOS — which is why a clean local macOS build
@@ -63,6 +83,182 @@ const REWRITES = [{
     pattern: /\buint(8|16|32|64)\b/g,
     replace: (_, bits) => `UInt${bits}`,
     why: 'lowercase Darwin uint aliases do not exist on iOS',
+}, {
+    file: 'BLESession.swift',
+    pattern: /^                \/\/ create an array that is the result of the prefix and mask AND'ed\n[\s\S]*?\n(?=            }\n        }\n\n        \/\/ nothing failed)/m,
+    replace: [
+        '                guard let deviceData = advertisementData[CBAdvertisementDataManufacturerDataKey] as? Data,',
+        '                      matchesManufacturerAdvertisement(deviceData, companyIdentifier: id,',
+        '                                                       prefix: prefix, mask: mask) else {',
+        '                    return false',
+        '                }',
+        '',
+    ].join('\n'),
+    why: 'validate manufacturer data before comparing the identifier and payload',
+}, {
+    file: 'Session.swift',
+    pattern: /^    func sessionWasClosed\(\) \{[\s\S]*?^    }\n\n    func didReceiveText\(_ text: String\) \{[\s\S]*?^    }/m,
+    replace: `    func sessionWasClosed() {
+        guard !requests.closed else { return }
+        requests.close()
+        let pending = completionHandlers.values
+        completionHandlers.removeAll()
+        for completion in pending {
+            completion(nil, JSONRPCError.internalError(data: "Session closed"))
+        }
+        webSocket.close()
+    }
+
+    func didReceiveText(_ text: String) {
+        guard let data = text.data(using: .utf8) else { return }
+        requests.enqueue { [weak self] finished in
+            guard let self else {
+                finished()
+                return
+            }
+            self.didReceiveData(data) { [weak self] response in
+                defer { finished() }
+                guard let self, !self.requests.closed,
+                      let response, let text = String(data: response, encoding: .utf8) else { return }
+                self.socketWriteSemaphore.wait()
+                self.webSocket.sendStringMessage(string: text, final: true) {
+                    self.socketWriteSemaphore.signal()
+                }
+            }
+        }
+    }`,
+    why: 'serialize asynchronous requests without blocking the main dispatch queue',
+}, {
+    file: 'BLESession.swift',
+    pattern: /^(    func centralManagerDidUpdateState\(_ central: CBCentralManager\) \{)/m,
+    replace: `    override func sessionWasClosed() {
+        super.sessionWasClosed()
+        centralDelegateHelper.delegate = nil
+        peripheralDelegateHelper.delegate = nil
+        if central.state == .poweredOn {
+            if central.isScanning { central.stopScan() }
+            if let peripheral = connectedPeripheral ?? connectingPeripheral {
+                central.cancelPeripheralConnection(peripheral)
+            }
+        }
+        connectingPeripheral = nil
+        connectedPeripheral = nil
+        connectionCompletion = nil
+        onBluetoothReadyTasks.removeAll()
+        characteristicDiscoveryCompletion.removeAll()
+        valueUpdateHandlers.removeAll()
+        watchedCharacteristics.removeAll()
+        reportedPeripherals = nil
+    }
+
+    func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {
+        guard peripheral == connectingPeripheral, let completion = connectionCompletion else { return }
+        connectingPeripheral = nil
+        connectionCompletion = nil
+        completion(nil, JSONRPCError.applicationError(data: error?.localizedDescription ?? "Bluetooth connection failed"))
+    }
+
+    func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {
+        guard peripheral == connectedPeripheral || peripheral == connectingPeripheral else { return }
+        connectionWasLost(error?.localizedDescription ?? "Peripheral disconnected")
+    }
+
+    private func connectionWasLost(_ reason: String) {
+        let connection = connectionCompletion
+        let established = connectedPeripheral != nil && connection == nil
+        let discoveries = characteristicDiscoveryCompletion
+        let reads = valueUpdateHandlers
+
+        connectedPeripheral?.delegate = nil
+        connectingPeripheral = nil
+        connectedPeripheral = nil
+        connectionCompletion = nil
+        characteristicDiscoveryCompletion.removeAll()
+        valueUpdateHandlers.removeAll()
+        watchedCharacteristics.removeAll()
+        reportedPeripherals = nil
+
+        let error = JSONRPCError.applicationError(data: reason)
+        connection?(nil, error)
+        let nativeError = NSError(domain: "ScratchLinkOriginal", code: error.code,
+                                  userInfo: [NSLocalizedDescriptionKey: reason])
+        for callbacks in discoveries.values {
+            for callback in callbacks { callback(nativeError) }
+        }
+        for callbacks in reads.values {
+            for callback in callbacks { callback(nativeError) }
+        }
+        if established {
+            do {
+                try sendErrorNotification(error)
+            } catch {
+                print("Failed to report Bluetooth connection loss: \\(error)")
+            }
+        }
+    }
+
+$1`,
+    why: 'stop discovery and cancel pending native work when the transport closes',
+}, {
+    file: 'BLESession.swift',
+    pattern: /^        if let peripheral = self\.connectedPeripheral \{[\s\S]*?(?=^    }\n\n    func discover)/m,
+    replace: `        if btState == .unavailable {
+            connectionWasLost("Bluetooth became unavailable: \\(central.state)")
+        }
+`,
+    why: 'retire pending connections and stale scan results when the adapter goes away',
+}, {
+    file: 'BLESession.swift',
+    pattern: /(^        let btState = self\.currentState\n)(?=\n        if btState == \.unknown)/m,
+    replace: '$1        if central.state == .resetting {\n            connectionWasLost("Bluetooth is resetting")\n        }\n',
+    why: 'retire active GATT work on reset while pending discovery can still wait for power',
+}, {
+    file: 'BLESession.swift',
+    pattern: /^(    func discover\(withParams params: \[String: Any\], completion: @escaping JSONRPCCompletionHandler\) throws \{)\n/m,
+    replace: '$1\n        guard connectedPeripheral == nil else {\n            throw JSONRPCError.invalidRequest(data: "peripheral already connected")\n        }\n',
+    why: 'keep discovery from abandoning an established connection',
+}, {
+    file: 'BLESession.swift',
+    pattern: /^        reportedPeripherals!\[uuid\] = peripheral$/m,
+    replace: '        guard central.isScanning, reportedPeripherals != nil else { return }\n        reportedPeripherals?[uuid] = peripheral',
+    why: 'ignore advertisements delivered after discovery has stopped',
+}, {
+    file: 'BLESession.swift',
+    pattern: /^(    func connect\(withParams params: \[String: Any\], completion: @escaping JSONRPCCompletionHandler\) throws \{)\n/m,
+    replace: '$1\n        guard central.state == .poweredOn else {\n            throw JSONRPCError.applicationError(data: "Bluetooth is unavailable")\n        }\n        guard connectedPeripheral == nil else {\n            throw JSONRPCError.invalidRequest(data: "peripheral already connected")\n        }\n',
+    why: 'avoid starting an operation that cannot receive a connection callback',
+}, {
+    file: 'BLESession.swift',
+    pattern: /(^    func centralManager\(_ central: CBCentralManager, didConnect peripheral: CBPeripheral\) \{)\n/m,
+    replace: '$1\n        guard peripheral == connectingPeripheral else {\n            central.cancelPeripheralConnection(peripheral)\n            return\n        }\n',
+    why: 'discard late success after the pending connection was invalidated',
+}, {
+    file: 'BLESession.swift',
+    pattern: /(^    func peripheral\(_ peripheral: CBPeripheral, didDiscoverServices error: Error\?\) \{[\s\S]*?)^        if let error = error \{[\s\S]*?^        connectionCompletion = nil$/m,
+    replace: `$1        if let error = error {
+            connectionWasLost(error.localizedDescription)
+            central.cancelPeripheralConnection(peripheral)
+            return
+        }
+
+        connectionCompletion = nil
+        completion(nil, nil)`,
+    why: 'release a partially connected peripheral if service discovery fails',
+}, {
+    file: 'BLESession.swift',
+    pattern: /(^    func peripheral\(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error\?\) \{)\n/m,
+    replace: '$1\n        guard peripheral == connectedPeripheral else { return }\n',
+    why: 'keep late callbacks from consuming a different peripheral’s pending discovery',
+}, {
+    file: 'BLESession.swift',
+    pattern: /(^    private func stopNotifications[\s\S]*?^                completion\(nil, error\))(?=\n            })/m,
+    replace: '$1\n                return',
+    why: 'avoid completing a failed unsubscribe twice',
+}, {
+    file: 'BLESession.swift',
+    pattern: /(^            endpoint\.service\.peripheral\.setNotifyValue\(false, for: endpoint\))$/m,
+    replace: '$1\n            completion(nil, nil)',
+    why: 'acknowledge a successful unsubscribe so the request queue advances',
 }];
 
 const check = process.argv.includes('--check');
