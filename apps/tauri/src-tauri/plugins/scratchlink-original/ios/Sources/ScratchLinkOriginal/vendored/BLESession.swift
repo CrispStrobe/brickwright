@@ -24,7 +24,7 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
     private var characteristicDiscoveryCompletion: [CBUUID: [DelegateHandler]]
 
     private var valueUpdateHandlers: [CBCharacteristic: [DelegateHandler]]
-    private var watchedCharacteristics: Set<CBCharacteristic>
+    private let notificationChanges = ScratchLinkNotificationChanges<ObjectIdentifier>()
 
     private var onBluetoothReadyTasks: [(JSONRPCError?) -> Void]
 
@@ -53,7 +53,6 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
         self.centralDelegateHelper = CBCentralManagerDelegateHelper()
         self.peripheralDelegateHelper = CBPeripheralDelegateHelper()
         self.valueUpdateHandlers = [:]
-        self.watchedCharacteristics = []
         self.characteristicDiscoveryCompletion = [:]
         self.onBluetoothReadyTasks = []
         try super.init(withSocket: webSocket)
@@ -81,7 +80,7 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
         onBluetoothReadyTasks.removeAll()
         characteristicDiscoveryCompletion.removeAll()
         valueUpdateHandlers.removeAll()
-        watchedCharacteristics.removeAll()
+        notificationChanges.removeAll()
         reportedPeripherals = nil
     }
 
@@ -109,10 +108,10 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
         connectionCompletion = nil
         characteristicDiscoveryCompletion.removeAll()
         valueUpdateHandlers.removeAll()
-        watchedCharacteristics.removeAll()
         reportedPeripherals = nil
 
         let error = JSONRPCError.applicationError(data: reason)
+        notificationChanges.removeAll(failingWith: error)
         connection?(nil, error)
         let nativeError = NSError(domain: "ScratchLinkOriginal", code: error.code,
                                   userInfo: [NSLocalizedDescriptionKey: reason])
@@ -417,43 +416,45 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
                     return
                 }
 
-                completion(json, nil)
-            }
-
-            if startNotifications {
-                self.watchedCharacteristics.insert(endpoint)
-                peripheral.setNotifyValue(true, for: endpoint)
+                if startNotifications {
+                    self.setNotifications(true, for: endpoint, on: peripheral) { error in
+                        completion(error == nil ? json : nil, error)
+                    }
+                } else {
+                    completion(json, nil)
+                }
             }
 
             peripheral.readValue(for: endpoint)
         }
     }
 
-    private func startNotifications(withParams params: [String: Any],
-                                    completion: @escaping JSONRPCCompletionHandler) {
+    private func changeNotifications(_ enabled: Bool, withParams params: [String: Any],
+                                     completion: @escaping JSONRPCCompletionHandler) {
         getEndpoint(for: "notification request", withParams: params, blockedBy: .ExcludeReads) { endpoint, error in
-            if let error = error {
+            if let error {
                 completion(nil, error)
                 return
             }
-
-            guard let peripheral = self.connectedPeripheral else {
-                // this should never happen
-                completion(nil, JSONRPCError.internalError(data: "notification request without connected peripheral"))
+            guard let peripheral = self.connectedPeripheral, let endpoint else {
+                completion(nil, JSONRPCError.internalError(data: "Missing notification endpoint"))
                 return
             }
-
-            guard let endpoint = endpoint else {
-                // this should never happen
-                completion(nil, JSONRPCError.internalError(data: "failed to find characteristic"))
-                return
+            self.setNotifications(enabled, for: endpoint, on: peripheral) { error in
+                completion(nil, error)
             }
-
-            self.watchedCharacteristics.insert(endpoint)
-            peripheral.setNotifyValue(true, for: endpoint)
-
-            completion(nil, nil)
         }
+    }
+
+    private func setNotifications(_ enabled: Bool, for characteristic: CBCharacteristic, on peripheral: CBPeripheral,
+                                  completion: @escaping (JSONRPCError?) -> Void) {
+        notificationChanges.set(enabled, for: ObjectIdentifier(characteristic), current: characteristic.isNotifying,
+            issue: { peripheral.setNotifyValue(enabled, for: characteristic) }, completion: completion)
+    }
+
+    func peripheral(_ peripheral: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic, error: Error?) {
+        guard peripheral == connectedPeripheral else { return }
+        notificationChanges.resolve(ObjectIdentifier(characteristic), current: characteristic.isNotifying, error: error)
     }
 
     func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
@@ -462,13 +463,14 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
             return
         }
 
+        let wasNotifying = characteristic.isNotifying
         if let handlers = valueUpdateHandlers.removeValue(forKey: characteristic) {
             for handler in handlers {
                 handler(error)
             }
         }
 
-        if watchedCharacteristics.contains(characteristic) {
+        if error == nil && wasNotifying {
             guard let value = characteristic.value else {
                 print("failed to retrieve value of watched characteristic")
                 return
@@ -484,25 +486,6 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
         }
     }
 
-    private func stopNotifications(withParams params: [String: Any], completion: @escaping JSONRPCCompletionHandler) {
-        getEndpoint(for: "stopNotifications request", withParams: params, blockedBy: .ExcludeReads) { endpoint, error in
-            if let error = error {
-                completion(nil, error)
-                return
-            }
-
-            guard let endpoint = endpoint else {
-                completion(nil, JSONRPCError.invalidRequest(data: "failed to find characteristic"))
-                return
-            }
-
-            self.watchedCharacteristics.remove(endpoint)
-
-            endpoint.service?.peripheral?.setNotifyValue(false, for: endpoint)  // patched: CBCharacteristic.service and CBService.peripheral are weak optionals since iOS 15
-            completion(nil, nil)
-        }
-    }
-
     typealias GetEndpointCompletionHandler = (_ result: CBCharacteristic?, _ error: JSONRPCError?) -> Void
     private func getEndpoint(
             for context: String, withParams params: [String: Any], blockedBy checkFlag: GATTBlockListStatus,
@@ -513,9 +496,8 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
         }
 
         if peripheral.state != .connected {
-            central.cancelPeripheralConnection(peripheral)
-            connectedPeripheral = nil
             completion(nil, JSONRPCError.invalidRequest(data: "not connected for \(context)"))
+            connectionWasLost("Peripheral disconnected")
             return
         }
 
@@ -590,11 +572,7 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
     }
 
     func addCallback<T, U>(toRegistry registry: inout [T: [U]], forKey key: T, callback: U) {
-        if var handlers = registry[key] {
-            handlers.append(callback)
-        } else {
-            registry[key] = [callback]
-        }
+        registry[key, default: []].append(callback)
     }
 
     func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
@@ -621,9 +599,9 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
         case "read":
             try read(withParams: params, completion: completion)
         case "startNotifications":
-            startNotifications(withParams: params, completion: completion)
+            changeNotifications(true, withParams: params, completion: completion)
         case "stopNotifications":
-            stopNotifications(withParams: params, completion: completion)
+            changeNotifications(false, withParams: params, completion: completion)
         case "getServices":
             var services = [String]()
             connectedPeripheral?.services?.forEach{

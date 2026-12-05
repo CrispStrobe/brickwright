@@ -434,6 +434,11 @@ adapter resets or a peripheral drops the link, the Swift session fails pending
 connection and GATT requests and clears stale discovery results so it can scan
 again.
 
+The Swift route acknowledges notification changes when CoreBluetooth confirms
+the requested state. A read that also starts notifications reads first and
+waits for subscription confirmation before replying. This keeps the initial
+read separate from updates sent by the new subscription.
+
 ## Still unverified, and only a device can settle it
 
 Nobody has run this on a physical iPhone/iPad with a hub. What the diagnostics panel is
