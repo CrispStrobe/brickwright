@@ -45,7 +45,7 @@ a language error. The caller supplies the elements in nondecreasing order.
 Use zero-based bounds. The first index is included and the limit is
 excluded. The call validates the bounds and all elements before sorting.
 The maximum length is 32,767. Empty ranges and singletons are valid.
-Both workers load the 563-byte freestanding C sort on the first call.
+Both workers load the 617-byte freestanding C sort on the first call.
 
 ```js
 const readings = [90, 4, -2, 4, 1, -90];
@@ -68,7 +68,7 @@ container and returns JavaScript `undefined` or Python `None`.
 ## Updating the embedded module
 
 The source and generator are MIT-licensed and pinned to
-[CrispLib 4c569897](https://github.com/CrispStrobe/CrispLib/tree/4c569897f183725c8a7df7549954bd414940f24a).
+[CrispLib 08c26a51](https://github.com/CrispStrobe/CrispLib/tree/08c26a51778de3a2a2a24c6f5822eb4b8474a530).
 Use the LLVM installation from Emscripten SDK 4.0.23 for an identical build.
 Run the following from the Brickwright checkout with `CRISPLIB` set to
 the pinned source directory and `WASM_CC` set to that SDK's Clang executable.
