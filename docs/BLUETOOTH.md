@@ -293,6 +293,9 @@ chooser keeps the failure message visible while those devices remain selectable.
 Cancelling a scan releases its place in the adapter queue. When the transport
 closes, its discovery stops while the native service waits to release any
 connection owned by that session.
+If the chooser's connection is busy, the scanner retries pending rows from
+the latest advertisement snapshot as space becomes available. It delivers
+those rows before reporting that discovery has finished.
 
 Filter names and prefixes use a 248-byte UTF-8 limit, and prefixes must be
 nonempty. Supply at least one entry when including a service or advertisement
