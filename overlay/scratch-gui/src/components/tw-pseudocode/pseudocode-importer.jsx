@@ -85,8 +85,8 @@ import {loadProjectPreservingHistory} from '../../lib/bw-project-history.js';
 import {planCircuitMachineSwitch} from '../../lib/circuit-machine-switch.js';
 import {ACK_SOURCE_LANGUAGES, ackRouteAvailable, ackRouteFor, ackInAppRoutes, ackAvailableRoutes, ackArtifactExportRoutes, ackArtifactFormat, ackProfileLabel, compileAck, ackMachineConfig,
     ackDiskImage, ackFirmware, ackActionPrefix, ackExternalEmSourceLanguage,
-    ackUsesPackagedCompiler, isAckEm, isAckSourceLanguage} from '../../lib/bw-lang/ack.js';
-import {runAckEmWorker, runAckExternalEm} from '../../lib/bw-lang/ack-em-console.js';
+    ackUsesPackagedCompiler, isAckEm, isAckSourceLanguage, ackEntryFile, ackEmSourceDebuggable} from '../../lib/bw-lang/ack.js';
+import {createAckEmDebugSession, runAckEmWorker, runAckExternalEm} from '../../lib/bw-lang/ack-em-console.js';
 import {ACK_EM_MAX_IMAGE_BYTES, readAckEmImagePlatform} from '../../../static/ack-em22/runtime.mjs';
 import {PDP11_DEVICE, PDP11_LICENSE, downloadPdp11Disk, readPdp11Disk, runAckPdp11} from '../../lib/bw-lang/ack-pdp11.js';
 import {ACK_8052_DEVICE, runAck8052Worker} from '../../lib/bw-lang/ack-8052.js';
@@ -5790,6 +5790,10 @@ ${pseudo}`;
     codeSourceDebugLanguage () {
         if (this.state.lang === 'c') return 'c';
         if (this.typedMicrobitPython()) return this.state.lang;
+        // ACK source programs on the in-app EM routes stop on their own lines (em_int).
+        if (isAckSourceLanguage(this.state.lang) && !this.state.lang.startsWith('ack-em') && !this.codeDevice()) {
+            return this.state.lang;
+        }
         return this.state.lang === 'basic' && this.codeDevice() === 'stc89c52rc' ? 'basic' : null;
     }
 
@@ -8508,16 +8512,32 @@ ${pseudo}`;
         this._ackDos386 = ackDos386;
         this.setState({busy: true, output: null, status: `${status} · ${starting}`});
         try {
-            const bytes = await compileAck(source, route, {signal: build.signal, onProgress: progress => {
-                if (progress?.event !== 'start' || progress.index !== 0 || !current()) return;
-                this.setState(state => this._libraryBuild === build && current(state) ?
-                    {status: `${status} · ${this.L.stCompiling}`} : null);
-            }});
+            const compile = lineNumbers => compileAck(source, route, {signal: build.signal, ...(lineNumbers && {lineNumbers}),
+                onProgress: progress => {
+                    if (progress?.event !== 'start' || progress.index !== 0 || !current()) return;
+                    this.setState(state => this._libraryBuild === build && current(state) ?
+                        {status: `${status} · ${this.L.stCompiling}`} : null);
+                }});
+            // With breakpoints set, an EM22/EM44 program runs under em_int line
+            // stops. A package without line information runs it plainly.
+            let bytes = null;
+            let lined = false;
+            if (this.ackEmDebugRequested?.(route, download)) {
+                try {
+                    bytes = await compile(true);
+                    lined = true;
+                } catch (error) {
+                    if (error?.code !== 'UNSUPPORTED_OPTION') throw error;
+                }
+            }
+            if (!bytes) bytes = await compile(false);
             if (!current()) return;
             const format = ackArtifactFormat(route);
             const image = format === 'img' ? ackDiskImage(bytes) : bytes;
             if (download) {
                 await downloadBlob(`ack-${route.platform}.${format}`, new Blob([image], {type: 'application/octet-stream'}));
+            } else if (lined) {
+                await this.runAckEmDebug(route, image, {source, lang, selection, signal: build.signal, current});
             } else if (['mcs51', 'linux68k', 'pdpv7'].includes(route.platform) || isAckEm(route.platform)) {
                 const fullEm = crispBasicEmTargets.includes(route.platform) && compiledBasicTarget(source) === route.platform;
                 await this.runAckConsole(fullEm ? {...route, fullEm} : route, image, build.signal, current);
@@ -8540,6 +8560,73 @@ ${pseudo}`;
             if (current()) this.setState({status: this.L.stError(error.message)});
         } finally {
             this.finishLibraryBuild(build, current);
+        }
+    }
+
+    /** Breakpoints on an EM22/EM44 source route: compile with line information for em_int line stops. */
+    ackEmDebugRequested (route, download) {
+        return !download && ackEmSourceDebuggable(route) && this.state.ideBreakpoints.length > 0;
+    }
+
+    /**
+     * Run an ACK program compiled with line information under em_int source
+     * line stops. The Code tab's debugger owns it until the program ends or
+     * Stop; the console shows the output up to the current stop.
+     */
+    async runAckEmDebug (route, image, {source, lang, selection, signal, current}) {
+        const decoder = new TextDecoder();
+        const listeners = new Set();
+        let output = '';
+        const unmirror = window.bwMirrorMachineTerminal?.({
+            title: route.label,
+            focusOnOpen: true,
+            subscribe: listener => {
+                listeners.add(listener);
+                listener(output);
+                return () => listeners.delete(listener);
+            }
+        }, true);
+        const clear = () => {
+            if (this._ackConsoleUnmirror !== clear) return;
+            this._ackConsoleUnmirror = null;
+            unmirror?.();
+            listeners.clear();
+        };
+        this._ackConsoleUnmirror = clear;
+        const {createEmIdeAdapter} = await import('../../lib/bw-lang/em-ide-adapter.js');
+        const identity = this.codeSourceDebugIdentity(source, lang);
+        let handle = null;
+        let adapter = null;
+        let finish;
+        const ended = new Promise(resolve => { finish = resolve; });
+        const {session, release} = await createAckEmDebugSession(image, {file: ackEntryFile(lang), source: identity,
+            onChange: () => {
+                if (handle && adapter) handle.publish(adapter.read());
+                const next = decoder.decode(session.output.stdout) + decoder.decode(session.output.stderr);
+                if (next !== output && current()) {
+                    output = next;
+                    for (const listener of listeners) listener(output);
+                }
+            }});
+        adapter = createEmIdeAdapter({session, source: identity.id, route: selection, onStopped: finish});
+        handle = codeIdeSessionFor(this.props.vm).register(adapter);
+        const abort = () => finish(null);
+        signal.addEventListener('abort', abort, {once: true});
+        session.setBreakpoints(this.state.ideBreakpoints);
+        this.setState({status: `${route.label} · debugging`});
+        try {
+            await session.start();
+            if (!session.stop) finish(session.finished);
+            const end = await ended;
+            if (!current() || !end) return null;
+            if (end.error) throw new Error(end.error.message);
+            if (end.exitCode !== 0 && !route.reportExit) throw new Error(`${route.label} exited with status ${end.exitCode}.`);
+            this.setState({output: output || this.L.codeNoOutput});
+            return end.exitCode;
+        } finally {
+            signal.removeEventListener('abort', abort);
+            release();
+            handle.release();
         }
     }
 

@@ -156,3 +156,59 @@ test('the real EM runner reproduces the measured trace', {skip: !(packageDir && 
     assert.equal(debug.finished.exitCode, 0);
     assert.equal(new TextDecoder().decode(debug.output.stdout), '14\n');
 });
+
+test('the Code IDE drives an EM session: breakpoints, steps, run to line and stop', async () => {
+    const {createCodeIdeSession} = await import('../overlay/scratch-gui/src/lib/code-ide-session.js');
+    const {createEmIdeAdapter} = await import('../overlay/scratch-gui/src/lib/bw-lang/em-ide-adapter.js');
+    const ide = createCodeIdeSession();
+    const runner = fakeRunner();
+    let handle;
+    const debug = createEmSourceSession({run: runner.run, artifact: new Uint8Array(1), file: 'prog.c',
+        onChange: () => handle?.publish(adapter.read())});
+    const ended = [];
+    const adapter = createEmIdeAdapter({session: debug, source: 'c-source:abc', route: 'em44',
+        onStopped: end => ended.push(end)});
+    handle = ide.register(adapter);
+    assert.equal(ide.read().phase, 'idle');
+    debug.setBreakpoints([5]);
+    await debug.start();
+    let view = ide.read();
+    assert.deepEqual([view.phase, view.line, view.stopReason], ['paused', 5, 'breakpoint']);
+    assert.ok(view.commands.includes('continue') && view.commands.includes('step:line-over'));
+    assert.ok(!view.commands.includes('pause'));
+    assert.deepEqual(view.breakpoints.map(b => [b.requested, b.status]), [[5, 'bound']]);
+    assert.equal(view.canRunToLine, true);
+
+    const added = await ide.setBreakpoints(view.generation, [5, 15], 'c-source:abc');
+    assert.deepEqual(added.value.map(b => [b.requested, b.status]), [[5, 'bound'], [15, 'requested']]);
+    assert.deepEqual(await ide.command(view.generation, 'step:line-out', 'em44'), {accepted: true});
+    view = ide.read();
+    assert.deepEqual([view.line, view.stopReason], [12, 'step']);
+    assert.ok(view.stopId > 1);
+
+    await ide.setBreakpoints(view.generation, [], 'c-source:abc');
+    assert.deepEqual(await ide.runToLine(view.generation, 15, 'c-source:abc'), {accepted: true, value: {line: 15}});
+    view = ide.read();
+    assert.deepEqual([view.line, view.stopReason], [15, 'run-to']);
+
+    assert.deepEqual(await ide.command(view.generation, 'continue', 'em44'), {accepted: true});
+    assert.equal(ide.read().phase, 'idle');
+    assert.deepEqual(ended, [{exitCode: 0}]);
+    assert.equal(new TextDecoder().decode(debug.output.stdout), '14\n');
+});
+
+test('Stop from the IDE ends the EM session at once', async () => {
+    const {createCodeIdeSession} = await import('../overlay/scratch-gui/src/lib/code-ide-session.js');
+    const {createEmIdeAdapter} = await import('../overlay/scratch-gui/src/lib/bw-lang/em-ide-adapter.js');
+    const ide = createCodeIdeSession();
+    const debug = session(fakeRunner());
+    const ended = [];
+    ide.register(createEmIdeAdapter({session: debug, source: 's', onStopped: end => ended.push(end)}));
+    debug.setBreakpoints([13]);
+    await debug.start();
+    const {generation} = ide.read();
+    assert.deepEqual(await ide.command(generation, 'stop'), {accepted: true});
+    assert.equal(ide.read().phase, 'idle');
+    assert.deepEqual(ended, [null]);
+    assert.ok((await debug.continue()).unsupported, 'a stopped session runs nothing more');
+});

@@ -128,6 +128,17 @@ export function createEmSourceSession ({run, artifact, stdin, file, source = nul
             return execute(breakpointRun(stop.events), () => 'breakpoint');
         },
 
+        /** Run to `line` (a temporary breakpoint), stopping earlier at a breakpoint. */
+        runTo (line) {
+            if (!Number.isSafeInteger(line) || line < 1) {
+                return Promise.resolve({unsupported: 'run to a line needs a line number'});
+            }
+            const lines = [...new Set([...breakpoints, line])];
+            if (lines.length > MAX_BREAKPOINTS) return Promise.resolve({unsupported: `at most ${MAX_BREAKPOINTS} breakpoints`});
+            return execute({after: stop?.events ?? 0, breakpoints: lines},
+                at => at.line === line && !breakpoints.includes(line) ? 'run-to' : 'breakpoint');
+        },
+
         /** Step into, over or out from the current stop (or from the start). */
         step (kind) {
             const step = EM_SOURCE_STEP_COMMANDS[kind];

@@ -68,6 +68,11 @@ export const ACK_PLATFORMS = Object.freeze({
 const FORTRAN_DOS386_LABEL = Object.freeze({en: 'FreeDOS 386 (integer and text)', de: 'FreeDOS 386 (Ganzzahlen und Text)'});
 
 const metaFor = lang => lang === 'c' ? {language: 'c', label: 'C', suffix: 'c'} : ACK_SOURCE_LANGUAGES[lang];
+/** The file name the packaged compiler records for a one-file program (FIL of its line stops). */
+export const ackEntryFile = lang => metaFor(lang) ? `main.${metaFor(lang).suffix}` : null;
+/** Routes whose programs can run under em_int source line stops. */
+export const ackEmSourceDebuggable = route => Boolean(route && ['em22', 'em44'].includes(route.platform) &&
+    metaFor(route.lang) && metaFor(route.lang).language !== 'em');
 const packagedLanguageAvailable = (platform, meta) => meta.model ?
     meta.targets.includes(platform) : ackWasmLanguagesByTarget[platform]?.includes(meta.language) === true;
 let endpoint = null;
@@ -232,8 +237,10 @@ async function compilePackagedAck (files, entrypoints, expected, options) {
     try {
         const output = `program.${expected.compilerSuffix || format}`;
         const model = language === 'em' ? {model: metaFor(expected.lang).model, runtime: 'c'} : {};
+        // lineNumbers (ack -NL) gives em_int line stops for source debugging.
         const result = await compiler.compile({language, ...model, files, entrypoints,
-            output, optimize, ...(ackWasmSupportsTargets && {target: platform})}, {signal, onProgress});
+            output, optimize, ...(ackWasmSupportsTargets && {target: platform}),
+            ...(options.lineNumbers && language !== 'em' && {lineNumbers: true})}, {signal, onProgress});
         signal?.throwIfAborted();
         const {artifact} = result;
         if (result.language !== language || result.filename !== output ||

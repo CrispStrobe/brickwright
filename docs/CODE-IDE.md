@@ -175,13 +175,35 @@ which shows PRINT output while Code keeps the arrow. An authored-C image
 keeps the Debugger in front; its serial output is mirrored to the Controller's
 terminal in Play mode.
 
+**ACK programs on the in-app EM22/EM44 routes (C, Pascal, Modula-2, ACK
+BASIC, Fortran, Occam)** use ACK's full EM interpreter instead of an
+instruction stepper. With breakpoints set in the gutter, Run compiles the
+program with line information (`lineNumbers`, `ack -NL`) and runs it under
+em_int's line stops (CrispStrobe/ack#174). A line event is one executed
+`LIN`; em_int stops at a breakpoint line or at the step's target, comparing
+frames by Local Base, and reports the line, file and frame. Runs are
+deterministic for their input, so the
+[session](../overlay/scratch-gui/src/lib/bw-lang/em-source-session.js) keeps
+no paused interpreter: Continue, the three line steps and Run to cursor run
+the image again up to the next stop, and the console shows the output up to
+that stop. The [adapter](../overlay/scratch-gui/src/lib/bw-lang/em-ide-adapter.js)
+publishes these stops through the same IDE session as the 8051 route. em_int
+cannot list the lines that carry code in advance, so a breakpoint stays
+*requested* until a stop lands on it, and then shows as bound. Pause is not
+offered between stops. A package without line stops runs the program
+normally. The [tests](../test/em-source-session.test.mjs) drive the session
+through the real IDE session contract with a runner that applies em_int's
+rules to a trace measured on the native interpreter. They also run on a
+staged ACK package when `ACK_EM_PACKAGE` and `ACK_EM_LINES_IMAGE` are set.
+Cowgol's EM22 backend emits no line information yet.
+
 **CP1** keeps both meanings of Step on one 8049. The session preserves the
 target's `cp1` kind (one teaching command) beside `insn` (one 8049
 instruction), and the toolbar offers the teaching command first. CP1's own
 editor remains the place where listing and live memory are compared before a
 highlight; the 8051 route applies the same rule to its compiler listing.
 
-Still to do: locals and frames for C, and the other CrispBASIC targets. The [production-browser journey](../scripts/verify-code-source-debug-browser.mjs)
+Still to do: locals and frames for C, the other CrispBASIC targets (their EM targets through `#line` lowering onto the EM route), and line information from Cowgol. The [production-browser journey](../scripts/verify-code-source-debug-browser.mjs)
 for the 8051 lesson passes all 20 checks in Chromium on macOS
 ([receipt](receipts/code-source-debug-20261204/README.md)). It is not yet a CI
 gate, because it needs the opt-in GPL toolchain files staged locally.
