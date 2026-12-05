@@ -81,10 +81,14 @@ carry the same JSON-RPC over a native channel because they load
   `optionalServices`. Reads, writes and notification changes outside that set are refused
   before the universal blocklist, and `getServices` exposes only the allowed subset. A
   second extension cannot inherit the first extension's allowance.
-- **`ble.rs`** gained two methods that are **not** Scratch Link's: `getStatus` (adapter
-  permission + power) and `getServices` (enumeration, for `getPrimaryServices()`). A stock
-  Scratch Link answers both with method-not-found, which the web side treats as a missing
-  feature and not a failure.
+- **`ble.rs`** exposes the adapter state through `getStatus` and returns
+  service and characteristic metadata through `getServices`.
+- **Disconnecting in the built-in transport** releases the peripheral and keeps
+  the Scratch Link session open. A subsequent `gatt.connect()` on the same
+  selection can reuse that session's service grants and fetch fresh metadata.
+  Peers without the `gattDisconnect` capability use socket closure to release the
+  device. A dropped socket ends the discovery grant, so choose the device again
+  if its services are unavailable after reconnecting.
 - **`ble_state.rs` + `ble_apple.m`** read `CBManager.authorization` (a class property — no
   central created, no prompt) and a silent probe central's `state`. `requestDevice` asks
   before it scans and refuses with the reason, so the powered-off case is now a sentence
@@ -186,6 +190,37 @@ So the next report should not need guessing. In the log:
   never answered, and the frame names the method;
 - frames both ways then nothing → the failure is above the transport, in the
   extension's own chain.
+
+## Filtering BLE advertisements
+
+In the desktop app, `navigator.bluetooth.requestDevice()` can match names,
+advertised services, manufacturer data and service data through the built-in
+Rust scanner. A peripheral must match at least one entry in `filters` to
+appear in the chooser. Each entry requires all of its criteria.
+Use `exclusionFilters` to hide peripherals that match any of those entries.
+
+For example, to find production sensors by the high nibble of a service data
+byte while leaving development devices out of the chooser:
+
+```js
+const device = await navigator.bluetooth.requestDevice({
+    filters: [{
+        serviceData: [{
+            service: 0x181a,
+            dataPrefix: new Uint8Array([0x40]),
+            mask: new Uint8Array([0xf0])
+        }]
+    }],
+    exclusionFilters: [{namePrefix: 'Dev Sensor'}],
+    optionalServices: [0x181a]
+});
+```
+
+Include any services you intend to access in `filters[].services` or
+`optionalServices`. Service data matches only the advertisement. The native
+shim checks for service-data and exclusion support before scanning and reports
+`NotSupportedError` when the selected Scratch Link peer lacks either requested
+feature.
 
 ## Our Rust vs the reference, line by line (2026-08-28)
 
