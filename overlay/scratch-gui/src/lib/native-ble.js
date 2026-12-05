@@ -95,8 +95,13 @@ const decodeRpcFrame = data => {
 
 const rpcErrorDetail = error => {
     const detail = typeof error.data === 'string' && error.data;
-    return detail || error.message || 'Bluetooth request failed';
+    const message = typeof error.message === 'string' && error.message;
+    return detail || message || 'Bluetooth request failed';
 };
+
+// Stock Scratch Link reports loss of the radio or peripheral as an
+// Application Error reply with no request to associate it with.
+const isSessionApplicationError = message => message.id === null && message.error?.code === -32500;
 
 const replyToRpcRequest = (socket, {id, method}) => {
     if (socket.readyState !== WebSocket.OPEN) return;
@@ -195,8 +200,9 @@ class BleSession {
         ws.onerror = null;
         ws.onclose = null;
         ws.onmessage = null;
-        opening?.reject(error ?? connectionClosed());
-        this._pending.forEach(request => request.reject(connectionClosed()));
+        const cause = error ?? connectionClosed();
+        opening?.reject(cause);
+        this._pending.forEach(request => request.reject(cause));
         this._pending.clear();
 
         // Start native cleanup before a disconnect listener opens a replacement.
@@ -207,7 +213,7 @@ class BleSession {
                 bleLog('warn', 'ble', 'could not close Bluetooth socket', e.message);
             }
         }
-        this._emit('sessionDidClose', {code});
+        this._emit('sessionDidClose', {code, error});
     }
 
     _onMessage (socket, data) {
@@ -222,6 +228,7 @@ class BleSession {
             return;
         }
         if (kind === 'notification') {
+            if (message.method === 'sessionDidClose') return;
             // Characteristic data and scan updates are frequent enough to drown the log.
             if (message.method !== 'characteristicDidChange' && message.method !== 'didUpdatePeripheral') {
                 bleLog('info', 'ble', `◀ ${message.method}`, message.params);
@@ -232,6 +239,12 @@ class BleSession {
 
         // JSON-RPC IDs are independent in each direction. Only replies can
         // settle a local request, even when the peer sends a call with its ID.
+        if (isSessionApplicationError(message)) {
+            const detail = rpcErrorDetail(message.error);
+            bleLog('warn', 'ble', 'Scratch Link session error', detail);
+            this._retireSocket(socket, 1000, {closeTransport: true, error: new DOMException(detail, 'NetworkError')});
+            return;
+        }
         const pending = this._pending.get(message.id);
         if (!pending) {
             if (message.id === null && message.error) {
@@ -478,6 +491,7 @@ export const scratchLinkRouteReport = ({signal} = {}) => new Promise(resolve => 
             }
             // Stock Scratch Link can send a session error without a request ID.
             out['scan failed'] = reason;
+            if (isSessionApplicationError(msg)) return finish();
         } else if (msg.id === 1) {
             out['discover reply'] = 'accepted (result is null by design)';
         } else if (msg.method === 'didDiscoverPeripheral') {
