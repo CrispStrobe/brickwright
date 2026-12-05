@@ -103,3 +103,9 @@ and the interpreter terminates an excessive writer inside its worker. The Stage 
 with the supplier's 30-second limit per compiler or interpreter phase. Compilation errors and runtime faults report
 the logical `main.pas` line when P5 supplies it. The browser replay checks the staged assets, including checksum edits.
 The editor integration adds separate checks for the toolbar, green flag, Stop and saved projects.
+
+### Local replay of the staged package, 5 December 2026
+
+On Linux x86-64 at Brickwright `c5ab3e276673a3dd2cf96f874de5ff9983777778`, Python 3.12.16 built the P5 tools twice from the pinned sources, once with the native ACK SDK and once with the released ACK Wasm compiler under Node 24.22.3. Both builds reproduced the image and receipt hashes above. `cmp` found the two 57,693-byte archives identical (SHA-256 `ae1ace5b6e7244d1be4661a0f503f0d721bf2fc4337e870bc52abc63e45654d9`). The staging test restored a fresh destination from the cached archives with network calls disabled and verified an intact destination with the cache removed.
+
+The native fixture and CrispLib reports matched their checked-in references byte for byte. After the fixture server closed, Chromium 158.0.8127.0 used the staged package in 25 fresh ACK workers. The arithmetic edit produced `42` then `48`. The checksum edit produced `10673` then `14736`, and all seven CRC vectors matched the native output and P-code hash. The same run covered compile and runtime diagnostics, Stop and a fresh run after cancellation. [Native fixture report](native-reference.json) · [CrispLib vector report](https://github.com/CrispStrobe/CrispLib/blob/f30fe40cd8fca6df50cfcb9686a9cd73defdafab/reports/2026-12-05/pascal-p5-crc.json)
