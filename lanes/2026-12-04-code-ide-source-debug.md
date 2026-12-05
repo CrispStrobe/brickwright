@@ -122,9 +122,16 @@ Requested by the repository owner in the same session.
 - Brickwright: `bw-lang/em-source-session.js` drives that runner with the
   instruction-level debugger's stop shape (id, reason, location). Fake-runner
   tests plus a real-runner test (`ACK_EM_PACKAGE`, `ACK_EM_LINES_IMAGE`).
-- Measured: C and Pascal emit lines with `-NL`; ACK BASIC does not build in
-  the Dec 1 native staging at all (driver "fatal internal error"), so it was
-  not checked. Cowgol's EM22 backend emits no `lin` (its IR has no line
+- Measured: C and Pascal emit lines with `-NL`. Rechecked 2026-12-05 with
+  the current native staging and the line-stop em_int, EM22 and EM44: ACK
+  BASIC now builds and steps its own line numbers (FOR loop 10,20,30,20,30,
+  20,30,40; `-B30` hits once per pass) but records no file, so stops say
+  `<unknown>`; Algol 68S likewise. Modula-2 and Occam name their file
+  (Modula-2 first runs 103 libm2 line events, under the 256-stop skip limit).
+  Fortran goes through f2c: its stops carry lines of a temporary C file.
+  Brickwright: `ackLineStopAuthored(lang)` treats `<unknown>` as the program
+  for BASIC and Algol 68S, and `ackEmSourceDebuggable` leaves Fortran out
+  (`test/ack-em-line-stops.test.mjs`). Cowgol's EM22 backend emits no `lin` (its IR has no line
   numbers): a Cowgol change, not started.
 - ACK PR: CrispStrobe/ack#174 (CI queued behind the org's runner backlog);
   a two-line conflict with #172 is expected for whichever merges second.

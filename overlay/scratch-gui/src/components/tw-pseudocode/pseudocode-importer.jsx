@@ -85,7 +85,8 @@ import {loadProjectPreservingHistory} from '../../lib/bw-project-history.js';
 import {planCircuitMachineSwitch} from '../../lib/circuit-machine-switch.js';
 import {ACK_SOURCE_LANGUAGES, ackRouteAvailable, ackRouteFor, ackInAppRoutes, ackAvailableRoutes, ackArtifactExportRoutes, ackArtifactFormat, ackProfileLabel, compileAck, ackMachineConfig,
     ackDiskImage, ackFirmware, ackActionPrefix, ackExternalEmSourceLanguage,
-    ackUsesPackagedCompiler, isAckEm, isAckSourceLanguage, ackEntryFile, ackEmSourceDebuggable} from '../../lib/bw-lang/ack.js';
+    ackUsesPackagedCompiler, isAckEm, isAckSourceLanguage, ackEntryFile, ackEmSourceDebuggable,
+    ackLineStopAuthored} from '../../lib/bw-lang/ack.js';
 import {createAckEmDebugSession, runAckEmWorker, runAckExternalEm} from '../../lib/bw-lang/ack-em-console.js';
 import {ACK_EM_MAX_IMAGE_BYTES, readAckEmImagePlatform} from '../../../static/ack-em22/runtime.mjs';
 import {PDP11_DEVICE, PDP11_LICENSE, downloadPdp11Disk, readPdp11Disk, runAckPdp11} from '../../lib/bw-lang/ack-pdp11.js';
@@ -8588,7 +8589,8 @@ ${pseudo}`;
      * line stops. The Code tab's debugger owns it until the program ends or
      * Stop; the console shows the output up to the current stop.
      */
-    async runAckEmDebug (route, image, {source, lang, file = ackEntryFile(lang), isAuthored, emText = null,
+    async runAckEmDebug (route, image, {source, lang, file = ackEntryFile(lang),
+        isAuthored = ackLineStopAuthored(lang), emText = null,
         selection, signal, current}) {
         const decoder = new TextDecoder();
         const listeners = new Set();

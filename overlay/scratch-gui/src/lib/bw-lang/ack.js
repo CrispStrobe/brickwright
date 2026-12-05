@@ -70,9 +70,22 @@ const FORTRAN_DOS386_LABEL = Object.freeze({en: 'FreeDOS 386 (integer and text)'
 const metaFor = lang => lang === 'c' ? {language: 'c', label: 'C', suffix: 'c'} : ACK_SOURCE_LANGUAGES[lang];
 /** The file name the packaged compiler records for a one-file program (FIL of its line stops). */
 export const ackEntryFile = lang => metaFor(lang) ? `main.${metaFor(lang).suffix}` : null;
+// em_int line stops name the file from the frontend's FIL record. ACK BASIC
+// and Algol 68S record line numbers but no file, so their stops report
+// "<unknown>"; runtime libraries built without -NL emit no line events, so
+// such a stop is on the program. Fortran runs through f2c: its line numbers
+// belong to a temporary C file and cannot be shown in the editor.
+const NAMELESS_LINE_LANGUAGES = new Set(['basic', 'algol68']);
+const UNMAPPED_LINE_LANGUAGES = new Set(['em', 'fortran']);
 /** Routes whose programs can run under em_int source line stops. */
 export const ackEmSourceDebuggable = route => Boolean(route && ['em22', 'em44'].includes(route.platform) &&
-    metaFor(route.lang) && metaFor(route.lang).language !== 'em');
+    metaFor(route.lang) && !UNMAPPED_LINE_LANGUAGES.has(metaFor(route.lang).language));
+/** Is an em_int line stop on the editor's text for an ACK source language? */
+export const ackLineStopAuthored = lang => {
+    const entry = ackEntryFile(lang);
+    const nameless = NAMELESS_LINE_LANGUAGES.has(metaFor(lang)?.language);
+    return at => at.file === entry || (nameless && at.file === '<unknown>');
+};
 const packagedLanguageAvailable = (platform, meta) => meta.model ?
     meta.targets.includes(platform) : ackWasmLanguagesByTarget[platform]?.includes(meta.language) === true;
 let endpoint = null;
