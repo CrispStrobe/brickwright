@@ -56,6 +56,8 @@ import {basicProfileFor, basicProfilesFor, basicProfileChoices, basicProfileComp
 import {lowerMachinePseudocode, machinePseudocodeProfileFor} from '../../lib/machine-pseudocode.js';
 import {readLocalCodeProgram} from '../../lib/bw-machines/local-code-program.js';
 import {libraryMedia, loadLibraryFloppy, loadPicoBasicFirmware, openLibraryMedia} from '../../lib/bw-machines/library-media.js';
+import {GPASCAL_ACTION, GPASCAL_ROM_SHA256, gPascalSource} from '../../lib/bw-machines/gpascal.js';
+import {getMachineStore} from '../../lib/bw-machines/machine-store-instance.js';
 import {runCpmForth, runMachineConfig} from '../../lib/bw-machines/run-machine.js';
 import {resolveGuestDownloads} from '../../lib/bw-machines/guest-downloads.js';
 import {logoStarter, readBerkeleyLogoCode} from '../../lib/bw-machines/berkeley-logo.js';
@@ -8317,11 +8319,78 @@ ${pseudo}`;
         }
     }
 
+    async runGPascal () {
+        const {codeDocument, lang, busy, running} = this.state;
+        const device = this.codeDevice();
+        if (busy || running || lang !== 'pascal' || codeDocument?.pascal?.engine !== 'gpascal' ||
+            pascalRouteRefusal(codeDocument, device)) return;
+        const source = this.activeCode();
+        const vm = this.props.vm;
+        const codeRoute = this._codeRunRoute;
+        const controller = new AbortController();
+        const {signal} = controller;
+        let session;
+        const matchesSource = () => this.state.lang === 'pascal' && this.state.codeDocument?.pascal?.engine === 'gpascal' &&
+            this.activeCode() === source;
+        const build = {signal, stopOnCodeStop: true, matchesSource, abort: () => {
+            controller.abort();
+            session?.reset();
+        }};
+        this._libraryBuild = build;
+        const isCurrent = () => !this._unmounted && !signal.aborted && this.props.vm === vm &&
+            this._codeRunRoute === codeRoute && this.codeDevice() === device && matchesSource();
+        this.setState({busy: true, output: null, status: 'G-Pascal · VIA'});
+        try {
+            gPascalSource(source);
+            const machines = (await getMachineStore().list()).filter(config =>
+                config.machine === 'gpascal' && config.executionMode !== 'wired' && config.slots?.rom?.url &&
+                (!config.slots.rom.sha256 || config.slots.rom.sha256.toLowerCase() === GPASCAL_ROM_SHA256));
+            if (!isCurrent()) return;
+            if (!machines.length) throw new Error('Import a G-Pascal v4.07 ROM in Code or File → Machines.');
+            const selected = machines.length === 1 ? machines[0].id :
+                await this.chooseCodeTarget('G-Pascal v4.07', machines.map(config => ({id: config.id, label: config.title || config.id})));
+            if (!selected || !isCurrent()) return;
+            const rom = machines.find(config => config.id === selected).slots.rom;
+            const config = {title: 'G-Pascal v4.07', machine: 'gpascal', executionMode: 'functional',
+                slots: {rom: {url: rom.url, sha256: GPASCAL_ROM_SHA256}}};
+            await runMachineConfig(config, {isCurrent, signal, codeRoute, awaitBoot: true, controllerConsole: true,
+                onGPascalReady: attached => { session = attached; }});
+            if (!isCurrent()) return;
+            if (!session) throw new Error('The G-Pascal board did not attach.');
+            setCircuitView({fullWidth: false, dock: 'controller'});
+            await session.run(source, {signal, isCurrent});
+            if (isCurrent()) this.setState({status: ''});
+        } catch (error) {
+            if (isCurrent()) this.setState({status: this.L.stError(error.message)});
+        } finally {
+            this.finishLibraryBuild(build, isCurrent);
+        }
+    }
+
+    async importGPascalRom (file) {
+        const vm = this.props.vm;
+        const owns = () => !this._unmounted && this.props.vm === vm && this.state.codeDocument?.pascal?.engine === 'gpascal';
+        try {
+            if (file.size !== 32768) throw new Error('G-Pascal v4.07 requires a 32,768-byte ROM.');
+            const {sha256Hex} = await import('../../lib/bw-machines/activate.js');
+            const bytes = new Uint8Array(await file.arrayBuffer());
+            if (await sha256Hex(bytes) !== GPASCAL_ROM_SHA256) throw new Error('G-Pascal v4.07 ROM checksum mismatch.');
+            if (!owns()) return;
+            const url = 'data:application/octet-stream;base64,' + btoa(String.fromCharCode(...bytes));
+            await getMachineStore().put({id: 'gpascal-v407-local', title: 'G-Pascal v4.07', machine: 'gpascal',
+                executionMode: 'functional', slots: {rom: {url, sha256: GPASCAL_ROM_SHA256}}});
+            if (owns()) this.setState({status: 'G-Pascal v4.07 · ROM ready'});
+        } catch (error) {
+            if (owns()) this.setState({status: this.L.stError(error.message)});
+        }
+    }
+
     async runAck (download = false, compilerDevice = this.codeDevice(), platform) {
         const {lang} = this.state;
         const device = this.codeDevice();
         const source = this.activeCode();
         if ((device && device !== compilerDevice) || this.state.busy || this.state.running || !source.trim()) return;
+        if (lang === 'pascal' && this.state.codeDocument?.pascal?.engine === 'gpascal') return;
         const refusal = lang === 'pascal' && pascalRouteRefusal(this.state.codeDocument, device, platform);
         if (refusal) {
             this.setState({status: refusal});
@@ -11617,6 +11686,7 @@ ${document.code}` : document.code;
             ? this.selectedBasicProfile() : null;
         const is8086Pseudocode = this.state.lang === 'pseudocode' && asmTargetForDevice(this.currentDevice()) === 'i8086';
         const pascalDocument = this.state.lang === 'pascal' && this.state.codeDocument;
+        const gPascal = pascalDocument?.pascal?.engine === 'gpascal';
         const pascalRefusal = pascalDocument && pascalRouteRefusal(pascalDocument, codeDevice);
         const actionChoice = (stateKey, options) => {
             if (pascalRefusal && stateKey.startsWith('run:pascal:')) return {
@@ -12002,14 +12072,17 @@ ${document.code}` : document.code;
                                 {this.L.basicCrispReset}
                             </button>
                         ) : null}
-                        {isAckSourceLanguage(this.state.lang) &&
+                        {gPascal && <button type="button" data-code-action="run" data-testid={GPASCAL_ACTION}
+                            style={actionBtn} disabled={compilerActionDisabled || Boolean(pascalRefusal)}
+                            onClick={() => this.runGPascal()}>▶ G-Pascal v4.07 · VIA</button>}
+                        {!gPascal && isAckSourceLanguage(this.state.lang) &&
                             !(codeDevice ? ackRouteAvailable(this.state.lang, codeDevice) : ackInAppRoutes(this.state.lang).length) &&
                             <div data-overflow-action data-testid="bw-ack-compiler-unavailable">
                                 {german ? 'Für diese Auswahl gibt es kein ausführbares ACK-Profil.' :
                                     'No runnable ACK profile is available for this selection.'}
                             </div>}
                         {pascalRefusal && <div data-overflow-action data-testid="bw-pascal-unavailable">{pascalRefusal}</div>}
-                        {ackCodeRoutes.map(route => {
+                        {!gPascal && ackCodeRoutes.map(route => {
                             const id = ackActionPrefix(route, codeDevice);
                             const disabled = compilerActionDisabled || Boolean(pascalDocument &&
                                 pascalRouteRefusal(pascalDocument, codeDevice, route.platform));
@@ -12028,7 +12101,7 @@ ${document.code}` : document.code;
                                 </button>
                             </React.Fragment>;
                         })}
-                        {!codeDevice && !basicEmTarget && ackArtifactExportRoutes(this.state.lang)
+                        {!gPascal && !codeDevice && !basicEmTarget && ackArtifactExportRoutes(this.state.lang)
                             .filter(route => !ackCodeRoutes.some(candidate => candidate.platform === route.platform)).map(route => (
                             <button key={route.platform} type="button" data-code-action="download"
                                 data-testid={`bw-ack-export-${route.platform}`} style={actionBtn}
@@ -12729,7 +12802,7 @@ ${document.code}` : document.code;
             const key = primary.run.length ? runChoiceKey : 'download:' + language + ':' + (codeDevice || '');
             const choice = actionChoice(key, genericProfiles);
             const pascal = pascalDocument?.pascal;
-            const engines = pascal && [...new Set(['ack', pascal.engine, ...Object.keys(pascal.drafts || {})])];
+            const engines = pascal && [...new Set(['ack', 'gpascal', pascal.engine, ...Object.keys(pascal.drafts || {})])];
             return <>
                 {pascal && <label>
                     {german ? 'Dialekt' : 'Dialect'}{' '}
@@ -12741,9 +12814,18 @@ ${document.code}` : document.code;
                                 output: null, status: ''}));
                         }}>
                         {engines.map(engine => <option key={engine} value={engine}>
-                            {engine === 'ack' ? 'ACK Pascal' : engine}
+                            {engine === 'ack' ? 'ACK Pascal' : engine === 'gpascal' ? 'G-Pascal' : engine}
                         </option>)}
                     </select>
+                </label>}
+                {gPascal && <label>
+                    {german ? 'Lokales v4.07-ROM laden' : 'Load local v4.07 ROM'}{' '}
+                    <input type="file" accept=".bin,.rom" data-testid="bw-gpascal-rom" disabled={this.state.busy}
+                        onChange={event => {
+                            const file = event.target.files?.[0];
+                            event.target.value = '';
+                            if (file) this.importGPascalRom(file);
+                        }} />
                 </label>}
                 {pascal?.provider && <span data-testid="bw-pascal-provider">
                     {german ? 'Bibliothek' : 'Library provider'}{' · '}

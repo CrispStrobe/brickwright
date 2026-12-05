@@ -44,6 +44,7 @@ import {
 import { parseCondition } from './condition.js';
 import {createLinuxConsole, TERMINAL_COLS, TERMINAL_ROWS} from './linux-console.js';
 import {capturePublishedFramebuffer, createGrayFramebufferVideo, grayFramebufferSpec} from '../bw-machines/gray-framebuffer.js';
+import {createGPascalSerial} from '../bw-machines/gpascal.js';
 import {createReadyGatedInput} from './ready-gated-input.js';
 import {createTerminalOutput} from './terminal-output.js';
 import {picoBasicAtPrompt, picoBasicConsoleSpec} from '../bw-machines/pico-basic-source.js';
@@ -2920,6 +2921,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             // LINE-buffer the byte stream: one array entry per byte rendered
             // "B\nB\nC\n…" in the console. CR is display noise; LF ends a line.
             adapter.onSerial((byte) => {
+                runner.gPascalSerial?.receive(byte);
                 if (terminalOutput) terminalOutput.push(byte);
                 const ch = String.fromCharCode(byte & 0x7f);
                 if (serialTerminal) {
@@ -3285,6 +3287,12 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             } else if (spec.publishAt !== undefined) {
                 delete runner.sendSerial;
             }
+        }
+        if (targetOpts.gpascal) {
+            const serial = createGPascalSerial({sendByte: runner.sendSerial, timeMs: runner.timeMs});
+            runner.gPascalSerial = serial;
+            runner.terminalName = 'G-Pascal · VIA';
+            terminalFrame = serial.tick;
         }
         if (targetOpts.py65mon) runner.console6502Source = 'py65mon';
         if ((bootMedia?.profile === 'eater' && bootMedia.name === 'basic.rom') ||
@@ -4869,6 +4877,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         },
 
         stop() {
+            runner.gPascalSerial?.reset();
             if (mediaLaunch) {
                 cpmAutoRun = null;
                 finishMediaLaunch(true);
@@ -5135,7 +5144,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         },
 
         /** Reset registers only, or reset and clear RAM. The TUI's R) and W). */
-        resetCpu() { if (target) { target.reset(); trace.record(target, 'reset', {variables: runner.variables()}); emit(); } },
+        resetCpu() { if (target) { runner.gPascalSerial?.reset(); target.reset(); trace.record(target, 'reset', {variables: runner.variables()}); emit(); } },
         wipe() {
             if (!target || typeof target.wipe !== 'function') return { refused: 'this engine cannot wipe memory' };
             target.wipe();
@@ -6085,6 +6094,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             hddSnapshotOwner = {};
             i8086ExecutionResult = null;
             destroyed = true;
+            runner.gPascalSerial?.reset();
             disposeTerminal?.();
             disposeTerminal = null;
             terminalFrame = null;
