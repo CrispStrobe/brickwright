@@ -5,9 +5,9 @@
  * (`apps/tauri/src-tauri/src/scratchlink/`), which is how the stock Scratch
  * hardware extensions already reach real hubs inside the app: scratch-vm's
  * `io/ble.js` dials `ws://127.0.0.1:20111/scratch/ble` without knowing it is
- * talking to us. This module is the same protocol for OUR code — the Web
- * Bluetooth shim and the diagnostics panel — plus two methods only our server
- * has (`getStatus`, `getServices`; see the Rust module header).
+ * talking to us. The Web Bluetooth shim and diagnostics panel use this client
+ * with Brickwright's native extensions for adapter status, discovery, and
+ * GATT connections.
  *
  * One session for the whole app, because there is one radio and the native side
  * tracks exactly one connected peripheral. A second concurrent session would
@@ -35,6 +35,8 @@ export const isNativeApp = () =>
 const SOCKET_CONNECTING = 0;
 const OPEN_TIMEOUT_MS = 8000;
 const REQUEST_TIMEOUT_MS = 20000;
+
+const connectionClosed = () => new DOMException('Bluetooth connection closed', 'NetworkError');
 
 const abortReason = signal => (signal.reason === undefined
     ? new DOMException('Bluetooth request cancelled', 'AbortError')
@@ -133,7 +135,8 @@ class BleSession {
             ws = new WebSocket(url);
         } catch (e) {
             bleLog('error', 'ble', 'WebSocket constructor threw', e.message);
-            return Promise.reject(new Error(`cannot reach the built-in Bluetooth service: ${e.message}`));
+            return Promise.reject(new DOMException(
+                `cannot reach the built-in Bluetooth service: ${e.message}`, 'NetworkError'));
         }
         const opening = {};
         this._ws = ws;
@@ -141,9 +144,10 @@ class BleSession {
         opening.promise = new Promise((resolve, reject) => {
             const timer = setTimeout(() => {
                 if (this._opening !== opening) return;
-                const error = new Error(
+                const error = new DOMException(
                     'the built-in Bluetooth service did not answer. ' +
-                    'It runs inside the Brickwright app — this will not work in a web browser.'
+                    'It runs inside the Brickwright app — this will not work in a web browser.',
+                    'NetworkError'
                 );
                 this._retireSocket(ws, 1006, {closeTransport: true, error});
                 bleLog('error', 'ble', 'connect timed out', url);
@@ -167,7 +171,9 @@ class BleSession {
             ws.onclose = event => {
                 if (this._ws !== ws) return;
                 const wasOpening = !!this._opening;
-                const error = wasOpening && new Error('the built-in Bluetooth service refused the connection');
+                const error = wasOpening ?
+                    new DOMException('the built-in Bluetooth service refused the connection', 'NetworkError') :
+                    undefined;
                 this._retireSocket(ws, event.code, {error});
                 bleLog(wasOpening ? 'error' : 'warn', 'ble',
                     'socket closed', `code=${event.code} reason=${event.reason || '(none)'}`);
@@ -189,8 +195,8 @@ class BleSession {
         ws.onerror = null;
         ws.onclose = null;
         ws.onmessage = null;
-        opening?.reject(error || new Error('Bluetooth connection closed'));
-        this._pending.forEach(request => request.reject(new Error('Bluetooth connection closed')));
+        opening?.reject(error ?? connectionClosed());
+        this._pending.forEach(request => request.reject(connectionClosed()));
         this._pending.clear();
 
         // Start native cleanup before a disconnect listener opens a replacement.
@@ -279,12 +285,12 @@ class BleSession {
         const ws = this._ws;
         await waitForOpen(opening, signal);
         if (signal?.aborted) throw abortReason(signal);
-        if (this._ws !== ws || ws?.readyState !== WebSocket.OPEN) throw new Error('Bluetooth connection closed');
+        if (this._ws !== ws || ws?.readyState !== WebSocket.OPEN) throw connectionClosed();
         const id = this._nextId++;
         const frame = JSON.stringify({jsonrpc: '2.0', id, method, params});
         bleLog('debug', 'ble', `▶ ${method}`);
         if (signal?.aborted) throw abortReason(signal);
-        if (this._ws !== ws || ws?.readyState !== WebSocket.OPEN) throw new Error('Bluetooth connection closed');
+        if (this._ws !== ws || ws?.readyState !== WebSocket.OPEN) throw connectionClosed();
         return new Promise((resolve, reject) => {
             const cleanup = () => {
                 clearTimeout(timer);
@@ -310,7 +316,7 @@ class BleSession {
             try {
                 ws.send(frame);
             } catch (e) {
-                fail(e);
+                fail(this._ws !== ws || ws.readyState !== WebSocket.OPEN ? connectionClosed() : e);
             }
         });
     }

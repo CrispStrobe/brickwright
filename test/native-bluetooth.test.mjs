@@ -328,7 +328,7 @@ test('a late close from a timed-out socket cannot interrupt a Bluetooth retry', 
     t.after(unsubscribe);
 
     const first = session.open();
-    const timedOut = assert.rejects(first, /built-in Bluetooth service did not answer/);
+    const timedOut = assert.rejects(first, {name: 'NetworkError', message: /built-in Bluetooth service did not answer/});
     expireOpen();
     await timedOut;
 
@@ -417,7 +417,7 @@ describe('closing the shared native Bluetooth socket', () => {
         old.open();
         await opening;
 
-        const request = assert.rejects(session.request('ping', {}), /Bluetooth connection closed/);
+        const request = assert.rejects(session.request('ping', {}), {name: 'NetworkError', message: /Bluetooth connection closed/});
         request.catch(() => {});
         await Promise.resolve();
         let reconnect;
@@ -460,10 +460,26 @@ describe('closing the shared native Bluetooth socket', () => {
         assert.equal(session.isOpen, true);
     });
 
+    test('a socket that closes during send rejects with NetworkError and releases its pending request', async t => {
+        const sockets = useControlledSockets(t);
+        const session = getSession();
+        const opening = session.open();
+        const socket = sockets[0];
+        socket.open();
+        await opening;
+        t.mock.method(socket, 'send', () => {
+            socket.close();
+            throw new DOMException('socket is closing', 'InvalidStateError');
+        });
+        await assert.rejects(session.request('ping', {}), {name: 'NetworkError'});
+        assert.equal(session._pending.size, 0);
+        socket.finishClose();
+    });
+
     test('a peer that refuses the handshake still reports the refusal', async t => {
         const sockets = useControlledSockets(t);
         const session = getSession();
-        const opening = assert.rejects(session.open(), /refused the connection/);
+        const opening = assert.rejects(session.open(), {name: 'NetworkError', message: /refused the connection/});
         sockets[0].finishClose();
         await opening;
         assert.equal(session.isOpen, false);
@@ -597,6 +613,17 @@ describe('a hub connection, end to end', () => {
             if (message.method !== 'connect') return handle(socket, message);
             socket.onmessage({data: JSON.stringify({id: message.id, result: null})});
             socket.close();
+        });
+        await assert.rejects(gatt.connect(), {name: 'NetworkError'});
+        assert.equal(gatt.connected, false);
+    });
+
+    test('transport loss before the connect reply rejects with NetworkError', async t => {
+        const {gatt} = await pickHub();
+        const handle = native.handle.bind(native);
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'connect') return handle(socket, message);
+            socket.onclose({code: 1006});
         });
         await assert.rejects(gatt.connect(), {name: 'NetworkError'});
         assert.equal(gatt.connected, false);
@@ -923,6 +950,58 @@ describe('a hub connection, end to end', () => {
         await gatt.connect();
         assert.equal((await gatt.getPrimaryService(BOOST_SERVICE)).uuid, BOOST_SERVICE);
         gatt.disconnect();
+    });
+
+    test('pending reads and writes report NetworkError when the transport drops', async t => {
+        const {gatt} = await pickHub();
+        await gatt.connect();
+        const service = await gatt.getPrimaryService(BOOST_SERVICE);
+        const characteristic = await service.getCharacteristic(BOOST_CHAR);
+        const handle = native.handle.bind(native);
+        const sent = new Set();
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'read' && message.method !== 'write') return handle(socket, message);
+            sent.add(message.method);
+            if (sent.size === 2) socket.onclose({code: 1006});
+        });
+
+        await Promise.all([
+            assert.rejects(characteristic.readValue(), {name: 'NetworkError'}),
+            assert.rejects(characteristic.writeValueWithResponse(new Uint8Array([9])), {name: 'NetworkError'})
+        ]);
+        assert.deepEqual(sent, new Set(['read', 'write']));
+        assert.equal(gatt.connected, false);
+        assert.equal(characteristic.value, null);
+    });
+
+    test('a write reply cannot resolve on a connection that has since closed', async t => {
+        const {gatt} = await pickHub();
+        await gatt.connect();
+        const service = await gatt.getPrimaryService(BOOST_SERVICE);
+        const characteristic = await service.getCharacteristic(BOOST_CHAR);
+        const handle = native.handle.bind(native);
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'write') return handle(socket, message);
+            socket.onmessage({data: JSON.stringify({id: message.id, result: 1})});
+            socket.onclose({code: 1006});
+        });
+        await assert.rejects(characteristic.writeValueWithoutResponse(new Uint8Array([9])), {name: 'NetworkError'});
+        assert.equal(gatt.connected, false);
+    });
+
+    test('a write refusal on a live connection keeps the native error detail', async t => {
+        const characteristic = await characteristicFixture(t);
+        const handle = native.handle.bind(native);
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'write') return handle(socket, message);
+            socket.deliver({id: message.id, error: {
+                code: -32000, message: 'Server Error', data: 'write was refused'
+            }});
+        });
+        await assert.rejects(characteristic.writeValue(new Uint8Array([9])), {
+            name: 'Error', code: -32000, message: 'write was refused'
+        });
+        assert.equal(characteristic.service.device.gatt.connected, true);
     });
 
     test('old characteristics stop receiving notifications and cannot write after reconnect', async () => {
