@@ -669,26 +669,9 @@ struct BLEScanFilter {
                 guard let prefix = i.value["dataPrefix"], let mask = i.value["mask"] else {
                     return false
                 }
-                // create an array that is the result of the prefix and mask AND'ed
-                let maskedPrefix = prefix.enumerated().map { (key, value) in
-                    return value & mask[key]
-                }
-                // if discovered device has ManufacturerData, take the first slice and AND it with the mask
-                // return true if the masked prefix from the extension matches the masked data supplied by the device
-                if let deviceData = advertisementData[CBAdvertisementDataManufacturerDataKey] as? Data {
-                    // take two first bytes of advertisementData and use as Device ID
-                    let deviceId = UInt16(deviceData[0]) | UInt16(deviceData[1]) << 8;
-                    // take remaining number of bytes equal to the length of the mask to be used for comparison
-                    let devicePrefix = [UInt8](deviceData).dropFirst(2).prefix(mask.count)
-
-                    let maskedDevice = devicePrefix.enumerated().map { (key, value) in
-                        return value & mask[key]
-                    }
-                    if deviceId != id || maskedPrefix != maskedDevice {
-                        return false
-                    }
-                } else {
-                    // no manufacturerData available from device
+                guard let deviceData = advertisementData[CBAdvertisementDataManufacturerDataKey] as? Data,
+                      matchesManufacturerAdvertisement(deviceData, companyIdentifier: id,
+                                                       prefix: prefix, mask: mask) else {
                     return false
                 }
             }

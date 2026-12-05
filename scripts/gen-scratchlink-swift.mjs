@@ -45,7 +45,7 @@ const EDITS = [{
 }];
 
 /**
- * Whole-file rewrites, for changes too repetitive to list line by line.
+ * Pattern rewrites for aliases and complete algorithm blocks.
  *
  * `uint16`/`uint32` are Darwin's lowercase C typealiases. They resolve when
  * building for macOS and NOT for iOS — which is why a clean local macOS build
@@ -63,6 +63,18 @@ const REWRITES = [{
     pattern: /\buint(8|16|32|64)\b/g,
     replace: (_, bits) => `UInt${bits}`,
     why: 'lowercase Darwin uint aliases do not exist on iOS',
+}, {
+    file: 'BLESession.swift',
+    pattern: /^                \/\/ create an array that is the result of the prefix and mask AND'ed\n[\s\S]*?\n(?=            }\n        }\n\n        \/\/ nothing failed)/m,
+    replace: [
+        '                guard let deviceData = advertisementData[CBAdvertisementDataManufacturerDataKey] as? Data,',
+        '                      matchesManufacturerAdvertisement(deviceData, companyIdentifier: id,',
+        '                                                       prefix: prefix, mask: mask) else {',
+        '                    return false',
+        '                }',
+        '',
+    ].join('\n'),
+    why: 'validate manufacturer data before comparing the identifier and payload',
 }];
 
 const check = process.argv.includes('--check');
