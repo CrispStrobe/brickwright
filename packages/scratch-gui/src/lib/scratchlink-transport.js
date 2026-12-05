@@ -37,9 +37,9 @@ const L10N = Object.freeze({
         nativeLabel: 'Native channel (no socket)',
         nativeDetail: 'Carry the same messages through the app itself, opening no socket at all. For webviews that refuse one.',
         originalLabel: 'Original Scratch Link (Apple)',
-        originalDetail: 'The reference implementation from the Scratch Foundation, vendored unmodified. Where the others and this disagree, this one is right.',
+        originalDetail: 'The Scratch Foundation’s Swift reference implementation.',
         nativeWhy: 'only inside the installed app',
-        originalWhy: 'only on iPhone, iPad and Mac',
+        originalWhy: 'App connection pending',
         panelTitle: 'How Scratch Link connects',
         panelIntro: 'This is how the Scratch Link messages reach the radio. It does not change ' +
             'which connection an extension uses — that stays in the extension’s own blocks.',
@@ -54,9 +54,9 @@ const L10N = Object.freeze({
         nativeLabel: 'Nativer Kanal (ohne Socket)',
         nativeDetail: 'Dieselben Nachrichten durch die App selbst tragen, ganz ohne Socket. Für Webviews, die keinen zulassen.',
         originalLabel: 'Original Scratch Link (Apple)',
-        originalDetail: 'Die Referenz-Implementierung der Scratch Foundation, unverändert eingebunden. Wo die anderen und diese sich widersprechen, hat diese recht.',
+        originalDetail: 'Die Swift-Referenzimplementierung der Scratch Foundation.',
         nativeWhy: 'nur in der installierten App',
-        originalWhy: 'nur auf iPhone, iPad und Mac',
+        originalWhy: 'App-Anbindung steht noch aus',
         panelTitle: 'Wie Scratch Link verbindet',
         panelIntro: 'So erreichen die Scratch-Link-Nachrichten das Funkmodul. Es ändert nicht, ' +
             'welche Verbindung eine Erweiterung nutzt — das bleibt in ihren eigenen Blöcken.',
@@ -91,10 +91,8 @@ export const transportsFor = locale => [
         id: 'original',
         label: t(locale, 'originalLabel'),
         detail: t(locale, 'originalDetail'),
-        // Wired now, through a Tauri plugin carrying the vendored Swift
-        // (plugins/scratchlink-original). Apple-only because the reference is
-        // Swift/CoreBluetooth; Android keeps our Rust routes.
-        available: () => isNativeApp() && isApple(),
+        // The iOS plugin builds, but the webview still uses the Rust bridge.
+        available: () => false,
         why: t(locale, 'originalWhy'),
     },
 ];

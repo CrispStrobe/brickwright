@@ -13,11 +13,15 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync, readdirSync} from 'node:fs';
+import {mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
+import {tmpdir} from 'node:os';
 import path from 'node:path';
 
 const DIR = path.resolve(import.meta.dirname, '../apps/tauri/src-tauri/vendor/scratch-link-swift');
+const PLUGIN = path.resolve(import.meta.dirname,
+    '../apps/tauri/src-tauri/plugins/scratchlink-original/ios/Sources/ScratchLinkOriginal');
 const sha = p => createHash('sha256').update(readFileSync(p)).digest('hex');
 
 /** sha256 of every vendored file, as fetched from bricklife/scratch-link
@@ -106,4 +110,122 @@ test('the build recipe records what was verified, not what was assumed', () => {
     assert.match(readme, /BTSession\.swift/, 'excluding the macOS-only session is required');
     assert.match(readme, /tauri-plugin-share/, 'the working plugin template is in this repo');
     assert.match(readme, /didReceiveText/, 'the inbound seam must be named, or it gets reimplemented');
+});
+
+test('the generated Swift scanner uses the guarded manufacturer matcher', () => {
+    execFileSync(process.execPath, [
+        path.resolve(import.meta.dirname, '../scripts/gen-scratchlink-swift.mjs'),
+        '--check'
+    ]);
+    const scanner = readFileSync(path.join(PLUGIN, 'vendored/BLESession.swift'), 'utf8');
+    assert.match(scanner, /matchesManufacturerAdvertisement\(deviceData, companyIdentifier: id,/);
+});
+
+test('the Swift matcher checks identifiers, payload lengths, and masks', {
+    skip: process.platform !== 'darwin'
+}, t => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'brickwright-scratchlink-matcher-'));
+    t.after(() => rmSync(dir, {recursive: true, force: true}));
+    const main = path.join(dir, 'main.swift');
+    const runner = path.join(dir, 'matcher-test');
+    writeFileSync(main, `
+import Foundation
+
+let company: UInt16 = 0x1234
+let advertisement = Data([0x34, 0x12, 0x4f, 0x02])
+let slice = Data([0xff]) + advertisement
+
+precondition(matchesManufacturerAdvertisement(advertisement, companyIdentifier: company,
+    prefix: [], mask: []), "company-only matches a complete identifier")
+precondition(matchesManufacturerAdvertisement(slice.dropFirst(), companyIdentifier: company,
+    prefix: [0x40], mask: [0xf0]), "masked prefix matches even with a nonzero starting index")
+precondition(!matchesManufacturerAdvertisement(advertisement, companyIdentifier: 0x3412,
+    prefix: [], mask: []), "company identifier is little-endian")
+precondition(!matchesManufacturerAdvertisement(advertisement.prefix(1), companyIdentifier: company,
+    prefix: [], mask: []), "incomplete identifier does not match")
+precondition(!matchesManufacturerAdvertisement(advertisement, companyIdentifier: company,
+    prefix: [0x4f, 0x02, 0x03], mask: [0xff, 0xff, 0xff]), "short payload does not match")
+precondition(!matchesManufacturerAdvertisement(advertisement, companyIdentifier: company,
+    prefix: [0x4f], mask: []), "mask length must match prefix length")
+`);
+    execFileSync('swiftc', [path.join(PLUGIN, 'ManufacturerAdvertisement.swift'), main, '-o', runner]);
+    execFileSync(runner);
+});
+
+test('the generated Swift session can abandon unfinished BLE work', () => {
+    const session = readFileSync(path.join(PLUGIN, 'vendored/Session.swift'), 'utf8');
+    const ble = readFileSync(path.join(PLUGIN, 'vendored/BLESession.swift'), 'utf8');
+    assert.match(session, /requests\.close\(\)/);
+    assert.doesNotMatch(session, /sessionSemaphore/);
+    assert.match(ble, /if central\.isScanning \{ central\.stopScan\(\) \}/);
+    assert.match(ble, /connectedPeripheral \?\? connectingPeripheral/);
+    assert.match(ble, /setNotifyValue\(false, for: endpoint\)[^\n]*\n\s+completion\(nil, nil\)/);
+});
+
+test('the generated Swift session releases GATT requests when its peripheral drops', () => {
+    const ble = readFileSync(path.join(PLUGIN, 'vendored/BLESession.swift'), 'utf8');
+    assert.match(ble, /didDisconnectPeripheral[^\n]*\n[^\n]*peripheral == connectedPeripheral \|\| peripheral == connectingPeripheral/);
+    const loss = ble.match(/private func connectionWasLost[\s\S]*?^    }/m)?.[0];
+    assert.ok(loss);
+    assert.match(loss, /connectionCompletion = nil[\s\S]*connection\?\(nil, error\)/);
+    assert.match(loss, /characteristicDiscoveryCompletion\.removeAll\(\)[\s\S]*discoveries\.values[\s\S]*callback\(nativeError\)/);
+    assert.match(loss, /valueUpdateHandlers\.removeAll\(\)[\s\S]*reads\.values[\s\S]*callback\(nativeError\)/);
+    assert.match(loss, /if established \{\n\s+do \{\n\s+try sendErrorNotification\(error\)/);
+});
+
+test('the generated Swift session guards against stale discovery and connection callbacks', () => {
+    const ble = readFileSync(path.join(PLUGIN, 'vendored/BLESession.swift'), 'utf8');
+    assert.match(ble, /if central\.state == \.resetting \{\n\s+connectionWasLost\("Bluetooth is resetting"\)/);
+    assert.match(ble, /if btState == \.unavailable \{\n\s+connectionWasLost/);
+    assert.match(ble, /guard central\.isScanning, reportedPeripherals != nil else \{ return \}/);
+    assert.match(ble, /didConnect peripheral: CBPeripheral\) \{\n\s+guard peripheral == connectingPeripheral/);
+    assert.match(ble, /didDiscoverCharacteristicsFor[^\n]*\n\s+guard peripheral == connectedPeripheral/);
+});
+
+test('the Swift request queue preserves order and closes without waiting for a reply', {
+    skip: process.platform !== 'darwin'
+}, t => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'brickwright-scratchlink-queue-'));
+    t.after(() => rmSync(dir, {recursive: true, force: true}));
+    const main = path.join(dir, 'main.swift');
+    const runner = path.join(dir, 'queue-test');
+    writeFileSync(main, `
+import Foundation
+
+func drainUntil(_ condition: () -> Bool) {
+    let deadline = Date().addingTimeInterval(1)
+    while !condition() && Date() < deadline {
+        RunLoop.main.run(until: Date().addingTimeInterval(0.01))
+    }
+    precondition(condition(), "queue did not advance")
+}
+
+let queue = ScratchLinkRequestQueue()
+var order: [Int] = []
+var finishFirst: (() -> Void)?
+var finishSecond: (() -> Void)?
+queue.enqueue { finish in order.append(1); finishFirst = finish }
+queue.enqueue { finish in order.append(2); finishSecond = finish }
+queue.enqueue { finish in order.append(3); finish() }
+precondition(order == [1], "the second request waits for the first reply")
+finishFirst?()
+precondition(order == [1], "the original callback unwinds before the next request")
+drainUntil { order == [1, 2] }
+finishFirst?()
+precondition(order == [1, 2], "a duplicate completion does not advance the queue")
+finishSecond?()
+drainUntil { order == [1, 2, 3] }
+
+var finishPending: (() -> Void)?
+queue.enqueue { finish in finishPending = finish }
+queue.enqueue { _ in preconditionFailure("queued work ran after close") }
+queue.close()
+queue.close()
+finishPending?()
+queue.enqueue { _ in preconditionFailure("closed queue accepted new work") }
+RunLoop.main.run(until: Date().addingTimeInterval(0.02))
+precondition(queue.closed, "closing does not wait for the pending reply")
+`);
+    execFileSync('swiftc', [path.join(PLUGIN, 'ScratchLinkRequestQueue.swift'), main, '-o', runner]);
+    execFileSync(runner);
 });

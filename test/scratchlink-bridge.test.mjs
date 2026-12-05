@@ -95,6 +95,18 @@ describe('installing the fallback', () => {
 });
 
 describe('nothing that worked before is taken over', () => {
+    test('a saved Swift reference choice tries the real socket first', async () => {
+        store.set('bw-scratchlink-transport', 'original');
+        const socket = openSocket('ws://127.0.0.1:20111/scratch/ble');
+        assert.equal(transportPreference(), 'auto');
+        assert.equal(built.length, 1);
+        assert.equal(built[0].url, 'ws://127.0.0.1:20111/scratch/ble');
+        built[0].onopen();
+        await flush();
+        assert.equal(socket.readyState, 1);
+        assert.deepEqual(invoked, []);
+    });
+
     test('a non-scratch-link URL gets the REAL socket, untouched', () => {
         const ws = openSocket('wss://example.com/game');
         assert.ok(ws instanceof FakeWebSocket, 'a project\'s own WebSocket must not be intercepted');

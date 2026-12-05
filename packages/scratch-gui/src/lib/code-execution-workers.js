@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Copyright (c) 2026 Brickwright contributors
 
+import {CRISPLIB_SKULPT_SOURCE, CRISPLIB_WORKER_SOURCE} from './crisplib-worker.js';
+
 // Literal worker programs, independent of Babel's generated helpers. They expose
 // only console/input for the generic preview. Device/simulator runs have their
 // own adapters. These workers are execution isolation, not a security sandbox.
@@ -349,10 +351,10 @@ const PYTHON_BODY = String.raw`
 `;
 
 /** Console JS: legacy prompt replay, awaited entry, and versioned codeRun tasks. */
-export const JAVASCRIPT_WORKER_SOURCE = WORKER_START + JAVASCRIPT_BODY + WORKER_END;
+export const JAVASCRIPT_WORKER_SOURCE = CRISPLIB_WORKER_SOURCE + '\n' + WORKER_START + JAVASCRIPT_BODY + WORKER_END;
 
 /** Build the existing Skulpt interpreter's console worker from lazily loaded sources. */
 export const createPythonWorkerSource = ({core, stdlib}) => {
     if (typeof core !== 'string' || typeof stdlib !== 'string') throw new Error('Skulpt sources must be text.');
-    return `${core}\n;\n${stdlib}\n;\n${WORKER_START}${PYTHON_BODY}${WORKER_END}`;
+    return `${core}\n;\n${stdlib}\n;\n${CRISPLIB_WORKER_SOURCE}\n${CRISPLIB_SKULPT_SOURCE}\n${WORKER_START}${PYTHON_BODY}${WORKER_END}`;
 };
