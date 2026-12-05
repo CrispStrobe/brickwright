@@ -15,6 +15,7 @@ on:
       - '.github/workflows/kim1-app.yml'
       - 'packages/crisp-basic/**'
       - 'services/basic-firmware-server.mjs'
+      - 'services/basic-firmware-compiler-worker.mjs'
       - 'services/kim1-crispbasic/**'
       - 'scripts/verify-code-kim1-basic.mjs'
       - 'test/kim1-crispbasic.test.mjs'
@@ -47,6 +48,7 @@ on:
       - '.github/workflows/kim1-app.yml'
       - 'packages/crisp-basic/**'
       - 'services/basic-firmware-server.mjs'
+      - 'services/basic-firmware-compiler-worker.mjs'
       - 'services/kim1-crispbasic/**'
       - 'scripts/verify-code-kim1-basic.mjs'
       - 'test/kim1-crispbasic.test.mjs'
@@ -122,6 +124,8 @@ jobs:
           persist-credentials: false
       - name: Install locked root dependencies
         run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Prepare the Ubuntu package mirrors
+        run: sudo env "PATH=$PATH" node scripts/prepare-playwright-apt.mjs
       - name: Install cc65 for the KIM-1 BASIC compiler
         run: |
           sudo apt-get update
@@ -167,8 +171,6 @@ jobs:
           node scripts/package-upstream-notices.mjs --check --build-dir packages/scratch-gui/build
           BW_EXPECT_REMOTE_CODE_POLICY=allow node scripts/verify-build-policy.mjs packages/scratch-gui/build
           node scripts/verify-no-gpl-in-build.mjs packages/scratch-gui/build
-      - name: Prepare browser dependencies
-        run: sudo env "PATH=$PATH" node scripts/prepare-playwright-apt.mjs
       - name: Install Chromium
         timeout-minutes: 10
         run: ./node_modules/.bin/playwright install --with-deps chromium

@@ -150,6 +150,7 @@ test('KIM-1 full app acceptance follows the editor, compiler service and lessons
     assertLane('kim1-app.yml', [
         'packages/crisp-basic/**',
         'services/basic-firmware-server.mjs',
+        'services/basic-firmware-compiler-worker.mjs',
         'services/kim1-crispbasic/**',
         'scripts/verify-code-kim1-basic.mjs',
         'test/kim1-crispbasic.test.mjs',

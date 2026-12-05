@@ -7,7 +7,10 @@ import {typeIntoEditor} from './lib/type-into-editor.mjs';
 
 const [url, compiler] = process.argv.slice(2);
 assert.ok(url, 'Pass the assembled Brickwright URL.');
-const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
+const browser = await chromium.launch({
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
+    ...(process.platform === 'linux' ? {args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']} : {})
+});
 try {
     const page = await browser.newPage({viewport: {width: 1600, height: 980}, locale: 'en-US', serviceWorkers: 'block'});
     const errors = [];
@@ -56,14 +59,18 @@ try {
             ]);
             return response;
         };
-        assert.ok((await compileOn(run)).ok());
+        const assertCompiles = async button => {
+            const response = await compileOn(button);
+            if (!response.ok()) assert.fail(`KIM-1 BASIC compile returned HTTP ${response.status()}: ${await response.text()}`);
+        };
+        await assertCompiles(run);
         await terminal.getByText(marker, {exact: false}).waitFor();
         await stop.click();
         await terminal.waitFor({state: 'detached'});
 
         const rerun = 'KIM-1 GREEN FLAG';
         await typeIntoEditor(page, `PRINT "${rerun}"\nEND\n`);
-        assert.ok((await compileOn(page.getByTitle('Go', {exact: true}))).ok());
+        await assertCompiles(page.getByTitle('Go', {exact: true}));
         await terminal.getByText(rerun, {exact: false}).waitFor();
         await machine.selectOption('');
         await terminal.waitFor({state: 'detached'});
@@ -94,7 +101,7 @@ try {
         await page.waitForFunction(() => !document.querySelector('[data-testid="bw-basic-run-kim1"]')?.disabled);
         assert.equal(await terminal.count(), 0);
         await typeIntoEditor(page, 'PRINT "KIM-1 RECOVERED"\nEND\n');
-        assert.ok((await compileOn(run)).ok());
+        await assertCompiles(run);
         await terminal.getByText('KIM-1 RECOVERED', {exact: false}).waitFor();
         console.log('KIM-1 BASIC passed Code Run, green flag, Stop, route cleanup, diagnostics, cancellation and recovery.');
     } else {
