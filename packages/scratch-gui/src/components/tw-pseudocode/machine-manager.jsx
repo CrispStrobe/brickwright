@@ -44,7 +44,7 @@ import {createTaliWorksheetCode} from '../../lib/bw-machines/tali-recovery.js';
 import {aceKimLicenses, createLibraryAceKim} from '../../lib/bw-machines/ace-kim-library.js';
 import {createXkimTerminal, readXkimMedia, XKIM_SOURCE} from '../../lib/bw-machines/kim1-xkim.js';
 import {
-    canRunKim1PascalSample, kim1CpmProfiles, loadKim1CpmMedia, loadKim1PascalMedia, createKim1CpmTerminal,
+    canRunKim1PascalSample, kim1CpmProfiles, loadKim1CpmMedia, loadKim1PascalMedia, readKim1PascalWorkspace, createKim1CpmTerminal,
     createKim1PascalTerminal, mayBeCompactKim1Pascal, kim1PascalRecipe
 } from '../../lib/bw-machines/kim1-cpm65.js';
 import {lessonMachines, lessonT} from '../../lib/bw-machines/lessons.js';
@@ -742,6 +742,19 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
             };
         });
 
+    const openCpmPascalCode = () => launchWithMedia('kim1-pascal-code', async signal => {
+        const workspace = cpmDisk && await readKim1PascalWorkspace(cpmProfile.id, cpmDisk, locale, signal);
+        signal.throwIfAborted();
+        onOpenKim1PascalCode({
+            source: workspace?.source,
+            loadMedia: async runSignal => {
+                const media = await loadKim1PascalMedia(cpmProfile.id, cpmFile, locale, runSignal);
+                return workspace ? {...media, disk: workspace.disk} : media;
+            }
+        });
+        return true;
+    });
+
     const runCpm = pascalSample => launch('kim1-cpm65', async () => {
         const request = new AbortController();
         controllerRequest.current = request;
@@ -1213,14 +1226,10 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                     })}>{kim('cpmOpenCode')}</button>}
                                             <button type="button" style={btn} disabled={launching !== null || (!cpmFile && !cpmCanDownload)}
                                                 onClick={() => runCpm(false)}>{t('run')}</button>
-                                            {onOpenKim1PascalCode && canRunCpmPascal && !cpmDisk &&
+                                            {onOpenKim1PascalCode && canRunCpmPascal &&
                                                 <button type="button" style={btn} disabled={launching !== null}
                                                     data-testid="bw-cpm65-open-pascal-code"
-                                                    onClick={() => launch('kim1-pascal-code', async () => {
-                                                        await onOpenKim1PascalCode(signal =>
-                                                            loadKim1PascalMedia(cpmProfile.id, cpmFile, locale, signal));
-                                                        return true;
-                                                    })}>{kim('cpmPascalOpenCode')}</button>}
+                                                    onClick={openCpmPascalCode}>{kim(cpmDisk ? 'cpmPascalReopenCode' : 'cpmPascalOpenCode')}</button>}
                                             {canRunCpmPascal && !cpmDisk && <button type="button" style={btn}
                                                 disabled={launching !== null} data-testid="bw-cpm65-run-pascal"
                                                 onClick={() => runCpm(true)}>

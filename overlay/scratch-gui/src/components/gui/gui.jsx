@@ -1172,10 +1172,10 @@ const GUIComponent = props => {
                     window.dispatchEvent(new CustomEvent('bw-library-code', {detail: program}));
                     props.onActivateTab(CODE_TAB_INDEX);
                 }}
-                onOpenKim1PascalCode={loadMedia => {
+                onOpenKim1PascalCode={({loadMedia, source}) => {
                     setStandaloneMachine(false);
                     const program = createKim1PascalWorksheet(loadMedia, props.intl.locale,
-                        session => startStandaloneTerminal(session, {autostart: false}));
+                        session => startStandaloneTerminal(session, {autostart: false}), source);
                     delete vm.runtime.bwLibraryMachineSelection;
                     vm.runtime.bwLibraryCode = program;
                     window.dispatchEvent(new CustomEvent('bw-library-code', {detail: program}));

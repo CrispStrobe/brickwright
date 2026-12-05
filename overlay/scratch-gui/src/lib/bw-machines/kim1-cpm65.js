@@ -3,6 +3,7 @@ import {defaultImageFetcher, sha256Hex} from './activate.js';
 import {createKim1Tty} from './kim1-tty.js';
 import {kim1T} from './kim1-l10n.js';
 import {saveDiskImage} from './disk-image-download.js';
+import {readPascalWorkspaceDisk} from './kim1-pascal-disk.js';
 import {stageSourceDisk} from './cpm65-media/stage-source.mjs';
 const upstream = 'https://github.com/davidgiven/cpm65/releases/download/dev/';
 const corshamDevelopmentRevision = 'a497e3b36938e9e273fe95ad3ce61df5d0534522';
@@ -107,6 +108,14 @@ async function readSavedDisk (profile, file, locale) {
         throw new Error(kim1T(locale, 'cpmDiskBootTrack'));
     }
     return bytes;
+}
+
+export async function readKim1PascalWorkspace (id, savedImage, locale = 'en', signal) {
+    signal?.throwIfAborted();
+    const profile = kim1CpmProfiles.find(entry => entry.id === id);
+    const bytes = await readSavedDisk(profile, savedImage, locale);
+    signal?.throwIfAborted();
+    return readPascalWorkspaceDisk(bytes, profile.diskKind, locale);
 }
 
 export async function loadKim1CpmMedia (id, file, locale = 'en', signal, savedImage) {
