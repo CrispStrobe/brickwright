@@ -13,11 +13,15 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync, readdirSync} from 'node:fs';
+import {mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
+import {tmpdir} from 'node:os';
 import path from 'node:path';
 
 const DIR = path.resolve(import.meta.dirname, '../apps/tauri/src-tauri/vendor/scratch-link-swift');
+const PLUGIN = path.resolve(import.meta.dirname,
+    '../apps/tauri/src-tauri/plugins/scratchlink-original/ios/Sources/ScratchLinkOriginal');
 const sha = p => createHash('sha256').update(readFileSync(p)).digest('hex');
 
 /** sha256 of every vendored file, as fetched from bricklife/scratch-link
@@ -106,4 +110,44 @@ test('the build recipe records what was verified, not what was assumed', () => {
     assert.match(readme, /BTSession\.swift/, 'excluding the macOS-only session is required');
     assert.match(readme, /tauri-plugin-share/, 'the working plugin template is in this repo');
     assert.match(readme, /didReceiveText/, 'the inbound seam must be named, or it gets reimplemented');
+});
+
+test('the generated Swift scanner uses the guarded manufacturer matcher', () => {
+    execFileSync(process.execPath, [
+        path.resolve(import.meta.dirname, '../scripts/gen-scratchlink-swift.mjs'),
+        '--check'
+    ]);
+    const scanner = readFileSync(path.join(PLUGIN, 'vendored/BLESession.swift'), 'utf8');
+    assert.match(scanner, /matchesManufacturerAdvertisement\(deviceData, companyIdentifier: id,/);
+});
+
+test('the Swift matcher checks identifiers, payload lengths, and masks', {
+    skip: process.platform !== 'darwin'
+}, t => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'brickwright-scratchlink-matcher-'));
+    t.after(() => rmSync(dir, {recursive: true, force: true}));
+    const main = path.join(dir, 'main.swift');
+    const runner = path.join(dir, 'matcher-test');
+    writeFileSync(main, `
+import Foundation
+
+let company: UInt16 = 0x1234
+let advertisement = Data([0x34, 0x12, 0x4f, 0x02])
+let slice = Data([0xff]) + advertisement
+
+precondition(matchesManufacturerAdvertisement(advertisement, companyIdentifier: company,
+    prefix: [], mask: []), "company-only matches a complete identifier")
+precondition(matchesManufacturerAdvertisement(slice.dropFirst(), companyIdentifier: company,
+    prefix: [0x40], mask: [0xf0]), "masked prefix matches even with a nonzero starting index")
+precondition(!matchesManufacturerAdvertisement(advertisement, companyIdentifier: 0x3412,
+    prefix: [], mask: []), "company identifier is little-endian")
+precondition(!matchesManufacturerAdvertisement(advertisement.prefix(1), companyIdentifier: company,
+    prefix: [], mask: []), "incomplete identifier does not match")
+precondition(!matchesManufacturerAdvertisement(advertisement, companyIdentifier: company,
+    prefix: [0x4f, 0x02, 0x03], mask: [0xff, 0xff, 0xff]), "short payload does not match")
+precondition(!matchesManufacturerAdvertisement(advertisement, companyIdentifier: company,
+    prefix: [0x4f], mask: []), "mask length must match prefix length")
+`);
+    execFileSync('swiftc', [path.join(PLUGIN, 'ManufacturerAdvertisement.swift'), main, '-o', runner]);
+    execFileSync(runner);
 });

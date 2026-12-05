@@ -64,6 +64,18 @@ for (const language of ['python', 'javascript']) {
             const readRuntime = path => readFileSync(requireGui.resolve(`skulpt/dist/${path}`), 'utf8');
             return createPythonWorkerSource({core: readRuntime('skulpt.min.js'), stdlib: readRuntime('skulpt-stdlib.js')});
         })();
+        const crcExample = language === 'javascript' ?
+            'console.log(crispLib.crc16([0, 128, 255]));' :
+            'from crisplib import crc16\nprint(crc16([0, 128, 255]))';
+        assert.equal(normalize(await runWorker(runtime, crcExample)), '51700');
+        const searchExample = language === 'javascript' ?
+            'const r = crispLib.lowerBoundI16([-9, -2, -2, 7], -2); console.log(r.position, +r.found);' :
+            'from crisplib import lower_bound_i16\np, hit = lower_bound_i16([-9, -2, -2, 7], -2)\nprint(p, int(hit))';
+        assert.equal(normalize(await runWorker(runtime, searchExample)), '1 1');
+        const sortExample = language === 'javascript' ?
+            'const a = [50, 6, -2, 3, -50]; crispLib.sortI16(a, 1, 4); console.log(a.join(" "));' :
+            'from crisplib import sort_i16\na = [50, 6, -2, 3, -50]\nsort_i16(a, 1, 4)\nprint(*a)';
+        assert.equal(normalize(await runWorker(runtime, sortExample)), '50 -2 3 6 -50');
         const stage = machineExamples('stage', language);
         assert.equal(stage.length, 12);
         for (const {id, source} of stage) {
