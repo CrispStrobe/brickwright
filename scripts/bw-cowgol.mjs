@@ -19,8 +19,8 @@ const help = `Native Cowgol builds
   brickwright cowgol build PROGRAM.cow|.cowgol|.bw|.sb3 --target TARGET --out FILE
       [--endpoint URL] [--timeout-ms MILLISECONDS]
   brickwright cowgol em-build PROGRAM.cow|.cowgol --cowgol-dir DIRECTORY --out FILE
-      [--model em22|em44] [--target em22|cpm|pc86|msdos86|em44|linux386] [--emit-em FILE]
-      [--bindir DIRECTORY] [-I DIRECTORY] [--optimize] [--package DIRECTORY]
+      [--model em22|em44] [--target em22|cpm|pc86|msdos86|stc89c52rc|em44|linux386] [--emit-em FILE]
+      [--bindir DIRECTORY] [-I DIRECTORY] [--optimize] [--package DIRECTORY | --native-ack FILE]
       [--timeout-ms MILLISECONDS]
 
 Full .cow/.cowgol source is compiled directly, including language features
@@ -31,8 +31,9 @@ CP/M uses the bundled offline compiler unless an endpoint is explicitly configur
 Other targets require --endpoint or BWLITE_COWGOL_ENDPOINT.
 em-build uses host EM stages from a trusted Cowgol checkout and ACK Wasm to link
 an EM44 image by default. EM22 can also target 8080 CP/M, a PC/XT boot image, or DOS 8086.
+STC89C52RC uses the native ACK STC89 SDK supplied with --native-ack.
 EM44 can target Linux i386. --emit-em saves the readable module alongside the linked output.
---timeout-ms sets the ACK link deadline for this command (90000 by default).
+--timeout-ms sets the packaged ACK link deadline (90000 by default).
 --timeout-ms defaults to 120000 (1..300000). -o is an alias for --out.
 An output path is required. Refused or invalid builds preserve an existing file.
 This command builds an artifact; it does not flash a board or launch a machine.
@@ -88,12 +89,14 @@ function buildEm (file, values) {
     if (!/\.(cow|cowgol)$/i.test(file) || !values.out || !values['cowgol-dir']) {
         throw new Error('Use brickwright cowgol em-build PROGRAM.cow --cowgol-dir DIRECTORY --out FILE');
     }
+    if (values.target === 'stc89c52rc') return buildStc89(file, values);
     const destinations = {em22: ['em22', 'cpm', 'pc86', 'msdos86'], em44: ['em44', 'linux386']};
     const model = values.model ?? (destinations.em22.includes(values.target) ? 'em22' : 'em44');
     const target = values.target ?? model;
     if (values.endpoint !== undefined || !Object.hasOwn(destinations, model) || !destinations[model].includes(target)) {
         throw new Error('Cowgol EM builds use a local checkout. Select em22, cpm, pc86 or msdos86 for EM22, or em44 or linux386 for EM44.');
     }
+    if (values['native-ack'] !== undefined) throw new Error('--native-ack requires --target stc89c52rc.');
     const limit = values['timeout-ms'] ?? '90000';
     if (!Number.isSafeInteger(Number(limit)) || Number(limit) < 1 || Number(limit) > 300000) {
         throw new Error('--timeout-ms must be an integer from 1 to 300000');
@@ -114,17 +117,38 @@ function buildEm (file, values) {
     const result = spawnSync('python3', ['-B', join(root, 'scripts', 'bw-cowgol-em-source.py')], {
         input: JSON.stringify(plan), stdio: ['pipe', 'inherit', 'inherit']
     });
+    reportBuild(result, values.out, target);
+}
+
+function reportBuild (result, output, target) {
     if (result.error) throw result.error;
     if (result.signal) throw new Error(`Cowgol EM build terminated by ${result.signal}`);
     process.exitCode = result.status;
-    if (result.status === 0) console.log(`Wrote ${values.out} (${target})`);
+    if (result.status === 0) console.log(`Wrote ${output} (${target})`);
+}
+
+function buildStc89 (file, values) {
+    if (!values['native-ack']) throw new Error('STC89C52RC requires an ACK STC89 SDK. Pass --native-ack FILE.');
+    if (values.model !== undefined && values.model !== 'em22') throw new Error('STC89C52RC uses EM22.');
+    if (['package', 'endpoint', 'timeout-ms'].some(option => Object.hasOwn(values, option))) {
+        throw new Error('STC89C52RC uses the native Cowgol and ACK drivers. Omit --package, --endpoint and --timeout-ms.');
+    }
+    const checkout = resolve(values['cowgol-dir']);
+    const command = [join(checkout, 'scripts', 'build-em.py'), '--model', 'em22', '--target', 'stc89',
+        '--ack', resolve(values['native-ack']), '--bindir', resolve(values.bindir ?? join(checkout, 'bin')),
+        '-o', resolve(values.out)];
+    if (values['emit-em'] !== undefined) command.push('--emit-em', resolve(values['emit-em']));
+    for (const include of values.include ?? []) command.push('-I', resolve(include));
+    if (values.optimize) command.push('-O');
+    command.push(resolve(file));
+    reportBuild(spawnSync('python3', ['-B', ...command], {stdio: 'inherit'}), values.out, values.target);
 }
 
 try {
     const {values, positionals} = parseArgs({allowPositionals: true, options: {
         target: {type: 'string'}, model: {type: 'string'}, out: {type: 'string', short: 'o'},
         endpoint: {type: 'string'}, 'timeout-ms': {type: 'string'},
-        'cowgol-dir': {type: 'string'}, bindir: {type: 'string'}, package: {type: 'string'}, 'emit-em': {type: 'string'},
+        'cowgol-dir': {type: 'string'}, 'native-ack': {type: 'string'}, bindir: {type: 'string'}, package: {type: 'string'}, 'emit-em': {type: 'string'},
         include: {type: 'string', short: 'I', multiple: true}, optimize: {type: 'boolean'},
         help: {type: 'boolean', short: 'h'}
     }});
@@ -141,7 +165,7 @@ try {
     } else if (command !== 'build' || positionals.length !== 2) {
         throw new Error('Use brickwright cowgol --help for build commands');
     } else {
-        if (['cowgol-dir', 'bindir', 'include', 'package', 'optimize', 'model', 'emit-em']
+        if (['cowgol-dir', 'native-ack', 'bindir', 'include', 'package', 'optimize', 'model', 'emit-em']
             .some(option => Object.hasOwn(values, option))) {
             throw new Error('Native Cowgol builds use --target, --out, --endpoint and --timeout-ms');
         }

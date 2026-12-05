@@ -153,3 +153,18 @@ For remaining candidates, review the exact source and every included dependency 
   checks. Four Linux process cases skipped on macOS. All 11 compiler files
   still match Brickwright's locked hashes. Compose the downstream pin with
   the active Code and gallery candidate before qualifying the app. [CrispBASIC source](https://github.com/CrispStrobe/crispbasic/commit/80d53fa36c5c9874c63b3a5dd7f9f99eb8e5f9cd) [Brickwright PR #2220](https://github.com/CrispStrobe/brickwright/pull/2220)
+
+## Language and media expansion — 5 December 2026
+
+- Cowgol's native CLI builds STC89C52RC firmware through ACK. ACK Pascal adds
+  offline authoring on STC89C52RC and STC15W408AS, with 12 gallery examples
+  per board. Browser qualification and physical-board execution are separate.
+- CrispBASIC compiles for expanded NMOS KIM-1 and produces Intel HEX accepted
+  by the existing program loader. Its compiled output was verified through
+  the monitor TTY. Pending upstream qualification and downstream pin intake.
+  [CrispBASIC #88](https://github.com/CrispStrobe/crispbasic/pull/88)
+- The Cowgol BBC Tube disk archive and BBC BASIC CP/M disk round-trip are on
+  Media Lab main. The BBC BASIC proof saves a program in the original guest
+  and reloads it from the exported disk in a fresh CLI process. Controller
+  still needs a validated CP/M disk import and snapshot path.
+  [BBC Tube archive](https://github.com/CrispStrobe/brickwright-media-lab/pull/134) [CP/M disk round-trip](https://github.com/CrispStrobe/brickwright-media-lab/pull/135)
