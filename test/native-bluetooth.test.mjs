@@ -503,9 +503,12 @@ describe('canonicalUuid', () => {
     });
 
     test('refuses a name it does not know rather than inventing a UUID', () => {
-        // Silently passing "heart_rate" through as a literal would produce a
-        // characteristic that never fires and no way to find out why.
-        assert.throws(() => canonicalUuid('heart_rate'), /unrecognised/);
+        assert.throws(() => canonicalUuid('unknown_service'), /unrecognised/);
+    });
+
+    test('the Nordic UART alias keeps its vendor UUID separate from a short Bluetooth UUID', () => {
+        assert.equal(canonicalUuid('nordic_uart'), '6e400001-b5a3-f393-e0a9-e50e24dcca9e');
+        assert.equal(canonicalUuid(0x0001), '00000001-0000-1000-8000-00805f9b34fb');
     });
 });
 
@@ -563,6 +566,34 @@ describe('a hub connection, end to end', () => {
         assert.deepEqual(discover.params.optionalServices, [battery]);
     });
 
+    test('service aliases become canonical UUIDs in filters, service data, and optional grants', async () => {
+        await pick(navigator.bluetooth.requestDevice({
+            filters: [{services: ['heart_rate'], serviceData: [{service: 'environmental_sensing'}]}],
+            optionalServices: ['nordic_uart', 'health_thermometer']
+        }), 'LEGO Move Hub');
+
+        const {params} = native.sent.find(message => message.method === 'discover');
+        assert.deepEqual(params.filters, [{
+            services: ['0000180d-0000-1000-8000-00805f9b34fb'],
+            serviceData: {'0000181a-0000-1000-8000-00805f9b34fb': {dataPrefix: []}}
+        }]);
+        assert.deepEqual(params.optionalServices, [
+            '6e400001-b5a3-f393-e0a9-e50e24dcca9e',
+            '00001809-0000-1000-8000-00805f9b34fb'
+        ]);
+    });
+
+    test('a characteristic name cannot be used to request a service grant', async () => {
+        for (const options of [
+            {filters: [{services: ['battery_level']}]},
+            {filters: [{serviceData: [{service: 'battery_level'}]}]},
+            {acceptAllDevices: true, optionalServices: ['battery_level']}
+        ]) {
+            await assert.rejects(navigator.bluetooth.requestDevice(options), TypeError);
+        }
+        assert.equal(native.sent.some(message => message.method === 'discover'), false);
+    });
+
     test('connect → service → characteristic → notify → write all reach the radio', async () => {
         const device = await pick(
             navigator.bluetooth.requestDevice({filters: [{services: [BOOST_SERVICE]}]}),
@@ -598,6 +629,50 @@ describe('a hub connection, end to end', () => {
         navigator.bluetooth.requestDevice({filters: [{services: [BOOST_SERVICE]}]}),
         'LEGO Move Hub'
     );
+
+    test('named, numeric, and full UUID lookups share the discovered GATT objects', async t => {
+        const currentTimeService = '00001805-0000-1000-8000-00805f9b34fb';
+        const currentTimeCharacteristic = '00002a2b-0000-1000-8000-00805f9b34fb';
+        native.status.gattServiceGrants = true;
+        const handle = native.handle.bind(native);
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'getServices') return handle(socket, message);
+            assert.equal(message.params.includeAllowedServices, true);
+            socket.deliver({id: message.id, result: {
+                allowedServices: [currentTimeService],
+                services: [{uuid: currentTimeService, characteristics: [{uuid: currentTimeCharacteristic}]}]
+            }});
+        });
+        const {gatt} = await pick(navigator.bluetooth.requestDevice({
+            filters: [{services: ['current_time']}]
+        }), 'LEGO Move Hub');
+        await gatt.connect();
+        t.after(() => gatt.disconnect());
+
+        const service = await gatt.getPrimaryService('current_time');
+        const characteristic = await service.getCharacteristic('current_time');
+        assert.equal(service.uuid, currentTimeService);
+        assert.equal(characteristic.uuid, currentTimeCharacteristic);
+        assert.equal(await gatt.getPrimaryService(0x1805), service);
+        assert.deepEqual(await gatt.getPrimaryServices('current_time'), [service]);
+        assert.equal(await service.getCharacteristic(0x2a2b), characteristic);
+        assert.deepEqual(await service.getCharacteristics('current_time'), [characteristic]);
+        assert.deepEqual(await service.getCharacteristics(currentTimeCharacteristic), [characteristic]);
+        await assert.rejects(service.getCharacteristic('device_information'), TypeError);
+        await assert.rejects(gatt.getPrimaryService('heart_rate'), {name: 'SecurityError'});
+    });
+
+    test('legacy named characteristic lookup sends the canonical characteristic ID on reads', async t => {
+        native.plainServices = true;
+        const {gatt} = await pickHub();
+        await gatt.connect();
+        t.after(() => gatt.disconnect());
+        const service = await gatt.getPrimaryService(BOOST_SERVICE);
+        const characteristic = await service.getCharacteristic('battery_level');
+        await characteristic.readValue();
+        const read = native.sent.find(message => message.method === 'read');
+        assert.equal(read.params.characteristicId, '00002a19-0000-1000-8000-00805f9b34fb');
+    });
 
     test('the disconnect handler property receives the event after GATT closes', async () => {
         const device = await pickHub();
