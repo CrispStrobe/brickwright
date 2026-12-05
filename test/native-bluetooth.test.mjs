@@ -3191,6 +3191,28 @@ describe('the self-test says which step failed', () => {
         assert.equal(report['adapter power'], 'poweredOn');
         assert.equal(report['radio usable'], 'yes');
     });
+
+    test('the native self-test reports the session queue drops including zero', async t => {
+        native.reset();
+        getSession().close();
+        t.after(() => getSession().close());
+        for (const count of [0, 3]) {
+            native.status.notificationQueueDrops = count;
+            const report = await selfTestReport();
+            assert.equal(report['notification queue drops this session'], count);
+        }
+    });
+
+    test('older or malformed status reports do not claim a notification queue drop count', async t => {
+        native.reset();
+        getSession().close();
+        t.after(() => getSession().close());
+        for (const count of [undefined, -1, 0.5, '2']) {
+            native.status.notificationQueueDrops = count;
+            const report = await selfTestReport();
+            assert.equal(Object.hasOwn(report, 'notification queue drops this session'), false);
+        }
+    });
 });
 
 /* ------------------------------- the extensions' own Scratch Link adapter */
