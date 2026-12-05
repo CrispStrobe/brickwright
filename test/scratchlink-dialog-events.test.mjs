@@ -72,13 +72,16 @@ test('the VM overlay forwards event details and keeps the existing peripheral li
     const error = {...scope, reason: 'Bluetooth adapter unavailable'};
     const received = [];
     vm.on('PERIPHERAL_LIST_UPDATE', (...args) => received.push(args));
+    vm.on('USER_PICKED_PERIPHERAL', (...args) => received.push(args));
     vm.on('PERIPHERAL_REQUEST_ERROR', (...args) => received.push(args));
     const complete = {...scope, count: 1};
     vm.on('PERIPHERAL_SCAN_COMPLETE', (...args) => received.push(args));
     vm.runtime.emit('PERIPHERAL_SCAN_COMPLETE', complete);
     vm.runtime.emit('PERIPHERAL_LIST_UPDATE', devices, scope);
+    const selection = {...scope, peripheralId: 'hub'};
+    vm.runtime.emit('USER_PICKED_PERIPHERAL', devices, selection);
     vm.runtime.emit('PERIPHERAL_REQUEST_ERROR', error);
-    assert.deepEqual(received, [[complete], [devices, scope], [error]]);
+    assert.deepEqual(received, [[complete], [devices, scope], [devices, selection], [error]]);
 });
 
 test('the VM overlay adds the completed-scan event alongside timeout', () => {
@@ -356,4 +359,87 @@ test('closing the modal preserves a connected hub and a scan failure is shown on
     modal.handleCancel();
     modal.componentWillUnmount();
     assert.deepEqual(disconnected, ['boost']);
+});
+
+test('the dialog connects to the exact chooser selection from a list of candidates', t => {
+    const ConnectionModal = loadContainer('connection-modal');
+    const {vm} = vmFixture();
+    const modal = new ConnectionModal({vm, extensionId: 'boost'});
+    const connections = [];
+    vm.connectPeripheral = (...args) => connections.push(args);
+    modal.componentDidMount();
+    t.after(() => modal.componentWillUnmount());
+    modal.handleStartScan();
+    const devices = {first: {peripheralId: 'first'}, chosen: {peripheralId: 'chosen'}};
+    vm.emit('USER_PICKED_PERIPHERAL', devices, {extensionId: 'boost', peripheralId: 'chosen'});
+    assert.deepEqual(connections, [['boost', 'chosen']]);
+    assert.equal(modal.state.phase, PHASES.connecting);
+});
+
+test('the chooser can return numeric zero and legacy single-device payloads', t => {
+    const ConnectionModal = loadContainer('connection-modal');
+    for (const [id, scope] of [[0, {extensionId: 'ev3', peripheralId: 0}], ['legacy', undefined]]) {
+        const {vm} = vmFixture();
+        const modal = new ConnectionModal({vm, extensionId: 'ev3'});
+        const connections = [];
+        vm.connectPeripheral = (...args) => connections.push(args);
+        modal.componentDidMount();
+        t.after(() => modal.componentWillUnmount());
+        modal.handleStartScan();
+        vm.emit('USER_PICKED_PERIPHERAL', {[id]: {peripheralId: id}}, scope);
+        assert.deepEqual(connections, [['ev3', id]]);
+    }
+});
+
+test('unrelated, ambiguous, and invalid chooser replies cannot start pairing', t => {
+    const ConnectionModal = loadContainer('connection-modal');
+    const {vm} = vmFixture();
+    const modal = new ConnectionModal({vm, extensionId: 'boost'});
+    vm.connectPeripheral = () => assert.fail('invalid chooser result started pairing');
+    modal.componentDidMount();
+    t.after(() => modal.componentWillUnmount());
+    modal.handleStartScan();
+    const devices = {first: {peripheralId: 'first'}, second: {peripheralId: 'second'}};
+    vm.emit('USER_PICKED_PERIPHERAL', devices, {extensionId: 'wedo2', peripheralId: 'second'});
+    vm.emit('USER_PICKED_PERIPHERAL', devices);
+    vm.emit('USER_PICKED_PERIPHERAL', devices, {extensionId: 'boost', peripheralId: 'missing'});
+    vm.emit('USER_PICKED_PERIPHERAL', {empty: {}});
+    assert.equal(modal.state.phase, PHASES.scanning);
+});
+
+test('late chooser replies are ignored before a scan, after cancel, and after unmount', () => {
+    const ConnectionModal = loadContainer('connection-modal');
+    const {vm, disconnected} = vmFixture();
+    const modal = new ConnectionModal({vm, extensionId: 'boost', onCancel () {}});
+    const pick = () => vm.emit('USER_PICKED_PERIPHERAL',
+        {hub: {peripheralId: 'hub'}}, {extensionId: 'boost', peripheralId: 'hub'});
+    vm.connectPeripheral = () => assert.fail('late chooser result started pairing');
+    modal.componentDidMount();
+    pick();
+    modal.handleStartScan();
+    modal.handleCancel();
+    pick();
+    modal.componentWillUnmount();
+    pick();
+    assert.equal(vm.listenerCount('USER_PICKED_PERIPHERAL'), 0);
+    assert.deepEqual(disconnected, ['boost']);
+});
+
+test('a chooser reply and a tile click before React commits start only one connection', t => {
+    const ConnectionModal = loadContainer('connection-modal');
+    const {vm} = vmFixture();
+    const modal = new ConnectionModal({vm, extensionId: 'boost'});
+    const connections = [];
+    const queued = [];
+    vm.connectPeripheral = (...args) => connections.push(args);
+    modal.setState = (state, callback) => queued.push({state, callback});
+    modal.componentDidMount();
+    t.after(() => modal.componentWillUnmount());
+    modal.handleStartScan();
+    vm.emit('USER_PICKED_PERIPHERAL', {hub: {peripheralId: 'hub'}}, {extensionId: 'boost', peripheralId: 'hub'});
+    modal.handleConnecting('other');
+    assert.equal(queued.length, 1);
+    Object.assign(modal.state, queued[0].state);
+    queued[0].callback();
+    assert.deepEqual(connections, [['boost', 'hub']]);
 });

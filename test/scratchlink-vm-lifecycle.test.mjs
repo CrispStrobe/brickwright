@@ -318,12 +318,13 @@ for (const Device of [BLE, BT]) {
 
         device.requestPeripheral();
         openScan();
-        socket.receive({method: 'userDidPickPeripheral', params: {peripheralId: 'chosen'}});
+        socket.receive({method: 'didDiscoverPeripheral', params: {peripheralId: 'other'}});
+        socket.receive({method: 'userDidPickPeripheral', params: {peripheralId: 0}});
         timeouts[3]();
         assert.deepEqual(events.at(-1), {
             name: 'picked',
-            data: {chosen: {peripheralId: 'chosen'}},
-            scope: {extensionId: 'test-extension'}
+            data: {other: {peripheralId: 'other'}, 0: {peripheralId: 0}},
+            scope: {extensionId: 'test-extension', peripheralId: 0}
         });
     });
 

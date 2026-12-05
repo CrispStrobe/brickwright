@@ -132,6 +132,8 @@ server provides no completion notification, Brickwright ends the scan after 15 s
 An empty scan releases its connection attempt. Cancelling an active search,
 closing the dialog, or entering the micro:bit update flow also releases any
 pending attempt. Closing the dialog after connecting leaves the hub connected.
+When a Scratch Link carrier has its own device picker, choosing a hub there
+starts pairing with that hub in Brickwright.
 
 ## Gates
 

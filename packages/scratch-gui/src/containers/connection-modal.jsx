@@ -22,6 +22,7 @@ class ConnectionModal extends React.Component {
             'handleCancel',
             'handleConnected',
             'handleConnecting',
+            'handlePeripheralPicked',
             'handleDisconnect',
             'handleError',
             'handleHelp',
@@ -40,6 +41,7 @@ class ConnectionModal extends React.Component {
     }
     componentDidMount () {
         this.props.vm.on('PERIPHERAL_CONNECTED', this.handleConnected);
+        this.props.vm.on('USER_PICKED_PERIPHERAL', this.handlePeripheralPicked);
         this.props.vm.on('PERIPHERAL_REQUEST_ERROR', this.handleError);
         this.props.vm.on('PERIPHERAL_CONNECTION_LOST_ERROR', this.handleError);
     }
@@ -56,6 +58,7 @@ class ConnectionModal extends React.Component {
         this._updateDisposed = true;
         this._updateIntent = null;
         this.props.vm.removeListener('PERIPHERAL_CONNECTED', this.handleConnected);
+        this.props.vm.removeListener('USER_PICKED_PERIPHERAL', this.handlePeripheralPicked);
         this.props.vm.removeListener('PERIPHERAL_REQUEST_ERROR', this.handleError);
         this.props.vm.removeListener('PERIPHERAL_CONNECTION_LOST_ERROR', this.handleError);
         this.stopPendingAttempt();
@@ -86,10 +89,27 @@ class ConnectionModal extends React.Component {
         this.stopPendingAttempt();
         this.setState({phase: PHASES.scanning, failureReason: null});
     }
-    handleConnecting (peripheralId) {
-        if (this._updateDisposed || this._closing || this.state.phase !== PHASES.scanning) return;
+    handlePeripheralPicked (peripherals, event) {
         const {extensionId, vm} = this.props;
-        const attempt = {extensionId, vm};
+        const attempt = this._pendingAttempt;
+        if (!attempt || attempt.extensionId !== extensionId || attempt.vm !== vm ||
+            !peripheralEventMatches(extensionId, event) || !peripherals) return;
+        const pickedId = event?.peripheralId;
+        if (pickedId !== undefined) {
+            if (Object.prototype.hasOwnProperty.call(peripherals, pickedId) &&
+                peripherals[pickedId]?.peripheralId === pickedId) this.handleConnecting(pickedId);
+            return;
+        }
+        // Older extensions send only a map. A single candidate identifies the chooser selection.
+        const candidates = Object.values(peripherals);
+        if (candidates.length === 1) this.handleConnecting(candidates[0]?.peripheralId);
+    }
+    handleConnecting (peripheralId) {
+        if (this._updateDisposed || this._closing || this._pendingAttempt?.connecting ||
+            this.state.phase !== PHASES.scanning) return;
+        if (!((typeof peripheralId === 'string' && peripheralId.length) || Number.isFinite(peripheralId))) return;
+        const {extensionId, vm} = this.props;
+        const attempt = {extensionId, vm, connecting: true};
         this._pendingAttempt = attempt;
         this.setState({phase: PHASES.connecting, failureReason: null}, () => {
             if (this._pendingAttempt !== attempt || this.props.extensionId !== extensionId ||

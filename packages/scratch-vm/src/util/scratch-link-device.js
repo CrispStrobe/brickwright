@@ -174,7 +174,10 @@ class ScratchLinkDevice extends JSONRPC {
         }
         if (method === 'userDidPickPeripheral') {
             this._endDiscovery();
-            this._emitPeripheralEvent(USER_PICKED_PERIPHERAL, {...this._availablePeripherals});
+            this._runtime.emit(USER_PICKED_PERIPHERAL, {...this._availablePeripherals}, {
+                extensionId: this._extensionId,
+                peripheralId: id
+            });
         } else {
             this._emitPeripheralEvent(PERIPHERAL_LIST_UPDATE, {...this._availablePeripherals});
         }
