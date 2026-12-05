@@ -103,6 +103,12 @@ const rpcErrorDetail = error => {
 // Application Error reply with no request to associate it with.
 const isSessionApplicationError = message => message.id === null && message.error?.code === -32500;
 
+export const advertisedBluetoothDevice = params => {
+    if (typeof params?.peripheralId !== 'string' || !params.peripheralId) return null;
+    const {peripheralId: id, name, rssi} = params;
+    return {id, name: typeof name === 'string' ? name : undefined, rssi};
+};
+
 const replyToRpcRequest = (socket, {id, method}) => {
     if (socket.readyState !== WebSocket.OPEN) return;
     const response = method === 'ping' ? {result: 42} : {error: {code: -32601, message: 'Method not found'}};
@@ -399,7 +405,13 @@ export const scratchLinkRouteReport = ({signal} = {}) => new Promise(resolve => 
     const out = {};
     const url = bleEndpoint();
     if (signal?.aborted) return resolve(out);
+    // The probe runs one scan on its own socket. Older peers omit scanId.
+    const scanId = 1;
     const devices = new Map();
+    const updateDeviceList = () => {
+        if (devices.size) out['devices seen'] = [...devices.values()].join(', ');
+        else delete out['devices seen'];
+    };
     let ws;
     let done = false;
     let discoverTimeout;
@@ -467,7 +479,7 @@ export const scratchLinkRouteReport = ({signal} = {}) => new Promise(resolve => 
         try {
             ws.send(JSON.stringify({
                 jsonrpc: '2.0', id: 1, method: 'discover',
-                params: {filters: [{services: [BOOST_SERVICE]}]}
+                params: {filters: [{services: [BOOST_SERVICE]}], scanId}
             }));
         } catch (e) {
             out['discover request'] = `FAILED — ${e.message}`;
@@ -482,6 +494,9 @@ export const scratchLinkRouteReport = ({signal} = {}) => new Promise(resolve => 
             replyToRpcRequest(ws, msg);
             return;
         }
+        if (kind === 'notification' &&
+            (out['scan finished'] || out['scan failed'] ||
+                (msg.params?.scanId !== undefined && msg.params.scanId !== scanId))) return;
 
         if (msg.error && (msg.id === 1 || msg.id === null)) {
             const reason = rpcErrorDetail(msg.error);
@@ -494,18 +509,21 @@ export const scratchLinkRouteReport = ({signal} = {}) => new Promise(resolve => 
             if (isSessionApplicationError(msg)) return finish();
         } else if (msg.id === 1) {
             out['discover reply'] = 'accepted (result is null by design)';
-        } else if (msg.method === 'didDiscoverPeripheral') {
-            const name = msg.params?.name || 'unnamed';
-            devices.set(msg.params?.peripheralId ?? name, name);
-            out['devices seen'] = [...devices.values()].join(', ');
+        } else if (msg.method === 'didDiscoverPeripheral' || msg.method === 'didUpdatePeripheral') {
+            const device = advertisedBluetoothDevice(msg.params);
+            if (device && (msg.method === 'didDiscoverPeripheral' || devices.has(device.id))) {
+                devices.set(device.id, device.name || 'unnamed');
+                updateDeviceList();
+            }
+        } else if (msg.method === 'didLosePeripheral') {
+            if (devices.delete(msg.params?.peripheralId)) updateDeviceList();
         } else if (msg.method === 'discoverDidFail') {
             out['scan failed'] = msg.params?.message || 'Bluetooth discovery failed';
         } else if (msg.method === 'discoverDidFinish' || msg.method === 'userDidNotPickPeripheral') {
-            if (!out['scan failed'] && !out['scan finished']) {
-                const count = Number.isInteger(msg.params?.count) ? msg.params.count : devices.size;
-                out['scan finished'] = `${count} device(s)`;
-                if (!out['devices seen']) out['devices seen'] = count ? 'no device details received' : 'none';
-            }
+            const {count} = msg.params ?? {};
+            const total = Number.isInteger(count) && count >= 0 ? count : devices.size;
+            out['scan finished'] = `${total} device(s)`;
+            if (!out['devices seen']) out['devices seen'] = total ? 'no device details received' : 'none';
         }
 
         // Scan notifications can arrive before the JSON-RPC acknowledgement.

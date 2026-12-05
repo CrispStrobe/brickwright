@@ -33,7 +33,7 @@
  */
 
 import {bleLog} from './ble-diagnostics.js';
-import {getSession, getNativeStatus, isNativeApp} from './native-ble.js';
+import {advertisedBluetoothDevice, getSession, getNativeStatus, isNativeApp} from './native-ble.js';
 
 /* ------------------------------------------------------------------ uuids */
 
@@ -1074,19 +1074,14 @@ const findDevice = async ({filters, exclusionFilters, optionalServices, acceptAl
     // Stock Scratch Link leaves scanId out. Brickwright echoes it so a late
     // notification from a cancelled scan cannot reach the replacement chooser.
     const forThisScan = params => params?.scanId === undefined || params.scanId === scanId;
-    const advertisedDevice = params => {
-        if (typeof params?.peripheralId !== 'string' || !params.peripheralId) return null;
-        const {peripheralId: id, name, rssi} = params;
-        return {id, name: typeof name === 'string' ? name : undefined, rssi};
-    };
     const offDiscover = session.on('didDiscoverPeripheral', params => {
         if (!forThisScan(params)) return;
-        const device = advertisedDevice(params);
+        const device = advertisedBluetoothDevice(params);
         if (device && matchesFilters(device, filters)) picker.add(device);
     });
     const offUpdate = session.on('didUpdatePeripheral', params => {
         if (params?.scanId !== scanId) return;
-        const device = advertisedDevice(params);
+        const device = advertisedBluetoothDevice(params);
         if (!device) return;
         if (matchesFilters(device, filters)) picker.update(device);
         else picker.remove(device.id);
