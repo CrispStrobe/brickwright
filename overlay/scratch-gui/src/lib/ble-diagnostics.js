@@ -133,6 +133,7 @@ const LEVEL_COLOR = {
 
 let panel = null;
 let unsubscribe = null;
+let selfTestController = null;
 
 const el = (tag, style, text) => {
     const node = document.createElement(tag);
@@ -154,6 +155,8 @@ const renderRow = entry => {
 };
 
 export const closePanel = () => {
+    selfTestController?.abort();
+    selfTestController = null;
     if (unsubscribe) {
         unsubscribe();
         unsubscribe = null;
@@ -206,6 +209,7 @@ export const openPanel = () => {
         selfTest.disabled = true;
         selfTest.textContent = 'Testing…';
         const controller = new AbortController();
+        selfTestController = controller;
         let completed = {};
         let pending = 'local Bluetooth service';
         let timeout;
@@ -248,6 +252,7 @@ export const openPanel = () => {
                 `UNREACHABLE — self-test could not load: ${message}` : `FAILED — ${message}`});
         } finally {
             clearTimeout(timeout);
+            if (selfTestController === controller) selfTestController = null;
             selfTest.disabled = false;
             selfTest.textContent = 'Run Bluetooth self-test';
         }

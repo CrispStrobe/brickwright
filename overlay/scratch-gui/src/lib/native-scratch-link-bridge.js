@@ -131,6 +131,10 @@ class BridgedSocket {
         this._sending = false;
     }
 
+    get scratchLinkCarrier () {
+        return this._carrier ?? (this._commands === SWIFT_COMMAND ? 'Original Scratch Link (Swift)' : 'Native channel (Rust)');
+    }
+
     addEventListener (type, fn) {
         (this._listeners[type] = this._listeners[type] || []).push(fn);
     }
@@ -179,7 +183,7 @@ class BridgedSocket {
         this.readyState = 3;
         this._outboundFrames.length = 0;
         this._releaseListener();
-        let reason = String(error);
+        let reason = String(error?.message ?? error);
         try {
             await this._releaseNative();
         } catch (cleanupError) {
@@ -343,6 +347,7 @@ const socketWithBridgeFallback = (NativeWebSocket, url) => {
         settled = true;
         // The socket works here: hand the facade over to it wholesale so this
         // module adds nothing but a failed-open safety net.
+        facade._carrier = 'WebSocket';
         facade.readyState = 1;
         facade.send = data => {
             if (facade.readyState === 1 && !facade._closed) real.send(data);
@@ -368,6 +373,12 @@ const socketWithBridgeFallback = (NativeWebSocket, url) => {
     real.onclose = event => useBridge(`closed with code ${event.code}`);
 
     return facade;
+};
+
+// The Web Bluetooth shim uses Brickwright's adapter and GATT extensions.
+export const openNativeBleSocket = url => {
+    const Socket = typeof WebSocket === 'function' ? WebSocket : window.WebSocket;
+    return Socket.__bwOpenNativeBle?.(url) ?? new Socket(url);
 };
 
 /**
@@ -407,6 +418,8 @@ export default function installScratchLinkBridge () {
         Wrapped[k] = NativeWebSocket[k];
     });
     Wrapped.__bwScratchLinkBridge = true;
+    Wrapped.__bwOpenNativeBle = url => transportPreference() === 'original' ?
+        socketWithBridgeFallback(NativeWebSocket, url) : new Wrapped(url);
     try {
         window.WebSocket = Wrapped;
     } catch (e) {
