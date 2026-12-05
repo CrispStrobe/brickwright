@@ -43,6 +43,12 @@ const crispBasicCompiler = spawnSync(process.execPath,
     [path.join(ROOT, 'scripts/package-crispbasic-compiler.mjs')], {cwd: ROOT, stdio: 'inherit'});
 if (crispBasicCompiler.status !== 0) throw new Error('Locked CrispBASIC C99 compiler packaging failed');
 
+// Use the running Node executable with the pinned ACK Wasm build on any host.
+const p5Python = process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
+const pascalP5 = spawnSync(p5Python, [path.join(ROOT, 'services/pascal-variants/p5/stage.py'),
+    '--node', process.execPath], {cwd: ROOT, stdio: 'inherit'});
+if (pascalP5.status !== 0) throw new Error('Locked Pascal-P5 Stage packaging failed', {cause: pascalP5.error});
+
 // CrispBASIC is an optional locally built payload, copied as plain ESM/WASM
 // rather than entering webpack's dependency graph. Re-stage after vendor/overlay
 // so a fresh vendored GUI cannot discard a previously built interpreter.

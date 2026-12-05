@@ -1,0 +1,31 @@
+{
+  "product": {
+    "sourceSha256": "da8bd1105413f7cfb2541484a1091c93ca87f07045b575b49d8304f72ff1a8b4",
+    "pcodeSha256": "abe231b264117eb5b17af2567f4d0d08763b15c646b1f2df68706e033ec3dbea",
+    "pcodeBytes": 377,
+    "stdout": "42\n"
+  },
+  "edited": {
+    "sourceSha256": "3ac5206a81b3aa13cb36c26f18e0e20ad993fa3eded46bdd86959db1b4abfc40",
+    "pcodeSha256": "7bdcbd7e2e1f6fbc3d12cf81a11ab3a0283faa02718a918402a34aa42382ed78",
+    "pcodeBytes": 377,
+    "stdout": "48\n"
+  },
+  "scoped": {
+    "sourceSha256": "ec9d088bbfa84753ba410459ae5b151d8ade84b93cda11dc12211f018c9a2be0",
+    "pcodeSha256": "2bb759eaf1b4f07d608f53febeb045f7ba99c810b635b6923c707c3ade3f4d5b",
+    "pcodeBytes": 1643,
+    "stdout": "42 56\n"
+  },
+  "diagnostic": {
+    "file": "undeclared.pas",
+    "line": 3,
+    "code": 104
+  },
+  "bounds": {
+    "file": "bounds.pas",
+    "line": 6,
+    "exit": 1,
+    "rerunStdout": "8\n"
+  }
+}
