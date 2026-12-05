@@ -167,8 +167,22 @@ Requested by the repository owner in the same session.
   lands on 11. Re-vendor: bump COWGOL_REVISIONS in
   scripts/stage-cowgol-em-wasm.py (both models: the LINE midcode is new in
   the shared midcode table) and rerun it with --replace.
-- Next: after #174 merges, import the `brickwright-wasm-<rev>` release with
-  `scripts/package-ack-wasm.mjs --stage-release`, then a browser journey.
+- ACK release: the package run on main failed at 317e6812 (42/43; the
+  line-stops C trace is 8,8,3,3 without -O, as in native em_int), so no
+  release since #174. ack#180 fixes the expectation; #178 rewrites the same
+  block (take #178's on conflict).
+- Pre-release check (2026-12-05): ACK 3f7b1845 (main + #180) built locally
+  as the release workflow does (emsdk 4.0.23): external-em 43/43. Staged
+  with `--stage-release` (SHA256SUMS over ack-wasm.zip, manifest.json,
+  build-receipt.json) and then reverted. With `ACK_EM_PACKAGE` and an
+  `ack -mem44 -NL` image of the test's program, em-source-session +
+  ack-em-line-stops pass 19/19 on the real runner. In Chromium (staged
+  em.mjs + em-source-session.js + ack.js on a static page), main.c steps
+  11,12,12,(13,5,6,12,12)x3,15,16 and prints 14; main.bas steps
+  10,20,30,(20,30)x2,40; breakpoints 6 and 30 hit. The image's file must be
+  the entry name (main.c); a prog.c image is correctly ignored as foreign.
+- Next: when the `brickwright-wasm-<rev>` release lands, import it with
+  `scripts/package-ack-wasm.mjs --stage-release` and commit; GUI journey.
 - Build note: the native ACK archive step (`ar cqs`) appends, so an
   incremental `util/int` rebuild links stale objects; delete
   `.obj/util/int/+interpreter_lib/interpreter.a` first. The pinned
