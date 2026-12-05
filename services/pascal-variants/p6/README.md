@@ -27,10 +27,20 @@ Each source is compiled independently to a text `.p6` intermediate. Place the mo
 | Use an undeclared identifier in the module body | `factors.pas` line 4, error 104, “Identifier not declared” |
 | Reverse the intermediate link order | Assembler reports “Module not present”; discard any partial deck |
 
+## Source rebuild of the Pascal tools
+
+For a second independent run on Linux x86-64 with glibc 2.38 or later, install GCC and the development libraries for FluidSynth, GLib, ALSA and OpenSSL. Run:
+
+```sh
+python3 services/pascal-variants/p6/verify-native.py --source p6-src --rebuild-tools > p6-rebuilt.json
+```
+
+This mode restores the pinned Pascal source and native libraries to a clean temporary directory. The upstream `glibc2.38` build driver, compiler seed and AMD64 code generator build both `source/pcom.pas` and `source/pint.pas`. The newly built Pascal compiler compiles every example, and the newly built interpreter runs and assembles each intermediate. Each case must reproduce the original reference deck and normalized intermediate hashes. The C machine also executes each new deck. P6's host runtime objects and native support archives come from the pinned bootstrap checkout. Building those archives from source or redistributing them requires a separate inventory.
+
 ## Evidence and remaining work
 
 The [local receipt](native-reference.json) records all five successful cases on both the intermediate interpreter and the rebuilt C machine. The two scoped programs produced 7,180-byte decks. The original module and caller edit each produced 5,044-byte decks with different digests, and the module-body edit produced 5,090 bytes. Both diagnostics matched the named authored file and line. Reversing the units produced a load diagnostic even though the assembler returned success. This replay includes the corrected C loop bound. CI uploads its own complete receipt as `pascal-p6-native`.
 
-A separate attempt to rebuild both Pascal tools with the more recent `glibc2.38` bootstrap produced compiler intermediates and AMD64 assembly. On the constrained host the GNU assembler was killed while processing the compiler, and linking the upstream interpreter required fluidsynth, GLib and ALSA libraries unavailable to that link. A clean source rebuild of the two tools remains open. A browser runtime, a Code-tab profile and a distributable application also require independent qualification.
+The [clean source-rebuild receipt](source-rebuilt-reference.json) records the bootstrap hashes, source and library Git objects, the 7,839,128-byte compiler and 3,696,432-byte interpreter, and the five matching application decks. Repeating the upstream-binary replay in a new temporary directory also reproduced all five decks and normalized unit digests. The local source build ran the compiler and interpreter builds sequentially. On this Debian host the runtime packages supplied versioned shared libraries; a private linker search directory supplied the conventional names for FluidSynth, GLib and ALSA. CI installs the corresponding development packages. The native executables carry build-location-dependent information. The reference comparisons cover the application decks and instructions. A browser runtime for edited P6 source, a Code-tab profile and a distributable application remain independent work.
 
 The checkout also pins `amitk` at `afb982d7c0313faabd5123dd1f49492e755739f8` and Pascal-P5 at `f730c1c03de861dfcf1a88c7b320268c3a456bcc`. This console reference checks those gitlinks and consumes no submodule files. Upstream's compiler and interpreter source headers describe the original Pascal-P4 code as public domain and Scott A. Franco's changes as BSD-2-Clause. The C machine carries the BSD-2-Clause notice. The upstream binaries are build-host inputs to this replay. Review their linked dependencies before proposing redistribution. [Upstream source and license](https://github.com/samiam95124/Pascal-P6/tree/8dff319af35c2a4c54a7c275ba89d36985ae2c22)
