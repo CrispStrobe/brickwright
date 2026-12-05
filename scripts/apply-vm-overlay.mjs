@@ -22,6 +22,7 @@ import {patchExtensionPrimitiveCaches} from './lib/extension-primitive-cache-hoo
 import {patchNestedExecuteContext} from './lib/nested-execute-context-hooks.mjs';
 import {patchPaletteStructure} from './lib/palette-hooks.mjs';
 import {patchMicrobitBleDriver} from './lib/microbit-ble-vm-hooks.mjs';
+import {patchGoDirectBleDriver} from './lib/go-direct-ble-vm-hooks.mjs';
 
 const ROOT = process.cwd();
 const SRC = path.join(ROOT, 'overlay', 'scratch-vm');
@@ -37,6 +38,8 @@ console.log('  applied scratch-vm overlay onto node_modules/scratch-vm (built-in
 
 const microbitPath = path.join(DEST, 'src', 'extensions', 'scratch3_microbit', 'index.js');
 writeFileSync(microbitPath, patchMicrobitBleDriver(readFileSync(microbitPath, 'utf8')));
+const goDirectPath = path.join(DEST, 'src', 'extensions', 'scratch3_gdx_for', 'index.js');
+writeFileSync(goDirectPath, patchGoDirectBleDriver(readFileSync(goDirectPath, 'utf8')));
 
 // GUI and native constraints must resolve the SAME installed source module.
 // Upstream exports only its conditional root. Preserve that root verbatim and
