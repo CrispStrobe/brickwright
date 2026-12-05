@@ -184,17 +184,30 @@ const chooseDevice = ({onCancel}) => {
         '-webkit-overflow-scrolling:touch;');
     const footer = el('div', 'padding:12px 18px;display:flex;gap:10px;justify-content:flex-end;' +
         'border-top:1px solid #e6eaee;');
-    const cancel = el('button', 'background:#e9edf1;border:0;border-radius:8px;padding:9px 16px;' +
+    const cancel = el('button', 'background:#e9edf1;border:0;border-radius:8px;padding:9px 16px;min-height:44px;' +
         'font:inherit;cursor:pointer;', tx('cancel'));
 
-    card.appendChild(el('div', 'padding:16px 18px 8px;font-weight:600;font-size:16px;',
-        tx('title')));
+    const title = el('h2', 'margin:0;padding:16px 18px 8px;font-size:16px;font-weight:600;', tx('title'));
+    title.id = 'brickwright-bluetooth-chooser-title';
+    statusLine.id = 'brickwright-bluetooth-chooser-status';
+    card.setAttribute('role', 'dialog');
+    card.setAttribute('aria-modal', 'true');
+    card.setAttribute('aria-labelledby', title.id);
+    card.setAttribute('aria-describedby', statusLine.id);
+    statusLine.setAttribute('role', 'status');
+    cancel.setAttribute('type', 'button');
+
+    card.appendChild(title);
     card.appendChild(statusLine);
     card.appendChild(list);
     footer.appendChild(cancel);
     card.appendChild(footer);
     overlay.appendChild(card);
+
+    const previousFocus = document.activeElement;
+    const background = [...document.body.children].filter(element => !element.hasAttribute('inert'));
     document.body.appendChild(overlay);
+    background.forEach(element => element.setAttribute('inert', ''));
 
     let settle = null;
     let settled = false;
@@ -203,7 +216,12 @@ const chooseDevice = ({onCancel}) => {
     const finish = fn => {
         if (settled) return;
         settled = true;
+        document.removeEventListener('keydown', onKeyDown, {capture: true});
         if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+        background.forEach(element => element.removeAttribute('inert'));
+        if (previousFocus?.isConnected && previousFocus !== document.body) {
+            previousFocus.focus?.({preventScroll: true});
+        }
         fn();
     };
 
@@ -211,12 +229,32 @@ const chooseDevice = ({onCancel}) => {
         settle = {resolve, reject};
     });
 
-    cancel.addEventListener('click', () => finish(() => {
+    const cancelSelection = () => finish(() => {
         onCancel();
         const err = new Error('User cancelled the requestDevice() chooser.');
         err.name = 'NotFoundError';
         settle.reject(err);
-    }));
+    });
+
+    const onKeyDown = event => {
+        // The modal owns the keyboard while it is open. Leave native button activation intact.
+        event.stopPropagation();
+        if (event.key === 'Escape' || event.key === 'Esc') {
+            event.preventDefault();
+            cancelSelection();
+        } else if (event.key === 'Tab') {
+            event.preventDefault();
+            const buttons = [...list.children, cancel];
+            const current = buttons.indexOf(document.activeElement);
+            const direction = event.shiftKey ? -1 : 1;
+            const start = current < 0 && event.shiftKey ? 0 : current;
+            buttons[(start + direction + buttons.length) % buttons.length].focus();
+        }
+    };
+
+    cancel.addEventListener('click', cancelSelection);
+    document.addEventListener('keydown', onKeyDown, {capture: true});
+    cancel.focus();
 
     return {
         promise,
@@ -225,7 +263,8 @@ const chooseDevice = ({onCancel}) => {
             seen.set(device.id, device);
             statusLine.textContent = tx('tap');
             const row = el('button', 'display:block;width:100%;text-align:left;background:none;' +
-                'border:0;border-bottom:1px solid #f0f3f6;padding:13px 18px;font:inherit;cursor:pointer;');
+                'border:0;border-bottom:1px solid #f0f3f6;padding:13px 18px;font:inherit;cursor:pointer;outline-offset:-3px;');
+            row.setAttribute('type', 'button');
             row.appendChild(el('div', 'font-weight:600;', device.name || tx('unnamed')));
             row.appendChild(el('div', 'color:#6b7785;font-size:12px;',
                 `${device.id}${typeof device.rssi === 'number' ? ` · ${device.rssi} dBm` : ''}`));

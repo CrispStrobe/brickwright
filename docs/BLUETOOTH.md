@@ -195,6 +195,11 @@ So the next report should not need guessing. In the log:
 
 ## Closing the device chooser
 
+The chooser starts with focus on Cancel. Use Tab or Shift+Tab to move between
+device rows and Cancel, Enter to activate the focused button, or Escape to
+cancel. Focus returns to the control that opened the chooser when it is still
+available.
+
 The built-in chooser stops its discovery when you cancel or pick a device.
 Cancelling discards the scan's provisional permissions. Picking keeps the
 selected peripheral and its declared services available for connection after
