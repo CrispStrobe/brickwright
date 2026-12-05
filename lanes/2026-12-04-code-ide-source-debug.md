@@ -126,9 +126,20 @@ Requested by the repository owner in the same session.
   the Dec 1 native staging at all (driver "fatal internal error"), so it was
   not checked. Cowgol's EM22 backend emits no `lin` (its IR has no line
   numbers): a Cowgol change, not started.
-- Next: re-vendor the ACK package after the ACK PR, compile in-app EM routes
-  with `lineNumbers`, wire the session to the Code tab's gutter and step
-  buttons, then CrispBASIC EM targets via `#line` lowering.
+- ACK PR: CrispStrobe/ack#174 (CI queued behind the org's runner backlog);
+  a two-line conflict with #172 is expected for whichever merges second.
+- Wired (needs the re-vendored package to take effect; older packages run
+  as before): ACK source languages on in-app EM22/EM44 routes and CrispBASIC
+  EM22/EM44 console profiles compile with `lineNumbers` when breakpoints are
+  set and run under `em-ide-adapter.js` (gutter, line steps, run to cursor,
+  Stop through the Code IDE session).
+- CrispBASIC: `#line` lowering with stride 0 and C lines from 1,000,000
+  (ACK records FIL only at function starts). Line steps skip further events
+  of their own line in the same frame (forward PC), as the instruction
+  stepper does. Native ACK + pinned Wasm em_int: a two-line FOR loop steps
+  1,2,3,2,3,2,3,4; a breakpoint on its body hits once per iteration.
+- Next: after #174 merges, import the `brickwright-wasm-<rev>` release with
+  `scripts/package-ack-wasm.mjs --stage-release`, then a browser journey.
 - Build note: the native ACK archive step (`ar cqs`) appends, so an
   incremental `util/int` rebuild links stale objects; delete
   `.obj/util/int/+interpreter_lib/interpreter.a` first. The pinned
