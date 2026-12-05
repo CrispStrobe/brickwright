@@ -195,6 +195,11 @@ So the next report should not need guessing. In the log:
 
 ## Closing the device chooser
 
+The chooser starts with focus on Cancel. Use Tab or Shift+Tab to move between
+device rows and Cancel, Enter to activate the focused button, or Escape to
+cancel. Focus returns to the control that opened the chooser when it is still
+available.
+
 The built-in chooser stops its discovery when you cancel or pick a device.
 Cancelling discards the scan's provisional permissions. Picking keeps the
 selected peripheral and its declared services available for connection after
@@ -207,6 +212,31 @@ The native shim uses the `stopDiscovery` capability to check whether the
 selected peer supports early stop. Older Scratch Link peers finish their scan
 on their own.
 
+## Listing devices already selected
+
+In the built-in Web Bluetooth transport, `navigator.bluetooth.getDevices()`
+returns the devices you have selected and Brickwright has confirmed during
+the current Scratch Link session. Reading the list uses those selections directly.
+Selecting the same device again returns the same device object, including its
+current GATT connection. Closing the Scratch Link session clears the list.
+Use the chooser again before connecting from a new session.
+
+Call `await device.forget()` to remove a device from this session and release
+its GATT connection if active. Select that device again to grant it service
+access. Other selected devices keep their grants.
+
+Reselect a connected hub with additional `optionalServices` to use them on
+its existing GATT connection. Brickwright refreshes the service list after
+confirming that selection and preserves service objects already in use.
+
+## Reconnecting to an earlier selection
+
+If a later scan replaces the adapter's discovery cache, Brickwright can still
+look for a peripheral you selected in the same Scratch Link session. It makes
+one short scan for that device's address and retries the connection if the
+device appears. A device with the same advertised name has its own address.
+The reconnect retains the services you previously approved.
+
 ## Filtering BLE advertisements
 
 In the desktop app, `navigator.bluetooth.requestDevice()` can match names,
@@ -214,6 +244,10 @@ advertised services, manufacturer data and service data through the built-in
 Rust scanner. A peripheral must match at least one entry in `filters` to
 appear in the chooser. Each entry requires all of its criteria.
 Use `exclusionFilters` to hide peripherals that match any of those entries.
+The built-in chooser refreshes each listed device's name and signal strength
+as its advertisements arrive. If an updated advertisement stops passing the
+filters, the chooser removes the peripheral and cancels that scan's
+provisional permission. A later matching advertisement can bring it back.
 
 For example, to find production sensors by the high nibble of a service data
 byte while leaving development devices out of the chooser:

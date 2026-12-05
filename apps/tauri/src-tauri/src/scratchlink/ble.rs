@@ -21,6 +21,7 @@ use std::sync::{
     atomic::{AtomicBool, AtomicUsize, Ordering},
     Arc, Mutex, Weak,
 };
+use std::time::Duration;
 use tokio::sync::{mpsc, watch};
 use tokio_tungstenite::tungstenite::{
     protocol::{frame::coding::CloseCode, CloseFrame},
@@ -29,6 +30,7 @@ use tokio_tungstenite::tungstenite::{
 use uuid::Uuid;
 
 use tauri_plugin_blec::models::{BleDevice, ScanFilter, Service, WriteType};
+use tauri_plugin_blec::Error as BleError;
 
 use super::Outbound;
 
@@ -49,14 +51,20 @@ pub struct SessionState {
 struct ClientDiscovery {
     current: Option<Arc<Discovery>>,
     selections: HashMap<String, HashSet<Uuid>>,
+    forgotten: HashSet<String>,
 }
 
 struct Discovery {
     scan_id: Option<u64>,
     allowed_services: HashSet<Uuid>,
     // A superseded or closed discovery cannot report new devices.
-    reported: Mutex<Option<HashSet<String>>>,
+    reported: Mutex<Option<HashMap<String, ReportedAdvertisement>>>,
     stopped: watch::Sender<bool>,
+}
+
+struct ReportedAdvertisement {
+    name: String,
+    rssi: i16,
 }
 
 impl Discovery {
@@ -82,9 +90,9 @@ impl Discovery {
         if let Some(address) = selection {
             let devices = reported
                 .as_mut()
-                .filter(|devices| devices.contains(address))
+                .filter(|devices| devices.contains_key(address))
                 .ok_or_else(|| format!("invalid peripheralId: {address}"))?;
-            devices.retain(|device| device == address);
+            devices.retain(|device, _| device == address);
         } else {
             *reported = None;
         }
@@ -105,7 +113,7 @@ impl Discovery {
         self.reported.lock().is_ok_and(|reported| {
             reported
                 .as_ref()
-                .is_some_and(|devices| devices.contains(address))
+                .is_some_and(|devices| devices.contains_key(address))
         })
     }
 
@@ -116,29 +124,51 @@ impl Discovery {
         let Some(devices) = reported.as_mut() else {
             return;
         };
-        if *self.stopped.borrow() || devices.contains(&device.address) {
+        if *self.stopped.borrow() {
             return;
         }
-        // Only authorize an address once its notification has been queued.
-        // If the channel is full, the next batch can try it again.
+        // Scratch Link uses 127 for unknown RSSI and expects a numeric value.
+        let rssi = device.rssi.unwrap_or(127);
+        let method = match devices.get(&device.address) {
+            None => "didDiscoverPeripheral",
+            Some(last)
+                if self.scan_id.is_some() && (last.name != device.name || last.rssi != rssi) =>
+            {
+                "didUpdatePeripheral"
+            }
+            Some(_) => return,
+        };
+        // Authorize an address and remember its data only when we can queue the report.
         let Ok(permit) = out.try_reserve() else {
             return;
         };
-        devices.insert(device.address.clone());
-        log::info!(
-            "[scratchlink/ble] discovered {} ({})",
-            device.name,
-            device.address
+        devices.insert(
+            device.address.clone(),
+            ReportedAdvertisement {
+                name: device.name.clone(),
+                rssi,
+            },
         );
+        if method == "didDiscoverPeripheral" {
+            log::info!(
+                "[scratchlink/ble] discovered {} ({})",
+                device.name,
+                device.address
+            );
+        }
         permit.send(self.notification(
-            "didDiscoverPeripheral",
-            json!({
-                "peripheralId": device.address,
-                "name": device.name,
-                // Scratch Link uses 127 for unknown RSSI. The chooser expects a number.
-                "rssi": device.rssi.map(i64::from).unwrap_or(127)
-            }),
+            method,
+            json!({"peripheralId": device.address, "name": device.name, "rssi": rssi}),
         ));
+    }
+
+    fn withdraw_device(&self, address: &str) -> bool {
+        self.reported.lock().is_ok_and(|mut reported| {
+            !*self.stopped.borrow()
+                && reported
+                    .as_mut()
+                    .is_some_and(|devices| devices.remove(address).is_some())
+        })
     }
 
     async fn finish(&self, out: &Outbound) {
@@ -295,7 +325,7 @@ impl SessionState {
         let scan = Arc::new(Discovery {
             scan_id: params.get("scanId").and_then(Value::as_u64),
             allowed_services: allowed,
-            reported: Mutex::new(Some(HashSet::new())),
+            reported: Mutex::new(Some(HashMap::new())),
             stopped: watch::Sender::new(false),
         });
         let mut discovery = self.discovery.lock().map_err(|e| e.to_string())?;
@@ -320,11 +350,21 @@ impl SessionState {
         if scan.stop(selection)? {
             if let Some(address) = selection {
                 let allowed = scan.allowed_services.clone();
+                let mut connected = self.peripheral.lock().map_err(|error| error.to_string())?;
+                discovery.forgotten.remove(address);
                 discovery
                     .selections
                     .entry(address.to_string())
                     .or_default()
-                    .extend(allowed);
+                    .extend(allowed.iter().copied());
+                if self.connection.owned.load(Ordering::Acquire) {
+                    if let Some(peripheral) = connected
+                        .as_mut()
+                        .filter(|device| device.address == address)
+                    {
+                        peripheral.allowed_services.extend(allowed);
+                    }
+                }
             }
         }
         Ok(())
@@ -335,12 +375,47 @@ impl SessionState {
         if let Some(allowed) = discovery.selections.get(address) {
             return Ok(allowed.clone());
         }
+        if discovery.forgotten.contains(address) {
+            return Err(format!("invalid peripheralId: {address}"));
+        }
         match discovery.current.as_ref() {
             Some(scan) if scan.was_reported(address) => Ok(scan.allowed_services.clone()),
             Some(_) => Err(format!("invalid peripheralId: {address}")),
             // Allow direct reconnects without granting undeclared services.
             None => Ok(HashSet::new()),
         }
+    }
+
+    fn has_confirmed_selection(&self, address: &str) -> bool {
+        self.discovery
+            .lock()
+            .is_ok_and(|discovery| discovery.selections.contains_key(address))
+    }
+
+    // The adapter lock serializes forgetting with connect and selection confirmation.
+    async fn forget_device(
+        &self,
+        address: &str,
+        disconnect: impl Future<Output = Result<(), String>>,
+    ) -> Result<(), String> {
+        if !self.has_confirmed_selection(address) {
+            return Ok(());
+        }
+        let owns_peripheral = self.connection.owned.load(Ordering::Acquire)
+            && self
+                .peripheral
+                .lock()
+                .map_err(|error| error.to_string())?
+                .as_ref()
+                .is_some_and(|peripheral| peripheral.address == address);
+        if owns_peripheral {
+            self.disconnect_peripheral(address, disconnect).await?;
+        }
+        let mut discovery = self.discovery.lock().map_err(|error| error.to_string())?;
+        discovery.selections.remove(address);
+        // Keep this address out of the provisional scan fallback until it is selected again.
+        discovery.forgotten.insert(address.to_string());
+        Ok(())
     }
 
     fn prepare_connection(&self, address: &str) -> Result<(), String> {
@@ -585,6 +660,8 @@ async fn handle(
         let mut v = super::ble_state::status(scanning, connected);
         v["handler"] = json!(h.is_some());
         v["stopDiscovery"] = json!(true);
+        v["sessionSelections"] = json!(true);
+        v["forgetDevice"] = json!(true);
         v["gattDisconnect"] = json!(true);
         v["gattDisconnectNotification"] = json!(true);
         v["scanFilters"] = json!({"serviceData": true, "exclusionFilters": true});
@@ -616,7 +693,31 @@ async fn handle(
             .get("peripheralId")
             .map(|value| value.as_str().ok_or("invalid peripheralId"))
             .transpose()?;
+        // A confirmed selection can update a live connection's service grants.
+        let _adapter = match selection {
+            Some(_) => Some(ADAPTER_CONNECTION.lock().await),
+            None => None,
+        };
         session.stop_discovery(scan_id, selection)?;
+        return Ok(Value::Null);
+    }
+
+    if method == "forgetDevice" {
+        let address = params
+            .get("peripheralId")
+            .and_then(Value::as_str)
+            .ok_or("missing or invalid peripheralId")?;
+        let _adapter = ADAPTER_CONNECTION.lock().await;
+        session
+            .forget_device(address, async {
+                let handler =
+                    tauri_plugin_blec::get_handler().map_err(|error| error.to_string())?;
+                handler
+                    .disconnect()
+                    .await
+                    .map_err(|error| error.to_string())
+            })
+            .await?;
         return Ok(Value::Null);
     }
 
@@ -670,8 +771,13 @@ async fn handle(
                 session.prepare_connection(&addr)?;
                 session.watch_peripheral_drop(token)?;
                 session.connection.owned.store(true, Ordering::Release);
-                let on_disconnect = peripheral_disconnect(out.clone(), session);
-                if let Err(e) = h.connect(&addr, on_disconnect).await {
+                let result = connect_with_cache_refresh(
+                    session.has_confirmed_selection(&addr),
+                    || h.connect(&addr, peripheral_disconnect(out.clone(), session)),
+                    rediscover_peripheral(h, &addr),
+                )
+                .await;
+                if let Err(e) = result {
                     // The radio may have connected before service discovery failed.
                     if !h.is_connected() {
                         session.connection.owned.store(false, Ordering::Release);
@@ -689,6 +795,63 @@ async fn handle(
         }
         other => Err(format!("{UNKNOWN_METHOD}{other}")),
     }
+}
+
+async fn connect_with_cache_refresh<F>(
+    confirmed_selection: bool,
+    mut connect: impl FnMut() -> F,
+    refresh: impl Future<Output = Result<(), BleError>>,
+) -> Result<(), BleError>
+where
+    F: Future<Output = Result<(), BleError>>,
+{
+    match connect().await {
+        Err(BleError::UnknownPeripheral(_)) if confirmed_selection => {
+            refresh.await?;
+            connect().await
+        }
+        result => result,
+    }
+}
+
+// Call under ADAPTER_CONNECTION, after connect has stopped any prior scan.
+async fn rediscover_peripheral(
+    handler: &'static tauri_plugin_blec::Handler,
+    address: &str,
+) -> Result<(), BleError> {
+    let (batches, mut receiver) = mpsc::channel(16);
+    handler
+        .discover(Some(batches), 3_000, ScanFilter::None)
+        .await?;
+    let found = tokio::time::timeout(
+        Duration::from_secs(4),
+        wait_for_peripheral(&mut receiver, address),
+    )
+    .await
+    .unwrap_or(false);
+
+    if !receiver.is_closed() {
+        if let Err(error) = handler.stop_scan().await {
+            // The plugin can still send batches if the adapter refuses to stop.
+            tokio::spawn(async move { while receiver.recv().await.is_some() {} });
+            return Err(error);
+        }
+    }
+
+    if found {
+        Ok(())
+    } else {
+        Err(BleError::UnknownPeripheral(address.to_string()))
+    }
+}
+
+async fn wait_for_peripheral(receiver: &mut mpsc::Receiver<Vec<BleDevice>>, address: &str) -> bool {
+    while let Some(devices) = receiver.recv().await {
+        if devices.iter().any(|device| device.address == address) {
+            return true;
+        }
+    }
+    false
 }
 
 async fn handle_characteristic(
@@ -917,12 +1080,24 @@ async fn stream_scan(
     mut updates: ScanUpdates,
 ) {
     loop {
+        let mut withdrawn = Vec::new();
         if let Some(devices) = updates.borrow_and_update().as_ref() {
-            for device in devices.iter().filter(|device| {
-                device_matches(specs, device) && !device_matches(exclusions, device)
-            }) {
-                scan.report_device(out, device);
+            for device in devices {
+                let matches_inclusion = device_matches(specs, device);
+                let excluded = device_matches(exclusions, device);
+                if matches_inclusion && !excluded {
+                    scan.report_device(out, device);
+                } else if (excluded || scan.scan_id.is_some())
+                    && scan.withdraw_device(&device.address)
+                {
+                    withdrawn.push(device.address.clone());
+                }
             }
+        }
+        // Revoke selection before waiting for room to notify the client.
+        for address in withdrawn {
+            scan.notify(out, "didLosePeripheral", json!({"peripheralId": address}))
+                .await;
         }
         tokio::select! {
             _ = out.closed() => return,
@@ -1390,6 +1565,7 @@ pub async fn cleanup(session: &SessionState) {
     session.connection.closed.store(true, Ordering::Release);
     if let Ok(mut discovery) = session.discovery.lock() {
         discovery.selections.clear();
+        discovery.forgotten.clear();
         if let Some(scan) = discovery.current.take() {
             scan.cancel();
         }
@@ -1608,6 +1784,73 @@ mod tests {
             handle("getServices", &json!({}), &out, &session).await.unwrap(),
             json!([{"uuid": BATTERY_SERVICE, "characteristics": []}])
         );
+    }
+
+    #[tokio::test]
+    async fn confirming_the_connected_device_expands_only_its_live_service_grants() {
+        let session = SessionState::default();
+        let hub = device("Hub", &[LEGO_SERVICE, BATTERY_SERVICE], &[]);
+        let mut other = device("Other hub", &[BATTERY_SERVICE], &[]);
+        other.address = "11:22:33:44:55:66".into();
+        let (out, _messages) = mpsc::channel(8);
+
+        let first = json!({"filters": [{"services": [LEGO_SERVICE]}], "scanId": 1});
+        let scan = session
+            .begin_discovery(&first, &parse_filters(&first).unwrap())
+            .unwrap();
+        scan.report_device(&out, &hub);
+        handle(
+            "stopDiscovery",
+            &json!({"scanId": 1, "peripheralId": hub.address}),
+            &out,
+            &session,
+        )
+        .await
+        .unwrap();
+        session.prepare_connection(&hub.address).unwrap();
+        session.connection.owned.store(true, Ordering::Release);
+        session.set_connected_services(test_services()).unwrap();
+
+        let original = json!([{"uuid": LEGO_SERVICE, "characteristics": []}]);
+        let expanded = json!([
+            {"uuid": LEGO_SERVICE, "characteristics": []},
+            {"uuid": BATTERY_SERVICE, "characteristics": []}
+        ]);
+        for (scan_id, selected) in [
+            (2, None),
+            (3, Some(&other.address)),
+            (4, Some(&hub.address)),
+        ] {
+            let params = json!({"filters": [{"namePrefix": "Hub"}], "optionalServices": [BATTERY_SERVICE], "scanId": scan_id});
+            let scan = session
+                .begin_discovery(&params, &parse_filters(&params).unwrap())
+                .unwrap();
+            scan.report_device(&out, &hub);
+            scan.report_device(&out, &other);
+            assert_eq!(
+                handle("getServices", &json!({}), &out, &session)
+                    .await
+                    .unwrap(),
+                original
+            );
+            let stop = match selected {
+                Some(address) => json!({"scanId": scan_id, "peripheralId": address}),
+                None => json!({"scanId": scan_id}),
+            };
+            handle("stopDiscovery", &stop, &out, &session)
+                .await
+                .unwrap();
+            let services = handle("getServices", &json!({}), &out, &session)
+                .await
+                .unwrap();
+            assert_eq!(&services, if scan_id == 4 { &expanded } else { &original });
+        }
+        assert!(session
+            .check_allowed_service(&json!({"serviceId": BATTERY_SERVICE}))
+            .is_ok());
+        assert!(session
+            .check_allowed_service(&json!({"serviceId": "180d"}))
+            .is_err());
     }
 
     #[tokio::test]
@@ -2230,6 +2473,7 @@ mod tests {
             .unwrap()
             .report_device(&out, &lego);
         session.stop_discovery(1, Some(&lego.address)).unwrap();
+        assert!(session.has_confirmed_selection(&lego.address));
 
         let second = json!({"filters": [{"namePrefix": "Hub"}], "optionalServices": [BATTERY_SERVICE], "scanId": 2});
         let specs = parse_filters(&second).unwrap();
@@ -2238,6 +2482,7 @@ mod tests {
         scan.report_device(&out, &lego);
         other_client.begin_discovery(&second, &specs).unwrap();
         assert!(other_client.connection_allowance(&lego.address).is_err());
+        assert!(!other_client.has_confirmed_selection(&lego.address));
         assert_eq!(
             session.connection_allowance(&lego.address).unwrap(),
             HashSet::from([Uuid::parse_str(LEGO_SERVICE).unwrap()])
@@ -2267,6 +2512,182 @@ mod tests {
             .connection_allowance(&battery.address)
             .unwrap()
             .is_empty());
+    }
+
+    #[tokio::test]
+    async fn confirmed_cache_miss_refreshes_before_one_retry() {
+        let mut attempts = 0;
+        let refreshes = AtomicUsize::new(0);
+        connect_with_cache_refresh(
+            true,
+            || {
+                attempts += 1;
+                if attempts == 1 {
+                    assert_eq!(refreshes.load(Ordering::Relaxed), 0);
+                    std::future::ready(Err(BleError::UnknownPeripheral("hub".into())))
+                } else {
+                    assert_eq!(refreshes.load(Ordering::Relaxed), 1);
+                    std::future::ready(Ok(()))
+                }
+            },
+            async {
+                refreshes.fetch_add(1, Ordering::Relaxed);
+                Ok(())
+            },
+        )
+        .await
+        .unwrap();
+        assert_eq!(attempts, 2);
+    }
+
+    #[tokio::test]
+    async fn cache_refresh_is_skipped_for_unconfirmed_devices_and_other_errors() {
+        for (confirmed, result) in [
+            (
+                false,
+                Err(BleError::UnknownPeripheral("unconfirmed".into())),
+            ),
+            (true, Err(BleError::ConnectionFailed)),
+            (true, Ok(())),
+        ] {
+            let expected = result.as_ref().err().map(ToString::to_string);
+            let mut initial_result = Some(result);
+            let actual = connect_with_cache_refresh(
+                confirmed,
+                || std::future::ready(initial_result.take().expect("unexpected retry")),
+                async { panic!("unexpected adapter scan") },
+            )
+            .await;
+            assert_eq!(actual.err().map(|error| error.to_string()), expected);
+        }
+    }
+
+    #[tokio::test]
+    async fn a_failed_refresh_does_not_retry_and_a_second_cache_miss_ends_recovery() {
+        for (refresh, expected_attempts) in [(Err(BleError::NoAdapters), 1), (Ok(()), 2)] {
+            let mut attempts = 0;
+            let result = connect_with_cache_refresh(
+                true,
+                || {
+                    attempts += 1;
+                    std::future::ready(Err(BleError::UnknownPeripheral("hub".into())))
+                },
+                std::future::ready(refresh),
+            )
+            .await;
+            assert_eq!(attempts, expected_attempts);
+            if attempts == 1 {
+                assert!(matches!(result, Err(BleError::NoAdapters)));
+            } else {
+                assert!(matches!(result, Err(BleError::UnknownPeripheral(id)) if id == "hub"));
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn adapter_cache_refresh_matches_the_selected_address_even_with_identical_names() {
+        let chosen = device("Hub", &[], &[]);
+        let mut other = chosen.clone();
+        other.address = "11:22:33:44:55:66".into();
+        let (send, mut receive) = mpsc::channel(2);
+        send.send(vec![other.clone()]).await.unwrap();
+        drop(send);
+        assert!(!wait_for_peripheral(&mut receive, &chosen.address).await);
+
+        let (send, mut receive) = mpsc::channel(2);
+        send.send(vec![other]).await.unwrap();
+        send.send(vec![chosen.clone()]).await.unwrap();
+        assert!(wait_for_peripheral(&mut receive, &chosen.address).await);
+        assert!(!receive.is_closed());
+    }
+
+    #[tokio::test]
+    async fn forgetting_only_releases_the_target_and_requires_a_new_selection() {
+        let session = SessionState::default();
+        let hub = device("Hub", &[LEGO_SERVICE, BATTERY_SERVICE], &[]);
+        let mut other = device("Other hub", &[BATTERY_SERVICE], &[]);
+        other.address = "11:22:33:44:55:66".into();
+        let (out, _messages) = mpsc::channel(8);
+
+        for (scan_id, peripheral, service) in
+            [(1, &other, BATTERY_SERVICE), (2, &hub, LEGO_SERVICE)]
+        {
+            let params = json!({"filters": [{"services": [service]}], "scanId": scan_id});
+            let scan = session
+                .begin_discovery(&params, &parse_filters(&params).unwrap())
+                .unwrap();
+            scan.report_device(&out, peripheral);
+            session
+                .stop_discovery(scan_id, Some(&peripheral.address))
+                .unwrap();
+        }
+        session.prepare_connection(&hub.address).unwrap();
+        session.connection.owned.store(true, Ordering::Release);
+        session.set_connected_services(test_services()).unwrap();
+        session
+            .forget_device(&other.address, async {
+                panic!("forgetting another device reached the adapter")
+            })
+            .await
+            .unwrap();
+        assert!(session.require_connection().is_ok());
+
+        let mut released = false;
+        session
+            .forget_device(&hub.address, async {
+                released = true;
+                Ok(())
+            })
+            .await
+            .unwrap();
+        assert!(released);
+        assert!(session.require_connection().is_err());
+        assert!(session.connection_allowance(&hub.address).is_err());
+        session
+            .forget_device(&hub.address, async {
+                panic!("forgetting an already forgotten device reached the adapter")
+            })
+            .await
+            .unwrap();
+
+        let params = json!({"filters": [{"services": [BATTERY_SERVICE]}], "scanId": 3});
+        let scan = session
+            .begin_discovery(&params, &parse_filters(&params).unwrap())
+            .unwrap();
+        scan.report_device(&out, &hub);
+        assert!(session.connection_allowance(&hub.address).is_err());
+        session.stop_discovery(3, Some(&hub.address)).unwrap();
+        assert_eq!(
+            session.connection_allowance(&hub.address).unwrap(),
+            HashSet::from([Uuid::parse_str(BATTERY_SERVICE).unwrap()])
+        );
+        assert!(session.connection_allowance(&other.address).is_err());
+    }
+
+    #[tokio::test]
+    async fn a_failed_forget_release_leaves_the_device_connected_and_selected() {
+        let session = SessionState::default();
+        let hub = device("Hub", &[LEGO_SERVICE], &[]);
+        let (out, _messages) = mpsc::channel(4);
+        let params = json!({"filters": [{"services": [LEGO_SERVICE]}], "scanId": 1});
+        let scan = session
+            .begin_discovery(&params, &parse_filters(&params).unwrap())
+            .unwrap();
+        scan.report_device(&out, &hub);
+        session.stop_discovery(1, Some(&hub.address)).unwrap();
+        session.prepare_connection(&hub.address).unwrap();
+        session.connection.owned.store(true, Ordering::Release);
+
+        let error = session
+            .forget_device(&hub.address, async { Err("release failed".into()) })
+            .await
+            .unwrap_err();
+        assert_eq!(error, "release failed");
+        assert!(session.require_connection().is_ok());
+        assert!(session.has_confirmed_selection(&hub.address));
+        assert!(session
+            .check_allowed_service(&json!({"serviceId": LEGO_SERVICE}))
+            .is_ok());
     }
 
     #[tokio::test]
@@ -2415,6 +2836,173 @@ mod tests {
         assert!(client
             .connection_allowance(&hidden_by_service.address)
             .is_err());
+    }
+
+    #[tokio::test]
+    async fn an_updated_excluded_advertisement_withdraws_before_notifying_the_chooser() {
+        let session = SessionState::default();
+        let params = json!({
+            "scanId": 3,
+            "filters": [{"namePrefix": "Hub"}],
+            "exclusionFilters": [{"serviceData": {BATTERY_SERVICE: {"dataPrefix": [255]}}}]
+        });
+        let specs = parse_filters(&params).unwrap();
+        let exclusions = parse_exclusion_filters(&params).unwrap();
+        let scan = session.begin_discovery(&params, &specs).unwrap();
+        let hub = device("Hub", &[], &[]);
+        let mut excluded = hub.clone();
+        excluded.service_data.insert(short_uuid(0x180f), vec![255]);
+        let (feed, updates) = watch::channel(Some(vec![hub.clone()]));
+        let (out, mut messages) = mpsc::channel(1);
+        let worker = stream_scan(&scan, &specs, &exclusions, &out, updates);
+        tokio::pin!(worker);
+
+        assert!(futures_util::poll!(&mut worker).is_pending());
+        assert!(session.connection_allowance(&hub.address).is_ok());
+        feed.send_replace(Some(vec![excluded]));
+        assert!(futures_util::poll!(&mut worker).is_pending());
+        assert!(session.connection_allowance(&hub.address).is_err());
+        assert!(session.stop_discovery(3, Some(&hub.address)).is_err());
+
+        let reported: Value =
+            serde_json::from_str(&messages.try_recv().unwrap().into_text().unwrap()).unwrap();
+        assert_eq!(reported["method"], "didDiscoverPeripheral");
+        assert!(futures_util::poll!(&mut worker).is_pending());
+        let lost: Value =
+            serde_json::from_str(&messages.try_recv().unwrap().into_text().unwrap()).unwrap();
+        assert_eq!(lost["method"], "didLosePeripheral");
+        assert_eq!(
+            lost["params"],
+            json!({"scanId": 3, "peripheralId": hub.address})
+        );
+
+        feed.send_replace(Some(vec![hub.clone()]));
+        assert!(futures_util::poll!(&mut worker).is_pending());
+        let reappeared: Value =
+            serde_json::from_str(&messages.try_recv().unwrap().into_text().unwrap()).unwrap();
+        assert_eq!(reappeared["method"], "didDiscoverPeripheral");
+        assert!(session.connection_allowance(&hub.address).is_ok());
+        drop(feed);
+        worker.await;
+    }
+
+    #[tokio::test]
+    async fn withdrawing_a_provisional_device_keeps_earlier_confirmed_services() {
+        let session = SessionState::default();
+        let (out, mut messages) = mpsc::channel(4);
+        let hub = device("Hub", &[LEGO_SERVICE, BATTERY_SERVICE], &[]);
+        let first = json!({"scanId": 1, "filters": [{"services": [LEGO_SERVICE]}]});
+        let scan = session
+            .begin_discovery(&first, &parse_filters(&first).unwrap())
+            .unwrap();
+        scan.report_device(&out, &hub);
+        session.stop_discovery(1, Some(&hub.address)).unwrap();
+        assert!(!scan.withdraw_device(&hub.address));
+        assert!(messages.try_recv().is_ok());
+
+        let second = json!({
+            "scanId": 2, "filters": [{"services": [BATTERY_SERVICE]}],
+            "exclusionFilters": [{"name": "Development hub"}]
+        });
+        let specs = parse_filters(&second).unwrap();
+        let exclusions = parse_exclusion_filters(&second).unwrap();
+        let scan = session.begin_discovery(&second, &specs).unwrap();
+        scan.report_device(&out, &hub);
+        assert!(messages.try_recv().is_ok());
+        let mut excluded = hub.clone();
+        excluded.name = "Development hub".into();
+        let (feed, updates) = watch::channel(Some(vec![excluded]));
+        drop(feed);
+        stream_scan(&scan, &specs, &exclusions, &out, updates).await;
+
+        assert_eq!(
+            session.connection_allowance(&hub.address).unwrap(),
+            HashSet::from([Uuid::parse_str(LEGO_SERVICE).unwrap()])
+        );
+        assert!(session.stop_discovery(2, Some(&hub.address)).is_err());
+        let lost: Value =
+            serde_json::from_str(&messages.try_recv().unwrap().into_text().unwrap()).unwrap();
+        assert_eq!(lost["method"], "didLosePeripheral");
+        let done: Value =
+            serde_json::from_str(&messages.try_recv().unwrap().into_text().unwrap()).unwrap();
+        assert_eq!(done["params"]["count"], 0);
+    }
+
+    #[test]
+    fn scan_updates_retry_changed_advertisements_and_skip_duplicate_payloads() {
+        let session = SessionState::default();
+        let params = json!({"scanId": 18, "filters": [{"namePrefix": "Hub"}]});
+        let scan = session
+            .begin_discovery(&params, &parse_filters(&params).unwrap())
+            .unwrap();
+        let mut hub = device("Hub", &[], &[]);
+        let (out, mut messages) = mpsc::channel(1);
+        scan.report_device(&out, &hub);
+        let old_rssi = hub.rssi.unwrap();
+        hub.name = "Hub renamed".into();
+        hub.rssi = Some(-72);
+        scan.report_device(&out, &hub);
+
+        let first: Value =
+            serde_json::from_str(&messages.try_recv().unwrap().into_text().unwrap()).unwrap();
+        assert_eq!(first["method"], "didDiscoverPeripheral");
+        assert_eq!(first["params"]["rssi"], old_rssi);
+        assert!(messages.try_recv().is_err());
+
+        scan.report_device(&out, &hub);
+        let changed: Value =
+            serde_json::from_str(&messages.try_recv().unwrap().into_text().unwrap()).unwrap();
+        assert_eq!(changed["method"], "didUpdatePeripheral");
+        assert_eq!(
+            changed["params"],
+            json!({
+                "scanId": 18, "peripheralId": hub.address, "name": hub.name, "rssi": -72
+            })
+        );
+
+        scan.report_device(&out, &hub);
+        assert!(messages.try_recv().is_err());
+        hub.rssi = None;
+        scan.report_device(&out, &hub);
+        let unknown: Value =
+            serde_json::from_str(&messages.try_recv().unwrap().into_text().unwrap()).unwrap();
+        assert_eq!(unknown["params"]["rssi"], 127);
+    }
+
+    #[tokio::test]
+    async fn changed_names_can_withdraw_modern_rows_while_legacy_discovery_is_one_shot() {
+        for scan_id in [Some(18), None] {
+            let session = SessionState::default();
+            let params = json!({"scanId": scan_id, "filters": [{"name": "Hub"}]});
+            let specs = parse_filters(&params).unwrap();
+            let scan = session.begin_discovery(&params, &specs).unwrap();
+            let mut hub = device("Hub", &[], &[]);
+            let (out, mut messages) = mpsc::channel(4);
+            scan.report_device(&out, &hub);
+            assert!(messages.try_recv().is_ok());
+
+            hub.rssi = Some(-61);
+            scan.report_device(&out, &hub);
+            assert_eq!(messages.try_recv().is_ok(), scan_id.is_some());
+
+            hub.name = "Different name".into();
+            let (feed, updates) = watch::channel(Some(vec![hub.clone()]));
+            drop(feed);
+            stream_scan(&scan, &specs, &[], &out, updates).await;
+            if scan_id.is_some() {
+                let lost: Value =
+                    serde_json::from_str(&messages.try_recv().unwrap().into_text().unwrap())
+                        .unwrap();
+                assert_eq!(lost["method"], "didLosePeripheral");
+                assert!(session.connection_allowance(&hub.address).is_err());
+            } else {
+                assert!(session.connection_allowance(&hub.address).is_ok());
+            }
+            let done: Value =
+                serde_json::from_str(&messages.try_recv().unwrap().into_text().unwrap()).unwrap();
+            assert_eq!(done["method"], "discoverDidFinish");
+            assert!(messages.try_recv().is_err());
+        }
     }
 
     #[tokio::test]

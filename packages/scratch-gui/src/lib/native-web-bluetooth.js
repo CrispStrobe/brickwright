@@ -111,7 +111,8 @@ const L10N = {
         none: 'Keine Bluetooth-Geräte gefunden. Prüfe, ob der Hub eingeschaltet und in der Nähe ist.',
         scanFailed: 'Der Bluetooth-Scan konnte nicht gestartet werden.',
         busy: 'Ein Bluetooth-Gerät wird bereits ausgewählt.',
-        disconnected: 'Die Bluetooth-Verbindung wurde getrennt.'
+        disconnected: 'Die Bluetooth-Verbindung wurde getrennt.',
+        selectionExpired: 'Die Bluetooth-Sitzung wurde beendet. Wähle das Gerät erneut aus.'
     }
 };
 
@@ -125,7 +126,8 @@ const EN = {
     none: 'No Bluetooth devices found. Make sure the hub is switched on and nearby.',
     scanFailed: 'The Bluetooth scan could not start.',
     busy: 'A Bluetooth device chooser is already open.',
-    disconnected: 'The Bluetooth connection closed.'
+    disconnected: 'The Bluetooth connection closed.',
+    selectionExpired: 'The Bluetooth session ended. Select the device again.'
 };
 
 const currentLocale = () => {
@@ -182,17 +184,30 @@ const chooseDevice = ({onCancel}) => {
         '-webkit-overflow-scrolling:touch;');
     const footer = el('div', 'padding:12px 18px;display:flex;gap:10px;justify-content:flex-end;' +
         'border-top:1px solid #e6eaee;');
-    const cancel = el('button', 'background:#e9edf1;border:0;border-radius:8px;padding:9px 16px;' +
+    const cancel = el('button', 'background:#e9edf1;border:0;border-radius:8px;padding:9px 16px;min-height:44px;' +
         'font:inherit;cursor:pointer;', tx('cancel'));
 
-    card.appendChild(el('div', 'padding:16px 18px 8px;font-weight:600;font-size:16px;',
-        tx('title')));
+    const title = el('h2', 'margin:0;padding:16px 18px 8px;font-size:16px;font-weight:600;', tx('title'));
+    title.id = 'brickwright-bluetooth-chooser-title';
+    statusLine.id = 'brickwright-bluetooth-chooser-status';
+    card.setAttribute('role', 'dialog');
+    card.setAttribute('aria-modal', 'true');
+    card.setAttribute('aria-labelledby', title.id);
+    card.setAttribute('aria-describedby', statusLine.id);
+    statusLine.setAttribute('role', 'status');
+    cancel.setAttribute('type', 'button');
+
+    card.appendChild(title);
     card.appendChild(statusLine);
     card.appendChild(list);
     footer.appendChild(cancel);
     card.appendChild(footer);
     overlay.appendChild(card);
+
+    const previousFocus = document.activeElement;
+    const background = [...document.body.children].filter(element => !element.hasAttribute('inert'));
     document.body.appendChild(overlay);
+    background.forEach(element => element.setAttribute('inert', ''));
 
     let settle = null;
     let settled = false;
@@ -201,7 +216,12 @@ const chooseDevice = ({onCancel}) => {
     const finish = fn => {
         if (settled) return;
         settled = true;
+        document.removeEventListener('keydown', onKeyDown, {capture: true});
         if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+        background.forEach(element => element.removeAttribute('inert'));
+        if (previousFocus?.isConnected && previousFocus !== document.body) {
+            previousFocus.focus?.({preventScroll: true});
+        }
         fn();
     };
 
@@ -209,26 +229,71 @@ const chooseDevice = ({onCancel}) => {
         settle = {resolve, reject};
     });
 
-    cancel.addEventListener('click', () => finish(() => {
+    const cancelSelection = () => finish(() => {
         onCancel();
         const err = new Error('User cancelled the requestDevice() chooser.');
         err.name = 'NotFoundError';
         settle.reject(err);
-    }));
+    });
+
+    const onKeyDown = event => {
+        // The modal owns the keyboard while it is open. Leave native button activation intact.
+        event.stopPropagation();
+        if (event.key === 'Escape' || event.key === 'Esc') {
+            event.preventDefault();
+            cancelSelection();
+        } else if (event.key === 'Tab') {
+            event.preventDefault();
+            const buttons = [...list.children, cancel];
+            const current = buttons.indexOf(document.activeElement);
+            const direction = event.shiftKey ? -1 : 1;
+            const start = current < 0 && event.shiftKey ? 0 : current;
+            buttons[(start + direction + buttons.length) % buttons.length].focus();
+        }
+    };
+
+    cancel.addEventListener('click', cancelSelection);
+    document.addEventListener('keydown', onKeyDown, {capture: true});
+    cancel.focus();
 
     return {
         promise,
         add (device) {
             if (settled || seen.has(device.id)) return;
-            seen.set(device.id, device);
             statusLine.textContent = tx('tap');
-            const row = el('button', 'display:block;width:100%;text-align:left;background:none;' +
-                'border:0;border-bottom:1px solid #f0f3f6;padding:13px 18px;font:inherit;cursor:pointer;');
-            row.appendChild(el('div', 'font-weight:600;', device.name || tx('unnamed')));
-            row.appendChild(el('div', 'color:#6b7785;font-size:12px;',
-                `${device.id}${typeof device.rssi === 'number' ? ` · ${device.rssi} dBm` : ''}`));
-            row.addEventListener('click', () => finish(() => settle.resolve(device)));
-            list.appendChild(row);
+            const button = el('button', 'display:block;width:100%;text-align:left;background:none;' +
+                'border:0;border-bottom:1px solid #f0f3f6;padding:13px 18px;font:inherit;cursor:pointer;outline-offset:-3px;');
+            const name = el('div', 'font-weight:600;');
+            const signal = el('div', 'color:#6b7785;font-size:12px;');
+            const row = {button, name, signal, device};
+            button.setAttribute('type', 'button');
+            button.appendChild(name);
+            button.appendChild(signal);
+            button.addEventListener('click', () => {
+                if (seen.get(device.id) === row) finish(() => settle.resolve(row.device));
+            });
+            seen.set(device.id, row);
+            this.update(device);
+            list.appendChild(button);
+        },
+        update (device) {
+            const row = seen.get(device.id);
+            if (settled || !row) return;
+            row.device = device;
+            const name = device.name || tx('unnamed');
+            if (row.name.textContent !== name) row.name.textContent = name;
+            const {rssi} = device;
+            const hasSignal = Number.isFinite(rssi) && rssi !== 0 && rssi !== 127;
+            row.signal.textContent = hasSignal ? `${device.id} · ${rssi} dBm` : device.id;
+        },
+        remove (id) {
+            const row = seen.get(id);
+            if (settled || !row) return;
+            const hadFocus = document.activeElement === row.button;
+            seen.delete(id);
+            list.removeChild(row.button);
+            if (hadFocus) (list.children[0] || cancel).focus();
+            if (seen.size === 0) this.setStatus(tx('searching'));
         },
         setStatus (text) {
             if (!settled) statusLine.textContent = text;
@@ -496,13 +561,35 @@ class BluetoothRemoteGATTService {
 
 }
 
+const selectedDevices = new Map();
+const selectionActions = new Map();
+
+// Keep native grants and the device list in the same order when a chooser
+// confirms a device while a forget request for that device is pending.
+const runSelectionAction = (id, action) => {
+    const previous = selectionActions.get(id);
+    const ready = previous ? previous.catch(() => {}) : Promise.resolve();
+    const result = ready.then(action);
+    selectionActions.set(id, result);
+    const clear = () => {
+        if (selectionActions.get(id) === result) selectionActions.delete(id);
+    };
+    result.then(clear, clear);
+    return result;
+};
+
+const supportsSessionSelections = status => (
+    status?.sessionSelections === true && status.stopDiscovery === true
+);
+
 let nextDisconnectToken = 0;
 
 class BluetoothRemoteGATTServer {
-    constructor (device, {gattDisconnect, gattDisconnectNotification} = {}) {
+    constructor (device, capabilities = {}) {
         this.device = device;
-        this._canDisconnect = gattDisconnect === true;
-        this._watchDisconnect = gattDisconnectNotification === true;
+        this._canDisconnect = capabilities.gattDisconnect === true;
+        this._watchDisconnect = capabilities.gattDisconnectNotification === true;
+        this._requiresSelection = supportsSessionSelections(capabilities);
         this._disconnecting = null;
         this.connected = false;
         this._connection = null;
@@ -511,8 +598,11 @@ class BluetoothRemoteGATTServer {
 
     connect () {
         if (this._disconnecting) return this._disconnecting.then(() => this.connect());
-        if (this._connection) return this._connection.ready;
         const session = getSession();
+        if (this._requiresSelection && (!session.isOpen || selectedDevices.get(this.device.id) !== this.device)) {
+            return Promise.reject(new DOMException(tx('selectionExpired'), 'NetworkError'));
+        }
+        if (this._connection) return this._connection.ready;
         const connection = {session, notifications: new Set(), abort: new AbortController()};
         this._connection = connection;
         // Start opening the transport before subscribing. Opening can retire
@@ -589,12 +679,17 @@ class BluetoothRemoteGATTServer {
         this._markDisconnected(connection);
     }
 
+    _invalidateServiceEnumeration () {
+        if (this._connection) this._connection.enumeration = null;
+    }
+
     _enumerate (connection) {
         if (!connection.enumeration) {
-            connection.enumeration = this._readServices(connection).catch(error => {
-                connection.enumeration = null;
+            const enumeration = this._readServices(connection).catch(error => {
+                if (connection.enumeration === enumeration) connection.enumeration = null;
                 throw error;
             });
+            connection.enumeration = enumeration;
         }
         return connection.enumeration;
     }
@@ -671,6 +766,24 @@ class BluetoothDevice extends EventTarget {
         this.id = id;
         this.name = name;
         this.gatt = new BluetoothRemoteGATTServer(this, capabilities);
+        if (supportsSessionSelections(capabilities) && capabilities.forgetDevice === true) {
+            this.forget = () => runSelectionAction(this.id, () => this._forgetSelection());
+        }
+    }
+
+    async _forgetSelection () {
+        const session = getSession();
+        if (!session.isOpen || selectedDevices.get(this.id) !== this) return;
+        try {
+            await session.request('forgetDevice', {peripheralId: this.id});
+        } catch (error) {
+            if (selectedDevices.get(this.id) !== this) return;
+            throw error;
+        }
+        if (selectedDevices.get(this.id) !== this) return;
+        selectedDevices.delete(this.id);
+        const connection = this.gatt._connection;
+        if (connection) this.gatt._markDisconnected(connection);
     }
 }
 
@@ -803,13 +916,25 @@ const findDevice = async (options, scanId) => {
         const device = {id: params.peripheralId, name: params.name, rssi: params.rssi};
         if (matchesFilters(device, filters)) picker.add(device);
     });
+    const offUpdate = session.on('didUpdatePeripheral', params => {
+        if (params?.scanId === scanId) {
+            picker.update({id: params.peripheralId, name: params.name, rssi: params.rssi});
+        }
+    });
+    const offLost = session.on('didLosePeripheral', params => {
+        if (params?.scanId === scanId) picker.remove(params.peripheralId);
+    });
     const offFail = session.on('discoverDidFail', params => {
         if (forThisScan(params)) picker.fail(params?.message || tx('scanFailed'));
     });
     const offDone = session.on('discoverDidFinish', params => {
         if (forThisScan(params)) picker.complete();
     });
-    const offClose = session.on('sessionDidClose', () => picker.dismiss(tx('disconnected'), 'NetworkError'));
+    let sessionClosed = false;
+    const offClose = session.on('sessionDidClose', () => {
+        sessionClosed = true;
+        picker.dismiss(tx('disconnected'), 'NetworkError');
+    });
 
     const scan = new AbortController();
     const canStopDiscovery = status?.stopDiscovery === true;
@@ -823,20 +948,40 @@ const findDevice = async (options, scanId) => {
                 filters, exclusionFilters, optionalServices, acceptAllDevices, scanId
             }, {signal: scan.signal})
         ]);
-        if (canStopDiscovery) {
-            await session.request('stopDiscovery', {scanId, peripheralId: chosen.id}, {signal: scan.signal});
-            selectionConfirmed = true;
-        }
-        bleLog('info', 'ble', 'chose', `${chosen.name} (${chosen.id})`);
-        return new BluetoothDevice(chosen.id, chosen.name, status || undefined);
+        const confirmSelection = async () => {
+            if (canStopDiscovery && !sessionClosed && session.isOpen) {
+                await session.request('stopDiscovery', {scanId, peripheralId: chosen.id}, {signal: scan.signal});
+                selectionConfirmed = true;
+            }
+            if (sessionClosed || !session.isOpen) {
+                throw new DOMException(tx('disconnected'), 'NetworkError');
+            }
+            bleLog('info', 'ble', 'chose', `${chosen.name} (${chosen.id})`);
+            if (!supportsSessionSelections(status)) {
+                return new BluetoothDevice(chosen.id, chosen.name, status || undefined);
+            }
+            const existing = selectedDevices.get(chosen.id);
+            if (existing) {
+                existing.name = chosen.name;
+                existing.gatt._invalidateServiceEnumeration();
+                return existing;
+            }
+            const device = new BluetoothDevice(chosen.id, chosen.name, status);
+            selectedDevices.set(chosen.id, device);
+            return device;
+        };
+        return await (supportsSessionSelections(status) ?
+            runSelectionAction(chosen.id, confirmSelection) : confirmSelection());
     } finally {
         scan.abort();
         offDiscover();
+        offUpdate();
+        offLost();
         offFail();
         offDone();
         offClose();
         picker.dismiss(tx('scanFailed'));
-        if (canStopDiscovery && !selectionConfirmed && session.isOpen) {
+        if (canStopDiscovery && !selectionConfirmed && !sessionClosed && session.isOpen) {
             session.request('stopDiscovery', {scanId}).catch(error => {
                 bleLog('debug', 'ble', 'could not stop Bluetooth discovery', error.message);
             });
@@ -887,16 +1032,19 @@ export default function installNativeWebBluetooth () {
             const status = await getNativeStatus();
             return status ? !!status.usable : true;
         },
-        // No persisted permissions on this transport, so there is never a
-        // previously-granted device to hand back.
+        // The native service holds permissions only for the open session.
         // eslint-disable-next-line require-await -- the API it stands in for returns a promise
-        getDevices: async () => []
+        getDevices: async () => (getSession().isOpen ? [...selectedDevices.values()] : [])
     };
     try {
         Object.defineProperty(navigator, 'bluetooth', {value: shim, configurable: true});
     } catch (e) {
         navigator.bluetooth = shim;
     }
+    getSession().on('sessionDidClose', () => {
+        selectedDevices.clear();
+        selectionActions.clear();
+    });
     installed = true;
     bleLog('info', 'ble', 'installed the native Web Bluetooth shim');
     return 'installed';

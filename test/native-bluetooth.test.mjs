@@ -40,15 +40,33 @@ class El {
         this.children = [];
         this.listeners = {};
         this.parentNode = null;
+        this.attributes = new Map();
         this._text = '';
     }
-    setAttribute () {}
+    setAttribute (name, value) { this.attributes.set(name, value); }
+    getAttribute (name) { return this.attributes.get(name) ?? null; }
+    hasAttribute (name) { return this.attributes.has(name); }
+    removeAttribute (name) { this.attributes.delete(name); }
+    contains (node) {
+        for (let parent = node; parent; parent = parent.parentNode) {
+            if (parent === this) return true;
+        }
+        return false;
+    }
+    get isConnected () { return body.contains(this); }
+    focus () {
+        for (let parent = this; parent; parent = parent.parentNode) {
+            if (parent.hasAttribute('inert')) return;
+        }
+        if (this.isConnected) document.activeElement = this;
+    }
     appendChild (child) {
         this.children.push(child);
         child.parentNode = this;
         return child;
     }
     removeChild (child) {
+        if (child.contains(document.activeElement)) document.activeElement = body;
         this.children = this.children.filter(c => c !== child);
         child.parentNode = null;
     }
@@ -155,6 +173,7 @@ class FakeNative {
             this.status.connected = true;
             return reply(null);
         case 'disconnect':
+        case 'forgetDevice':
             this.status.connected = false;
             return reply(null);
         case 'getServices':
@@ -252,8 +271,12 @@ define('window', {
     addEventListener: () => {}
 });
 define('navigator', {userAgent: 'test-harness'});
+const documentEvents = new EventTarget();
 define('document', {
     body,
+    activeElement: body,
+    addEventListener: documentEvents.addEventListener.bind(documentEvents),
+    removeEventListener: documentEvents.removeEventListener.bind(documentEvents),
     createElement: tag => new El(tag),
     createTextNode: text => {
         const n = new El('#text');
@@ -753,6 +776,66 @@ describe('a hub connection, end to end', () => {
         });
     };
 
+    test('reselecting a connected device refreshes its service list and keeps existing objects', async t => {
+        t.after(() => getSession().close());
+        native.status.stopDiscovery = true;
+        native.status.sessionSelections = true;
+        provideServices(t, {result: [{uuid: BOOST_SERVICE, characteristics: [{uuid: BOOST_CHAR}]}]});
+        const device = await pickHub();
+        const {gatt} = device;
+        await gatt.connect();
+        const original = await gatt.getPrimaryService(BOOST_SERVICE);
+        await assert.rejects(gatt.getPrimaryService(BATTERY_SERVICE), {name: 'NotFoundError'});
+
+        const again = await pick(navigator.bluetooth.requestDevice({
+            filters: [{name: device.name}],
+            optionalServices: [BATTERY_SERVICE]
+        }), device.name);
+        assert.equal(again, device);
+        assert.ok(gatt.connected);
+        assert.equal(await gatt.getPrimaryService(BOOST_SERVICE), original);
+        const battery = await gatt.getPrimaryService(BATTERY_SERVICE);
+        assert.equal((await battery.getCharacteristic(BATTERY_LEVEL)).uuid, BATTERY_LEVEL);
+        assert.deepEqual(await gatt.getPrimaryServices(), [original, battery]);
+        assert.equal(native.sent.filter(message => message.method === 'connect').length, 1);
+        assert.equal(native.sent.filter(message => message.method === 'getServices').length, 2);
+    });
+
+    test('a service reply from before reselection cannot clear the new enumeration', async t => {
+        t.after(() => getSession().close());
+        native.status.stopDiscovery = true;
+        native.status.sessionSelections = true;
+        const handle = native.handle.bind(native);
+        const replies = [];
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'getServices') return handle(socket, message);
+            replies.push(response => socket.deliver({id: message.id, ...response}));
+        });
+        const waitForReply = async index => {
+            for (let i = 0; i < 50 && !replies[index]; i++) {
+                await new Promise(resolve => setTimeout(resolve, 5));
+            }
+            assert.ok(replies[index], 'expected a native service request');
+            return replies[index];
+        };
+
+        const {gatt} = await pickHub();
+        await gatt.connect();
+        const stale = assert.rejects(gatt.getPrimaryServices(), /delayed error/);
+        const rejectStale = await waitForReply(0);
+        await pickHub();
+        const fresh = gatt.getPrimaryService(BATTERY_SERVICE);
+        const resolveFresh = await waitForReply(1);
+        rejectStale({error: {code: -32000, message: 'delayed error'}});
+        await stale;
+
+        const parallel = gatt.getPrimaryServices();
+        resolveFresh({result: [{uuid: BATTERY_SERVICE, characteristics: []}]});
+        const service = await within(fresh, 1000, 'fresh enumeration');
+        assert.deepEqual(await within(parallel, 1000, 'shared fresh enumeration'), [service]);
+        assert.equal(replies.length, 2);
+    });
+
     test('parallel service lookups share one native discovery and reuse service objects', async t => {
         provideServices(t);
         const {gatt} = await pickHub();
@@ -1158,6 +1241,107 @@ describe('a hub connection, end to end', () => {
         throw new Error('device request did not start discovery');
     };
 
+    const pressChooserKey = (key, shiftKey = false) => {
+        const event = Object.assign(new Event('keydown', {cancelable: true}), {key, shiftKey});
+        documentEvents.dispatchEvent(event);
+        return event;
+    };
+
+    const focusChooserTrigger = t => {
+        const trigger = body.appendChild(new El('button'));
+        trigger.focus();
+        t.after(() => {
+            closeTestChoosers();
+            body.removeChild(trigger);
+        });
+        return trigger;
+    };
+
+    test('the chooser labels the modal and Escape cancels it while restoring focus', async t => {
+        const trigger = focusChooserTrigger(t);
+        const alreadyInert = body.appendChild(new El('div'));
+        alreadyInert.setAttribute('inert', '');
+        t.after(() => body.removeChild(alreadyInert));
+
+        native.status.stopDiscovery = true;
+        const handle = native.handle.bind(native);
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'discover') return handle(socket, message);
+            native.sent.push(message);
+        });
+        const outcome = assert.rejects(requestWith([{services: [BOOST_SERVICE]}]), {
+            name: 'NotFoundError',
+            message: /cancelled/
+        });
+        const discover = await waitForDiscover();
+        const dialog = walk(body).find(node => node.getAttribute('role') === 'dialog');
+        assert.equal(dialog.getAttribute('aria-modal'), 'true');
+        const title = walk(dialog).find(node => node.id === dialog.getAttribute('aria-labelledby'));
+        assert.equal(title.textContent, 'Choose a Bluetooth device');
+        const status = walk(dialog).find(node => node.id === dialog.getAttribute('aria-describedby'));
+        assert.equal(status.getAttribute('role'), 'status');
+        assert.ok(trigger.hasAttribute('inert'));
+        const cancel = rowFor(dialog, 'Cancel');
+        assert.equal(document.activeElement, cancel);
+        assert.equal(pressChooserKey('Tab').defaultPrevented, true);
+        assert.equal(document.activeElement, cancel);
+        assert.equal(pressChooserKey('Escape').defaultPrevented, true);
+        await within(outcome, 500, 'keyboard cancellation');
+
+        assert.equal(document.activeElement, trigger);
+        assert.equal(trigger.hasAttribute('inert'), false);
+        assert.equal(alreadyInert.hasAttribute('inert'), true);
+        assert.equal(pressChooserKey('Escape').defaultPrevented, false);
+        assert.deepEqual(native.sent.find(message => message.method === 'stopDiscovery').params, {
+            scanId: discover.params.scanId
+        });
+    });
+
+    test('Tab wraps between available devices and Cancel while Enter keeps its button action', async t => {
+        const trigger = focusChooserTrigger(t);
+        native.peripherals.push({peripheralId: 'C3D4', name: 'Other hub'});
+        const request = requestWith([{services: [BOOST_SERVICE]}]);
+        await waitForDiscover();
+        for (let i = 0; i < 50 && !rowFor(body, 'Other hub'); i++) {
+            await new Promise(resolve => setTimeout(resolve, 5));
+        }
+        const first = rowFor(body, 'LEGO Move Hub');
+        const other = rowFor(body, 'Other hub');
+        const cancel = rowFor(body, 'Cancel');
+        assert.ok(first && other && cancel);
+        assert.equal(document.activeElement, cancel);
+        for (const [shiftKey, expected] of [
+            [false, first], [false, other], [false, cancel],
+            [true, other], [true, first], [true, cancel], [false, first]
+        ]) {
+            assert.equal(pressChooserKey('Tab', shiftKey).defaultPrevented, true);
+            assert.equal(document.activeElement, expected);
+        }
+        assert.equal(pressChooserKey('Enter').defaultPrevented, false);
+        document.activeElement.click();
+        assert.equal((await within(request, 1000, 'selected device')).id, 'A1B2');
+        assert.equal(document.activeElement, trigger);
+        assert.equal(pressChooserKey('Tab').defaultPrevented, false);
+    });
+
+    test('scan rejection restores the keyboard and leaves a removed trigger alone', async t => {
+        const trigger = focusChooserTrigger(t);
+        const handle = native.handle.bind(native);
+        let refuse;
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'discover') return handle(socket, message);
+            native.sent.push(message);
+            refuse = () => socket.deliver({id: message.id, error: {code: -32000, message: 'scan unavailable'}});
+        });
+        const failure = assert.rejects(requestWith([{services: [BOOST_SERVICE]}]), /scan unavailable/);
+        await waitForDiscover();
+        body.removeChild(trigger);
+        refuse();
+        await within(failure, 500, 'scan rejection');
+        assert.equal(document.activeElement, body);
+        assert.equal(pressChooserKey('Tab').defaultPrevented, false);
+    });
+
     test('overlapping device requests cannot open two choosers or replace the first scan', async t => {
         t.after(closeTestChoosers);
         const first = requestWith([{services: [BOOST_SERVICE]}]);
@@ -1269,7 +1453,9 @@ describe('a hub connection, end to end', () => {
 
     test('a rejected selection ends discovery and permits a fresh chooser', async t => {
         t.after(closeTestChoosers);
+        t.after(() => getSession().close());
         native.status.stopDiscovery = true;
+        native.status.sessionSelections = true;
         const handle = native.handle.bind(native);
         let rejected = false;
         t.mock.method(native, 'handle', (socket, message) => {
@@ -1282,7 +1468,176 @@ describe('a hub connection, end to end', () => {
         const [selection, cancellation] = native.sent.filter(message => message.method === 'stopDiscovery');
         assert.equal(selection.params.peripheralId, 'A1B2');
         assert.deepEqual(cancellation.params, {scanId: selection.params.scanId});
+        assert.deepEqual(await navigator.bluetooth.getDevices(), []);
         assert.equal((await within(pickHub(), 1000, 'replacement chooser')).id, 'A1B2');
+    });
+
+    test('getDevices returns only confirmed selections without opening a socket or scanning', async t => {
+        t.after(() => getSession().close());
+        getSession().close();
+        native.status.stopDiscovery = true;
+        native.status.sessionSelections = true;
+        const socketCount = native.sockets.length;
+        assert.deepEqual(await navigator.bluetooth.getDevices(), []);
+        assert.equal(native.sockets.length, socketCount);
+        assert.equal(native.sent.length, 0);
+
+        native.peripherals.push({peripheralId: 'C3D4', name: 'Other hub'});
+        const first = await pickHub();
+        let before = native.sent.length;
+        const devices = await navigator.bluetooth.getDevices();
+        assert.deepEqual(devices, [first]);
+        devices.length = 0;
+        assert.deepEqual(await navigator.bluetooth.getDevices(), [first]);
+        assert.equal(native.sent.length, before);
+
+        const second = await pick(requestWith([{services: [BOOST_SERVICE]}]), 'Other hub');
+        native.status.powerState = 'poweredOff';
+        native.status.usable = false;
+        before = native.sent.length;
+        assert.deepEqual(await navigator.bluetooth.getDevices(), [first, second]);
+        assert.equal(native.sent.length, before);
+    });
+
+    test('reselecting a device reuses its object and GATT connection after a native release', async t => {
+        t.after(() => getSession().close());
+        native.status.stopDiscovery = true;
+        native.status.sessionSelections = true;
+        native.status.gattDisconnect = true;
+        const first = await pickHub();
+        await first.gatt.connect();
+        const again = await pickHub();
+        assert.equal(again, first);
+        assert.equal(again.gatt.connected, true);
+        assert.equal(await again.gatt.connect(), first.gatt);
+        assert.equal(native.sent.filter(message => message.method === 'connect').length, 1);
+        first.gatt.disconnect();
+        assert.equal(first.gatt.connected, false);
+        assert.deepEqual(await navigator.bluetooth.getDevices(), [first]);
+        await first.gatt.connect();
+        assert.equal(native.sent.filter(message => message.method === 'connect').length, 2);
+    });
+
+    test('closing the Bluetooth session retires its selections and prevents a stale reconnect', async t => {
+        t.after(() => getSession().close());
+        native.status.stopDiscovery = true;
+        native.status.sessionSelections = true;
+        const first = await pickHub();
+        getSession().close();
+        assert.deepEqual(await navigator.bluetooth.getDevices(), []);
+        await assert.rejects(first.gatt.connect(), {name: 'NetworkError', message: /Select the device again/});
+        assert.ok(!native.sent.some(message => message.method === 'connect'));
+
+        const again = await pickHub();
+        assert.notEqual(again, first);
+        assert.deepEqual(await navigator.bluetooth.getDevices(), [again]);
+        await assert.rejects(first.gatt.connect(), {name: 'NetworkError'});
+        await again.gatt.connect();
+        assert.equal(again.gatt.connected, true);
+    });
+
+    test('a socket closed immediately after confirming selection cannot leave a remembered device', async t => {
+        t.after(() => getSession().close());
+        native.status.stopDiscovery = true;
+        native.status.sessionSelections = true;
+        const handle = native.handle.bind(native);
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'stopDiscovery') return handle(socket, message);
+            socket.onmessage({data: JSON.stringify({id: message.id, result: null})});
+            getSession().close();
+        });
+        await within(assert.rejects(pickHub(), {name: 'NetworkError'}), 1000, 'selection on a closed socket');
+        assert.deepEqual(await navigator.bluetooth.getDevices(), []);
+    });
+
+    test('forget retires the device and its connection while preserving other selections', async t => {
+        t.after(() => getSession().close());
+        Object.assign(native.status, {stopDiscovery: true, sessionSelections: true, forgetDevice: true});
+        native.peripherals.push({peripheralId: 'C3D4', name: 'Other hub'});
+        const first = await pickHub();
+        const second = await pick(requestWith([{services: [BOOST_SERVICE]}]), 'Other hub');
+        await first.gatt.connect();
+        const service = await first.gatt.getPrimaryService(BOOST_SERVICE);
+        let disconnects = 0;
+        first.addEventListener('gattserverdisconnected', () => disconnects++);
+
+        await Promise.all([first.forget(), first.forget()]);
+        assert.equal(disconnects, 1);
+        assert.equal(first.gatt.connected, false);
+        assert.equal(getSession().isOpen, true);
+        assert.deepEqual(await navigator.bluetooth.getDevices(), [second]);
+        await assert.rejects(service.getCharacteristic(BOOST_CHAR), {name: 'NetworkError'});
+        await assert.rejects(first.gatt.connect(), {name: 'NetworkError'});
+        assert.deepEqual(native.sent.filter(message => message.method === 'forgetDevice')
+            .map(message => message.params), [{peripheralId: first.id}]);
+
+        const reselected = await pickHub();
+        assert.notEqual(reselected, first);
+        assert.deepEqual(await navigator.bluetooth.getDevices(), [second, reselected]);
+        await first.forget();
+        assert.deepEqual(await navigator.bluetooth.getDevices(), [second, reselected]);
+    });
+
+    test('a rejected forget preserves the confirmed device and allows retry', async t => {
+        t.after(() => getSession().close());
+        Object.assign(native.status, {stopDiscovery: true, sessionSelections: true, forgetDevice: true});
+        const handle = native.handle.bind(native);
+        let refused = false;
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'forgetDevice' || refused) return handle(socket, message);
+            refused = true;
+            socket.deliver({id: message.id, error: {code: -32000, message: 'release refused'}});
+        });
+        const device = await pickHub();
+        await device.gatt.connect();
+        await assert.rejects(device.forget(), /release refused/);
+        assert.deepEqual(await navigator.bluetooth.getDevices(), [device]);
+        assert.equal(device.gatt.connected, true);
+        await device.forget();
+        assert.deepEqual(await navigator.bluetooth.getDevices(), []);
+    });
+
+    test('a chooser confirmation for the same device follows its pending forget', async t => {
+        t.after(() => getSession().close());
+        Object.assign(native.status, {stopDiscovery: true, sessionSelections: true, forgetDevice: true});
+        const handle = native.handle.bind(native);
+        let sawForget;
+        const forgetSent = new Promise(resolve => {
+            sawForget = resolve;
+        });
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'forgetDevice') return handle(socket, message);
+            native.sent.push(message);
+            sawForget(() => socket.deliver({id: message.id, result: null}));
+        });
+        const device = await pickHub();
+        const forgetting = device.forget();
+        const acknowledge = await within(forgetSent, 1000, 'forgetDevice request');
+        const picking = requestWith([{services: [BOOST_SERVICE]}]);
+        try {
+            await waitForDiscover(2);
+            for (let i = 0; i < 50 && !rowFor(body, device.name); i++) {
+                await new Promise(resolve => setTimeout(resolve, 5));
+            }
+            rowFor(body, device.name).click();
+            await new Promise(resolve => setTimeout(resolve, 0));
+            assert.equal(native.sent.filter(message => message.method === 'stopDiscovery').length, 1);
+        } finally {
+            acknowledge();
+        }
+        await forgetting;
+        const again = await within(picking, 1000, 'reselection after forget');
+        assert.notEqual(device, again);
+        assert.deepEqual(await navigator.bluetooth.getDevices(), [again]);
+    });
+
+    test('peers without session selections keep their existing chooser behavior', async () => {
+        native.status.stopDiscovery = true;
+        const first = await pickHub();
+        const again = await pickHub();
+        assert.notEqual(again, first);
+        assert.equal(typeof again.forget, 'undefined');
+        assert.deepEqual(await navigator.bluetooth.getDevices(), []);
     });
 
     test('late results, failure and completion for a previous scan cannot reach the new chooser', async t => {
@@ -1317,6 +1672,107 @@ describe('a hub connection, end to end', () => {
         } finally {
             rowFor(body, 'Cancel')?.click();
         }
+    });
+
+    test('advertisement updates refresh the row in place and preserve focus and selection', async t => {
+        t.after(closeTestChoosers);
+        const handle = native.handle.bind(native);
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'discover') return handle(socket, message);
+            native.sent.push(message);
+            socket.deliver({id: message.id, result: null});
+        });
+        const request = requestWith([{namePrefix: 'Hub'}]);
+        const {params: {scanId}} = await waitForDiscover();
+        const socket = native.sockets.at(-1);
+        const notify = (method, params) => socket.onmessage({
+            data: JSON.stringify({method, params: {scanId, ...params}})
+        });
+        notify('didUpdatePeripheral', {peripheralId: 'B', name: 'Hub unseen', rssi: -30});
+        assert.equal(rowFor(body, 'Hub unseen'), undefined);
+        notify('didDiscoverPeripheral', {peripheralId: 'A', name: 'Hub A', rssi: -55});
+        const row = rowFor(body, 'Hub A');
+        assert.ok(row.deepText.includes('-55 dBm'));
+        row.focus();
+
+        notify('didUpdatePeripheral', {peripheralId: 'A', name: 'Hub stale', rssi: -20, scanId: scanId - 1});
+        assert.equal(rowFor(body, 'Hub stale'), undefined);
+        notify('didUpdatePeripheral', {peripheralId: 'A', name: 'Hub renamed', rssi: -72});
+        assert.equal(rowFor(body, 'Hub renamed'), row);
+        assert.equal(document.activeElement, row);
+        assert.ok(row.deepText.includes('-72 dBm'));
+        assert.ok(!row.deepText.includes('-55 dBm'));
+
+        for (const rssi of [127, 0, undefined]) {
+            notify('didUpdatePeripheral', {peripheralId: 'A', name: 'Hub renamed', rssi});
+            assert.ok(!row.deepText.includes('dBm'));
+        }
+        row.click();
+        const selected = await within(request, 1000, 'select updated Bluetooth device');
+        assert.equal(selected.id, 'A');
+        assert.equal(selected.name, 'Hub renamed');
+    });
+
+    test('a withdrawn device leaves the chooser and focus follows an available button', async t => {
+        t.after(closeTestChoosers);
+        const handle = native.handle.bind(native);
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'discover') return handle(socket, message);
+            native.sent.push(message);
+            socket.deliver({id: message.id, result: null});
+        });
+        const request = navigator.bluetooth.requestDevice({
+            filters: [{namePrefix: 'Hub'}],
+            exclusionFilters: [{name: 'Hub in development'}]
+        });
+        const {params: {scanId}} = await waitForDiscover();
+        const socket = native.sockets.at(-1);
+        const notify = (method, params) => socket.onmessage({
+            data: JSON.stringify({method, params: {scanId, ...params}})
+        });
+        const first = {peripheralId: 'A', name: 'Hub A'};
+        const second = {peripheralId: 'B', name: 'Hub B'};
+        notify('didDiscoverPeripheral', first);
+        notify('didDiscoverPeripheral', second);
+        const withdrawn = rowFor(body, 'Hub A');
+        withdrawn.focus();
+
+        notify('didLosePeripheral', {peripheralId: first.peripheralId, scanId: scanId - 1});
+        assert.equal(document.activeElement, withdrawn);
+        notify('didLosePeripheral', {peripheralId: first.peripheralId});
+        assert.equal(rowFor(body, 'Hub A'), undefined);
+        assert.equal(document.activeElement, rowFor(body, 'Hub B'));
+        withdrawn.click();
+        notify('didLosePeripheral', {peripheralId: second.peripheralId});
+        assert.equal(document.activeElement, rowFor(body, 'Cancel'));
+        assert.ok(walk(body).some(node => node.getAttribute('role') === 'status' &&
+            node.textContent === 'Searching…'));
+
+        notify('didDiscoverPeripheral', first);
+        assert.notEqual(rowFor(body, 'Hub A'), withdrawn);
+        assert.equal((await within(pick(request, 'Hub A'), 1000, 'rediscovered hub')).id, first.peripheralId);
+    });
+
+    test('a completed scan rejects if its last row was withdrawn', async t => {
+        t.after(closeTestChoosers);
+        const handle = native.handle.bind(native);
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'discover') return handle(socket, message);
+            native.sent.push(message);
+            socket.deliver({id: message.id, result: null});
+        });
+        const result = assert.rejects(requestWith([{namePrefix: 'Hub'}]), {name: 'NotFoundError'});
+        const {params: {scanId}} = await waitForDiscover();
+        const socket = native.sockets.at(-1);
+        for (const [method, params] of [
+            ['didDiscoverPeripheral', {peripheralId: 'A', name: 'Hub A'}],
+            ['didLosePeripheral', {peripheralId: 'A'}],
+            ['discoverDidFinish', {count: 0}]
+        ]) {
+            socket.onmessage({data: JSON.stringify({method, params: {...params, scanId}})});
+        }
+        await within(result, 1000, 'scan completed after withdrawing its result');
+        assert.equal(body.children.length, 0);
     });
 
     test('a disconnected transport dismisses a populated chooser', async t => {

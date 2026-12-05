@@ -216,8 +216,8 @@ class BleSession {
             return;
         }
         if (kind === 'notification') {
-            // Characteristic notifications are frequent enough to drown the log.
-            if (message.method !== 'characteristicDidChange') {
+            // Characteristic data and scan updates are frequent enough to drown the log.
+            if (message.method !== 'characteristicDidChange' && message.method !== 'didUpdatePeripheral') {
                 bleLog('info', 'ble', `◀ ${message.method}`, message.params);
             }
             this._emit(message.method, message.params);
