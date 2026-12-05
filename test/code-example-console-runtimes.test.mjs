@@ -76,6 +76,14 @@ for (const language of ['python', 'javascript']) {
             'const a = [50, 6, -2, 3, -50]; crispLib.sortI16(a, 1, 4); console.log(a.join(" "));' :
             'from crisplib import sort_i16\na = [50, 6, -2, 3, -50]\nsort_i16(a, 1, 4)\nprint(*a)';
         assert.equal(normalize(await runWorker(runtime, sortExample)), '50 -2 3 6 -50');
+        const prngExample = language === 'javascript' ?
+            'const next = crispLib.prngNext; console.log(next(1), next(next(1)), next(4294967297));' :
+            'from crisplib import prng_next\nprint(prng_next(1), prng_next(prng_next(1)), prng_next(4294967297))';
+        assert.equal(normalize(await runWorker(runtime, prngExample)), '171 29241 0');
+        const hexExample = language === 'javascript' ?
+            'const out = new Uint8Array(3); console.log(crispLib.hexDecodeInto("00Ff", out), out.join(" "));' :
+            'from crisplib import hex_decode_into\nout = [0, 0, 0]\nprint(hex_decode_into("00Ff", out), *out)';
+        assert.equal(normalize(await runWorker(runtime, hexExample)), '2 0 255 0');
         const stage = machineExamples('stage', language);
         assert.equal(stage.length, 12);
         for (const {id, source} of stage) {
