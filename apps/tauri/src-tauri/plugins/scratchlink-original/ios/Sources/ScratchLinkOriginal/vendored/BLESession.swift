@@ -514,11 +514,13 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
             }
 
             // TODO: share this JSON with the handlers above to avoid encoding multiple times
-            guard let json = EncodingHelpers.encodeBuffer(value, withEncoding: "base64") else {
+            guard var json = EncodingHelpers.encodeBuffer(value, withEncoding: "base64") else {
                 print("failed to encode value of watched characteristic")
                 return
             }
 
+            json["serviceId"] = characteristic.service?.uuid.uuidString
+            json["characteristicId"] = characteristic.uuid.uuidString
             sendRemoteRequest("characteristicDidChange", withParams: json)
         }
     }

@@ -593,6 +593,107 @@ test('cancelling an active GATT request clears its deadline without reporting a 
     assert.deepEqual(counts(), {connected: 1, resets: 0});
 });
 
+async function connectedBle (t) {
+    const {device, sockets} = deviceFixture(t, BLE);
+    const socket = sockets[0];
+    socket.open();
+    socket.receive({id: 0, result: null});
+    device.connectPeripheral('hub');
+    socket.receive({id: 1, result: null});
+    await flush();
+    const acknowledge = result => socket.receive({id: socket.sent.at(-1).id, result});
+    const notify = params => socket.receive({method: 'characteristicDidChange', params});
+    return {device, socket, acknowledge, notify};
+}
+
+test('BLE delivers interleaved notifications to the callback for each characteristic', async t => {
+    const {device, acknowledge, notify} = await connectedBle(t);
+    const received = [];
+    const first = device.startNotifications(0x180f, 0x2a19, message => received.push(['battery', message]));
+    acknowledge(null);
+    const second = device.startNotifications(0x180f, 0x2a1a, message => received.push(['power', message]));
+    acknowledge(null);
+    await Promise.all([first, second]);
+
+    notify({serviceId: '0000180F-0000-1000-8000-00805F9B34FB', characteristicId: '2A19', message: 'AQ=='});
+    notify({serviceId: '0x180f', characteristicId: 0x2a1a, message: 'Ag=='});
+    notify({serviceId: 0x180f, characteristicId: 0x2a1b, message: 'Aw=='});
+    notify({serviceId: 0x180f, characteristicId: 0x2a19});
+    assert.deepEqual(received, [['battery', 'AQ=='], ['power', 'Ag==']]);
+});
+
+test('BLE distinguishes the same characteristic UUID on different services', async t => {
+    const {device, acknowledge, notify} = await connectedBle(t);
+    const received = [];
+    const first = device.startNotifications(0x1800, 0x2a00, message => received.push(['first', message]));
+    acknowledge(null);
+    const second = device.startNotifications(0x1801, 0x2a00, message => received.push(['second', message]));
+    acknowledge(null);
+    await Promise.all([first, second]);
+
+    notify({characteristicId: 0x2a00, message: 'AQ=='});
+    notify({serviceId: 0x1801, characteristicId: 0x2a00, message: 'Ag=='});
+    notify({serviceId: 0x1800, characteristicId: 0x2a00, message: 'Aw=='});
+    assert.deepEqual(received, [['second', 'Ag=='], ['first', 'Aw==']]);
+});
+
+test('BLE still dispatches unqualified notifications when the subscription handler is unambiguous', async t => {
+    const {device, acknowledge, notify} = await connectedBle(t);
+    const received = [];
+    const handler = message => received.push(message);
+    const first = device.startNotifications(0x1800, 0x2a00, handler);
+    acknowledge(null);
+    notify({message: 'AQ=='});
+    const second = device.startNotifications(0x1800, 0x2a01, handler);
+    acknowledge(null);
+    notify({message: 'Ag=='});
+    const silent = device.startNotifications(0x1800, 0x2a02);
+    acknowledge(null);
+    notify({message: 'Aw=='});
+    notify({characteristicId: 0x2a01, message: 'BA=='});
+    await Promise.all([first, second, silent]);
+    assert.deepEqual(received, ['AQ==', 'Ag==', 'BA==']);
+});
+
+test('BLE installs a combined read subscription before the reply and preserves it on a plain read', async t => {
+    const {device, socket, acknowledge, notify} = await connectedBle(t);
+    const received = [];
+    const read = device.read(0x1800, 0x2a00, true, message => received.push(message));
+    assert.equal(socket.sent.at(-1).params.startNotifications, true);
+    notify({serviceId: 0x1800, characteristicId: 0x2a00, message: 'AQ=='});
+    acknowledge({message: 'Ag=='});
+    assert.deepEqual(await read, {message: 'Ag=='});
+
+    const plainRead = device.read(0x1800, 0x2a00, false, () => assert.fail('plain read replaced the handler'));
+    assert.equal(socket.sent.at(-1).params.startNotifications, undefined);
+    acknowledge({message: 'Aw=='});
+    await plainRead;
+    notify({serviceId: 0x1800, characteristicId: 0x2a00, message: 'BA=='});
+    assert.deepEqual(received, ['AQ==', 'BA==']);
+});
+
+test('BLE replacing one subscription and closing the session clear only the expected callbacks', async t => {
+    const {device, socket, acknowledge, notify} = await connectedBle(t);
+    const received = [];
+    const start = (id, label) => {
+        const request = device.startNotifications(0x1800, id, message => received.push([label, message]));
+        acknowledge(null);
+        return request;
+    };
+    await start(0x2a00, 'old');
+    await start(0x2a01, 'same');
+    await start(0x2a00, 'new');
+    notify({characteristicId: 0x2a00, message: 'AQ=='});
+    notify({characteristicId: 0x2a01, message: 'Ag=='});
+    const lateMessage = socket.onmessage;
+    device.disconnect();
+    lateMessage({data: JSON.stringify({
+        jsonrpc: '2.0', method: 'characteristicDidChange', params: {characteristicId: 0x2a00, message: 'Aw=='}
+    })});
+    assert.deepEqual(received, [['new', 'AQ=='], ['same', 'Ag==']]);
+    assert.equal(device._notificationCallbacks.size, 0);
+});
+
 test('the stock VM socket can reopen after a close from the iOS Swift channel', async t => {
     transportFixture(t);
     const oldStorage = globalThis.localStorage;
