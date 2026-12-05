@@ -4585,7 +4585,9 @@ jobs:
         id: bw_browser_code_pascal_p5
         timeout-minutes: 8  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
         if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
-        run: node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-code-pascal-p5.mjs http://127.0.0.1:8617/
+        run: |
+          python3 services/pascal-variants/p5/stage.py --check --destination packages/scratch-gui/build/static/pascal-p5
+          node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-code-pascal-p5.mjs http://127.0.0.1:8617/
       - name: Browser gate — ATtiny88 thermostat and Arduboy examples
         id: bw_browser_thermostat_arduboy
         timeout-minutes: 8  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
