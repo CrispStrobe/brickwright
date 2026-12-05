@@ -70,6 +70,7 @@ if (args['generator-root']) {
 }
 const files = {
     '/code-execution-session.js': path.join(appRoot, 'overlay/scratch-gui/src/lib/code-execution-session.js'),
+    '/crisplib-worker.js': path.join(appRoot, 'overlay/scratch-gui/src/lib/crisplib-worker.js'),
     '/code-execution-workers.js': path.join(appRoot, 'overlay/scratch-gui/src/lib/code-execution-workers.js'),
     '/skulpt.min.js': requireProbe.resolve('skulpt/dist/skulpt.min.js'),
     '/skulpt-stdlib.js': requireProbe.resolve('skulpt/dist/skulpt-stdlib.js')
