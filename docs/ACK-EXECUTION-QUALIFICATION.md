@@ -560,3 +560,45 @@ ACK revision `d4a11b4828d5`. [#2250](https://github.com/CrispStrobe/brickwright/
 (compiler package intake) and [#2284](https://github.com/CrispStrobe/brickwright/pull/2284)
 (compact STC Pascal) were open. The latter two require their own integration and
 qualification before their target or package claims apply to the default branch.
+
+### Editable CrispLib CRC on the full EM44 interpreter
+
+In **Code**, select **Pascal**, leave the machine on the Stage, choose the EM44
+profile and open **CRC-16 checksum (CrispLib)** in Examples. Run the example,
+change the final digit of `input` to `8`, and run again. The input literal in
+this lesson accepts two or more ASCII characters. The library also handles empty
+buffers and individual bytes through its block and byte entry points.
+
+The source in the editor includes the two original Pascal routines and their MIT
+notice. Brickwright compiles the entire document locally with its installed ACK
+package (`d4a11b4828d5b6a0f500d9d63bfef38641b0eb4f`, optimization level 1).
+The example selects `standalone-pascal` and `bw-ack-in-app-em44-run`. Its linked
+image runs in the full EM interpreter with four-byte words and pointers.
+CrispLib's routine offsets and digests are in
+[the authored example](../overlay/scratch-gui/src/lib/code-example-pascal-crc.js).
+[Upstream routines and license](https://github.com/CrispStrobe/CrispLib/tree/c01a533da25b42ab70c35d2cbcabfff32e487dd2)
+
+Chromium 151.0.7922.34 loaded the gallery record, Code document model,
+`compileAck`, and `runAckExternalEm` from a local origin with external HTTP
+blocked. Both linked images were 3,601 bytes. Each execution returned status 0
+and empty stderr. Serializing and reading the edited document reproduced the
+second image and output.
+
+| ASCII input | Controller text | SHA-256 of editor source (2,871 bytes) | SHA-256 of linked EM44 image |
+| --- | ---: | --- | --- |
+| `123456789` | `10673` | `247d95ecddd595491d9038139f0f13cedf4ea8f9976f949ea44789234fecd567` | `e5cf8f075c9dde3bd4a2bde8ac7487af3e244cc3242bc19cba46de38e970c492` |
+| `123456788` | `14736` | `f65aa3ed0c373e0609876ea5dbf1b61b1d51e27f9ce4408aa5ec8d48a176f590` | `56d4e9fb2d486678baa8b573bc2bebab468f0c0320685296c3a484eebab9d27d` |
+
+The Node worker regression runs all seven pinned vectors through both routines,
+checks a malformed edit at its authored line, and compiles a correction.
+The assembled-app browser gate opens the gallery item, uses Code Run and the
+green flag, inspects the downloaded SB3 and opens it in a new browser context.
+
+```sh
+node --test --import ./scripts/lib/register-gui-scope.mjs test/ack-pascal-crc.test.mjs
+node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-code-in-app-compilers.mjs "$APP_URL" --pascal-crc-only
+```
+
+The Pascal-main/C89 adapter needs an ACK package supporting the mixed-source
+request and a separate consumer qualification on that pin.
+[ACK supplier tracking](https://github.com/CrispStrobe/ack/pull/171)

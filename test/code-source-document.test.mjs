@@ -9,6 +9,7 @@ import {
     editCodeDocument,
     selectCodeDocumentLanguage,
     selectPascalEngine, selectPascalRunProfile, pascalRunProfile,
+    pascalEditorText, applyPascalEditorText,
     addCodeProjection,
     restoreCodeDocumentState,
     serializeCodeDocument,
@@ -314,4 +315,21 @@ test('independent Pascal engines retain literal drafts, providers and unsupporte
     assert.equal(restored.code, otherLanguage.code);
     assert.equal(selectPascalEngine(restored, 'ack').projections.pascal.code, revised.code);
     assert.throws(() => readCodeDocument({...ack, pascal: {...ack.pascal, drafts: {ack: {}}}}), /inactive Pascal draft/);
+});
+
+test('a visual Pascal edit retains the source file line endings across edit, insert and delete', () => {
+    const mixed = '{ Grüße }\r\nprogram A;\nbegin\rend.\r\n';
+    const display = pascalEditorText(mixed);
+    assert.equal(display, '{ Grüße }\nprogram A;\nbegin\nend.\n');
+    assert.equal(applyPascalEditorText(mixed, display), mixed);
+    assert.equal(applyPascalEditorText(mixed, display.replace('A;', 'B;')), mixed.replace('A;', 'B;'));
+    assert.equal(applyPascalEditorText(mixed, display.replace('begin\n', 'begin\n  writeln(42);\n')),
+        '{ Grüße }\r\nprogram A;\nbegin\r  writeln(42);\rend.\r\n');
+    assert.equal(applyPascalEditorText(mixed, display.replace('program A;\n', '')),
+        '{ Grüße }\r\nbegin\rend.\r\n');
+    for (const separator of ['\r\n', '\r', '\n']) {
+        const value = 'program P;\nbegin\nend.\n'.replaceAll('\n', separator);
+        const edited = applyPascalEditorText(value, 'program P;\nbegin\n  writeln(48)\nend.\n');
+        assert.equal(edited, 'program P;\nbegin\n  writeln(48)\nend.\n'.replaceAll('\n', separator));
+    }
 });

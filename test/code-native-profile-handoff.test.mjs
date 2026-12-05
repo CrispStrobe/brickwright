@@ -654,3 +654,19 @@ test('opening a legacy Pascal project adopts the browser ACK choice once and reo
     assert.equal(editor.codeActionPreference('run:pascal:'), 'bw-ack-in-app-em22-run');
     assert.equal(editor.activeCode(), source.replace('Old', 'Edited'));
 });
+
+test('an ACK Pascal run without an explicit platform honors the reopened Stage action', async () => {
+    const source = 'program Sum(output); begin writeln(42) end.';
+    const document = createCodeDocument({lang: 'pascal', code: source,
+        pascal: {engine: 'ack', provider: 'standalone-pascal', profiles: {'scratch-stage': 'bw-ack-in-app-em44-run'}}});
+    const compiled = [];
+    const editor = editorFor(null, 'pascal', source, {ackArtifactFormat,
+        compileAck: async (_source, route) => { compiled.push(route.platform); return Uint8Array.of(1); }
+    }, {codeDocument: readCodeDocument(JSON.parse(serializeCodeDocument(document)))});
+    editor.runAckConsole = async route => { assert.equal(route.platform, 'em44'); };
+    await editor.runAck();
+    assert.deepEqual(compiled, ['em44']);
+    await editor.runAck(false, null, 'em22');
+    assert.deepEqual(compiled, ['em44']);
+    assert.match(editor.state.status, /EM44/);
+});

@@ -158,7 +158,7 @@ import {
     createCodeDocument, readCodeDocument, editCodeDocument, selectCodeDocumentLanguage,
     addCodeProjection, restoreCodeDocumentState, serializeCodeDocument,
     codeDocumentConversionRefusal, codeTargetFromSource, OWNED_CONSOLE_EXECUTION,
-    adoptLegacyPascalProfile, pascalRunProfile, selectPascalRunProfile, selectPascalEngine, pascalRouteRefusal,
+    pascalEditorText, applyPascalEditorText, adoptLegacyPascalProfile, pascalRunProfile, selectPascalRunProfile, selectPascalEngine, pascalRouteRefusal, savedPascalRunRoute, retainPascalExampleDrafts,
     DOS_SOURCE_LANGUAGES, isDosSourceLanguage
 } from '../../lib/code-source-document.js';
 // F10: an imported MakeCode project's own files, kept in the .sb3 and marked stale once the program changes.
@@ -3036,10 +3036,10 @@ class PseudocodeImporter extends React.Component {
             // the active draft as a Code document without replacing the
             // source that owns the in-memory conversion buffers.
             const {lang, buffers} = this.state;
-            const document = isDosSourceLanguage(lang) ? createCodeDocument({
+            const document = isDosSourceLanguage(lang) ? retainPascalExampleDrafts(createCodeDocument({
                 lang, code: buffers[lang] || '',
                 target: lang === 'sql' && this.selectedSqlProfile() === 'sqlite-in-app' ? null : DOS_SOURCE_LANGUAGES[lang]
-            }) : this.codeDocumentSnapshot();
+            }), this.state.codeDocument) : this.codeDocumentSnapshot();
             const saved = lang === 'pascal' && !document.pascal ?
                 adoptLegacyPascalProfile(document, this.codeActionPreference(`run:pascal:${document.target || ''}`)) : document;
             localStorage.setItem(BW_AUTOSAVE_KEY, serializeCodeDocument(saved));
@@ -4555,7 +4555,7 @@ class PseudocodeImporter extends React.Component {
     }
 
     codeDocumentState (document) {
-        if (document.selectedLang === 'pascal' && !document.pascal) {
+        if (document.selectedLang === 'pascal' && !pascalRunProfile(document, document.target)) {
             // Old projects carried the device but stored the ACK action in the
             // browser. Capture its qualified selection when opening this project.
             let legacy = null;
@@ -8327,6 +8327,13 @@ ${pseudo}`;
             this.setState({status: refusal});
             return;
         }
+        if (lang === 'pascal' && !platform && compilerDevice === device) {
+            const saved = savedPascalRunRoute(this.state.codeDocument, device);
+            if (saved) {
+                compilerDevice = saved.device;
+                platform = saved.platform;
+            }
+        }
         const route = ackRouteAvailable(lang, compilerDevice, platform) ?
             (compilerDevice ? ackAvailableRoutes(lang, compilerDevice)
                 .find(candidate => !platform || candidate.platform === platform) : ackRouteFor(lang, null, platform)) :
@@ -10504,7 +10511,8 @@ ${document.code}` : document.code;
             } : undefined;
             const document = createCodeDocument({lang: language, code: source, target: machine,
                 runtime: this.codeRuntimeFor(language, machine), generationOptions: options, pascal});
-            const editor = this.withRetainedDrafts(this.codeDocumentState(document), this.state, language, machine);
+            const retained = retainPascalExampleDrafts(document, this.state.codeDocument);
+            const editor = this.withRetainedDrafts(this.codeDocumentState(retained), this.state, language, machine);
             if (!await this.applyCodeExamplePatch(request, {
                 ...editor, codeExampleTitle: title, ...(standalone && {buffers: {...editor.buffers, [profileId]: source}}),
                 authoredSources: {[language]: source}, libraryTarget: machine, libraryProgram,
@@ -12790,6 +12798,10 @@ ${document.code}` : document.code;
         const renderCodeExamplePicker = compact => this.renderExamplePicker(compact,
             (picoBasicMachine ? 'pico' : selectedMachine) || codeDevice, machine || this.state.lang,
             actionChoice(runChoiceKey, primary.run)?.id);
+        const authoredText = this.activeCode();
+        const editorText = language === 'pascal' ? pascalEditorText(authoredText) : authoredText;
+        const onEditorChange = text => this.setActiveCode(language === 'pascal' ?
+            applyPascalEditorText(authoredText, text) : text);
         const compactTools = <div data-code-max-tools>
             {toolbarActions}
             {renderCodeExamplePicker(true)}
@@ -13036,15 +13048,15 @@ ${document.code}` : document.code;
                 {this.state.revealed ? (
                     <React.Suspense fallback={
                         <FallbackEditor
-                        value={this.activeCode()}
-                        onChange={text => this.setActiveCode(text)}
+                        value={editorText}
+                        onChange={onEditorChange}
                         readOnly={!TWO_WAY.has(this.state.lang) && !EDITABLE_ONE_WAY(this.state.lang, this.state.asmMode) || academyReadOnly}
                     />
                     }>
                         <CMEditor
                             ref={ref => { this._cmEditor = ref; }}
-                            value={this.activeCode()}
-                            onChange={text => this.setActiveCode(text)}
+                            value={editorText}
+                            onChange={onEditorChange}
                             readOnly={!TWO_WAY.has(this.state.lang) && !EDITABLE_ONE_WAY(this.state.lang, this.state.asmMode) || academyReadOnly}
                             lang={this.state.lang}
                             isVisible={this.props.isVisible}
@@ -13053,8 +13065,8 @@ ${document.code}` : document.code;
                 ) : (
                     /* Hidden tab: the textarea stands in and CodeMirror is not fetched. */
                     <FallbackEditor
-                        value={this.activeCode()}
-                        onChange={text => this.setActiveCode(text)}
+                        value={editorText}
+                        onChange={onEditorChange}
                         readOnly={!TWO_WAY.has(this.state.lang) && !EDITABLE_ONE_WAY(this.state.lang, this.state.asmMode) || academyReadOnly}
                     />
                 )}
