@@ -34,9 +34,14 @@ export const createP5CodeSession = ({code, onOutput, loadRunner = loadP5}) => cr
                 try {
                     const run = await loadRunner(abort.signal);
                     if (abort.signal.aborted) return;
-                    const result = await run(source, {signal: abort.signal, maxOutputChars});
+                    let delivered = 0;
+                    const onStdout = text => {
+                        delivered += text.length;
+                        send('out', text);
+                    };
+                    const result = await run(source, {signal: abort.signal, maxOutputChars, onStdout});
                     if (result.status === 'ok') {
-                        send('out', result.stdout);
+                        if (delivered < result.stdout.length) send('out', result.stdout.slice(delivered));
                         send('done');
                     } else {
                         send('error', diagnostic(result));

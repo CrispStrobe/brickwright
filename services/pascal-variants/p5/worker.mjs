@@ -13,6 +13,66 @@ function byteText (bytes) {
     return Array.from(bytes, byte => String.fromCharCode(byte)).join('');
 }
 
+// pint shares one byte stream between program output and its own framing. A
+// possible suffix belongs to the guest as soon as a later byte rules out a
+// trailer. Only the exit status can distinguish a literal, complete trailer.
+function guestStream (onStdout) {
+    const fault = '\n*** Runtime error';
+    let header = 0;
+    let pending = '';
+    let delivered = 0;
+    let suspended = false;
+    const emit = text => {
+        if (text) {
+            delivered += text.length;
+            onStdout(text);
+        }
+    };
+    return {
+        write (bytes) {
+            if (suspended) return;
+            let chunk = byteText(bytes);
+            if (header < runHeader.length) {
+                const count = Math.min(chunk.length, runHeader.length - header);
+                if (chunk.slice(0, count) !== runHeader.slice(header, header + count)) {
+                    suspended = true;
+                    return;
+                }
+                header += count;
+                chunk = chunk.slice(count);
+            }
+            const text = pending + chunk;
+            // errori writes a fixed-width diagnostic to stdout, then halts.
+            // A postmortem dump can follow that line. Keep a possible genuine
+            // diagnostic for the return path, which has the interpreter status.
+            const completeFault = /\n\*\*\* Runtime error(?: \[\d+\])?: [^\n]{25}\n/.exec(text);
+            if (completeFault) {
+                emit(text.slice(0, completeFault.index));
+                suspended = true;
+                return;
+            }
+            const faultAt = text.lastIndexOf(fault);
+            if (faultAt !== -1) {
+                const tail = text.slice(faultAt + fault.length);
+                if (tail.length <= 42 && !tail.includes('\n')) {
+                    emit(text.slice(0, faultAt));
+                    pending = text.slice(faultAt);
+                    return;
+                }
+            }
+            let keep = Math.min(text.length, Math.max(runFooter.length, fault.length));
+            while (keep && ![runFooter, fault].some(marker => marker.startsWith(text.slice(-keep)))) keep--;
+            emit(text.slice(0, text.length - keep));
+            pending = text.slice(text.length - keep);
+        },
+        finish (guestText) {
+            // Released ACK versions buffer stdout. They never call write().
+            // The same final transcript also resolves any held guest lookalike.
+            emit(guestText.slice(delivered));
+        }
+    };
+}
+
 async function load (base, name, expectedHash, expectedBytes, signal) {
     const response = await fetch(new URL(name, base), {signal});
     if (!response.ok) throw new Error(`Cannot load ${name} (HTTP ${response.status})`);
@@ -43,7 +103,7 @@ export async function createP5Runner ({ackURL, imagesURL, signal: loadSignal}) {
         load(imagesURL, name, receipt.images[name].sha256, receipt.images[name].bytes, loadSignal)));
     const {createEmRunner} = await import(new URL('em.mjs', ackURL).href);
 
-    return async function run (source, {stdin = '', signal, onProgress, timeoutMs, maxOutputChars} = {}) {
+    return async function run (source, {stdin = '', signal, onProgress, timeoutMs, maxOutputChars, onStdout} = {}) {
         if (typeof source !== 'string' || typeof stdin !== 'string') throw new TypeError('Expected text for source and stdin');
         const unsupportedSource = asciiError(source, sourceName);
         if (unsupportedSource) return {status: 'compile-error', ...unsupportedSource};
@@ -71,20 +131,29 @@ export async function createP5Runner ({ackURL, imagesURL, signal: loadSignal}) {
             }
             const code = compile.files['program.p5'];
             if (!code?.length) throw new Error('P5 compiler returned an empty instruction file');
+            const stream = onStdout && guestStream(onStdout);
+            const executeOptions = options('execute');
+            if (stream) executeOptions.onStdout = stream.write;
             const execute = await em.run({
                 artifact: interpreter, files: {'program.p5': code}, args: ['program.p5', 'aux'],
                 stdin: encoder.encode(stdin),
                 maxOutputBytes: maxOutputChars === undefined ? undefined : maxOutputChars + runHeader.length + runFooter.length
-            }, options('execute'));
+            }, executeOptions);
             const transcript = byteText(execute.stdout);
             if (execute.exitCode !== 0 || !transcript.startsWith(runHeader) || !transcript.endsWith(runFooter)) {
                 const marked = /^\*\*\* Runtime error \[(\d+)\]:/gm;
-                const line = [...transcript.matchAll(marked)].at(-1)?.[1];
+                const last = [...transcript.matchAll(marked)].at(-1);
+                const line = last?.[1];
+                if (last && transcript.startsWith(runHeader)) {
+                    stream?.finish(transcript.slice(runHeader.length, Math.max(runHeader.length, last.index - 1)));
+                }
                 return {status: 'runtime-error', filename: sourceName, line: line ? Number(line) : null,
                     listing, diagnostics: transcript + byteText(execute.stderr)};
             }
             const stdoutBytes = execute.stdout.slice(runHeader.length, -runFooter.length);
-            return {status: 'ok', listing, pcode: code, stdoutBytes, stdout: transcript.slice(runHeader.length, -runFooter.length)};
+            const stdout = transcript.slice(runHeader.length, -runFooter.length);
+            stream?.finish(stdout);
+            return {status: 'ok', listing, pcode: code, stdoutBytes, stdout};
         } finally {
             em.dispose();
         }
