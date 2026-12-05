@@ -3,6 +3,7 @@ import React from 'react';
 import bindAll from 'lodash.bindall';
 import ScanningStepComponent, {PHASES} from '../components/connection-modal/auto-scanning-step.jsx';
 import VM from 'scratch-vm';
+import {peripheralEventMatches} from '../lib/peripheral-event.js';
 
 class AutoScanningStep extends React.Component {
     constructor (props) {
@@ -21,18 +22,21 @@ class AutoScanningStep extends React.Component {
         // @todo: stop the peripheral scan here
         this.unbindPeripheralUpdates();
     }
-    handlePeripheralScanTimeout () {
+    handlePeripheralScanTimeout (event) {
+        if (!peripheralEventMatches(this.props.extensionId, event)) return;
         this.setState({
             phase: PHASES.notfound
         });
         this.unbindPeripheralUpdates();
     }
-    handlePeripheralListUpdate (newList) {
+    handlePeripheralListUpdate (newList, event) {
+        if (!peripheralEventMatches(this.props.extensionId, event)) return;
         // TODO: sort peripherals by signal strength? so they don't jump around
         const peripheralArray = Object.keys(newList).map(id =>
             newList[id]
         );
         if (peripheralArray.length > 0) {
+            this.unbindPeripheralUpdates();
             this.props.onConnecting(peripheralArray[0].peripheralId);
         }
     }
@@ -57,12 +61,11 @@ class AutoScanningStep extends React.Component {
         this.unbindPeripheralUpdates();
     }
     handleStartScan () {
+        this.unbindPeripheralUpdates();
         this.bindPeripheralUpdates();
-        this.props.vm.scanForPeripheral(this.props.extensionId);
         this.setState({
             phase: PHASES.pressbutton
-        });
-
+        }, () => this.props.vm.scanForPeripheral(this.props.extensionId));
     }
     render () {
         return (

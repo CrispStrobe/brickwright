@@ -3,6 +3,7 @@ import React from 'react';
 import bindAll from 'lodash.bindall';
 import ScanningStepComponent from '../components/connection-modal/scanning-step.jsx';
 import VM from 'scratch-vm';
+import {peripheralEventMatches} from '../lib/peripheral-event.js';
 
 class ScanningStep extends React.Component {
     constructor (props) {
@@ -18,26 +19,33 @@ class ScanningStep extends React.Component {
         };
     }
     componentDidMount () {
-        this.props.vm.scanForPeripheral(this.props.extensionId);
+        this._mounted = true;
         this.props.vm.on(
             'PERIPHERAL_LIST_UPDATE', this.handlePeripheralListUpdate);
         this.props.vm.on(
             'PERIPHERAL_SCAN_TIMEOUT', this.handlePeripheralScanTimeout);
+        // The parent dialog subscribes after this child mounts.
+        queueMicrotask(() => {
+            if (this._mounted) this.props.vm.scanForPeripheral(this.props.extensionId);
+        });
     }
     componentWillUnmount () {
+        this._mounted = false;
         // @todo: stop the peripheral scan here
         this.props.vm.removeListener(
             'PERIPHERAL_LIST_UPDATE', this.handlePeripheralListUpdate);
         this.props.vm.removeListener(
             'PERIPHERAL_SCAN_TIMEOUT', this.handlePeripheralScanTimeout);
     }
-    handlePeripheralScanTimeout () {
+    handlePeripheralScanTimeout (event) {
+        if (!peripheralEventMatches(this.props.extensionId, event)) return;
         this.setState({
             scanning: false,
             peripheralList: []
         });
     }
-    handlePeripheralListUpdate (newList) {
+    handlePeripheralListUpdate (newList, event) {
+        if (!peripheralEventMatches(this.props.extensionId, event)) return;
         // TODO: sort peripherals by signal strength? so they don't jump around
         const peripheralArray = Object.keys(newList).map(id =>
             newList[id]
@@ -45,11 +53,10 @@ class ScanningStep extends React.Component {
         this.setState({peripheralList: peripheralArray});
     }
     handleRefresh () {
-        this.props.vm.scanForPeripheral(this.props.extensionId);
         this.setState({
             scanning: true,
             peripheralList: []
-        });
+        }, () => this.props.vm.scanForPeripheral(this.props.extensionId));
     }
     render () {
         return (

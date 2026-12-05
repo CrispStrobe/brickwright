@@ -31,7 +31,7 @@ class ScratchLinkDevice extends JSONRPC {
     disconnect () {
         if (this._transportClosed) return;
         this._closeTransport(new Error('Scratch Link disconnected'));
-        this._runtime.emit(this._runtime.constructor.PERIPHERAL_DISCONNECTED);
+        this._emitPeripheralEvent(this._runtime.constructor.PERIPHERAL_DISCONNECTED);
     }
 
     _closeTransport (error) {
@@ -56,7 +56,7 @@ class ScratchLinkDevice extends JSONRPC {
     handleDisconnectError (error) {
         if (!this._connected) return;
         this._closeTransport(error || new Error('Scratch Link connection lost'));
-        this._runtime.emit(this._runtime.constructor.PERIPHERAL_DISCONNECTED);
+        this._emitPeripheralEvent(this._runtime.constructor.PERIPHERAL_DISCONNECTED);
         if (this._resetCallback) this._resetCallback();
         this._runtime.emit(this._runtime.constructor.PERIPHERAL_CONNECTION_LOST_ERROR, {
             message: 'Scratch lost connection to',
@@ -77,6 +77,10 @@ class ScratchLinkDevice extends JSONRPC {
         });
     }
 
+    _emitPeripheralEvent (name, ...args) {
+        this._runtime.emit(name, ...args, {extensionId: this._extensionId});
+    }
+
     _clearDiscoveryTimer () {
         if (this._discoverTimeoutID !== null) {
             window.clearTimeout(this._discoverTimeoutID);
@@ -86,7 +90,7 @@ class ScratchLinkDevice extends JSONRPC {
 
     _handleDiscoverTimeout () {
         this._clearDiscoveryTimer();
-        if (!this._transportClosed) this._runtime.emit(this._runtime.constructor.PERIPHERAL_SCAN_TIMEOUT);
+        if (!this._transportClosed) this._emitPeripheralEvent(this._runtime.constructor.PERIPHERAL_SCAN_TIMEOUT);
     }
 }
 
