@@ -117,6 +117,46 @@ A short output buffer or an input beyond the worker limit raises
 Both workers raise `TypeError` for incompatible container types and
 preserve the caller's output on failure.
 
+## Count tokens and read their source spans
+
+`crispLib.jsonTokens(text, capacity)` and `crisplib.json_tokens(text, capacity)`
+count tokens in a string of up to 127 ASCII characters. Supply from zero to
+12 token slots. An object, array, key, string or primitive uses one slot.
+Empty input yields zero. The tokenizer follows the upstream jsmn strict-mode
+rules. For example, it accepts multiple roots and a trailing array comma,
+and a top-level number needs a trailing delimiter. Use a JSON validator
+when the application needs full JSON grammar checking.
+
+Use `jsonTokenField(text, index, field)` in JavaScript or
+`json_token_field(text, index, field)` in Python to inspect a token.
+Each call parses with 12 slots. Tokens start at index zero in source order.
+Field 0 gives the kind (object 1, array 2, string 3, primitive 4), fields
+1 and 2 give the start and exclusive end offsets, and field 3 gives the
+direct child count. A string span excludes its quotes and retains escapes.
+
+```js
+const text = '{"names":["Ada"]}';
+const count = crispLib.jsonTokens(text, 4); // 4
+const start = crispLib.jsonTokenField(text, 3, 1);
+const end = crispLib.jsonTokenField(text, 3, 2);
+console.log(text.slice(start, end)); // Ada
+```
+
+```python
+from crisplib import json_tokens, json_token_field
+text = '{"names":["Ada"]}'
+assert json_tokens(text, 4) == 4
+start = json_token_field(text, 3, 1)
+end = json_token_field(text, 3, 2)
+print(text[start:end])  # Ada
+```
+
+Both APIs return −1 for invalid syntax or an unsupported character,
+−2 for incomplete input, −3 when the token slots fill, and −4 for a
+length, capacity, token index or field outside the profile. Incorrect
+argument types raise `TypeError`. Input may contain printable ASCII,
+tab, carriage return and line feed.
+
 ## Greatest common divisor
 
 Use `crispLib.gcd(a, b)` in JavaScript or import `gcd` in Python. Both
@@ -136,7 +176,7 @@ print(gcd(0, 32767))  # 32767
 ## Updating the embedded module
 
 The source and generator are MIT-licensed and pinned to
-[CrispLib b3ef7050](https://github.com/CrispStrobe/CrispLib/tree/b3ef7050e607e1d4c47fb0dff8af600a4aaf63e6).
+[the GCD and JSON integration](https://github.com/CrispStrobe/CrispLib/pull/18).
 Use the LLVM installation from Emscripten SDK 4.0.23 for an identical build.
 Run the following from the Brickwright checkout with `CRISPLIB` set to
 the pinned source directory and `WASM_CC` set to that SDK's Clang executable.
@@ -146,6 +186,6 @@ python3 "$CRISPLIB/tools/build-worker-sdk.py" overlay/scratch-gui/src/lib/crispl
 cp overlay/scratch-gui/src/lib/crisplib-worker.js packages/scratch-gui/src/lib/crisplib-worker.js
 ```
 
-The generated module includes the MIT notice. The production session, worker
+The generated module includes the CrispLib and jsmn MIT notices. The production session, worker
 builders, and browser fixture can be replayed with CrispLib's
 `tools/test-brickwright.mjs --integrated`.

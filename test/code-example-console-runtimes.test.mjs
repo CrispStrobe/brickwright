@@ -84,6 +84,10 @@ for (const language of ['python', 'javascript']) {
             'const out = new Uint8Array(3); console.log(crispLib.hexDecodeInto("00Ff", out), out.join(" "));' :
             'from crisplib import hex_decode_into\nout = [0, 0, 0]\nprint(hex_decode_into("00Ff", out), *out)';
         assert.equal(normalize(await runWorker(runtime, hexExample)), '2 0 255 0');
+        const jsonExample = language === 'javascript' ?
+            `console.log(crispLib.jsonTokens('{"a":[1,true]}', 5), crispLib.jsonTokens("[]", 0), crispLib.jsonTokenField('["Ada"]', 1, 1));` :
+            `from crisplib import json_tokens, json_token_field\nprint(json_tokens('{"a":[1,true]}', 5), json_tokens("[]", 0), json_token_field('["Ada"]', 1, 1))`;
+        assert.equal(normalize(await runWorker(runtime, jsonExample)), '5 -3 2');
         const gcdExample = language === 'javascript' ?
             'console.log(crispLib.gcd(84, 30), crispLib.gcd(0, 0), crispLib.gcd(4294967297, 1));' :
             'from crisplib import gcd\nprint(gcd(84, 30), gcd(0, 0), gcd(4294967297, 1))';

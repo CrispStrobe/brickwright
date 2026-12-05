@@ -15,7 +15,7 @@
 
 use base64::{engine::general_purpose::STANDARD as B64, Engine};
 use serde_json::{json, Value};
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::future::Future;
 use std::sync::{
     atomic::{AtomicBool, AtomicUsize, Ordering},
@@ -120,15 +120,16 @@ impl Discovery {
         })
     }
 
-    fn report_device(&self, out: &Outbound, device: &BleDevice) {
+    // Returns false if the report needs to be retried when the client drains.
+    fn report_device(&self, out: &Outbound, device: &BleDevice) -> bool {
         let Ok(mut reported) = self.reported.lock() else {
-            return;
+            return true;
         };
         let Some(devices) = reported.as_mut() else {
-            return;
+            return true;
         };
         if *self.stopped.borrow() {
-            return;
+            return true;
         }
         // Scratch Link uses 127 for unknown RSSI and expects a numeric value.
         let rssi = device.rssi.unwrap_or(127);
@@ -139,11 +140,11 @@ impl Discovery {
             {
                 "didUpdatePeripheral"
             }
-            Some(_) => return,
+            Some(_) => return true,
         };
         // Authorize an address and remember its data only when we can queue the report.
         let Ok(permit) = out.try_reserve() else {
-            return;
+            return false;
         };
         devices.insert(
             device.address.clone(),
@@ -163,6 +164,7 @@ impl Discovery {
             method,
             json!({"peripheralId": device.address, "name": device.name, "rssi": rssi}),
         ));
+        true
     }
 
     fn withdraw_device(&self, address: &str) -> bool {
@@ -193,6 +195,10 @@ impl Discovery {
         let Ok(permit) = out.reserve().await else {
             return;
         };
+        self.send_notification(permit, method, params);
+    }
+
+    fn send_notification(&self, permit: mpsc::Permit<'_, Message>, method: &str, params: Value) {
         let Ok(reported) = self.reported.lock() else {
             return;
         };
@@ -1118,34 +1124,55 @@ async fn stream_scan(
     out: &Outbound,
     mut updates: ScanUpdates,
 ) {
+    let mut adapter_finished = false;
+    let mut withdrawn = VecDeque::new();
     loop {
-        let mut withdrawn = Vec::new();
-        if let Some(devices) = updates.borrow_and_update().as_ref() {
-            for device in devices {
-                let matches_inclusion = device_matches(specs, device);
+        let reports_blocked = {
+            let snapshot = updates.borrow_and_update();
+            let mut matching = Vec::new();
+            for device in snapshot.iter().flatten() {
                 let excluded = device_matches(exclusions, device);
-                if matches_inclusion && !excluded {
-                    scan.report_device(out, device);
+                if !excluded && device_matches(specs, device) {
+                    matching.push(device);
                 } else if (excluded || scan.scan_id.is_some())
                     && scan.withdraw_device(&device.address)
                 {
-                    withdrawn.push(device.address.clone());
+                    withdrawn.push_back(device.address.clone());
                 }
             }
-        }
-        // Revoke selection before waiting for room to notify the client.
-        for address in withdrawn {
-            scan.notify(out, "didLosePeripheral", json!({"peripheralId": address}))
-                .await;
+
+            // Keep processing snapshots while loss notices are waiting for room.
+            // Flush those notices before reporting any device again.
+            while let Some(address) = withdrawn.front() {
+                let Ok(permit) = out.try_reserve() else {
+                    break;
+                };
+                scan.send_notification(
+                    permit,
+                    "didLosePeripheral",
+                    json!({"peripheralId": address}),
+                );
+                withdrawn.pop_front();
+            }
+            !withdrawn.is_empty()
+                || matching
+                    .into_iter()
+                    .any(|device| !scan.report_device(out, device))
+        };
+
+        if adapter_finished && !reports_blocked {
+            scan.finish(out).await;
+            return;
         }
         tokio::select! {
+            biased;
             _ = out.closed() => return,
-            result = updates.changed() => {
-                if result.is_err() {
-                    scan.finish(out).await;
-                    return;
-                }
+            result = updates.changed(), if !adapter_finished => {
+                adapter_finished = result.is_err();
             }
+            // Retry from the latest snapshot when this client can receive
+            // again. The watch retains one snapshot while it is blocked.
+            _ = out.reserve(), if reports_blocked => {}
         }
     }
 }
@@ -3420,6 +3447,310 @@ mod tests {
         assert!(messages.try_recv().is_ok());
         scan.report_device(&out, &hub);
         assert!(messages.try_recv().is_err());
+    }
+
+    async fn scan_frame(messages: &mut mpsc::Receiver<Message>) -> Value {
+        let frame = tokio::time::timeout(Duration::from_secs(1), messages.recv())
+            .await
+            .expect("client did not receive a scan notification")
+            .unwrap();
+        serde_json::from_str(&frame.into_text().unwrap()).unwrap()
+    }
+
+    async fn expect_pending_scan(mut worker: std::pin::Pin<&mut impl Future<Output = ()>>) {
+        tokio::select! {
+            biased;
+            _ = &mut worker => panic!("scan ended while a notification was pending"),
+            _ = std::future::ready(()) => {}
+        }
+    }
+
+    #[tokio::test]
+    async fn a_blocked_loss_does_not_delay_revoking_a_second_device() {
+        let session = SessionState::default();
+        let scan = test_scan(&session);
+        let specs = [ScanFilterSpec {
+            name_prefix: Some("Hub".into()),
+            ..Default::default()
+        }];
+        let mut first = device("Hub A", &[], &[]);
+        let mut second = device("Hub B", &[], &[]);
+        second.address = "11:22:33:44:55:66".into();
+        let (out, mut messages) = mpsc::channel(1);
+        assert!(scan.report_device(&out, &first));
+        assert!(messages.try_recv().is_ok());
+        assert!(scan.report_device(&out, &second));
+
+        first.name = "Excluded A".into();
+        let (feed, updates) = watch::channel(Some(vec![first.clone(), second.clone()]));
+        let worker = stream_scan(&scan, &specs, &[], &out, updates);
+        tokio::pin!(worker);
+        expect_pending_scan(worker.as_mut()).await;
+        assert!(session.connection_allowance(&first.address).is_err());
+        assert!(session.connection_allowance(&second.address).is_ok());
+
+        second.name = "Excluded B".into();
+        feed.send_replace(Some(vec![first, second.clone()]));
+        expect_pending_scan(worker.as_mut()).await;
+        assert!(session.connection_allowance(&second.address).is_err());
+        assert!(session.stop_discovery(1, Some(&second.address)).is_err());
+    }
+
+    #[tokio::test]
+    async fn a_rediscovered_device_is_reported_after_its_queued_loss() {
+        let session = SessionState::default();
+        let scan = test_scan(&session);
+        let specs = [ScanFilterSpec {
+            name_prefix: Some("Hub".into()),
+            ..Default::default()
+        }];
+        let (out, mut messages) = mpsc::channel(1);
+        let hub = device("Hub", &[], &[]);
+        assert!(scan.report_device(&out, &hub));
+
+        let mut renamed = hub.clone();
+        renamed.name = "Excluded".into();
+        let (feed, updates) = watch::channel(Some(vec![renamed]));
+        let worker = stream_scan(&scan, &specs, &[], &out, updates);
+        tokio::pin!(worker);
+        expect_pending_scan(worker.as_mut()).await;
+        feed.send_replace(Some(vec![hub.clone()]));
+        drop(feed);
+
+        let consumer = async {
+            for expected in [
+                "didDiscoverPeripheral",
+                "didLosePeripheral",
+                "didDiscoverPeripheral",
+            ] {
+                let frame = scan_frame(&mut messages).await;
+                assert_eq!(frame["method"], expected);
+                assert_eq!(frame["params"]["peripheralId"], hub.address);
+            }
+            assert_eq!(scan_frame(&mut messages).await["params"]["count"], 1);
+            assert!(session.connection_allowance(&hub.address).is_ok());
+        };
+        tokio::join!(worker, consumer);
+    }
+
+    #[tokio::test]
+    async fn repeated_nonmatching_snapshots_send_one_loss_before_completion() {
+        let session = SessionState::default();
+        let scan = test_scan(&session);
+        let specs = [ScanFilterSpec {
+            name_prefix: Some("Hub".into()),
+            ..Default::default()
+        }];
+        let (out, mut messages) = mpsc::channel(1);
+        let mut hub = device("Hub", &[], &[]);
+        assert!(scan.report_device(&out, &hub));
+        hub.name = "Excluded".into();
+        let (feed, updates) = watch::channel(Some(vec![hub.clone()]));
+        let worker = stream_scan(&scan, &specs, &[], &out, updates);
+        tokio::pin!(worker);
+        expect_pending_scan(worker.as_mut()).await;
+        feed.send_replace(Some(vec![hub]));
+        expect_pending_scan(worker.as_mut()).await;
+        drop(feed);
+
+        let consumer = async {
+            assert_eq!(
+                scan_frame(&mut messages).await["method"],
+                "didDiscoverPeripheral"
+            );
+            assert_eq!(
+                scan_frame(&mut messages).await["method"],
+                "didLosePeripheral"
+            );
+            let finish = scan_frame(&mut messages).await;
+            assert_eq!(finish["method"], "discoverDidFinish");
+            assert_eq!(finish["params"]["count"], 0);
+        };
+        tokio::join!(worker, consumer);
+    }
+
+    #[tokio::test]
+    async fn pending_losses_leave_the_queue_when_the_chooser_cancels() {
+        let session = SessionState::default();
+        let scan = test_scan(&session);
+        let specs = [ScanFilterSpec {
+            name_prefix: Some("Hub".into()),
+            ..Default::default()
+        }];
+        let (out, mut messages) = mpsc::channel(1);
+        let mut hub = device("Hub", &[], &[]);
+        assert!(scan.report_device(&out, &hub));
+        hub.name = "Excluded".into();
+        let (_feed, updates) = watch::channel(Some(vec![hub]));
+        let worker = async {
+            let _ = scan
+                .until_stopped(stream_scan(&scan, &specs, &[], &out, updates))
+                .await;
+        };
+        tokio::pin!(worker);
+        expect_pending_scan(worker.as_mut()).await;
+        session.stop_discovery(1, None).unwrap();
+        tokio::time::timeout(Duration::from_secs(1), worker)
+            .await
+            .unwrap();
+        assert!(messages.try_recv().is_ok());
+        assert!(messages.try_recv().is_err());
+    }
+
+    #[tokio::test]
+    async fn queued_losses_precede_new_results_in_the_same_snapshot() {
+        let session = SessionState::default();
+        let scan = test_scan(&session);
+        let specs = [ScanFilterSpec {
+            name_prefix: Some("Hub".into()),
+            ..Default::default()
+        }];
+        let (out, mut messages) = mpsc::channel(1);
+        let mut first = device("Hub A", &[], &[]);
+        let mut second = device("Hub B", &[], &[]);
+        second.address = "11:22:33:44:55:66".into();
+        assert!(scan.report_device(&out, &first));
+        assert!(messages.try_recv().is_ok());
+        first.name = "Excluded".into();
+        let (feed, updates) = watch::channel(Some(vec![second, first]));
+        drop(feed);
+
+        let consumer = async {
+            assert_eq!(
+                scan_frame(&mut messages).await["method"],
+                "didLosePeripheral"
+            );
+            assert_eq!(
+                scan_frame(&mut messages).await["method"],
+                "didDiscoverPeripheral"
+            );
+            assert_eq!(
+                scan_frame(&mut messages).await["method"],
+                "discoverDidFinish"
+            );
+        };
+        tokio::join!(stream_scan(&scan, &specs, &[], &out, updates), consumer);
+    }
+
+    #[tokio::test]
+    async fn discovery_flushes_all_matching_rows_before_sending_the_final_count() {
+        let session = SessionState::default();
+        let scan = test_scan(&session);
+        let specs = parse_filters(&json!({"filters": [{"namePrefix": "Hub"}]})).unwrap();
+        let first = device("Hub A", &[], &[]);
+        let mut second = device("Hub B", &[], &[]);
+        second.address = "11:22:33:44:55:66".into();
+        let (feed, updates) = watch::channel(Some(vec![first.clone(), second.clone()]));
+        drop(feed);
+        let (out, mut messages) = mpsc::channel(1);
+        let consumer = async {
+            for hub in [&first, &second] {
+                let row = scan_frame(&mut messages).await;
+                assert_eq!(row["method"], "didDiscoverPeripheral");
+                assert_eq!(row["params"]["peripheralId"], hub.address);
+                assert!(session.connection_allowance(&hub.address).is_ok());
+            }
+            let finish = scan_frame(&mut messages).await;
+            assert_eq!(finish["method"], "discoverDidFinish");
+            assert_eq!(finish["params"]["count"], 2);
+        };
+        tokio::join!(stream_scan(&scan, &specs, &[], &out, updates), consumer);
+    }
+
+    #[tokio::test]
+    async fn a_blocked_update_retries_without_another_advertisement() {
+        let session = SessionState::default();
+        let scan = test_scan(&session);
+        let specs = parse_filters(&json!({"filters": [{"namePrefix": "Hub"}]})).unwrap();
+        let (out, mut messages) = mpsc::channel(1);
+        let mut hub = device("Hub", &[], &[]);
+        assert!(scan.report_device(&out, &hub));
+        hub.rssi = Some(-72);
+        let (feed, updates) = watch::channel(Some(vec![hub]));
+        let consumer = async {
+            assert_eq!(
+                scan_frame(&mut messages).await["method"],
+                "didDiscoverPeripheral"
+            );
+            let updated = scan_frame(&mut messages).await;
+            assert_eq!(updated["method"], "didUpdatePeripheral");
+            assert_eq!(updated["params"]["rssi"], -72);
+            drop(feed);
+        };
+        tokio::join!(stream_scan(&scan, &specs, &[], &out, updates), consumer);
+    }
+
+    #[tokio::test]
+    async fn a_later_snapshot_can_disqualify_a_blocked_device_before_it_is_reported() {
+        let session = SessionState::default();
+        let scan = test_scan(&session);
+        let specs = parse_filters(&json!({"filters": [{"namePrefix": "Hub"}]})).unwrap();
+        let (out, mut messages) = mpsc::channel(1);
+        out.try_send(Message::Text("busy".into())).unwrap();
+        let mut hub = device("Hub", &[], &[]);
+        let (feed, updates) = watch::channel(Some(vec![hub.clone()]));
+        let consumer = async {
+            assert!(session.connection_allowance(&hub.address).is_err());
+            hub.name = "Excluded".into();
+            feed.send_replace(Some(vec![hub.clone()]));
+            drop(feed);
+            assert_eq!(messages.try_recv().unwrap().into_text().unwrap(), "busy");
+            let done = scan_frame(&mut messages).await;
+            assert_eq!(done["method"], "discoverDidFinish");
+            assert_eq!(done["params"]["count"], 0);
+            assert!(session.connection_allowance(&hub.address).is_err());
+        };
+        tokio::join!(stream_scan(&scan, &specs, &[], &out, updates), consumer);
+    }
+
+    #[tokio::test]
+    async fn a_saturated_client_does_not_delay_other_clients_on_the_shared_scan() {
+        let slow_session = SessionState::default();
+        let slow = test_scan(&slow_session);
+        let fast_session = SessionState::default();
+        let fast = test_scan(&fast_session);
+        let specs = parse_filters(&json!({"filters": [{"namePrefix": "Hub"}]})).unwrap();
+        let hub = device("Hub", &[], &[]);
+        let (_feed, updates) = watch::channel(Some(vec![hub.clone()]));
+        let (slow_out, _slow_messages) = mpsc::channel(1);
+        slow_out.try_send(Message::Text("busy".into())).unwrap();
+        let (fast_out, mut fast_messages) = mpsc::channel(2);
+        let inspect = async {
+            let row = scan_frame(&mut fast_messages).await;
+            assert_eq!(row["method"], "didDiscoverPeripheral");
+            assert!(fast_session.connection_allowance(&hub.address).is_ok());
+            assert!(slow_session.connection_allowance(&hub.address).is_err());
+            slow_session.stop_discovery(1, None).unwrap();
+            fast_session.stop_discovery(1, None).unwrap();
+        };
+        tokio::join!(
+            slow.until_stopped(stream_scan(&slow, &specs, &[], &slow_out, updates.clone())),
+            fast.until_stopped(stream_scan(&fast, &specs, &[], &fast_out, updates)),
+            inspect,
+        );
+    }
+
+    #[tokio::test]
+    async fn closing_the_outbound_queue_releases_a_worker_with_pending_reports() {
+        let session = SessionState::default();
+        let scan = test_scan(&session);
+        let specs = parse_filters(&json!({"filters": [{"namePrefix": "Hub"}]})).unwrap();
+        let hub = device("Hub", &[], &[]);
+        let (_feed, updates) = watch::channel(Some(vec![hub.clone()]));
+        let (out, messages) = mpsc::channel(1);
+        out.try_send(Message::Text("busy".into())).unwrap();
+        let worker = stream_scan(&scan, &specs, &[], &out, updates);
+        tokio::pin!(worker);
+        tokio::select! {
+            biased;
+            _ = &mut worker => panic!("worker ended with reports still queued"),
+            _ = std::future::ready(()) => {}
+        }
+        drop(messages);
+        tokio::time::timeout(Duration::from_secs(1), worker)
+            .await
+            .unwrap();
+        assert!(session.connection_allowance(&hub.address).is_err());
     }
 
     #[tokio::test]
