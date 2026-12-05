@@ -76,9 +76,9 @@ class ScratchLinkDevice extends JSONRPC {
             });
     }
 
-    _sendPeripheralRequest (method, params) {
+    _sendPeripheralRequest (method, params, handleError = error => this.handleDisconnectError(error)) {
         return this.sendRemoteRequest(method, params, PERIPHERAL_REQUEST_TIMEOUT_MS)
-            .catch(error => this.handleDisconnectError(error));
+            .catch(handleError);
     }
 
     _endConnectionAttempt () {

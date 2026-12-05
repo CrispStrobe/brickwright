@@ -58,6 +58,33 @@ class BLE extends ScratchLinkDevice {
     }
 
     /**
+     * Stop delivering notifications for a characteristic and unsubscribe on the carrier.
+     * @param {number|string} serviceId - service UUID.
+     * @param {number|string} characteristicId - characteristic UUID.
+     * @return {Promise} - a promise from the remote stopNotifications request.
+     */
+    stopNotifications (serviceId, characteristicId) {
+        const key = JSON.stringify([normalizeGattId(serviceId), normalizeGattId(characteristicId)]);
+        const entry = this._notificationCallbacks.get(key);
+        if (!entry) return Promise.resolve(null);
+        if (entry.stop) return entry.stop;
+
+        const stopped = {...entry, callback: null};
+        this._notificationCallbacks.set(key, stopped);
+        stopped.stop = this._sendPeripheralRequest('stopNotifications', {serviceId, characteristicId}, error => {
+            if (error?.code !== -32601) this.handleDisconnectError(error);
+            // An older carrier can keep sending unqualified notifications.
+            // Keep a muted entry so those values cannot reach another handler.
+        }).then(result => {
+            if (result !== undefined && this._notificationCallbacks.get(key) === stopped) {
+                this._notificationCallbacks.delete(key);
+            }
+            return result;
+        });
+        return stopped.stop;
+    }
+
+    /**
      * Read from the specified ble service.
      * @param {number} serviceId - the ble service to read.
      * @param {number} characteristicId - the ble characteristic to read.
@@ -102,7 +129,8 @@ class BLE extends ScratchLinkDevice {
         const characteristic = normalizeGattId(characteristicId);
         if (this._transportClosed || service === null || characteristic === null) return;
         const key = JSON.stringify([service, characteristic]);
-        if (callback !== undefined || !this._notificationCallbacks.has(key)) {
+        const previous = this._notificationCallbacks.get(key);
+        if (callback !== undefined || !previous || previous.stop) {
             this._notificationCallbacks.set(key, {service, characteristic, callback});
         }
     }

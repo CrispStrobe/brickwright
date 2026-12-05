@@ -148,6 +148,9 @@ on that session.
 The built-in BLE client routes a notification by its service and
 characteristic UUIDs. If a carrier omits either ID, Brickwright delivers the
 value only when the matching subscriptions use the same callback.
+Extensions can use `stopNotifications(serviceId, characteristicId)` to
+stop delivery for one subscription. Carriers that support the call also
+unsubscribe on the hub.
 
 ## Gates
 
