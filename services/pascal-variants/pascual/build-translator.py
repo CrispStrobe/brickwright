@@ -46,9 +46,12 @@ def build(args, work):
     # The template keeps the native runtime. Only the compiler runs on wasm32.
     adapt_wasm_numbers(runtime / "number.c")
     script = work / "compiler.js"
+    # The generated parser passes 256-byte Pascal strings and records by value.
+    # Stack checks also turn excess nesting into a reported worker error.
     subprocess.run([emcc, "-O1", "-std=gnu11", "-iquote", runtime, generated, *sorted(runtime.glob("*.c")),
                     "-lm", "-sMODULARIZE", "-sEXPORT_NAME=createTranslator", "-sENVIRONMENT=worker",
                     "-sINVOKE_RUN=0", "-sEXPORTED_RUNTIME_METHODS=callMain,FS", "-sALLOW_MEMORY_GROWTH=1",
+                    "-sSTACK_SIZE=1048576", "-sSTACK_OVERFLOW_CHECK=2",
                     "-sEXIT_RUNTIME=1", "-o", script], check=True)
     wasm = script.with_suffix(".wasm").read_bytes()
     seed = {f.relative_to(project).as_posix(): encoded(f.read_bytes())
