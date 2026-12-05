@@ -719,7 +719,7 @@ class BluetoothRemoteGATTServer {
         const request = session.request('connect', {peripheralId: this.device.id, disconnectToken}, {
             signal: connection.abort.signal
         });
-        connection.offClose = session.on('sessionDidClose', () => this._markDisconnected(connection));
+        connection.offClose = session.on('sessionDidClose', ({error}) => this._markDisconnected(connection, error));
         if (disconnectToken !== undefined) {
             connection.offDrop = session.on('peripheralDidDisconnect', params => {
                 if (params?.peripheralId === this.device.id &&
@@ -1104,9 +1104,9 @@ const findDevice = async ({filters, exclusionFilters, optionalServices, acceptAl
         if (forThisScan(params)) picker.complete();
     });
     let sessionClosed = false;
-    const offClose = session.on('sessionDidClose', () => {
+    const offClose = session.on('sessionDidClose', ({error}) => {
         sessionClosed = true;
-        picker.dismiss(tx('disconnected'), 'NetworkError');
+        picker.dismiss(error?.message ?? tx('disconnected'), 'NetworkError');
     });
 
     const scan = new AbortController();

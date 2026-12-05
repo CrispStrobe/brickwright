@@ -485,6 +485,56 @@ describe('closing the shared native Bluetooth socket', () => {
         await opening;
         assert.equal(session.isOpen, false);
     });
+
+    test('a peer application error retires the socket and rejects pending requests with its reason', async t => {
+        const sockets = useControlledSockets(t);
+        const session = getSession();
+        const opening = session.open();
+        const old = sockets[0];
+        old.open();
+        await opening;
+        const requests = Promise.all(['read', 'write'].map(method =>
+            assert.rejects(session.request(method, {}), {
+                name: 'NetworkError', message: 'Peripheral disconnected'
+            })
+        ));
+        requests.catch(() => {});
+        await Promise.resolve();
+        assert.equal(session._pending.size, 2);
+        const staleMessage = old.onmessage;
+        old.receive({
+            id: null,
+            error: {code: -32500, message: 'Application Error', data: 'Peripheral disconnected'}
+        });
+        await within(requests, 1000, 'peer error rejects outstanding requests');
+        assert.equal(old.readyState, 2);
+        assert.equal(session._pending.size, 0);
+
+        const reopening = session.open();
+        sockets[1].open();
+        await reopening;
+        staleMessage({data: JSON.stringify({id: null, error: {code: -32500, message: 'stale'}})});
+        assert.equal(session.isOpen, true);
+    });
+
+    test('generic protocol errors and wire notifications cannot retire a live session', async t => {
+        const sockets = useControlledSockets(t);
+        const session = getSession();
+        const opening = session.open();
+        const socket = sockets[0];
+        socket.open();
+        await opening;
+        let closed = 0;
+        t.after(session.on('sessionDidClose', () => closed++));
+        const request = session.request('ping', {});
+        await Promise.resolve();
+        socket.receive({id: null, error: {code: -32700, message: 'Parse Error'}});
+        socket.receive({method: 'sessionDidClose'});
+        assert.equal(session.isOpen, true);
+        assert.equal(closed, 0);
+        socket.receive({id: socket.sent.id, result: 42});
+        assert.equal(await within(request, 1000, 'session still accepts replies'), 42);
+    });
 });
 
 describe('canonicalUuid', () => {
@@ -689,6 +739,23 @@ describe('a hub connection, end to end', () => {
         await gatt.connect();
         gatt.disconnect();
         assert.equal(events.length, 1);
+    });
+
+    test('a stock Scratch Link disconnect error retires an already connected GATT device', async t => {
+        t.after(() => getSession().close());
+        native.refuse.add('getStatus');
+        const device = await pickHub();
+        await device.gatt.connect();
+        const service = await device.gatt.getPrimaryService(BOOST_SERVICE);
+        let disconnected = 0;
+        device.addEventListener('gattserverdisconnected', () => disconnected++);
+        const socket = native.sockets.at(-1);
+        socket.onmessage({data: JSON.stringify({
+            id: null, error: {code: -32500, message: 'Application Error', data: 'Peripheral disconnected'}
+        })});
+        assert.equal(device.gatt.connected, false);
+        assert.equal(disconnected, 1);
+        await assert.rejects(service.getCharacteristic(BOOST_CHAR), {name: 'NetworkError'});
     });
 
     test('overlapping and repeated connects send one request', async () => {
@@ -2315,6 +2382,22 @@ describe('a hub connection, end to end', () => {
         assert.equal(body.children.length, 0);
     });
 
+    test('a peer error after acknowledging discovery closes the chooser with the native reason', async t => {
+        const start = controlChooserScan(t);
+        const failure = assert.rejects(requestWith([{namePrefix: 'Hub'}]), {
+            name: 'NetworkError', message: 'Bluetooth became unavailable'
+        });
+        await start();
+        const socket = native.sockets.at(-1);
+        const discover = native.sent.find(message => message.method === 'discover');
+        socket.onmessage({data: JSON.stringify({id: discover.id, result: null})});
+        socket.onmessage({data: JSON.stringify({
+            id: null, error: {code: -32500, message: 'Application Error', data: 'Bluetooth became unavailable'}
+        })});
+        await within(failure, 1000, 'chooser closes on peer error');
+        assert.equal(body.children.length, 0);
+    });
+
     test('losing the final row after discovery completes closes the chooser', async t => {
         const start = controlChooserScan(t);
         const rejected = assert.rejects(requestWith([{namePrefix: 'Hub'}]), {name: 'NotFoundError'});
@@ -3171,6 +3254,19 @@ describe('the Scratch Link route reports itself, on its own socket', () => {
         });
         const route = await within(scratchLinkRouteReport(), 1500, 'legacy session error');
         assert.equal(route['scan failed'], 'Bluetooth became unavailable');
+    });
+
+    test('a stock peer application error ends the diagnostic probe before a discover reply', async t => {
+        t.mock.method(native, 'handle', (socket, message) => {
+            assert.equal(message.method, 'discover');
+            socket.deliver({
+                id: null,
+                error: {code: -32500, message: 'Application Error', data: 'Bluetooth became unavailable'}
+            });
+        });
+        const route = await within(scratchLinkRouteReport(), 1500, 'peer error before discover acknowledgement');
+        assert.equal(route['scan failed'], 'Bluetooth became unavailable');
+        assert.equal(route['discover reply'], undefined);
     });
 
     test('a rejected discover reply preserves the native error detail', async t => {
