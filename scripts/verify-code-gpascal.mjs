@@ -3,16 +3,17 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
 import JSZip from 'jszip';
-import {selectCodeLanguage} from './lib-code-actions.mjs';
+import {openCodeInfo, selectCodeLanguage} from './lib-code-actions.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
 
 const url = process.argv[2];
 assert.ok(url, 'Pass the URL of the assembled Brickwright frontend.');
-const rom = await readFile(new URL('../node_modules/bw-board/vendor/gpascal/gpascal.bin', import.meta.url));
+const rom = await readFile(new URL('../vendor/gpascal/gpascal.bin', import.meta.resolve('bw-board/m6502-machine.js')));
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 const pageErrors = [];
 const open = async () => {
     const page = await browser.newPage({locale: 'en-US', viewport: {width: 1650, height: 1050}, serviceWorkers: 'block'});
+    page.setDefaultTimeout(45000);
     await page.addInitScript(() => localStorage.setItem('bw-starter-v1-complete', '1'));
     await page.context().route('**/*', route => {
         const u = new URL(route.request().url());
@@ -25,9 +26,14 @@ const open = async () => {
 };
 const code = page => page.getByRole('tab', {name: 'Code', exact: true}).click();
 const serial = page => page.locator('[data-bw-stage-dock=controller]').getByTestId('bw-serial-console');
+const notice = async (page, message) => {
+    const panel = await openCodeInfo(page);
+    await panel.getByTestId('bw-code-status').filter({hasText: message}).waitFor();
+    await panel.getByRole('button', {name: 'Close Code help', exact: true}).click();
+};
 const install = async page => {
     await page.getByTestId('bw-gpascal-rom').setInputFiles({name: 'gpascal.bin', mimeType: 'application/octet-stream', buffer: rom});
-    await page.getByText('G-Pascal v4.07 · ROM ready', {exact: true}).first().waitFor();
+    await notice(page, 'G-Pascal v4.07 · ROM ready');
 };
 const run = async (page, value, flag = false) => {
     if (flag) await page.getByTitle('Go', {exact: true}).click();
@@ -85,7 +91,7 @@ try {
     assert.equal(await reopened.getByTestId('bw-pascal-engine').inputValue(), 'gpascal');
     assert.equal(await reopened.getByTestId('bw-device-select').inputValue(), 'eater6502');
     await reopened.getByTestId('bw-gpascal-resident-run').click();
-    await reopened.getByText(/Import a G-Pascal v4\.07 ROM/).first().waitFor();
+    await notice(reopened, /Import a G-Pascal v4\.07 ROM/);
     await install(reopened);
     await run(reopened, 48);
     await reopened.getByTestId('bw-pascal-engine').selectOption('ack');

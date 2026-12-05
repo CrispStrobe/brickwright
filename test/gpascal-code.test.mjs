@@ -10,7 +10,7 @@ import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-m
 import {createCodeDocument, selectPascalEngine, editCodeDocument, readCodeDocument, serializeCodeDocument,
     pascalRouteRefusal, adoptLegacyPascalProfile} from '../overlay/scratch-gui/src/lib/code-source-document.js';
 
-const rom = await readFile(new URL('../node_modules/bw-board/vendor/gpascal/gpascal.bin', import.meta.url));
+const rom = await readFile(new URL('../vendor/gpascal/gpascal.bin', import.meta.resolve('bw-board/m6502-machine.js')));
 const config = {machine: 'gpascal', executionMode: 'functional', slots: {rom: {url: 'local-media:gpascal-v407'}}};
 
 function board () {

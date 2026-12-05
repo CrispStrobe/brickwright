@@ -4576,7 +4576,10 @@ jobs:
         timeout-minutes: 8  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
         if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
         run: |
-          node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-code-in-app-compilers.mjs http://127.0.0.1:8617/ --ack-cowgol-only
+          node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-code-in-app-compilers.mjs http://127.0.0.1:8617/ --ack-cowgol-separate-crc
+          node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-code-pascal-crc.mjs http://127.0.0.1:8617/
+          node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-pascal-crc-modules.mjs
+          node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-gpascal-modules.mjs
           node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-code-gpascal.mjs http://127.0.0.1:8617/
       - name: Browser gate — ATtiny88 thermostat and Arduboy examples
         id: bw_browser_thermostat_arduboy
