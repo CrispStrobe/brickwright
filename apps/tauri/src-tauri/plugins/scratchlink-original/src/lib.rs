@@ -1,4 +1,4 @@
-//! The reference Scratch Link as a connection path, on Apple platforms only.
+//! The reference Scratch Link as a connection path on iOS.
 //!
 //! There is deliberately no Rust protocol code here. The JSON-RPC lives in the
 //! Scratch Foundation's own Swift, vendored under
@@ -21,7 +21,10 @@ tauri::ios_plugin_binding!(init_plugin_scratchlink_original);
 /// Register the plugin. A no-op shell off iOS so the app can depend on it
 /// unconditionally without `cfg` at every call site.
 pub fn init<R: Runtime>() -> TauriPlugin<R> {
-    Builder::new("scratchlink-original")
+    let builder = Builder::new("scratchlink-original");
+    #[cfg(target_os = "ios")]
+    let builder = builder.js_init_script("window.__BRICKWRIGHT_SCRATCHLINK_ORIGINAL__ = true;");
+    builder
         .setup(|_app, _api| {
             #[cfg(target_os = "ios")]
             _api.register_ios_plugin(init_plugin_scratchlink_original)?;

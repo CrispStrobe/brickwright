@@ -62,8 +62,11 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
         self.peripheralDelegateHelper.delegate = self
     }
 
+    var onConnectionLost: ((String) -> Void)?
+
     override func sessionWasClosed() {
         super.sessionWasClosed()
+        onConnectionLost = nil
         centralDelegateHelper.delegate = nil
         peripheralDelegateHelper.delegate = nil
         if central.state == .poweredOn {
@@ -125,6 +128,7 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
             } catch {
                 print("Failed to report Bluetooth connection loss: \(error)")
             }
+            onConnectionLost?(reason)
         }
     }
 

@@ -131,8 +131,11 @@ const REWRITES = [{
 }, {
     file: 'BLESession.swift',
     pattern: /^(    func centralManagerDidUpdateState\(_ central: CBCentralManager\) \{)/m,
-    replace: `    override func sessionWasClosed() {
+    replace: `    var onConnectionLost: ((String) -> Void)?
+
+    override func sessionWasClosed() {
         super.sessionWasClosed()
+        onConnectionLost = nil
         centralDelegateHelper.delegate = nil
         peripheralDelegateHelper.delegate = nil
         if central.state == .poweredOn {
@@ -194,6 +197,7 @@ const REWRITES = [{
             } catch {
                 print("Failed to report Bluetooth connection loss: \\(error)")
             }
+            onConnectionLost?(reason)
         }
     }
 
