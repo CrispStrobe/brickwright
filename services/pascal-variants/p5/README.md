@@ -62,6 +62,31 @@ Independent checkouts and freshly extracted SDKs reproduced the ZIP and the [nat
 
 The archive locks the native ACK invocation without an optimization switch. An additional Linux/Node build experiment fed the configured Pascal files to the published ACK compiler with `optimize: 0`. It emitted 69,813- and 98,408-byte EM images. Explicit native `-O0` reproduced both images, and the pair reproduced the complete native fixture record. A future portable bootstrap can use that pairing with its own package identity.
 
+### Firefox startup experiment, 5 December 2026
+
+[Brickwright #2363](https://github.com/CrispStrobe/brickwright/pull/2363) adds an optional `--paged-definedness` build of P5 1.4. The interpreter first zeroes 1,024 bytes and then copies that packed Pascal array into the remaining 2,048 pages. Each page tracks 8,192 successive P-machine byte addresses. The final page includes the original inclusive bitmap limit and 1,023 bytes of padding. The P-machine still exposes 16,777,216 program and data bytes. The compiler image, ACK release and normal 30-second phase limit retain their existing identities.
+
+| Check | Observed on Linux x86-64 |
+| --- | --- |
+| Candidate interpreter | `pint.em` is 99,850 bytes, SHA-256 `319a2c0e0517f937f6457f1d853cecc5c4ee4d559717685c1ae1a59050944fc9`. |
+| Current-source Firefox smoke | Headless Firefox 153 compiled `6 * 7` followed by the `6 * 8` edit against the published `734ac299` ACK host on a live loopback origin. It printed `42` and `48`. The respective execute-start to execute-end intervals were 1.518 and 1.883 seconds. Each invocation used a fresh EM worker and a 30-second phase limit. |
+| Native instruction control | The candidate executed the arithmetic deck and printed `42` with `em_int -n400000`. The flat initializer was still running after 25,000,000 instructions in the [previous measurement](#independent-ack-host-qualification-5-december-2026). |
+
+The smoke used the candidate interpreter and a local worker receipt for those image bytes. The repeatable qualification profile marks its receipt with `pintInitialization: paged-definedness-v1`. The replay harness pins that receipt independently; its SHA-256 is `318c16dae34194688fb49d61f8dbe5bbf20f3b5168657bb7cff955caa5e46654`. Production staging continues to require the original package.
+
+To repeat with the inputs from **Rebuild on Linux x86-64**, run:
+
+```sh
+python3 "$p5/build.py" --source "$work/source" --ackdir "$work/ack" --paged-definedness --out "$work/paged"
+python3 "$p5/verify-definedness.py" --source "$work/source" --ackdir "$work/ack" --baseline "$work/images" --candidate "$work/paged"
+python3 "$p5/verify-native.py" --ackdir "$work/ack" --images "$work/paged" > "$work/paged-native.json"
+cmp "$work/paged-native.json" "$p5/native-reference.json"
+P5_BROWSER=firefox P5_PAGED_DEFINEDNESS=1 node "$p5/verify-browser.mjs" "$work/paged" "$work/ack-wasm" "$work/paged-native.json" "$work/crc-cases.json"
+P5_BROWSER=chromium P5_PAGED_DEFINEDNESS=1 node "$p5/verify-browser.mjs" "$work/paged" "$work/ack-wasm" "$work/paged-native.json" "$work/crc-cases.json"
+```
+
+The native regression poisons the complete bitmap and checks all 2,097,153 logical bytes after the actual startup loop. A separate authored Pascal program writes four heap characters and reads initialized and untouched bytes across three flag pages. The browser harness closes its asset server before running the fixtures and the supplied CRC cases. These broader tests are wired into the Pascal-P5 reference replay; the initial measurements above cover the live-origin Firefox smoke and native arithmetic only.
+
 ## Run in disconnected Chromium
 
 Use Node and the checkout's Playwright dependency, or the small standalone Playwright install in the workflow. Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to use an installed Chromium. Obtain the [matching ACK browser release](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-734ac2999c30323dda7d699130ee4fa4abbd3ff5).
