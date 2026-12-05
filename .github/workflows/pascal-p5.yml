@@ -64,6 +64,7 @@ jobs:
           python3 "$P5/build.py" --source p5-src --ackdir "$RUNNER_TEMP/ack" --out "$RUNNER_TEMP/images"
           mkdir "$RUNNER_TEMP/p5-results"
           python3 "$P5/verify-native.py" --ackdir "$RUNNER_TEMP/ack" --images "$RUNNER_TEMP/images" > "$RUNNER_TEMP/p5-results/native.json"
+          cmp "$RUNNER_TEMP/p5-results/native.json" "$P5/native-reference.json"
           python3 crisplib-src/tests/pascal/test-p5-crc.py --ackdir "$RUNNER_TEMP/ack" --images "$RUNNER_TEMP/images" --p5-tools "$PWD/$P5" --browser-cases "$RUNNER_TEMP/p5-results/crc-cases.json" > "$RUNNER_TEMP/p5-results/crc-native.json"
           cmp "$RUNNER_TEMP/p5-results/crc-native.json" crisplib-src/reports/2026-12-05/pascal-p5-crc.json
       - name: Compile edited programs in disconnected Chromium
