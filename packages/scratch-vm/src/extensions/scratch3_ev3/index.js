@@ -24,6 +24,7 @@ const Ev3PairingPin = '1234';
 const Ev3ReplyHeaderBytes = 5;
 const Ev3DeviceListBytes = 33;
 const Ev3ValueBytes = 32;
+const Ev3ReplyTimeout = 4500;
 
 /**
  * A maximum number of BT message sends per second, to be enforced by the rate limiter.
@@ -502,6 +503,7 @@ class EV3 {
          */
         this._pollingCounter = 0;
         this._replyBytes = new Uint8Array(0);
+        this._replyTimeoutID = null;
 
         /**
          * The Bluetooth socket connection for reading/writing peripheral data.
@@ -633,6 +635,8 @@ class EV3 {
     reset () {
         this._pollingCounter = 0;
         this._replyBytes = new Uint8Array(0);
+        window.clearTimeout(this._replyTimeoutID);
+        this._replyTimeoutID = null;
         this._sensorPorts = [];
         this._motorPorts = [];
         this._sensors = {
@@ -730,7 +734,19 @@ class EV3 {
      * @private
      */
     _onConnect () {
+        this._armReplyWatchdog();
         this._pollingIntervalID = window.setInterval(this._pollValues, this._pollingInterval);
+    }
+
+    _armReplyWatchdog () {
+        const bt = this._bt;
+        window.clearTimeout(this._replyTimeoutID);
+        const timeoutID = window.setTimeout(() => {
+            if (this._bt === bt && this._replyTimeoutID === timeoutID) {
+                bt.handleDisconnectError(new Error('EV3 stopped replying to sensor polls'));
+            }
+        }, Ev3ReplyTimeout);
+        this._replyTimeoutID = timeoutID;
     }
 
     /**
@@ -755,7 +771,7 @@ class EV3 {
         let sensorCount = 0;
 
         // Reset the list of devices every 20 counts
-        if (this._pollingCounter % 20 === 0) {
+        if (this._sensorPorts.length === 0 || this._pollingCounter % 20 === 0) {
             // GET DEVICE LIST
             cmds[0] = Ev3Opcode.OPINPUT_DEVICE_LIST;
             cmds[1] = Ev3Encoding.ONE_BYTE;
@@ -866,6 +882,8 @@ class EV3 {
         // Replies contain the global bytes requested by the corresponding poll.
         // Device lists and sensor polls reserve different amounts.
         const payloadLength = data.length - Ev3ReplyHeaderBytes;
+        if (payloadLength !== Ev3DeviceListBytes && payloadLength !== Ev3ValueBytes) return;
+        this._armReplyWatchdog();
         if (payloadLength === Ev3DeviceListBytes) {
 
             // PARSE DEVICE LIST

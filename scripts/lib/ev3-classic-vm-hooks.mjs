@@ -1,10 +1,47 @@
-/** Reassemble Bluetooth Classic reads before passing EV3 replies to the stock driver. */
+/** Frame EV3 Bluetooth Classic replies and detect a stalled poll stream. */
 export function patchEv3ClassicDriver (source) {
-    if (source.includes('    _onReply (data) {')) return source;
+    if (source.includes('    _armReplyWatchdog () {')) return source;
     const replace = (before, after) => {
         if (source.split(before).length !== 2) throw new Error('EV3 Classic driver patch anchor differs');
         source = source.replace(before, after);
     };
+    if (!source.includes('    _onReply (data) {')) patchReplyFraming(replace);
+    replace('const Ev3ValueBytes = 32;', 'const Ev3ValueBytes = 32;\nconst Ev3ReplyTimeout = 4500;');
+    replace('        this._replyBytes = new Uint8Array(0);\n\n',
+        '        this._replyBytes = new Uint8Array(0);\n        this._replyTimeoutID = null;\n\n');
+    replace('        this._replyBytes = new Uint8Array(0);\n        this._sensorPorts = [];',
+        `        this._replyBytes = new Uint8Array(0);
+        window.clearTimeout(this._replyTimeoutID);
+        this._replyTimeoutID = null;
+        this._sensorPorts = [];`);
+    replace('        if (this._pollingCounter % 20 === 0) {',
+        '        if (this._sensorPorts.length === 0 || this._pollingCounter % 20 === 0) {');
+    replace(`    _onConnect () {
+        this._pollingIntervalID = window.setInterval(this._pollValues, this._pollingInterval);
+    }`, `    _onConnect () {
+        this._armReplyWatchdog();
+        this._pollingIntervalID = window.setInterval(this._pollValues, this._pollingInterval);
+    }
+
+    _armReplyWatchdog () {
+        const bt = this._bt;
+        window.clearTimeout(this._replyTimeoutID);
+        const timeoutID = window.setTimeout(() => {
+            if (this._bt === bt && this._replyTimeoutID === timeoutID) {
+                bt.handleDisconnectError(new Error('EV3 stopped replying to sensor polls'));
+            }
+        }, Ev3ReplyTimeout);
+        this._replyTimeoutID = timeoutID;
+    }`);
+    replace(`        const payloadLength = data.length - Ev3ReplyHeaderBytes;
+        if (payloadLength === Ev3DeviceListBytes) {`, `        const payloadLength = data.length - Ev3ReplyHeaderBytes;
+        if (payloadLength !== Ev3DeviceListBytes && payloadLength !== Ev3ValueBytes) return;
+        this._armReplyWatchdog();
+        if (payloadLength === Ev3DeviceListBytes) {`);
+    return source;
+}
+
+function patchReplyFraming (replace) {
     replace("const Ev3PairingPin = '1234';", `const Ev3PairingPin = '1234';
 const Ev3ReplyHeaderBytes = 5;
 const Ev3DeviceListBytes = 33;
@@ -74,5 +111,4 @@ const Ev3ValueBytes = 32;`);
         // eslint-disable-next-line no-undefined
         } else if (!this._sensorPorts.includes(undefined) && !this._motorPorts.includes(undefined)) {`,
     `        } else if (payloadLength === Ev3ValueBytes && this._sensorPorts.length === 4) {`);
-    return source;
 }
