@@ -193,6 +193,18 @@ So the next report should not need guessing. In the log:
 - frames both ways then nothing → the failure is above the transport, in the
   extension's own chain.
 
+## Closing the device chooser
+
+The built-in chooser stops its discovery when you cancel or pick a device.
+Cancelling discards the scan's provisional permissions. Picking keeps the
+selected peripheral and its declared services available for connection.
+Other clients can continue using the shared scan. Brickwright stops scanning
+at the adapter after the last client leaves.
+
+The native shim uses the `stopDiscovery` capability to check whether the
+selected peer supports early stop. Older Scratch Link peers finish their scan
+on their own.
+
 ## Filtering BLE advertisements
 
 In the desktop app, `navigator.bluetooth.requestDevice()` can match names,

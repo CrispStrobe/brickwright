@@ -149,6 +149,8 @@ class FakeNative {
                 method: 'discoverDidFinish',
                 params: {count: this.peripherals.length}
             });
+        case 'stopDiscovery':
+            return reply(null);
         case 'connect':
             this.status.connected = true;
             return reply(null);
@@ -1183,10 +1185,55 @@ describe('a hub connection, end to end', () => {
         try {
             await within(cancelled, 500, 'cancel while waiting for the discover reply');
             assert.equal(getSession()._pending.has(held.id), false);
+            assert.ok(!native.sent.some(message => message.method === 'stopDiscovery'));
             assert.equal((await within(pickHub(), 1500, 'replacement chooser')).id, 'A1B2');
         } finally {
             releaseReply();
         }
+    });
+
+    test('Cancel sends the current scan ID to native even if discover has yet to reply', async t => {
+        t.after(closeTestChoosers);
+        native.status.stopDiscovery = true;
+        const handle = native.handle.bind(native);
+        let releaseStop;
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method === 'discover' && !releaseStop) {
+                native.sent.push(message);
+                return;
+            }
+            if (message.method === 'stopDiscovery' && !releaseStop) {
+                native.sent.push(message);
+                releaseStop = () => socket.deliver({id: message.id, result: null});
+                return;
+            }
+            return handle(socket, message);
+        });
+        const cancelled = assert.rejects(requestWith([{services: [BOOST_SERVICE]}]), /cancelled/);
+        const first = await waitForDiscover();
+        rowFor(body, 'Cancel').click();
+        await within(cancelled, 500, 'cancel while waiting for the discover reply');
+        try {
+            assert.deepEqual(native.sent.find(message => message.method === 'stopDiscovery').params, {
+                scanId: first.params.scanId
+            });
+            assert.equal((await within(pickHub(), 1500, 'replacement chooser')).id, 'A1B2');
+        } finally {
+            releaseStop?.();
+        }
+    });
+
+    test('choosing a device tells native to retain its grant before sending connect', async t => {
+        t.after(closeTestChoosers);
+        native.status.stopDiscovery = true;
+        const device = await pickHub();
+        await device.gatt.connect();
+        const discover = native.sent.find(message => message.method === 'discover');
+        const stopIndex = native.sent.findIndex(message => message.method === 'stopDiscovery');
+        const connectIndex = native.sent.findIndex(message => message.method === 'connect');
+        assert.ok(stopIndex > 0 && connectIndex > stopIndex);
+        assert.deepEqual(native.sent[stopIndex].params, {scanId: discover.params.scanId, peripheralId: device.id});
+        device.gatt.disconnect();
     });
 
     test('late results, failure and completion for a previous scan cannot reach the new chooser', async t => {
