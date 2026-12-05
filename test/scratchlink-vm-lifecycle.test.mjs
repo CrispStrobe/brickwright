@@ -1111,6 +1111,136 @@ test('stock EV3 pairs over Classic and sends a base64 poll before cleaning up on
     }
 });
 
+async function connectedStockEv3 (t) {
+    const {peripheral, sockets} = stockPeripheralFixture(t, 'ev3', 'ev3');
+    let poll;
+    window.setInterval = callback => {
+        poll = callback;
+        return 1;
+    };
+    window.clearInterval = () => { poll = undefined; };
+    const connect = async socket => {
+        socket.open();
+        socket.receive({id: 0, result: null});
+        peripheral.connect('ev3');
+        socket.receive({id: 1, result: null});
+        await flush();
+    };
+    peripheral.scan();
+    await connect(sockets[0]);
+    const notify = (socket, chunk) => socket.receive({method: 'didReceiveMessage', params: {
+        encoding: 'base64', message: chunk.toString('base64')
+    }});
+    return {peripheral, sockets, connect, notify, poll: () => poll()};
+}
+
+function ev3DirectReply (payload, type = 0x02) {
+    const telegram = Buffer.alloc(5 + payload.length);
+    telegram.writeUInt16LE(telegram.length - 2);
+    telegram[4] = type;
+    payload.copy(telegram, 5);
+    return telegram;
+}
+
+function ev3DeviceList () {
+    const devices = Buffer.alloc(33, 126);
+    devices[0] = 16; // Touch sensor, port 1.
+    devices[16] = 7; // Large motor, port A.
+    return ev3DirectReply(devices);
+}
+
+function ev3SensorValues (button, position) {
+    const values = Buffer.alloc(32);
+    values.writeFloatLE(button);
+    values.writeInt32LE(position, 16);
+    return ev3DirectReply(values);
+}
+
+test('stock EV3 waits for a complete device list across a split length field and payload', async t => {
+    const {peripheral, sockets, notify} = await connectedStockEv3(t);
+    try {
+        const list = ev3DeviceList();
+        notify(sockets[0], list.subarray(0, 1));
+        notify(sockets[0], list.subarray(1, 21));
+        assert.deepEqual(peripheral._sensorPorts, []);
+        notify(sockets[0], list.subarray(21));
+        assert.deepEqual(peripheral._sensorPorts, ['touch', 'none', 'none', 'none']);
+        assert.equal(peripheral._motors[0].type, 'largeMotor');
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+test('stock EV3 decodes a coalesced device list and sensor reply in order', async t => {
+    const {peripheral, sockets, notify} = await connectedStockEv3(t);
+    try {
+        notify(sockets[0], Buffer.concat([ev3DeviceList(), ev3SensorValues(1, 123)]));
+        assert.equal(peripheral._sensors.buttons[0], 1);
+        assert.equal(peripheral._motors[0].position, 123);
+        assert.equal(peripheral._replyBytes.length, 0);
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+test('stock EV3 retains the tail of a read that contains the start of the next reply', async t => {
+    const {peripheral, sockets, notify} = await connectedStockEv3(t);
+    try {
+        const values = ev3SensorValues(1, 321);
+        notify(sockets[0], Buffer.concat([ev3DeviceList(), values.subarray(0, 9)]));
+        assert.equal(peripheral._sensorPorts[0], 'touch');
+        assert.equal(peripheral._sensors.buttons[0], 0);
+        notify(sockets[0], values.subarray(9));
+        assert.equal(peripheral._sensors.buttons[0], 1);
+        assert.equal(peripheral._motors[0].position, 321);
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+test('stock EV3 ignores short or error replies without changing the last sensor values', async t => {
+    const {peripheral, sockets, notify} = await connectedStockEv3(t);
+    try {
+        const socket = sockets[0];
+        notify(socket, Buffer.concat([ev3DeviceList(), ev3SensorValues(1, 55)]));
+        socket.receive({method: 'didReceiveMessage', params: {message: 'not valid base64'}});
+        notify(socket, Buffer.concat([
+            Buffer.from([0, 0]), ev3DirectReply(Buffer.from([0])), ev3DirectReply(Buffer.alloc(32), 0x04)
+        ]));
+        assert.equal(peripheral._sensors.buttons[0], 1);
+        assert.equal(peripheral._motors[0].position, 55);
+        notify(socket, ev3SensorValues(0, 90));
+        assert.equal(peripheral._sensors.buttons[0], 0);
+        assert.equal(peripheral._motors[0].position, 90);
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+test('stock EV3 rescanning discards a partial reply and restarts with a device-list poll', async t => {
+    const {peripheral, sockets, connect, notify, poll} = await connectedStockEv3(t);
+    try {
+        poll();
+        sockets[0].receive({id: sockets[0].sent.at(-1).id, result: null});
+        notify(sockets[0], ev3DeviceList().subarray(0, 11));
+        assert.equal(peripheral._replyBytes.length, 11);
+
+        peripheral.scan();
+        const replacement = sockets[2];
+        await connect(replacement);
+        assert.equal(peripheral._replyBytes.length, 0);
+        poll();
+        const request = replacement.sent.at(-1);
+        assert.equal(request.method, 'send');
+        assert.equal(Buffer.from(request.params.message, 'base64')[5], 33);
+        replacement.receive({id: request.id, result: null});
+        notify(replacement, ev3DeviceList());
+        assert.equal(peripheral._sensorPorts[0], 'touch');
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
 function goDirectDevice () {
     const sensor = new EventEmitter();
     Object.assign(sensor, {

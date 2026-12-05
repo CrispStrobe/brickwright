@@ -181,6 +181,11 @@ The stock Go Direct driver releases sensor listeners and the SDK write timer
 when the BLE session ends. The connection dialog reports SDK setup failures
 and also reports when measurements stop arriving.
 
+The stock EV3 driver assembles length-prefixed replies from the Bluetooth
+Classic byte stream. It accepts both replies split across reads and multiple
+replies in a single read. Reconnecting clears any partial reply and starts
+with a new device-list poll.
+
 ## Gates
 
 On macOS, `node --test test/scratchlink-vendor-integrity.test.mjs` compiles
