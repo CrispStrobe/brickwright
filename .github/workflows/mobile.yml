@@ -790,8 +790,11 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
+      - name: Install Emscripten for the bundled BASIC interpreter
+        run: bash scripts/setup-crispbasic-emsdk.sh "$RUNNER_TEMP/crispbasic-emsdk" >> "$GITHUB_ENV"
       - name: Build web bundle (vendor + integrate + webpack)
         env:
+          BW_RELEASE_CRISPBASIC: 1
           BW_CRISPBASIC_AVR_BOARD_ENDPOINT: ${{ vars.BW_CRISPBASIC_AVR_BOARD_ENDPOINT }}
           BW_CRISPBASIC_CALLIOPE_ENDPOINT: ${{ vars.BW_CRISPBASIC_CALLIOPE_ENDPOINT }}
           BW_CRISPBASIC_ESP8266_ENDPOINT: ${{ vars.BW_CRISPBASIC_ESP8266_ENDPOINT }}

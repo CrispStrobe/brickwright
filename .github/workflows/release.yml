@@ -91,18 +91,8 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-      - name: Check out the pinned CrispBASIC SDK
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          repository: emscripten-core/emsdk
-          ref: a7c808831a666cc903fedb906c171a718cd97341
-          path: .crispbasic-emsdk
-          persist-credentials: false
       - name: Install Emscripten for the bundled BASIC interpreter
-        run: |
-          .crispbasic-emsdk/emsdk install 3.1.64
-          .crispbasic-emsdk/emsdk activate 3.1.64
-          echo "EMCC=$GITHUB_WORKSPACE/.crispbasic-emsdk/upstream/emscripten/emcc" >> "$GITHUB_ENV"
+        run: bash scripts/setup-crispbasic-emsdk.sh "$RUNNER_TEMP/crispbasic-emsdk" >> "$GITHUB_ENV"
       - name: Build web bundle (vendor + integrate + webpack)
         # The webpack step OOMs marginally at times — retry once before failing.
         env:

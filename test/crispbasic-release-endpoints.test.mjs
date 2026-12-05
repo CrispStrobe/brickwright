@@ -9,6 +9,7 @@ const bundleSteps = {
     mobile: 'Build web bundle (vendor + integrate + webpack)',
     release: 'Build web bundle (vendor + integrate + webpack)'
 };
+const releaseWorkflows = ['mobile', 'release'];
 
 for (const [workflow, nameOfStep] of Object.entries(bundleSteps)) {
     test(`${workflow} passes configured board compilers to the GUI build`, () => {
@@ -23,3 +24,25 @@ for (const [workflow, nameOfStep] of Object.entries(bundleSteps)) {
         }
     });
 }
+
+for (const workflow of releaseWorkflows) {
+    test(`${workflow} packages the pinned interpreter before uploading the shared web bundle`, () => {
+        const source = readFileSync(new URL(`../.github/workflows/${workflow}.yml`, import.meta.url), 'utf8');
+        const job = source.split(/^  build-web:\n/m)[1].split(/^  \S/m)[0];
+        const steps = job.split(/^      - /m);
+        const setup = steps.findIndex(step => step.includes('bash scripts/setup-crispbasic-emsdk.sh'));
+        const bundle = steps.findIndex(step => step.startsWith(`name: ${bundleSteps[workflow]}\n`));
+        const upload = steps.findIndex(step => step.includes('actions/upload-artifact@') &&
+            step.includes('name: web-build') && step.includes('path: packages/scratch-gui/build'));
+        assert.ok(setup >= 0 && setup < bundle && bundle < upload);
+        assert.match(steps[setup], />> "\$GITHUB_ENV"/);
+        assert.match(steps[bundle], /^          BW_RELEASE_CRISPBASIC: 1$/m);
+    });
+}
+
+test('release packaging verifies both payloads in the emitted frontend', () => {
+    const source = readFileSync(new URL('../scripts/vercel-build.sh', import.meta.url), 'utf8');
+    const emitted = source.slice(source.indexOf('npm run build\n'));
+    assert.match(emitted, /packageCrispBasic\(\{destination: "packages\/scratch-gui\/build\/static\/crispbasic", check: true\}\)/);
+    assert.match(emitted, /package-crispbasic-compiler\.mjs --check --destination packages\/scratch-gui\/build\/static\/crispbasic-compiler/);
+});

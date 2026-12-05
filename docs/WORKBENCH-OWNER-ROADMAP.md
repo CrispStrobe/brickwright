@@ -155,6 +155,11 @@ the same variables from its build environment. Set the complete compile
 route for each service. Record the distribution's configured Run, output and
 Stop proof against the production endpoint before marking a release qualified.
 
+The desktop and mobile release bundles build the in-app WASM interpreter
+with the SDK from CrispBASIC's toolchain lock. Their shared web build verifies
+the emitted interpreter and compiler files before Android, iOS, or desktop
+packaging consumes them. Qualify Run and Stop in each native WebView.
+
 ### BASIC-ESP-01. Release the open-runtime ESP8266 simulator profile
 
 **Evidence.** On Linux, CrispBASIC `15cb79e9ffee9859c04a9568c15fcdb85798ec92`
