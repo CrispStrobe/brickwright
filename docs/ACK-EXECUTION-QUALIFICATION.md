@@ -237,7 +237,7 @@ Cowgol [PR #66](https://github.com/CrispStrobe/cowgol/pull/66) added a
 its native host stages compile Cowgol to EM22. Brickwright's bundled ACK
 package links the resulting module to an EM22 interpreter image, an
 8080 CP/M `.COM`, or a PC/XT floppy. The CLI qualification pins Cowgol
-`ed7ba7e5b5a5087ea5d204488daf9baaacfeedc2` and runs its separate arithmetic
+`8879575e15cb4313b99487f7c0a280fc94ac1fde` and runs its separate arithmetic
 and file workloads on both destinations. Cowgol also qualifies a native
 `pc86` link upstream. Use `--emit-em` to open the readable module in
 Code or export it as a PC/XT floppy from the EM22 tab.
@@ -271,6 +271,13 @@ Chromium. A fresh worker successfully compiled the arithmetic fixture
 again after that error.
 
 The two Cowgol EM profiles each share the 22 qualified console lessons.
+The EM22 package pins Cowgol `8879575e15cb4313b99487f7c0a280fc94ac1fde`.
+Its linker emits guards for signed 16-bit minimum divided by one and the
+corresponding remainder on 8086 and 8088. The package regression checks
+both guards in the generated EM and verifies the expected output on DOS
+and PC/XT. The EM44 package pins Cowgol
+`ed7ba7e5b5a5087ea5d204488daf9baaacfeedc2`.
+
 The package records the source revision, compiler flags, hashes of
 the generated C and wrapped runtime, and the relevant notices. It
 adds its files to the existing Cowgol integrity manifest and keeps the
