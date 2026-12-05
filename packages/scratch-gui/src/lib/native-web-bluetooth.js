@@ -55,6 +55,7 @@ const ASSIGNED = {
 
 const BASE_UUID_SUFFIX = '-0000-1000-8000-00805f9b34fb';
 const FULL_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const MAX_GATT_VALUE_BYTES = 512;
 
 export const canonicalUuid = value => {
     if (typeof value === 'number') {
@@ -116,6 +117,7 @@ const L10N = {
         busy: 'Ein Bluetooth-Gerät wird bereits ausgewählt.',
         disconnected: 'Die Bluetooth-Verbindung wurde getrennt.',
         selectionExpired: 'Die Bluetooth-Sitzung wurde beendet. Wähle das Gerät erneut aus.',
+        connectCancelled: 'Der Bluetooth-Verbindungsaufbau wurde abgebrochen.',
         selectionUnavailable: 'Das ausgewählte Bluetooth-Gerät ist nicht mehr verfügbar.',
         retryingSelection: 'Das Gerät ist nicht mehr verfügbar. Erneute Suche…'
     }
@@ -133,6 +135,7 @@ const EN = {
     busy: 'A Bluetooth device chooser is already open.',
     disconnected: 'The Bluetooth connection closed.',
     selectionExpired: 'The Bluetooth session ended. Select the device again.',
+    connectCancelled: 'The Bluetooth connection attempt was cancelled.',
     selectionUnavailable: 'The selected Bluetooth device is no longer available.',
     retryingSelection: 'That device is no longer available. Searching again…'
 };
@@ -368,6 +371,30 @@ const isUnsupportedMethod = error => (
     error.code === -32601 || /unknown method|method not found/i.test(error.message)
 );
 
+const defineEventHandler = (prototype, type) => {
+    const handlers = new WeakMap();
+    Object.defineProperty(prototype, `on${type}`, {
+        configurable: true,
+        enumerable: true,
+        get () {
+            return handlers.get(this)?.callback ?? null;
+        },
+        set (callback) {
+            const handler = handlers.get(this);
+            if (typeof callback !== 'function') {
+                if (handler) this.removeEventListener(type, handler.listener);
+                handlers.delete(this);
+            } else if (handler) {
+                handler.callback = callback;
+            } else {
+                const entry = {callback, listener: event => entry.callback.call(this, event)};
+                handlers.set(this, entry);
+                this.addEventListener(type, entry.listener);
+            }
+        }
+    });
+};
+
 class BluetoothRemoteGATTCharacteristic extends EventTarget {
     constructor (service, uuid, properties) {
         super();
@@ -381,6 +408,10 @@ class BluetoothRemoteGATTCharacteristic extends EventTarget {
     }
 
     async readValue () {
+        this.service._requireConnection();
+        if (!this.properties.read) {
+            throw new DOMException('This Bluetooth characteristic does not support reads.', 'NotSupportedError');
+        }
         const result = await this.service._request('read', {
             serviceId: this.service.uuid,
             characteristicId: this.uuid,
@@ -390,15 +421,22 @@ class BluetoothRemoteGATTCharacteristic extends EventTarget {
         if (typeof result?.message !== 'string') {
             throw new TypeError('Bluetooth read reply is missing a message.');
         }
+        let value;
         if (result.encoding === 'base64') {
-            this.value = fromBase64(result.message);
+            value = fromBase64(result.message);
         } else if (result.encoding === undefined || result.encoding === null) {
             // Scratch Link represents an untagged value as UTF-8 text.
-            this.value = toDataView(new TextEncoder().encode(result.message));
+            value = toDataView(new TextEncoder().encode(result.message));
         } else {
             throw new TypeError(`Unsupported Bluetooth read encoding: ${result.encoding}`);
         }
-        return this.value;
+        this._publishValue(value);
+        return value;
+    }
+
+    _publishValue (value) {
+        this.value = value;
+        this.dispatchEvent(new Event('characteristicvaluechanged', {bubbles: true}));
     }
 
     writeValue (value) {
@@ -416,14 +454,27 @@ class BluetoothRemoteGATTCharacteristic extends EventTarget {
 
     async _writeValue (value, withResponse) {
         const view = toDataView(value);
+        if (view.byteLength > MAX_GATT_VALUE_BYTES) {
+            throw new DOMException('A Bluetooth characteristic value cannot exceed 512 bytes.',
+                'InvalidModificationError');
+        }
+        this.service._requireConnection();
+        const canWriteWithResponse = withResponse !== false && this.properties.write;
+        const canWriteWithoutResponse = withResponse !== true && this.properties.writeWithoutResponse;
+        if (!canWriteWithResponse && !canWriteWithoutResponse) {
+            throw new DOMException('This Bluetooth characteristic does not support the requested write mode.',
+                'NotSupportedError');
+        }
+        const bytes = new Uint8Array(view.buffer, view.byteOffset, view.byteLength).slice();
         await this.service._request('write', {
             serviceId: this.service.uuid,
             characteristicId: this.uuid,
-            message: toBase64(view),
+            message: toBase64(bytes),
             encoding: 'base64',
             withResponse
         });
         this.service._requireConnection();
+        this.value = new DataView(bytes.buffer);
     }
 
     startNotifications () {
@@ -455,6 +506,10 @@ class BluetoothRemoteGATTCharacteristic extends EventTarget {
 
     async _startNotifications () {
         const connection = this.service._requireConnection();
+        if (!this.properties.notify && !this.properties.indicate) {
+            throw new DOMException('This Bluetooth characteristic does not support notifications or indications.',
+                'NotSupportedError');
+        }
         if (this._subscription) {
             this._subscription.deliver = true;
             return this;
@@ -463,11 +518,18 @@ class BluetoothRemoteGATTCharacteristic extends EventTarget {
         const subscription = {deliver: true, canStop: true};
         const off = connection.session.on('characteristicDidChange', params => {
             if (!subscription.deliver || this._pendingNotificationStops) return;
-            if (!params || canonicalUuid(params.characteristicId) !== this.uuid) return;
-            if (params.serviceId && canonicalUuid(params.serviceId) !== this.service.uuid) return;
-            this.value = fromBase64(params.message);
-            // Web Bluetooth puts the payload on event.target.value.
-            this.dispatchEvent(new Event('characteristicvaluechanged'));
+            if (typeof params?.message !== 'string') return;
+            if (params.encoding != null && params.encoding !== 'base64') return;
+            let value;
+            try {
+                if (canonicalUuid(params.characteristicId) !== this.uuid) return;
+                if (params.serviceId != null && canonicalUuid(params.serviceId) !== this.service.uuid) return;
+                // Older Scratch Link peers can omit the encoding tag on notifications.
+                value = fromBase64(params.message);
+            } catch {
+                return;
+            }
+            this._publishValue(value);
         });
         subscription.unsubscribe = () => {
             off();
@@ -513,6 +575,8 @@ class BluetoothRemoteGATTCharacteristic extends EventTarget {
 
 }
 
+defineEventHandler(BluetoothRemoteGATTCharacteristic.prototype, 'characteristicvaluechanged');
+
 class BluetoothRemoteGATTService {
     constructor (server, connection, uuid, characteristics) {
         this.device = server.device;
@@ -545,9 +609,7 @@ class BluetoothRemoteGATTService {
         if (this._known) {
             const match = this._known.find(c => c.uuid === canonical);
             if (!match) {
-                const err = new Error(`No characteristic ${canonical} on service ${this.uuid}.`);
-                err.name = 'NotFoundError';
-                throw err;
+                throw new DOMException(`No characteristic ${canonical} on service ${this.uuid}.`, 'NotFoundError');
             }
             properties = match.properties;
         }
@@ -559,7 +621,7 @@ class BluetoothRemoteGATTService {
     async getCharacteristics (uuid) {
         this._requireConnection();
         if (!this._known) {
-            throw new Error('Characteristic enumeration is unavailable on this transport.');
+            throw new DOMException('Characteristic enumeration is unavailable on this transport.', 'NotSupportedError');
         }
         const requested = uuid === undefined ? this._known.map(c => c.uuid) : [uuid];
         const characteristics = await Promise.all(requested.map(id => this.getCharacteristic(id)));
@@ -597,7 +659,9 @@ class BluetoothRemoteGATTServer {
         this.device = device;
         this._canDisconnect = capabilities.gattDisconnect === true;
         this._watchDisconnect = capabilities.gattDisconnectNotification === true;
+        this._canCancelConnect = capabilities.cancelGattConnect === true;
         this._requiresSelection = supportsSessionSelections(capabilities);
+        this._reportsServiceGrants = capabilities.gattServiceGrants === true;
         this._disconnecting = null;
         this.connected = false;
         this._connection = null;
@@ -611,11 +675,11 @@ class BluetoothRemoteGATTServer {
             return Promise.reject(new DOMException(tx('selectionExpired'), 'NetworkError'));
         }
         if (this._connection) return this._connection.ready;
-        const connection = {session, notifications: new Set(), abort: new AbortController()};
+        const disconnectToken = this._watchDisconnect ? ++nextDisconnectToken : undefined;
+        const connection = {session, disconnectToken, notifications: new Set(), abort: new AbortController()};
         this._connection = connection;
         // Start opening the transport before subscribing. Opening can retire
         // a previous socket and emit its close event synchronously.
-        const disconnectToken = this._watchDisconnect ? ++nextDisconnectToken : undefined;
         const request = session.request('connect', {peripheralId: this.device.id, disconnectToken}, {
             signal: connection.abort.signal
         });
@@ -633,9 +697,10 @@ class BluetoothRemoteGATTServer {
             this.connected = true;
             bleLog('info', 'ble', 'connected to', `${this.device.name} (${this.device.id})`);
             return this;
-        }).catch(e => {
+        }).catch(error => {
+            const reason = connection.abort.signal.reason;
             this._markDisconnected(connection);
-            throw e;
+            throw reason?.name === 'AbortError' ? reason : error;
         });
         return connection.ready;
     }
@@ -647,7 +712,7 @@ class BluetoothRemoteGATTServer {
         return connection;
     }
 
-    _markDisconnected (connection) {
+    _markDisconnected (connection, reason) {
         if (this._connection !== connection) return;
         const wasConnected = this.connected;
         this._connection = null;
@@ -656,7 +721,7 @@ class BluetoothRemoteGATTServer {
         connection.offClose();
         connection.offDrop?.();
         connection.notifications.forEach(unsubscribe => unsubscribe());
-        connection.abort.abort(new DOMException('Bluetooth GATT connection closed', 'NetworkError'));
+        connection.abort.abort(reason ?? new DOMException('Bluetooth GATT connection closed', 'NetworkError'));
         if (wasConnected) this.device.dispatchEvent(new Event('gattserverdisconnected'));
     }
 
@@ -664,7 +729,12 @@ class BluetoothRemoteGATTServer {
         const connection = this._connection;
         if (!connection) return;
         const {session} = connection;
-        if (!this.connected || !this._canDisconnect) {
+        const cancellation = this.connected ? undefined : new DOMException(tx('connectCancelled'), 'AbortError');
+        const disconnectToken = cancellation ? connection.disconnectToken : undefined;
+        const canRelease = this._canDisconnect && session.isOpen &&
+            (!cancellation || (this._canCancelConnect && disconnectToken !== undefined));
+        if (!canRelease) {
+            if (cancellation) connection.abort.abort(cancellation);
             session.close();
             this._markDisconnected(connection);
             return;
@@ -672,7 +742,7 @@ class BluetoothRemoteGATTServer {
 
         const release = new AbortController();
         const offClose = session.on('sessionDidClose', () => release.abort());
-        this._disconnecting = session.request('disconnect', {peripheralId: this.device.id}, {
+        this._disconnecting = session.request('disconnect', {peripheralId: this.device.id, disconnectToken}, {
             signal: release.signal
         }).catch(error => {
             if (release.signal.aborted) return;
@@ -682,7 +752,7 @@ class BluetoothRemoteGATTServer {
             offClose();
             this._disconnecting = null;
         });
-        this._markDisconnected(connection);
+        this._markDisconnected(connection, cancellation);
     }
 
     _invalidateServiceEnumeration () {
@@ -703,9 +773,10 @@ class BluetoothRemoteGATTServer {
     async _readServices (connection) {
         let raw;
         try {
-            raw = await connection.session.request('getServices', {peripheralId: this.device.id}, {
-                signal: connection.abort.signal
-            });
+            raw = await connection.session.request('getServices', {
+                peripheralId: this.device.id,
+                includeAllowedServices: this._reportsServiceGrants ? true : undefined
+            }, {signal: connection.abort.signal});
         } catch (e) {
             this._requireConnection(connection);
             if (!isUnsupportedMethod(e)) throw e;
@@ -714,8 +785,12 @@ class BluetoothRemoteGATTServer {
             return null;
         }
         this._requireConnection(connection);
-        if (!Array.isArray(raw)) throw new TypeError('Bluetooth service discovery did not return a list.');
-        return raw.map(service => {
+        const {services, allowedServices} = this._reportsServiceGrants ? (raw ?? {}) : {services: raw};
+        if (!Array.isArray(services)) throw new TypeError('Bluetooth service discovery did not return a list.');
+        if (this._reportsServiceGrants && !Array.isArray(allowedServices)) {
+            throw new TypeError('Bluetooth service discovery did not return its service grants.');
+        }
+        const entries = services.map(service => {
             if (typeof service === 'string') {
                 return {uuid: canonicalUuid(service), characteristics: null};
             }
@@ -731,20 +806,26 @@ class BluetoothRemoteGATTServer {
                 })) ?? null
             };
         });
+        return {
+            services: entries,
+            allowedServices: allowedServices ? new Set(allowedServices.map(canonicalUuid)) : null
+        };
     }
 
     async getPrimaryService (uuid) {
         const connection = this._requireConnection();
         const canonical = canonicalUuid(uuid);
         if (this._cache.has(canonical)) return this._cache.get(canonical);
-        const services = await this._enumerate(connection);
+        const discovery = await this._enumerate(connection);
         this._requireConnection(connection);
         if (this._cache.has(canonical)) return this._cache.get(canonical);
-        const match = services && services.find(s => s.uuid === canonical);
-        if (services && !match) {
-            const err = new Error(`No service ${canonical} on ${this.device.name || this.device.id}.`);
-            err.name = 'NotFoundError';
-            throw err;
+        if (discovery?.allowedServices && !discovery.allowedServices.has(canonical)) {
+            throw new DOMException(`Access to Bluetooth service ${canonical} was not granted.`, 'SecurityError');
+        }
+        const match = discovery?.services.find(service => service.uuid === canonical);
+        if (discovery && !match) {
+            throw new DOMException(
+                `No service ${canonical} on ${this.device.name || this.device.id}.`, 'NotFoundError');
         }
         const service = new BluetoothRemoteGATTService(
             this, connection, canonical, match ? match.characteristics : null);
@@ -755,10 +836,12 @@ class BluetoothRemoteGATTServer {
     async getPrimaryServices (uuid) {
         const connection = this._requireConnection();
         const filter = uuid === undefined ? null : canonicalUuid(uuid);
-        const services = await this._enumerate(connection);
+        const discovery = await this._enumerate(connection);
         this._requireConnection(connection);
-        if (!services) throw new Error('Service enumeration is unavailable on this transport.');
-        const requested = filter === null ? services.map(service => service.uuid) : [filter];
+        if (!discovery) {
+            throw new DOMException('Service enumeration is unavailable on this transport.', 'NotSupportedError');
+        }
+        const requested = filter === null ? discovery.services.map(service => service.uuid) : [filter];
         const matches = await Promise.all(requested.map(id => this.getPrimaryService(id)));
         this._requireConnection(connection);
         return matches;
@@ -792,6 +875,8 @@ class BluetoothDevice extends EventTarget {
         if (connection) this.gatt._markDisconnected(connection);
     }
 }
+
+defineEventHandler(BluetoothDevice.prototype, 'gattserverdisconnected');
 
 /* ---------------------------------------------------------------- install */
 

@@ -129,7 +129,8 @@ class FakeNative {
             scanFilters: {serviceData: true, exclusionFilters: true}
         };
         this.peripherals = [{peripheralId: 'A1B2', name: 'LEGO Move Hub', rssi: -55}];
-        this.characteristicProperties = {read: true, write: true, notify: true};
+        this.characteristicProperties = {read: true, write: true, writeWithoutResponse: true, notify: true};
+        this.plainServices = false;
         this.sockets = [];
         this.refuse = new Set();
     }
@@ -598,6 +599,23 @@ describe('a hub connection, end to end', () => {
         'LEGO Move Hub'
     );
 
+    test('the disconnect handler property receives the event after GATT closes', async () => {
+        const device = await pickHub();
+        const {gatt} = device;
+        const events = [];
+        assert.equal(device.ongattserverdisconnected, null);
+        device.ongattserverdisconnected = function (event) {
+            events.push([this, event.target, gatt.connected]);
+        };
+        await gatt.connect();
+        gatt.disconnect();
+        assert.deepEqual(events, [[device, device, false]]);
+        device.ongattserverdisconnected = null;
+        await gatt.connect();
+        gatt.disconnect();
+        assert.equal(events.length, 1);
+    });
+
     test('overlapping and repeated connects send one request', async () => {
         const {gatt} = await pickHub();
         assert.deepEqual(await Promise.all([gatt.connect(), gatt.connect()]), [gatt, gatt]);
@@ -627,6 +645,95 @@ describe('a hub connection, end to end', () => {
         });
         await assert.rejects(gatt.connect(), {name: 'NetworkError'});
         assert.equal(gatt.connected, false);
+    });
+
+    test('cancelling a pending native connect keeps the selection and waits to retry until release', async t => {
+        t.after(() => getSession().close());
+        Object.assign(native.status, {
+            stopDiscovery: true, sessionSelections: true, gattDisconnect: true,
+            gattDisconnectNotification: true, cancelGattConnect: true
+        });
+        const handle = native.handle.bind(native);
+        let sawConnect;
+        const connectSent = new Promise(resolve => {
+            sawConnect = resolve;
+        });
+        let sawRelease;
+        const releaseSent = new Promise(resolve => {
+            sawRelease = resolve;
+        });
+        let first = true;
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method === 'connect' && first) {
+                first = false;
+                native.sent.push(message);
+                sawConnect(() => socket.deliver({id: message.id, result: null}));
+                return;
+            }
+            if (message.method === 'disconnect') {
+                native.sent.push(message);
+                sawRelease(() => socket.deliver({id: message.id, result: null}));
+                return;
+            }
+            return handle(socket, message);
+        });
+        const device = await pickHub();
+        const {gatt} = device;
+        const aborted = assert.rejects(gatt.connect(), {name: 'AbortError'});
+        const lateConnect = await within(connectSent, 1000, 'pending native connect');
+        gatt.disconnect();
+        const finishRelease = await within(releaseSent, 1000, 'cancelled attempt release');
+        const retry = gatt.connect();
+        try {
+            await within(aborted, 1000, 'cancelled connect promise');
+            assert.equal(gatt.connected, false);
+            assert.equal(getSession().isOpen, true);
+            assert.deepEqual(await navigator.bluetooth.getDevices(), [device]);
+            const connects = native.sent.filter(message => message.method === 'connect');
+            assert.equal(connects.length, 1);
+            const release = native.sent.find(message => message.method === 'disconnect');
+            assert.deepEqual(release.params, connects[0].params);
+            lateConnect();
+        } finally {
+            finishRelease();
+        }
+        await within(retry, 1000, 'retry after native release');
+        const connects = native.sent.filter(message => message.method === 'connect');
+        assert.equal(connects.length, 2);
+        assert.notEqual(connects[1].params.disconnectToken, connects[0].params.disconnectToken);
+        assert.equal(gatt.connected, true);
+    });
+
+    test('cancelling before a connect frame is sent releases no active device and leaves the session open', async t => {
+        t.after(() => getSession().close());
+        Object.assign(native.status, {
+            stopDiscovery: true, sessionSelections: true, gattDisconnect: true,
+            gattDisconnectNotification: true, cancelGattConnect: true
+        });
+        const {gatt} = await pickHub();
+        const aborted = assert.rejects(gatt.connect(), {name: 'AbortError'});
+        gatt.disconnect();
+        await within(aborted, 1000, 'connect cancelled before sending');
+        assert.equal(native.sent.filter(message => message.method === 'connect').length, 0);
+        const release = native.sent.find(message => message.method === 'disconnect');
+        assert.ok(Number.isInteger(release.params.disconnectToken));
+        assert.equal(getSession().isOpen, true);
+        await gatt.connect();
+        assert.equal(gatt.connected, true);
+    });
+
+    test('legacy cancellation before the connect continuation reports AbortError', async t => {
+        const {gatt} = await pickHub();
+        const handle = native.handle.bind(native);
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'connect') return handle(socket, message);
+            socket.onmessage({data: JSON.stringify({id: message.id, result: null})});
+            gatt.disconnect();
+        });
+        await assert.rejects(gatt.connect(), {name: 'AbortError'});
+        assert.equal(getSession().isOpen, false);
+        assert.equal(gatt.connected, false);
+        assert.ok(!native.sent.some(message => message.method === 'disconnect'));
     });
 
     test('reconnecting from the disconnect event fetches fresh service metadata', async () => {
@@ -916,6 +1023,73 @@ describe('a hub connection, end to end', () => {
         assert.equal(native.sent.filter(message => message.method === 'getServices').length, 2);
     });
 
+    test('UUID lookups distinguish a missing service from an undeclared service', async t => {
+        t.after(() => getSession().close());
+        native.status.gattServiceGrants = true;
+        const handle = native.handle.bind(native);
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'getServices') return handle(socket, message);
+            native.sent.push(message);
+            socket.deliver({id: message.id, result: {
+                services: [{uuid: BOOST_SERVICE, characteristics: [{uuid: BOOST_CHAR}]}],
+                allowedServices: [BOOST_SERVICE, 0x180f]
+            }});
+        });
+        const device = await pick(navigator.bluetooth.requestDevice({
+            filters: [{services: [BOOST_SERVICE]}],
+            optionalServices: [BATTERY_SERVICE]
+        }), 'LEGO Move Hub');
+        const {gatt} = device;
+        await gatt.connect();
+        for (const get of [gatt.getPrimaryService.bind(gatt), gatt.getPrimaryServices.bind(gatt)]) {
+            await assert.rejects(get('battery_service'), {name: 'NotFoundError'});
+            await assert.rejects(get(0x180a), {name: 'SecurityError', message: /was not granted/});
+        }
+
+        const service = await gatt.getPrimaryService(BOOST_SERVICE);
+        assert.deepEqual(await gatt.getPrimaryServices(), [service]);
+        assert.deepEqual(await gatt.getPrimaryServices(BOOST_SERVICE.toUpperCase()), [service]);
+        await assert.rejects(service.getCharacteristic(0x2a19), {name: 'NotFoundError'});
+        await assert.rejects(service.getCharacteristics(0x2a19), {name: 'NotFoundError'});
+        const requests = native.sent.filter(message => message.method === 'getServices');
+        assert.equal(requests.length, 1);
+        assert.deepEqual(requests[0].params, {peripheralId: device.id, includeAllowedServices: true});
+    });
+
+    test('a malformed service grant reply can be retried on the same connection', async t => {
+        t.after(() => getSession().close());
+        native.status.gattServiceGrants = true;
+        const handle = native.handle.bind(native);
+        let requests = 0;
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'getServices') return handle(socket, message);
+            socket.deliver({id: message.id, result: {
+                services: [{uuid: BOOST_SERVICE, characteristics: []}],
+                allowedServices: requests++ === 0 ? null : [BOOST_SERVICE]
+            }});
+        });
+        const {gatt} = await pickHub();
+        await gatt.connect();
+        await assert.rejects(gatt.getPrimaryService(BOOST_SERVICE), TypeError);
+        assert.equal((await gatt.getPrimaryService(BOOST_SERVICE)).uuid, BOOST_SERVICE);
+        assert.equal(requests, 2);
+    });
+
+    test('legacy peers retain named characteristic lookup when enumeration is unavailable', async t => {
+        t.after(() => {
+            getSession().close();
+            native.plainServices = false;
+        });
+        native.plainServices = true;
+        const {gatt} = await pickHub();
+        await gatt.connect();
+        const service = await gatt.getPrimaryService(BOOST_SERVICE);
+        assert.equal((await service.getCharacteristic(BOOST_CHAR)).uuid, BOOST_CHAR);
+        await assert.rejects(service.getCharacteristics(BOOST_CHAR), {name: 'NotSupportedError'});
+        const message = native.sent.find(request => request.method === 'getServices');
+        assert.equal(message.params.includeAllowedServices, undefined);
+    });
+
     test('a malformed discovery reply cannot become an empty service cache', async t => {
         provideServices(t, {result: null});
         const {gatt} = await pickHub();
@@ -987,10 +1161,12 @@ describe('a hub connection, end to end', () => {
         });
         await assert.rejects(characteristic.writeValueWithoutResponse(new Uint8Array([9])), {name: 'NetworkError'});
         assert.equal(gatt.connected, false);
+        assert.equal(characteristic.value, null);
     });
 
     test('a write refusal on a live connection keeps the native error detail', async t => {
         const characteristic = await characteristicFixture(t);
+        const previousValue = await characteristic.readValue();
         const handle = native.handle.bind(native);
         t.mock.method(native, 'handle', (socket, message) => {
             if (message.method !== 'write') return handle(socket, message);
@@ -1002,6 +1178,7 @@ describe('a hub connection, end to end', () => {
             name: 'Error', code: -32000, message: 'write was refused'
         });
         assert.equal(characteristic.service.device.gatt.connected, true);
+        assert.equal(characteristic.value, previousValue);
     });
 
     test('old characteristics stop receiving notifications and cannot write after reconnect', async () => {
@@ -1200,15 +1377,127 @@ describe('a hub connection, end to end', () => {
         assert.deepEqual(writes, [payload, {...payload, withResponse: false}, {...payload, withResponse: true}]);
     });
 
+    test('a characteristic without the read flag rejects before sending a read', async t => {
+        native.characteristicProperties = 0x10;
+        const characteristic = await characteristicFixture(t);
+        await assert.rejects(characteristic.readValue(), {name: 'NotSupportedError'});
+        assert.equal(characteristic.value, null);
+        assert.equal(native.sent.some(message => message.method === 'read'), false);
+    });
+
+    for (const {flag, supported, unsupported} of [
+        {flag: 0x08, supported: 'writeValueWithResponse', unsupported: 'writeValueWithoutResponse'},
+        {flag: 0x04, supported: 'writeValueWithoutResponse', unsupported: 'writeValueWithResponse'}
+    ]) {
+        test(`an explicit ${unsupported} call respects the reported write capabilities`, async t => {
+            native.characteristicProperties = flag;
+            const characteristic = await characteristicFixture(t);
+            const bytes = Uint8Array.of(7);
+            await assert.rejects(characteristic[unsupported](bytes), {name: 'NotSupportedError'});
+            assert.equal(native.sent.some(message => message.method === 'write'), false);
+            await characteristic.writeValue(bytes);
+            await characteristic[supported](bytes);
+            const writes = native.sent.filter(message => message.method === 'write');
+            assert.deepEqual(writes.map(message => message.params.withResponse), [undefined, flag === 0x08]);
+        });
+    }
+
+    test('the 512-byte write limit applies to the view rather than its backing buffer', async t => {
+        const characteristic = await characteristicFixture(t);
+        const bytes = new Uint8Array(514).fill(7);
+        await assert.rejects(characteristic.writeValue(bytes.subarray(0, 513)), {name: 'InvalidModificationError'});
+        assert.equal(native.sent.some(message => message.method === 'write'), false);
+        await characteristic.writeValue(new DataView(bytes.buffer, 1, 512));
+        assert.deepEqual(new Uint8Array(characteristic.value.buffer), bytes.subarray(1, 513));
+    });
+
+    test('a successful write caches a copy of the transmitted bytes without firing a value event', async t => {
+        native.plainServices = true;
+        const characteristic = await characteristicFixture(t);
+        let changed = 0;
+        characteristic.addEventListener('characteristicvaluechanged', () => changed++);
+        const bytes = Uint8Array.of(9, 2, 3, 8);
+        const writing = characteristic.writeValueWithoutResponse(bytes.subarray(1, 3));
+        assert.equal(characteristic.value, null);
+        bytes.fill(0);
+        await writing;
+        assert.equal(native.sent.find(message => message.method === 'write').params.message, 'AgM=');
+        assert.deepEqual([...new Uint8Array(characteristic.value.buffer)], [2, 3]);
+        assert.equal(changed, 0);
+    });
+
     const notificationMethods = () => native.sent
         .map(message => message.method)
         .filter(method => method === 'startNotifications' || method === 'stopNotifications');
 
-    const deliverCharacteristicValue = () => native.sockets.at(-1).onmessage({
+    const deliverCharacteristicValue = fields => native.sockets.at(-1).onmessage({
         data: JSON.stringify({
             method: 'characteristicDidChange',
-            params: {serviceId: BOOST_SERVICE, characteristicId: BOOST_CHAR, message: 'BQ=='}
+            params: {serviceId: BOOST_SERVICE, characteristicId: BOOST_CHAR, message: 'BQ==', ...fields}
         })
+    });
+
+    test('a completed characteristic read publishes its value before resolving', async t => {
+        const characteristic = await characteristicFixture(t);
+        const values = [];
+        characteristic.addEventListener('characteristicvaluechanged', event => values.push(event.target.value));
+        const value = await characteristic.readValue();
+        assert.equal(characteristic.value, value);
+        assert.deepEqual(values, [value]);
+        assert.deepEqual([...new Uint8Array(value.buffer)], [1, 2, 3]);
+        assert.deepEqual(notificationMethods(), []);
+    });
+
+    test('the value handler property can be replaced or cleared independently of listeners', async t => {
+        const characteristic = await characteristicFixture(t);
+        const calls = [];
+        const handler = function (event) {
+            calls.push(['handler', this, event.target, event.target.value.getUint8(0)]);
+        };
+        assert.equal(characteristic.oncharacteristicvaluechanged, null);
+        characteristic.oncharacteristicvaluechanged = () => calls.push('old');
+        characteristic.addEventListener('characteristicvaluechanged', handler);
+        characteristic.oncharacteristicvaluechanged = handler;
+        assert.equal(characteristic.oncharacteristicvaluechanged, handler);
+        await characteristic.startNotifications();
+        deliverCharacteristicValue();
+        const call = ['handler', characteristic, characteristic, 5];
+        assert.deepEqual(calls, [call, call]);
+        characteristic.oncharacteristicvaluechanged = null;
+        deliverCharacteristicValue();
+        assert.deepEqual(calls, [call, call, call]);
+    });
+
+    test('malformed or mismatched notifications leave the last GATT value intact', async t => {
+        const characteristic = await characteristicFixture(t);
+        const values = [];
+        characteristic.addEventListener('characteristicvaluechanged', event => values.push(event.target.value));
+        await characteristic.startNotifications();
+        deliverCharacteristicValue();
+        for (const fields of [
+            {message: undefined}, {message: 5}, {message: '###'}, {encoding: 'hex'},
+            {characteristicId: 'invalid'}, {serviceId: ''}, {serviceId: '180f'}
+        ]) {
+            deliverCharacteristicValue(fields);
+            assert.equal(characteristic.value, values[0]);
+            assert.equal(values.length, 1);
+        }
+        deliverCharacteristicValue({message: '', encoding: 'base64'});
+        assert.equal(values.length, 2);
+        assert.equal(characteristic.value.byteLength, 0);
+    });
+
+    test('notifications require notify or indicate when the peer supplies GATT flags', async t => {
+        native.characteristicProperties = 0x02;
+        const readOnly = await characteristicFixture(t);
+        await assert.rejects(readOnly.startNotifications(), {name: 'NotSupportedError'});
+        assert.deepEqual(notificationMethods(), []);
+
+        getSession().close();
+        native.characteristicProperties = 0x20;
+        const indicateOnly = await characteristicFixture(t);
+        await indicateOnly.startNotifications();
+        assert.deepEqual(notificationMethods(), ['startNotifications']);
     });
 
     test('stopping notifications sends a qualified unsubscribe and mutes delivery immediately', async t => {

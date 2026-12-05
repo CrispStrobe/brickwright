@@ -240,10 +240,29 @@ one short scan for that device's address and retries the connection if the
 device appears. A device with the same advertised name has its own address.
 The reconnect retains the services you previously approved.
 
+On the built-in transport, looking up a service UUID outside the device's
+grants rejects with `SecurityError`. A granted service that the peripheral
+does not expose returns `NotFoundError`.
+
+Successful reads and incoming notifications both update the characteristic's
+`value` before dispatching `characteristicvaluechanged`. Use
+`oncharacteristicvaluechanged` or `addEventListener` to receive it. The device's
+`ongattserverdisconnected` handler runs after its GATT connection closes.
+Starting notifications on a characteristic whose reported flags support
+neither notifications nor indications returns `NotSupportedError`.
+Reads and writes also check the reported characteristic flags. Writes accept
+up to 512 bytes and update the cached `value` from the transmitted bytes after
+the transport reports success. A write does not emit a value-change event.
+
 Connection attempts, reads, and writes report `NetworkError` if the transport
 drops while they are pending. A write still rejects if the connection closes
 after acknowledgement and before the operation finishes. Refusals on a live
 connection keep their original error details.
+
+Call `gatt.disconnect()` while `gatt.connect()` is pending to cancel the
+attempt with `AbortError`. The built-in transport releases that attempted
+connection and keeps the selected device available for retry. A retry waits
+for the radio to finish cleaning up the previous attempt.
 
 ## Filtering BLE advertisements
 

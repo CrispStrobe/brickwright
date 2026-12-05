@@ -15,15 +15,17 @@ media in the corresponding profile's qualification record.
 
 ## Pascal variants in the Code tab
 
-**Delivery status, 5 December 2026.** This is an extension of the existing Pascal routes. Begin with a saved ACK project and the installed G-Pascal machine. Deliver one editable, repeatable library example on the existing ACK Stage route first. In parallel, qualify an additional engine locally before exposing its profile in Code. All task IDs below are open. Retain the existing execution receipts at their original revisions.
+**Implementation handoff, 5 December 2026.** [Brickwright #2318](https://github.com/CrispStrobe/brickwright/pull/2318) implements saved Pascal identities and the standalone CRC lesson on Stage EM44. Its component regression selects the example, edits it, downloads an SB3, and recompiles in a fresh editor after opening the archive. The local Chromium compiler and full EM runner produced 10673, then 14736 after changing the final digit from 9 to 8. Check the production GUI job on this PR for the rendered gallery, Code Run and green flag result.
 
 ### Start here
 
 The review set is [Brickwright #2309](https://github.com/CrispStrobe/brickwright/pull/2309), [CrispLib #8](https://github.com/CrispStrobe/CrispLib/pull/8), [ACK #170](https://github.com/CrispStrobe/ack/pull/170), [bw-board #837](https://github.com/CrispStrobe/bw-board/pull/837) and [Media Lab #138](https://github.com/CrispStrobe/brickwright-media-lab/pull/138). Use those branches to follow the handoffs before all five plans land.
 
 1. From a fresh checkout read `docs/LANGUAGE-DEVICE-MATRIX-PLAN.md`, `docs/ACK-EXECUTION-QUALIFICATION.md`, `docs/ACK-LANGUAGE-PLAN.md` and the installed toolchain locks. Run `git fetch --all --prune`, `git rev-parse HEAD` and `gh pr list --state open --limit 150` in each affected checkout. Inspect the linked supplier and consumer heads before claiming a lane. Record the app, compiler and library revisions separately. The app plan was prepared against `7d412bfe35dc`.
-2. Start **BW-PAS-01** with one backward-compatibility fixture and the current ACK EM44 console. In parallel, start **CLIB-PAS-01/02** on the existing CRC and **ACK-PAS-01** on its packaged compiler. Build the first **BW-PAS-03** slice as soon as the standalone Pascal fixture is reproducible. The foreign C89 provider needs **ACK-PAS-02**. Neither slice depends on a second compiler.
+2. Check the first implementation series before starting another CRC change. [CrispLib #13](https://github.com/CrispStrobe/CrispLib/pull/13) supplies the relocatable standalone package and source map. [ACK #171](https://github.com/CrispStrobe/ack/pull/171) qualifies the public EM44 compiler and its diagnostics. [ACK #172](https://github.com/CrispStrobe/ack/pull/172) adds the Pascal-main/C89 provider request. For the linked half of **BW-PAS-03**, qualify and pin a released package containing that request, package the C89 source and adapter in CrispLib, then replay the same editor, Controller and SB3 tests with that provider selected. Keep the existing standalone lesson and legacy defaults under regression.
 3. For the first additional interpreter, start **BW-ENG-01**. For generated C, **BW-ENG-03** can run independently. For the fastest machine-based variant, take **BW-ENG-04** against the already-installed ROM. Keep each PR to one engine, provider and execution target. Attach the exact failing fixture and the next owner when a route is blocked. A blocked experiment can close as an investigation while its public capability stays pending.
+
+For **BW-ENG-04**, start the Code-to-Controller work from [bw-board #838](https://github.com/CrispStrobe/bw-board/pull/838). Its permanent serial test covers 42 → 54 → `Illegal factor` → 48 on Brickwright's pinned ROM. Resend the editor source after board reset. The machine regression found that recovery may alter the first stored character.
 
 | Owner and plan | Deliverable the next agent can consume |
 | --- | --- |

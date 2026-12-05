@@ -303,6 +303,15 @@ impl SessionState {
             .iter()
             .filter(|service| peripheral.allowed_services.contains(&service.uuid))
             .collect();
+        if params
+            .get("includeAllowedServices")
+            .and_then(Value::as_bool)
+            == Some(true)
+        {
+            let mut allowed: Vec<_> = peripheral.allowed_services.iter().copied().collect();
+            allowed.sort_unstable();
+            return Ok(json!({"services": visible, "allowedServices": allowed}));
+        }
         Ok(json!(visible))
     }
 
@@ -420,7 +429,8 @@ impl SessionState {
                 .as_ref()
                 .is_some_and(|peripheral| peripheral.address == address);
         if owns_peripheral {
-            self.disconnect_peripheral(address, disconnect).await?;
+            self.disconnect_peripheral(address, None, disconnect)
+                .await?;
         }
         let mut discovery = self.discovery.lock().map_err(|error| error.to_string())?;
         discovery.selections.remove(address);
@@ -458,6 +468,7 @@ impl SessionState {
     async fn disconnect_peripheral(
         &self,
         address: &str,
+        disconnect_token: Option<u64>,
         disconnect: impl Future<Output = Result<(), String>>,
     ) -> Result<(), String> {
         {
@@ -466,10 +477,15 @@ impl SessionState {
             if !self.connection.owned.load(Ordering::Acquire) {
                 return Ok(());
             }
-            if !peripheral
+            let target = peripheral
                 .as_ref()
-                .is_some_and(|peripheral| peripheral.address.eq_ignore_ascii_case(address))
-            {
+                .filter(|peripheral| peripheral.address.eq_ignore_ascii_case(address));
+            if let Some(token) = disconnect_token {
+                // A cancelled attempt may have failed while another device was active.
+                if !target.is_some_and(|peripheral| peripheral.disconnect_tokens.contains(&token)) {
+                    return Ok(());
+                }
+            } else if target.is_none() {
                 return Err("peripheralId does not match the connected Bluetooth peripheral".into());
             }
             self.connection.disconnecting.store(true, Ordering::Release);
@@ -673,8 +689,10 @@ async fn handle(
         v["stopDiscovery"] = json!(true);
         v["sessionSelections"] = json!(true);
         v["forgetDevice"] = json!(true);
+        v["gattServiceGrants"] = json!(true);
         v["gattDisconnect"] = json!(true);
         v["gattDisconnectNotification"] = json!(true);
+        v["cancelGattConnect"] = json!(true);
         v["scanFilters"] = json!({"serviceData": true, "exclusionFilters": true});
         return Ok(v);
     }
@@ -720,14 +738,7 @@ async fn handle(
             .ok_or("missing or invalid peripheralId")?;
         let _adapter = ADAPTER_CONNECTION.lock().await;
         session
-            .forget_device(address, async {
-                let handler =
-                    tauri_plugin_blec::get_handler().map_err(|error| error.to_string())?;
-                handler
-                    .disconnect()
-                    .await
-                    .map_err(|error| error.to_string())
-            })
+            .forget_device(address, release_adapter_peripheral())
             .await?;
         return Ok(Value::Null);
     }
@@ -742,21 +753,24 @@ async fn handle(
         return Ok(Value::Null);
     }
 
+    if method == "disconnect" {
+        let address = params
+            .get("peripheralId")
+            .and_then(Value::as_str)
+            .ok_or("missing or invalid peripheralId")?;
+        let token = params
+            .get("disconnectToken")
+            .map(|value| value.as_u64().ok_or("invalid disconnectToken"))
+            .transpose()?;
+        let _adapter = ADAPTER_CONNECTION.lock().await;
+        session
+            .disconnect_peripheral(address, token, release_adapter_peripheral())
+            .await?;
+        return Ok(Value::Null);
+    }
+
     let h = tauri_plugin_blec::get_handler().map_err(|e| e.to_string())?;
     match method {
-        "disconnect" => {
-            let addr = params
-                .get("peripheralId")
-                .and_then(Value::as_str)
-                .ok_or("missing or invalid peripheralId")?;
-            let _adapter = ADAPTER_CONNECTION.lock().await;
-            session
-                .disconnect_peripheral(addr, async {
-                    h.disconnect().await.map_err(|error| error.to_string())
-                })
-                .await?;
-            Ok(Value::Null)
-        }
         "connect" => {
             let addr = params
                 .get("peripheralId")
@@ -805,6 +819,14 @@ async fn handle(
         }
         other => Err(format!("{UNKNOWN_METHOD}{other}")),
     }
+}
+
+async fn release_adapter_peripheral() -> Result<(), String> {
+    let handler = tauri_plugin_blec::get_handler().map_err(|error| error.to_string())?;
+    handler
+        .disconnect()
+        .await
+        .map_err(|error| error.to_string())
 }
 
 async fn connect_with_cache_refresh<F>(
@@ -1767,6 +1789,49 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn service_enumeration_distinguishes_declared_grants_from_visible_services() {
+        let session = SessionState::default();
+        let hub = device("Hub", &[LEGO_SERVICE, BATTERY_SERVICE], &[]);
+        let optional = short_uuid(0x180a);
+        let params =
+            json!({"filters": [{"services": [LEGO_SERVICE]}], "optionalServices": [optional]});
+        let scan = session
+            .begin_discovery(&params, &parse_filters(&params).unwrap())
+            .unwrap();
+        let (out, _messages) = mpsc::channel(4);
+        scan.report_device(&out, &hub);
+        session.prepare_connection(&hub.address).unwrap();
+        session.connection.owned.store(true, Ordering::Release);
+        session.set_connected_services(test_services()).unwrap();
+
+        let visible = json!([{"uuid": LEGO_SERVICE, "characteristics": []}]);
+        let extended = handle(
+            "getServices",
+            &json!({
+                "peripheralId": hub.address,
+                "includeAllowedServices": true
+            }),
+            &out,
+            &session,
+        )
+        .await
+        .unwrap();
+        assert_eq!(
+            extended,
+            json!({
+                "services": visible,
+                "allowedServices": [LEGO_SERVICE, optional]
+            })
+        );
+        assert_eq!(
+            handle("getServices", &json!({}), &out, &session)
+                .await
+                .unwrap(),
+            visible
+        );
+    }
+
+    #[tokio::test]
     async fn another_discovery_cannot_revoke_or_expand_a_connected_peripherals_services() {
         let session = SessionState::default();
         let hub = device("Hub", &[], &[]);
@@ -2245,7 +2310,7 @@ mod tests {
         };
 
         session
-            .disconnect_peripheral(&hub.address, async {
+            .disconnect_peripheral(&hub.address, None, async {
                 disconnected();
                 Ok(())
             })
@@ -2266,30 +2331,78 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn cancelling_a_connect_only_releases_its_matching_peripheral_and_token() {
+        let session = SessionState::default();
+        let hub = device("Hub", &[LEGO_SERVICE], &[]);
+        let params = json!({"scanId": 1, "filters": [{"services": [LEGO_SERVICE]}]});
+        let scan = session
+            .begin_discovery(&params, &parse_filters(&params).unwrap())
+            .unwrap();
+        let (out, _messages) = mpsc::channel(4);
+        scan.report_device(&out, &hub);
+        session.stop_discovery(1, Some(&hub.address)).unwrap();
+        session.prepare_connection(&hub.address).unwrap();
+        session.watch_peripheral_drop(Some(42)).unwrap();
+        session.connection.owned.store(true, Ordering::Release);
+
+        for (address, token) in [("another hub", 42), (hub.address.as_str(), 17)] {
+            let params = json!({"peripheralId": address, "disconnectToken": token});
+            assert_eq!(
+                handle("disconnect", &params, &out, &session).await.unwrap(),
+                Value::Null
+            );
+            assert!(session.require_connection().is_ok());
+        }
+        let malformed = json!({"peripheralId": hub.address, "disconnectToken": "42"});
+        assert_eq!(
+            handle("disconnect", &malformed, &out, &session)
+                .await
+                .unwrap_err(),
+            "invalid disconnectToken"
+        );
+        assert!(session.require_connection().is_ok());
+
+        let mut released = false;
+        session
+            .disconnect_peripheral(&hub.address, Some(42), async {
+                released = true;
+                Ok(())
+            })
+            .await
+            .unwrap();
+        assert!(released);
+        assert!(session.require_connection().is_err());
+        assert!(session.has_confirmed_selection(&hub.address));
+        assert!(!session.connection.closed.load(Ordering::Acquire));
+    }
+
+    #[tokio::test]
     async fn disconnect_checks_ownership_and_allows_retry_after_failure() {
         let session = SessionState::default();
         session.prepare_connection("Hub address").unwrap();
         assert!(session
-            .disconnect_peripheral("Hub address", async {
+            .disconnect_peripheral("Hub address", None, async {
                 panic!("an unowned connection reached the adapter")
             })
             .await
             .is_ok());
         session.connection.owned.store(true, Ordering::Release);
         assert!(session
-            .disconnect_peripheral("Other address", async {
+            .disconnect_peripheral("Other address", None, async {
                 panic!("the wrong peripheral reached the adapter")
             })
             .await
             .is_err());
         assert!(session
-            .disconnect_peripheral("hub address", async { Err("could not disconnect".into()) })
+            .disconnect_peripheral("hub address", None, async {
+                Err("could not disconnect".into())
+            })
             .await
             .is_err());
         assert!(session.require_connection().is_ok());
         assert!(!session.connection.disconnecting.load(Ordering::Acquire));
         session
-            .disconnect_peripheral("hub address", async { Ok(()) })
+            .disconnect_peripheral("hub address", None, async { Ok(()) })
             .await
             .unwrap();
         assert!(session.require_connection().is_err());
