@@ -253,6 +253,10 @@ Successful reads and incoming notifications both update the characteristic's
 `ongattserverdisconnected` handler runs after its GATT connection closes.
 Starting notifications on a characteristic whose reported flags support
 neither notifications nor indications returns `NotSupportedError`.
+When values arrive during subscription startup, the shim retains the latest
+32 and delivers them in order after `startNotifications()` resolves, so callers
+can attach a handler after awaiting it. A failed subscription, stop, or
+disconnect discards buffered notifications.
 Stock Scratch Link sends notification values without service or characteristic
 UUIDs. The shim supports one subscribed characteristic at a time on that
 transport. Stop that subscription before subscribing to another characteristic.
