@@ -70,20 +70,22 @@ jobs:
           python3 crisplib-src/tests/pascal/test-p5-crc.py --ackdir "$RUNNER_TEMP/ack" --images "$RUNNER_TEMP/images" --p5-tools "$PWD/$P5" --browser-cases "$RUNNER_TEMP/p5-results/crc-cases.json" > "$RUNNER_TEMP/p5-results/crc-native.json"
           cmp "$RUNNER_TEMP/p5-results/crc-native.json" crisplib-src/reports/2026-12-05/pascal-p5-crc.json
       - name: Compile edited programs in disconnected Chromium
+        env:
+          P5_CODE_LIB: ${{ github.workspace }}/overlay/scratch-gui/src/lib
         run: |
-          curl -fsSL --retry 3 "https://github.com/CrispStrobe/ack/releases/download/brickwright-wasm-$ACK_REV/ack-wasm.zip" -o "$RUNNER_TEMP/ack-wasm.zip"
-          (cd "$RUNNER_TEMP" && echo 'b51baf6255c9ad109d5eb6b17d78609347e2296557c4e1c127880a7b95794ca8  ack-wasm.zip' | sha256sum --check)
-          unzip -q "$RUNNER_TEMP/ack-wasm.zip" -d "$RUNNER_TEMP/ack-wasm"
-          python3 "$P5/stage.py" --source p5-src --ack-zip "$RUNNER_TEMP/ack-wasm.zip" --cache "$RUNNER_TEMP/p5-cache" --destination "$RUNNER_TEMP/staged-p5"
+          python3 "$P5/stage.py" --source p5-src --cache "$RUNNER_TEMP/p5-cache" --destination "$RUNNER_TEMP/staged-p5"
           cmp "$RUNNER_TEMP/images/pascal-p5-em44.zip" "$RUNNER_TEMP"/p5-cache/p5-*.zip
-          python3 "$P5/test-stage.py" "$RUNNER_TEMP/ack-wasm.zip" "$RUNNER_TEMP/images/pascal-p5-em44.zip"
+          host_sha=$(jq -er .archiveSha256 "$P5/ack-host.lock.json")
+          python3 "$P5/test-stage.py" "$RUNNER_TEMP/p5-cache/ack-$host_sha.zip" "$RUNNER_TEMP/images/pascal-p5-em44.zip"
           python3 "$P5/stage.py" --check --destination "$RUNNER_TEMP/staged-p5"
+          echo "P5_LIVE_STDOUT=$(jq -r .liveStdout "$P5/ack-host.lock.json")" >> "$GITHUB_ENV"
           cp -R "$P5" "$RUNNER_TEMP/p5-harness"
           npm install --prefix "$RUNNER_TEMP/p5-harness" --ignore-scripts --no-package-lock --no-save playwright@1.62.1
           "$RUNNER_TEMP/p5-harness/node_modules/.bin/playwright" install --with-deps chromium
           node "$RUNNER_TEMP/p5-harness/verify-browser.mjs" "$RUNNER_TEMP/staged-p5" "$RUNNER_TEMP/staged-p5/ack" "$RUNNER_TEMP/p5-results/native.json" "$RUNNER_TEMP/p5-results/crc-cases.json" | tee "$RUNNER_TEMP/p5-results/browser.txt"
         shell: bash
       - name: Check out the candidate stdout transport for qualification
+        if: env.P5_LIVE_STDOUT == 'false'
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: CrispStrobe/ack
@@ -92,6 +94,7 @@ jobs:
           sparse-checkout: wasm
           persist-credentials: false
       - name: Observe guest output before stopping Pascal-P5 and restart the Code session
+        if: env.P5_LIVE_STDOUT == 'false'
         env:
           P5_STDOUT_CANDIDATE: ${{ github.workspace }}/ack-stdout/wasm
           P5_CODE_LIB: ${{ github.workspace }}/overlay/scratch-gui/src/lib

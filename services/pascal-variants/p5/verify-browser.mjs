@@ -6,24 +6,28 @@ import {createServer} from 'node:http';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
+import hostLock from './ack-host.lock.json' with {type: 'json'};
 
 const [imagesDir, ackDir, nativeReport, extraCases] = process.argv.slice(2);
 if (!imagesDir || !ackDir) throw new Error('Usage: node verify-browser.mjs P5_IMAGES_DIR ACK_WASM_DIR [NATIVE_REPORT.json] [SUPPLIER_CASES.json]');
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ackFiles = ['em.mjs', 'em-worker.mjs', 'em-runtime.mjs', 'cpm-runtime.mjs', 'cpm.mjs',
     'manifest.json', 'stage-em-int.mjs', 'stage-em-int.wasm'];
-const files = new Map([['/worker.mjs', path.join(here, 'worker.mjs')]]);
+const files = new Map(['worker.mjs', 'ack-host.lock.json'].map(name => ['/' + name, path.join(here, name)]));
 for (const name of ['build.json', 'pcom.em', 'pint.em']) files.set('/p5/' + name, path.join(imagesDir, name));
 for (const name of ackFiles) files.set('/ack/' + name, path.join(ackDir, name));
 
 // Optional qualification of the three JS modules from ACK #175 on the
 // released interpreter. This substitution is local to the test origin.
 const candidate = process.env.P5_STDOUT_CANDIDATE;
-if (candidate) {
+const live = hostLock.liveStdout || Boolean(candidate);
+if (live) {
     const codeLib = process.env.P5_CODE_LIB || path.resolve(here, '../../../overlay/scratch-gui/src/lib');
     for (const name of ['bw-lang/pascal-p5.js', 'code-execution-session.js']) {
         files.set('/code/' + name, path.join(codeLib, name));
     }
+}
+if (candidate) {
     const hashes = {
         'em.mjs': 'd6a8d8395b49b4b4f6220ec4b1d6c18e115f0b2ec9f0f7189956e7a8ecf0337d',
         'em-runtime.mjs': '6eb86602b2515d9bdf46aeeac8b81ed382f0a08dbcf9f2414a0231bf80a40f8b',
@@ -59,7 +63,8 @@ const server = createServer(async (request, response) => {
         if (url.pathname === '/') response.writeHead(200, {'Content-Type': 'text/html'}).end(app);
         else if (url.pathname === '/sw.js') response.writeHead(200, {'Content-Type': 'text/javascript'}).end(sw);
         else if (file) {
-            const type = /\.m?js$/.test(file) ? 'text/javascript' : 'application/octet-stream';
+            const types = {'.mjs': 'text/javascript', '.js': 'text/javascript', '.json': 'application/json'};
+            const type = types[path.extname(file)] || 'application/octet-stream';
             response.writeHead(200, {'Content-Type': type}).end(await readFile(file));
         } else response.writeHead(404).end();
     } catch (error) {
@@ -198,7 +203,7 @@ try {
     assert.equal(faultWithOutput.observed, '    3 **** ^104\n104  User text\n*** Runtime error [33]: User text\n');
     assert.match(faultWithOutput.result.runtimeDiagnostic.trim(), /^\*\*\* Runtime error \[6\]: Value out of range$/);
 
-    const stopped = await page.evaluate(async candidate => {
+    const stopped = await page.evaluate(async live => {
         const controller = new AbortController();
         let output = '';
         try {
@@ -206,27 +211,26 @@ try {
                 timeoutMs: 10000,
                 onStdout: text => {
                     output += text;
-                    if (candidate && output === 'ready') controller.abort();
+                    if (live && output === 'ready') controller.abort();
                 },
                 signal: controller.signal,
                 onProgress: ({phase, event}) => {
-                    if (!candidate && phase === 'execute' && event === 'start') setTimeout(() => controller.abort(), 100);
+                    if (!live && phase === 'execute' && event === 'start') setTimeout(() => controller.abort(), 100);
                 }
             });
         } catch (error) {
             return {name: error.name, code: error.code, output};
         }
         return null;
-    }, Boolean(candidate));
-    assert.deepEqual(stopped, {name: 'AbortError', code: 'ABORTED', output: candidate ? 'ready' : ''});
+    }, live);
+    assert.deepEqual(stopped, {name: 'AbortError', code: 'ABORTED', output: live ? 'ready' : ''});
     assert.deepEqual(await expectOutput(edited.trimEnd().replaceAll('\n', '\r'), '48\n'), decks.edited);
     assert.equal(workers, 23);
     console.log(`Chromium ${browser.version()}: server closed, browser offline. ${workers} fresh ACK EM workers.\n` +
         'Product 42, edited 48; undeclared name rejected before execution; nested VAR and stdin: 18 24;\n' +
         'range error detected, diagnostic-like output preserved; infinite loop stopped, CR-only unterminated edit rerun: 48.');
     console.log(JSON.stringify(decks, null, 2));
-    if (candidate) console.log('ACK #175: observed ready before Stop, then ran the edited program again.');
-    if (candidate) {
+    if (live) {
         const observed = await page.evaluate(async () => {
             const {createP5CodeSession} = await import('/code/bw-lang/pascal-p5.js');
             const loadRunner = async () => window.runP5;
@@ -270,7 +274,7 @@ try {
         assert.equal(actual.pcodeBytes, example.pcodeBytes, example.name);
         console.log(`${example.name}: ${example.stdout.trimEnd()}, ${actual.pcodeBytes} P-code bytes, SHA-256 ${actual.pcodeSha256}`);
     }
-    assert.equal(workers, 23 + (candidate ? 4 : 0) + 2 * cases.length);
+    assert.equal(workers, 23 + (live ? 4 : 0) + 2 * cases.length);
 
 } finally {
     if (server.listening) {

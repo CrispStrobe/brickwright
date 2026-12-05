@@ -107,7 +107,11 @@ node "$p5/verify-browser.mjs" "$work/images" "$work/ack-wasm" "$work/native.json
 ## Stage package and Code session
 
 `npm run integrate` stages the classically compiled P5 tools in `packages/scratch-gui/static/pascal-p5/`.
-On a cold cache it obtains the SHA-256-pinned ACK Wasm release and three hash-checked Pascal-P5 sources.
+On a cold cache it obtains three hash-checked Pascal-P5 sources and the ACK archives required by two pins.
+The compiler at `734ac299` reproduces the original P5 images and build receipt. The browser interpreter has
+its own [host lock](ack-host.lock.json) containing the ACK source revision, ZIP and manifest SHA-256 digests,
+and whether the released host must deliver guest output during execution. The packager downloads a shared
+archive once when both roles use the same bytes.
 Python 3 and the running Node executable build the two EM images for any host supported by the released Wasm compiler.
 The build uses the published ACK compiler stages with the same default optimizer selection as the native command.
 A private build-only copy of the Wasm driver adapter omits its explicit `-O0` switch.
@@ -116,7 +120,14 @@ The Wasm compiler stays in the build cache. The emitted application ships the tw
 seven ACK runtime files, the exact ACK manifest and the notices from both archives.
 
 Integration first verifies any complete staged tree. Supplying both local archives seeds `.build/pascal-p5/` with verified copies, so the next `npm run integrate` also works offline after a fresh vendor checkout.
-The check compares every staged image, module, notice and manifest with the locked inputs. It also checks the emitted webpack directory.
+The check compares every staged image, module, host lock, notice and manifest with the locked inputs.
+A fresh source rebuild can use `--bootstrap-zip` for an offline copy of the original compiler and
+`--ack-zip` for the separately pinned interpreter. A prebuilt P5 ZIP needs only the interpreter archive.
+To qualify a new release, update the host lock in a review branch using the downloaded release asset and its
+manifest. Set `liveStdout` to `true` for a host expected to deliver pending lines before Stop. The reference
+workflow then tests the complete package directly in disconnected Chromium. The assembled Code-tab job
+requires the 30 numbered lines and final `ready` from the running program before Stop. Run both checks on
+the release ZIP. The bootstrap revision and P5 image digests stay associated with the compiler that built them.
 
 ```sh
 python3 services/pascal-variants/p5/stage.py --ack-zip "$work/ack-wasm.zip" --p5-zip "$work/images/pascal-p5-em44.zip"

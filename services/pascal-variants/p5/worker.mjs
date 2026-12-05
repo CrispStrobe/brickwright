@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // pcom and pint each execute in their own disposable full ACK EM Wasm worker.
+import hostLock from './ack-host.lock.json' with {type: 'json'};
 const receiptHash = 'c7ec4a84778720fa2ce0b60d6a3ca2be39d3fabb578b0db9dfb301d9a203c910';
-const manifestHash = '8d7d6d85248aabce3f09459a83b9760f589b1c51122d2d69ffe512b111026ee4';
 const sourceName = 'main.pas';
 const encoder = new TextEncoder();
 const runHeader = 'P5 Pascal interpreter vs. 1.4\n\nAssembling/loading program\nRunning program\n\n';
@@ -104,7 +104,7 @@ function asciiError (text, filename) {
 export async function createP5Runner ({ackURL, imagesURL, signal: loadSignal}) {
     const [receiptBytes] = await Promise.all([
         load(imagesURL, 'build.json', receiptHash, undefined, loadSignal),
-        load(ackURL, 'manifest.json', manifestHash, undefined, loadSignal)
+        load(ackURL, 'manifest.json', hostLock.manifestSha256, undefined, loadSignal)
     ]);
     const receipt = JSON.parse(new TextDecoder().decode(receiptBytes));
     const [compiler, interpreter] = await Promise.all(['pcom.em', 'pint.em'].map(name =>

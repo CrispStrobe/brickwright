@@ -14,7 +14,7 @@ def replay(ack_zip, p5_zip):
     with tempfile.TemporaryDirectory() as tmp, patch.object(stage, "urlopen", side_effect=AssertionError("network")):
         work = Path(tmp)
         args = Namespace(cache=work / "cache", destination=work / "first", ack_zip=ack_zip,
-                         p5_zip=p5_zip, source=None, node="node")
+                         p5_zip=p5_zip, bootstrap_zip=None, source=None, node="node")
         stage.stage(args)
         args.p5_zip = args.ack_zip = None
         # A subsequent integrate can recover the complete tree from the two cached archives.
@@ -26,16 +26,18 @@ def replay(ack_zip, p5_zip):
         stage.stage(args)
         assert not args.cache.exists()
         # Supplying a different archive must validate it even when the tree is good.
-        args.p5_zip = work / "wrong.zip"
-        args.p5_zip.write_bytes(b"incorrect")
-        args.ack_zip = ack_zip
-        try:
-            stage.stage(args)
-        except ValueError as error:
-            assert "expected SHA-256" in str(error)
-        else:
-            raise AssertionError("Accepted an incorrect explicit archive")
-        stage.check(args.destination)
+        wrong = work / "wrong.zip"
+        wrong.write_bytes(b"incorrect")
+        args.ack_zip, args.p5_zip = ack_zip, p5_zip
+        for role in ("ack_zip", "bootstrap_zip", "p5_zip"):
+            with patch.object(args, role, wrong):
+                try:
+                    stage.stage(args)
+                except ValueError as error:
+                    assert "expected SHA-256" in str(error)
+                else:
+                    raise AssertionError(f"Accepted an incorrect {role}")
+            stage.check(args.destination)
         # A previously installed link is rejected before its target is read or replaced.
         image = args.destination / "pint.em"
         external = work / "external"

@@ -17,13 +17,13 @@ from build import ACK_REVISION, IMAGE_HASHES, P5_REVISION, SOURCE_HASHES, build,
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 P5_ZIP = "ae1ace5b6e7244d1be4661a0f503f0d721bf2fc4337e870bc52abc63e45654d9"
-ACK_ZIP = "b51baf6255c9ad109d5eb6b17d78609347e2296557c4e1c127880a7b95794ca8"
-ACK_MANIFEST = "8d7d6d85248aabce3f09459a83b9760f589b1c51122d2d69ffe512b111026ee4"
+BOOTSTRAP_ZIP = "b51baf6255c9ad109d5eb6b17d78609347e2296557c4e1c127880a7b95794ca8"
+HOST_LOCK = json.loads((HERE / "ack-host.lock.json").read_text(encoding="utf-8"))
 P5_RECEIPT = "c7ec4a84778720fa2ce0b60d6a3ca2be39d3fabb578b0db9dfb301d9a203c910"
 ACK_RUNTIME = ("em.mjs", "em-worker.mjs", "em-runtime.mjs", "cpm-runtime.mjs",
                "cpm.mjs", "stage-em-int.mjs", "stage-em-int.wasm")
 P5_NOTICES = ("notices/Pascal-P5.txt", "notices/ACK-Copyright.txt")
-ADAPTERS = ("worker.mjs",)
+ADAPTERS = ("worker.mjs", "ack-host.lock.json")
 
 
 def unlinked(path):
@@ -69,11 +69,23 @@ def obtain(path, expected, url):
     return path
 
 
+def ack_archive(cache, revision, digest, supplied):
+    target = cache / f"ack-{digest}.zip"
+    if supplied:
+        return cache_archive(supplied, target, digest)
+    return obtain(target, digest,
+                  f"https://github.com/CrispStrobe/ack/releases/download/brickwright-wasm-{revision}/ack-wasm.zip")
+
+
 def ack_members(manifest_bytes):
-    if hashlib.sha256(manifest_bytes).hexdigest() != ACK_MANIFEST:
+    if hashlib.sha256(manifest_bytes).hexdigest() != HOST_LOCK["manifestSha256"]:
         raise ValueError("Incorrect pinned ACK manifest")
     manifest = json.loads(manifest_bytes)
-    if manifest["source"]["revision"] != ACK_REVISION:
+    if type(HOST_LOCK["liveStdout"]) is not bool:
+        raise ValueError("Expected a boolean liveStdout capability in the ACK host lock")
+    if manifest["source"]["dirty"] is not False:
+        raise ValueError("Expected an ACK host built from a clean source tree")
+    if manifest["source"]["revision"] != HOST_LOCK["revision"]:
         raise ValueError("Incorrect ACK source revision")
     inventory = {entry["path"]: entry["sha256"] for entry in manifest["files"]}
     notices = [name for name in inventory if name.lower().endswith(".txt") and
@@ -87,7 +99,7 @@ def check(destination):
     paths = list(destination.rglob("*"))
     if any(path.is_symlink() or not (path.is_dir() or path.is_file()) for path in paths):
         raise ValueError("Unexpected link or special file in P5 package")
-    expected = {**IMAGE_HASHES, "build.json": P5_RECEIPT, "ack/manifest.json": ACK_MANIFEST}
+    expected = {**IMAGE_HASHES, "build.json": P5_RECEIPT, "ack/manifest.json": HOST_LOCK["manifestSha256"]}
     for name, digest in ack_members((destination / "ack/manifest.json").read_bytes()).items():
         expected[f"ack/{name}"] = digest
     unlinked(HERE / "notices")
@@ -103,7 +115,7 @@ def stage(args):
     destination = unlinked(args.destination).resolve()
     # Avoid any network or cache requirement for an already integrated tree.
     # Explicit inputs always take the verification path.
-    if destination.is_dir() and not (args.ack_zip or args.p5_zip or args.source):
+    if destination.is_dir() and not (args.ack_zip or args.bootstrap_zip or args.p5_zip or args.source):
         try:
             check(destination)
             return
@@ -111,12 +123,10 @@ def stage(args):
             pass
     cache = unlinked(args.cache).resolve()
     cache.mkdir(parents=True, exist_ok=True)
-    ack_zip = cache / f"ack-{ACK_ZIP}.zip"
-    if args.ack_zip:
-        cache_archive(args.ack_zip, ack_zip, ACK_ZIP)
-    else:
-        obtain(ack_zip, ACK_ZIP,
-               f"https://github.com/CrispStrobe/ack/releases/download/brickwright-wasm-{ACK_REVISION}/ack-wasm.zip")
+    # Validate an explicitly supplied compiler even if the P5 images are cached.
+    if args.bootstrap_zip:
+        ack_archive(cache, ACK_REVISION, BOOTSTRAP_ZIP, args.bootstrap_zip)
+    host_zip = ack_archive(cache, HOST_LOCK["revision"], HOST_LOCK["archiveSha256"], args.ack_zip)
     p5_zip = unlinked(cache / f"p5-{P5_ZIP}.zip")
     if args.p5_zip:
         cache_archive(args.p5_zip, p5_zip, P5_ZIP)
@@ -134,7 +144,7 @@ def stage(args):
         with tempfile.TemporaryDirectory(dir=cache) as tmp:
             work = Path(tmp)
             host = work / "host"
-            with ZipFile(ack_zip) as archive:
+            with ZipFile(ack_archive(cache, ACK_REVISION, BOOTSTRAP_ZIP, None)) as archive:
                 archive.extractall(host)
             build(source, None, work / "images", ack_wasm=host, node=args.node)
             product = work / "images/pascal-p5-em44.zip"
@@ -148,7 +158,7 @@ def stage(args):
             archive.extractall(candidate)
         for name in ADAPTERS:
             shutil.copyfile(HERE / name, candidate / name)
-        with ZipFile(ack_zip) as archive:
+        with ZipFile(host_zip) as archive:
             manifest = archive.read("manifest.json")
             (candidate / "ack").mkdir()
             (candidate / "ack/manifest.json").write_bytes(manifest)
@@ -181,7 +191,8 @@ def main():
     parser.add_argument("--destination", type=Path, default=ROOT / "packages/scratch-gui/static/pascal-p5")
     parser.add_argument("--cache", type=Path, default=ROOT / ".build/pascal-p5")
     parser.add_argument("--source", type=Path, help="pinned upstream P5 checkout for the portable bootstrap")
-    parser.add_argument("--ack-zip", type=Path)
+    parser.add_argument("--ack-zip", type=Path, help="offline copy of the locked browser host archive")
+    parser.add_argument("--bootstrap-zip", type=Path, help="offline copy of the ACK compiler for rebuilding P5")
     parser.add_argument("--p5-zip", type=Path)
     parser.add_argument("--node", default="node")
     parser.add_argument("--check", action="store_true")

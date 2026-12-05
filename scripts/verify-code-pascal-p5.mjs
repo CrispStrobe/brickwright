@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import JSZip from 'jszip';
 import {chromium} from 'playwright';
+import hostLock from '../services/pascal-variants/p5/ack-host.lock.json' with {type: 'json'};
 import {selectCodeLanguage} from './lib-code-actions.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
 
@@ -11,7 +12,7 @@ assert.ok(url, 'Pass the URL of the assembled Brickwright frontend.');
 const runProfile = 'bw-pascal-p5-run';
 const ackDraft = "program separate(output); begin writeln('ACK draft') end.";
 const badSource = 'program spelling(output);\nbegin\n  writeln(missing)\nend.';
-const liveOutput = process.env.P5_EXPECT_LIVE_STDOUT || '0';
+const liveOutput = process.env.P5_EXPECT_LIVE_STDOUT || (hostLock.liveStdout ? 'burst' : '0');
 assert.ok(['0', '1', 'burst'].includes(liveOutput), 'P5_EXPECT_LIVE_STDOUT must be 0, 1, or burst.');
 const loop = "program loop(output); begin writeln('ready'); while true do begin end end.";
 // Exceed the EM host's prompt-line allowance and leave it no later write to trigger a flush.
