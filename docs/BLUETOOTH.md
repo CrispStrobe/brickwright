@@ -216,6 +216,10 @@ Selecting the same device again returns the same device object, including its
 current GATT connection. Closing the Scratch Link session clears the list.
 Use the chooser again before connecting from a new session.
 
+Call `await device.forget()` to remove a device from this session and release
+its GATT connection if active. Select that device again to grant it service
+access. Other selected devices keep their grants.
+
 Reselect a connected hub with additional `optionalServices` to use them on
 its existing GATT connection. Brickwright refreshes the service list after
 confirming that selection and preserves service objects already in use.
