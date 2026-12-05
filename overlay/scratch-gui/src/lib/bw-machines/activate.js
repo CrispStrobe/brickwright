@@ -291,6 +291,7 @@ export async function activateConfig(config, opts = {}) {
     }
 
     if (cfg.machine === 'rp2040js' && bootSlotId === 'flash') {
+        if (cfg.provenance?.program?.lineEnding === 'lf') bootMedia.picoConvertEol = true;
         const basicConsole = cfg.provenance?.program?.basicConsole;
         if (basicConsole === 'piccolo' || basicConsole === 'stefan') {
             bootMedia.picoBasicConsole = basicConsole;
