@@ -149,6 +149,7 @@ const L10N = {
         busy: 'Ein Bluetooth-Gerät wird bereits ausgewählt.',
         disconnected: 'Die Bluetooth-Verbindung wurde getrennt.',
         selectionExpired: 'Die Bluetooth-Sitzung wurde beendet. Wähle das Gerät erneut aus.',
+        selectionBeingForgotten: 'Das Bluetooth-Gerät wird gerade aus der Auswahl entfernt.',
         connectCancelled: 'Der Bluetooth-Verbindungsaufbau wurde abgebrochen.',
         selectionUnavailable: 'Das ausgewählte Bluetooth-Gerät ist nicht mehr verfügbar.',
         retryingSelection: 'Das Gerät ist nicht mehr verfügbar. Erneute Suche…'
@@ -169,6 +170,7 @@ const EN = {
     busy: 'A Bluetooth device chooser is already open.',
     disconnected: 'The Bluetooth connection closed.',
     selectionExpired: 'The Bluetooth session ended. Select the device again.',
+    selectionBeingForgotten: 'The Bluetooth device is being forgotten.',
     connectCancelled: 'The Bluetooth connection attempt was cancelled.',
     selectionUnavailable: 'The selected Bluetooth device is no longer available.',
     retryingSelection: 'That device is no longer available. Searching again…'
@@ -768,6 +770,9 @@ class BluetoothRemoteGATTServer {
     }
 
     connect () {
+        if (this.device._forgetting) {
+            return Promise.reject(new DOMException(tx('selectionBeingForgotten'), 'NetworkError'));
+        }
         if (this._disconnecting) return this._disconnecting.then(() => this.connect());
         const session = getSession();
         if (this._requiresSelection && (!session.isOpen || selectedDevices.get(this.device.id) !== this.device)) {
@@ -961,7 +966,14 @@ class BluetoothDevice extends EventTarget {
         this.name = name;
         this.gatt = new BluetoothRemoteGATTServer(this, capabilities);
         if (supportsSessionSelections(capabilities) && capabilities.forgetDevice === true) {
-            this.forget = () => runSelectionAction(this.id, () => this._forgetSelection());
+            this.forget = () => {
+                if (!this._forgetting) {
+                    this._forgetting = runSelectionAction(this.id, () => this._forgetSelection()).finally(() => {
+                        this._forgetting = null;
+                    });
+                }
+                return this._forgetting;
+            };
         }
     }
 

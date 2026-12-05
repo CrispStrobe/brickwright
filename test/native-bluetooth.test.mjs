@@ -2418,6 +2418,97 @@ describe('a hub connection, end to end', () => {
         assert.deepEqual(await navigator.bluetooth.getDevices(), []);
     });
 
+    const holdForget = t => {
+        t.after(() => getSession().close());
+        Object.assign(native.status, {stopDiscovery: true, sessionSelections: true, forgetDevice: true});
+        const handle = native.handle.bind(native);
+        return new Promise(resolve => {
+            t.mock.method(native, 'handle', (socket, message) => {
+                if (message.method !== 'forgetDevice') return handle(socket, message);
+                native.sent.push(message);
+                resolve(error => socket.deliver({id: message.id, ...(error ? {error} : {result: null})}));
+            });
+        });
+    };
+
+    test('a same-turn connect cannot start after forgetting the device has begun', async t => {
+        const forgettingSent = holdForget(t);
+        const device = await pickHub();
+        const forgetting = device.forget();
+        forgetting.catch(() => {});
+        assert.equal(device.forget(), forgetting);
+        await assert.rejects(device.gatt.connect(), {name: 'NetworkError', message: /being forgotten/});
+        const acknowledge = await within(forgettingSent, 1000, 'forget request sent');
+        assert.equal(native.sent.some(message => message.method === 'connect'), false);
+        acknowledge();
+        await forgetting;
+        await assert.rejects(device.gatt.connect(), {name: 'NetworkError', message: /Select the device again/});
+    });
+
+    test('a failed forget lets the device start a new connection', async t => {
+        const forgettingSent = holdForget(t);
+        const device = await pickHub();
+        const forgetting = assert.rejects(device.forget(), /release refused/);
+        const acknowledge = await within(forgettingSent, 1000, 'forget request sent');
+        await assert.rejects(device.gatt.connect(), {name: 'NetworkError', message: /being forgotten/});
+        acknowledge({code: -32000, message: 'release refused'});
+        await forgetting;
+        assert.equal(await device.gatt.connect(), device.gatt);
+        assert.equal(native.sent.filter(message => message.method === 'connect').length, 1);
+    });
+
+    test('forgetting an idle selection does not block connecting a different device', async t => {
+        const forgettingSent = holdForget(t);
+        native.peripherals.push({peripheralId: 'C3D4', name: 'Other hub'});
+        const first = await pickHub();
+        const second = await pick(requestWith([{services: [BOOST_SERVICE]}]), 'Other hub');
+        const forgetting = first.forget();
+        forgetting.catch(() => {});
+        const acknowledge = await within(forgettingSent, 1000, 'forget first selection');
+        assert.equal(await second.gatt.connect(), second.gatt);
+        acknowledge();
+        await forgetting;
+        assert.equal(second.gatt.connected, true);
+        assert.deepEqual(await navigator.bluetooth.getDevices(), [second]);
+    });
+
+    test('transport loss during forget leaves the replacement selection usable', async t => {
+        const forgettingSent = holdForget(t);
+        const original = await pickHub();
+        const forgetting = original.forget();
+        const acknowledge = await within(forgettingSent, 1000, 'forget request on original socket');
+        getSession().close();
+        await forgetting;
+        const replacement = await pickHub();
+        acknowledge();
+        await assert.rejects(original.gatt.connect(), {name: 'NetworkError'});
+        assert.notEqual(replacement, original);
+        assert.equal(await replacement.gatt.connect(), replacement.gatt);
+    });
+
+    test('forget acknowledgement cancels a connection still awaiting its native reply', async t => {
+        t.after(() => getSession().close());
+        Object.assign(native.status, {stopDiscovery: true, sessionSelections: true, forgetDevice: true});
+        const handle = native.handle.bind(native);
+        let connectingSent;
+        const connectSent = new Promise(resolve => { connectingSent = resolve; });
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'connect') return handle(socket, message);
+            native.sent.push(message);
+            connectingSent(() => socket.deliver({id: message.id, result: null}));
+        });
+        const device = await pickHub();
+        let disconnects = 0;
+        device.addEventListener('gattserverdisconnected', () => disconnects++);
+        const connecting = assert.rejects(device.gatt.connect(), {name: 'NetworkError'});
+        const acknowledge = await within(connectSent, 1000, 'pending connect request');
+        await device.forget();
+        await within(connecting, 1000, 'forget cancels pending connection');
+        acknowledge();
+        assert.equal(device.gatt.connected, false);
+        assert.equal(disconnects, 0);
+    });
+
     test('a chooser confirmation for the same device follows its pending forget', async t => {
         t.after(() => getSession().close());
         Object.assign(native.status, {stopDiscovery: true, sessionSelections: true, forgetDevice: true});
