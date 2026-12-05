@@ -65,10 +65,34 @@ Int16Array. Selected array slots must be writable for ranges of at least
 two elements. Python takes a mutable list. Each call updates the original
 container and returns JavaScript `undefined` or Python `None`.
 
+## Replay a sequence from an integer seed
+
+The Code-tab workers expose the first Wichmann–Hill component as a small,
+deterministic generator for examples and simulations. Choose a seed from
+1 to 30,268 and pass each result to the next call. Reusing the starting seed
+reproduces the sequence. Each caller keeps its own state.
+
+```js
+let state = 1;
+state = crispLib.prngNext(state); // 171
+console.log(crispLib.prngNext(state)); // 29241
+```
+
+```python
+from crisplib import prng_next
+state = prng_next(1)  # 171
+print(prng_next(state))  # 29241
+```
+
+Out-of-range integers return zero, including inputs wider than Wasm i32.
+Fractional values and booleans raise `TypeError`. JavaScript accepts integer
+`Number` values, and Python accepts `int`. Valid calls use an independent
+279-byte freestanding Wasm module with no imports or initial memory pages.
+
 ## Updating the embedded module
 
 The source and generator are MIT-licensed and pinned to
-[CrispLib 08c26a51](https://github.com/CrispStrobe/CrispLib/tree/08c26a51778de3a2a2a24c6f5822eb4b8474a530).
+[CrispLib cba6f089](https://github.com/CrispStrobe/CrispLib/tree/cba6f0895d1c28cdc7cf5d2d2b2c944065072f3e).
 Use the LLVM installation from Emscripten SDK 4.0.23 for an identical build.
 Run the following from the Brickwright checkout with `CRISPLIB` set to
 the pinned source directory and `WASM_CC` set to that SDK's Clang executable.
