@@ -158,11 +158,32 @@ test('CLI file-I/O flag is a bare boolean for compilation, not a discovery optio
     assert.equal(help.status, 0, help.stderr);
     assert.match(help.stdout, /--allow-file-io/);
     assert.match(help.stdout, /File I\/O is refused by default/);
-    assert.match(help.stdout, /PRINT#\/INPUT# records and all WASM\/cross-target file I\/O remain refused/);
+    assert.match(help.stdout, /PRINT#\/INPUT# records on native C99/);
+});
+
+test('CrispLib CLI flags require source emission and compose in native and compact C', async t => {
+    const dir = await workspace(t, 'PRINT FNclcrc16(65535,49),FNclsearchmid(0,7),FNclsortafter(32767,-32768)\n');
+    const flags = ['--allow-crisplib-crc16', '--allow-crisplib-search', '--allow-crisplib-sort'];
+    for (const flag of flags) {
+        const list = run(['--list-targets', flag, '--json'], dir);
+        assert.equal(list.status, 1);
+        assert.equal(JSON.parse(list.stdout).error.message, `${flag} requires compilation of a source file`);
+        const build = run(['missing.bas', flag, '--json'], dir);
+        assert.equal(build.status, 1);
+        assert.ok(JSON.parse(build.stdout).error.message.includes(`${flag} requires --emit-c`));
+    }
+    assert.deepEqual(await readdir(dir), ['program.bas']);
+    for (const [target, crc, search, sort] of [['native', 'rich', 'search-rich', 'sort-rich'],
+        ['zx-spectrum-rom', 'arguments', 'search-arguments', 'sort-arguments']]) {
+        const result = run(['program.bas', '--target', target, ...flags, '--emit-c', '--json'], dir);
+        assert.equal(result.status, 0, result.stderr || result.stdout);
+        const output = await readFile(JSON.parse(result.stdout).c, 'utf8');
+        for (const header of [crc, search, sort]) assert.ok(output.includes(`#include "bindings/basic/${header}.h"`));
+    }
 });
 
 test('compiler refusal reports physical and BASIC source lines before writing outputs', async (t) => {
-    const source = '10 REM EVAL in a comment is harmless\n100 PRINT EVAL("1+1")\n';
+    const source = '10 REM USR in a comment is harmless\n100 PRINT USR(1+1)\n';
     const dir = await workspace(t, source);
     const result = run(['program.bas', '--json'], dir);
     assert.equal(result.status, 1);
@@ -170,7 +191,7 @@ test('compiler refusal reports physical and BASIC source lines before writing ou
     assert.equal(receipt.status, 'error');
     assert.equal(receipt.error.line, 2);
     assert.equal(receipt.error.basicLine, 100);
-    assert.match(receipt.error.message, /EVAL/);
+    assert.match(receipt.error.message, /native calls/);
     assert.deepEqual(await readdir(dir), ['program.bas']);
     assert.equal(await readFile(join(dir, 'program.bas'), 'utf8'), source);
 });

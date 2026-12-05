@@ -1,0 +1,1055 @@
+{
+  "schemaVersion": 1,
+  "format": "crispbasic-upstream-ide-audit",
+  "scope": "Source preparation and independent C emission only; no toolchain build, execution or full IDE qualification",
+  "upstream": {
+    "repository": "https://github.com/rtrussell/BBCSDL.git",
+    "commit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f"
+  },
+  "host": {
+    "platform": "darwin",
+    "architecture": "arm64",
+    "node": "v26.4.0"
+  },
+  "sourceInputs": [
+    {
+      "path": "ide/upstream.lock.json",
+      "sha256": "92af1f2bfbdfa95059542b5c1c115176d0be328dd12d6d0d4f30b5b6632db858"
+    },
+    {
+      "path": "scripts/audit-ide.mjs",
+      "sha256": "dbaacb44623e064a4404c4e8e909bceeb298b50d62551ac91cac4a57ba537c0c"
+    },
+    {
+      "path": "sdl/upstream.lock.json",
+      "sha256": "4da430ee083d3c22de53e92efc50beed1983ad5421f479e69903630034261d69"
+    },
+    {
+      "path": "src/compiler-target-catalog.mjs",
+      "sha256": "0fcb2554da38a1e803d1be886544e8639fc5ba22743d72670b79caebcecd554c"
+    },
+    {
+      "path": "src/compiler/compact-platforms.mjs",
+      "sha256": "6a8e80ca0ed1b80601f7aa6f0596b3d2944dd7c0999b3d4b3df8136e9f13e71e"
+    },
+    {
+      "path": "src/compiler/compact.mjs",
+      "sha256": "206fb915f67205e235fef51a84e24e83713144781e48f4fd974bdadafa1304e9"
+    },
+    {
+      "path": "src/compiler/extended-platforms.mjs",
+      "sha256": "3f09528e5c5a8e9de80f5fc9f5eda7f6370c91e42e19420eb6ba7bcc5d353c5b"
+    },
+    {
+      "path": "src/compiler/freestanding-platforms.mjs",
+      "sha256": "8f9708d78bce238327ce3f2d2d510739f49b76c5a750ef4c307380b925a53484"
+    },
+    {
+      "path": "src/compiler/index.mjs",
+      "sha256": "eb1136090083b212f00c4c836daee1a02514a8bacd0d24c92affffc7ebb1f3d4"
+    },
+    {
+      "path": "src/compiler/os-command.mjs",
+      "sha256": "2f54e5667d1ae2e27cb32a929d00122488c1871819c2a53124a37330c9927e85"
+    },
+    {
+      "path": "src/compiler/platform.mjs",
+      "sha256": "8502e8afcf4d3c7f62b8c2f55a72339b31dd5da0e9fee809673e1fcfc0b06da0"
+    },
+    {
+      "path": "src/compiler/runtime.mjs",
+      "sha256": "55122dece90116ee88f89cdc5c9ad9fd2dcb3a93c2e9df47e1bc5764dbcf4833"
+    },
+    {
+      "path": "src/compiler/sdk-boards.json",
+      "sha256": "ed8d7f0e1059b1bf1c8daaeefe1c6e4b57f060bea3f65af1ac6ba4a5452ba40d"
+    },
+    {
+      "path": "src/compiler/sdk-platform.mjs",
+      "sha256": "7a115271d481174e6b73bd0358b3e76a1c14029751292355b7377f576420c1fe"
+    },
+    {
+      "path": "src/detokenize.mjs",
+      "sha256": "e6ddb4c096df9039f361c4893da36b9784496851c792cfa1e2b56aa4c9d808de"
+    },
+    {
+      "path": "src/file-source.mjs",
+      "sha256": "57afeb292687aafb655a5b1ab520e00c5db075daffb0132d509b3ed80771d4b7"
+    },
+    {
+      "path": "src/source.mjs",
+      "sha256": "852790802d37e2a9a0c2d7e62deb99e0107e1e76b94f66fc20ffc4d148fc32e0"
+    }
+  ],
+  "catalogTargets": [
+    "native",
+    "pico",
+    "arduino-uno",
+    "arduino-nano",
+    "arduino-mega",
+    "atmega168p",
+    "wasm32-wasi",
+    "wasm32-brickwright",
+    "microbit-v2",
+    "esp8266",
+    "stm32",
+    "pybadge",
+    "esp32",
+    "esp32-c3",
+    "esp32-s3",
+    "rp2040-sram",
+    "riscv32",
+    "lx386",
+    "lxthumb2",
+    "lxppc",
+    "lx68k",
+    "cpm8080",
+    "cpmz80",
+    "msdos",
+    "unixv7",
+    "eater6502",
+    "bbct",
+    "bbctiny",
+    "bbct6502",
+    "stc89c52rc",
+    "ataritos",
+    "amigacpm",
+    "fuzix6303",
+    "em44",
+    "em22",
+    "bk10dx"
+  ],
+  "summary": {
+    "programs": 2,
+    "routesPerProgram": 37,
+    "attempts": 74,
+    "emittedC": 0,
+    "refused": 74
+  },
+  "programs": [
+    {
+      "name": "SDLIDE",
+      "path": "examples/tools/SDLIDE.bbc",
+      "bytes": 137727,
+      "sha256": "9544c4d7e03d287c3c01914ec1b1404bff39eb5bdafdfc9892cddf92ddcb56dc",
+      "decodedUtf8Sha256": "6a0c1961ffc764a88d6765009147022eb77697cf3c68d1f2bfd36f93ebb6f3d3",
+      "preparation": {
+        "status": "accepted",
+        "numberedBytes": 165218,
+        "numberedSha256": "f99999ee6612cf16668a3ac463a32aaa02c2bfcd03253b566899601f89540956"
+      },
+      "compilation": [
+        {
+          "target": "native",
+          "numericProfile": "native-bbcsdl",
+          "allowFileIO": true,
+          "allowNativeGraphics": true,
+          "status": "refused",
+          "diagnostic": {
+            "code": "forbidden-feature",
+            "message": "examples/tools/SDLIDE.bbc:17:1: direct interpreter memory access is unsupported",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "pico",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "forbidden-feature",
+            "message": "examples/tools/SDLIDE.bbc:17:1: direct interpreter memory access is unsupported",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "arduino-uno",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "forbidden-feature",
+            "message": "examples/tools/SDLIDE.bbc:17:1: direct interpreter memory access is unsupported",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "arduino-nano",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "forbidden-feature",
+            "message": "examples/tools/SDLIDE.bbc:17:1: direct interpreter memory access is unsupported",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "arduino-mega",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "forbidden-feature",
+            "message": "examples/tools/SDLIDE.bbc:17:1: direct interpreter memory access is unsupported",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "atmega168p",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "forbidden-feature",
+            "message": "examples/tools/SDLIDE.bbc:17:1: direct interpreter memory access is unsupported",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "wasm32-wasi",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "forbidden-feature",
+            "message": "examples/tools/SDLIDE.bbc:17:1: direct interpreter memory access is unsupported",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "wasm32-brickwright",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "forbidden-feature",
+            "message": "examples/tools/SDLIDE.bbc:17:1: direct interpreter memory access is unsupported",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "microbit-v2",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "forbidden-feature",
+            "message": "examples/tools/SDLIDE.bbc:17:1: direct interpreter memory access is unsupported",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "esp8266",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "forbidden-feature",
+            "message": "examples/tools/SDLIDE.bbc:17:1: direct interpreter memory access is unsupported",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "stm32",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "forbidden-feature",
+            "message": "examples/tools/SDLIDE.bbc:17:1: direct interpreter memory access is unsupported",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "pybadge",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "forbidden-feature",
+            "message": "examples/tools/SDLIDE.bbc:17:1: direct interpreter memory access is unsupported",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "esp32",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "forbidden-feature",
+            "message": "examples/tools/SDLIDE.bbc:17:1: direct interpreter memory access is unsupported",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "esp32-c3",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "forbidden-feature",
+            "message": "examples/tools/SDLIDE.bbc:17:1: direct interpreter memory access is unsupported",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "esp32-s3",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "forbidden-feature",
+            "message": "examples/tools/SDLIDE.bbc:17:1: direct interpreter memory access is unsupported",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "rp2040-sram",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "forbidden-feature",
+            "message": "examples/tools/SDLIDE.bbc:17:1: direct interpreter memory access is unsupported",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "riscv32",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "forbidden-feature",
+            "message": "examples/tools/SDLIDE.bbc:17:1: direct interpreter memory access is unsupported",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "lx386",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "forbidden-feature",
+            "message": "examples/tools/SDLIDE.bbc:17:1: direct interpreter memory access is unsupported",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "lxthumb2",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "forbidden-feature",
+            "message": "examples/tools/SDLIDE.bbc:17:1: direct interpreter memory access is unsupported",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "lxppc",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "forbidden-feature",
+            "message": "examples/tools/SDLIDE.bbc:17:1: direct interpreter memory access is unsupported",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "lx68k",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "forbidden-feature",
+            "message": "examples/tools/SDLIDE.bbc:17:1: direct interpreter memory access is unsupported",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "cpm8080",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "forbidden-feature",
+            "message": "examples/tools/SDLIDE.bbc:17:1: direct interpreter memory access is unsupported",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "cpmz80",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "forbidden-feature",
+            "message": "examples/tools/SDLIDE.bbc:17:1: direct interpreter memory access is unsupported",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "msdos",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "forbidden-feature",
+            "message": "examples/tools/SDLIDE.bbc:17:1: direct interpreter memory access is unsupported",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "unixv7",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "forbidden-feature",
+            "message": "examples/tools/SDLIDE.bbc:17:1: direct interpreter memory access is unsupported",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "eater6502",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "forbidden-feature",
+            "message": "examples/tools/SDLIDE.bbc:17:1: direct interpreter memory access is unsupported",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "bbct",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "forbidden-feature",
+            "message": "examples/tools/SDLIDE.bbc:17:1: direct interpreter memory access is unsupported",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "bbctiny",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "forbidden-feature",
+            "message": "examples/tools/SDLIDE.bbc:17:1: direct interpreter memory access is unsupported",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "bbct6502",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "forbidden-feature",
+            "message": "examples/tools/SDLIDE.bbc:17:1: direct interpreter memory access is unsupported",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "stc89c52rc",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "forbidden-feature",
+            "message": "examples/tools/SDLIDE.bbc:17:1: direct interpreter memory access is unsupported",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "ataritos",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "forbidden-feature",
+            "message": "examples/tools/SDLIDE.bbc:17:1: direct interpreter memory access is unsupported",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "amigacpm",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "forbidden-feature",
+            "message": "examples/tools/SDLIDE.bbc:17:1: direct interpreter memory access is unsupported",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "fuzix6303",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "forbidden-feature",
+            "message": "examples/tools/SDLIDE.bbc:17:1: direct interpreter memory access is unsupported",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "em44",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "forbidden-feature",
+            "message": "examples/tools/SDLIDE.bbc:17:1: direct interpreter memory access is unsupported",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "em22",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "forbidden-feature",
+            "message": "examples/tools/SDLIDE.bbc:17:1: direct interpreter memory access is unsupported",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "bk10dx",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "forbidden-feature",
+            "message": "examples/tools/SDLIDE.bbc:17:1: direct interpreter memory access is unsupported",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        },
+        {
+          "target": "native",
+          "numericProfile": "binary64",
+          "allowFileIO": true,
+          "allowNativeGraphics": true,
+          "status": "refused",
+          "diagnostic": {
+            "code": "forbidden-feature",
+            "message": "examples/tools/SDLIDE.bbc:17:1: direct interpreter memory access is unsupported",
+            "line": 17,
+            "column": 1,
+            "basicLine": 17
+          }
+        }
+      ]
+    },
+    {
+      "name": "TouchIDE",
+      "path": "examples/tools/touchide.bbc",
+      "bytes": 62738,
+      "sha256": "f9b65fb3e93d5fb468de7a7ac5d872de9a1d39ffbce1dbdfd3fba1f74c065fa3",
+      "decodedUtf8Sha256": "a22c88654641dec7b27979f4489f02058bd1cb903b22305613f232482ec9eb73",
+      "preparation": {
+        "status": "accepted",
+        "numberedBytes": 76643,
+        "numberedSha256": "55fba1099522509e722be39c8f04dd83c0cc2a4a4615530d56d4e61172364146"
+      },
+      "compilation": [
+        {
+          "target": "native",
+          "numericProfile": "native-bbcsdl",
+          "allowFileIO": true,
+          "allowNativeGraphics": true,
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "pico",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "arduino-uno",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "arduino-nano",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "arduino-mega",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "atmega168p",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "wasm32-wasi",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "wasm32-brickwright",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "microbit-v2",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "esp8266",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "stm32",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "pybadge",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "esp32",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "esp32-c3",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "esp32-s3",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "rp2040-sram",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "riscv32",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "lx386",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "lxthumb2",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "lxppc",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "lx68k",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "cpm8080",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "cpmz80",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "msdos",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "unixv7",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "eater6502",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "bbct",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "bbctiny",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "bbct6502",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "stc89c52rc",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "ataritos",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "amigacpm",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "fuzix6303",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "em44",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "em22",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "bk10dx",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "native",
+          "numericProfile": "binary64",
+          "allowFileIO": true,
+          "allowNativeGraphics": true,
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        }
+      ]
+    }
+  ]
+}

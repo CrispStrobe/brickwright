@@ -46,7 +46,10 @@ storage; the target linker imposes its smaller actual memory limits.
 | `bk10dx` | ACK, PDP-11 | BK load image with its real load/length header and independent DX-DOS startup/monitor bindings; retained ACK object is a debugging companion. |
 
 Runtime output already contains CRLF, so every console adapter writes raw
-bytes. Bare-metal END idles after finishing output. Eater's transmitter uses a
+bytes. The compact host adapter selects binary stdin, stdout and stderr on
+Windows, preserving Ctrl-Z input and avoiding a second CRLF translation.
+Failure to select binary streams stops before executing the BASIC program.
+Bare-metal END idles after finishing output. Eater's transmitter uses a
 conservative delay because the W65C51 transmit-empty indication is unreliable;
 the fixed clock and serial settings are part of this port's contract.
 

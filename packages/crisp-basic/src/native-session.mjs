@@ -2,7 +2,7 @@ import {spawn} from 'node:child_process';
 import {mkdtemp, open, writeFile, rm} from 'node:fs/promises';
 import {existsSync} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {join, resolve} from 'node:path';
+import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {performance} from 'node:perf_hooks';
 import {prepareSource} from './source.mjs';
@@ -280,8 +280,9 @@ export class NativeSession {
                 }
                 if (!active.reason) {
                     const runner = this.#options.runner;
+                    const adjacentLibDir = join(dirname(this.#options.executable), 'lib');
                     const resolvedLib = libraryDir !== undefined ? resolve(libraryDir) :
-                        (existsSync(DEFAULT_LIB_DIR) ? DEFAULT_LIB_DIR : undefined);
+                        [adjacentLibDir, DEFAULT_LIB_DIR].find(path => existsSync(path));
                     const resolvedLoad = loadDir !== undefined ? resolve(loadDir) : undefined;
                     const env = {
                         ...process.env,

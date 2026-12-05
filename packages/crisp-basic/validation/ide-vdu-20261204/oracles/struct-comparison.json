@@ -1,0 +1,281 @@
+{
+ "mismatches": 0,
+ "comparisons": [
+  {
+   "compiled": "struct-compiled-crisp-host-darwin-arm64",
+   "reference": "crisp-darwin-arm64",
+   "cases": 10,
+   "matched": 10,
+   "rows": [
+    {
+     "id": "value-and-ptr",
+     "reference": {
+      "output": "        -1        39\n  12345678       200         0  40040000  FFFFFFFE  FFFFFFFF\n  55555555  3FD55555         1         0         5\nhello\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "        -1        39\n  12345678       200         0  40040000  FFFFFFFE  FFFFFFFF\n  55555555  3FD55555         1         0         5\nhello\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "bytes-write-through",
+     "reference": {
+      "output": "        77         9\n       2.5\nAbc\n        78\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "        77         9\n       2.5\nAbc\n        78\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "dlglib-overlay",
+     "reference": {
+      "output": "        10item              -1        -1\n        20changed            5\n        10        20         5\nchanged!\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "        10item              -1        -1\n        20changed            5\n        10        20         5\nchanged!\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "linked-list",
+     "reference": {
+      "output": "        50        40        30        20        10\n        10        20        30        40        50\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "        50        40        30        20        10\n        10        20        30        40        50\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "nested-offset",
+     "reference": {
+      "output": "         5        17\n         9         3         3         9         4\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         5        17\n         9         3         3         9         4\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "copy-into-view",
+     "reference": {
+      "output": "         6       1.5\n         6         1\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         6       1.5\n         6         1\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "plain-ptr-assign",
+     "reference": {
+      "output": "         1         2\n         7\n         7\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         1         2\n         7\n         7\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "local-struct-view",
+     "reference": {
+      "output": "        11        22\n        11        33\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "        11        22\n        11        33\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "null-view-error",
+     "reference": {
+      "output": "         0\nerror 56 Bad use of structure at 4\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         0\nerror 56 Bad use of structure at 4\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "dim-undimensioned",
+     "reference": {
+      "output": "error 56 Bad use of structure at 4\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "error 56 Bad use of structure at 4\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    }
+   ]
+  },
+  {
+   "compiled": "struct-compiled-crisp-host-darwin-arm64-asan",
+   "reference": "crisp-darwin-arm64",
+   "cases": 10,
+   "matched": 10,
+   "rows": [
+    {
+     "id": "value-and-ptr",
+     "reference": {
+      "output": "        -1        39\n  12345678       200         0  40040000  FFFFFFFE  FFFFFFFF\n  55555555  3FD55555         1         0         5\nhello\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "        -1        39\n  12345678       200         0  40040000  FFFFFFFE  FFFFFFFF\n  55555555  3FD55555         1         0         5\nhello\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "bytes-write-through",
+     "reference": {
+      "output": "        77         9\n       2.5\nAbc\n        78\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "        77         9\n       2.5\nAbc\n        78\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "dlglib-overlay",
+     "reference": {
+      "output": "        10item              -1        -1\n        20changed            5\n        10        20         5\nchanged!\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "        10item              -1        -1\n        20changed            5\n        10        20         5\nchanged!\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "linked-list",
+     "reference": {
+      "output": "        50        40        30        20        10\n        10        20        30        40        50\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "        50        40        30        20        10\n        10        20        30        40        50\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "nested-offset",
+     "reference": {
+      "output": "         5        17\n         9         3         3         9         4\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         5        17\n         9         3         3         9         4\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "copy-into-view",
+     "reference": {
+      "output": "         6       1.5\n         6         1\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         6       1.5\n         6         1\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "plain-ptr-assign",
+     "reference": {
+      "output": "         1         2\n         7\n         7\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         1         2\n         7\n         7\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "local-struct-view",
+     "reference": {
+      "output": "        11        22\n        11        33\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "        11        22\n        11        33\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "null-view-error",
+     "reference": {
+      "output": "         0\nerror 56 Bad use of structure at 4\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         0\nerror 56 Bad use of structure at 4\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "dim-undimensioned",
+     "reference": {
+      "output": "error 56 Bad use of structure at 4\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "error 56 Bad use of structure at 4\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    }
+   ]
+  }
+ ]
+}

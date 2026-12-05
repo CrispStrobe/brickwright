@@ -6,5 +6,5 @@ import {registerCompilerFor} from './compiler-for-runner.mjs';
 registerCompilerFor({
     name: 'FOR native',
     createSession: () => createNativeSession(nativeOptions()),
-    nativeBinary64: ['linux-arm64', 'linux-armv7'].includes(target.name)
+    nativeBinary64: target.architecture !== 'x64'
 });

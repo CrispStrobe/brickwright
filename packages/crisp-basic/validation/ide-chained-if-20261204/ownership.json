@@ -1,0 +1,293 @@
+{
+  "baseline": "79fa12ba6cf9fbabec5bbe05349a3280b73c2f07",
+  "repairedCompilerInputs": {
+    "src/compiler/index.mjs": "0f8ee68a533a21e2ab3b2665cb7d43fa04cf6158384655a767f771a07741e21b",
+    "src/compiler/runtime.mjs": "235c621fa64e3662e1845b5c4f98eec87d9bcfb14e5e52d02c002311b8632dab"
+  },
+  "interpreterHashes": {
+    "crispbasic-native": "64269ac5faf93c9c0b25e5bb35645909eefff5215c96d0d33c0e98853573b99c",
+    "wasm/crispbasic.wasm": "0a6a56cde38da0287d677aaa2f0beddc7c6cd938a5a56b34683b88f6e7e81031",
+    "wasm/crispbasic.mjs": "66bc29cf09a830d0b2731243d3345c4ee10a4030a6c0167ae0581b27cace5f92"
+  },
+  "sanitizers": {
+    "cc": "gcc (Debian 14.2.0-19) 14.2.0",
+    "flags": [
+      "-fno-builtin",
+      "-std=c99",
+      "-pedantic-errors",
+      "-O0",
+      "-g",
+      "-fsanitize=address,undefined",
+      "-fno-sanitize-recover=all",
+      "-fno-omit-frame-pointer",
+      "-no-pie"
+    ],
+    "env": {
+      "ASAN_OPTIONS": "detect_leaks=0:abort_on_error=1",
+      "UBSAN_OPTIONS": "halt_on_error=1"
+    },
+    "counts": "ld --wrap=malloc,calloc,realloc,free; independently compare live allocations when each program ends at 1/25 iterations"
+  },
+  "stages": {
+    "ownership": {
+      "physicalFixtures": 12,
+      "nativeAndWasmReferenceRuns": 24,
+      "generatedSanitizedExecutions": 24,
+      "sources": {
+        "fn-shadow-1": {
+          "sha256": "ff97d796cdb0768ebc271053b7f1453189aab5f3da5b5e5bdbe4a25c3d716007",
+          "output": "1:global:saved:recoverprocouter\r\n"
+        },
+        "fn-shadow-25": {
+          "sha256": "b81d004332c9ce4b051937ebfbbbc1df7304668df739a003e024bcf98319e516",
+          "output": "25:global:saved:recoverprocouter\r\n"
+        },
+        "proc-shadow-1": {
+          "sha256": "32f24507f92babe05f390839bcff42b30fd648cf6bdaf6639ac6d80e204b61d7",
+          "output": "1:global:saved\r\n"
+        },
+        "proc-shadow-25": {
+          "sha256": "67001af35566745769a5f2106cfd102563254ca100b1d1ffd33cc4382cbaf374",
+          "output": "25:global:saved\r\n"
+        },
+        "fn-case-shadow-1": {
+          "sha256": "b38fd774cd9777df6080cd8523a5e241ad8794abe4335de80ec1bc45f448cb79",
+          "output": "1:global:saved:recoverprocouter\r\n"
+        },
+        "fn-case-shadow-25": {
+          "sha256": "1e53e4a95b269abb7a6778aa682eec856a30fa6758ebc37200aa3a68699e8602",
+          "output": "25:global:saved:recoverprocouter\r\n"
+        },
+        "proc-case-shadow-1": {
+          "sha256": "268095f927cf4be7a16ced7105e8ec267baa6131bf1d3020c17fee57771ffba9",
+          "output": "1:global:saved\r\n"
+        },
+        "proc-case-shadow-25": {
+          "sha256": "575a9b3f3c1c955568c25da76e3578b0473c9a45b63dc72d51e006d8dba4a27c",
+          "output": "25:global:saved\r\n"
+        },
+        "fn-case-nested-shadow-1": {
+          "sha256": "b0a5d54d94fc3ea034fd73e190d97b3ab333f79d5aeac03b37f075b51c61606f",
+          "output": "1:global:saved:recoverprocouter\r\n"
+        },
+        "fn-case-nested-shadow-25": {
+          "sha256": "cf27ecafeeac20d340299142da924a79038409a5c02d81074fba150aa8303220",
+          "output": "25:global:saved:recoverprocouter\r\n"
+        },
+        "proc-case-nested-shadow-1": {
+          "sha256": "5a5a81af4612568952fb0cb8888f46ff7b4d3595f597428e5f3adedc436d5ea5",
+          "output": "1:global:saved\r\n"
+        },
+        "proc-case-nested-shadow-25": {
+          "sha256": "348ef517288fd8ba5931194f277334ca4e8115f09de43b0b7a4d37411ac4c361",
+          "output": "25:global:saved\r\n"
+        }
+      },
+      "liveCountsAt1And25": {
+        "fn-shadow/binary64": [
+          7,
+          7
+        ],
+        "fn-shadow/native-bbcsdl": [
+          7,
+          7
+        ],
+        "proc-shadow/binary64": [
+          6,
+          6
+        ],
+        "proc-shadow/native-bbcsdl": [
+          6,
+          6
+        ],
+        "fn-case-shadow/binary64": [
+          8,
+          32
+        ],
+        "fn-case-shadow/native-bbcsdl": [
+          8,
+          32
+        ],
+        "proc-case-shadow/binary64": [
+          7,
+          31
+        ],
+        "proc-case-shadow/native-bbcsdl": [
+          7,
+          31
+        ],
+        "fn-case-nested-shadow/binary64": [
+          9,
+          57
+        ],
+        "fn-case-nested-shadow/native-bbcsdl": [
+          9,
+          57
+        ],
+        "proc-case-nested-shadow/binary64": [
+          8,
+          56
+        ],
+        "proc-case-nested-shadow/native-bbcsdl": [
+          8,
+          56
+        ]
+      },
+      "stableComparisons": 4
+    },
+    "ownership-fixed": {
+      "physicalFixtures": 18,
+      "nativeAndWasmReferenceRuns": 36,
+      "generatedSanitizedExecutions": 36,
+      "sources": {
+        "fn-shadow-1": {
+          "sha256": "ff97d796cdb0768ebc271053b7f1453189aab5f3da5b5e5bdbe4a25c3d716007",
+          "output": "1:global:saved:recoverprocouter\r\n"
+        },
+        "fn-shadow-25": {
+          "sha256": "b81d004332c9ce4b051937ebfbbbc1df7304668df739a003e024bcf98319e516",
+          "output": "25:global:saved:recoverprocouter\r\n"
+        },
+        "proc-shadow-1": {
+          "sha256": "32f24507f92babe05f390839bcff42b30fd648cf6bdaf6639ac6d80e204b61d7",
+          "output": "1:global:saved\r\n"
+        },
+        "proc-shadow-25": {
+          "sha256": "67001af35566745769a5f2106cfd102563254ca100b1d1ffd33cc4382cbaf374",
+          "output": "25:global:saved\r\n"
+        },
+        "fn-case-shadow-1": {
+          "sha256": "b38fd774cd9777df6080cd8523a5e241ad8794abe4335de80ec1bc45f448cb79",
+          "output": "1:global:saved:recoverprocouter\r\n"
+        },
+        "fn-case-shadow-25": {
+          "sha256": "1e53e4a95b269abb7a6778aa682eec856a30fa6758ebc37200aa3a68699e8602",
+          "output": "25:global:saved:recoverprocouter\r\n"
+        },
+        "proc-case-shadow-1": {
+          "sha256": "268095f927cf4be7a16ced7105e8ec267baa6131bf1d3020c17fee57771ffba9",
+          "output": "1:global:saved\r\n"
+        },
+        "proc-case-shadow-25": {
+          "sha256": "575a9b3f3c1c955568c25da76e3578b0473c9a45b63dc72d51e006d8dba4a27c",
+          "output": "25:global:saved\r\n"
+        },
+        "fn-case-nested-shadow-1": {
+          "sha256": "b0a5d54d94fc3ea034fd73e190d97b3ab333f79d5aeac03b37f075b51c61606f",
+          "output": "1:global:saved:recoverprocouter\r\n"
+        },
+        "fn-case-nested-shadow-25": {
+          "sha256": "cf27ecafeeac20d340299142da924a79038409a5c02d81074fba150aa8303220",
+          "output": "25:global:saved:recoverprocouter\r\n"
+        },
+        "proc-case-nested-shadow-1": {
+          "sha256": "5a5a81af4612568952fb0cb8888f46ff7b4d3595f597428e5f3adedc436d5ea5",
+          "output": "1:global:saved\r\n"
+        },
+        "proc-case-nested-shadow-25": {
+          "sha256": "348ef517288fd8ba5931194f277334ca4e8115f09de43b0b7a4d37411ac4c361",
+          "output": "25:global:saved\r\n"
+        },
+        "handler-return-1": {
+          "sha256": "caea9b461bd098ec0fc197ae5888ab9d0249827c79ed07e2849e117828a73c16",
+          "output": "1:global:saved\r\n"
+        },
+        "handler-return-25": {
+          "sha256": "08210f33a12def3395af110862f8575c749a709e937b1a9b03eada7829a72963",
+          "output": "25:global:saved\r\n"
+        },
+        "handler-goto-1": {
+          "sha256": "51a05313d3eae7aaa73d4c193b8a920fc8229d62274ae0f5d7cc499e5137ec7b",
+          "output": "1:global:saved\r\n"
+        },
+        "handler-goto-25": {
+          "sha256": "22edc5ce32a876c5898d20eba0f63cc0b0b59cafaa933049d3394817b724c92f",
+          "output": "25:global:saved\r\n"
+        },
+        "handler-endproc-1": {
+          "sha256": "5aa6ecd282745cb74b0d818729c8e948d3e89628597504f2fbd49c66daced272",
+          "output": "1:global:saved\r\n"
+        },
+        "handler-endproc-25": {
+          "sha256": "5b2ef88f3816dd35e2c4cb29e7e897dd8371f1fef7f800834f2276251f130183",
+          "output": "25:global:saved\r\n"
+        }
+      },
+      "liveCountsAt1And25": {
+        "fn-shadow/binary64": [
+          7,
+          7
+        ],
+        "fn-shadow/native-bbcsdl": [
+          7,
+          7
+        ],
+        "proc-shadow/binary64": [
+          6,
+          6
+        ],
+        "proc-shadow/native-bbcsdl": [
+          6,
+          6
+        ],
+        "fn-case-shadow/binary64": [
+          7,
+          7
+        ],
+        "fn-case-shadow/native-bbcsdl": [
+          7,
+          7
+        ],
+        "proc-case-shadow/binary64": [
+          6,
+          6
+        ],
+        "proc-case-shadow/native-bbcsdl": [
+          6,
+          6
+        ],
+        "fn-case-nested-shadow/binary64": [
+          7,
+          7
+        ],
+        "fn-case-nested-shadow/native-bbcsdl": [
+          7,
+          7
+        ],
+        "proc-case-nested-shadow/binary64": [
+          6,
+          6
+        ],
+        "proc-case-nested-shadow/native-bbcsdl": [
+          6,
+          6
+        ],
+        "handler-return/binary64": [
+          6,
+          6
+        ],
+        "handler-return/native-bbcsdl": [
+          6,
+          6
+        ],
+        "handler-goto/binary64": [
+          6,
+          6
+        ],
+        "handler-goto/native-bbcsdl": [
+          6,
+          6
+        ],
+        "handler-endproc/binary64": [
+          6,
+          6
+        ],
+        "handler-endproc/native-bbcsdl": [
+          6,
+          6
+        ]
+      },
+      "stableComparisons": 18
+    }
+  }
+}

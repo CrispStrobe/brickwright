@@ -52,8 +52,11 @@ BASIC numbers through the compiler's source map.
 | `quit`, `help` | Terminate the owned program or display command help. |
 
 `--commands` supplies semicolon-separated debugger commands. Invalid scripted
-commands fail the invocation; interactive mistakes show a diagnostic and allow
-another command. When a script runs out of commands, execution continues.
+commands fail the invocation. At the interactive prompt, a 65th distinct
+breakpoint or watch displays a diagnostic and leaves the program paused with
+the previous set intact. Use `clear LINE` or `unwatch NAME` to make room.
+Repeating an existing entry uses the same slot. When a script runs out of
+commands, execution continues.
 Without `--commands`, stdin carries debugger commands; `--input FILE` supplies
 the BASIC program's input separately. End-of-input cancels the paused program.
 
@@ -85,6 +88,30 @@ must finish before another control command; duplicate inspections and duplicate
 stop waiters are rejected. `step`, `next` and `stepOut` return the next stop.
 `continue` resumes immediately; await `waitForStop` for a breakpoint or
 `waitForExit` for completion. An event wait rejects when the process exits.
+
+An editor can call `session.pause()` while the program is running. It sends
+one cooperative request and returns immediately. A running program that
+reaches another statement hook can then be inspected and resumed. A host
+can keep its original stop waiter across a pause request.
+
+```js
+session.continue();                          // After the entry stop
+const nextStop = session.waitForStop();
+session.pause();                             // When the user asks to pause
+const {line, basicLine, depth} = await nextStop;
+```
+
+Enable Pause only while running. If a step or an existing `waitForStop()`
+already awaits the result, call just `session.pause()` and let that waiter
+handle the stop. Repeated requests while awaiting the same stop share one
+wire command. A breakpoint or step that wins the race keeps its own reason.
+Completion before another hook rejects the stop waiter and preserves the
+program's actual exit status in `waitForExit()`.
+
+A blocking operation or an empty loop can run without another statement
+hook. A pause then remains pending until a stop, program exit, termination
+or the session deadline. The CLI reads commands at a stopped prompt. Live
+pause is available through the session API.
 
 `setBreakpoints([3, 5])` keeps the original physical-line behavior and wire
 format. `setBreakpoints([200, 300], {lineKind: 'basic'})` selects BASIC source
@@ -140,10 +167,11 @@ strings escaped as needed. The controller validates every event before delivery.
 | `step` | — | Stops at the next emitted statement hook, entering `PROC`/`FN`. |
 | `next` | — | Stops at the next hook at the current or shallower `PROC`/`FN` depth. |
 | `stepOut` | — | Stops at a shallower `PROC`/`FN` depth or a breakpoint. |
+| `pause` | — | Requests a stop at a running statement hook. A request reaching the runtime at an existing stop is consumed there. |
 | `inspect` | — | Reads currently defined scalar bindings without changing program state. |
 | `terminate` | — | Requests cooperative termination; the controller supplies a bounded force-kill fallback. |
 
-Only `terminate` is valid while running. Breakpoints apply to emitted statement
+`pause` and `terminate` are valid while running. Breakpoints apply to emitted statement
 starts; blank/comment-only lines and closing structural delimiters are not
 separate stop locations. Loop-entry hooks execute on entry, while body hooks
 execute on each iteration. Multiple statements on one physical line may stop
@@ -156,11 +184,9 @@ starting after a colon on a continuation record uses that record's BASIC
 number. Arrays, structures and caller-frame browsing are outside the v1 scalar
 inspection surface.
 
-`setBasicBreakpoints` is an additive v1 command. Existing physical-line
-commands and event shapes are unchanged. Use a controller and generated
-executable from the same package revision for the new selector: an older v1
-executable rejects the new command instead of interpreting BASIC numbers as
-physical positions.
+`setBasicBreakpoints` and `pause` are additive v1 commands. Use a controller
+and debug executable that both support the command being sent. Earlier
+executables reject commands they do not recognize.
 
 ## Events and exact values
 
@@ -170,7 +196,7 @@ Stopped events have exactly these fields:
 {"event":"stopped","reason":"entry","line":1,"basicLine":10,"depth":0}
 ```
 
-Later stop reasons are `step` or `breakpoint`. Every stop flushes C stdout
+Later stop reasons are `step`, `breakpoint` and `pause`. Every stop flushes C stdout
 first. Process completion comes from `waitForExit`; v1 does not emit a separate
 JSON `exited` event.
 

@@ -83,8 +83,8 @@ export function registerCompilerData({name, createSession, numericProfile}) {
         assert.match(result.stderr.toString(), new RegExp(`BASIC line ${reference.error.line}:`));
     });
 
-    test(`${name}: relative RESTORE and numeric DATA indirection have source-line refusals`, () => {
-        for (const source of ['10 END\n20 RESTORE +2\n', '10 END\n20 DATA !P%\n',
+    test(`${name}: numeric DATA indirection and literal RESTORE forms have source-line refusals`, () => {
+        for (const source of ['10 END\n20 DATA !P%\n',
             '10 END\n20 RESTORE 1.5\n', '10 END\n20 RESTORE 0+1\n',
             '10 END\n20 DATA hello\tworld\n', '10 READ a\n20 DATA 1\\\n',
             '10 READ s$\n20 DATA "literal"\\\n'])

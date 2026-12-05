@@ -12,6 +12,7 @@
 // version, so a release cannot be named for a different version than it ships.
 // The output layout is fixed and asserted (releaseFiles below); a consumer
 // pins each file by its SHA256SUMS line.
+import {crisplibRuntimeNotices} from '../src/crisplib-json-package.mjs';
 import {createHash} from 'node:crypto';
 import {mkdirSync, readdirSync, readFileSync, writeFileSync, existsSync} from 'node:fs';
 import {basename, join, resolve} from 'node:path';
@@ -23,10 +24,10 @@ const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const json = path => JSON.parse(readFileSync(path, 'utf8'));
 
 /** The exact release layout, derived from the locks rather than listed twice. */
-export function releaseFiles(repo = root) {
+export function releaseFiles(repo = root, providerNotices = []) {
     const toolchain = json(join(repo, 'wasm/toolchain.lock.json')).emscripten;
     return ['crispbasic.mjs', 'crispbasic.wasm', 'build.json', 'BBCSDL-LICENSE.txt',
-        ...toolchain.notices.map(n => basename(n.path)), 'SHA256SUMS'];
+        ...toolchain.notices.map(n => basename(n.path)), ...providerNotices, 'SHA256SUMS'];
 }
 
 export function stageRelease({from, out, tag, repo = root}) {
@@ -63,10 +64,12 @@ export function stageRelease({from, out, tag, repo = root}) {
         const name = basename(notice.path);
         take(name, read(join('licenses', name)), notice.sha256, notice.path);
     }
+    const providerNotices = crisplibRuntimeNotices(assets.get('crispbasic.wasm'), build, from);
+    for (const {name, bytes} of providerNotices) assets.set(name, bytes);
     const sums = [...assets].map(([name, bytes]) => `${sha256(bytes)}  ${name}\n`).join('');
     assets.set('SHA256SUMS', Buffer.from(sums));
     const layout = [...assets.keys()];
-    const want = releaseFiles(repo);
+    const want = releaseFiles(repo, providerNotices.map(notice => notice.name));
     if (JSON.stringify([...layout].sort()) !== JSON.stringify([...want].sort())) {
         throw new Error(`release layout ${layout.join(', ')} is not ${want.join(', ')}`);
     }

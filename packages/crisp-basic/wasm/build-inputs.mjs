@@ -2,6 +2,7 @@
 // The builder and embedding applications share this freshness contract.
 export const WASM_LOCAL_INPUTS = Object.freeze([
     'scripts/build-wasm.mjs',
+    'src/crisplib-json-package.mjs',
     'src/toolchain-command.mjs',
     'upstream.lock.json',
     'wasm/build-inputs.mjs',

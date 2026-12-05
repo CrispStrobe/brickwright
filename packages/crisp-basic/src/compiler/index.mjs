@@ -1,17 +1,35 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Original BASIC-to-C compiler. This frontend does not use the BBCSDL parser,
 // evaluator or tokenizer, or any third-party BASIC compiler implementation.
+import {classifyOSCommand, lowercaseLiteralRefusal, parseCInteger, parseKeyCommand, parseOnOff, resolveOSCommand, resolveOSCommandPrefix} from './os-command.mjs';
+import {sysPointerParam, sysProvider, SYS_SETTABLE_VARIABLES, SYS_VARIABLES} from './sys-call.mjs';
+import {chainRuntime, fileGetRuntime, hostStartupRuntime, hostValueRuntime, osPrelude, osRuntime} from './os-runtime.mjs';
 import {prepareSource, SourceError} from '../source.mjs';
 import {compilerPlatform} from './platform.mjs';
-import runtime, {fileIORuntime, debugRuntime} from './runtime.mjs';
+import runtime, {fileIORuntime, debugRuntime, memoryProfilePrelude, memoryProfileRuntime} from './runtime.mjs';
+import {rawFileInput, rawMemoryRuntime, systemStringRuntime, rawUnaryOperators, admitRawMemory, parseRawUnary, parseRawInfix, parseAddressOf, parsePtr,
+    parseRawStore, parseRawDim, parseArrayRepoint, rawArrayRepoint, rawExpression, rawStore, rawDim, rawLocal, rawStaticBindings, chainStatics} from './raw-memory.mjs';
 import {generateCompactC} from './compact.mjs';
+import {isVduVariable, resolveVduMember, VDU_STRUCTURES, vduStructureRuntime} from './vdu-variables.mjs';
 import {isCompactTarget} from './compact-platforms.mjs';
+import {parseIndirectCall, parseRoutineReference, isIndirectNode, collectRoutines, routineAddressExpression, indirectCall,
+    routineTable, routineRuntime} from './routines.mjs';
+import {evalPrelude, evalRuntime, readsEvalAccumulator} from './eval.mjs';
+import {hostRoutineRuntime} from './host-routines.mjs';
+import {LIBRARY_LINE_BASE, libraryUnitOf, linkLibraries, selectSegments, LinkRetry, installKey, libraryFileName} from './linkage.mjs';
+
+// The units of the program being compiled, so that a diagnostic at a linked
+// library record names the library file and its physical line.
+let linkContext = null;
 
 export class CompileError extends SourceError {
     constructor(message, token, filename, code = 'unsupported-syntax') {
-        super(message, {filename, line: token?.line ?? 1, column: token?.column ?? 1, code});
+        const unit = linkContext && token?.line >= LIBRARY_LINE_BASE ? linkContext.units[libraryUnitOf(token.line)] : null;
+        if (unit) filename = unit.filename;
+        super(message, {filename, line: unit ? token.line % LIBRARY_LINE_BASE : token?.line ?? 1, column: token?.column ?? 1, code});
         this.name = 'CompileError';
-        this.basicLine = token?.basicLine ?? this.line;
+        // Library records have line number 0 in the reference (ERL 0).
+        this.basicLine = unit ? 0 : token?.basicLine ?? this.line;
         this.diagnostics = [
             {
                 severity: 'error',
@@ -54,6 +72,53 @@ const functions = new Set([
     'STR$',
     'VAL'
 ]);
+// PAGE and HIMEM exist only in hosted memory profile 1: the native target
+// with exact 64-bit integers. Every other route names why it refuses them.
+// Inventory tooling only: collectCompilerDiagnostics() sets this sink so the
+// parser and generator record refusals and continue. Compilation never sets it.
+let recoverySink = null;
+const defaultMemoryRefusal = 'PAGE and HIMEM need hosted memory profile 1 (native target, native-bbcsdl numbers)';
+function memoryRefusalFor(target, numericProfile) {
+    if (numericProfile === 'portable-integer')
+        return 'PAGE and HIMEM need hosted memory profile 1; compact targets have no interpreter memory image';
+    if (target !== 'native')
+        return `PAGE and HIMEM need hosted memory profile 1; ${target} has no reserved native address range`;
+    if (numericProfile !== 'native-bbcsdl')
+        return `PAGE and HIMEM need hosted memory profile 1; ${numericProfile} numbers are not an exact address contract`;
+    return null;
+}
+// CHAIN/RUN name$ hands the run to the native SDL renderer (graphics ABI
+// revision 5, operation 80), so it needs the native graphics pipe.
+const defaultChainRefusal = 'it needs the native graphics pipe (native target, allowNativeGraphics)';
+function chainRefusalFor(target, nativeGraphics) {
+    if (target !== 'native') return `${target} has no such renderer`;
+    return nativeGraphics ? null : 'it needs the native graphics pipe (allowNativeGraphics)';
+}
+// SYS executes in the native SDL renderer (graphics ABI revision 5,
+// operation 22): the native target, exact 64-bit integers for addresses,
+// and the opted-in native graphics pipe that reaches the renderer.
+const defaultSysRefusal = 'SYS needs the native SDL provider (native target, native-bbcsdl numbers, native graphics)';
+function sysRefusalFor(target, numericProfile, nativeGraphics) {
+    if (numericProfile === 'portable-integer')
+        return 'SYS needs the native SDL provider; compact targets have no native calls';
+    if (target !== 'native')
+        return `SYS needs the native SDL provider; ${target} has no SYS provider`;
+    if (numericProfile !== 'native-bbcsdl')
+        return `SYS needs the native SDL provider; ${numericProfile} numbers cannot hold 64-bit native addresses exactly`;
+    if (!nativeGraphics)
+        return 'SYS executes in the native SDL renderer; it needs the native graphics pipe (allowNativeGraphics)';
+    return null;
+}
+// Binary64 %% storage keeps the reference interpreter's int64 variant: the
+// WASM BBCSDL build stores the same tagged int64 as its native siblings, and
+// only real-to-integer range checks differ (checked, not saturating). The
+// hosted native and both WASM routes are qualified against that reference;
+// firmware/board routes keep an explicit refusal until they are qualified.
+const wideIntegerBinary64Targets = new Set(['native', 'wasm32-wasi', 'wasm32-brickwright']);
+function wideIntegerRefusalFor(target, numericProfile) {
+    if (numericProfile !== 'binary64' || wideIntegerBinary64Targets.has(target)) return null;
+    return `64-bit integer variables are not yet qualified on the ${target} binary64 route`;
+}
 const fileIOKeywords = new Set(['OPENIN', 'OPENOUT', 'OPENUP', 'BGET', 'BPUT', 'CLOSE', 'EOF', 'EXT', 'PTR']);
 const fileIODiagnostic = 'file I/O is outside the compiled subset; use the interpreter or bundle';
 const forbidden = new Map([
@@ -183,14 +248,45 @@ const keywords = [
     ])
 ].sort((a, b) => b.length - a.length);
 
-function tokenize(prepared, {dataExpression = false} = {}) {
-    const result = [];
+function keywordAt(text, index) {
+    return keywords.find(word => {
+        if (!text.startsWith(word, index)) return false;
+        const next = text[index + word.length] ?? '';
+        if (parenthesizedKeywords.has(word)) return next === '(';
+        return !delimitedKeywords.has(word) || !/[A-Za-z_0-9@`]/.test(next);
+    });
+}
+
+// Tokens after which the pinned tokenizer re-enters statement-start mode.
+// Spaces keep that mode; the previous record's end also starts a statement.
+// Event and error registrations whose handler text may continue after ELSE.
+const elseTailEvents = new Set(['ERROR', 'CLOSE', 'TIME', 'MOVE', 'MOUSE', 'SYS']);
+const starCommandKeywords = new Set(['THEN', 'ELSE', 'REPEAT', 'ERROR', 'CLOSE', 'MOUSE', 'MOVE', 'SYS']);
+function starCommandPosition(previous) {
+    return !previous || previous.kind === 'eol' || (previous.kind === 'operator' && previous.value === ':') ||
+        (previous.kind === 'keyword' && starCommandKeywords.has(previous.value));
+}
+// lowercase: lex as with *LOWERCASE ON (liston bit 3), where bbeval.c con()
+// also takes a lowercase e as the exponent. Only DATA expressions are lexed
+// so; program text records the literals whose reading the flag would change.
+function tokenize(prepared, {dataExpression = false, lowercase = false} = {}) {
+    const result = [], delimiters = [];
+    // In DATA, READ evaluates the text with con(), which takes the exponent
+    // letter and its sign even without digits (1E is 1.0).
+    const numberPattern = new RegExp(`^(?:\\d+(?:\\.\\d*)?|\\.\\d${dataExpression ? '*' : '+'})(?:${lowercase ? '[Ee]' : 'E'}[+-]?\\d${dataExpression ? '*' : '+'})?`);
     let pendingContinuation = null;
     for (let recordIndex = 0; recordIndex < prepared.lines.length; recordIndex++) {
         const record = prepared.lines[recordIndex];
         const {text, line, basicLine} = record;
         let i = 0;
-        const add = (kind, value, column) => result.push({kind, value, line, basicLine, column: column + 1});
+        const add = (kind, value, column) => {
+            result.push({kind, value, line, basicLine, column: column + 1});
+            if (kind === 'operator') {
+                if (value === '(' || value === '{') delimiters.push(value);
+                else if (value === ')' && delimiters.at(-1) === '(') delimiters.pop();
+                else if (value === '}' && delimiters.at(-1) === '{') delimiters.pop();
+            } else if (kind === 'eol') delimiters.length = 0;
+        };
         const continued = pendingContinuation !== null;
         if (continued) {
             const prefix = /^[ \t]*\\/.exec(text);
@@ -253,17 +349,46 @@ function tokenize(prepared, {dataExpression = false} = {}) {
                 if (value !== null) add('string', value, start);
                 continue;
             }
-            // In numeric DATA a leading point is a real literal even with no
-            // digits. Consume its exponent and sign so READ resumes at the
-            // original separator; string READ still uses the unmodified text.
-            const numberPattern = dataExpression && ch === '.'
-                ? /^\.\d*(?:E[+-]?\d*)?/
-                : /^(?:\d+(?:\.\d*)?|\.\d+)(?:E[+-]?\d+)?/;
+            // In a structure declaration or after an adjacent member dot,
+            // digits are part of a name, not a numeric literal. Keep its exact
+            // spelling (0%, 00%, 1E2 and 1e2 are different members). Parentheses
+            // still contain ordinary dimension/subscript expressions.
+            const previous = result.at(-1);
+            const adjacent = previous?.line === line &&
+                previous.column + previous.value.length === start + 1;
+            if (!dataExpression && ch === '.' && /[0-9]/.test(text[i + 1] ?? '') &&
+                adjacent && ((previous.kind === 'name' && !/^(PROC|FN)/.test(previous.value) &&
+                    !/[%$#&]$/.test(previous.value)) ||
+                    (previous.kind === 'operator' && previous.value === '}'))) {
+                add('operator', '.', start);
+                result.at(-1).numericMemberDot = true;
+                i++;
+                continue;
+            }
+            if (!dataExpression && (delimiters.at(-1) === '{' ||
+                (previous?.numericMemberDot && adjacent))) {
+                const member = /^[0-9][A-Za-z_0-9`]*(?:\$|%%|%|#|&)?/.exec(text.slice(i));
+                if (member) {
+                    const tail = i + /^[0-9]+/.exec(member[0])[0].length;
+                    // The reference still tokenizes a keyword after the
+                    // leading digits: 0PI is invalid while 0PIx is a name.
+                    // Reuse ordinary keyword delimiters rather than accepting
+                    // tokenized keywords or PROC/FN names as member text.
+                    if (!keywordAt(text, tail)) {
+                        add('name', member[0], start);
+                        result.at(-1).numericMember = true;
+                        i += member[0].length;
+                        continue;
+                    }
+                }
+            }
             const number = numberPattern.exec(text.slice(i));
             if (number) {
                 i += number[0].length;
-                add('number', number[0], start);
+                add('number', number[0].replace('e', 'E'), start);
                 if (!dataExpression && text[i] === 'E') result.at(-1).incompleteExponent = true;
+                // bbeval.c con(): with *LOWERCASE ON this e is the exponent.
+                if (!lowercase && text[i] === 'e') result.at(-1).lowercaseExponent = true;
                 continue;
             }
             if (ch === '&' || (ch === '%' && /[01]/.test(text[i + 1] ?? ''))) {
@@ -275,15 +400,11 @@ function tokenize(prepared, {dataExpression = false} = {}) {
                         prepared.filename,
                         'syntax'
                     );
+                // bbeval.c accumulates the digits in 64 bits (higher bits shift
+                // out) and, unless *HEX 64 is on, keeps the low 32 bits sign-
+                // extended. *HEX is refused, so the default always applies.
                 const value = BigInt((ch === '&' ? '0x' : '0b') + m[0].slice(1));
-                if (value > 0xffffffffffffffffn)
-                    throw new CompileError(
-                        'numeric literal exceeds 64 bits',
-                        {line, basicLine, column: start + 1},
-                        prepared.filename,
-                        'numeric-range'
-                    );
-                add('number', BigInt.asIntN(value <= 0xffffffffn ? 32 : 64, value).toString(), start);
+                add('number', BigInt.asIntN(32, value).toString(), start);
                 i += m[0].length;
                 continue;
             }
@@ -292,19 +413,24 @@ function tokenize(prepared, {dataExpression = false} = {}) {
                 i += 2;
                 continue;
             }
+            // Named system variables are a separate namespace, never ordinary
+            // variables. Structure forms such as @vdu.hf% start with @vdu.
+            const systemVariable = !dataExpression && ch === '@' && /^@[A-Za-z_][A-Za-z0-9_]*[%$&#]?/.exec(text.slice(i));
+            if (systemVariable) {
+                add('sysvar', systemVariable[0], start);
+                i += systemVariable[0].length;
+                continue;
+            }
             if (/[A-Za-z_`]/.test(ch)) {
-                const fn = !dataExpression && /^(PROC|FN)([A-Za-z_0-9`]+(?:\$|%%|%|#|&)?)/.exec(text.slice(i));
+                // '@' is a name character after the first (bbmain.c range1), so
+                // FN_listbox@dlg is one routine name, as libraries use it.
+                const fn = !dataExpression && /^(PROC|FN)([A-Za-z_0-9`@]+(?:\$|%%|%|#|&)?)/.exec(text.slice(i));
                 if (fn) {
                     add('name', fn[0], start);
                     i += fn[0].length;
                     continue;
                 }
-                const kw = !dataExpression && keywords.find((word) => {
-                    if (!text.startsWith(word, i)) return false;
-                    const next = text[i + word.length] ?? '';
-                    if (parenthesizedKeywords.has(word)) return next === '(';
-                    return !delimitedKeywords.has(word) || !/[A-Za-z_0-9@`]/.test(next);
-                });
+                const kw = !dataExpression && keywordAt(text, i);
                 if (kw) {
                     if (kw === 'REM') {
                         if (continued)
@@ -335,6 +461,23 @@ function tokenize(prepared, {dataExpression = false} = {}) {
                 i += name.length;
                 continue;
             }
+            // The reference stops tokenizing after '*' in statement-start
+            // ("left") mode: the rest of the physical line, including colons,
+            // quotes and keywords, is literal star-command text.
+            if (ch === '*' && !dataExpression && starCommandPosition(result.at(-1))) {
+                const t = {line, basicLine, column: start + 1};
+                if (continued)
+                    throw new CompileError('a star command on a continued line is outside the compiled continuation subset',
+                        t, prepared.filename, 'unsupported-continuation');
+                const command = text.slice(i + 1);
+                if (command.endsWith('\\'))
+                    throw new CompileError('a star command consumes a trailing backslash; continued star commands are outside the compiled subset',
+                        t, prepared.filename, 'unsupported-continuation');
+                add('oscommand', '*' + command, start);
+                result.at(-1).command = command;
+                i = text.length;
+                break;
+            }
             const op = /^(?:>>>|>>|<<|<=|=<|>=|=>|<>|><|==|\+=|-=|\*=|\/=|\^=|[+\-*/^=<>(),:;~'!?\[\]$|@#{}.])/.exec(
                 text.slice(i)
             );
@@ -362,9 +505,10 @@ function tokenize(prepared, {dataExpression = false} = {}) {
         column: 1
     });
     if (dataExpression) return result;
-    // Keep each token's original physical position. Only conventional paired
-    // continuations are joined, and never the structural forms whose skipped
-    // branches BBC BASIC scans by physical record rather than with nxt().
+    // Keep each token's original physical position. Conventional paired
+    // expression continuations may also form a complete block-IF header or
+    // an inline IF whose condition consumes every join. A chain ending in
+    // ENDPROC may also join two guard lists immediately before an IF.
     const tokens = [], group = [];
     const controls = new Set(['IF', 'THEN', 'ELSE', 'ENDIF', 'CASE', 'OF', 'WHEN',
         'OTHERWISE', 'ENDCASE', 'FOR', 'TO', 'STEP', 'NEXT', 'WHILE', 'ENDWHILE',
@@ -377,13 +521,109 @@ function tokenize(prepared, {dataExpression = false} = {}) {
             if (exponent)
                 throw new CompileError('a decimal exponent must be complete before a continuation boundary',
                     exponent, prepared.filename, 'unsupported-continuation');
-            const control = group.find(t => t.kind === 'keyword' && controls.has(t.value));
+            const first = group[0], last = group.at(-2);
+            const blockIf = first.kind === 'keyword' && first.value === 'IF' &&
+                last?.kind === 'keyword' && last.value === 'THEN' &&
+                group.at(-1)?.kind === 'eol' &&
+                prepared.lines.find(record => record.line === last.line).text.length ===
+                    last.column - 1 + last.value.length &&
+                !group.some(t => t.kind === 'operator' && t.value === ':') &&
+                !group.some(t => t.kind === 'keyword' && controls.has(t.value) &&
+                    t !== first && t !== last);
+            const startsWithIf = first.kind === 'keyword' && first.value === 'IF';
+            const afterMarker = group[group.indexOf(marker) + 1];
+            const endprocChain = startsWithIf && last?.kind === 'keyword' && last.value === 'ENDPROC' &&
+                afterMarker.kind === 'keyword' && afterMarker.value === 'IF' &&
+                !group.some(t => (t.kind === 'continuation' && t !== marker) ||
+                    (t.kind === 'operator' && t.value === ':') ||
+                    (t.kind === 'keyword' && controls.has(t.value) && t.value !== 'IF' && t !== last));
+            const inlineIf = !blockIf && startsWithIf &&
+                group.at(-1)?.kind === 'eol' &&
+                !group.some(t => t.kind === 'keyword' && controls.has(t.value) && t !== first &&
+                    !(['THEN', 'ELSE'].includes(t.value) && t.line === group.at(-1).line));
+            // An ELSE-tail join: every marker directly follows ELSE, so each
+            // later record begins a new statement of the ELSE clause. The
+            // reference IF scans only its own record for ELSE, which here
+            // always holds one; ELSE and event/error registration skip to the
+            // record's CR, and the statement loop then skips every record
+            // that begins with the paired backslash. Joining is therefore
+            // exact for the admitted statements below.
+            const markers = group.filter(t => t.kind === 'continuation');
+            const elseTail = !blockIf && !inlineIf && !endprocChain && markers.every(m => {
+                const before = group[group.indexOf(m) - 1];
+                return before?.kind === 'keyword' && before.value === 'ELSE';
+            });
+            const elseTailControl = (t, index) => {
+                const previous = group[index - 1], next = group[index + 1];
+                switch (t.value) {
+                case 'IF': case 'ELSE': case 'ERROR': case 'QUIT': case 'END': case 'RETURN':
+                case 'ENDPROC': case 'RESTORE': case 'EXIT':
+                    return true;
+                // THEN closing the final record would open a block IF.
+                case 'THEN': return next?.kind !== 'eol' && next?.kind !== 'eof';
+                case 'ON': return next?.kind === 'keyword' && elseTailEvents.has(next.value);
+                case 'LOCAL': return previous?.kind === 'keyword' && (previous.value === 'RESTORE' ||
+                    (elseTailEvents.has(previous.value) && group[index - 2]?.value === 'ON'));
+                case 'REPEAT': case 'WHILE': case 'FOR':
+                    return previous?.kind === 'keyword' && previous.value === 'EXIT';
+                default: return false;
+                }
+            };
+            // A WHEN list may join before its first colon. A failed WHEN
+            // resumes the reference search at the next physical record, which
+            // begins with the paired backslash and is never a WHEN; a match
+            // finishes the list through nxt(), which joins records.
+            const colon = group.findIndex(t => t.kind === 'operator' && t.value === ':');
+            const whenList = !elseTail && first.kind === 'keyword' && first.value === 'WHEN' &&
+                markers.every(m => colon < 0 || group.indexOf(m) < colon);
+            // A SYS call's arguments and TO join through nxt(). Every SYS is
+            // refused by name, so admitting the join only reports that name.
+            const sysCall = !elseTail && !whenList && first.kind === 'keyword' && first.value === 'SYS' &&
+                colon < 0 && group.filter(t => t.kind === 'keyword' && controls.has(t.value)).length <= 1;
+            // UNTIL evaluates its condition through nxt(), which joins
+            // records; the loop decision follows the complete condition.
+            const untilJoin = !elseTail && !whenList && first.kind === 'keyword' && first.value === 'UNTIL' &&
+                group.filter(t => t.kind === 'keyword' && controls.has(t.value)).length === 1;
+            // OSCLI and graphics statements read their operands through
+            // nxt() as well. Entering a later record directly differs.
+            const operandJoin = !elseTail && first.kind === 'keyword' &&
+                ['OSCLI', 'MOVE', 'DRAW', 'RECTANGLE', 'CIRCLE'].includes(first.value);
+            const control = group.find((t, index) => t.kind === 'keyword' && controls.has(t.value) &&
+                !(whenList && t === first) && !(sysCall && t.value === 'TO') && !(untilJoin && t === first) &&
+                !(blockIf && (t === first || t === last)) &&
+                !(inlineIf && (t === first || ['THEN', 'ELSE'].includes(t.value))) &&
+                !(endprocChain && (t.value === 'IF' || t === last)) &&
+                !(elseTail && elseTailControl(t, index)));
             if (control)
                 throw new CompileError(`${control.value} on a continued logical line is outside the compiled continuation subset`,
                     marker, prepared.filename, 'unsupported-continuation');
+            if (blockIf) {
+                first.continuedBlockIf = true;
+                first.continuedBlockIfLines = [...new Set(group.filter(t => t.line !== first.line)
+                    .map(t => t.basicLine))];
+            }
+            if (inlineIf || endprocChain) {
+                first.continuedInlineIf = inlineIf;
+                first.continuedInlineIfEndLine = group.at(-1).line;
+                first.continuedInlineIfMarker = marker;
+                first.continuedInlineIfLines = [...new Set(group.filter(t => t.line !== first.line)
+                    .map(t => t.basicLine))];
+            }
+            if (elseTail || whenList || sysCall || untilJoin || operandJoin)
+                first.continuedEntryGuards = [...new Set(group.filter(t => t.line !== first.line)
+                    .map(t => t.basicLine))].map(basicLine => [basicLine, elseTail ? 'a continued ELSE clause'
+                        : whenList ? 'a continued WHEN list' : untilJoin ? 'a continued UNTIL condition'
+                            : operandJoin ? `a continued ${first.value} statement` : 'a continued SYS statement']);
             for (let index = 0; index < group.length; index++) {
                 const t = group[index];
                 t.continued = true;
+                if (elseTail) t.continuedElseTail = true;
+                if ((elseTail || whenList || sysCall || untilJoin || operandJoin) && t.line !== first.line) t.continuedRecordPart = true;
+                if (sysCall && t === first) t.continuedSys = true;
+                if (blockIf && t.line !== first.line) t.continuedBlockIfPart = true;
+                if ((inlineIf || endprocChain) && t.line !== first.line) t.continuedInlineIfPart = true;
+                if (endprocChain && t.kind === 'keyword' && (t.value === 'IF' || t === last))
+                    t.continuedEndprocChain = marker;
                 if (t.kind !== 'continuation') continue;
                 const before = group.slice(0, index).findLast(t => t.kind !== 'continuation');
                 const after = group.slice(index + 1).find(t => t.kind !== 'continuation');
@@ -411,21 +651,44 @@ function tokenize(prepared, {dataExpression = false} = {}) {
     return tokens;
 }
 
+// Statement kinds whose meaning in library code depends on program line
+// numbers or the program's DATA chain.
+const libraryRefusedStatements = new Set(['goto', 'gosub', 'on-jump']);
 const NUMBER_RESULT = 1, STRING_RESULT = 2;
+// Operation 41 selectors for the host strings; @platform% is selector 6.
+const hostStringSelectors = Object.freeze({'@lib$': 1, '@dir$': 2, '@usr$': 3, '@tmp$': 4, '@cmd$': 5});
+// The leading literal bytes of a string expression: {text, complete}.
+function stringPrefix(node) {
+    if (node.kind === 'string') return {text: node.value, complete: true};
+    if (node.kind !== 'binary' || node.op !== '+') return null;
+    const left = stringPrefix(node.left);
+    if (!left?.complete) return left;
+    const right = stringPrefix(node.right);
+    return right ? {text: left.text + right.text, complete: right.complete} : {text: left.text, complete: false};
+}
 const pinFns = {FNdigitalRead: [1, 'cb_pin_read'], FNmillis: [0, 'cb_millis']};
 
+// INPUT# into an indirection writes raw memory like a raw store.
+const isRawFileInput = node => node.kind === 'file-input' && node.variables.some(variable => variable.kind === 'raw-peek');
 // Possible types of a successfully returned value. Zero is the recursive
 // bottom (no result established), not a guess that an FN returns a number.
 function expressionTypes(node, functionTypes = null) {
+    // EVAL's result type is the evaluated text's, known only at run time.
+    if (node.kind === 'eval') return NUMBER_RESULT | STRING_RESULT;
     if (node.kind === 'string' || node.kind === 'report-string' || node.kind === 'time-string' || (node.kind === 'file-query' && node.op === 'GET$')) return STRING_RESULT;
-    if (['number', 'constant', 'err-code', 'err-line', 'graphics-width', 'file-open', 'file-query'].includes(node.kind)) return NUMBER_RESULT;
+    if (['number', 'constant', 'err-code', 'err-line', 'crc16-byte', 'search-scalar', 'sort-scalar', 'q8-mul', 'base64-call', 'ini-call', 'json-call', 'hex-pair', 'prng-next',
+        'graphics-width', 'file-open', 'file-query', 'memory-value',
+        'sys-address', 'sys-variable', 'vdu-pointer', 'vdu-address', 'struct-size', 'struct-value', 'struct-offset', 'struct-member-address'].includes(node.kind)) return NUMBER_RESULT;
     if (node.kind === 'array-query' || node.kind === 'struct-array-query') return NUMBER_RESULT;
+    if (node.kind === 'raw-peek') return node.type >= 128 ? STRING_RESULT : NUMBER_RESULT;
+    if (node.kind === 'raw-address' || node.kind === 'raw-ptr') return NUMBER_RESULT;
+    if (node.kind === 'routine-address' || node.kind === 'indirect-call') return NUMBER_RESULT;
     if (node.kind === 'array-reduce')
         return node.name === 'SUM' && node.variable.name.endsWith('$') ? STRING_RESULT : NUMBER_RESULT;
-    if (['builtin', 'variable', 'struct-member', 'graphics-value'].includes(node.kind))
+    if (['builtin', 'variable', 'struct-member', 'graphics-value', 'host-value'].includes(node.kind))
         return node.name.endsWith('$') ? STRING_RESULT : NUMBER_RESULT;
     if (node.kind === 'call') {
-        if (functionTypes?.has(node.name)) return functionTypes.get(node.name);
+        if (functionTypes?.has(routineKey(node))) return functionTypes.get(routineKey(node));
         if (Object.hasOwn(pinFns, node.name)) return NUMBER_RESULT;
         // The discovery parse leaves calls unknown. In the final parse an
         // undefined FN retains the generator's existing undefined diagnostic.
@@ -441,6 +704,12 @@ function expressionTypes(node, functionTypes = null) {
     return 0;
 }
 
+// The reference stores a PROC/FN name including an opening parenthesis, so
+// PROCa and PROCa(...) are distinct routines. Hidden shared bodies carry a key.
+function routineKey(node) {
+    return node.key ?? node.name + (node.paren ?? (node.kind === 'definition' ? node.params.length > 0 : node.args?.length > 0) ? '(' : '');
+}
+
 function inferFunctionTypes(definitions) {
     const returns = new Map();
     const collect = (node, values) => {
@@ -451,7 +720,7 @@ function inferFunctionTypes(definitions) {
     for (const def of definitions.filter(def => def.name.startsWith('FN'))) {
         const values = [];
         collect(def.body, values);
-        returns.set(def.name, values);
+        returns.set(routineKey(def), values);
     }
     const types = new Map([...returns.keys()].map(name => [name, 0]));
     let changed;
@@ -485,13 +754,81 @@ const relops = {
     '>>>': '>>>'
 };
 
+// A failed inline IF guard enters the next ELSE clause. On the last
+// clause it can leave the entire record, even when its last statement returns.
+function endsInlineStatement(statement, terminalKinds) {
+    if (!statement) return false;
+    if (terminalKinds.includes(statement.kind)) return true;
+    if (statement.kind !== 'inline-if' || statement.clauses.length < 2) return false;
+    return !statement.clauses.at(-1).some(s => s.kind === 'inline-if-guard') &&
+        statement.clauses.every(clause => endsInlineStatement(clause.findLast(s => s.kind !== 'noop'), terminalKinds));
+}
+
 class Parser {
-    constructor(prepared, {dataExpression = false, functionTypes = null, allowFileIO = false} = {}) {
-        this.tokens = tokenize(prepared, {dataExpression});
+    constructor(prepared, {dataExpression = false, functionTypes = null, allowFileIO = false, allowCrispLibCRC16 = false, allowCrispLibSearch = false, allowCrispLibSort = false,
+        allowCrispLibPrng = false, allowCrispLibHex = false, allowCrispLibJson = false, allowCrispLibIni = false, allowCrispLibBase64 = false, allowCrispLibQ8 = false,
+        rejectDataStructures = false, memoryRefusal = defaultMemoryRefusal, sysRefusal = defaultSysRefusal, nativeHost = false,
+        chainRefusal = defaultChainRefusal, link = null, lowercase = false} = {}) {
+        // A linked program's tokens: the program's, then each library unit's,
+        // each stream ending in its own eof token.
+        this.tokens = link ? [tokenize(prepared, {dataExpression}),
+            ...link.units.map(unit => tokenize({...prepared, filename: unit.filename, lines: unit.records}))].flat()
+            : tokenize(prepared, {dataExpression, lowercase});
+        this.link = link;
+        // Index of the library unit being parsed, or null in the program.
+        this.linkUnit = null;
+        this.hasLibraries = !!link;
+        this.shadowedDefinitions = 0;
+        if (link) prepared = {...prepared, lines: [...prepared.lines, ...link.units.flatMap(unit => unit.records)]};
         this.hasContinuations = this.tokens.some(t => t.continued);
+        this.continuedBlockIfLines = new Set(this.tokens.flatMap(t => t.continuedBlockIfLines ?? []));
+        this.continuedInlineIfLines = new Set(this.tokens.flatMap(t => t.continuedInlineIfLines ?? []));
+        // BASIC line -> description for later records of ELSE-tail and WHEN
+        // joins. Entering one directly makes the reference join forward.
+        this.continuedEntryGuards = new Map(this.tokens.flatMap(t => t.continuedEntryGuards ?? []));
         this.dataExpression = dataExpression;
+        this.recover = dataExpression ? null : recoverySink;
+        this.rejectDataStructures = rejectDataStructures;
         this.functionTypes = functionTypes;
         this.allowFileIO = allowFileIO;
+        this.allowCrispLibCRC16 = allowCrispLibCRC16;
+        this.allowCrispLibSearch = allowCrispLibSearch;
+        this.allowCrispLibSort = allowCrispLibSort;
+        this.allowCrispLibPrng = allowCrispLibPrng;
+        this.allowCrispLibHex = allowCrispLibHex;
+        this.allowCrispLibJson = allowCrispLibJson;
+        this.allowCrispLibQ8 = allowCrispLibQ8;
+        this.allowCrispLibIni = allowCrispLibIni;
+        this.allowCrispLibBase64 = allowCrispLibBase64;
+        // Native programs compute host values themselves and run admitted
+        // filesystem commands with hosted file I/O; other targets need the
+        // graphics host for both.
+        this.nativeHost = nativeHost;
+        this.hasOSCommands = false;
+        // *LOWERCASE (liston bit 3): the first constant *LOWERCASE ON, and the
+        // first run-time OSCLI string that may select the command.
+        this.lowercaseCommand = null;
+        this.lowercaseOSCLI = null;
+        this.hasHostValues = false;
+        this.hasEval = false;
+        this.hasHostRoutines = false;
+        this.readsUserDirectory = false;
+        // P20-C5: CHAIN/RUN name$ and PTR()/^ of the host strings.
+        this.hasChain = false;
+        this.chainToken = null;
+        this.hasSystemStrings = false;
+        // null admits PAGE/HIMEM through hosted memory profile 1; otherwise
+        // the route's exact reason for refusing them.
+        this.memoryRefusal = memoryRefusal;
+        this.memoryToken = null;
+        // null admits SYS through the native SDL provider; otherwise the
+        // route's exact reason for refusing it.
+        this.sysRefusal = sysRefusal;
+        // Why CHAIN/RUN name$ cannot run on this route, or null on the native
+        // SDL route. A statement refusal, so recovery continues past it.
+        this.chainRefusal = chainRefusal;
+        this.hasSys = false;
+        this.rawMemoryToken = null;
         this.prepared = prepared;
         this.i = 0;
         this.filename = prepared.filename;
@@ -504,8 +841,13 @@ class Parser {
         this.hasReturnArrayParameters = false;
         this.hasPrivateBindings = false;
         this.hasArrayExpressions = false;
+        this.hasArrayRepoint = false;
         this.hasGosub = false;
         this.hasErrorTrapping = false;
+        // Revision 5 event handlers: ON CLOSE/TIME/MOVE/MOUSE/SYS bodies.
+        this.eventHandlers = [];
+        this.hasEvents = false;
+        this.inEventHandler = false;
         this.hasStructs = false;
         this.maxStructArrayDimensions = 0;
         this.hasFileIO = false;
@@ -517,12 +859,14 @@ class Parser {
         this.inInlineIf = false;
         this.inInlineElse = false;
         this.blockIfDepth = 0;
+        // Statement levels of the ELSE branches being parsed, innermost last.
+        this.sharedElseLevels = [];
     }
     get token() {
         return this.tokens[this.i];
     }
     is(value) {
-        return !['string', 'number', 'name', 'data'].includes(this.token.kind) && this.token.value === value;
+        return !['string', 'number', 'name', 'data', 'oscommand', 'sysvar'].includes(this.token.kind) && this.token.value === value;
     }
     take(value) {
         if (this.is(value)) return this.tokens[this.i++];
@@ -530,6 +874,10 @@ class Parser {
     }
     error(message, token = this.token, code = 'unsupported-syntax') {
         throw new CompileError(message, token, this.filename, code);
+    }
+    memoryProfile(t) {
+        if (this.memoryRefusal !== null) this.error(this.memoryRefusal, t, 'unsupported-memory-profile');
+        this.memoryToken ??= t;
     }
     expect(value) {
         const t = this.take(value);
@@ -540,6 +888,9 @@ class Parser {
         return this.token.kind === 'eof' || this.token.kind === 'eol' || this.is(':') || this.is('ELSE');
     }
     claimLineEntry(tok) {
+        // The end of a continued IF header belongs to its condition. It is
+        // not an independently executable empty record at the body's entry.
+        if (tok?.continuedBlockIfPart || tok?.continuedInlineIfPart || tok?.continuedRecordPart) return undefined;
         if (tok && tok.basicLine !== undefined && !this.seenLines.has(tok.basicLine)) {
             this.seenLines.add(tok.basicLine);
             return tok.basicLine;
@@ -606,7 +957,15 @@ class Parser {
                 return {kind: 'struct-array-query', name: nameTok.value, operand: nameTok, axis,
                     endLine: end.line, endBasicLine: end.basicLine, close, t};
             }
-            this.error('DIM(struct{}) raw byte-size layout is unsupported', t, 'forbidden-feature');
+            // DIM(s{}): the byte length of the structure's format (bbeval.c
+            // dimfunc), laid out as hosted memory profile 1 lays it out.
+            admitRawMemory(this, t, 'DIM(struct{})');
+            const ref = this.parseStructRef();
+            return {kind: 'struct-size', ref, endLine: this.tokens[this.i - 1].line, t};
+        }
+        if (this.token.kind === 'sysvar' && Object.hasOwn(VDU_STRUCTURES, this.token.value)) {
+            const ref = this.parseStructRef();
+            return {kind: 'number', value: String(VDU_STRUCTURES[ref.name].size), t};
         }
         const variable = this.wholeArrayOperand();
         let axis = null;
@@ -635,6 +994,9 @@ class Parser {
                 if (ft.kind !== 'name' || /^(PROC|FN)/.test(ft.value))
                     this.error('expected a structure member name', ft, 'syntax');
                 this.i++;
+                this.checkNumericMemberAdjacency(ft);
+                if (ft.numericMember && /(?:\$|%|#|&)$/.test(ft.value) && this.is('{'))
+                    this.error('a nested structure member cannot have a scalar type suffix', ft, 'syntax');
                 if (this.take('{')) {
                     if (this.take('}')) {
                         this.expect('=');
@@ -655,6 +1017,17 @@ class Parser {
         this.expect('}');
         return fields;
     }
+    checkNumericMemberAdjacency(member) {
+        if (!member.numericMember || !['(', '{', '.'].some(value => this.is(value))) return;
+        const delimiter = this.token;
+        if (delimiter.line !== member.line || delimiter.column !== member.column + member.value.length)
+            this.error('a numeric member name and its following delimiter must be adjacent', delimiter, 'syntax');
+        if (delimiter.value === '.') {
+            const next = this.tokens[this.i + 1];
+            if (next.line !== delimiter.line || next.column !== delimiter.column + 1)
+                this.error('a numeric member path must continue immediately after its dot', delimiter, 'syntax');
+        }
+    }
     checkStructLayoutCalls(node) {
         // BBCSDL constructs member metadata while evaluating these expressions.
         // Even a constant FN can disturb that construction state. Keep this
@@ -670,8 +1043,25 @@ class Parser {
         visit(node);
         return node;
     }
+    // A structure as a value (bbeval.c): its data pointer; a nested member
+    // a.b{} gives its offset in the parent's data. Structures then become
+    // views of raw memory (raw-memory.mjs, struct views).
+    structValue(node, t) {
+        admitRawMemory(this, t, 'a structure used as a value');
+        this.hasStructViews = true;
+        if (node.baseIndices)
+            this.error('an element of a structure array used as a value is outside the compiled subset', t, 'unsupported-raw-memory');
+        if (node.path.length)
+            return {kind: 'struct-offset', ref: {...node, path: node.path.slice(0, -1)}, member: node.path.at(-1), t};
+        return {kind: 'struct-value', ref: node, t};
+    }
     parseStructRef() {
         const t = this.token;
+        if (t.kind === 'sysvar' && Object.hasOwn(VDU_STRUCTURES, t.value)) {
+            const node = this.vduVariable(t);
+            if (node.kind !== 'sys-struct-ref') this.error('expected a structure reference ending with {}', t, 'syntax');
+            return node;
+        }
         if (t.kind !== 'name' || /^(PROC|FN)/.test(t.value))
             this.error('expected a structure reference', t, 'syntax');
         this.i++;
@@ -682,9 +1072,24 @@ class Parser {
     }
     parseStructAccess(nameTok) {
         this.hasStructs = true;
-        let baseIndices = null;
-        if (this.take('{')) {
-            if (this.take('(')) {
+        const pairs = [];
+        let baseIndices = null, previous = nameTok, numericPath = false;
+        const finish = node => {
+            // A numeric member can occur after alphabetic prefixes or optional
+            // {} markers. Validate the entire newly admitted path, including
+            // both sides of each dot, rather than only the numeric token.
+            if (numericPath) for (const [left, right] of pairs) {
+                if (right.line !== left.line || right.column !== left.column + left.value.length)
+                    this.error('numeric structure paths require adjacent names, dots and delimiters', right, 'syntax');
+            }
+            return node;
+        };
+        const baseOpen = this.take('{');
+        if (baseOpen) {
+            pairs.push([nameTok, baseOpen]);
+            const arrayOpen = this.take('(');
+            if (arrayOpen) {
+                pairs.push([baseOpen, arrayOpen]);
                 if (this.take(')')) {
                     this.expect('}');
                     if (!this.is('.'))
@@ -694,33 +1099,47 @@ class Parser {
                 baseIndices = this.list(')', () => this.expression());
                 if (!baseIndices.length) this.error('structure array subscript cannot be empty', nameTok, 'syntax');
             }
-            this.expect('}');
+            const beforeClose = arrayOpen ? this.tokens[this.i - 1] : baseOpen;
+            previous = this.expect('}');
+            pairs.push([beforeClose, previous]);
             if (!this.is('.'))
                 return {kind: 'struct-ref', base: nameTok.value, baseIndices, path: [], t: nameTok};
         }
         const path = [];
-        while (this.take('.')) {
+        while (this.is('.')) {
+            const dot = this.take('.');
             const ft = this.token;
             if (ft.kind !== 'name' || /^(PROC|FN)/.test(ft.value))
                 this.error('expected a structure member name after .', ft, 'syntax');
             this.i++;
-            if (this.take('{')) {
-                this.expect('}');
+            numericPath ||= !!ft.numericMember;
+            pairs.push([previous, dot], [dot, ft]);
+            if (/(?:\$|%|#|&)$/.test(ft.value) && (this.is('{') || this.is('.')))
+                this.error('a nested structure member cannot have a scalar type suffix', ft, 'syntax');
+            const open = this.take('{');
+            if (open) {
+                previous = this.expect('}');
+                pairs.push([ft, open], [open, previous]);
                 path.push(ft.value);
                 if (!this.is('.'))
-                    return {kind: 'struct-ref', base: nameTok.value, baseIndices, path, t: nameTok};
+                    return finish({kind: 'struct-ref', base: nameTok.value, baseIndices, path, t: nameTok});
             } else if (this.is('.')) {
+                previous = ft;
                 path.push(ft.value);
             } else {
-                const indices = this.take('(') ? this.list(')', () => this.expression()) : null;
+                const arrayOpen = this.take('(');
+                if (arrayOpen) pairs.push([ft, arrayOpen]);
+                const indices = arrayOpen ? this.list(')', () => this.expression()) : null;
                 if (indices?.length === 0)
                     this.error('whole-array structure member expressions are outside the compiled subset', ft, 'unsupported-array-expression');
-                return {kind: 'struct-member', base: nameTok.value, baseIndices, path, field: ft.value, indices, name: ft.value, t: ft};
+                return finish({kind: 'struct-member', base: nameTok.value, baseIndices, path, field: ft.value, indices, name: ft.value, t: ft});
             }
         }
         this.error('incomplete structure member reference', nameTok, 'syntax');
     }
     callArgument() {
+        const routine = parseRoutineReference(this);
+        if (routine) return routine;
         const t = this.token, open = this.tokens[this.i + 1], close = this.tokens[this.i + 2];
         if (t.kind === 'name' && !/^(PROC|FN)/.test(t.value) &&
             open?.kind === 'operator' && open.value === '(' && close?.kind === 'operator' && close.value === ')') {
@@ -740,11 +1159,407 @@ class Parser {
         const argument = this.expression();
         // RETURN actuals are writable names (possibly subscripted), not
         // arbitrary expressions that happen to reduce to a variable node.
-        return {...argument, callLvalue: (argument.kind === 'variable' || argument.kind === 'struct-member') && argument.t === t,
+        return {...argument, callLvalue: argument.kind === 'variable' ? argument.t === t :
+            argument.kind === 'struct-member' && t.kind === 'name' && t.value === argument.base,
             callEndLine: this.tokens[this.i - 1].line};
     }
     graphics(t) {
         this.graphicsToken ??= t;
+    }
+    // CHAIN name$ and RUN name$ (bbexec.c TCHAIN; RUN with an argument is
+    // CHAIN). The native SDL renderer is the pinned BBCSDL interpreter: it
+    // loads and runs the file in the same window, with the state the
+    // reference keeps (graphics ABI revision 5, operation 80). Bare RUN
+    // restarts this program and stays refused. The route is checked after
+    // parsing (compileLinkedSource).
+    chain(t) {
+        if (t.value === 'RUN' && this.endStatement())
+            this.error('RUN restarts the program with its variables cleared; that is outside the compiled subset', t, 'forbidden-feature');
+        if (this.chainRefusal !== null)
+            this.error(`${t.value} runs the chained program in the native SDL renderer's BBCSDL interpreter; ${this.chainRefusal}`, t, 'unsupported-chain');
+        this.chainToken ??= t;
+        this.graphics(t);
+        this.hasChain = true;
+        this.hasOSCommands = true;
+        this.hasHostValues = true;
+        return {kind: 'chain', value: this.expression(), t};
+    }
+    // ON CLOSE/TIME/MOVE/MOUSE/SYS [LOCAL] (OFF | handler). As in bbexec.c,
+    // LOCAL saves the previous trap for restoration at the routine's exit,
+    // OFF clears it and continues the record, and a handler is the rest of
+    // the logical line, skipped at registration.
+    eventTrap(t, event) {
+        this.graphics(t);
+        this.hasEvents = true;
+        const kind = EVENT_KINDS[event.value];
+        const isLocal = !!this.take('LOCAL');
+        if (isLocal && !this.context)
+            this.error(`ON ${event.value} LOCAL is only valid inside PROC or FN`, t, 'syntax');
+        if (this.take('OFF')) return {kind: 'event-trap', event: kind, isLocal, id: 0, t};
+        if (this.inEventHandler)
+            this.error('an event handler that registers another handler is outside the compiled subset', event,
+                'unsupported-event-handler');
+        if (this.inInlineIf)
+            this.error(`ON ${event.value} inside a single-line IF makes ELSE part of the handler; this form is outside the compiled subset`,
+                event, 'unsupported-event-handler');
+        const handler = [];
+        this.inEventHandler = true;
+        try {
+            while (this.token.kind !== 'eol' && this.token.kind !== 'eof') {
+                if (this.take(':')) continue;
+                const stmt = this.statement();
+                handler.push(stmt);
+                if (!this.take(':')) {
+                    if (stmt.kind !== 'noop' && !this.endStatement())
+                        this.error(`unexpected ${this.token.value} after statement`, this.token, 'syntax');
+                    break;
+                }
+            }
+        } finally {
+            this.inEventHandler = false;
+        }
+        this.checkEventHandler(handler, event);
+        const id = this.eventHandlers.length + 1;
+        this.eventHandlers.push({id, event: kind, body: handler, context: this.context, t});
+        return {kind: 'event-trap', event: kind, isLocal, id, t};
+    }
+    // A handler runs in whatever dynamic scope is current, so it may use
+    // only statements that do not name the registering frame's control
+    // flow. Every path must end with RETURN, QUIT, END or ERROR: in the
+    // reference, a path that leaves the line continues with the program
+    // after the registration, which no compiled handler reproduces.
+    checkEventHandler(body, event) {
+        const walk = list => {
+            for (const s of list) {
+                if (s.kind === 'inline-if') { s.clauses.forEach(walk); continue; }
+                if (s.kind === 'event-trap' && s.id === 0 && !s.isLocal) continue;
+                if (!EVENT_HANDLER_STATEMENTS.has(s.kind))
+                    this.error(`${s.t.value ?? s.kind} inside an ON ${event.value} handler is outside the compiled subset`,
+                        s.t, 'unsupported-event-handler');
+            }
+        };
+        walk(body);
+        if (!endsInlineStatement(body.findLast(s => s.kind !== 'noop'), ['event-return', 'quit', 'end', 'error']))
+            this.error(`an ON ${event.value} handler path can continue past its line; end every path with RETURN, QUIT, END or ERROR`,
+                event, 'unsupported-event-handler');
+    }
+    // RESTORE LOCAL unwinds the routine's own stack records up to its
+    // PROC/FN frame: LOCALs, formals, local arrays, LOCAL event traps and
+    // ON ERROR LOCAL handlers. Loop records are discarded too, so the only
+    // compiled form never continues the routine: the rest of its statement
+    // list is simple statements ending in ERROR (checked by the generator).
+    restoreLocal(t) {
+        this.take('LOCAL');
+        if (!this.context)
+            this.error('RESTORE LOCAL is only valid inside PROC or FN', t, 'syntax');
+        this.hasErrorTrapping = true;
+        this.context.restoresLocal = true;
+        return {kind: 'restore-local', t};
+    }
+    // A static star command, or an OSCLI whose whole string is a literal:
+    // the reference's own classification of the text selects the compiled
+    // form (os-command.mjs). *ESC, *SYS and *KEY keep their dedicated host
+    // operations; every other admitted command runs through the run-time
+    // dispatcher, which executes the same text. Refused commands are refused
+    // by their resolved name, including the RUN fallback for unmatched words.
+    osCommand(t, text = t.command) {
+        const resolved = resolveOSCommand(text);
+        if (resolved.kind === 'empty') return {kind: 'noop', t};
+        if (resolved.name === 'esc') {
+            const state = parseOnOff(text.slice(resolved.argumentOffset));
+            if (!state)
+                this.error('*ESC arguments with more than eight significant hexadecimal digits have host-library-dependent values',
+                    t, 'unsupported-os-command');
+            this.graphics(t);
+            return {kind: 'graphics-command', operation: 17,
+                args: [{kind: 'number', value: state.on ? '0' : '1', t}], t};
+        }
+        if (resolved.name === 'sys') {
+            // The host stores the %i value in its char-sized *SYS flag byte.
+            const flags = parseCInteger(text.slice(resolved.argumentOffset));
+            if (!flags)
+                this.error('*SYS arguments of magnitude 2^31 or more have host-library-dependent values',
+                    t, 'unsupported-os-command');
+            this.graphics(t);
+            return {kind: 'graphics-command', operation: 18,
+                args: [{kind: 'number', value: String(flags.value & 255), t}], t};
+        }
+        if (resolved.name === 'key') {
+            const definition = parseKeyCommand(text.slice(resolved.argumentOffset));
+            if (definition.error)
+                this.error({
+                    'bad-key': '*KEY requires a key number from 1 to 24; the reference raises error 251 (Bad key)',
+                    'bad-string': '*KEY has an unterminated quoted string; the reference raises error 253 (Bad string)',
+                    'escape-past-end': '*KEY ends inside a | escape, which reads past the reference line buffer'
+                }[definition.error], t, 'unsupported-os-command');
+            this.graphics(t);
+            return {kind: 'graphics-bytes', operation: 20, bytes: [definition.key, ...definition.bytes], t};
+        }
+        const decision = this.osCommandDecision(resolved.name, text.slice(resolved.argumentOffset), t);
+        if (decision === 'noop') return {kind: 'noop', t};
+        // bbccli.c LOWERCASE: liston bit 3 on or off.
+        if (decision.action === 'lowercase') return {kind: 'lowercase', on: decision.on, t};
+        return {kind: 'os-command', text, t};
+    }
+    // The compile-time part of a command whose name is known: refuse it, or
+    // record what the run-time dispatcher needs (graphics host, file I/O).
+    osCommandDecision(name, argument, t) {
+        const decision = classifyOSCommand(name, argument);
+        if (decision.action === 'refuse') this.error(decision.reason, t, 'unsupported-os-command');
+        if (decision.action === 'noop') return 'noop';
+        if (decision.action === 'lowercase') {
+            if (decision.on) this.lowercaseCommand ??= t;
+            return decision;
+        }
+        this.hasOSCommands = true;
+        if (decision.family === 'host') this.graphics(t);
+        else if (decision.family === 'process') {
+            // *RUN: the reference's system(), on a native POSIX host only.
+            if (!this.nativeHost)
+                this.error('OS command *RUN launches a host process; only the native target runs one', t, 'unsupported-os-command');
+            if (!this.allowFileIO)
+                this.error('OS command *RUN launches a host process; enable file I/O for the native target', t, 'unsupported-os-command');
+        } else if (decision.family === 'catalogue') {
+            // *DIR formats with COUNT and WIDTH, which this program owns:
+            // run the port here, never in a graphics host.
+            if (!this.nativeHost || !this.allowFileIO)
+                this.error('OS command *DIR prints a directory listing laid out by the interpreter\'s own COUNT and WIDTH; ' +
+                    'only the native target with file I/O enabled runs it', t, 'unsupported-os-command');
+        } else if (decision.family === 'files') {
+            if (!this.nativeHost) this.graphics(t);
+            else if (!this.allowFileIO)
+                this.error(`OS command *${name.toUpperCase()} needs hosted file I/O; enable file I/O for the native target`,
+                    t, 'unsupported-os-command');
+        }
+        return 'run';
+    }
+    // OSCLI: a literal string is a static command. A string whose literal
+    // prefix decides the reference lookup is checked by that name; any other
+    // string reaches the run-time dispatcher, which refuses an unsupported
+    // command with its resolved name when it executes.
+    osCli(t) {
+        const value = this.expression();
+        const prefix = stringPrefix(value);
+        if (prefix?.complete && !prefix.text.includes('\0')) {
+            const cr = prefix.text.indexOf('\r');
+            return this.osCommand(t, cr < 0 ? prefix.text : prefix.text.slice(0, cr));
+        }
+        this.hasOSCommands = true;
+        const resolved = prefix && resolveOSCommandPrefix(prefix.text);
+        // A run-time string that may select *LOWERCASE may set the flag.
+        if (resolved?.kind !== 'empty' && !(resolved?.kind === 'command' && resolved.name !== 'lowercase'))
+            this.lowercaseOSCLI ??= t;
+        if (resolved?.kind === 'command' && !['esc', 'sys', 'key'].includes(resolved.name))
+            this.osCommandDecision(resolved.name, undefined, t);
+        else if (resolved?.kind === 'command') this.graphics(t);
+        return {kind: 'oscli', value, t};
+    }
+    // SYS (graphics ABI revision 5, operation 22). The call executes in
+    // the native SDL renderer. See src/compiler/sys-call.mjs for the
+    // provider table and what each class reproduces.
+    // W1b: @vdu%, @vdu{}, @char{} and @size{} live in the native SDL
+    // renderer. Members become indirections at renderer addresses (the raw
+    // memory runtime carries them there); @vdu% is the renderer's vduvar.
+    vduVariable(t) {
+        this.i++;
+        this.sysRoute(t, 'unsupported-system-variable');
+        admitRawMemory(this, t, `the VDU variable ${t.value}`);
+        this.hasVduVariables = true;
+        const adjacentTo = (left, right) => right.line === left.line && right.column === left.column + String(left.value).length;
+        if (t.value === '@vdu%') {
+            const pointer = {kind: 'vdu-pointer', t, endLine: t.line};
+            const op = this.token;
+            if ((this.is('!') || this.is('?')) && adjacentTo(t, op)) {
+                this.i++;
+                return {kind: 'raw-peek', type: op.value === '?' ? 1 : 4, address: null, base: pointer, offset: this.primary(), t: op};
+            }
+            return pointer;
+        }
+        const layout = VDU_STRUCTURES[t.value];
+        if (this.is('{')) {
+            if (!adjacentTo(t, this.token)) this.error('a structure name and its opening brace must be adjacent', this.token, 'syntax');
+            this.i++;
+            this.expect('}');
+            if (!this.is('.')) return {kind: 'sys-struct-ref', name: t.value, index: layout.index, t, endLine: t.line};
+        }
+        const path = [];
+        let previous = this.tokens[this.i - 1];
+        while (this.is('.') && adjacentTo(previous, this.token)) {
+            const dot = this.tokens[this.i++], ft = this.token;
+            if (ft.kind !== 'name' || /^(PROC|FN)/.test(ft.value) || !adjacentTo(dot, ft))
+                this.error('expected a structure member name after .', ft, 'syntax');
+            this.i++;
+            path.push(ft.value);
+            previous = ft;
+            if (this.is('{')) {
+                this.i++;
+                previous = this.expect('}');
+            }
+        }
+        if (!path.length) this.error(`system variable ${t.value} needs a member or {}`, t, 'unsupported-system-variable');
+        if (this.is('(') && adjacentTo(previous, this.token))
+            this.error(`${t.value}{} has no array members`, this.token, 'unsupported-system-variable');
+        const member = resolveVduMember(t.value, path);
+        if (member.error) this.error(member.error, t, 'unsupported-system-variable');
+        return {kind: 'raw-peek', type: member.type, address: {kind: 'vdu-address', offset: member.offset, t},
+            base: null, offset: null, t, vdu: `${t.value}.${path.join('.')}`, endLine: previous.line};
+    }
+    // A renderer handle followed directly by ! or ? (@hpal%!n): an
+    // indirection at a renderer address.
+    sysVariableInfix(node) {
+        const op = this.token, t = node.t;
+        if (!(this.is('!') || this.is('?')) || op.line !== t.line || op.column !== t.column + t.value.length) return node;
+        admitRawMemory(this, op, 'indirection');
+        this.i++;
+        return {kind: 'raw-peek', type: op.value === '?' ? 1 : 4, address: null, base: node, offset: this.primary(), t: op};
+    }
+    sysRoute(t, code = 'unsupported-sys-call') {
+        if (this.sysRefusal !== null) this.error(this.sysRefusal, t, code);
+        this.hasSys = true;
+        this.graphics(t);
+    }
+    sysNameEnd(token) {
+        return token.kind === 'eof' || token.kind === 'eol' ||
+            (!['string', 'number', 'name', 'data', 'oscommand', 'sysvar'].includes(token.kind) &&
+                [',', ':', 'ELSE', 'TO'].includes(token.value));
+    }
+    sysEntry(name, t, functionForm = false) {
+        const entry = sysProvider(name);
+        if (!entry)
+            this.error(`SYS "${name}" is not in the native SDL provider table`, t, 'unsupported-sys-call');
+        if (entry.kind === 'refused')
+            this.error(`SYS "${name}" is refused: ${entry.reason}`, t, 'unsupported-sys-call');
+        if (functionForm && entry.kind !== 'call' && entry.kind !== 'absent')
+            this.error(`SYS("${name}") is not in the native SDL provider table`, t, 'unsupported-sys-call');
+        // A shell runs in the program's directory: every SYS call first
+        // gives the renderer this program's directory (operation 42).
+        if (entry.shell) this.hasOSCommands = true;
+        return entry;
+    }
+    // A function name may be a string literal only: the table is checked
+    // here. A numeric expression is an address that the renderer returned.
+    sysStatement(t) {
+        this.sysRoute(t);
+        const first = this.token;
+        if (first.kind === 'string' && this.sysNameEnd(this.tokens[this.i + 1])) {
+            this.i++;
+            const name = first.value, entry = this.sysEntry(name, first);
+            if (entry.kind === 'absent') {
+                // Missing in the renderer: error 51 before any argument is
+                // evaluated, so the reference never reads the rest. Present:
+                // refused before the arguments as well.
+                this.skipSysTail();
+                return {kind: 'sys-call', name, absent: entry.platform, args: [], variables: [], t,
+                    endLine: this.tokens[this.i - 1].line};
+            }
+            const args = this.sysArguments(name, entry);
+            const variables = this.sysDestination(name);
+            return {kind: 'sys-call', name, entry, args, variables, t, endLine: this.tokens[this.i - 1].line};
+        }
+        if (first.kind === 'string')
+            this.error('SYS with a computed function name is outside the native SDL provider table; name the function with a string literal',
+                first, 'unsupported-sys-call');
+        const address = this.expression();
+        const type = expressionTypes(address, this.functionTypes);
+        if (this.functionTypes && type !== NUMBER_RESULT)
+            this.error('SYS with a computed function name is outside the native SDL provider table; name the function with a string literal',
+                first, 'unsupported-sys-call');
+        const args = this.sysArguments(null, null);
+        const variables = this.sysDestination(null);
+        return {kind: 'sys-call', address, args, variables, t, endLine: this.tokens[this.i - 1].line};
+    }
+    sysArguments(name, entry) {
+        const args = [], label = name === null ? 'SYS by address' : `SYS "${name}"`;
+        while (this.take(',')) {
+            const at = this.token, index = args.length + 1;
+            // A pointer parameter (sys-call.mjs, 'ptr4' and 'rect') copies
+            // the bytes an address in this program names into the renderer
+            // around the call; any other parameter would receive the address.
+            const pointer = entry ? sysPointerParam(entry.params[args.length]) : null;
+            if (this.is('^') && !pointer)
+                this.error(`${label} argument ${index} passes an address in the compiled program's memory (^), which the renderer process cannot use`,
+                    at, 'unsupported-sys-call');
+            if (this.is('^')) {
+                const argument = this.expression();
+                if (argument.kind !== 'raw-address' && argument.kind !== 'struct-member-address' && argument.kind !== 'vdu-address')
+                    this.error(`${label} argument ${index} must be ^variable alone; the provider copies the ${pointer.bytes} bytes it names`,
+                        at, 'unsupported-sys-call');
+                args.push({kind: 'sys-pointer-arg', value: argument, bytes: pointer.bytes, write: pointer.write, t: at});
+                continue;
+            }
+            if (at.kind === 'keyword' && at.value === 'PTR' && this.tokens[this.i + 1]?.value === '(')
+                this.error(`${label} argument ${index} passes PTR(), an address in the compiled program's memory`,
+                    at, 'unsupported-sys-call');
+            if (at.kind === 'name' && ['{', '.'].includes(this.tokens[this.i + 1]?.value) &&
+                this.tokens[this.i + 1]?.kind === 'operator') {
+                const saved = this.i;
+                this.i++;
+                const node = this.parseStructAccess(at);
+                // BBCSDL passes a structure's data address. Its bytes are
+                // copied into renderer memory for the call and back after it.
+                if (node.kind === 'struct-ref' && (this.is(',') || this.is('TO') || this.endStatement())) {
+                    admitRawMemory(this, at, 'a structure argument');
+                    args.push({kind: 'sys-struct-arg', ref: node, t: at});
+                    continue;
+                }
+                this.i = saved;
+                if (node.kind === 'struct-ref' || node.kind === 'struct-array-ref')
+                    this.error(`${label} argument ${index} passes the structure ${at.value}{} inside an expression; only a whole structure argument is copied to the renderer`,
+                        at, 'unsupported-sys-call');
+            }
+            const argument = this.expression();
+            if (entry && (entry.params[args.length] === 'int' || pointer) &&
+                expressionTypes(argument, this.functionTypes) === STRING_RESULT)
+                this.error(`${label} argument ${index} is a string where the function takes an integer or pointer`,
+                    at, 'unsupported-sys-call');
+            // A computed pointer may still name this program's memory; the
+            // run time decides (cb_sys_pointer_in).
+            args.push(pointer ? {kind: 'sys-pointer-arg', value: argument, bytes: pointer.bytes, write: pointer.write, t: at} : argument);
+        }
+        if (entry && args.length < entry.params.length)
+            this.error(`${label} needs ${entry.params.length} argument${entry.params.length === 1 ? '' : 's'}; with fewer it reads registers the reference leaves undefined`,
+                this.token, 'unsupported-sys-call');
+        if (args.length > 255) this.error(`${label} has more than 255 arguments`, this.token, 'unsupported-sys-call');
+        return args;
+    }
+    // TO stores the result as BBCSDL does for 32-bit (%) and 64-bit (%%)
+    // integer variables. Other destinations change the call (a real
+    // destination uses the floating-point return register on ARM).
+    sysDestination(name) {
+        const to = this.take('TO');
+        if (!to) return [];
+        const label = name === null ? 'SYS by address' : `SYS "${name}"`, at = this.token;
+        const variable = this.variable();
+        if (variable.kind !== 'variable' || variable.indices !== null || !/[A-Za-z0-9_`@]%%?$/.test(variable.name))
+            this.error(`${label} TO needs a scalar integer variable (% or %%); other destinations change how BBCSDL calls the function`,
+                at, 'unsupported-sys-call');
+        return [variable];
+    }
+    // The argument text of a call that cannot happen is never interpreted.
+    skipSysTail() {
+        let depth = 0;
+        for (;;) {
+            const token = this.token;
+            if (token.kind === 'eof' || token.kind === 'eol') return;
+            const operator = !['string', 'number', 'name', 'data', 'oscommand', 'sysvar'].includes(token.kind);
+            if (depth <= 0 && operator && (token.value === ':' || token.value === 'ELSE')) return;
+            if (operator && ['(', '[', '{'].includes(token.value)) depth++;
+            if (operator && [')', ']', '}'].includes(token.value)) depth--;
+            this.i++;
+        }
+    }
+    // SYS(name$) or SYS name$ in an expression: the renderer's sysadr().
+    sysFunction(t) {
+        this.sysRoute(t);
+        const open = this.take('(');
+        const literal = this.token;
+        if (literal.kind !== 'string' || (open ? this.tokens[this.i + 1]?.value !== ')' : false))
+            this.error('SYS() with a computed function name is outside the native SDL provider table; name the function with a string literal',
+                literal, 'unsupported-sys-call');
+        this.i++;
+        if (open) this.expect(')');
+        this.sysEntry(literal.value, literal, true);
+        return {kind: 'sys-address', name: literal.value, t, endLine: this.tokens[this.i - 1].line};
     }
     arrayAssignment(variable, op, t) {
         // Array operands are staged in destination storage type from left to
@@ -796,6 +1611,19 @@ class Parser {
         const t = this.token;
         if (this.is('SPC') || this.is('TAB'))
             this.error('SPC and TAB are supported only as PRINT formatting items', t, 'unsupported-print-format');
+        if (!this.dataExpression && t.kind === 'keyword' && t.value === 'PTR' && this.tokens[this.i + 1]?.value === '(')
+            return parsePtr(this);
+        if (!this.dataExpression && t.kind === 'operator' && rawUnaryOperators.has(t.value)) return parseRawUnary(this);
+        if (!this.dataExpression && t.kind === 'operator' && t.value === '^' && this.tokens[this.i + 1]?.kind === 'sysvar' &&
+            Object.hasOwn(VDU_STRUCTURES, this.tokens[this.i + 1].value)) {
+            // ^@vdu.l.x%: the member's renderer address.
+            this.i++;
+            const node = this.vduVariable(this.token);
+            if (node.kind !== 'raw-peek')
+                this.error(`^ of a whole system structure is the address of its descriptor in the interpreter's variable list`, t, 'unsupported-system-variable');
+            return {...node.address, t};
+        }
+        if (!this.dataExpression && t.kind === 'operator' && t.value === '^') return parseAddressOf(this);
         if (t.kind === 'keyword' && fileIOKeywords.has(t.value) && !this.allowFileIO)
             this.error(fileIODiagnostic, t, 'unsupported-file-io');
         if (this.allowFileIO && (this.take('OPENIN') || this.take('OPENOUT') || this.take('OPENUP'))) {
@@ -808,6 +1636,28 @@ class Parser {
             this.hasFileIO = true;
             this.expect('#');
             return {kind: 'file-query', op: t.value, ch: this.primary(), t};
+        }
+        if (t.kind === 'keyword' && (t.value === 'PAGE' || t.value === 'HIMEM')) {
+            this.memoryProfile(t);
+            this.i++;
+            return {kind: 'memory-value', name: t.value, t};
+        }
+        if (t.kind === 'keyword' && t.value === 'SYS') {
+            this.i++;
+            return this.sysFunction(t);
+        }
+        if (t.kind === 'keyword' && t.value === 'EVAL' && !this.dataExpression) {
+            // Run-time EVAL (src/compiler/eval.mjs): the operand is an item.
+            if (!this.nativeHost)
+                this.error('EVAL needs the native target: its run-time evaluator reads the program\'s variables by name and the host\'s @ values', t, 'unsupported-eval');
+            this.i++;
+            const value = this.primary();
+            this.hasEval = true;
+            // EVAL may name @lib$ @dir$ @usr$ @tmp$ @cmd$ @platform%.
+            this.hasHostValues = true;
+            this.hasOSCommands = true;
+            this.readsUserDirectory = true;
+            return {kind: 'eval', value, t, endLine: this.tokens[this.i - 1].line};
         }
         if (t.kind === 'keyword' && forbidden.has(t.value))
             this.error(forbidden.get(t.value), t, 'forbidden-feature');
@@ -869,7 +1719,11 @@ class Parser {
         if (this.take('GET') || this.take('GET$')) {
             if (this.allowFileIO && t.value === 'GET$' && this.take('#')) {
                 this.hasFileIO = true;
-                return {kind: 'file-query', op: 'GET$', ch: this.primary(), t};
+                // GET$#ch, GET$#ch BY count, GET$#ch TO terminator: each
+                // operand is an item, as the reference's itemi() reads it.
+                const ch = this.primary();
+                const mode = this.take('BY') ? 1 : this.take('TO') ? 2 : 0;
+                return {kind: 'file-query', op: 'GET$', ch, mode, ...(mode ? {operand: this.primary()} : {}), t};
             }
             this.graphics(t);
             if (this.is('#'))
@@ -885,7 +1739,63 @@ class Parser {
             }
             return {kind: 'graphics-value', name: t.value, operation: 4, args: [], endLine: t.line, t};
         }
+        if (t.kind === 'sysvar' && isVduVariable(t.value)) {
+            const node = this.vduVariable(t);
+            // A structure as a value is its data address (bbeval.c).
+            if (node.kind === 'sys-struct-ref')
+                return {kind: 'vdu-address', offset: VDU_STRUCTURES[node.name].base, t, endLine: t.line};
+            return node;
+        }
+        if (t.kind === 'sysvar') {
+            this.i++;
+            const eventValue = EVENT_VALUES.indexOf(t.value);
+            if (eventValue >= 0) {
+                // Set by each delivered event, like getevt's iMsg/wParam/lParam.
+                this.graphics(t);
+                this.hasEvents = true;
+                return {kind: 'event-value', index: eventValue, t};
+            }
+            if (Object.hasOwn(SYS_VARIABLES, t.value)) {
+                // A renderer handle: meaningful only as a value passed back
+                // to the renderer's SYS, or compared.
+                this.sysRoute(t, 'unsupported-system-variable');
+                return this.sysVariableInfix({kind: 'sys-variable', name: t.value, variable: SYS_VARIABLES[t.value], t, endLine: t.line});
+            }
+            const selector = hostStringSelectors[t.value];
+            if (selector || t.value === '@platform%') {
+                // W1a: the host's directories, command line and platform.
+                this.hasHostValues = true;
+                this.hasOSCommands = true;
+                if (t.value === '@usr$') this.readsUserDirectory = true;
+                if (!this.nativeHost) this.graphics(t);
+                return {kind: 'host-value', name: t.value, selector: selector ?? 6, endLine: t.line, t};
+            }
+            if (t.value === '@fn%') {
+                // fnarr: the interpreter's entry points (host-routines.mjs).
+                admitRawMemory(this, t, '@fn%()');
+                this.hasHostRoutines = true;
+                this.expect('(');
+                const index = this.expression();
+                this.expect(')');
+                return {kind: 'fn-entry', index, endLine: this.tokens[this.i - 1].line, t};
+            }
+            if (t.value !== '@flags%')
+                this.error(`system variable ${t.value} is outside the compiled subset`, t, 'unsupported-system-variable');
+            // The host owns *TEMPO, *SYS, *REFRESH and the interpreter flag
+            // byte; read the whole little-endian word from it each time.
+            this.graphics(t);
+            return {kind: 'graphics-value', name: t.value, operation: 19, args: [], endLine: t.line, t};
+        }
         if (this.take('INKEY') || this.take('INKEY$')) {
+            // INKEY(-256) identifies the interpreter: bbccon.c answers 's'
+            // without a window, so a native program without graphics keeps it.
+            const values = this.tokens.slice(this.i, this.i + 4).map(token => token?.value);
+            if (this.nativeHost && ((values[0] === '(' && values[1] === '-' && values[2] === '256' && values[3] === ')') ||
+                (values[0] === '-' && values[1] === '256' && !['(', '.'].includes(values[2])))) {
+                const argument = this.primary();
+                return {kind: 'graphics-value', name: t.value, operation: 3, args: [argument], identity: true,
+                    endLine: this.tokens[this.i - 1].line, t};
+            }
             this.graphics(t);
             const argument = this.primary();
             return {kind: 'graphics-value', name: t.value, operation: 3, args: [argument],
@@ -901,6 +1811,7 @@ class Parser {
             const variable = this.arrayReductionOperand();
             return {kind: 'array-reduce', name: 'MOD', variable, endLine: this.tokens[this.i - 1].line, t};
         }
+        if (t.kind === 'keyword' && t.value === 'FN' && !this.dataExpression) return parseIndirectCall(this);
         if (t.kind === 'keyword' && functions.has(t.value)) {
             this.i++;
             let args = [];
@@ -910,15 +1821,101 @@ class Parser {
             else if (t.value !== 'RND') args = [this.primary()];
             return {kind: 'builtin', name: t.value, args, hex, endLine: this.tokens[this.i - 1].line, t};
         }
+        if (t.kind === 'name' && this.allowCrispLibIni && !this.dataExpression &&
+            (['FNcliniput', 'FNclinifield'].includes(t.value))) {
+            this.i++;
+            this.expect('(');
+            const args = this.list(')', () => this.expression());
+            if (args.length !== 2) this.error(t.value + ' expects two arguments', t, 'arity');
+            this.hasCrispLibIni = true;
+            return {kind: 'ini-call', name: t.value, args, endLine: this.tokens[this.i - 1].line, t};
+        }
+        if (t.kind === 'name' && this.allowCrispLibBase64 && !this.dataExpression &&
+            (['FNclb64put', 'FNclb64read'].includes(t.value))) {
+            this.i++;
+            this.expect('(');
+            const args = this.list(')', () => this.expression());
+            if (args.length !== 2) this.error(t.value + ' expects two arguments', t, 'arity');
+            this.hasCrispLibBase64 = true;
+            return {kind: 'base64-call', name: t.value, args, endLine: this.tokens[this.i - 1].line, t};
+        }
+        if (t.kind === 'name' && this.allowCrispLibJson && !this.dataExpression &&
+            (['FNcljsonput', 'FNcljsontokens', 'FNcljsonfield'].includes(t.value))) {
+            this.i++;
+            this.expect('(');
+            const args = this.list(')', () => this.expression());
+            if (args.length !== 2) this.error(t.value + ' expects two arguments', t, 'arity');
+            this.hasCrispLibJson = true;
+            return {kind: 'json-call', name: t.value, args, endLine: this.tokens[this.i - 1].line, t};
+        }
+        if (t.kind === 'name' && this.allowCrispLibQ8 && !this.dataExpression && t.value === 'FNclq8mul') {
+            this.i++;
+            this.expect('(');
+            const args = this.list(')', () => this.expression());
+            if (args.length !== 2) this.error('FNclq8mul expects two arguments', t, 'arity');
+            this.hasCrispLibQ8 = true;
+            return {kind: 'q8-mul', args, endLine: this.tokens[this.i - 1].line, t};
+        }
+        if (t.kind === 'name' && this.allowCrispLibHex && !this.dataExpression && t.value === 'FNclhexpair') {
+            this.i++;
+            this.expect('(');
+            const args = this.list(')', () => this.expression());
+            if (args.length !== 2) this.error('FNclhexpair expects two arguments', t, 'arity');
+            this.hasCrispLibHex = true;
+            return {kind: 'hex-pair', args, endLine: this.tokens[this.i - 1].line, t};
+        }
+        if (t.kind === 'name' && this.allowCrispLibPrng && !this.dataExpression && t.value === 'FNclprngnext') {
+            this.i++;
+            this.expect('(');
+            const args = this.list(')', () => this.expression());
+            if (args.length !== 1) this.error('FNclprngnext expects one argument', t, 'arity');
+            this.hasCrispLibPrng = true;
+            return {kind: 'prng-next', args, endLine: this.tokens[this.i - 1].line, t};
+        }
+        if (t.kind === 'name' && this.allowCrispLibSort && !this.dataExpression && t.value === 'FNclsortafter') {
+            this.i++;
+            this.expect('(');
+            const args = this.list(')', () => this.expression());
+            if (args.length !== 2) this.error('FNclsortafter expects two arguments', t, 'arity');
+            this.hasCrispLibSort = true;
+            return {kind: 'sort-scalar', args, endLine: this.tokens[this.i - 1].line, t};
+        }
+        if (t.kind === 'name' && this.allowCrispLibSearch && !this.dataExpression &&
+            (t.value === 'FNclsearchmid' || t.value === 'FNclsearchstep')) {
+            this.i++;
+            this.expect('(');
+            const args = this.list(')', () => this.expression());
+            const arity = t.value === 'FNclsearchmid' ? 2 : 4;
+            if (args.length !== arity) this.error(`${t.value} expects ${arity} arguments`, t, 'arity');
+            this.hasCrispLibSearch = true;
+            return {kind: 'search-scalar', name: t.value, args, endLine: this.tokens[this.i - 1].line, t};
+        }
+        if (t.kind === 'name' && t.value === 'FNclcrc16' && this.allowCrispLibCRC16 && !this.dataExpression) {
+            this.i++;
+            this.expect('(');
+            const args = this.list(')', () => this.expression());
+            if (args.length !== 2) this.error('FNclcrc16 expects state and octet', t, 'arity');
+            this.hasCrispLibCRC16 = true;
+            return {kind: 'crc16-byte', args, endLine: this.tokens[this.i - 1].line, t};
+        }
         if (t.kind === 'name') {
             this.i++;
+            if (this.dataExpression && this.rejectDataStructures && !/[%$#&]$/.test(t.value) &&
+                this.token.line === t.line && this.token.column === t.column + t.value.length &&
+                (this.is('{') || this.is('.') || (this.token.kind === 'number' && this.token.value.startsWith('.'))))
+                this.error('numeric DATA structure references are outside the compiled subset; use an ordinary value before READ',
+                    t, 'forbidden-feature');
             if (!this.dataExpression && t.value.startsWith('PROC')) this.error('a PROC call is not an expression', t, 'syntax');
-            if (arrayInitializer && t.value.startsWith('FN'))
+            // The reference first tries the initializer as an array name
+            // (getvar), which raises No such FN/PROC until its DEF scan has
+            // run, at the first PROC/FN call. Inside a routine it has run.
+            // The WASM reference refuses that function-pointer lookup (255),
+            // so only the hosted native route (memory profile 1) admits it.
+            if (arrayInitializer && t.value.startsWith('FN') && (!this.context || this.memoryRefusal !== null))
                 this.error('the first array initializer requires parentheses around a user function call', t, 'unsupported-array-initializer');
             if (!this.dataExpression && !t.value.startsWith('FN') && (this.is('{') || this.is('.'))) {
                 const node = this.parseStructAccess(t);
-                if (node.kind === 'struct-ref')
-                    this.error('structure raw memory addresses are unsupported', t, 'forbidden-feature');
+                if (node.kind === 'struct-ref') return this.structValue(node, t);
                 if (node.kind === 'struct-array-ref')
                     this.error('whole structure-array values require a parameter or DIM query', t, 'forbidden-feature');
                 return node;
@@ -928,8 +1925,9 @@ class Parser {
                 args = hasArgs ? this.list(')', () => !this.dataExpression && t.value.startsWith('FN')
                     ? this.callArgument() : this.expression()) : [];
             if (!this.dataExpression && t.value.startsWith('FN'))
-                return {kind: 'call', name: t.value, args, endLine: this.tokens[this.i - 1].line, t};
-            return {kind: 'variable', name: t.value, indices: hasArgs ? args : null, indexStartLine, t};
+                return {kind: 'call', name: t.value, paren: hasArgs, args, endLine: this.tokens[this.i - 1].line, t};
+            const variable = {kind: 'variable', name: t.value, indices: hasArgs ? args : null, indexStartLine, t};
+            return this.dataExpression ? variable : parseRawInfix(this, variable);
         }
         // Numeric DATA is interpreted only when READ executes. Keep a
         // malformed primary in the expression so earlier reads/arithmetic
@@ -1003,6 +2001,22 @@ class Parser {
         return left;
     }
     expression() {
+        if (this.recover && !this.inRecoverableExpression) {
+            // Inventory recovery: replace a refused outermost expression by 0.
+            const start = this.i;
+            this.inRecoverableExpression = true;
+            try {
+                return this.expression();
+            } catch (error) {
+                if (!(error instanceof CompileError)) throw error;
+                this.recover.push({stage: 'parse', error});
+                this.i = start;
+                this.skipExpression();
+                return {kind: 'number', value: '0', t: this.tokens[start]};
+            } finally {
+                this.inRecoverableExpression = false;
+            }
+        }
         let left = this.expr1();
         if (isStringExpr(left, this.functionTypes)) return left;
         while (this.is('OR') || this.is('EOR')) {
@@ -1034,6 +2048,15 @@ class Parser {
             this.error('whole-array and dynamic-variable operations are unsupported', t, 'forbidden-feature');
         return {kind: 'variable', name: t.value, indices, indexStartLine, t};
     }
+    adjacentStatement(statement) {
+        // Assignments and ON ERROR OFF do not test for a statement
+        // terminator in the reference (assign/assigns, TON TOFF); the
+        // statement loop then executes whatever follows the completed
+        // expression. Admit a following assignment, PROC call or IF.
+        if (!(['assign', 'on-error-off'].includes(statement.kind) || statement.off) || this.endStatement()) return false;
+        return this.token.kind === 'name' ||
+            (this.token.kind === 'keyword' && ['IF', 'PRINT', 'ENDPROC', 'END', 'QUIT', 'ERROR'].includes(this.token.value));
+    }
     sequence(stops = []) {
         const out = [];
         this.separators(out);
@@ -1042,8 +2065,9 @@ class Parser {
             const statement = this.statement();
             if (entryLine !== undefined) statement.lineEntry = entryLine;
             out.push(statement);
+            if (this.adjacentStatement(statement)) continue;
             if (statement.kind !== 'noop' && !this.endStatement() && !stops.includes(this.token.value))
-                this.error(`unexpected ${this.token.value} after statement`, this.token, 'syntax');
+                this.softError(`unexpected ${this.token.value} after statement`, this.token, 'syntax');
             if (this.pendingNext?.length) break;
             this.separators(out);
         }
@@ -1061,9 +2085,13 @@ class Parser {
                 const stmt = this.statement();
                 out.push(stmt);
                 if (stmt.kind === 'inline-if-guard') continue;
+                // A block IF ends the clause at its ENDIF. Statements after
+                // ENDIF execute on both paths of the reference's guard scan.
+                if (stmt.block) break;
+                if (this.adjacentStatement(stmt)) continue;
                 if (!this.take(':')) {
                     if (stmt.kind !== 'noop' && !this.endStatement())
-                        this.error(`unexpected ${this.token.value} after statement`, this.token, 'syntax');
+                        this.softError(`unexpected ${this.token.value} after statement`, this.token, 'syntax');
                     break;
                 }
             }
@@ -1074,8 +2102,17 @@ class Parser {
         return out;
     }
     definition(t) {
-        if (this.context) this.error('nested definitions are unsupported', t);
         const record = this.prepared.lines.find(line => line.line === t.line);
+        // A DEF that names no PROC or FN (a section marker such as
+        // DEF __Menu_Handlers__) is never found by the reference's DEF scan.
+        // Executing any DEF skips the rest of its record, so a marker at the
+        // start of its record is an empty statement wherever it appears.
+        if ((this.token.kind !== 'name' || !/^(PROC|FN)/.test(this.token.value)) &&
+            !record.text.slice(0, t.column - 1).trim()) {
+            while (!['eol', 'eof'].includes(this.token.kind)) this.i++;
+            return {kind: 'noop', t};
+        }
+        if (this.context) this.error('nested definitions are unsupported', t);
         if (record.text.slice(0, t.column - 1).trim())
             this.error('DEF must start its physical line so BBC BASIC can discover the definition', t,
                 'definition-placement');
@@ -1083,14 +2120,19 @@ class Parser {
         if (name.kind !== 'name' || !/^(PROC|FN)/.test(name.value))
             this.error('DEF requires a PROC or FN name', name, 'syntax');
         this.i++;
-        const params = this.take('(') ? this.list(')', () => {
+        const open = this.take('(');
+        if (open && this.is(')'))
+            this.error('an empty DEF parameter list raises Syntax error when the reference calls it', open, 'syntax');
+        const params = open ? this.list(')', () => {
             const returnToken = this.take('RETURN');
             const start = this.i;
             const parameter = this.variable(false, true, true, true);
             if (parameter.kind === 'struct-ref') {
-                if (returnToken || parameter.baseIndices || parameter.path.length)
+                if (parameter.baseIndices || parameter.path.length)
                     this.error('structure parameters must be plain name{}', parameter.t, 'syntax');
-                return {kind: 'variable', name: parameter.base, indices: null, struct: true, t: parameter.t};
+                if (returnToken) this.hasReturnParameters = true;
+                return {kind: 'variable', name: parameter.base, indices: null, struct: true,
+                    ...(returnToken ? {returnParameter: true} : {}), t: parameter.t};
             }
             if (parameter.kind === 'struct-array-ref') {
                 if (returnToken)
@@ -1125,7 +2167,9 @@ class Parser {
         if (reachable && (this.statementLevel !== 1 || !name.value.startsWith('FN') || !this.is('=')))
             this.error('reachable DEF requires a single-line FN result; multiline definitions must follow an unconditional top-level END, QUIT or ERROR',
                 t, 'definition-fallthrough');
-        const def = {kind: 'definition', name: name.value, params, body: [], t};
+        // The reference keys a routine by its name including any '(':
+        // DEF PROCa and DEF PROCa(x) are different routines.
+        const def = {kind: 'definition', name: name.value, paren: !!open, params, body: [], t};
         this.context = def;
         let isSingleLineDef = false;
         if (this.take('=')) {
@@ -1137,33 +2181,352 @@ class Parser {
                     'definition-fallthrough');
         } else {
             this.separators();
-            def.body = this.sequence(name.value.startsWith('PROC') ? ['ENDPROC'] : ['DEF']);
             if (name.value.startsWith('PROC')) {
-                const endTok = this.expect('ENDPROC');
-                def.endLine = endTok.line;
-                def.endLineEntry = this.claimLineEntry(endTok);
+                def.body = this.procedureBody();
+                if (this.is('DEF')) this.fallIntoDefinition(def);
+                else {
+                    const endTok = this.expect('ENDPROC');
+                    def.endTok = endTok;
+                    def.endLine = endTok.line;
+                    def.endLineEntry = this.claimLineEntry(endTok);
+                }
+            } else {
+                def.body = this.sequence(['DEF']);
+                // Reaching the next DEF skips its header and shares the later
+                // records (e.g. dlglib FN_getproc).
+                if (this.is('DEF') && this.tokens[this.i + 1]?.kind === 'name' &&
+                    this.tokens[this.i + 1].value.startsWith('FN') && !this.fnReturnsBeforeDefinition(def)) {
+                    this.fallIntoDefinition(def);
+                }
             }
         }
         this.context = null;
-        if (this.definitions.some((d) => d.name === def.name))
-            this.error(`duplicate definition ${def.name}`, t, 'syntax');
+        const existing = this.definitions.find(d => routineKey(d) === routineKey(def));
+        if (existing) {
+            // Every DEF scan (bbexec.c defscan) overwrites an entry it finds,
+            // and the program is scanned after the library chain: within one
+            // file the last DEF of a name wins, and the program's DEF wins
+            // over any library's. The loser stays compiled but unreachable.
+            const mine = libraryUnitOf(def.t.line), theirs = libraryUnitOf(existing.t.line);
+            if (mine === theirs || mine === -1) this.shadow(existing);
+            else if (theirs === -1) this.shadow(def);
+            else this.error(`${def.name} is defined by both ${this.link.units[theirs].filename} and ${this.link.units[mine].filename}; ` +
+                'a call reaches the one INSTALLed last at run time, which the compiled linkage does not select', t, 'library-collision');
+        }
         this.definitions.push(def);
-        return {kind: 'noop', multilineDef: !isSingleLineDef, t};
+        return {kind: 'noop', multilineDef: !isSingleLineDef, definition: def, t};
+    }
+    shadow(def) {
+        def.key = `${routineKey(def)}\u0000shadowed${++this.shadowedDefinitions}`;
+        def.shadowed = true;
+    }
+    procedureBody() {
+        // A DEF section marker inside the body is an empty statement.
+        const body = this.sequence(['ENDPROC', 'DEF']);
+        while (this.is('DEF') && !/^(PROC|FN)/.test(this.tokens[this.i + 1]?.kind === 'name' ? this.tokens[this.i + 1].value : '')) {
+            const entry = this.claimLineEntry(this.token);
+            const marker = this.statement();
+            if (entry !== undefined) marker.lineEntry = entry;
+            body.push(marker);
+            this.separators(body);
+            body.push(...this.sequence(['ENDPROC', 'DEF']));
+        }
+        return body;
+    }
+    fnReturnsBeforeDefinition(def) {
+        const result = def.body.findLast(statement => endsInlineStatement(statement, ['return']));
+        if (!result) return false;
+        if (!def.jumpLines) return true;
+        // A numbered record after the result remains enterable by a jump,
+        // including a blank or REM that simply falls into the shared body.
+        // A computed destination can name any such record.
+        return !this.prepared.lines.some(({line, basicLine}) => line > result.t.line && line < this.token.line &&
+            (def.jumpLines.has(null) || def.jumpLines.has(basicLine)));
+    }
+    fallIntoDefinition(def) {
+        // A PROC body without ENDPROC runs into the next DEF line, which the
+        // reference skips (case TDEF), and continues with that routine's
+        // later records: a shared body. Each routine of the chain keeps its
+        // own parameters and its own DEF-line statements. The shared records
+        // become a hidden parameterless PROC that every entry calls last, so
+        // they are emitted once; ENDPROC there returns through each caller.
+        const defTok = this.token, nameTok = this.tokens[this.i + 1];
+        // A linked PROC that runs into a library DEF the link did not
+        // select: relink with that definition and parse again.
+        if (this.linkUnit !== null && !this.link.selection.has(defTok.line)) throw new LinkRetry(defTok.line);
+        if (!nameTok.value.startsWith(def.name.startsWith('FN') ? 'FN' : 'PROC'))
+            this.error(def.name.startsWith('FN') ? 'an FN body that runs into DEF PROC is outside the compiled subset' :
+                'a PROC body that runs into DEF FN is outside the compiled subset', defTok, 'definition-fallthrough');
+        this.claimLineEntry(defTok);
+        this.i++;
+        this.context = null;
+        const next = this.definition(defTok).definition;
+        this.context = def;
+        const call = this.sharedBody(next);
+        // An FN entry returns the shared records' result.
+        def.body.push(def.name.startsWith('FN') ? {kind: 'return', value: {...call, kind: 'call'}, t: call.t} : call);
+    }
+    sharedBody(target) {
+        let hidden = target.sharedBody;
+        if (!hidden) {
+            const own = [], rest = [];
+            for (const statement of target.body) (statement.t.line === target.t.line && !rest.length ? own : rest).push(statement);
+            // The DEF record must hold only complete statements: entering
+            // through the chain skips that record and nothing else.
+            const defIndex = this.tokens.indexOf(target.t);
+            let eol = defIndex;
+            while (this.tokens[eol].kind !== 'eol' && this.tokens[eol].kind !== 'eof') eol++;
+            const first = rest.length ? this.tokens.indexOf(rest[0].t) : this.tokens.indexOf(target.endTok);
+            if (this.tokens[eol].line !== target.t.line || first < eol ||
+                this.tokens.slice(eol, first).some(token => token.kind !== 'eol' && !(token.kind === 'operator' && token.value === ':')))
+                this.error('a shared PROC or FN body requires its DEF record to end before the shared records begin', target.t, 'definition-fallthrough');
+            if (target.endTok?.line === target.t.line)
+                this.error('a PROC body that runs into a single-record definition continues past its ENDPROC; this is outside the compiled subset', target.t, 'definition-fallthrough');
+            if (this.definitions.some(d => d.key === `${routineKey(target)}\u0000shared`))
+                this.error('two definitions of one name both continue a shared PROC body; this is outside the compiled subset', target.t, 'definition-fallthrough');
+            hidden = {kind: 'definition', name: target.name, key: `${routineKey(target)}\u0000shared`, paren: false, params: [],
+                body: rest, t: target.t, endTok: target.endTok, endLine: target.endLine, endLineEntry: target.endLineEntry, sharedRoutine: true};
+            target.sharedBody = hidden;
+            const entry = {kind: target.name.startsWith('FN') ? 'call' : 'procedure', name: target.name, key: hidden.key, paren: false, args: [],
+                endLine: target.t.line, t: target.t};
+            target.body = [...own, target.name.startsWith('FN') ? {kind: 'return', value: entry, t: target.t} : entry];
+            target.endLine = undefined;
+            target.endLineEntry = undefined;
+            this.definitions.push(hidden);
+        }
+        return {kind: 'procedure', name: target.name, key: hidden.key, paren: false, args: [], endLine: target.t.line, t: target.t};
     }
     statement() {
         this.statementLevel++;
+        const start = this.i, context = this.context, blockIfDepth = this.blockIfDepth;
         try {
-            return this.parseStatement();
+            const node = this.parseStatement();
+            // Preserve possible side entries into records after an FN result.
+            // Use the same signed BASIC line conversion as frame validation.
+            if (context?.name.startsWith('FN') && (node.kind === 'on-jump' ||
+                (node.target && ['goto', 'gosub', 'gosub-return'].includes(node.kind)))) {
+                context.jumpLines ??= new Set();
+                for (const target of node.targets ?? [node.target]) {
+                    const literal = literalInteger(target);
+                    context.jumpLines.add(literal === null ? null : Number(BigInt.asIntN(32, literal)));
+                }
+            }
+            if (this.linkUnit !== null && libraryRefusedStatements.has(node.kind))
+                this.error('line-number jumps in library code are outside the compiled library subset ' +
+                    '(the reference resolves line numbers in the program, not the library)', this.tokens[start], 'unsupported-library-form');
+            return node;
+        } catch (error) {
+            if (!this.recover || !(error instanceof CompileError)) throw error;
+            // Inventory recovery: record, skip to the statement boundary.
+            this.recover.push({stage: 'parse', error});
+            this.context = context;
+            this.blockIfDepth = blockIfDepth;
+            this.skipStatement(start);
+            return {kind: 'noop', t: this.tokens[start]};
         } finally {
             this.statementLevel--;
         }
+    }
+    skipStatement(start = this.i) {
+        while (this.token.kind !== 'eof' && this.token.kind !== 'eol' && !this.is(':') && !this.is('ELSE')) this.i++;
+        if (this.i === start && this.token.kind !== 'eof') this.i++;
+    }
+    skipExpression() {
+        // Lexical operand (operator operand)* skip for inventory recovery.
+        const stop = () => ['eof', 'eol'].includes(this.token.kind) || [':', ',', ')', ';', '}'].some(v => this.is(v));
+        const group = () => {
+            let depth = 0;
+            do {
+                if (this.is('(') || this.is('{')) depth++;
+                else if (this.is(')') || this.is('}')) depth--;
+                this.i++;
+            } while (depth > 0 && !['eof', 'eol'].includes(this.token.kind));
+        };
+        const operator = () => (this.token.kind === 'operator' && !stop() && !this.is('(') && !this.is('{')) ||
+            ['AND', 'OR', 'EOR', 'MOD', 'DIV'].some(v => this.is(v));
+        for (;;) {
+            while (!stop() && (this.is('NOT') || (this.token.kind === 'operator' && !this.is('(') && !this.is('{')))) this.i++;
+            if (stop()) return;
+            if (this.is('(') || this.is('{')) group();
+            else {
+                const keyword = this.token.kind === 'keyword';
+                this.i++;
+                // A function keyword applied without parentheses (ASC"x", STR$n).
+                if (keyword && !stop() && !operator() && !this.is('(') &&
+                    !['THEN', 'ELSE', 'TO', 'STEP', 'OF', 'BY'].some(v => this.is(v))) continue;
+            }
+            while (!stop() && (this.is('(') || this.is('{') || this.is('.'))) {
+                if (this.is('.')) this.i += 2;
+                else group();
+            }
+            if (!operator()) return;
+            this.i++;
+        }
+    }
+    install(t) {
+        // INSTALL is linked statically: the path must be a literal or
+        // @lib$ + a literal that the caller's hash-locked table resolves.
+        const first = this.token, plus = this.tokens[this.i + 1], literal = this.tokens[this.i + 2];
+        const form = first.kind === 'sysvar' && first.value === '@lib$' && plus?.kind === 'operator' && plus.value === '+' &&
+            literal?.kind === 'string' ? 'lib' : first.kind === 'string' ? 'path' : null;
+        const computed = () => this.error('INSTALL with a computed path loads whatever that path names at run time; ' +
+            'compiled programs link only libraries named by a string literal or @lib$ + a string literal', t, 'unsupported-install');
+        if (form === null) computed();
+        const path = this.expression();
+        if (!this.endStatement()) computed();
+        const text = (form === 'lib' ? literal : first).value;
+        const spelling = form === 'lib' ? `@lib$ + ${JSON.stringify(text)}` : JSON.stringify(text);
+        if (this.linkUnit !== null)
+            this.error('INSTALL inside a library is outside the compiled library subset', t, 'unsupported-install');
+        const key = installKey(form, text);
+        if (key === null)
+            this.error(`INSTALL ${spelling}: only plain file names (letters, digits, _ . -) can be resolved at compile time`, t, 'unsupported-install');
+        const unit = this.link ? this.link.units.findIndex(candidate => candidate.keys.includes(key)) : -1;
+        if (unit < 0)
+            this.error(`INSTALL ${spelling}: ${form === 'lib' ? '@lib$' : 'the current directory'}'s ${libraryFileName(text)} is not in the ` +
+                'locked library set supplied to the compiler', t, 'unsupported-install');
+        if (this.link.units[unit].numbered)
+            this.error(`INSTALL ${spelling}: a library with line numbers is outside the compiled library subset`, t, 'unsupported-install');
+        return {kind: 'install', unit, path, t};
+    }
+    parseProgram(strict = true) {
+        const main = this.sequence();
+        if (strict && this.pendingNext?.length)
+            this.error('NEXT contains variables without enclosing FOR loops', this.pendingNext[0].t, 'syntax');
+        if (this.token.kind !== 'eof') {
+            if (strict) this.error(`unexpected ${this.token.value}`, this.token, 'syntax');
+            return main;
+        }
+        if (this.link) for (let unit = 0; unit < this.link.units.length; unit++) {
+            this.i++;
+            this.parseUnit(unit);
+        }
+        this.linkUnit = null;
+        this.checkLowercaseLiterals();
+        return main;
+    }
+    // A program that sets *LOWERCASE ON must not contain a literal whose
+    // reading the flag changes (os-command.mjs lowercaseLiteralRefusal).
+    // When only a run-time OSCLI could set it, the flag stays unsupported and
+    // that OSCLI refuses *LOWERCASE ON when it runs.
+    checkLowercaseLiterals() {
+        const literal = this.tokens.find(t => t.lowercaseExponent && !t.unlinked);
+        if (this.lowercaseCommand && literal)
+            this.error(lowercaseLiteralRefusal, literal, 'unsupported-os-command');
+        this.hasLowercase = !literal && !!(this.lowercaseCommand || this.lowercaseOSCLI);
+    }
+    parseUnit(unit) {
+        // The reference never executes a library's top-level records: only
+        // the definitions selected by the link are parsed.
+        this.linkUnit = unit;
+        this.mainTerminated = true;
+        this.context = null;
+        // A library's DATA records, linked or not, are data for RESTORE +n
+        // in its linked code (bbexec.c TRESTOR searches the library text).
+        this.unitData = [];
+        this.unitRestores = false;
+        const records = this.link.units[unit].recordMap;
+        while (this.token.kind !== 'eof') {
+            const t = this.token, previous = this.tokens[this.i - 1];
+            const recordStart = ['eol', 'eof'].includes(previous.kind) &&
+                !records.get(t.line).text.slice(0, t.column - 1).trim();
+            if (recordStart && t.kind === 'keyword' && t.value === 'DEF' && this.link.selection.has(t.line)) {
+                this.statement();
+                continue;
+            }
+            if (t.kind === 'eol') { this.i++; continue; }
+            if (recordStart && t.kind === 'keyword' && t.value === 'DATA' && this.tokens[this.i + 1]?.kind === 'data')
+                this.unitData.push({...this.tokens[this.i + 1], t});
+            // Unlinked records take no part in route-level token checks.
+            while (!['eol', 'eof'].includes(this.token.kind)) this.token.unlinked = true, this.i++;
+        }
+        // Only RESTORE +n in the library's linked code can reach them.
+        if (this.unitRestores) this.dataEntries.push(...this.unitData);
+        this.unitData = [];
+    }
+    // bbexec.c TCALL: CALL address {, variable}. Each parameter is what
+    // getvar() accepts as a variable; the compiled forms are scalars and
+    // array elements (host-routines.mjs).
+    callStatement(t) {
+        admitRawMemory(this, t, 'CALL');
+        this.hasHostRoutines = true;
+        const target = this.expression(), parameters = [];
+        while (this.take(',')) {
+            if (this.token.kind === 'name' && this.tokens[this.i + 1]?.value === '(' && this.tokens[this.i + 2]?.value === ')')
+                this.error('CALL parameters are compiled for scalar variables and array elements', this.token, 'unsupported-call');
+            const v = this.variable();
+            if (v.kind !== 'variable' || v.indices?.length === 0)
+                this.error('CALL parameters are compiled for scalar variables and array elements', v.t, 'unsupported-call');
+            parameters.push(v);
+        }
+        return {kind: 'call-statement', target, parameters, t};
+    }
+    // The inline assembler: one record, OPT and NOP (host-routines.mjs).
+    assembler(t) {
+        admitRawMemory(this, t, 'the inline assembler');
+        this.hasHostRoutines = true;
+        const items = [];
+        for (;;) {
+            const token = this.token;
+            if (token.kind === 'operator' && token.value === ']' && token.line === t.line) {
+                this.i++;
+                break;
+            }
+            if (token.line !== t.line || ['eol', 'eof'].includes(token.kind))
+                this.error('assembler code that continues past its record is outside the compiled subset', t, 'unsupported-assembler');
+            if (token.kind === 'operator' && token.value === ':') {
+                this.i++;
+                items.push({kind: 'separator'});
+                continue;
+            }
+            const mnemonic = (token.kind === 'name' || token.kind === 'keyword') ? token.value.toUpperCase() : '';
+            if (mnemonic === 'OPT') {
+                this.i++;
+                items.push({kind: 'opt', value: this.expression(), t: token});
+            } else if (mnemonic === 'NOP') {
+                this.i++;
+                items.push({kind: 'nop', t: token});
+            } else this.error(`assembler ${mnemonic || token.value} is outside the compiled subset (OPT and NOP are compiled)`,
+                token, 'unsupported-assembler');
+            if (!(this.is(':') || this.is(']')))
+                this.error('assembler operands are outside the compiled subset', this.token, 'unsupported-assembler');
+        }
+        return {kind: 'assembler', items, t};
+    }
+    softError(message, token, code) {
+        if (!this.recover) this.error(message, token, code);
+        this.recover.push({stage: 'parse', error: new CompileError(message, token, this.filename, code)});
+        this.skipStatement();
     }
     parseStatement() {
         const t = this.token;
         if (this.is('SPC') || this.is('TAB'))
             this.error('SPC and TAB are supported only as PRINT formatting items', t, 'unsupported-print-format');
-        if (t.continued && !(t.kind === 'name' || (t.kind === 'keyword' && ['PRINT', 'LET', 'TIME', 'DIM'].includes(t.value))))
-            this.error('continued statements are limited to assignments, PRINT, DIM and PROC calls', t, 'unsupported-continuation');
+        if (t.continued && !(t.continuedBlockIf || t.continuedInlineIf || t.continuedEndprocChain || t.continuedElseTail || t.continuedSys || t.kind === 'name' ||
+            (t.kind === 'keyword' && ['PRINT', 'LET', 'TIME', 'DIM', 'OSCLI', 'MOVE', 'DRAW', 'RECTANGLE', 'CIRCLE'].includes(t.value))))
+            this.error('continued statements are limited to assignments, PRINT, DIM, PROC calls and supported IF conditions',
+                t, 'unsupported-continuation');
+        if (t.kind === 'keyword' && t.value === 'PTR' && this.tokens[this.i + 1]?.value === '(') {
+            admitRawMemory(this, t, 'PTR() assignment');
+            const name = this.tokens[this.i + 2], after = this.tokens[this.i + 3];
+            if (name?.kind === 'name' && !/^(PROC|FN)/.test(name.value) && after?.kind === 'operator' && after.value === '{') {
+                this.i += 3;
+                const ref = this.parseStructAccess(name);
+                if (ref.kind !== 'struct-ref' || ref.baseIndices || ref.path.length)
+                    this.error('PTR() = re-points a whole named structure; members and structure-array elements are outside the compiled subset',
+                        name, 'unsupported-raw-memory');
+                this.expect(')');
+                this.expect('=');
+                this.hasStructViews = true;
+                return {kind: 'struct-repoint', ref, value: this.expression(), t};
+            }
+            if (name?.kind === 'name' && !/^(PROC|FN)/.test(name.value) && after?.kind === 'operator' && after.value === '(') {
+                this.i += 2;
+                return parseArrayRepoint(this, t);
+            }
+            this.error('PTR() = re-points an array or structure; scalars and strings are outside the compiled subset',
+                t, 'unsupported-raw-memory');
+        }
         if (t.kind === 'keyword' && fileIOKeywords.has(t.value) && !this.allowFileIO)
             this.error(fileIODiagnostic, t, 'unsupported-file-io');
         if (this.allowFileIO && this.take('CLOSE')) {
@@ -1188,7 +2551,69 @@ class Parser {
             const pos = this.expression();
             return {kind: 'file-ptr-set', ch, pos, t};
         }
+        if (t.kind === 'oscommand') {
+            this.i++;
+            return this.osCommand(t);
+        }
+        if (t.kind === 'sysvar' && SYS_SETTABLE_VARIABLES.has(t.value) && this.tokens[this.i + 1]?.value === '=') {
+            // The renderer's audio device handle (W1c) and display origin,
+            // zoom and pan: 32-bit variables in the renderer.
+            this.sysRoute(t, 'unsupported-system-variable');
+            this.i += 2;
+            return {kind: 'sys-variable-set', variable: SYS_VARIABLES[t.value], value: this.expression(), t};
+        }
+        if (t.kind === 'keyword' && t.value === 'OSCLI') {
+            this.i++;
+            return this.osCli(t);
+        }
+        if (t.kind === 'sysvar' && (isVduVariable(t.value) || Object.hasOwn(SYS_VARIABLES, t.value))) {
+            let target;
+            if (isVduVariable(t.value)) target = this.vduVariable(t);
+            else {
+                this.i++;
+                this.sysRoute(t, 'unsupported-system-variable');
+                target = this.sysVariableInfix({kind: 'sys-variable', name: t.value, variable: SYS_VARIABLES[t.value], t, endLine: t.line});
+            }
+            if (target.kind === 'raw-peek') return parseRawStore(this, target, t);
+            if (target.kind === 'sys-struct-ref') {
+                this.expect('=');
+                return {kind: 'struct-assign', target, source: this.parseStructRef(), t};
+            }
+            this.error(`assignment to system variable ${t.value} is outside the compiled subset`, t, 'unsupported-system-variable');
+        }
+        if (t.kind === 'sysvar')
+            this.error(`assignment to system variable ${t.value} is outside the compiled subset`, t, 'unsupported-system-variable');
+        if (t.kind === 'keyword' && t.value === 'HIMEM') {
+            this.memoryProfile(t);
+            this.i++;
+            this.expect('=');
+            return {kind: 'himem-set', value: this.expression(), t};
+        }
+        if (t.kind === 'keyword' && t.value === 'PAGE')
+            this.error(this.memoryRefusal ?? 'PAGE assignment relocates the interpreter\'s program; hosted memory profile 1 keeps PAGE fixed',
+                t, 'unsupported-memory-profile');
+        if (t.kind === 'keyword' && t.value === 'SYS') {
+            this.i++;
+            return this.sysStatement(t);
+        }
+        if (t.kind === 'keyword' && t.value === 'INSTALL') {
+            this.i++;
+            return this.install(t);
+        }
+        if (t.kind === 'keyword' && t.value === 'CALL') {
+            this.i++;
+            return this.callStatement(t);
+        }
+        if (t.kind === 'operator' && t.value === '[') {
+            this.i++;
+            return this.assembler(t);
+        }
+        if (t.kind === 'keyword' && (t.value === 'CHAIN' || t.value === 'RUN')) {
+            this.i++;
+            return this.chain(t);
+        }
         if (forbidden.has(t.value)) this.error(forbidden.get(t.value), t, 'forbidden-feature');
+        if (t.kind === 'operator' && rawUnaryOperators.has(t.value)) return parseRawStore(this, parseRawUnary(this), t);
         if (['[', ']', '!', '?', '$', '|', '*', '@'].includes(t.value))
             this.error(
                 'assembler, indirection, dynamic variables and OS commands are forbidden',
@@ -1235,7 +2660,7 @@ class Parser {
             // BBCSDL searches DATA only at the start of a BASIC line. DATA
             // encountered elsewhere still skips the rest of its source line.
             const line = this.prepared.lines.find(record => record.line === t.line);
-            if (!line.text.slice(0, t.column - 1).trim()) this.dataEntries.push({...raw, t});
+            if (!line.text.slice(0, t.column - 1).trim()) (this.linkUnit !== null ? this.unitData : this.dataEntries).push({...raw, t});
             return {kind: 'noop', t};
         }
         if (this.take('READ')) {
@@ -1251,8 +2676,14 @@ class Parser {
                 this.hasErrorTrapping = true;
                 return {kind: 'restore-error', t};
             }
-            if (this.is('+'))
-                this.error('relative RESTORE is outside the compiled subset; use an absolute line expression', this.token);
+            if (this.is('LOCAL')) return this.restoreLocal(t);
+            // RESTORE +n: the first DATA record at or after the n-th record
+            // following this one (n <= 0 counts as 1; bbexec.c TRESTOR).
+            if (this.take('+')) {
+                // In a library, RESTORE +n names the library's own records.
+                if (this.linkUnit !== null) this.unitRestores = true;
+                return {kind: 'restore-relative', count: this.expression(), t};
+            }
             const first = this.token;
             const source = this.prepared.lines.find(record => record.line === first.line)?.text.slice(first.column - 1) ?? '';
             if (/^-?\d+(?:\.\d*|E[+-]?\d+)/.test(source))
@@ -1271,24 +2702,50 @@ class Parser {
             if (this.take('ERROR')) {
                 this.hasErrorTrapping = true;
                 if (this.take('OFF')) return {kind: 'on-error-off', t};
+                // ON ERROR LOCAL needs no PROC or FN: the reference pushes the
+                // previous handler on whatever stack is current, and RESTORE
+                // ERROR pops it (bbexec.c TON, TRESTOR).
                 const isLocal = !!this.take('LOCAL');
-                if (isLocal && !this.context)
-                    this.error('ON ERROR LOCAL is only valid inside PROC or FN', t, 'syntax');
+                // ON ERROR LOCAL OFF saves the handler and leaves none active.
+                if (isLocal && this.take('OFF')) return {kind: 'on-error', isLocal, off: true, handler: [], t};
                 const handler = [];
+                let blockTail = null;
                 while (this.token.kind !== 'eol' && this.token.kind !== 'eof') {
                     if (this.take(':')) continue;
                     const stmt = this.statement();
                     handler.push(stmt);
+                    // Registration skips to the end of the ON ERROR record,
+                    // so the lines of a block IF that ends the handler record
+                    // also run in normal flow (its first branch); a trapped
+                    // error evaluates the condition and selects a branch.
+                    if (stmt.block) {
+                        blockTail = stmt;
+                        break;
+                    }
+                    if (stmt.kind === 'inline-if' && stmt.clauses.some(clause => clause.some(item => item.block)))
+                        this.error('an ON ERROR handler whose inline IF chain opens a block IF is outside the compiled subset',
+                            stmt.t, 'unsupported-physical-if');
+                    if (this.adjacentStatement(stmt)) continue;
                     if (!this.take(':')) {
                         if (stmt.kind !== 'noop' && !this.endStatement())
                             this.error(`unexpected ${this.token.value} after statement`, this.token, 'syntax');
                         break;
                     }
                 }
-                return {kind: 'on-error', isLocal, handler, t};
+                if (blockTail?.sharedEndif)
+                    this.error('an ON ERROR handler ending in a shared THEN; block is outside the compiled subset', blockTail.t, 'unsupported-physical-if');
+                return {kind: 'on-error', isLocal, handler, blockTail, t};
             }
             if (this.endStatement())
                 return {kind: 'vdu-bytes', bytes: [23, 1, 1, 0, 0, 0, 0, 0, 0, 0], t};
+            // The reference stores the handler's text address and runs it as
+            // an implicit GOSUB at a later statement boundary when its host
+            // queues the event (graphics ABI revision 5, operations 23/24).
+            const event = this.token;
+            if (event.kind === 'keyword' && Object.hasOwn(EVENT_KINDS, event.value)) {
+                this.i++;
+                return this.eventTrap(t, event);
+            }
             const selector = this.expression();
             if (this.take('GOTO') || this.take('GOSUB')) {
                 const mode = this.tokens[this.i - 1].value === 'GOTO' ? 'goto' : 'gosub';
@@ -1314,7 +2771,7 @@ class Parser {
                     this.error('computed PROC arguments require adjacent nonempty parentheses; omit parentheses for a zero-argument call', open,
                         'unsupported-on-proc-form');
                 const args = open ? this.list(')', () => this.callArgument()) : [];
-                calls.push({kind: 'procedure', name: name.value, args, endLine: this.tokens[this.i - 1].line, t: name});
+                calls.push({kind: 'procedure', name: name.value, paren: !!open, args, endLine: this.tokens[this.i - 1].line, t: name});
             } while (this.take(','));
             const statement = {kind: 'on-proc', selector, calls, hasElse: this.is('ELSE'), t};
             if (!statement.hasElse || this.inInlineIf) return statement;
@@ -1331,6 +2788,9 @@ class Parser {
             return {kind, target: this.expression(), t};
         }
         if (this.take('RETURN')) {
+            // A bare RETURN on the handler's own line resumes the interrupted
+            // statement sequence; the handler compiles as a C function.
+            if (this.inEventHandler && this.endStatement()) return {kind: 'event-return', t};
             this.hasGosub = true;
             return {kind: 'gosub-return', target: this.endStatement() ? null : this.expression(), t};
         }
@@ -1511,7 +2971,15 @@ class Parser {
                 if (!this.allowFileIO) this.error(fileIODiagnostic, t, 'unsupported-file-io');
                 this.hasFileIO = true;
                 const ch = this.primary(), variables = [];
-                while (this.take(',')) variables.push(this.variable());
+                while (this.take(',')) {
+                    // An indirection target ($^b&(0) at SDLIDE 1671): the
+                    // address is taken before the item is read (getput).
+                    if (this.token.kind === 'operator' && rawUnaryOperators.has(this.token.value)) {
+                        variables.push(parseRawUnary(this));
+                        continue;
+                    }
+                    variables.push(parseRawInfix(this, this.variable()));
+                }
                 return {kind: 'file-input', ch, variables, t};
             }
             const lineMode = !!this.take('LINE');
@@ -1564,9 +3032,17 @@ class Parser {
                 const nt = this.token;
                 if (nt.kind === 'name' && !/^(PROC|FN)/.test(nt.value) && this.tokens[this.i + 1]?.value === '{') {
                     this.hasStructs = true;
+                    const open = this.tokens[this.i + 1];
+                    if (/(?:\$|%|#|&)$/.test(nt.value))
+                        this.error('a structure declaration name cannot have a scalar type suffix', nt, 'syntax');
+                    if (open.line !== nt.line || open.column !== nt.column + nt.value.length)
+                        this.error('a structure declaration name and its opening brace must be adjacent', open, 'syntax');
                     this.i += 2;
                     let indices = null;
-                    if (this.take('(')) {
+                    const arrayOpen = this.take('(');
+                    if (arrayOpen) {
+                        if (arrayOpen.line !== open.line || arrayOpen.column !== open.column + 1)
+                            this.error('a structure array declaration requires adjacent {(', arrayOpen, 'syntax');
                         indices = this.list(')', () => this.expression());
                         if (!indices.length) this.error('structure array DIM requires dimension bounds', nt, 'syntax');
                         this.maxStructArrayDimensions = Math.max(this.maxStructArrayDimensions, indices.length);
@@ -1582,6 +3058,10 @@ class Parser {
                     continue;
                 }
                 const v = this.variable();
+                if (!v.indices && !this.endStatement() && !this.is(',')) {
+                    variables.push(parseRawDim(this, v));
+                    continue;
+                }
                 if (!v.indices)
                     this.error(
                         'DIM raw memory and dynamic variables are forbidden',
@@ -1604,8 +3084,35 @@ class Parser {
                 return {kind: 'local-error', t};
             }
             const variables = [];
+            if (!isPrivate && this.is('DATA')) {
+                // bbexec.c LOCAL DATA: an LDCHK record saves datptr.
+                const dt = this.tokens[this.i++], raw = this.token;
+                if (raw.kind === 'data') {
+                    if (raw.value.trim()) this.error('LOCAL DATA followed by more text is outside the compiled subset', raw, 'syntax');
+                    this.i++;
+                }
+                return {kind: 'local', variables: [{kind: 'local-data', t: dt}], t};
+            }
             do {
+                if (!isPrivate && this.token.kind === 'operator' && rawUnaryOperators.has(this.token.value)) {
+                    variables.push({kind: 'raw-local', target: parseRawUnary(this), t: this.token});
+                    continue;
+                }
+                if (!isPrivate && this.token.kind === 'sysvar' && isVduVariable(this.token.value)) {
+                    const lt = this.token, target = this.vduVariable(lt);
+                    if (target.kind !== 'raw-peek')
+                        this.error(`LOCAL ${lt.value} needs a member or an indirection`, lt, 'unsupported-system-variable');
+                    variables.push({kind: 'raw-local', target, t: lt});
+                    continue;
+                }
                 const v = this.variable(false, true, true, true);
+                if (!isPrivate && v.kind === 'variable') {
+                    const infix = parseRawInfix(this, v);
+                    if (infix !== v) {
+                        variables.push({kind: 'raw-local', target: infix, t: v.t});
+                        continue;
+                    }
+                }
                 if (v.kind === 'struct-ref') {
                     if (v.baseIndices || v.path.length)
                         this.error(`${t.value} structure declarations must use plain name{}`, v.t, 'syntax');
@@ -1620,23 +3127,61 @@ class Parser {
                     variables.push(v);
                 }
             } while (this.take(','));
-            if (variables.some((v) => v.indices?.length))
+            if (variables.some((v) => v.kind !== 'raw-local' && v.indices?.length))
                 this.error(`${t.value} array declarations must use empty (); array-element bindings are outside the compiled subset`, t, 'syntax');
             for (const variable of variables)
-                if (variable.indices !== null) this.localizedArrays.add(variable.name);
+                if (variable.kind !== 'raw-local' && variable.indices !== null) this.localizedArrays.add(variable.name);
             if (isPrivate) this.hasPrivateBindings = true;
             return {kind: isPrivate ? 'private' : 'local', variables, t};
         }
         if (this.take('IF')) {
+            if (t.continuedEndprocChain && (this.is('IF') || this.is('ENDPROC')))
+                this.error('each guard in a continued IF chain requires a condition',
+                    t.continuedEndprocChain, 'unsupported-continuation');
             const condition = this.expression();
             const hasThen = this.take('THEN');
+            // BBCSDL skips ';' bytes immediately after THEN (bbexec.c TIF),
+            // on both the true and the ELSE-scanning path. A THEN; header
+            // ends in ';', so the block search (nsurch) does not count it as
+            // a nesting level.
+            let thenSemicolon = null;
+            if (hasThen) {
+                let next = hasThen.column + hasThen.value.length;
+                while (this.is(';') && this.token.line === hasThen.line && this.token.column === next) {
+                    thenSemicolon = this.tokens[this.i++];
+                    next++;
+                }
+            }
+            if (t.continuedEndprocChain && !(this.is('IF') || this.is('ENDPROC')))
+                this.error('each guard in a continued IF chain must be followed by IF or the final ENDPROC',
+                    t.continuedEndprocChain, 'unsupported-continuation');
+            // A continued IF with neither THEN nor a body only evaluates its
+            // condition: both reference paths continue at the next record.
+            const conditionOnly = !hasThen && ['eol', 'eof'].includes(this.token.kind) &&
+                this.tokens[this.i - 1].line === t.continuedInlineIfEndLine;
+            if (t.continuedInlineIf && !conditionOnly && (this.token.line !== t.continuedInlineIfEndLine ||
+                ['eol', 'eof'].includes(this.token.kind)))
+                this.error('a continued inline IF requires its complete nonempty body on the final physical record',
+                    t.continuedInlineIfMarker, 'unsupported-continuation');
             if (hasThen && this.token.kind === 'eol') {
                 if (this.inInlineElse)
                     this.error('multiline IF ... THEN after single-line ELSE is outside the compiled subset', t);
                 const record = this.prepared.lines.find(line => line.line === hasThen.line);
-                const physicalEmptyThen = record.text.length > hasThen.column - 1 + hasThen.value.length;
+                const last = thenSemicolon ?? hasThen;
+                const physicalEmptyThen = record.text.length > last.column - 1 + last.value.length;
+                if (physicalEmptyThen && thenSemicolon)
+                    this.error('THEN; with trailing whitespace has physical branch-scanning semantics outside the compiled subset', thenSemicolon, 'unsupported-physical-if');
                 if (physicalEmptyThen && (this.blockIfDepth || this.inInlineIf))
                     this.error('THEN with trailing whitespace inside another IF has physical branch-scanning semantics outside the compiled subset', hasThen, 'unsupported-physical-if');
+                // Inside another block IF, a THEN; block shares the enclosing
+                // ENDIF: the reference's ELSE/ENDIF searches do not count it.
+                // That pairing is structural only when the block is the tail
+                // of the enclosing IF's ELSE branch (the ELSE IF ... THEN;
+                // chain); elsewhere a search would stop at a different ENDIF.
+                const sharedEndif = !!thenSemicolon && this.blockIfDepth > 0;
+                if (sharedEndif && this.sharedElseLevels.at(-1) !== this.statementLevel)
+                    this.error('a nested IF ... THEN; block is admitted only as the final statement of an enclosing ELSE branch (ELSE IF ... THEN;); elsewhere the reference pairs it with a different ENDIF',
+                        thenSemicolon, 'unsupported-physical-if');
                 const prevInline = this.inInlineIf;
                 this.inInlineIf = false;
                 this.blockIfDepth++;
@@ -1644,7 +3189,17 @@ class Parser {
                     const yes = this.sequence(['ELSE', 'ENDIF']);
                     const elseTok = this.take('ELSE');
                     const elseLineEntry = this.claimLineEntry(elseTok);
-                    const no = elseTok ? this.sequence(['ENDIF']) : [];
+                    this.sharedElseLevels.push(this.statementLevel + 1);
+                    let no;
+                    try {
+                        no = elseTok ? this.sequence(['ENDIF']) : [];
+                    } finally {
+                        this.sharedElseLevels.pop();
+                    }
+                    if (sharedEndif) {
+                        if (!this.is('ENDIF')) this.expect('ENDIF');
+                        return {kind: 'if', condition, yes, no, physicalEmptyThen, elseLineEntry, sharedEndif, block: true, t};
+                    }
                     const endifTok = this.expect('ENDIF');
                     const endifLineEntry = this.claimLineEntry(endifTok);
                     // A literal space or tab after THEN means an empty
@@ -1652,7 +3207,7 @@ class Parser {
                     // regardless of the condition; an eventual ELSE skips to
                     // the paired ENDIF. Retain our structural pairing while
                     // preserving this physical-record distinction.
-                    return {kind: 'if', condition, yes, no, physicalEmptyThen, elseLineEntry, endifLineEntry, t};
+                    return {kind: 'if', condition, yes, no, physicalEmptyThen, elseLineEntry, endifLineEntry, block: true, t};
                 } finally {
                     this.inInlineIf = prevInline;
                     this.blockIfDepth--;
@@ -1661,7 +3216,20 @@ class Parser {
             if (!hasThen && ['eol', 'eof'].includes(this.token.kind))
                 return {kind: 'if', condition, yes: [], no: [], t};
             if (this.inInlineIf) return {kind: 'inline-if-guard', condition, t};
-            const clauses = [[{kind: 'inline-if-guard', condition, t}, ...this.inlineClause(false)]];
+            // An ELSE IF a IF b THEN; chain: the guards precede the block
+            // that shares the enclosing ENDIF.
+            const sharedTail = this.sharedElseLevels.at(-1) === this.statementLevel;
+            if (sharedTail) this.sharedElseLevels.push(this.statementLevel + 1);
+            let body;
+            try {
+                body = this.inlineClause(false);
+            } finally {
+                if (sharedTail) this.sharedElseLevels.pop();
+            }
+            if (t.continuedInlineIf && !body.length)
+                this.error('a continued inline IF requires its complete nonempty body on the final physical record',
+                    t.continuedInlineIfMarker, 'unsupported-continuation');
+            const clauses = [[{kind: 'inline-if-guard', condition, t}, ...body]];
             while (this.take('ELSE')) clauses.push(this.inlineClause(true));
             return {kind: 'inline-if', clauses, t};
         }
@@ -1741,6 +3309,10 @@ class Parser {
             return {kind: 'return', value: null, t};
         }
         if (this.take('=')) {
+            // In a PROC the reference evaluates the value, unwinds the
+            // routine's LOCAL and ON ERROR LOCAL records looking for an FN
+            // frame, and stops at the PROC frame with Not in a function (7).
+            if (this.context?.name.startsWith('PROC')) return {kind: 'proc-result', value: this.expression(), t};
             if (!this.context?.name.startsWith('FN')) this.error('function result outside FN', t, 'syntax');
             return {kind: 'return', value: this.expression(), t};
         }
@@ -1764,18 +3336,37 @@ class Parser {
             if (!this.context && this.statementLevel === 1) this.mainTerminated = true;
             return {kind: 'error', code, value: this.expression(), t};
         }
+        if (t.kind === 'keyword' && t.value === 'PROC') return parseIndirectCall(this);
         if (t.kind === 'name' && t.value.startsWith('PROC')) {
             this.i++;
-            const args = this.take('(') ? this.list(')', () => this.callArgument()) : [];
-            return {kind: 'procedure', name: t.value, args, endLine: this.tokens[this.i - 1].line, t};
+            const paren = !!this.take('(');
+            const args = paren ? this.list(')', () => this.callArgument()) : [];
+            return {kind: 'procedure', name: t.value, paren, args, endLine: this.tokens[this.i - 1].line, t};
         }
         if (this.inInlineIf && t.kind === 'number' && /^\d+$/.test(t.value)) {
             this.i++;
             return {kind: 'goto', target: {kind: 'number', value: t.value, t}, t};
         }
+        if (this.is('TRACE') && this.tokens[this.i + 1]?.kind === 'keyword' && this.tokens[this.i + 1].value === 'OFF') {
+            // TRACE OFF clears the trace limit. Every other TRACE form is
+            // refused, so tracing is never on in a compiled program.
+            this.i += 2;
+            return {kind: 'noop', t};
+        }
+        if (this.is(';')) {
+            // BBCSDL has no ';' statement: its LET fallback raises Syntax
+            // error (16) when the statement is reached. The rest of the
+            // statement is never executed.
+            while (!this.endStatement()) this.i++;
+            return {kind: 'syntax-error', t};
+        }
         this.take('LET');
         if (this.token.kind === 'name' || this.is('TIME')) {
             const variable = this.variable(true, true, true);
+            if (variable.kind === 'variable') {
+                const infix = parseRawInfix(this, variable);
+                if (infix !== variable) return parseRawStore(this, infix, t);
+            }
             if (variable.kind === 'struct-ref') {
                 this.expect('=');
                 const source = this.parseStructRef();
@@ -1818,6 +3409,22 @@ function literalInteger(expression) {
     }
     return null;
 }
+// Trap slots in stavar order (timtrp, clotrp, siztrp, systrp, moutrp).
+const EVENT_KINDS = Object.freeze({TIME: 1, CLOSE: 2, MOVE: 3, SYS: 4, MOUSE: 5});
+const EVENT_VALUES = ['@msg%', '@wparam%', '@lparam%'];
+const EVENT_HANDLER_STATEMENTS = new Set(['noop', 'assign', 'array-assign', 'array-expression-assign', 'slice-assign',
+    'struct-assign', 'swap', 'swap-struct', 'procedure', 'on-proc', 'print', 'vdu', 'vdu-bytes', 'vdu-circle', 'vdu-colour',
+    'vdu-ellipse', 'vdu-gcol', 'vdu-line', 'vdu-mode', 'vdu-origin', 'vdu-plot', 'vdu-rectangle', 'vdu-width',
+    'graphics-command', 'graphics-bytes', 'graphics-mouse', 'quit', 'end', 'error', 'report', 'inline-if',
+    'inline-if-guard', 'event-return',
+    // Straight-line statements of the other revision-5 and memory work
+    // items: SYS calls and @hwo% assignment, star commands and OSCLI, and
+    // indirection stores. None names the registering frame's control flow.
+    'sys-call', 'sys-variable-set', 'os-command', 'oscli', 'raw-store', 'lowercase']);
+// Statements that may run between RESTORE LOCAL and its ERROR: none of
+// them reads a loop, CASE or subroutine record that RESTORE LOCAL discarded.
+const RESTORE_LOCAL_FOLLOWERS = new Set(['assign', 'array-assign', 'slice-assign', 'struct-assign', 'swap', 'procedure',
+    'print', 'vdu', 'vdu-bytes', 'graphics-command', 'graphics-bytes', 'report', 'os-command', 'oscli', 'lowercase']);
 const variableKind = (name) =>
     name.endsWith('$') ? 2 : name.endsWith('%%') ? 4 : name.endsWith('%') ? 1 : name.endsWith('#') ? 3 : name.endsWith('&') ? 5 : 0;
 
@@ -1869,11 +3476,15 @@ function dataStates(parser) {
         }
         return indices.get(key);
     };
+    // The next record is searched in the same text only: the program and
+    // each library end with their own terminator.
+    const unitOf = record => libraryUnitOf(records[record].line);
+    const next = record => record + 1 < records.length && unitOf(record + 1) === unitOf(record) ? at(record + 1) : -1;
     const starts = records.map((_, i) => at(i));
     const after = (record, offset) => {
         const text = records[record].value;
         while (text[offset] === ' ') offset++;
-        if (offset === text.length || text[offset] === ':') return at(record + 1);
+        if (offset === text.length || text[offset] === ':') return next(record);
         if (text[offset] === ',') return at(record, offset + 1);
         return at(record, offset, true);
     };
@@ -1902,22 +3513,35 @@ function dataStates(parser) {
         } else {
             const end = text.indexOf(',', cursor);
             state.string = text.slice(cursor, end < 0 ? text.length : end);
-            state.stringNext = end < 0 ? at(state.record + 1) : at(state.record, end + 1);
+            state.stringNext = end < 0 ? next(state.record) : at(state.record, end + 1);
         }
         const column = record.column + state.offset;
-        const expressionParser = new Parser({filename: parser.filename, lines: [{
-            line: record.line, basicLine: record.basicLine,
-            text: ' '.repeat(column - 1) + text.slice(state.offset)
-        }]}, {dataExpression: true});
-        try {
-            state.expression = dataErrorOrder(expressionParser.expression());
-            state.numericNext = after(state.record, expressionParser.token.column - record.column);
-        } catch (error) {
-            if (!(error instanceof CompileError) || error.code === 'forbidden-feature') throw error;
-            state.expression = null;
+        // READ evaluates the item with exprn() each time; while *LOWERCASE ON
+        // is in effect con() also reads a lowercase e exponent. When that
+        // changes the item, the state has a second reading for the flag.
+        const read = lowercase => {
+            const expressionParser = new Parser({filename: parser.filename, lines: [{
+                line: record.line, basicLine: record.basicLine,
+                text: ' '.repeat(column - 1) + text.slice(state.offset)
+            }]}, {dataExpression: true, rejectDataStructures: parser.numericDataRead, lowercase});
+            let expression = null, numericNext;
+            try {
+                expression = dataErrorOrder(expressionParser.expression());
+                numericNext = after(state.record, expressionParser.token.column - record.column);
+            } catch (error) {
+                if (!(error instanceof CompileError) || error.code === 'forbidden-feature') throw error;
+            }
+            if (parser.numericDataRead && expressionParser.token.value === '\\')
+                parser.error('numeric DATA line continuation is outside the compiled subset; quote literal string data', expressionParser.token);
+            return {expression, numericNext, differs: expressionParser.tokens.some(t => t.lowercaseExponent)};
+        };
+        const plain = read(false);
+        state.expression = plain.expression;
+        state.numericNext = plain.numericNext;
+        if (parser.hasLowercase && plain.differs) {
+            const lower = read(true);
+            state.lowercase = {expression: lower.expression, numericNext: lower.numericNext};
         }
-        if (parser.numericDataRead && expressionParser.token.value === '\\')
-            parser.error('numeric DATA line continuation is outside the compiled subset; quote literal string data', expressionParser.token);
     }
     return {records, states, starts};
 }
@@ -1934,6 +3558,7 @@ class Generator {
         this.arrays = new Map();
         this.structs = new Map();
         this.structArrays = new Map();
+        this.usesPower = false;
         this.privateSites = [];
         this.serial = 0;
         this.lines = [];
@@ -1942,12 +3567,25 @@ class Generator {
         this.caseValues = [];
         this.definition = null;
         this.frameInfo = null;
+        // Routines whose list entry or DEF pointer the program can obtain.
+        this.routines = [];
     }
+    routineKeyOf(def) { return routineKey(def); }
+    routineUnit(def) { return libraryUnitOf(def.t.line); }
+    isCompileError(error) { return error instanceof CompileError; }
     error(message, t, code = 'unsupported-syntax') {
         throw new CompileError(message, t, this.prepared.filename, code);
     }
     emit(line = '') {
+        // Library records have line number 0 in the reference; the encoded
+        // record number stays in cb_basic_line for ERL and REPORT$.
+        if (this.parser.hasLibraries)
+            line = line.replace(/\bcb_line = (\d+);/g, (match, number) => Number(number) >= LIBRARY_LINE_BASE ? 'cb_line = 0;' : match);
         this.lines.push('    '.repeat(this.indent) + line);
+    }
+    binaryOperator(op) {
+        if (op === '^') this.usesPower = true;
+        return cstring(op);
     }
     sourceLine(line, condition = null) {
         const prefix = condition === null ? '' : `if (${condition}) `;
@@ -1966,12 +3604,8 @@ class Generator {
                 this.error('@% is the scalar numeric formatting control, not an array', variable.t);
             return 'cb_format_control';
         }
-        if (this.numericProfile === 'binary64' && variable.name.endsWith('%%'))
-            this.error(
-                '64-bit integer variables are not yet supported by the binary64 target profile',
-                variable.t,
-                'target-precision'
-            );
+        if (variable.name.endsWith('%%') && wideIntegerRefusalFor(this.target, this.numericProfile))
+            this.error(wideIntegerRefusalFor(this.target, this.numericProfile), variable.t, 'target-precision');
         const table = variable.indices === null ? this.variables : this.arrays;
         if (!table.has(variable.name))
             table.set(variable.name, `cb_${variable.indices === null ? 'v' : 'a'}_${table.size}`);
@@ -1985,12 +3619,12 @@ class Generator {
     mayInput(node, seen = new Set()) {
         if (!node || typeof node !== 'object') return false;
         if (Array.isArray(node)) return node.some((value) => this.mayInput(value, seen));
-        if (node.kind === 'input') return true;
-        if (['call', 'procedure'].includes(node.kind) && !seen.has(node.name)) {
-            const definition = this.parser.definitions.find((d) => d.name === node.name);
+        if (node.kind === 'input' || isIndirectNode(node)) return true;
+        if (['call', 'procedure'].includes(node.kind) && !seen.has(routineKey(node))) {
+            const definition = this.parser.definitions.find((d) => routineKey(d) === routineKey(node));
             if (definition) {
                 const next = new Set(seen);
-                next.add(node.name);
+                next.add(routineKey(node));
                 if (this.mayInput(definition.body, next)) return true;
             }
         }
@@ -1999,45 +3633,93 @@ class Generator {
     mayWriteString(node, seen = new Set()) {
         if (!node || typeof node !== 'object') return false;
         if (Array.isArray(node)) return node.some(value => this.mayWriteString(value, seen));
+        // A raw store can decode into any variable whose address was taken.
+        if (['raw-store', 'raw-local', 'raw-dim'].includes(node.kind) || isRawFileInput(node)) return true;
         const writes = ['assign', 'array-assign', 'array-expression-assign'].includes(node.kind) ? [node.variable]
             : node.kind === 'slice-assign' ? [node.target]
             : node.kind === 'swap' ? [node.left, node.right]
             : ['local', 'private', 'dim', 'read', 'input', 'file-input'].includes(node.kind) ? node.variables : [];
-        if (writes.some(variable => variable?.name?.endsWith('$'))) return true;
-        if (['call', 'procedure'].includes(node.kind) && !seen.has(node.name)) {
-            const definition = this.parser.definitions.find(def => def.name === node.name);
+        if (writes.some(variable => variable?.name?.endsWith('$')) || isIndirectNode(node)) return true;
+        if (['call', 'procedure'].includes(node.kind) && !seen.has(routineKey(node))) {
+            const definition = this.parser.definitions.find(def => routineKey(def) === routineKey(node));
             if (definition) {
                 // Parameter binding is itself a dynamically scoped write.
                 if (definition.params.some(parameter => parameter.name.endsWith('$'))) return true;
                 const next = new Set(seen);
-                next.add(node.name);
+                next.add(routineKey(node));
                 if (this.mayWriteString(definition.body, next)) return true;
             }
         }
         return Object.entries(node).some(([key, value]) => key !== 't' && this.mayWriteString(value, seen));
     }
-    mayWriteScalar(node, name, seen = new Set()) {
+    callsRoutine(node) {
         if (!node || typeof node !== 'object') return false;
-        if (Array.isArray(node)) return node.some(value => this.mayWriteScalar(value, name, seen));
+        if (Array.isArray(node)) return node.some(value => this.callsRoutine(value));
+        if (isIndirectNode(node)) return true;
+        if (['call', 'procedure'].includes(node.kind) &&
+            this.parser.definitions.some(def => routineKey(def) === routineKey(node))) return true;
+        return Object.entries(node).some(([key, value]) => key !== 't' && this.callsRoutine(value));
+    }
+    mayTouchMemory(node, seen = new Set(), programOnly = false) {
+        // Raw memory writes (indirection, SYS, CALL) could reach any string's
+        // storage. Follow user calls conservatively. programOnly: stores and
+        // LOCALs of a VDU member (@vdu.l.x%) write renderer memory, never this
+        // program's strings.
+        if (!node || typeof node !== 'object') return false;
+        if (Array.isArray(node)) return node.some(value => this.mayTouchMemory(value, seen, programOnly));
+        if (programOnly && ['raw-store', 'raw-local'].includes(node.kind) && node.target?.kind === 'raw-peek' &&
+            !node.target.base && node.target.address?.kind === 'vdu-address')
+            return this.mayTouchMemory(node.kind === 'raw-store' ? node.value : null, seen, programOnly);
+        if (typeof node.kind === 'string' && /indirect|poke|^sys|machine|memory-(?:store|write|assign)/.test(node.kind)) return true;
+        // Hosted memory profile 1: indirection stores (? ! | ] $ $$ and op=),
+        // LOCAL of an indirection (restored by byte copy at ENDPROC/ENDFN or
+        // unwind) and DIM blocks (DIM LOCAL release, heap growth) all write
+        // raw bytes that decode back into any variable whose image they touch.
+        if (['raw-store', 'raw-local', 'raw-dim'].includes(node.kind) || isRawFileInput(node)) return true;
+        if (['call', 'procedure'].includes(node.kind) && !seen.has(routineKey(node))) {
+            const definition = this.parser.definitions.find(def => routineKey(def) === routineKey(node));
+            if (definition) {
+                const next = new Set(seen);
+                next.add(routineKey(node));
+                if (this.mayTouchMemory(definition.body, next, programOnly)) return true;
+            }
+        }
+        return Object.entries(node).some(([key, value]) => key !== 't' && this.mayTouchMemory(value, seen, programOnly));
+    }
+    // restoredFormals: a call whose routine has its own value formal of this
+    // name leaves the variable as it found it when it returns. Binding saves
+    // the caller's string descriptor and orphans it; every write in the body
+    // (and in what the body calls) goes to the routine's binding; returning
+    // frees that binding and restores the saved pointer and length
+    // (bbexec.c argue, resloc). Used where only the variable's state after
+    // the call matters (RETURN calls' string formals).
+    mayWriteScalar(node, name, seen = new Set(), restoredFormals = false) {
+        if (!node || typeof node !== 'object') return false;
+        if (Array.isArray(node)) return node.some(value => this.mayWriteScalar(value, name, seen, restoredFormals));
+        if (['raw-store', 'raw-local', 'raw-dim'].includes(node.kind) || isRawFileInput(node)) return true;
         const same = variable => variable?.name === name && variable.indices === null;
         const writes = ['assign', 'array-assign', 'array-expression-assign'].includes(node.kind) ? [node.variable]
             : node.kind === 'slice-assign' ? [node.target]
             : node.kind === 'swap' ? [node.left, node.right]
-            : ['local', 'private', 'read', 'input', 'file-input', 'graphics-mouse'].includes(node.kind) ? node.variables : [];
-        if (writes.some(same)) return true;
-        if (['call', 'procedure'].includes(node.kind) && !seen.has(node.name)) {
-            const definition = this.parser.definitions.find(def => def.name === node.name);
+            : ['local', 'private', 'read', 'input', 'file-input', 'graphics-mouse', 'sys-call'].includes(node.kind) ? node.variables : [];
+        if (writes.some(same) || isIndirectNode(node)) return true;
+        if (['call', 'procedure'].includes(node.kind) && !seen.has(routineKey(node))) {
+            const definition = this.parser.definitions.find(def => routineKey(def) === routineKey(node));
             if (definition) {
                 // Binding and RETURN copyback can also change a dynamically
                 // visible name. Follow known helper calls conservatively.
-                if (definition.params.some((parameter, index) => same(parameter) ||
+                const restores = restoredFormals && definition.params.some(parameter =>
+                    same(parameter) && !parameter.returnParameter && !parameter.array && !parameter.struct && !parameter.structArray);
+                if (definition.params.some((parameter, index) => (same(parameter) && !restores) ||
                     (parameter.returnParameter && same(node.args[index])))) return true;
                 const next = new Set(seen);
-                next.add(node.name);
-                if (this.mayWriteScalar(definition.body, name, next)) return true;
+                next.add(routineKey(node));
+                if (!restores && this.mayWriteScalar(definition.body, name, next, restoredFormals)) return true;
+                // Raw memory could still edit the saved string's bytes in place.
+                if (restores && this.mayTouchMemory(definition.body, next, true)) return true;
             }
         }
-        return Object.entries(node).some(([key, value]) => key !== 't' && this.mayWriteScalar(value, name, seen));
+        return Object.entries(node).some(([key, value]) => key !== 't' && this.mayWriteScalar(value, name, seen, restoredFormals));
     }
     numeric(value) {
         const v = this.expression(value);
@@ -2054,7 +3736,7 @@ class Generator {
         if (!this.structArrays.has(name)) this.structArrays.set(name, `cb_sa_${this.structArrays.size}`);
         return this.structArrays.get(name);
     }
-    structSlotPtr(ref) {
+    structSlotPtr(ref, prototype = false) {
         let slot;
         if (ref.baseIndices) {
             const sa = this.structArrayName(ref.base);
@@ -2070,7 +3752,7 @@ class Generator {
         } else {
             const sn = this.structName(ref.base);
             slot = this.fresh('sslot');
-            this.emit(`cb_struct **${slot} = &${sn}.ptr;`);
+            this.emit(`cb_struct **${slot} = cb_struct_resolve(&${sn}, ${prototype && ref.path.length === 0 ? 1 : 0});`);
         }
         for (const step of ref.path) {
             const next = this.fresh('sslot');
@@ -2080,8 +3762,14 @@ class Generator {
         return slot;
     }
     emitStructBuild(fields, proto, register = null) {
+        if (proto?.kind === 'sys-struct-ref') {
+            const out = this.fresh('struct');
+            this.emit(`cb_struct *${out} = cb_struct_clone_zero(cb_vdu_template(${proto.index}));`);
+            if (register) register(out);
+            return out;
+        }
         if (proto) {
-            const pslot = this.structSlotPtr(proto);
+            const pslot = this.structSlotPtr(proto, true);
             const out = this.fresh('struct');
             this.emit(`cb_struct *${out} = cb_struct_clone_zero(*${pslot});`);
             if (register) register(out);
@@ -2145,7 +3833,7 @@ class Generator {
         return name;
     }
     pointer(variable, {owners = null, onOwner = null, createArray = false, readArray = false,
-        missingArrayError = 'no such variable'} = {}) {
+        missingArrayError = 'no such variable', arrayOut = null} = {}) {
         if (variable.kind === 'struct-member') {
             const slot = this.structSlotPtr(variable);
             if (variable.indices === null) {
@@ -2180,6 +3868,7 @@ class Generator {
         // SWAP global arrays; its caller still addresses the original storage.
         const arr = this.fresh('array'), index = this.fresh('index');
         this.emit(`cb_array ${arr} = cb_array_snapshot(&${name});`);
+        if (arrayOut) arrayOut.array = arr;
         if (owners) {
             this.emit(`${arr} = cb_copy_array(&${arr});`);
             owners.push(arr);
@@ -2267,6 +3956,18 @@ class Generator {
             case 'file-open':
                 return this.temp(`cb_file_open(${this.expression(e.path)}, ${e.mode})`);
             case 'file-query': {
+                if (e.op === 'GET$') {
+                    // Channel conversion precedes the BY/TO item, as in the reference.
+                    const channel = this.fresh('file_channel'), operand = this.fresh('file_operand');
+                    this.emit(`int64_t ${channel} = cb_file_channel(${this.expression(e.ch)});`);
+                    this.emit(`int32_t ${operand} = 0;`);
+                    if (e.operand) {
+                        const value = this.expression(e.operand);
+                        this.emit(`${operand} = cb_as_int32(${value});`);
+                        this.emit(`cb_release(${value});`);
+                    }
+                    return this.temp(`cb_file_get_bytes(${channel}, ${e.mode}, ${operand})`);
+                }
                 const fn = {BGET: 'cb_file_bget', EOF: 'cb_file_eof', EXT: 'cb_file_ext', PTR: 'cb_file_ptr_get', 'GET$': 'cb_file_get_line'}[e.op];
                 return this.temp(`${fn}(${this.expression(e.ch)})`);
             }
@@ -2292,12 +3993,68 @@ class Generator {
                 );
             case 'struct-member':
                 return this.temp(`cb_get(${this.pointer(e)})`);
+            case 'refused-value':
+                this.emit(`cb_raw_refuse(${cstring(e.reason)}, 0);`);
+                return this.temp('cb_integer_value(0)');
+            case 'fn-entry':
+                return this.temp(`cb_integer_value(cb_fn_entry(${this.expression(e.index)}))`);
             case 'variable':
                 // DATA's un-tokenized names use the ordinary read path. An
                 // unknown name must fail before subscript evaluation without
                 // creating the null symbol produced by a declaration/write.
                 return this.temp(`cb_get(${this.pointer(e, {readArray: true})})`);
+            case 'memory-value':
+                return this.temp(`cb_integer_value(${e.name === 'PAGE' ? 'cb_memory_page()' : 'cb_memory_himem_value()'})`);
+            case 'sys-address':
+                // SYS(name$): the renderer's sysadr(), 0 when it is missing.
+                if (this.parser.hasContinuations) this.sourceLine(e.endLine);
+                return this.temp(`cb_integer_value(cb_sys_resolve(${cstring(e.name)}, ${e.name.length}u))`);
+            case 'sys-variable':
+                return this.temp(`cb_integer_value(cb_sys_variable(${e.variable}))`);
+            case 'vdu-pointer':
+                return this.temp('cb_integer_value(cb_vdu_pointer())');
+            case 'struct-size': {
+                // bbeval.c dimfunc(): a null format is 'Bad use of structure',
+                // LOCAL markers included.
+                if (!e.ref.baseIndices && !e.ref.path.length)
+                    return this.temp(`cb_integer_value((int64_t)cb_struct_dim_size(${this.structName(e.ref.base)}.ptr))`);
+                const slot = this.structSlotPtr(e.ref);
+                return this.temp(`cb_integer_value((int64_t)cb_struct_dim_size(*${slot}))`);
+            }
+            case 'vdu-address':
+                return this.temp(`cb_integer_value(cb_vdu_pointer() + (${e.offset}))`);
+            case 'struct-value': {
+                const slot = this.structSlotPtr(e.ref);
+                return this.temp(`cb_integer_value(cb_struct_data(*${slot}))`);
+            }
+            case 'struct-member-address': {
+                const slot = this.structSlotPtr(e.ref);
+                return this.temp(`cb_integer_value(cb_struct_member_address(*${slot}, ${cstring(e.field)}))`);
+            }
+            case 'struct-offset': {
+                const slot = this.structSlotPtr(e.ref);
+                return this.temp(`cb_integer_value(cb_struct_sub_offset(*${slot}, ${cstring(e.member)}))`);
+            }
+            case 'raw-peek':
+            case 'raw-address':
+            case 'raw-ptr':
+                return rawExpression(this, e);
+            case 'routine-address':
+                return routineAddressExpression(this, e);
+            case 'indirect-call':
+                return indirectCall(this, e);
+            case 'eval':
+                return this.temp(`cb_eval(${this.expression(e.value)})`);
+            case 'host-value':
+                this.sourceLine(this.parser.hasContinuations ? e.endLine : e.t.line);
+                return this.temp(e.name === '@platform%' ? 'cb_host_platform()' : `cb_host_string(${e.selector})`);
+            case 'event-value':
+                return this.temp(`cb_integer_value(cb_event_values[${e.index}])`);
             case 'graphics-value': {
+                if (e.identity && !this.parser.graphicsToken) {
+                    this.emit(`cb_release(${this.expression(e.args[0])});`);
+                    return this.temp(e.name.endsWith('$') ? 'cb_string_value((const unsigned char *)"s", 1)' : 'cb_integer_value(115)');
+                }
                 const result = this.graphicsRequest(e.operation, e.args, 1, e.t, e.endLine);
                 if (this.parser.hasContinuations) this.sourceLine(e.endLine);
                 if (!e.name.endsWith('$')) return this.temp(`cb_integer_value(${result}[0])`);
@@ -2413,12 +4170,50 @@ class Generator {
                         this.emit(`if (${left}.string && (${left}.text->length + ${right}.text->length < ${left}.text->length || ${left}.text->length + ${right}.text->length > SIZE_MAX - sizeof(cb_string) - 1)) { cb_release(${left}); cb_release(${right}); cb_fail("string too long"); }`);
                     }
                 }
-                const result = this.temp(`cb_binary(${cstring(e.op)}, ${left}, ${right})`);
+                const result = this.temp(`cb_binary(${this.binaryOperator(e.op)}, ${left}, ${right})`);
                 // cb_binary consumes both inputs on success. Its catchable
                 // failures occur before releasing a string input, so the
                 // pending record also owns rejected type/length operands.
                 this.consumedExpressionValues(expressionOwner);
                 return result;
+            }
+            case 'prng-next': {
+                const state = this.expression(e.args[0]);
+                if (this.parser.hasContinuations) this.sourceLine(e.endLine);
+                return this.temp(`cb_integer_value(cl_basic_prng_value(${state}))`);
+            }
+            case 'q8-mul':
+            case 'ini-call':
+            case 'base64-call':
+            case 'json-call':
+            case 'hex-pair':
+            case 'sort-scalar':
+            case 'search-scalar': {
+                const module = e.kind === 'q8-mul' ? 'q8' : e.kind === 'base64-call' ? 'base64' : e.kind === 'ini-call' ? 'ini' : e.kind === 'json-call' ? 'json' : e.kind === 'hex-pair' ? 'hex' : e.kind === 'sort-scalar' ? 'sort' : 'search';
+                const args = e.args.map(argument => {
+                    const value = this.expression(argument);
+                    const checked = this.fresh(module + '_argument');
+                    this.emit(`long ${checked} = cl_basic_${module}_integer(${value});`);
+                    return checked;
+                });
+                if (this.parser.hasContinuations) this.sourceLine(e.endLine);
+                const name = e.kind === 'q8-mul' ? 'cl_basic_q8_mul' :
+                    e.kind === 'ini-call' ? 'cl_front_ini_' + e.name.slice('FNclini'.length) :
+                    e.kind === 'base64-call' ? 'cl_front_base64_' + e.name.slice('FNclb64'.length) :
+                    e.kind === 'json-call' ? 'cl_front_json_' + e.name.slice('FNcljson'.length) :
+                    e.kind === 'hex-pair' ? 'cl_basic_hex_pair' : e.kind === 'sort-scalar' ? 'cl_basic_sort_after' :
+                    e.name === 'FNclsearchmid' ? 'cl_basic_search_mid' : 'cl_basic_search_step';
+                return this.temp(`cb_integer_value(${name}(${args.join(', ')}))`);
+            }
+            case 'crc16-byte': {
+                const args = e.args.map((argument, index) => {
+                    const value = this.expression(argument);
+                    const checked = this.fresh('crc16_argument');
+                    this.emit(`long ${checked} = cl_basic_argument(${value}, ${index === 0 ? '65535L' : '255L'});`);
+                    return checked;
+                });
+                if (this.parser.hasContinuations) this.sourceLine(e.endLine);
+                return this.temp(`cb_integer_value(cl_basic_crc16(${args.join(', ')}))`);
             }
             case 'builtin': {
                 const arities = {
@@ -2479,10 +4274,21 @@ class Generator {
             PROCdelay: [1, 'cb_delay']
         };
         const builtin = (e.kind === 'procedure' ? pinProcs : pinFns)[e.name];
-        const def = this.parser.definitions.find((d) => d.name === e.name);
+        const def = this.parser.definitions.find((d) => routineKey(d) === routineKey(e));
+        // The same name with the other parenthesis form is a different
+        // routine in the reference (No such FN/PROC); keep the arity refusal.
+        const sibling = def ? null : this.parser.definitions.find(d => d.name === e.name && !d.key);
+        if (sibling) this.error(`${e.name} expects ${sibling.params.length} argument(s)`, e.t, 'arity');
         if (!def && !builtin) this.error(`undefined ${e.name}`, e.t, 'undefined-procedure');
         const count = def ? def.params.length : builtin[0];
         if (e.args.length !== count) this.error(`${e.name} expects ${count} argument(s)`, e.t, 'arity');
+        // A library routine exists only once its INSTALL has run (procfn:
+        // No such FN/PROC, raised before any argument is evaluated).
+        // procfn(): the first call of any routine runs the DEF scan.
+        if (def && this.parser.hasRoutines) this.emit('cb_routine_scanned = 1;');
+        const library = def ? libraryUnitOf(def.t.line) : -1;
+        if (library >= 0 && library !== (this.definition ? libraryUnitOf(this.definition.t.line) : -1))
+            this.emit(`cb_library_require(${library});`);
         const hasReturns = def?.params.some(parameter => parameter.returnParameter);
         if (hasReturns) {
             // BBCSDL diagnoses moved formal strings but preserves in-place
@@ -2491,11 +4297,11 @@ class Generator {
             // these calls explicitly, while allowing side effects on other
             // strings (including the already captured actual destination).
             const strings = def.params.filter(parameter => !parameter.array && parameter.name.endsWith('$'));
-            for (const argument of e.args) if (strings.some(parameter => this.mayWriteScalar(argument, parameter.name)))
+            for (const argument of e.args) if (strings.some(parameter => this.mayWriteScalar(argument, parameter.name, new Set(), true)))
                 this.error('argument-side mutation of a scalar string formal in a RETURN call is outside the compiled subset',
                     argument.t, 'unsupported-return-string-side-effect');
         }
-        const returned = new Map(), owners = [];
+        const returned = new Map(), owners = [], arrayPointers = [], routineCells = [], memberReturns = [];
         // Every parameter list captures saved bindings before evaluating its
         // actuals. Keep these snapshots and completed actual values on the
         // pending chain until reverse binding transfers ownership to the callee.
@@ -2543,12 +4349,24 @@ class Generator {
             if (parameter?.struct) {
                 if (argument.kind !== 'struct-ref')
                     this.error('structure parameters require a structure reference argument', argument.t, 'type');
+                if (parameter.returnParameter && (argument.baseIndices || argument.path.length))
+                    this.error('a RETURN structure parameter requires a plain name{} argument', argument.t, 'unsupported-return-argument');
                 const slot = this.structSlotPtr(argument);
                 const value = this.fresh('argument');
-                this.emit(`if (!*${slot}) cb_fail("Unknown structure");`);
+                if (parameter.returnParameter) returned.set(index, `&${this.structName(argument.base)}`);
+                this.emit(`if (!*${slot}) cb_fail("no such variable");`);
                 this.emit(`cb_struct *${value} = cb_struct_retain(*${slot});`);
                 stage(index, 3, 'structure', value);
                 return value;
+            }
+            if (argument.kind === 'struct-ref' && parameter && !parameter.structArray && !parameter.array && !parameter.returnParameter &&
+                this.parser.memoryRefusal === null) {
+                // A structure passed to a scalar parameter is its data pointer.
+                this.parser.rawMemoryToken ??= argument.t;
+                this.parser.memoryToken ??= argument.t;
+                this.parser.hasStructViews = true;
+                argument = argument.baseIndices || argument.path.length
+                    ? this.parser.structValue(argument, argument.t) : {kind: 'struct-value', ref: argument, t: argument.t};
             }
             if (argument.kind === 'struct-ref')
                 this.error('structure arguments require a structure parameter', argument.t, 'type');
@@ -2584,9 +4402,66 @@ class Generator {
                     this.emit('cb_fail("type mismatch in array argument");');
                 return value;
             }
+            if (argument.kind === 'array-ref' && parameter?.returnParameter && !parameter.array && this.parser.memoryRefusal === null) {
+                // procfn(): a whole array given to a RETURN scalar loads its
+                // pointer slot (ATYPE); copyback stores the pointer back,
+                // re-pointing the array (dlglib PROC_setlistboxarray).
+                this.parser.rawMemoryToken ??= argument.t;
+                this.parser.memoryToken ??= argument.t;
+                this.parser.hasArrayRepoint = true;
+                const array = this.name(argument), target = this.fresh('return_target'), cell = this.fresh('pointer_cell');
+                if (parameter.name.endsWith('$')) this.emit('cb_raw_error(6, "Type mismatch");');
+                this.emit(`cb_var ${cell}; ${cell}.kind = CB_RAW_POINTER_BYTES == 8 ? 4 : 1; ${cell}.defined = 1;`);
+                this.emit(`${cell}.value = cb_integer_value(cb_raw_array_argument_pointer(&${array}));`);
+                this.emit(`cb_var *${target} = &${cell};`);
+                returned.set(index, target);
+                arrayPointers.push({array, cell, kind: variableKind(argument.name)});
+                const value = this.temp(`cb_get(${target})`);
+                stage(index, 1, 'scalar', value);
+                return value;
+            }
             if (argument.kind === 'array-ref')
                 this.error('whole arrays require an array parameter', argument.t, 'unsupported-array-argument');
+            if (argument.kind === 'routine-ref') {
+                // argue(): FNname() / PROCname() given to a RETURN formal
+                // loads the routine's list entry as a pointer; copyback
+                // stores the formal into the entry.
+                if (!parameter?.returnParameter || parameter.array)
+                    this.error(`${argument.name}() is a routine reference; only a RETURN scalar parameter can receive it`,
+                        argument.t, 'unsupported-return-argument');
+                admitRawMemory(this.parser, argument.t, 'a routine reference');
+                const routine = this.routines.indexOf(this.parser.definitions.find(d => routineKey(d) === argument.name + '('));
+                if (routine < 0) this.error(`${argument.name}() names no routine with parameters (No such FN/PROC)`, argument.t, 'undefined-procedure');
+                const cell = this.fresh('routine_cell'), target = this.fresh('return_target'), loaded = this.fresh('routine_loaded');
+                this.emit(`int64_t ${loaded} = cb_routine_value(${routine});`);
+                if (parameter.name.endsWith('$')) this.emit('cb_raw_error(6, "Type mismatch");');
+                this.emit(`cb_var ${cell}; ${cell}.kind = 4; ${cell}.defined = 1; ${cell}.value = cb_integer_value(${loaded});`);
+                this.emit(`cb_var *${target} = &${cell};`);
+                returned.set(index, target);
+                routineCells.push({routine, cell, loaded});
+                const value = this.temp(`cb_get(${target})`);
+                stage(index, 1, 'scalar', value);
+                return value;
+            }
             let value;
+            if (parameter?.returnParameter && argument.kind === 'struct-member' && argument.indices === null && argument.callLvalue) {
+                // argue(): getput() on s.m yields the member's address when
+                // the call starts; unret() stores the formal there.
+                if (this.parser.hasContinuations) this.sourceLine(argument.t.line);
+                const slot = this.structSlotPtr(argument), target = this.fresh('return_target'), member = this.fresh('member');
+                this.emit(`cb_member_return ${member};`);
+                this.emit(`cb_var *${target} = cb_struct_return_member(*${slot}, ${cstring(argument.field)}, &${member});`);
+                // Error unwinding drops the store; the callee's copyback
+                // (cb_member_return_commit) performs it.
+                stage(count + index, 5, 'member', `&${member}`);
+                if (this.parser.hasContinuations) this.sourceLine(argument.callEndLine);
+                value = this.temp(`cb_get(${target})`);
+                returned.set(index, target);
+                memberReturns.push(member);
+                stage(index, 1, 'scalar', value);
+                this.emit(`(void)${parameter.name.endsWith('$') ? 'cb_text' : 'cb_number'}(${value});`);
+                return value;
+            }
             if (parameter?.returnParameter) {
                 if (argument.kind !== 'variable' || !argument.callLvalue)
                     this.error('RETURN parameters require an unparenthesized scalar variable or array element',
@@ -2610,15 +4485,24 @@ class Generator {
         if (def && this.parser.hasContinuations) this.sourceLine(e.endLine);
         const arguments_ = values.flatMap((value, index) => returned.has(index) ? [value, returned.get(index)] : [value]);
         const call = `${def ? `cb_function_${this.parser.definitions.indexOf(def)}` : builtin[1]}(${(def ? [scope, ...arguments_] : values).join(', ')})`;
+        const repoint = () => {
+            for (const {array, cell, kind} of arrayPointers)
+                this.emit(`cb_raw_array_repoint(&${array}, ${kind}, cb_get(&${cell})); cb_release(${cell}.value);`);
+            for (const {routine, cell, loaded} of routineCells)
+                this.emit(`cb_routine_written(${routine}, ${loaded}, cb_get(&${cell})); cb_release(${cell}.value);`);
+            for (const member of memberReturns) this.emit(`cb_member_return_finish(&${member}, 1);`);
+        };
         if (e.kind === 'procedure') {
             this.emit(`${call};`);
             if (stagedCall) this.emit(`cb_pending_top = ${pending}.prev;`);
             for (const owner of owners) this.emit(`cb_free_array(&${owner});`);
+            repoint();
             return null;
         }
         const result = this.temp(call);
         if (stagedCall) this.emit(`cb_pending_top = ${pending}.prev;`);
         for (const owner of owners) this.emit(`cb_free_array(&${owner});`);
+        repoint();
         const callerLine = this.parser.hasContinuations ? e.endLine : e.t.line;
         // Conversion of a returned value happens at the caller, including a
         // continued closing argument. A failed call never reaches this reset.
@@ -2761,7 +4645,7 @@ class Generator {
         const retId = this.frameInfo.gosubReturns.length + 1;
         const retLabel = `cb_gosub_ret_${this.frameInfo.frameId}_${retId}`;
         this.frameInfo.gosubReturns.push(retLabel);
-        this.emit(`cb_gosub_push(&cb_gosubs, ${retId}u);`);
+        this.emit(`cb_gosub_push(&cb_gosubs, ${retId}u, ${this.definition ? 'cb_scope' : 'NULL'});`);
         this.emitJumpTo(targetExpr, lineVar);
         this.emit(`${retLabel}:;`);
     }
@@ -2772,7 +4656,7 @@ class Generator {
             this.emit('if (0) {');
             this.indent++;
             this.emit(`cb_gosub_dispatch_${info.frameId}:;`);
-            this.emit('switch (cb_gosub_pop(&cb_gosubs)) {');
+            this.emit(`switch (cb_gosub_pop(&cb_gosubs, ${this.definition ? '&cb_scope' : 'NULL'})) {`);
             this.indent++;
             info.gosubReturns.forEach((label, index) => this.emit(`case ${index + 1}u: goto ${label};`));
             this.emit('default: cb_fail("Not in a subroutine");');
@@ -2789,12 +4673,105 @@ class Generator {
             this.indent++;
             for (const num of info.dynamicTargets)
                 this.emit(`case ${num}: goto cb_line_${info.frameId}_${num};`);
+            // Entering a paired continuation directly executes a different
+            // physical-record scan in BBC BASIC. Keep that unimplemented
+            // operation terminal, rather than fabricating a catchable
+            // No-such-line error for a record that exists in the source.
+            for (const num of this.parser.continuedBlockIfLines)
+                this.emit(`case ${num}: fprintf(stderr, "BASIC line %lu: unsupported-jump: cannot enter a continued block-IF condition\\n", cb_line); exit(1);`);
+            for (const num of this.parser.continuedInlineIfLines)
+                this.emit(`case ${num}: fprintf(stderr, "BASIC line %lu: unsupported-jump: cannot enter a continued inline-IF condition\\n", cb_line); exit(1);`);
+            for (const [num, what] of this.parser.continuedEntryGuards)
+                this.emit(`case ${num}: fprintf(stderr, "BASIC line %lu: unsupported-jump: cannot enter ${what}\\n", cb_line); exit(1);`);
             this.emit('default: cb_fail("No such line");');
             this.indent--;
             this.emit('}');
             this.indent--;
             this.emit('}');
         }
+    }
+    // Each handler is a C function entered by cb_event_point at a statement
+    // boundary of whatever routine is running, as xtrap's implicit GOSUB is.
+    // Variables are global storage with LOCAL save/restore, so the handler
+    // sees the interrupted dynamic scope. A bare RETURN returns from it.
+    buildEventHandlers() {
+        for (const handler of this.parser.eventHandlers) {
+            this.frameInfo = this.analyzeFrame(handler.body);
+            this.emit(`static void cb_event_handler_${handler.id}(void) {`);
+            this.indent++;
+            if (this.debug) this.emit('const int cb_debug_frame_depth = cb_debug_depth;');
+            // No call frame: the handler owns no LOCALs or error handlers, so
+            // an error unwinds through it exactly as through a GOSUB.
+            this.block(handler.body, true);
+            this.indent--;
+            this.emit('}');
+        }
+        this.frameInfo = null;
+        this.emit('static void cb_event_dispatch(int32_t id) {');
+        this.indent++;
+        this.emit('switch (id) {');
+        for (const handler of this.parser.eventHandlers)
+            this.emit(`case ${handler.id}: cb_event_handler_${handler.id}(); break;`);
+        this.emit('default: cb_fail("graphics host delivered an unknown event handler");');
+        this.emit('}');
+        this.indent--;
+        this.emit('}');
+    }
+    checkRoutineReturn(value) {
+        if (!this.frameInfo.hasGosub) return;
+        this.emit('if (cb_gosubs.depth) {');
+        this.indent++;
+        if (value) this.emit(`cb_release(${value});`);
+        this.releaseExitedCases();
+        this.emit('(void)cb_gosub_pop(&cb_gosubs, &cb_scope);');
+        this.emit(`cb_fail("Not in a ${value ? 'function' : 'procedure'}");`);
+        this.indent--;
+        this.emit('}');
+    }
+    // unret(): stage every formal's value, then assign the caller's actuals
+    // in the reference's reverse order.
+    copyBackReturns(returned, pending, owners) {
+        const values = returned.map(({parameter, index}, slot) => {
+            if (parameter.struct) {
+                // unret: the caller's descriptor takes the formal's
+                // {format, data}, including a PTR() = re-point.
+                const value = this.fresh('return_struct');
+                this.emit(`cb_struct *${value} = cb_struct_retain(${this.structName(parameter.name)}.ptr);`);
+                if (pending) {
+                    this.emit(`${owners}[${slot}].value.structure = ${value};`);
+                    this.emit(`${owners}[${slot}].kind = 3;`);
+                }
+                return {index, value, struct: true, slot};
+            }
+            const name = this.name(parameter);
+            let value;
+            if (parameter.array) {
+                value = this.fresh('return_array');
+                this.emit(`cb_array ${value} = cb_copy_array(&${name});`);
+            } else value = this.temp(`cb_get(&${name})`);
+            if (pending) {
+                this.emit(`${owners}[${slot}].value.${parameter.array ? 'array' : 'scalar'} = ${value};`);
+                this.emit(`${owners}[${slot}].kind = ${parameter.array ? 2 : 1};`);
+            }
+            return {index, value, array: parameter.array, slot};
+        });
+        for (const {index, value, array, struct, slot} of values.reverse()) {
+            if (struct) this.emit(`cb_struct_bind(cb_return_${index}, ${value}); cb_struct_release(${value});`);
+            else this.emit(`${array ? 'cb_bind_array' : 'cb_set'}(cb_return_${index}, ${value});`);
+            if (!struct && !array && this.parser.hasErrorTrapping) {
+                // A structure member's cell stores as unret() does.
+                this.emit('#if defined(CB_STAGED_STRUCT_CALLS) && defined(CB_HAS_STRUCTS)');
+                this.emit(`cb_member_return_commit(cb_return_${index});`);
+                this.emit('#endif');
+            }
+            if (pending) this.emit(`${owners}[${slot}].kind = 0;`);
+        }
+    }
+    // The program's first DATA state: library records follow the program's
+    // and are never reached by RESTORE or the start of the program.
+    programDataStart() {
+        const first = this.parser.dataEntries[0];
+        return first && libraryUnitOf(first.line) < 0 ? '0' : 'SIZE_MAX';
     }
     restoreCall(returnValue = null) {
         const parameters = this.definition?.params ?? [];
@@ -2834,55 +4811,215 @@ class Generator {
                 this.indent--;
                 this.emit('}');
             }
-            const values = returned.map(({parameter, index}, slot) => {
-                const name = this.name(parameter);
-                let value;
-                if (parameter.array) {
-                    value = this.fresh('return_array');
-                    this.emit(`cb_array ${value} = cb_copy_array(&${name});`);
-                } else value = this.temp(`cb_get(&${name})`);
-                if (pending) {
-                    this.emit(`${owners}[${slot}].value.${parameter.array ? 'array' : 'scalar'} = ${value};`);
-                    this.emit(`${owners}[${slot}].kind = ${parameter.array ? 2 : 1};`);
-                }
-                return {index, value, array: parameter.array, slot};
-            });
-            for (const {index, value, array, slot} of values.reverse()) {
-                this.emit(`${array ? 'cb_bind_array' : 'cb_set'}(cb_return_${index}, ${value});`);
-                if (pending) this.emit(`${owners}[${slot}].kind = 0;`);
-            }
+            this.copyBackReturns(returned, pending, owners);
         }
         this.emit('cb_restore(&cb_scope);');
+        if (this.parser.hasEvents) this.emit('cb_event_sync();');
         if (this.debug) this.emit('cb_debug_depth = cb_debug_frame_depth - 1;');
         if (this.frameInfo?.hasGosub) this.emit('cb_gosub_free(&cb_gosubs);');
         if (this.parser.hasErrorTrapping) this.emit('cb_err_exit_call(&cb_cf);');
         if (pending) this.emit(`cb_pending_top = ${pending}.prev;`);
     }
-    block(body) {
+    // inline: the list continues a statement already being executed (an IF
+    // clause or a handler entry). The reference's statement loop reaches its
+    // first statement, and any statement after a true IF guard, through
+    // xeq1 without checking for events; every other statement follows a
+    // completed statement and is an event point.
+    block(body, inline = false) {
+        let previous = inline ? null : undefined;
+        const restore = body.findIndex(s => s.kind === 'restore-local');
+        if (restore >= 0) {
+            const rest = body.slice(restore + 1).filter(s => s.kind !== 'noop');
+            if (rest.at(-1)?.kind !== 'error' || rest.slice(0, -1).some(s => !RESTORE_LOCAL_FOLLOWERS.has(s.kind)))
+                this.error('RESTORE LOCAL is compiled only when simple statements ending in ERROR follow it in its statement list',
+                    body[restore].t, 'unsupported-restore-local');
+        }
         for (const s of body) {
             if (s.kind === 'noop' && !(s.lineEntry !== undefined && this.frameInfo?.targets.has(s.lineEntry)))
                 continue;
+            const eventPoint = previous !== null && previous?.kind !== 'inline-if-guard';
+            previous = s;
             // Reuse temporary storage between BASIC statements, especially on AVR.
             this.emit('{');
             this.indent++;
-            this.statement(s);
+            if (this.parser.recover) {
+                // Inventory recovery: record a generator refusal and drop the statement.
+                const mark = this.lines.length, indent = this.indent;
+                try {
+                    this.statement(s, eventPoint);
+                } catch (error) {
+                    if (!(error instanceof CompileError)) throw error;
+                    this.parser.recover.push({stage: 'generate', error});
+                    this.lines.length = mark;
+                    this.indent = indent;
+                }
+            } else this.statement(s, eventPoint);
+            if (s._evalWindow) this.emit('cb_eval_window = 0;');
             this.indent--;
             this.emit('}');
         }
     }
-    statement(s) {
+    eventPoint() {
+        if (this.parser.hasEvents) this.emit('cb_event_point();');
+    }
+    statement(s, eventPoint = true) {
         this.emitLineLabel(s.lineEntry);
+        if (eventPoint) this.eventPoint();
         this.emit(`cb_line = ${s.t.line};`);
         if (this.parser.hasErrorTrapping && s.t.basicLine !== undefined)
             this.emit(`cb_basic_line = ${s.t.basicLine};`);
+        if (this.parser.hasStructViews && s.kind !== 'noop') this.emit('cb_view_flush();');
         if (this.debug && s.kind !== 'noop')
             this.emit(`cb_debug_hook(${s.t.line}UL, ${s.t.basicLine ?? s.t.line}, cb_debug_frame_depth);`);
+        // IF EVAL(...) v$ = $(address): open the accumulator window unless
+        // another EVAL (an event handler's) ran since the guard's.
+        if (s._evalWindow) this.emit('cb_eval_window = cb_eval_serial == cb_eval_guard;');
         switch (s.kind) {
             case 'noop':
                 break;
+            case 'syntax-error':
+                this.emit('cb_fail("Syntax error");');
+                break;
+            case 'proc-result': {
+                // RETURN copyback (unret) and GOSUB records stop or alter the
+                // reference's unwinding; a shared body's caller frame holds
+                // further records of the same reference frame.
+                if (this.definition.params.some(parameter => parameter.returnParameter) || this.frameInfo?.hasGosub ||
+                    this.definition.sharedRoutine)
+                    this.error('= in a PROC with RETURN parameters, GOSUB or a shared body is outside the compiled subset', s.t, 'unsupported-syntax');
+                this.emit(`cb_release(${this.expression(s.value)});`);
+                this.emit('cb_restore(&cb_scope);');
+                if (this.parser.hasErrorTrapping)
+                    this.emit('while (cb_err_top && cb_err_top->owner_call == &cb_cf) { cb_err_frame *cb_local_handler = cb_err_top; cb_err_top = cb_local_handler->prev; cb_local_handler->prev = NULL; cb_local_handler->active = 0; }');
+                this.emit('cb_fail("Not in a function");');
+                break;
+            }
             case 'graphics-command':
                 this.graphicsRequest(s.operation, s.args, 0, s.t);
                 break;
+            case 'os-command': {
+                // The literal command text, executed by the run-time dispatcher.
+                const bytes = this.fresh('os_text');
+                this.emit(`static const unsigned char ${bytes}[${Math.max(1, s.text.length)}] = {${s.text.length ? Array.from(s.text, ch => ch.charCodeAt(0)).join(', ') : '0'}};`);
+                this.sourceLine(s.t.line);
+                this.emit(`cb_os_command_bytes(${bytes}, ${s.text.length});`);
+                break;
+            }
+            case 'lowercase':
+                // bbccli.c LOWERCASE sets or clears liston bit 3. Without a
+                // possible ON the flag is constant and OFF changes nothing.
+                if (this.parser.hasLowercase) this.emit(`cb_lowercase = ${s.on ? 1 : 0};`);
+                break;
+            case 'oscli': {
+                const value = this.expression(s.value);
+                this.sourceLine(s.t.line);
+                this.emit(`cb_os_command(${value});`);
+                break;
+            }
+            case 'chain': {
+                const value = this.expression(s.value);
+                this.sourceLine(s.t.line);
+                this.emit(`cb_chain(${value});`);
+                break;
+            }
+            case 'graphics-bytes': {
+                // A constant payload from the literal command text.
+                const bytes = this.fresh('graphics_bytes');
+                this.emit(`static const unsigned char ${bytes}[${s.bytes.length}] = {${s.bytes.join(', ')}};`);
+                this.sourceLine(s.t.line);
+                this.emit(`cb_platform_graphics_request(${s.operation}, (const int32_t *)(const void *)${bytes}, ${s.bytes.length}, NULL, 0);`);
+                break;
+            }
+            case 'sys-variable-set': {
+                // The interpreter's own integer assignment check (error 20
+                // beyond 32 bits), then the renderer stores the value.
+                const value = this.expression(s.value), holder = this.fresh('sys_holder');
+                this.emit(`cb_var ${holder} = {1, 0, {0}};`);
+                this.emit(`cb_set(&${holder}, ${value});`);
+                this.sourceLine(s.t.line);
+                this.emit(`cb_sys_set_variable(${s.variable}, (int32_t)${holder}.value.whole);`);
+                break;
+            }
+            case 'sys-call': {
+                // Revision 5, operation 22. Order follows bbexec.c: resolve
+                // the name (error 51 before any argument), check the address
+                // (error 8), evaluate arguments left to right (error 31 past
+                // 16 integer/string or 8 real arguments), locate the TO
+                // variable, call in the renderer, then store the result.
+                const address = this.fresh('sys_address');
+                if (s.name !== undefined) {
+                    this.sourceLine(s.t.line);
+                    this.emit(`int64_t ${address} = cb_sys_resolve(${cstring(s.name)}, ${s.name.length}u);`);
+                    this.emit(`if (${address} == 0) cb_sys_error(51, "No such system call");`);
+                    if (s.absent) {
+                        this.emit(`cb_sys_refuse(${cstring(`SYS "${s.name}" exists in this renderer, but the provider table lists it as a ${s.absent} name that is not called on this host`)});`);
+                        break;
+                    }
+                    this.emit(`if ((uint64_t)${address} < UINT64_C(65536)) cb_sys_error(8, "Address out of range");`);
+                } else {
+                    const value = this.expression(s.address);
+                    this.emit(`int64_t ${address} = cb_sys_address(${value});`);
+                }
+                const count = s.args.length, values = this.fresh('sys_values'), counts = this.fresh('sys_counts');
+                if (count) this.emit(`cb_value ${values}[${count}]; int ${counts}[2] = {0, 0};`);
+                const owner = count ? this.pendingExpressionValues(count) : null;
+                const structures = [], pointers = [];
+                s.args.forEach((argument, index) => {
+                    if (argument.kind === 'sys-pointer-arg') {
+                        // Evaluated in order like any integer; copied after
+                        // every argument (cb_sys_pointer_in), when this
+                        // program has memory of its own to copy from.
+                        const value = this.expression(argument.value);
+                        this.stageExpressionValue(owner, index, value);
+                        this.emit(`${values}[${index}] = ${value};`);
+                        this.emit(`cb_sys_count(${counts}, ${value});`);
+                        if (this.parser.rawMemoryToken)
+                            pointers.push({index, bytes: argument.bytes, write: argument.write,
+                                local: this.fresh('sys_local'), block: this.fresh('sys_block')});
+                        return;
+                    }
+                    if (argument.kind === 'sys-struct-arg') {
+                        // Its data address, counted as an integer argument.
+                        const slot = this.structSlotPtr(argument.ref), structure = this.fresh('sys_struct');
+                        this.emit(`cb_struct *${structure} = *${slot};`);
+                        this.emit(`${values}[${index}] = cb_integer_value(0);`);
+                        this.emit(`cb_sys_count(${counts}, ${values}[${index}]);`);
+                        structures.push({index, structure, scratch: this.fresh('sys_scratch'), length: this.fresh('sys_length')});
+                        return;
+                    }
+                    const value = this.expression(argument);
+                    this.stageExpressionValue(owner, index, value);
+                    this.emit(`${values}[${index}] = ${value};`);
+                    this.emit(`cb_sys_count(${counts}, ${value});`);
+                });
+                // After every argument, as the callee would see the bytes.
+                for (const {index, structure, scratch, length} of structures) {
+                    this.emit(`size_t ${length}; int64_t ${scratch} = cb_sys_struct_in(${structure}, &${length});`);
+                    this.emit(`${values}[${index}] = cb_integer_value(${scratch});`);
+                }
+                for (const {index, bytes, local, block} of pointers)
+                    this.emit(`int64_t ${local}; int64_t ${block} = cb_sys_pointer_in(&${values}[${index}], ${bytes}u, &${local});`);
+                pointers.forEach((a, i) => {
+                    for (const b of pointers.slice(i + 1))
+                        this.emit(`cb_sys_pointer_disjoint(${a.local}, ${a.bytes}u, ${b.local}, ${b.bytes}u);`);
+                    for (const {structure} of structures)
+                        this.emit(`cb_sys_pointer_struct_disjoint(${a.local}, ${a.bytes}u, ${structure});`);
+                });
+                const pointer = s.variables.length ? this.pointer(s.variables[0], {createArray: true}) : null;
+                this.sourceLine(this.parser.hasContinuations ? s.endLine : s.t.line);
+                const result = this.fresh('sys_result');
+                this.emit(`int64_t ${result} = cb_sys_call(${address}, ${count ? values : 'NULL'}, ${count});`);
+                for (const {structure, scratch, length} of structures)
+                    this.emit(`cb_sys_struct_out(${structure}, ${scratch}, ${length});`);
+                for (const {bytes, write, local, block} of pointers)
+                    this.emit(`cb_sys_pointer_out(${local}, ${block}, ${bytes}u, ${write ? 1 : 0});`);
+                this.consumedExpressionValues(owner);
+                for (let index = 0; index < count; index++) this.emit(`cb_release(${values}[${index}]);`);
+                if (pointer)
+                    this.emit(`cb_set(${pointer}, cb_integer_value(${s.variables[0].name.endsWith('%%') ? result : `cb_sys_int(${result})`}));`);
+                if (!pointer) this.emit(`(void)${result};`);
+                break;
+            }
             case 'graphics-mouse': {
                 // The pinned host samples before resolving the first target.
                 // Assign sequentially: an earlier destination may be an index
@@ -2906,7 +5043,7 @@ class Generator {
                     this.stageExpressionValue(operands, 0, value);
                     const old = this.temp(time ? 'cb_time_get()' : `cb_get(${p})`);
                     this.stageExpressionValue(operands, 1, old);
-                    value = this.temp(`cb_binary(${cstring(s.op.slice(0, -1))}, ${old}, ${value})`);
+                    value = this.temp(`cb_binary(${this.binaryOperator(s.op.slice(0, -1))}, ${old}, ${value})`);
                     this.consumedExpressionValues(operands);
                 }
                 // cb_set also receives staged call/RETURN values, whose
@@ -2962,10 +5099,10 @@ class Generator {
                         const name = this.arrayExpressionOperand(operation.array, array, values);
                         this.emit(`cb_array ${rhs} = cb_array_snapshot(&${name});`);
                         if (this.parser.hasContinuations) this.sourceLine(operation.endLine);
-                        this.emit(`cb_array_expression_array(&${array}, ${values}, &${rhs}, ${cstring(operation.op)});`);
+                        this.emit(`cb_array_expression_array(&${array}, ${values}, &${rhs}, ${this.binaryOperator(operation.op)});`);
                     } else {
                         const value = this.expression(operation.value);
-                        this.emit(`cb_array_expression_scalar(&${array}, ${values}, ${value}, ${cstring(operation.op)}, ${operation.firstOnly ? 1 : 0});`);
+                        this.emit(`cb_array_expression_scalar(&${array}, ${values}, ${value}, ${this.binaryOperator(operation.op)}, ${operation.firstOnly ? 1 : 0});`);
                     }
                 }
                 s.values.forEach((value, index) => {
@@ -2975,7 +5112,7 @@ class Generator {
                     this.indent--;
                     this.emit('}');
                 });
-                this.emit(`cb_array_expression_finish(&${array}, ${values}, ${s.commas.length ? `${s.values.length + 1}u` : `${array}.count`}, ${cstring(s.op.slice(0, -1) || '=')});`);
+                this.emit(`cb_array_expression_finish(&${array}, ${values}, ${s.commas.length ? `${s.values.length + 1}u` : `${array}.count`}, ${this.binaryOperator(s.op.slice(0, -1) || '=')});`);
                 if (s.commas.length) {
                     this.emit(`if (${array}.count < ${s.values.length + 1}u) {`);
                     this.indent++;
@@ -2998,9 +5135,33 @@ class Generator {
                 }
                 break;
             }
+            case 'restore-relative': {
+                const n = this.fresh('restore_count'), data = dataStates(this.parser);
+                const here = this.prepared.lines.findIndex(record => record.line === s.t.line);
+                this.emit(`int32_t ${n} = cb_integer_operand(${this.expression(s.count)});`);
+                this.emit(`if (${n} <= 0) ${n} = 1;`);
+                // Each DATA record after this one serves every count that
+                // reaches a record at or before it; later counts are out of
+                // DATA. Records are physical lines, as in the reference.
+                // The search stays in the text holding this statement: the
+                // program's records or one library's.
+                let branch = 'if';
+                const unit = libraryUnitOf(s.t.line);
+                const own = data.records.map((record, index) => ({record, index}))
+                    .filter(({record}) => libraryUnitOf(record.line) === unit);
+                own.forEach(({record, index}, k) => {
+                    const at = this.prepared.lines.findIndex(line => line.line === record.line);
+                    const previous = k ? this.prepared.lines.findIndex(line => line.line === own[k - 1].record.line) : -1;
+                    if (at <= here || (previous > here && previous === at)) return;
+                    this.emit(`${branch} (${n} <= ${at - here}) cb_data_pos = ${data.starts[index]};`);
+                    branch = 'else if';
+                });
+                this.emit(`${branch === 'if' ? '' : 'else '}cb_data_pos = SIZE_MAX;`);
+                break;
+            }
             case 'restore': {
                 if (s.line) this.emit(`cb_restore_line((uint16_t)cb_as_int64(${this.expression(s.line)}));`);
-                else this.emit('cb_data_pos = 0;');
+                else this.emit(`cb_data_pos = ${this.programDataStart()};`);
                 break;
             }
             case 'vdu-bytes':
@@ -3022,7 +5183,14 @@ class Generator {
                 // not appear inside its byte sequence.
                 const args = s.args.map(argument => {
                     const value = this.fresh('colour');
-                    this.emit(`int64_t ${value} = cb_as_int64(${this.expression(argument)});`);
+                    const operand = this.expression(argument);
+                    // cb_as_int64 borrows its input. A caught type error
+                    // abandons this statement while it still owns the string.
+                    const owner = expressionTypes(argument, this.parser.functionTypes) === NUMBER_RESULT
+                        ? null : this.pendingExpressionValues(1);
+                    this.stageExpressionValue(owner, 0, operand);
+                    this.emit(`int64_t ${value} = cb_as_int64(${operand});`);
+                    this.consumedExpressionValues(owner);
                     return value;
                 });
                 const bytes = args.length === 1 ? [17, args[0]] : args.length === 2
@@ -3121,15 +5289,53 @@ class Generator {
                     else this.emit(`cb_raw((unsigned char)${val});`);
                 }
                 break;
+            case 'call-statement': {
+                // TCALL: the address, then each parameter's getvar(), then
+                // the call with C% (stavar[3]) as the count.
+                const target = this.expression(s.target), parameters = this.fresh('call_parameters');
+                const items = s.parameters.map(v => {
+                    const type = variableKind(v.name);
+                    if (v.indices === null) {
+                        // getvar() type 0: error 26.
+                        this.emit(`if (!${this.name(v)}.defined) cb_fail("no such variable");`);
+                        return `{&${this.name(v)}, NULL, 0, cb_call_type(${type})}`;
+                    }
+                    const element = this.pointer(v, {readArray: true}), name = this.name(v);
+                    return `{NULL, &${name}, (size_t)(${element} - ${name}.items), cb_call_type(${type})}`;
+                });
+                if (items.length) this.emit(`cb_call_parameter ${parameters}[${items.length}] = {${items.join(', ')}};`);
+                this.emit(`cb_call(${target}, ${items.length ? parameters : 'NULL'}, ${items.length}u, cb_as_int32(cb_raw_current(&${this.name({name: 'C%', indices: null})})));`);
+                break;
+            }
+            case 'assembler': {
+                const pc = this.name({name: 'P%', indices: null}), high = this.name({name: 'Q%', indices: null});
+                for (const item of s.items) {
+                    this.emit('cb_asm_check();');
+                    if (item.kind === 'separator') this.emit('cb_asm_end_statement();');
+                    else if (item.kind === 'opt') this.emit(`cb_asm_opt(${this.expression(item.value)});`);
+                    else this.emit(`cb_asm_nop(&${pc}, &${high});`);
+                }
+                this.emit('cb_asm_close();');
+                break;
+            }
             case 'swap': {
                 const leftWhole = s.left.indices?.length === 0;
                 const rightWhole = s.right.indices?.length === 0;
                 if (leftWhole || rightWhole) {
                     if (leftWhole !== rightWhole)
                         this.error('SWAP cannot mix whole arrays with scalar or element operands', s.t, 'type');
-                    if ([s.left, s.right].some(variable => this.parser.localizedArrays.has(variable.name)))
+                    // In the main program no routine frame is live (no GOSUB
+                    // can enter it from a routine, and an error trapped there
+                    // discards the abandoned frames), so a name that some
+                    // routine localizes still names its global array here.
+                    const gosubIn = node => !!node && typeof node === 'object' && (Array.isArray(node) ? node.some(gosubIn) :
+                        node.kind === 'gosub' || (node.kind === 'on-jump' && node.mode === 'gosub') ||
+                        Object.entries(node).some(([key, value]) => key !== 't' && gosubIn(value)));
+                    this.routineGosub ??= this.parser.definitions.some(def => gosubIn(def.body));
+                    const routineFramesLive = !!this.definition || this.routineGosub;
+                    if (routineFramesLive && [s.left, s.right].some(variable => this.parser.localizedArrays.has(variable.name)))
                         this.error('whole-array SWAP of a LOCAL or PRIVATE array is outside the compiled subset', s.t, 'unsupported-array-swap');
-                    if ([s.left, s.right].some(variable => this.parser.parameterArrays.has(variable.name)))
+                    if (routineFramesLive && [s.left, s.right].some(variable => this.parser.parameterArrays.has(variable.name)))
                         this.error('whole-array SWAP of an array parameter is outside the compiled subset', s.t, 'unsupported-array-swap');
                     this.checkArrayName(this.name(s.left), 'Missing ,');
                     this.checkArrayName(this.name(s.right));
@@ -3142,7 +5348,17 @@ class Generator {
                 break;
             }
             case 'slice-assign': {
-                if (this.mayWriteString(s.value))
+                // The reference loads the target's length and storage before
+                // the RHS and writes into that storage after it. Only a write
+                // to the target itself during the RHS can tell the two orders
+                // apart; other string variables have their own storage.
+                const plain = s.target.kind === 'variable' && s.target.indices === null && !s.target.struct;
+                // A user routine called by the RHS reaches statement
+                // boundaries, where queued event handlers run (revision 5):
+                // their bodies are part of what the RHS can execute.
+                const reach = this.parser.hasEvents && this.callsRoutine(s.value)
+                    ? [s.value, ...this.parser.eventHandlers.map(handler => handler.body)] : s.value;
+                if (plain ? this.mayWriteScalar(reach, s.target.name) || this.mayTouchMemory(reach) : this.mayWriteString(reach))
                     this.error('slice RHS functions that can bind or modify string storage are outside the compiled subset',
                         s.value.t, 'reentrant-slice');
                 const count = s.mode === 1 ? s.b : s.a,
@@ -3165,7 +5381,25 @@ class Generator {
                 this.emit(`cb_slice_assign(${p}, ${s.mode}, ${a}, ${b}, ${s.b ? 1 : 0}, ${rhs});`);
                 break;
             }
+            case 'array-repoint':
+                rawArrayRepoint(this, s);
+                break;
+            case 'struct-repoint': {
+                const value = this.expression(s.value);
+                this.emit(`cb_struct_repoint(&${this.structName(s.ref.base)}, ${value});`);
+                break;
+            }
             case 'struct-assign': {
+                // A system structure (@vdu{}, @char{}, @size{}) is bytes in
+                // the renderer; bbexec.c copies whole structures by length.
+                if (s.target.kind === 'sys-struct-ref' || s.source.kind === 'sys-struct-ref') {
+                    if (s.target.kind === 'sys-struct-ref' && s.source.kind === 'sys-struct-ref')
+                        this.emit(`cb_vdu_struct_copy(${s.target.index}, ${s.source.index});`);
+                    else if (s.target.kind === 'sys-struct-ref')
+                        this.emit(`cb_vdu_struct_store(${s.target.index}, *${this.structSlotPtr(s.source)});`);
+                    else this.emit(`cb_vdu_struct_load(${s.source.index}, *${this.structSlotPtr(s.target)});`);
+                    break;
+                }
                 const dst = this.structSlotPtr(s.target);
                 const src = this.structSlotPtr(s.source);
                 this.emit(`cb_struct_copy_values(*${dst}, *${src});`);
@@ -3207,10 +5441,14 @@ class Generator {
                         } else {
                             const built = this.emitStructBuild(v.fields, v.proto, register);
                             const sn = this.structName(v.name);
-                            this.emit(`cb_struct_dim(&${sn}, ${built}, ${v.proto ? 1 : 0});`);
+                            this.emit(`${this.definition ? 'cb_struct_dim_scoped(&cb_scope, ' : 'cb_struct_dim('}&${sn}, ${built}, ${v.proto ? 1 : 0});`);
                             this.emit(`cb_struct_release(${built});`);
                         }
                         if (pending) this.emit(`${owner}.kind = 0; cb_pending_top = ${pending}.prev;`);
+                        continue;
+                    }
+                    if (v.kind === 'raw-dim') {
+                        rawDim(this, v);
                         continue;
                     }
                     const name = this.name(v);
@@ -3226,7 +5464,16 @@ class Generator {
                 }
                 break;
             case 'local':
+                if (this.frameInfo.hasGosub) this.emit('cb_gosub_check_local(&cb_gosubs, cb_scope);');
                 for (const v of s.variables) {
+                    if (v.kind === 'local-data') {
+                        this.emit('cb_local_size(&cb_scope, &cb_data_pos);');
+                        continue;
+                    }
+                    if (v.kind === 'raw-local') {
+                        rawLocal(this, v);
+                        continue;
+                    }
                     if (v.kind === 'struct-var') {
                         this.emit(`cb_local_struct(&cb_scope, &${this.structName(v.name)});`);
                         continue;
@@ -3252,6 +5499,7 @@ class Generator {
                     this.emit('cb_fail("Not in a FN or PROC");');
                     break;
                 }
+                if (this.frameInfo.hasGosub) this.emit('cb_gosub_check_local(&cb_gosubs, cb_scope);');
                 const site = this.fresh('private');
                 const slots = s.variables.map(variable =>
                     variable.kind === 'struct-var'
@@ -3265,18 +5513,49 @@ class Generator {
             case 'procedure':
                 this.call(s);
                 break;
+            case 'indirect-procedure':
+                indirectCall(this, s);
+                break;
             case 'on-error': {
                 const scopeSlot = this.definition ? '&cb_scope' : 'NULL';
                 const gosubArg = this.parser.hasGosub ? `, ${this.frameInfo?.hasGosub ? '&cb_gosubs' : 'NULL'}` : '';
+                const tail = s.blockTail;
+                const taken = tail ? this.fresh('handler_branch') : null;
+                if (tail) this.emit(`volatile int ${taken} = 1;`);
                 this.emit(`if (setjmp(${s._errFrame}.env) == 0) {`);
                 this.indent++;
                 this.emit(`cb_err_arm(&${s._errFrame}, &cb_cf, ${scopeSlot}${gosubArg}, ${s.isLocal ? 1 : 0});`);
+                if (s.off) this.emit(`${s._errFrame}.disabled = 1;`);
                 this.indent--;
                 this.emit('} else {');
                 this.indent++;
-                this.block(s.handler);
+                if (tail) {
+                    // The handler's statements before its block IF, then the
+                    // condition. Normal flow enters the first branch.
+                    this.block(s.handler.slice(0, -1));
+                    this.emit(`cb_line = ${tail.t.line};`);
+                    if (this.parser.hasErrorTrapping && tail.t.basicLine !== undefined)
+                        this.emit(`cb_basic_line = ${tail.t.basicLine};`);
+                    const v = this.expression(tail.condition);
+                    this.emit(tail.physicalEmptyThen ? `(void)cb_truth(${v});` : `${taken} = cb_truth(${v});`);
+                } else this.block(s.handler);
                 this.indent--;
                 this.emit('}');
+                if (tail) {
+                    this.emit(`if (${tail.physicalEmptyThen ? '1' : taken}) {`);
+                    this.indent++;
+                    this.block(tail.yes);
+                    this.indent--;
+                    if (tail.no.length) {
+                        this.emit('} else {');
+                        this.indent++;
+                        this.emitLineLabel(tail.elseLineEntry);
+                        this.block(tail.no);
+                        this.indent--;
+                    }
+                    this.emit('}');
+                    this.emitLineLabel(tail.endifLineEntry);
+                }
                 break;
             }
             case 'on-error-off':
@@ -3287,6 +5566,47 @@ class Generator {
             case 'restore-error':
                 this.emit('cb_err_restore();');
                 break;
+            case 'restore-local': {
+                // Restore every record of this call, formals included, and
+                // the ON ERROR LOCAL handlers it installed (the following
+                // ERROR then reaches the previous handler). The reference
+                // pops the body's LOCAL and ON ERROR LOCAL records, then the
+                // RETCHK record (unret: RETURN formals are copied to the
+                // caller's actuals), then the formals' own records.
+                const returned = (this.definition?.params ?? []).map((parameter, index) => ({parameter, index}))
+                    .filter(({parameter}) => parameter.returnParameter);
+                if (returned.length) {
+                    this.hasStagedStructCalls = true;
+                    const pending = this.fresh('return_pending'), owners = this.fresh('return_values');
+                    this.emit('cb_restore_to(&cb_scope, cb_parameter_scope);');
+                    this.emit('cb_err_restore_local(&cb_cf);');
+                    this.emit(`cb_pending_argument ${owners}[${returned.length}] = {{0}};`);
+                    this.emit(`cb_pending_call ${pending} = {cb_pending_top, NULL, ${owners}, ${returned.length}u}; cb_pending_top = &${pending};`);
+                    this.copyBackReturns(returned, pending, owners);
+                    this.emit(`cb_pending_top = ${pending}.prev;`);
+                }
+                this.emit('cb_restore(&cb_scope);');
+                this.emit('cb_err_restore_local(&cb_cf);');
+                if (this.parser.hasEvents) this.emit('cb_event_sync();');
+                break;
+            }
+            case 'event-trap': {
+                if (s.isLocal) {
+                    // isloc(): a loop or subroutine record above the routine's
+                    // own records makes LOCAL an error, as for PRIVATE.
+                    if (this.loops.length) {
+                        this.emit('cb_fail("Not in a FN or PROC");');
+                        break;
+                    }
+                    if (this.frameInfo.hasGosub) this.emit('cb_gosub_check_local(&cb_gosubs, cb_scope);');
+                    this.emit(`cb_local(&cb_scope, &cb_event_traps[${s.event - 1}]);`);
+                }
+                this.emit(`cb_event_set(${s.event}, ${s.id});`);
+                break;
+            }
+            case 'event-return':
+                this.emit('return;');
+                break;
             case 'file-close':
                 this.emit(`cb_file_close(${this.expression(s.ch)});`);
                 break;
@@ -3295,6 +5615,19 @@ class Generator {
                 this.emit(`int64_t ${ch} = cb_file_channel(${channel});`);
                 const val = this.expression(s.value);
                 this.emit(`cb_file_bput(${ch}, ${val}, ${s.noNewline ? 1 : 0});`);
+                break;
+            }
+            case 'raw-store':
+                rawStore(this, s);
+                break;
+            case 'install': {
+                const path = this.expression(s.path);
+                this.emit(`cb_library_install(${s.unit}, ${path});`);
+                break;
+            }
+            case 'himem-set': {
+                const value = this.expression(s.value);
+                this.emit(`cb_memory_set_himem(cb_as_int64(${value}));`);
                 break;
             }
             case 'file-ptr-set': {
@@ -3317,6 +5650,10 @@ class Generator {
                 const channel = this.expression(s.ch), ch = this.fresh('file_channel');
                 this.emit(`int64_t ${ch} = cb_file_channel(${channel});`);
                 for (const variable of s.variables) {
+                    if (variable.kind === 'raw-peek') {
+                        rawFileInput(this, variable, ch);
+                        continue;
+                    }
                     const pointer = this.pointer(variable, {createArray: true});
                     this.emit(`cb_set(${pointer}, cb_file_input_item(${ch}, ${variableKind(variable.name)}));`);
                 }
@@ -3361,7 +5698,15 @@ class Generator {
                 break;
             case 'gosub-return':
                 if (s.target) {
-                    this.emit('(void)cb_gosub_pop(&cb_gosubs);');
+                    // Native BBCSDL and the WASM reference reach the target
+                    // with different surviving call and subroutine frames.
+                    if (this.numericProfile !== 'binary64') {
+                        if (this.definition)
+                            this.error('targeted RETURN in a PROC or FN requires the binary64 profile',
+                                s.t, 'unsupported-jump');
+                        this.emit('if (cb_gosubs.depth > 1) { fprintf(stderr, "BASIC line %lu: unsupported-jump: targeted RETURN from nested GOSUB requires the binary64 profile\\n", cb_line); exit(1); }');
+                    }
+                    this.emit(`(void)cb_gosub_pop(&cb_gosubs, ${this.definition ? '&cb_scope' : 'NULL'});`);
                     this.emitJumpTo(s.target);
                 } else {
                     this.releaseExitedCases();
@@ -3456,11 +5801,16 @@ class Generator {
                 if (s.physicalEmptyThen) this.emit(`(void)cb_truth(${v});`);
                 this.emit(`if (${s.physicalEmptyThen ? '1' : `cb_truth(${v})`}) {`);
                 this.indent++;
+                if (!s.physicalEmptyThen && readsEvalAccumulator(s.condition, s.yes.find(x => x.kind !== 'noop'))) {
+                    this.emit('cb_eval_guard = cb_eval_serial;');
+                    s.yes.find(x => x.kind !== 'noop')._evalWindow = true;
+                }
                 this.block(s.yes);
                 this.indent--;
                 if (s.no.length) {
                     this.emit('} else {');
                     this.indent++;
+                    if (s._guardElse) this.emit(`${s._guardElse}:;`);
                     this.emitLineLabel(s.elseLineEntry);
                     this.block(s.no);
                     this.indent--;
@@ -3485,7 +5835,20 @@ class Generator {
                             this.indent++;
                         }
                         this.inlineFalseTarget = nextLabels[i];
-                        this.block(s.clauses[i]);
+                        const [guard, guarded] = s.clauses[i];
+                        if (guard?.kind === 'inline-if-guard' && readsEvalAccumulator(guard.condition, guarded)) {
+                            guard._evalGuard = true;
+                            guarded._evalWindow = true;
+                        }
+                        // IF a IF b THEN (block): a failed guard reaches the
+                        // reference's THEN-at-CR scan, which searches for the
+                        // block's own ELSE. Enter that branch directly.
+                        const chained = s.clauses.length === 1 ? s.clauses[i].at(-1) : null;
+                        if (chained?.kind === 'if' && chained.block && chained.no.length && !chained.physicalEmptyThen) {
+                            chained._guardElse = this.fresh('chain_else');
+                            this.inlineFalseTarget = chained._guardElse;
+                        }
+                        this.block(s.clauses[i], true);
                         if (i + 1 < s.clauses.length) {
                             this.emit(`goto ${endLabel};`);
                             if (reachable) used.add(endLabel);
@@ -3506,6 +5869,7 @@ class Generator {
                 const v = this.expression(s.condition);
                 this.inlineUsedLabels.add(this.inlineFalseTarget);
                 this.emit(`if (!cb_truth(${v})) goto ${this.inlineFalseTarget};`);
+                if (s._evalGuard) this.emit('cb_eval_guard = cb_eval_serial;');
                 break;
             }
             case 'for': {
@@ -3534,6 +5898,7 @@ class Generator {
                 this.block(s.body);
                 this.loops.pop();
                 this.emitLineLabel(s.nextLineEntry);
+                this.eventPoint();
                 this.emit(`cb_line = ${s.nextLine};`);
                 this.emit(`if (!cb_for_next(${p}, ${end}, ${step})) break;`);
                 this.indent--;
@@ -3558,11 +5923,13 @@ class Generator {
                 this.loops.pop();
                 if (s.kind === 'repeat') {
                     this.emitLineLabel(s.untilLineEntry);
+                    this.eventPoint();
                     this.emit(`cb_line = ${s.untilLine};`);
                     const c = this.expression(s.condition);
                     this.emit(`if (cb_truth(${c})) break;`);
                 } else {
                     this.emitLineLabel(s.endwhileLineEntry);
+                    this.eventPoint();
                 }
                 this.indent--;
                 this.emit('}');
@@ -3597,11 +5964,14 @@ class Generator {
                     this.indent++;
                     const hit = this.fresh('hit');
                     this.emit(`int ${hit} = 0;`);
+                    // After a match the reference still evaluates the rest of
+                    // the WHEN list with expr(): side effects and errors stay,
+                    // but those items are never compared (no type check).
                     for (const match of branch.values) {
-                        this.emit(`if (!${hit}) {`);
+                        this.emit('{');
                         this.indent++;
                         const v = this.expression(match);
-                        this.emit(`${hit} = cb_equal(${value}, ${v});`);
+                        this.emit(`if (!${hit}) ${hit} = cb_equal(${value}, ${v});`);
                         this.emit(`cb_release(${v});`);
                         this.indent--;
                         this.emit('}');
@@ -3630,6 +6000,7 @@ class Generator {
             }
             case 'return': {
                 const value = s.value ? this.expression(s.value) : null;
+                this.checkRoutineReturn(value);
                 for (const item of this.caseValues) this.emit(`cb_release(${item.name});`);
                 this.restoreCall(value);
                 this.emit(value ? `return ${value};` : 'return;');
@@ -3669,6 +6040,10 @@ class Generator {
         }
     }
     build(main) {
+        if (this.parser.hasRoutines) collectRoutines(this, [main, this.parser.definitions]);
+        // EVAL can name every static integer variable, mentioned or not.
+        if (this.parser.hasEval)
+            for (let i = 0; i <= 26; i++) if (i) this.name({name: String.fromCharCode(64 + i) + '%', indices: null});
         const mainInfo = this.analyzeFrame(main);
         this.frameInfo = mainInfo;
         this.emit('static void cb_program(void) {');
@@ -3700,7 +6075,7 @@ class Generator {
             this.emit(
                 `static ${isFn ? 'cb_value' : 'void'} cb_function_${i}(${['cb_scope_record *cb_scope', ...def.params.flatMap((p, j) => [
                     `${p.struct ? 'cb_struct *' : p.structArray ? 'cb_struct_array *' : p.array ? 'cb_array' : 'cb_value'} cb_arg_${j}`,
-                    ...(p.returnParameter ? [`${p.array ? 'cb_array' : 'cb_var'} *cb_return_${j}`] : [])
+                    ...(p.returnParameter ? [`${p.struct ? 'cb_struct_var' : p.array ? 'cb_array' : 'cb_var'} *cb_return_${j}`] : [])
                 ])].join(', ')}) {`
             );
             this.indent++;
@@ -3746,13 +6121,18 @@ class Generator {
             if (stagedCall)
                 this.emit('cb_parameters->scope_slot = NULL; cb_cf.scope_slot = &cb_scope;');
             def.params.forEach((parameter, index) => {
-                if (parameter.returnParameter)
+                if (parameter.returnParameter && parameter.struct)
+                    this.emit(`cb_preserve_return_struct(cb_scope, cb_return_${index});`);
+                else if (parameter.returnParameter)
                     this.emit(`${parameter.array ? 'cb_preserve_return_array_target' : 'cb_preserve_return_target'}(cb_scope, cb_return_${index});`);
             });
             this.block(def.body);
             this.emitLineLabel(def.endLineEntry);
-            if (def.endLine !== undefined && def.params.some(parameter => parameter.returnParameter))
-                this.emit(`cb_line = ${def.endLine};`);
+            // ENDPROC is itself a statement after the body's last one.
+            if (def.endLineEntry !== undefined || def.endLine !== undefined) this.eventPoint();
+            if (def.endLine !== undefined && (defInfo.hasGosub || def.params.some(parameter => parameter.returnParameter)))
+                this.sourceLine(def.endLine);
+            if (!isFn) this.checkRoutineReturn(null);
             this.restoreCall();
             this.emitFrameDispatchers();
             if (isFn) {
@@ -3762,7 +6142,9 @@ class Generator {
             this.indent--;
             this.emit('}');
         }
+        this.definition = null;
         this.frameInfo = null;
+        if (this.parser.hasEvents) this.buildEventHandlers();
         const data = dataStates(this.parser);
         this.emit('static void cb_read_item(cb_var *target) {');
         this.indent++;
@@ -3784,13 +6166,26 @@ class Generator {
                 this.indent--;
                 this.emit('} else {');
                 this.indent++;
-                if (state.expression) {
-                    this.deferredDataErrors = this.parser.hasErrorTrapping && hasDeferredDataError(state.expression);
-                    const value = this.expression(state.expression);
+                const numeric = ({expression, numericNext}) => {
+                    if (!expression) { this.emit('cb_fail("invalid numeric DATA expression");'); return; }
+                    this.deferredDataErrors = this.parser.hasErrorTrapping && hasDeferredDataError(expression);
+                    const value = this.expression(expression);
                     this.deferredDataErrors = false;
                     this.emit(`cb_set(target, ${value});`);
-                    this.emit(`cb_data_pos = ${state.numericNext < 0 ? 'SIZE_MAX' : state.numericNext};`);
-                } else this.emit('cb_fail("invalid numeric DATA expression");');
+                    this.emit(`cb_data_pos = ${numericNext < 0 ? 'SIZE_MAX' : numericNext};`);
+                };
+                if (state.lowercase) {
+                    // The item reads differently while *LOWERCASE ON is in effect.
+                    this.emit('if (cb_lowercase) {');
+                    this.indent++;
+                    numeric(state.lowercase);
+                    this.indent--;
+                    this.emit('} else {');
+                    this.indent++;
+                    numeric(state);
+                    this.indent--;
+                    this.emit('}');
+                } else numeric(state);
                 this.indent--;
                 this.emit('}');
             }
@@ -3810,7 +6205,8 @@ class Generator {
         this.emit('switch (target) {');
         this.indent++;
         for (const line of this.prepared.lines) {
-            const next = data.records.findIndex(record => record.basicLine >= line.basicLine);
+            if (line.line >= LIBRARY_LINE_BASE) continue;
+            const next = data.records.findIndex(record => libraryUnitOf(record.line) < 0 && record.basicLine >= line.basicLine);
             this.emit(`case ${line.basicLine}: cb_data_pos = ${next < 0 ? 'SIZE_MAX' : data.starts[next]}; return;`);
         }
         this.emit('default: cb_fail("no such line");');
@@ -3824,7 +6220,7 @@ class Generator {
                     `static cb_var ${c} = {${variableKind(name)}, ${/^(?:[A-Z]|@)%$/.test(name) ? 1 : 0}, {0, 0, NULL, ${[1, 4, 5].includes(variableKind(name)) ? 1 : 0}, 0}};`
             )
             .concat([...this.arrays].map(([, c]) => `static cb_array ${c} = {0, 0, 0, NULL, NULL};`))
-            .concat([...this.structs].map(([, c]) => `static cb_struct_var ${c} = {NULL};`))
+            .concat([...this.structs].map(([, c]) => `static cb_struct_var ${c} = {NULL, 0};`))
             .concat([...this.structArrays].map(([, c]) => `static cb_struct_array_var ${c} = {NULL, 0};`));
         for (const {site, slots} of this.privateSites) {
             declarations.push(`static cb_private_slot ${site}_slots[] = {`,
@@ -3833,13 +6229,23 @@ class Generator {
                         `{.scalar = {${slot.kind}, 0, {0, 0, NULL, 1, 0}}}}`) + ','),
                 '};', `static cb_private_site ${site} = {0, ${slots.length}, ${site}_slots};`);
         }
-        declarations.push('static size_t cb_data_pos = 0;',
+        if (this.parser.rawMemoryToken) declarations.push(rawStaticBindings(this));
+        if (this.parser.hasChain) declarations.push(chainStatics(this));
+        if (this.parser.hasEval) {
+            const strip = name => name.replace(/[({]$/, '');
+            declarations.push(evalRuntime([['@%', 'cb_format_control', 0],
+                ...[...this.variables].map(([name, c]) => [name, c, 0]),
+                ...[...this.arrays.keys()].map(name => [strip(name) + '(', null, 1]),
+                ...[...this.structs.keys()].map(name => [strip(name) + '{', null, 2])],
+            {hostValues: this.parser.hasHostValues}));
+        }
+        declarations.push(`static size_t cb_data_pos = ${this.programDataStart()};`,
             'static void cb_read_item(cb_var *target);',
             'static void cb_restore_line(uint16_t target);');
         const prototypes = this.parser.definitions.map(
             (d, i) =>
                 `static ${d.name.startsWith('FN') ? 'cb_value' : 'void'} cb_function_${i}(${['cb_scope_record *', ...d.params.flatMap(p => [
-                    p.struct ? 'cb_struct *' : p.structArray ? 'cb_struct_array *' : p.array ? 'cb_array' : 'cb_value', ...(p.returnParameter ? [p.array ? 'cb_array *' : 'cb_var *'] : [])
+                    p.struct ? 'cb_struct *' : p.structArray ? 'cb_struct_array *' : p.array ? 'cb_array' : 'cb_value', ...(p.returnParameter ? [p.struct ? 'cb_struct_var *' : p.array ? 'cb_array *' : 'cb_var *'] : [])
                 ])].join(', ')});`
         );
         if (this.debug) {
@@ -3850,39 +6256,82 @@ class Generator {
             ...declarations,
             ...prototypes,
             ...this.lines,
-            `int main(void) { cb_platform_init(); ${this.debug ? `cb_debug_init(cb_debug_vars, ${this.variables.size}u); ` : ''}cb_program(); return 0; }`,
+            this.parser.hasHostValues
+                ? `int main(int argc, char **argv) { cb_os_argc = argc; cb_os_argv = argv; cb_platform_init(); ${this.parser.readsUserDirectory ? 'cb_host_startup(); ' : ''}${this.debug ? `cb_debug_init(cb_debug_vars, ${this.variables.size}u); ` : ''}cb_program(); return 0; }`
+                : `int main(void) { cb_platform_init(); ${this.debug ? `cb_debug_init(cb_debug_vars, ${this.variables.size}u); ` : ''}cb_program(); return 0; }`,
             ''
         ].join('\n');
     }
 }
 
-/** Parse once for CrispBASIC's independent target code generators. */
-export function parseCompilerSource(source, {filename = 'main.bas', allowFileIO = false} = {}) {
+/** Parse once for CrispBASIC's independent target code generators.
+ * `libraries` (optional) resolves literal INSTALL paths for static linkage:
+ * an object keyed by '@lib$/<file>' (INSTALL @lib$ + "<name>") or '<file>'
+ * (INSTALL "<name>"), after the reference's ".bbc" extension rule, whose
+ * values are {filename, source, sha256} with the SHA-256 of the file bytes
+ * the source was decoded from. */
+export function parseCompilerSource(source, {filename = 'main.bas', allowFileIO = false, allowCrispLibCRC16 = false, allowCrispLibSearch = false, allowCrispLibSort = false,
+    allowCrispLibPrng = false, allowCrispLibHex = false, allowCrispLibJson = false, allowCrispLibIni = false, allowCrispLibBase64 = false, allowCrispLibQ8 = false,
+    memoryRefusal = defaultMemoryRefusal, sysRefusal = defaultSysRefusal, chainRefusal = defaultChainRefusal, nativeHost = false,
+    libraries = null} = {}) {
     if (typeof allowFileIO !== 'boolean') throw new TypeError('allowFileIO must be a boolean');
+    if (typeof allowCrispLibCRC16 !== 'boolean') throw new TypeError('allowCrispLibCRC16 must be a boolean');
+    if (typeof allowCrispLibQ8 !== 'boolean') throw new TypeError('allowCrispLibQ8 must be a boolean');
+    if (typeof allowCrispLibIni !== 'boolean') throw new TypeError('allowCrispLibIni must be a boolean');
+    if (typeof allowCrispLibBase64 !== 'boolean') throw new TypeError('allowCrispLibBase64 must be a boolean');
+    if (typeof allowCrispLibJson !== 'boolean') throw new TypeError('allowCrispLibJson must be a boolean');
+    if (typeof allowCrispLibHex !== 'boolean') throw new TypeError('allowCrispLibHex must be a boolean');
+    if (typeof allowCrispLibPrng !== 'boolean') throw new TypeError('allowCrispLibPrng must be a boolean');
+    if (typeof allowCrispLibSort !== 'boolean') throw new TypeError('allowCrispLibSort must be a boolean');
+    if (typeof allowCrispLibSearch !== 'boolean') throw new TypeError('allowCrispLibSearch must be a boolean');
     const prepared = prepareSource(source, {filename});
-    const discovery = new Parser(prepared, {allowFileIO});
-    discovery.sequence();
-    const functionTypes = inferFunctionTypes(discovery.definitions);
-    const parser = new Parser(prepared, {functionTypes, allowFileIO}),
-        main = parser.sequence();
-    if (parser.pendingNext?.length)
-        parser.error(
-            'NEXT contains variables without enclosing FOR loops',
-            parser.pendingNext[0].t,
-            'syntax'
-        );
-    if (parser.token.kind !== 'eof') parser.error(`unexpected ${parser.token.value}`, parser.token, 'syntax');
-    const checkedTypes = inferFunctionTypes(parser.definitions);
-    for (const def of parser.definitions)
-        if (checkedTypes.get(def.name) !== functionTypes.get(def.name))
-            parser.error('FN return type changes with expression boundaries; use an explicitly typed variable or the interpreter',
-                def.t, 'ambiguous-function-boundary');
-    return {prepared, parser, main};
+    const link = linkLibraries(prepared, libraries, tokenize);
+    linkContext = link;
+    const parserOptions = {allowFileIO, allowCrispLibCRC16, allowCrispLibSearch, allowCrispLibSort,
+        allowCrispLibPrng, allowCrispLibHex, allowCrispLibJson, allowCrispLibIni, allowCrispLibBase64, allowCrispLibQ8, memoryRefusal, sysRefusal, chainRefusal, nativeHost, link};
+    const forced = new Set();
+    for (;;) {
+        try {
+            const discovery = new Parser(prepared, parserOptions);
+            discovery.parseProgram(false);
+            const reserved = discovery.definitions.find(def =>
+                (allowCrispLibCRC16 && def.name === 'FNclcrc16') ||
+                (allowCrispLibPrng && def.name === 'FNclprngnext') ||
+                (allowCrispLibQ8 && def.name === 'FNclq8mul') ||
+                (allowCrispLibHex && def.name === 'FNclhexpair') ||
+                (allowCrispLibJson && ['FNcljsonput', 'FNcljsontokens', 'FNcljsonfield'].includes(def.name)) ||
+                (allowCrispLibIni && ['FNcliniput', 'FNclinifield'].includes(def.name)) ||
+                (allowCrispLibBase64 && ['FNclb64put', 'FNclb64read'].includes(def.name)) ||
+                (allowCrispLibSort && def.name === 'FNclsortafter') ||
+                (allowCrispLibSearch && (def.name === 'FNclsearchmid' || def.name === 'FNclsearchstep')));
+            if (reserved) discovery.error(`${reserved.name} is supplied by CrispLib`, reserved.t, 'duplicate-definition');
+            const functionTypes = inferFunctionTypes(discovery.definitions);
+            const parser = new Parser(prepared, {...parserOptions, functionTypes}),
+                main = parser.parseProgram();
+            const checkedTypes = inferFunctionTypes(parser.definitions);
+            for (const def of parser.definitions)
+                if (checkedTypes.get(routineKey(def)) !== functionTypes.get(routineKey(def)))
+                    parser.error('FN return type changes with expression boundaries; use an explicitly typed variable or the interpreter',
+                        def.t, 'ambiguous-function-boundary');
+            return {prepared: parser.prepared, parser, main, link};
+        } catch (error) {
+            if (!(error instanceof LinkRetry) || forced.has(error.line)) throw error;
+            forced.add(error.line);
+            link.selection = selectSegments(link.units, link.programKeys, link.mainTokens, forced);
+        }
+    }
 }
 
 /** Compile without invoking a C toolchain. The returned C99 translation unit
  * contains generated statements and a small independent support runtime. */
-export function compileSource(
+export function compileSource(source, options = {}) {
+    try {
+        return compileLinkedSource(source, options);
+    } finally {
+        linkContext = null;
+    }
+}
+function compileLinkedSource(
     source,
     {
         filename = 'main.bas',
@@ -3890,7 +6339,15 @@ export function compileSource(
         numericProfile = isCompactTarget(target) ? 'portable-integer' : target === 'native' ? 'native-bbcsdl' : 'binary64',
         allowFileIO = false,
         allowNativeGraphics = false,
-        debug = false
+        allowCrispLibCRC16 = false,
+        allowCrispLibSearch = false,
+        allowCrispLibSort = false,
+        allowCrispLibPrng = false,
+        allowCrispLibHex = false,
+        allowCrispLibJson = false,
+        allowCrispLibIni = false, allowCrispLibBase64 = false, allowCrispLibQ8 = false,
+        debug = false,
+        libraries = null
     } = {}
 ) {
     // The standard WASI and Brickwright hosts intentionally have no filesystem
@@ -3908,19 +6365,32 @@ export function compileSource(
         throw new TypeError('debug and native graphics require separate pipe hosts and cannot be combined');
     const enableNativeGraphics = allowNativeGraphics;
     if (numericProfile === 'portable-integer') {
-        const parsed = parseCompilerSource(source, {filename, allowFileIO: false});
+        const parsed = parseCompilerSource(source, {filename, allowFileIO: false, allowCrispLibCRC16, allowCrispLibSearch, allowCrispLibSort,
+            allowCrispLibPrng, allowCrispLibHex, allowCrispLibJson, allowCrispLibIni, allowCrispLibBase64, allowCrispLibQ8,
+            memoryRefusal: memoryRefusalFor(target, numericProfile),
+            sysRefusal: sysRefusalFor(target, numericProfile, false), chainRefusal: chainRefusalFor(target, false)});
         if (parsed.parser.graphicsToken)
             parsed.parser.error('interactive graphics require a WASM application or an opted-in native C99 application and a graphics host',
                 parsed.parser.graphicsToken, 'unsupported-graphics-target');
         return generateCompactC({...parsed, target, numericProfile});
     }
     if (isCompactTarget(target)) throw new TypeError(`${target} requires the explicitly bounded portable-integer numeric profile`);
-    const platform = compilerPlatform(target);
     if (!['native-bbcsdl', 'binary64', 'extended'].includes(numericProfile))
         throw new TypeError(`unknown numeric profile ${numericProfile}`);
     if (target !== 'native' && numericProfile !== 'binary64')
         throw new TypeError('board targets require the binary64 numeric profile');
-    const {prepared, parser, main} = parseCompilerSource(source, {filename, allowFileIO: enableFileIO});
+    const {prepared, parser, main, link} = parseCompilerSource(source, {filename, allowFileIO: enableFileIO, allowCrispLibCRC16, allowCrispLibSearch, allowCrispLibSort,
+        allowCrispLibPrng, allowCrispLibHex, allowCrispLibJson, allowCrispLibIni, allowCrispLibBase64, allowCrispLibQ8,
+        memoryRefusal: memoryRefusalFor(target, numericProfile), nativeHost: target === 'native',
+        sysRefusal: sysRefusalFor(target, numericProfile, enableNativeGraphics),
+        chainRefusal: chainRefusalFor(target, enableNativeGraphics), libraries});
+    const platform = compilerPlatform(target, {graphicsEvents: Boolean(enableNativeGraphics && parser.graphicsToken && parser.hasEvents)});
+    if (debug && parser.hasLibraries)
+        parser.error('debug sessions do not cover linked libraries', main.find(statement => statement.kind === 'install')?.t ?? parser.tokens[0],
+            'unsupported-install');
+    const wideRefusal = wideIntegerRefusalFor(target, numericProfile),
+        wideNumericMember = wideRefusal && parser.tokens.find(token => !token.unlinked && token.numericMember && token.value.endsWith('%%'));
+    if (wideNumericMember) parser.error(wideRefusal, wideNumericMember, 'target-precision');
     if (parser.timeStringToken && target !== 'native')
         parser.error('TIME$ requires a hosted native target with a wall clock', parser.timeStringToken, 'unsupported-syntax');
     if (parser.graphicsToken && !['wasm32-wasi', 'wasm32-brickwright'].includes(target) && !enableNativeGraphics)
@@ -3950,8 +6420,8 @@ export function compileSource(
         '#define __USE_MINGW_SETJMP_NON_SEH 1',
         '#endif', '#endif', ''
     ].join('\n') : '';
-    const prelude = `/* Generated by CrispBASIC's independent C99 compiler.\n * Source: ${filename.replace(/[\r\n*\/]/g, '_')}\n * The generated program does not contain or invoke a BASIC interpreter.\n */\n${mingwStdio}${mingwErrorTrapping}#include <stdint.h>\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <math.h>\n#include <float.h>\n#include <limits.h>\n#include <stddef.h>\n${parser.hasErrorTrapping ? '#include <setjmp.h>\n' : ''}${parser.timeStringToken ? '#include <time.h>\n' : ''}static unsigned long cb_line;\nstatic void cb_fail(const char *message);\n`;
-    const numeric = `\n${parser.graphicsToken ? '#define CB_GRAPHICS_HOST 1\n' : ''}${parser.parameterArrays.size || parser.hasReturnParameters || parser.hasPrivateBindings || parser.hasArrayExpressions ? '#define CB_ARRAY_REFERENCES 1\n' : ''}${parser.hasPrivateBindings ? '#define CB_PRIVATE_BINDINGS 1\n' : ''}${parser.hasReturnArrayParameters ? '#define CB_RETURN_ARRAY_PARAMETERS 1\n' : ''}${parser.hasReturnParameters ? '#define CB_RETURN_PARAMETERS 1\n' : ''}${parser.hasGosub ? '#define CB_HAS_GOSUB 1\n' : ''}${parser.hasErrorTrapping ? '#define CB_HAS_ERROR_TRAPPING 1\n' : ''}${parser.hasStructs ? '#define CB_HAS_STRUCTS 1\n' : ''}${generator.hasStagedStructCalls ? '#define CB_STAGED_STRUCT_CALLS 1\n' : ''}${parser.hasFileIO ? '#define CB_HAS_FILE_IO 1\n' : ''}${parser.timeStringToken ? '#define CB_HAS_TIME_STRING 1\n' : ''}#define CB_FATAL_ERROR_CODE ${numericProfile === 'binary64' ? 255 : 512}
+    const prelude = `/* Generated by CrispBASIC's independent C99 compiler.\n * Source: ${filename.replace(/[\r\n*\/]/g, '_')}\n * The generated program does not contain or invoke a BASIC interpreter.\n */\n${mingwStdio}${mingwErrorTrapping}${parser.memoryToken ? memoryProfilePrelude : parser.hasOSCommands && target === 'native' ? osPrelude : ''}#include <stdint.h>\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <math.h>\n#include <float.h>\n#include <limits.h>\n#include <stddef.h>\n${parser.hasErrorTrapping ? '#include <setjmp.h>\n' : ''}${parser.timeStringToken ? '#include <time.h>\n' : ''}static unsigned long cb_line;\nstatic void cb_fail(const char *message);\n`;
+    const numeric = `\n${parser.graphicsToken ? '#define CB_GRAPHICS_HOST 1\n' : ''}${parser.parameterArrays.size || parser.hasReturnParameters || parser.hasPrivateBindings || parser.hasArrayExpressions || parser.hasArrayRepoint ? '#define CB_ARRAY_REFERENCES 1\n' : ''}${parser.hasPrivateBindings ? '#define CB_PRIVATE_BINDINGS 1\n' : ''}${parser.hasReturnArrayParameters ? '#define CB_RETURN_ARRAY_PARAMETERS 1\n' : ''}${parser.hasReturnParameters ? '#define CB_RETURN_PARAMETERS 1\n' : ''}${parser.hasGosub ? '#define CB_HAS_GOSUB 1\n' : ''}${parser.hasErrorTrapping ? '#define CB_HAS_ERROR_TRAPPING 1\n' : ''}${parser.hasEvents ? '#define CB_HAS_EVENTS 1\n' : ''}${parser.hasStructs ? '#define CB_HAS_STRUCTS 1\n' : ''}${generator.hasStagedStructCalls ? '#define CB_STAGED_STRUCT_CALLS 1\n' : ''}${parser.hasFileIO ? '#define CB_HAS_FILE_IO 1\n' : ''}${parser.hasOSCommands && target === 'native' ? '#define CB_OS_NATIVE 1\n' : ''}${parser.hasOSCommands && enableFileIO ? '#define CB_OS_FS_LOCAL 1\n' : ''}${parser.memoryToken ? '#define CB_HAS_MEMORY_PROFILE 1\n' : ''}${parser.rawMemoryToken ? '#define CB_HAS_RAW_MEMORY 1\n' : ''}${parser.rawMemoryToken && parser.hasSys ? '#define CB_HAS_REMOTE_MEMORY 1\n' : ''}${parser.hasSys ? '#define CB_HAS_SYS 1\n' : ''}${parser.hasLibraries ? `#define CB_HAS_LIBRARIES 1\n#define CB_LIBRARY_COUNT ${link.units.length}\n` : ''}${parser.hasRoutines && parser.rawMemoryToken ? routineTable(generator) : ''}${parser.timeStringToken ? '#define CB_HAS_TIME_STRING 1\n' : ''}${parser.hasEval ? '#define CB_HAS_EVAL 1\n' : ''}${parser.hasLowercase ? '#define CB_HAS_LOWERCASE 1\n' : ''}${parser.hasSystemStrings ? '#define CB_HAS_SYSSTR 1\n' : ''}${parser.hasChain ? '#define CB_HAS_CHAIN 1\n' : ''}#define CB_FATAL_ERROR_CODE ${numericProfile === 'binary64' ? 255 : 512}
 ${numericProfile === 'binary64' ? '#define CB_REAL_BINARY64 1' : numericProfile === 'native-bbcsdl' ? '#if defined(__arm__) || defined(__aarch64__) || defined(__EMSCRIPTEN__)\n#define CB_REAL_BINARY64 1\n#endif\n#if defined(__aarch64__)\n#define CB_NATIVE_AARCH64 1\n#elif defined(__arm__)\n#define CB_NATIVE_ARMV7 1\n#endif' : ''}
 #ifdef CB_REAL_BINARY64
 #if FLT_RADIX != 2 || DBL_MANT_DIG != 53 || DBL_MIN_EXP != -1021 || DBL_MAX_EXP != 1024
@@ -3967,10 +6437,30 @@ typedef long double cb_real;
         c:
             prelude +
             numeric +
+            (generator.usesPower ? '#define CB_PROGRAM_USES_POWER 1\n' : '') +
             platform +
             '\n' +
+            (parser.hasEval ? evalPrelude : '') +
             runtime.replace(/\blong double\b/g, 'cb_real') +
-            (parser.hasFileIO ? '\n' + fileIORuntime.replace(/\blong double\b/g, 'cb_real') : '') +
+            (parser.hasCrispLibQ8 ? '\n#include "bindings/basic/q8-rich.h"\n' : '') +
+            (parser.hasCrispLibIni ? '\n#include "bindings/basic/ini-rich.h"\n' : '') +
+            (parser.hasCrispLibBase64 ? '\n#include "bindings/basic/base64-rich.h"\n' : '') +
+            (parser.hasCrispLibJson ? '\n#include "bindings/basic/json-rich.h"\n' : '') +
+            (parser.hasCrispLibHex ? '\n#include "bindings/basic/hex-rich.h"\n' : '') +
+            (parser.hasCrispLibPrng ? '\n#include "bindings/basic/prng-rich.h"\n' : '') +
+            (parser.hasCrispLibSort ? '\n#include "bindings/basic/sort-rich.h"\n' : '') +
+            (parser.hasCrispLibSearch ? '\n#include "bindings/basic/search-rich.h"\n' : '') +
+            (parser.hasCrispLibCRC16 ? '\n#include "bindings/basic/rich.h"\n' : '') +
+            (parser.hasFileIO ? '\n' + fileIORuntime.replace(/\blong double\b/g, 'cb_real') + fileGetRuntime : '') +
+            (parser.memoryToken ? '\n' + memoryProfileRuntime : '') +
+            (parser.rawMemoryToken ? '\n' + rawMemoryRuntime.replace(/\blong double\b/g, 'cb_real') : '') +
+            (parser.hasRoutines && parser.rawMemoryToken ? '\n' + routineRuntime : '') +
+            (parser.hasHostRoutines ? '\n' + hostRoutineRuntime : '') +
+            (parser.hasVduVariables && parser.hasStructs ? '\n' + vduStructureRuntime : '') +
+            (parser.hasOSCommands ? '\n' + osRuntime : '') +
+            (parser.hasHostValues ? '\n' + hostValueRuntime + (parser.readsUserDirectory ? hostStartupRuntime : '') : '') +
+            (parser.hasSystemStrings ? '\n' + systemStringRuntime : '') +
+            (parser.hasChain ? '\n' + chainRuntime : '') +
             (debug ? '\n' + debugRuntime.replace(/\blong double\b/g, 'cb_real') : '') +
             '\n' +
             body.replace(/\blong double\b/g, 'cb_real'),
@@ -3985,9 +6475,49 @@ typedef long double cb_real;
             numericProfile,
             ...(parser.graphicsToken ? {graphicsHostABI: 1, ...(enableNativeGraphics ? {graphicsTransport: 'native-pipe'} : {})} : {}),
             ...(debug ? {debugProtocol: 1} : {}),
+            ...(parser.memoryToken ? {memoryProfile: 1} : {}),
+            ...(parser.hasSys ? {sysProvider: 'native-sdl', graphicsRevision: 5} : {}),
+            ...(parser.rawMemoryToken ? {rawMemory: true} : {}),
+            ...(parser.hasLibraries ? {libraries: link.units.map(unit => ({install: unit.keys, filename: unit.filename, sha256: unit.sha256,
+                definitions: parser.definitions.filter(def => libraryUnitOf(def.t.line) === link.units.indexOf(unit) && !def.key)
+                    .map(def => routineKey(def))}))} : {}),
             variables: generator.variables.size,
             arrays: generator.arrays.size,
             procedures: parser.definitions.length
         }
     };
+}
+
+/** Inventory tooling only, never compilation: attempt compileSource with
+ * parser and generator recovery and return every refusal recorded on the way.
+ * A refused statement is skipped to its boundary and a refused outermost
+ * expression becomes 0, so later refusals in the same statement or expression
+ * are hidden and some diagnostics may be consequences of earlier recovery.
+ * Whole-file passes (source preparation, tokenizing) and route-level checks
+ * after parsing still stop at their first refusal, reported as `fatal`. */
+export function collectCompilerDiagnostics(source, options = {}) {
+    const records = [];
+    let fatal = null;
+    if (recoverySink) throw new Error('collectCompilerDiagnostics is not reentrant');
+    recoverySink = records;
+    try {
+        compileSource(source, options);
+    } catch (error) {
+        if (!(error instanceof SourceError)) throw error;
+        fatal = error;
+    } finally {
+        recoverySink = null;
+    }
+    const describe = (error, stage) => ({stage, code: error.code, message: error.message, filename: error.filename, line: error.line,
+        column: error.column, ...(error.basicLine !== undefined ? {basicLine: error.basicLine} : {})});
+    const seen = new Set(), diagnostics = [];
+    for (const {stage, error} of records) {
+        const key = `${error.filename}:${error.line}:${error.column}:${error.code}:${error.message}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        diagnostics.push(describe(error, stage));
+    }
+    diagnostics.sort((a, b) => (a.filename === b.filename ? 0 : a.filename === (options.filename ?? 'main.bas') ? -1 : b.filename === (options.filename ?? 'main.bas') ? 1 :
+        a.filename < b.filename ? -1 : 1) || a.line - b.line || a.column - b.column);
+    return {diagnostics, fatal: fatal ? describe(fatal, 'fatal') : null};
 }

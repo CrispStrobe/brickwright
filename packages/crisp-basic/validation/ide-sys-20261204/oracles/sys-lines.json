@@ -1,0 +1,766 @@
+{
+ "schemaVersion": 1,
+ "upstream": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+ "scope": "Each line compiled alone with allowNativeGraphics on native/native-bbcsdl",
+ "summary": {
+  "emitted-c": 89,
+  "forbidden-feature": 4,
+  "unsupported-event-handler": 3,
+  "syntax": 4,
+  "unsupported-sys-call": 6,
+  "unsupported-system-variable": 5,
+  "unsupported-continuation": 2
+ },
+ "rows": [
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 15,
+   "text": "*SYS 4",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 41,
+   "text": "SYS \"SetWindowText\", @hwnd%, Title$",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 42,
+   "text": "SYS \"QueryPerformanceCounter\", ^N%%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 47,
+   "text": "SYS \"SetStretchBltMode\", @memhdc%, 4",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 49,
+   "text": "SYS \"SDL_SetWindowTitle\", @hwnd%, Title$, @memhdc%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 50,
+   "text": "SYS \"SDL_GetPerformanceCounter\" TO N%%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 60,
+   "text": "SYS \"SDL_SetHint\", \"SDL_RENDER_SCALE_QUALITY\", \"linear\"",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 164,
+   "text": "SYS \"ShowWindow\", @hwnd%, SW_MAXIMIZE",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 166,
+   "text": "SYS \"SDL_MaximizeWindow\", @hwnd% : WAIT 10",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 461,
+   "text": "IF BB4W% SYS \"GetPaletteEntries\", @hpal%, 0, 1, ^savpal% ELSE savpal% = !@hpal%",
+   "status": "refused",
+   "code": "forbidden-feature",
+   "column": 73,
+   "message": "indirection, assembler and dynamic variables are not supported by the compiler"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 478,
+   "text": "IF BB4W% SYS \"SetPaletteEntries\", @hpal%, 0, 1, ^savpal% ELSE !@hpal% = savpal%",
+   "status": "refused",
+   "code": "forbidden-feature",
+   "column": 63,
+   "message": "assembler, indirection, dynamic variables and OS commands are forbidden"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 705,
+   "text": "ON SYS PROCscroll(@lparam%) : RETURN",
+   "status": "refused",
+   "code": "unsupported-event-handler",
+   "column": 4,
+   "message": "ON SYS event handlers are outside the compiled subset; no target declares an event provider"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 1017,
+   "text": "WAIT 1 : REM For minimum ON SYS and ON MOUSE latency",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 1270,
+   "text": "IF NOT BB4W% SYS \"SDL_CaptureMouse\", Dragging% <> 0, @memhdc%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 1288,
+   "text": "IF BB4W% SYS \"GetForegroundWindow\" TO K% : IF K% <> @hwnd% ENDPROC",
+   "status": "refused",
+   "code": "syntax",
+   "column": 60,
+   "message": "ENDPROC outside PROC"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 1289,
+   "text": "IF NOT BB4W% SYS \"SDL_GetWindowFlags\", @hwnd%, @memhdc% TO K% : IF (K% AND &200)=0 ENDPROC",
+   "status": "refused",
+   "code": "syntax",
+   "column": 84,
+   "message": "ENDPROC outside PROC"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 1569,
+   "text": "SYS \"ShellExecuteA\", @hwnd%, \"print\", file$, 0, 0, 0",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 1614,
+   "text": "SYS \"IsZoomed\", @hwnd% TO maximized%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 1616,
+   "text": "SYS \"SDL_GetWindowFlags\", @hwnd% TO maximized%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 1683,
+   "text": "SYS \"GlobalAlloc\", &2000, 2*LEN(a$)+2 TO H%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 1684,
+   "text": "SYS \"GlobalLock\", H% TO T%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 1685,
+   "text": "SYS \"MultiByteToWideChar\", CP_UTF8, 0, a$, -1, T%, LEN(a$)+1",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 1686,
+   "text": "SYS \"GlobalUnlock\", H%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 1687,
+   "text": "SYS \"OpenClipboard\", @hwnd%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 1688,
+   "text": "SYS \"EmptyClipboard\"",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 1689,
+   "text": "SYS \"SetClipboardData\", 13, H%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 1690,
+   "text": "SYS \"CloseClipboard\"",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 1692,
+   "text": "SYS \"SDL_SetClipboardText\", a$",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 1705,
+   "text": "SYS \"OpenClipboard\", @hwnd%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 1706,
+   "text": "SYS \"GetClipboardData\", 13 TO H%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 1708,
+   "text": "SYS \"GlobalLock\", H% TO T%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 1709,
+   "text": "SYS \"WideCharToMultiByte\", CP_UTF8, 0, T%, -1, FALSE, 0, FALSE, FALSE TO I%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 1711,
+   "text": "SYS \"WideCharToMultiByte\", CP_UTF8, 0, T%, -1, PTR(a$), LEN(a$), FALSE, FALSE",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 1713,
+   "text": "SYS \"GlobalUnlock\", H%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 1715,
+   "text": "SYS \"CloseClipboard\"",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 1717,
+   "text": "SYS \"SDL_GetClipboardText\" TO t%%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 1720,
+   "text": "SYS \"SDL_free\", t%%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 1995,
+   "text": "SYS \"WinExec\", \"\"\"\" + @lib$ + \"../bbcwin6.exe\"\" -c \"\"\" + bbcfile$ + \"\"\"\", 0",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 3396,
+   "text": "SYS \"IsClipboardFormatAvailable\", 1 TO F%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 3398,
+   "text": "SYS \"SDL_HasClipboardText\" TO F%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 3454,
+   "text": "SYS \"WinExec\", \"\"\"\" + @lib$ + \"..\\bbcsdl\"\" \"\"\" + bbcfile$ + \"\"\" \" + flag$, 1",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 3464,
+   "text": "SYS \"ShellExecute\", @hwnd%, \"open\", url$, 0, 0, 1",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 3468,
+   "text": "SYS \"WinExec\", \"cmd /cstart \" + url$ + \"&\", 0",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 3470,
+   "text": "SYS \"system\", \"xdg-open \" + url$ + \"&\"",
+   "status": "refused",
+   "code": "unsupported-sys-call",
+   "column": 5,
+   "message": "SYS \"system\" is refused: it runs a shell in the renderer process, whose working directory, environment and standard streams differ from the compiled program's"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 3472,
+   "text": "SYS \"system\", \"open \" + url$ + \"&\"",
+   "status": "refused",
+   "code": "unsupported-sys-call",
+   "column": 5,
+   "message": "SYS \"system\" is refused: it runs a shell in the renderer process, whose working directory, environment and standard streams differ from the compiled program's"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 3474,
+   "text": "SYS \"emscripten_run_script_string\", \"window.open(\"\"\" + url$ + \"\"\", \"\"_blank\"\")\", @memhdc%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 3482,
+   "text": "SYS \"SetWindowText\", @hwnd%, name$",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 3484,
+   "text": "SYS \"SDL_SetWindowTitle\", @hwnd%, name$, @memhdc%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 4539,
+   "text": "ON SYS LOCAL OFF",
+   "status": "refused",
+   "code": "unsupported-event-handler",
+   "column": 4,
+   "message": "ON SYS event handlers are outside the compiled subset; no target declares an event provider"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 4620,
+   "text": "SYS FNmalloc, DIM(edit{}) TO new%%",
+   "status": "refused",
+   "code": "forbidden-feature",
+   "column": 15,
+   "message": "DIM(struct{}) raw byte-size layout is unsupported"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 4702,
+   "text": "IF link%% < PAGE OR link%% > HIMEM SYS FNfree, link%%",
+   "status": "refused",
+   "code": "unsupported-sys-call",
+   "column": 40,
+   "message": "SYS with a computed function name is outside the native SDL provider table; name the function with a string literal"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 4801,
+   "text": "IF NOT BB4W% THEN = SYS(\"SDL_malloc\")",
+   "status": "refused",
+   "code": "syntax",
+   "column": 19,
+   "message": "function result outside FN"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 4805,
+   "text": "SYS \"LoadLibraryA\", \"MSVCRT.DLL\" TO msvcrt%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 4806,
+   "text": "SYS \"GetProcAddress\", msvcrt%, \"malloc\" TO malloc%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 4810,
+   "text": "IF NOT BB4W% THEN = SYS(\"SDL_free\")",
+   "status": "refused",
+   "code": "syntax",
+   "column": 19,
+   "message": "function result outside FN"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 4814,
+   "text": "SYS \"LoadLibraryA\", \"MSVCRT.DLL\" TO msvcrt%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 4815,
+   "text": "SYS \"GetProcAddress\", msvcrt%, \"free\" TO free%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 4883,
+   "text": "IF BB4W% SYS \"GetPaletteEntries\", @hpal%, 0, 16, pal{} ELSE SYS \"SDL_memcpy\", pal{}, @hpal%, 64",
+   "status": "refused",
+   "code": "unsupported-sys-call",
+   "column": 79,
+   "message": "SYS \"SDL_memcpy\" argument 1 passes the structure pal{}, which lives in the compiled program's memory, not the renderer's"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 4884,
+   "text": "IF NOT BB4W% IF @vdu.hr% THEN LOCAL rc{} : DIM rc{0%(3)} : SYS \"SDL_memcpy\", rc{}, @vdu.hr%, 16",
+   "status": "refused",
+   "code": "unsupported-system-variable",
+   "column": 17,
+   "message": "system variable @vdu is outside the compiled subset"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 4936,
+   "text": "IF BB4W% IF @vdu.hr% SYS \"DeleteObject\", @vdu.hr%",
+   "status": "refused",
+   "code": "unsupported-system-variable",
+   "column": 13,
+   "message": "system variable @vdu is outside the compiled subset"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 4938,
+   "text": "IF NOT BB4W% IF @vdu.hr% SYS \"SDL_memcpy\", @vdu.hr%, rc{}, 16",
+   "status": "refused",
+   "code": "unsupported-system-variable",
+   "column": 17,
+   "message": "system variable @vdu is outside the compiled subset"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 4939,
+   "text": "IF BB4W% IF @vdu.hf% SYS \"SelectObject\", @memhdc%, @vdu.hf%",
+   "status": "refused",
+   "code": "unsupported-system-variable",
+   "column": 13,
+   "message": "system variable @vdu is outside the compiled subset"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 4940,
+   "text": "IF BB4W% SYS \"SetPaletteEntries\", @hpal%, 0, 16, pal{} ELSE SYS \"SDL_memcpy\", @hpal%, pal{}, 64",
+   "status": "refused",
+   "code": "unsupported-sys-call",
+   "column": 87,
+   "message": "SYS \"SDL_memcpy\" argument 2 passes the structure pal{}, which lives in the compiled program's memory, not the renderer's"
+  },
+  {
+   "file": "examples/tools/SDLIDE.bbc",
+   "line": 4941,
+   "text": "IF BB4W% SYS \"SendMessage\", @hwnd%, &402, 0, 0 : REM Update caret shape",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/touchide.bbc",
+   "line": 9,
+   "text": "IF SYS(\"SDL_IsChromebook\") SYS \"SDL_IsChromebook\" TO Chromebook%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/touchide.bbc",
+   "line": 13,
+   "text": "SYS \"SDL_PushEvent\", ev{}",
+   "status": "refused",
+   "code": "unsupported-sys-call",
+   "column": 22,
+   "message": "SYS \"SDL_PushEvent\" argument 1 passes the structure ev{}, which lives in the compiled program's memory, not the renderer's"
+  },
+  {
+   "file": "examples/tools/touchide.bbc",
+   "line": 24,
+   "text": "*SYS 4",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/touchide.bbc",
+   "line": 31,
+   "text": "ON SYS Zoom% += @wparam% : RETURN",
+   "status": "refused",
+   "code": "unsupported-event-handler",
+   "column": 4,
+   "message": "ON SYS event handlers are outside the compiled subset; no target declares an event provider"
+  },
+  {
+   "file": "examples/tools/touchide.bbc",
+   "line": 61,
+   "text": "IF @hwo% SYS \"SDL_CloseAudioDevice\", @hwo%, @memhdc% : @hwo% = 0",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/touchide.bbc",
+   "line": 108,
+   "text": "SYS \"SDL_GetWindowFlags\", @hwnd%, @memhdc% TO F%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/touchide.bbc",
+   "line": 110,
+   "text": "SYS \"SDL_SetWindowFullscreen\", @hwnd%, FullScreen%, @memhdc%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/touchide.bbc",
+   "line": 354,
+   "text": "@% = &90A : @ox% = 0 : @oy% = 0 : *SYS 0",
+   "status": "refused",
+   "code": "unsupported-system-variable",
+   "column": 13,
+   "message": "assignment to system variable @ox% is outside the compiled subset"
+  },
+  {
+   "file": "examples/tools/touchide.bbc",
+   "line": 1111,
+   "text": "SYS \"SDL_SetWindowFullscreen\", @hwnd%, FullScreen%, @memhdc%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/touchide.bbc",
+   "line": 1177,
+   "text": "SYS \"GlobalAlloc\", &2000, LEN(a$)+1 TO H%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/touchide.bbc",
+   "line": 1178,
+   "text": "SYS \"GlobalLock\", H% TO T% : $$T% = a$",
+   "status": "refused",
+   "code": "forbidden-feature",
+   "column": 30,
+   "message": "assembler, indirection, dynamic variables and OS commands are forbidden"
+  },
+  {
+   "file": "examples/tools/touchide.bbc",
+   "line": 1179,
+   "text": "SYS \"GlobalUnlock\", H%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/touchide.bbc",
+   "line": 1180,
+   "text": "SYS \"OpenClipboard\", @hwnd%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/touchide.bbc",
+   "line": 1181,
+   "text": "SYS \"EmptyClipboard\"",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/touchide.bbc",
+   "line": 1182,
+   "text": "SYS \"SetClipboardData\", 1, H%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/touchide.bbc",
+   "line": 1183,
+   "text": "SYS \"CloseClipboard\"",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/touchide.bbc",
+   "line": 1185,
+   "text": "SYS \"SDL_SetClipboardText\", a$",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/touchide.bbc",
+   "line": 1187,
+   "text": "IF ClipBoard%% SYS \"SDL_free\", ClipBoard%%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/touchide.bbc",
+   "line": 1188,
+   "text": "SYS \"SDL_malloc\", LEN(a$) + 1 TO ClipBoard%%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/touchide.bbc",
+   "line": 1190,
+   "text": "SYS \"SDL_memcpy\", ClipBoard%%, a$, LEN(a$) + 1",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/touchide.bbc",
+   "line": 1256,
+   "text": "SYS \"OpenClipboard\", @hwnd%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/touchide.bbc",
+   "line": 1257,
+   "text": "SYS \"GetClipboardData\", 1 TO H%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/touchide.bbc",
+   "line": 1259,
+   "text": "SYS \"GlobalLock\", H% TO T%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/touchide.bbc",
+   "line": 1261,
+   "text": "SYS \"GlobalUnlock\", H%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/touchide.bbc",
+   "line": 1263,
+   "text": "SYS \"CloseClipboard\"",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/touchide.bbc",
+   "line": 1266,
+   "text": "SYS \"SDL_GetClipboardText\" TO t%%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/touchide.bbc",
+   "line": 1268,
+   "text": "SYS \"SDL_free\", t%%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/touchide.bbc",
+   "line": 1270,
+   "text": "SYS \"SDL_GetClipboardText\" TO T%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/touchide.bbc",
+   "line": 1272,
+   "text": "SYS \"SDL_free\", T%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/touchide.bbc",
+   "line": 1380,
+   "text": "SYS \"IsClipboardFormatAvailable\", 1 TO F%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/touchide.bbc",
+   "line": 1382,
+   "text": "SYS \"SDL_HasClipboardText\" TO F%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/touchide.bbc",
+   "line": 2379,
+   "text": "SYS \"SDL_AndroidGetJNIEnv\" TO env%%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/touchide.bbc",
+   "line": 2380,
+   "text": "SYS \"SDL_AndroidGetActivity\" TO activity%%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/touchide.bbc",
+   "line": 2404,
+   "text": "SYS `GetObjectClass`, env%%, activity%% TO clazz%%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/touchide.bbc",
+   "line": 2405,
+   "text": "SYS `GetMethodID`, env%%, clazz%%, \"getExternalFilesDirs\", \\",
+   "status": "refused",
+   "code": "unsupported-continuation",
+   "column": 60,
+   "message": "a continued line must begin with a matching backslash"
+  },
+  {
+   "file": "examples/tools/touchide.bbc",
+   "line": 2407,
+   "text": "SYS `FindClass`, env%%, \"java/io/File\" TO fileClass%%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/touchide.bbc",
+   "line": 2408,
+   "text": "SYS `GetMethodID`, env%%, fileClass%%, \"getAbsolutePath\", \\",
+   "status": "refused",
+   "code": "unsupported-continuation",
+   "column": 59,
+   "message": "a continued line must begin with a matching backslash"
+  },
+  {
+   "file": "examples/tools/touchide.bbc",
+   "line": 2413,
+   "text": "SYS `CallObjectMethod`, env%%, activity%%, GetExternalFilesDirs%%, 0 TO result%%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/touchide.bbc",
+   "line": 2418,
+   "text": "SYS `GetArrayLength`, env%%, result%% TO num%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/touchide.bbc",
+   "line": 2422,
+   "text": "SYS `GetObjectArrayElement`, env%%, result%%, I% TO fileobj%%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/touchide.bbc",
+   "line": 2424,
+   "text": "SYS `CallObjectMethod`, env%%, fileobj%%, GetAbsolutePath%%, 0 TO str%%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/touchide.bbc",
+   "line": 2425,
+   "text": "SYS `GetStringUTFChars`, env%%, str%%, 0 TO path%%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/touchide.bbc",
+   "line": 2427,
+   "text": "SYS `ReleaseStringUTFChars`, env%%, str%%, path%%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/touchide.bbc",
+   "line": 2428,
+   "text": "SYS `DeleteLocalRef`, env%%, str%%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/touchide.bbc",
+   "line": 2429,
+   "text": "SYS `DeleteLocalRef`, env%%, fileobj%%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/touchide.bbc",
+   "line": 2433,
+   "text": "SYS `DeleteLocalRef`, env%%, result%%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/touchide.bbc",
+   "line": 2434,
+   "text": "SYS `DeleteLocalRef`, env%%, fileClass%%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/touchide.bbc",
+   "line": 2435,
+   "text": "SYS `DeleteLocalRef`, env%%, activity%%",
+   "status": "emitted-c"
+  },
+  {
+   "file": "examples/tools/touchide.bbc",
+   "line": 2436,
+   "text": "SYS `DeleteLocalRef`, env%%, clazz%%",
+   "status": "emitted-c"
+  }
+ ]
+}

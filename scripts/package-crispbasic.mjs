@@ -7,22 +7,22 @@ import {basename, dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {isDeepStrictEqual} from 'node:util';
 import {WASM_LOCAL_INPUTS, WASM_UPSTREAM_INPUTS} from '../packages/crisp-basic/wasm/build-inputs.mjs';
+import compilerLock from '../crispbasic-compiler.lock.json' with {type: 'json'};
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const CRISPBASIC_PACKAGE = join(ROOT, 'packages/crisp-basic');
 export const CRISPBASIC_DESTINATION = join(ROOT, 'packages/scratch-gui/static/crispbasic');
 // The packed entry retains the full browser API from the supplier.
-export const CRISPBASIC_SOURCE_FILES = Object.freeze([
+const compilerSources = Object.keys(compilerLock.files).filter(path => path !== 'LICENSE');
+export const CRISPBASIC_SOURCE_FILES = Object.freeze([...new Set([
     'browser.mjs', 'src/source.mjs', 'src/detokenize.mjs', 'src/file-source.mjs',
     'src/wasm-session.mjs', 'src/wasm-worker.mjs', 'src/wasm-capabilities.mjs',
     'src/simulation-host.mjs', 'src/simulation-protocol.mjs', 'src/cli-simulation.mjs',
     'src/board-targets.mjs', 'src/board-target-catalog.mjs', 'src/compiler-target-catalog.mjs',
     'src/compiled-wasm-session.mjs', 'src/compiled-wasm-worker.mjs', 'src/compiled-wasm.mjs',
     'src/graphics-protocol.mjs', 'src/sdl-stream.mjs',
-    'src/compiler/compact-platforms.mjs', 'src/compiler/compact.mjs', 'src/compiler/extended-platforms.mjs',
-    'src/compiler/freestanding-platforms.mjs', 'src/compiler/index.mjs', 'src/compiler/platform.mjs',
-    'src/compiler/runtime.mjs', 'src/compiler/sdk-boards.json', 'src/compiler/sdk-platform.mjs'
-]);
+    ...compilerSources
+])]);
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const json = bytes => JSON.parse(bytes.toString('utf8'));
 const rebuild = 'Run npm run build:crispbasic to rebuild and package the restricted WASM runtime.';
@@ -85,6 +85,7 @@ export async function createCrispBasicPackage(packageRoot = CRISPBASIC_PACKAGE) 
         expectDigest(bytes, notice.sha256, notice.path);
     }
     for (const path of CRISPBASIC_SOURCE_FILES) await copy(path);
+    for (const path of compilerSources) expectDigest(files.get(path), compilerLock.files[path].sha256, path);
     await copy('THIRD-PARTY-NOTICES.md');
     await copy('LICENSE', 'LICENSE.txt');
     const manifest = {

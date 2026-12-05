@@ -189,7 +189,7 @@ export async function buildExtendedCompiledC({sourcePath, target: targetName, ou
         await copyFile(source, stagedSource);
         if (!wasm) {
             try {
-                await run(cc || process.env.AVR_CC || 'avr-gcc', ['-std=c99', '-Os', `-mmcu=${target.mcu}`, '-DF_CPU=16000000UL',
+                await run(cc || process.env.AVR_CC || 'avr-gcc', ['-std=c99', '-Os', '-mrelax', `-mmcu=${target.mcu}`, '-DF_CPU=16000000UL',
                     '-mdouble=64', '-mlong-double=64', '-ffunction-sections', '-fdata-sections', 'program.c',
                     '-Wl,--gc-sections', '-Wl,-u,vfprintf', '-lprintf_flt', '-lm', '-o', 'program.elf']);
             } catch (error) {

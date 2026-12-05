@@ -58,13 +58,17 @@ async function fixture(t) {
 }
 async function missing(path) { await assert.rejects(lstat(path), {code: 'ENOENT'}); }
 
-test('checked-in SDLIDE inventory pins the unchanged audited editor and carries real font notices', async () => {
+test('checked-in IDE inventory pins both audited editors and carries real font notices', async () => {
     const lock = validateIDEResourceLock(JSON.parse(await readFile(join(root, 'ide/resources.lock.json'), 'utf8')));
     const audit = JSON.parse(await readFile(join(root, 'ide/upstream.lock.json'), 'utf8'));
-    const editor = lock.files.find(file => file.path === lock.entryPoint);
     assert.equal(lock.bbcSDL.commit, audit.bbcSDL.commit);
-    assert.equal(editor.sha256, audit.bbcSDL.files.find(file => file.name === 'SDLIDE').sha256);
-    assert.equal(lock.files.length, 27); assert.equal(lock.embeddedNotices.length, 2);
+    assert.equal(lock.entryPoint, audit.bbcSDL.files.find(file => file.name === 'SDLIDE').path);
+    for (const audited of audit.bbcSDL.files) {
+        const editor = lock.files.find(file => file.path === audited.path);
+        assert.equal(editor?.sha256, audited.sha256, audited.name);
+        assert.equal(editor?.bytes, audited.bytes, audited.name);
+    }
+    assert.equal(lock.files.length, 28); assert.equal(lock.embeddedNotices.length, 2);
     for (const source of ['lib/FreeSans.ttf', 'bbcsdl.bbc', 'examples/tools/compiler.bbc'])
         assert.ok(!lock.files.some(file => file.sourcePath === source), source + ' is not part of this bounded stage');
     const fontNotices = lock.embeddedNotices.map(notice => notice.text).join('\n');

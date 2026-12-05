@@ -1,0 +1,44 @@
+{
+ "schemaVersion": 1,
+ "results": [
+  {
+   "name": "VAL and ?419 across every *LOWERCASE spelling, star command and OSCLI",
+   "status": "completed",
+   "output": "       255:Memory indirection is not available in the CrispBASIC WASM backend\r\n",
+   "matchesNativeReference": false
+  },
+  {
+   "name": "INPUT numbers with a lowercase e, before, during and after ON",
+   "status": "error",
+   "output": "? \r\n         1 2.5 4e2\r\n",
+   "error": "OSCLI is unavailable in the restricted host",
+   "matchesNativeReference": false
+  },
+  {
+   "name": "READ: each DATA item read with the flag in effect, positions included",
+   "status": "completed",
+   "output": "       255:OSCLI is unavailable in the restricted host\r\n",
+   "matchesNativeReference": false
+  },
+  {
+   "name": "READ: exponent letters without digits (con() takes them)",
+   "status": "completed",
+   "output": "         1\r\n         2\r\n         3\r\n",
+   "matchesNativeReference": true
+  },
+  {
+   "name": "EVAL: lowercase keywords, hexadecimal mode and exponents",
+   "status": "error",
+   "output": "1e3 -> 1\r\n1E3 -> 1000\r\npi -> 7\r\nPI -> 3.14159265\r\n3 and 1 -> 3\r\nnot 0 -> 5\r\ntrue -> 3\r\ntRUE -> tRUE -> 26:No such variable\r\n&def+1 -> 3568\r\n&Def -> 3567\r\n&dEF -> 3567\r\n2e-1 -> 2\r\n1 or 2 -> 1\r\n&abs -> 171\r\n1 eor 3 -> 1\r\n-1e2 -> -1\r\n5 mod 3 -> 5\r\n5 div 2 -> 5\r\npi+&de -> 229\r\n1e -> 1\r\n",
+   "error": "OSCLI is unavailable in the restricted host",
+   "matchesNativeReference": false
+  },
+  {
+   "name": "SDLIDE FNtokenise: VAL, EVAL tokenising and the accumulator under *lowercase",
+   "status": "error",
+   "output": "",
+   "error": "OSCLI is unavailable in the restricted host",
+   "matchesNativeReference": false
+  }
+ ]
+}

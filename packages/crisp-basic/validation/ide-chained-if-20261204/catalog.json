@@ -1,0 +1,15 @@
+{
+  "baselineCommit": "111c2febdf19895176f67924235c327cb8f12a61",
+  "commit": "e2d540468ac88de087b280b0ea8815d61376b582",
+  "routes": 37,
+  "prior": {
+    "fixtures": 101,
+    "identicalOutcomes": 3737
+  },
+  "current": {
+    "fixtures": 37,
+    "emitted": 814,
+    "compactRefused": 555
+  },
+  "mismatches": []
+}

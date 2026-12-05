@@ -1,0 +1,332 @@
+[
+  {
+    "id": "chain-gosub-direct",
+    "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 PROCcheck:PRINT \"caller\":END\n100 DEF PROCcheck\n110 GOSUB 200\n120 PRINT \"after\":GOTO 300\n200 IF 1 \\\n220 \\ IF 1 ENDPROC\n240 PRINT \"sub\":RETURN\n300 ENDPROC\n",
+    "expected": "13:220:Not in a procedure\r\n",
+    "results": {
+      "native": {
+        "status": "completed",
+        "output": "13:220:Not in a procedure\r\n"
+      },
+      "wasm": {
+        "status": "completed",
+        "output": "13:220:Not in a procedure\r\n"
+      }
+    }
+  },
+  {
+    "id": "chain-gosub-computed",
+    "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 PROCcheck:PRINT \"caller\":END\n100 DEF PROCcheck\n110 n%=200:GOSUB n%\n120 PRINT \"after\":GOTO 300\n200 IF 1 \\\n220 \\ IF 1 ENDPROC\n240 PRINT \"sub\":RETURN\n300 ENDPROC\n",
+    "expected": "13:220:Not in a procedure\r\n",
+    "results": {
+      "native": {
+        "status": "completed",
+        "output": "13:220:Not in a procedure\r\n"
+      },
+      "wasm": {
+        "status": "completed",
+        "output": "13:220:Not in a procedure\r\n"
+      }
+    }
+  },
+  {
+    "id": "chain-gosub-selected",
+    "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 PROCcheck:PRINT \"caller\":END\n100 DEF PROCcheck\n110 ON 1 GOSUB 200\n120 PRINT \"after\":GOTO 300\n200 IF 1 \\\n220 \\ IF 1 ENDPROC\n240 PRINT \"sub\":RETURN\n300 ENDPROC\n",
+    "expected": "13:220:Not in a procedure\r\n",
+    "results": {
+      "native": {
+        "status": "completed",
+        "output": "13:220:Not in a procedure\r\n"
+      },
+      "wasm": {
+        "status": "completed",
+        "output": "13:220:Not in a procedure\r\n"
+      }
+    }
+  },
+  {
+    "id": "chain-gosub-selected-computed",
+    "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 PROCcheck:PRINT \"caller\":END\n100 DEF PROCcheck\n110 n%=200:ON 1 GOSUB n%\n120 PRINT \"after\":GOTO 300\n200 IF 1 \\\n220 \\ IF 1 ENDPROC\n240 PRINT \"sub\":RETURN\n300 ENDPROC\n",
+    "expected": "13:220:Not in a procedure\r\n",
+    "results": {
+      "native": {
+        "status": "completed",
+        "output": "13:220:Not in a procedure\r\n"
+      },
+      "wasm": {
+        "status": "completed",
+        "output": "13:220:Not in a procedure\r\n"
+      }
+    }
+  },
+  {
+    "id": "chain-gosub-guard-false",
+    "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 PROCcheck:PRINT \"caller\":END\n100 DEF PROCcheck\n110 GOSUB 200\n120 PRINT \"after\":GOTO 300\n200 IF 1 \\\n220 \\ IF 0 ENDPROC\n240 PRINT \"sub\":RETURN\n300 ENDPROC\n",
+    "expected": "sub\r\nafter\r\ncaller\r\n",
+    "results": {
+      "native": {
+        "status": "completed",
+        "output": "sub\r\nafter\r\ncaller\r\n"
+      },
+      "wasm": {
+        "status": "completed",
+        "output": "sub\r\nafter\r\ncaller\r\n"
+      }
+    }
+  },
+  {
+    "id": "gosub-ordinary-early",
+    "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 PROCcheck:PRINT \"caller\":END\n100 DEF PROCcheck\n110 GOSUB 200\n120 GOTO 300\n200 IF 1 ENDPROC\n240 RETURN\n300 ENDPROC\n",
+    "expected": "13:200:Not in a procedure\r\n",
+    "results": {
+      "native": {
+        "status": "completed",
+        "output": "13:200:Not in a procedure\r\n"
+      },
+      "wasm": {
+        "status": "completed",
+        "output": "13:200:Not in a procedure\r\n"
+      }
+    }
+  },
+  {
+    "id": "gosub-terminating",
+    "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 PROCtest:PRINT \"back\":END\n100 DEF PROCtest\n110 GOSUB 180\n120 GOTO 220\n180 PRINT \"sub\"\n220 ENDPROC\n",
+    "expected": "sub\r\n13:220:Not in a procedure\r\n",
+    "results": {
+      "native": {
+        "status": "completed",
+        "output": "sub\r\n13:220:Not in a procedure\r\n"
+      },
+      "wasm": {
+        "status": "completed",
+        "output": "sub\r\n13:220:Not in a procedure\r\n"
+      }
+    }
+  },
+  {
+    "id": "gosub-outer-frame",
+    "source": "10 GOSUB 60:PRINT \"back\":END\n60 PROCtest:PRINT \"sub\":RETURN\n100 DEF PROCtest\n110 IF 1 \\\n220 \\ IF 1 ENDPROC\n300 ENDPROC\n",
+    "expected": "sub\r\nback\r\n",
+    "results": {
+      "native": {
+        "status": "completed",
+        "output": "sub\r\nback\r\n"
+      },
+      "wasm": {
+        "status": "completed",
+        "output": "sub\r\nback\r\n"
+      }
+    }
+  },
+  {
+    "id": "gosub-global-unchanged",
+    "source": "10 n%=1:ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$;\":\";n%:END\n20 PROCtest(n%):PRINT ;n%:END\n100 DEF PROCtest(RETURN v%)\n120 v%=7:GOSUB 200\n130 GOTO 300\n200 IF 1 \\\n220 \\ IF 1 ENDPROC\n240 RETURN\n300 ENDPROC\n",
+    "expected": "13:220:Not in a procedure:1\r\n",
+    "results": {
+      "native": {
+        "status": "completed",
+        "output": "13:220:Not in a procedure:1\r\n"
+      },
+      "wasm": {
+        "status": "completed",
+        "output": "13:220:Not in a procedure:1\r\n"
+      }
+    }
+  },
+  {
+    "id": "gosub-local-copyback",
+    "source": "10 n%=1:ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$;\":\";n%:END\n20 PROCtest(n%):PRINT ;n%:END\n100 DEF PROCtest(RETURN v%)\n110 ON ERROR LOCAL PRINT ;ERR;\":\";ERL;\":\";REPORT$:ENDPROC\n120 v%=7:GOSUB 200\n130 GOTO 300\n200 IF 1 \\\n220 \\ IF 1 ENDPROC\n240 RETURN\n300 ENDPROC\n",
+    "expected": "13:220:Not in a procedure\r\n7\r\n",
+    "results": {
+      "native": {
+        "status": "completed",
+        "output": "13:220:Not in a procedure\r\n7\r\n"
+      },
+      "wasm": {
+        "status": "completed",
+        "output": "13:220:Not in a procedure\r\n7\r\n"
+      }
+    }
+  },
+  {
+    "id": "gosub-inner-global",
+    "source": "10 ON ERROR PRINT \"original:\";ERR:END\n20 PROCcheck:END\n100 DEF PROCcheck\n110 GOSUB 200\n120 GOTO 300\n200 ON ERROR PRINT \"inside:\";ERR:END\n210 IF 1 ENDPROC\n230 RETURN\n300 ENDPROC\n",
+    "expected": "inside:13\r\n",
+    "results": {
+      "native": {
+        "status": "completed",
+        "output": "inside:13\r\n"
+      },
+      "wasm": {
+        "status": "completed",
+        "output": "inside:13\r\n"
+      }
+    }
+  },
+  {
+    "id": "gosub-inner-local",
+    "source": "10 ON ERROR PRINT \"original:\";ERR:END\n20 PROCcheck:END\n100 DEF PROCcheck\n110 GOSUB 200\n120 GOTO 300\n200 ON ERROR LOCAL PRINT \"inside:\";ERR:END\n210 IF 1 ENDPROC\n230 RETURN\n300 ENDPROC\n",
+    "expected": "original:13\r\n",
+    "results": {
+      "native": {
+        "status": "completed",
+        "output": "original:13\r\n"
+      },
+      "wasm": {
+        "status": "completed",
+        "output": "original:13\r\n"
+      }
+    }
+  },
+  {
+    "id": "gosub-preserve-proc-bindings",
+    "source": "10 s$=\"global\":DIM q%(1):q%(0)=9\n20 PROCwork:PRINT \"back:\";s$;\":\";q%(0):END\n100 DEF PROCwork\n110 LOCAL s$,q%():s$=\"proc\":DIM q%(1):q%(0)=2\n120 ON ERROR LOCAL PRINT ;ERR;\":\";ERL;\":\";s$;\":\";q%(0):ENDPROC\n130 GOSUB 200\n140 GOTO 300\n200 s$=\"sub\":q%(0)=3\n210 IF 1 ENDPROC\n220 RETURN\n300 ENDPROC\n",
+    "expected": "13:210:sub:3\r\nback:global:9\r\n",
+    "results": {
+      "native": {
+        "status": "completed",
+        "output": "13:210:sub:3\r\nback:global:9\r\n"
+      },
+      "wasm": {
+        "status": "completed",
+        "output": "13:210:sub:3\r\nback:global:9\r\n"
+      }
+    }
+  },
+  {
+    "id": "gosub-global-explicit-error",
+    "source": "10 ON ERROR PRINT \"base:\";ERR:END\n20 PROCwork:PRINT \"caller\":END\n100 DEF PROCwork\n110 GOSUB 200\n120 PRINT \"outer\":GOTO 500\n200 GOSUB 300\n210 PRINT \"inner\":RETURN\n300 ON ERROR PRINT \"at:\";ERR;\":\";ERL:GOTO 400\n310 ERROR 19,\"probe\"\n320 RETURN\n400 ON ERROR PRINT \"return:\";ERR;\":\";ERL:END\n410 RETURN\n500 ENDPROC\n",
+    "expected": "at:19:310\r\nreturn:38:410\r\n",
+    "results": {
+      "native": {
+        "status": "completed",
+        "output": "at:19:310\r\nreturn:38:410\r\n"
+      },
+      "wasm": {
+        "status": "completed",
+        "output": "at:19:310\r\nreturn:38:410\r\n"
+      }
+    }
+  },
+  {
+    "id": "gosub-inner-global-return",
+    "source": "10 ON ERROR PRINT \"base:\";ERR:END\n20 PROCwork:PRINT \"caller\":END\n100 DEF PROCwork\n110 GOSUB 200\n120 PRINT \"outer\":GOTO 500\n200 GOSUB 300\n210 PRINT \"inner\":RETURN\n300 ON ERROR PRINT \"at:\";ERR;\":\";ERL:GOTO 400\n310 IF 1 ENDPROC\n320 RETURN\n400 ON ERROR PRINT \"return:\";ERR;\":\";ERL:END\n410 RETURN\n500 ENDPROC\n",
+    "expected": "at:13:310\r\nreturn:38:410\r\n",
+    "results": {
+      "native": {
+        "status": "completed",
+        "output": "at:13:310\r\nreturn:38:410\r\n"
+      },
+      "wasm": {
+        "status": "completed",
+        "output": "at:13:310\r\nreturn:38:410\r\n"
+      }
+    }
+  },
+  {
+    "id": "gosub-shadow-global",
+    "source": "10 s$=\"global\":DIM q%(1):q%(0)=9\n20 ON ERROR PRINT \"global:\";ERR;\":\";s$;\":\";q%(0):END\n30 PROCwork:PRINT \"back:\";s$;\":\";q%(0):END\n100 DEF PROCwork\n110 LOCAL s$,q%():s$=\"proc\":DIM q%(1):q%(0)=2\n130 GOSUB 200\n140 GOTO 300\n200 ON ERROR LOCAL PRINT \"inner\":RETURN\n205 LOCAL s$,q%():s$=\"sub\":DIM q%(1):q%(0)=3\n210 IF 1 ENDPROC\n220 RETURN\n300 ENDPROC\n",
+    "expected": "global:13:proc:2\r\n",
+    "results": {
+      "native": {
+        "status": "completed",
+        "output": "global:13:proc:2\r\n"
+      },
+      "wasm": {
+        "status": "completed",
+        "output": "global:13:proc:2\r\n"
+      }
+    }
+  },
+  {
+    "id": "gosub-shadow-local",
+    "source": "10 s$=\"global\":DIM q%(1):q%(0)=9\n20 ON ERROR PRINT \"global:\";ERR;\":\";s$;\":\";q%(0):END\n30 PROCwork:PRINT \"back:\";s$;\":\";q%(0):END\n100 DEF PROCwork\n110 LOCAL s$,q%():s$=\"proc\":DIM q%(1):q%(0)=2\n120 ON ERROR LOCAL PRINT \"outer:\";ERR;\":\";ERL;\":\";s$;\":\";q%(0):ENDPROC\n130 GOSUB 200\n140 GOTO 300\n200 ON ERROR LOCAL PRINT \"inner\":RETURN\n205 LOCAL s$,q%():s$=\"sub\":DIM q%(1):q%(0)=3\n210 IF 1 ENDPROC\n220 RETURN\n300 ENDPROC\n",
+    "expected": "outer:13:210:proc:2\r\nback:global:9\r\n",
+    "results": {
+      "native": {
+        "status": "completed",
+        "output": "outer:13:210:proc:2\r\nback:global:9\r\n"
+      },
+      "wasm": {
+        "status": "completed",
+        "output": "outer:13:210:proc:2\r\nback:global:9\r\n"
+      }
+    }
+  },
+  {
+    "id": "gosub-nested-proc",
+    "source": "10 ON ERROR PRINT \"global:\";ERR:END\n20 PROCcheck:PRINT \"caller\":END\n100 DEF PROCcheck\n110 ON ERROR LOCAL PRINT \"depth0\":END\n120 GOSUB 200\n130 PRINT \"back120\"\n140 GOTO 330\n200 ON ERROR LOCAL PRINT \"depth1:\";ERR;\":\";ERL;\":\";REPORT$:RETURN\n210 GOSUB 300\n220 PRINT \"back210\":RETURN\n300 ON ERROR LOCAL PRINT \"depth2\":END\n310 IF 1 ENDPROC\n320 RETURN\n330 ENDPROC\n",
+    "expected": "depth1:13:310:Not in a procedure\r\nback120\r\ncaller\r\n",
+    "results": {
+      "native": {
+        "status": "completed",
+        "output": "depth1:13:310:Not in a procedure\r\nback120\r\ncaller\r\n"
+      },
+      "wasm": {
+        "status": "completed",
+        "output": "depth1:13:310:Not in a procedure\r\nback120\r\ncaller\r\n"
+      }
+    }
+  },
+  {
+    "id": "gosub-nested-fn",
+    "source": "10 ON ERROR PRINT \"global:\";ERR:END\n20 PRINT ;FNcheck:END\n100 DEF FNcheck\n110 ON ERROR LOCAL PRINT \"depth0\":END\n120 GOSUB 200\n130 PRINT \"back120\"\n140 =3\n200 ON ERROR LOCAL PRINT \"depth1:\";ERR;\":\";ERL;\":\";REPORT$:RETURN\n210 GOSUB 300\n220 PRINT \"back210\":RETURN\n300 ON ERROR LOCAL PRINT \"depth2\":END\n310 =1\n320 RETURN\n330 =9\n",
+    "expected": "depth1:7:310:Not in a function\r\nback120\r\n3\r\n",
+    "results": {
+      "native": {
+        "status": "completed",
+        "output": "depth1:7:310:Not in a function\r\nback120\r\n3\r\n"
+      },
+      "wasm": {
+        "status": "completed",
+        "output": "depth1:7:310:Not in a function\r\nback120\r\n3\r\n"
+      }
+    }
+  },
+  {
+    "id": "gosub-function-side-effect",
+    "source": "10 a%=3:ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$;\":\";a%:END\n20 PRINT ;FNwork(a%):END\n100 DEF FNwork(RETURN v%)\n110 v%=7:GOSUB 180\n120 =2\n180 =FNside\n200 DEF FNside\n210 PRINT \"side\"\n220 =1\n260 DEF FNbad\n270 =1 DIV 0\n",
+    "expected": "side\r\n7:180:Not in a function:3\r\n",
+    "results": {
+      "native": {
+        "status": "completed",
+        "output": "side\r\n7:180:Not in a function:3\r\n"
+      },
+      "wasm": {
+        "status": "completed",
+        "output": "side\r\n7:180:Not in a function:3\r\n"
+      }
+    }
+  },
+  {
+    "id": "gosub-function-undefined-name",
+    "source": "10 a%=3:ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$;\":\";a%:END\n20 PRINT ;FNwork(a%):END\n100 DEF FNwork(RETURN v%)\n110 v%=7:GOSUB 180\n120 =2\n180 =missing%\n200 DEF FNside\n210 PRINT \"side\"\n220 =1\n260 DEF FNbad\n270 =1 DIV 0\n",
+    "expected": "26:180:No such variable:3\r\n",
+    "results": {
+      "native": {
+        "status": "completed",
+        "output": "26:180:No such variable:3\r\n"
+      },
+      "wasm": {
+        "status": "completed",
+        "output": "26:180:No such variable:3\r\n"
+      }
+    }
+  },
+  {
+    "id": "gosub-function-callee-error",
+    "source": "10 a%=3:ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$;\":\";a%:END\n20 PRINT ;FNwork(a%):END\n100 DEF FNwork(RETURN v%)\n110 v%=7:GOSUB 180\n120 =2\n180 =FNbad\n200 DEF FNside\n210 PRINT \"side\"\n220 =1\n260 DEF FNbad\n270 =1 DIV 0\n",
+    "expected": "18:270:Division by zero:3\r\n",
+    "results": {
+      "native": {
+        "status": "completed",
+        "output": "18:270:Division by zero:3\r\n"
+      },
+      "wasm": {
+        "status": "completed",
+        "output": "18:270:Division by zero:3\r\n"
+      }
+    }
+  }
+]

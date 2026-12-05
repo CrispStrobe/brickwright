@@ -147,6 +147,10 @@ and path collisions fail before replacing an output.
 | Verified binary entry descriptor | `Resources/crispbasic/entrypoint` |
 | Compatibility path for original child execution | `Resources/bbcsdl` is a relative symlink to `../MacOS/bbcsdl` |
 
+Every macOS SDL app carries this link, not only the IDE: BBCSDL's `@lib$` is
+`Resources/lib/` in each of them, and the compiled-graphics renderer, which runs
+the IDEs compiled to C, starts their child interpreter as `@lib$+"../bbcsdl"`.
+
 The ZIP writer accepts only that generated internal symlink and requires its
 included executable target. On macOS, assembly creates the real link before
 resource sealing; strict signature verification, archive round-trip and

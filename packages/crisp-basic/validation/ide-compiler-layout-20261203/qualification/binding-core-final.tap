@@ -1,0 +1,42 @@
+✔ native-bbcsdl: structure binding lifetime: nested-local-restores-data-without-error-handlers (575.343661ms)
+✔ native-bbcsdl: structure binding lifetime: private-retains-values-and-restores-caller (722.564383ms)
+✔ native-bbcsdl: structure binding lifetime: private-null-stays-catchable-and-restores-dimensioned-local (416.563023ms)
+✔ native-bbcsdl: structure binding lifetime: parameter-and-local-aliases-restore-without-error-handlers (624.163635ms)
+✔ native-bbcsdl: structure binding lifetime: returned-local-restores-absent-global (209.741543ms)
+✔ native-bbcsdl: structure binding lifetime: direct-local-null-prototype-preserves-bad-dim (213.476042ms)
+✔ native-bbcsdl: structure binding lifetime: private-null-repeated-entry-preserves-caller (246.139464ms)
+✔ native-bbcsdl: structure binding lifetime: active LOCAL null direct prototype: DIM a{}=p{} (215.90162ms)
+✔ native-bbcsdl: structure binding lifetime: active LOCAL null direct prototype: DIM a{(1)}=p{} (222.539213ms)
+✔ native-bbcsdl: structure binding lifetime: caught-local-error-restores-caller-after-discard (736.581566ms)
+✔ native-bbcsdl: explicit structure binding refusal: callee-allocated LOCAL structure expires on return (169.78243ms)
+✔ native-bbcsdl: explicit structure binding refusal: local-null-marker-restored-after-parameter-alias (210.159181ms)
+✔ native-bbcsdl: explicit structure binding refusal: local-null-marker-restored-after-private-null (222.917663ms)
+✔ native-bbcsdl: explicit structure binding refusal: local-null-marker-restored-after-inner-local-dimension (218.745486ms)
+✔ native-bbcsdl: explicit structure binding refusal: local-null-actual-refuses-before-callee (177.469787ms)
+✔ native-bbcsdl: explicit structure binding refusal: local-null-nested-prototype-refuses-before-traversal (212.532361ms)
+✔ native-bbcsdl: explicit structure binding refusal: active LOCAL null direct access bypasses ON ERROR with an explicit refusal (188.700299ms)
+✔ binary64: structure binding lifetime: nested-local-restores-data-without-error-handlers (494.716145ms)
+✔ binary64: structure binding lifetime: private-retains-values-and-restores-caller (723.927304ms)
+✔ binary64: structure binding lifetime: private-null-stays-catchable-and-restores-dimensioned-local (231.545817ms)
+✔ binary64: structure binding lifetime: parameter-and-local-aliases-restore-without-error-handlers (668.035231ms)
+✔ binary64: structure binding lifetime: returned-local-restores-absent-global (240.030384ms)
+✔ binary64: structure binding lifetime: direct-local-null-prototype-preserves-bad-dim (226.978838ms)
+✔ binary64: structure binding lifetime: private-null-repeated-entry-preserves-caller (231.711067ms)
+✔ binary64: structure binding lifetime: active LOCAL null direct prototype: DIM a{}=p{} (216.715729ms)
+✔ binary64: structure binding lifetime: active LOCAL null direct prototype: DIM a{(1)}=p{} (209.613339ms)
+✔ binary64: structure binding lifetime: caught-local-error-restores-caller-after-discard (532.482254ms)
+✔ binary64: explicit structure binding refusal: callee-allocated LOCAL structure expires on return (168.193177ms)
+✔ binary64: explicit structure binding refusal: local-null-marker-restored-after-parameter-alias (224.103875ms)
+✔ binary64: explicit structure binding refusal: local-null-marker-restored-after-private-null (305.191328ms)
+✔ binary64: explicit structure binding refusal: local-null-marker-restored-after-inner-local-dimension (219.773555ms)
+✔ binary64: explicit structure binding refusal: local-null-actual-refuses-before-callee (188.357575ms)
+✔ binary64: explicit structure binding refusal: local-null-nested-prototype-refuses-before-traversal (235.933759ms)
+✔ binary64: explicit structure binding refusal: active LOCAL null direct access bypasses ON ERROR with an explicit refusal (183.334972ms)
+ℹ tests 34
+ℹ suites 0
+ℹ pass 34
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11048.680867

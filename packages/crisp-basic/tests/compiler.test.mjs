@@ -7,16 +7,11 @@ import test from 'node:test';
 import {compileSource, CompileError} from '../src/compiler/index.mjs';
 
 const forbidden = [
-    ['EVAL', 'PRINT EVAL("1+2")'],
     ['inline assembler', '[ OPT 2 : mov eax,1 ]'],
-    ['word indirection', 'PRINT !address%'],
-    ['byte indirection', 'PRINT ?address%'],
-    ['string indirection', 'PRINT $address%'],
-    ['memory DIM', 'DIM memory% 100'],
     ['SYS', 'SYS "system","echo hello"'],
     ['OSCLI', 'OSCLI "dir"'],
     ['star OS command', '*HELP'],
-    ['CALL', 'CALL address%'],
+    ['CALL with a whole array', 'CALL address%, a()'],
     ['USR', 'PRINT USR(address%)'],
     ['dynamic library', 'LIBRARY "more.bbc"'],
     ['dynamic program', 'CHAIN "next.bbc"']
@@ -33,6 +28,30 @@ for (const [name, statement] of forbidden) {
                 assert.ok(error.column >= 1);
                 assert.equal(error.diagnostics[0].severity, 'error');
                 assert.match(error.message, /refused\.bas:3:/);
+                return true;
+            }
+        );
+    });
+}
+
+// Raw memory exists only in hosted memory profile 1 (native target with
+// native-bbcsdl numbers); every other route refuses it at the source line.
+for (const [name, statement] of [
+    ['word indirection', 'PRINT !address%'],
+    ['byte indirection', 'PRINT ?address%'],
+    ['string indirection', 'PRINT $address%'],
+    ['memory DIM', 'DIM memory% 100']
+]) {
+    test(`compiler refuses ${name} outside hosted memory profile 1`, () => {
+        assert.doesNotThrow(() => compileSource(`10 REM header\n\n120 ${statement}\n`, {target: 'native'}));
+        assert.throws(
+            () => compileSource(`10 REM header\n\n120 ${statement}\n`, {filename: 'refused.bas', target: 'wasm32-wasi'}),
+            (error) => {
+                assert.ok(error instanceof CompileError);
+                assert.equal(error.line, 3);
+                assert.equal(error.basicLine, 120);
+                assert.equal(error.code, 'unsupported-memory-profile');
+                assert.match(error.message, /needs hosted memory profile 1; wasm32-wasi has no reserved native address range/);
                 return true;
             }
         );
@@ -98,7 +117,7 @@ test('dynamic LOCAL arrays and scalar bindings emit cleanup for function results
     assert.match(result.c, /cb_capture\(&cb_parameters_/);
 });
 
-test('binary64 profile is explicit, browser safe and rejects wide integer variables', () => {
+test('binary64 profile is explicit, browser safe and refuses wide integers only on boards', () => {
     const result = compileSource('a=1/3\nPRINT a\nEND\n', {numericProfile: 'binary64'});
     assert.equal(result.metadata.numericProfile, 'binary64');
     assert.match(result.c, /#define CB_REAL_BINARY64 1/);
@@ -110,6 +129,8 @@ test('binary64 profile is explicit, browser safe and rejects wide integer variab
             (error) => error.code === 'target-precision' && error.line === 1
         );
     }
+    for (const target of ['native', 'wasm32-wasi', 'wasm32-brickwright'])
+        assert.equal(compileSource('a%%=1\nEND\n', {target, numericProfile: 'binary64'}).metadata.numericProfile, 'binary64');
     assert.throws(() => compileSource('END', {numericProfile: 'guess'}), /unknown numeric profile/);
 });
 

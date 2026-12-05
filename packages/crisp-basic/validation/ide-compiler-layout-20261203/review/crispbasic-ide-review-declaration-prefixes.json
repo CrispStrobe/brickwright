@@ -1,0 +1,92 @@
+[
+  {
+    "source": "DIM a%{0%}\nPRINT \"ok\"\n",
+    "reference": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 16,
+        "message": "Syntax error",
+        "basicLine": 1,
+        "line": 1,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "source": "DIM a%%{0%}\nPRINT \"ok\"\n",
+    "reference": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 16,
+        "message": "Syntax error",
+        "basicLine": 1,
+        "line": 1,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "source": "DIM a#{0%}\nPRINT \"ok\"\n",
+    "reference": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 16,
+        "message": "Syntax error",
+        "basicLine": 1,
+        "line": 1,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "source": "DIM a&{0%}\nPRINT \"ok\"\n",
+    "reference": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 10,
+        "message": "Bad DIM statement",
+        "basicLine": 1,
+        "line": 1,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "source": "DIM a${0%}\nPRINT \"ok\"\n",
+    "reference": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 10,
+        "message": "Bad DIM statement",
+        "basicLine": 1,
+        "line": 1,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  }
+]

@@ -19,12 +19,22 @@ static uint32_t crisp_bundle_u32(const unsigned char *p)
 /* Return 1 for a bundle, 0 for an ordinary interpreter, -1 for corruption.
  * /proc/self/exe identifies the running ELF even after rename/unlink and does
  * not depend on cwd, PATH, argv[0], or writing an extracted source file.
+ * On macOS _NSGetExecutablePath names the launched path instead, so a bundle
+ * renamed or unlinked while running is not found there.
  */
 static int crisp_bundle_read(char **source, size_t *source_length, char **metadata)
 {
     unsigned char footer[CRISP_BUNDLE_FOOTER_SIZE];
     static const unsigned char magic[16] = "CRISPBASICBNDL1\0";
+#ifdef __APPLE__
+    /* macOS has no /proc; dyld reports the path the kernel executed. */
+    char self[4096];
+    uint32_t self_size = sizeof self;
+    if (_NSGetExecutablePath(self, &self_size) != 0) return 0;
+    FILE *file = fopen(self, "rb");
+#else
     FILE *file = fopen("/proc/self/exe", "rb");
+#endif
     if (!file) return 0;
     if (fseeko(file, 0, SEEK_END) != 0) { fclose(file); return 0; }
     off_t size = ftello(file);

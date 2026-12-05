@@ -1,0 +1,26 @@
+✔ operations 23 and 24 are revision 5 (9.443416ms)
+✔ registration stores the handler without running it; RETURN resumes (13139.859375ms)
+✔ queued events nest: each handler statement boundary delivers the next event (9775.582708ms)
+✔ LOCAL saves the trap and ENDPROC restores it; OFF continues the record (10836.490625ms)
+✔ an event queued before OFF still runs its original handler (10517.773959ms)
+✔ QUIT, END and ERROR inside handlers (23738.494125ms)
+✔ the interrupted statement keeps its line for later errors (11867.620375ms)
+✔ events queued during WAIT run before the next statement (15020.271083ms)
+✔ a statement loop observes events without any other request (18428.543375ms)
+✔ an idle trap polls at most about once per centisecond (20158.03575ms)
+✔ ON event LOCAL needs the routine frame on top of the stack (error 12) (12068.245584ms)
+✔ Escape reported on a poll is BASIC error 17 at the statement boundary (14466.28425ms)
+✔ RESTORE LOCAL restores LOCALs and the previous handler before ERROR (31291.4195ms)
+✔ handler and RESTORE LOCAL forms outside the compiled subset refuse explicitly (12.842792ms)
+✔ SDLIDE and TouchIDE handler lines compile in isolation (278.645ms)
+✔ RESTORE LOCAL matches the native console interpreter (15458.899042ms)
+ℹ "b3 1 outer 43 1 2 3\r\n"
+ℹ "outer 50 2 1\r\n"
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 214049.940416

@@ -1,0 +1,238 @@
+TAP version 13
+# Subtest: control forms / BBCSDL native: ELSE IF ... THEN; chains share the enclosing ENDIF
+ok 1 - control forms / BBCSDL native: ELSE IF ... THEN; chains share the enclosing ENDIF
+  ---
+  duration_ms: 695.873209
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL native: ELSEIF, a guard chain before THEN;, statements after the shared ENDIF and an own-ENDIF THEN;
+ok 2 - control forms / BBCSDL native: ELSEIF, a guard chain before THEN;, statements after the shared ENDIF and an own-ENDIF THEN;
+  ---
+  duration_ms: 521.160334
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL native: a THEN; block later in an ELSE branch shares the ENDIF
+ok 3 - control forms / BBCSDL native: a THEN; block later in an ELSE branch shares the ENDIF
+  ---
+  duration_ms: 505.74575
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL native: semicolons adjacent to THEN are skipped on both paths
+ok 4 - control forms / BBCSDL native: semicolons adjacent to THEN are skipped on both paths
+  ---
+  duration_ms: 270.916291
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL native: IF a IF b THEN: a failed first guard reaches the block ELSE
+ok 5 - control forms / BBCSDL native: IF a IF b THEN: a failed first guard reaches the block ELSE
+  ---
+  duration_ms: 412.805
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL native: IF a IF b THEN without ELSE; statements after ENDIF run on every path
+ok 6 - control forms / BBCSDL native: IF a IF b THEN without ELSE; statements after ENDIF run on every path
+  ---
+  duration_ms: 409.616375
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL native: a ; statement raises Syntax error when reached; guard statements precede a block
+ok 7 - control forms / BBCSDL native: a ; statement raises Syntax error when reached; guard statements precede a block
+  ---
+  duration_ms: 474.024
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL native: DEF section markers are empty statements in the main program and in a PROC body
+ok 8 - control forms / BBCSDL native: DEF section markers are empty statements in the main program and in a PROC body
+  ---
+  duration_ms: 299.701375
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL native: FNa(x) and FNa are different routines
+ok 9 - control forms / BBCSDL native: FNa(x) and FNa are different routines
+  ---
+  duration_ms: 396.471
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL native: PROC bodies that run into the next DEF share its later records
+ok 10 - control forms / BBCSDL native: PROC bodies that run into the next DEF share its later records
+  ---
+  duration_ms: 579.164083
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL native: an ON ERROR LOCAL on the DEF record traps an error in the shared records
+ok 11 - control forms / BBCSDL native: an ON ERROR LOCAL on the DEF record traps an error in the shared records
+  ---
+  duration_ms: 594.576541
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL native: an ON ERROR LOCAL handler that opens a block IF: normal flow runs the first branch
+ok 12 - control forms / BBCSDL native: an ON ERROR LOCAL handler that opens a block IF: normal flow runs the first branch
+  ---
+  duration_ms: 407.292458
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL native: a handler prefix, both branches and ON ERROR LOCAL OFF in a PROC
+ok 13 - control forms / BBCSDL native: a handler prefix, both branches and ON ERROR LOCAL OFF in a PROC
+  ---
+  duration_ms: 825.529792
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL native: ON ERROR LOCAL IF FALSE THEN blocks in the main program (SDLIDE font checks)
+ok 14 - control forms / BBCSDL native: ON ERROR LOCAL IF FALSE THEN blocks in the main program (SDLIDE font checks)
+  ---
+  duration_ms: 603.989125
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL native: ON ERROR LOCAL OFF and RESTORE ERROR in the main program (TouchIDE)
+ok 15 - control forms / BBCSDL native: ON ERROR LOCAL OFF and RESTORE ERROR in the main program (TouchIDE)
+  ---
+  duration_ms: 538.411875
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL native: ON ERROR ON ERROR OFF continues with a statement without a separator
+ok 16 - control forms / BBCSDL native: ON ERROR ON ERROR OFF continues with a statement without a separator
+  ---
+  duration_ms: 534.590666
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL native: statements without separators after assignments (TouchIDE 170 and 1066)
+ok 17 - control forms / BBCSDL native: statements without separators after assignments (TouchIDE 170 and 1066)
+  ---
+  duration_ms: 763.78825
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL native: RESTORE +n selects the first DATA at or after the n-th following record
+ok 18 - control forms / BBCSDL native: RESTORE +n selects the first DATA at or after the n-th following record
+  ---
+  duration_ms: 506.13025
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL native: RESTORE + past the last DATA record leaves READ out of data
+ok 19 - control forms / BBCSDL native: RESTORE + past the last DATA record leaves READ out of data
+  ---
+  duration_ms: 425.350208
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL native: continued UNTIL, MOVE, RECTANGLE, CIRCLE and condition-only IF records
+ok 20 - control forms / BBCSDL native: continued UNTIL, MOVE, RECTANGLE, CIRCLE and condition-only IF records
+  ---
+  duration_ms: 570.472542
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL native: an error on a continued UNTIL record and in a function called there
+ok 21 - control forms / BBCSDL native: an error on a continued UNTIL record and in a function called there
+  ---
+  duration_ms: 511.022458
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL native: operand lookahead joins before a comma on the next record
+ok 22 - control forms / BBCSDL native: operand lookahead joins before a comma on the next record
+  ---
+  duration_ms: 418.105292
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL native: a continued IF without THEN or body only evaluates its condition
+ok 23 - control forms / BBCSDL native: a continued IF without THEN or body only evaluates its condition
+  ---
+  duration_ms: 373.550208
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL native: a false continued condition without a body (formerly the bare-empty-0 boundary)
+ok 24 - control forms / BBCSDL native: a false continued condition without a body (formerly the bare-empty-0 boundary)
+  ---
+  duration_ms: 259.835625
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL native: TRACE OFF is an empty statement while tracing is never on
+ok 25 - control forms / BBCSDL native: TRACE OFF is an empty statement while tracing is never on
+  ---
+  duration_ms: 224.966625
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL native: = in a PROC restores LOCALs and LOCAL handlers, then raises Not in a function
+ok 26 - control forms / BBCSDL native: = in a PROC restores LOCALs and LOCAL handlers, then raises Not in a function
+  ---
+  duration_ms: 383.819208
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL native: the main program swaps arrays that a routine localizes
+ok 27 - control forms / BBCSDL native: the main program swaps arrays that a routine localizes
+  ---
+  duration_ms: 377.304458
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL native: an FN-led array initializer inside a routine (the DEF scan has run)
+ok 28 - control forms / BBCSDL native: an FN-led array initializer inside a routine (the DEF scan has run)
+  ---
+  duration_ms: 358.263875
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL native: a slice RHS that binds and writes only other strings (stringlib FN_upper)
+ok 29 - control forms / BBCSDL native: a slice RHS that binds and writes only other strings (stringlib FN_upper)
+  ---
+  duration_ms: 604.842333
+  type: 'test'
+  ...
+# Subtest: control forms error / BBCSDL native: an untrapped ; statement
+ok 30 - control forms error / BBCSDL native: an untrapped ; statement
+  ---
+  duration_ms: 308.065916
+  type: 'test'
+  ...
+# Subtest: control forms error / BBCSDL native: ON ERROR LOCAL OFF leaves the next error untrapped
+ok 31 - control forms error / BBCSDL native: ON ERROR LOCAL OFF leaves the next error untrapped
+  ---
+  duration_ms: 413.076542
+  type: 'test'
+  ...
+# Subtest: control forms error / BBCSDL native: ON ERROR LOCAL OFF in a PROC hides the caller handler
+ok 32 - control forms error / BBCSDL native: ON ERROR LOCAL OFF in a PROC hides the caller handler
+  ---
+  duration_ms: 342.203833
+  type: 'test'
+  ...
+# Subtest: control forms error / BBCSDL native: an untrapped = in a PROC
+ok 33 - control forms error / BBCSDL native: an untrapped = in a PROC
+  ---
+  duration_ms: 226.465041
+  type: 'test'
+  ...
+# Subtest: control forms boundary / BBCSDL native: a THEN; block with its own ENDIF inside another block: the outer ELSE search stops at that ENDIF
+ok 34 - control forms boundary / BBCSDL native: a THEN; block with its own ENDIF inside another block: the outer ELSE search stops at that ENDIF
+  ---
+  duration_ms: 11.66375
+  type: 'test'
+  ...
+# Subtest: control forms boundary / BBCSDL native: an empty DEF parameter list
+ok 35 - control forms boundary / BBCSDL native: an empty DEF parameter list
+  ---
+  duration_ms: 10.883583
+  type: 'test'
+  ...
+# Subtest: control forms boundary / BBCSDL native: a call with parentheses to a routine defined without them
+ok 36 - control forms boundary / BBCSDL native: a call with parentheses to a routine defined without them
+  ---
+  duration_ms: 14.17875
+  type: 'test'
+  ...
+# Subtest: control forms boundary / BBCSDL native: an FN-led array initializer before any routine call (No such FN/PROC in the reference)
+ok 37 - control forms boundary / BBCSDL native: an FN-led array initializer before any routine call (No such FN/PROC in the reference)
+  ---
+  duration_ms: 11.871458
+  type: 'test'
+  ...
+# Subtest: control forms boundary / BBCSDL native: a slice RHS that writes the target
+ok 38 - control forms boundary / BBCSDL native: a slice RHS that writes the target
+  ---
+  duration_ms: 10.128417
+  type: 'test'
+  ...
+1..38
+# tests 38
+# suites 0
+# pass 38
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 15377.81475

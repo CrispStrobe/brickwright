@@ -18,6 +18,14 @@
       "license": "Zlib"
     },
     {
+      "sourcePath": "examples/tools/touchide.bbc",
+      "path": "examples/tools/touchide.bbc",
+      "bytes": 62738,
+      "sha256": "f9b65fb3e93d5fb468de7a7ac5d872de9a1d39ffbce1dbdfd3fba1f74c065fa3",
+      "group": "core-editor",
+      "license": "Zlib"
+    },
+    {
       "sourcePath": "examples/tools/SDLIDE.bmp",
       "path": "examples/tools/SDLIDE.bmp",
       "bytes": 136806,
@@ -253,7 +261,7 @@
     },
     {
       "feature": "chooser-and-other-editors",
-      "reason": "bbcsdl.bbc chooser, TouchIDE and BBCEdit are not staged. The unchanged chooser uses GNU FreeFont FreeSans (GPL); no copyleft font is included in this resource stage."
+      "reason": "The bbcsdl.bbc chooser and BBCEdit are not staged. TouchIDE requires the separate opt-in reference font layer on macOS."
     },
     {
       "feature": "online-help",

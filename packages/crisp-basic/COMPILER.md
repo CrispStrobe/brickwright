@@ -8,7 +8,7 @@ dispatch loop.
 
 The established C99 profile is described below. Small systems also have an
 explicit checked-integer C89 profile. The [compilation target guide](COMPILATION-TARGETS.md)
-lists all 35 targets, toolchains, formats, numeric profiles and boundaries.
+lists all 36 targets, toolchains, formats, numeric profiles and boundaries.
 Both code generators belong to CrispBASIC and share its parser; compilation
 does not pass through another language compiler.
 
@@ -104,17 +104,17 @@ boundaries are retained: `CLSx`, `RND2` and `ENDvalue` are valid variable names;
 
 | Area | Compiled syntax and behavior |
 | --- | --- |
-| Variables | Default numeric variables, double variables ending in `#`, 32-bit integer variables ending in `%`, 8-bit unsigned byte variables ending in `&`, and strings ending in `$`. Identifiers may contain letters, digits, `_`, and `` ` `` (starting with a letter, `_`, or `` ` ``). Extended-profile native programs also accept `%%` integer variables. |
+| Variables | Default numeric variables, double variables ending in `#`, 32-bit integer variables ending in `%`, 8-bit unsigned byte variables ending in `&`, and strings ending in `$`. Identifiers may contain letters, digits, `_`, and `` ` `` (starting with a letter, `_`, or `` ` ``). `%%` 64-bit integer variables are accepted on the native profiles and on the binary64 native, `wasm32-wasi` and `wasm32-brickwright` routes; binary64 board routes refuse them. |
 | Expressions | Arithmetic, signed `DIV`/`MOD`, exponentiation, comparisons (`=`, `==`, `<>`, `><`, `<`, `>`, `<=`, `=<`, `>=`, `=>`), `AND`/`OR`/`EOR`/`NOT`, and shifts (`<<`, `>>`, `>>>`). Comparisons and shifts share BBCSDL's non-chaining relational precedence level below `+`/`-`, and string expressions terminate before non-concatenation arithmetic operators (so `PRINT "a"-1` prints two items). Operands are evaluated in source order. True is `-1`; false is `0`. |
 | Assignment | `=`, `+=`, `-=`, `*=`, `/=`, `^=`, `AND=`, `DIV=`, `EOR=`, `MOD=`, `OR=` (for strings, `=` and `+=`) and optional `LET`. Scalar assignment targets are created initialized to zero/empty before RHS evaluation (`getput` semantics). Numeric conversion and overflow checks follow the target interpreter rather than relying on C signed overflow. |
 | Arrays | `DIM` with inclusive upper bounds and one or more dimensions; numeric, integer, byte and string elements; computed subscripts; runtime dimension and bounds checks. Whole-array scalar fills, comma-separated initializer lists, C99 copies/arithmetic/compound assignments, rank/upper-bound queries, numeric/string `SUM`, string-byte `SUMLEN` and C99 numeric `MOD` norms are supported within the grammar below. Repeating DIM with the same shape retains existing elements. Bounds and indices use checked integer conversion and signed-32 narrowing; each index is checked before evaluating later indices. |
 | Procedures/functions | `DEF PROCname(...)`, `PROCname(...)`, `ENDPROC`, `DEF FNname(...)`, single-line `= expression` results, inline statement bodies, multiline functions, recursion, scalar value and `RETURN` parameters, and named whole-array reference and `RETURN` parameters (`PROC`/`FN` names may also start with a digit or `` ` ``). Zero-argument calls may omit parentheses. |
-| Local scope | Scalar `LOCAL` and `LOCAL array%()` followed by `DIM`. Parameters and locals have BBC BASIC's dynamic scope, with saved bindings restored on return. Parameter bindings are captured before argument side effects. A LOCAL array allocation belongs to the executing `DIM` frame, including when a nested function dimensions an inherited LOCAL name. |
-| Conditionals | Single-line `IF ... [THEN] ... [ELSE ...]` (matching BBCSDL physical-line `ELSE` chaining and empty `:` clauses), bare `IF expression` at the end of its physical record, block `IF ... THEN` / `ELSE` / `ENDIF`, and `CASE ... OF` with comma-separated `WHEN` values, optional `OTHERWISE`, and `ENDCASE`. `IF`, `WHILE` and `UNTIL` convert numeric conditions via checked integer conversion (`expri()`). |
+| Local scope | Scalar `LOCAL` and `LOCAL array%()` followed by `DIM`. Parameters and locals have BBC BASIC's dynamic scope, with saved bindings restored on return. Parameter bindings are captured before argument side effects. A scalar formal or `LOCAL` that did not exist before the call is created first, so after return it reads as `0` or `""` rather than raising `No such variable`; arrays return to an undimensioned name and structures to an undeclared one. A LOCAL array allocation belongs to the executing `DIM` frame, including when a nested function dimensions an inherited LOCAL name. |
+| Conditionals | Single-line `IF ... [THEN] ... [ELSE ...]` (matching BBCSDL physical-line `ELSE` chaining and empty `:` clauses), bare `IF expression` at the end of its physical record, block `IF ... THEN` / `ELSE` / `ENDIF`, and `CASE ... OF` with comma-separated `WHEN` values (after a match, the rest of that list is still evaluated for its effects and errors, but not compared), optional `OTHERWISE`, and `ENDCASE`. `IF`, `WHILE` and `UNTIL` convert numeric conditions via checked integer conversion (`expri()`). |
 | Computed procedure dispatch | `ON index PROCfirst(...),PROCsecond(...) [ELSE statements]` on C99 targets. The signed-32 selector is one-based; only the selected call captures bindings and evaluates arguments. An out-of-range selector takes the physical-line `ELSE`, or raises error 40 (`ON range`) if none immediately follows the call list. |
 | Loops | `FOR ... TO ... STEP ... NEXT`, `WHILE ... ENDWHILE`, `REPEAT ... UNTIL`, and `EXIT FOR [var]`/`WHILE`/`REPEAT`. A `NEXT` list can close matching nested loops. `FOR` captures typed bounds and step on entry, preserves post-test entry behavior, and compares the incremented value before storage conversion. |
 | Output | `PRINT`, `SPC primary` / `SPC(...)`, `TAB(x)` / `TAB(x,y)`, semicolon/comma separators, apostrophe newlines and hexadecimal `~`. Numeric fields, CRLF, Latin-1 and embedded NUL string bytes are preserved. `@%` starts at `&90A` and controls field width, general/exponential/fixed precision, decimal commas and the high-byte `STR$` opt-in. A nested `PRINT` inside a function retains its caller's field width; `LOCAL @%` restores the control on return. |
-| Structures | Scalar/string members, nested structures and array members, prototype and inline structure arrays, whole-structure copy and `SWAP`, structure and whole structure-array reference parameters, `LOCAL` bindings, and whole structure-array rank/bound queries on C99 targets. Raw addresses/layout are refused. |
+| Structures | Scalar/string members, including the digit-leading member names described below; nested structures and array members, prototype and inline structure arrays, whole-structure copy and `SWAP`, structure and whole structure-array reference parameters, `LOCAL` bindings, and whole structure-array rank/bound queries on C99 targets. Raw addresses/layout are refused. |
 | Input | `INPUT` and `INPUT LINE` with multiple literal prompt segments, apostrophe newlines, comma/semicolon-separated destinations and numeric/string fields. Quoted fields support doubled quotes. |
 | Data | Line-initial `DATA`, typed `READ`, bare `RESTORE` and absolute line expressions. String reads preserve unquoted spaces, quoted commas and empty items. Numeric reads evaluate ASCII expressions and variables when read, through generated C and the qualified numeric runtime. Exhaustion, missing lines and numeric errors retain source-line diagnostics. |
 | Strings | `ASC`, `CHR$`, `LEN`, `LEFT$`, `RIGHT$`, `MID$`, `STRING$`, `INSTR`, `STR$`, hexadecimal `STR$~`, and `VAL`. Strings carry an explicit byte length. |
@@ -324,7 +324,11 @@ This is generated C99 control flow, with no runtime parser or function-pointer
 lookup. All 21 C99 targets support it; compact C89 retains its explicit
 procedure boundary. `ON ... GOTO`, `ON ... GOSUB`, error/event traps, bare `ON`,
 indirect procedure calls and continued `ON` statements remain outside this
-increment. Use the interpreter for those forms.
+increment. Use the interpreter for those forms. `ON CLOSE`, `ON TIME`,
+`ON MOVE`, `ON MOUSE` and `ON SYS` receive `unsupported-event-handler` at the
+event keyword: the interpreter runs such a handler later, as an implicit GOSUB
+at a statement boundary after its host queues the event, and no compiled
+target declares that event provider.
 
 ### Array queries and reductions
 
@@ -457,8 +461,8 @@ C99 procedures and functions accept named array references using empty,
 adjacent `name()` parentheses in both the formal parameter and the call.
 Parameters can mix scalars and arrays; a scalar and an array with the same
 spelling remain distinct bindings. The element types must match exactly:
-default numeric, `#`, `%`, `&`, `$`, and native-profile `%%` are separate types.
-Binary64 retains its existing refusal of `%%` storage.
+default numeric, `#`, `%`, `&`, `$`, and `%%` are separate types. Binary64
+board routes retain their refusal of `%%` storage.
 
 ```basic
 DIM numbers%(1), words$(1)
@@ -511,8 +515,87 @@ Array actuals must be plain named whole arrays. Array-valued expressions,
 slices, an extra parenthesized wrapper, scalar/element actuals for array
 formals, whole-array `SWAP` involving any formal-array
 name, and duplicate formals in the same scalar/array namespace are explicitly
-outside this subset. Compact C89 retains its existing exclusion of all user
+outside this subset. On hosted memory profile 1, a whole array may also be
+given to a `RETURN` scalar parameter (its descriptor pointer, as the
+reference passes it), and `PTR(a()) =` and `^a()` re-point arrays; see
+[validation/ide-arrays-20261204](validation/ide-arrays-20261204/README.md).
+Compact C89 retains its existing exclusion of all user
 `PROC`/`FN` definitions; it does not claim array-reference parameter support.
+
+### Digit-leading structure members and lookup boundaries
+
+The implementation in [PR #80](https://github.com/CrispStrobe/crispbasic/pull/80)
+adds digit-leading member names to the existing C99 structure value model.
+Its complete current-head hosted qualification remains pending. These members
+are addressable values, not anonymous padding:
+
+```basic
+DIM pal{0%(15)}
+pal.0%(5)=17
+PRINT ;pal.0%(0);":";pal.0%(5);":";pal.0%(15)
+```
+
+The fixed reference output is `0:17:0` followed by CRLF. Original member
+spelling is preserved: `0%` and `00%` are different names, as are `1E2`,
+`100` and `1e2`. Digit-leading text such as `1abc%` and string members such
+as `0009$` are admitted within the existing keyword boundaries. Ordinary
+scalar names still cannot begin with a digit; decimal/exponent expressions
+retain their usual meanings outside member-name positions.
+
+The admitted forms compose with nested structures, scalar and array members,
+strings, structure arrays, copies, prototypes, reference parameters, and
+dimensioned LOCAL/PRIVATE scopes. Routes that admit `%%` variables
+also admit numeric member names with that suffix. Binary64 board routes
+explicitly refuse those forms with `target-precision`; they do not
+silently round wide integers. Compact targets continue to refuse structures.
+
+References containing numeric members require adjacent names, dots and
+structure delimiters, including any alphabetic prefix of the path. Write
+`a.sub.0%(i%)`, not `a .sub.0%(i%)` or `a.sub.0% (i%)`. Spaces inside a
+subscript expression retain their ordinary meaning. A numeric member name
+and its declaration's opening `(` or `{` must also be adjacent. Splitting
+a member name, type suffix, or path delimiter across continuation records is
+not admitted. Nested member reference chains must use unsuffixed intermediate
+names, whether alphabetic or digit-leading: `a.name%.x%` and `a.0%.1%` are
+explicitly refused, as is the numeric declaration `DIM a{0%{x%}}`. An outer
+structure declaration also requires an unsuffixed name adjacent to `{`;
+structure-array declarations require adjacent `{(`. Use `DIM a{(1) x%}`,
+not `DIM a%{x%}`, `DIM a {x%}` or `DIM a{ (1) x%}`.
+
+Lookup distinguishes scalar, array and substructure members with the same
+spelling. A missing member or wrong member category raises `No such variable`
+(26). An absent structure, a null PRIVATE binding, and an earlier ordinary
+null binding restored after a call have that same lookup error. An active
+undimensioned `LOCAL a{}` has a separate boundary: member/value use terminates
+with the source-line runtime diagnostic `unsupported-structure-binding` and
+exit status 1; `ON ERROR` cannot turn it into successful execution. Dimension
+it before use in the same active call frame. If a helper dimensions that LOCAL
+binding, the generated runtime restores the null marker when the helper returns;
+later use explicitly refuses instead of keeping an invalid allocation alive.
+A direct prototype use, `DIM b{}=a{}`, retains the stable
+`Bad DIM statement` (10) error for that undimensioned LOCAL binding.
+
+No member-name extension adds structure addresses, contiguous raw layout,
+`DIM(a{})` layout queries, `@` system names, native SYS calls or indirection.
+The [fixed numeric member anchors](tests/compiler-struct-numeric-cases.mjs)
+and [IDE compiler roadmap](docs/ide-compiler-roadmap.md) preserve the behavior
+and the remaining whole-IDE acceptance work. Numeric DATA expression limits
+are described separately below; `READ a.0%` destinations remain supported.
+
+The [candidate unchanged-IDE audit](validation/ide-compiler-layout-20261203/ide-audit-candidate.json)
+records 74 refusals and zero emitted C across the same two originals and 37
+routes. At that numeric-member checkpoint SDLIDE first reaches a continued IF
+at physical 1866:67; TouchIDE reaches continued ON at 397:64. The later
+[block-condition continuation](validation/ide-block-if-20261203/README.md)
+preserves 74 refusals but moves SDLIDE's first diagnostic to the inline
+continued IF at 1880:67; TouchIDE remains unchanged. The old SDLIDE member-name
+diagnostic at 4882:52 is removed. The next
+[inline-condition slice](validation/ide-inline-if-20261204/README.md) advances
+SDLIDE to chained inline IFs at 4270:67; TouchIDE retains 397:64. All 74 routes
+still refuse, with zero emitted C. This source audit establishes neither linked
+IDE execution nor completion of the candidate's hosted qualification gate.
+The [two-record guard audit](validation/ide-chained-if-20261204/ide-audit.json)
+removes the 4270:67 refusal and reaches SDLIDE's first OS command at 14:1.
 
 ### Structure arrays and reference parameters
 
@@ -688,9 +771,11 @@ Potentially owning single-argument builtin values and ordinary assignment
 results use that chain until consumption as well. Compound stores protect both
 operands; rejected unary values are released by the consuming runtime helper.
 The existing SQR cleanup and non-owning numeric inspectors keep their own
-contracts, preserving staged calls and RETURN copyback. Statement-level
-numeric consumers such as COLOUR retain a separately documented ownership
-limitation under [Priority 14](PLAN.md#priority-14-deferred-ack-c89-profile--next-wave-corpus-compatibility).
+contracts, preserving staged calls and RETURN copyback. `COLOUR` and `COLOR`
+release a rejected string argument when BASIC catches the type error. A handler
+can still read the original string variable. Earlier arguments keep their
+side effects, later arguments are skipped, and the command emits its VDU
+bytes only after every argument has converted successfully.
 
 Whole-array actuals in scalar RETURN positions, expression or parenthesized
 actuals, `TIME` destinations, and duplicate formal names remain explicit refusals. Argument functions that
@@ -924,6 +1009,17 @@ continuation, quote the literal string field instead.
 Numeric DATA indirection remains forbidden. These unsupported forms receive a
 source-line diagnostic before C is emitted.
 
+Structure references in numeric DATA expressions are also explicitly refused.
+When a program contains any numeric `READ`, the compiler conservatively refuses
+unquoted structure-looking DATA fields such as `a.0%` or `a.member%`, even if a
+particular control path would consume that field as a string. This is a
+source-wide boundary, not a claim that every possible typed cursor is known.
+For string-only reads, unquoted `DATA a.0%` remains literal string data.
+In mixed string/numeric programs, quote literal fields: for example,
+`DATA "a.0%",7` with `READ label$,n%`. Quoting preserves a literal; it does
+not enable evaluating a structure reference through numeric READ. Reading
+ordinary supported DATA values into a structure member remains supported.
+
 `QUIT`, `TIME` assignment and `ERROR` codes retain exact integer values before
 narrowing. `ERROR` evaluates and type-checks its message for ordinary errors and
 termination codes. Negative codes terminate with `(-code-1)` modulo 256; code
@@ -942,6 +1038,33 @@ Values below -257 invoke interpreter internals and receive
 `unsupported-quit-code` for known integer literals, or a runtime source-line
 diagnostic for computed values. Wrapped integers and the native ARM targets'
 integer-conversion rules feed this same signed-32 mapping.
+
+### PAGE and HIMEM (hosted memory profile 1)
+
+`PAGE` and `HIMEM` reads and `HIMEM = expression` compile only for the
+native target with `native-bbcsdl` numbers. A program that uses them reserves
+an address range for itself without access rights. Its layout follows the
+pinned SDL interpreter: `PAGE` is the base plus `&31C00`, `HIMEM` starts at
+`PAGE + &2000000`, and the range is `&100000000` bytes on 64-bit hosts and
+`&10000000` on 32-bit hosts (halved while the reservation fails). Values are
+native addresses, so `link%% < PAGE OR link%% > HIMEM` correctly sorts a host
+pointer as outside. Absolute addresses are host-assigned, as in the reference.
+
+`HIMEM = n` follows `bbexec.c`: the value is truncated to an integer, aligned
+down to a multiple of 4 and narrowed to a pointer. Below `END + 512` (here
+`PAGE + 512`, see below), above
+the base plus the reservation size, or with low 32 bits zero, it fails with
+fatal error 0 `No room` (reported as error 512, not trappable). HIMEM is kept
+as a 32-bit offset from the base, as the interpreter's `heapptr` is.
+
+The compiled program's variables, arrays and strings live in host storage
+outside the range, so `END` equals `PAGE` and lowering `HIMEM` does not limit
+them. Two reference results therefore do not carry over: a request just
+above `PAGE` that would cut into the interpreter's own program and heap, and
+a later `DIM` that would exceed the lowered `HIMEM` (error 11, `DIM space`, in
+the reference). Both succeed in compiled code. `PAGE =`, `LOMEM`, `TOP`, `END` as a value, indirection and
+every other route refuse with `unsupported-memory-profile` or their earlier
+diagnostic. Evidence: [validation/ide-himem-20261204](validation/ide-himem-20261204/README.md).
 
 ## Refusals and current boundaries
 
@@ -962,11 +1085,12 @@ type to an explicitly typed variable before the expression, or use the
 interpreter. Bare `PRINT FNmixed(0)`, explicit PRINT separators, and expressions
 whose successful result type is unambiguous remain supported.
 
-Compilation fails before emitting C when it encounters `EVAL`, inline assembly,
-indirection (`!`, `?`, `$` and related forms), raw-memory `DIM`, dynamic program
-or library loading, native `CALL`/`USR`, `SYS`, `OSCLI`, or star OS commands. It
-does not replace these with no-ops or interpreter calls. The full source is
-checked, including unreachable statements.
+The hosted compiler implements a subset of [run-time EVAL](validation/ide-eval-20261204/README.md),
+[raw memory](validation/ide-memory-20261204/README.md), [SYS calls](validation/ide-sys-20261204/README.md),
+[OS commands](validation/ide-oscmd-20261204/README.md) and [CHAIN/RUN](validation/ide-chain-20261204/README.md).
+Each linked contract identifies the required target, options and supported operations.
+Unsupported syntax, including inline assembler, receives a source-positioned diagnostic.
+The compiler also checks unreachable statements in the main program.
 
 File I/O is refused by default on every compiler target with the
 `unsupported-file-io` diagnostic at its original source line. This includes
@@ -1067,7 +1191,8 @@ normal termination is intended. `SPC` / `TAB(...)` formatting in `INPUT`
 remains outside the supported input grammar.
 
 Conventional paired backslash continuations are supported in assignments,
-`PRINT`, `DIM` declarations and `PROC` calls. The outgoing backslash must be
+`PRINT`, `DIM` declarations, `PROC` calls and the bounded block-IF and inline-IF
+conditions described below. The outgoing backslash must be
 the final character of its physical line, and the next source record must begin with a backslash
 (indentation before that marker is allowed). Operands, parenthesized
 expressions, array indices and call arguments can span these records:
@@ -1092,8 +1217,198 @@ cursor using the authored BASIC number (or the prepared number for unnumbered
 source). Function calls restore the closing caller record after a successful
 return; failures inside the call retain the callee record.
 
-Continuation support remains deliberately bounded. Control statements and
-definitions (`IF`/`ELSE`, loops, `CASE`, `DEF`, and related forms), `INPUT`,
+### Continued block-IF conditions
+
+The candidate in [PR #81](https://github.com/CrispStrobe/crispbasic/pull/81)
+admits a block condition spanning conventional paired continuation records:
+
+```basic
+IF 1 + \
+  \ 2 = 3 THEN
+  PRINT "yes"
+ELSE
+  PRINT "no"
+ENDIF
+END
+```
+
+IF must be the first token of its logical record (indentation is allowed).
+THEN must be the final token and the exact final characters of the final
+physical record: no trailing space, tab, colon or body statement. The header
+may not contain a preceding statement, nested inline IF or another structural
+control keyword. All existing name/delimiter, operator and paired-marker
+restrictions remain. A standalone final THEN continuation record and empty
+intermediate marker records are admitted within the same bounds.
+
+Conditions retain existing expression evaluation and numeric-profile rules.
+The fixed independent anchors cover nested false-block skipping without
+condition side effects, left-to-right arguments, eager AND/OR evaluation,
+array-reference parameters, scalar RETURN copyback, recursion, and caught
+ERR/ERL/REPORT$ locations. RETURN copyback completes before condition truth
+conversion. Supported integer forms also use the compact C89 path; strings,
+structures, RETURN parameters and error trapping retain their separate compact
+refusals.
+
+The first header record remains a valid GOTO/GOSUB target under the existing
+line-flow contract. Entry into any later header record is unsupported, including
+a record containing only continuation markers. Literal targets refuse with a
+source-mapped `CompileError`, code `unsupported-jump`. A computed target that
+reaches one of those records exits with status 1 and the physical source-line
+diagnostic `unsupported-jump: cannot enter a continued block-IF condition`.
+This terminal refusal cannot be caught by ON ERROR. The reference's partial
+record-entry behavior (Missing \\, error 55, in the preserved example) is not
+implemented by this boundary.
+
+Fresh execution of the saved source, including the jump correction, passes
+132 core checks and 42 comparisons against each pinned interpreter. The
+[execution recovery](validation/ide-block-if-20261204/README.md) preserves the
+original hosted failures and compact Windows byte-stream repair. Each changed
+composition still requires its complete current-source hosted gate.
+
+### Continued inline-IF conditions
+
+An IF condition may span paired records with a nonempty inline body on the
+final physical record. THEN is optional in this form:
+
+```basic
+flags% = &30003
+IF 1 + \
+  \ 2 = 3 flags% AND= &30000 ELSE flags% = 0
+PRINT ;flags%
+END
+```
+
+IF must begin the logical record. The condition consumes every continuation;
+its body, optional THEN, and any inline ELSE clauses stay entirely on the final
+record. The existing assignment, PRINT, DIM, TIME assignment and PROC-call
+statements are admitted there, including colon-separated simple statements.
+A condition may finish immediately before the final join. Marker-only
+intermediate records retain their source identity.
+
+The original expression and inline-clause semantics apply: outer block skips
+do not evaluate skipped conditions; argument side effects remain ordered;
+array arguments and RETURN copyback complete before branch selection. Error
+locations retain the observed first, continued or callee record. Strings,
+dynamic DIM, structures, functions, RETURN parameters and error trapping retain
+their existing compact-profile limits.
+
+A statement prefix before IF, an inline body continued onto another record,
+THEN before a join, and empty or colon-only true bodies explicitly refuse.
+Nested inline IF and control-flow/event statements within a continued inline
+record remain outside this slice. These restrictions preserve physical-record
+branch scanning; flattening a continued body can incorrectly select an ELSE
+which both reference interpreters skip.
+
+As with block headers, the first record remains a valid jump target. Literal
+entry into any later record, including the final record containing the body,
+refuses with `unsupported-jump`. Computed GOTO/GOSUB, ON tables and targeted
+RETURN reaching those records terminate with status 1 and the physical
+source-line diagnostic `unsupported-jump: cannot enter a continued inline-IF
+condition`, outside ON ERROR trapping. Partial-record entry is not implemented.
+
+The [independent fixtures](tests/compiler-inline-if-continuation-cases.mjs)
+and [qualification evidence](validation/ide-inline-if-20261204/README.md)
+bind implementation and execution separately from whole-IDE support.
+
+### Continued guard chains ending in ENDPROC
+
+Inside a PROC, two physical records can contain successive inline IF guards
+followed by a single ENDPROC. Each condition fits on its own record. The
+paired backslashes go between guards immediately before the next IF. Each
+record must contain at least one guard.
+
+```basic
+DEF PROCrefresh(oldX%, x%, oldY%, y%, force%)
+IF oldX% = x% IF oldY% = y% \
+  \ IF NOT force% ENDPROC
+PRINT "refresh"
+ENDPROC
+```
+
+Guards evaluate once, left to right. The first false value skips the remaining
+guards on both records and continues on the next physical record. If every
+guard succeeds, ENDPROC follows the ordinary procedure return rules, including
+LOCAL restoration and RETURN-parameter copyback on success. A literal or
+computed GOTO can target the first guard record. Entry at the second record
+has the continued inline-IF jump diagnostic described above.
+
+A GOSUB in the current procedure must return to its caller before ENDPROC
+can return from the procedure. Reaching ENDPROC with a pending subroutine
+raises BASIC error 13 on the ENDPROC record. A pending GOSUB in the caller
+allows the callee to return normally. The same frame check applies to
+ordinary ENDPROC and to FN results. A function evaluates its result first,
+including any effects or errors from that expression. A successful result
+in the wrong frame raises error 7. A successful procedure return performs
+RETURN-parameter copyback. A failed exit can transfer control to a handler.
+
+At subroutine exit, bindings and LOCAL handlers introduced inside the
+subroutine are restored. An enclosing LOCAL handler resumes at its saved
+GOSUB depth. A global handler takes control with no pending subroutines.
+[Interpreter examples](tests/compiler-gosub-return-cases.mjs) cover early and
+terminating ENDPROC, FN result evaluation, handler selection and copyback.
+
+The optional line target on RETURN has a separate profile boundary. Native
+x64 BBCSDL and WASM BBCSDL can both reach the specified line with different
+remaining procedure or subroutine frames. The binary64 profile follows the
+WASM behavior. In native-bbcsdl and extended profiles, a targeted RETURN in
+a PROC/FN raises a compile-time `unsupported-jump`. At top level with more
+than one pending GOSUB, the generated program terminates with a source-line
+`unsupported-jump` before evaluating the target expression. A single
+top-level GOSUB can still use a targeted RETURN. Ordinary RETURN retains its
+subroutine behavior. [Observed target and frame combinations](validation/ide-chained-if-20261204/targeted-return-summary.json).
+
+This form requires a leading IF, exactly one join, and ENDPROC as the sole
+body. THEN, ELSE, colon-separated statements, a split inside a predicate,
+and additional joins are outside this form. A user-defined PROC continues to
+require a full C99 target. The [numbered fixtures](tests/compiler-chained-if-cases.mjs)
+exercise physical error locations on both sides of the join.
+
+### Continued ELSE tails and WHEN lists
+
+A logical line may also join when every paired backslash directly follows
+`ELSE`. Each later record then begins a statement of that ELSE clause:
+
+```basic
+ON ERROR LOCAL IF ERR<>17 PRINT "other" : END ELSE \
+\ IF n% >= 3 EXIT REPEAT ELSE \
+\ PRINT "again ";n%
+```
+
+The interpreter's IF scans only its own record for ELSE. In this form each
+non-final record ends with ELSE, so that scan always finds the same ELSE as on
+the joined line. A completed clause, `ON ERROR` and event registration skip to
+the end of the record, and the statement loop then skips each following record
+that begins with the paired backslash. The joined line therefore has the same
+behavior. Errors report the record that holds the failing statement.
+The form admits IF, THEN, ELSE, QUIT, END, RETURN, ENDPROC, ERROR, RESTORE,
+EXIT with its loop keyword, LOCAL after RESTORE or an ON event, and ON followed
+by ERROR, CLOSE, TIME, MOVE, MOUSE or SYS. THEN that ends the final record
+(a block IF), GOSUB, CASE, loops, DATA and LOCAL statements are refused. So is a
+join after a body: there the interpreter's ELSE scan stops at the record end.
+
+A `WHEN` value list may join before its first colon:
+
+```basic
+WHEN FNinside(X%, Y%, \
+\           scrollx%, scrolly% + maxy%) AND NOT drag%:
+```
+
+A failed WHEN resumes the interpreter's search at the next physical record. That
+record begins with the paired backslash and is never a WHEN. A match finishes
+the list through the joining scanner. The group admits no other control keyword,
+and a join after the colon is refused.
+
+Records after the first are not line entries for either form. A literal
+GOTO, GOSUB or RESTORE to one is refused with `unsupported-jump`. A computed
+entry terminates with a source-line `unsupported-jump` diagnostic. In the
+interpreter such an entry joins forward to the next record. If that record has no backslash, the result is error 55.
+[Fixtures](tests/compiler-record-join-cases.mjs) are checked against both
+pinned interpreters.
+
+### Other continuation boundaries
+
+Except for the block, inline, guarded ENDPROC, ELSE-tail and WHEN-list forms above, control statements and definitions (`IF`, `ELSE`,
+loops, `CASE`, `DEF`, and related forms), `INPUT`,
 `LOCAL`, `READ`, `RESTORE`, `DATA` and `REM` cannot share a continued
 logical line. Ordinary continued assignments and output are allowed inside
 otherwise uncontinued loop, conditional and procedure bodies. Trailing spaces
@@ -1101,8 +1416,9 @@ or text after an active backslash, unpaired markers, split compound operators,
 incomplete decimal exponents, a name separated from its opening parenthesis
 or brace, and `LET` separated from its target receive source-position
 diagnostics. These forms can have different physical-record behavior in the
-interpreter; in particular, a skipped IF branch does not see an ELSE on a
-continuation record. Backslashes inside strings, comments and literal DATA
+interpreter. When branch-skipping begins before a body continuation, an ELSE on
+a later physical record may be skipped; this is why continued bodies remain
+unsupported. Backslashes inside strings, comments and literal DATA
 retain their existing meaning. These compiler boundaries do not restrict
 interpreter execution or bundled programs.
 
@@ -1148,9 +1464,24 @@ a separate signed 64-bit representation. Unsuffixed variables, arrays, scalar
 parameters and `LOCAL` bindings retain that integer tag; assigning an exact
 integer above 2^53 does not silently round it through binary64. Ordinary `%`
 arithmetic likewise retains exact intermediate integers before its checked
-32-bit assignment conversion. The explicit binary64 profile currently refuses
-`%%` variable declarations with a source diagnostic; it does not claim complete
-wide-integer variable/loop support on those targets.
+32-bit assignment conversion.
+
+`%%` variables, arrays, members, parameters, `LOCAL`/`PRIVATE` bindings and
+`FOR` controls store a signed 64-bit integer in every C99 profile. This is the
+reference representation: BBCSDL's WASM and ARM builds keep a binary64 `double`
+and a tagged 64-bit integer in the same variant, so `%%` storage and integer
+arithmetic are exact while real arithmetic rounds to binary64. Integer
+`+`, `-` and `*` that overflow 64 bits promote to a binary64 real; `DIV`,
+`MOD`, shifts and bitwise operators use the int64 operands. Assigning a real
+truncates toward zero; under `binary64` a value outside the int64 range is
+error 20 `Number too big`, as in the WASM reference, where the native AArch64
+profile saturates like its interpreter build. Narrowing to `%` is the checked
+32-bit conversion. PRINT and `STR$` follow `@%`, so a value beyond nine digits
+prints in exponent form unless `@%` asks for more digits. The binary64
+profile admits `%%` on the hosted native, `wasm32-wasi` and
+`wasm32-brickwright` routes, which are qualified against the WASM reference
+including real WASM builds. Pico, Uno and the other binary64 board routes keep
+a `target-precision` refusal until they are qualified on their toolchains.
 
 Native x87 real arithmetic normalizes an exponent-zero result, including
 negative zero and subnormals, to positive integer zero. This applies at each
@@ -1166,6 +1497,34 @@ and exponent conversion. Substituting a host's `strtod` would change observable
 rounding and overflow boundaries. These cases, integer-returning functions,
 64-bit shift intermediates and typed `FOR` bounds have differential fixtures
 for both profiles.
+
+For a string made entirely of repeated `9` digits, `VAL` has two distinct
+boundaries. An unsuffixed numeric variable can retain positive infinity
+after the floating-point range is exceeded. The decimal scaling operation
+itself can also raise BASIC error 20 (`Number too big`).
+
+| Reference representation | Last finite digit count | Digit counts returning positive infinity | First digit count raising error 20 |
+| --- | ---: | ---: | ---: |
+| Binary64 (Wasm) | 308 | 309–530 | 531 |
+| Extended (Linux x64) | 4,932 | 4,933–8,210 | 8,211 |
+
+These counts apply to this digit pattern. Leading zeroes, a decimal fraction,
+and an explicit exponent follow their own conversion steps. For example, on
+binary64, `VAL(STRING$(309,"9"))` prints `INF` with the default format.
+Appending `"E0"` or prefixing `"-"` raises error 20 at the evaluation line.
+Printing a stored infinity in fixed format produces `inf`. Comparisons,
+`SGN`, `ABS`, `INT` and checked arithmetic retain their own BASIC semantics.
+Binary64 can negate a stored infinity and print `-INF`. On x64 extended
+precision the interpreter can misinterpret the result as a string. Compiled
+unary minus on this value raises a source-line range error (20).
+
+Native ARM targets share the binary64 decimal limits above. Their subsequent
+integer conversions differ. On ARM64, `INT` and integer expression operands
+saturate to the signed 64-bit endpoints for positive and negative infinity.
+Explicit `%`, `%%`, `&` and `#` stores reject either with error 20. On
+ARMv7 a direct store of positive infinity produces `-1` in a `%` variable
+and `255` in an `&` variable. A store of negative infinity produces `1` in
+both. `%%` and `#` stores reject both signs on ARMv7.
 
 For Pico, the build selects the compiler's full double and `printf`
 implementations instead of the SDK's compact alternatives. For Uno, an original
@@ -1282,3 +1641,172 @@ Passing a corpus is evidence about the tested behavior, not a claim that every
 possible BBC BASIC program or every resource-constrained board program has
 been proven equivalent. The supported syntax, explicit refusals, target
 profiles and recorded execution evidence define the current contract.
+
+## Optional CrispLib CRC-16 library
+
+With the [tested CrispLib SDK revision](https://github.com/CrispStrobe/CrispLib/tree/259574574bd57690ec3708d1b2c6b89390844daf), the
+rich and compact code generators can call the same C89 checksum routine.
+Use `FNclcrc16(state,octet)` with an initial state of 65535 and one integer byte
+per call. The result is the next unsigned CRC-16/CCITT-FALSE state. Numeric
+inputs outside the state (0…65535) or byte (0…255) range return −1.
+
+```sh
+git clone https://github.com/CrispStrobe/CrispLib.git crisplib-sdk
+git -C crisplib-sdk checkout --detach 259574574bd57690ec3708d1b2c6b89390844daf
+SDK="$(cd crisplib-sdk && pwd)"
+node bin/crispbasic.mjs compile example.bas --allow-crisplib-crc16 --emit-c -o example.c
+clang -std=c99 -I"$SDK" -I"$SDK/include" example.c "$SDK/c/core/crc16.c" -lm -o example
+```
+
+For compact host C89 add `--numeric-profile portable-integer` and use
+`-std=c89`. JavaScript consumers pass `allowCrispLibCRC16: true` to
+`compileSource`. The supplied function name is reserved only with this option.
+The SDK includes the native BBCSDL adapter and executable cross-target fixtures.
+
+## Indexed signed-16 search
+
+Enable the two search reporters with `--allow-crisplib-search --emit-c` or
+`allowCrispLibSearch: true`. Both the rich and portable-integer generators
+include the matching SDK binding when a program uses either reporter.
+The SDK's numbered BASIC routine checks the actual array dimension, searches
+a sorted signed-16 prefix, and returns its lower bound and found flag.
+Append the SDK's `bindings/basic/search.bas` and `search-compiled.bas`
+to your caller, then link the generated C with `c/core/search.c`. See
+[CrispLib's BASIC and Logo search guide](https://github.com/CrispStrobe/CrispLib/blob/259574574bd57690ec3708d1b2c6b89390844daf/docs/search-basic-logo.md)
+for the array contract and a runnable example.
+
+## Bounded signed-16 sort
+
+Use `--allow-crisplib-sort` with `--emit-c` (or `allowCrispLibSort: true`
+through the compiler API). The SDK routine sorts the zero-based, half-open
+range `[clfirst%, cllimit%)` of `cldata%()` in place, after checking all
+`cln%` signed elements. It writes zero to `clstatus%` on success, one on
+invalid input. Append the SDK's `bindings/basic/sort.bas` and
+`bindings/basic/sort-compiled.bas` after the caller. The rich and compact
+builds both link `c/core/sort.c` with `-I"$SDK" -I"$SDK/include"`.
+
+The SDK checkout in the CRC example contains all three modules. To combine them,
+pass all three `--allow-crisplib-*` options with `--emit-c` and link
+`c/core/crc16.c`, `c/core/search.c` and `c/core/sort.c`. The search and sort
+routines each need their BASIC binding files. The [qualification record](validation/crisplib-consumer-20261205/README.md)
+includes the provider checks and the standalone Spectrum replay.
+
+[Supplier revision](https://github.com/CrispStrobe/CrispLib/tree/08c26a51778de3a2a2a24c6f5822eb4b8474a530).
+
+## Explicit PRNG state
+
+The combined SDK revision contains CRC, search, sort, PRNG, hexadecimal,
+JSON, INI, Q8.8 and Base64. Use it to link the providers together or to build
+the browser runtime with JSON, INI, Q8.8 and Base64 enabled. The browser build
+verifies the selected provider inputs by hash. [Combined CrispLib SDK revision](https://github.com/CrispStrobe/CrispLib/tree/984a363143b37ca5b3e2d7c8deb73117e5cd98b2).
+
+Compile `PRINT FNclprngnext(1)` with `--emit-c --allow-crisplib-prng`
+or set `allowCrispLibPrng: true` in the compiler API. Link the emitted C
+with the supplier's `c/core/prng.c` and `-I"$SDK" -I"$SDK/include"`.
+The result is 171. Keep the return value as the state for the next call.
+The generator accepts integer states 1 through 30268. Out-of-range
+states return 0, as do fractional numbers in the rich profile.
+Native BBCSDL and restricted browser BBCSDL can append the supplier's
+`prng-interpreter.bas` (with the native SYS shim) or `prng-standalone.bas`
+respectively.
+
+[Supplier adapters](https://github.com/CrispStrobe/CrispLib/tree/f7b42383265c24af9b7f8d49d561cd743e910f9f/bindings/basic)
+
+## Bounded hexadecimal decoding
+
+Enable `--allow-crisplib-hex --emit-c` and link `c/core/hex.c` from the
+corresponding CrispLib SDK. `FNclhexpair(high,low)` accepts two ASCII codes
+and returns a byte, or −1 for an invalid pair. The SDK's
+`bindings/basic/hex.bas` uses this reporter to validate the complete input
+before writing any output to the caller's array. See the SDK's hex guide for
+the array interface, reserved line numbers and interpreter providers.
+
+## Bounded JSON tokenization
+
+Use `--allow-crisplib-json --emit-c` with the CrispLib SDK, add its root and
+`include` to the C include path, and link `c/core/json.c`. The same three
+reporters run in the rich C99 and compact integer C89 profiles.
+
+```basic
+10 r%=FNcljsonput(0,91):r%=FNcljsonput(1,55):r%=FNcljsonput(2,93)
+20 PRINT ;FNcljsontokens(3,2)
+30 PRINT ;FNcljsonfield(1,1):PRINT ;FNcljsonfield(1,2)
+40 END
+```
+
+This stages `[7]`, prints two tokens and the inner value's byte offsets 1 and
+2. Stage up to 127 bytes in consecutive positions beginning at zero. Pass the
+length and token capacity (0–12) to `FNcljsontokens`. After success,
+`FNcljsonfield(index,field)` reads kind (0), start (1), end-exclusive (2)
+or child count (3). A new put or count invalidates the previous inspection.
+The CrispLib JSON guide documents tokenizer results and accepted syntax.
+
+For the native BBCSDL interpreter, append the SDK's numbered
+`bindings/basic/json-interpreter.bas` and load its native JSON adapter.
+For the restricted browser interpreter, build with
+`CRISPLIB_JSON_ROOT=/path/to/CrispLib node scripts/build-wasm.mjs`. This
+links the parser into the worker, records the supplier input hashes and places
+both MIT notices in the runtime's `licenses` folder. Ship those notices with
+applications that use the provider.
+
+The qualified JSON browser build checks its supplier inputs against
+`src/crisplib-json-package.mjs`. Flat release staging and the headless
+single-file HTML bundler verify the receipt and both license files. The HTML
+includes the full notices in its runtime metadata. Native interpreter programs
+that load the SYS adapter reserve `cljsonstarted%` for its per-program reset.
+
+## Bounded INI lookup
+
+Enable `--allow-crisplib-ini --emit-c` for rich C99 or compact integer C89.
+Include the SDK root and its `include` directory when compiling generated C,
+then link `c/core/ini.c`. The two reporters accept integers. The request consists
+of the ASCII section, LF (10), key, LF and the INI document, up to 127 bytes
+in total. An empty section selects global assignments.
+
+```basic
+10 REM Stage the global key x and the document x=7.
+20 r%=FNcliniput(0,10):r%=FNcliniput(1,120):r%=FNcliniput(2,10)
+30 r%=FNcliniput(3,120):r%=FNcliniput(4,61):r%=FNcliniput(5,55)
+40 PRINT ;FNclinifield(1,-1):PRINT ;FNclinifield(1,0)
+50 END
+```
+
+The program prints the length 1 and the ASCII code 55 for the character 7.
+Supply indices in order from zero and check each put status. Repeated field lookups reuse the staged
+request. Use field −1 for length and fields from 0 for individual bytes.
+Capacity counts value bytes. A malformed request returns −1, a missing key −2,
+an insufficient capacity −3, and an invalid argument or field −4. A failed
+put invalidates the staged request. Start a new request at index zero.
+
+For the native BBCSDL interpreter, append `bindings/basic/ini-interpreter.bas`
+from CrispLib and load the accompanying `ini-interpreter.c` SYS adapter linked
+with `c/core/ini.c`. Reserve lines 57000–57170 and `clinistarted%` for its
+per-program state. To build the restricted browser interpreter, set
+`CRISPLIB_INI_ROOT=/path/to/CrispLib` when running `node scripts/build-wasm.mjs`.
+The release and offline HTML bundler verify the provider receipt and include
+the CrispLib MIT and inih BSD-3-Clause notices. The JSON module has a separate
+build switch and may be enabled alongside INI.
+
+## Signed Q8.8 multiplication
+
+Use `FNclq8mul(a,b)` with raw signed integers in the range −32768 through
+32767. One unit represents 1/256. For example, `PRINT ;FNclq8mul(384,384)`
+prints 576, representing 1.5 × 1.5 = 2.25. Exact half steps round away from
+zero and products saturate at either endpoint. Both operands must be integral
+and in range. The operation has no persistent state.
+
+For generated rich C99 or compact C89, pass `--allow-crisplib-q8 --emit-c`,
+include the SDK root and its `include` directory, and link `c/core/q8.c`.
+Native BBCSDL programs append the SDK's `bindings/basic/q8-interpreter.bas`
+(lines 57200–57270) and load the matching `q8-interpreter.c` SYS adapter
+linked with the provider. For the browser interpreter, set
+`CRISPLIB_Q8_ROOT=/path/to/CrispLib` when running `node scripts/build-wasm.mjs`.
+The worker, flat release and offline HTML carry the provider's MIT notice.
+
+## Bounded Base64 decoding
+
+The optional `--allow-crisplib-base64` flag enables two integer functions in rich C99 and compact C89 output. Link the generated C with `c/core/base64.c` and add the matching CrispLib root and its `include` directory to the include path. For the native interpreter load the SDK's `bindings/basic/base64-interpreter.c` SYS shim and append `bindings/basic/base64-interpreter.bas`. To build the browser interpreter, set `CRISPLIB_BASE64_ROOT` to the same SDK and run `node scripts/build-wasm.mjs`.
+
+`FNclb64put(index,byte)` stages ASCII codes in order, up to 124 bytes. Index zero starts a request. Use `FNclb64put(-1,0)` for empty input. `FNclb64read(capacity,-1)` returns the decoded length, and a zero-based field returns a decoded byte. The capacity is 0 through 93. For example, staging 81, 81, 61, 61 (`QQ==`) returns byte 65 at field zero. The first successful read finalizes the request in place. Every new program starts empty.
+
+The function returns −1 for invalid input, −2 for insufficient capacity, −3 for a missing decoded byte and −4 for a staging or argument-range error. Retry a short capacity with a larger value, or start another input at index zero. See the [CrispLib frontend guide](https://github.com/CrispStrobe/CrispLib/blob/984a363143b37ca5b3e2d7c8deb73117e5cd98b2/docs/base64-basic-logo.md).

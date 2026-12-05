@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // A fresh dedicated worker owns each compiled WASM application invocation.
 import {CompiledWasmError} from './compiled-wasm.mjs';
-import {DEFAULT_GRAPHICS_REQUESTS, MAX_GRAPHICS_REQUESTS, graphicsOperation, graphicsArguments, graphicsValues} from './graphics-protocol.mjs';
+import {DEFAULT_GRAPHICS_REQUESTS, MAX_GRAPHICS_REQUESTS, graphicsOperation, graphicsArguments, graphicsReply} from './graphics-protocol.mjs';
 
 const DEFAULT_WORKER_URL = new URL('./compiled-wasm-worker.mjs', import.meta.url);
 const MAX_MODULE_BYTES = 64 * 1024 * 1024;
@@ -135,7 +135,8 @@ function graphicsChannel(onGraphics, limit = DEFAULT_GRAPHICS_REQUESTS) {
         throw new RangeError(`maxGraphicsRequests must be an integer from 1 to ${MAX_GRAPHICS_REQUESTS}`);
     if (typeof SharedArrayBuffer !== 'function' || typeof Atomics !== 'object' || typeof Atomics.wait !== 'function')
         throw sessionError('graphics-unavailable', 'Interactive graphics needs SharedArrayBuffer and cross-origin isolation');
-    return {reply: new Int32Array(new SharedArrayBuffer(4 * Int32Array.BYTES_PER_ELEMENT)),
+    // State word plus at most four results (EVENT_POLL, revision 5).
+    return {reply: new Int32Array(new SharedArrayBuffer(5 * Int32Array.BYTES_PER_ELEMENT)),
         callback: onGraphics, limit, sequence: 0, pending: false, error: null,
         controller: new AbortController()};
 }
@@ -160,10 +161,11 @@ function receiveGraphics(active, message) {
             {signal: channel.controller.signal});
     }).then(result => {
         if (active.settled) return;
-        const values = graphicsValues(result, shape.resultsCount, 'graphics results');
+        const {status, results: values} = graphicsReply(result, shape.resultsCount, 'graphics results');
         channel.reply.set(values, 1);
         channel.pending = false;
-        Atomics.store(channel.reply, 0, 1);
+        // 1: results; 2: Escape reported (revision 4).
+        Atomics.store(channel.reply, 0, status ? 2 : 1);
         Atomics.notify(channel.reply, 0);
     }).catch(error => {
         if (active.settled) return;

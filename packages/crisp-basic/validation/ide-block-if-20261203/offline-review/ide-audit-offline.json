@@ -1,0 +1,1120 @@
+{
+  "schemaVersion": 1,
+  "format": "crispbasic-upstream-ide-audit-v8",
+  "candidateCommit": "786ecdd64e207fcca05934bddecafc683cbf6c73",
+  "scope": "GitHub-fetched exact source, byte-hash verification, external detokenization, source preparation and independent C emission only; no toolchain build, execution or full IDE qualification",
+  "upstream": {
+    "repository": "https://github.com/rtrussell/BBCSDL.git",
+    "commit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f"
+  },
+  "host": {
+    "runtime": "functions.exec V8 isolate",
+    "moduleTransport": "GitHub connector, import/export dependency injection only"
+  },
+  "hashKnownAnswers": [
+    {
+      "input": "",
+      "expected": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "actual": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "input": "abc",
+      "expected": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+      "actual": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    },
+    {
+      "input": "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq",
+      "expected": "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1",
+      "actual": "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1"
+    }
+  ],
+  "catalogTargets": [
+    "native",
+    "pico",
+    "arduino-uno",
+    "arduino-nano",
+    "arduino-mega",
+    "atmega168p",
+    "wasm32-wasi",
+    "wasm32-brickwright",
+    "microbit-v2",
+    "esp8266",
+    "stm32",
+    "pybadge",
+    "esp32",
+    "esp32-c3",
+    "esp32-s3",
+    "rp2040-sram",
+    "riscv32",
+    "lx386",
+    "lxthumb2",
+    "lxppc",
+    "lx68k",
+    "cpm8080",
+    "cpmz80",
+    "msdos",
+    "unixv7",
+    "eater6502",
+    "bbct",
+    "bbctiny",
+    "bbct6502",
+    "stc89c52rc",
+    "ataritos",
+    "amigacpm",
+    "fuzix6303",
+    "em44",
+    "em22",
+    "bk10dx"
+  ],
+  "summary": {
+    "programs": 2,
+    "routesPerProgram": 37,
+    "attempts": 74,
+    "emittedC": 0,
+    "refused": 74
+  },
+  "programs": [
+    {
+      "name": "SDLIDE",
+      "path": "examples/tools/SDLIDE.bbc",
+      "bytes": 137727,
+      "sha256": "9544c4d7e03d287c3c01914ec1b1404bff39eb5bdafdfc9892cddf92ddcb56dc",
+      "gitBlobSha": "f739d62c02362ecba200f1e06f942a5708f302c7",
+      "observedBytes": 137727,
+      "observedSha256": "9544c4d7e03d287c3c01914ec1b1404bff39eb5bdafdfc9892cddf92ddcb56dc",
+      "verified": true,
+      "decodedUtf8Sha256": "6a0c1961ffc764a88d6765009147022eb77697cf3c68d1f2bfd36f93ebb6f3d3",
+      "preparation": {
+        "status": "accepted",
+        "numberedBytes": 165218,
+        "numberedSha256": "f99999ee6612cf16668a3ac463a32aaa02c2bfcd03253b566899601f89540956"
+      },
+      "compilation": [
+        {
+          "target": "native",
+          "numericProfile": "native-bbcsdl",
+          "allowFileIO": true,
+          "allowNativeGraphics": true,
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/SDLIDE.bbc:1880:67: IF on a continued logical line is outside the compiled continuation subset",
+            "line": 1880,
+            "column": 67,
+            "basicLine": 1880
+          }
+        },
+        {
+          "target": "pico",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/SDLIDE.bbc:1880:67: IF on a continued logical line is outside the compiled continuation subset",
+            "line": 1880,
+            "column": 67,
+            "basicLine": 1880
+          }
+        },
+        {
+          "target": "arduino-uno",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/SDLIDE.bbc:1880:67: IF on a continued logical line is outside the compiled continuation subset",
+            "line": 1880,
+            "column": 67,
+            "basicLine": 1880
+          }
+        },
+        {
+          "target": "arduino-nano",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/SDLIDE.bbc:1880:67: IF on a continued logical line is outside the compiled continuation subset",
+            "line": 1880,
+            "column": 67,
+            "basicLine": 1880
+          }
+        },
+        {
+          "target": "arduino-mega",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/SDLIDE.bbc:1880:67: IF on a continued logical line is outside the compiled continuation subset",
+            "line": 1880,
+            "column": 67,
+            "basicLine": 1880
+          }
+        },
+        {
+          "target": "atmega168p",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/SDLIDE.bbc:1880:67: IF on a continued logical line is outside the compiled continuation subset",
+            "line": 1880,
+            "column": 67,
+            "basicLine": 1880
+          }
+        },
+        {
+          "target": "wasm32-wasi",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/SDLIDE.bbc:1880:67: IF on a continued logical line is outside the compiled continuation subset",
+            "line": 1880,
+            "column": 67,
+            "basicLine": 1880
+          }
+        },
+        {
+          "target": "wasm32-brickwright",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/SDLIDE.bbc:1880:67: IF on a continued logical line is outside the compiled continuation subset",
+            "line": 1880,
+            "column": 67,
+            "basicLine": 1880
+          }
+        },
+        {
+          "target": "microbit-v2",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/SDLIDE.bbc:1880:67: IF on a continued logical line is outside the compiled continuation subset",
+            "line": 1880,
+            "column": 67,
+            "basicLine": 1880
+          }
+        },
+        {
+          "target": "esp8266",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/SDLIDE.bbc:1880:67: IF on a continued logical line is outside the compiled continuation subset",
+            "line": 1880,
+            "column": 67,
+            "basicLine": 1880
+          }
+        },
+        {
+          "target": "stm32",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/SDLIDE.bbc:1880:67: IF on a continued logical line is outside the compiled continuation subset",
+            "line": 1880,
+            "column": 67,
+            "basicLine": 1880
+          }
+        },
+        {
+          "target": "pybadge",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/SDLIDE.bbc:1880:67: IF on a continued logical line is outside the compiled continuation subset",
+            "line": 1880,
+            "column": 67,
+            "basicLine": 1880
+          }
+        },
+        {
+          "target": "esp32",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/SDLIDE.bbc:1880:67: IF on a continued logical line is outside the compiled continuation subset",
+            "line": 1880,
+            "column": 67,
+            "basicLine": 1880
+          }
+        },
+        {
+          "target": "esp32-c3",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/SDLIDE.bbc:1880:67: IF on a continued logical line is outside the compiled continuation subset",
+            "line": 1880,
+            "column": 67,
+            "basicLine": 1880
+          }
+        },
+        {
+          "target": "esp32-s3",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/SDLIDE.bbc:1880:67: IF on a continued logical line is outside the compiled continuation subset",
+            "line": 1880,
+            "column": 67,
+            "basicLine": 1880
+          }
+        },
+        {
+          "target": "rp2040-sram",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/SDLIDE.bbc:1880:67: IF on a continued logical line is outside the compiled continuation subset",
+            "line": 1880,
+            "column": 67,
+            "basicLine": 1880
+          }
+        },
+        {
+          "target": "riscv32",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/SDLIDE.bbc:1880:67: IF on a continued logical line is outside the compiled continuation subset",
+            "line": 1880,
+            "column": 67,
+            "basicLine": 1880
+          }
+        },
+        {
+          "target": "lx386",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/SDLIDE.bbc:1880:67: IF on a continued logical line is outside the compiled continuation subset",
+            "line": 1880,
+            "column": 67,
+            "basicLine": 1880
+          }
+        },
+        {
+          "target": "lxthumb2",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/SDLIDE.bbc:1880:67: IF on a continued logical line is outside the compiled continuation subset",
+            "line": 1880,
+            "column": 67,
+            "basicLine": 1880
+          }
+        },
+        {
+          "target": "lxppc",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/SDLIDE.bbc:1880:67: IF on a continued logical line is outside the compiled continuation subset",
+            "line": 1880,
+            "column": 67,
+            "basicLine": 1880
+          }
+        },
+        {
+          "target": "lx68k",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/SDLIDE.bbc:1880:67: IF on a continued logical line is outside the compiled continuation subset",
+            "line": 1880,
+            "column": 67,
+            "basicLine": 1880
+          }
+        },
+        {
+          "target": "cpm8080",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/SDLIDE.bbc:1880:67: IF on a continued logical line is outside the compiled continuation subset",
+            "line": 1880,
+            "column": 67,
+            "basicLine": 1880
+          }
+        },
+        {
+          "target": "cpmz80",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/SDLIDE.bbc:1880:67: IF on a continued logical line is outside the compiled continuation subset",
+            "line": 1880,
+            "column": 67,
+            "basicLine": 1880
+          }
+        },
+        {
+          "target": "msdos",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/SDLIDE.bbc:1880:67: IF on a continued logical line is outside the compiled continuation subset",
+            "line": 1880,
+            "column": 67,
+            "basicLine": 1880
+          }
+        },
+        {
+          "target": "unixv7",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/SDLIDE.bbc:1880:67: IF on a continued logical line is outside the compiled continuation subset",
+            "line": 1880,
+            "column": 67,
+            "basicLine": 1880
+          }
+        },
+        {
+          "target": "eater6502",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/SDLIDE.bbc:1880:67: IF on a continued logical line is outside the compiled continuation subset",
+            "line": 1880,
+            "column": 67,
+            "basicLine": 1880
+          }
+        },
+        {
+          "target": "bbct",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/SDLIDE.bbc:1880:67: IF on a continued logical line is outside the compiled continuation subset",
+            "line": 1880,
+            "column": 67,
+            "basicLine": 1880
+          }
+        },
+        {
+          "target": "bbctiny",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/SDLIDE.bbc:1880:67: IF on a continued logical line is outside the compiled continuation subset",
+            "line": 1880,
+            "column": 67,
+            "basicLine": 1880
+          }
+        },
+        {
+          "target": "bbct6502",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/SDLIDE.bbc:1880:67: IF on a continued logical line is outside the compiled continuation subset",
+            "line": 1880,
+            "column": 67,
+            "basicLine": 1880
+          }
+        },
+        {
+          "target": "stc89c52rc",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/SDLIDE.bbc:1880:67: IF on a continued logical line is outside the compiled continuation subset",
+            "line": 1880,
+            "column": 67,
+            "basicLine": 1880
+          }
+        },
+        {
+          "target": "ataritos",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/SDLIDE.bbc:1880:67: IF on a continued logical line is outside the compiled continuation subset",
+            "line": 1880,
+            "column": 67,
+            "basicLine": 1880
+          }
+        },
+        {
+          "target": "amigacpm",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/SDLIDE.bbc:1880:67: IF on a continued logical line is outside the compiled continuation subset",
+            "line": 1880,
+            "column": 67,
+            "basicLine": 1880
+          }
+        },
+        {
+          "target": "fuzix6303",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/SDLIDE.bbc:1880:67: IF on a continued logical line is outside the compiled continuation subset",
+            "line": 1880,
+            "column": 67,
+            "basicLine": 1880
+          }
+        },
+        {
+          "target": "em44",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/SDLIDE.bbc:1880:67: IF on a continued logical line is outside the compiled continuation subset",
+            "line": 1880,
+            "column": 67,
+            "basicLine": 1880
+          }
+        },
+        {
+          "target": "em22",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/SDLIDE.bbc:1880:67: IF on a continued logical line is outside the compiled continuation subset",
+            "line": 1880,
+            "column": 67,
+            "basicLine": 1880
+          }
+        },
+        {
+          "target": "bk10dx",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/SDLIDE.bbc:1880:67: IF on a continued logical line is outside the compiled continuation subset",
+            "line": 1880,
+            "column": 67,
+            "basicLine": 1880
+          }
+        },
+        {
+          "target": "native",
+          "numericProfile": "binary64",
+          "allowFileIO": true,
+          "allowNativeGraphics": true,
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/SDLIDE.bbc:1880:67: IF on a continued logical line is outside the compiled continuation subset",
+            "line": 1880,
+            "column": 67,
+            "basicLine": 1880
+          }
+        }
+      ]
+    },
+    {
+      "name": "TouchIDE",
+      "path": "examples/tools/touchide.bbc",
+      "bytes": 62738,
+      "sha256": "f9b65fb3e93d5fb468de7a7ac5d872de9a1d39ffbce1dbdfd3fba1f74c065fa3",
+      "gitBlobSha": "0c5207fcb21b4ac8b51ce87642d2981fdc7a3416",
+      "observedBytes": 62738,
+      "observedSha256": "f9b65fb3e93d5fb468de7a7ac5d872de9a1d39ffbce1dbdfd3fba1f74c065fa3",
+      "verified": true,
+      "decodedUtf8Sha256": "a22c88654641dec7b27979f4489f02058bd1cb903b22305613f232482ec9eb73",
+      "preparation": {
+        "status": "accepted",
+        "numberedBytes": 76643,
+        "numberedSha256": "55fba1099522509e722be39c8f04dd83c0cc2a4a4615530d56d4e61172364146"
+      },
+      "compilation": [
+        {
+          "target": "native",
+          "numericProfile": "native-bbcsdl",
+          "allowFileIO": true,
+          "allowNativeGraphics": true,
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "pico",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "arduino-uno",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "arduino-nano",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "arduino-mega",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "atmega168p",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "wasm32-wasi",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "wasm32-brickwright",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "microbit-v2",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "esp8266",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "stm32",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "pybadge",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "esp32",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "esp32-c3",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "esp32-s3",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "rp2040-sram",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "riscv32",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "lx386",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "lxthumb2",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "lxppc",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "lx68k",
+          "numericProfile": "binary64",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "cpm8080",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "cpmz80",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "msdos",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "unixv7",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "eater6502",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "bbct",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "bbctiny",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "bbct6502",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "stc89c52rc",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "ataritos",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "amigacpm",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "fuzix6303",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "em44",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "em22",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "bk10dx",
+          "numericProfile": "portable-integer",
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        },
+        {
+          "target": "native",
+          "numericProfile": "binary64",
+          "allowFileIO": true,
+          "allowNativeGraphics": true,
+          "status": "refused",
+          "diagnostic": {
+            "code": "unsupported-continuation",
+            "message": "examples/tools/touchide.bbc:397:64: ON on a continued logical line is outside the compiled continuation subset",
+            "line": 397,
+            "column": 64,
+            "basicLine": 397
+          }
+        }
+      ]
+    }
+  ],
+  "sourceInputs": [
+    {
+      "path": "src/source.mjs",
+      "blobSha": "8e7c2a5ae4eeb3684e6b349c9be994d4dd0fdba7",
+      "utf8Bytes": 6903,
+      "sha256": "852790802d37e2a9a0c2d7e62deb99e0107e1e76b94f66fc20ffc4d148fc32e0"
+    },
+    {
+      "path": "src/compiler/index.mjs",
+      "blobSha": "365c0e0f182ea441f97166f66e11f060f1c816d2",
+      "utf8Bytes": 216727,
+      "sha256": "af5b0aafd970ffefbc059cda21a6ff0c77f8ea4223a7240115fc4a7075b93d64"
+    },
+    {
+      "path": "src/compiler/platform.mjs",
+      "blobSha": "44ec12f268a1454c40729c754d58f630edfcf3b4",
+      "utf8Bytes": 17169,
+      "sha256": "a05895ca844553a8ff718f79f6684fee2151c1a2896a1c87e23167e5e2999cfd"
+    },
+    {
+      "path": "src/compiler/runtime.mjs",
+      "blobSha": "ba5950d6c11f05a7dcd000b2658304052f76f7c2",
+      "utf8Bytes": 123597,
+      "sha256": "62e6dc0578ef64a30bae9c96e6ac092f9ee6569339bcef4a015a49d0f402400e"
+    },
+    {
+      "path": "src/compiler/compact.mjs",
+      "blobSha": "185bf8a560cc203dddb2fdb15f5ea31266bf06b6",
+      "utf8Bytes": 33149,
+      "sha256": "318dcffdcdee543478d87ba130f390f75ff2afbffcce633275bbd28c1270fa23"
+    },
+    {
+      "path": "src/compiler/compact-platforms.mjs",
+      "blobSha": "36f18ee78fb2c2f3bbe3c2a90e7e444d85a33b62",
+      "utf8Bytes": 13675,
+      "sha256": "f954604b0c2f844ac7130d97e685ca62f28d65f79e264436bd5e64e9620f8662"
+    },
+    {
+      "path": "src/compiler/extended-platforms.mjs",
+      "blobSha": "50ce8724b706915ef1300faf06d7b4b4665eb355",
+      "utf8Bytes": 8475,
+      "sha256": "197a8a25b7596660d6c3221ce9b78d986d2ae35758ec17377cc349792b8272ba"
+    },
+    {
+      "path": "src/compiler/sdk-platform.mjs",
+      "blobSha": "8927b69571cfef12ffe70c610bad2d6488c486dd",
+      "utf8Bytes": 4306,
+      "sha256": "7a115271d481174e6b73bd0358b3e76a1c14029751292355b7377f576420c1fe"
+    },
+    {
+      "path": "src/compiler/freestanding-platforms.mjs",
+      "blobSha": "33e27702d470478d86b0ff5291356ee7c276cbd4",
+      "utf8Bytes": 3263,
+      "sha256": "8f9708d78bce238327ce3f2d2d510739f49b76c5a750ef4c307380b925a53484"
+    },
+    {
+      "path": "src/compiler/sdk-boards.json",
+      "blobSha": "0ca2f259fc102eba3119e2111912bd8df465467a",
+      "utf8Bytes": 8125,
+      "sha256": "ed8d7f0e1059b1bf1c8daaeefe1c6e4b57f060bea3f65af1ac6ba4a5452ba40d"
+    },
+    {
+      "path": "src/compiler-target-catalog.mjs",
+      "blobSha": "ed69c77da6a5f059e7b37423bc95ef8051c3288e",
+      "utf8Bytes": 5978,
+      "sha256": "0fcb2554da38a1e803d1be886544e8639fc5ba22743d72670b79caebcecd554c"
+    },
+    {
+      "path": "src/detokenize.mjs",
+      "blobSha": "f6f77d7edbb3a75092961d12e1e91877464fe7d4",
+      "utf8Bytes": 7358,
+      "sha256": "e6ddb4c096df9039f361c4893da36b9784496851c792cfa1e2b56aa4c9d808de"
+    },
+    {
+      "path": "src/file-source.mjs",
+      "blobSha": "b7c737437b21e5957f31da1bfd65f8ee0696f54b",
+      "utf8Bytes": 2267,
+      "sha256": "57afeb292687aafb655a5b1ab520e00c5db075daffb0132d509b3ed80771d4b7"
+    },
+    {
+      "path": "tests/compiler-block-if-continuation-cases.mjs",
+      "ref": "b68396a880741700b1f520ed9d7b8f9ce564d837",
+      "blobSha": "a58e5c73e4ea985b419a3722495abcfadf64952b",
+      "sha256": "877ff84f64a749442e0cd01ac96d9b7325962876684ba563a37774cec110e862"
+    },
+    {
+      "path": "tests/compiler-block-if-continuation-core.test.mjs",
+      "ref": "a073c9f0cafae292c4497e043d8f0426262aa6c3",
+      "blobSha": "ada238eea0f7ce30726012b2e08587f11a6b6677",
+      "sha256": "8db7d782479cd61e0df587c6f964bec0512fb2693245933ef415f245c70d066d"
+    }
+  ],
+  "baselineFirstDiagnostics": [
+    {
+      "name": "SDLIDE",
+      "status": "refused",
+      "code": "unsupported-continuation",
+      "line": 1866,
+      "column": 67,
+      "message": "main.bas:1866:67: IF on a continued logical line is outside the compiled continuation subset"
+    },
+    {
+      "name": "TouchIDE",
+      "status": "refused",
+      "code": "unsupported-continuation",
+      "line": 397,
+      "column": 64,
+      "message": "main.bas:397:64: ON on a continued logical line is outside the compiled continuation subset"
+    }
+  ]
+}

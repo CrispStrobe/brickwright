@@ -7,7 +7,7 @@ export const MAX_DEBUG_BREAKPOINTS = 64;
 export const MAX_DEBUG_LINE = 0x7fffffff;
 export const MAX_DEBUG_COMMAND_BYTES = 2048;
 export const DEBUG_COMMANDS = Object.freeze([
-    'setBreakpoints', 'continue', 'step', 'next', 'stepOut', 'inspect', 'terminate', 'setBasicBreakpoints'
+    'setBreakpoints', 'continue', 'step', 'next', 'stepOut', 'inspect', 'terminate', 'setBasicBreakpoints', 'pause'
 ]);
 
 export function validateBreakpoints(lines, options = {}) {
@@ -47,7 +47,7 @@ export function parseDebugEvent(line) {
     let valid = object(event);
     if (valid && event.event === 'stopped') {
         valid = keys(event, ['event', 'reason', 'line', 'basicLine', 'depth']) &&
-            ['entry', 'step', 'breakpoint'].includes(event.reason) && integer(event.line) &&
+            ['entry', 'step', 'breakpoint', 'pause'].includes(event.reason) && integer(event.line) &&
             integer(event.basicLine, 0) && integer(event.depth, 0);
     } else if (valid && event.event === 'variables') {
         valid = keys(event, ['event', 'variables']) && Array.isArray(event.variables) &&

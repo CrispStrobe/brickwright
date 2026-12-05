@@ -1,0 +1,6 @@
+n%=0
+ON ERROR PRINT "E";ERR;":";REPORT$:IF n% THEN END ELSE n%=1:PRINT "second";:a%=INKEY(60000):PRINT "no"
+PRINT "first";
+a%=GET
+PRINT "no"
+END

@@ -1,0 +1,142 @@
+[
+  {
+    "name": "nested-local-restores-data-without-error-handlers",
+    "source": "DIM a{0%,1$}\na.0%=99:a.1$=\"outer\"\nPROCfirst\nPRINT ;a.0%;\":\";a.1$\nEND\nDEF PROCfirst\nLOCAL a{}\nDIM a{0%,1$}\na.0%=7:a.1$=\"first\"\nPROCsecond\nPRINT ;a.0%;\":\";a.1$\nENDPROC\nDEF PROCsecond\nLOCAL a{}\nDIM a{0%,1$}\na.0%=9:a.1$=\"second\"\nPRINT ;a.0%;\":\";a.1$\nENDPROC\n",
+    "refs": {
+      "native": {
+        "status": "completed",
+        "text": "9:second\r\n7:first\r\n99:outer\r\n",
+        "exitCode": 0
+      },
+      "wasm": {
+        "status": "completed",
+        "text": "9:second\r\n7:first\r\n99:outer\r\n",
+        "exitCode": 0
+      }
+    }
+  },
+  {
+    "name": "private-retains-values-and-restores-caller",
+    "source": "DIM a{0%,1$}\na.0%=99:a.1$=\"outer\"\nPROCprivate(1):PROCprivate(0)\nPRINT ;a.0%;\":\";a.1$\nEND\nDEF PROCprivate(first%)\nPRIVATE a{}\nIF first% THEN DIM a{0%,1$}:a.0%=5:a.1$=\"v\"\na.0%+=1:a.1$+=\"!\"\nPRINT ;a.0%;\":\";a.1$\nENDPROC\n",
+    "refs": {
+      "native": {
+        "status": "completed",
+        "text": "6:v!\r\n7:v!!\r\n99:outer\r\n",
+        "exitCode": 0
+      },
+      "wasm": {
+        "status": "completed",
+        "text": "6:v!\r\n7:v!!\r\n99:outer\r\n",
+        "exitCode": 0
+      }
+    }
+  },
+  {
+    "name": "private-null-stays-catchable-and-restores-dimensioned-local",
+    "source": "DIM a{0%}\na.0%=99\nPROCouter\nPRINT ;a.0%\nEND\nDEF PROCouter\nLOCAL a{}\nDIM a{0%}\na.0%=7\nPROCprivate\nPRINT ;a.0%\nENDPROC\nDEF PROCprivate\nPRIVATE a{}\nON ERROR LOCAL PRINT ;ERR;\":\";REPORT$:ENDPROC\nPRINT a.0%\nENDPROC\n",
+    "refs": {
+      "native": {
+        "status": "completed",
+        "text": "26:No such variable\r\n7\r\n99\r\n",
+        "exitCode": 0
+      },
+      "wasm": {
+        "status": "completed",
+        "text": "26:No such variable\r\n7\r\n99\r\n",
+        "exitCode": 0
+      }
+    }
+  },
+  {
+    "name": "parameter-and-local-aliases-restore-without-error-handlers",
+    "source": "DIM a{0%,1$},p{0%,1$}\na.0%=7:a.1$=\"actual\":p.0%=11:p.1$=\"caller\"\nPROCuse(a{})\nPRINT ;a.0%;\":\";a.1$;\":\";p.0%;\":\";p.1$\nEND\nDEF PROCuse(p{})\np.0%+=1:p.1$+=\"!\"\nLOCAL p{}\nDIM p{0%,1$}\np.0%=9:p.1$=\"local\"\nPRINT ;p.0%;\":\";p.1$\nENDPROC\n",
+    "refs": {
+      "native": {
+        "status": "completed",
+        "text": "9:local\r\n8:actual!:11:caller\r\n",
+        "exitCode": 0
+      },
+      "wasm": {
+        "status": "completed",
+        "text": "9:local\r\n8:actual!:11:caller\r\n",
+        "exitCode": 0
+      }
+    }
+  },
+  {
+    "name": "returned-local-restores-absent-global",
+    "source": "PROCsetup\nON ERROR PRINT ;ERR;\":\";REPORT$:END\nPRINT a.0%\nEND\nDEF PROCsetup\nLOCAL a{}\nDIM a{0%}\na.0%=7\nENDPROC\n",
+    "refs": {
+      "native": {
+        "status": "completed",
+        "text": "26:No such variable\r\n",
+        "exitCode": 0
+      },
+      "wasm": {
+        "status": "completed",
+        "text": "26:No such variable\r\n",
+        "exitCode": 0
+      }
+    }
+  },
+  {
+    "name": "direct-local-null-prototype-preserves-bad-dim",
+    "source": "10 PROCtest\n20 END\n30 DEF PROCtest\n40 LOCAL p{}\n50 ON ERROR LOCAL PRINT ;ERR;\":\";ERL;\":\";REPORT$:ENDPROC\n90 DIM a{0{}=p{}}\n100 ENDPROC\n",
+    "refs": {
+      "native": {
+        "status": "completed",
+        "text": "10:90:Bad DIM statement\r\n",
+        "exitCode": 0
+      },
+      "wasm": {
+        "status": "completed",
+        "text": "10:90:Bad DIM statement\r\n",
+        "exitCode": 0
+      }
+    }
+  },
+  {
+    "name": "private-null-repeated-entry-preserves-caller",
+    "source": "DIM a{0%}\na.0%=99\nPROCprivate:PROCprivate\nPRINT ;a.0%\nEND\nDEF PROCprivate\nPRIVATE a{}\nON ERROR LOCAL PRINT ;ERR;\":\";REPORT$:ENDPROC\nPRINT a.0%\nENDPROC\n",
+    "refs": {
+      "native": {
+        "status": "completed",
+        "text": "26:No such variable\r\n26:No such variable\r\n99\r\n",
+        "exitCode": 0
+      },
+      "wasm": {
+        "status": "completed",
+        "text": "26:No such variable\r\n26:No such variable\r\n99\r\n",
+        "exitCode": 0
+      }
+    }
+  },
+  {
+    "name": "local-null-dimension-in-nested-call-becomes-usable",
+    "source": "PROCouter\nEND\nDEF PROCouter\nLOCAL a{}\nPROCdimension\nPRINT ;a.0%\nENDPROC\nDEF PROCdimension\nDIM a{0%}\na.0%=7\nENDPROC\n",
+    "refs": {
+      "native": {
+        "status": "host-error",
+        "text": "",
+        "error": {
+          "kind": "host",
+          "message": "Native backend exited without a valid completion (exit null, signal SIGSEGV)"
+        },
+        "exitCode": null
+      },
+      "wasm": {
+        "status": "error",
+        "text": "3.45845952E-3230",
+        "error": {
+          "code": 28,
+          "message": "Bad hex or binary",
+          "basicLine": 6,
+          "kind": "basic",
+          "line": 6,
+          "filename": "local-null-dimension-in-nested-call-becomes-usable.bas"
+        },
+        "exitCode": 1
+      }
+    }
+  }
+]

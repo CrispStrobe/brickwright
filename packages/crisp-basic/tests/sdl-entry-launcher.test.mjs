@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {execFileSync, spawn, spawnSync} from 'node:child_process';
-import {chmod, mkdir, mkdtemp, readFile, readdir, rm, writeFile} from 'node:fs/promises';
+import {chmod, mkdir, mkdtemp, open, readFile, readdir, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -41,8 +41,18 @@ test('native entry descriptor rejects truncation, path escapes, controls and tra
     await writeFile(source, '#include "launch-entry.h"\nint main(void) { char path[CRISP_SDL_ENTRY_CAPACITY]; ' +
         'if (!crisp_sdl_read_entry(stdin,path,sizeof(path))) return 125; puts(path); return 0; }\n');
     compile(source, binary, ['-I', join(root, 'sdl')]);
+    const descriptor = join(directory, 'entry.bin');
+    const run = async input => {
+        await writeFile(descriptor, input);
+        const file = await open(descriptor, 'r');
+        try {
+            return spawnSync(binary, [], {stdio: [file.fd, 'pipe', 'pipe'], encoding: 'utf8',
+                timeout: 5000, killSignal: 'SIGKILL'});
+        } finally { await file.close(); }
+    };
     const valid = Buffer.from(header + entry + '\n');
-    const accepted = spawnSync(binary, [], {input: valid, encoding: 'utf8'});
+    const accepted = await run(valid);
+    assert.ifError(accepted.error);
     assert.equal(accepted.status, 0, accepted.stderr); assert.equal(accepted.stdout, entry + '\n');
     const invalid = [Buffer.alloc(0), ...Array.from({length: valid.length - 1}, (_, index) => valid.subarray(0, index + 1)),
         Buffer.from(header.replace('binary', 'text') + entry + '\n'), Buffer.from(header + entry + '\nextra'),
@@ -50,7 +60,7 @@ test('native entry descriptor rejects truncation, path escapes, controls and tra
             'program/editor', 'runtime/editor\0bbc', 'runtime/editor\rbcc', 'runtime/C:editor', 'runtime/a\\b',
             'runtime/' + 'a'.repeat(993)].map(path => Buffer.from(header + path + '\n'))];
     for (const input of invalid) {
-        const result = spawnSync(binary, [], {input, encoding: 'utf8'});
+        const result = await run(input);
         assert.ifError(result.error); assert.equal(result.status, 125, input.toString('hex')); assert.equal(result.stdout, '');
     }
 });

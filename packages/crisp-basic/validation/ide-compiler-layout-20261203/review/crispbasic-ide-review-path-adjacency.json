@@ -1,0 +1,130 @@
+[
+  {
+    "source": "DIM a{0{x%}}\na.0{}.x%=7:PRINT a.0{}.x%\n",
+    "reference": {
+      "status": "completed",
+      "output": "         7\r\n"
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "source": "DIM a{0{x%}}\na.0{} .x%=7:PRINT a.0.x%\n",
+    "reference": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 4,
+        "message": "Mistake",
+        "basicLine": 2,
+        "line": 2,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "source": "DIM a{0{x%}}\na.0{ }.x%=7:PRINT a.0.x%\n",
+    "reference": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 4,
+        "message": "Mistake",
+        "basicLine": 2,
+        "line": 2,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "source": "DIM a{0{x%}}\na.0{}. x%=7:PRINT a.0.x%\n",
+    "reference": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 26,
+        "message": "No such variable",
+        "basicLine": 2,
+        "line": 2,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "source": "DIM a{x{0%}}\na .x.0%=7:PRINT a.x.0%\n",
+    "reference": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 4,
+        "message": "Mistake",
+        "basicLine": 2,
+        "line": 2,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "source": "DIM a{x{0%}}\na. x.0%=7:PRINT a.x.0%\n",
+    "reference": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 26,
+        "message": "No such variable",
+        "basicLine": 2,
+        "line": 2,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "source": "DIM a{x{0%}}\na.x{}.0%=7:PRINT a.x{}.0%\n",
+    "reference": {
+      "status": "completed",
+      "output": "         7\r\n"
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "source": "DIM a{x{0%}}\na.x{ }.0%=7:PRINT a.x{}.0%\n",
+    "reference": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 4,
+        "message": "Mistake",
+        "basicLine": 2,
+        "line": 2,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  }
+]

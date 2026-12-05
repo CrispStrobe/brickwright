@@ -6,6 +6,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import test from 'node:test';
 import {compileSource, CompileError} from '../src/compiler/index.mjs';
+import {CANONICAL_COMPILER_TARGETS} from './fixtures/compiler-target-cases.mjs';
 import {listCompilerTargets} from '../src/compiler-targets.mjs';
 import {structureDelimiterRefusals} from './compiler-continuation-cases.mjs';
 
@@ -30,9 +31,9 @@ async function execute(t, code, numericProfile) {
     return result;
 }
 
-test('all 37 compiler targets emit conventional integer continuations through the shared parser', () => {
+test('all compiler targets emit conventional integer continuations through the shared parser', () => {
     const targets = listCompilerTargets();
-    assert.equal(targets.length, 37);
+    assert.equal(targets.length, CANONICAL_COMPILER_TARGETS.length);
     for (const target of targets) {
         const result = compileSource(integerProgram, {target: target.id});
         assert.equal(result.metadata.target, target.id);
@@ -92,7 +93,7 @@ test('continuation diagnostics preserve numbered source positions and the unchan
     const code = source('10 value%=1+' + slash, '', '90 ' + slash + '2', '150 PRINT value%', '200 END');
     const result = compileSource(code, {filename: 'numbered.bas'});
     assert.deepEqual(result.sourceMap, {10: 1, 90: 3, 150: 4, 200: 5});
-    assert.throws(() => compileSource(code.replace('\\2', '\\EVAL("2")'), {filename: 'numbered.bas'}), error => {
+    assert.throws(() => compileSource(code.replace('\\2', '\\USR(2)'), {filename: 'numbered.bas'}), error => {
         assert.ok(error instanceof CompileError);
         assert.equal(error.filename, 'numbered.bas');
         assert.equal(error.code, 'forbidden-feature');
@@ -112,7 +113,7 @@ test('string contents at continuation boundaries cannot be mistaken for compound
 });
 
 
-test('continued DIM structure delimiters fail at the join marker on all 38 targets', () => {
+test('continued DIM structure delimiters fail at the join marker on all targets', () => {
     for (const target of listCompilerTargets()) for (const fixture of structureDelimiterRefusals) {
         assert.throws(() => compileSource(fixture.source, {target: target.id, filename: 'continued-struct.bas'}),
             error => error instanceof CompileError && error.code === 'unsupported-continuation' &&

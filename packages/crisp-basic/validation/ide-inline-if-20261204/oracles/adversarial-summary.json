@@ -1,0 +1,39 @@
+{
+  "programs": 40,
+  "referenceExecutions": 80,
+  "compiledExecutions": 70,
+  "expectedRefusals": 10,
+  "mismatches": [],
+  "compilerInputs": [
+    {
+      "path": "src/compiler/index.mjs",
+      "sha256": "0a36aae2d7331d182007de3a3a358539a7f638fca8a690df4ce3a47bb534f79e"
+    },
+    {
+      "path": "src/compiler/compact.mjs",
+      "sha256": "206fb915f67205e235fef51a84e24e83713144781e48f4fd974bdadafa1304e9"
+    },
+    {
+      "path": "src/compiler/runtime.mjs",
+      "sha256": "62e6dc0578ef64a30bae9c96e6ac092f9ee6569339bcef4a015a49d0f402400e"
+    }
+  ],
+  "files": [
+    {
+      "path": "adversarial.mjs",
+      "sha256": "b00764a6a026704fa347ff5a3619ce5db7ac4199bff373846abc2decff852464"
+    },
+    {
+      "path": "adversarial-results.json",
+      "sha256": "3a8f2a8863e58d2b04227b54e12bb09af8e3e165babd27122f4b235a74dbede5"
+    },
+    {
+      "path": "legacy-fixture.mjs",
+      "sha256": "f0ed733a26fe609b434ffad207dd3a84b3bd319c1c85878ae37e7b56e65aefd4"
+    },
+    {
+      "path": "legacy-fixture.json",
+      "sha256": "5b2671063def9b6b583a30aaad29a885a74fd13ab0f63b52e10e8429b4f661eb"
+    }
+  ]
+}

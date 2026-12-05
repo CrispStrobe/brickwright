@@ -1,0 +1,1724 @@
+[
+ {
+  "id": "arg-ON-0",
+  "source": "*ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC \nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-ON-0.bas"
+  }
+ },
+ {
+  "id": "arg-ON-1",
+  "source": "*ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-ON-1.bas"
+  }
+ },
+ {
+  "id": "arg-ON-2",
+  "source": "*ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-ON-2.bas"
+  }
+ },
+ {
+  "id": "arg-ON-3",
+  "source": "*ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC on\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-ON-3.bas"
+  }
+ },
+ {
+  "id": "arg-ON-4",
+  "source": "*ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC off\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-ON-4.bas"
+  }
+ },
+ {
+  "id": "arg-ON-5",
+  "source": "*ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC oFf\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-ON-5.bas"
+  }
+ },
+ {
+  "id": "arg-ON-6",
+  "source": "*ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC O\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-ON-6.bas"
+  }
+ },
+ {
+  "id": "arg-ON-7",
+  "source": "*ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC OX\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-ON-7.bas"
+  }
+ },
+ {
+  "id": "arg-ON-8",
+  "source": "*ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC OF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-ON-8.bas"
+  }
+ },
+ {
+  "id": "arg-ON-9",
+  "source": "*ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC OFFX\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-ON-9.bas"
+  }
+ },
+ {
+  "id": "arg-ON-10",
+  "source": "*ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC ON 1\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-ON-10.bas"
+  }
+ },
+ {
+  "id": "arg-ON-11",
+  "source": "*ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC O 1\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-ON-11.bas"
+  }
+ },
+ {
+  "id": "arg-ON-12",
+  "source": "*ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC O\t1\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-ON-12.bas"
+  }
+ },
+ {
+  "id": "arg-ON-13",
+  "source": "*ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC 0\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-ON-13.bas"
+  }
+ },
+ {
+  "id": "arg-ON-14",
+  "source": "*ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC 1\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-ON-14.bas"
+  }
+ },
+ {
+  "id": "arg-ON-15",
+  "source": "*ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC 00\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-ON-15.bas"
+  }
+ },
+ {
+  "id": "arg-ON-16",
+  "source": "*ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC 10\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-ON-16.bas"
+  }
+ },
+ {
+  "id": "arg-ON-17",
+  "source": "*ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC F\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-ON-17.bas"
+  }
+ },
+ {
+  "id": "arg-ON-18",
+  "source": "*ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC FF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-ON-18.bas"
+  }
+ },
+ {
+  "id": "arg-ON-19",
+  "source": "*ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC G\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-ON-19.bas"
+  }
+ },
+ {
+  "id": "arg-ON-20",
+  "source": "*ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC x\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-ON-20.bas"
+  }
+ },
+ {
+  "id": "arg-ON-21",
+  "source": "*ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC 0x\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-ON-21.bas"
+  }
+ },
+ {
+  "id": "arg-ON-22",
+  "source": "*ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC 0x1\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-ON-22.bas"
+  }
+ },
+ {
+  "id": "arg-ON-23",
+  "source": "*ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC 0X0\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-ON-23.bas"
+  }
+ },
+ {
+  "id": "arg-ON-24",
+  "source": "*ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC 0xg\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-ON-24.bas"
+  }
+ },
+ {
+  "id": "arg-ON-25",
+  "source": "*ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC -1\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-ON-25.bas"
+  }
+ },
+ {
+  "id": "arg-ON-26",
+  "source": "*ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC -0\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-ON-26.bas"
+  }
+ },
+ {
+  "id": "arg-ON-27",
+  "source": "*ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC +1\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-ON-27.bas"
+  }
+ },
+ {
+  "id": "arg-ON-28",
+  "source": "*ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC +\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-ON-28.bas"
+  }
+ },
+ {
+  "id": "arg-ON-29",
+  "source": "*ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC -\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-ON-29.bas"
+  }
+ },
+ {
+  "id": "arg-ON-30",
+  "source": "*ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC \t1\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-ON-30.bas"
+  }
+ },
+ {
+  "id": "arg-ON-31",
+  "source": "*ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC \tOFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-ON-31.bas"
+  }
+ },
+ {
+  "id": "arg-ON-32",
+  "source": "*ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC OFF:PRINT 5\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-ON-32.bas"
+  }
+ },
+ {
+  "id": "arg-ON-33",
+  "source": "*ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC OFF ELSE *ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-ON-33.bas"
+  }
+ },
+ {
+  "id": "arg-ON-34",
+  "source": "*ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC 12345678\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-ON-34.bas"
+  }
+ },
+ {
+  "id": "arg-ON-35",
+  "source": "*ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC 00000000001\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-ON-35.bas"
+  }
+ },
+ {
+  "id": "arg-ON-36",
+  "source": "*ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC FFFFFFFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-ON-36.bas"
+  }
+ },
+ {
+  "id": "arg-ON-37",
+  "source": "*ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC 1 2\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-ON-37.bas"
+  }
+ },
+ {
+  "id": "form-ON-0",
+  "source": "*ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*esc OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-form-ON-0.bas"
+  }
+ },
+ {
+  "id": "form-ON-1",
+  "source": "*ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*Esc 1\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-form-ON-1.bas"
+  }
+ },
+ {
+  "id": "form-ON-2",
+  "source": "*ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ES. OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-form-ON-2.bas"
+  }
+ },
+ {
+  "id": "form-ON-3",
+  "source": "*ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*es.0\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-form-ON-3.bas"
+  }
+ },
+ {
+  "id": "form-ON-4",
+  "source": "*ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC.OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-form-ON-4.bas"
+  }
+ },
+ {
+  "id": "form-ON-5",
+  "source": "*ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESCOFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-form-ON-5.bas"
+  }
+ },
+ {
+  "id": "form-ON-6",
+  "source": "*ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC1\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-form-ON-6.bas"
+  }
+ },
+ {
+  "id": "form-ON-7",
+  "source": "*ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*escon\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-form-ON-7.bas"
+  }
+ },
+ {
+  "id": "form-ON-8",
+  "source": "*ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*  ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-form-ON-8.bas"
+  }
+ },
+ {
+  "id": "form-ON-9",
+  "source": "*ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC   ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-form-ON-9.bas"
+  }
+ },
+ {
+  "id": "form-ON-10",
+  "source": "*ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-form-ON-10.bas"
+  }
+ },
+ {
+  "id": "arg-OFF-0",
+  "source": "*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC \nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-OFF-0.bas"
+  }
+ },
+ {
+  "id": "arg-OFF-1",
+  "source": "*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-OFF-1.bas"
+  }
+ },
+ {
+  "id": "arg-OFF-2",
+  "source": "*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-OFF-2.bas"
+  }
+ },
+ {
+  "id": "arg-OFF-3",
+  "source": "*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC on\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-OFF-3.bas"
+  }
+ },
+ {
+  "id": "arg-OFF-4",
+  "source": "*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC off\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-OFF-4.bas"
+  }
+ },
+ {
+  "id": "arg-OFF-5",
+  "source": "*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC oFf\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-OFF-5.bas"
+  }
+ },
+ {
+  "id": "arg-OFF-6",
+  "source": "*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC O\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-OFF-6.bas"
+  }
+ },
+ {
+  "id": "arg-OFF-7",
+  "source": "*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC OX\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-OFF-7.bas"
+  }
+ },
+ {
+  "id": "arg-OFF-8",
+  "source": "*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC OF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-OFF-8.bas"
+  }
+ },
+ {
+  "id": "arg-OFF-9",
+  "source": "*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC OFFX\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-OFF-9.bas"
+  }
+ },
+ {
+  "id": "arg-OFF-10",
+  "source": "*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC ON 1\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-OFF-10.bas"
+  }
+ },
+ {
+  "id": "arg-OFF-11",
+  "source": "*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC O 1\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-OFF-11.bas"
+  }
+ },
+ {
+  "id": "arg-OFF-12",
+  "source": "*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC O\t1\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-OFF-12.bas"
+  }
+ },
+ {
+  "id": "arg-OFF-13",
+  "source": "*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC 0\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-OFF-13.bas"
+  }
+ },
+ {
+  "id": "arg-OFF-14",
+  "source": "*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC 1\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-OFF-14.bas"
+  }
+ },
+ {
+  "id": "arg-OFF-15",
+  "source": "*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC 00\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-OFF-15.bas"
+  }
+ },
+ {
+  "id": "arg-OFF-16",
+  "source": "*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC 10\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-OFF-16.bas"
+  }
+ },
+ {
+  "id": "arg-OFF-17",
+  "source": "*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC F\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-OFF-17.bas"
+  }
+ },
+ {
+  "id": "arg-OFF-18",
+  "source": "*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC FF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-OFF-18.bas"
+  }
+ },
+ {
+  "id": "arg-OFF-19",
+  "source": "*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC G\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-OFF-19.bas"
+  }
+ },
+ {
+  "id": "arg-OFF-20",
+  "source": "*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC x\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-OFF-20.bas"
+  }
+ },
+ {
+  "id": "arg-OFF-21",
+  "source": "*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC 0x\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-OFF-21.bas"
+  }
+ },
+ {
+  "id": "arg-OFF-22",
+  "source": "*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC 0x1\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-OFF-22.bas"
+  }
+ },
+ {
+  "id": "arg-OFF-23",
+  "source": "*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC 0X0\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-OFF-23.bas"
+  }
+ },
+ {
+  "id": "arg-OFF-24",
+  "source": "*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC 0xg\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-OFF-24.bas"
+  }
+ },
+ {
+  "id": "arg-OFF-25",
+  "source": "*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC -1\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-OFF-25.bas"
+  }
+ },
+ {
+  "id": "arg-OFF-26",
+  "source": "*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC -0\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-OFF-26.bas"
+  }
+ },
+ {
+  "id": "arg-OFF-27",
+  "source": "*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC +1\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-OFF-27.bas"
+  }
+ },
+ {
+  "id": "arg-OFF-28",
+  "source": "*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC +\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-OFF-28.bas"
+  }
+ },
+ {
+  "id": "arg-OFF-29",
+  "source": "*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC -\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-OFF-29.bas"
+  }
+ },
+ {
+  "id": "arg-OFF-30",
+  "source": "*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC \t1\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-OFF-30.bas"
+  }
+ },
+ {
+  "id": "arg-OFF-31",
+  "source": "*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC \tOFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-OFF-31.bas"
+  }
+ },
+ {
+  "id": "arg-OFF-32",
+  "source": "*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC OFF:PRINT 5\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-OFF-32.bas"
+  }
+ },
+ {
+  "id": "arg-OFF-33",
+  "source": "*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC OFF ELSE *ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-OFF-33.bas"
+  }
+ },
+ {
+  "id": "arg-OFF-34",
+  "source": "*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC 12345678\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-OFF-34.bas"
+  }
+ },
+ {
+  "id": "arg-OFF-35",
+  "source": "*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC 00000000001\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-OFF-35.bas"
+  }
+ },
+ {
+  "id": "arg-OFF-36",
+  "source": "*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC FFFFFFFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-OFF-36.bas"
+  }
+ },
+ {
+  "id": "arg-OFF-37",
+  "source": "*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC 1 2\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-arg-OFF-37.bas"
+  }
+ },
+ {
+  "id": "form-OFF-0",
+  "source": "*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*esc OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-form-OFF-0.bas"
+  }
+ },
+ {
+  "id": "form-OFF-1",
+  "source": "*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*Esc 1\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-form-OFF-1.bas"
+  }
+ },
+ {
+  "id": "form-OFF-2",
+  "source": "*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ES. OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-form-OFF-2.bas"
+  }
+ },
+ {
+  "id": "form-OFF-3",
+  "source": "*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*es.0\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-form-OFF-3.bas"
+  }
+ },
+ {
+  "id": "form-OFF-4",
+  "source": "*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC.OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-form-OFF-4.bas"
+  }
+ },
+ {
+  "id": "form-OFF-5",
+  "source": "*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESCOFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-form-OFF-5.bas"
+  }
+ },
+ {
+  "id": "form-OFF-6",
+  "source": "*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC1\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-form-OFF-6.bas"
+  }
+ },
+ {
+  "id": "form-OFF-7",
+  "source": "*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*escon\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-form-OFF-7.bas"
+  }
+ },
+ {
+  "id": "form-OFF-8",
+  "source": "*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*  ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-form-OFF-8.bas"
+  }
+ },
+ {
+  "id": "form-OFF-9",
+  "source": "*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC   ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-form-OFF-9.bas"
+  }
+ },
+ {
+  "id": "form-OFF-10",
+  "source": "*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-form-OFF-10.bas"
+  }
+ },
+ {
+  "id": "then-else-0-ON",
+  "source": "*ESC ON\nIF 0 THEN *ESC OFF ELSE *ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-then-else-0-ON.bas"
+  }
+ },
+ {
+  "id": "bare-else-0-ON",
+  "source": "*ESC ON\nIF 0 ELSE *ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-bare-else-0-ON.bas"
+  }
+ },
+ {
+  "id": "bare-else-on-0-ON",
+  "source": "*ESC ON\nIF 0 ELSE *ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-bare-else-on-0-ON.bas"
+  }
+ },
+ {
+  "id": "then-0-ON",
+  "source": "*ESC ON\nIF 0 THEN *ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-then-0-ON.bas"
+  }
+ },
+ {
+  "id": "then-else-0-OFF",
+  "source": "*ESC OFF\nIF 0 THEN *ESC OFF ELSE *ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-then-else-0-OFF.bas"
+  }
+ },
+ {
+  "id": "bare-else-0-OFF",
+  "source": "*ESC OFF\nIF 0 ELSE *ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-bare-else-0-OFF.bas"
+  }
+ },
+ {
+  "id": "bare-else-on-0-OFF",
+  "source": "*ESC OFF\nIF 0 ELSE *ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-bare-else-on-0-OFF.bas"
+  }
+ },
+ {
+  "id": "then-0-OFF",
+  "source": "*ESC OFF\nIF 0 THEN *ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-then-0-OFF.bas"
+  }
+ },
+ {
+  "id": "then-else-1-ON",
+  "source": "*ESC ON\nIF 1 THEN *ESC OFF ELSE *ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-then-else-1-ON.bas"
+  }
+ },
+ {
+  "id": "bare-else-1-ON",
+  "source": "*ESC ON\nIF 1 ELSE *ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-bare-else-1-ON.bas"
+  }
+ },
+ {
+  "id": "bare-else-on-1-ON",
+  "source": "*ESC ON\nIF 1 ELSE *ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-bare-else-on-1-ON.bas"
+  }
+ },
+ {
+  "id": "then-1-ON",
+  "source": "*ESC ON\nIF 1 THEN *ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-then-1-ON.bas"
+  }
+ },
+ {
+  "id": "then-else-1-OFF",
+  "source": "*ESC OFF\nIF 1 THEN *ESC OFF ELSE *ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-then-else-1-OFF.bas"
+  }
+ },
+ {
+  "id": "bare-else-1-OFF",
+  "source": "*ESC OFF\nIF 1 ELSE *ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-bare-else-1-OFF.bas"
+  }
+ },
+ {
+  "id": "bare-else-on-1-OFF",
+  "source": "*ESC OFF\nIF 1 ELSE *ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-bare-else-on-1-OFF.bas"
+  }
+ },
+ {
+  "id": "then-1-OFF",
+  "source": "*ESC OFF\nIF 1 THEN *ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-then-1-OFF.bas"
+  }
+ },
+ {
+  "id": "colon-swallows",
+  "source": "PRINT \"a\":*ESC OFF:PRINT \"b\"\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "a\n",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-colon-swallows.bas"
+  }
+ },
+ {
+  "id": "colon-spaces",
+  "source": "PRINT \"a\" :   *ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "a\n",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-colon-spaces.bas"
+  }
+ },
+ {
+  "id": "leading-spaces",
+  "source": "   *ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-leading-spaces.bas"
+  }
+ },
+ {
+  "id": "multiply",
+  "source": "x%=2:y%=x% *3:PRINT ;y%\nPRINT 2 *3\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n",
+  "status": "error",
+  "output": "6\n         6\nF",
+  "error": {
+   "code": 255,
+   "message": "System variables are not available in the CrispBASIC WASM backend",
+   "basicLine": 3,
+   "kind": "basic",
+   "line": 3,
+   "filename": "escape-multiply.bas"
+  }
+ },
+ {
+  "id": "comment",
+  "source": "*|*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*  \nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-comment.bas"
+  }
+ },
+ {
+  "id": "quoted",
+  "source": "*ESC OFF \"\nPRINT \"F\";-((@flags% AND &40000000)<>0)\n*ESC \"OFF\"\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPRINT \"end\"\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-quoted.bas"
+  }
+ },
+ {
+  "id": "proc-state",
+  "source": "*ESC OFF\nPROCon\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPROCoff\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nEND\nDEF PROCon\n*ESC ON\nENDPROC\nDEF PROCoff\n*ESC OFF\nENDPROC\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-proc-state.bas"
+  }
+ },
+ {
+  "id": "loop",
+  "source": "FOR i%=1 TO 3\nIF i% AND 1 THEN *ESC OFF ELSE *ESC ON\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nNEXT\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 2,
+   "kind": "basic",
+   "line": 2,
+   "filename": "escape-loop.bas"
+  }
+ },
+ {
+  "id": "ide-sequence",
+  "source": "*ESC OFF\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nF%=-1\nPROCbox(0)\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nPROCbox(&40000000)\nPRINT \"F\";-((@flags% AND &40000000)<>0)\nEND\nDEF PROCbox(F%)\n*ESC OFF\nIF F% AND &40000000 ELSE *ESC ON\nENDPROC\n",
+  "status": "error",
+  "output": "",
+  "error": {
+   "code": 255,
+   "message": "OSCLI is unavailable in the restricted host",
+   "basicLine": 1,
+   "kind": "basic",
+   "line": 1,
+   "filename": "escape-ide-sequence.bas"
+  }
+ }
+]

@@ -1,0 +1,180 @@
+{
+  "replayRevision": "8ac3d253bec758acbea317a55887e397bb0b6fc5",
+  "originalArtifactRevision": "a14ee6880e332ab426ef3a2a0141031d4fd13a35",
+  "mode": "reuse",
+  "runs": [
+    {
+      "name": "node",
+      "args": [
+        "node",
+        "scripts/verify-compiled-wasm.mjs",
+        "--reuse",
+        "--error-trapping",
+        "--directory",
+        "/workspace/scratch/a18abdc991a2/crispbasic/.build/compiled-wasm-replay-8ac3d253"
+      ],
+      "status": 0,
+      "elapsedSeconds": 9.858,
+      "log": "inline-generated-wasm-replay-node-8ac3d253.log",
+      "logSha256": "228ece1b136b7393941f6b282c2cbd5198289ff563c25ac50a6cc9f4bb65af1d"
+    },
+    {
+      "name": "chromium",
+      "args": [
+        "node",
+        "scripts/test-compiled-wasm-browser.mjs",
+        "--error-trapping",
+        "--directory",
+        "/workspace/scratch/a18abdc991a2/crispbasic/.build/compiled-wasm-replay-8ac3d253"
+      ],
+      "status": 0,
+      "elapsedSeconds": 11.786,
+      "log": "inline-generated-wasm-replay-chromium-8ac3d253.log",
+      "logSha256": "29f24aeb7f858cb43d7fc62d23eb98f20d1047c24d10eab7522cc86dedf5e5a9"
+    },
+    {
+      "name": "firefox",
+      "args": [
+        "node",
+        "scripts/test-compiled-wasm-browser.mjs",
+        "--error-trapping",
+        "--directory",
+        "/workspace/scratch/a18abdc991a2/crispbasic/.build/compiled-wasm-replay-8ac3d253"
+      ],
+      "status": 0,
+      "elapsedSeconds": 31.942,
+      "log": "inline-generated-wasm-replay-firefox-8ac3d253.log",
+      "logSha256": "64b4f9404fd10f7666305c3a7f421af0f37ecb066afdb489432b7f123c41ed79"
+    },
+    {
+      "name": "webkit",
+      "args": [
+        "node",
+        "scripts/test-compiled-wasm-browser.mjs",
+        "--error-trapping",
+        "--directory",
+        "/workspace/scratch/a18abdc991a2/crispbasic/.build/compiled-wasm-replay-8ac3d253"
+      ],
+      "status": 0,
+      "elapsedSeconds": 20.791,
+      "log": "inline-generated-wasm-replay-webkit-8ac3d253.log",
+      "logSha256": "63c693745c65f9b75b681c61386b9d02a53c6d068bb2e62248cbec2d4725f8de"
+    }
+  ],
+  "changedPaths": [
+    "M\tPLAN.md",
+    "M\ttests/compiler-continuation-cases.mjs",
+    "M\ttests/compiler-inline-if-continuation-cases.mjs",
+    "M\tvalidation/ide-block-if-20261204/README.md",
+    "A\tvalidation/ide-block-if-20261204/recovered-local/array-errors-dim-string-native-exact-d719fac.log.gz",
+    "A\tvalidation/ide-block-if-20261204/recovered-local/baseline-runtime-identity.json",
+    "A\tvalidation/ide-block-if-20261204/recovered-local/block-if-core-wasm-exact-d719fac.log.gz",
+    "A\tvalidation/ide-block-if-20261204/recovered-local/block-if-core-wasm-initial.log.gz",
+    "A\tvalidation/ide-block-if-20261204/recovered-local/block-if-fresh-wasm-exact-d719fac.log.gz",
+    "A\tvalidation/ide-block-if-20261204/recovered-local/block-if-native-exact-d719fac.log.gz",
+    "A\tvalidation/ide-block-if-20261204/recovered-local/files.json",
+    "A\tvalidation/ide-block-if-20261204/recovered-local/full-native-parity-exact-d719fac.log.gz",
+    "A\tvalidation/ide-block-if-20261204/recovered-local/full-parity-exact-d719fac-results.json",
+    "A\tvalidation/ide-block-if-20261204/recovered-local/full-wasm-parity-exact-d719fac.log.gz",
+    "A\tvalidation/ide-block-if-20261204/recovered-local/native-build-receipt.json",
+    "A\tvalidation/ide-block-if-20261204/recovered-local/native-build.log.gz",
+    "A\tvalidation/ide-block-if-20261204/recovered-local/recovery-results.json",
+    "A\tvalidation/ide-block-if-20261204/recovered-local/wasm-artifact-provenance.json",
+    "A\tvalidation/ide-block-if-20261204/recovered-local/wasm-fresh-build-reproducibility.json",
+    "A\tvalidation/ide-block-if-20261204/recovered-local/wasm-fresh-build.log.gz",
+    "M\tvalidation/ide-inline-if-20261204/README.md",
+    "A\tvalidation/ide-inline-if-20261204/baseline-debug-lsan.log.gz",
+    "A\tvalidation/ide-inline-if-20261204/execution-checkpoint.json",
+    "A\tvalidation/ide-inline-if-20261204/first-full-parity/commands.json",
+    "A\tvalidation/ide-inline-if-20261204/first-full-parity/native-after-inputs.json.gz",
+    "A\tvalidation/ide-inline-if-20261204/first-full-parity/native-before-inputs.json.gz",
+    "A\tvalidation/ide-inline-if-20261204/first-full-parity/native-receipt.json",
+    "A\tvalidation/ide-inline-if-20261204/first-full-parity/native.log.gz",
+    "A\tvalidation/ide-inline-if-20261204/first-full-parity/receipts.json",
+    "A\tvalidation/ide-inline-if-20261204/first-full-parity/run-gates-initial.py",
+    "A\tvalidation/ide-inline-if-20261204/first-full-parity/run-gates.py",
+    "A\tvalidation/ide-inline-if-20261204/first-full-parity/wasm-before-inputs.json.gz",
+    "A\tvalidation/ide-inline-if-20261204/first-full-parity/wasm-receipt.json",
+    "A\tvalidation/ide-inline-if-20261204/first-full-parity/wasm.log.gz",
+    "A\tvalidation/ide-inline-if-20261204/generated-wasm/INLINE-WASM-RESULTS.md",
+    "A\tvalidation/ide-inline-if-20261204/generated-wasm/browser-results-firefox.json.gz",
+    "A\tvalidation/ide-inline-if-20261204/generated-wasm/browser-results-webkit.json.gz",
+    "A\tvalidation/ide-inline-if-20261204/generated-wasm/browser-results.json.gz",
+    "A\tvalidation/ide-inline-if-20261204/generated-wasm/browser-setup-provenance.json",
+    "A\tvalidation/ide-inline-if-20261204/generated-wasm/inline-generated-wasm-a14ee688-summary.json",
+    "A\tvalidation/ide-inline-if-20261204/generated-wasm/inline-generated-wasm-a14ee688.log.gz",
+    "A\tvalidation/ide-inline-if-20261204/generated-wasm/inline-generated-wasm-a14ee688.tar.gz",
+    "A\tvalidation/ide-inline-if-20261204/generated-wasm/inline-generated-wasm-browser-chromium-a14ee688.log.gz",
+    "A\tvalidation/ide-inline-if-20261204/generated-wasm/inline-generated-wasm-browser-firefox-a14ee688.log.gz",
+    "A\tvalidation/ide-inline-if-20261204/generated-wasm/inline-generated-wasm-browser-webkit-a14ee688.log.gz",
+    "A\tvalidation/ide-inline-if-20261204/generated-wasm/manifest.json",
+    "A\tvalidation/ide-inline-if-20261204/generated-wasm/node-results-linux-x64.json.gz",
+    "A\tvalidation/ide-inline-if-20261204/inline-full-compiler.log.gz",
+    "A\tvalidation/ide-inline-if-20261204/inline-workflow-tests.log.gz",
+    "A\tvalidation/ide-inline-if-20261204/legacy-inline-migration.log",
+    "A\tvalidation/ide-inline-if-20261204/legacy-inline-simple.json",
+    "A\tvalidation/ide-inline-if-20261204/ownership/README.md",
+    "A\tvalidation/ide-inline-if-20261204/ownership/lsan-host-probe.c",
+    "A\tvalidation/ide-inline-if-20261204/ownership/lsan-host-probe.stderr",
+    "A\tvalidation/ide-inline-if-20261204/ownership/original-programs.tar.gz",
+    "A\tvalidation/ide-inline-if-20261204/ownership/probe.log",
+    "A\tvalidation/ide-inline-if-20261204/ownership/probe.mjs",
+    "A\tvalidation/ide-inline-if-20261204/ownership/receipt.json",
+    "A\tvalidation/ide-inline-if-20261204/ownership/reference-anchors.json",
+    "A\tvalidation/ide-inline-if-20261204/ownership/results.json"
+  ],
+  "compilerHostAndMatrixScriptsUnchanged": true,
+  "finalGitHead": "8ac3d253bec758acbea317a55887e397bb0b6fc5",
+  "receiptsDirectory": "/workspace/scratch/a18abdc991a2/runtime-validation/inline-generated-wasm-replay-8ac3d253",
+  "artifactManifestSha256": "c23dc9b27df53a5860f00de679dbde9bf92357594238e63c50922a93e81bb405",
+  "artifactsRebuilt": false,
+  "changedFingerprintPaths": [
+    "tests/compiler-inline-if-continuation-cases.mjs"
+  ],
+  "nodeSummary": {
+    "status": "passed",
+    "programs": 56,
+    "executions": 224,
+    "nodeWasiReferences": 38,
+    "logicalBoardProfiles": 18,
+    "artifactSource": "verified-existing-artifacts"
+  },
+  "browserSummaries": [
+    {
+      "engine": "chromium",
+      "browserVersion": "151.0.7922.34",
+      "passed": true,
+      "tests": 58,
+      "executions": 224,
+      "sourceInputsUnchanged": true,
+      "manifestUnchanged": true,
+      "fixtureFilesUnchanged": true,
+      "receiptFile": "browser-results.json",
+      "receiptSha256": "8d96202f92e6130388d521ce02266b3930d05c601c927d1e2e1cf9de311287fb"
+    },
+    {
+      "engine": "firefox",
+      "browserVersion": "153.0",
+      "passed": true,
+      "tests": 58,
+      "executions": 224,
+      "sourceInputsUnchanged": true,
+      "manifestUnchanged": true,
+      "fixtureFilesUnchanged": true,
+      "receiptFile": "browser-results-firefox.json",
+      "receiptSha256": "3fe02b0b1c23597ffcafc76290fbbf2c7d76ccea223fc1b96ef7a8968d378e89"
+    },
+    {
+      "engine": "webkit",
+      "browserVersion": "26.5",
+      "passed": true,
+      "tests": 58,
+      "executions": 224,
+      "sourceInputsUnchanged": true,
+      "manifestUnchanged": true,
+      "fixtureFilesUnchanged": true,
+      "receiptFile": "browser-results-webkit.json",
+      "receiptSha256": "a1841046c96db7c5d0b0848471f0a0afff44821117a249365fcadcf56f6f6908"
+    }
+  ]
+}
