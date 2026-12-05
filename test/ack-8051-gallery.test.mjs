@@ -135,8 +135,8 @@ for (const [platform, languages] of Object.entries({
     mcs51: ['c', 'pascal', 'modula2', 'ack-basic'],
     stc12: ['c', 'pascal'],
     stc15: ['c', 'pascal', 'modula2', 'ack-basic'],
-    stc15w: ['c'],
-    stc89: ['c']
+    stc15w: ['c', 'pascal'],
+    stc89: ['c', 'pascal']
 })) {
     const machine = targets[platform];
     for (const language of languages) {
@@ -164,11 +164,14 @@ for (const [platform, languages] of Object.entries({
                 await t.test(lesson, async () => {
                     const oracle = (language === 'c' ? expected : consoleOutput).get(lesson);
                     assert.ok(oracle, example.id);
-                    const bytes = await compileAck(example.source, route, {loadCompiler: loadAckCompiler,
-                        fetcher: () => assert.fail('8051 examples compile offline')});
-                    const output = platform === 'mcs51' ? await runGeneric(bytes) :
-                        await runStc(route, bytes, lesson === 'port-pin');
-                    assert.equal(output.trim().split(/\r?\n/).map(line => line.trim()).join('|'), oracle);
+                    const compactPascal = language === 'pascal' && ['stc15w', 'stc89'].includes(platform);
+                    for (const optimize of compactPascal ? [0, 1] : [1]) {
+                        const bytes = await compileAck(example.source, route, {optimize, loadCompiler: loadAckCompiler,
+                            fetcher: () => assert.fail('8051 examples compile offline')});
+                        const output = platform === 'mcs51' ? await runGeneric(bytes) :
+                            await runStc(route, bytes, lesson === 'port-pin');
+                        assert.equal(output.trim().split(/\r?\n/).map(line => line.trim()).join('|'), oracle, `-O${optimize}`);
+                    }
                 });
             }
         });
