@@ -76,15 +76,21 @@ carry the same JSON-RPC over a native channel because they load
   Every gallery extension written against Web Bluetooth gains the app for free.
 - **`native-ble.js`** is the one shared JSON-RPC session. One radio, one connected
   peripheral on the native side; a second session would only fight the first.
-- **GATT access is declaration-bounded.** Each WebSocket or native-bridge client gets its
-  own `allowedServices` set from the latest discovery's required services ∪
-  `optionalServices`. Reads, writes and notification changes outside that set are refused
-  before the universal blocklist, and `getServices` exposes only the allowed subset. A
-  second extension cannot inherit the first extension's allowance.
-- **`ble.rs`** gained two methods that are **not** Scratch Link's: `getStatus` (adapter
-  permission + power) and `getServices` (enumeration, for `getPrimaryServices()`). A stock
-  Scratch Link answers both with method-not-found, which the web side treats as a missing
-  feature and not a failure.
+- **GATT access is declaration-bounded.** Each client can use the required and
+  optional services it declared when selecting a peripheral. Confirmed
+  selections stay available for the lifetime of that WebSocket or native
+  bridge session. Read, write and notification operations also pass through
+  the universal blocklist. Service enumeration shows only the allowed subset.
+- **`ble.rs`** exposes the adapter state through `getStatus` and returns
+  service and characteristic metadata through `getServices`.
+- **The built-in Web Bluetooth transport** keeps the Scratch Link session open
+  when a peripheral disconnects, including when a hub is turned off or moves out
+  of range. A subsequent `gatt.connect()` on the same selection can reuse that
+  session's service grants and fetch fresh metadata. For an unexpected loss, the
+  shim opts in through `gattDisconnectNotification` and receives
+  `peripheralDidDisconnect`. Clients that omit the opt-in still receive a socket
+  close. A dropped socket ends the discovery grant, so choose the device again
+  if its services are unavailable after reconnecting.
 - **`ble_state.rs` + `ble_apple.m`** read `CBManager.authorization` (a class property — no
   central created, no prompt) and a silent probe central's `state`. `requestDevice` asks
   before it scans and refuses with the reason, so the powered-off case is now a sentence
@@ -186,6 +192,93 @@ So the next report should not need guessing. In the log:
   never answered, and the frame names the method;
 - frames both ways then nothing → the failure is above the transport, in the
   extension's own chain.
+
+## Closing the device chooser
+
+The chooser starts with focus on Cancel. Use Tab or Shift+Tab to move between
+device rows and Cancel, Enter to activate the focused button, or Escape to
+cancel. Focus returns to the control that opened the chooser when it is still
+available.
+
+The built-in chooser stops its discovery when you cancel or pick a device.
+Cancelling discards the scan's provisional permissions. Picking keeps the
+selected peripheral and its declared services available for connection after
+native confirms the selection. You can open another chooser and still reconnect
+to a device selected earlier in the same Scratch Link session.
+Other clients can continue using the shared scan. Brickwright stops scanning
+at the adapter after the last client leaves.
+
+If a device becomes unavailable before its selection is confirmed, the chooser
+reopens once with the original filters so you can pick again.
+
+The native shim uses the `stopDiscovery` capability to check whether the
+selected peer supports early stop. Older Scratch Link peers finish their scan
+on their own.
+
+## Listing devices already selected
+
+In the built-in Web Bluetooth transport, `navigator.bluetooth.getDevices()`
+returns the devices you have selected and Brickwright has confirmed during
+the current Scratch Link session. Reading the list uses those selections directly.
+Selecting the same device again returns the same device object, including its
+current GATT connection. Closing the Scratch Link session clears the list.
+Use the chooser again before connecting from a new session.
+
+Call `await device.forget()` to remove a device from this session and release
+its GATT connection if active. Select that device again to grant it service
+access. Other selected devices keep their grants.
+
+Reselect a connected hub with additional `optionalServices` to use them on
+its existing GATT connection. Brickwright refreshes the service list after
+confirming that selection and preserves service objects already in use.
+
+## Reconnecting to an earlier selection
+
+If a later scan replaces the adapter's discovery cache, Brickwright can still
+look for a peripheral you selected in the same Scratch Link session. It makes
+one short scan for that device's address and retries the connection if the
+device appears. A device with the same advertised name has its own address.
+The reconnect retains the services you previously approved.
+
+## Filtering BLE advertisements
+
+In the desktop app, `navigator.bluetooth.requestDevice()` can match names,
+advertised services, manufacturer data and service data through the built-in
+Rust scanner. A peripheral must match at least one entry in `filters` to
+appear in the chooser. Each entry requires all of its criteria.
+Use `exclusionFilters` to hide peripherals that match any of those entries.
+The built-in chooser refreshes each listed device's name and signal strength
+as its advertisements arrive. If an updated advertisement stops passing the
+filters, the chooser removes the peripheral and cancels that scan's
+provisional permission. A later matching advertisement can bring it back.
+
+Filter names and prefixes use a 248-byte UTF-8 limit, and prefixes must be
+nonempty. Supply at least one entry when including a service or advertisement
+data filter list. Invalid criteria cause `requestDevice()` to reject before
+opening the chooser.
+
+For example, to find production sensors by the high nibble of a service data
+byte while leaving development devices out of the chooser:
+
+```js
+const device = await navigator.bluetooth.requestDevice({
+    filters: [{
+        serviceData: [{
+            service: 0x181a,
+            dataPrefix: new Uint8Array([0x40]),
+            mask: new Uint8Array([0xf0])
+        }]
+    }],
+    exclusionFilters: [{namePrefix: 'Dev Sensor'}],
+    optionalServices: [0x181a]
+});
+```
+
+Include any services you intend to access in `filters[].services` or
+`optionalServices`. Service data matches only the advertisement. The native
+shim checks for service-data and exclusion support before scanning and reports
+`NotSupportedError` when the selected Scratch Link peer lacks either requested
+feature.
 
 ## Our Rust vs the reference, line by line (2026-08-28)
 
