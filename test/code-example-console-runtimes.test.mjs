@@ -76,6 +76,10 @@ for (const language of ['python', 'javascript']) {
             'const a = [50, 6, -2, 3, -50]; crispLib.sortI16(a, 1, 4); console.log(a.join(" "));' :
             'from crisplib import sort_i16\na = [50, 6, -2, 3, -50]\nsort_i16(a, 1, 4)\nprint(*a)';
         assert.equal(normalize(await runWorker(runtime, sortExample)), '50 -2 3 6 -50');
+        const bcdClock = language === 'javascript' ?
+            'console.log(crispLib.bcdDecode(0x23) * 60 + crispLib.bcdDecode(0x59), crispLib.bcdDecode(0x1a));' :
+            'from crisplib import bcd_decode\nprint(bcd_decode(0x23) * 60 + bcd_decode(0x59), bcd_decode(0x1a))';
+        assert.equal(normalize(await runWorker(runtime, bcdClock)), '1439 -1');
         const stage = machineExamples('stage', language);
         assert.equal(stage.length, 12);
         for (const {id, source} of stage) {
