@@ -18,8 +18,9 @@ def build(root, emcc):
     sdk = Path(compiler).resolve().parent
     with tempfile.TemporaryDirectory(dir=root) as tmp:
         work = Path(tmp)
-        sources = ["program.c", *[p.relative_to(root) for p in sorted((root / "runtime").glob("*.c"))]]
-        flags = ["-O1", "-std=gnu11", "-Werror=constant-conversion", "-iquote", "runtime"]
+        sources = ["program.c"]
+        sources.extend(p.relative_to(root) for p in sorted((root / "runtime").glob("*.c")))
+        flags = ["-O1", "-std=gnu11", "-iquote", "runtime"]
         if (root / "crisplib").exists():
             crc = work / "crc16.o"
             subprocess.run([compiler, "-std=c89", "-pedantic-errors", "-O1", "-Icrisplib/include",

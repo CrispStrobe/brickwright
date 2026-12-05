@@ -169,7 +169,9 @@ def build_browser(project, emcc):
     for name, value in (("mantissa", "0"), ("mantissa", "num"), ("rounder", "1"),
                         ("rem", "mantissa % rounder"), ("divisor", "1000000000000000ul")):
         replace_once(number, f"unsigned long {name} = {value};", f"uint64_t {name} = {value};")
-    shutil.copytree(HERE / "browser", project / "browser", ignore=shutil.ignore_patterns("README.export.txt"))
+    (project / "browser").mkdir()
+    for name in ("build.py", "host.html"):
+        shutil.copyfile(HERE / "browser" / name, project / "browser" / name)
     shutil.copyfile(HERE / "browser/README.export.txt", project / "README.txt")
     receipt = subprocess.check_output([sys.executable, project / "browser/build.py", "--emcc", emcc], text=True)
     return json.loads(receipt)

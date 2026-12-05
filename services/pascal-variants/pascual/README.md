@@ -1,4 +1,4 @@
-# Export a Pascual application as desktop C
+# Export a Pascual application as desktop C or browser Wasm
 
 The native exporter translates a Pascal source file, rebuilds the generated C with
 Clang, and writes a relocatable ZIP. Extract the ZIP on a Linux desktop with
@@ -75,8 +75,9 @@ It includes the process entry point, argv/environment access, hosted files and
 POSIX directory functions, heap allocation and system math (`-lm`). The
 Makefile uses `-iquote runtime` so upstream `math.h` and `string.h` and the
 system headers of those names resolve correctly. The qualified target is
-x86-64 Linux with Clang. A browser-hosted translator, application Wasm, ACK
-C89 and board execution each require a separate backend qualification.
+x86-64 Linux with Clang. The browser application profile below cross-compiles this generated C and runtime
+with Emscripten. A browser-hosted translator, ACK C89 and board execution each
+require separate backend qualification.
 
 Pascual reports syntax and name errors at an authored file, row and column.
 For nested routines this pin emits a nested C function. Clang rejects the
@@ -102,3 +103,50 @@ uploads a sample `checksum.zip` and its replay output under `pascual-desktop-c`.
 Debian 13.7 x86-64 with Clang 19.1.7. The replay compares source and generated-C
 hashes across desktop runs. ZIP sizes and executable sizes are measurements
 from that host and may differ with compiler, linker and compression versions.
+
+## Export and run a browser application
+
+Supply the same edited Pascal entry point and supplier checkouts as the desktop
+export. Activate Emscripten SDK 4.0.23 and place Node, Python 3, GNU make and
+native Clang on PATH. The native translator emits the application C. Emscripten
+then compiles that C, the Pascual runtime and the selected provider to wasm32.
+
+```sh
+p=services/pascal-variants/pascual
+python3 "$p/export.py" "$p/fixtures/checksum.pas" --target browser-wasm \
+  --pascual /tmp/pascual-src --crisplib /tmp/crisplib-src -o checksum-browser.zip
+unzip -q checksum-browser.zip -d checksum-browser
+```
+
+Open `checksum-browser/app.html` directly in Chromium. The application runs in
+a worker. The page displays its output, errors and final status, including while
+disconnected. **Stop** terminates the current worker and **Run again** starts
+with fresh memory and an empty working directory. Standard input supplies EOF.
+The host uses Emscripten's in-memory filesystem. Browser compilation of edited
+Pascal and integration with the Code tab remain separate work.
+
+The ZIP includes the executable `app.wasm`, the matching JavaScript runtime
+embedded with that binary in `app.html`, the authored source, generated C,
+Pascual runtime and license notices. From the extracted directory,
+`python3 browser/build.py` rebuilds both application files. The manifest
+identifies the native translation host, cross-compiler, artifact hashes and the
+actual WebAssembly imports for the particular program. These modules use the
+supplied Emscripten worker host.
+
+Pascual's pinned decimal formatter assumes that C `unsigned long` holds a
+16-digit mantissa. On wasm32 the type is 32 bits. This profile gives the
+decimal parser and formatter explicit 64-bit intermediates and converts a
+negative Pascal integer to 64 bits before negating it. The numeric replay
+reads 15 significant digits, prints scientific notation and `-2147483648`,
+and checks EOF.
+
+After installing the repository's locked Playwright and Chromium, replay the
+exporter and its distributed browser entry point with:
+
+```sh
+node "$p/verify-browser.mjs" --pascual /tmp/pascual-src \
+  --crisplib /tmp/crisplib-src --results /tmp/pascual-browser-results
+```
+
+The replay report and example ZIP are also produced by the focused CI workflow
+under `pascual-browser-wasm`.
