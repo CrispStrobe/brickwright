@@ -35,7 +35,7 @@ async function runGeneric (bytes) {
     assert.fail(`8052 did not exit: ${JSON.stringify(output)}`);
 }
 
-async function runStc (route, bytes, watchPin) {
+async function runStc (route, bytes, watchPin, serialBudgetNs = 30_000_000) {
     const {firmware} = ackFirmware(route, bytes, null);
     assert.equal(firmware.device, route.device);
     assert.equal(firmware.fCpu, 11059200);
@@ -61,7 +61,9 @@ async function runStc (route, bytes, watchPin) {
         try {
             target.reset();
             target.run();
-            for (let slice = 0; slice < 120 && !output.includes('\0'); slice++) target.runFor(250000);
+            for (let elapsed = 0; elapsed < serialBudgetNs && !output.includes('\0'); elapsed += 250_000) {
+                target.runFor(250_000);
+            }
             assert.ok(output.endsWith('\0'), `STC did not exit with UART status 0: ${JSON.stringify(output)}`);
             if (watchPin) assert.deepEqual(pinLevels.slice(-3), [true, false, true]);
             return output.slice(0, -1);
@@ -135,11 +137,15 @@ for (const [platform, languages] of Object.entries({
     mcs51: ['c', 'pascal', 'modula2', 'ack-basic'],
     stc12: ['c', 'pascal'],
     stc15: ['c', 'pascal', 'modula2', 'ack-basic'],
-    stc15w: ['c'],
-    stc89: ['c']
+    stc15w: ['c', 'pascal'],
+    stc89: ['c', 'pascal']
 })) {
     const machine = targets[platform];
     for (const language of languages) {
+        const compactPascal = language === 'pascal' && ['stc15w', 'stc89'].includes(platform);
+        const optimizations = compactPascal ? [0, 1] : [1];
+        // STC89 Pascal coordinates completes at 36.0 ms of guest time at either optimization level.
+        const serialBudgetNs = compactPascal ? 50_000_000 : 30_000_000;
         test(`ACK ${language} gallery runs on ${machine} and exposes the correct profile`, async t => {
             const route = ackAvailableRoutes(language, machine).find(candidate => candidate.platform === platform);
             assert.ok(route);
@@ -164,11 +170,13 @@ for (const [platform, languages] of Object.entries({
                 await t.test(lesson, async () => {
                     const oracle = (language === 'c' ? expected : consoleOutput).get(lesson);
                     assert.ok(oracle, example.id);
-                    const bytes = await compileAck(example.source, route, {loadCompiler: loadAckCompiler,
-                        fetcher: () => assert.fail('8051 examples compile offline')});
-                    const output = platform === 'mcs51' ? await runGeneric(bytes) :
-                        await runStc(route, bytes, lesson === 'port-pin');
-                    assert.equal(output.trim().split(/\r?\n/).map(line => line.trim()).join('|'), oracle);
+                    for (const optimize of optimizations) {
+                        const bytes = await compileAck(example.source, route, {optimize, loadCompiler: loadAckCompiler,
+                            fetcher: () => assert.fail('8051 examples compile offline')});
+                        const output = platform === 'mcs51' ? await runGeneric(bytes) :
+                            await runStc(route, bytes, lesson === 'port-pin', serialBudgetNs);
+                        assert.equal(output.trim().split(/\r?\n/).map(line => line.trim()).join('|'), oracle, `-O${optimize}`);
+                    }
                 });
             }
         });

@@ -58,8 +58,8 @@ export const ACK_PLATFORMS = Object.freeze({
         execution: 'Standard 8052 UART console', requiresMachine: true, languages: ['c', 'pascal', 'modula2', 'basic']},
     stc12: stcPlatform('stc12c5a60s2', 'STC12C5A60S2 (limited RAM)', 60 * 1024, ['c', 'pascal']),
     stc15: stcPlatform('stc15f2k60s2', 'STC15F2K60S2 (limited RAM)', 60 * 1024),
-    stc15w: stcPlatform('stc15w408as', 'STC15W408AS (compact C)', 8185, ['c']),
-    stc89: stcPlatform('stc89c52rc', 'STC89C52RC (compact C)', 8192, ['c'])
+    stc15w: stcPlatform('stc15w408as', 'STC15W408AS (compact)', 8185, ['c', 'pascal']),
+    stc89: stcPlatform('stc89c52rc', 'STC89C52RC (compact)', 8192, ['c', 'pascal'])
 });
 
 // The Fortran DOS386 route's label qualifies what the route can do rather than

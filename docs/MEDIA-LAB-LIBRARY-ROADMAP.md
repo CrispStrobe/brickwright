@@ -135,3 +135,19 @@ The [FreeDOS candidate review](https://github.com/CrispStrobe/brickwright-media-
 Imported 80386 manifests can boot a floppy and mount a separate FAT16 hard disk with its own geometry. The live regression in `scripts/verify-i80386-data-disk.mjs` boots FreeDOS through Machines and reads a marker placed after 28 MiB on C: in Controller.
 
 For remaining candidates, review the exact source and every included dependency before assigning a library licence. Prioritize MIT, Apache-2.0, BSD and CC0 projects. GPL and LGPL media can be offered as separate downloads under their licence terms. Continue beyond the ledger by CPU, with a boot or interpreter acceptance test and at least one meaningful user action for each entry.
+
+
+## Language and media expansion — 5 December 2026
+
+- Cowgol's native CLI builds STC89C52RC firmware through ACK. ACK Pascal adds
+  offline authoring on STC89C52RC and STC15W408AS, with 12 gallery examples
+  per board. Browser qualification and physical-board execution are separate.
+- CrispBASIC compiles for expanded NMOS KIM-1 and produces Intel HEX accepted
+  by the existing program loader. Its compiled output was verified through
+  the monitor TTY. Pending upstream qualification and downstream pin intake.
+  [CrispBASIC #88](https://github.com/CrispStrobe/crispbasic/pull/88)
+- The Cowgol BBC Tube disk archive and BBC BASIC CP/M disk round-trip are on
+  Media Lab main. The BBC BASIC proof saves a program in the original guest
+  and reloads it from the exported disk in a fresh CLI process. Controller
+  still needs a validated CP/M disk import and snapshot path.
+  [BBC Tube archive](https://github.com/CrispStrobe/brickwright-media-lab/pull/134) [CP/M disk round-trip](https://github.com/CrispStrobe/brickwright-media-lab/pull/135)
