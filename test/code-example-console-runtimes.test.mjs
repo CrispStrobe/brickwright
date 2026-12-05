@@ -112,6 +112,10 @@ for (const language of ['python', 'javascript']) {
             'console.log(crispLib.daysInMonth(1900, 2), crispLib.daysInMonth(2000, 2), crispLib.daysInMonth(2000, 13));' :
             'from crisplib import days_in_month\nprint(days_in_month(1900, 2), days_in_month(2000, 2), days_in_month(2000, 13))';
         assert.equal(normalize(await runWorker(runtime, calendarExample)), '28 29 0');
+        const dateExample = language === 'javascript' ?
+            'const valid = crispLib.dateValid; console.log(valid(1900, 2, 29), valid(2000, 2, 29), valid(2000, 2, 30));' :
+            'from crisplib import date_valid as valid\nprint(valid(1900, 2, 29), valid(2000, 2, 29), valid(2000, 2, 30))';
+        assert.equal(normalize(await runWorker(runtime, dateExample)), '0 1 0');
         const isqrtExample = language === 'javascript' ?
             'const root = crispLib.isqrt; console.log(root(32760), root(32761), root(32768));' :
             'from crisplib import isqrt as root\nprint(root(32760), root(32761), root(32768))';
