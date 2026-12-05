@@ -296,6 +296,9 @@ connection owned by that session.
 If the chooser's connection is busy, the scanner retries pending rows from
 the latest advertisement snapshot as space becomes available. It delivers
 those rows before reporting that discovery has finished.
+The scanner still revokes a nonmatching device's provisional permission
+while its removal notice waits for room. If the device matches again, the
+chooser receives the removal before the new result.
 
 Filter names and prefixes use a 248-byte UTF-8 limit, and prefixes must be
 nonempty. Supply at least one entry when including a service or advertisement
