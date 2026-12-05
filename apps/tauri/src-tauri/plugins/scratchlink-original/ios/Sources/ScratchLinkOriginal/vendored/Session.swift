@@ -1,3 +1,4 @@
+import CoreFoundation
 import Foundation
 import PerfectWebSockets
 
@@ -15,7 +16,6 @@ class Session {
     private var completionHandlers = [RequestID: JSONRPCCompletionHandler]()
 
     private let socketReadSemaphore = DispatchSemaphore(value: 1)
-    private let socketWriteSemaphore = DispatchSemaphore(value: 1)
     private let requests = ScratchLinkRequestQueue()  // patched: keep CoreBluetooth callbacks and session closure responsive while a request waits
 
     required init(withSocket webSocket: WebSocket) throws {
@@ -61,20 +61,27 @@ class Session {
     }
 
     func didReceiveText(_ text: String) {
-        guard let data = text.data(using: .utf8) else { return }
+        guard !requests.closed else { return }
+        let decoded = try? JSONSerialization.jsonObject(with: Data(text.utf8), options: [.fragmentsAllowed])
+        if let message = decoded as? [String: Any], message["method"] == nil,
+           message["result"] != nil || message["error"] != nil {
+            // Replies can unblock the active request. They must not wait behind it.
+            didReceiveResponse(message)
+            return
+        }
+
         requests.enqueue { [weak self] finished in
             guard let self else {
                 finished()
                 return
             }
-            self.didReceiveData(data) { [weak self] response in
+            var completed = false
+            self.didReceiveMessage(decoded) { [weak self] response in
+                guard !completed else { return }
+                completed = true
                 defer { finished() }
-                guard let self, !self.requests.closed,
-                      let response, let text = String(data: response, encoding: .utf8) else { return }
-                self.socketWriteSemaphore.wait()
-                self.webSocket.sendStringMessage(string: text, final: true) {
-                    self.socketWriteSemaphore.signal()
-                }
+                guard let self, !self.requests.closed, let response else { return }
+                self.writeFrame(response)
             }
         }
     }
@@ -117,46 +124,37 @@ class Session {
     // Note that the closure is automatically @escaping by virtue of being part of an aggregate (Optional)
     func sendRemoteRequest(_ method: String, withParams params: [String: Any]? = nil,
                            completion: JSONRPCCompletionHandler? = nil) {
-        var request: [String: Any?] = [
-            "jsonrpc": "2.0",
-            "method": method
-        ]
-
-        if params != nil {
-            request["params"] = params
+        guard !requests.closed else {
+            completion?(nil, JSONRPCError.internalError(data: "Session closed"))
+            return
         }
-
-        if completion != nil {
-            let requestId = getNextId()
-            completionHandlers[requestId] = completion
-            request["id"] = requestId
+        var request: [String: Any] = ["jsonrpc": "2.0", "method": method]
+        request["params"] = params
+        let requestId = completion.map { _ in getNextId() }
+        request["id"] = requestId
+        guard let data = encodeFrame(request) else {
+            completion?(nil, JSONRPCError.internalError(data: "Could not encode peer request"))
+            return
         }
-
-        do {
-            let requestData = try JSONSerialization.data(withJSONObject: request)
-            guard let requestText = String(data: requestData, encoding: .utf8) else {
-                throw SerializationError.internalError("Could not serialize request before sending to client")
-            }
-            self.socketWriteSemaphore.wait()
-            self.webSocket.sendStringMessage(string: requestText, final: true) {
-                self.socketWriteSemaphore.signal()
-            }
-        } catch {
-            print("Error serializing request JSON: \(error)")
-            print("Request was: \(request)")
-        }
+        if let requestId { completionHandlers[requestId] = completion }
+        writeFrame(data)
     }
 
     func sendErrorNotification(_ error: JSONRPCError) throws {
-        let message = makeResponse(forId: NSNull(), nil, error)
-        let messageData = try JSONSerialization.data(withJSONObject: message)
-        guard let messageText = String(data: messageData, encoding: .utf8) else {
-            throw SerializationError.internalError("Could not serialize error before sending to client")
+        guard !requests.closed else { return }
+        guard let data = encodeFrame(makeResponse(forId: NSNull(), nil, error)) else {
+            throw SerializationError.internalError("Could not encode error notification")
         }
-        self.socketWriteSemaphore.wait()
-        self.webSocket.sendStringMessage(string: messageText, final: true) {
-            self.socketWriteSemaphore.signal()
-        }
+        writeFrame(data)
+    }
+
+    private func encodeFrame(_ message: [String: Any]) -> Data? {
+        guard JSONSerialization.isValidJSONObject(message) else { return nil }
+        return try? JSONSerialization.data(withJSONObject: message)
+    }
+
+    private func writeFrame(_ data: Data) {
+        webSocket.sendStringMessage(string: String(decoding: data, as: UTF8.self), final: true) {}
     }
 
     func makeResponse(forId responseId: Any, _ result: Any?, _ error: JSONRPCError?) -> [String: Any] {
@@ -181,86 +179,71 @@ class Session {
         return response
     }
 
-    func didReceiveData(_ data: Data, completion: @escaping (_ jsonResponseData: Data?) -> Void) {
-        var responseId: Any = NSNull() // initialize with null until we try to read the real ID
-
-        func sendResponse(_ result: Any?, _ error: JSONRPCError?) {
-            do {
-                let response = makeResponse(forId: responseId, result, error)
-                let jsonData = try JSONSerialization.data(withJSONObject: response)
-                completion(jsonData)
-            } catch let firstError {
-                do {
-                    let errorResponse = makeResponse(forId: responseId, nil, JSONRPCError(
-                            code: 2, message: "Could not encode response", data: String(describing: firstError)))
-                    let jsonData = try JSONSerialization.data(withJSONObject: errorResponse)
-                    completion(jsonData)
-                } catch let secondError {
-                    print("Failure to report failure to encode!")
-                    print("Initial error: \(String(describing: firstError))")
-                    print("Secondary error: \(String(describing: secondError))")
-                    completion(nil)
-                }
-            }
-        }
-
-        do {
-            guard let json = try JSONSerialization.jsonObject(with: data, options: []) as? [String: Any] else {
-                throw JSONRPCError.parseError(data: "unrecognized message structure")
-            }
-
-            // do this as early as possible so that error responses can include it. If it's not present, use null.
-            responseId = json["id"] ?? NSNull()
-
-            // property "jsonrpc" must be exactly "2.0"
-            if json["jsonrpc"] as? String != "2.0" {
-                throw JSONRPCError.invalidRequest(data: "unrecognized JSON-RPC version string")
-            }
-
-            if json.keys.contains("method") {
-                try didReceiveRequest(json, completion: sendResponse)
-            } else if json.keys.contains("result") || json.keys.contains("error") {
-                try didReceiveResponse(json)
-                completion(nil)
+    private func didReceiveMessage(_ decoded: Any?, completion: @escaping (Data?) -> Void) {
+        func respond(_ id: Any, _ result: Any?, _ error: JSONRPCError?) {
+            if let data = encodeFrame(makeResponse(forId: id, result, error)) {
+                completion(data)
             } else {
-                throw JSONRPCError.invalidRequest(data: "message is neither request nor response")
+                completion(encodeFrame(makeResponse(forId: id, nil,
+                    JSONRPCError.internalError(data: "Could not encode response"))))
             }
-        } catch let error where error is JSONRPCError {
-            sendResponse(nil, error as? JSONRPCError)
+        }
+
+        guard let decoded else {
+            respond(NSNull(), nil, JSONRPCError.parseError(data: "Invalid JSON"))
+            return
+        }
+        guard let message = decoded as? [String: Any],
+              message["jsonrpc"] as? String == "2.0",
+              let method = message["method"] as? String,
+              message["result"] == nil, message["error"] == nil else {
+            respond(NSNull(), nil, JSONRPCError.invalidRequest(data: "Invalid request envelope"))
+            return
+        }
+
+        let id = message["id"]
+        if let id, !(id is String || id is NSNull || numericID(id) != nil) {
+            respond(NSNull(), nil, JSONRPCError.invalidRequest(data: "Invalid request ID"))
+            return
+        }
+        func complete(_ result: Any?, _ error: JSONRPCError?) {
+            if let id {
+                respond(id, result, error)
+            } else {
+                // Notifications still execute their method and release the queue.
+                completion(nil)
+            }
+        }
+        let params = message["params"] as? [String: Any]
+        if message["params"] != nil && params == nil {
+            complete(nil, JSONRPCError.invalidParams(data: "Expected named parameters"))
+            return
+        }
+        do {
+            try didReceiveCall(method, withParams: params ?? [:], completion: complete)
         } catch {
-            sendResponse(nil, JSONRPCError(
-                    code: 1, message: "Unhandled error encountered during call", data: String(describing: error)))
+            complete(nil, (error as? JSONRPCError) ?? JSONRPCError.internalError())
         }
     }
 
-    func didReceiveRequest(_ json: [String: Any], completion: @escaping JSONRPCCompletionHandler) throws {
-        guard let method = json["method"] as? String else {
-            throw JSONRPCError.invalidRequest(data: "method value missing or not a string")
-        }
-
-        // optional: dictionary of parameters by name
-        let params: [String: Any] = (json["params"] as? [String: Any]) ?? [String: Any]()
-
-        // On success, this will call makeResponse with a result
-        try didReceiveCall(method, withParams: params, completion: completion)
+    private func numericID(_ value: Any?) -> NSNumber? {
+        guard let number = value as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID() else { return nil }
+        return number
     }
 
-    func didReceiveResponse(_ json: [String: Any]) throws {
-        guard let requestId = json["id"] as? RequestID else {
-            throw JSONRPCError.invalidRequest(data: "response ID value missing or wrong type")
-        }
-
-        guard let completionHandler = completionHandlers.removeValue(forKey: requestId) else {
-            throw JSONRPCError.invalidRequest(data: "response ID does not correspond to any open request")
-        }
-
-        if let errorJSON = json["error"] as? [String: Any] {
-            let error = JSONRPCError(fromJSON: errorJSON)
-            completionHandler(nil, error)
+    private func didReceiveResponse(_ message: [String: Any]) {
+        guard message["jsonrpc"] as? String == "2.0",
+              let requestId = numericID(message["id"]) as? RequestID else { return }
+        let result = message["result"]
+        let errorValue = message["error"]
+        guard (result == nil) != (errorValue == nil) else { return }
+        if let errorValue {
+            guard let error = errorValue as? [String: Any],
+                  numericID(error["code"]) as? Int != nil,
+                  error["message"] is String else { return }
+            completionHandlers.removeValue(forKey: requestId)?(nil, JSONRPCError(fromJSON: error))
         } else {
-            let rawResult = json["result"]
-            let result = (rawResult is NSNull ? nil : rawResult)
-            completionHandler(result, nil)
+            completionHandlers.removeValue(forKey: requestId)?(result is NSNull ? nil : result, nil)
         }
     }
 

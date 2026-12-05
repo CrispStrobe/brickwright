@@ -110,24 +110,154 @@ const REWRITES = [{
     }
 
     func didReceiveText(_ text: String) {
-        guard let data = text.data(using: .utf8) else { return }
+        guard !requests.closed else { return }
+        let decoded = try? JSONSerialization.jsonObject(with: Data(text.utf8), options: [.fragmentsAllowed])
+        if let message = decoded as? [String: Any], message["method"] == nil,
+           message["result"] != nil || message["error"] != nil {
+            // Replies can unblock the active request. They must not wait behind it.
+            didReceiveResponse(message)
+            return
+        }
+
         requests.enqueue { [weak self] finished in
             guard let self else {
                 finished()
                 return
             }
-            self.didReceiveData(data) { [weak self] response in
+            var completed = false
+            self.didReceiveMessage(decoded) { [weak self] response in
+                guard !completed else { return }
+                completed = true
                 defer { finished() }
-                guard let self, !self.requests.closed,
-                      let response, let text = String(data: response, encoding: .utf8) else { return }
-                self.socketWriteSemaphore.wait()
-                self.webSocket.sendStringMessage(string: text, final: true) {
-                    self.socketWriteSemaphore.signal()
-                }
+                guard let self, !self.requests.closed, let response else { return }
+                self.writeFrame(response)
             }
         }
     }`,
     why: 'serialize asynchronous requests without blocking the main dispatch queue',
+}, {
+    file: 'Session.swift',
+    pattern: /^import Foundation$/m,
+    replace: 'import CoreFoundation\nimport Foundation',
+    why: 'distinguish JSON booleans from numeric request identifiers',
+}, {
+    file: 'Session.swift',
+    pattern: /^    private let socketWriteSemaphore[^\n]*\n/m,
+    replace: '',
+    why: 'outbound frames are already serialized on the main queue',
+}, {
+    file: 'Session.swift',
+    pattern: /^    func sendRemoteRequest\([\s\S]*?(?=^    func makeResponse)/m,
+    replace: `    func sendRemoteRequest(_ method: String, withParams params: [String: Any]? = nil,
+                           completion: JSONRPCCompletionHandler? = nil) {
+        guard !requests.closed else {
+            completion?(nil, JSONRPCError.internalError(data: "Session closed"))
+            return
+        }
+        var request: [String: Any] = ["jsonrpc": "2.0", "method": method]
+        request["params"] = params
+        let requestId = completion.map { _ in getNextId() }
+        request["id"] = requestId
+        guard let data = encodeFrame(request) else {
+            completion?(nil, JSONRPCError.internalError(data: "Could not encode peer request"))
+            return
+        }
+        if let requestId { completionHandlers[requestId] = completion }
+        writeFrame(data)
+    }
+
+    func sendErrorNotification(_ error: JSONRPCError) throws {
+        guard !requests.closed else { return }
+        guard let data = encodeFrame(makeResponse(forId: NSNull(), nil, error)) else {
+            throw SerializationError.internalError("Could not encode error notification")
+        }
+        writeFrame(data)
+    }
+
+    private func encodeFrame(_ message: [String: Any]) -> Data? {
+        guard JSONSerialization.isValidJSONObject(message) else { return nil }
+        return try? JSONSerialization.data(withJSONObject: message)
+    }
+
+    private func writeFrame(_ data: Data) {
+        webSocket.sendStringMessage(string: String(decoding: data, as: UTF8.self), final: true) {}
+    }
+
+`,
+    why: 'reject unsendable peer calls and keep closed sessions silent',
+}, {
+    file: 'Session.swift',
+    pattern: /^    func didReceiveData\([\s\S]*?(?=^    private func getNextId)/m,
+    replace: `    private func didReceiveMessage(_ decoded: Any?, completion: @escaping (Data?) -> Void) {
+        func respond(_ id: Any, _ result: Any?, _ error: JSONRPCError?) {
+            if let data = encodeFrame(makeResponse(forId: id, result, error)) {
+                completion(data)
+            } else {
+                completion(encodeFrame(makeResponse(forId: id, nil,
+                    JSONRPCError.internalError(data: "Could not encode response"))))
+            }
+        }
+
+        guard let decoded else {
+            respond(NSNull(), nil, JSONRPCError.parseError(data: "Invalid JSON"))
+            return
+        }
+        guard let message = decoded as? [String: Any],
+              message["jsonrpc"] as? String == "2.0",
+              let method = message["method"] as? String,
+              message["result"] == nil, message["error"] == nil else {
+            respond(NSNull(), nil, JSONRPCError.invalidRequest(data: "Invalid request envelope"))
+            return
+        }
+
+        let id = message["id"]
+        if let id, !(id is String || id is NSNull || numericID(id) != nil) {
+            respond(NSNull(), nil, JSONRPCError.invalidRequest(data: "Invalid request ID"))
+            return
+        }
+        func complete(_ result: Any?, _ error: JSONRPCError?) {
+            if let id {
+                respond(id, result, error)
+            } else {
+                // Notifications still execute their method and release the queue.
+                completion(nil)
+            }
+        }
+        let params = message["params"] as? [String: Any]
+        if message["params"] != nil && params == nil {
+            complete(nil, JSONRPCError.invalidParams(data: "Expected named parameters"))
+            return
+        }
+        do {
+            try didReceiveCall(method, withParams: params ?? [:], completion: complete)
+        } catch {
+            complete(nil, (error as? JSONRPCError) ?? JSONRPCError.internalError())
+        }
+    }
+
+    private func numericID(_ value: Any?) -> NSNumber? {
+        guard let number = value as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID() else { return nil }
+        return number
+    }
+
+    private func didReceiveResponse(_ message: [String: Any]) {
+        guard message["jsonrpc"] as? String == "2.0",
+              let requestId = numericID(message["id"]) as? RequestID else { return }
+        let result = message["result"]
+        let errorValue = message["error"]
+        guard (result == nil) != (errorValue == nil) else { return }
+        if let errorValue {
+            guard let error = errorValue as? [String: Any],
+                  numericID(error["code"]) as? Int != nil,
+                  error["message"] is String else { return }
+            completionHandlers.removeValue(forKey: requestId)?(nil, JSONRPCError(fromJSON: error))
+        } else {
+            completionHandlers.removeValue(forKey: requestId)?(result is NSNull ? nil : result, nil)
+        }
+    }
+
+`,
+    why: 'validate request framing, silence notifications and discard invalid peer replies',
 }, {
     file: 'BLESession.swift',
     pattern: /^(    func centralManagerDidUpdateState\(_ central: CBCentralManager\) \{)/m,
