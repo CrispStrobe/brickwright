@@ -69,6 +69,7 @@ The archive locks the native ACK invocation without an optimization switch. An a
 | Check | Observed on Linux x86-64 |
 | --- | --- |
 | Candidate interpreter | `pint.em` is 99,850 bytes, SHA-256 `319a2c0e0517f937f6457f1d853cecc5c4ee4d559717685c1ae1a59050944fc9`. |
+| Independent bootstrap | The native and published Wasm ACK compilers reproduced the entire 57,765-byte candidate ZIP, SHA-256 `8f74ed65f6b478a2aa606b304a961ecf1d0b895ec45be65ddcef4a74370fec42`. The compiler image retained its shipping hash. |
 | Current-source Firefox smoke | Headless Firefox 153 compiled `6 * 7` followed by the `6 * 8` edit against the published `734ac299` ACK host on a live loopback origin. It printed `42` and `48`. The respective execute-start to execute-end intervals were 1.518 and 1.883 seconds. Each invocation used a fresh EM worker and a 30-second phase limit. |
 | Native instruction control | The candidate executed the arithmetic deck and printed `42` with `em_int -n400000`. The flat initializer was still running after 25,000,000 instructions in the [previous measurement](#independent-ack-host-qualification-5-december-2026). |
 
@@ -85,7 +86,7 @@ P5_BROWSER=firefox P5_PAGED_DEFINEDNESS=1 node "$p5/verify-browser.mjs" "$work/p
 P5_BROWSER=chromium P5_PAGED_DEFINEDNESS=1 node "$p5/verify-browser.mjs" "$work/paged" "$work/ack-wasm" "$work/paged-native.json" "$work/crc-cases.json"
 ```
 
-The native regression poisons the complete bitmap and checks all 2,097,153 logical bytes after the actual startup loop. A separate authored Pascal program writes four heap characters and reads initialized and untouched bytes across three flag pages. The browser harness closes its asset server before running the fixtures and the supplied CRC cases. These broader tests are wired into the Pascal-P5 reference replay; the initial measurements above cover the live-origin Firefox smoke and native arithmetic only.
+The native regression poisons the complete bitmap and checks all 2,097,153 logical bytes after the actual startup loop. A separate authored Pascal program writes four heap characters and reads initialized and untouched bytes across three flag pages. The browser harness closes its asset server before running the fixtures and the supplied CRC cases. The exhaustive poisoned-bitmap and cross-page tests passed on native EM44. The candidate matched the standard native transcript, both checksum edits, all seven CRC vectors and the three corresponding P-code identities. In Firefox 153 with the HTTP asset origin closed, 23 fresh workers passed the core checks, including source diagnostics, range errors, Stop and edited-source recovery.
 
 ## Run in disconnected Chromium
 
