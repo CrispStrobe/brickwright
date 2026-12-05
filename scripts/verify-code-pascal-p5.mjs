@@ -12,6 +12,12 @@ const runProfile = 'bw-pascal-p5-run';
 const ackDraft = "program separate(output); begin writeln('ACK draft') end.";
 const badSource = 'program spelling(output);\nbegin\n  writeln(missing)\nend.';
 const loop = 'program loop(output); begin while true do begin end end.';
+const excessive = [
+    'program large(output); var i: integer;',
+    'begin',
+    "  for i := 1 to 1000 do writeln('" + 'x'.repeat(80) + "')",
+    'end.'
+].join('\n');
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 const compilerRequests = [];
 
@@ -119,6 +125,11 @@ try {
     await typeIntoEditor(page, editedProduct);
     await run(page, /^\s*48\s*$/);
 
+    await typeIntoEditor(page, excessive);
+    await run(page, /console output limit \(65,536 characters\) was reached/i);
+    await typeIntoEditor(page, editedProduct);
+    await run(page, /^\s*48\s*$/);
+
     const stopped = await startLoop(page);
     await Promise.all([stopped.waitForEvent('close'), page.getByTestId('bw-code-stop').click()]);
     await page.getByTestId('bw-code-stop').waitFor({state: 'detached'});
@@ -162,7 +173,7 @@ try {
     await typeIntoEditor(reopened, editedChecksum);
     await run(reopened, /^\s*14736\s*$/);
     assert.deepEqual(compilerRequests, []);
-    console.log('Pascal-P5 Stage: offline 42 → 48, main.pas:3 and recovery, interpreter closed on Stop and dialect switch, ' +
+    console.log('Pascal-P5 Stage: offline 42 → 48, main.pas:3 and output-limit recovery, interpreter closed on Stop and dialect switch, ' +
         'CRC-16 10673 → 14736, fresh SB3 reopen 14736, separate ACK draft and disconnected rerun.');
 } finally {
     await browser.close();
