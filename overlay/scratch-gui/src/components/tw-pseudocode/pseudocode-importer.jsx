@@ -158,6 +158,7 @@ import {
     createCodeDocument, readCodeDocument, editCodeDocument, selectCodeDocumentLanguage,
     addCodeProjection, restoreCodeDocumentState, serializeCodeDocument,
     codeDocumentConversionRefusal, codeTargetFromSource, OWNED_CONSOLE_EXECUTION,
+    adoptLegacyPascalProfile, pascalRunProfile, selectPascalRunProfile, selectPascalEngine, pascalRouteRefusal,
     DOS_SOURCE_LANGUAGES, isDosSourceLanguage
 } from '../../lib/code-source-document.js';
 // F10: an imported MakeCode project's own files, kept in the .sb3 and marked stale once the program changes.
@@ -3039,7 +3040,9 @@ class PseudocodeImporter extends React.Component {
                 lang, code: buffers[lang] || '',
                 target: lang === 'sql' && this.selectedSqlProfile() === 'sqlite-in-app' ? null : DOS_SOURCE_LANGUAGES[lang]
             }) : this.codeDocumentSnapshot();
-            localStorage.setItem(BW_AUTOSAVE_KEY, serializeCodeDocument(document));
+            const saved = lang === 'pascal' && !document.pascal ?
+                adoptLegacyPascalProfile(document, this.codeActionPreference(`run:pascal:${document.target || ''}`)) : document;
+            localStorage.setItem(BW_AUTOSAVE_KEY, serializeCodeDocument(saved));
             this._codeSaveError = null;
             return true;
         } catch (error) {
@@ -4552,6 +4555,13 @@ class PseudocodeImporter extends React.Component {
     }
 
     codeDocumentState (document) {
+        if (document.selectedLang === 'pascal' && !document.pascal) {
+            // Old projects carried the device but stored the ACK action in the
+            // browser. Capture its qualified selection when opening this project.
+            let legacy = null;
+            try { legacy = localStorage.getItem(`bw-run:pascal:${document.target || ''}`); } catch { /* no preference */ }
+            document = adoptLegacyPascalProfile(document, legacy);
+        }
         let options = document.generationOptions;
         // A bare portable .bw file has its runtime marker, but no editor profile.
         // Resolve that requirement before BASIC conversion can choose a target's
@@ -8312,6 +8322,11 @@ ${pseudo}`;
         const device = this.codeDevice();
         const source = this.activeCode();
         if ((device && device !== compilerDevice) || this.state.busy || this.state.running || !source.trim()) return;
+        const refusal = lang === 'pascal' && pascalRouteRefusal(this.state.codeDocument, device, platform);
+        if (refusal) {
+            this.setState({status: refusal});
+            return;
+        }
         const route = ackRouteAvailable(lang, compilerDevice, platform) ?
             (compilerDevice ? ackAvailableRoutes(lang, compilerDevice)
                 .find(candidate => !platform || candidate.platform === platform) : ackRouteFor(lang, null, platform)) :
@@ -10323,12 +10338,20 @@ ${document.code}` : document.code;
     }
 
     codeActionPreference (key) {
+        if (key.startsWith('run:pascal:')) {
+            const profile = pascalRunProfile(this.state.codeDocument, key.slice('run:pascal:'.length));
+            if (profile) return profile;
+        }
         if (this.state[key]) return this.state[key];
         try { return localStorage.getItem(`bw-${key}`); } catch { return null; }
     }
 
     setCodeActionPreference (key, selected) {
-        this.setState({[key]: selected});
+        if (key.startsWith('run:pascal:') && this.state.lang === 'pascal') {
+            const target = key.slice('run:pascal:'.length);
+            this.setState(state => ({[key]: selected,
+                codeDocument: selectPascalRunProfile(this.codeDocumentSnapshot(state), target, selected)}));
+        } else this.setState({[key]: selected});
         try { localStorage.setItem(`bw-${key}`, selected); } catch { /* session choice remains active */ }
     }
 
@@ -11579,7 +11602,14 @@ ${document.code}` : document.code;
         const picoBasicHardware = this.state.lang === 'basic' && this.selectedBasicProfile()?.media
             ? this.selectedBasicProfile() : null;
         const is8086Pseudocode = this.state.lang === 'pseudocode' && asmTargetForDevice(this.currentDevice()) === 'i8086';
-        const actionChoice = (stateKey, options) => selectCodeAction(options, this.codeActionPreference(stateKey));
+        const pascalDocument = this.state.lang === 'pascal' && this.state.codeDocument;
+        const pascalRefusal = pascalDocument && pascalRouteRefusal(pascalDocument, codeDevice);
+        const actionChoice = (stateKey, options) => {
+            if (pascalRefusal && stateKey.startsWith('run:pascal:')) return {
+                id: pascalRunProfile(pascalDocument, codeDevice) || '', label: pascalRefusal, disabled: true
+            };
+            return selectCodeAction(options, this.codeActionPreference(stateKey));
+        };
         const renderSplitAction = (stateKey, id, symbol, label, options) => {
             const choice = actionChoice(stateKey, options);
             if (!choice) return null;
@@ -11964,18 +11994,21 @@ ${document.code}` : document.code;
                                 {german ? 'Für diese Auswahl gibt es kein ausführbares ACK-Profil.' :
                                     'No runnable ACK profile is available for this selection.'}
                             </div>}
+                        {pascalRefusal && <div data-overflow-action data-testid="bw-pascal-unavailable">{pascalRefusal}</div>}
                         {ackCodeRoutes.map(route => {
                             const id = ackActionPrefix(route, codeDevice);
+                            const disabled = compilerActionDisabled || Boolean(pascalDocument &&
+                                pascalRouteRefusal(pascalDocument, codeDevice, route.platform));
                             return <React.Fragment key={route.platform}>
                                 <button type="button" data-code-action="run" data-testid={`${id}-run`}
-                                    style={actionBtn} disabled={compilerActionDisabled}
+                                    style={actionBtn} disabled={disabled}
                                     onClick={() => this.runAck(false, route.device, route.platform)}>
                                     ▶ {ackProfileLabel(route, german ? 'de' : 'en')}
                                 </button>
                                 <button type="button" data-code-action="download" data-code-action-id={`${id.slice(3)}-download`}
                                     data-testid={route.bootDevice ? `bw-ack-export-${route.platform}` :
                                         codeDevice ? `${id}-download` : undefined}
-                                    style={actionBtn} disabled={compilerActionDisabled}
+                                    style={actionBtn} disabled={disabled}
                                     onClick={() => this.runAck(true, route.device, route.platform)}>
                                     ACK .{ackArtifactFormat(route).toUpperCase()} · {route.label}
                                 </button>
@@ -11985,7 +12018,8 @@ ${document.code}` : document.code;
                             .filter(route => !ackCodeRoutes.some(candidate => candidate.platform === route.platform)).map(route => (
                             <button key={route.platform} type="button" data-code-action="download"
                                 data-testid={`bw-ack-export-${route.platform}`} style={actionBtn}
-                                disabled={compilerActionDisabled} onClick={() => this.runAck(true, null, route.platform)}>
+                                disabled={compilerActionDisabled || Boolean(pascalDocument &&
+                                    pascalRouteRefusal(pascalDocument, codeDevice, route.platform))} onClick={() => this.runAck(true, null, route.platform)}>
                                 ACK .{route.format.toUpperCase()} · {route.label}
                             </button>
                         ))}
@@ -12680,11 +12714,34 @@ ${document.code}` : document.code;
         </> : (() => {
             const key = primary.run.length ? runChoiceKey : 'download:' + language + ':' + (codeDevice || '');
             const choice = actionChoice(key, genericProfiles);
+            const pascal = pascalDocument?.pascal;
+            const engines = pascal && [...new Set(['ack', pascal.engine, ...Object.keys(pascal.drafts || {})])];
             return <>
+                {pascal && <label>
+                    {german ? 'Dialekt' : 'Dialect'}{' '}
+                    <select data-testid="bw-pascal-engine" value={pascal.engine}
+                        disabled={engines.length === 1 || this.state.busy || this.state.running}
+                        onChange={event => {
+                            const engine = event.target.value;
+                            this.setState(state => ({...this.codeDocumentState(selectPascalEngine(this.codeDocumentSnapshot(state), engine)),
+                                output: null, status: ''}));
+                        }}>
+                        {engines.map(engine => <option key={engine} value={engine}>
+                            {engine === 'ack' ? 'ACK Pascal' : engine}
+                        </option>)}
+                    </select>
+                </label>}
+                {pascal?.provider && <span data-testid="bw-pascal-provider">
+                    {german ? 'Bibliothek' : 'Library provider'}{' · '}
+                    {pascal.provider === 'standalone-pascal' ? 'CrispLib · Standalone Pascal' : pascal.provider}
+                </span>}
+                {pascalRefusal && <span role="status">{pascalRefusal}</span>}
                 <label>{ackBasicActive ? (german ? 'Ziel' : 'Target') : this.L.profile}{' '}
                     <select data-testid={`bw-${language}-profile`} value={choice?.id || ''}
                         disabled={(this.state.busy && !libraryBuildCanCancel) || this.state.running || (!choice && !machineProfiles.length)}
                         onChange={event => selectRuntimeProfile(event.target.value, selected => this.setCodeActionPreference(key, selected))}>
+                        {pascalRefusal && !genericProfiles.some(item => item.id === choice?.id) &&
+                            <option value={choice?.id || ''}>{choice?.label || pascalRefusal}</option>}
                         {!choice && <option value="">{german ? 'Kein Compiler für diese Maschine' : 'No compiler for this machine'}</option>}
                         {renderRuntimeProfileChoices(genericProfiles)}
                     </select>

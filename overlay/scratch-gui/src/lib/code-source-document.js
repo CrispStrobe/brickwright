@@ -4,7 +4,7 @@
 // One authored source, with disposable generated views. This record travels in
 // the existing bw-code-autosave / project-bundle code section. lang/code remain
 // the authored text so older readers recover that source, not a derived view.
-import {ACK_SOURCE_LANGUAGES} from './bw-lang/ack.js';
+import {ACK_SOURCE_LANGUAGES, ackInAppRoutes, ackAvailableRoutes, ackActionPrefix} from './bw-lang/ack.js';
 
 export const CODE_DOCUMENT_VERSION = 1;
 export const CODE_DOCUMENT_MAX_BYTES = 512 * 1024;
@@ -83,6 +83,35 @@ export const pascalRunProfile = (document, target) => {
     const profiles = document?.pascal?.profiles;
     const key = target || 'scratch-stage';
     return profiles && own(profiles, key) ? profiles[key] : null;
+};
+
+const pascalActions = target => (target ? ackAvailableRoutes('pascal', target) : ackInAppRoutes('pascal'))
+    .map(route => `${ackActionPrefix(route, target)}-run`);
+
+export const adoptLegacyPascalProfile = (document, preferred) => {
+    if (document.selectedLang !== 'pascal' || document.pascal) return document;
+    const actions = pascalActions(document.target);
+    const profile = actions.includes(preferred) ? preferred : actions[0];
+    return profile ? selectPascalRunProfile(document, document.target, profile) :
+        {...document, pascal: defaultPascal()};
+};
+
+// Unknown identities remain editable. A saved provider/profile must pass the
+// same gate for toolbar Run, green flag, explicit menu actions and binary export.
+export const pascalRouteRefusal = (document, target, platform) => {
+    const selection = document?.pascal;
+    if (!selection) return null;
+    if (selection.engine !== 'ack') return `Pascal engine “${selection.engine}” is unavailable.`;
+    if (selection.provider && selection.provider !== 'standalone-pascal') {
+        return `Pascal provider “${selection.provider}” is unavailable.`;
+    }
+    const profile = pascalRunProfile(document, target);
+    if (profile && !pascalActions(target).includes(profile)) return `Pascal profile “${profile}” is unavailable.`;
+    if (selection.provider === 'standalone-pascal' &&
+        (target || (platform && platform !== 'em44') || (!platform && profile !== 'bw-ack-in-app-em44-run'))) {
+        return 'The standalone Pascal provider requires the Stage ACK EM44 profile.';
+    }
+    return null;
 };
 
 export const selectPascalRunProfile = (document, target, profile) => {

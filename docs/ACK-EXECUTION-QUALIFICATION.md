@@ -525,3 +525,38 @@ Use `-I DIRECTORY` for additional Cowgol include directories and
 directory. With `--target linux386`, the command exports an executable Linux
 i386 ELF. The Code tab can open the linked EM44 image from **File → Run linked
 EM image…**.
+
+## Saved Pascal projects
+
+A Pascal project keeps the language ID `pascal`. The Code document records its engine,
+library provider and the selected Run action for each machine, including Scratch Stage.
+Opening a historical Pascal document adopts that machine's existing ACK action from
+the browser preference. A historical file moved to another browser can recover its
+saved machine and that browser's ACK default. The old format did not store the action.
+Later saves carry the explicit choice inside the project's Code section.
+
+The editor retains literal source, including line endings, for the selected engine
+and inactive engine drafts. An unavailable engine, provider or saved profile leaves
+the text open for editing and source export. Its compile, binary export and Run
+actions stay unavailable. When a project contains more than one engine draft, its
+Dialect selector switches between them. Only ACK is installed as a Code engine in
+this revision. A provider-bound standalone Pascal checksum uses the Stage EM44
+action. Existing plain ACK Pascal projects retain their Run and binary export routes.
+
+The Runnable profiles table above records the runtime and qualification for each
+ACK target. In `bw-lang/ack.js`, `ACK_PLATFORMS` gives the machine and artifact
+format, `ackInAppRoutes` and `ackAvailableRoutes` provide the Run choices, and
+`ackArtifactExportRoutes` lists the export-only cross-targets. See
+[`bw-matrix/code-languages.js`](../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js)
+for the Code selector and [`bw-lang/ack.js`](../overlay/scratch-gui/src/lib/bw-lang/ack.js)
+for the packaged-versus-hosted compiler decision. ALICE Personal Pascal remains
+the `alice-pascal` FreeDOS media entry on the 386 Machines/Controller route. Its
+Artistic-1.0 package and guest media policy belong to the
+[machine library](../overlay/scratch-gui/src/lib/bw-machines/library-media.js).
+
+Intake on 5 December 2026 used Brickwright `9be69617f8b3` with the packaged
+ACK revision `d4a11b4828d5`. [#2250](https://github.com/CrispStrobe/brickwright/pull/2250)
+(Code IDE), [#2281](https://github.com/CrispStrobe/brickwright/pull/2281)
+(compiler package intake) and [#2284](https://github.com/CrispStrobe/brickwright/pull/2284)
+(compact STC Pascal) were open. The latter two require their own integration and
+qualification before their target or package claims apply to the default branch.
