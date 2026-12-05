@@ -84,10 +84,11 @@ def stage(args):
     verify_file(ack_zip, ACK_ZIP)
     p5_zip = args.p5_zip or cache / f"p5-{P5_ZIP}.zip"
     if not p5_zip.exists() and args.p5_zip is None:
-        source = cache / P5_REVISION
-        for name, digest in SOURCE_HASHES.items():
-            obtain(source / "source" / name, digest,
-                   f"https://raw.githubusercontent.com/samiam95124/Pascal-P5/{P5_REVISION}/source/{name}")
+        source = args.source or cache / P5_REVISION
+        if args.source is None:
+            for name, digest in SOURCE_HASHES.items():
+                obtain(source / "source" / name, digest,
+                       f"https://raw.githubusercontent.com/samiam95124/Pascal-P5/{P5_REVISION}/source/{name}")
         with tempfile.TemporaryDirectory(dir=cache) as tmp:
             work = Path(tmp)
             host = work / "host"
@@ -140,6 +141,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--destination", type=Path, default=ROOT / "packages/scratch-gui/static/pascal-p5")
     parser.add_argument("--cache", type=Path, default=ROOT / ".build/pascal-p5")
+    parser.add_argument("--source", type=Path, help="pinned upstream P5 checkout for the portable bootstrap")
     parser.add_argument("--ack-zip", type=Path)
     parser.add_argument("--p5-zip", type=Path)
     parser.add_argument("--node", default="node")
