@@ -42,7 +42,7 @@ pub struct SessionState {
     next_ping: AtomicUsize,
     discovery: Mutex<Option<Arc<Discovery>>>,
     connection: Arc<ConnectionState>,
-    peripheral: Mutex<Option<ConnectedPeripheral>>,
+    peripheral: Arc<Mutex<Option<ConnectedPeripheral>>>,
 }
 
 struct Discovery {
@@ -181,6 +181,7 @@ struct ConnectedPeripheral {
     allowed_services: HashSet<Uuid>,
     services: Option<Vec<Service>>,
     notifications: HashMap<GattEndpoint, NotificationSubscription>,
+    disconnect_tokens: HashSet<u64>,
 }
 
 // The adapter can already have queued a callback when unsubscribe completes.
@@ -288,7 +289,20 @@ impl SessionState {
             allowed_services,
             services: None,
             notifications: HashMap::new(),
+            disconnect_tokens: HashSet::new(),
         });
+        Ok(())
+    }
+
+    fn watch_peripheral_drop(&self, token: Option<u64>) -> Result<(), String> {
+        if let Some(token) = token {
+            let mut peripheral = self.peripheral.lock().map_err(|e| e.to_string())?;
+            peripheral
+                .as_mut()
+                .ok_or("Bluetooth connection was lost")?
+                .disconnect_tokens
+                .insert(token);
+        }
         Ok(())
     }
 
@@ -299,23 +313,27 @@ impl SessionState {
         address: &str,
         disconnect: impl Future<Output = Result<(), String>>,
     ) -> Result<(), String> {
-        self.require_connection()?;
-        let matches = self
-            .peripheral
-            .lock()
-            .map_err(|e| e.to_string())?
-            .as_ref()
-            .is_some_and(|peripheral| peripheral.address.eq_ignore_ascii_case(address));
-        if !matches {
-            return Err("peripheralId does not match the connected Bluetooth peripheral".into());
+        {
+            let peripheral = self.peripheral.lock().map_err(|e| e.to_string())?;
+            // The radio may have dropped the link before the release RPC arrived.
+            if !self.connection.owned.load(Ordering::Acquire) {
+                return Ok(());
+            }
+            if !peripheral
+                .as_ref()
+                .is_some_and(|peripheral| peripheral.address.eq_ignore_ascii_case(address))
+            {
+                return Err("peripheralId does not match the connected Bluetooth peripheral".into());
+            }
+            self.connection.disconnecting.store(true, Ordering::Release);
         }
-
-        self.connection.disconnecting.store(true, Ordering::Release);
         let result = disconnect.await;
         self.connection
             .disconnecting
             .store(false, Ordering::Release);
-        result?;
+        if self.connection.owned.load(Ordering::Acquire) {
+            result?;
+        }
         self.connection.owned.store(false, Ordering::Release);
         *self.peripheral.lock().map_err(|e| e.to_string())? = None;
         Ok(())
@@ -506,6 +524,7 @@ async fn handle(
         let mut v = super::ble_state::status(scanning, connected);
         v["handler"] = json!(h.is_some());
         v["gattDisconnect"] = json!(true);
+        v["gattDisconnectNotification"] = json!(true);
         v["scanFilters"] = json!({"serviceData": true, "exclusionFilters": true});
         return Ok(v);
     }
@@ -558,6 +577,7 @@ async fn handle(
                 .and_then(Value::as_str)
                 .ok_or("missing or invalid peripheralId")?
                 .to_string();
+            let token = params.get("disconnectToken").and_then(Value::as_u64);
             let _adapter = ADAPTER_CONNECTION.lock().await;
             if session.connection.closed.load(Ordering::Acquire) {
                 return Err("Bluetooth session closed".into());
@@ -570,11 +590,12 @@ async fn handle(
                 if !session.connection.owned.load(Ordering::Acquire) || !same_peripheral {
                     return Err("a Bluetooth peripheral is already connected".into());
                 }
+                session.watch_peripheral_drop(token)?;
             } else {
                 session.prepare_connection(&addr)?;
+                session.watch_peripheral_drop(token)?;
                 session.connection.owned.store(true, Ordering::Release);
-                let on_disconnect =
-                    peripheral_disconnect(out.clone(), Arc::clone(&session.connection));
+                let on_disconnect = peripheral_disconnect(out.clone(), session);
                 if let Err(e) = h.connect(&addr, on_disconnect).await {
                     // The radio may have connected before service discovery failed.
                     if !h.is_connected() {
@@ -1179,25 +1200,64 @@ async fn reply_rpc_error(out: &Outbound, id: Value, code: i32, category: &str, d
 }
 
 // blec invokes this callback while holding its internal state lock. Queue the
-// close asynchronously so a slow client cannot delay the adapter's cleanup.
+// notice asynchronously so a slow client cannot delay the adapter's cleanup.
 fn peripheral_disconnect(
     out: Outbound,
-    connection: Arc<ConnectionState>,
+    session: &SessionState,
 ) -> tauri_plugin_blec::OnDisconnectHandler {
+    let connection = Arc::clone(&session.connection);
+    let peripheral = Arc::clone(&session.peripheral);
     (move || {
-        if connection.owned.swap(false, Ordering::AcqRel)
-            && !connection.disconnecting.load(Ordering::Acquire)
+        if !connection.owned.swap(false, Ordering::AcqRel)
+            || connection.disconnecting.load(Ordering::Acquire)
         {
+            return;
+        }
+        let dropped = peripheral
+            .lock()
+            .ok()
+            .and_then(|mut peripheral| peripheral.take());
+        let note = dropped
+            .filter(|peripheral| !peripheral.disconnect_tokens.is_empty())
+            .map(|peripheral| {
+                Message::Text(
+                    json!({
+                        "jsonrpc": "2.0",
+                        "method": "peripheralDidDisconnect",
+                        "params": {
+                            "peripheralId": peripheral.address,
+                            "disconnectTokens": peripheral.disconnect_tokens
+                        }
+                    })
+                    .to_string(),
+                )
+            });
+        if note.is_none() {
             connection.closed.store(true, Ordering::Release);
-            log::info!("[scratchlink/ble] peripheral disconnected");
-            tauri::async_runtime::spawn(async move {
-                let frame = CloseFrame {
+        }
+        log::info!("[scratchlink/ble] peripheral disconnected");
+        tauri::async_runtime::spawn(async move {
+            let frame = if let Some(note) = note {
+                // blec updates its connection flag after invoking this callback.
+                // Let that finish before a client can reconnect from the notice.
+                let _adapter = ADAPTER_CONNECTION.lock().await;
+                if let Ok(handler) = tauri_plugin_blec::get_handler() {
+                    let _ = tokio::time::timeout(std::time::Duration::from_secs(1), async {
+                        while handler.is_connected() && handler.connected_device().await.is_err() {
+                            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+                        }
+                    })
+                    .await;
+                }
+                note
+            } else {
+                Message::Close(Some(CloseFrame {
                     code: CloseCode::Away,
                     reason: "Bluetooth peripheral disconnected".into(),
-                };
-                let _ = out.send(Message::Close(Some(frame))).await;
-            });
-        }
+                }))
+            };
+            let _ = out.send(frame).await;
+        });
     })
     .into()
 }
@@ -1689,7 +1749,7 @@ mod tests {
         session.connection.owned.store(true, Ordering::Release);
         let (tx, mut rx) = mpsc::channel(4);
         let tauri_plugin_blec::OnDisconnectHandler::Sync(disconnect) =
-            peripheral_disconnect(tx, Arc::clone(&session.connection))
+            peripheral_disconnect(tx, &session)
         else {
             panic!("disconnect callback should be synchronous");
         };
@@ -1708,6 +1768,55 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn opted_in_peripheral_drop_notifies_each_attempt_and_preserves_service_grants() {
+        let session = SessionState::default();
+        let hub = device("Hub", &[LEGO_SERVICE], &[]);
+        let params = json!({"filters": [{"services": [LEGO_SERVICE]}]});
+        let scan = session
+            .begin_discovery(&params, &parse_filters(&params).unwrap())
+            .unwrap();
+        let (tx, mut rx) = mpsc::channel(4);
+        scan.report_device(&tx, &hub);
+        assert!(rx.try_recv().is_ok());
+        session.prepare_connection(&hub.address).unwrap();
+        session.watch_peripheral_drop(Some(13)).unwrap();
+        session.watch_peripheral_drop(Some(14)).unwrap();
+        session.connection.owned.store(true, Ordering::Release);
+        let tauri_plugin_blec::OnDisconnectHandler::Sync(disconnect) =
+            peripheral_disconnect(tx, &session)
+        else {
+            panic!("disconnect callback should be synchronous");
+        };
+
+        disconnect();
+
+        let message = tokio::time::timeout(std::time::Duration::from_secs(2), rx.recv())
+            .await
+            .expect("client did not receive a disconnect notification")
+            .unwrap();
+        let note: Value = serde_json::from_str(&message.into_text().unwrap()).unwrap();
+        assert_eq!(note["method"], "peripheralDidDisconnect");
+        assert_eq!(note["params"]["peripheralId"], hub.address);
+        let tokens: HashSet<_> = note["params"]["disconnectTokens"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(Value::as_u64)
+            .collect();
+        assert_eq!(tokens, HashSet::from([13, 14]));
+        assert!(!session.connection.closed.load(Ordering::Acquire));
+        assert!(session.require_connection().is_err());
+        assert!(session.peripheral.lock().unwrap().is_none());
+        session.prepare_connection(&hub.address).unwrap();
+        assert!(session
+            .check_allowed_service(&json!({"serviceId": LEGO_SERVICE}))
+            .is_ok());
+        assert!(session
+            .check_allowed_service(&json!({"serviceId": BATTERY_SERVICE}))
+            .is_err());
+    }
+
+    #[tokio::test]
     async fn explicit_disconnect_releases_gatt_without_closing_the_selection() {
         let session = SessionState::default();
         let hub = device("Hub", &[LEGO_SERVICE], &[]);
@@ -1719,6 +1828,7 @@ mod tests {
         scan.report_device(&tx, &hub);
         assert!(rx.try_recv().is_ok());
         session.prepare_connection(&hub.address).unwrap();
+        session.watch_peripheral_drop(Some(15)).unwrap();
         session.connection.owned.store(true, Ordering::Release);
         let gate = Arc::new(Mutex::new(true));
         session
@@ -1735,7 +1845,7 @@ mod tests {
             })
             .unwrap();
         let tauri_plugin_blec::OnDisconnectHandler::Sync(disconnected) =
-            peripheral_disconnect(tx, Arc::clone(&session.connection))
+            peripheral_disconnect(tx, &session)
         else {
             panic!("disconnect callback should be synchronous");
         };
@@ -1770,7 +1880,7 @@ mod tests {
                 panic!("an unowned connection reached the adapter")
             })
             .await
-            .is_err());
+            .is_ok());
         session.connection.owned.store(true, Ordering::Release);
         assert!(session
             .disconnect_peripheral("Other address", async {
@@ -1806,7 +1916,7 @@ mod tests {
         let (tx, mut rx) = mpsc::channel(4);
         let session = SessionState::default();
         let tauri_plugin_blec::OnDisconnectHandler::Sync(disconnect) =
-            peripheral_disconnect(tx, Arc::clone(&session.connection))
+            peripheral_disconnect(tx, &session)
         else {
             panic!("disconnect callback should be synchronous");
         };

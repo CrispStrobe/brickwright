@@ -587,6 +587,72 @@ describe('a hub connection, end to end', () => {
         gatt.disconnect();
     });
 
+    test('a radio drop reconnects on the selected socket and ignores delayed notifications', async t => {
+        native.status.gattDisconnectNotification = true;
+        const handle = native.handle.bind(native);
+        let selectedSocket;
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method === 'discover') selectedSocket = socket;
+            if (message.method === 'connect' || message.method === 'getServices') {
+                assert.equal(socket, selectedSocket, 'GATT must use the socket that authorized the device');
+            }
+            return handle(socket, message);
+        });
+        const device = await pickHub();
+        const {gatt} = device;
+        await gatt.connect();
+        const oldService = await gatt.getPrimaryService(BOOST_SERVICE);
+        const first = native.sent.find(message => message.method === 'connect').params;
+        let reconnect;
+        let disconnects = 0;
+        device.addEventListener('gattserverdisconnected', () => {
+            if (++disconnects === 1) reconnect = gatt.connect();
+        });
+        const drop = (peripheralId, disconnectTokens) => selectedSocket.onmessage({data: JSON.stringify({
+            method: 'peripheralDidDisconnect',
+            params: {peripheralId, disconnectTokens}
+        })});
+
+        drop('another peripheral', [first.disconnectToken]);
+        assert.equal(gatt.connected, true);
+        drop(device.id, [first.disconnectToken]);
+        assert.ok(reconnect);
+        await within(reconnect, 1000, 'same-session reconnect after a radio drop');
+        await assert.rejects(oldService.getCharacteristic(BOOST_CHAR), {name: 'NetworkError'});
+        assert.notEqual(await gatt.getPrimaryService(BOOST_SERVICE), oldService);
+
+        const second = native.sent.filter(message => message.method === 'connect').at(-1).params;
+        assert.notEqual(second.disconnectToken, first.disconnectToken);
+        drop(device.id, [first.disconnectToken]);
+        assert.equal(gatt.connected, true);
+        assert.equal(disconnects, 1);
+        getSession().close();
+    });
+
+    test('a radio drop during connect rejects the pending attempt and ignores its late reply', async t => {
+        native.status.gattDisconnectNotification = true;
+        const handle = native.handle.bind(native);
+        let acknowledge;
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'connect') return handle(socket, message);
+            const {peripheralId, disconnectToken} = message.params;
+            acknowledge = () => socket.deliver({id: message.id, result: null});
+            socket.deliver({
+                method: 'peripheralDidDisconnect',
+                params: {peripheralId, disconnectTokens: [disconnectToken]}
+            });
+        });
+        const device = await pickHub();
+        let disconnects = 0;
+        device.addEventListener('gattserverdisconnected', () => disconnects++);
+        await within(assert.rejects(device.gatt.connect(), {name: 'NetworkError'}), 1000, 'pending connect');
+        acknowledge();
+        assert.equal(device.gatt.connected, false);
+        assert.equal(disconnects, 0);
+        assert.equal(getSession().isOpen, true);
+        getSession().close();
+    });
+
     test('native disconnect keeps the grant and orders reconnect after radio release', async t => {
         native.status.gattDisconnect = true;
         const handle = native.handle.bind(native);
