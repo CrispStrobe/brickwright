@@ -20,7 +20,7 @@ question from whether the row agrees with the code.
 | **Python** | **L** via C · sim + silicon<br>native — (ram: STC12C5A60S2: 1,280 B RAM; MicroPython needs roughly 256 KB flash and 16 KB RAM (its smallest official ports)) | **L** via C · sim + silicon<br>native — (ram: ATmega328P: 2 KB RAM; MicroPython needs roughly 256 KB flash and 16 KB RAM (its smallest official ports)) | **N** MicroPython (none) · sim + silicon · tier 2a<br>**L** via MicroPython, C · sim + silicon | **L** via C · sim + silicon<br>native — (flash: STM32F030: 16–32 KB flash, 4 KB RAM; MicroPython needs roughly 256 KB flash and 16 KB RAM (its smallest official ports)) | **L** via C · sim<br>native — (licence: the MicroPython and NodeMCU ESP8266 ports link Espressif's closed SDK, which this simulator does not run) | **L** via C, BASIC · sim + silicon<br>native — (no-port: no MicroPython or other Python for the 6502) | **L** via BASIC, C · sim + silicon<br>native — (no-port: no MicroPython or other Python for the Z80) | native — (no-port: The standalone Spectrum ROM profile has no runtime for this language)<br>open: N14 | native — (no-port: no Python port wired for this RV32IMA SoC)<br>open: N12 | **L** via ASM, C · sim + silicon<br>native — (no-port: no MicroPython or other Python for the 8086) | **N** MicroPython (none) · sim + silicon · tier 2a<br>**L** via MicroPython · sim + silicon | **N** CircuitPython (none) · no reach · tier 3<br>**L** via ts · sim<br>_declared_ |
 | **JavaScript** | **L** via C · sim + silicon<br>native — (ram: STC12C5A60S2: 1,280 B RAM; Kaluma and Espruino need a Cortex-M with 64 KB RAM or more) | **L** via C · sim + silicon<br>native — (ram: ATmega328P: 2 KB RAM; Kaluma and Espruino need a Cortex-M with 64 KB RAM or more) | **L** via MicroPython, C · sim + silicon<br>open: N5 | **L** via C · sim + silicon<br>native — (flash: STM32F030: 16–32 KB flash, 4 KB RAM; Kaluma and Espruino need a Cortex-M with 64 KB RAM or more) | **L** via C · sim<br>native — (licence: the MicroPython and NodeMCU ESP8266 ports link Espressif's closed SDK, which this simulator does not run (Espruino's ESP8266 port links it too)) | **L** via C, BASIC · sim + silicon<br>native — (no-port: no JavaScript engine for the 6502) | **L** via BASIC, C · sim + silicon<br>native — (no-port: no JavaScript engine for the Z80) | native — (no-port: The standalone Spectrum ROM profile has no runtime for this language)<br>open: N14 | native — (no-port: no JavaScript engine wired for this RV32IMA SoC)<br>open: N12 | **L** via ASM, C · sim + silicon<br>native — (no-port: no JavaScript engine for the 8086) | **L** via MicroPython · sim + silicon<br>open: N5 | **L** via ts · sim<br>open: L4<br>_declared_ |
 | **C** | **N** SDCC mcs51 (local) · sim + silicon · tier 2a · needs emu8051 (standing)<br>**L** via C · sim + silicon | **N** avr-gcc (hosted) · sim + silicon · tier 2c<br>**L** via C · sim + silicon | **N** arm-none-eabi-gcc bare-metal (hosted) · sim + silicon · tier 2c<br>**L** via C · sim + silicon | **N** arm-none-eabi-gcc bare-metal (hosted) · sim + silicon · tier 2c<br>**L** via C · sim + silicon | **N** xtensa-lx106-elf-gcc + bw8266 runtime (hosted) · sim · tier 2c<br>**L** via C · sim | **N** cc65 (hosted) · sim + silicon · tier 2c<br>**L** via C · sim + silicon | **N** SDCC -mz80 (bench ROM) (hosted) · sim + silicon · tier 2c<br>**L** via C · sim + silicon | **N** SDCC · Spectrum ROM (hosted) · sim · tier 2c | **N** shecc (wasm) in the browser; hosted gcc fallback (local) · sim · tier 2c | **N** SmallerC (WASM) + i8086-asm.js (local) · sim + silicon · tier 2c<br>**L** via C · sim + silicon | **L** via MicroPython · sim + silicon<br>open: N7 | **L** via ts · sim<br>_declared_ |
-| **BASIC** | **L** via C · sim + silicon<br>open: N8 | **L** via C · sim + silicon<br>open: N8 | **N** PicoBB BBC BASIC, PiccoloBASIC, and Stefan’s BASIC (none) · sim · tier 2c<br>**L** via MicroPython, C · sim + silicon | **L** via C · sim + silicon<br>native — (flash: STM32F030: 16–32 KB flash, 4 KB RAM; no BASIC fits beside a program) | **L** via C · sim<br>native — (no-port: no permissively licensed BASIC for the ESP8266 without the SDK found) | **N** MS BASIC ROM (`ms` profile) (none) · sim · tier 2c<br>**L** via BASIC · sim | **N** BBC BASIC (`bbc` profile) (none) · sim · tier 2c<br>**L** via BASIC · sim | native — (no-port: The standalone Spectrum ROM profile has no runtime for this language)<br>open: N14 | native — (no-port: no BASIC interpreter wired for this RV32IMA SoC)<br>open: N12 | **N** uBASIC (BSD-3-Clause) via ia16-elf-gcc, on the DOS bench (local) · no reach · tier 2c<br>**L** via ASM · sim + silicon | **L** via MicroPython · sim + silicon<br>native — (no-port: no BASIC interpreter for the nRF52833 found) | **L** via ts · sim<br>native — (no-port: no permissively licensed BASIC for the SAMD51 found)<br>_declared_ |
+| **BASIC** | **L** via C · sim + silicon<br>open: N8 | **L** via C · sim + silicon<br>open: N8 | **N** PicoBB BBC BASIC, PiccoloBASIC, and Stefan’s BASIC (none) · sim · tier 2c<br>**L** via MicroPython, C · sim + silicon | **L** via C · sim + silicon<br>native — (flash: STM32F030: 16–32 KB flash, 4 KB RAM; no BASIC fits beside a program) | **N** CrispBASIC + open ESP8266 runtime (hosted) · sim · tier 2c<br>**L** via C · sim | **N** MS BASIC ROM (`ms` profile) (none) · sim · tier 2c<br>**L** via BASIC · sim | **N** BBC BASIC (`bbc` profile) (none) · sim · tier 2c<br>**L** via BASIC · sim | **N** CrispBASIC + SDCC · Spectrum ROM (hosted) · sim · tier 2c | native — (no-port: no BASIC interpreter wired for this RV32IMA SoC)<br>open: N12 | **N** uBASIC (BSD-3-Clause) via ia16-elf-gcc, on the DOS bench (local) · no reach · tier 2c<br>**L** via ASM · sim + silicon | **L** via MicroPython · sim + silicon<br>native — (no-port: no BASIC interpreter for the nRF52833 found) | **L** via ts · sim<br>native — (no-port: no on-board BASIC interpreter; compiled PyBadge support is listed under compiler routes)<br>_declared_ |
 | **ASM** (reader: 8086 only: lifts what the ▶ button lowered, refuses hand-written assembly by name; L1) | **N** sdas8051 (hosted) · sim + silicon · tier 2c<br>**L** via C · sim + silicon | **N** avr-gcc (as) (hosted) · sim + silicon · tier 2c<br>**L** via C · sim + silicon | **N** arm-none-eabi-as (hosted) · sim · tier 2c<br>**L** via C · sim + silicon | **N** arm-none-eabi-as (hosted) · sim + silicon · tier 2c<br>**L** via C · sim + silicon |  | **N** ca65 + ld65 (hosted) · sim + silicon · tier 2c<br>**L** via C · sim + silicon | **N** sdasz80 + sdldz80 (hosted) · sim + silicon · tier 2c<br>open: N1 | **N** sdasz80 · Spectrum ROM (hosted) · sim · tier 2c | **N** riscv-asm.js (RV32IM, local) (local) · sim · tier 2c | **N** i8086-asm.js (MASM and NASM dialects) (local) · sim + silicon · tier 2a · needs nasm (standing), retro-corpus-8086 (absent)<br>**L** via ASM · sim + silicon | **N** arm-none-eabi-as (hosted) · silicon · tier 2c |  |
 | **MicroPython** | **L** via C · sim + silicon<br>native — (ram: STC12C5A60S2: 1,280 B RAM; MicroPython needs roughly 256 KB flash and 16 KB RAM (its smallest official ports)) | **L** via C · sim + silicon<br>native — (ram: ATmega328P: 2 KB RAM; MicroPython needs roughly 256 KB flash and 16 KB RAM (its smallest official ports)) | **N** MicroPython (none) · sim + silicon · tier 2a<br>**L** via MicroPython · sim + silicon | **L** via C · sim + silicon<br>native — (flash: STM32F030: 16–32 KB flash, 4 KB RAM; MicroPython needs roughly 256 KB flash and 16 KB RAM (its smallest official ports)) | **L** via C · sim<br>native — (licence: the MicroPython and NodeMCU ESP8266 ports link Espressif's closed SDK, which this simulator does not run) | **L** via C, BASIC · sim + silicon<br>native — (no-port: no MicroPython for the 6502) | **L** via BASIC, C · sim + silicon<br>native — (no-port: no MicroPython for the Z80) | native — (no-port: The standalone Spectrum ROM profile has no runtime for this language)<br>open: N14 | native — (no-port: no MicroPython port wired for this RV32IMA SoC)<br>open: N12 | **L** via ASM, C · sim + silicon<br>native — (no-port: no MicroPython for the 8086) | **N** MicroPython (none) · sim + silicon · tier 2a<br>**L** via MicroPython · sim + silicon | **N** CircuitPython (none) · no reach · tier 3<br>**L** via ts · sim<br>_declared_ |
 
@@ -191,8 +191,7 @@ question from whether the row agrees with the code.
 | C (SDCC · in-app WASM) | STC 8051 parts | 8051 firmware (Intel HEX) | SDCC toolchain downloaded on request from its own GPL origin |
 | C (ACK · in-app WASM) | STC 8051 parts | 8051 firmware (Intel HEX) | Packaged ACK WASM compiler · evidence level 5 (hardware) per part; C reached: stc12 4, stc15 3, stc15w 3, stc89 3 |
 | C (ACK · hosted compiler) | STC 8051 parts | 8051 firmware (Intel HEX) | Compiler service reporting ACK in /health · evidence level 5 (hardware) per part; C reached: stc12 4, stc15 3, stc15w 3, stc89 3 |
-| CrispBASIC | Browser / Scratch stage | WASM interpreter | Built in |
-| CrispBASIC | micro:bit project | Browser WASM interpreter | Runs in the app. Connect Circuit can let it drive the circuit model. |
+| CrispBASIC | Scratch stage / In-app | WASM interpreter | Built in |
 | CrispBASIC | Raspberry Pi Pico | PicoBB firmware and portable BASIC library | PicoBB machine image |
 | CrispBASIC · EM44 (Controller) | None / In-app | Compile and run from BASIC | Packaged CrispBASIC and ACK Wasm compilers |
 | CrispBASIC · EM22 (Controller) | None / In-app | Compile and run from BASIC | Packaged CrispBASIC and ACK Wasm compilers |
@@ -211,9 +210,12 @@ question from whether the row agrees with the code.
 | CrispBASIC → C89 | ACK EM44 console | Generate C for a native build | Built-in source compiler · crispbasic compile --target em44 |
 | CrispBASIC → C89 | ACK EM22 console | Generate C for a native build | Built-in source compiler · crispbasic compile --target em22 |
 | CrispBASIC → C89 | CP/M (Z80) | Generate C for a native build | Built-in source compiler · crispbasic compile --target cpmz80 |
+| CrispBASIC → C89 | ZX Spectrum 48K / 128K | Generate C for a native build | Built-in source compiler · crispbasic compile --target zx-spectrum-rom |
 | CrispBASIC → C89 | MS-DOS | Generate C for a native build | Built-in source compiler · crispbasic compile --target msdos |
 | CrispBASIC → C89 | Ben Eater 6502 | Generate C for a native build | Built-in source compiler · crispbasic compile --target eater6502 |
+| CrispBASIC → C89 | Expanded KIM-1 | Generate C for a native build | Built-in source compiler · crispbasic compile --target kim1 |
 | CrispBASIC → C89 | STC89C52RC | Generate C for a native build | Built-in source compiler · crispbasic compile --target stc89c52rc |
+| CrispBASIC → C99 | Calliope mini 1.x | Generate C for a native build | Built-in source compiler · crispbasic compile --target calliope-mini-v1 |
 | CrispBASIC → C99 | micro:bit V2 | Generate C for a native build | Built-in source compiler · crispbasic compile --target microbit-v2 |
 | CrispBASIC → C99 | STM32F103 Blue Pill | Generate C for a native build | Built-in source compiler · crispbasic compile --target stm32 |
 | CrispBASIC → C99 | ESP32 DevKit | Generate C for a native build | Built-in source compiler · crispbasic compile --target esp32 |
@@ -234,6 +236,17 @@ question from whether the row agrees with the code.
 | CrispBASIC → C89 | BK DX-DOS | Generate C for a native build | Built-in source compiler · crispbasic compile --target bk10dx |
 | CrispBASIC → C89 | Atari TOS | Generate C for a native build | Built-in source compiler · crispbasic compile --target ataritos |
 | CrispBASIC → C89 | Amiga CP/M-68K | Generate C for a native build | Built-in source compiler · crispbasic compile --target amigacpm |
+| CrispBASIC | Arduino Nano | Compile HEX and run on the AVR simulator with serial in Controller | Configured binary64 AVR GCC compiler service and toolchain access |
+| CrispBASIC | Arduino Mega | Compile HEX and run on the AVR simulator with serial in Controller | Configured binary64 AVR GCC compiler service and toolchain access |
+| CrispBASIC | ATmega168P | Compile HEX and run on the AVR simulator with serial in Controller | Configured binary64 AVR GCC compiler service and toolchain access |
+| CrispBASIC | NodeMCU ESP8266 | Compile open-runtime firmware and run with Controller serial and circuit GPIO | Configured open-runtime Xtensa compiler service and toolchain access |
+| CrispBASIC · PyBadge simulator | Adafruit PyBadge | Compile and run on the SAMD51 simulator with serial and GPIO in Controller | Configured PyBadge BASIC compiler, bundled LabWired assets and toolchain access |
+| CrispBASIC · Calliope mini 1.x | Calliope mini 1.x | Run nRF51 firmware in LabWired with serial and ring-pad GPIO in Controller | Configured Calliope compiler, toolchain access and bundled LabWired |
+| CrispBASIC → Intel HEX | micro:bit V2 | Compile and download flashable firmware | Configured PlatformIO SDK compiler and toolchain access |
+| CrispBASIC · micro:bit V2 | micro:bit V2 | Run nRF52833 firmware in LabWired with serial in Controller | Configured PlatformIO SDK compiler, toolchain access and bundled LabWired |
+| CrispBASIC · Spectrum 48K ROM | ZX Spectrum 48K | Compile, run in Controller or download a 16 KiB ROM | Bundled CrispBASIC compiler and hosted SDCC Z80 |
+| CrispBASIC · Spectrum 128K ROM | ZX Spectrum 128K | Compile, run in Controller or download a 16 KiB ROM | Bundled CrispBASIC compiler and hosted SDCC Z80 |
+| CrispBASIC · RISC-V | RISC-V console | Compile and run on the RV32 emulator | Hosted RISC-V GCC · serial output in Debugger |
 | CrispBASIC → C89 | CP/M (8080) | Run native .COM | Packaged ACK WASM compiler |
 | CrispBASIC → C89 | None / In-app | 8080 CP/M console | Packaged ACK WASM compiler |
 | CrispBASIC → C99 | Arduino Uno / ATmega328P | Run AVR firmware | Binary64 AVR compiler (BW_CRISPBASIC_AVR_ENDPOINT) |
@@ -262,6 +275,7 @@ service with `BW_COWGOL_COMPILE_ENDPOINT` and the target list with
 | --- | --- | --- | --- | --- | --- |
 | generic-8052 | 8052 | Code console profiles | emu8052 [hex] · tier 2c | — |  |
 | pdp11-v7 | PDP-11 | Code console profiles | simh-pdp11 [out] · tier 2c | — |  |
+| kim1 | KIM-1 | Code console profiles | — | — |  |
 | stc12c5a60s2 | STC12 (8051) | 8051 | emu8051 [hex] · tier 2a · needs emu8051 (standing) | stc-isp-webserial [hex] |  |
 | stc12c5a16s2 | STC12 (8051) | 8051 | emu8051 [hex] · tier 2a · needs emu8051 (standing) | stc-isp-webserial [hex] |  |
 | stc15f2k60s2 | STC12 (8051) | 8051 | emu8051 [hex] · tier 2a · needs emu8051 (standing) | stc-isp-webserial [hex] |  |
@@ -300,7 +314,7 @@ service with `BW_COWGOL_COMPILE_ENDPOINT` and the target list with
 | L4 | 4 | javascript/arcade, javascript/pybadge, javascript/pybadge-lc, javascript/samd51 |
 | N1 | 1 | asm/z80 |
 | N12 | 4 | python/riscv32, javascript/riscv32, basic/riscv32, micropython/riscv32 |
-| N14 | 10 | pseudocode/zx48, python/zx48, javascript/zx48, basic/zx48, micropython/zx48, pseudocode/zx128, python/zx128, javascript/zx128, basic/zx128, micropython/zx128 |
+| N14 | 8 | pseudocode/zx48, python/zx48, javascript/zx48, micropython/zx48, pseudocode/zx128, python/zx128, javascript/zx128, micropython/zx128 |
 | N5 | 3 | javascript/pico, javascript/microbit, javascript/calliopemini |
 | N7 | 2 | c/microbit, c/calliopemini |
 | N8 | 13 | basic/stc12c5a60s2, basic/stc12c5a16s2, basic/stc15f2k60s2, basic/stc15w408as, basic/stc89c52rc, basic/stc89c52, basic/arduino-uno, basic/arduino-nano, basic/arduino-mega, basic/atmega328p, basic/atmega168p, basic/attiny88, basic/attiny85 |
@@ -354,7 +368,6 @@ service with `BW_COWGOL_COMPILE_ENDPOINT` and the target list with
 | MicroPython | stm32f030 | flash | STM32F030: 16–32 KB flash, 4 KB RAM; MicroPython needs roughly 256 KB flash and 16 KB RAM (its smallest official ports) |
 | Python | esp8266 | licence | the MicroPython and NodeMCU ESP8266 ports link Espressif's closed SDK, which this simulator does not run |
 | JavaScript | esp8266 | licence | the MicroPython and NodeMCU ESP8266 ports link Espressif's closed SDK, which this simulator does not run (Espruino's ESP8266 port links it too) |
-| BASIC | esp8266 | no-port | no permissively licensed BASIC for the ESP8266 without the SDK found |
 | MicroPython | esp8266 | licence | the MicroPython and NodeMCU ESP8266 ports link Espressif's closed SDK, which this simulator does not run |
 | Python | eater6502 | no-port | no MicroPython or other Python for the 6502 |
 | JavaScript | eater6502 | no-port | no JavaScript engine for the 6502 |
@@ -364,11 +377,9 @@ service with `BW_COWGOL_COMPILE_ENDPOINT` and the target list with
 | MicroPython | z80 | no-port | no MicroPython for the Z80 |
 | Python | zx48 | no-port | The standalone Spectrum ROM profile has no runtime for this language |
 | JavaScript | zx48 | no-port | The standalone Spectrum ROM profile has no runtime for this language |
-| BASIC | zx48 | no-port | The standalone Spectrum ROM profile has no runtime for this language |
 | MicroPython | zx48 | no-port | The standalone Spectrum ROM profile has no runtime for this language |
 | Python | zx128 | no-port | The standalone Spectrum ROM profile has no runtime for this language |
 | JavaScript | zx128 | no-port | The standalone Spectrum ROM profile has no runtime for this language |
-| BASIC | zx128 | no-port | The standalone Spectrum ROM profile has no runtime for this language |
 | MicroPython | zx128 | no-port | The standalone Spectrum ROM profile has no runtime for this language |
 | Python | riscv32 | no-port | no Python port wired for this RV32IMA SoC |
 | JavaScript | riscv32 | no-port | no JavaScript engine wired for this RV32IMA SoC |
@@ -379,10 +390,10 @@ service with `BW_COWGOL_COMPILE_ENDPOINT` and the target list with
 | MicroPython | i8086 | no-port | no MicroPython for the 8086 |
 | BASIC | microbit | no-port | no BASIC interpreter for the nRF52833 found |
 | BASIC | calliopemini | no-port | no BASIC interpreter for the nRF52833 found |
-| BASIC | arcade | no-port | no permissively licensed BASIC for the SAMD51 found |
-| BASIC | pybadge | no-port | no permissively licensed BASIC for the SAMD51 found |
-| BASIC | pybadge-lc | no-port | no permissively licensed BASIC for the SAMD51 found |
-| BASIC | samd51 | no-port | no permissively licensed BASIC for the SAMD51 found |
+| BASIC | arcade | no-port | no on-board BASIC interpreter; compiled PyBadge support is listed under compiler routes |
+| BASIC | pybadge | no-port | no on-board BASIC interpreter; compiled PyBadge support is listed under compiler routes |
+| BASIC | pybadge-lc | no-port | no on-board BASIC interpreter; compiled PyBadge support is listed under compiler routes |
+| BASIC | samd51 | no-port | no on-board BASIC interpreter; compiled PyBadge support is listed under compiler routes |
 
 ## Oracles the tiers rest on (bw-board census at the pinned sha)
 
