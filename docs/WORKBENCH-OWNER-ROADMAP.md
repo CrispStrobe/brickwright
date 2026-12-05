@@ -99,7 +99,7 @@ monitor workflow uses an Intel HEX image linked at `$2000`. [Build and import th
 
 | ID | Request and acceptance |
 | --- | --- |
-| BASIC-KIM-01 | Configured Code Run and the green flag compile the active listing with cc65 and boot it through the monitor TTY in Controller. Both the service and app validate the image in `$2000–$3BFF`. Set `BW_CRISPBASIC_KIM1_ENDPOINT` for the intended distribution and qualify this route on native WebViews. |
+| BASIC-KIM-01 | Configured Code Run and the green flag compile the active listing with cc65 and boot it through the monitor TTY in Controller. Both the service and app validate the image in `$2000–$3BFF`. The full-app acceptance workflow checks all twelve lessons in the monitor and exercises Code Run, Green Flag, Stop, cancellation and recovery in the built editor. Set `BW_CRISPBASIC_KIM1_ENDPOINT` for the intended distribution and qualify this route on native WebViews. |
 
 Run the firmware probe with the packaged compiler, LabWired assets, ARM GNU
 GCC, binutils, and newlib-nano on PATH.
@@ -160,7 +160,8 @@ An explicitly connected circuit may use the Circuit host profile.
 
 The shared editor, desktop release and mobile bundle workflows forward the
 `BW_CRISPBASIC_AVR_BOARD_ENDPOINT`, `BW_CRISPBASIC_CALLIOPE_ENDPOINT`,
-`BW_CRISPBASIC_ESP8266_ENDPOINT`, `BW_CRISPBASIC_MICROBIT_ENDPOINT` and
+`BW_CRISPBASIC_ESP8266_ENDPOINT`, `BW_CRISPBASIC_KIM1_ENDPOINT`,
+`BW_CRISPBASIC_MICROBIT_ENDPOINT` and
 `BW_CRISPBASIC_PYBADGE_ENDPOINT` repository variables to webpack. Vercel reads
 the same variables from its build environment. Set the complete compile
 route for each service. Record the distribution's configured Run, output and
