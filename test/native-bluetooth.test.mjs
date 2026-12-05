@@ -1269,7 +1269,9 @@ describe('a hub connection, end to end', () => {
 
     test('a rejected selection ends discovery and permits a fresh chooser', async t => {
         t.after(closeTestChoosers);
+        t.after(() => getSession().close());
         native.status.stopDiscovery = true;
+        native.status.sessionSelections = true;
         const handle = native.handle.bind(native);
         let rejected = false;
         t.mock.method(native, 'handle', (socket, message) => {
@@ -1282,7 +1284,94 @@ describe('a hub connection, end to end', () => {
         const [selection, cancellation] = native.sent.filter(message => message.method === 'stopDiscovery');
         assert.equal(selection.params.peripheralId, 'A1B2');
         assert.deepEqual(cancellation.params, {scanId: selection.params.scanId});
+        assert.deepEqual(await navigator.bluetooth.getDevices(), []);
         assert.equal((await within(pickHub(), 1000, 'replacement chooser')).id, 'A1B2');
+    });
+
+    test('getDevices returns only confirmed selections without opening a socket or scanning', async t => {
+        t.after(() => getSession().close());
+        getSession().close();
+        native.status.stopDiscovery = true;
+        native.status.sessionSelections = true;
+        const socketCount = native.sockets.length;
+        assert.deepEqual(await navigator.bluetooth.getDevices(), []);
+        assert.equal(native.sockets.length, socketCount);
+        assert.equal(native.sent.length, 0);
+
+        native.peripherals.push({peripheralId: 'C3D4', name: 'Other hub'});
+        const first = await pickHub();
+        let before = native.sent.length;
+        const devices = await navigator.bluetooth.getDevices();
+        assert.deepEqual(devices, [first]);
+        devices.length = 0;
+        assert.deepEqual(await navigator.bluetooth.getDevices(), [first]);
+        assert.equal(native.sent.length, before);
+
+        const second = await pick(requestWith([{services: [BOOST_SERVICE]}]), 'Other hub');
+        native.status.powerState = 'poweredOff';
+        native.status.usable = false;
+        before = native.sent.length;
+        assert.deepEqual(await navigator.bluetooth.getDevices(), [first, second]);
+        assert.equal(native.sent.length, before);
+    });
+
+    test('reselecting a device reuses its object and GATT connection after a native release', async t => {
+        t.after(() => getSession().close());
+        native.status.stopDiscovery = true;
+        native.status.sessionSelections = true;
+        native.status.gattDisconnect = true;
+        const first = await pickHub();
+        await first.gatt.connect();
+        const again = await pickHub();
+        assert.equal(again, first);
+        assert.equal(again.gatt.connected, true);
+        assert.equal(await again.gatt.connect(), first.gatt);
+        assert.equal(native.sent.filter(message => message.method === 'connect').length, 1);
+        first.gatt.disconnect();
+        assert.equal(first.gatt.connected, false);
+        assert.deepEqual(await navigator.bluetooth.getDevices(), [first]);
+        await first.gatt.connect();
+        assert.equal(native.sent.filter(message => message.method === 'connect').length, 2);
+    });
+
+    test('closing the Bluetooth session retires its selections and prevents a stale reconnect', async t => {
+        t.after(() => getSession().close());
+        native.status.stopDiscovery = true;
+        native.status.sessionSelections = true;
+        const first = await pickHub();
+        getSession().close();
+        assert.deepEqual(await navigator.bluetooth.getDevices(), []);
+        await assert.rejects(first.gatt.connect(), {name: 'NetworkError', message: /Select the device again/});
+        assert.ok(!native.sent.some(message => message.method === 'connect'));
+
+        const again = await pickHub();
+        assert.notEqual(again, first);
+        assert.deepEqual(await navigator.bluetooth.getDevices(), [again]);
+        await assert.rejects(first.gatt.connect(), {name: 'NetworkError'});
+        await again.gatt.connect();
+        assert.equal(again.gatt.connected, true);
+    });
+
+    test('a socket closed immediately after confirming selection cannot leave a remembered device', async t => {
+        t.after(() => getSession().close());
+        native.status.stopDiscovery = true;
+        native.status.sessionSelections = true;
+        const handle = native.handle.bind(native);
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'stopDiscovery') return handle(socket, message);
+            socket.onmessage({data: JSON.stringify({id: message.id, result: null})});
+            getSession().close();
+        });
+        await within(assert.rejects(pickHub(), {name: 'NetworkError'}), 1000, 'selection on a closed socket');
+        assert.deepEqual(await navigator.bluetooth.getDevices(), []);
+    });
+
+    test('peers without session selections keep their existing chooser behavior', async () => {
+        native.status.stopDiscovery = true;
+        const first = await pickHub();
+        const again = await pickHub();
+        assert.notEqual(again, first);
+        assert.deepEqual(await navigator.bluetooth.getDevices(), []);
     });
 
     test('late results, failure and completion for a previous scan cannot reach the new chooser', async t => {
