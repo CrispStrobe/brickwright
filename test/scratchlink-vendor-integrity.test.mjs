@@ -229,3 +229,26 @@ precondition(queue.closed, "closing does not wait for the pending reply")
     execFileSync('swiftc', [path.join(PLUGIN, 'ScratchLinkRequestQueue.swift'), main, '-o', runner]);
     execFileSync(runner);
 });
+
+test('the generated Swift session exchanges JSON-RPC frames over the production socket shim', {
+    skip: process.platform !== 'darwin'
+}, t => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'brickwright-scratchlink-rpc-'));
+    t.after(() => rmSync(dir, {recursive: true, force: true}));
+    const object = path.join(dir, 'PerfectWebSockets.o');
+    const runner = path.join(dir, 'rpc-test');
+    execFileSync('swiftc', [
+        '-parse-as-library', '-emit-module', '-emit-object', '-module-name', 'PerfectWebSockets',
+        '-emit-module-path', path.join(dir, 'PerfectWebSockets.swiftmodule'),
+        path.join(PLUGIN, '../PerfectWebSockets/Shim.swift'), '-o', object
+    ], {timeout: 30000});
+    execFileSync('swiftc', [
+        '-I', dir, object,
+        path.join(PLUGIN, 'vendored/Session.swift'),
+        path.join(PLUGIN, 'vendored/JSONRPCError.swift'),
+        path.join(PLUGIN, 'ScratchLinkRequestQueue.swift'),
+        path.join(import.meta.dirname, 'fixtures/scratchlink-session/main.swift'),
+        '-o', runner
+    ], {timeout: 30000});
+    execFileSync(runner, {timeout: 5000});
+});

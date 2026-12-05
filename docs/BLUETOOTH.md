@@ -126,6 +126,11 @@ use Brickwright’s service for its adapter and GATT commands.
 
 ## Gates
 
+On macOS, `node --test test/scratchlink-vendor-integrity.test.mjs` compiles
+the generated Swift session and sends JSON-RPC through the production socket
+shim. The test exercises peer replies, notifications and shutdown without
+opening CoreBluetooth. The unsigned iOS workflow runs it before building the app.
+
 - `test/native-bluetooth.test.mjs` — drives the shim against a fake native server through
   the whole chain (requestDevice → connect → service → characteristic → notify → write),
   plus the powered-off refusal, `optionalServices` forwarding, and assertions that both
