@@ -43,14 +43,22 @@ function parseManifest(bytes) {
   // Compiler-only packages predate the optional execution worker. A package
   // that declares or advertises it must retain the entire runner dependency
   // chain, even when its selected compiler target is not CP/M.
-  const advertisedRunners = Object.values(manifest.capabilities?.targetDetails || {})
-    .map(target => target?.runner).filter(runner => runner != null);
-  if (manifest.runner != null || advertisedRunners.length) {
+  const runners = new Set();
+  for (const [target, detail] of Object.entries(manifest.capabilities?.targetDetails || {})) {
+    const runner = detail?.runner;
+    if (runner == null) continue;
+    require((runner === 'cpm' && target === 'cpm')
+      || (runner === 'em' && (target === 'em22' || target === 'em44')), 'Unsupported offline runner');
+    runners.add(runner);
+  }
+  if (runners.has('em')) {
+    require(manifest.stages['/ack/lib/ack/em_int'], 'Missing full EM interpreter stage');
+    required.push('em.mjs', 'em-worker.mjs', 'em-runtime.mjs', 'cpm-runtime.mjs', 'cpm.mjs');
+  }
+  if (manifest.runner != null || runners.has('cpm')) {
     require(manifest.runner && !Array.isArray(manifest.runner)
       && manifest.runner.target === 'cpm' && manifest.runner.cpu === '8080'
-      && manifest.runner.apiVersion === 1
-      && advertisedRunners.every(runner => runner === 'cpm'),
-    'Unsupported or missing offline runner declaration');
+      && manifest.runner.apiVersion === 1, 'Unsupported or missing offline runner declaration');
     required.push('cpm.mjs', 'cpm-worker.mjs', 'cpm-runtime.mjs',
       manifest.runner.module, manifest.runner.wasm);
   }

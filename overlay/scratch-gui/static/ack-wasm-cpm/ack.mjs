@@ -58,6 +58,7 @@ function normalizeExternalEm(request, files, entrypoints, target) {
   }
   for (const path of entrypoints) {
     const bytes = files[path];
+    if (!emSuffix(path)) continue;  // a C module linked with the EM
     if (path.endsWith('.e')) {
       const found = readableEmModel(bytes);
       if (!found) {
@@ -198,6 +199,10 @@ function normalizeRequest(request) {
     throw failure('TypeError', 'UNSUPPORTED_OPTION', 'model and runtime apply only to language em');
   }
   const admitted = external ? emSuffix : sourceLanguage;
+  // External EM may name C modules too, linked with the EM under the same
+  // model and runtime. They join only when listed explicitly.
+  const entrypointAdmitted = external
+    ? path => emSuffix(path) || sourceLanguage(path) === 'c' : sourceLanguage;
   // A Modula-2 definition module is an auxiliary input, like a C header. Only
   // implementation/program sources become driver arguments. Explicit ordering
   // is preserved because the native driver owns compilation and linking order.
@@ -205,11 +210,14 @@ function normalizeRequest(request) {
   const entrypoints = request.entrypoints ?? Object.keys(files).filter(path =>
     admitted(path) && (external || language === undefined || sourceLanguage(path) === language)).sort();
   if (!Array.isArray(entrypoints) || !entrypoints.length || entrypoints.length > 32 ||
-      entrypoints.some(path => !relativePath(path) || !admitted(path) ||
+      entrypoints.some(path => !relativePath(path) || !entrypointAdmitted(path) ||
         !Object.hasOwn(files, path)) || new Set(entrypoints).size !== entrypoints.length) {
     throw failure('TypeError', 'INVALID_REQUEST', external
-      ? 'entrypoints must name 1–32 distinct supplied .e or .k EM files'
+      ? 'entrypoints must name 1–32 distinct supplied .e or .k EM files and optional .c modules'
       : 'entrypoints must name 1–32 distinct supplied .c, .p, .pas, .mod, .bas, .f, .ocm, .8, or .a68 source files');
+  }
+  if (external && !entrypoints.some(emSuffix)) {
+    throw failure('TypeError', 'INVALID_REQUEST', 'External EM needs at least one .e or .k entrypoint');
   }
   language ??= sourceLanguage(entrypoints[0]);
   if (!external && entrypoints.some(path => sourceLanguage(path) !== language)) {

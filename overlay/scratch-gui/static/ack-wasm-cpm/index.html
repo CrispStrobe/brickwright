@@ -20,7 +20,7 @@
   <main id="app" data-phase="loading" data-run-phase="idle" data-offline="checking">
     <h1>ACK compiler</h1>
     <p>Choose a language and target, compile a source file, and download the result.
-      CP/M programs can also run here. Compilation and CP/M execution take place on this device.</p>
+      CP/M programs and linked EM22 and EM44 images can also run on this device.</p>
     <section aria-labelledby="offline-heading">
       <h2 id="offline-heading">Use without a connection</h2>
       <p>Save the compiler on this browser, then reopen this page offline.
@@ -63,7 +63,7 @@
       <label for="stdin">Console input</label>
       <textarea id="stdin" spellcheck="false" aria-describedby="console-help"></textarea>
       <p id="console-help">Enter any input before choosing Run. Console text uses
-        UTF-8. Run is available for CP/M; other targets can be downloaded for their execution environment.</p>
+        UTF-8. Run is available for CP/M, EM22 and EM44 when the package includes their runners.</p>
       <p id="run-status" role="status" aria-live="polite">Compile a program to enable Run.</p>
       <h3>Output</h3>
       <pre id="stdout" aria-live="polite"></pre>

@@ -15,6 +15,8 @@ export const EM_LIMITS = Object.freeze({
 });
 
 export const EM_FILE_NAME = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$/;
+// The assembler writes VERSION from local.h and em_int checks it in rd_header().
+export const EM_LOAD_IMAGE_VERSION = 3;
 const RESERVED = new Set(['program.out', 'int.mess']);
 
 /** Word and pointer sizes from an EM load image header (magic 0x0EAD), else null. */
@@ -49,18 +51,35 @@ function normalize(request) {
   for (const key of Object.keys(request)) {
     if (!supported.has(key)) throw failure('TypeError', 'UNSUPPORTED_OPTION', `Unsupported runner option: ${key}`);
   }
-  if (!(request.artifact instanceof Uint8Array)) {
+  const source = request.artifact;
+  if (!(source instanceof Uint8Array)) {
     throw failure('TypeError', 'INVALID_REQUEST', 'artifact must be a Uint8Array');
   }
-  if (!request.artifact.length || request.artifact.length > EM_LIMITS.artifactBytes) {
+  if (!source.length || source.length > EM_LIMITS.artifactBytes) {
     throw failure('RangeError', 'INPUT_LIMIT', `EM load image must contain 1–${EM_LIMITS.artifactBytes} bytes`);
   }
-  const sizes = emLoadImageModel(request.artifact);
+  // Validate the exact bytes that will be sent to the worker. Buffer.slice()
+  // aliases its input, and the caller can supply a shared backing store.
+  const artifact = Uint8Array.from(source);
+  const sizes = emLoadImageModel(artifact);
   if (!sizes) throw failure('TypeError', 'INVALID_REQUEST', 'artifact is not an EM load image');
+  const header = new DataView(artifact.buffer);
+  if (header.getUint16(4, true) !== 0) {
+    throw failure('TypeError', 'INVALID_REQUEST', 'EM load image contains unresolved references');
+  }
+  const version = header.getUint16(6, true);
+  if (version !== EM_LOAD_IMAGE_VERSION) {
+    throw failure('RangeError', 'UNSUPPORTED_IMAGE_VERSION',
+      `EM load image version ${version} is unsupported; expected ${EM_LOAD_IMAGE_VERSION}`);
+  }
   const {word, pointer} = sizes;
   if (word !== pointer || (word !== 2 && word !== 4)) {
     throw failure('RangeError', 'UNSUPPORTED_OPTION',
       `EM load image is ${word}/${pointer}; this runner supports EM22 (2/2) and EM44 (4/4)`);
+  }
+  // rd_header() reads eight 16-bit fields and eight pointer-sized fields.
+  if (artifact.length < 16 + 8 * pointer) {
+    throw failure('TypeError', 'INVALID_REQUEST', 'EM load image header is truncated');
   }
   const input = request.stdin ?? new Uint8Array();
   if (typeof input !== 'string' && !(input instanceof Uint8Array)) {
@@ -95,9 +114,7 @@ function normalize(request) {
     files[normalized] = Uint8Array.from(contents);
   }
   return {
-    // Buffer is a Uint8Array subclass whose slice() aliases its input. Always
-    // allocate owned storage, including for Node fs.readFile() results.
-    artifact: Uint8Array.from(request.artifact), model: `em${word}${pointer}`, stdin, args: [...args], files,
+    artifact, model: `em${word}${pointer}`, stdin, args: [...args], files,
     maxOutputBytes: integer(request.maxOutputBytes ?? EM_LIMITS.defaultOutputBytes,
       EM_LIMITS.maximumOutputBytes, 'maxOutputBytes'),
     instructionLimit: request.instructionLimit === undefined ? null

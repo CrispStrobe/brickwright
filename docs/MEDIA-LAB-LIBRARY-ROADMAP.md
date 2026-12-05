@@ -136,3 +136,20 @@ The [FreeDOS candidate review](https://github.com/CrispStrobe/brickwright-media-
 Imported 80386 manifests can boot a floppy and mount a separate FAT16 hard disk with its own geometry. The live regression in `scripts/verify-i80386-data-disk.mjs` boots FreeDOS through Machines and reads a marker placed after 28 MiB on C: in Controller.
 
 For remaining candidates, review the exact source and every included dependency before assigning a library licence. Prioritize MIT, Apache-2.0, BSD and CC0 projects. GPL and LGPL media can be offered as separate downloads under their licence terms. Continue beyond the ledger by CPU, with a boot or interpreter acceptance test and at least one meaningful user action for each entry.
+
+
+## Compiler and media intake — 4 December 2026
+
+- MikeOS disk input and cold reopen are verified in the Media Lab CLI. The
+  verifier can emit JSON and identifies skipped checks explicitly. [MikeOS verification](https://github.com/CrispStrobe/brickwright-media-lab/pull/132) [JSON verifier](https://github.com/CrispStrobe/brickwright-media-lab/pull/133)
+- The Cowgol BBC Tube candidate fetches the supplier's compiler disk and
+  verifies each archive member. The native Tube and bw-board candidate both
+  reproduced the 2,440-byte Mandelbrot result. An installed Brickwright
+  launch route remains open. [Media Lab package](https://github.com/CrispStrobe/brickwright-media-lab/pull/134) [Cowgol BBC core integration](https://github.com/CrispStrobe/cowgol/pull/103)
+- Brickwright's compiler intake adds offline Cowgol EM22 to the CP/M routes,
+  includes its 8086 signed division fix, and updates the ACK compiler package
+  to support mixed C and EM modules. [Brickwright PR #2281](https://github.com/CrispStrobe/brickwright/pull/2281)
+- CrispBASIC's current standalone SDLIDE passed 48 local package and process
+  checks. Four Linux process cases skipped on macOS. All 11 compiler files
+  still match Brickwright's locked hashes. Compose the downstream pin with
+  the active Code and gallery candidate before qualifying the app. [CrispBASIC source](https://github.com/CrispStrobe/crispbasic/commit/80d53fa36c5c9874c63b3a5dd7f9f99eb8e5f9cd) [Brickwright PR #2220](https://github.com/CrispStrobe/brickwright/pull/2220)

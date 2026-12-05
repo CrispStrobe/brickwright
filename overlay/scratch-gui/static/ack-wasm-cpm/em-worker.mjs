@@ -24,8 +24,10 @@ listen(async message => {
       ...Object.values(result.files).map(bytes => bytes.buffer)];
     send({type: 'result', result}, transfer);
   } catch (error) {
+    const stop = error.instructionsExecuted === undefined ? {} :
+      {instructionsExecuted: error.instructionsExecuted, nextPC: error.nextPC};
     send({type: 'error', error: {
-      name: error.name || 'Error', code: error.code || 'HOST_ERROR',
+      ...stop, name: error.name || 'Error', code: error.code || 'HOST_ERROR',
       message: error.message || String(error),
       stdout: error.stdout, stderr: error.stderr,
       exitCode: error.exitCode,

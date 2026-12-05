@@ -1,12 +1,12 @@
 # ACK execution in Brickwright
 
-Brickwright ships the [ACK Wasm package built by GitHub Actions](https://github.com/CrispStrobe/ack/actions/runs/47275164700)
-at revision `d4a11b4828d5b6a0f500d9d63bfef38641b0eb4f`. The build receipt
-identifies the SDK, source tree, and archive hashes. This revision updates the
-8051 optimizer. Brickwright checks loop rotation, word wraparound, byte locals,
-volatile stores, and long shifts on the generic 8052 and STC15 at both
-optimization levels. The earlier 8086 signed division fix is covered by the
-DOS and PC/XT tests at both optimization levels.
+Brickwright ships the [ACK Wasm release at `734ac299`](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-734ac2999c30323dda7d699130ee4fa4abbd3ff5).
+The build receipt identifies the SDK, source tree, and archive hashes. This
+revision adds mixed C and external EM linking and reports the executed
+instruction count and next EM program counter when the full interpreter
+reaches its instruction limit. It includes the earlier 8051 optimizer and
+8086 signed division fixes. Brickwright checks the compiler and guest output
+through its existing Code and CLI routes.
 The package manifest lists supported compilation targets and languages.
 Brickwright exposes Run profiles for combinations verified with the production
 machine loaders and guest emulators.

@@ -52,7 +52,7 @@ export async function runEm(base, request, onProgress = () => {}, onFatal = () =
   let outputBytes = 0;
   let inputPosition = 0;
   let trapped = null;
-  let instructionLimitHit = false;
+  let instructionStop = null;
   const capture = destination => byte => {
     if (byte === undefined || byte === null) return;
     if (outputBytes === request.maxOutputBytes) {
@@ -74,7 +74,10 @@ export async function runEm(base, request, onProgress = () => {}, onFatal = () =
     stdout: capture(stdout), stderr: capture(stderr),
     onRuntimeInitialized() { initialized = true; },
     // Called by em_int itself (never by the guest) when its -n budget is spent.
-    onInstructionLimit() { instructionLimitHit = true; },
+    onInstructionLimit(instructionsExecuted, nextPC) {
+      // Older interpreter modules signal the stop without supplying details.
+      instructionStop = instructionsExecuted === undefined ? {} : {instructionsExecuted, nextPC};
+    },
     preRun: [instance => {
       // Do not expose host environment values to the guest program.
       for (const key of Object.keys(instance.ENV)) instance.ENV[key] = undefined;
@@ -99,9 +102,9 @@ export async function runEm(base, request, onProgress = () => {}, onFatal = () =
       else throw error;
     }
     if (trapped) throw trapped;
-    if (instructionLimitHit) {
+    if (instructionStop) {
       throw failure('INSTRUCTION_LIMIT',
-        `EM execution exceeded its limit of ${request.instructionLimit} instructions`);
+        `EM execution exceeded its limit of ${request.instructionLimit} instructions`, instructionStop);
     }
     const files = snapshotFiles(module.FS);
     const messages = files['int.mess'] ?? new Uint8Array();
