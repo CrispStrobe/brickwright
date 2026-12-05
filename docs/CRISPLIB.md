@@ -269,23 +269,6 @@ from crisplib import gcd
 print(gcd(0, 32767))  # 32767
 ```
 
-## Updating the embedded module
-
-The portable implementation, generator and upstream inventory are pinned to
-[CrispLib cce870d0](https://github.com/CrispStrobe/CrispLib/tree/cce870d63ab725fbbbf9d819c8ec93677c646c9d).
-Use the LLVM installation from Emscripten SDK 4.0.23 for an identical build.
-Run the following from the Brickwright checkout with `CRISPLIB` set to
-the pinned source directory and `WASM_CC` set to that SDK's Clang executable.
-
-```sh
-python3 "$CRISPLIB/tools/build-worker-sdk.py" overlay/scratch-gui/src/lib/crisplib-worker.js
-cp overlay/scratch-gui/src/lib/crisplib-worker.js packages/scratch-gui/src/lib/crisplib-worker.js
-```
-
-The generated module includes the CrispLib and jsmn MIT notices and the original inih BSD-3-Clause notice. The production session, worker
-builders, and browser fixture can be replayed with CrispLib's
-`tools/test-brickwright.mjs --integrated`.
-
 ## Gregorian month length
 
 The Stage console can calculate month lengths offline. Years run from 1 to
@@ -309,3 +292,59 @@ accepts `int` values. Each worker first instantiates the shared C provider
 when a valid calendar call needs it. The embedded SDK was built with
 Emscripten 4.0.23's Clang and
 [CrispLib's worker builder](https://github.com/CrispStrobe/CrispLib/blob/0f151569ed12effd87ee21c5b89f9924a2251351/tools/build-worker-sdk.py).
+
+## Encode bytes as lowercase hexadecimal
+
+In the Code tab, select JavaScript or Python and run the example on Stage.
+Both examples print `0080ff`. Each byte produces two characters, including
+a leading zero for values below 16. An empty input produces an empty string.
+
+```js
+const octets = Uint8Array.of(0, 128, 255);
+console.log(crispLib.hexEncode(octets));
+```
+
+```python
+from crisplib import hex_encode
+print(hex_encode(bytes([0, 128, 255])))
+```
+
+JavaScript takes a `Uint8Array`, including a view. Python takes `bytes`, a
+list or a tuple of octets. The worker copies up to 32,767 bytes and returns
+up to 65,534 characters. Excess length raises JavaScript `RangeError` or
+Python `ValueError`. Python raises `ValueError` for integers outside 0–255
+and `TypeError` for noninteger elements, including booleans. The existing
+`hexDecodeInto` and `hex_decode_into` calls can decode the output back
+into the original bytes.
+
+## Count the set bits in a 16-bit word
+
+Supply the high byte followed by the low byte. Each must be an integer in the range 0–255. A valid result is between 0 and 16 inclusive. Passing an integer outside the byte range returns `-1`, including values too large to fit a WebAssembly integer. Both languages raise `TypeError` for incompatible types, including booleans.
+
+```js
+const crc = crispLib.crc16(Array.from("123456789", c => c.charCodeAt(0)));
+console.log(crispLib.popcount16(crc >> 8, crc & 255)); // 7
+```
+
+```python
+from crisplib import crc16, popcount16
+crc = crc16(b"123456789")
+assert popcount16(crc >> 8, crc & 255) == 7
+```
+
+## Updating the embedded module
+
+The portable implementation, generator and upstream inventory are pinned to
+[CrispLib cce870d0](https://github.com/CrispStrobe/CrispLib/tree/cce870d63ab725fbbbf9d819c8ec93677c646c9d).
+Use the LLVM installation from Emscripten SDK 4.0.23 for an identical build.
+Run the following from the Brickwright checkout with `CRISPLIB` set to
+the pinned source directory and `WASM_CC` set to that SDK's Clang executable.
+
+```sh
+python3 "$CRISPLIB/tools/build-worker-sdk.py" overlay/scratch-gui/src/lib/crisplib-worker.js
+cp overlay/scratch-gui/src/lib/crisplib-worker.js packages/scratch-gui/src/lib/crisplib-worker.js
+```
+
+The generated module includes the CrispLib and jsmn MIT notices and the original inih BSD-3-Clause notice. The production session, worker
+builders, and browser fixture can be replayed with CrispLib's
+`tools/test-brickwright.mjs --integrated`.

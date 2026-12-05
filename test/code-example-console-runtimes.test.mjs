@@ -116,10 +116,10 @@ for (const language of ['python', 'javascript']) {
             'console.log(crispLib.gcd(84, 30), crispLib.gcd(0, 0), crispLib.gcd(4294967297, 1));' :
             'from crisplib import gcd\nprint(gcd(84, 30), gcd(0, 0), gcd(4294967297, 1))';
         assert.equal(normalize(await runWorker(runtime, gcdExample)), '6 0 -1');
-        const hexExample = language === 'javascript' ?
+        const hexEncodeExample = language === 'javascript' ?
             'console.log(crispLib.hexEncode(Uint8Array.of(0, 128, 255)));' :
             'from crisplib import hex_encode\nprint(hex_encode(bytes([0, 128, 255])))';
-        assert.equal(normalize(await runWorker(runtime, hexExample)), '0080ff');
+        assert.equal(normalize(await runWorker(runtime, hexEncodeExample)), '0080ff');
         const popcountExample = language === 'javascript' ?
             'const crc = crispLib.crc16([49,50,51,52,53,54,55,56,57]);' +
             'console.log(crispLib.popcount16(crc >> 8, crc & 255), crispLib.popcount16(256, 0));' :
