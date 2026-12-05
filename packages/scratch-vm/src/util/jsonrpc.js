@@ -12,23 +12,34 @@ class JSONRPC {
      * @returns {Promise} - a promise for the result of the call.
      */
     sendRemoteRequest (method, params, timeoutMs = 0) {
-        const requestID = this._requestID++;
+        return this._startRemoteRequest(method, params, timeoutMs).promise;
+    }
 
-        return new Promise((resolve, reject) => {
+    _startRemoteRequest (method, params, timeoutMs = 0) {
+        const requestID = this._requestID++;
+        const cancel = (error = new Error('Scratch Link request was cancelled')) => {
+            this._takeOpenRequest(requestID)?.reject(error);
+        };
+        const promise = new Promise((resolve, reject) => {
             const timeout = timeoutMs > 0 ? setTimeout(() => {
-                if (this._openRequests.delete(requestID)) {
-                    reject(new Error(`Scratch Link request "${method}" timed out`));
-                }
+                cancel(new Error(`Scratch Link request "${method}" timed out`));
             }, timeoutMs) : null;
             this._openRequests.set(requestID, {resolve, reject, timeout});
             try {
                 this._sendRequest(method, params, requestID);
             } catch (error) {
-                this._openRequests.delete(requestID);
-                clearTimeout(timeout);
-                reject(error);
+                cancel(error);
             }
         });
+        return {promise, cancel};
+    }
+
+    _takeOpenRequest (id) {
+        const request = this._openRequests.get(id);
+        if (!request) return undefined;
+        this._openRequests.delete(id);
+        clearTimeout(request.timeout);
+        return request;
     }
 
     _rejectOpenRequests (error) {
@@ -102,10 +113,8 @@ class JSONRPC {
 
     _handleResponse (json) {
         const {result, error, id} = json;
-        const openRequest = this._openRequests.get(id);
-        this._openRequests.delete(id);
+        const openRequest = this._takeOpenRequest(id);
         if (openRequest) {
-            clearTimeout(openRequest.timeout);
             if (error) {
                 openRequest.reject(error);
             } else {
