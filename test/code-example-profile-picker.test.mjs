@@ -126,15 +126,19 @@ test('Arduboy offers twelve sketches for its simulator and no BASIC profile', as
     assert.ok(sketches.every(example => example.runProfile === 'bw-run-arduino-sketch'));
 });
 
-test('Spectrum does not inherit CrispBASIC or the Z80 BBC BASIC catalog', async () => {
-    const {basicProfileFor, basicProfileCompatible, codeLanguageAvailable, codeLanguageRoutes} =
+test('Spectrum does not inherit host CrispBASIC or the Z80 BBC BASIC catalog', async () => {
+    const {basicProfileFor, basicProfileCompatible, codeLanguageRoutes} =
         await import('../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js');
+    const {crispBasicSpectrumProfile} = await import('../overlay/scratch-gui/src/lib/crispbasic-compiler.js');
     const browser = basicProfileFor(null, 'crispbasic');
     for (const machine of ['zx48', 'zx128']) {
-        assert.equal(basicProfileFor(machine, browser.id), undefined);
+        // BASIC on a Spectrum is its own compiled ROM route, never the host
+        // interpreter or the Z80 bench's BBC BASIC.
+        assert.equal(basicProfileFor(machine, browser.id).id, crispBasicSpectrumProfile(machine));
         assert.equal(basicProfileCompatible(browser, machine), false);
-        assert.equal(codeLanguageAvailable('basic', machine), false);
-        assert.deepEqual(codeLanguageRoutes('basic', machine), []);
+        const routes = codeLanguageRoutes('basic', machine).map(route => route.id);
+        assert.ok(routes.includes(crispBasicSpectrumProfile(machine)), machine);
+        assert.ok(!routes.some(id => id === 'crispbasic' || id === 'bbc'), machine);
         assert.deepEqual(examplesForCode.filter(example => matchesCodeExampleScope(example, {
             machine, language: 'basic', basicProfile: browser.id
         })), []);

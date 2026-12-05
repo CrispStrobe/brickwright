@@ -9,7 +9,7 @@ import * as documentApi from '../../overlay/scratch-gui/src/lib/code-source-docu
 import {balancedFrom} from './js-scope.mjs';
 import {
     basicProfileFor, basicProfilesFor, basicProfileChoices, basicProfileAvailable, ACK_BASIC_PROFILE,
-    hiddenCodeDrafts, standaloneBasicDrafts, codeRunsInApp, codeProfileMachines
+    hiddenCodeDrafts, standaloneBasicDrafts, codeRunsInApp, codeProfileMachines, isSpectrumDevice
 } from '../../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {remoteMachineImagesAllowed} from '../../overlay/scratch-gui/src/lib/distribution-policy.js';
 import {blinkFamily, blinkSource, blinkStarter} from '../../overlay/scratch-gui/src/lib/bw-asm/blink-machines.js';
@@ -118,7 +118,7 @@ export const codeDocumentEditorClass = (source, methods, bindings = {}) => {
         CRISPBASIC_SPECTRUM_TARGET,
         PYBADGE_BASIC_PROFILE, avrBasicRunAvailable, ESP8266_BASIC_PROFILE, esp8266BasicRunAvailable, CALLIOPE_BASIC_PROFILE, MICROBIT_BASIC_SOURCE_PROFILE, MICROBIT_V2_LABWIRED_BOARD, diagnosticErrorFields, recordDiagnostic,
         // chooseEditorMachine hands the 68000 serial bench to the machine manager (8dcd0f62c).
-        M68K_SERIAL_MACHINE,
+        M68K_SERIAL_MACHINE, isSpectrumDevice,
         TWO_WAY: twoWay ? new Function(`return ${twoWay[1]};`)() : new Set(), ...bindings};
     const adapters = adapterSignatures.map(signature => codeEditorMethod(source, signature)).join('\n');
     // A Function-compiled fixture has no importer module location. Resolve only

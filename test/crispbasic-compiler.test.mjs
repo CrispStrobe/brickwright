@@ -254,7 +254,9 @@ test('STC89 BASIC runs on the emulator with a BASIC source map and the editor st
 
 test('compiled STC89 BASIC is a later choice and never the machine default', async () => {
     const {basicProfilesFor, basicProfileFor} = await import('../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js');
-    assert.deepEqual(basicProfilesFor('stc89c52rc').map(profile => profile.id), ['crispbasic', 'bbc-c89']);
-    assert.equal(basicProfileFor('stc89c52rc').id, 'crispbasic');
+    // The machine's default stays the board's CrispBASIC source export; the
+    // compiled STC89 route is appended after it and never selected implicitly.
+    assert.deepEqual(basicProfilesFor('stc89c52rc').map(profile => profile.id), ['source:stc89c52rc', 'bbc-c89']);
+    assert.equal(basicProfileFor('stc89c52rc').id, 'source:stc89c52rc');
     assert.equal(basicProfileFor('stc89c52rc', 'bbc-c89').compiled, true);
 });

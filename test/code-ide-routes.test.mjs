@@ -98,8 +98,8 @@ test('ACK compiler-package coverage is exhaustive without creating unintegrated 
         }
     }
     const pascal = codeIdeRouteSummary('pascal');
-    assert.equal(pascal.buildTargets.find(target => target.id === 'stc89').integrated, false,
-        'packaged compact Pascal does not override the app\'s C-only STC89 profile');
+    assert.equal(pascal.buildTargets.find(target => target.id === 'stc89').integrated, true,
+        'packaged compact Pascal is an integrated STC89 route (#2284)');
     const videoCore = pascal.buildTargets.find(target => target.id === 'rpi');
     assert.equal(videoCore?.integrated, false, 'packaged VideoCore Pascal remains a catalog target');
     assert.ok(!pascal.routes.some(route => route.id === 'ack:rpi'));
@@ -164,7 +164,7 @@ test('Cowgol metadata uses real compiler selection without starting a worker or 
             // Main's Cowgol EM routes: compiled in the browser, and the two
             // EM22 guest file routes that hand an image to an existing machine.
             ['em22', 'browser-wasm'], ['em44', 'browser-wasm'],
-            ['em22-pc86', 'none'], ['em22-msdos86', 'none'],
+            ['em22-pc86', 'none'], ['em22-msdos86', 'none'], ['em22-cpm', 'none'],
             ['cowgol-wasi-file', 'none'], ['cowgol-canvas-file', 'none']
         ]);
         assert.deepEqual(data.targets.map(([id]) => id), Object.keys(COWGOL_COMPILE_TARGETS));

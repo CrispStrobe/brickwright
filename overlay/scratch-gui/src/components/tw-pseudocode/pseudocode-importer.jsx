@@ -4558,7 +4558,8 @@ class PseudocodeImporter extends React.Component {
         const basicProfile = basicProfileFor(basicTarget, state.basicProfile);
         // An absent profile must not invoke the default lookup. That lookup
         // reads the current device through the snapshot being constructed.
-        const portableBasic = state.basicPortableLibrary && basicProfile &&
+        // A Spectrum has no host BASIC: its BASIC is the compiled ROM route.
+        const portableBasic = state.basicPortableLibrary && basicProfile && !isSpectrumDevice(basicTarget) &&
             this.usesCrispBasicInterpreter(basicProfile, state);
         return {driver: state.driverMode || 'shim', async: Boolean(state.asyncMode),
             events: Boolean(state.eventsMode),

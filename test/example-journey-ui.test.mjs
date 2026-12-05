@@ -44,8 +44,9 @@ const gui = join(repo, 'overlay/scratch-gui/src');
 const read = p => readFileSync(p.startsWith('bw-circuit-ui/') ? packageSourceFile(p) : join(gui, p), 'utf8');
 
 test('the Code picker offers the Spectrum assembly lessons on both Spectrum models', () => {
-    const body = scopeAfter(read('components/tw-pseudocode/pseudocode-importer.jsx'), '_asmExamples ()');
-    const select = new Function('isSpectrumDevice', 'asmExamplesFor', 'asmTargetForDevice', 'blinkMachines', body);
+    const body = scopeAfter(read('components/tw-pseudocode/pseudocode-importer.jsx'), '_asmExamples (device = this.codeDevice())');
+    const select = new Function('isSpectrumDevice', 'asmExamplesFor', 'asmTargetForDevice', 'blinkMachines',
+        'const device = this.codeDevice();\n' + body);
     for (const device of ['zx48', 'zx128']) {
         const examples = select.call({codeDevice: () => device}, isSpectrumDevice, asmExamplesFor,
             () => 'z80', [{device: 'z80', family: 'z80'}]);
