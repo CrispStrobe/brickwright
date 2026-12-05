@@ -207,10 +207,30 @@ print(crc16(payload[:n]))  # 51700
 
 The limit is 65,532 input characters and 49,149 decoded bytes. Empty input returns zero. The function writes only the decoded prefix. Malformed input raises JavaScript `SyntaxError`. Exceeding the input limit or passing a short destination raises `RangeError`. Python reports these cases with `ValueError`. Incompatible argument types raise `TypeError` in both languages. On failure the caller's entire destination retains its original contents.
 
+## Encode bytes as Base64
+
+The JavaScript console takes a `Uint8Array`, including a view into a larger array. Python takes `bytes`, a list or a tuple of integers from 0 to 255. Each call returns a string in the standard Base64 alphabet. One trailing byte produces two padding characters, and two trailing bytes produce one. Empty input returns an empty string.
+
+```js
+const text = crispLib.base64Encode(Uint8Array.of(0, 255)); // "AP8="
+const bytes = new Uint8Array(2);
+console.log(crispLib.base64DecodeInto(text, bytes), bytes[1]); // 2 255
+```
+
+```python
+from crisplib import base64_encode, base64_decode_into
+text = base64_encode(bytes([0, 255]))
+output = [0, 0]
+assert text == "AP8=" and base64_decode_into(text, output) == 2
+assert output == [0, 255]
+```
+
+The worker accepts up to 49,149 source bytes, which produce 65,532 characters. It copies the input to the encoder's private Wasm memory and preserves the caller's data. Excess input raises `RangeError` in JavaScript and `ValueError` in Python. Python rejects noninteger elements (including booleans) with `TypeError` and out-of-range integers with `ValueError`.
+
 ## Updating the embedded module
 
 The portable implementation, generator and upstream inventory are pinned to
-[CrispLib d2f08bf0](https://github.com/CrispStrobe/CrispLib/tree/d2f08bf074e8a21fb3f55805b6dc60caf2ed7102).
+[CrispLib 3d17a609](https://github.com/CrispStrobe/CrispLib/tree/3d17a609dae7fe29d1c93a977ec6609fd4447a52).
 Use the LLVM installation from Emscripten SDK 4.0.23 for an identical build.
 Run the following from the Brickwright checkout with `CRISPLIB` set to
 the pinned source directory and `WASM_CC` set to that SDK's Clang executable.
