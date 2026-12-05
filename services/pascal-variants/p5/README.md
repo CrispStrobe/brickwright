@@ -121,6 +121,14 @@ seven ACK runtime files, the exact ACK manifest and the notices from both archiv
 
 Integration first verifies any complete staged tree. Supplying both local archives seeds `.build/pascal-p5/` with verified copies, so the next `npm run integrate` also works offline after a fresh vendor checkout.
 The check compares every staged image, module, host lock, notice and manifest with the locked inputs.
+The staged `package-id.txt` identifies the whole browser payload. The ID is SHA-256
+over the 32-byte digest of the P5 ZIP and the 32-byte digests of `worker.mjs`
+and `ack-host.lock.json`, in that order. The lock covers the complete ACK archive.
+Webpack puts the package under `static/pascal-p5/<package-id>/` and embeds that
+directory in the Code tab. The emitted-directory check validates the name,
+complete inventory and file hashes. Workers, modules and Wasm use their normal
+relative paths within the same directory.
+
 A fresh source rebuild can use `--bootstrap-zip` for an offline copy of the original compiler and
 `--ack-zip` for the separately pinned interpreter. A prebuilt P5 ZIP needs only the interpreter archive.
 To qualify a new release, update the host lock in a review branch using the downloaded release asset and its
@@ -184,25 +192,10 @@ same published interpreter and P5 images. With the warmed editor disconnected, C
 Subsequent edited runs printed `42` and `48`. The checksum produced `10673`, then `14736`,
 then `14736` again after a fresh File-menu reopen. The browser observed zero compiler-service POSTs.
 
-To repeat this rendered check, build Brickwright on this branch with its standard integration first.
-Copy the emitted site to a temporary directory and overlay the three candidate files used by the
-disconnected replay. Start the HTTP server in the first terminal.
-
-```sh
-site=$(mktemp -d)
-cp -a packages/scratch-gui/build/. "$site/"
-for name in em.mjs em-runtime.mjs em-worker.mjs; do
-    cp "$P5_STDOUT_CANDIDATE/$name" "$site/static/pascal-p5/ack/$name"
-done
-python3 -m http.server 8617 --bind 127.0.0.1 --directory "$site"
-```
-
-Run the rendered test from the Brickwright repository in a second terminal.
-
-```sh
-P5_EXPECT_LIVE_STDOUT=1 node --import ./scripts/lib/register-gui-scope.mjs \
-    scripts/verify-code-pascal-p5.mjs http://127.0.0.1:8617/
-```
+The [historical qualification instructions](https://github.com/CrispStrobe/brickwright/blob/92ba47af09758426f6f06e9fe35f7e4c6a552dcc/services/pascal-variants/p5/README.md#controller-output-during-execution)
+reproduce that three-module experiment on its original checkout. For a newly
+staged complete package, serve the emitted application and use the assembled
+verifier with the expected stdout capability.
 
 ### Pending output after a burst
 
@@ -236,3 +229,23 @@ The two interpreter files and three EM JavaScript modules also matched the
 The same test timed out waiting for `ready` on the earlier `8bcb959e`
 JavaScript observer over the `734ac299` release interpreter. The production
 P5 package uses the release identities in the Stage package section.
+
+
+### Replay a deployment with a warmed Code tab
+
+Prepare two production Brickwright builds, each with a different P5 package
+ID. Keep their build directories. The [deployment verifier](../../../scripts/verify-code-pascal-p5-upgrade.mjs)
+serves them successively at the same local origin. It checks that an already
+open editor can run its original package offline and online after the new
+deployment removes the old files. The test navigates that browser to the updated
+editor and opens a fresh browser context. Both use the new checksum-addressed
+workers. The fresh editor also reruns the program offline.
+
+```sh
+node --import ./scripts/lib/register-gui-scope.mjs \
+    scripts/verify-code-pascal-p5-upgrade.mjs /path/to/previous/build /path/to/next/build
+```
+
+This transition starts with an editor that already embeds a package ID. For an
+open tab from the earlier flat-path implementation, load the newly deployed
+editor while online and run P5 once to warm its versioned assets.
