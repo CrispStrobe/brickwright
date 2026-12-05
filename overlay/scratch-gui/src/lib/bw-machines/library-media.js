@@ -103,7 +103,7 @@ const floppyBirdImage = `https://raw.githubusercontent.com/icebreaker/floppybird
 const taliRecoveryRevision = '8bb4288034e4ceeb0a7ace60c368d0fc5ac9170c';
 const elksDesmetRevision = '590a17a09bc9f6878952d1a3f66e1494914858e7';
 const kim1TinyBasicRevision = 'cceb7b34277a7d189129321f930a70baf2d9f951';
-const picoLogoRevision = 'bae864d590e2eced4c274396365dca9ef1a3c725';
+const picoLogoRevision = 'fa14267f8edbcad94b30d14cbf3aed9907ccebc4';
 const picoLogoMedia = {
     project: 'pico-logo-rp2040', machine: 'rp2040js', revision: picoLogoRevision,
     license: 'MIT AND BSD-3-Clause AND LicenseRef-Arm-GNU-Runtime',

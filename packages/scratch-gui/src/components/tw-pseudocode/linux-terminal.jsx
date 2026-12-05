@@ -109,7 +109,7 @@ class LinuxTerminal extends React.Component {
             cols: terminal.cols || 80,
             rows: terminal.rows || 24,
             scrollback: 2000,
-            convertEol: false,
+            convertEol: terminal.convertEol === true,
             cursorBlink: true,
             fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
             fontSize: 12,

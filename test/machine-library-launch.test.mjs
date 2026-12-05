@@ -32,6 +32,7 @@ test('Pico Logo catalog rows fetch checksum-verified flash and launch into Contr
         const fetch = t.mock.method(globalThis, 'fetch', async url => {
             if (url === base + name + '.json') return Response.json({
                 title: item.title, machine: item.machine, boot: true, license: item.license,
+                program: {kind: 'uf2', console: 'uart0', lineEnding: 'lf'},
                 slots: {flash: {url: name + '.uf2', sha256}}
             });
             assert.equal(url, base + name + '.uf2');
@@ -43,6 +44,7 @@ test('Pico Logo catalog rows fetch checksum-verified flash and launch into Contr
             assert.equal(detail.slotId, 'flash');
             assert.equal(detail.profile, 'uf2');
             assert.equal(detail.machineView, 'controller');
+            assert.equal(detail.picoConvertEol, true);
             assert.deepEqual(detail.bytes, bytes);
         }});
         mangleFirmware = true;
@@ -52,6 +54,16 @@ test('Pico Logo catalog rows fetch checksum-verified flash and launch into Contr
         mangleFirmware = false;
         fetch.mock.restore();
     }
+});
+
+test('ordinary RP2040 flash imports retain the raw terminal line ending mode', async () => {
+    const config = fromMediaManifest({
+        title: 'Pico UART', machine: 'rp2040js', slots: {flash: 'example.uf2'}
+    });
+    await runMachineConfig(config, {
+        fetcher: async () => ({bytes: Uint8Array.of(0x55)}),
+        dispatch: detail => assert.equal(detail.picoConvertEol, undefined)
+    });
 });
 
 test('the Tali Forth catalog localizes its pinned recovery worksheet without changing the boot media', () => {
