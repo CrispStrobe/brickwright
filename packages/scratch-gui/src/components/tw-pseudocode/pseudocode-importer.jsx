@@ -8588,7 +8588,8 @@ ${pseudo}`;
      * line stops. The Code tab's debugger owns it until the program ends or
      * Stop; the console shows the output up to the current stop.
      */
-    async runAckEmDebug (route, image, {source, lang, file = ackEntryFile(lang), isAuthored, selection, signal, current}) {
+    async runAckEmDebug (route, image, {source, lang, file = ackEntryFile(lang), isAuthored, emText = null,
+        selection, signal, current}) {
         const decoder = new TextDecoder();
         const listeners = new Set();
         let output = '';
@@ -8608,7 +8609,9 @@ ${pseudo}`;
             listeners.clear();
         };
         this._ackConsoleUnmirror = clear;
-        const {createEmIdeAdapter} = await import('../../lib/bw-lang/em-ide-adapter.js');
+        const {createEmIdeAdapter, emModuleCodeLines} = await import('../../lib/bw-lang/em-ide-adapter.js');
+        // A readable EM module (Cowgol) names its lines with code; an ACK image does not.
+        const codeLines = emText === null ? null : emModuleCodeLines(emText);
         const identity = this.codeSourceDebugIdentity(source, lang);
         let handle = null;
         let adapter = null;
@@ -8623,7 +8626,7 @@ ${pseudo}`;
                     for (const listener of listeners) listener(output);
                 }
             }});
-        adapter = createEmIdeAdapter({session, source: identity.id, route: selection, onStopped: finish});
+        adapter = createEmIdeAdapter({session, source: identity.id, route: selection, onStopped: finish, codeLines});
         handle = codeIdeSessionFor(this.props.vm).register(adapter);
         const abort = () => finish(null);
         signal.addEventListener('abort', abort, {once: true});
@@ -8773,6 +8776,7 @@ ${pseudo}`;
                     // only the main file carries lines: every stop is the editor's.
                     await this.runAckEmDebug({...linked.route, label: `Cowgol · ${target.toUpperCase()}`, fullEm: true},
                         linked.bytes, {source, lang: 'cowgol', file: 'main.cow', isAuthored: () => true,
+                            emText: new TextDecoder().decode(artifact.bytes),
                             selection: route, signal: build.signal, current});
                 } else {
                     await this.runAckConsole({...linked.route, label: `Cowgol · ${target.toUpperCase()}`, fullEm: true},

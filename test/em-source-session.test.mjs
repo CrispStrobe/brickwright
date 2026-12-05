@@ -253,3 +253,26 @@ test('a line step runs on through events of its own line, but a loop back stops'
     const statement = await debug.step('statement');
     assert.deepEqual([statement.events, statement.location.line], [6, 7]);
 });
+
+test('known code lines bind breakpoints up front: bound, adjusted to the next code line, or unbound', async () => {
+    const {createEmIdeAdapter, emModuleCodeLines} = await import('../overlay/scratch-gui/src/lib/bw-lang/em-ide-adapter.js');
+    assert.deepEqual(emModuleCodeLines(' mes 2,2,2\n lin 13\n loc 1\n lin 5\nlabel1\n lin 13\n lin 6\n'), [5, 6, 13]);
+    const runner = fakeRunner();
+    const debug = session(runner);
+    const adapter = createEmIdeAdapter({session: debug, source: 's', codeLines: [5, 6, 11, 12, 13, 15, 16]});
+    // 4 has no code: it binds to 5 (the callee's first line). 40 is past the last code line.
+    assert.deepEqual(adapter.setBreakpoints([4, 13, 40]).map(b => [b.requested, b.status, b.line]),
+        [[4, 'adjusted', 5], [13, 'bound', 13], [40, 'unbound', null]]);
+    assert.deepEqual(debug.breakpoints, [5, 13]);
+    await debug.start();
+    assert.equal(debug.stop.location.line, 13);
+    await debug.continue();
+    assert.equal(debug.stop.location.line, 5);
+    const view = adapter.read();
+    assert.deepEqual(view.sourceDebug.lines, [5, 6, 11, 12, 13, 15, 16]);
+    assert.deepEqual(view.sourceDebug.breakpoints.map(b => b.status), ['adjusted', 'bound', 'unbound']);
+    adapter.setBreakpoints([]);
+    assert.deepEqual((await adapter.runToLine(14)).binding, {requested: 14, status: 'adjusted', line: 15});
+    assert.equal(debug.stop.location.line, 15);
+    assert.equal((await adapter.runToLine(99)).code, 'unbound-line');
+});
