@@ -18,7 +18,8 @@ HERE = Path(__file__).resolve().parent
 PASCUAL = "a99dc89fe39ad6949fa20fce614e2a48f7218001"
 CRISPLIB = "35655fae4ed1acf40c93c156fbc273fdbf642821"
 # These additions are applied in a temporary copy of the pinned compiler.
-TRACE = "  writeln(Filename);\n"
+TRACE_PREFIX = "BW-PASCUAL-INPUT:"
+TRACE = f"  writeln(StdErr, '{TRACE_PREFIX}', Filename);\n"
 REGISTER_CRC = """  AddFunction(MakeFunction1('CRISPCRC16', PrimitiveTypes.PtInteger,
               MakeConstArg('TEXT', PrimitiveTypes.PtString)));
 """
@@ -55,9 +56,21 @@ def prepare(work, pascual, cc, crisplib):
 def translate(compiler, root, entry, destination):
     # Pascual reports the files its own lexer opens, including nested directives.
     # Names are relative to the entry point's directory, just as in the editor draft.
-    result = subprocess.run([compiler, "./" + entry, "-o", destination], cwd=root, check=True,
-                            stdout=subprocess.PIPE)
-    names = {os.fsdecode(line) for line in result.stdout.splitlines()}
+    argument = "./" + entry
+    if len(os.fsencode(argument)) > 255:
+        raise ValueError("Pascual input names are limited to 255 bytes")
+    # Keep the OS output path out of the guest compiler's 255-byte Pascal strings.
+    with destination.open("wb") as generated:
+        result = subprocess.run([compiler, argument, "-o", "-"], cwd=root,
+                                stdout=generated, stderr=subprocess.PIPE)
+    prefix = TRACE_PREFIX.encode()
+    names = set()
+    for line in result.stderr.splitlines(keepends=True):
+        if line.startswith(prefix):
+            names.add(os.fsdecode(line[len(prefix):].rstrip(b"\n")))
+        else:
+            sys.stderr.buffer.write(line)
+    result.check_returncode()
     if "./" + entry not in names:
         raise ValueError("Pascual did not report its entry source")
     return names
@@ -76,6 +89,14 @@ def stage_sources(compiler, source, project, work):
         normalized = Path(os.path.normpath(path))
         if not original.resolve().is_relative_to(source.parent.resolve()) or ".." in normalized.parts:
             raise ValueError(f"Include is outside the Pascal source directory: {name}")
+        # Recreate directories traversed by a relative include, even if a later
+        # parent component backs out of a directory containing no source files.
+        directory = source_root
+        for part in path.parts[:-1]:
+            directory = directory.parent if part == ".." else directory / part
+            if not directory.is_relative_to(source_root):
+                raise ValueError(f"Include leaves the Pascal source directory: {name}")
+            directory.mkdir(parents=True, exist_ok=True)
         target = source_root / normalized
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(original.read_bytes())
@@ -102,9 +123,17 @@ def package(project, output, manifest, work):
              for file in sorted(project.rglob("*")) if file.is_file()}
     manifest["files"] = {name: {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
                          for name, data in files.items()}
+    empty_dirs = [directory.relative_to(project).as_posix() + "/" for directory in sorted(project.rglob("*"))
+                  if directory.is_dir() and not any(directory.iterdir())]
+    manifest["emptyDirectories"] = empty_dirs
     files["manifest.json"] = (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode()
     archive = work / "export.zip"
     with ZipFile(archive, "w") as zipped:
+        for name in empty_dirs:
+            directory = ZipInfo(name, (1980, 1, 1, 0, 0, 0))
+            directory.create_system = 3
+            directory.external_attr = (0o40755 << 16) | 0x10
+            zipped.writestr(directory, b"")
         for name, data in sorted(files.items()):
             info = ZipInfo(name, (1980, 1, 1, 0, 0, 0))
             info.create_system = 3
@@ -138,6 +167,7 @@ def export(source, output, pascual, crisplib, cc):
                 shutil.copyfile(file, runtime / file.name)
         shutil.copyfile(tool / "LICENSE", runtime / "LICENSE")
         shutil.copyfile(HERE / "Makefile.export", project / "Makefile")
+        shutil.copyfile(HERE / "README.export.txt", project / "README.txt")
         shutil.copyfile(HERE.parents[2] / "LICENSE", project / "LICENSE.Brickwright")
         if crisplib:
             add_provider(crisplib, project)
