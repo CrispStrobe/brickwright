@@ -171,7 +171,8 @@ backend compiler preserved the last successful ZIP.
 ## Translate edited Pascal in the offline browser
 
 The standalone translator cross-compiles the Pascual compiler itself to
-WebAssembly. Once built, open `compiler.html` directly in Chromium, edit
+WebAssembly. Extract `pascual-offline-editor.zip`, open its `compiler.html`
+directly in Chromium, edit
 `main.pas`, choose **Translate to C** and follow **Download C project**.
 The ZIP includes the exact text in the editor, generated C, native runtime,
 CrispLib CRC-16 provider, license texts, Makefile and a source hash manifest.
@@ -184,21 +185,61 @@ invalidate the active translation. Diagnostics use Pascual's original file,
 row and column. The desktop C compiler diagnoses backend-specific errors
 when the project is built, including unsupported nested C functions.
 
-Build the page using the supplier checkouts from the command-line export,
+Build the portable editor using the supplier checkouts from the command-line export,
 native Clang, the repository's locked npm dependencies and Emscripten 4.0.23.
 
 ```sh
 p=services/pascal-variants/pascual
 mkdir -p /tmp/pascual-translator
 python3 "$p/build-translator.py" --pascual /tmp/pascual-src \
-  --crisplib /tmp/crisplib-src -o /tmp/pascual-translator/compiler.html
-node "$p/verify-translator.mjs" --compiler /tmp/pascual-translator/compiler.html \
+  --crisplib /tmp/crisplib-src -o /tmp/pascual-translator/pascual-offline-editor.zip
+unzip -q /tmp/pascual-translator/pascual-offline-editor.zip -d /tmp/pascual-translator/editor
+node "$p/verify-translator.mjs" --compiler /tmp/pascual-translator/editor/compiler.html \
   --results /tmp/pascual-translator
 ```
 
 The focused workflow opens the page with networking disabled, edits and
 downloads projects through the UI, compares the generated C with the native
 translator's recorded hashes, builds the extracted projects using Clang and
-compares their output. The successful job uploads the HTML, a sample project
-ZIP and the replay receipt as `pascual-browser-translator`. This entry point
-is independent of Brickwright's Code tab.
+compares their output. On success the workflow uploads the portable editor
+ZIP, a downloaded C project and the replay receipt as `pascual-browser-translator`.
+The portable editor is independent of Brickwright's Code tab.
+
+### Wasm compiler regression
+
+With Emscripten 4.0.23 and plain `-O1`, translating the CRC example appeared
+to succeed but produced an empty `pascual_main()`. The resulting C had SHA-256
+`8234ac29e27d31be40e8120737e74bb753fbfcd4c3bcf1ba5b048aa904934281`.
+Pascual's parser appends statements through untyped `var` parameters and
+`absolute` aliases. The generated C reads and writes the same pointer
+storage through different record-pointer types. Compiling the translator
+with `-fno-strict-aliasing` retained the assignment and call to `CRISPCRC16`.
+The corrected C matched the native translation byte for byte (SHA-256
+`031bdd11a0c0ee8d169d6d4e8c4f6c7be48a53bafdd674d6216acf6b1ca520a1`).
+
+### Offline compiler replay, 5 December 2026
+
+[The rendered replay](translator-reference.json) ran on Debian 13.7 x86-64.
+Chrome for Testing 151.0.7922.34 opened the extracted editor with networking
+disabled. It made zero HTTP requests. Each of six downloaded projects
+contained the edited source and generated C byte-identical to native Pascual.
+Clang 19.1.7 rebuilt the extracted projects. Executing them produced
+`Pascal 42` and `Pascal 48`, CRC `10673` and `14736`, and empty and binary CRC
+`65535` and `63729`. The numeric fixture printed the 15-digit real and
+`-2147483648`, then reported EOF. The repeated checksum project ZIP was
+byte-identical and measured 24,792 bytes.
+
+The unknown identifier pointed to row 3, column 18. An unterminated comment,
+a 256-byte line and an unsupported include each produced a diagnostic.
+Editing after a failure recovered, and Stop followed by the next translation
+created a fresh downloadable project.
+
+| Distributed file | Bytes | SHA-256 |
+| --- | ---: | --- |
+| Portable editor ZIP | 252,296 | `07635fc26c7a274d53f47dc5cd6ce066796d141fd0f999809feea57b9dd2b3f7` |
+| Extracted compiler.html | 910,875 | `4e4545b1457149af8cb74e9425f9396cf096bb87b789f31507bb4805023a7e81` |
+| Embedded compiler Wasm | 317,669 | `ab9cd632a8b5bf125a97d4874b817a91dd817b06921b48b8b315a7b2fed4238d` |
+
+Two independent builds of the portable editor under different directory names
+produced the same ZIP. These identities correspond to native Clang 19.1.7,
+Emscripten 4.0.23 and the source and dependency pins in this recipe.
