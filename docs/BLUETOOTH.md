@@ -249,6 +249,11 @@ as its advertisements arrive. If an updated advertisement stops passing the
 filters, the chooser removes the peripheral and cancels that scan's
 provisional permission. A later matching advertisement can bring it back.
 
+Filter names and prefixes use a 248-byte UTF-8 limit, and prefixes must be
+nonempty. Supply at least one entry when including a service or advertisement
+data filter list. Invalid criteria cause `requestDevice()` to reject before
+opening the chooser.
+
 For example, to find production sensors by the high nibble of a service data
 byte while leaving development devices out of the chooser:
 

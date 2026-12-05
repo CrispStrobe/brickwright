@@ -58,7 +58,10 @@ const FULL_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
 
 export const canonicalUuid = value => {
     if (typeof value === 'number') {
-        return `${(value >>> 0).toString(16).padStart(8, '0')}${BASE_UUID_SUFFIX}`;
+        if (!Number.isInteger(value) || value < 0 || value > 0xffffffff) {
+            throw new TypeError(`Bluetooth UUID must be a 32-bit unsigned integer: ${value}`);
+        }
+        return `${value.toString(16).padStart(8, '0')}${BASE_UUID_SUFFIX}`;
     }
     if (typeof value !== 'string') throw new TypeError(`not a UUID: ${value}`);
     const lower = value.toLowerCase();
@@ -794,7 +797,7 @@ const matchesFilters = (device, filters) => {
     return filters.some(f => {
         // `services` is already enforced natively by the scan filter; only the
         // name predicates need checking here.
-        if (f.name && device.name !== f.name) return false;
+        if (f.name !== undefined && (!device.name || device.name !== f.name)) return false;
         if (f.namePrefix && String(device.name || '').indexOf(f.namePrefix) !== 0) return false;
         return true;
     });
@@ -807,6 +810,9 @@ const bytesForFilter = value => {
 
 const advertisementPattern = (dataPrefix, mask) => {
     const prefix = dataPrefix === undefined ? [] : bytesForFilter(dataPrefix);
+    if (dataPrefix !== undefined && !prefix.length) {
+        throw new TypeError('An advertisement data prefix must contain at least one byte.');
+    }
     const maskBytes = mask === undefined ? undefined : bytesForFilter(mask);
     if (maskBytes && (dataPrefix === undefined || maskBytes.length !== prefix.length)) {
         throw new TypeError('An advertisement data mask requires a prefix of the same length.');
@@ -816,8 +822,9 @@ const advertisementPattern = (dataPrefix, mask) => {
 
 const manufacturerFilters = entries => {
     if (entries === undefined) return undefined;
-    if (!Array.isArray(entries)) throw new TypeError('manufacturerData must be an array of filters.');
-    if (entries.length === 0) return undefined;
+    if (!Array.isArray(entries) || !entries.length) {
+        throw new TypeError('manufacturerData must contain at least one filter.');
+    }
 
     const filters = {};
     for (const {companyIdentifier, dataPrefix, mask} of entries) {
@@ -834,8 +841,9 @@ const manufacturerFilters = entries => {
 
 const serviceDataFilters = entries => {
     if (entries === undefined) return undefined;
-    if (!Array.isArray(entries)) throw new TypeError('serviceData must be an array of filters.');
-    if (entries.length === 0) return undefined;
+    if (!Array.isArray(entries) || !entries.length) {
+        throw new TypeError('serviceData must contain at least one filter.');
+    }
 
     const filters = {};
     for (const {service, dataPrefix, mask} of entries) {
@@ -854,15 +862,31 @@ const unsupportedScanFilter = option => {
     return error;
 };
 
+const scanFilterName = (value, field) => {
+    if (value === undefined) return undefined;
+    if (typeof value !== 'string' || new TextEncoder().encode(value).length > 248) {
+        throw new TypeError(`${field} must be a string of at most 248 UTF-8 bytes.`);
+    }
+    if (field === 'namePrefix' && !value) throw new TypeError('namePrefix must be nonempty.');
+    return value;
+};
+
+const scanServiceList = (value, field) => {
+    if (value === undefined) return undefined;
+    if (!Array.isArray(value)) throw new TypeError(`${field} must be an array of Bluetooth UUIDs.`);
+    if (field === 'services' && !value.length) throw new TypeError('services must contain at least one UUID.');
+    return Array.from(value, canonicalUuid);
+};
+
 const normalizeScanFilter = ({name, namePrefix, services, manufacturerData, serviceData}) => {
     const filter = {
-        name,
-        namePrefix,
-        services: services?.map(canonicalUuid),
+        name: scanFilterName(name, 'name'),
+        namePrefix: scanFilterName(namePrefix, 'namePrefix'),
+        services: scanServiceList(services, 'services'),
         manufacturerData: manufacturerFilters(manufacturerData),
         serviceData: serviceDataFilters(serviceData)
     };
-    if (!name && !namePrefix && !filter.services?.length && !filter.manufacturerData && !filter.serviceData) {
+    if (Object.values(filter).every(value => value === undefined)) {
         throw new TypeError('Each Bluetooth filter must specify what to match.');
     }
     return filter;
@@ -880,9 +904,9 @@ const findDevice = async (options, scanId) => {
     if (exclusions !== undefined && (acceptAllDevices || !Array.isArray(exclusions) || !exclusions.length)) {
         throw new TypeError('Provide nonempty exclusionFilters together with inclusion filters.');
     }
-    const exclusionFilters = exclusions?.map(normalizeScanFilter);
-    const filters = acceptAllDevices ? [] : options.filters.map(normalizeScanFilter);
-    const optionalServices = (options.optionalServices || []).map(canonicalUuid);
+    const exclusionFilters = exclusions === undefined ? undefined : Array.from(exclusions, normalizeScanFilter);
+    const filters = acceptAllDevices ? [] : Array.from(options.filters, normalizeScanFilter);
+    const optionalServices = scanServiceList(options.optionalServices, 'optionalServices') ?? [];
     bleLog('info', 'ble', 'requestDevice', JSON.stringify({filters, exclusionFilters, optionalServices, acceptAllDevices}));
 
     // Ask the radio's state BEFORE scanning. On Apple platforms a scan issued
