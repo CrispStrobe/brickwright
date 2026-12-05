@@ -96,6 +96,10 @@ for (const language of ['python', 'javascript']) {
             'const mul = crispLib.q8MulSat; console.log(mul(384, -128), mul(-1, 128), mul(-32768, -256));' :
             'from crisplib import q8_mul_sat as mul\nprint(mul(384, -128), mul(-1, 128), mul(-32768, -256))';
         assert.equal(normalize(await runWorker(runtime, q8Example)), '-192 -1 32767');
+        const base64Example = language === 'javascript' ?
+            'const out = new Uint8Array(3); console.log(crispLib.base64DecodeInto("AID/", out), crispLib.crc16(out));' :
+            'from crisplib import base64_decode_into, crc16\nout = [0] * 3\nprint(base64_decode_into("AID/", out), crc16(out))';
+        assert.equal(normalize(await runWorker(runtime, base64Example)), '3 51700');
         const stage = machineExamples('stage', language);
         assert.equal(stage.length, 12);
         for (const {id, source} of stage) {
