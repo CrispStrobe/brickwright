@@ -63,9 +63,13 @@ sudo systemctl enable --now brickwright-kim1-compiler.service
 The service account has a private temporary directory for compiler work. The
 unit keeps the installed code read-only and allows network connections only on
 loopback. Route the exact HTTPS path `/compile/kim1` through the existing reverse
-proxy to `http://127.0.0.1:8838/compile/kim1`. Forward the browser's `Origin`
-header, allow OPTIONS and POST, and give requests up to 70 seconds. Set
-`BW_CRISPBASIC_KIM1_ENDPOINT` in the editor build to that complete HTTPS URL.
+proxy to `http://127.0.0.1:8838/compile/kim1`. On Apache, include the
+[route configuration](apache-proxy.conf) inside the TLS virtual host before
+any catch-all proxy route and verify with `apachectl configtest`. Use the same
+backend port as `BW_KIM1_PORT` when you override the default. Forward the
+browser's `Origin` header, allow OPTIONS and POST, and give requests up to 70
+seconds. Set `BW_CRISPBASIC_KIM1_ENDPOINT` in the editor build to that complete
+HTTPS URL.
 The service's origin allowlist controls browser access. Use the existing
 reverse proxy for public request rate limiting.
 

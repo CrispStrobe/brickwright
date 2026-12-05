@@ -77,6 +77,20 @@ try {
         await terminal.waitFor({state: 'detached'});
         await machine.selectOption('kim1');
         await page.waitForFunction(() => document.querySelector('[data-testid="bw-basic-profile"]')?.value === 'source:kim1');
+        await page.route(compiler, route => route.request().method() === 'POST' ? route.fulfill({
+            status: 503,
+            contentType: 'text/html',
+            headers: {'access-control-allow-origin': new URL(url).origin},
+            body: '<html>Service unavailable</html>'
+        }) : route.continue());
+        try {
+            assert.equal((await compileOn(run)).status(), 503);
+            await page.waitForFunction(() => /KIM-1 compiler HTTP 503/.test(
+                document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus || ''));
+            assert.equal(await terminal.count(), 0);
+        } finally {
+            await page.unroute(compiler);
+        }
         await typeIntoEditor(page, 'PRINT 1.25');
         assert.equal((await compileOn(run)).status(), 422);
         await page.waitForFunction(() => /fraction|integer|numeric/i.test(
@@ -104,7 +118,7 @@ try {
         await typeIntoEditor(page, 'PRINT "KIM-1 RECOVERED"\nEND\n');
         await assertCompiles(run);
         await terminal.getByText('KIM-1 RECOVERED', {exact: false}).waitFor();
-        console.log('KIM-1 BASIC passed Code Run, green flag, Stop, route cleanup, diagnostics, cancellation and recovery.');
+        console.log('KIM-1 BASIC passed Code Run, green flag, Stop, route cleanup, proxy and source diagnostics, cancellation and recovery.');
     } else {
         assert.equal(await page.getByTestId('bw-code-primary-run-options').count(), 0);
     }

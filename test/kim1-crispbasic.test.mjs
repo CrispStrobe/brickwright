@@ -10,7 +10,7 @@ import {controlKim1Machine, createKim1Machine, stepKim1Machine} from 'bw-board/k
 import {codeLanguageRoutes} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {examplesForCode, matchesCodeExampleScope} from '../overlay/scratch-gui/src/lib/code-example-library.js';
 import {prepareCompiledBasic} from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
-import {createKim1BasicTerminal, KIM1_BASIC_RUN_ACTION} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-basic.js';
+import {buildKim1BasicHex, createKim1BasicTerminal, KIM1_BASIC_RUN_ACTION} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-basic.js';
 import {buildCompactC} from '../packages/crisp-basic/src/compiler-compact-targets.mjs';
 import {compileSource} from '../packages/crisp-basic/src/compiler/index.mjs';
 import {createKim1CompilerServer} from '../services/kim1-crispbasic/server.mjs';
@@ -50,6 +50,21 @@ test('KIM-1 terminal refuses non-Intel HEX, wrong address, gaps and out-of-range
         ':01200000EAF5\n:013C0000EAD9\n:00000001FF',
         ':01200000EAF5\n:0400000500002000D7\n:00000001FF'
     ]) await assert.rejects(createKim1BasicTerminal(hex), /contiguous KIM-1 Intel HEX/);
+});
+
+test('the KIM-1 client reports proxy failures and preserves BASIC diagnostic positions', async t => {
+    const responses = [
+        new Response('<html>Service unavailable</html>', {status: 503}),
+        new Response('<html>Editor fallback</html>'),
+        Response.json({error: 'Expected an integer', line: 2, column: 7}, {status: 422}),
+        Response.json({contract: 1, target: 'kim1', hex: ':01200000EAF5\n:00000001FF'})
+    ];
+    t.mock.method(globalThis, 'fetch', async () => responses.shift());
+    const compileHex = () => buildKim1BasicHex('END', new AbortController().signal);
+    await assert.rejects(compileHex(), {message: 'KIM-1 compiler HTTP 503'});
+    await assert.rejects(compileHex(), {message: 'The KIM-1 compiler returned an invalid response.'});
+    await assert.rejects(compileHex(), {message: 'Expected an integer', line: 2, column: 7});
+    assert.equal(await compileHex(), ':01200000EAF5\n:00000001FF');
 });
 
 test('the KIM-1 HTTP build runs edited source in the monitor and reports source errors', {
