@@ -58,8 +58,13 @@ struct Discovery {
     scan_id: Option<u64>,
     allowed_services: HashSet<Uuid>,
     // A superseded or closed discovery cannot report new devices.
-    reported: Mutex<Option<HashSet<String>>>,
+    reported: Mutex<Option<HashMap<String, ReportedAdvertisement>>>,
     stopped: watch::Sender<bool>,
+}
+
+struct ReportedAdvertisement {
+    name: String,
+    rssi: i16,
 }
 
 impl Discovery {
@@ -85,9 +90,9 @@ impl Discovery {
         if let Some(address) = selection {
             let devices = reported
                 .as_mut()
-                .filter(|devices| devices.contains(address))
+                .filter(|devices| devices.contains_key(address))
                 .ok_or_else(|| format!("invalid peripheralId: {address}"))?;
-            devices.retain(|device| device == address);
+            devices.retain(|device, _| device == address);
         } else {
             *reported = None;
         }
@@ -108,7 +113,7 @@ impl Discovery {
         self.reported.lock().is_ok_and(|reported| {
             reported
                 .as_ref()
-                .is_some_and(|devices| devices.contains(address))
+                .is_some_and(|devices| devices.contains_key(address))
         })
     }
 
@@ -119,28 +124,41 @@ impl Discovery {
         let Some(devices) = reported.as_mut() else {
             return;
         };
-        if *self.stopped.borrow() || devices.contains(&device.address) {
+        if *self.stopped.borrow() {
             return;
         }
-        // Only authorize an address once its notification has been queued.
-        // If the channel is full, the next batch can try it again.
+        // Scratch Link uses 127 for unknown RSSI and expects a numeric value.
+        let rssi = device.rssi.unwrap_or(127);
+        let method = match devices.get(&device.address) {
+            None => "didDiscoverPeripheral",
+            Some(last)
+                if self.scan_id.is_some() && (last.name != device.name || last.rssi != rssi) =>
+            {
+                "didUpdatePeripheral"
+            }
+            Some(_) => return,
+        };
+        // Authorize an address and remember its data only when we can queue the report.
         let Ok(permit) = out.try_reserve() else {
             return;
         };
-        devices.insert(device.address.clone());
-        log::info!(
-            "[scratchlink/ble] discovered {} ({})",
-            device.name,
-            device.address
+        devices.insert(
+            device.address.clone(),
+            ReportedAdvertisement {
+                name: device.name.clone(),
+                rssi,
+            },
         );
+        if method == "didDiscoverPeripheral" {
+            log::info!(
+                "[scratchlink/ble] discovered {} ({})",
+                device.name,
+                device.address
+            );
+        }
         permit.send(self.notification(
-            "didDiscoverPeripheral",
-            json!({
-                "peripheralId": device.address,
-                "name": device.name,
-                // Scratch Link uses 127 for unknown RSSI. The chooser expects a number.
-                "rssi": device.rssi.map(i64::from).unwrap_or(127)
-            }),
+            method,
+            json!({"peripheralId": device.address, "name": device.name, "rssi": rssi}),
         ));
     }
 
@@ -149,7 +167,7 @@ impl Discovery {
             !*self.stopped.borrow()
                 && reported
                     .as_mut()
-                    .is_some_and(|devices| devices.remove(address))
+                    .is_some_and(|devices| devices.remove(address).is_some())
         })
     }
 
@@ -307,7 +325,7 @@ impl SessionState {
         let scan = Arc::new(Discovery {
             scan_id: params.get("scanId").and_then(Value::as_u64),
             allowed_services: allowed,
-            reported: Mutex::new(Some(HashSet::new())),
+            reported: Mutex::new(Some(HashMap::new())),
             stopped: watch::Sender::new(false),
         });
         let mut discovery = self.discovery.lock().map_err(|e| e.to_string())?;
@@ -1065,12 +1083,14 @@ async fn stream_scan(
         let mut withdrawn = Vec::new();
         if let Some(devices) = updates.borrow_and_update().as_ref() {
             for device in devices {
-                if device_matches(exclusions, device) {
-                    if scan.withdraw_device(&device.address) {
-                        withdrawn.push(device.address.clone());
-                    }
-                } else if device_matches(specs, device) {
+                let matches_inclusion = device_matches(specs, device);
+                let excluded = device_matches(exclusions, device);
+                if matches_inclusion && !excluded {
                     scan.report_device(out, device);
+                } else if (excluded || scan.scan_id.is_some())
+                    && scan.withdraw_device(&device.address)
+                {
+                    withdrawn.push(device.address.clone());
                 }
             }
         }
@@ -2906,6 +2926,83 @@ mod tests {
         let done: Value =
             serde_json::from_str(&messages.try_recv().unwrap().into_text().unwrap()).unwrap();
         assert_eq!(done["params"]["count"], 0);
+    }
+
+    #[test]
+    fn scan_updates_retry_changed_advertisements_and_skip_duplicate_payloads() {
+        let session = SessionState::default();
+        let params = json!({"scanId": 18, "filters": [{"namePrefix": "Hub"}]});
+        let scan = session
+            .begin_discovery(&params, &parse_filters(&params).unwrap())
+            .unwrap();
+        let mut hub = device("Hub", &[], &[]);
+        let (out, mut messages) = mpsc::channel(1);
+        scan.report_device(&out, &hub);
+        let old_rssi = hub.rssi.unwrap();
+        hub.name = "Hub renamed".into();
+        hub.rssi = Some(-72);
+        scan.report_device(&out, &hub);
+
+        let first: Value =
+            serde_json::from_str(&messages.try_recv().unwrap().into_text().unwrap()).unwrap();
+        assert_eq!(first["method"], "didDiscoverPeripheral");
+        assert_eq!(first["params"]["rssi"], old_rssi);
+        assert!(messages.try_recv().is_err());
+
+        scan.report_device(&out, &hub);
+        let changed: Value =
+            serde_json::from_str(&messages.try_recv().unwrap().into_text().unwrap()).unwrap();
+        assert_eq!(changed["method"], "didUpdatePeripheral");
+        assert_eq!(
+            changed["params"],
+            json!({
+                "scanId": 18, "peripheralId": hub.address, "name": hub.name, "rssi": -72
+            })
+        );
+
+        scan.report_device(&out, &hub);
+        assert!(messages.try_recv().is_err());
+        hub.rssi = None;
+        scan.report_device(&out, &hub);
+        let unknown: Value =
+            serde_json::from_str(&messages.try_recv().unwrap().into_text().unwrap()).unwrap();
+        assert_eq!(unknown["params"]["rssi"], 127);
+    }
+
+    #[tokio::test]
+    async fn changed_names_can_withdraw_modern_rows_while_legacy_discovery_is_one_shot() {
+        for scan_id in [Some(18), None] {
+            let session = SessionState::default();
+            let params = json!({"scanId": scan_id, "filters": [{"name": "Hub"}]});
+            let specs = parse_filters(&params).unwrap();
+            let scan = session.begin_discovery(&params, &specs).unwrap();
+            let mut hub = device("Hub", &[], &[]);
+            let (out, mut messages) = mpsc::channel(4);
+            scan.report_device(&out, &hub);
+            assert!(messages.try_recv().is_ok());
+
+            hub.rssi = Some(-61);
+            scan.report_device(&out, &hub);
+            assert_eq!(messages.try_recv().is_ok(), scan_id.is_some());
+
+            hub.name = "Different name".into();
+            let (feed, updates) = watch::channel(Some(vec![hub.clone()]));
+            drop(feed);
+            stream_scan(&scan, &specs, &[], &out, updates).await;
+            if scan_id.is_some() {
+                let lost: Value =
+                    serde_json::from_str(&messages.try_recv().unwrap().into_text().unwrap())
+                        .unwrap();
+                assert_eq!(lost["method"], "didLosePeripheral");
+                assert!(session.connection_allowance(&hub.address).is_err());
+            } else {
+                assert!(session.connection_allowance(&hub.address).is_ok());
+            }
+            let done: Value =
+                serde_json::from_str(&messages.try_recv().unwrap().into_text().unwrap()).unwrap();
+            assert_eq!(done["method"], "discoverDidFinish");
+            assert!(messages.try_recv().is_err());
+        }
     }
 
     #[tokio::test]

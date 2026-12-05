@@ -1674,6 +1674,45 @@ describe('a hub connection, end to end', () => {
         }
     });
 
+    test('advertisement updates refresh the row in place and preserve focus and selection', async t => {
+        t.after(closeTestChoosers);
+        const handle = native.handle.bind(native);
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'discover') return handle(socket, message);
+            native.sent.push(message);
+            socket.deliver({id: message.id, result: null});
+        });
+        const request = requestWith([{namePrefix: 'Hub'}]);
+        const {params: {scanId}} = await waitForDiscover();
+        const socket = native.sockets.at(-1);
+        const notify = (method, params) => socket.onmessage({
+            data: JSON.stringify({method, params: {scanId, ...params}})
+        });
+        notify('didUpdatePeripheral', {peripheralId: 'B', name: 'Hub unseen', rssi: -30});
+        assert.equal(rowFor(body, 'Hub unseen'), undefined);
+        notify('didDiscoverPeripheral', {peripheralId: 'A', name: 'Hub A', rssi: -55});
+        const row = rowFor(body, 'Hub A');
+        assert.ok(row.deepText.includes('-55 dBm'));
+        row.focus();
+
+        notify('didUpdatePeripheral', {peripheralId: 'A', name: 'Hub stale', rssi: -20, scanId: scanId - 1});
+        assert.equal(rowFor(body, 'Hub stale'), undefined);
+        notify('didUpdatePeripheral', {peripheralId: 'A', name: 'Hub renamed', rssi: -72});
+        assert.equal(rowFor(body, 'Hub renamed'), row);
+        assert.equal(document.activeElement, row);
+        assert.ok(row.deepText.includes('-72 dBm'));
+        assert.ok(!row.deepText.includes('-55 dBm'));
+
+        for (const rssi of [127, 0, undefined]) {
+            notify('didUpdatePeripheral', {peripheralId: 'A', name: 'Hub renamed', rssi});
+            assert.ok(!row.deepText.includes('dBm'));
+        }
+        row.click();
+        const selected = await within(request, 1000, 'select updated Bluetooth device');
+        assert.equal(selected.id, 'A');
+        assert.equal(selected.name, 'Hub renamed');
+    });
+
     test('a withdrawn device leaves the chooser and focus follows an available button', async t => {
         t.after(closeTestChoosers);
         const handle = native.handle.bind(native);

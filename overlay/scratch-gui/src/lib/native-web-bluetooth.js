@@ -261,24 +261,37 @@ const chooseDevice = ({onCancel}) => {
         add (device) {
             if (settled || seen.has(device.id)) return;
             statusLine.textContent = tx('tap');
-            const row = el('button', 'display:block;width:100%;text-align:left;background:none;' +
+            const button = el('button', 'display:block;width:100%;text-align:left;background:none;' +
                 'border:0;border-bottom:1px solid #f0f3f6;padding:13px 18px;font:inherit;cursor:pointer;outline-offset:-3px;');
-            row.setAttribute('type', 'button');
-            row.appendChild(el('div', 'font-weight:600;', device.name || tx('unnamed')));
-            row.appendChild(el('div', 'color:#6b7785;font-size:12px;',
-                `${device.id}${typeof device.rssi === 'number' ? ` · ${device.rssi} dBm` : ''}`));
-            row.addEventListener('click', () => {
-                if (seen.get(device.id) === row) finish(() => settle.resolve(device));
+            const name = el('div', 'font-weight:600;');
+            const signal = el('div', 'color:#6b7785;font-size:12px;');
+            const row = {button, name, signal, device};
+            button.setAttribute('type', 'button');
+            button.appendChild(name);
+            button.appendChild(signal);
+            button.addEventListener('click', () => {
+                if (seen.get(device.id) === row) finish(() => settle.resolve(row.device));
             });
             seen.set(device.id, row);
-            list.appendChild(row);
+            this.update(device);
+            list.appendChild(button);
+        },
+        update (device) {
+            const row = seen.get(device.id);
+            if (settled || !row) return;
+            row.device = device;
+            const name = device.name || tx('unnamed');
+            if (row.name.textContent !== name) row.name.textContent = name;
+            const {rssi} = device;
+            const hasSignal = Number.isFinite(rssi) && rssi !== 0 && rssi !== 127;
+            row.signal.textContent = hasSignal ? `${device.id} · ${rssi} dBm` : device.id;
         },
         remove (id) {
             const row = seen.get(id);
             if (settled || !row) return;
-            const hadFocus = document.activeElement === row;
+            const hadFocus = document.activeElement === row.button;
             seen.delete(id);
-            list.removeChild(row);
+            list.removeChild(row.button);
             if (hadFocus) (list.children[0] || cancel).focus();
             if (seen.size === 0) this.setStatus(tx('searching'));
         },
@@ -903,6 +916,11 @@ const findDevice = async (options, scanId) => {
         const device = {id: params.peripheralId, name: params.name, rssi: params.rssi};
         if (matchesFilters(device, filters)) picker.add(device);
     });
+    const offUpdate = session.on('didUpdatePeripheral', params => {
+        if (params?.scanId === scanId) {
+            picker.update({id: params.peripheralId, name: params.name, rssi: params.rssi});
+        }
+    });
     const offLost = session.on('didLosePeripheral', params => {
         if (params?.scanId === scanId) picker.remove(params.peripheralId);
     });
@@ -957,6 +975,7 @@ const findDevice = async (options, scanId) => {
     } finally {
         scan.abort();
         offDiscover();
+        offUpdate();
         offLost();
         offFail();
         offDone();
